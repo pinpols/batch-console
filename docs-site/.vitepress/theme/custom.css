@@ -65,3 +65,14 @@ a.dead-link {
   color: var(--vp-c-text-2) !important;
   background: transparent !important;
 }
+
+
+/* ========== 宽度对齐(2026-05 联调期添加)==========
+ * 仅控制总宽度,不动字号/颜色/边距;避免大屏左右大片留白。
+ * 默认 vitepress 1440px 在 27"/4K 屏上看着「内容堆中间一坨」。
+ * 这里:大屏 1680 上限,小屏自动收;sidebar / aside 走默认。
+ */
+:root {
+  --vp-layout-max-width: 1680px;
+}
+.VPNavBar:not(.home) .container { max-width: var(--vp-layout-max-width) !important; }
