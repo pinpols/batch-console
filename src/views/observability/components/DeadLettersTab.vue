@@ -83,7 +83,9 @@
           <template #empty>
             <ListEmptyState
               v-if="
-                trimmedText(dlApplied.sourceType) || dlApplied.sourceId.trim() || dlApplied.keyword.trim()
+                trimmedText(dlApplied.sourceType) ||
+                dlApplied.sourceId.trim() ||
+                dlApplied.keyword.trim()
               "
               filtered
               @reset="resetFilter"
@@ -141,13 +143,17 @@
       @update:page-size="onPageSizeChange"
     />
 
-    <el-dialog
-      v-model="replayDialogVisible"
+    <FormDialog
+      v-model:visible="replayDialogVisible"
       :title="t('observability.dlqReplay')"
-      width="min(520px, calc(100vw - 32px))"
+      :description="t('observability.dlqExternalOutcomeHelp')"
+      size="sm"
+      :saving="replaySubmitting"
+      :submit-disabled="!canWriteSystem"
+      :submit-text="t('observability.dlqReplay')"
+      @submit="submitReplay"
     >
       <el-form label-position="top" @submit.prevent>
-        <p class="dialog-help">{{ t('observability.dlqExternalOutcomeHelp') }}</p>
         <el-form-item>
           <el-checkbox v-model="externalActionVerifiedNotExecuted">
             {{ t('observability.dlqExternalOutcomeVerified') }}
@@ -169,22 +175,12 @@
           <el-input v-model="externalOutcomeEvidenceReference" maxlength="512" show-word-limit />
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="replayDialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button
-          type="primary"
-          :loading="replaySubmitting"
-          :disabled="!canWriteSystem"
-          @click="submitReplay"
-        >
-          {{ t('observability.dlqReplay') }}
-        </el-button>
-      </template>
-    </el-dialog>
+    </FormDialog>
   </div>
 </template>
 
 <script setup lang="ts">
+  import FormDialog from '@/components/common/FormDialog.vue'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
   import { usePermission } from '@/composables/usePermission'

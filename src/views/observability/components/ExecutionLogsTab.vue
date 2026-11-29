@@ -184,6 +184,7 @@
 
   import { useEnumLabel } from '@/composables/useEnumLabel'
   import { trimmedText } from '@/utils/trimmedText'
+  import { pickString } from '@/utils/text'
 
   const { t } = useI18n({ useScope: 'global' })
   const { resolveEnumLabel } = useEnumLabel()
@@ -241,12 +242,6 @@
       { label: t('common.trace'), value: pickString(r, 'traceId') },
     ]
   })
-
-  function pickString(row: Record<string, unknown>, key: string): string {
-    const v = row[key]
-    if (v == null) return ''
-    return typeof v === 'string' ? v : String(v)
-  }
 
   async function loadExecutionLogs() {
     await runLoadExec(async () => {

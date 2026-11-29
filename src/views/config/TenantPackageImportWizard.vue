@@ -629,12 +629,20 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import TenantPackageScenarioSelector from './TenantPackageScenarioSelector.vue'
+  import {
+    buildApplyBreakdownRows,
+    collectFailingSheets,
+    computeAffectedSheets,
+    computeDownstreamAtRisk,
+    normalizeSheetName,
+  } from './tenantPackageSheetImpact'
 
   const auth = useAuthStore()
   const tenant = useTenantStore()
   const exportScope = useTenantRequestScope()
   const canApplyPackage = computed(
-    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
+    () =>
+      auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
   const previewToken = computed(() => {
     const value = previewRaw.value?.previewToken
@@ -777,68 +785,18 @@
     if (!selectWorkbookFile(f)) setRawFile(null)
   }
 
-  /**
-   * Tenant package 各 sheet 间的引用关系(前端静态知识库)。
-   * 后端 preview 只返 row 级错误,不返 cross-sheet 依赖;这里给用户可视化:
-   * 修一处错误,下游 sheet 会受连带影响。
-   */
-  const SHEET_DEPENDENCY_GRAPH: Array<{ from: string; to: string[] }> = [
-    { from: 'resource-queue', to: ['job-definition'] },
-    { from: 'business-calendar', to: ['job-definition'] },
-    { from: 'batch-window', to: ['job-definition', 'workflow-node'] },
-    { from: 'file-template-config', to: ['job-definition', 'pipeline-step-definition'] },
-    { from: 'file-channel-config', to: ['pipeline-step-definition'] },
-    { from: 'job-definition', to: ['pipeline-definition', 'workflow-node'] },
-    { from: 'pipeline-definition', to: ['pipeline-step-definition', 'workflow-node'] },
-    { from: 'workflow-definition', to: ['workflow-node', 'workflow-edge'] },
-    { from: 'workflow-node', to: ['workflow-edge'] },
-  ]
-
-  /** 按 sheet 名归一化:后端可能返 `BusinessCalendar` 或 `business-calendar` 任何风格,统一成 kebab。 */
-  function normalizeSheetName(raw: string): string {
-    const camelCaseSeparated = raw.replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    const separatorsNormalized = camelCaseSeparated.replace(/[\s_]+/g, '-')
-    return separatorsNormalized.toLowerCase()
-  }
-
   /** 哪些 sheet 有错。 */
-  const failingSheets = computed<Set<string>>(() => {
-    const s = new Set<string>()
-    for (const sh of sheetStats.value) {
-      if (sh.invalid > 0) s.add(normalizeSheetName(sh.sheetName))
-    }
-    for (const r of errorRows.value) {
-      s.add(normalizeSheetName(r.sheetName))
-    }
-    return s
-  })
+  const failingSheets = computed<Set<string>>(() =>
+    collectFailingSheets(sheetStats.value, errorRows.value),
+  )
 
   /** 受影响 = 自己出错 ∪ 任意上游出错(BFS 沿 from→to)。 */
-  const affectedSheets = computed<Set<string>>(() => {
-    const failing = failingSheets.value
-    const out = new Set(failing)
-    let added = true
-    while (added) {
-      added = false
-      for (const e of SHEET_DEPENDENCY_GRAPH) {
-        if (out.has(e.from)) {
-          for (const t of e.to) {
-            if (!out.has(t)) {
-              out.add(t)
-              added = true
-            }
-          }
-        }
-      }
-    }
-    return out
-  })
+  const affectedSheets = computed<Set<string>>(() => computeAffectedSheets(failingSheets.value))
 
   /** 仅"被上游影响"(自身没出错,但上游出错了)。 */
-  const downstreamAtRisk = computed<string[]>(() => {
-    const failing = failingSheets.value
-    return [...affectedSheets.value].filter((s) => !failing.has(s))
-  })
+  const downstreamAtRisk = computed<string[]>(() =>
+    computeDownstreamAtRisk(failingSheets.value, affectedSheets.value),
+  )
 
   function isDownstreamAtRisk(sheetName: string): boolean {
     const normalizedSheetName = normalizeSheetName(sheetName)
@@ -909,28 +867,7 @@
   )
 
   /** 把后端 apply 返回的 7 实体 insert/update 拆分,展平成表行 */
-  const applyBreakdownRows = computed<Array<{ entity: string; inserted: number; updated: number }>>(
-    () => {
-      const r = applyResult.value
-      if (!r) return []
-      const ents: Array<[string, string, string]> = [
-        ['resource-queue', 'resourceQueueInserted', 'resourceQueueUpdated'],
-        ['business-calendar', 'businessCalendarInserted', 'businessCalendarUpdated'],
-        ['batch-window', 'batchWindowInserted', 'batchWindowUpdated'],
-        ['job-definition', 'jobInserted', 'jobUpdated'],
-        ['file-channel-config', 'channelInserted', 'channelUpdated'],
-        ['file-template-config', 'fileTemplateInserted', 'fileTemplateUpdated'],
-        ['workflow-definition (+ nodes/edges)', 'workflowInserted', 'workflowUpdated'],
-      ]
-      return ents
-        .map(([entity, ik, uk]) => {
-          const inserted = Number(r[ik as keyof TenantPackageApplyResponse] ?? 0)
-          const updated = Number(r[uk as keyof TenantPackageApplyResponse] ?? 0)
-          return { entity, inserted, updated }
-        })
-        .filter((row) => row.inserted > 0 || row.updated > 0)
-    },
-  )
+  const applyBreakdownRows = computed(() => buildApplyBreakdownRows(applyResult.value))
 
   const monitoringCountsUnavailable = computed(
     () =>
