@@ -1,6 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader>
+    <PageHeader compact>
       <template #actions>
         <el-button
           v-if="activeCreateAction"

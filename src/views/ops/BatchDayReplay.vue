@@ -360,317 +360,333 @@
       </template>
     </el-drawer>
 
-    <!-- 提交抽屉 -->
-    <el-drawer
-      v-model="submitDrawerOpen"
+    <!-- 提交工作台弹层：宽屏左右两栏对照参数与影响预演，窄屏自动回落单栏 -->
+    <WorkspaceDialog
+      v-model:visible="submitDrawerOpen"
       :title="t('batchDayReplay.submitTitle')"
-      direction="rtl"
-      size="640px"
+      :prevent-close="Boolean(submissionOutcomeUnknown)"
       :before-close="onSubmitClose"
     >
-      <p v-if="!submissionOutcomeUnknown" class="replay-flow-hint">
-        {{ t('batchDayReplay.submitFlowHint') }}
-      </p>
-      <el-alert
-        v-if="submissionOutcomeUnknown"
-        type="warning"
-        :closable="false"
-        show-icon
-        class="replay-outcome-unknown"
-        :title="t('batchDayReplay.submitOutcomeUnknownTitle')"
-        :description="t('batchDayReplay.submitOutcomeUnknownBody')"
-      />
-      <el-form
-        id="batch-day-replay-form"
-        class="replay-submit-form"
-        ref="submitFormRef"
-        :model="submitForm"
-        :disabled="Boolean(submissionOutcomeUnknown)"
-        label-position="top"
-        @submit.prevent="doSubmit"
-      >
-        <FormSection
-          :title="t('batchDayReplay.sectionTarget')"
-          :description="t('batchDayReplay.sectionTargetDesc')"
-          :columns="2"
-        >
-          <el-form-item class="form-block__full" :label="t('batchDayReplay.fieldMode')" required>
-            <el-segmented
-              v-model="submitForm.executionMode"
-              :options="[
-                { label: t('batchDayReplay.modeReplay'), value: 'REPLAY' },
-                { label: t('batchDayReplay.modeDryRun'), value: 'DRY_RUN' },
-              ]"
-            />
-          </el-form-item>
-          <el-form-item
-            v-if="submitForm.executionMode === 'DRY_RUN'"
-            class="form-block__full"
-            :label="t('batchDayReplay.fieldCandidateSource')"
-            required
-          >
-            <el-radio-group v-model="submitForm.candidateSource">
-              <el-radio-button value="EXISTING_INSTANCES">
-                {{ t('batchDayReplay.sourceExisting') }}
-              </el-radio-button>
-              <el-radio-button value="SCHEDULE_PLAN">
-                {{ t('batchDayReplay.sourcePlan') }}
-              </el-radio-button>
-            </el-radio-group>
-          </el-form-item>
-          <el-form-item :label="t('batchDayReplay.fieldCalendar')" required>
-            <el-input
-              v-model="submitForm.calendarCode"
-              :placeholder="t('batchDayReplay.calendarPlaceholder')"
-            />
-          </el-form-item>
-          <el-form-item :label="t('batchDayReplay.fieldBizDate')" required>
-            <el-date-picker
-              v-model="submitForm.bizDate"
-              class="query-w-full"
-              type="date"
-              value-format="YYYY-MM-DD"
-            />
-          </el-form-item>
-          <el-form-item class="form-block__full" :label="t('batchDayReplay.fieldScope')" required>
-            <el-radio-group v-model="submitForm.scope" class="replay-scope-group">
-              <el-radio value="ALL">{{ t('batchDayReplay.scopeAll') }}</el-radio>
-              <el-radio v-if="submitForm.candidateSource !== 'SCHEDULE_PLAN'" value="ALL_FAILED">
-                {{ t('batchDayReplay.scopeAllFailed') }}
-              </el-radio>
-              <el-radio value="SUBSET_JOB_CODES">
-                {{ t('batchDayReplay.scopeSubsetJobCodes') }}
-              </el-radio>
-              <el-radio v-if="submitForm.executionMode !== 'DRY_RUN'" value="OUTPUTS_ONLY">
-                {{ t('batchDayReplay.scopeOutputsOnly') }}
-              </el-radio>
-            </el-radio-group>
-          </el-form-item>
-          <el-form-item
-            v-if="submitForm.scope === 'SUBSET_JOB_CODES'"
-            class="form-block__full"
-            :label="t('batchDayReplay.fieldJobCodes')"
-            required
-          >
-            <el-select
-              v-model="selectedJobCodes"
-              class="query-w-full"
-              multiple
-              filterable
-              collapse-tags
-              collapse-tags-tooltip
-              :loading="loadingJobCodes"
-              :placeholder="t('batchDayReplay.jobCodePickerPlaceholder')"
-            >
-              <el-option v-for="code in jobCodeOptions" :key="code" :label="code" :value="code" />
-            </el-select>
-          </el-form-item>
-          <el-form-item
-            v-if="submitForm.scope === 'OUTPUTS_ONLY'"
-            class="form-block__full"
-            :label="t('batchDayReplay.fieldOutputJobs')"
-            required
-          >
-            <el-select
-              v-model="selectedOutputJobCodes"
-              class="query-w-full"
-              multiple
-              filterable
-              collapse-tags
-              collapse-tags-tooltip
-              :loading="loadingJobCodes"
-              :placeholder="t('batchDayReplay.jobCodePickerPlaceholder')"
-            >
-              <el-option v-for="code in jobCodeOptions" :key="code" :label="code" :value="code" />
-            </el-select>
-            <p class="cell-mute">{{ t('batchDayReplay.outputJobsHint') }}</p>
-          </el-form-item>
-          <el-form-item
-            v-if="submitForm.scope === 'OUTPUTS_ONLY'"
-            class="form-block__full"
-            :label="t('batchDayReplay.fieldVersionIds')"
-            required
-          >
-            <el-select
-              v-model="selectedVersionIds"
-              class="query-w-full"
-              multiple
-              filterable
-              collapse-tags
-              collapse-tags-tooltip
-              :loading="loadingOutputVersions"
-              :placeholder="t('batchDayReplay.versionPickerPlaceholder')"
-            >
-              <el-option
-                v-for="version in outputVersionOptions"
-                :key="version.id"
-                :label="version.label"
-                :value="version.id"
-              />
-            </el-select>
-            <p v-if="!selectedOutputJobCodes.length" class="cell-mute">
-              {{ t('batchDayReplay.selectOutputJobsFirst') }}
-            </p>
-            <p
-              v-else-if="!loadingOutputVersions && outputVersionOptions.length === 0"
-              class="cell-mute"
-            >
-              {{ t('batchDayReplay.noPendingVersions') }}
-            </p>
-            <el-collapse class="advanced-version-ids">
-              <el-collapse-item :title="t('batchDayReplay.advancedVersionIds')" name="version-ids">
-                <el-input
-                  v-model="versionIdsText"
-                  type="textarea"
-                  :rows="2"
-                  :placeholder="t('batchDayReplay.fieldVersionIdsPlaceholder')"
-                />
-              </el-collapse-item>
-            </el-collapse>
-          </el-form-item>
-        </FormSection>
-        <FormSection
-          :title="t('batchDayReplay.sectionPolicy')"
-          :description="t('batchDayReplay.sectionPolicyDesc')"
-          :columns="2"
-        >
-          <el-form-item
-            v-if="submitForm.executionMode !== 'DRY_RUN'"
-            :label="t('batchDayReplay.fieldResultPolicy')"
-          >
-            <el-select v-model="submitForm.resultPolicy" class="query-w-full">
-              <el-option
-                :label="t('batchDayReplay.resultPolicyCreateNewVersion')"
-                value="CREATE_NEW_VERSION"
-              />
-              <el-option :label="t('batchDayReplay.resultPolicyKeepBoth')" value="KEEP_BOTH" />
-              <el-option
-                :label="t('batchDayReplay.resultPolicyManualConfirmEffective')"
-                value="MANUAL_CONFIRM_EFFECTIVE"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item :label="t('batchDayReplay.fieldConfigPolicy')">
-            <el-select v-model="submitForm.configVersionPolicy" class="query-w-full">
-              <el-option
-                :label="t('batchDayReplay.configPolicyUseOriginal')"
-                value="USE_ORIGINAL_CONFIG"
-              />
-              <el-option
-                :label="t('batchDayReplay.configPolicyUseLatest')"
-                value="USE_LATEST_CONFIG"
-              />
-              <el-option
-                :label="t('batchDayReplay.configPolicyUseSpecified')"
-                value="USE_SPECIFIED_VERSION"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item
-            v-if="submitForm.configVersionPolicy === 'USE_SPECIFIED_VERSION'"
-            :label="t('batchDayReplay.fieldConfigVersion')"
-          >
-            <el-input-number v-model="submitForm.configVersion" :min="1" />
-          </el-form-item>
-        </FormSection>
-        <FormSection :title="t('batchDayReplay.sectionApproval')">
-          <el-form-item :label="t('batchDayReplay.fieldReason')" required>
-            <el-input
-              v-model="submitForm.reason"
-              type="textarea"
-              :rows="2"
-              :placeholder="t('batchDayReplay.fieldReasonPlaceholder')"
-            />
-          </el-form-item>
-          <el-form-item :label="t('batchDayReplay.fieldAutoApprove')">
-            <el-switch v-model="submitForm.autoApprove" />
-            <span class="cell-mute">
-              {{
-                submitForm.autoApprove
-                  ? t('batchDayReplay.autoApproveOnHint')
-                  : t('batchDayReplay.autoApproveOffHint')
-              }}
-            </span>
-          </el-form-item>
-        </FormSection>
-      </el-form>
-
-      <div v-if="preview" class="preview-panel">
-        <div class="preview-panel__head">
-          <div>
-            <div class="preview-panel__title">{{ t('batchDayReplay.previewTitle') }}</div>
-            <div class="preview-panel__sub">
-              {{
-                t('batchDayReplay.previewSummary', {
-                  total: preview.totalCount,
-                  result: preview.resultVersionImpacts.length,
-                  asset: preview.assetPartitionImpacts.length,
-                  dispatch: preview.dispatchImpacts.length,
-                })
-              }}
-            </div>
-          </div>
-          <el-tag size="small" effect="plain">{{ replayScopeLabel(preview.scope) }}</el-tag>
-        </div>
+      <template #banner>
+        <p v-if="!submissionOutcomeUnknown" class="replay-flow-hint">
+          {{ t('batchDayReplay.submitFlowHint') }}
+        </p>
         <el-alert
-          v-if="preview.warnings.length"
+          v-if="submissionOutcomeUnknown"
           type="warning"
-          show-icon
           :closable="false"
-          class="preview-warning"
-        >
-          <template #default>
-            <div v-for="w in preview.warnings" :key="w">{{ w }}</div>
-          </template>
-        </el-alert>
-        <div class="preview-panel__summary">
-          {{ t('batchDayReplay.previewEntriesSummary', { count: preview.entries.length }) }}
-        </div>
-        <el-table
-          class="replay-preview-table"
-          :data="previewPageEntries"
-          size="small"
-          border
-          :empty-text="t('common.noData')"
-        >
-          <el-table-column prop="jobCode" :label="t('batchDayReplay.colJobCode')" min-width="160">
-            <template #default="{ row }">
-              <CopyableText v-if="row.jobCode" :text="row.jobCode" />
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="action" :label="t('batchDayReplay.previewColAction')" width="180">
-            <template #default="{ row }">{{ replayActionLabel(row.action) }}</template>
-          </el-table-column>
-          <el-table-column
-            prop="businessKey"
-            :label="t('batchDayReplay.previewColBusinessKey')"
-            min-width="220"
-          >
-            <template #default="{ row }"
-              ><span class="wrap-cell">{{ row.businessKey || '—' }}</span></template
-            >
-          </el-table-column>
-          <el-table-column
-            prop="sourceInstanceId"
-            :label="t('batchDayReplay.previewColSourceInstance')"
-            width="140"
-          />
-          <el-table-column
-            prop="resultVersionId"
-            :label="t('batchDayReplay.previewColResultVersion')"
-            width="140"
-          />
-        </el-table>
-        <el-pagination
-          v-if="preview.entries.length > previewPageSize"
-          v-model:current-page="previewPage"
-          :page-size="previewPageSize"
-          :total="preview.entries.length"
-          layout="total, prev, pager, next"
-          class="replay-preview-pagination"
+          show-icon
+          class="replay-outcome-unknown"
+          :title="t('batchDayReplay.submitOutcomeUnknownTitle')"
+          :description="t('batchDayReplay.submitOutcomeUnknownBody')"
         />
-      </div>
+      </template>
+      <template #left>
+        <el-form
+          id="batch-day-replay-form"
+          class="replay-submit-form"
+          ref="submitFormRef"
+          :model="submitForm"
+          :disabled="Boolean(submissionOutcomeUnknown)"
+          label-position="top"
+          @submit.prevent="doSubmit"
+        >
+          <FormSection
+            :title="t('batchDayReplay.sectionTarget')"
+            :description="t('batchDayReplay.sectionTargetDesc')"
+            :columns="2"
+          >
+            <el-form-item class="form-block__full" :label="t('batchDayReplay.fieldMode')" required>
+              <el-segmented
+                v-model="submitForm.executionMode"
+                :options="[
+                  { label: t('batchDayReplay.modeReplay'), value: 'REPLAY' },
+                  { label: t('batchDayReplay.modeDryRun'), value: 'DRY_RUN' },
+                ]"
+              />
+            </el-form-item>
+            <el-form-item
+              v-if="submitForm.executionMode === 'DRY_RUN'"
+              class="form-block__full"
+              :label="t('batchDayReplay.fieldCandidateSource')"
+              required
+            >
+              <el-radio-group v-model="submitForm.candidateSource">
+                <el-radio-button value="EXISTING_INSTANCES">
+                  {{ t('batchDayReplay.sourceExisting') }}
+                </el-radio-button>
+                <el-radio-button value="SCHEDULE_PLAN">
+                  {{ t('batchDayReplay.sourcePlan') }}
+                </el-radio-button>
+              </el-radio-group>
+            </el-form-item>
+            <el-form-item :label="t('batchDayReplay.fieldCalendar')" required>
+              <el-input
+                v-model="submitForm.calendarCode"
+                :placeholder="t('batchDayReplay.calendarPlaceholder')"
+              />
+            </el-form-item>
+            <el-form-item :label="t('batchDayReplay.fieldBizDate')" required>
+              <el-date-picker
+                v-model="submitForm.bizDate"
+                class="query-w-full"
+                type="date"
+                value-format="YYYY-MM-DD"
+              />
+            </el-form-item>
+            <el-form-item class="form-block__full" :label="t('batchDayReplay.fieldScope')" required>
+              <el-radio-group v-model="submitForm.scope" class="replay-scope-group">
+                <el-radio value="ALL">{{ t('batchDayReplay.scopeAll') }}</el-radio>
+                <el-radio v-if="submitForm.candidateSource !== 'SCHEDULE_PLAN'" value="ALL_FAILED">
+                  {{ t('batchDayReplay.scopeAllFailed') }}
+                </el-radio>
+                <el-radio value="SUBSET_JOB_CODES">
+                  {{ t('batchDayReplay.scopeSubsetJobCodes') }}
+                </el-radio>
+                <el-radio v-if="submitForm.executionMode !== 'DRY_RUN'" value="OUTPUTS_ONLY">
+                  {{ t('batchDayReplay.scopeOutputsOnly') }}
+                </el-radio>
+              </el-radio-group>
+            </el-form-item>
+            <el-form-item
+              v-if="submitForm.scope === 'SUBSET_JOB_CODES'"
+              class="form-block__full"
+              :label="t('batchDayReplay.fieldJobCodes')"
+              required
+            >
+              <el-select
+                v-model="selectedJobCodes"
+                class="query-w-full"
+                multiple
+                filterable
+                collapse-tags
+                collapse-tags-tooltip
+                :loading="loadingJobCodes"
+                :placeholder="t('batchDayReplay.jobCodePickerPlaceholder')"
+              >
+                <el-option v-for="code in jobCodeOptions" :key="code" :label="code" :value="code" />
+              </el-select>
+            </el-form-item>
+            <el-form-item
+              v-if="submitForm.scope === 'OUTPUTS_ONLY'"
+              class="form-block__full"
+              :label="t('batchDayReplay.fieldOutputJobs')"
+              required
+            >
+              <el-select
+                v-model="selectedOutputJobCodes"
+                class="query-w-full"
+                multiple
+                filterable
+                collapse-tags
+                collapse-tags-tooltip
+                :loading="loadingJobCodes"
+                :placeholder="t('batchDayReplay.jobCodePickerPlaceholder')"
+              >
+                <el-option v-for="code in jobCodeOptions" :key="code" :label="code" :value="code" />
+              </el-select>
+              <p class="cell-mute">{{ t('batchDayReplay.outputJobsHint') }}</p>
+            </el-form-item>
+            <el-form-item
+              v-if="submitForm.scope === 'OUTPUTS_ONLY'"
+              class="form-block__full"
+              :label="t('batchDayReplay.fieldVersionIds')"
+              required
+            >
+              <el-select
+                v-model="selectedVersionIds"
+                class="query-w-full"
+                multiple
+                filterable
+                collapse-tags
+                collapse-tags-tooltip
+                :loading="loadingOutputVersions"
+                :placeholder="t('batchDayReplay.versionPickerPlaceholder')"
+              >
+                <el-option
+                  v-for="version in outputVersionOptions"
+                  :key="version.id"
+                  :label="version.label"
+                  :value="version.id"
+                />
+              </el-select>
+              <p v-if="!selectedOutputJobCodes.length" class="cell-mute">
+                {{ t('batchDayReplay.selectOutputJobsFirst') }}
+              </p>
+              <p
+                v-else-if="!loadingOutputVersions && outputVersionOptions.length === 0"
+                class="cell-mute"
+              >
+                {{ t('batchDayReplay.noPendingVersions') }}
+              </p>
+              <el-collapse class="advanced-version-ids">
+                <el-collapse-item
+                  :title="t('batchDayReplay.advancedVersionIds')"
+                  name="version-ids"
+                >
+                  <el-input
+                    v-model="versionIdsText"
+                    type="textarea"
+                    :rows="2"
+                    :placeholder="t('batchDayReplay.fieldVersionIdsPlaceholder')"
+                  />
+                </el-collapse-item>
+              </el-collapse>
+            </el-form-item>
+          </FormSection>
+          <FormSection
+            :title="t('batchDayReplay.sectionPolicy')"
+            :description="t('batchDayReplay.sectionPolicyDesc')"
+            :columns="2"
+          >
+            <el-form-item
+              v-if="submitForm.executionMode !== 'DRY_RUN'"
+              :label="t('batchDayReplay.fieldResultPolicy')"
+            >
+              <el-select v-model="submitForm.resultPolicy" class="query-w-full">
+                <el-option
+                  :label="t('batchDayReplay.resultPolicyCreateNewVersion')"
+                  value="CREATE_NEW_VERSION"
+                />
+                <el-option :label="t('batchDayReplay.resultPolicyKeepBoth')" value="KEEP_BOTH" />
+                <el-option
+                  :label="t('batchDayReplay.resultPolicyManualConfirmEffective')"
+                  value="MANUAL_CONFIRM_EFFECTIVE"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item :label="t('batchDayReplay.fieldConfigPolicy')">
+              <el-select v-model="submitForm.configVersionPolicy" class="query-w-full">
+                <el-option
+                  :label="t('batchDayReplay.configPolicyUseOriginal')"
+                  value="USE_ORIGINAL_CONFIG"
+                />
+                <el-option
+                  :label="t('batchDayReplay.configPolicyUseLatest')"
+                  value="USE_LATEST_CONFIG"
+                />
+                <el-option
+                  :label="t('batchDayReplay.configPolicyUseSpecified')"
+                  value="USE_SPECIFIED_VERSION"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item
+              v-if="submitForm.configVersionPolicy === 'USE_SPECIFIED_VERSION'"
+              :label="t('batchDayReplay.fieldConfigVersion')"
+            >
+              <el-input-number v-model="submitForm.configVersion" :min="1" />
+            </el-form-item>
+          </FormSection>
+          <FormSection :title="t('batchDayReplay.sectionApproval')">
+            <el-form-item :label="t('batchDayReplay.fieldReason')" required>
+              <el-input
+                v-model="submitForm.reason"
+                type="textarea"
+                :rows="2"
+                :placeholder="t('batchDayReplay.fieldReasonPlaceholder')"
+              />
+            </el-form-item>
+            <el-form-item :label="t('batchDayReplay.fieldAutoApprove')">
+              <el-switch v-model="submitForm.autoApprove" />
+              <span class="cell-mute">
+                {{
+                  submitForm.autoApprove
+                    ? t('batchDayReplay.autoApproveOnHint')
+                    : t('batchDayReplay.autoApproveOffHint')
+                }}
+              </span>
+            </el-form-item>
+          </FormSection>
+        </el-form>
+      </template>
+
+      <template #right>
+        <div v-if="preview" class="preview-panel preview-panel--workspace">
+          <div class="preview-panel__head">
+            <div>
+              <div class="preview-panel__title">{{ t('batchDayReplay.previewTitle') }}</div>
+              <div class="preview-panel__sub">
+                {{
+                  t('batchDayReplay.previewSummary', {
+                    total: preview.totalCount,
+                    result: preview.resultVersionImpacts.length,
+                    asset: preview.assetPartitionImpacts.length,
+                    dispatch: preview.dispatchImpacts.length,
+                  })
+                }}
+              </div>
+            </div>
+            <el-tag size="small" effect="plain">{{ replayScopeLabel(preview.scope) }}</el-tag>
+          </div>
+          <el-alert
+            v-if="preview.warnings.length"
+            type="warning"
+            show-icon
+            :closable="false"
+            class="preview-warning"
+          >
+            <template #default>
+              <div v-for="w in preview.warnings" :key="w">{{ w }}</div>
+            </template>
+          </el-alert>
+          <div class="preview-panel__summary">
+            {{ t('batchDayReplay.previewEntriesSummary', { count: preview.entries.length }) }}
+          </div>
+          <el-table
+            class="replay-preview-table"
+            :data="previewPageEntries"
+            size="small"
+            border
+            :empty-text="t('common.noData')"
+          >
+            <el-table-column prop="jobCode" :label="t('batchDayReplay.colJobCode')" min-width="160">
+              <template #default="{ row }">
+                <CopyableText v-if="row.jobCode" :text="row.jobCode" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              prop="action"
+              :label="t('batchDayReplay.previewColAction')"
+              width="160"
+            >
+              <template #default="{ row }">{{ replayActionLabel(row.action) }}</template>
+            </el-table-column>
+            <el-table-column
+              prop="businessKey"
+              :label="t('batchDayReplay.previewColBusinessKey')"
+              min-width="200"
+            >
+              <template #default="{ row }"
+                ><span class="wrap-cell">{{ row.businessKey || '—' }}</span></template
+              >
+            </el-table-column>
+            <el-table-column
+              prop="sourceInstanceId"
+              :label="t('batchDayReplay.previewColSourceInstance')"
+              width="130"
+            />
+            <el-table-column
+              prop="resultVersionId"
+              :label="t('batchDayReplay.previewColResultVersion')"
+              width="130"
+            />
+          </el-table>
+          <el-pagination
+            v-if="preview.entries.length > previewPageSize"
+            v-model:current-page="previewPage"
+            :page-size="previewPageSize"
+            :total="preview.entries.length"
+            layout="total, prev, pager, next"
+            class="replay-preview-pagination"
+          />
+        </div>
+        <div v-else class="preview-panel preview-panel--empty">
+          <div class="preview-panel__title">{{ t('batchDayReplay.previewTitle') }}</div>
+          <p class="preview-panel__sub">{{ t('batchDayReplay.hintPreviewFirst') }}</p>
+        </div>
+      </template>
       <template #footer>
         <StepActionFooter
           :preview-text="t('batchDayReplay.previewBtn')"
@@ -692,7 +708,7 @@
           @preview="doPreview"
         />
       </template>
-    </el-drawer>
+    </WorkspaceDialog>
 
     <!-- 详情抽屉 -->
     <el-drawer
@@ -848,6 +864,7 @@
   import FormSection from '@/components/common/FormSection.vue'
   import { CircleCheck, CircleX, RefreshCw as Refresh, Plus } from '@lucide/vue'
   import StepActionFooter from '@/components/common/StepActionFooter.vue'
+  import WorkspaceDialog from '@/components/common/WorkspaceDialog.vue'
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -964,10 +981,6 @@
 </script>
 
 <style scoped>
-  .wrap-cell {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
   .replay-flow-hint {
     margin: 0 0 var(--space-md);
     color: var(--color-text-secondary);
@@ -1017,6 +1030,19 @@
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-subtle);
+  }
+
+  .preview-panel--workspace,
+  .preview-panel--empty {
+    margin-top: 0;
+    padding: 16px;
+  }
+
+  .preview-panel--empty {
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   .replay-sessions-table :deep(.el-table__cell .cell),

@@ -1,6 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader />
+    <PageHeader compact />
 
     <div v-if="auth.isLoggedIn">
       <el-tabs v-model="activeTab" class="pill-tabs">

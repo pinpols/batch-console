@@ -206,12 +206,8 @@
   ])
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
-  function resolveEnumLabel(group: string, value?: string | null): string {
-    if (!value) return '—'
-    const key = `enum.${group}.${value}`
-    if (te(key)) return t(key)
-    return metaEnums.value?.[group]?.find((o) => o.value === value)?.label ?? value
-  }
+  import { useEnumLabel } from '@/composables/useEnumLabel'
+  const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums })
 
   const openCount = computed(() => rows.value.filter((r) => r.status === 'OPEN').length)
 

@@ -134,6 +134,7 @@ function renderPage(renderRows = false) {
         DatetimeColumn: true,
         StatusSegment: true,
         ElDrawer: drawerStub,
+        ElDialog: drawerStub,
         ElInput: inputStub,
         ElDatePicker: datePickerStub,
         ElButton: {

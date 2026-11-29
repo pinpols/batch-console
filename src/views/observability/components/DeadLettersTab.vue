@@ -35,90 +35,104 @@
         />
       </el-form-item>
     </ListPageQueryBar>
-    <DataState
-      inline
-      :loading="loadingDL"
-      :error="loadDLError"
-      :has-data="pagedDL.records.length > 0"
-      :on-retry="loadDeadLetters"
+    <SplitDetailInspector
+      v-model:visible="detailVisible"
+      :title="t('observability.dlqDetailTitle')"
+      :raw="detailRow"
+      :meta-rows="detailMetaRows"
     >
-      <BulkActionBar
-        v-if="canManageSystem && bulk.count.value > 0"
-        :count="bulk.count.value"
-        :running="bulk.running.value"
-        @clear="bulk.clear"
+      <DataState
+        inline
+        :loading="loadingDL"
+        :error="loadDLError"
+        :has-data="pagedDL.records.length > 0"
+        :on-retry="loadDeadLetters"
       >
-        <template #default="{ running }">
-          <el-button
-            size="small"
-            type="primary"
-            plain
-            :loading="running"
-            :disabled="writesFrozen"
-            @click="onBulkReplay"
-          >
-            {{ t('observability.dlqBulkReplay') }}
-          </el-button>
-        </template>
-      </BulkActionBar>
-      <el-table
-        ref="dlTableRef"
-        v-loading="loadingDL"
-        :data="pagedDL.records"
-        stripe
-        border
-        size="small"
-        class="console-table"
-        @selection-change="bulk.onSelectionChange"
-      >
-        <template #empty>
-          <ListEmptyState
-            v-if="
-              dlApplied.sourceType.trim() || dlApplied.sourceId.trim() || dlApplied.keyword.trim()
-            "
-            filtered
-            @reset="resetFilter"
-          />
-          <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
-        </template>
-        <el-table-column
-          v-if="canManageSystem"
-          type="selection"
-          width="44"
-          :selectable="() => true"
-        />
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column
-          prop="sourceType"
-          :label="t('observability.dlqColSourceType')"
-          width="120"
-        />
-        <el-table-column prop="sourceId" :label="t('observability.dlqColSourceId')" width="100" />
-        <el-table-column
-          prop="deadLetterReason"
-          :label="t('observability.dlqColReason')"
-          min-width="250"
-          show-overflow-tooltip
-        />
-        <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" width="180" />
-        <el-table-column
-          prop="replayCount"
-          :label="t('observability.dlqColRetryCount')"
-          width="90"
-        />
-        <el-table-column prop="replayStatus" :label="t('observability.dlqColStatus')" width="100" />
-        <el-table-column :label="t('observability.dlqColActions')" width="180" fixed="right">
-          <template #default="{ row }">
-            <div class="table-actions">
-              <RowActions
-                :actions="deadLetterRowActions(row as ConsoleDeadLetterTaskResponse)"
-                :inline-limit="1"
-              />
-            </div>
+        <BulkActionBar
+          v-if="canManageSystem && bulk.count.value > 0"
+          :count="bulk.count.value"
+          :running="bulk.running.value"
+          @clear="bulk.clear"
+        >
+          <template #default="{ running }">
+            <el-button
+              size="small"
+              type="primary"
+              plain
+              :loading="running"
+              :disabled="writesFrozen"
+              @click="onBulkReplay"
+            >
+              {{ t('observability.dlqBulkReplay') }}
+            </el-button>
           </template>
-        </el-table-column>
-      </el-table>
-    </DataState>
+        </BulkActionBar>
+        <el-table
+          ref="dlTableRef"
+          v-loading="loadingDL"
+          :data="pagedDL.records"
+          :row-key="(row: ConsoleDeadLetterTaskResponse) => String(row.id ?? '')"
+          highlight-current-row
+          stripe
+          border
+          size="small"
+          class="console-table dlq-log-table"
+          @selection-change="bulk.onSelectionChange"
+          @row-click="(row: ConsoleDeadLetterTaskResponse) => openDetail(row)"
+        >
+          <template #empty>
+            <ListEmptyState
+              v-if="
+                dlApplied.sourceType.trim() || dlApplied.sourceId.trim() || dlApplied.keyword.trim()
+              "
+              filtered
+              @reset="resetFilter"
+            />
+            <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
+          </template>
+          <el-table-column
+            v-if="canManageSystem"
+            type="selection"
+            width="44"
+            :selectable="() => true"
+          />
+          <el-table-column prop="id" label="ID" width="80" />
+          <el-table-column
+            prop="sourceType"
+            :label="t('observability.dlqColSourceType')"
+            width="120"
+          />
+          <el-table-column prop="sourceId" :label="t('observability.dlqColSourceId')" width="100" />
+          <el-table-column
+            prop="deadLetterReason"
+            :label="t('observability.dlqColReason')"
+            min-width="250"
+            show-overflow-tooltip
+          />
+          <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" width="180" />
+          <el-table-column
+            prop="replayCount"
+            :label="t('observability.dlqColRetryCount')"
+            width="90"
+          />
+          <el-table-column
+            prop="replayStatus"
+            :label="t('observability.dlqColStatus')"
+            width="100"
+          />
+          <el-table-column :label="t('observability.dlqColActions')" width="180" fixed="right">
+            <template #default="{ row }">
+              <div class="table-actions" @click.stop>
+                <RowActions
+                  :actions="deadLetterRowActions(row as ConsoleDeadLetterTaskResponse)"
+                  :inline-limit="1"
+                />
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+      </DataState>
+    </SplitDetailInspector>
     <TablePagerBar
       :page="dlPage"
       :page-size="dlPageSize"
@@ -127,12 +141,6 @@
       @update:page-size="onPageSizeChange"
     />
 
-    <DetailDrawer
-      v-model:visible="detailVisible"
-      :title="t('observability.dlqDetailTitle')"
-      :raw="detailRow"
-      :meta-rows="detailMetaRows"
-    />
     <el-dialog
       v-model="replayDialogVisible"
       :title="t('observability.dlqReplay')"
@@ -192,7 +200,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
-  import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import SplitDetailInspector from '@/components/common/SplitDetailInspector.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import DataState from '@/components/common/DataState.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
@@ -493,3 +501,9 @@
     bulk.clear()
   })
 </script>
+
+<style scoped>
+  .dlq-log-table :deep(.el-table__row) {
+    cursor: pointer;
+  }
+</style>

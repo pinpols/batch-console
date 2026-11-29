@@ -99,14 +99,14 @@
       </el-table>
     </DataState>
 
-    <FormDrawer
+    <FormDialog
       v-model:visible="newDialogVisible"
       :title="t('tagResourceTab.dialogTitle')"
       size="sm"
       :saving="savingNew"
       @submit="saveNewTag"
     >
-      <el-form label-position="top" class="new-dialog-form">
+      <el-form label-position="top" class="new-dialog-form" @submit.prevent="saveNewTag">
         <el-form-item :label="t('tagResourceTab.fieldTagKey')" required>
           <el-input
             v-model="newTag.tagKey"
@@ -121,12 +121,12 @@
           />
         </el-form-item>
       </el-form>
-    </FormDrawer>
+    </FormDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-  import FormDrawer from '@/components/common/FormDrawer.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { Save, Trash2 } from '@lucide/vue'
   import { ref, reactive, computed, watch } from 'vue'
@@ -355,12 +355,6 @@
     .tag-query__code {
       width: min(320px, 100%);
     }
-  }
-
-  .dialog-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
   }
 
   .new-dialog-form {

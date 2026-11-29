@@ -542,11 +542,9 @@
     { key: 'updatedAt', label: t('workflowDefinitionList.colUpdatedAt'), defaultHidden: true },
   ])
 
-  function resolveEnumLabel(group: string, value?: string | null): string {
-    if (!value) return ''
-    const key = `enum.${group}.${value}`
-    return te(key) ? t(key) : value
-  }
+  import { useEnumLabel } from '@/composables/useEnumLabel'
+
+  const { resolveEnumLabel } = useEnumLabel()
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import { usePermission } from '@/composables/usePermission'
   import { workflowApi, type DagValidationResult } from '@/api/workflow'
@@ -718,7 +716,7 @@
     return []
   })
   function openDag(row: ConsoleWorkflowDefinitionResponse) {
-    void router.push({ path: `/workflow/viewer/${row.id}` })
+    void openDetail(row, 'dag')
   }
 
   /** 新建走配置包 Excel 导入向导(workflow_definition/node/edge 3 个 sheet 在同包内) */
@@ -989,7 +987,10 @@
     })
   }
 
-  async function openDetail(row: ConsoleWorkflowDefinitionResponse) {
+  async function openDetail(
+    row: ConsoleWorkflowDefinitionResponse,
+    initialTab: 'overview' | 'runs' | 'dag' = 'overview',
+  ) {
     // 用 row.tenantId 而非 tenant.tenantId,避免租户切换 race 时跨租户 404
     // (BE 防跨租户泄漏,row 来自 ta 但 store 已切 tb → 用 tb 查 ta 的 id → 404)
     detailRow.value = await workflowApi.detailById(row.id, row.tenantId ?? tenant.tenantId)
@@ -999,8 +1000,9 @@
     detailMermaidText.value = ''
     detailMermaidError.value = ''
     detailMermaidLoadedForId.value = null
-    activeDetailTab.value = 'overview'
+    activeDetailTab.value = initialTab
     detailVisible.value = true
+    if (initialTab === 'dag') void loadDetailMermaid()
   }
 
   watch(activeDetailTab, (tab) => {

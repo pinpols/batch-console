@@ -83,17 +83,24 @@
       </template>
     </OpsFilterToolbar>
 
-    <div v-if="query.exactJobCode" class="jr-multistatus">
-      <el-tag type="info" closable @close="clearExactJobCode">{{
-        t('jobInstanceList.exactJobCodeHint', { code: query.exactJobCode })
-      }}</el-tag>
-    </div>
-    <!-- 多状态深链回显(OpsSummary 失败任务卡 FAILED,PARTIAL_FAILED) -->
-    <div v-if="query.instanceStatuses" class="jr-multistatus">
-      <el-tag type="danger" closable disable-transitions @close="clearMultiStatus">
-        {{ multiStatusLabel }}
-      </el-tag>
-    </div>
+    <!-- 深链精确作业编码与多状态回显(OpsSummary 失败任务卡 FAILED,PARTIAL_FAILED) -->
+    <ActiveFilterBar
+      :items="[
+        ...(query.exactJobCode
+          ? [
+              {
+                key: 'exactJobCode',
+                label: t('jobInstanceList.exactJobCodeHint', { code: query.exactJobCode }),
+                type: 'info' as const,
+              },
+            ]
+          : []),
+        ...(query.instanceStatuses
+          ? [{ key: 'instanceStatuses', label: multiStatusLabel, type: 'danger' as const }]
+          : []),
+      ]"
+      @remove="(key) => (key === 'exactJobCode' ? clearExactJobCode() : onStatusChange())"
+    />
 
     <div>
       <ProTable
@@ -442,6 +449,7 @@
   import ProTable from '@/components/table/ProTable.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import ActiveFilterBar from '@/components/common/ActiveFilterBar.vue'
   import DateRangePresetPicker from '@/components/common/DateRangePresetPicker.vue'
   import OpsFilterToolbar from '@/components/table/OpsFilterToolbar.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
@@ -907,20 +915,12 @@
     return statusLabels.join(' / ')
   })
 
-  // 关闭多状态 tag = 清掉 CSV 过滤,回到普通单值筛选
-  function clearMultiStatus() {
-    query.instanceStatuses = ''
-    query.page = 1
-    syncFiltersToUrl()
-    void loadData()
-  }
-
   function viewDetail(row: ConsoleJobInstanceResponse) {
     router.push(`/monitor/job-instances/${row.id}`)
   }
 
   function viewPartitions(row: ConsoleJobInstanceResponse) {
-    router.push(`/monitor/job-instances/${row.id}/partitions`)
+    router.push({ path: `/monitor/job-instances/${row.id}`, query: { tab: 'partitions' } })
   }
 
   function toEpochMs(v: unknown): number | null {
@@ -1110,10 +1110,6 @@
     font-size: 12px;
     color: var(--color-text-tertiary);
     white-space: nowrap;
-  }
-
-  .jr-multistatus {
-    margin-bottom: 10px;
   }
 
   .jr-live__running {

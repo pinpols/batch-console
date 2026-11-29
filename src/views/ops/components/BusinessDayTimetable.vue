@@ -65,6 +65,7 @@
       }}</span>
       <router-link class="timetable__link" :to="instancesRoute">
         {{ t('opsToday.openInstances') }}
+        <ArrowRight :size="14" class="timetable__link-arrow" aria-hidden="true" />
       </router-link>
     </footer>
   </section>
@@ -74,6 +75,7 @@
   import { computed, onUnmounted, ref, shallowRef } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
+  import { ArrowRight } from '@lucide/vue'
   import { instanceApi } from '@/api/instance'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -404,10 +406,21 @@
   }
 
   .timetable__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     margin-left: auto;
     color: var(--color-primary);
     font-weight: 600;
     text-decoration: none;
+  }
+
+  .timetable__link-arrow {
+    transition: transform 0.15s ease;
+  }
+
+  .timetable__link:hover .timetable__link-arrow {
+    transform: translateX(2px);
   }
 
   @media (max-width: 768px) {

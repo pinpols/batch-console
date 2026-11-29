@@ -38,95 +38,102 @@
         </el-select>
       </el-form-item>
     </ListPageQueryBar>
-    <DataState
-      inline
-      :loading="loadingRetry"
-      :error="loadRetryError"
-      :has-data="pagedRetries.records.length > 0"
-      :on-retry="loadRetries"
+    <SplitDetailInspector
+      v-model:visible="detailVisible"
+      :title="t('observability.retryDetailTitle')"
+      :raw="detailRow"
+      :meta-rows="detailMetaRows"
     >
-      <el-table
-        v-loading="loadingRetry"
-        :data="pagedRetries.records"
-        stripe
-        border
-        size="small"
-        class="console-table"
+      <DataState
+        inline
+        :loading="loadingRetry"
+        :error="loadRetryError"
+        :has-data="pagedRetries.records.length > 0"
+        :on-retry="loadRetries"
       >
-        <template #empty>
-          <ListEmptyState
-            v-if="
-              retryApplied.relatedType.trim() ||
-              retryApplied.relatedId.trim() ||
-              retryApplied.status.trim()
-            "
-            filtered
-            @reset="resetFilter"
-          />
-          <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
-        </template>
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column
-          prop="relatedType"
-          :label="t('observability.retryColRelatedType')"
-          width="120"
-        />
-        <el-table-column
-          prop="relatedId"
-          :label="t('observability.retryColRelatedId')"
-          width="100"
-        />
-        <el-table-column
-          prop="retryStatus"
-          :label="t('observability.retryColStatus')"
-          width="120"
-        />
-        <DatetimeColumn
-          prop="nextRetryAt"
-          :label="t('observability.retryColNextRetry')"
-          width="180"
-        />
-        <el-table-column
-          prop="retryCount"
-          :label="t('observability.retryColRetryCount')"
-          width="90"
-        />
-        <el-table-column
-          prop="maxRetryCount"
-          :label="t('observability.retryColMaxRetry')"
-          width="90"
-        />
-        <DatetimeColumn prop="createdAt" :label="t('observability.retryColCreated')" width="180" />
-        <el-table-column :label="t('observability.retryColActions')" width="120" fixed="right">
-          <template #default="{ row }">
-            <div class="table-actions">
-              <el-button
-                size="small"
-                plain
-                type="primary"
-                :icon="Eye"
-                @click="openDetail(row as ConsoleRetryScheduleResponse)"
-              >
-                {{ t('observability.retryActionDetail') }}
-              </el-button>
-            </div>
+        <el-table
+          v-loading="loadingRetry"
+          :data="pagedRetries.records"
+          :row-key="(row: ConsoleRetryScheduleResponse) => String(row.id ?? '')"
+          highlight-current-row
+          stripe
+          border
+          size="small"
+          class="console-table retry-log-table"
+          @row-click="(row: ConsoleRetryScheduleResponse) => openDetail(row)"
+        >
+          <template #empty>
+            <ListEmptyState
+              v-if="
+                retryApplied.relatedType.trim() ||
+                retryApplied.relatedId.trim() ||
+                retryApplied.status.trim()
+              "
+              filtered
+              @reset="resetFilter"
+            />
+            <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
           </template>
-        </el-table-column>
-      </el-table>
-    </DataState>
+          <el-table-column prop="id" label="ID" width="80" />
+          <el-table-column
+            prop="relatedType"
+            :label="t('observability.retryColRelatedType')"
+            width="120"
+          />
+          <el-table-column
+            prop="relatedId"
+            :label="t('observability.retryColRelatedId')"
+            width="100"
+          />
+          <el-table-column
+            prop="retryStatus"
+            :label="t('observability.retryColStatus')"
+            width="120"
+          />
+          <DatetimeColumn
+            prop="nextRetryAt"
+            :label="t('observability.retryColNextRetry')"
+            width="180"
+          />
+          <el-table-column
+            prop="retryCount"
+            :label="t('observability.retryColRetryCount')"
+            width="90"
+          />
+          <el-table-column
+            prop="maxRetryCount"
+            :label="t('observability.retryColMaxRetry')"
+            width="90"
+          />
+          <DatetimeColumn
+            prop="createdAt"
+            :label="t('observability.retryColCreated')"
+            width="180"
+          />
+          <el-table-column :label="t('observability.retryColActions')" width="120" fixed="right">
+            <template #default="{ row }">
+              <div class="table-actions" @click.stop>
+                <el-button
+                  size="small"
+                  plain
+                  type="primary"
+                  :icon="Eye"
+                  @click="openDetail(row as ConsoleRetryScheduleResponse)"
+                >
+                  {{ t('observability.retryActionDetail') }}
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+      </DataState>
+    </SplitDetailInspector>
     <TablePagerBar
       :page="retryPage"
       :page-size="retryPageSize"
       :total="pagedRetries.total"
       @update:page="(p: number) => (retryPage = p)"
       @update:page-size="onPageSizeChange"
-    />
-
-    <DetailDrawer
-      v-model:visible="detailVisible"
-      :title="t('observability.retryDetailTitle')"
-      :raw="detailRow"
-      :meta-rows="detailMetaRows"
     />
   </div>
 </template>
@@ -141,7 +148,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
-  import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import SplitDetailInspector from '@/components/common/SplitDetailInspector.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useListLoadState } from '@/composables/useListLoadState'
   import DataState from '@/components/common/DataState.vue'
@@ -238,6 +245,14 @@
 
   useTenantReload(() => {
     retryPage.value = 1
+    detailVisible.value = false
+    detailRow.value = null
     void loadRetries()
   })
 </script>
+
+<style scoped>
+  .retry-log-table :deep(.el-table__row) {
+    cursor: pointer;
+  }
+</style>

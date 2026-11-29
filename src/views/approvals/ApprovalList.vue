@@ -1,6 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader />
+    <PageHeader compact />
 
     <!-- 照设计 proto-approvals dump:pill 双 tab(通用/补跑)+ mono 计数;
          搜索/筛选保留在各 tab 内的查询条(功能比 dump 顶部单搜索框更全) -->

@@ -172,6 +172,7 @@
   const { t } = useI18n({ useScope: 'global' })
   import { downloadReportExcel, type ReportExcelKey } from '@/api/reports'
   import { getDashboardJobStats, getDashboardSlaCompliance } from '@/api/dashboard'
+  import { copyText } from '@/utils/clipboard'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -448,12 +449,9 @@
   }
 
   async function copyTenant() {
-    try {
-      await navigator.clipboard.writeText(tenant.tenantId)
-      ElMessage.success(t('reportExportHub.tenantCopiedToast'))
-    } catch {
-      ElMessage.error(t('reportExportHub.copyFailedToast'))
-    }
+    const ok = await copyText(tenant.tenantId)
+    if (ok) ElMessage.success(t('reportExportHub.tenantCopiedToast'))
+    else ElMessage.error(t('reportExportHub.copyFailedToast'))
   }
 </script>
 

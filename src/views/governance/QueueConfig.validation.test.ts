@@ -48,7 +48,15 @@ describe('治理表单校验文案', () => {
   })
   it('队列必填错误保留在字段旁，修正输入后清除', async () => {
     const wrapper = shallowMount(QueueConfig, {
-      global: { stubs: { PageContainer: slot, ElDrawer: slot, ElForm: slot, ElFormItem: slot } },
+      global: {
+        stubs: {
+          PageContainer: slot,
+          ElDrawer: slot,
+          ElDialog: slot,
+          ElForm: slot,
+          ElFormItem: slot,
+        },
+      },
     })
     const vm = wrapper.vm as unknown as {
       openQueueCreate: () => void
@@ -81,7 +89,15 @@ describe('治理表单校验文案', () => {
     ['openCalendarCreate', 'saveCalendar', 'fieldCalendarCode', 'createCalendar'],
   ] as const)('缺少必填内容时展示表单字段名称', async (open, save, label, api) => {
     const wrapper = shallowMount(QueueConfig, {
-      global: { stubs: { PageContainer: slot, ElDrawer: slot, ElForm: slot, ElFormItem: slot } },
+      global: {
+        stubs: {
+          PageContainer: slot,
+          ElDrawer: slot,
+          ElDialog: slot,
+          ElForm: slot,
+          ElFormItem: slot,
+        },
+      },
     })
     const vm = wrapper.vm as unknown as Record<string, () => Promise<void> | void>
     vm[open]()

@@ -52,7 +52,14 @@ const holiday = (id: number) => ({
 function render() {
   const wrapper = shallowMount(QueueConfig, {
     global: {
-      stubs: { PageContainer: slot, ElDrawer: slot, ElForm: slot, ElFormItem: slot, ElAlert: slot },
+      stubs: {
+        PageContainer: slot,
+        ElDrawer: slot,
+        ElDialog: slot,
+        ElForm: slot,
+        ElFormItem: slot,
+        ElAlert: slot,
+      },
     },
   })
   const vm = wrapper.vm as unknown as {

@@ -210,6 +210,7 @@
   } from './configSyncRecovery'
   import { listTenants } from '@/api/tenants'
   import { isReservedTenant } from './tenantConfigTypes'
+  import { downloadJson } from '@/utils/download'
   import { useTenantStore } from '@/stores/tenant'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
@@ -378,19 +379,7 @@
         filenamePart(result.sourceEnv),
         filenamePart(result.targetEnv),
       ].join('-') + '.json'
-    const bundleJson = JSON.stringify(result.bundle, null, 2)
-    const blob = new Blob([bundleJson], {
-      type: 'application/json;charset=utf-8',
-    })
-    const objectUrl = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = objectUrl
-    link.download = filename
-    link.style.display = 'none'
-    document.body.append(link)
-    link.click()
-    link.remove()
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0)
+    downloadJson(result.bundle, filename)
   }
 
   function parseImportBundle(): Record<string, unknown> | null {

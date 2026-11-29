@@ -119,7 +119,7 @@
         type="button"
         class="metric-hit"
         :class="{ 'metric-hit--attention': summary.outboxRetryBacklog > 0 }"
-        @click="$emit('go', '/observability/outbox?tab=retry')"
+        @click="$emit('go', '/observability/outbox?tab=retry&status=WAITING,RUNNING,FAILED')"
       >
         <MetricCard
           :label="t('opsMetricGrid.outboxRetryBacklog')"

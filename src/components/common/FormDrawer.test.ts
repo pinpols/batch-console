@@ -30,7 +30,7 @@ const ElDrawerStub = defineComponent({
 
 const ElButtonStub = defineComponent({
   name: 'ElButton',
-  props: { type: String, loading: Boolean, disabled: Boolean },
+  props: { type: String, loading: Boolean, disabled: Boolean, icon: [Object, Function, String] },
   emits: ['click'],
   setup(props, { slots, emit }) {
     return () =>
@@ -38,6 +38,7 @@ const ElButtonStub = defineComponent({
         'button',
         {
           class: ['btn', props.type ? `btn--${props.type}` : 'btn--default'],
+          'data-has-icon': props.icon ? 'true' : 'false',
           disabled: props.disabled || props.loading,
           onClick: () => emit('click'),
         },
@@ -68,10 +69,11 @@ describe('FormDrawer', () => {
     expect(mountDrawer({ size: 'lg' }).find('.drawer-stub').attributes('data-size')).toBe('880px')
   })
 
-  it('取消在前、主操作在后；点主操作发出 submit', async () => {
+  it('取消在前、主操作在后；主操作默认不附加图标，点主操作发出 submit', async () => {
     const wrapper = mountDrawer({ submitText: '创建' })
     const buttons = wrapper.findAll('.stub-footer button')
     expect(buttons.map((b) => b.text())).toEqual(['common.cancel', '创建'])
+    expect(buttons[1].attributes('data-has-icon')).toBe('false')
     await buttons[1].trigger('click')
     expect(wrapper.emitted('submit')).toHaveLength(1)
   })

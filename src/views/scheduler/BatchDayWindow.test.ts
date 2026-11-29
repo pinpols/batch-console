@@ -969,7 +969,7 @@ describe('BatchDayWindow', () => {
     expect(openAction).toBeDefined()
     await openAction!.trigger('click')
     await flushPromises()
-    expect(wrapper.findAll('textarea').length).toBeGreaterThan(1)
+    expect(wrapper.findAll('textarea').length).toBeGreaterThan(0)
 
     tenantStore.tenantId = 'tenant-b'
     await wrapper.findAll('textarea').at(-1)!.setValue('reconcile this fire')

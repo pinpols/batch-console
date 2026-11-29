@@ -1,12 +1,10 @@
 <template>
-  <el-drawer
-    :append-to-body="true"
-    :model-value="modelValue"
+  <FormDrawer
+    :visible="modelValue"
     :title="t('tenantCopyConfigDialog.title')"
-    direction="rtl"
-    size="860px"
-    class="tenant-copy-drawer"
-    @update:model-value="(v: boolean) => emit('update:modelValue', v)"
+    size="lg"
+    :saving="busy"
+    @update:visible="(v: boolean) => emit('update:modelValue', v)"
   >
     <p class="copy-intro">{{ t('tenantCopyConfigDialog.infoAlert') }}</p>
     <el-form
@@ -446,10 +444,11 @@
         @submit="submit(false)"
       />
     </template>
-  </el-drawer>
+  </FormDrawer>
 </template>
 
 <script setup lang="ts">
+  import FormDrawer from '@/components/common/FormDrawer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import StepActionFooter from '@/components/common/StepActionFooter.vue'
   import { computed, onScopeDispose, reactive, ref, watch } from 'vue'

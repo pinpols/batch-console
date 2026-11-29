@@ -889,10 +889,15 @@ html[data-density='compact'] .console-table .el-table__header-wrapper th.el-tabl
 }
 
 /* ---------- Dialog / Drawer：圆角、分区描边、间距统一 ---------- */
-/* 模态遮罩:2px 背景模糊,弹窗/抽屉打开时与背景拉开层次(reduced-motion 关闭) */
+/* 模态遮罩:轻雾半透明 + 2px 背景模糊,弹窗/抽屉打开时与背景拉开层次(reduced-motion 关闭) */
 .el-overlay {
+  background-color: rgb(15 23 42 / 24%);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
+}
+
+html.dark .el-overlay {
+  background-color: rgb(2 6 23 / 54%);
 }
 @media (prefers-reduced-motion: reduce) {
   .el-overlay {
@@ -932,26 +937,88 @@ html.dark .el-dialog {
 }
 
 /**
- * Dialog 内表单统一美化：
- * - label-width 对齐
- * - 输入框间距紧凑
- * - textarea 有适当圆角
+ * Dialog / Drawer / 顶部标签表单统一美化：
+ * - 统一标签字号、字重与次级色，避免弹窗/抽屉/页面表单观感割裂
+ * - 输入框、下拉、日期、数字框在浮层内默认 100% 撑满列宽（消除右侧锯齿）
+ * - textarea 圆角、悬停与聚焦光环与普通输入框保持一致
  */
-.el-dialog__body .el-form {
-  --el-form-label-font-size: 13px;
+.el-dialog__body .el-form,
+.el-drawer__body .el-form,
+.el-form--label-top:not(.el-form--inline) {
+  --el-form-label-font-size: 12.5px;
 }
 
-.el-dialog__body .el-form .el-form-item {
-  margin-bottom: 18px;
+.el-dialog__body .el-form .el-form-item,
+.el-drawer__body .el-form:not(.el-form--inline) .el-form-item {
+  margin-bottom: 16px;
 }
 
-.el-dialog__body .el-form .el-form-item:last-child {
+.el-dialog__body .el-form .el-form-item:last-child,
+.el-drawer__body .el-form:not(.el-form--inline) .el-form-item:last-child {
   margin-bottom: 0;
 }
 
-.el-dialog__body .el-form .el-form-item__label {
+.el-dialog__body .el-form .el-form-item__label,
+.el-drawer__body .el-form:not(.el-form--inline) .el-form-item__label,
+.el-form--label-top:not(.el-form--inline) .el-form-item__label {
   font-weight: 600;
   color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.el-form--label-top:not(.el-form--inline) .el-form-item__label {
+  margin-bottom: 6px;
+}
+
+.el-dialog__body .el-form:not(.el-form--inline) .el-select,
+.el-dialog__body .el-form:not(.el-form--inline) .el-date-editor.el-input,
+.el-dialog__body .el-form:not(.el-form--inline) .el-date-editor.el-input__wrapper,
+.el-drawer__body .el-form:not(.el-form--inline) .el-select,
+.el-drawer__body .el-form:not(.el-form--inline) .el-date-editor.el-input,
+.el-drawer__body .el-form:not(.el-form--inline) .el-date-editor.el-input__wrapper {
+  width: 100%;
+}
+
+.el-textarea__inner {
+  border-radius: var(--radius-input);
+  box-shadow: 0 0 0 1px var(--color-border) inset;
+  background-color: var(--color-bg-card);
+  transition:
+    box-shadow var(--motion-duration-fast, 140ms) ease,
+    border-color var(--motion-duration-fast, 140ms) ease;
+}
+
+.el-textarea__inner:hover {
+  box-shadow: 0 0 0 1px var(--color-border-strong, var(--color-border)) inset;
+}
+
+.el-textarea__inner:focus {
+  box-shadow:
+    0 0 0 1px var(--color-primary) inset,
+    0 0 0 3px var(--button-focus-ring);
+}
+
+.el-drawer__header {
+  padding: 16px 20px 14px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.el-drawer__title {
+  font-weight: 700;
+  font-size: var(--font-size-lg);
+  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
+}
+
+.el-drawer__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  padding: 14px 20px 16px;
+  border-top: 1px solid var(--color-border-light);
 }
 
 /* 对话框正文中的提示块与说明文字：与下方表单拉开间距，避免贴在一起 */
@@ -1019,14 +1086,70 @@ html.dark .el-drawer {
   box-shadow: -12px 0 48px rgb(0 0 0 / 48%);
 }
 
-.el-drawer__header {
-  padding: 14px 20px 12px;
-  margin-bottom: 0;
-  border-bottom: 1px solid var(--color-border-light);
-  border-top-left-radius: inherit;
+/* 桌面宽屏采用悬浮圆角卡片（Floating Sheet），与主界面卡片语言统一；< 960px 自动回落贴边不缩空间 */
+@media (min-width: 60rem) {
+  .el-drawer.rtl,
+  .el-drawer.ltr {
+    top: 12px;
+    bottom: 12px;
+    height: calc(100% - 24px);
+    max-width: calc(100vw - 24px);
+    border-radius: var(--radius-content);
+    border: 1px solid var(--color-border);
+    box-shadow:
+      0 20px 56px rgb(15 23 42 / 18%),
+      0 2px 10px rgb(15 23 42 / 8%);
+    overflow: hidden;
+  }
+
+  .el-drawer.rtl {
+    right: 12px;
+  }
+
+  .el-drawer.ltr {
+    left: 12px;
+  }
+
+  html.dark .el-drawer.rtl,
+  html.dark .el-drawer.ltr {
+    border-color: var(--color-border);
+    box-shadow:
+      0 24px 64px rgb(0 0 0 / 56%),
+      0 0 0 1px rgb(255 255 255 / 6%);
+  }
 }
 
-/* 抽屉 footer 统一:border-top + 右对齐 + 8px 按钮间距 */
+.el-drawer__header {
+  align-items: flex-start;
+  padding: 16px 20px 14px;
+  margin-bottom: 0;
+  background: var(--color-bg-subtle);
+  border-bottom: 1px solid var(--color-border-light);
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+.el-drawer__close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  margin-left: 12px;
+  border-radius: var(--radius-control);
+  color: var(--color-text-secondary);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.el-drawer__close-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+/* 抽屉 footer 统一:浅底锚定 + border-top + 右对齐 + 8px 按钮间距 */
 .el-drawer__footer {
   display: flex;
   flex-wrap: wrap;
@@ -1035,7 +1158,10 @@ html.dark .el-drawer {
   gap: var(--space-sm);
   padding: 12px 20px;
   margin: 0;
+  background: var(--color-bg-subtle);
   border-top: 1px solid var(--color-border-light);
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
 }
 
 .el-drawer__footer .dialog-footer {

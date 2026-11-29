@@ -192,10 +192,6 @@
   })
 </script>
 <style scoped>
-  .wrap-cell {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
   .job-progress__counts {
     margin-block: var(--space-4);
   }

@@ -1792,6 +1792,8 @@ export default {
       GIVE_UP: '放弃发送',
       // 兼容别名码
       PENDING: '待发送',
+      WAITING: '等待重试',
+      RUNNING: '重试中',
       SCHEDULED: '已排程',
       RETRYING: '重试中',
       SUCCEEDED: '成功',
@@ -2620,6 +2622,8 @@ export default {
     loadOk: '查询完成',
   },
   batchDayWindow: {
+    prevDay: '上一日',
+    nextDay: '下一日',
     timelineWorkflowFilter: '筛选工作流',
     timelineStatusFilter: '筛选计划触发状态',
     timelineExplanation:

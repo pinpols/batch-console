@@ -377,6 +377,11 @@
         </SectionCard>
       </el-tab-pane>
 
+      <!-- Tab: 分区(inline，替代三级路由 /partitions) -->
+      <el-tab-pane name="partitions" :lazy="true" :label="t('monitor.partitionTitle')">
+        <PartitionView embedded :job-instance-id="instanceId" />
+      </el-tab-pane>
+
       <!-- Tab: 心跳进度(SDK Phase 4 / FE 2-C) -->
       <el-tab-pane name="heartbeat" :lazy="true">
         <template #label>
@@ -530,6 +535,7 @@
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import CopyableText from '@/components/common/CopyableText.vue'
   import HeartbeatProgressPanel from '@/components/heartbeat/HeartbeatProgressPanel.vue'
+  import PartitionView from './PartitionView.vue'
   import type {
     ConsoleJobInstanceResponse,
     ConsoleJobStepInstanceResponse,
@@ -572,7 +578,18 @@
     RETRY_FAILED_PARTITION_STATUSES.includes(row.value?.instanceStatus ?? ''),
   )
 
-  const activeTab = ref<'overview' | 'steps' | 'heartbeat' | 'recent'>('overview')
+  type DetailTab = 'overview' | 'steps' | 'partitions' | 'heartbeat' | 'recent'
+  const VALID_DETAIL_TABS: readonly DetailTab[] = [
+    'overview',
+    'steps',
+    'partitions',
+    'heartbeat',
+    'recent',
+  ]
+  function resolveDetailTab(value: unknown): DetailTab {
+    return VALID_DETAIL_TABS.includes(value as DetailTab) ? (value as DetailTab) : 'overview'
+  }
+  const activeTab = ref<DetailTab>(resolveDetailTab(route.query.tab))
   const stepsLoading = ref(false)
   const stepsLoadError = ref(false)
   const stepsRows = ref<ConsoleJobStepInstanceResponse[]>([])
@@ -717,9 +734,20 @@
     }
   }
 
+  watch(
+    () => route.query.tab,
+    (tab) => {
+      const next = resolveDetailTab(tab)
+      if (next !== activeTab.value) activeTab.value = next
+    },
+  )
+
   watch(activeTab, (tab) => {
     if (tab === 'steps' && !stepsLoaded.value) void loadSteps()
     if (tab === 'recent' && !recentLoaded.value) void loadRecent()
+    if (route.query.tab !== tab && !(tab === 'overview' && !route.query.tab)) {
+      void router.replace({ query: { ...route.query, tab: tab === 'overview' ? undefined : tab } })
+    }
   })
 
   const instanceId = computed(() => Number(route.params.id))
@@ -788,7 +816,7 @@
   }
 
   function goSteps() {
-    router.push(`/monitor/job-instances/${instanceId.value}/partitions`)
+    activeTab.value = 'partitions'
   }
 
   async function onMoreCommand(command: string) {
