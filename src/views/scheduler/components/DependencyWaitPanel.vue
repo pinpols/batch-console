@@ -191,6 +191,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, ref, watch } from 'vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { useI18n } from 'vue-i18n'
@@ -223,9 +224,9 @@
   const { hasPermission, canWriteSystem } = usePermission()
   const canRead = computed(
     () =>
-      hasPermission('ROLE_ADMIN') ||
-      hasPermission('ROLE_AUDITOR') ||
-      hasPermission('ROLE_TENANT_ADMIN'),
+      hasPermission(AUTHORITY_ROLES.ADMIN) ||
+      hasPermission(AUTHORITY_ROLES.AUDITOR) ||
+      hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
   const activeKind = ref<'graph' | 'calendar' | 'job' | 'persistent'>('calendar')
   const graphRef = ref<InstanceType<typeof WaitRelationshipGraph> | null>(null)

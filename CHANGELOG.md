@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-29 前端架构审查收口（ARCH-20261113-02/-06/-07/-08）
+
+- 角色字面量集中治理（`ARCH-20261113-08`）：在 `src/constants/role.ts` 集中定义 `AUTHORITY_ROLES` 及角色集合辅助函数，将 `src/views` 与 `src/components` 下 25 处散落的 `'ROLE_*'` 字面量全部替换为常量引用，并在 `src/constants/role.test.ts` 新增源码扫描防回归单测。
+- 请求拦截器模块化与查询编排封装（`ARCH-20261113-06`）：将 `src/api/interceptors.ts`（919 行）按职责拆分为 `interceptorIdempotency.ts`、`interceptorErrors.ts` 与 `interceptorRetry.ts`（主文件降至 626 行），同时提供基于 `@tanstack/vue-query` 的统一只读查询封装 `src/composables/useConsoleQuery.ts` 与单元测试。
+- OpenAPI 类型对齐守卫（`ARCH-20261113-02`）：将 `src/api/workflow.ts` 中 3 处与 OpenAPI 生成类型完全重合的手写接口收敛为 `components['schemas']` 别名，并新增 `src/api/openapiTypeAlignment.test.ts` 防止 `src/api/*.ts` 新增与后端契约冲突的手写 DTO。
+- 存量超长页面拆分（`ARCH-20261113-07`）：从 `QueueConfig.vue` 抽离 `queueConfigForms.ts`（1,312 → 1,158 行），从 `JobDefinitionList.vue` 抽离 `useJobDefinitionEditDrawer.ts`（1,496 → 1,184 行），并从 `config/maintainability-baseline.json` 移除 4 个已达标基线项。
+
 ## 2026-11-29 租户配置包 Excel 导入向导体验优化
 
 - 导入向导按钮文案对齐真实自动预检行为：上传按钮改为「上传并预检」，预检页重跑按钮改为「刷新预检结果」。

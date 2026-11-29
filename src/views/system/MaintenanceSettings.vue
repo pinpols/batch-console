@@ -156,6 +156,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Save } from '@lucide/vue'
@@ -340,7 +341,7 @@
       applyState(updated)
       app.setMaintenance({
         ...updated,
-        adminBypass: updated.active && auth.hasPermission('ROLE_ADMIN'),
+        adminBypass: updated.active && auth.hasPermission(AUTHORITY_ROLES.ADMIN),
         lastSyncedAt: new Date().toISOString(),
         syncError: null,
         isStale: false,

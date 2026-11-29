@@ -571,9 +571,6 @@
   import { triggerInputTemplate } from './jobTriggerInputTemplate'
   import { ref, reactive, computed, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-  import { useDrawerAutoClose } from '@/composables/useDrawerAutoClose'
-  import { useDirtyForm } from '@/composables/useDirtyForm'
-  import { useFormFocus } from '@/composables/useFormFocus'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { ChevronDown, Plus, Upload } from '@lucide/vue'
@@ -598,7 +595,6 @@
     { key: 'enabled', label: t('jobDefinitionList.colEnabled') },
     { key: 'scheduleExpr', label: t('jobDefinitionList.colScheduleExpr'), defaultHidden: true },
   ])
-  import type { FormInstance, FormItemRule, FormRules } from 'element-plus'
   import { jobApi, type JobBundlePayload } from '@/api/job'
   import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
   import { clearConfigBatchRecovery } from '@/utils/configBatchRecovery'
@@ -627,12 +623,7 @@
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import JobDefinitionDrawer from './components/JobDefinitionDrawer.vue'
   import CronExprInput from '@/components/common/CronExprInput.vue'
-  import {
-    type JobEditFormState,
-    createEmptyJobDefinitionCreateForm,
-    createEmptyJobEditForm,
-    jobResponseToEditForm,
-  } from './jobEditFormTypes'
+  import { useJobDefinitionEditDrawer } from './useJobDefinitionEditDrawer'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
@@ -1134,44 +1125,12 @@
     }
   }
 
-  // 查看统一到详情页（/jobs/definitions/:id），列表抽屉只负责新建与编辑
-  const jdVisible = ref(false)
-  const jdMode = ref<'edit' | 'create'>('create')
-
   function goDefinitionRuns(row: Pick<ConsoleJobDefinitionResponse, 'id' | 'tenantId'>) {
     void router.push({
       path: `/jobs/definitions/${row.id}`,
       query: { tenantId: row.tenantId || filters.tenantId || tenant.tenantId, tab: 'runs' },
     })
   }
-
-  // ── 编辑态表单 ─────
-  const editFormRef = ref<FormInstance>()
-  const editSaving = ref(false)
-  const editingId = ref<number | null>(null)
-  const editingTenantId = ref('')
-  const editingJobCode = ref('')
-  // editForm 保留完整可编辑作业配置,
-  // 对齐 BE JobDefinitionUpdateRequest。所有可编辑字段均通过 JobConfigBasicForm 暴露。
-  const editForm = reactive<JobEditFormState>(createEmptyJobEditForm())
-  const createFormRef = ref<FormInstance>()
-  // 路由变化时自动关闭抽屉,避免跳到目标页 drawer 还罩着
-  useDrawerAutoClose([jdVisible])
-  const createSaving = ref(false)
-  // jobType BE 枚举走 /api/console/meta/enums 动态字典;此处默认 GENERAL(通用任务,
-  // P0 Task SPI 落地后内部路由到 Shell/SQL/StoredProc/HTTP builtin)。
-  const createForm = reactive(createEmptyJobDefinitionCreateForm())
-
-  // 脏数据保护:抽屉关闭前若有未保存修改弹 confirm,避免点 Esc 丢失输入
-  const createDirty = useDirtyForm(() => createForm, {
-    enabled: () => jdVisible.value && jdMode.value === 'create',
-  })
-  const editDirty = useDirtyForm(() => editForm, {
-    enabled: () => jdVisible.value && jdMode.value === 'edit',
-  })
-  // 抽屉打开后 autofocus 第一可编辑控件
-  useFormFocus(createFormRef, () => jdVisible.value && jdMode.value === 'create')
-  useFormFocus(editFormRef, () => jdVisible.value && jdMode.value === 'edit')
 
   const { data: metaEnumsData } = useConsoleMetaEnumsQuery()
   const executionModeOptions = computed(() =>
@@ -1181,305 +1140,36 @@
   /** 把 enum 值翻译为可读 label,优先 i18n key,缺则回退 BE label,再缺则原值。 */
   const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums: metaEnumsData })
 
-  // ── 抽屉头部标题 / 状态 pill ─────
-  const jdTitle = computed(() => {
-    if (jdMode.value === 'create') return t('jobDefinitionList.jdDrawerCreateTitle')
-    return editingJobCode.value
+  const {
+    jdVisible,
+    jdMode,
+    editFormRef,
+    editSaving,
+    editingTenantId,
+    editForm,
+    createFormRef,
+    createSaving,
+    createForm,
+    jdTitle,
+    jdPill,
+    editFormRules,
+    createFormRules,
+    onJdClose,
+    onJdCancel,
+    onJdSave,
+    openCreate,
+    openEdit,
+  } = useJobDefinitionEditDrawer({
+    route,
+    router,
+    getTenantId: () => tenant.tenantId,
+    filters,
+    page,
+    canMutateConfig,
+    canManageSystem,
+    refetch,
+    t,
   })
-
-  const jdPill = computed(() => {
-    if (jdMode.value === 'create') return null
-    const enabled = editForm.enabled
-    return {
-      text: enabled ? t('jobDefinitionList.optEnabled') : t('jobDefinitionList.optDisabled'),
-      on: !!enabled,
-    }
-  })
-
-  // ── 抽屉底部操作 ─────
-  async function onJdClose() {
-    if (jdMode.value === 'create') {
-      if (createSaving.value) return
-      if (!(await createDirty.confirmDiscard())) return
-    } else if (jdMode.value === 'edit') {
-      if (editSaving.value) return
-      if (!(await editDirty.confirmDiscard())) return
-    }
-    jdVisible.value = false
-  }
-
-  async function onJdCancel() {
-    await onJdClose()
-  }
-
-  function onJdSave() {
-    if (jdMode.value === 'create') void submitCreate()
-    else if (jdMode.value === 'edit') void submitEdit()
-  }
-
-  const watermarkRule: FormItemRule = {
-    validator: (_rule, value: unknown, callback) => {
-      if (editForm.executionMode !== 'INCREMENTAL') return callback()
-      const v = typeof value === 'string' ? value.trim() : ''
-      if (!v) {
-        const errorMessage = t('jobDefinitionList.ruleWatermarkRequired')
-        const validationError = new Error(errorMessage)
-        return callback(validationError)
-      }
-      if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(v)) {
-        const errorMessage = t('jobDefinitionList.ruleWatermarkPattern')
-        const validationError = new Error(errorMessage)
-        return callback(validationError)
-      }
-      return callback()
-    },
-    trigger: 'blur',
-  }
-
-  // 编辑必填字段。BE 更新 DTO 使用 partial update,
-  // 但 UX 上 jobName / scheduleType / executionMode 三项空着无意义,在 FE 强制必填。
-  // paramSchema / defaultParams 是 JSON 字符串,非空时必须语法合法,否则 BE 报 500。
-  const jsonValidator = (
-    _rule: unknown,
-    value: string | undefined,
-    callback: (err?: Error) => void,
-  ) => {
-    if (!value || !value.trim()) return callback()
-    try {
-      JSON.parse(value)
-      callback()
-    } catch {
-      const errorMessage = t('jobConfigBasic.ruleInvalidJson')
-      const validationError = new Error(errorMessage)
-      callback(validationError)
-    }
-  }
-  const editFormRules: FormRules = {
-    jobName: [rulesRequired(t('jobDefinitionList.ruleJobNameRequired'))],
-    executionMode: [
-      {
-        required: true,
-        message: t('jobDefinitionList.ruleExecutionModeRequired'),
-        trigger: 'change',
-      },
-    ],
-    watermarkField: [watermarkRule],
-    paramSchema: [{ validator: jsonValidator, trigger: 'blur' }],
-    defaultParams: [{ validator: jsonValidator, trigger: 'blur' }],
-  }
-  // jobCode 格式:字母开头 + 字母/数字/下划线/连字符,长度 ≤ 128。
-  // 不限制时用户可以输入 "q q q" 之类含空格,后端可入库但 URL 解码 / 路由会出错(空格跳转异常)。
-  const JOB_CODE_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]{0,127}$/
-  const jobCodePatternRule: FormItemRule = {
-    validator: (_r, v: unknown, cb) => {
-      const value = typeof v === 'string' ? v.trim() : ''
-      if (!value) return cb()
-      if (JOB_CODE_PATTERN.test(value)) return cb()
-      const errorMessage = t('jobDefinitionList.jobCodeRule')
-      const validationError = new Error(errorMessage)
-      return cb(validationError)
-    },
-    trigger: 'blur',
-  }
-  const createFormRules: FormRules = {
-    jobCode: [rulesRequired(t('jobDefinitionList.ruleJobCodeRequired')), jobCodePatternRule],
-    jobType: [rulesRequired(t('jobDefinitionList.ruleJobTypeRequired'))],
-    watermarkField: [watermarkRule],
-  }
-
-  function rulesRequired(message: string): FormItemRule {
-    return { required: true, message, trigger: ['blur', 'change'] }
-  }
-
-  // 切到 FULL/CDC 时自动清空水位字段
-  watch(
-    () => editForm.executionMode,
-    (mode) => {
-      if (mode !== 'INCREMENTAL') editForm.watermarkField = ''
-    },
-  )
-  watch(
-    () => createForm.executionMode,
-    (mode) => {
-      if (mode !== 'INCREMENTAL') createForm.watermarkField = ''
-    },
-  )
-  watch(
-    () => editForm.scheduleType,
-    (type) => {
-      if (type === 'MANUAL') {
-        editForm.scheduleExpr = ''
-        editForm.dependsOnJobCode = ''
-        editForm.calendarCode = ''
-        editForm.windowCode = ''
-      }
-    },
-  )
-  watch(
-    () => createForm.scheduleType,
-    (type) => {
-      if (type === 'MANUAL') {
-        createForm.scheduleExpr = ''
-        createForm.dependsOnJobCode = ''
-      }
-    },
-  )
-
-  function resetCreateForm() {
-    Object.assign(createForm, createEmptyJobDefinitionCreateForm())
-  }
-
-  function openCreate() {
-    resetCreateForm()
-    jdMode.value = 'create'
-    jdVisible.value = true
-    void createFormRef.value?.clearValidate()
-    // 表单已重置 → 基线对齐空表,后续修改触发 isDirty
-    createDirty.markPristine()
-  }
-
-  async function submitCreate() {
-    const valid = await createFormRef.value
-      ?.validate()
-      .catch((errors: Record<string, Array<{ message?: string }>> | unknown) => {
-        const firstField =
-          errors && typeof errors === 'object' ? Object.keys(errors as object)[0] : null
-        if (firstField) createFormRef.value?.scrollToField(firstField)
-        return false
-      })
-    if (!valid) return
-    createSaving.value = true
-    try {
-      await jobApi.createDefinition({
-        tenantId: filters.tenantId || tenant.tenantId,
-        jobCode: createForm.jobCode.trim(),
-        jobName: createForm.jobName.trim() || undefined,
-        jobType: trimmedText(createForm.jobType),
-        scheduleType: 'MANUAL',
-        ...(canManageSystem.value
-          ? {
-              queueCode: trimmedText(createForm.queueCode) || undefined,
-              workerGroup: trimmedText(createForm.workerGroup) || undefined,
-            }
-          : {}),
-        executionMode: createForm.executionMode,
-        watermarkField:
-          createForm.executionMode === 'INCREMENTAL' ? createForm.watermarkField.trim() : '',
-        enabled: createForm.enabled,
-      })
-      ElMessage.success(t('jobDefinitionList.createSuccess', { code: createForm.jobCode }))
-      // 保存成功后基线对齐,关闭流程不再弹"放弃修改"
-      createDirty.markPristine()
-      jdVisible.value = false
-      filters.jobCode = createForm.jobCode.trim()
-      page.value = 1
-      await refetch()
-      void router.replace({
-        query: { ...route.query, action: undefined, jobCode: filters.jobCode },
-      })
-    } finally {
-      createSaving.value = false
-    }
-  }
-
-  function openEdit(row: ConsoleJobDefinitionResponse) {
-    editingId.value = row.id
-    editingTenantId.value = row.tenantId || filters.tenantId || tenant.tenantId
-    editingJobCode.value = row.jobCode
-    // Day 2 (A.1):从 row 拷贝全量字段到 editForm,而非仅 2 字段
-    Object.assign(editForm, jobResponseToEditForm(row))
-    jdMode.value = 'edit'
-    jdVisible.value = true
-    void editFormRef.value?.clearValidate()
-    // 基线 = 加载完的当前 row,后续修改触发 isDirty
-    editDirty.markPristine()
-  }
-
-  let editLinkRequest = 0
-  watch(
-    [
-      () => route.query.action,
-      () => route.query.editId,
-      () => route.query.tenantId,
-      () => tenant.tenantId,
-      () => canMutateConfig.value,
-    ],
-    async ([action, editId, queryTenant]) => {
-      const request = ++editLinkRequest
-      const id = Number(editId)
-      const targetTenant = String(queryTenant || tenant.tenantId)
-      const editLinkRequestIsEligible =
-        action === 'edit' &&
-        canMutateConfig.value &&
-        Number.isSafeInteger(id) &&
-        id > 0 &&
-        !!targetTenant &&
-        !jdVisible.value
-      if (!editLinkRequestIsEligible) return
-      try {
-        const row = await jobApi.getDefinition(id, targetTenant)
-        if (request !== editLinkRequest || route.query.action !== 'edit') return
-        await router.replace({
-          query: { ...route.query, action: undefined, editId: undefined },
-        })
-        if (route.path === '/jobs/definitions') openEdit(row)
-      } catch {
-        // Keep the deep link intact so refresh can retry after a transient failure.
-      }
-    },
-    { immediate: true },
-  )
-
-  async function submitEdit() {
-    if (editingId.value == null) return
-    const valid = await editFormRef.value
-      ?.validate()
-      .catch((errors: Record<string, Array<{ message?: string }>> | unknown) => {
-        const firstField =
-          errors && typeof errors === 'object' ? Object.keys(errors as object)[0] : null
-        if (firstField) editFormRef.value?.scrollToField(firstField)
-        return false
-      })
-    if (!valid) return
-    editSaving.value = true
-    try {
-      // 提交完整可编辑字段(对齐 BE JobDefinitionUpdateRequest),
-      // 不再仅传 executionMode + watermarkField。
-      // jobCode / jobType 在 BE 视为不可改字段,这里不传。
-      await jobApi.updateDefinition(editingId.value, {
-        tenantId: editingTenantId.value,
-        jobName: editForm.jobName.trim() || undefined,
-        bizType: editForm.bizType.trim() || undefined,
-        ...(canManageSystem.value
-          ? {
-              workerGroup: editForm.workerGroup.trim() || undefined,
-              queueCode: editForm.queueCode || undefined,
-            }
-          : {}),
-        dagEnabled: editForm.dagEnabled,
-        shardStrategy: editForm.shardStrategy.trim() || undefined,
-        executionMode: editForm.executionMode,
-        // 仅 INCREMENTAL 时回写值;其它模式回写空串让后端清字段
-        watermarkField:
-          editForm.executionMode === 'INCREMENTAL' ? editForm.watermarkField.trim() : '',
-        retryPolicy: editForm.retryPolicy.trim() || undefined,
-        retryMaxCount: editForm.retryMaxCount,
-        timeoutSeconds: editForm.timeoutSeconds,
-        executionHandler: editForm.executionHandler.trim() || undefined,
-        paramSchema: editForm.paramSchema.trim() || undefined,
-        defaultParams: editForm.defaultParams.trim() || undefined,
-        priority: editForm.priority,
-        enabled: editForm.enabled,
-        description: editForm.description.trim() || undefined,
-      })
-      ElMessage.success(t('jobDefinitionList.updateSuccess', { code: editingJobCode.value }))
-      editDirty.markPristine()
-      jdVisible.value = false
-      await refetch()
-    } finally {
-      editSaving.value = false
-    }
-  }
 
   {
     const q = route.query

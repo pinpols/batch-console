@@ -240,6 +240,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, h, onMounted, reactive, ref, watch, type Component } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
@@ -294,7 +295,7 @@
     ensureWriteAvailable,
   } = useWriteAvailability()
   const auth = useAuthStore()
-  const canExportForensics = computed(() => auth.hasPermission('ROLE_ADMIN'))
+  const canExportForensics = computed(() => auth.hasPermission(AUTHORITY_ROLES.ADMIN))
   const forensicDateFrom = ref(todayBusinessDate())
   const forensicDateTo = ref(todayBusinessDate())
   const forensicJobCodeText = ref('')

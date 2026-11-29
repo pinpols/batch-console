@@ -102,7 +102,7 @@
         </el-table-column>
         <DatetimeColumn prop="createdAt" :label="t('configSyncLogsTab.colTime')" width="170" />
         <el-table-column
-          v-if="auth.hasPermission('ROLE_ADMIN')"
+          v-if="auth.hasPermission(AUTHORITY_ROLES.ADMIN)"
           :label="t('configSyncLogsTab.colActions')"
           width="120"
         >
@@ -133,6 +133,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
@@ -240,7 +241,7 @@
 
   async function reconcileLog(row: Record<string, unknown>) {
     const syncLogReconciliationIsUnavailable =
-      !auth.hasPermission('ROLE_ADMIN') ||
+      !auth.hasPermission(AUTHORITY_ROLES.ADMIN) ||
       reconcilingId.value !== null ||
       row.syncDirection !== 'IMPORT' ||
       row.syncStatus !== 'RUNNING' ||

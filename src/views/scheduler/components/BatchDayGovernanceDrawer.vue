@@ -204,6 +204,7 @@
   </el-drawer>
 </template>
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onBeforeUnmount, ref, shallowReactive, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
@@ -252,7 +253,7 @@
     () => canWriteSystem.value && !recoveryBlocked.value && Boolean(actor.value),
   )
   const canRead = computed(() =>
-    ['ROLE_ADMIN', 'ROLE_AUDITOR', 'ROLE_TENANT_ADMIN'].some(hasPermission),
+    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some(hasPermission),
   )
   const selectedDate = ref(props.bizDate || todayBusinessDate())
   const fromDate = ref('')

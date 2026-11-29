@@ -83,6 +83,7 @@
   </SectionCard>
 </template>
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { getAtomicRuntimeStatus, type AtomicRuntimeStatus } from '@/api/atomicRuntime'
@@ -98,7 +99,7 @@
       : t('atomicRuntime.unknown')
   }
   const { hasPermission } = usePermission()
-  const canRead = computed(() => hasPermission('ROLE_ADMIN') || hasPermission('ROLE_TENANT_ADMIN'))
+  const canRead = computed(() => hasPermission(AUTHORITY_ROLES.ADMIN) || hasPermission(AUTHORITY_ROLES.TENANT_ADMIN))
   const loading = ref(false)
   const loadError = ref(false)
   const runtime = ref<AtomicRuntimeStatus | null>(null)

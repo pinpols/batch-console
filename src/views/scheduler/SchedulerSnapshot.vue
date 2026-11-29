@@ -495,6 +495,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, nextTick, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
@@ -561,7 +562,7 @@
   const KPI_KEYS: PanelKey[] = ['policies', 'queues', 'workers', 'history']
   const workerStates = computed(() => summarizeWorkerStates(snap.value?.workers ?? []))
   const canReadWaits = computed(() =>
-    ['ROLE_ADMIN', 'ROLE_AUDITOR', 'ROLE_TENANT_ADMIN'].some((role) => hasPermission(role)),
+    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some((role) => hasPermission(role)),
   )
 
   function openSnapshotPanel(panel: PanelKey) {
