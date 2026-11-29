@@ -506,6 +506,8 @@ export class BatchDayGovernanceFixture extends ControlProgressFixture {
 export class AtomicTaskConfigFixture extends BatchDayGovernanceFixture {
   readonly tenantAdminConfigName = `atomic-ui-${randomUUID()}`
   readonly adminConfigName = `atomic-admin-${randomUUID()}`
+  readonly shellConfigName = `atomic-shell-${randomUUID()}`
+  readonly httpConfigName = `atomic-http-${randomUUID()}`
   readonly auditorConfigName = `atomic-auditor-${randomUUID()}`
   readonly userConfigName = `atomic-user-${randomUUID()}`
   private atomicPrepared = false
@@ -567,6 +569,8 @@ export class AtomicTaskConfigFixture extends BatchDayGovernanceFixture {
     return [
       this.tenantAdminConfigName,
       this.adminConfigName,
+      this.shellConfigName,
+      this.httpConfigName,
       this.auditorConfigName,
       this.userConfigName,
     ].join(',')
