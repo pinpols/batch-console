@@ -57,21 +57,20 @@ export const smokeRoutes: RouteCheck[] = [
   pageRoute('/jobs/definitions'),
   pageRoute('/workflow/definitions'),
   pageRoute('/workflow/designer'),
-  // Runs / 执行与观测
-  pageRoute('/runs'),
+  // 执行与观测（/runs 已下线并重定向至 /monitor/job-instances）
   pageRoute('/monitor/job-instances'),
   pageRoute('/monitor/job-steps'),
   pageRoute('/monitor/workflow-runs'),
   // /logs 已 redirect 到 /observability/queries?tab=executionLogs,smoke 不再列
   pageRoute('/observability/alerts'),
+  pageRoute('/observability/job-monitoring-policies'),
   pageRoute('/observability/alert-routings'),
   pageRoute('/observability/trace'),
   pageRoute('/observability/lineage'),
-  pageRoute('/observability/audits'),
-  pageRoute('/observability/operation-audits'),
+  pageRoute('/observability/audit'),
+  pageRoute('/observability/usage'),
   pageRoute('/observability/outbox'),
   pageRoute('/observability/queries'),
-  pageRoute('/system/event-catalog'),
   // 调度与治理
   // /scheduler/catch-up-approvals 已 redirect 到 /approvals?tab=catch-up,smoke 不再列
   pageRoute('/scheduler/snapshot'),
@@ -82,18 +81,13 @@ export const smokeRoutes: RouteCheck[] = [
   pageRoute('/governance/queues'),
   pageRoute('/workers/management'),
   pageRoute('/system/triggers'),
-  pageRoute('/ops/custom-task-types'),
-  pageRoute('/ops/worker-fingerprints'),
-  pageRoute('/ops/capacity-profile'),
-  pageRoute('/ops/asset-freshness'),
   pageRoute('/ops/shard-catalog'),
-  pageRoute('/ops/tenant-placements'),
   pageRoute('/ops/batch-day-replay'),
-  // 系统
+  // 平台管理
   pageRoute('/system/tenants'),
   pageRoute('/system/user-accounts'),
   pageRoute('/system/me'),
-  pageRoute('/system/users'),
+  pageRoute('/system/settings'),
   pageRoute('/system/api-keys'),
   pageRoute('/system/parameters'),
   pageRoute('/system/notifications'),

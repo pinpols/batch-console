@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-29 信息架构真实后端联调验收、E2E 对齐与文档同步
+
+- 对齐 Playwright E2E 套件与信息架构批次 2–4 变更：更新 `e2e/support/app.ts` 冒烟路由清单、`e2e/runs-and-palette.spec.ts`（`/runs` 下线重定向验证）、`e2e/self-service.spec.ts`（管理员重跑/补偿卡片直达作业运行页）与 `e2e/system-pages.spec.ts`（`/system/users` 与 `/system/event-catalog` 重定向验证），并在本地真实后端全量通过。
+- 同步更新 `docs/user-guide/role-page-matrix.md`、`docs/engineering/page-naming-convention.md`、`docs/engineering/product-ia-remediation-plan-2026-11-06.md` 与 `docs/backlog/frontend-ui-acceptance-2026-11-02.md`，补齐四角色真实后端联调验收证据。
+
 ## 2026-11-28 工作流单日活跃运行上限设置与冲突提示
 
 - 工作流定义详情概览新增单日活跃运行上限展示（默认 1），操作区支持在 1–64 范围内调整并提示作用范围与配置变更权限；降额遇高槽占用时透出后端 409 可重试冲突提示。

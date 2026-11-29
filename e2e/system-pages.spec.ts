@@ -41,14 +41,15 @@ test.describe('user accounts (用户账户)', () => {
   })
 })
 
-test.describe('user role (用户 & 角色)', () => {
+test.describe('user role (权限自查重定向)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
   })
 
-  test('用户 & 角色页面可打开', async ({ page }) => {
+  test('旧路径 /system/users 重定向至我的账户权限自查页签', async ({ page }) => {
     await page.goto('/system/users')
-    await expectPageTitle(page, '权限自查')
+    await expect(page).toHaveURL(/\/system\/me\?tab=permissions/, { timeout: 10_000 })
+    await expectPageTitle(page, '我的账户')
   })
 })
 
@@ -104,14 +105,15 @@ test.describe('system parameters (系统参数)', () => {
   })
 })
 
-test.describe('event catalog (事件目录)', () => {
+test.describe('event catalog (事件目录重定向)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
   })
 
-  test('事件目录页面可打开', async ({ page }) => {
+  test('旧路径 /system/event-catalog 重定向至通知与投递事件目录页签', async ({ page }) => {
     await page.goto('/system/event-catalog')
-    await expectPageTitle(page, '事件目录')
+    await expect(page).toHaveURL(/\/system\/notifications\?tab=eventCatalog/, { timeout: 10_000 })
+    await expectPageTitle(page, '通知与投递')
   })
 })
 

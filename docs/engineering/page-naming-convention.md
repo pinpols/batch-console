@@ -37,7 +37,7 @@
 | 一级域 (slug) | 中文名       | 心智                                                     | 例子页面                                               |
 | ------------- | ------------ | -------------------------------------------------------- | ------------------------------------------------------ |
 | `workspace`   | 工作台       | dashboard / 概览 / 审批 / 报表 / 自助服务                | OpsSummary, Approvals, Reports                         |
-| `runs`        | 运行         | 实时运行态 / 排障 / Trace / 运维诊断                     | RunsOverview, JobInstance, WorkflowRun, Trace          |
+| `runs`        | 运行         | 实时运行态 / 排障 / Trace / 运维诊断                     | JobInstance, WorkflowRun, Trace, Diagnostic            |
 | `jobs`        | 作业与工作流 | 定义层 / 编辑器；系统 Pipeline 只读 | JobDefinition, WorkflowDef, WorkflowDesigner |
 | `files`       | 文件         | 模板 / 渠道 / 实时文件 / 到达组 / 管道观测               | FileList, FileTemplate, FileChannel, ArrivalGroup      |
 | `scheduling`  | 调度         | Worker / 触发器 / 调度快照 / 批次日 / 配额               | WorkerManagement, TriggerList, SchedulerSnapshot       |
@@ -46,7 +46,7 @@
 
 ### 当前导航映射
 
-原领域表用于新页面职责选择；实际分组以 `navigationGroupOrder` 和中英文 `nav.group` 为准：`workspace→workspace`、`runs→monitor`、`jobs→definitions`、`files→files`、`scheduling→scheduling`、`admin→system`、`alerting→alerting`。这些 key 分别显示为工作台、运行监控、准备作业、文件管理、调度资源、平台管理、告警投递，不据名称推断权限。
+原领域表用于新页面职责选择；实际分组以 `navigationGroupOrder` 和中英文 `nav.group` 为准：`workspace→workspace`、`runs→monitor`、`jobs→definitions`、`files→files`、`scheduling→scheduling`、`admin→system`、`alerting→alerting`。这些 key 分别显示为工作台、运行监控、作业编排、文件管理、调度资源、平台管理、告警投递，不据名称推断权限。
 
 侧栏与搜索菜单需要更精简的名称时，可通过 `NavigationItem.titleKey` 设置菜单文案；页面标题保持业务全称，命令搜索同时匹配简称和页面全称。
 
@@ -54,7 +54,7 @@
 
 | 维度       | 规则                                   | 例子                               |
 | ---------- | -------------------------------------- | ---------------------------------- |
-| URL        | `/{一级域}/{二级 slug}` 或 `/{一级域}` | `/alerting/alerts`、`/runs`        |
+| URL        | `/{一级域}/{二级 slug}` 或 `/{一级域}` | `/alerting/alerts`、`/monitor/job-instances` |
 | 代码目录   | `src/views/{一级域}/`                  | `src/views/alerting/AlertList.vue` |
 | 侧边栏分组 | `nav.group.{一级域}` 的 i18n key       | `nav.group.alerting: '告警投递'` |
 
