@@ -1,7 +1,7 @@
 <template>
   <PageContainer>
     <div class="me-page">
-      <PageHeader />
+      <PageHeader compact />
 
       <el-tabs v-model="activeTab" class="pill-tabs">
         <el-tab-pane :label="t('myAccount.tabAccount')" name="account">

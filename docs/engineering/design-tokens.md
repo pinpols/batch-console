@@ -16,6 +16,15 @@
 - 保存、提交、取消等文字明确的表单动作默认不附加图标；图标保留给刷新、下载、复制等可稳定识别的工具动作，纯图标按钮必须提供可访问名称或 tooltip。
 - 提交按钮提供 loading 状态，执行期间禁用可能丢失输入或重复触发的次操作；表单绑定 `submit` 事件并为表单内主按钮使用原生 submit 语义，保证键盘可操作。
 
+## 浮层与抽屉视觉基线
+
+抽屉、对话框与无遮罩主从检查器统一沿用「时刻表方向」的卡片层次（2026-11-29 确立，实现在 `src/styles/element-override.css`）：
+
+- **外轮廓与响应式回落**：桌面宽屏（`>= 960px` / `60rem`）下左右抽屉（`.el-drawer.rtl` / `.el-drawer.ltr`）四周留 `12px` 外边距（`height: calc(100% - 24px)`）、四角统一 `var(--radius-content)` 圆角、`1px solid var(--color-border)` 描边与柔和投影；`< 960px` 自动回落全高贴边以保护空间；移动端（`<= 640px` / `40rem`）保持全宽无圆角。
+- **头 / 身 / 脚底色分层**：抽屉 Header 与 Footer 使用 `var(--color-bg-subtle)` 浅底 + `1px solid var(--color-border-light)` 稳固上下边界；Body 保持 `var(--color-bg-card)` 纯白底，内部继续使用 `FormSection` 的“标题 + 说明 + 浅分隔线”，不将正文改灰再套白卡片，避免视觉琐碎沉重。
+- **模态遮罩与关闭按钮**：模态遮罩使用轻雾半透明底（浅色 `rgb(15 23 42 / 24%)`，深色 `rgb(2 6 23 / 54%)`）配合 `backdrop-filter: blur(2px)`（`prefers-reduced-motion` 下关闭模糊）；抽屉关闭按钮统一为 `30×30` 圆角悬停块（`--radius-control` + `--color-bg-hover`）。
+- **无遮罩主从检查器**：`SplitDetailInspector` 在 `>= 1100px` 宽屏下以 `var(--color-bg-card)` 卡片 + `var(--color-bg-subtle)` 头部呈现，与主列表平级并排，不叠加模态遮罩；窄屏自动回落 `DetailDrawer`。
+
 ## Element Plus 样式加载顺序
 
 `main.ts` 整包引入 `element-plus/dist/index.css`，之后加载 `src/styles/` 的覆盖规则；`vite.config.ts` 的 `ElementPlusResolver` 必须保持 `importStyle: false`。若开启按需样式，组件 CSS 会在运行时排到覆盖规则之后，同优先级下覆盖主题（2026-11-04 抽屉头部、底色失效即此原因）。

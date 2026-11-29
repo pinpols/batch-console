@@ -2,6 +2,7 @@
   import { computed, ref, watch } from 'vue'
   import { ElMessage } from 'element-plus'
   import { useI18n } from 'vue-i18n'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import { useDesignerStore } from '../store/useDesignerStore'
 
   type EdgeType = 'SUCCESS' | 'FAILURE' | 'CONDITION' | 'ALWAYS'
@@ -72,12 +73,14 @@
 </script>
 
 <template>
-  <el-dialog
-    :model-value="modelValue"
+  <FormDialog
+    :visible="modelValue"
     :title="t('workflowDesignerMvp.dependency.createTitle')"
-    width="min(480px, calc(100% - 32px))"
-    append-to-body
-    @close="close"
+    size="sm"
+    :submit-disabled="!canSubmit"
+    :submit-text="t('workflowDesignerMvp.dependency.createAction')"
+    @update:visible="(v) => emit('update:modelValue', v)"
+    @submit="submit"
   >
     <el-form label-position="top">
       <div class="dependency-create__endpoints">
@@ -128,15 +131,7 @@
         :title="t('workflowDesignerMvp.dependency.createHint')"
       />
     </el-form>
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button @click="close">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :disabled="!canSubmit" @click="submit">
-          {{ t('workflowDesignerMvp.dependency.createAction') }}
-        </el-button>
-      </div>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

@@ -61,34 +61,36 @@
       </template>
     </EmptyState>
     <template v-else>
-      <el-table
-        ref="tableRef"
-        :data="data as Record<PropertyKey, unknown>[]"
-        v-loading="loading"
-        :max-height="autoFillHeight ? fillMaxHeight : undefined"
-        stripe
-        size="small"
-        highlight-current-row
-        :border="border"
-        class="pro-table__table console-table"
-        v-bind="$attrs"
-      >
-        <!-- 默认插槽透出 isColVisible:接入列设置的页面用它给每列加 v-if;
+      <div class="pro-table__body" :class="{ 'is-refreshing': loading }">
+        <div v-if="loading" class="pro-table__progress" aria-hidden="true" />
+        <el-table
+          ref="tableRef"
+          :data="data as Record<PropertyKey, unknown>[]"
+          :max-height="autoFillHeight ? fillMaxHeight : undefined"
+          stripe
+          size="small"
+          highlight-current-row
+          :border="border"
+          class="pro-table__table console-table"
+          v-bind="$attrs"
+        >
+          <!-- 默认插槽透出 isColVisible:接入列设置的页面用它给每列加 v-if;
              不读这两个 slot prop 的旧页面行为完全不变(向后兼容) -->
-        <slot :is-col-visible="isColVisible" :visible-keys="visibleKeys" />
-        <!-- 空态留在表体内，列头保留。有筛选时统一「筛选无结果 + 重置」，
+          <slot :is-col-visible="isColVisible" :visible-keys="visibleKeys" />
+          <!-- 空态留在表体内，列头保留。有筛选时统一「筛选无结果 + 重置」，
              不用页面的新建引导；无筛选时才用 #empty。 -->
-        <template #empty>
-          <ListEmptyState
-            v-if="hasActiveFilters"
-            filtered
-            :filtered-description="resolvedFilteredEmpty"
-            @reset="emit('reset')"
-          />
-          <slot v-else-if="$slots.empty" name="empty" />
-          <EmptyState v-else variant="empty" :description="resolvedEmpty" :image-size="80" />
-        </template>
-      </el-table>
+          <template #empty>
+            <ListEmptyState
+              v-if="hasActiveFilters"
+              filtered
+              :filtered-description="resolvedFilteredEmpty"
+              @reset="emit('reset')"
+            />
+            <slot v-else-if="$slots.empty" name="empty" />
+            <EmptyState v-else variant="empty" :description="resolvedEmpty" :image-size="80" />
+          </template>
+        </el-table>
+      </div>
       <ProPagination
         v-if="showPager && paginationMode === 'cursor'"
         class="pro-table__pager"
@@ -450,11 +452,15 @@
   /* 工具行:实时状态/批量条在左、列设置在右,正常文档流一行。
      此前 height:0 + 绝对定位把内容叠进表头(「●实时」压住「状态」列),已废弃该 hack。 */
   .pro-table__toolbar {
-    min-height: 28px;
-    margin: 0 0 10px;
+    min-height: 0;
+    margin: 0;
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .pro-table__toolbar:has(> *) {
+    margin-bottom: 10px;
   }
 
   .pro-table__col-settings {
@@ -484,6 +490,44 @@
     gap: 4px;
     max-height: 320px;
     overflow-y: auto;
+  }
+
+  .pro-table__body {
+    position: relative;
+  }
+
+  .pro-table__body.is-refreshing :deep(.el-table__body-wrapper) {
+    opacity: 0.58;
+    transition: opacity 0.16s ease;
+    pointer-events: none;
+  }
+
+  .pro-table__progress {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    z-index: 5;
+    overflow: hidden;
+    border-radius: var(--radius-content) var(--radius-content) 0 0;
+    background: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  }
+
+  .pro-table__progress::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 36%;
+    background: var(--color-primary);
+    animation: pro-table-progress-slide 1.1s ease-in-out infinite;
+  }
+
+  @keyframes pro-table-progress-slide {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(380%);
+    }
   }
 
   .pro-table__pager {

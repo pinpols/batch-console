@@ -218,10 +218,6 @@
 </script>
 
 <style scoped>
-  .wrap-cell {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
   .level-hint {
     margin-top: 6px;
     color: var(--color-text-secondary);

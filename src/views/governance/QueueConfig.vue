@@ -501,7 +501,7 @@
       @save="saveCalendar"
     />
 
-    <FormDrawer
+    <FormDialog
       v-model:visible="holidayDialogVisible"
       :title="
         holidayEditingId == null
@@ -513,7 +513,7 @@
       :saving="saving"
       @submit="saveHoliday"
     >
-      <el-form :model="holidayForm" label-width="120px">
+      <el-form :model="holidayForm" label-position="top">
         <el-form-item :label="t('queueConfig.fieldBizDate')" required
           ><el-date-picker
             v-model="holidayForm.bizDate"
@@ -535,12 +535,12 @@
             show-word-limit
         /></el-form-item>
       </el-form>
-    </FormDrawer>
+    </FormDialog>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
-  import FormDrawer from '@/components/common/FormDrawer.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import {
     filterGovernanceQueues,
     filterGovernanceWindows,

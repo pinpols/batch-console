@@ -8862,6 +8862,7 @@ export interface components {
       pageNo?: number
       /** Format: int32 */
       pageSize?: number
+      cursor?: string
     }
     BatchDayWindowQueryRequest: {
       tenantId?: string
@@ -9214,6 +9215,9 @@ export interface components {
       compensationType: string
       /** Format: int64 */
       targetId?: number
+      targetInstanceNo?: string
+      jobCode?: string
+      channelCode?: string
       workflowCode?: string
       /** Format: date */
       bizDate?: string
@@ -9526,6 +9530,10 @@ export interface components {
         [key: string]: unknown
       }
       secretStatus?: string
+      rotationWindowStartAt?: string
+      rotationWindowEndAt?: string
+      effectiveFromAt?: string
+      effectiveToAt?: string
       reason?: string
     }
     SecretVersionRevokeRequest: {
@@ -9623,12 +9631,14 @@ export interface components {
       tenantId: string
       /** Format: int64 */
       fileId: number
+      channelCode?: string
       reason?: string
     }
     PresignDownloadFileRequest: {
       tenantId: string
       /** Format: int64 */
       fileId: number
+      approvalId?: string
       reason?: string
     }
     FileArrivalGroupActionRequest: {
@@ -9636,6 +9646,8 @@ export interface components {
       fileGroupCode: string
       action: string
       reason?: string
+      /** Format: int64 */
+      extendWaitSeconds?: number
     }
     AiChatRequest: {
       /** @description 租户 id;可由请求体或请求头携带(两者都给时须一致)。 */
@@ -11179,6 +11191,12 @@ export interface components {
     ConsoleLoginRequest: {
       username: string
       password: string
+      /** @description Optional RSA-OAEP-SHA256 wrapped AES-256-GCM key for encrypted login payloads. */
+      encryptedKey?: string
+      /** @description Optional AES-GCM initialization vector for encrypted login payloads. */
+      iv?: string
+      /** @description Optional AES-GCM encrypted JSON credential payload. */
+      ciphertext?: string
       /** @description Optional risk-based captcha credential. Required only after the account/IP failure count crosses the threshold (login-protection enabled). Non-secret; always sent as a top-level plaintext field even on the encrypted login path. Format depends on the provider-specific token returned by the configured third-party CAPTCHA service. */
       captchaToken?: string | null
     }
@@ -12284,6 +12302,11 @@ export interface components {
       mode: 'SKIP_EXISTING' | 'UPSERT'
       /** @default false */
       dryRun: boolean
+      /**
+       * @description 严格事务模式：true 时任一 spec apply 失败即整体回滚；默认 false 保留部分成功语义。
+       * @default false
+       */
+      strict: boolean
       jobDefinitions?: components['schemas']['JobDefinitionSpec'][]
       workflowDefinitions?: components['schemas']['WorkflowDefinitionSpec'][]
       fileChannels?: components['schemas']['FileChannelSpec'][]
@@ -14103,8 +14126,6 @@ export interface components {
   }
   responses: never
   parameters: {
-    RequestIdHeader: string
-    TraceIdHeader: string
     TenantIdHeader: string
     TenantIdQuery: string
     CalendarCodeQuery: string
@@ -14131,8 +14152,6 @@ export interface components {
     TraceIdFilter: string
     /** @description Filter by file ID */
     FileIdFilter: number
-    /** @description Filter by acknowledged state (true = non-OPEN, false = OPEN) */
-    AcknowledgedFilter: boolean
     /** @description Filter by audit operation type (exact match) */
     OperationTypeFilter: string
     /** @description Filter by operator ID (partial match) */
@@ -14161,7 +14180,6 @@ export interface components {
     RunStatusFilter: string
     /** @description Filter by job instance ID */
     JobInstanceIdFilter: number
-    OperatorIdHeader: string
     IdempotencyKeyHeader: string
   }
   requestBodies: never

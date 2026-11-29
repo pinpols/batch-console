@@ -94,7 +94,7 @@
       </ProTable>
     </SectionCard>
 
-    <FormDrawer
+    <FormDialog
       v-model:visible="createVisible"
       :title="t('apiKeyList.dialogCreateTitle')"
       :description="t('apiKeyList.formDescription')"
@@ -144,7 +144,7 @@
           />
         </el-form-item>
       </el-form>
-    </FormDrawer>
+    </FormDialog>
 
     <el-dialog
       v-model="rawKeyVisible"
@@ -222,7 +222,7 @@
 </template>
 
 <script setup lang="ts">
-  import FormDrawer from '@/components/common/FormDrawer.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { ref, reactive, computed } from 'vue'
   import { useI18n } from 'vue-i18n'
@@ -244,6 +244,7 @@
     type CreateApiKeyResponse,
   } from '@/api/apiKeys'
   import { toPageResult } from '@/api/adapters'
+  import { copyText } from '@/utils/clipboard'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -273,11 +274,11 @@
 
   async function copyRawKey() {
     if (!createdKey.value?.rawKey) return
-    try {
-      await navigator.clipboard.writeText(createdKey.value.rawKey)
+    const ok = await copyText(createdKey.value.rawKey)
+    if (ok) {
       copied.value = true
       ElMessage.success(t('apiKeyList.copySuccess'))
-    } catch {
+    } else {
       ElMessage.error(t('apiKeyList.copyFail'))
     }
   }

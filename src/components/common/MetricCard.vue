@@ -1,7 +1,14 @@
 <template>
   <el-card
     class="metric-card"
-    :class="[toneClass, { 'metric-card--clickable': clickable, 'metric-card--active': active }]"
+    :class="[
+      toneClass,
+      {
+        'metric-card--clickable': clickable,
+        'metric-card--active': active,
+        'metric-card--muted': isZero,
+      },
+    ]"
     shadow="never"
     :role="clickable ? 'button' : undefined"
     :tabindex="clickable ? 0 : undefined"
@@ -85,6 +92,18 @@
 
   .metric-card--neutral {
     --metric-tone: var(--color-text-secondary);
+  }
+  .metric-card--muted {
+    background: color-mix(in srgb, var(--color-bg-card) 86%, var(--color-bg-subtle));
+    border-color: var(--color-border-light);
+    box-shadow: none;
+  }
+  .metric-card--muted .metric-card__value {
+    color: var(--color-text-tertiary);
+    font-weight: 500;
+  }
+  .metric-card--muted .metric-card__description {
+    opacity: 0.78;
   }
   .metric-card--info {
     --metric-tone: var(--el-color-primary);

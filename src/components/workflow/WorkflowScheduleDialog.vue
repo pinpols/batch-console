@@ -1,9 +1,11 @@
 <template>
-  <el-dialog
-    v-model="visible"
+  <FormDialog
+    v-model:visible="visible"
     :title="t('workflowDefinitionList.scheduleTitle')"
-    width="min(640px, calc(100% - 32px))"
-    :close-on-click-modal="false"
+    size="md"
+    :saving="saving"
+    :submit-disabled="!canEdit || loading || expressionMissing"
+    @submit="save"
   >
     <el-form v-loading="loading" label-position="top" @submit.prevent>
       <!-- 存量数据可能是“Cron + 手动”这类调度器不会注册的组合，打开时改为兼容值并说明 -->
@@ -74,18 +76,7 @@
         :closable="false"
       />
     </el-form>
-    <template #footer>
-      <el-button @click="visible = false">{{ t('common.cancel') }}</el-button>
-      <el-button
-        type="primary"
-        :loading="saving"
-        :disabled="!canEdit || loading || expressionMissing"
-        @click="save"
-      >
-        {{ t('common.save') }}
-      </el-button>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>
 
 <script setup lang="ts">
@@ -97,6 +88,7 @@
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { validateWorkflowScheduleLengths } from '@/utils/workflowScheduleValidation'
   import FormSection from '@/components/common/FormSection.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
 
   /**
    * 工作流调度设置：从列表行内迁到设计器后的唯一编辑入口。

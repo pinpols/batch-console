@@ -68,6 +68,18 @@
             />
           </el-form-item>
         </ListPageQueryBar>
+        <!-- 深链申请人回显(自助服务「我的申请」传 ?requester=me) -->
+        <ActiveFilterBar
+          v-if="filters.requesterId"
+          :items="[
+            {
+              key: 'requester',
+              label: `${t('approvals.colRequester')}: ${filters.requesterId}`,
+              type: 'info',
+            },
+          ]"
+          @remove="clearRequesterFilter"
+        />
       </template>
 
       <template #toolbar>
@@ -338,6 +350,7 @@
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import ActiveFilterBar from '@/components/common/ActiveFilterBar.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
@@ -398,6 +411,11 @@
     keyword: '',
     requesterId: requesterFilter,
   })
+  function clearRequesterFilter() {
+    filters.requesterId = ''
+    page.value = 1
+    void load()
+  }
   const hasActiveFilters = computed(
     () => !!(filters.status || filters.type || filters.keyword || filters.requesterId),
   )
@@ -901,11 +919,6 @@
     min-width: 0;
     flex-direction: column;
     gap: var(--space-xs);
-    overflow-wrap: anywhere;
-  }
-
-  .wrap-cell {
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
 

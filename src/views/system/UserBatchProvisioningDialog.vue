@@ -225,7 +225,7 @@
     width="min(520px, 96vw)"
     append-to-body
   >
-    <el-form v-if="draft" label-width="110px">
+    <el-form v-if="draft" label-position="top">
       <el-form-item :label="t('userBatch.tenant')">
         <el-input v-model="draft.tenantId" :disabled="!isPlatformAdmin" maxlength="64" />
       </el-form-item>
@@ -271,6 +271,8 @@
     type UserBatchPreview,
   } from '@/api/userAccounts'
   import { filterRoleOptionsFor } from '@/utils/roleOptions'
+  import { downloadBlob } from '@/utils/download'
+  import { copyText } from '@/utils/clipboard'
   import { useAuthStore } from '@/stores/auth'
 
   defineProps<{ modelValue: boolean }>()
@@ -338,12 +340,7 @@
     busy.value = true
     try {
       const blob = await downloadUserBatchTemplate()
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = 'accounts-template.xlsx'
-      anchor.click()
-      URL.revokeObjectURL(url)
+      downloadBlob(blob, 'accounts-template.xlsx')
     } finally {
       busy.value = false
     }
@@ -452,12 +449,9 @@
   }
 
   async function copyPassword(password: string) {
-    try {
-      await navigator.clipboard.writeText(password)
-      ElMessage.success(t('userBatch.copied'))
-    } catch {
-      ElMessage.error(t('userBatch.copyFailed'))
-    }
+    const ok = await copyText(password)
+    if (ok) ElMessage.success(t('userBatch.copied'))
+    else ElMessage.error(t('userBatch.copyFailed'))
   }
 </script>
 

@@ -1,6 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader>
+    <PageHeader compact>
       <!-- Trace 快搜收进页头右侧(用户反馈:原独占整行大条太浪费);hint 收进 tooltip -->
       <template #actions>
         <el-tooltip :content="t('observability.traceQuickHint')" placement="bottom">

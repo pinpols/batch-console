@@ -47,4 +47,19 @@ describe('buildAttentionItems', () => {
       ['openAlerts', 3],
     ])
   })
+
+  it('Outbox 重试积压携带与后端统计一致的多状态过滤参数', () => {
+    const items = buildAttentionItems({ ...quiet, outboxRetryBacklog: 3 })
+    expect(items).toEqual([
+      {
+        key: 'outboxRetryBacklog',
+        tone: 'warning',
+        count: 3,
+        action: {
+          kind: 'route',
+          path: '/observability/outbox?tab=retry&status=WAITING,RUNNING,FAILED',
+        },
+      },
+    ])
+  })
 })

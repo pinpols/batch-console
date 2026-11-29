@@ -52,7 +52,7 @@
           ref="formRef"
           :model="form"
           :rules="rules"
-          label-width="160px"
+          label-position="top"
           class="wizard-form"
           @submit.prevent
         >

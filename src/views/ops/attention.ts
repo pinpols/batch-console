@@ -90,7 +90,10 @@ const RULES: readonly AttentionRule[] = [
     key: 'outboxRetryBacklog',
     tone: 'warning',
     count: (s) => s.outboxRetryBacklog,
-    action: { kind: 'route', path: '/observability/outbox?tab=retry' },
+    action: {
+      kind: 'route',
+      path: '/observability/outbox?tab=retry&status=WAITING,RUNNING,FAILED',
+    },
   },
 ]
 
