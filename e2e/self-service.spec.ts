@@ -36,18 +36,19 @@ test.describe('self-service panel (自助服务)', () => {
     ).toBeTruthy()
   })
 
-  for (const [cardText, drawerBtn] of [
-    ['配额变更', '提交配额变更'],
-    ['重跑申请', '提交重跑申请'],
-    ['补偿申请', '提交补偿申请'],
-  ] as const) {
-    test(`${cardText}卡片 → drawer 打开 → 提交按钮可见`, async ({ page }) => {
-      // 卡片是整卡可点(article[role=button],内部无 <button>)
+  test('配额变更卡片 → drawer 打开 → 提交按钮可见', async ({ page }) => {
+    const card = page.locator('.service-card').filter({ hasText: '配额变更' }).first()
+    await card.click({ force: true })
+    const drawer = page.locator('.el-drawer:visible').first()
+    await expect(drawer).toBeVisible({ timeout: 6000 })
+    await expect(drawer.getByRole('button', { name: '提交配额变更' })).toBeVisible({ timeout: 5000 })
+  })
+
+  for (const cardText of ['重跑申请', '补偿申请'] as const) {
+    test(`管理员点击${cardText}卡片直达作业运行页`, async ({ page }) => {
       const card = page.locator('.service-card').filter({ hasText: cardText }).first()
       await card.click({ force: true })
-      const drawer = page.locator('.el-drawer:visible').first()
-      await expect(drawer).toBeVisible({ timeout: 6000 })
-      await expect(drawer.getByRole('button', { name: drawerBtn })).toBeVisible({ timeout: 5000 })
+      await expect(page).toHaveURL(/\/monitor\/job-instances/, { timeout: 10_000 })
     })
   }
 
