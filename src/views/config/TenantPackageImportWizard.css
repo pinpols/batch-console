@@ -144,12 +144,25 @@
   margin-left: 0;
 }
 
+.upload-zone__baseline-box {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-border-light);
+}
+
+.upload-zone__baseline-hint {
+  margin: 0 0 8px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
 .upload-zone__secondary-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 12px;
-  padding-top: 4px;
+  gap: 8px;
 }
 
 .upload-zone__toolbar-left :deep(.el-button.is-link:hover) {
