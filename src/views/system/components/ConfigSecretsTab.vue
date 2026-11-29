@@ -178,6 +178,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { ref, computed, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
@@ -260,7 +261,7 @@
         onClick: () => viewSecret(row),
       },
     ]
-    if (auth.hasPermission('ROLE_ADMIN')) {
+    if (auth.hasPermission(AUTHORITY_ROLES.ADMIN)) {
       actions.push({
         key: 'rotate',
         label: t('configSecretsTab.btnRotate'),

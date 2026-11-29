@@ -336,6 +336,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
@@ -390,9 +391,9 @@
   const auth = useAuthStore()
 
   /** 当前操作者是否平台 ADMIN(能授任意角色 + 任意租户);TENANT_ADMIN 只能管自己租户。 */
-  const isPlatformAdmin = computed(() => auth.hasPermission('ROLE_ADMIN'))
+  const isPlatformAdmin = computed(() => auth.hasPermission(AUTHORITY_ROLES.ADMIN))
   const canProvision = computed(
-    () => isPlatformAdmin.value || auth.hasPermission('ROLE_TENANT_ADMIN'),
+    () => isPlatformAdmin.value || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
 
   /**

@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -45,9 +46,9 @@
   // 使用统计限平台管理员/租户管理员/审计员，容量画像沿用 VIEWER 权限
   const canViewUsage = computed(
     () =>
-      auth.hasPermission('ROLE_ADMIN') ||
-      auth.hasPermission('ROLE_TENANT_ADMIN') ||
-      auth.hasPermission('ROLE_AUDITOR'),
+      auth.hasPermission(AUTHORITY_ROLES.ADMIN) ||
+      auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN) ||
+      auth.hasPermission(AUTHORITY_ROLES.AUDITOR),
   )
   const canViewCapacity = computed(() => permission.canAccessRole('VIEWER'))
 

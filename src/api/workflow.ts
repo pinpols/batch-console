@@ -29,12 +29,7 @@ export type WorkflowEdgeSaveItem = components['schemas']['WorkflowDefinitionSave
 /** 创建 / 更新工作流的完整请求体——复用 OpenAPI 生成类型。重新生成:`npm run gen:api`。 */
 export type SaveWorkflowRequest = components['schemas']['WorkflowDefinitionSaveRequest']
 
-export interface WorkflowTriggerRequest {
-  tenantId: string
-  bizDate: string
-  triggerType?: string
-  payload?: string
-}
+export type WorkflowTriggerRequest = components['schemas']['WorkflowTriggerRequest']
 
 export type WorkflowScheduleUpdateRequest = components['schemas']['WorkflowScheduleUpdateRequest']
 export type WorkflowActiveRunLimitPatchRequest =
@@ -179,17 +174,6 @@ export const workflowApi = {
 }
 
 /** 单条校验发现，与后端 `DagValidationResult.Finding` 1:1。`nodeCode` 与 `edgeId` 至多一个非空。 */
-export interface DagValidationFinding {
-  code: string
-  level: 'ERROR' | 'WARNING'
-  message: string
-  nodeCode?: string | null
-  edgeId?: string | null
-}
+export type DagValidationFinding = components['schemas']['DagValidationFinding']
 
-export interface DagValidationResult {
-  valid: boolean
-  /** @deprecated 兼容旧前端，next minor 删除。新代码请消费 findings */
-  errors: string[]
-  findings: DagValidationFinding[]
-}
+export type DagValidationResult = components['schemas']['DagValidationResult']

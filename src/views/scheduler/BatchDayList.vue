@@ -286,6 +286,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import BatchDayGovernanceDrawer from './components/BatchDayGovernanceDrawer.vue'
   import { CalendarDays } from '@lucide/vue'
   import { ref, reactive, computed, watch } from 'vue'
@@ -323,7 +324,7 @@
   const tenant = useTenantStore()
   const governanceVisible = ref(false)
   const canReadGovernance = computed(() =>
-    ['ROLE_ADMIN', 'ROLE_AUDITOR', 'ROLE_TENANT_ADMIN'].some(hasPermission),
+    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some(hasPermission),
   )
   const loading = ref(false)
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =

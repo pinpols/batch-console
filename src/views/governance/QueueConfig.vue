@@ -557,14 +557,10 @@
   import { toPageResult } from '@/api/adapters'
   import {
     governanceApi,
-    type GovernanceBatchWindowSavePayload,
     type GovernanceBatchWindowRow,
     type GovernanceCalendarHolidayRow,
-    type GovernanceCalendarHolidaySavePayload,
     type GovernanceCalendarRow,
-    type GovernanceCalendarSavePayload,
     type GovernanceQueueRow,
-    type GovernanceQueueSavePayload,
   } from '@/api/governance'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useTenantStore } from '@/stores/tenant'
@@ -588,7 +584,21 @@
   import HolidayMonthView from './HolidayMonthView.vue'
   import GovernanceWindowEditor from './GovernanceWindowEditor.vue'
   import { userErrorMessage } from '@/utils/userErrorMessage'
-  import { clampPage, optionalText } from './queueConfigSupport'
+  import { clampPage } from './queueConfigSupport'
+  import {
+    buildCalendarSavePayload,
+    buildHolidaySavePayload,
+    buildQueueSavePayload,
+    buildWindowSavePayload,
+    calendarRowToForm,
+    createEmptyCalendarForm,
+    createEmptyHolidayForm,
+    createEmptyQueueForm,
+    createEmptyWindowForm,
+    holidayRowToForm,
+    queueRowToForm,
+    windowRowToForm,
+  } from './queueConfigForms'
 
   const tenant = useTenantStore()
   const listRemote = ref(false)
@@ -675,20 +685,7 @@
   const holidayPage = ref(1)
   const holidayPageSize = ref(15)
 
-  const queueForm = reactive({
-    queueCode: '',
-    queueName: '',
-    queueType: 'MIXED',
-    maxRunningJobs: undefined as number | undefined,
-    maxRunningPartitions: undefined as number | undefined,
-    maxQps: undefined as number | undefined,
-    workerGroup: '',
-    resourceTag: '',
-    priorityPolicy: '',
-    fairShareWeight: undefined as number | undefined,
-    enabled: true,
-    description: '',
-  })
+  const queueForm = reactive(createEmptyQueueForm())
   const showQueueValidation = ref(false)
   const queueValidationErrors = computed(() => ({
     queueCode:
@@ -701,39 +698,13 @@
         : '',
   }))
 
-  const windowForm = reactive({
-    windowCode: '',
-    windowName: '',
-    timezone: 'Asia/Shanghai',
-    startTime: '00:00:00',
-    endTime: '23:59:59',
-    endStrategy: '',
-    outOfWindowAction: '',
-    allowCrossDay: false,
-    enabled: true,
-    description: '',
-  })
+  const windowForm = reactive(createEmptyWindowForm())
+  const calendarForm = reactive(createEmptyCalendarForm())
+  const holidayForm = reactive(createEmptyHolidayForm())
 
-  const calendarForm = reactive({
-    calendarCode: '',
-    calendarName: '',
-    timezone: 'Asia/Shanghai',
-    holidayRollRule: '',
-    catchUpPolicy: '',
-    catchUpMaxDays: undefined as number | undefined,
-    enabled: true,
-  })
-
-  const holidayForm = reactive({
-    bizDate: '',
-    dayType: 'HOLIDAY',
-    holidayName: '',
-    description: '',
-  })
-
-  function requireText(value: string, label: string) {
+  function requireField(value: string, labelKey: string) {
     const text = value.trim()
-    if (!text) throw new Error(t('queueConfig.requiredField', { label }))
+    if (!text) throw new Error(t('queueConfig.requiredField', { label: t(labelKey) }))
     return text
   }
 
@@ -935,20 +906,7 @@
     if (!canMutateConfig.value) return
     queueEditingId.value = null
     showQueueValidation.value = false
-    Object.assign(queueForm, {
-      queueCode: '',
-      queueName: '',
-      queueType: 'MIXED',
-      maxRunningJobs: undefined,
-      maxRunningPartitions: undefined,
-      maxQps: undefined,
-      workerGroup: '',
-      resourceTag: '',
-      priorityPolicy: '',
-      fairShareWeight: undefined,
-      enabled: true,
-      description: '',
-    })
+    Object.assign(queueForm, createEmptyQueueForm())
     queueDialogVisible.value = true
   }
 
@@ -956,41 +914,8 @@
     if (!canMutateConfig.value) return
     queueEditingId.value = row.id
     showQueueValidation.value = false
-    Object.assign(queueForm, {
-      queueCode: row.queueCode,
-      queueName: row.queueName,
-      queueType: row.queueType || 'MIXED',
-      maxRunningJobs: row.concurrentCap ?? undefined,
-      maxRunningPartitions: undefined,
-      maxQps: row.burstLimit ?? undefined,
-      workerGroup: '',
-      resourceTag: '',
-      priorityPolicy: '',
-      fairShareWeight: undefined,
-      enabled: row.enabled,
-      description: '',
-    })
+    Object.assign(queueForm, queueRowToForm(row))
     queueDialogVisible.value = true
-  }
-
-  function buildQueuePayload(): GovernanceQueueSavePayload {
-    return {
-      tenantId: tenant.tenantId,
-      ...(queueEditingId.value == null
-        ? { queueCode: requireText(queueForm.queueCode, t('queueConfig.fieldQueueCode')) }
-        : {}),
-      queueName: optionalText(queueForm.queueName),
-      queueType: requireText(queueForm.queueType, t('queueConfig.fieldQueueType')),
-      maxRunningJobs: queueForm.maxRunningJobs,
-      maxRunningPartitions: queueForm.maxRunningPartitions,
-      maxQps: queueForm.maxQps,
-      workerGroup: optionalText(queueForm.workerGroup),
-      resourceTag: optionalText(queueForm.resourceTag),
-      priorityPolicy: optionalText(queueForm.priorityPolicy),
-      fairShareWeight: queueForm.fairShareWeight,
-      enabled: queueForm.enabled,
-      description: optionalText(queueForm.description),
-    }
   }
 
   async function saveQueue() {
@@ -998,7 +923,12 @@
     showQueueValidation.value = true
     saving.value = true
     try {
-      const payload = buildQueuePayload()
+      const payload = buildQueueSavePayload(
+        queueForm,
+        tenant.tenantId,
+        queueEditingId.value,
+        requireField,
+      )
       if (queueEditingId.value == null) await governanceApi.createQueue(payload)
       else await governanceApi.updateQueue(queueEditingId.value, payload)
       ElMessage.success(t('fileTemplateList.saveSuccess'))
@@ -1014,62 +944,27 @@
   function openWindowCreate() {
     if (!canMutateConfig.value) return
     windowEditingId.value = null
-    Object.assign(windowForm, {
-      windowCode: '',
-      windowName: '',
-      timezone: 'Asia/Shanghai',
-      startTime: '00:00:00',
-      endTime: '23:59:59',
-      endStrategy: '',
-      outOfWindowAction: '',
-      allowCrossDay: false,
-      enabled: true,
-      description: '',
-    })
+    Object.assign(windowForm, createEmptyWindowForm())
     windowDialogVisible.value = true
   }
 
   function openWindowEdit(row: GovernanceBatchWindowRow) {
     if (!canMutateConfig.value) return
     windowEditingId.value = row.id
-    Object.assign(windowForm, {
-      windowCode: row.windowCode,
-      windowName: row.windowName,
-      timezone: row.timezone || 'Asia/Shanghai',
-      startTime: row.startTime || '00:00:00',
-      endTime: row.endTime || '23:59:59',
-      endStrategy: row.endStrategy,
-      outOfWindowAction: row.outOfWindowAction,
-      allowCrossDay: row.allowCrossDay,
-      enabled: row.enabled,
-      description: row.description,
-    })
+    Object.assign(windowForm, windowRowToForm(row))
     windowDialogVisible.value = true
-  }
-
-  function buildWindowPayload(): GovernanceBatchWindowSavePayload {
-    return {
-      tenantId: tenant.tenantId,
-      ...(windowEditingId.value == null
-        ? { windowCode: requireText(windowForm.windowCode, t('queueConfig.fieldWindowCode')) }
-        : {}),
-      windowName: optionalText(windowForm.windowName),
-      timezone: requireText(windowForm.timezone, t('queueConfig.fieldTimezone')),
-      startTime: requireText(windowForm.startTime, t('queueConfig.fieldStartTime')),
-      endTime: requireText(windowForm.endTime, t('queueConfig.fieldEndTime')),
-      endStrategy: optionalText(windowForm.endStrategy),
-      outOfWindowAction: optionalText(windowForm.outOfWindowAction),
-      allowCrossDay: windowForm.allowCrossDay,
-      enabled: windowForm.enabled,
-      description: optionalText(windowForm.description),
-    }
   }
 
   async function saveWindow() {
     if (!canMutateConfig.value) return
     saving.value = true
     try {
-      const payload = buildWindowPayload()
+      const payload = buildWindowSavePayload(
+        windowForm,
+        tenant.tenantId,
+        windowEditingId.value,
+        requireField,
+      )
       if (windowEditingId.value == null) await governanceApi.createBatchWindow(payload)
       else await governanceApi.updateBatchWindow(windowEditingId.value, payload)
       ElMessage.success(t('fileTemplateList.saveSuccess'))
@@ -1085,51 +980,22 @@
   function openCalendarCreate() {
     if (!canMutateConfig.value) return
     calendarEditingId.value = null
-    Object.assign(calendarForm, {
-      calendarCode: '',
-      calendarName: '',
-      timezone: 'Asia/Shanghai',
-      holidayRollRule: '',
-      catchUpPolicy: '',
-      catchUpMaxDays: undefined,
-      enabled: true,
-    })
+    Object.assign(calendarForm, createEmptyCalendarForm())
     calendarDialogVisible.value = true
   }
 
   function openCalendarEdit(row: GovernanceCalendarRow) {
     if (!canMutateConfig.value) return
     calendarEditingId.value = row.id
-    Object.assign(calendarForm, {
-      calendarCode: row.calendarCode,
-      calendarName: row.calendarName,
-      timezone: row.timezone || 'Asia/Shanghai',
-      holidayRollRule: '',
-      catchUpPolicy: '',
-      catchUpMaxDays: undefined,
-      enabled: row.enabled,
-    })
+    Object.assign(calendarForm, calendarRowToForm(row))
     calendarDialogVisible.value = true
-  }
-
-  function buildCalendarPayload(): GovernanceCalendarSavePayload {
-    return {
-      tenantId: tenant.tenantId,
-      calendarCode: requireText(calendarForm.calendarCode, t('queueConfig.fieldCalendarCode')),
-      calendarName: requireText(calendarForm.calendarName, t('queueConfig.fieldCalendarName')),
-      timezone: requireText(calendarForm.timezone, t('queueConfig.fieldTimezone')),
-      holidayRollRule: optionalText(calendarForm.holidayRollRule),
-      catchUpPolicy: optionalText(calendarForm.catchUpPolicy),
-      catchUpMaxDays: calendarForm.catchUpMaxDays,
-      enabled: calendarForm.enabled,
-    }
   }
 
   async function saveCalendar() {
     if (!canMutateConfig.value) return
     saving.value = true
     try {
-      const payload = buildCalendarPayload()
+      const payload = buildCalendarSavePayload(calendarForm, tenant.tenantId, requireField)
       if (calendarEditingId.value == null) await governanceApi.createCalendar(payload)
       else await governanceApi.updateCalendar(calendarEditingId.value, payload)
       ElMessage.success(t('fileTemplateList.saveSuccess'))
@@ -1158,35 +1024,15 @@
   function openHolidayCreate() {
     if (!canMutateConfig.value) return
     holidayEditingId.value = null
-    Object.assign(holidayForm, {
-      bizDate: '',
-      dayType: 'HOLIDAY',
-      holidayName: '',
-      description: '',
-    })
+    Object.assign(holidayForm, createEmptyHolidayForm())
     holidayDialogVisible.value = true
   }
 
   function openHolidayEdit(row: GovernanceCalendarHolidayRow) {
     if (!canMutateConfig.value) return
     holidayEditingId.value = row.id
-    Object.assign(holidayForm, {
-      bizDate: row.holidayDate,
-      dayType: row.holidayType,
-      holidayName: row.holidayName,
-      description: row.description,
-    })
+    Object.assign(holidayForm, holidayRowToForm(row))
     holidayDialogVisible.value = true
-  }
-
-  function buildHolidayPayload(): GovernanceCalendarHolidaySavePayload {
-    return {
-      tenantId: tenant.tenantId,
-      bizDate: requireText(holidayForm.bizDate, t('queueConfig.fieldBizDate')),
-      dayType: requireText(holidayForm.dayType, t('queueConfig.fieldDayType')),
-      holidayName: optionalText(holidayForm.holidayName),
-      description: optionalText(holidayForm.description),
-    }
   }
 
   async function reloadCurrentHolidays() {
@@ -1232,7 +1078,7 @@
       canMutateConfig.value
     saving.value = true
     try {
-      const payload = buildHolidayPayload()
+      const payload = buildHolidaySavePayload(holidayForm, tenant.tenantId, requireField)
       if (editingId == null) {
         await governanceApi.createCalendarHoliday(calendarId, payload)
       } else {

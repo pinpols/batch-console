@@ -582,6 +582,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, reactive, ref, shallowRef, watch, onScopeDispose } from 'vue'
   import { useI18n } from 'vue-i18n'
   import {
@@ -633,7 +634,7 @@
   const tenant = useTenantStore()
   const exportScope = useTenantRequestScope()
   const canApplyPackage = computed(
-    () => auth.hasPermission('ROLE_ADMIN') || auth.hasPermission('ROLE_TENANT_ADMIN'),
+    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
   const previewToken = computed(() => {
     const value = previewRaw.value?.previewToken
