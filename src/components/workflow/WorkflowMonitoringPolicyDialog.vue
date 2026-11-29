@@ -1,11 +1,9 @@
 <template>
-  <el-dialog
-    v-model="visible"
+  <FormDialog
+    v-model:visible="visible"
     :title="t('workflowDefinitionList.monitoring.title', { code: workflowCode })"
-    width="min(640px, calc(100% - 32px))"
-    :close-on-click-modal="!saving"
-    :close-on-press-escape="!saving"
-    :show-close="!saving"
+    size="md"
+    :saving="saving"
   >
     <el-alert :title="t('workflowDefinitionList.monitoring.hint')" type="info" :closable="false" />
     <el-alert v-if="error" class="policy-error" :title="error" type="error" :closable="false" />
@@ -107,10 +105,11 @@
         {{ t('common.save') }}
       </el-button>
     </template>
-  </el-dialog>
+  </FormDialog>
 </template>
 
 <script setup lang="ts">
+  import FormDialog from '@/components/common/FormDialog.vue'
   import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'

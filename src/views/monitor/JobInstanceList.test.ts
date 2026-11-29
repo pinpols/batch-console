@@ -96,6 +96,7 @@ function render(extraStubs: Record<string, Component | boolean> = {}) {
       stubs: {
         PageContainer: { template: '<main><slot /></main>' },
         OpsFilterToolbar: { template: '<section><slot /><slot name="status" /></section>' },
+        ActiveFilterBar: false,
         ElSelect: { name: 'ElSelect', template: '<div><slot /></div>' },
         ElOption: { name: 'ElOption', props: ['label'], template: '<span />' },
         ElTag: { template: '<span><slot /></span>' },

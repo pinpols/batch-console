@@ -23,6 +23,7 @@
 
 <script setup lang="ts">
   import { computed, onMounted, shallowRef } from 'vue'
+  import { copyText } from '@/utils/clipboard'
   import { ElMessage } from 'element-plus'
   import { useI18n } from 'vue-i18n'
   import { Copy } from '@lucide/vue'
@@ -50,21 +51,15 @@
     if (!button || !root.contains(button)) return
     const code = button.closest('.ai-markdown__code')?.querySelector('code')?.textContent
     if (code == null) return
-    try {
-      await navigator.clipboard.writeText(code)
-      ElMessage.success(t('aiChat.codeCopied'))
-    } catch {
-      ElMessage.error(t('aiChat.codeCopyFailed'))
-    }
+    const ok = await copyText(code)
+    if (ok) ElMessage.success(t('aiChat.codeCopied'))
+    else ElMessage.error(t('aiChat.codeCopyFailed'))
   }
 
   async function copyAnswer() {
-    try {
-      await navigator.clipboard.writeText(props.content)
-      ElMessage.success(t('aiChat.answerCopied'))
-    } catch {
-      ElMessage.error(t('aiChat.answerCopyFailed'))
-    }
+    const ok = await copyText(props.content)
+    if (ok) ElMessage.success(t('aiChat.answerCopied'))
+    else ElMessage.error(t('aiChat.answerCopyFailed'))
   }
 </script>
 

@@ -1729,6 +1729,8 @@ const messages: Messages = {
       GIVE_UP: 'Given up',
       // 兼容别名
       PENDING: 'Pending',
+      WAITING: 'Waiting',
+      RUNNING: 'Running',
       SCHEDULED: 'Scheduled',
       RETRYING: 'Retrying',
       SUCCEEDED: 'Succeeded',
@@ -2585,6 +2587,8 @@ const messages: Messages = {
     loadOk: 'Query completed',
   },
   batchDayWindow: {
+    prevDay: 'Previous day',
+    nextDay: 'Next day',
     timelineWorkflowFilter: 'Filter workflow',
     timelineStatusFilter: 'Filter scheduled trigger status',
     timelineExplanation:

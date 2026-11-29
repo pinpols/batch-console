@@ -42,7 +42,7 @@ const stubs = {
   ElInput: input,
   ElForm: { template: '<div><slot /></div>' },
   ElFormItem: { template: '<div><slot /></div>' },
-  ElDrawer: {
+  ElDialog: {
     props: ['modelValue'],
     template: '<div v-if="modelValue" role="dialog"><slot /><slot name="footer" /></div>',
   },

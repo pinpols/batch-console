@@ -38,117 +38,124 @@
         />
       </el-form-item>
     </ListPageQueryBar>
-    <DataState
-      inline
-      :loading="loadingExec"
-      :error="loadExecError"
-      :has-data="pagedExec.records.length > 0"
-      :on-retry="loadExecutionLogs"
+    <SplitDetailInspector
+      v-model:visible="detailVisible"
+      :title="t('observability.execDetailTitle')"
+      :raw="detailRow"
+      :meta-rows="detailMetaRows"
     >
-      <el-table
-        v-loading="loadingExec"
-        :data="pagedExec.records"
-        stripe
-        border
-        size="small"
-        class="console-table"
+      <DataState
+        inline
+        :loading="loadingExec"
+        :error="loadExecError"
+        :has-data="pagedExec.records.length > 0"
+        :on-retry="loadExecutionLogs"
       >
-        <template #empty>
-          <ListEmptyState
-            v-if="
-              execApplied.operationType.trim() ||
-              execApplied.result.trim() ||
-              execApplied.traceId.trim()
-            "
-            filtered
-            :filtered-description="
-              execApplied.traceId.trim() ? t('observability.execEmptyTrace') : undefined
-            "
-            @reset="resetFilter"
+        <el-table
+          v-loading="loadingExec"
+          :data="pagedExec.records"
+          :row-key="(row: Record<string, unknown>) => String(row.id ?? '')"
+          highlight-current-row
+          stripe
+          border
+          size="small"
+          class="console-table exec-log-table"
+          @row-click="openDetail"
+        >
+          <template #empty>
+            <ListEmptyState
+              v-if="
+                execApplied.operationType.trim() ||
+                execApplied.result.trim() ||
+                execApplied.traceId.trim()
+              "
+              filtered
+              :filtered-description="
+                execApplied.traceId.trim() ? t('observability.execEmptyTrace') : undefined
+              "
+              @reset="resetFilter"
+            />
+            <EmptyState
+              v-else
+              variant="empty"
+              :description="t('observability.execEmptyDefault')"
+              :image-size="80"
+            />
+          </template>
+          <el-table-column prop="id" label="ID" width="80" />
+          <el-table-column
+            prop="operationType"
+            :label="t('observability.execColOperationType')"
+            width="180"
+          >
+            <template #default="{ row }">
+              {{ resolveEnumLabel('operationType', row.operationType) }}
+            </template>
+          </el-table-column>
+          <el-table-column
+            prop="operationResult"
+            :label="t('observability.execColResult')"
+            width="100"
+          >
+            <template #default="{ row }">
+              <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />
+            </template>
+          </el-table-column>
+          <el-table-column
+            prop="operatorId"
+            :label="t('observability.execColOperator')"
+            width="140"
+            show-overflow-tooltip
+          >
+            <template #default="{ row }">
+              <CopyableText
+                v-if="row.operatorId"
+                :text="String(row.operatorId)"
+                :copyable="false"
+              />
+              <span v-else>{{ row.operatorId }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column
+            prop="displaySummary"
+            :label="t('observability.execColSummary')"
+            min-width="300"
+            show-overflow-tooltip
           />
-          <EmptyState
-            v-else
-            variant="empty"
-            :description="t('observability.execEmptyDefault')"
-            :image-size="80"
-          />
-        </template>
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column
-          prop="operationType"
-          :label="t('observability.execColOperationType')"
-          width="180"
-        >
-          <template #default="{ row }">
-            {{ resolveEnumLabel('operationType', row.operationType) }}
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="operationResult"
-          :label="t('observability.execColResult')"
-          width="100"
-        >
-          <template #default="{ row }">
-            <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="operatorId"
-          :label="t('observability.execColOperator')"
-          width="140"
-          show-overflow-tooltip
-        >
-          <template #default="{ row }">
-            <CopyableText v-if="row.operatorId" :text="String(row.operatorId)" :copyable="false" />
-            <span v-else>{{ row.operatorId }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="displaySummary"
-          :label="t('observability.execColSummary')"
-          min-width="300"
-          show-overflow-tooltip
-        />
-        <el-table-column
-          prop="traceId"
-          :label="t('observability.execColTrace')"
-          width="220"
-          show-overflow-tooltip
-        >
-          <template #default="{ row }">
-            <router-link
-              v-if="row.traceId"
-              class="cell-link"
-              :to="`/observability/trace?traceId=${row.traceId}`"
-            >
-              {{ row.traceId }}
-            </router-link>
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
-        <DatetimeColumn prop="createdAt" :label="t('observability.execColTime')" width="180" />
-        <el-table-column :label="t('observability.execColActions')" width="180" fixed="right">
-          <template #default="{ row }">
-            <div class="table-actions">
-              <RowActions :actions="executionLogRowActions(row)" :inline-limit="1" />
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
-    </DataState>
+          <el-table-column
+            prop="traceId"
+            :label="t('observability.execColTrace')"
+            width="220"
+            show-overflow-tooltip
+          >
+            <template #default="{ row }">
+              <router-link
+                v-if="row.traceId"
+                class="cell-link"
+                :to="`/observability/trace?traceId=${row.traceId}`"
+              >
+                {{ row.traceId }}
+              </router-link>
+              <span v-else class="cell-empty">—</span>
+            </template>
+          </el-table-column>
+          <DatetimeColumn prop="createdAt" :label="t('observability.execColTime')" width="180" />
+          <el-table-column :label="t('observability.execColActions')" width="180" fixed="right">
+            <template #default="{ row }">
+              <div class="table-actions" @click.stop>
+                <RowActions :actions="executionLogRowActions(row)" :inline-limit="1" />
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+      </DataState>
+    </SplitDetailInspector>
     <TablePagerBar
       :page="execPage"
       :page-size="execPageSize"
       :total="pagedExec.total"
       @update:page="(p: number) => (execPage = p)"
       @update:page-size="onPageSizeChange"
-    />
-
-    <DetailDrawer
-      v-model:visible="detailVisible"
-      :title="t('observability.execDetailTitle')"
-      :raw="detailRow"
-      :meta-rows="detailMetaRows"
     />
   </div>
 </template>
@@ -164,7 +171,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
-  import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import SplitDetailInspector from '@/components/common/SplitDetailInspector.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useListLoadState } from '@/composables/useListLoadState'
@@ -175,13 +182,10 @@
   import { structuredSummary } from '@/utils/structuredSummary'
   import { uniqueDisplayFieldValues } from '@/utils/queryFormOptions'
 
-  const { t, te } = useI18n({ useScope: 'global' })
+  import { useEnumLabel } from '@/composables/useEnumLabel'
 
-  function resolveEnumLabel(group: string, value?: string | null): string {
-    if (!value) return ''
-    const key = `enum.${group}.${value}`
-    return te(key) ? t(key) : value
-  }
+  const { t } = useI18n({ useScope: 'global' })
+  const { resolveEnumLabel } = useEnumLabel()
 
   const tenant = useTenantStore()
   const router = useRouter()
@@ -319,6 +323,14 @@
 
   useTenantReload(() => {
     execPage.value = 1
+    detailVisible.value = false
+    detailRow.value = null
     void loadExecutionLogs()
   })
 </script>
+
+<style scoped>
+  .exec-log-table :deep(.el-table__row) {
+    cursor: pointer;
+  }
+</style>

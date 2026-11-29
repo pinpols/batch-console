@@ -1,11 +1,11 @@
 <template>
-  <el-drawer
-    :model-value="modelValue"
+  <FormDrawer
+    :visible="modelValue"
     :title="t('oidcIdentityBindings.title')"
-    direction="rtl"
-    size="min(760px, 94vw)"
-    :close-on-click-modal="false"
-    @update:model-value="emit('update:modelValue', $event)"
+    size="lg"
+    hide-footer
+    :saving="saving"
+    @update:visible="emit('update:modelValue', $event)"
   >
     <div class="oidc-bindings">
       <el-alert
@@ -51,7 +51,7 @@
       <template v-if="tenantId && providerEnabled !== false">
         <h3 class="oidc-bindings__heading">{{ t('oidcIdentityBindings.bindTitle') }}</h3>
         <p class="oidc-bindings__hint">{{ t('oidcIdentityBindings.bindHint') }}</p>
-        <el-form label-width="140px" class="oidc-bindings__form">
+        <el-form label-position="top" class="oidc-bindings__form">
           <el-form-item :label="t('oidcIdentityBindings.username')">
             <el-input
               v-model="form.username"
@@ -163,11 +163,12 @@
         </el-table>
       </template>
     </div>
-  </el-drawer>
+  </FormDrawer>
 </template>
 
 <script setup lang="ts">
   import CopyableText from '@/components/common/CopyableText.vue'
+  import FormDrawer from '@/components/common/FormDrawer.vue'
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'

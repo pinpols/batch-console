@@ -176,6 +176,7 @@
   import { useRouter, useRoute } from 'vue-router'
   import type { FormInstance } from 'element-plus'
   import { ElMessage } from 'element-plus'
+  import { copyText } from '@/utils/clipboard'
   import { useAuthStore } from '@/stores/auth'
   import { useAppStore } from '@/stores/app'
   import { useLocale } from '@/composables/useLocale'
@@ -316,12 +317,9 @@
 
   async function copyTrace() {
     if (!loginTrace.value) return
-    try {
-      await navigator.clipboard.writeText(loginTrace.value)
-      ElMessage.success(t('login.copySuccess'))
-    } catch {
-      ElMessage.warning(t('login.copyFailed'))
-    }
+    const ok = await copyText(loginTrace.value)
+    if (ok) ElMessage.success(t('login.copySuccess'))
+    else ElMessage.warning(t('login.copyFailed'))
   }
 
   function toggleLocale() {

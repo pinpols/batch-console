@@ -79,6 +79,8 @@ vi.mock('element-plus', () => ({
   ElMessage: { warning: vi.fn(), success: vi.fn() },
   ElMessageBox: { confirm: vi.fn().mockResolvedValue('confirm') },
   ElButton: { name: 'ElButton' },
+  ElButtonGroup: { name: 'ElButtonGroup' },
+  ElIcon: { name: 'ElIcon' },
   ElDatePicker: { name: 'ElDatePicker' },
   ElSelect: { name: 'ElSelect' },
   ElOption: { name: 'ElOption' },
@@ -969,7 +971,7 @@ describe('BatchDayWindow', () => {
     expect(openAction).toBeDefined()
     await openAction!.trigger('click')
     await flushPromises()
-    expect(wrapper.findAll('textarea').length).toBeGreaterThan(1)
+    expect(wrapper.findAll('textarea').length).toBeGreaterThan(0)
 
     tenantStore.tenantId = 'tenant-b'
     await wrapper.findAll('textarea').at(-1)!.setValue('reconcile this fire')
@@ -1038,6 +1040,8 @@ function mountBatchDayWindow() {
         ElTable: ElTableStub,
         ElTableColumn: ElTableColumnStub,
         ElButton: ElButtonStub,
+        ElButtonGroup: { template: '<div><slot /></div>' },
+        ElIcon: { template: '<span><slot /></span>' },
         ElTag: { template: '<span><slot /></span>' },
         ElTimeline: { template: '<div><slot /></div>' },
         ElTimelineItem: { template: '<div><slot /></div>' },

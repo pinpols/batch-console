@@ -303,7 +303,7 @@
                   </div>
                 </template>
               </div>
-              <el-empty
+              <EmptyState
                 v-else
                 :description="t('monitor.nodeExecutionNoInstance')"
                 :image-size="48"

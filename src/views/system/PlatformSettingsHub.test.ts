@@ -4,11 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PlatformSettingsHub from './PlatformSettingsHub.vue'
 
 const state = vi.hoisted(() => ({
-  push: vi.fn(),
+  replace: vi.fn(),
+  query: {} as Record<string, unknown>,
   allowedPaths: new Set<string>(),
 }))
 
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: state.push }) }))
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: state.query }),
+  useRouter: () => ({ replace: state.replace }),
+}))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key }),
@@ -30,19 +34,28 @@ function mountHub() {
           props: ['description'],
           template: '<div class="empty">{{ description }}</div>',
         },
-        ElIcon: slot,
+        ElTabs: {
+          props: ['modelValue'],
+          template: '<div class="tabs" :data-active="modelValue"><slot /></div>',
+        },
+        ElTabPane: {
+          props: ['label', 'name'],
+          template: '<div class="tab-pane" :data-name="name">{{ label }}</div>',
+        },
       },
     },
   })
 }
 
-describe('PlatformSettingsHub 四角色卡片可见性', () => {
+describe('PlatformSettingsHub 页内 Tab 权限与路由同步', () => {
   beforeEach(() => {
-    state.push.mockReset()
+    state.replace.mockReset()
+    state.query = {}
     state.allowedPaths = new Set()
   })
 
-  it('平台管理员可见全部 5 张设置卡片并可点击跳转', async () => {
+  it('平台管理员可见全部 5 个页内设置页签并支持 ?tab= 深链直达', () => {
+    state.query = { tab: 'tags' }
     state.allowedPaths = new Set([
       '/system/parameters',
       '/system/tags',
@@ -51,23 +64,22 @@ describe('PlatformSettingsHub 四角色卡片可见性', () => {
       '/ops/shard-catalog',
     ])
     const wrapper = mountHub()
-    const cards = wrapper.findAll('.settings-hub-card')
-    expect(cards).toHaveLength(5)
-
-    await cards[0]!.trigger('click')
-    expect(state.push).toHaveBeenCalledWith('/system/parameters')
+    const panes = wrapper.findAll('.tab-pane')
+    expect(panes).toHaveLength(5)
+    expect(wrapper.find('.tabs').attributes('data-active')).toBe('tags')
   })
 
-  it('租户管理员仅可见标签管理与原子节点配置卡片', () => {
+  it('租户管理员仅可见标签管理与原子节点配置两个页签', () => {
     state.allowedPaths = new Set(['/system/tags', '/system/atomic-task-types'])
     const wrapper = mountHub()
-    const titles = wrapper.findAll('.settings-hub-card__title').map((node) => node.text())
+    const titles = wrapper.findAll('.tab-pane').map((node) => node.text())
     expect(titles).toEqual(['page.systemTags.title', 'page.systemAtomicTaskTypes.title'])
+    expect(wrapper.find('.tabs').attributes('data-active')).toBe('tags')
   })
 
   it('审计员与租户用户无权项时展示空态', () => {
     const wrapper = mountHub()
-    expect(wrapper.findAll('.settings-hub-card')).toHaveLength(0)
+    expect(wrapper.findAll('.tab-pane')).toHaveLength(0)
     expect(wrapper.find('.empty').text()).toBe('platformSettingsHub.emptyDescription')
   })
 })

@@ -61,15 +61,27 @@
 
 - 危险确认需要附带审计说明或原因时，用 `confirmDanger` 的 `note` 在同一个确认框里输入，不在确认后再弹第二个框。
 
-## 表单与编辑抽屉
+## 浮层、抽屉与详情承载范式
 
-- 新增、编辑表单统一用 `src/components/common/FormDrawer.vue`：标题下可写一句说明，宽度只取 `sm`（480）、`md`（640，默认）、`lg`（880）三档；底部固定为“取消在前、主操作在后”，次要操作（预览、测试连接）放 `footer-extra` 插槽。
-- 保存中不可关闭、不可重复提交，由 `FormDrawer` 统一拦截；页面只在需要额外判断时传 `before-close`（返回 `false` 阻止关闭），不再各自写 `done()` 包装。
-- 抽屉和对话框内一律上置标签（全局样式已强制，`form-preserve-label-position` 仅留给确需左置的高密度只读区）。
-- 字段多于约 6 个或存在明显分组时用 `src/components/common/FormSection.vue` 分节：标题 + 一句说明 + 字段；抽屉内用默认 `stacked`，整页设置表单用 `layout="side"`（维护设置页为样板），`columns="2"` 时整行字段加 `.form-block__full`。
-- 只读详情继续用 `DetailDrawer`；对话框保留给短确认、触发和预演类流程，不承载对象的新增/编辑。
-- 一个对象一个编辑入口：有独立详情页的对象，列表不再另开查看抽屉；工作流的调度与时限告警只在设计器（单作业工作流在查看页）的“工作流设置”中编辑，列表只保留启停类开关。
-- “先预览、再提交”的抽屉（批次日重放、区间重放、租户配置初始化 / 复制）底部用 `src/components/common/StepActionFooter.vue`：取消、预览（浅底 + 预览图标）、提交；提交按影响选主色或危险色（正式写入配置用危险色）；提交不可用时 `hint` 说明原因（先预览、预览为空、维护中、建议先试运行）。
+按**任务语境**（是否独立聚焦、是否需对照背后列表、是否边填边预演、是否高频连续切换）选择承载形态，不按字段数机械切分，也禁止各页面手写重复的弹层或分栏壳：
+
+| 任务特征 | 标准承载形态 | 共享组件入口 | 适用示例与边界 |
+| --- | --- | --- | --- |
+| **短而独立的操作**（填完即走、无需对照列表，或位于另一抽屉之上的子编辑） | **居中表单弹窗** | `FormDialog.vue`（`sm: 480px` / `md: 640px`） | 系统参数、标签新增、API Key 创建、节假日增改、批量补跑触发；短确认与单步触发继续用 `el-dialog` / `confirmDanger` |
+| **常规列表上下文编辑**（中等复杂度、含分组或需保留列表筛选与分页） | **悬浮圆角抽屉** | `FormDrawer.vue`（`sm: 480` / `md: 640` / `lg: 880`） | 告警路由、通知渠道/规则、文件模板、用户账号、队列/日历/窗口/配额编辑等 |
+| **边填参数边看预演 / 对照宽表**（单栏竖滚过长） | **两栏工作台弹层** | `WorkspaceDialog.vue`（左参数 + 右预演，窄屏回落单栏） | 批次日重放提交等“先预演、再提交”的复杂流程 |
+| **重型长期配置 / 需 URL 直达与独立生命周期** | **独立子页面** | 路由页 + `FormSection layout="side"` | 维护设置、工作流设计器等 |
+| **常规只读详情 / 专项只读抽屉** | **只读详情抽屉** | `DetailDrawer.vue` | 审批详情、事件目录、AI 工具详情等 |
+| **高频连续逐条排障的只读列表** | **无遮罩主从检查器** | `SplitDetailInspector.vue`（宽屏 `>= 1100px` 右侧并排，窄屏回落 `DetailDrawer`） | 综合查询（执行日志、重试记录、渠道回执、死信队列）；编辑与危险确认仍保持模态关系 |
+
+### 统一约束与反模式
+
+- **禁止抽屉叠抽屉**：在抽屉内触发次级新增/编辑或确认时，子操作必须使用居中 `FormDialog` / `el-dialog`。
+- **统一外壳与防误关**：`FormDrawer` 与 `FormDialog` API 对称，均内置“取消在前、主操作在后、主保存按钮不附加图标”及“保存中禁止关闭与重复提交”约束；次要动作（预览、测试连接）放 `footer-extra` 插槽；页面仅在需要额外校验时传 `before-close`（返回 `false` 阻止关闭），不再手写 `done()` 包装。
+- **视觉层次与响应式回落**：桌面宽屏（`>= 960px`）下左右抽屉采用四周 `12px` 边距的悬浮圆角卡片，头尾使用 `--color-bg-subtle` 锚定边界、正文保持 `--color-bg-card` 纯白底（不在正文内再套灰底白卡片）；`< 960px` 自动回落贴边，移动端继续全屏。具体视觉变量见 [设计 Token 治理](./design-tokens.md#浮层与抽屉视觉基线)。
+- **表单排版与分节**：抽屉和对话框内一律上置标签（全局样式已强制，`form-preserve-label-position` 仅留给确需左置的高密度只读区）。字段多于约 6 个或存在明显分组时用 `FormSection.vue` 分节：标题 + 一句说明 + 字段；浮层内默认 `stacked`，整页设置表单用 `layout="side"`，`columns="2"` 时整行字段加 `.form-block__full`。
+- **一个对象一个编辑入口**：有独立详情页的对象，列表不再另开查看抽屉；工作流的调度与时限告警只在设计器（单作业工作流在查看页）的“工作流设置”中编辑，列表只保留启停类开关。
+- **先预览、再提交**：批次日重放、区间重放、租户配置初始化 / 复制等流程底部统一用 `StepActionFooter.vue`：取消、预览（浅底 + 预览图标）、提交；提交按影响选主色或危险色（正式写入配置用危险色）；提交不可用时用 `hint` 说明原因。
 
 ## 日历与日期视图
 
@@ -121,7 +133,8 @@
 
 - 状态分段：`src/components/table/StatusSegment.vue`
 - 行操作：`src/components/common/RowActions.vue`
-- 编辑抽屉与表单分节：`src/components/common/FormDrawer.vue`、`src/components/common/FormSection.vue`
+- 编辑抽屉、居中表单弹窗、两栏工作台与表单分节：`src/components/common/FormDrawer.vue`、`src/components/common/FormDialog.vue`、`src/components/common/WorkspaceDialog.vue`、`src/components/common/FormSection.vue`
+- 只读详情与高频主从检查器：`src/components/common/DetailDrawer.vue`、`src/components/common/SplitDetailInspector.vue`
 - 先预览再提交的抽屉底部：`src/components/common/StepActionFooter.vue`
 - 列表空态（表体内图标说明；筛选无结果 / 还没有数据）：`src/components/common/ListEmptyState.vue`、`src/components/common/EmptyState.vue`；表格壳为 `src/components/table/ProTable.vue`
 - 列表筛选工具栏：`src/components/table/OpsFilterToolbar.vue`（若页面采用）

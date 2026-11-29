@@ -267,6 +267,7 @@
     getOutboxHealth,
     getTerminalChildrenHealth,
   } from '@/api/clusterDiagnostic'
+  import { downloadBlob } from '@/utils/download'
   import { useTenantStore } from '@/stores/tenant'
   import { useAuthStore } from '@/stores/auth'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -424,12 +425,7 @@
     try {
       const response = await downloadForensicExport(exportResult.exportId, tenantId)
       if (sequence !== forensicRequestSequence || tenant.tenantId !== tenantId) return
-      const url = URL.createObjectURL(response.data)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = `${exportResult.exportId.replace(/[^a-zA-Z0-9_-]/gu, '_')}.zip`
-      anchor.click()
-      window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
+      downloadBlob(response.data, `${exportResult.exportId.replace(/[^a-zA-Z0-9_-]/gu, '_')}.zip`)
     } catch {
       if (sequence === forensicRequestSequence) forensicErrorKey.value = 'forensicDownloadFailed'
     } finally {

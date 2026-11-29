@@ -1,15 +1,12 @@
 <template>
-  <el-dialog
-    v-model="visible"
+  <FormDialog
+    v-model:visible="visible"
     :title="t('jobConfigBasic.miniCalendarTitle')"
-    :append-to-body="true"
-    :close-on-click-modal="false"
-    :close-on-press-escape="!saving"
-    :before-close="onBeforeClose"
-    width="520px"
-    class="mini-create-dialog"
-    align-center
-    draggable
+    size="sm"
+    :saving="saving"
+    :submit-text="t('common.confirm')"
+    :before-close="beforeCloseCheck"
+    @submit="submit"
   >
     <el-form
       id="calendar-mini-create-form"
@@ -45,23 +42,7 @@
         <el-switch v-model="form.enabled" />
       </el-form-item>
     </el-form>
-
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button native-type="button" :disabled="saving" @click="close">
-          {{ t('common.cancel') }}
-        </el-button>
-        <el-button
-          type="primary"
-          native-type="submit"
-          form="calendar-mini-create-form"
-          :loading="saving"
-        >
-          {{ t('common.confirm') }}
-        </el-button>
-      </div>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>
 
 <script setup lang="ts">
@@ -78,6 +59,7 @@
    */
   import { reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
   import { governanceApi, type GovernanceCalendarSavePayload } from '@/api/governance'
@@ -176,16 +158,8 @@
     if (v) dirty.markPristine()
   })
 
-  async function onBeforeClose(done: () => void) {
-    if (saving.value) return
-    if (!(await dirty.confirmDiscard())) return
-    done()
-  }
-
-  async function close() {
-    if (saving.value) return
-    if (!(await dirty.confirmDiscard())) return
-    visible.value = false
+  async function beforeCloseCheck() {
+    return await dirty.confirmDiscard()
   }
 
   async function submit() {

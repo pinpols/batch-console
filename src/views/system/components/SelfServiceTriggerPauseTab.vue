@@ -8,7 +8,7 @@
       class="trigger-pause__intro"
     />
 
-    <el-form label-width="88px" class="form-section" @submit.prevent="submit">
+    <el-form label-position="top" class="form-section" @submit.prevent="submit">
       <el-form-item :label="t('selfServicePanel.triggerWorkflowCodeLabel')">
         <el-select
           v-model="workflowCode"

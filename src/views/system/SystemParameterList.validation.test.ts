@@ -58,7 +58,7 @@ describe('SystemParameterList', () => {
           CopyableText: true,
           RowActions: actions,
           ElTableColumn: column,
-          ElDrawer: {
+          ElDialog: {
             props: ['modelValue'],
             template: '<div v-show="modelValue"><slot/><slot name="footer"/></div>',
           },

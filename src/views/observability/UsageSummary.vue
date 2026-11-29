@@ -4,7 +4,14 @@
     <RelatedPageLinks v-if="!embedded" :paths="['/reports', '/ops/capacity-profile']" />
 
     <div class="usage-filters">
-      <el-form :inline="true" @submit.prevent="load">
+      <ListPageQueryBar
+        :filter-busy="loading"
+        :refresh-busy="loading"
+        :disabled="!validRange"
+        @search="load"
+        @reset="resetFilters"
+        @refresh="load"
+      >
         <el-form-item :label="t('usageSummary.dateRange')">
           <DateRangePresetPicker
             v-model="dateRange"
@@ -37,19 +44,7 @@
             :placeholder="t('usageSummary.pagePlaceholder')"
           />
         </el-form-item>
-        <el-form-item>
-          <el-button
-            type="primary"
-            :icon="Search"
-            :loading="loading"
-            :disabled="!validRange"
-            @click="load"
-          >
-            {{ t('common.search') }}
-          </el-button>
-          <el-button :icon="RotateCcw" @click="resetFilters">{{ t('common.reset') }}</el-button>
-        </el-form-item>
-      </el-form>
+      </ListPageQueryBar>
       <div v-if="!validRange" class="usage-error" role="alert">
         {{ t('usageSummary.rangeError') }}
       </div>
@@ -142,13 +137,11 @@
           align="right"
         />
       </el-table>
-      <el-pagination
+      <TablePagerBar
         v-if="filteredRows.length > pageSize"
-        v-model:current-page="page"
+        v-model:page="page"
         v-model:page-size="pageSize"
         :total="filteredRows.length"
-        :page-sizes="[15, 30, 50, 100]"
-        layout="total, sizes, prev, pager, next"
         class="usage-pagination"
       />
       <p class="usage-note">{{ t('usageSummary.disclaimer') }}</p>
@@ -162,7 +155,6 @@
   import dayjs from 'dayjs'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { RotateCcw, Search } from '@lucide/vue'
   import VChart from 'vue-echarts'
   import { queryUsageSummary, type UsageSummaryRow } from '@/api/usage'
   import DateRangePresetPicker from '@/components/common/DateRangePresetPicker.vue'
@@ -171,6 +163,8 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import RelatedPageLinks from '@/components/common/RelatedPageLinks.vue'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAppStore } from '@/stores/app'
   import { useTenantStore } from '@/stores/tenant'

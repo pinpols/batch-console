@@ -111,13 +111,8 @@
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
 
-  function resolveEnumLabel(group: string, value?: string | null): string {
-    if (!value) return '—'
-    const i18nKey = `enum.${group}.${value}`
-    if (te(i18nKey)) return t(i18nKey)
-    const fromMeta = metaEnums.value?.[group]?.find((o) => o.value === value)?.label
-    return fromMeta ?? value
-  }
+  import { useEnumLabel } from '@/composables/useEnumLabel'
+  const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums })
 
   const list = useInfiniteList<ConsoleFileRecordResponse>({
     pageSize: 15,

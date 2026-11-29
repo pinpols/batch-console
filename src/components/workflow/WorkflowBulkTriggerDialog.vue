@@ -1,11 +1,9 @@
 <template>
-  <el-dialog
-    v-model="visible"
+  <FormDialog
+    v-model:visible="visible"
     :title="t('workflowDefinitionList.bulk.title')"
-    width="min(900px, calc(100% - 32px))"
-    :close-on-click-modal="!bulk.running.value"
-    :close-on-press-escape="!bulk.running.value"
-    :show-close="!bulk.running.value"
+    size="md"
+    :saving="bulk.running.value"
   >
     <el-alert :title="t('workflowDefinitionList.bulk.hint')" type="info" :closable="false" />
     <el-form label-position="top">
@@ -112,10 +110,11 @@
         >{{ t('workflowDefinitionList.bulk.confirm', { n: displayRows.length }) }}</el-button
       >
     </template>
-  </el-dialog>
+  </FormDialog>
 </template>
 
 <script setup lang="ts">
+  import FormDialog from '@/components/common/FormDialog.vue'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import CopyableText from '@/components/common/CopyableText.vue'
@@ -172,9 +171,4 @@
   }
 </script>
 
-<style scoped>
-  .wrap-cell {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-</style>
+<style scoped></style>

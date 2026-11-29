@@ -102,7 +102,7 @@
       :submit-disabled="writesFrozen || placementKeyInvalid"
       @submit="save"
     >
-      <el-form :model="form" label-width="120px">
+      <el-form :model="form" label-position="top">
         <el-form-item :label="t('tenantPlacementList.colTenant')" required>
           <el-input
             v-model="form.tenantId"

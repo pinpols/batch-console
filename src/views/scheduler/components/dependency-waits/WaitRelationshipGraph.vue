@@ -86,7 +86,7 @@
       </template>
     </section>
     <h3 v-if="records.length">{{ t('dependencyWaits.graph.detailsTitle') }}</h3>
-    <el-empty
+    <EmptyState
       v-if="!loading && !error && records.length === 0"
       :description="t('dependencyWaits.graph.empty')"
     />
@@ -150,6 +150,7 @@
 <script setup lang="ts">
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import { listWaitRelationships, type WaitRelationship } from '@/api/dependencyWaits'
   import { fmtDatetime } from '@/utils/datetime'
   import WorkflowMiniDag from '@/components/workflow/WorkflowMiniDag.vue'
