@@ -1,18 +1,16 @@
 import type { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
 import type { CommonResponse } from '@/types'
-import { createIdempotencyKey } from '@/utils/idempotency'
 import { setLastApiMeta } from '@/utils/lastApiMeta'
 import { logApi } from '@/utils/logger'
 import { sanitizeParams, sanitizeRequestBody, sanitizeResponseBody } from '@/utils/logRedact'
 import { showErrorToast } from '@/utils/errorToast'
-import { resolveErrorSuggestion, suggestionForBizKey } from '@/utils/errorCatalog'
+import { suggestionForBizKey } from '@/utils/errorCatalog'
 import { i18n } from '@/locales'
 import { getActivePinia } from 'pinia'
 import { useAppStore } from '@/stores/app'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { LOCALE_STORAGE_KEY } from '@/constants/locale'
-import { userErrorMessage } from '@/utils/userErrorMessage'
 import { readActiveTenantId, readTenantContext } from '@/utils/tenantContext'
 import {
   currentAuthSession,
@@ -20,22 +18,32 @@ import {
   staleAuthSessionError,
 } from './authSession'
 import { coordinateAuthCookieRequest } from './authCookieLock'
+import {
+  getAutoIdempotencyKey,
+  markAutoIdempotencyCompleted,
+  resolveMutationSignature,
+} from './interceptorIdempotency'
+import {
+  extractErrorCorrelation,
+  extractErrorTrace,
+  extractHttpErrorMessage,
+  showApiErrorToast,
+  suggestionFromError,
+  translateBizMessage,
+} from './interceptorErrors'
+import {
+  MUTATING_METHODS,
+  RETRY_MAX,
+  isMaintenanceWriteAllowed,
+  isRetryableError,
+  isSessionAuthRequest,
+  isSuccessCode,
+  isTokenExchangeRequest,
+  nextRetryDelay,
+  tryRefreshToken,
+} from './interceptorRetry'
 
-/**
- * 把后端 BizException 下发的 i18n key(形如 "error.auth.invalid_credentials")翻成中/英文。
- * 命中 vue-i18n 字典就返回译文,否则原样返回 raw,让上层继续走兜底文案。
- *
- * 触发场景:登录失败 / NOT_FOUND / 幂等 Redis 失联 / 限流等后端直接抛 key 给前端的接口。
- */
-function translateBizMessage(raw: string | undefined): string | undefined {
-  if (!raw) return raw
-  const rawText = String(raw)
-  const trimmed = rawText.trim()
-  // 只识别 "error.xxx[.yyy...]" 这种点分 key,普通中英文 message 原样直出
-  if (!/^error\.[a-z][a-z0-9_]*(?:\.[a-zA-Z0-9_]+)+$/.test(trimmed)) return raw
-  const { t, te } = i18n.global
-  return te(trimmed) ? t(trimmed) : i18n.global.t('apiError.requestFailed')
-}
+export { isMaintenanceWriteAllowed }
 
 function trackDegradationHeader(value: unknown) {
   if (typeof value !== 'string' || !value.trim()) return
@@ -86,311 +94,10 @@ type LoggedConfig = InternalAxiosRequestConfig & {
   _silent?: boolean
 }
 
-/**
- * 静默 refresh token:401 时调一次 /api/console/auth/token 拿新 JWT,
- * 同时多个请求并发 401 共享一个 refresh promise(去重)。
- * 成功 → 写新 token + 通知调用方 retry 原请求;失败 → 跳登录。
- */
-let refreshInFlight: { session: number; promise: Promise<boolean> } | null = null
+const MUTATING = MUTATING_METHODS
 
-async function performRefresh(client: AxiosInstance): Promise<boolean> {
-  try {
-    // 响应拦截器已核对业务成功码；新令牌仅由浏览器接收 HttpOnly Cookie。
-    await client.post('/api/console/auth/token')
-    return true
-  } catch {
-    return false
-  }
-}
-
-function tryRefreshToken(client: AxiosInstance, session: number): Promise<boolean> {
-  if (!refreshInFlight || refreshInFlight.session !== session) {
-    const entry = { session, promise: Promise.resolve(false) }
-    entry.promise = performRefresh(client).finally(() => {
-      if (refreshInFlight === entry) refreshInFlight = null
-    })
-    refreshInFlight = entry
-  }
-  return refreshInFlight.promise
-}
-
-/**
- * 重试策略:
- *  - 仅幂等 GET(避免重复 mutation)
- *  - 网络错误(无 response)或 5xx / 429 限流
- *  - 指数退避 + jitter,最大 2 次重试(总 3 次尝试)
- *  - 总耗时上限 ~3.5s,超过用户感受到卡顿就算了
- */
-const RETRY_MAX = 2
-const RETRY_BASE_DELAY = 500
-const RETRYABLE_STATUS = new Set([429, 502, 503, 504])
-
-function isRetryableError(error: AxiosError, cfg?: LoggedConfig): boolean {
-  if (!cfg) return false
-  const method = (cfg.method ?? 'get').toLowerCase()
-  if (method !== 'get') return false
-  // 网络错误(超时 / DNS / 断网)无 response,error.code = 'ERR_NETWORK' / 'ECONNABORTED' 等
-  if (!error.response) return true
-  const status = error.response.status
-  return RETRYABLE_STATUS.has(status)
-}
-
-function nextRetryDelay(attempt: number): number {
-  const exp = RETRY_BASE_DELAY * Math.pow(2, attempt)
-  const jitter = Math.random() * 200
-  return exp + jitter
-}
-
-function isSuccessCode(code: string | number | undefined): boolean {
-  if (code === undefined) return true
-  if (typeof code === 'number') return code === 0 || code === 200
-  return code === 'SUCCESS' || code === '0' || code === '200'
-}
-
-function isTokenExchangeRequest(config?: { url?: string } | null): boolean {
-  const u = config?.url ?? ''
-  return u.includes('/api/console/auth/login') || u.includes('/api/console/auth/token')
-}
-
-/**
- * 只有这些路径的 401 才能判断"session 真正失效"。
- * 业务接口（/triggers、/workers 等）的 401 可能源自后端代理鉴权失败 / RBAC
- * 不足，不应清 token 把用户踢回登录页。
- */
-function isSessionAuthRequest(config?: { url?: string } | null): boolean {
-  const u = config?.url ?? ''
-  return (
-    u.includes('/api/console/auth/me') ||
-    u.includes('/api/console/auth/token') ||
-    u.includes('/api/console/auth/login')
-  )
-}
-
-const MUTATING = new Set(['post', 'put', 'patch', 'delete'])
-const MAINTENANCE_WRITE_ALLOWLIST = ['/api/console/auth/', '/api/console/admin/system/maintenance']
-
-export function isMaintenanceWriteAllowed(url = ''): boolean {
-  return MAINTENANCE_WRITE_ALLOWLIST.some((prefix) => url.startsWith(prefix))
-}
-const IDEMPOTENCY_REUSE_WINDOW_MS = 2000
-const IDEMPOTENCY_PENDING_MAX_MS = 60000
-const IDEMPOTENCY_CACHE_MAX = 500
-
-type AutoIdempotencyEntry = {
-  key: string
-  expiresAt: number
-  pendingUntil: number
-  activeCount: number
-}
-
-const autoIdempotencyKeys = new Map<string, AutoIdempotencyEntry>()
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return (
-    value != null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype
-  )
-}
-
-function normalizeFormDataValue(value: FormDataEntryValue): unknown {
-  if (typeof File !== 'undefined' && value instanceof File) {
-    return {
-      kind: 'file',
-      name: value.name,
-      size: value.size,
-      type: value.type,
-      lastModified: value.lastModified,
-    }
-  }
-  if (typeof Blob !== 'undefined' && value instanceof Blob) {
-    return { kind: 'blob', size: value.size, type: value.type }
-  }
-  return value
-}
-
-function normalizeForIdempotency(value: unknown): unknown {
-  if (value == null || typeof value !== 'object') return value
-  if (Array.isArray(value)) return value.map((item) => normalizeForIdempotency(item))
-  if (typeof URLSearchParams !== 'undefined' && value instanceof URLSearchParams) {
-    return Array.from(value.entries()).sort(([a], [b]) => a.localeCompare(b))
-  }
-  if (typeof FormData !== 'undefined' && value instanceof FormData) {
-    const formEntries = Array.from(value.entries())
-    const normalizedEntries = formEntries.map(
-      ([key, entry]) => [key, normalizeFormDataValue(entry)] as const,
-    )
-    return normalizedEntries.sort(([a], [b]) => a.localeCompare(b))
-  }
-  if (isRecord(value)) {
-    const sortedKeys = Object.keys(value).sort()
-    return sortedKeys.reduce<Record<string, unknown>>((acc, key) => {
-      const normalizedProperty = normalizeForIdempotency(value[key])
-      acc[key] = normalizedProperty
-      return acc
-    }, {})
-  }
-  return String(value)
-}
-
-function stableStringifyForIdempotency(value: unknown): string {
-  try {
-    const normalizedValue = normalizeForIdempotency(value)
-    return JSON.stringify(normalizedValue)
-  } catch {
-    return String(value)
-  }
-}
-
-function pruneAutoIdempotencyKeys(now = Date.now()): void {
-  for (const [signature, entry] of autoIdempotencyKeys) {
-    if (now > entry.expiresAt && now > entry.pendingUntil) {
-      autoIdempotencyKeys.delete(signature)
-    }
-  }
-  while (autoIdempotencyKeys.size > IDEMPOTENCY_CACHE_MAX) {
-    const oldest = autoIdempotencyKeys.keys().next().value
-    if (!oldest) break
-    autoIdempotencyKeys.delete(oldest)
-  }
-}
-
-function resolveMutationSignature(
-  config: InternalAxiosRequestConfig,
-  method: string,
-  tenantId: string,
-  authSession: number,
-): string {
-  return [
-    authSession,
-    method,
-    config.baseURL ?? '',
-    config.url ?? '',
-    tenantId,
-    stableStringifyForIdempotency(config.params),
-    stableStringifyForIdempotency(config.data),
-  ].join('\n')
-}
-
-function getAutoIdempotencyKey(signature: string): string {
-  const now = Date.now()
-  pruneAutoIdempotencyKeys(now)
-  const existing = autoIdempotencyKeys.get(signature)
-  if (existing && (now <= existing.pendingUntil || now <= existing.expiresAt)) {
-    existing.activeCount += 1
-    return existing.key
-  }
-  const key = createIdempotencyKey()
-  autoIdempotencyKeys.set(signature, {
-    key,
-    expiresAt: now + IDEMPOTENCY_REUSE_WINDOW_MS,
-    pendingUntil: now + IDEMPOTENCY_PENDING_MAX_MS,
-    activeCount: 1,
-  })
-  return key
-}
-
-function markAutoIdempotencyCompleted(config?: LoggedConfig): void {
-  const signature = config?._autoIdempotencySignature
-  if (!signature) return
-  const entry = autoIdempotencyKeys.get(signature)
-  if (!entry) return
-  entry.activeCount = Math.max(0, entry.activeCount - 1)
-  if (entry.activeCount === 0) {
-    entry.expiresAt = Date.now() + IDEMPOTENCY_REUSE_WINDOW_MS
-    entry.pendingUntil = 0
-  }
-}
-
-type SpringLikeErrorBody = {
-  message?: string
-  error?: string
-  path?: string
-}
-
-function extractHttpErrorMessage(error: unknown): string {
-  const ax = error as AxiosError<SpringLikeErrorBody | string>
-  const status = ax.response?.status
-  const d = ax.response?.data
-  if (d && typeof d === 'object') {
-    // Spring Boot 3 默认 404 message（映射不到 controller 时落到静态资源处理器）
-    // 例：`No static resource api/console/triggers for request '/api/console/triggers'.`
-    // 这类信息对用户不友好，统一改成“接口不存在/版本不匹配”。
-    const isSpringStaticResourceNotFound =
-      status === 404 && typeof d.message === 'string' && /No static resource/i.test(d.message)
-    if (isSpringStaticResourceNotFound) {
-      return i18n.global.t('apiError.endpointVersionMismatch')
-    }
-  }
-  return userErrorMessage(error)
-}
-
-type ErrorCorrelation = {
-  traceId?: string
-  requestId?: string
-}
-
-function readResponseHeader(headers: unknown, name: string): string | undefined {
-  if (!headers || typeof headers !== 'object') return undefined
-  const getter = (headers as { get?: (headerName: string) => unknown }).get
-  const value =
-    typeof getter === 'function'
-      ? getter.call(headers, name)
-      : (headers as Record<string, unknown>)[name.toLowerCase()]
-  if (value == null) return undefined
-  const presenceText = String(value)
-  const trimmedPresenceText = presenceText.trim()
-  if (trimmedPresenceText === '') return undefined
-  const headerText = String(value)
-  return headerText
-}
-
-function extractErrorCorrelation(error: unknown): ErrorCorrelation {
-  const ax = error as AxiosError<CommonResponse<unknown> | SpringLikeErrorBody>
-  const d = ax.response?.data
-  if (d && typeof d === 'object' && 'meta' in d) {
-    const meta = (d as CommonResponse<unknown>).meta
-    if (meta?.traceId || meta?.requestId) {
-      return {
-        ...(meta.traceId ? { traceId: String(meta.traceId) } : {}),
-        ...(meta.requestId ? { requestId: String(meta.requestId) } : {}),
-      }
-    }
-  }
-  return {
-    traceId: readResponseHeader(ax.response?.headers, 'x-trace-id'),
-    requestId: readResponseHeader(ax.response?.headers, 'x-request-id'),
-  }
-}
-
-function extractErrorTrace(error: unknown): string | undefined {
-  const correlation = extractErrorCorrelation(error)
-  return correlation.traceId ?? correlation.requestId
-}
-
-/** 从 AxiosError 解析「下一步建议」:优先后端 BizException key,回退 HTTP 状态 / 网络错误。 */
-function suggestionFromError(error: unknown): string | undefined {
-  const ax = error as AxiosError<CommonResponse<unknown> | SpringLikeErrorBody | string>
-  const code = (ax as AxiosError & { code?: string }).code
-  const network =
-    !ax.response &&
-    (code === 'ECONNREFUSED' || code === 'ERR_NETWORK' || /Network Error/i.test(String(ax.message)))
-  const status = ax.response?.status
-  const d = ax.response?.data
-  let bizKey: string | undefined
-  if (d && typeof d === 'object' && 'message' in d) {
-    bizKey = String((d as { message?: unknown }).message ?? '')
-  }
-  return resolveErrorSuggestion({ bizKey, status, network })
-}
-
-function showApiErrorToast(message: string, error?: unknown) {
-  const trace = error !== undefined ? extractErrorTrace(error) : undefined
-  const suggestion = error !== undefined ? suggestionFromError(error) : undefined
-  showErrorToast({
-    title: i18n.global.t('apiError.requestFailed'),
-    message,
-    traceId: trace,
-    suggestion,
-  })
+function completeAutoIdempotency(config?: LoggedConfig): void {
+  markAutoIdempotencyCompleted(config?._autoIdempotencySignature)
 }
 
 export function applyApiInterceptors(client: AxiosInstance): void {
@@ -482,7 +189,7 @@ export function applyApiInterceptors(client: AxiosInstance): void {
   client.interceptors.response.use(
     (response) => {
       const cfg = response.config as LoggedConfig
-      markAutoIdempotencyCompleted(cfg)
+      completeAutoIdempotency(cfg)
       const duration = cfg._startTime ? Date.now() - cfg._startTime : undefined
       const method = (cfg.method ?? 'get').toUpperCase()
       const url = cfg.url ?? ''
@@ -580,7 +287,7 @@ export function applyApiInterceptors(client: AxiosInstance): void {
     async (error) => {
       const status = error.response?.status as number | undefined
       const cfg = error.config as LoggedConfig | undefined
-      markAutoIdempotencyCompleted(cfg)
+      completeAutoIdempotency(cfg)
       if (cfg?._authSession != null && cfg._authSession !== currentAuthSession()) {
         return Promise.reject(
           Object.assign(error as object, { staleSession: true, silenced: true }),

@@ -1,3 +1,4 @@
+import { AUTHORITY_ROLES } from '@/constants/role'
 import { ref, reactive, computed, watch, onScopeDispose } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -7,6 +8,7 @@ import { todayBusinessDate } from '@/utils/datetime'
 import {
   batchDayReplayRangeRequestKey,
   batchDayReplayRequestKey,
+  buildBatchDayReplayRequest,
   isReplayPreviewCurrent,
   isReplayRangePreviewCurrent,
 } from '@/utils/batchDayReplayForm'
@@ -25,7 +27,6 @@ import { useTenantReload } from '@/composables/useTenantReload'
 import { useAuthStore } from '@/stores/auth'
 import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
 import { useWriteAvailability } from '@/composables/useWriteAvailability'
-import { buildBatchDayReplayRequest } from '@/utils/batchDayReplayForm'
 import { jobApi } from '@/api/job'
 import { useBatchDayReplayPresentation } from './useBatchDayReplayPresentation'
 import { buildBatchDayReplayRangeRequest } from './batchDayReplayRangeRequest'
@@ -33,11 +34,7 @@ import { buildBatchDayReplayRangeRequest } from './batchDayReplayRangeRequest'
 /** 批次日重放的页面状态与请求生命周期；由页面setup持有并随页面卸载释放watch。 */
 export function useBatchDayReplay() {
   const { t } = useI18n({ useScope: 'global' })
-  const isPreviewExpired = (expiresAt: string): boolean => {
-    const expirationTime = Date.parse(expiresAt)
-    const currentTime = Date.now()
-    return expirationTime <= currentTime
-  }
+  const isPreviewExpired = (expiresAt: string): boolean => Date.parse(expiresAt) <= Date.now()
   const tenant = useTenantStore()
   const auth = useAuthStore()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
@@ -298,7 +295,7 @@ export function useBatchDayReplay() {
   const approving = ref(false)
   const cancelling = ref(false)
 
-  const isPlatformAdmin = computed(() => auth.hasPermission('ROLE_ADMIN'))
+  const isPlatformAdmin = computed(() => auth.hasPermission(AUTHORITY_ROLES.ADMIN))
 
   /** 仅 PENDING_APPROVAL 状态 + ADMIN 角色可以审批 */
   const canApprove = computed(

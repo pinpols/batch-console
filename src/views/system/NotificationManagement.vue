@@ -76,6 +76,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -113,7 +114,7 @@
   const permission = usePermissionStore()
   const canManageNotifications = computed(() => permission.canAccessRole('OPERATOR'))
   const canPreviewRoute = computed(
-    () => auth.hasPermission('ROLE_ADMIN') || auth.hasPermission('ROLE_TENANT_ADMIN'),
+    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
   const availableTabs = computed<NotificationTab[]>(() => {
     const tabs: NotificationTab[] = []

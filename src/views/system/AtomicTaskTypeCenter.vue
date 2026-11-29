@@ -356,6 +356,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import CopyableText from '@/components/common/CopyableText.vue'
   import AtomicRuntimePanel from './components/AtomicRuntimePanel.vue'
   import { ref, reactive, computed, watch, onUnmounted } from 'vue'
@@ -402,7 +403,7 @@
   // 每个 taskType 维护一份独立 draft;切 tab 不丢
   const drafts = reactive<Record<string, Record<string, unknown>>>({})
   const canManageSavedConfigs = computed(
-    () => auth.hasPermission('ROLE_ADMIN') || auth.hasPermission('ROLE_TENANT_ADMIN'),
+    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
   const { writesFrozen } = useWriteAvailability()
   const currentSensitivePaths = computed(() => {

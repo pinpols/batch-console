@@ -30,6 +30,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onMounted, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRouter, useRoute } from 'vue-router'
@@ -63,7 +64,7 @@
     return !TENANT_AGNOSTIC_PREFIXES.some((p) => route.path.startsWith(p))
   })
 
-  const canCreate = computed(() => auth.hasPermission('ROLE_ADMIN'))
+  const canCreate = computed(() => auth.hasPermission(AUTHORITY_ROLES.ADMIN))
   const canSwitch = computed(() => checkCanSwitchTenant(auth.userInfo?.permissions ?? []))
 
   const title = computed(() => t('noTenantBanner.title'))

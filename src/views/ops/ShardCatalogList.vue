@@ -159,6 +159,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   defineProps<{ embedded?: boolean }>()
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import { ref, reactive, computed } from 'vue'
@@ -188,7 +189,7 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const auth = useAuthStore()
-  const canManage = computed(() => auth.hasPermission('ROLE_ADMIN'))
+  const canManage = computed(() => auth.hasPermission(AUTHORITY_ROLES.ADMIN))
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
 
   const rows = ref<ShardCatalogRow[]>([])

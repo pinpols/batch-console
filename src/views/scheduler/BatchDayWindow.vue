@@ -523,6 +523,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import FormDialog from '@/components/common/FormDialog.vue'
   import BatchDayGovernanceDrawer from './components/BatchDayGovernanceDrawer.vue'
   import { computed, ref, watch } from 'vue'
@@ -580,7 +581,7 @@
   const auth = useAuthStore()
   const governanceVisible = ref(false)
   const canReadGovernance = computed(() =>
-    ['ROLE_ADMIN', 'ROLE_AUDITOR', 'ROLE_TENANT_ADMIN'].some(hasPermission),
+    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some(hasPermission),
   )
 
   const bizDate = computed(() => (route.params.bizDate as string) || '')

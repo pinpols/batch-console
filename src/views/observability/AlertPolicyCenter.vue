@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -42,7 +43,7 @@
 
   // 两个页签保留原页面权限：作业监控策略限平台/租户管理员，资产新鲜度沿用 OPERATOR
   const canViewJobMonitoring = computed(
-    () => auth.hasPermission('ROLE_ADMIN') || auth.hasPermission('ROLE_TENANT_ADMIN'),
+    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
   const canViewFreshness = computed(() => permission.canAccessRole('OPERATOR'))
 

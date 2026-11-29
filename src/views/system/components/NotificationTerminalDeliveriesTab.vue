@@ -116,6 +116,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import FormDialog from '@/components/common/FormDialog.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { computed, ref } from 'vue'
@@ -155,7 +156,7 @@
   const confirmed = ref(false)
   const selected = ref<{ tenantId: string; row: TerminalDelivery; requestId: string } | null>(null)
   const canManage = computed(
-    () => auth.hasPermission('ROLE_ADMIN') || auth.hasPermission('ROLE_TENANT_ADMIN'),
+    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
   const ready = computed(
     () =>
