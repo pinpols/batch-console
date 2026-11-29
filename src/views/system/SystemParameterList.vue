@@ -78,7 +78,7 @@
       </ProTable>
     </SectionCard>
 
-    <FormDrawer
+    <FormDialog
       v-model:visible="dialogVisible"
       :title="
         editingKey
@@ -96,7 +96,7 @@
         :model="form"
         :rules="formRules"
         label-position="top"
-        @submit.prevent
+        @submit.prevent="save"
       >
         <el-form-item :label="t('systemParameterList.fieldKey')" prop="key">
           <el-input
@@ -115,7 +115,7 @@
           />
         </el-form-item>
       </el-form>
-    </FormDrawer>
+    </FormDialog>
   </PageContainer>
 </template>
 
@@ -129,7 +129,7 @@
   import type { FormRules } from 'element-plus'
   import { Plus } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
-  import FormDrawer from '@/components/common/FormDrawer.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import { useAsyncAction } from '@/composables/useAsyncAction'
   import {

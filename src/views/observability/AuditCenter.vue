@@ -1,6 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader>
+    <PageHeader compact>
       <template #actions>
         <el-button
           v-if="canOpenPath('/observability/queries')"
@@ -31,8 +31,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, watch } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
+  import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ChartNoAxesCombined, ScrollText } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -40,30 +39,13 @@
   import OperationAuditList from './OperationAuditList.vue'
   import AuditList from './AuditList.vue'
   import { useRouteAccess } from '@/composables/useRouteAccess'
+  import { useRouteTab } from '@/composables/useRouteTab'
 
   type AuditTab = 'operation' | 'file'
   const TABS: readonly AuditTab[] = ['operation', 'file']
 
   const { t } = useI18n({ useScope: 'global' })
-  const route = useRoute()
   const router = useRouter()
   const { canOpenPath } = useRouteAccess()
-
-  function resolveTab(value: unknown): AuditTab {
-    return TABS.includes(value as AuditTab) ? (value as AuditTab) : 'operation'
-  }
-
-  const activeTab = ref<AuditTab>(resolveTab(route.query.tab))
-
-  watch(
-    () => route.query.tab,
-    (tab) => {
-      const next = resolveTab(tab)
-      if (next !== activeTab.value) activeTab.value = next
-    },
-  )
-
-  watch(activeTab, (tab) => {
-    if (route.query.tab !== tab) void router.replace({ query: { ...route.query, tab } })
-  })
+  const activeTab = useRouteTab<AuditTab>({ tabs: TABS })
 </script>

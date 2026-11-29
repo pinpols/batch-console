@@ -21,26 +21,22 @@
     <slot />
 
     <template v-if="!hideFooter" #footer>
-      <div class="form-drawer__footer-extra">
-        <slot name="footer-extra" />
-      </div>
-      <template v-if="readonly">
-        <el-button @click="cancel">{{ t('common.close') }}</el-button>
-      </template>
-      <template v-else>
-        <el-button :disabled="saving" @click="cancel">
-          {{ cancelText || t('common.cancel') }}
-        </el-button>
-        <el-button
-          type="primary"
-          :icon="Save"
-          :loading="saving"
-          :disabled="submitDisabled"
-          @click="submit"
-        >
-          {{ submitText || t('common.save') }}
-        </el-button>
-      </template>
+      <slot name="footer">
+        <div class="form-drawer__footer-extra">
+          <slot name="footer-extra" />
+        </div>
+        <template v-if="readonly">
+          <el-button @click="cancel">{{ t('common.close') }}</el-button>
+        </template>
+        <template v-else>
+          <el-button :disabled="saving" @click="cancel">
+            {{ cancelText || t('common.cancel') }}
+          </el-button>
+          <el-button type="primary" :loading="saving" :disabled="submitDisabled" @click="submit">
+            {{ submitText || t('common.save') }}
+          </el-button>
+        </template>
+      </slot>
     </template>
   </el-drawer>
 </template>
@@ -48,7 +44,6 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { Save } from '@lucide/vue'
 
   /**
    * 编辑抽屉壳：统一新增/编辑/查看的标题区、可滚动正文和底部操作区。

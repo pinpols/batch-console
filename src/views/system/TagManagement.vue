@@ -1,6 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader>
+    <PageHeader compact>
       <template #actions>
         <el-tooltip
           v-if="activeTab === 'resource'"

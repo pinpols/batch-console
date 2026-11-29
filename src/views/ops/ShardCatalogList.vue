@@ -107,7 +107,7 @@
       :submit-disabled="writesFrozen"
       @submit="save"
     >
-      <el-form :model="form" label-width="120px" class="shard-form">
+      <el-form :model="form" label-position="top" class="shard-form">
         <el-form-item
           :label="t('shardCatalogList.colKey')"
           :error="validationErrors.placementKey"
@@ -340,10 +340,6 @@
     width: 100%;
   }
 
-  .wrap-cell {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
   .scl__header {
     display: flex;
     align-items: center;

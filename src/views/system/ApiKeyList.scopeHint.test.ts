@@ -48,13 +48,13 @@ describe('API Key 权限范围提示', () => {
         .find((item) => item.text().includes(i18n.global.t('apiKeyList.headerCreate')))
       expect(button).toBeDefined()
       await button!.trigger('click')
-      await vi.waitFor(() => expect(document.querySelector('.el-drawer')).not.toBeNull())
-      const drawer = document.querySelector<HTMLElement>('.el-drawer')!
-      expect(drawer.textContent).toContain('留空时使用通配权限（*），匹配所有权限范围')
-      const input = drawer.querySelector<HTMLInputElement>('input')!
+      await vi.waitFor(() => expect(document.querySelector('.el-dialog')).not.toBeNull())
+      const dialog = document.querySelector<HTMLElement>('.el-dialog')!
+      expect(dialog.textContent).toContain('留空时使用通配权限（*），匹配所有权限范围')
+      const input = dialog.querySelector<HTMLInputElement>('input')!
       input.value = 'example'
       input.dispatchEvent(new Event('input', { bubbles: true }))
-      const buttons = drawer.querySelectorAll<HTMLButtonElement>('.el-drawer__footer button')
+      const buttons = dialog.querySelectorAll<HTMLButtonElement>('.el-dialog__footer button')
       buttons[buttons.length - 1]!.click()
       await flushPromises()
       await vi.waitFor(() =>
@@ -89,12 +89,12 @@ describe('API Key 权限范围提示', () => {
         .find((item) => item.text().includes(i18n.global.t('apiKeyList.headerCreate')))
       expect(button).toBeDefined()
       await button!.trigger('click')
-      await vi.waitFor(() => expect(document.querySelector('.el-drawer')).not.toBeNull())
-      const drawer = document.querySelector<HTMLElement>('.el-drawer')!
-      const input = drawer.querySelector<HTMLInputElement>('input')!
+      await vi.waitFor(() => expect(document.querySelector('.el-dialog')).not.toBeNull())
+      const dialog = document.querySelector<HTMLElement>('.el-dialog')!
+      const input = dialog.querySelector<HTMLInputElement>('input')!
       input.value = 'example'
       input.dispatchEvent(new Event('input', { bubbles: true }))
-      drawer.querySelector<HTMLElement>('.el-select')!.click()
+      dialog.querySelector<HTMLElement>('.el-select')!.click()
       await vi.waitFor(() => {
         const options = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
         expect(options.some((option) => option.textContent?.includes(`${label} (${scope})`))).toBe(
@@ -104,7 +104,7 @@ describe('API Key 权限范围提示', () => {
       const options = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
       options.find((option) => option.textContent?.includes(`${label} (${scope})`))!.click()
       await flushPromises()
-      const buttons = drawer.querySelectorAll<HTMLButtonElement>('.el-drawer__footer button')
+      const buttons = dialog.querySelectorAll<HTMLButtonElement>('.el-dialog__footer button')
       buttons[buttons.length - 1]!.click()
       await flushPromises()
       await vi.waitFor(() =>

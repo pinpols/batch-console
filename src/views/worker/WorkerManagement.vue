@@ -1,6 +1,6 @@
 <template>
   <PageContainer v-if="canReadWorkers">
-    <PageHeader />
+    <PageHeader compact />
 
     <!-- 照设计 proto-workers dump:统计卡位于 tab pill 之上、常显(执行通道 tab 也可见);
          横排状态统计卡(色点 + 标签 + mono 大数),点击联动状态筛选并切回 Workers tab -->
@@ -77,6 +77,13 @@
               />
             </el-form-item>
           </ListPageQueryBar>
+
+          <!-- 多状态深链回显(OpsSummary「离线 Worker」卡片传 OFFLINE,DECOMMISSIONED) -->
+          <ActiveFilterBar
+            v-if="workerMultiStatusLabel"
+            :items="[{ key: 'status', label: workerMultiStatusLabel, type: 'danger' }]"
+            @remove="clearWorkerMultiStatus"
+          />
 
           <OpsListToolbar
             v-if="tenant.tenantId"
@@ -536,6 +543,7 @@
   import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import ActiveFilterBar from '@/components/common/ActiveFilterBar.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
@@ -641,6 +649,25 @@
       workerPage.value = 1
     },
   })
+
+  const workerMultiStatusLabel = computed(() => {
+    const raw = workerFilters.status.trim()
+    if (!raw.includes(',')) return ''
+    const parts = raw
+      .split(',')
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean)
+      .map((code) => {
+        const key = `enum.workerStatus.${code}`
+        return te(key) ? t(key) : code
+      })
+    return parts.length ? `${t('workerManagement.statusLabel')}: ${parts.join(' / ')}` : ''
+  })
+
+  function clearWorkerMultiStatus() {
+    workerFilters.status = ''
+    workerPage.value = 1
+  }
 
   const workerStatusSegmentItems = computed<StatusSegmentItem[]>(() => [
     { value: '', label: t('common.all'), tone: 'neutral' },
@@ -1133,6 +1160,30 @@
       void router.replace({ query: { ...route.query, tab } })
     }
   })
+
+  // Worker 列表筛选条件与 URL 双向同步（刷新不丢状态）
+  watch(
+    () => [workerFilters.status, workerFilters.workerGroup, workerFilters.keyword] as const,
+    ([status, group, workerCode]) => {
+      if (activeTab.value !== 'workers' || typeof router?.replace !== 'function') return
+      const next: Record<string, string> = {}
+      if (route.query.tab) next.tab = String(route.query.tab)
+      if (status.trim()) next.status = status.trim()
+      if (group.trim()) next.group = group.trim()
+      if (workerCode.trim()) next.workerCode = workerCode.trim()
+      const curStatus = String(route.query.status ?? '')
+      const curGroup = String(route.query.group ?? '')
+      const curCode = String(route.query.workerCode ?? '')
+      if (
+        curStatus === (next.status ?? '') &&
+        curGroup === (next.group ?? '') &&
+        curCode === (next.workerCode ?? '')
+      ) {
+        return
+      }
+      void router.replace({ query: next })
+    },
+  )
 </script>
 
 <style scoped src="./WorkerManagement.css"></style>

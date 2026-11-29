@@ -6,6 +6,10 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-11-29
+
+- **浮层、抽屉与详情承载范式**：[控制台交互约定](engineering/ui-interaction-conventions.md#浮层抽屉与详情承载范式)将“表单与编辑抽屉”扩展为按任务语境分流的完整范式，新增共享入口 `FormDialog`（居中短表单）、`WorkspaceDialog`（两栏预演工作台）与 `SplitDetailInspector`（高频只读无遮罩主从检查器，窄屏回落 `DetailDrawer`），明确禁止抽屉叠抽屉与各页手写重复壳组件；[设计 Token 治理](engineering/design-tokens.md#浮层与抽屉视觉基线)同步确立宽屏悬浮圆角抽屉、浅灰头尾/纯白正文层次、轻雾遮罩与圆角关闭按钮视觉基线，方案与分流清单记录于[抽屉视觉优化与形态分流方案](engineering/drawer-ux-and-visual-plan-2026-11-29.md)。
+
 ### 2026-11-10
 
 - **当前待办索引**：文档入口补上产品信息架构整改方案。该方案的 P7-4、P9-4 改为已合入，批次 1–3 与两项产品决定仍开放；状态以配对后端 `todo-master.md` 为准。

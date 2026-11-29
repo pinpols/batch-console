@@ -1,6 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader />
+    <PageHeader compact />
     <RelatedPageLinks :paths="['/reports']" />
 
     <el-tabs v-model="activeTab" class="pill-tabs">
@@ -25,12 +25,12 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
+  import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import RelatedPageLinks from '@/components/common/RelatedPageLinks.vue'
+  import { useRouteTab } from '@/composables/useRouteTab'
   import UsageSummary from './UsageSummary.vue'
   import CapacityProfile from '@/views/ops/CapacityProfile.vue'
   import { useAuthStore } from '@/stores/auth'
@@ -39,8 +39,6 @@
   type UsageAnalyticsTab = 'usage' | 'capacity'
 
   const { t } = useI18n({ useScope: 'global' })
-  const route = useRoute()
-  const router = useRouter()
   const auth = useAuthStore()
   const permission = usePermissionStore()
 
@@ -60,20 +58,5 @@
     return tabs
   })
 
-  function resolveTab(value: unknown): UsageAnalyticsTab {
-    const tabs = availableTabs.value
-    if (tabs.includes(value as UsageAnalyticsTab)) return value as UsageAnalyticsTab
-    return tabs[0] ?? 'capacity'
-  }
-
-  const activeTab = ref<UsageAnalyticsTab>(resolveTab(route.query.tab))
-
-  watch([() => route.query.tab, availableTabs], ([tab]) => {
-    const next = resolveTab(tab)
-    if (next !== activeTab.value) activeTab.value = next
-  })
-
-  watch(activeTab, (tab) => {
-    if (route.query.tab !== tab) void router.replace({ query: { ...route.query, tab } })
-  })
+  const activeTab = useRouteTab<UsageAnalyticsTab>({ tabs: availableTabs })
 </script>

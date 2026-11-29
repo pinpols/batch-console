@@ -636,6 +636,18 @@ html.dark .json-preview {
   user-select: none;
 }
 
+/** 表格/详情内长文本自然换行（保留换行符并在超长编码/URL 处断行） */
+.wrap-cell {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/** 行内弱化辅助说明文字 */
+.cell-mute {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
 /** 表格内可点击链接 — 无下划线，hover 时显示 */
 .cell-link {
   color: var(--el-color-primary);

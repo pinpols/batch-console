@@ -70,6 +70,7 @@
    */
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { copyText } from '@/utils/clipboard'
   import { ElMessage } from 'element-plus'
   import { Sparkles as MagicStick, Copy as DocumentCopy } from '@lucide/vue'
   import { generatePassword } from '@/utils/passwordGenerator'
@@ -114,12 +115,9 @@
 
   async function onCopy() {
     if (!props.modelValue) return
-    try {
-      await navigator.clipboard.writeText(props.modelValue)
-      ElMessage.success(t('common.passwordCopiedToast'))
-    } catch {
-      ElMessage.warning(t('common.passwordCopyFailed'))
-    }
+    const ok = await copyText(props.modelValue)
+    if (ok) ElMessage.success(t('common.passwordCopiedToast'))
+    else ElMessage.warning(t('common.passwordCopyFailed'))
   }
 
   // 简易强度评估:字符集广度 + 长度。0-4 分,对应 weak/fair/good/strong/strong。

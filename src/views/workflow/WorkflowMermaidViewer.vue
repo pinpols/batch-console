@@ -363,6 +363,8 @@
   import WorkflowExecutionPanel from '@/components/workflow/WorkflowExecutionPanel.vue'
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import { downloadText } from '@/utils/download'
+  import { copyText as copyToClipboard } from '@/utils/clipboard'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
 
@@ -896,15 +898,11 @@
     const serializer = new XMLSerializer()
     const xml = serializer.serializeToString(clone)
     const svgDocument = `<?xml version="1.0" encoding="UTF-8"?>\n${xml}`
-    const blob = new Blob([svgDocument], {
-      type: 'image/svg+xml;charset=utf-8',
-    })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `workflow-${detail.value?.workflowCode ?? id.value}.svg`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(
+      svgDocument,
+      `workflow-${detail.value?.workflowCode ?? id.value}.svg`,
+      'image/svg+xml;charset=utf-8',
+    )
   }
 
   async function toggleFullscreen() {
@@ -935,12 +933,9 @@
   }
 
   async function copyText() {
-    try {
-      await navigator.clipboard.writeText(mermaidText.value)
-      ElMessage.success(t('workflowMermaidViewer.copiedToast'))
-    } catch {
-      ElMessage.warning(t('workflowMermaidViewer.copyFailWarn'))
-    }
+    const ok = await copyToClipboard(mermaidText.value)
+    if (ok) ElMessage.success(t('workflowMermaidViewer.copiedToast'))
+    else ElMessage.warning(t('workflowMermaidViewer.copyFailWarn'))
   }
 
   onMounted(() => {

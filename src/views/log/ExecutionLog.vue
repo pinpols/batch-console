@@ -244,9 +244,4 @@
   })
 </script>
 
-<style scoped>
-  .wrap-cell {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-</style>
+<style scoped></style>

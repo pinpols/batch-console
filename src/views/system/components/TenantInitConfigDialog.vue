@@ -1,11 +1,10 @@
 <template>
-  <el-drawer
-    :append-to-body="true"
-    :model-value="modelValue"
+  <FormDrawer
+    :visible="modelValue"
     :title="t('tenantInitConfigDialog.title')"
-    direction="rtl"
-    size="640px"
-    @update:model-value="(v: boolean) => emit('update:modelValue', v)"
+    size="md"
+    :saving="saving"
+    @update:visible="(v: boolean) => emit('update:modelValue', v)"
   >
     <el-alert type="warning" :closable="false" show-icon class="mb-12">
       <template #title>
@@ -82,10 +81,11 @@
         @submit="submit(false)"
       />
     </template>
-  </el-drawer>
+  </FormDrawer>
 </template>
 
 <script setup lang="ts">
+  import FormDrawer from '@/components/common/FormDrawer.vue'
   import StepActionFooter from '@/components/common/StepActionFooter.vue'
   import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'

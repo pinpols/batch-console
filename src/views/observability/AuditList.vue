@@ -146,11 +146,9 @@
   const { t, te } = useI18n({ useScope: 'global' })
   const router = useRouter()
 
-  function resolveEnumLabel(group: string, value?: string | null): string {
-    if (!value) return ''
-    const key = `enum.${group}.${value}`
-    return te(key) ? t(key) : value
-  }
+  import { useEnumLabel } from '@/composables/useEnumLabel'
+
+  const { resolveEnumLabel } = useEnumLabel()
 
   // BE 返回的 detailSummary 是已经 HTML-encode 过的 JSON 字符串(&quot; / &amp; / &lt; / &gt; / &#39;)
   // Vue 模板插值会把它当字面量再次显示,导致用户看到的是 {&quot;bucket&quot;:...} 而不是 {"bucket":...}

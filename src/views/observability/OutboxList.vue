@@ -82,6 +82,13 @@
       </template>
     </OpsFilterToolbar>
 
+    <!-- 多状态深链回显(OpsSummary「Outbox 重试积压」卡片传 WAITING,RUNNING,FAILED) -->
+    <ActiveFilterBar
+      v-if="tab === 'retry' && retryMultiStatusLabel"
+      :items="[{ key: 'retryStatus', label: retryMultiStatusLabel, type: 'warning' }]"
+      @remove="clearRetryMultiStatus"
+    />
+
     <div v-show="tab === 'retry'">
       <ProTable
         ref="retryTableRef"
@@ -311,7 +318,7 @@
   } from '@/api/observabilityQueries'
   import { getOutboxStats, republishOutbox } from '@/api/ops'
 
-  const { t } = useI18n({ useScope: 'global' })
+  const { t, te } = useI18n({ useScope: 'global' })
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useSseAutoReload } from '@/composables/useSseAutoReload'
   import { useTenantStore } from '@/stores/tenant'
@@ -324,6 +331,7 @@
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import ActiveFilterBar from '@/components/common/ActiveFilterBar.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import ProTable from '@/components/table/ProTable.vue'
@@ -391,10 +399,32 @@
   const retryTotal = ref(0)
   const retryPage = ref(1)
   const retryPageSize = ref(15)
+  const initialRetryStatus = tab.value === 'retry' ? String(route.query.status ?? '').trim() : ''
   const retryKwDraft = ref('')
-  const retryStatusDraft = ref(tab.value === 'retry' ? String(route.query.status ?? '') : '')
+  const retryStatusDraft = ref(initialRetryStatus.includes(',') ? '' : initialRetryStatus)
   const retryKwApplied = ref('')
-  const retryStatusApplied = ref(retryStatusDraft.value)
+  const retryStatusApplied = ref(initialRetryStatus)
+
+  const retryMultiStatusLabel = computed(() => {
+    const raw = retryStatusApplied.value.trim()
+    if (!raw.includes(',')) return ''
+    const parts = raw
+      .split(',')
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean)
+      .map((code) => {
+        const key = `enum.outboxPublishStatus.${code}`
+        return te(key) ? t(key) : code
+      })
+    return parts.length ? `${t('observability.outboxColStatus')}: ${parts.join(' / ')}` : ''
+  })
+
+  function clearRetryMultiStatus() {
+    retryStatusDraft.value = ''
+    retryStatusApplied.value = ''
+    retryPage.value = 1
+    sliceRetry()
+  }
 
   // ── 批量操作:多选 + 批量重投(仅未发布/可重试的 outbox 事件)──────────────
   const retryTableRef = ref<{ clearSelection?: () => void } | null>(null)
@@ -472,7 +502,16 @@
       )
     }
     const s = retryStatusApplied.value.trim()
-    if (s) r = r.filter((row) => String(row.retryStatus ?? '') === s)
+    if (s) {
+      // 支持 CSV 多状态深链(如 OpsSummary「Outbox 重试积压」卡片传 WAITING,RUNNING,FAILED)
+      const wanted = new Set(
+        s
+          .split(',')
+          .map((item) => item.trim().toUpperCase())
+          .filter(Boolean),
+      )
+      r = r.filter((row) => wanted.has(String(row.retryStatus ?? '').toUpperCase()))
+    }
     return r
   })
 

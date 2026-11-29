@@ -1,6 +1,7 @@
 <template>
-  <PageContainer>
+  <component :is="embedded ? 'div' : PageContainer" :class="{ 'embedded-tab-pane': embedded }">
     <PageHeader
+      v-if="!embedded"
       :title="t('monitor.partitionTitle')"
       :description="t('monitor.partitionDescription', { id: instanceId })"
       :back-to="`/monitor/job-instances/${instanceId}`"
@@ -165,7 +166,7 @@
         "
       />
     </SectionCard>
-  </PageContainer>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -202,6 +203,11 @@
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useResponsive } from '@/composables/useResponsive'
 
+  const props = defineProps<{
+    embedded?: boolean
+    jobInstanceId?: number
+  }>()
+
   const route = useRoute()
   const tenant = useTenantStore()
   const auth = useAuthStore()
@@ -217,7 +223,11 @@
   const pageSize = ref(15)
   const total = ref(0)
 
-  const instanceId = computed(() => Number(route.params.id))
+  const instanceId = computed(() =>
+    typeof props.jobInstanceId === 'number' && props.jobInstanceId > 0
+      ? props.jobInstanceId
+      : Number(route.params.id),
+  )
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
   const partitionStatusOptions = computed(() =>

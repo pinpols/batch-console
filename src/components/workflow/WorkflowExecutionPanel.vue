@@ -243,10 +243,6 @@
 </script>
 
 <style scoped>
-  .wrap-cell {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
   .execution-progress__actions,
   .execution-progress__selection,
   .execution-progress__summary {

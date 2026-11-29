@@ -613,6 +613,8 @@
   import { useJobDefinitionsPaged } from '@/composables/queries/useJobDefinitionsPaged'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
+  import { useEnumLabel } from '@/composables/useEnumLabel'
+  import { downloadJson } from '@/utils/download'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
@@ -994,16 +996,7 @@
         row.tenantId || filters.tenantId || tenant.tenantId,
         row.jobCode,
       )
-      const payloadJson = JSON.stringify(payload, null, 2)
-      const blob = new Blob([payloadJson], {
-        type: 'application/json;charset=utf-8',
-      })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `job-bundle-${row.jobCode}.json`
-      a.click()
-      URL.revokeObjectURL(url)
+      downloadJson(payload, `job-bundle-${row.jobCode}.json`)
       ElMessage.success(t('jobDefinitionList.exportBundleSuccess', { code: row.jobCode }))
     } finally {
       exportingJobCode.value = ''
@@ -1185,12 +1178,7 @@
   )
 
   /** 把 enum 值翻译为可读 label,优先 i18n key,缺则回退 BE label,再缺则原值。 */
-  function resolveEnumLabel(group: string, value?: string | null): string {
-    if (!value) return '—'
-    const key = `enum.${group}.${value}`
-    if (te(key)) return t(key)
-    return metaEnumsData.value?.[group]?.find((o) => o.value === value)?.label ?? value
-  }
+  const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums: metaEnumsData })
 
   // ── 抽屉头部标题 / 状态 pill ─────
   const jdTitle = computed(() => {

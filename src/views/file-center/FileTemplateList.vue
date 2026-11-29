@@ -455,11 +455,9 @@
   const mode = computed<'templates' | 'channels' | 'all'>(
     () => (route.meta?.mode as 'templates' | 'channels' | undefined) ?? 'all',
   )
-  function resolveEnumLabel(group: string, value?: string | null): string {
-    if (!value) return ''
-    const key = `enum.${group}.${value}`
-    return te(key) ? t(key) : value
-  }
+  import { useEnumLabel } from '@/composables/useEnumLabel'
+
+  const { resolveEnumLabel } = useEnumLabel()
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { getMetaBizTypes, type MetaOption } from '@/api/meta'

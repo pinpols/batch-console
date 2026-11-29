@@ -389,7 +389,10 @@ export const routes: RouteRecordRaw[] = [
       {
         path: 'monitor/job-instances/:id/partitions',
         name: 'partition-view',
-        component: () => import('@/views/monitor/PartitionView.vue'),
+        redirect: (to) => ({
+          path: `/monitor/job-instances/${String(to.params.id ?? '')}`,
+          query: { ...to.query, tab: 'partitions' },
+        }),
         meta: {
           title: '作业分片',
           activeMenu: '/monitor/job-instances',

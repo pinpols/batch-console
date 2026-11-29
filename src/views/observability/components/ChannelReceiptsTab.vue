@@ -35,123 +35,126 @@
         </el-select>
       </el-form-item>
     </ListPageQueryBar>
-    <DataState
-      inline
-      :loading="loadingReceipts"
-      :error="loadReceiptsError"
-      :has-data="pagedReceipts.records.length > 0"
-      :on-retry="loadChannelReceipts"
+    <SplitDetailInspector
+      v-model:visible="detailVisible"
+      :title="t('observability.chanDetailTitle')"
+      :raw="detailRow"
+      :meta-rows="detailMetaRows"
     >
-      <el-table
-        v-loading="loadingReceipts"
-        :data="pagedReceipts.records"
-        stripe
-        border
-        size="small"
-        class="console-table"
+      <DataState
+        inline
+        :loading="loadingReceipts"
+        :error="loadReceiptsError"
+        :has-data="pagedReceipts.records.length > 0"
+        :on-retry="loadChannelReceipts"
       >
-        <template #empty>
-          <ListEmptyState
-            v-if="
-              receiptApplied.channelCode.trim() ||
-              receiptApplied.fileId.trim() ||
-              receiptApplied.status.trim()
-            "
-            filtered
-            @reset="resetFilter"
+        <el-table
+          v-loading="loadingReceipts"
+          :data="pagedReceipts.records"
+          :row-key="(row: Record<string, unknown>) => String(row.id ?? '')"
+          highlight-current-row
+          stripe
+          border
+          size="small"
+          class="console-table receipt-log-table"
+          @row-click="openDetail"
+        >
+          <template #empty>
+            <ListEmptyState
+              v-if="
+                receiptApplied.channelCode.trim() ||
+                receiptApplied.fileId.trim() ||
+                receiptApplied.status.trim()
+              "
+              filtered
+              @reset="resetFilter"
+            />
+            <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
+          </template>
+          <el-table-column prop="id" label="ID" width="80" />
+          <el-table-column
+            prop="channelCode"
+            :label="t('observability.chanColChannel')"
+            min-width="160"
+            show-overflow-tooltip
+          >
+            <template #default="{ row }">
+              <CopyableText
+                v-if="row.channelCode"
+                :text="String(row.channelCode)"
+                :copyable="false"
+              />
+              <span v-else>{{ row.channelCode }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="fileId" :label="t('observability.chanColFileId')" width="100">
+            <template #default="{ row }">
+              <router-link
+                v-if="row.fileId"
+                class="cell-link"
+                :to="`/files/list?fileId=${row.fileId}`"
+              >
+                {{ row.fileId }}
+              </router-link>
+              <span v-else class="cell-empty">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column
+            prop="dispatchStatus"
+            :label="t('observability.chanColDispatchStatus')"
+            width="110"
+          >
+            <template #default="{ row }">
+              <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
+            </template>
+          </el-table-column>
+          <el-table-column
+            prop="receiptStatus"
+            :label="t('observability.chanColReceiptStatus')"
+            width="110"
+          >
+            <template #default="{ row }">
+              <StatusTag :value="String(row.receiptStatus ?? '')" category="fileReceipt" />
+            </template>
+          </el-table-column>
+          <el-table-column
+            prop="errorMessage"
+            :label="t('observability.chanColError')"
+            min-width="250"
+            show-overflow-tooltip
+          >
+            <template #default="{ row }">
+              <CopyableText
+                v-if="row.errorMessage"
+                :text="String(row.errorMessage)"
+                :copyable="false"
+              />
+              <span v-else>{{ row.errorMessage }}</span>
+            </template>
+          </el-table-column>
+          <DatetimeColumn
+            prop="dispatchedAt"
+            :label="t('observability.chanColDispatchedAt')"
+            width="180"
           />
-          <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
-        </template>
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column
-          prop="channelCode"
-          :label="t('observability.chanColChannel')"
-          min-width="160"
-          show-overflow-tooltip
-        >
-          <template #default="{ row }">
-            <CopyableText
-              v-if="row.channelCode"
-              :text="String(row.channelCode)"
-              :copyable="false"
-            />
-            <span v-else>{{ row.channelCode }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="fileId" :label="t('observability.chanColFileId')" width="100">
-          <template #default="{ row }">
-            <router-link
-              v-if="row.fileId"
-              class="cell-link"
-              :to="`/files/list?fileId=${row.fileId}`"
-            >
-              {{ row.fileId }}
-            </router-link>
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="dispatchStatus"
-          :label="t('observability.chanColDispatchStatus')"
-          width="110"
-        >
-          <template #default="{ row }">
-            <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="receiptStatus"
-          :label="t('observability.chanColReceiptStatus')"
-          width="110"
-        >
-          <template #default="{ row }">
-            <StatusTag :value="String(row.receiptStatus ?? '')" category="fileReceipt" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="errorMessage"
-          :label="t('observability.chanColError')"
-          min-width="250"
-          show-overflow-tooltip
-        >
-          <template #default="{ row }">
-            <CopyableText
-              v-if="row.errorMessage"
-              :text="String(row.errorMessage)"
-              :copyable="false"
-            />
-            <span v-else>{{ row.errorMessage }}</span>
-          </template>
-        </el-table-column>
-        <DatetimeColumn
-          prop="dispatchedAt"
-          :label="t('observability.chanColDispatchedAt')"
-          width="180"
-        />
-        <el-table-column :label="t('observability.chanColActions')" width="120" fixed="right">
-          <template #default="{ row }">
-            <div class="table-actions">
-              <el-button size="small" plain type="primary" :icon="Eye" @click="openDetail(row)">
-                {{ t('observability.chanActionDetail') }}
-              </el-button>
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
-    </DataState>
+          <el-table-column :label="t('observability.chanColActions')" width="120" fixed="right">
+            <template #default="{ row }">
+              <div class="table-actions" @click.stop>
+                <el-button size="small" plain type="primary" :icon="Eye" @click="openDetail(row)">
+                  {{ t('observability.chanActionDetail') }}
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+      </DataState>
+    </SplitDetailInspector>
     <TablePagerBar
       :page="receiptPage"
       :page-size="receiptPageSize"
       :total="pagedReceipts.total"
       @update:page="(p: number) => (receiptPage = p)"
       @update:page-size="onPageSizeChange"
-    />
-
-    <DetailDrawer
-      v-model:visible="detailVisible"
-      :title="t('observability.chanDetailTitle')"
-      :raw="detailRow"
-      :meta-rows="detailMetaRows"
     />
   </div>
 </template>
@@ -167,7 +170,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
-  import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import SplitDetailInspector from '@/components/common/SplitDetailInspector.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useListLoadState } from '@/composables/useListLoadState'
@@ -275,6 +278,14 @@
 
   useTenantReload(() => {
     receiptPage.value = 1
+    detailVisible.value = false
+    detailRow.value = null
     void loadChannelReceipts()
   })
 </script>
+
+<style scoped>
+  .receipt-log-table :deep(.el-table__row) {
+    cursor: pointer;
+  }
+</style>

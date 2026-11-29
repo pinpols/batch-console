@@ -14,7 +14,12 @@
       :closable="false"
     />
 
-    <el-table v-loading="loading" :data="rows" size="small" empty-text=" " class="related-table">
+    <el-table v-loading="loading" :data="rows" size="small" class="related-table console-table">
+      <template #empty>
+        <p v-if="tenantId && jobCode && !loading && !loadError" class="related-empty">
+          {{ t('jobRelatedFiles.empty') }}
+        </p>
+      </template>
       <el-table-column prop="fileName" :label="t('jobRelatedFiles.colFileName')" min-width="240">
         <template #default="{ row }">
           <span class="long-link-cell">
@@ -49,13 +54,6 @@
         @current-change="load"
       />
     </div>
-
-    <p
-      v-if="tenantId && jobCode && !loading && !loadError && rows.length === 0"
-      class="related-empty"
-    >
-      {{ t('jobRelatedFiles.empty') }}
-    </p>
   </div>
 </template>
 

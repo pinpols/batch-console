@@ -87,13 +87,15 @@
       </template>
     </el-table-column>
   </ProTable>
-  <el-dialog
-    v-model="visible"
+  <FormDialog
+    v-model:visible="visible"
     :title="t('terminalNotifications.reconcileRetry')"
-    width="min(560px, calc(100vw - 32px))"
-    :close-on-click-modal="false"
-    :close-on-press-escape="!submitting"
-    :show-close="!submitting"
+    size="md"
+    :saving="submitting"
+    :submit-disabled="!ready"
+    :cancel-text="t('terminalNotifications.cancel')"
+    :submit-text="t('terminalNotifications.queueRetry')"
+    @submit="submit"
   >
     <el-alert type="warning" :closable="false" :title="t('terminalNotifications.reconcileHint')" />
     <el-form label-position="top" @submit.prevent="submit">
@@ -110,18 +112,11 @@
         <el-checkbox v-model="confirmed">{{ t('terminalNotifications.confirmed') }}</el-checkbox>
       </el-form-item>
     </el-form>
-    <template #footer>
-      <el-button :disabled="submitting" @click="visible = false">{{
-        t('terminalNotifications.cancel')
-      }}</el-button>
-      <el-button type="primary" :loading="submitting" :disabled="!ready" @click="submit">
-        {{ t('terminalNotifications.queueRetry') }}
-      </el-button>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>
 
 <script setup lang="ts">
+  import FormDialog from '@/components/common/FormDialog.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'

@@ -19,6 +19,7 @@
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
+  import { copyText } from '@/utils/clipboard'
   import { ElIcon } from 'element-plus'
   import { Copy as DocumentCopy, Check } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
@@ -73,12 +74,9 @@
   })
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(serialized.value)
+    if (await copyText(serialized.value)) {
       copied.value = true
       setTimeout(() => (copied.value = false), 1500)
-    } catch {
-      /* clipboard 拒绝时静默,主要发生在非 https 场景 */
     }
   }
 </script>

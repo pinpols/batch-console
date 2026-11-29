@@ -6,6 +6,15 @@
       back-to="/scheduler/batch-days"
     >
       <template #actions>
+        <el-button-group v-if="bizDate">
+          <el-button :icon="ChevronLeft" @click="shiftBizDate(-1)">{{
+            t('batchDayWindow.prevDay')
+          }}</el-button>
+          <el-button @click="shiftBizDate(1)"
+            >{{ t('batchDayWindow.nextDay')
+            }}<el-icon class="el-icon--right"><ChevronRight /></el-icon
+          ></el-button>
+        </el-button-group>
         <el-button
           v-if="canReadGovernance"
           :disabled="!calendarCode"
@@ -432,7 +441,7 @@
       <EmptyState :description="t('batchDayWindow.emptyDescription')" />
     </SectionCard>
 
-    <FormDrawer
+    <FormDialog
       v-model:visible="catchupVisible"
       :title="t('batchDayWindow.dialogTitle')"
       size="sm"
@@ -442,7 +451,7 @@
       :submit-text="t('batchDayWindow.dialogSubmit')"
       @submit="submitCatchup"
     >
-      <el-form label-width="88px">
+      <el-form label-position="top">
         <el-form-item :label="t('batchDayWindow.fieldCalendar')">
           <el-input v-model="catchupForm.calendarCode" disabled />
         </el-form-item>
@@ -463,7 +472,7 @@
           />
         </el-form-item>
       </el-form>
-    </FormDrawer>
+    </FormDialog>
 
     <el-dialog
       v-model="occurrenceCatchUpVisible"
@@ -514,14 +523,15 @@
 </template>
 
 <script setup lang="ts">
-  import FormDrawer from '@/components/common/FormDrawer.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import BatchDayGovernanceDrawer from './components/BatchDayGovernanceDrawer.vue'
   import { computed, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { useResponsive } from '@/composables/useResponsive'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import { RefreshCw as Refresh } from '@lucide/vue'
+  import dayjs from 'dayjs'
+  import { ChevronLeft, ChevronRight, RefreshCw as Refresh } from '@lucide/vue'
   import { useRefreshAction } from '@/composables/useRefreshAction'
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -930,6 +940,16 @@
     }
   }
 
+  function shiftBizDate(deltaDays: number) {
+    const nextDate = bizDate.value ? dayjs(bizDate.value).add(deltaDays, 'day') : null
+    if (!nextDate?.isValid()) return
+    const cal = calendarCode.value.trim()
+    void router.push({
+      path: `/scheduler/batch-days/${nextDate.format('YYYY-MM-DD')}`,
+      query: { ...route.query, ...(cal ? { calendarCode: cal } : {}) },
+    })
+  }
+
   function applyWindowQuery() {
     const date = bizDateDraft.value
     const value = calendarDraft.value.trim()
@@ -1108,6 +1128,7 @@
     font-size: 14px;
   }
   .batch-day-milestones__heading span,
+  .batch-day-milestones__item span,
   .batch-day-milestones p {
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
@@ -1127,10 +1148,6 @@
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-control);
     background: var(--color-bg-subtle);
-  }
-  .batch-day-milestones__item span {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
   }
   .batch-day-milestones p {
     margin: 0;

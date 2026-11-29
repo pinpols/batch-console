@@ -489,6 +489,7 @@
   import { toPageResult } from '@/api/adapters'
   import { fileApi } from '@/api/file'
   import { queryFileChannels } from '@/api/fileChannelsQuery'
+  import { downloadBlob } from '@/utils/download'
   import { useTenantStore } from '@/stores/tenant'
   import { useRoute } from 'vue-router'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -1091,12 +1092,7 @@
   async function downloadFile(row: ConsoleFileRecordResponse) {
     try {
       const res = await fileApi.download(row.id, row.tenantId ?? tenant.tenantId)
-      const url = URL.createObjectURL(res.data as Blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = row.fileName || `file-${row.id}`
-      a.click()
-      URL.revokeObjectURL(url)
+      downloadBlob(res.data as Blob, row.fileName || `file-${row.id}`)
     } catch {
       ElMessage.error(t('fileList.downloadFail'))
     }

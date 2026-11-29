@@ -92,12 +92,10 @@
             <h3>{{ t('notificationRoutePreview.rules') }}</h3>
             <span class="route-sim__count">{{ result.rules.length }}</span>
           </header>
-          <el-empty
-            v-if="!result.rules.length"
-            :description="t('notificationRoutePreview.empty')"
-            :image-size="48"
-          />
-          <el-table v-else :data="result.rules" size="small" class="console-table">
+          <el-table :data="result.rules" size="small" class="console-table">
+            <template #empty>
+              <EmptyState :description="t('notificationRoutePreview.empty')" :image-size="48" />
+            </template>
             <el-table-column prop="name" :label="t('notificationRoutePreview.ruleName')">
               <template #default="{ row }">
                 <CopyableText v-if="row.name" :text="String(row.name)" />
@@ -122,12 +120,10 @@
             <h3>{{ t('notificationRoutePreview.webhooks') }}</h3>
             <span class="route-sim__count">{{ result.webhooks.length }}</span>
           </header>
-          <el-empty
-            v-if="!result.webhooks.length"
-            :description="t('notificationRoutePreview.empty')"
-            :image-size="48"
-          />
-          <el-table v-else :data="result.webhooks" size="small" class="console-table">
+          <el-table :data="result.webhooks" size="small" class="console-table">
+            <template #empty>
+              <EmptyState :description="t('notificationRoutePreview.empty')" :image-size="48" />
+            </template>
             <el-table-column prop="name" :label="t('notificationRoutePreview.subscriptionName')">
               <template #default="{ row }">
                 <CopyableText v-if="row.name" :text="String(row.name)" />
@@ -146,6 +142,7 @@
 
 <script setup lang="ts">
   import CopyableText from '@/components/common/CopyableText.vue'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { listEventTypes, type EventCatalogTypeRow } from '@/api/eventCatalog'

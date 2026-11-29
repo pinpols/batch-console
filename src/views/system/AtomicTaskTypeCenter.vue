@@ -1,6 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader>
+    <PageHeader compact>
       <template #actions>
         <el-button :icon="Refresh" :loading="loading" @click="load">
           {{ t('common.refresh') }}
@@ -160,7 +160,7 @@
             />
             <el-form
               :model="getDraft(schema.taskType)"
-              label-width="160px"
+              label-position="top"
               size="small"
               class="atc__form"
             >
@@ -291,7 +291,7 @@
                     {{ t('atomicTaskTypeCenter.savedConfigApply') }}
                   </el-button>
                 </div>
-                <el-form label-width="120px" size="small" class="atc__saved-config-form">
+                <el-form label-position="top" size="small" class="atc__saved-config-form">
                   <el-form-item :label="t('atomicTaskTypeCenter.savedConfigName')">
                     <el-input
                       v-model="savedConfigName"
@@ -360,6 +360,7 @@
   import AtomicRuntimePanel from './components/AtomicRuntimePanel.vue'
   import { ref, reactive, computed, watch, onUnmounted } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { copyText } from '@/utils/clipboard'
   import { ElMessage } from 'element-plus'
   import { RefreshCw as Refresh, Copy as DocumentCopy } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -491,12 +492,9 @@
     const prepared = preparedDraft(schema)
     if (prepared.invalidFields.length > 0) return
     const text = JSON.stringify(prepared.parameters, null, 2)
-    try {
-      await navigator.clipboard.writeText(text)
-      ElMessage.success(t('atomicTaskTypeCenter.copySuccess'))
-    } catch {
-      ElMessage.warning(t('atomicTaskTypeCenter.copyFailed'))
-    }
+    const ok = await copyText(text)
+    if (ok) ElMessage.success(t('atomicTaskTypeCenter.copySuccess'))
+    else ElMessage.warning(t('atomicTaskTypeCenter.copyFailed'))
   }
 
   async function load() {

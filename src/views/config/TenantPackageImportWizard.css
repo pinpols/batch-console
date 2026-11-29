@@ -209,8 +209,14 @@
 }
 .upload-zone__hint {
   font-size: 13px;
+  line-height: 1.5;
   color: var(--color-text-secondary);
   text-align: center;
+}
+.upload-zone__hint .el-link {
+  font-size: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
 }
 .upload-zone__sub {
   margin-top: 2px;
