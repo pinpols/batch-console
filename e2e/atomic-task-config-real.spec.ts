@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import type { BrowserContext } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
 import { expect, test } from './support/app'
 import { e2eText, installE2eLocale } from './support/i18n'
 import { seedBrowserStorage } from './support/storage'
@@ -16,6 +16,109 @@ test.skip(
   !enabled,
   'Requires current WDI runtime, real authentication and exclusive acceptance slot',
 )
+
+function parameterInput(page: Page, name: string) {
+  return page
+    .locator('.atc__form:visible')
+    .locator('.el-form-item')
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .getByRole('textbox')
+}
+
+async function applySavedConfig(page: Page, name: string) {
+  const savedConfig = page.locator('.atc__saved-config:visible')
+  await savedConfig.locator('.el-select__wrapper').click()
+  await page.getByRole('option', { name, exact: true }).click()
+  await savedConfig
+    .getByRole('button', { name: e2eText('atomicTaskTypeCenter.savedConfigApply'), exact: true })
+    .click()
+}
+
+async function verifyShellParameters(
+  page: Page,
+  fixture: AtomicTaskConfigFixture,
+  endpoint: string,
+) {
+  await page.getByRole('tab', { name: e2eText('atomicTaskTypeCenter.typeLabel.shell') }).click()
+  const args = parameterInput(page, 'args')
+  const savedConfig = page.locator('.atc__saved-config:visible')
+  const save = savedConfig.getByRole('button', {
+    name: e2eText('atomicTaskTypeCenter.savedConfigSave'),
+    exact: true,
+  })
+  await parameterInput(page, 'command').fill('printf')
+  await savedConfig
+    .locator('.atc__saved-config-form')
+    .getByRole('textbox')
+    .fill(fixture.shellConfigName)
+
+  for (const invalid of [
+    {
+      args: [123],
+      message: e2eText('atomicTaskTypeCenter.savedConfigInvalidParameterTypes').replace(
+        '{fields}',
+        'args',
+      ),
+    },
+    {
+      args: ['--password=e2e-probe'],
+      message: e2eText('atomicTaskTypeCenter.savedConfigContainsSensitiveFields'),
+    },
+  ]) {
+    await args.fill(JSON.stringify(invalid.args))
+    await save.click()
+    await expect(page.getByRole('alert').filter({ hasText: invalid.message }).last()).toBeVisible()
+
+    const response = await fixture.mutate(page.request, endpoint, {
+      tenantId: fixture.tenantId,
+      taskType: 'shell',
+      name: fixture.shellConfigName,
+      parameters: { command: 'printf', args: invalid.args },
+    })
+    expect(response.status()).toBe(400)
+    expect(fixture.savedConfigState().some((row) => row.name === fixture.shellConfigName)).toBe(
+      false,
+    )
+  }
+
+  await args.fill('["%s", "fixture"]')
+  const saved = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === endpoint && response.request().method() === 'POST',
+  )
+  await save.click()
+  expect((await saved).status()).toBe(200)
+  await args.fill('[]')
+  await applySavedConfig(page, fixture.shellConfigName)
+  await expect.poll(async () => JSON.parse(await args.inputValue())).toEqual(['%s', 'fixture'])
+}
+
+const httpParameters = {
+  url: 'https://example.invalid/fixture',
+  headers: { Accept: 'application/json' },
+}
+
+async function verifyHttpParameters(page: Page, name: string, endpoint: string) {
+  await page.getByRole('tab', { name: e2eText('atomicTaskTypeCenter.typeLabel.http') }).click()
+  const headers = parameterInput(page, 'headers')
+  await parameterInput(page, 'url').fill(httpParameters.url)
+  await headers.fill(JSON.stringify(httpParameters.headers))
+  const savedConfig = page.locator('.atc__saved-config:visible')
+  await savedConfig.locator('.atc__saved-config-form').getByRole('textbox').fill(name)
+  const saved = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === endpoint && response.request().method() === 'POST',
+  )
+  await savedConfig
+    .getByRole('button', { name: e2eText('atomicTaskTypeCenter.savedConfigSave'), exact: true })
+    .click()
+  expect((await saved).status()).toBe(200)
+  await headers.fill('{}')
+  await applySavedConfig(page, name)
+  await expect
+    .poll(async () => JSON.parse(await headers.inputValue()))
+    .toEqual(httpParameters.headers)
+}
 
 test('Atomic已保存配置真实持久化、复用及角色边界', async ({ page, browser }, testInfo) => {
   const fixture = new AtomicTaskConfigFixture()
@@ -36,6 +139,8 @@ test('Atomic已保存配置真实持久化、复用及角色边界', async ({ pa
     createdBy: string | null
   }> = []
   let appliedConfig = false
+  let tenantScopeVerified = false
+  let atomicFixtureReady = false
   let expectedConfigDeletes: number | undefined
   let cleanup: Record<string, number> | undefined
   const endpoint = '/api/console/ops/atomic-task-configs'
@@ -50,6 +155,7 @@ test('Atomic已保存配置真实持久化、复用及角色边界', async ({ pa
   try {
     expect((await page.request.get('/api/console/auth/me')).status()).toBe(401)
     fixture.prepare()
+    atomicFixtureReady = true
     adminContext = await browser.newContext({
       baseURL: String(testInfo.project.use.baseURL),
       serviceWorkers: 'block',
@@ -68,10 +174,7 @@ test('Atomic已保存配置真实持久化、复用及角色边界', async ({ pa
     await page.goto('/system/atomic-task-types')
     await page.getByRole('tab', { name: e2eText('atomicTaskTypeCenter.typeLabel.sql') }).click()
 
-    const sqlInput = page
-      .locator('.atc__form .el-form-item')
-      .filter({ has: page.getByText('sql', { exact: true }) })
-      .getByRole('textbox')
+    const sqlInput = parameterInput(page, 'sql')
     await expect(sqlInput).toBeVisible()
     await sqlInput.fill('select 11')
 
@@ -100,14 +203,7 @@ test('Atomic已保存配置真实持久化、复用及角色边界', async ({ pa
     permissions.tenantAdmin = { list: 200, create: 200 }
 
     await sqlInput.fill('select 99')
-    await savedConfig.locator('.el-select__wrapper').click()
-    await page.getByRole('option', { name: fixture.tenantAdminConfigName, exact: true }).click()
-    await savedConfig
-      .getByRole('button', {
-        name: e2eText('atomicTaskTypeCenter.savedConfigApply'),
-        exact: true,
-      })
-      .click()
+    await applySavedConfig(page, fixture.tenantAdminConfigName)
     await expect(sqlInput).toHaveValue('select 11')
     appliedConfig = true
 
@@ -169,17 +265,23 @@ test('Atomic已保存配置真实持久化、复用及角色边界', async ({ pa
       await fixture.mutate(context.request, '/api/console/auth/logout', {})
     }
 
+    await verifyShellParameters(page, fixture, endpoint)
+    await verifyHttpParameters(page, fixture.httpConfigName, endpoint)
+    const expectedConfigurations = [
+      [fixture.tenantAdminConfigName, { sql: 'select 11' }],
+      [fixture.adminConfigName, { sql: 'select 22' }],
+      [fixture.shellConfigName, { command: 'printf', args: ['%s', 'fixture'] }],
+      [fixture.httpConfigName, httpParameters],
+    ] as const
     persistedState = fixture.savedConfigState()
-    expect(persistedState).toHaveLength(2)
+    expect(persistedState).toHaveLength(expectedConfigurations.length)
     expect(persistedState.map((row) => row.name).sort()).toEqual(
-      [fixture.adminConfigName, fixture.tenantAdminConfigName].sort(),
+      expectedConfigurations.map(([name]) => name).sort(),
     )
-    expect(persistedState.every((row) => row.tenantId === fixture.tenantId)).toBe(true)
+    tenantScopeVerified = persistedState.every((row) => row.tenantId === fixture.tenantId)
+    expect(tenantScopeVerified).toBe(true)
     expect(persistedState.map((row) => [row.name, JSON.parse(row.parameters)])).toEqual(
-      expect.arrayContaining([
-        [fixture.tenantAdminConfigName, { sql: 'select 11' }],
-        [fixture.adminConfigName, { sql: 'select 22' }],
-      ]),
+      expect.arrayContaining(expectedConfigurations),
     )
     expectedConfigDeletes = persistedState.length
 
@@ -196,7 +298,8 @@ test('Atomic已保存配置真实持久化、复用及角色边界', async ({ pa
   } finally {
     try {
       cleanup = await fixture.finish(adminContext?.request ?? page.request, page.request)
-      expect(cleanup.atomicConfigRowsRemaining, '本例Atomic配置残留必须为0').toBe(0)
+      if (atomicFixtureReady)
+        expect(cleanup.atomicConfigRowsRemaining, '本例Atomic配置残留必须为0').toBe(0)
       if (expectedConfigDeletes !== undefined)
         expect(cleanup.atomicConfigDeleted, '本例Atomic配置必须由精确清理删除').toBe(
           expectedConfigDeletes,
@@ -222,9 +325,7 @@ test('Atomic已保存配置真实持久化、复用及角色边界', async ({ pa
             taskType: row.taskType,
             parameters: JSON.parse(row.parameters),
           })),
-          tenantScopeVerified:
-            persistedState.length === 2 &&
-            persistedState.every((row) => row.tenantId === fixture.tenantId),
+          tenantScopeVerified,
           cleanup,
           cleanupAllZero:
             cleanup !== undefined &&

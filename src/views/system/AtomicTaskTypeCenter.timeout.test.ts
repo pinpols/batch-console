@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { ElMessage } from 'element-plus'
+import { nextTick, reactive } from 'vue'
 import AtomicTaskTypeCenter from './AtomicTaskTypeCenter.vue'
 
 const mocks = vi.hoisted(() => ({
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   createConfig: vi.fn(),
   writeText: vi.fn(),
   tenant: { tenantId: 'tenant-a' },
+  app: { writesFrozen: false },
 }))
 
 vi.mock('@/api/atomicTaskTypes', () => ({ listAtomicTaskTypeSchemas: mocks.listSchemas }))
@@ -18,6 +20,7 @@ vi.mock('@/api/atomicTaskConfigs', () => ({
 }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ hasPermission: () => true }) }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.tenant }))
+vi.mock('@/stores/app', () => ({ useAppStore: () => mocks.app }))
 vi.mock('@/composables/useTenantReload', () => ({ useTenantReload: () => {} }))
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
@@ -71,6 +74,7 @@ const stubs = {
 describe('AtomicTaskTypeCenter timeout validation', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.app = reactive({ writesFrozen: false })
     vi.stubGlobal('navigator', { clipboard: { writeText: mocks.writeText } })
     mocks.listSchemas.mockResolvedValue([
       {
@@ -90,6 +94,33 @@ describe('AtomicTaskTypeCenter timeout validation', () => {
   })
 
   afterEach(() => vi.unstubAllGlobals())
+
+  it('维护期禁用保存，恢复后可使用原草稿提交', async () => {
+    const wrapper = mount(AtomicTaskTypeCenter, { global: { stubs } })
+    await flushPromises()
+    await wrapper.get('[data-label="sql"] input').setValue('select 1')
+    await wrapper.get('[data-label="atomicTaskTypeCenter.savedConfigName"] input').setValue('cfg')
+    const save = wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'atomicTaskTypeCenter.savedConfigSave')!
+    expect(save.attributes('disabled')).toBeUndefined()
+
+    mocks.app.writesFrozen = true
+    await nextTick()
+    expect(save.attributes('disabled')).toBeDefined()
+    await save.trigger('click')
+    expect(mocks.createConfig).not.toHaveBeenCalled()
+
+    mocks.app.writesFrozen = false
+    await nextTick()
+    await save.trigger('click')
+    expect(mocks.createConfig).toHaveBeenCalledWith({
+      tenantId: 'tenant-a',
+      taskType: 'sql',
+      name: 'cfg',
+      parameters: { sql: 'select 1' },
+    })
+  })
 
   it('blocks invalid timeout before save and submits a valid integer', async () => {
     const wrapper = mount(AtomicTaskTypeCenter, { global: { stubs } })

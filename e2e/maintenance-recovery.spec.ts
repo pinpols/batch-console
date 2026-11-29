@@ -100,7 +100,7 @@ test.describe.serial('maintenance write freeze and recovery', () => {
     await expect(userPage).toHaveURL(/\/jobs\/definitions$/)
   })
 
-  test('计划维护先公告且可写，到达开始时间后拦截并恢复', async () => {
+  test('计划维护先公告，到达开始时间后拦截写请求并恢复', async () => {
     test.setTimeout(120_000)
     const adminPage = await adminContext.newPage()
     const userPage = await userContext.newPage()
@@ -117,22 +117,28 @@ test.describe.serial('maintenance write freeze and recovery', () => {
     expect(initial?.data?.enabled, '真实 E2E 只允许从维护关闭状态开始').toBe(false)
 
     const startsAt = new Date(Date.now() + 50_000).toISOString()
+    const endpoint = '/api/console/jobs/trigger'
+    const triggerPayload = {
+      tenantId: 'tx',
+      jobCode: `e2e-maintenance-scheduled-${crypto.randomUUID()}`,
+      bizDate: '2026-09-30',
+      triggerType: 'MANUAL',
+      payload: '{}',
+    }
     const triggerProbe = () =>
-      userPage.evaluate(async () => {
-        const { post } = await import('/src/api/client.ts')
-        try {
-          await post('/api/console/jobs/trigger', {
-            tenantId: 'ta',
-            jobCode: `e2e-maintenance-scheduled-${Date.now()}`,
-            bizDate: '2026-09-30',
-            triggerType: 'MANUAL',
-            payload: '{}',
-          })
-          return 200
-        } catch (error) {
-          return (error as { response?: { status?: number } }).response?.status ?? 0
-        }
-      })
+      userPage.evaluate(
+        async ({ url, data }) => {
+          const { post } = await import('/src/api/client.ts')
+          try {
+            await post(url, data)
+            return 200
+          } catch (error) {
+            const failure = error as { response?: { status?: number }; code?: string }
+            return failure.response?.status ?? failure.code ?? null
+          }
+        },
+        { url: endpoint, data: triggerPayload },
+      )
 
     try {
       await updateMaintenance(adminPage, {
@@ -152,10 +158,12 @@ test.describe.serial('maintenance write freeze and recovery', () => {
         return response.json()
       })
       expect(scheduled.data).toMatchObject({ enabled: true, active: false })
-      await expect(userPage.getByRole('alert')).toContainText(
-        'E2E scheduled maintenance verification',
-      )
-      expect(await triggerProbe(), '计划开始前业务写请求不应被维护过滤器拦截').not.toBe(503)
+      // 已打开的页面最长需要等待一个 30 秒常态轮询周期。
+      const announcement = userPage
+        .getByRole('alert')
+        .filter({ hasText: 'E2E scheduled maintenance verification' })
+      await expect(announcement).toBeVisible({ timeout: 38_000 })
+      expect(await triggerProbe(), '开始前请求应到达业务层并报告夹具作业不存在').toBe(404)
 
       await expect
         .poll(
@@ -173,11 +181,21 @@ test.describe.serial('maintenance write freeze and recovery', () => {
         )
         .toBe(true)
 
-      await triggerProbe().catch((error: unknown) => {
-        if (!String(error).includes('Execution context was destroyed')) throw error
+      await expect(announcement).toContainText('系统维护中')
+      expect(await triggerProbe()).toBe('ERR_MAINTENANCE_WRITE_FROZEN')
+
+      const csrf = (await userContext.cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')
+      expect(csrf).toBeDefined()
+      const blocked = await userPage.request.post(endpoint, {
+        headers: {
+          'X-Tenant-Id': triggerPayload.tenantId,
+          'X-XSRF-TOKEN': decodeURIComponent(csrf!.value),
+          'Idempotency-Key': crypto.randomUUID(),
+        },
+        data: triggerPayload,
       })
-      await expect(userPage).toHaveURL(/\/maintenance\?redirect=/)
-      await expect(userPage.getByRole('heading', { level: 1 })).toContainText('系统维护中')
+      expect(blocked.status()).toBe(503)
+      expect(await blocked.json()).toMatchObject({ maintenance: true, readOnly: false })
     } finally {
       await updateMaintenance(adminPage, {
         enabled: false,
@@ -189,7 +207,10 @@ test.describe.serial('maintenance write freeze and recovery', () => {
       })
     }
 
-    await userPage.getByRole('button', { name: '立即重试' }).click()
+    await expect(
+      userPage.getByRole('alert').filter({ hasText: 'E2E scheduled maintenance verification' }),
+    ).toBeHidden({ timeout: 15_000 })
     await expect(userPage).toHaveURL(/\/jobs\/definitions$/)
+    expect(await triggerProbe()).toBe(404)
   })
 })

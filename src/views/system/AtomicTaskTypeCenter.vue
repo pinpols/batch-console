@@ -375,6 +375,7 @@
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { detectSensitiveKeys } from '@/utils/sensitiveKeys'
   import { prepareAtomicTaskConfig } from './atomicTaskConfigDraft'
 
@@ -403,6 +404,7 @@
   const canManageSavedConfigs = computed(
     () => auth.hasPermission('ROLE_ADMIN') || auth.hasPermission('ROLE_TENANT_ADMIN'),
   )
+  const { writesFrozen } = useWriteAvailability()
   const currentSensitivePaths = computed(() => {
     const taskType = activeType.value
     return detectSensitiveKeys(getDraft(taskType), {
@@ -412,6 +414,7 @@
   const canSaveCurrentConfig = computed(
     () =>
       canManageSavedConfigs.value &&
+      !writesFrozen.value &&
       Boolean(tenant.tenantId.trim()) &&
       Boolean(savedConfigName.value.trim()) &&
       currentSensitivePaths.value.length === 0 &&
