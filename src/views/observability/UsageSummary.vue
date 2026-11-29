@@ -181,6 +181,7 @@
   import { presetDateRange, readBusinessTimezone } from '@/utils/datetime'
   import { usageDailyTrend, usageTotals } from './usageSummary'
   import { usageMetricLabel, usageMetricMatches } from './usageMetricCatalog'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
@@ -276,13 +277,13 @@
     loadError.value = false
     loading.value = true
     try {
-      const selectedMetric = metricCode.value.trim()
+      const selectedMetric = trimmedText(metricCode.value)
       const result = await queryUsageSummary({
         tenantId,
         from,
         to,
         metricCode: selectedMetric || undefined,
-        pageCode: pageCode.value.trim() || undefined,
+        pageCode: trimmedText(pageCode.value) || undefined,
       })
       if (sequence !== requestSequence || tenant.tenantId !== tenantId) return
       rows.value = result

@@ -297,7 +297,7 @@
             v-model:page-size="channelPageSize"
             @change="sliceChannelPage"
             :has-active-filters="
-              !!(channelFilters.channelCode.trim() || channelFilters.channelType.trim())
+              !!(channelFilters.channelCode.trim() || trimmedText(channelFilters.channelType))
             "
             @reset="resetChannels"
           >
@@ -554,6 +554,7 @@
   import { canWorkerAction, workerActionsForStatus, type WorkerAction } from './workerActions'
   import type { ConsoleFileChannelResponse } from '@/types/console-api'
   import { fmtDatetime, fmtDuration } from '@/utils/datetime'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const tenant = useTenantStore()
   const { ensureWriteAvailable } = useWriteAvailability()
@@ -651,7 +652,7 @@
   })
 
   const workerMultiStatusLabel = computed(() => {
-    const raw = workerFilters.status.trim()
+    const raw = trimmedText(workerFilters.status)
     if (!raw.includes(',')) return ''
     const parts = raw
       .split(',')
@@ -688,9 +689,9 @@
 
   const filteredWorkers = computed(() => {
     let r = allWorkerData.value ?? []
-    const g = workerFilters.workerGroup.trim()
+    const g = trimmedText(workerFilters.workerGroup)
     if (g) r = r.filter((x) => String(x.workerGroup ?? '') === g)
-    const s = workerFilters.status.trim()
+    const s = trimmedText(workerFilters.status)
     if (s) {
       // 支持 CSV 多值,如 OpsSummary「离线 Worker」卡片传 "OFFLINE,DECOMMISSIONED"
       // 与计数语义(OFFLINE + DECOMMISSIONED)对齐
@@ -711,8 +712,8 @@
   const workerTotal = computed(() => filteredWorkers.value.length)
   const workerHasActiveFilters = computed(() =>
     Boolean(
-      workerFilters.workerGroup.trim() ||
-      workerFilters.status.trim() ||
+      trimmedText(workerFilters.workerGroup) ||
+      trimmedText(workerFilters.status) ||
       workerFilters.keyword.trim(),
     ),
   )
@@ -1054,7 +1055,7 @@
     let r = allChannelRows.value
     const c = channelFilters.channelCode.trim()
     if (c) r = r.filter((x) => String(x.channelCode ?? '').includes(c))
-    const t = channelFilters.channelType.trim()
+    const t = trimmedText(channelFilters.channelType)
     if (t) r = r.filter((x) => String(x.channelType ?? '').includes(t))
     return r
   })

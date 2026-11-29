@@ -131,6 +131,7 @@
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useListLoadState } from '@/composables/useListLoadState'
   import EmptyState from '@/components/common/EmptyState.vue'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const tenant = useTenantStore()
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
@@ -144,7 +145,7 @@
   const logFilterDraft = reactive({ keyword: '', status: '' })
   const logFilterApplied = reactive({ keyword: '', status: '' })
   const hasActiveLogFilters = computed(
-    () => !!logFilterApplied.keyword.trim() || !!logFilterApplied.status.trim(),
+    () => !!logFilterApplied.keyword.trim() || !!trimmedText(logFilterApplied.status),
   )
 
   const loadScope = useTenantRequestScope()
@@ -189,7 +190,7 @@
   function applyLogFilter() {
     return runSearch(() => {
       logFilterApplied.keyword = logFilterDraft.keyword.trim()
-      logFilterApplied.status = logFilterDraft.status.trim()
+      logFilterApplied.status = trimmedText(logFilterDraft.status)
       logPage.value = 1
     })
   }

@@ -65,9 +65,9 @@
           <template #empty>
             <ListEmptyState
               v-if="
-                retryApplied.relatedType.trim() ||
+                trimmedText(retryApplied.relatedType) ||
                 retryApplied.relatedId.trim() ||
-                retryApplied.status.trim()
+                trimmedText(retryApplied.status)
               "
               filtered
               @reset="resetFilter"
@@ -156,6 +156,7 @@
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import type { ConsoleRetryScheduleResponse } from '@/types/console-api'
   import { uniqueDisplayFieldValues } from '@/utils/queryFormOptions'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const { t } = useI18n({ useScope: 'global' })
 
@@ -181,11 +182,11 @@
 
   const filteredRetries = computed(() => {
     let rows = retryRows.value
-    const rt = retryApplied.relatedType.trim()
+    const rt = trimmedText(retryApplied.relatedType)
     if (rt) rows = rows.filter((x) => String(x.relatedType ?? '') === rt)
     const rid = retryApplied.relatedId.trim()
     if (rid) rows = rows.filter((x) => String(x.relatedId ?? '') === rid)
-    const st = retryApplied.status.trim()
+    const st = trimmedText(retryApplied.status)
     if (st) rows = rows.filter((x) => String(x.retryStatus ?? '') === st)
     return rows
   })
@@ -214,9 +215,9 @@
 
   function applyFilter() {
     return runSearch(() => {
-      retryApplied.relatedType = retryDraft.relatedType.trim()
+      retryApplied.relatedType = trimmedText(retryDraft.relatedType)
       retryApplied.relatedId = retryDraft.relatedId.trim()
-      retryApplied.status = retryDraft.status.trim()
+      retryApplied.status = trimmedText(retryDraft.status)
       retryPage.value = 1
     })
   }

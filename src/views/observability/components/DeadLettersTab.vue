@@ -83,7 +83,7 @@
           <template #empty>
             <ListEmptyState
               v-if="
-                dlApplied.sourceType.trim() || dlApplied.sourceId.trim() || dlApplied.keyword.trim()
+                trimmedText(dlApplied.sourceType) || dlApplied.sourceId.trim() || dlApplied.keyword.trim()
               "
               filtered
               @reset="resetFilter"
@@ -208,6 +208,7 @@
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import type { ConsoleDeadLetterTaskResponse } from '@/types/console-api'
   import { uniqueDisplayFieldValues } from '@/utils/queryFormOptions'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const { t } = useI18n({ useScope: 'global' })
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
@@ -362,7 +363,7 @@
 
   const filteredDL = computed(() => {
     let rows = dlRows.value
-    const st = dlApplied.sourceType.trim()
+    const st = trimmedText(dlApplied.sourceType)
     if (st) rows = rows.filter((x) => String(x.sourceType ?? '') === st)
     const sid = dlApplied.sourceId.trim()
     if (sid) rows = rows.filter((x) => String(x.sourceId ?? '') === sid)
@@ -412,7 +413,7 @@
 
   function applyFilter() {
     return runSearch(() => {
-      dlApplied.sourceType = dlDraft.sourceType.trim()
+      dlApplied.sourceType = trimmedText(dlDraft.sourceType)
       dlApplied.sourceId = dlDraft.sourceId.trim()
       dlApplied.keyword = dlDraft.keyword.trim()
       dlPage.value = 1

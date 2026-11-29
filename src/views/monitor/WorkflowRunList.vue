@@ -215,6 +215,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import type { ConsoleWorkflowRunResponse } from '@/types/console-api'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const router = useRouter()
   const route = useRoute()
@@ -317,12 +318,12 @@
       // 名称列只依赖缓存，失败不影响运行列表和服务端编码筛选。
       void loadWorkflowCodes().catch(() => undefined)
       if (!listScope.isCurrent(scope)) return
-      const code = workflowCode.value.trim()
+      const code = trimmedText(workflowCode.value)
       const pr = await instanceApi.workflowRuns({
         tenantId: scope.tenantId,
         workflowCode: code || undefined,
-        runStatus: runStatus.value.trim() || undefined,
-        traceId: traceId.value.trim() || undefined,
+        runStatus: trimmedText(runStatus.value) || undefined,
+        traceId: trimmedText(traceId.value) || undefined,
         page: page.value,
         pageSize: pageSize.value,
       })
