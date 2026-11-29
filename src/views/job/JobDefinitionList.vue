@@ -595,13 +595,9 @@
     { key: 'enabled', label: t('jobDefinitionList.colEnabled') },
     { key: 'scheduleExpr', label: t('jobDefinitionList.colScheduleExpr'), defaultHidden: true },
   ])
-  import { jobApi, type JobBundlePayload } from '@/api/job'
-  import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
-  import { clearConfigBatchRecovery } from '@/utils/configBatchRecovery'
+  import { jobApi } from '@/api/job'
   import JobBundleRecoveryPanel from './components/JobBundleRecoveryPanel.vue'
-  import { useJobBundleRecovery } from './useJobBundleRecovery'
-  import { assessBatchInitOutcome } from '@/utils/batchInitOutcome'
-  import { isConsoleServiceUnavailable } from '@/utils/serviceAvailability'
+  import { useJobDefinitionBundleTransfer } from './useJobDefinitionBundleTransfer'
   import { fmtDatetime } from '@/utils/datetime'
   import { getMetaEnums, getMetaQueues, type MetaOption } from '@/api/meta'
   import { usePermission } from '@/composables/usePermission'
@@ -610,11 +606,8 @@
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { useEnumLabel } from '@/composables/useEnumLabel'
-  import { downloadJson } from '@/utils/download'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
-  import { useAuthStore } from '@/stores/auth'
   import { showCreateSuccess } from '@/composables/useCreateSuccess'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
@@ -644,7 +637,6 @@
   const page = ref(1)
   const pageSize = ref(15)
   const actingJobCode = ref('')
-  const exportingJobCode = ref('')
   const queueOptions = ref<MetaOption[]>([])
   const scheduleTypeOptions = ref<MetaOption[]>([])
   const filters = reactive({
@@ -841,159 +833,33 @@
     }
   }
 
-  const bundleImportVisible = ref(false)
-  const bundleImportJson = ref('')
-  const bundleImportTargets = ref<string[]>([])
-  const bundleImportMode = ref<'SKIP_EXISTING' | 'UPSERT'>('UPSERT')
-  const bundleImportDryRun = ref(false)
-  const bundleImportSaving = ref(false)
-  const bundleImportScope = useTenantRequestScope()
-  const auth = useAuthStore()
   const {
+    exportingJobCode,
+    bundleImportVisible,
+    bundleImportJson,
+    bundleImportTargets,
+    bundleImportMode,
+    bundleImportDryRun,
+    bundleImportSaving,
     recoveryCommands,
     recoveryStorageBlocked,
     recoveryLoadingKey,
     recoveryCurrent,
     recoveryKindLabel,
-    headerTenant,
-    refreshRecoveryCommands,
-    prepareRecovery,
     checkRecovery,
     canStopRecovery,
     stopTrackingRecovery,
     acknowledgeRecovery,
-  } = useJobBundleRecovery()
-  let bundleImportRevision = 0
-  // 输入、主体或权限曾经变化即使旧响应失效，关闭后重开的面板属于另一会话。
-  watch(
-    [
-      bundleImportVisible,
-      bundleImportJson,
-      bundleImportTargets,
-      bundleImportMode,
-      bundleImportDryRun,
-      () => auth.userInfo?.userId ?? auth.userInfo?.username,
-      canWriteSystem,
-    ],
-    () => {
-      bundleImportRevision += 1
-    },
-    { deep: true, flush: 'sync' },
-  )
-
-  function openBundleImport() {
-    if (!canWriteSystem.value) return
-    bundleImportJson.value = ''
-    bundleImportTargets.value = [tenant.tenantId]
-    bundleImportMode.value = 'UPSERT'
-    bundleImportDryRun.value = false
-    bundleImportVisible.value = true
-  }
-
-  async function submitBundleImport() {
-    // P2-3:防重复提交(快速连点 / 网络抖动)
-    if (bundleImportSaving.value || !bundleImportVisible.value || !canWriteSystem.value) return
-    // P2:源租户必须非空(启动/切换瞬间 tenant 可能未就绪)
-    const sourceTenant = tenant.tenantId?.trim()
-    if (!sourceTenant) {
-      ElMessage.warning(t('jobDefinitionList.bundleImportNoSourceTenant'))
-      return
-    }
-    // P2:目标租户 trim+去空+去重,再校验非空(原写法只看数组长度,会把 [''] 发给后端)
-    const trimmedTargets = bundleImportTargets.value.map((x) => x?.trim())
-    const nonBlankTargets = trimmedTargets.filter(Boolean)
-    const targets = Array.from(new Set(nonBlankTargets)) as string[]
-    if (!targets.length) {
-      ElMessage.warning(t('jobDefinitionList.bundleImportNoTargetTenant'))
-      return
-    }
-    let parsed: Record<string, unknown>
-    try {
-      parsed = JSON.parse(bundleImportJson.value) as Record<string, unknown>
-    } catch {
-      ElMessage.error(t('jobDefinitionList.bundleImportBadJson'))
-      return
-    }
-    // P1:导出文件可能是 { tenantId, jobCode, summary, bundle } 包装结构;
-    // 解包到真正的 ConfigSyncBundlePayload(与向导页 JobDefinitionWizard 同款兼容写法),
-    // 否则把整个 payload 当 bundle 传 → 字段不匹配 → 错误/空导入。
-    const bundle = (parsed?.bundle ??
-      (parsed?.data as Record<string, unknown>)?.bundle ??
-      parsed ??
-      {}) as JobBundlePayload
-    const scope = bundleImportScope.begin()
-    const revision = bundleImportRevision
-    const dryRun = bundleImportDryRun.value
-    const expectedHeader = headerTenant()
-    const authSession = currentAuthSession()
-    if (!isSharedAuthRevisionCurrent()) return
-    const isCurrent = () =>
-      bundleImportScope.isCurrent(scope) &&
-      revision === bundleImportRevision &&
-      headerTenant() === expectedHeader &&
-      currentAuthSession() === authSession &&
-      isSharedAuthRevisionCurrent()
-    bundleImportSaving.value = true
-    try {
-      const command = dryRun ? null : prepareRecovery('JOB_BUNDLE_IMPORT', sourceTenant)
-      if (!dryRun && !command) return
-      const payload = {
-        tenantId: sourceTenant,
-        targetTenantIds: targets,
-        mode: bundleImportMode.value,
-        dryRun,
-        bundle,
-      }
-      const response = command
-        ? await jobApi.importBundle(payload, command.key)
-        : await jobApi.importBundle(payload)
-      if (!isCurrent()) return
-      const outcome = assessBatchInitOutcome(response.result)
-      if (!outcome.fullySuccessful) {
-        const failedTenants = outcome.failedTenantIds.length
-          ? outcome.failedTenantIds.join(', ')
-          : targets.join(', ')
-        ElMessage.error(t('jobDefinitionList.bundleImportFailed', { tenants: failedTenants }))
-        return
-      }
-      if (command) {
-        if (!clearConfigBatchRecovery(command)) {
-          ElMessage.warning(t('configBatchRecovery.cleanupFailed'))
-        }
-        refreshRecoveryCommands()
-      }
-      ElMessage.success(
-        dryRun
-          ? t('jobDefinitionList.bundleImportDryRunDone', { n: targets.length })
-          : t('jobDefinitionList.bundleImportDone', { n: targets.length }),
-      )
-      bundleImportVisible.value = false
-      void refetch()
-    } catch (error) {
-      const status = (error as { response?: { status?: number } })?.response?.status
-      if (!dryRun && isCurrent() && (isConsoleServiceUnavailable(error) || status === 409)) {
-        ElMessage.warning(t('jobDefinitionList.bundleImportUnknownOutcome'))
-      }
-      throw error
-    } finally {
-      bundleImportSaving.value = false
-    }
-  }
-
-  async function exportBundle(row: ConsoleJobDefinitionResponse) {
-    if (!canManageSystem.value) return
-    exportingJobCode.value = row.jobCode
-    try {
-      const payload = await jobApi.exportBundle(
-        row.tenantId || filters.tenantId || tenant.tenantId,
-        row.jobCode,
-      )
-      downloadJson(payload, `job-bundle-${row.jobCode}.json`)
-      ElMessage.success(t('jobDefinitionList.exportBundleSuccess', { code: row.jobCode }))
-    } finally {
-      exportingJobCode.value = ''
-    }
-  }
+    openBundleImport,
+    submitBundleImport,
+    exportBundle,
+  } = useJobDefinitionBundleTransfer({
+    canManageSystem,
+    canWriteSystem,
+    getFilterTenantId: () => filters.tenantId,
+    refetch,
+    t,
+  })
 
   async function loadMeta() {
     const [enums, queues] = await Promise.all([
