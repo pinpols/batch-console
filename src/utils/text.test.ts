@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { truncateDisplayText } from './text'
+import { pickString, truncateDisplayText } from './text'
+
+describe('pickString', () => {
+  it('returns empty string for nullish or missing fields', () => {
+    expect(pickString({}, 'traceId')).toBe('')
+    expect(pickString({ traceId: null }, 'traceId')).toBe('')
+    expect(pickString({ traceId: undefined }, 'traceId')).toBe('')
+  })
+
+  it('returns string values and stringifies primitives', () => {
+    expect(pickString({ traceId: 'tr-1' }, 'traceId')).toBe('tr-1')
+    expect(pickString({ code: 200, ok: false }, 'code')).toBe('200')
+    expect(pickString({ code: 200, ok: false }, 'ok')).toBe('false')
+  })
+})
 
 describe('truncateDisplayText', () => {
   it('keeps short values unchanged', () => {
