@@ -166,6 +166,7 @@
   import { useI18n } from 'vue-i18n'
   import { queryChannelReceipts } from '@/api/observabilityQueries'
   import { toPageResult } from '@/api/adapters'
+  import { pickString } from '@/utils/text'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
@@ -231,12 +232,6 @@
       { label: t('observability.chanMetaReceiptStatus'), value: pickString(r, 'receiptStatus') },
     ]
   })
-
-  function pickString(row: Record<string, unknown>, key: string): string {
-    const v = row[key]
-    if (v == null) return ''
-    return typeof v === 'string' ? v : String(v)
-  }
 
   async function loadChannelReceipts() {
     await runLoadReceipts(async () => {

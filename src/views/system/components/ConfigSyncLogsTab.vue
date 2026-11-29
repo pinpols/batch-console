@@ -323,10 +323,6 @@
     color: var(--color-text-primary);
   }
 
-  .cell-empty {
-    color: var(--color-text-tertiary);
-  }
-
   .sync-metrics :deep(.m-ok) {
     color: var(--color-success);
   }

@@ -58,6 +58,13 @@ export function truncateDisplayText(input: unknown, maxCharacters: number): stri
   return `${truncatedText}…`
 }
 
+/** 从松散对象中安全提取字段为字符串，null/undefined 返回空串。 */
+export function pickString(row: Record<string, unknown>, key: string): string {
+  const value = row[key]
+  if (value == null) return ''
+  return typeof value === 'string' ? value : String(value)
+}
+
 function safeFromCodePoint(cp: number): string {
   if (!Number.isFinite(cp) || cp < 0 || cp > 0x10ffff) return ''
   try {
