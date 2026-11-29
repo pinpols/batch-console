@@ -12,5 +12,5 @@ SELECT COALESCE(
 )::text
 FROM batch.atomic_task_config
 WHERE tenant_id = :'tenant_id'
-  AND task_type = 'sql'
+  AND task_type IN ('sql', 'shell', 'http')
   AND name = ANY(string_to_array(:'config_names', ','));
