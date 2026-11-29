@@ -123,6 +123,7 @@
   import JsonPreviewPopover from '@/components/common/JsonPreviewPopover.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import type { ConsoleAuditLogResponse } from '@/types/console-api'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const route = useRoute()
   const tenant = useTenantStore()
@@ -177,8 +178,8 @@
   async function onSearch() {
     return runSearch(async () => {
       traceApplied.value = traceDraft.value.trim()
-      opApplied.value = opDraft.value.trim()
-      opResultApplied.value = opResultDraft.value.trim()
+      opApplied.value = trimmedText(opDraft.value)
+      opResultApplied.value = trimmedText(opResultDraft.value)
       page.value = 1
       await load()
     })
@@ -203,8 +204,8 @@
     try {
       const response = await queryAuditsPage(tenant.tenantId, page.value, pageSize.value, {
         traceId: traceApplied.value.trim() || undefined,
-        operationType: opApplied.value.trim() || undefined,
-        operationResult: opResultApplied.value.trim() || undefined,
+        operationType: trimmedText(opApplied.value) || undefined,
+        operationResult: trimmedText(opResultApplied.value) || undefined,
       })
       display.value = (response.items ?? []).map((row) => ({
         ...row,

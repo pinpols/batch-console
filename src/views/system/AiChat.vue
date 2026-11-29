@@ -385,6 +385,7 @@
   import type { AiAuditLogResponse } from '@/types/console-api'
   import type { AiConversation, AiCostSummary } from '@/api/ai'
   import type { AiChatMessage } from '@/composables/useAiChatSession'
+  import { trimmedText } from '@/utils/trimmedText'
 
   type PromptDecision = NonNullable<AiChatMessage['decision']>
 
@@ -518,7 +519,7 @@
     return runAuditSearch(async () => {
       auditTraceApplied.value = auditTraceDraft.value.trim()
       auditOperatorApplied.value = auditOperatorDraft.value.trim()
-      auditCategoryApplied.value = auditCategoryDraft.value.trim()
+      auditCategoryApplied.value = trimmedText(auditCategoryDraft.value)
       resetAuditCursor()
       await loadAudits()
     })
@@ -744,7 +745,7 @@
         {
           traceId: auditTraceApplied.value.trim() || undefined,
           operatorId: auditOperatorApplied.value.trim() || undefined,
-          promptCategory: auditCategoryApplied.value.trim() || undefined,
+          promptCategory: trimmedText(auditCategoryApplied.value) || undefined,
         },
       )
       if (!isCurrent()) return

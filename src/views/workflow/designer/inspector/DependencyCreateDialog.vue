@@ -107,10 +107,10 @@
       </div>
       <el-form-item :label="t('workflowDesignerMvp.field.edgeType')" required>
         <el-select v-model="edgeType">
-          <el-option :label="`${t('enum.edgeType.SUCCESS')} (SUCCESS)`" value="SUCCESS" />
-          <el-option :label="`${t('enum.edgeType.FAILURE')} (FAILURE)`" value="FAILURE" />
-          <el-option :label="`${t('enum.edgeType.CONDITION')} (CONDITION)`" value="CONDITION" />
-          <el-option :label="`${t('enum.edgeType.ALWAYS')} (ALWAYS)`" value="ALWAYS" />
+          <el-option :label="t('enum.edgeType.SUCCESS')" value="SUCCESS" />
+          <el-option :label="t('enum.edgeType.FAILURE')" value="FAILURE" />
+          <el-option :label="t('enum.edgeType.CONDITION')" value="CONDITION" />
+          <el-option :label="t('enum.edgeType.ALWAYS')" value="ALWAYS" />
         </el-select>
       </el-form-item>
       <el-form-item

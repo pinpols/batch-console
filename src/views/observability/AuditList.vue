@@ -24,10 +24,10 @@
         :has-active-filters="
           !!(
             filters.traceId.trim() ||
-            filters.operationType.trim() ||
+            trimmedText(filters.operationType) ||
             filters.operatorId.trim() ||
             filters.fileId.trim() ||
-            filters.operationResult.trim() ||
+            trimmedText(filters.operationResult) ||
             filters.startTime ||
             filters.endTime
           )
@@ -180,6 +180,7 @@
   import ProTable from '@/components/table/ProTable.vue'
   import JsonPreviewPopover from '@/components/common/JsonPreviewPopover.vue'
   import type { ConsoleAuditLogResponse } from '@/types/console-api'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const tenant = useTenantStore()
   const loading = ref(false)
@@ -222,10 +223,10 @@
     try {
       const resp = await queryAuditsPage(tenant.tenantId, page.value, pageSize.value, {
         traceId: filters.traceId.trim() || undefined,
-        operationType: filters.operationType.trim() || undefined,
+        operationType: trimmedText(filters.operationType) || undefined,
         operatorId: filters.operatorId.trim() || undefined,
         fileId: filters.fileId.trim() || undefined,
-        operationResult: filters.operationResult.trim() || undefined,
+        operationResult: trimmedText(filters.operationResult) || undefined,
         startTime: filters.startTime || undefined,
         endTime: filters.endTime || undefined,
       })

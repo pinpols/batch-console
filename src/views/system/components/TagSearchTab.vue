@@ -143,6 +143,7 @@
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useListLoadState } from '@/composables/useListLoadState'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const tenant = useTenantStore()
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
@@ -171,7 +172,7 @@
 
   const filteredSearchResults = computed(() => {
     let rows = searchResults.value
-    const rt = searchFilters.resourceType.trim()
+    const rt = trimmedText(searchFilters.resourceType)
     if (rt) rows = rows.filter((x) => String(x.resourceType ?? '') === rt)
     return rows
   })

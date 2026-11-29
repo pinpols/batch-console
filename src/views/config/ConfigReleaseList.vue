@@ -537,6 +537,7 @@
     ConfigGovernanceItemResponse,
     ConsoleConfigReleaseResponse,
   } from '@/types/console-api'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const statusLabel = createConfigReleaseStatusLabel(t, te)
@@ -574,7 +575,7 @@
     status: '',
   })
   const releaseFilterActive = computed(
-    () => !!(filters.key.trim() || filters.name.trim() || filters.status.trim()),
+    () => !!(filters.key.trim() || filters.name.trim() || trimmedText(filters.status)),
   )
   const createVisible = ref(false)
   const governanceVisible = ref(false)
@@ -644,7 +645,7 @@
     if (k) r = r.filter((x) => String(x.configKey ?? '').includes(k))
     const n = filters.name.trim()
     if (n) r = r.filter((x) => String(x.configName ?? '').includes(n))
-    const s = filters.status.trim()
+    const s = trimmedText(filters.status)
     if (s) {
       r = r.filter((x) => {
         const rowStatusText = String(x.configStatus ?? '')
