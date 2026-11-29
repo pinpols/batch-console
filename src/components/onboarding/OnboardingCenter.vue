@@ -142,6 +142,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -179,9 +180,9 @@
   defineExpose({ load, loading })
 
   const roleKey = computed(() => {
-    if (role.value === 'ROLE_ADMIN') return 'admin'
-    if (role.value === 'ROLE_AUDITOR') return 'auditor'
-    if (role.value === 'ROLE_TENANT_ADMIN') return 'tenantAdmin'
+    if (role.value === AUTHORITY_ROLES.ADMIN) return 'admin'
+    if (role.value === AUTHORITY_ROLES.AUDITOR) return 'auditor'
+    if (role.value === AUTHORITY_ROLES.TENANT_ADMIN) return 'tenantAdmin'
     return 'tenantUser'
   })
   const title = computed(() => t(`onboardingCenter.role.${roleKey.value}.title`))

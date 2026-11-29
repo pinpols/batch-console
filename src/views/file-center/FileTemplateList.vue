@@ -434,6 +434,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
   import { computed, onScopeDispose, reactive, ref, shallowReactive, watch } from 'vue'
@@ -511,7 +512,7 @@
   const canReadFileConfig = computed(() => {
     if (!auth.isLoggedIn || !auth.profileLoaded) return false
     if (
-      !['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_AUDITOR'].some((role) => auth.hasPermission(role))
+      ![AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.TENANT_ADMIN, AUTHORITY_ROLES.AUDITOR].some((role) => auth.hasPermission(role))
     )
       return false
     return (

@@ -254,6 +254,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
@@ -279,7 +280,7 @@
   const emit = defineEmits<{ 'update:modelValue': [value: boolean]; applied: [] }>()
   const { t } = useI18n({ useScope: 'global' })
   const auth = useAuthStore()
-  const isPlatformAdmin = computed(() => auth.hasPermission('ROLE_ADMIN'))
+  const isPlatformAdmin = computed(() => auth.hasPermission(AUTHORITY_ROLES.ADMIN))
   const roleOptions = computed(() => filterRoleOptionsFor(isPlatformAdmin.value))
   const fileInput = ref<HTMLInputElement | null>(null)
   const busy = ref(false)
@@ -291,7 +292,7 @@
   const tenantCount = computed(() => new Set(preview.value?.rows.map((r) => r.tenantId)).size)
   const privilegedCount = computed(
     () =>
-      preview.value?.rows.filter((r) => r.role === 'ROLE_ADMIN' || r.role === 'ROLE_TENANT_ADMIN')
+      preview.value?.rows.filter((r) => r.role === AUTHORITY_ROLES.ADMIN || r.role === AUTHORITY_ROLES.TENANT_ADMIN)
         .length ?? 0,
   )
 
@@ -389,7 +390,7 @@
 
   function onRoleChange(role: UserBatchAccountRow['role']) {
     if (!draft.value || !isPlatformAdmin.value) return
-    if (role === 'ROLE_ADMIN' || role === 'ROLE_AUDITOR') {
+    if (role === AUTHORITY_ROLES.ADMIN || role === AUTHORITY_ROLES.AUDITOR) {
       draft.value.tenantId = 'system'
     } else if (draft.value.tenantId === 'system') {
       draft.value.tenantId = ''
