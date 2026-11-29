@@ -1,6 +1,6 @@
 # 产品信息架构整改方案（2026-11-06）
 
-状态：批次 1 已随前端 #394 合入 `main`（2026-11-13），待真实后端四角色验收；批次 2–4 已实施并准备交付（2026-11-28），待真实后端四角色验收。P7-4 自助服务自批和 P9-4 补跑排除已合入，P9-4 的真实后端联调未完成。来源为[产品层面功能重叠与信息架构审查](../audits/ui-ux/product-ia-review-2026-11-06.md)的 P1–P10。本文是这些整改的范围、核实结果、分批、验收和进度的唯一主记录；审查记录只保留发现。
+状态：批次 1 已随前端 #394 合入 `main`（2026-11-13）；批次 2–4 已随前端 #411 与后端 `menu.yml` 清理 #1482 合入 `main`（2026-11-28），并已完成 2026-11-29 本地真实后端四角色联调与 E2E 回归验证。P7-4 自助服务自批和 P9-4 补跑排除已合入（P9-4 接口已验证 200 受理 `excludeApprovalTypes=CATCH_UP`，本地库暂缺存量 `CATCH_UP` 审批单）。来源为[产品层面功能重叠与信息架构审查](../audits/ui-ux/product-ia-review-2026-11-06.md)的 P1–P10。本文是这些整改的范围、核实结果、分批、验收和进度的唯一主记录；审查记录只保留发现。
 
 ## 目标
 
@@ -175,3 +175,17 @@ P7-4、P9-4 已离开本表：自助服务自批由后端 #1330 与前端 #389 �
 - 范围：完成批次 2（P3 审计页 `/observability/audit` 与自助审计跳转、P4 告警策略页签合并与更名、P8 事件目录/容量画像/Worker 指纹与自定义任务类型/分片目录与租户分片页签合并、P6 触发器启停单态按钮与工作流调度设置跳转、P5 调度资源“调度运行 / 资源规则”组内小标题、P7-3 自助失败作业卡片改带筛选跳转）与批次 3（P8 平台设置中心 `/system/settings`、API Key 移入顶栏用户菜单、运维诊断与租户配额侧栏可见、P2-2～3 `UserRole` 并入 `/system/me?tab=permissions` 且 `/system/users` 重定向并移出侧栏）。
 - 兼容与权限：全部 9 条旧路径保留函数式重定向并透传原 query 与目标 `tab`；合并宿主页（告警策略、使用统计/容量画像、通知/事件目录、平台设置中心）按原页面权限各自控制页签与卡片显隐；未改动后端接口与 `menu.yml`（后端已提前包含 `/observability/audit` 与 `/system/settings`）。
 - 自动化验证：本地运行 ESLint、TypeScript 双配置类型检查、i18n 词条对齐、可维护性/UI 复杂度/测试夹具守卫、生产构建以及全量 Vitest（含全部旧路径重定向、四角色页签/卡片可见性、侧栏小标题与触发器/自助服务回归）；真实后端四角色人工验收待后续联调环境完成。
+
+### 批次 4 与真实后端四角色联调验收记录（2026-11-29）
+
+- **交付状态**：批次 4（P1 下线 `/runs` 并重定向至 `/monitor/job-instances`、P7-2 自助服务按角色分化：管理员直跳 `/monitor/job-instances` 与 `/system/triggers`、租户用户保留申请抽屉）已随前端 `pinpols/batch-console#411` 合入 `main`；配对后端 `menu.yml` 旧路径清理已随 `pinpols/file-batch-system#1482` 合入 `main`；角色矩阵与命名规范文档（[角色与页面矩阵](../user-guide/role-page-matrix.md)、[页面命名与导航归属约定](page-naming-convention.md)）已同步更新。
+- **真实后端 E2E 回归**（本地 `http://localhost:5173` + Docker `batch-console-api` `http://localhost:18080`，`db`/`redis`/`s3` 均为 `UP`）：
+  - 同步更新 4 处旧 E2E 断言（`e2e/support/app.ts`、`e2e/runs-and-palette.spec.ts`、`e2e/self-service.spec.ts`、`e2e/system-pages.spec.ts`）以对齐批次 2–4 新行为。
+  - `smoke.spec.ts`（44 条主路由全覆盖含新合并宿主页）、`runs-and-palette.spec.ts`（5/5）、`self-service.spec.ts`（6/6）、`system-pages.spec.ts`（9/9）、`user-batch-provisioning.spec.ts` 全部通过。
+  - `rbac-matrix.spec.ts`：4 角色 × 9 写接口共 36/36 权限矩阵、4/4 租户切换器边界与跨租户写防越权全部通过（本地容器镜像早于 `#1482`，`/auth/me` 仍返回 4 条旧路径，重建镜像后即可与新菜单数一致）。
+- **四角色真实浏览器核验**（使用真实 `role-{admin,tenantAdmin,auditor,tenantUser}.json` 会话）：
+  - `/runs?status=FAILED` → `/monitor/job-instances?status=FAILED`、`/system/users` → `/system/me?tab=permissions`、`/ops/capacity-profile` → `/observability/usage?tab=capacity`：四角色全部正确重定向并透传查询参数。
+  - `/observability/audit` 与 `/observability/audits` → `/observability/audit?tab=file`：`ADMIN` / `TENANT_ADMIN` / `AUDITOR` 正常进入，`TENANT_USER` 重定向至 `/ops/summary`。
+  - `/system/settings`：`ADMIN` / `TENANT_ADMIN` 正常进入，`AUDITOR` / `TENANT_USER` 重定向至 `/ops/summary`。
+  - `/self-service` 重跑卡片：`ADMIN` 点击直跳 `/monitor/job-instances`，`TENANT_USER` 点击打开申请抽屉。
+  - P9-4：`GET /api/console/queries/approvals?tenantId=ta&pageNo=1&pageSize=20&excludeApprovalTypes=CATCH_UP` 返回 HTTP 200 且不含 `CATCH_UP` 记录（说明：本地 `ta` 库当前无存量 `CATCH_UP` 审批单，正样本过滤仍依赖含补跑审批数据的环境）。
