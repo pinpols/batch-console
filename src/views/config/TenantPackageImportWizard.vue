@@ -85,19 +85,25 @@
                     :loading="tplLoading"
                     @download="doDownloadTemplate"
                   />
-                  <div class="upload-zone__secondary-actions">
-                    <el-button
-                      link
-                      type="primary"
-                      :icon="Download"
-                      :loading="exportLoading"
-                      @click="doExport"
-                    >
-                      {{ t('tenantPackageImportWizard.btnExportCurrent') }}
-                    </el-button>
-                    <el-button link type="primary" :icon="BookOpen" @click="openGuideDrawer">
-                      {{ t('tenantPackageImportWizard.btnFieldGuide') }}
-                    </el-button>
+                  <div class="upload-zone__baseline-box">
+                    <p class="upload-zone__baseline-hint">
+                      {{ t('tenantPackageImportWizard.exportCurrentHint') }}
+                    </p>
+                    <div class="upload-zone__secondary-actions">
+                      <el-button
+                        plain
+                        size="small"
+                        type="primary"
+                        :icon="Download"
+                        :loading="exportLoading"
+                        @click="doExport"
+                      >
+                        {{ t('tenantPackageImportWizard.btnExportCurrent') }}
+                      </el-button>
+                      <el-button plain size="small" :icon="BookOpen" @click="openGuideDrawer">
+                        {{ t('tenantPackageImportWizard.btnFieldGuide') }}
+                      </el-button>
+                    </div>
                   </div>
                 </div>
               </div>
