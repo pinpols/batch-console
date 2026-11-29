@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { usageMetricCodes, usageMetricLabel, usageMetricMatches } from './usageMetricCatalog'
+import { usageMetricLabel, usageMetricMatches } from './usageMetricCatalog'
 
 describe('usageMetricLabel', () => {
   it('separates stable metric codes from localized labels', () => {
@@ -8,7 +8,9 @@ describe('usageMetricLabel', () => {
     expect(label).toBe(
       '<usageSummary.metricDomains.jobDefinition> / <usageSummary.metricActions.create>',
     )
-    expect(usageMetricCodes).toContain('operation.workflowrun.skipnode')
+    expect(usageMetricLabel('operation.workflowrun.skipnode', (key) => key)).toContain(
+      'usageSummary.metricActions.skipNode',
+    )
   })
 
   it('keeps unknown backend codes visible', () => {

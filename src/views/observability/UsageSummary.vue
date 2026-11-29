@@ -180,7 +180,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { presetDateRange, readBusinessTimezone } from '@/utils/datetime'
   import { usageDailyTrend, usageTotals } from './usageSummary'
-  import { usageMetricCodes, usageMetricLabel, usageMetricMatches } from './usageMetricCatalog'
+  import { usageMetricLabel, usageMetricMatches } from './usageMetricCatalog'
 
   const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
@@ -193,8 +193,9 @@
   const dateRange = ref<[string, string] | null>(initialDateRange)
   const metricCode = ref('')
   const metricQuery = ref('')
+  const knownMetricCodes = ref<string[]>([])
   const visibleMetricCodes = computed(() =>
-    usageMetricCodes.filter((code) => usageMetricMatches(code, metricQuery.value, t)),
+    knownMetricCodes.value.filter((code) => usageMetricMatches(code, metricQuery.value, t)),
   )
 
   function filterMetricOptions(query: string) {
@@ -275,15 +276,21 @@
     loadError.value = false
     loading.value = true
     try {
+      const selectedMetric = metricCode.value.trim()
       const result = await queryUsageSummary({
         tenantId,
         from,
         to,
-        metricCode: metricCode.value.trim() || undefined,
+        metricCode: selectedMetric || undefined,
         pageCode: pageCode.value.trim() || undefined,
       })
       if (sequence !== requestSequence || tenant.tenantId !== tenantId) return
       rows.value = result
+      if (!selectedMetric) {
+        knownMetricCodes.value = [
+          ...new Set(result.map((row) => row.metricCode).filter(Boolean)),
+        ].sort()
+      }
       appVersion.value = ''
       page.value = 1
     } catch {
@@ -375,7 +382,7 @@
     line-height: var(--line-height-tight);
   }
   .usage-metric-select {
-    width: 220px;
+    width: 260px;
   }
   .usage-metric code {
     color: var(--color-text-tertiary);
