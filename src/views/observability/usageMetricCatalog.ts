@@ -137,3 +137,12 @@ export function usageMetricLabel(code: string, t: Translate): string {
   const actionLabel = t(`usageSummary.metricActions.${actionKey}`)
   return `${domainLabel} / ${actionLabel}`
 }
+
+/** 下拉按当前语言的名称或稳定编码过滤，编码不写进展示文案。 */
+export function usageMetricMatches(code: string, query: string, t: Translate): boolean {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return true
+  return (
+    usageMetricLabel(code, t).toLowerCase().includes(needle) || code.toLowerCase().includes(needle)
+  )
+}
