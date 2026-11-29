@@ -643,6 +643,7 @@
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import HelpLabel from '@/components/common/HelpLabel.vue'
   import type { ConsoleJobDefinitionResponse } from '@/types/console-api'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const route = useRoute()
   const router = useRouter()
@@ -724,15 +725,15 @@
     return pageRows.value.filter((row) => {
       const jobNameFilter = filters.jobName.trim()
       if (jobNameFilter && !row.jobName?.includes(jobNameFilter)) return false
-      const workerGroupFilter = filters.workerGroup.trim()
+      const workerGroupFilter = trimmedText(filters.workerGroup)
       if (workerGroupFilter && !row.workerGroup?.includes(workerGroupFilter)) {
         return false
       }
-      const queueCodeFilter = filters.queueCode.trim()
+      const queueCodeFilter = trimmedText(filters.queueCode)
       if (queueCodeFilter && !row.queueCode?.includes(queueCodeFilter)) {
         return false
       }
-      const scheduleTypeFilter = filters.scheduleType.trim()
+      const scheduleTypeFilter = trimmedText(filters.scheduleType)
       if (scheduleTypeFilter && !row.scheduleType?.includes(scheduleTypeFilter)) {
         return false
       }
@@ -1353,12 +1354,12 @@
         tenantId: filters.tenantId || tenant.tenantId,
         jobCode: createForm.jobCode.trim(),
         jobName: createForm.jobName.trim() || undefined,
-        jobType: createForm.jobType.trim(),
+        jobType: trimmedText(createForm.jobType),
         scheduleType: 'MANUAL',
         ...(canManageSystem.value
           ? {
-              queueCode: createForm.queueCode.trim() || undefined,
-              workerGroup: createForm.workerGroup.trim() || undefined,
+              queueCode: trimmedText(createForm.queueCode) || undefined,
+              workerGroup: trimmedText(createForm.workerGroup) || undefined,
             }
           : {}),
         executionMode: createForm.executionMode,

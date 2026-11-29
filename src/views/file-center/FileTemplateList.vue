@@ -37,7 +37,7 @@
           :on-retry="load"
           :empty-text="t('fileTemplateList.emptyDescription')"
           :has-active-filters="
-            !!(keyword.trim() || templateType.trim() || bizType.trim() || enabled !== undefined)
+            !!(keyword.trim() || trimmedText(templateType) || trimmedText(bizType) || enabled !== undefined)
           "
           @reset="reset"
         >
@@ -502,6 +502,7 @@
   import type { FileTemplateMappingDraftResponse } from '@/api/system'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import type { ConsoleFileChannelResponse, ConsoleFileTemplateResponse } from '@/types/console-api'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const tenant = useTenantStore()
   const { ensureTenantSelected } = useTenantRequirement()
@@ -732,8 +733,8 @@
   const filtered = computed(() => {
     const trimmedKeyword = keyword.value.trim()
     const k = trimmedKeyword.toLowerCase()
-    const selectedTemplateType = templateType.value.trim()
-    const selectedBizType = bizType.value.trim()
+    const selectedTemplateType = trimmedText(templateType.value)
+    const selectedBizType = trimmedText(bizType.value)
     return allRows.value.filter((row) => {
       if (k) {
         const searchableTemplateText =

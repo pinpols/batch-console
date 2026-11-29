@@ -134,7 +134,7 @@
               <el-option
                 v-for="opt in channelTypeOptions"
                 :key="opt.value"
-                :label="`${opt.label} (${opt.value})`"
+                :label="opt.label"
                 :value="opt.value"
               />
             </el-select>

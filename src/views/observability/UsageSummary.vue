@@ -23,17 +23,27 @@
         <el-form-item :label="t('usageSummary.metric')">
           <el-select
             v-model="metricCode"
+            class="usage-metric-select"
             clearable
             filterable
             allow-create
+            :fit-input-width="false"
+            popper-class="usage-metric-popper"
+            :filter-method="filterMetricOptions"
             :placeholder="t('usageSummary.metricPlaceholder')"
+            @visible-change="onMetricDropdown"
           >
             <el-option
-              v-for="code in usageMetricCodes"
+              v-for="code in visibleMetricCodes"
               :key="code"
               :value="code"
-              :label="`${usageMetricLabel(code, t)} (${code})`"
-            />
+              :label="usageMetricLabel(code, t)"
+            >
+              <span class="usage-metric-option">
+                <span>{{ usageMetricLabel(code, t) }}</span>
+                <code>{{ code }}</code>
+              </span>
+            </el-option>
           </el-select>
         </el-form-item>
         <el-form-item :label="t('usageSummary.page')">
@@ -170,7 +180,8 @@
   import { useTenantStore } from '@/stores/tenant'
   import { presetDateRange, readBusinessTimezone } from '@/utils/datetime'
   import { usageDailyTrend, usageTotals } from './usageSummary'
-  import { usageMetricCodes, usageMetricLabel } from './usageMetricCatalog'
+  import { usageMetricLabel, usageMetricMatches } from './usageMetricCatalog'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
@@ -182,6 +193,19 @@
   const initialDateRange = presetDateRange('30d', 'daterange', businessTimezone)
   const dateRange = ref<[string, string] | null>(initialDateRange)
   const metricCode = ref('')
+  const metricQuery = ref('')
+  const knownMetricCodes = ref<string[]>([])
+  const visibleMetricCodes = computed(() =>
+    knownMetricCodes.value.filter((code) => usageMetricMatches(code, metricQuery.value, t)),
+  )
+
+  function filterMetricOptions(query: string) {
+    metricQuery.value = query
+  }
+
+  function onMetricDropdown(visible: boolean) {
+    if (!visible) metricQuery.value = ''
+  }
   const pageCode = ref('')
   const appVersion = ref('')
   const rows = ref<UsageSummaryRow[]>([])
@@ -253,15 +277,21 @@
     loadError.value = false
     loading.value = true
     try {
+      const selectedMetric = trimmedText(metricCode.value)
       const result = await queryUsageSummary({
         tenantId,
         from,
         to,
-        metricCode: metricCode.value.trim() || undefined,
-        pageCode: pageCode.value.trim() || undefined,
+        metricCode: selectedMetric || undefined,
+        pageCode: trimmedText(pageCode.value) || undefined,
       })
       if (sequence !== requestSequence || tenant.tenantId !== tenantId) return
       rows.value = result
+      if (!selectedMetric) {
+        knownMetricCodes.value = [
+          ...new Set(result.map((row) => row.metricCode).filter(Boolean)),
+        ].sort()
+      }
       appVersion.value = ''
       page.value = 1
     } catch {
@@ -352,6 +382,9 @@
     gap: var(--space-xxs);
     line-height: var(--line-height-tight);
   }
+  .usage-metric-select {
+    width: 260px;
+  }
   .usage-metric code {
     color: var(--color-text-tertiary);
     font-size: var(--font-size-xs);
@@ -376,5 +409,37 @@
     .usage-table-head {
       flex-wrap: wrap;
     }
+  }
+</style>
+
+<style>
+  .usage-metric-popper {
+    min-width: 280px;
+  }
+
+  .usage-metric-popper .el-select-dropdown__item {
+    height: auto;
+    line-height: 1.35;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .usage-metric-option {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 320px;
+  }
+
+  .usage-metric-option > span {
+    white-space: nowrap;
+  }
+
+  .usage-metric-option code {
+    color: var(--color-text-tertiary);
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 </style>

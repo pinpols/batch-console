@@ -188,10 +188,10 @@
         :disabled="props.readonly"
         @change="onEdgeTypeChange($event as EdgeType)"
       >
-        <el-option :label="`${t('enum.edgeType.SUCCESS')} (SUCCESS)`" value="SUCCESS" />
-        <el-option :label="`${t('enum.edgeType.FAILURE')} (FAILURE)`" value="FAILURE" />
-        <el-option :label="`${t('enum.edgeType.CONDITION')} (CONDITION)`" value="CONDITION" />
-        <el-option :label="`${t('enum.edgeType.ALWAYS')} (ALWAYS)`" value="ALWAYS" />
+        <el-option :label="t('enum.edgeType.SUCCESS')" value="SUCCESS" />
+        <el-option :label="t('enum.edgeType.FAILURE')" value="FAILURE" />
+        <el-option :label="t('enum.edgeType.CONDITION')" value="CONDITION" />
+        <el-option :label="t('enum.edgeType.ALWAYS')" value="ALWAYS" />
       </el-select>
       <div class="edge-inspector__hint">{{ edgeTypeDescription }}</div>
     </el-form-item>

@@ -65,8 +65,8 @@
           <template #empty>
             <ListEmptyState
               v-if="
-                execApplied.operationType.trim() ||
-                execApplied.result.trim() ||
+                trimmedText(execApplied.operationType) ||
+                trimmedText(execApplied.result) ||
                 execApplied.traceId.trim()
               "
               filtered
@@ -183,6 +183,7 @@
   import { uniqueDisplayFieldValues } from '@/utils/queryFormOptions'
 
   import { useEnumLabel } from '@/composables/useEnumLabel'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const { t } = useI18n({ useScope: 'global' })
   const { resolveEnumLabel } = useEnumLabel()
@@ -213,9 +214,9 @@
 
   const filteredExec = computed(() => {
     let rows = execRows.value
-    const ot = execApplied.operationType.trim()
+    const ot = trimmedText(execApplied.operationType)
     if (ot) rows = rows.filter((x) => String(x.operationType ?? '') === ot)
-    const res = execApplied.result.trim()
+    const res = trimmedText(execApplied.result)
     if (res) rows = rows.filter((x) => String(x.operationResult ?? '') === res)
     const trimmedTraceId = execApplied.traceId.trim()
     const t = trimmedTraceId.toLowerCase()
@@ -251,8 +252,8 @@
     await runLoadExec(async () => {
       const rows = (await queryExecutionLogs(tenant.tenantId, {
         traceId: execApplied.traceId.trim() || undefined,
-        operationType: execApplied.operationType.trim() || undefined,
-        operationResult: execApplied.result.trim() || undefined,
+        operationType: trimmedText(execApplied.operationType) || undefined,
+        operationResult: trimmedText(execApplied.result) || undefined,
       })) as Record<string, unknown>[]
       execRows.value = rows.map((row) => ({
         ...row,
@@ -265,8 +266,8 @@
 
   async function applyFilter() {
     return runSearch(async () => {
-      execApplied.operationType = execDraft.operationType.trim()
-      execApplied.result = execDraft.result.trim()
+      execApplied.operationType = trimmedText(execDraft.operationType)
+      execApplied.result = trimmedText(execDraft.result)
       execApplied.traceId = execDraft.traceId.trim()
       execPage.value = 1
       await loadExecutionLogs()

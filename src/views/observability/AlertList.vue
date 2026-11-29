@@ -269,6 +269,7 @@
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import type { ConsoleAlertEventResponse } from '@/types/console-api'
   import { getAlertResourceTarget } from './alertResourceTarget'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const route = useRoute()
   const router = useRouter()
@@ -364,9 +365,9 @@
   const hasAlertFilters = computed(
     () =>
       !!(
-        filters.severity.trim() ||
-        filters.alertType.trim() ||
-        filters.status.trim() ||
+        trimmedText(filters.severity) ||
+        trimmedText(filters.alertType) ||
+        trimmedText(filters.status) ||
         filters.traceId.trim() ||
         filters.startTime ||
         filters.endTime

@@ -579,6 +579,7 @@
     ConsoleWorkflowRunResponse,
     WorkflowDefinitionDetailResponse,
   } from '@/types/console-api'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const route = useRoute()
   const router = useRouter()
@@ -702,7 +703,7 @@
         filters.workflowCode.trim() ||
         filters.workflowName.trim() ||
         filters.enabled !== undefined ||
-        filters.workflowType.trim() ||
+        trimmedText(filters.workflowType) ||
         filters.singleJobWorkflow !== undefined ||
         filters.version != null
       ),
@@ -949,7 +950,7 @@
         workflowCode: filters.workflowCode.trim() || undefined,
         workflowName: filters.workflowName.trim() || undefined,
         enabled: filters.enabled,
-        workflowType: filters.workflowType.trim() || undefined,
+        workflowType: trimmedText(filters.workflowType) || undefined,
         singleJobWorkflow: filters.singleJobWorkflow,
         version: filters.version,
         page: page.value,
