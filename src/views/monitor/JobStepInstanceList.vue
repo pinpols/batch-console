@@ -130,6 +130,7 @@
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import type { ConsoleJobStepInstanceResponse } from '@/types/console-api'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const route = useRoute()
   const router = useRouter()
@@ -201,7 +202,7 @@
       const tenantId = tenant.tenantId
       const pageNo = page.value
       const requestedPageSize = pageSize.value
-      const stepStatus = filterStepStatus.value.trim() || undefined
+      const stepStatus = trimmedText(filterStepStatus.value) || undefined
       const result = await queryJobStepInstancePage({
         tenantId,
         pageNo,

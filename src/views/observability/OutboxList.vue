@@ -350,6 +350,7 @@
     ConsoleOutboxDeliveryLogResponse,
     ConsoleOutboxRetryLogResponse,
   } from '@/types/console-api'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const tenant = useTenantStore()
   const auth = useAuthStore()
@@ -406,7 +407,7 @@
   const retryStatusApplied = ref(initialRetryStatus)
 
   const retryMultiStatusLabel = computed(() => {
-    const raw = retryStatusApplied.value.trim()
+    const raw = trimmedText(retryStatusApplied.value)
     if (!raw.includes(',')) return ''
     const parts = raw
       .split(',')
@@ -501,7 +502,7 @@
           row.eventType?.toLowerCase().includes(k) || row.eventKey?.toLowerCase().includes(k),
       )
     }
-    const s = retryStatusApplied.value.trim()
+    const s = trimmedText(retryStatusApplied.value)
     if (s) {
       // 支持 CSV 多状态深链(如 OpsSummary「Outbox 重试积压」卡片传 WAITING,RUNNING,FAILED)
       const wanted = new Set(
@@ -529,7 +530,7 @@
             .includes(k),
       )
     }
-    const s = deliveryStatusApplied.value.trim()
+    const s = trimmedText(deliveryStatusApplied.value)
     if (s) r = r.filter((row) => String(row.deliveryStatus ?? '') === s)
     return r
   })
@@ -549,7 +550,7 @@
   function onRetrySearch() {
     return runSearch(async () => {
       retryKwApplied.value = retryKwDraft.value.trim()
-      retryStatusApplied.value = retryStatusDraft.value.trim()
+      retryStatusApplied.value = trimmedText(retryStatusDraft.value)
       retryPage.value = 1
       await loadTab()
     })
@@ -569,7 +570,7 @@
   function onDeliverySearch() {
     return runSearch(async () => {
       deliveryKwApplied.value = deliveryKwDraft.value.trim()
-      deliveryStatusApplied.value = deliveryStatusDraft.value.trim()
+      deliveryStatusApplied.value = trimmedText(deliveryStatusDraft.value)
       deliveryPage.value = 1
       await loadTab()
     })
@@ -631,7 +632,7 @@
     loadError.value = null
     try {
       if (targetTab === 'retry') {
-        const filters = { retryStatus: retryStatusApplied.value.trim() || undefined }
+        const filters = { retryStatus: trimmedText(retryStatusApplied.value) || undefined }
         if (retryKwApplied.value) {
           const rows = await queryOutboxRetries(scope.tenantId, filters)
           if (!isCurrent()) return
@@ -651,7 +652,7 @@
         }
         retryLoaded.value = true
       } else {
-        const filters = { deliveryStatus: deliveryStatusApplied.value.trim() || undefined }
+        const filters = { deliveryStatus: trimmedText(deliveryStatusApplied.value) || undefined }
         if (deliveryKwApplied.value) {
           const rows = await queryOutboxDeliveries(scope.tenantId, filters)
           if (!isCurrent()) return

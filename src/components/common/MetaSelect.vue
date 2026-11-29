@@ -11,7 +11,7 @@
 
 <script setup lang="ts">
   /**
-   * 元数据下拉(包后端 enum 字典 + 中英双显 + i18n 兜底)。
+   * 元数据下拉(后端 enum 字典 + i18n)。封闭枚举只显示译文；带点号的稳定标识才附带编码。
    *
    * 用法 1:外部传 options(沿用旧 API)
    *   <MetaSelect v-model="x" :options="myOpts" enum-key="severity" />
@@ -66,7 +66,7 @@
   function formatLabel(opt: MetaOption): string {
     if (props.enumKey && opt.value) {
       const key = `enum.${props.enumKey}.${opt.value}`
-      if (te(key)) return `${t(key)} (${opt.value})`
+      if (te(key)) return formatMetaOptionLabel({ value: String(opt.value), label: t(key) })
     }
     return formatMetaOptionLabel(opt)
   }
