@@ -103,7 +103,18 @@
             <template #default="{ row }">
               <div class="guide-detail">
                 <div class="guide-detail__block">
-                  <strong>{{ t('tenantPackageImportWizard.guideColFillExample') }}</strong>
+                  <div class="guide-detail__head">
+                    <strong>{{ t('tenantPackageImportWizard.guideColFillExample') }}</strong>
+                    <el-button
+                      v-if="row.fillExample || row.example"
+                      plain
+                      size="small"
+                      :icon="Copy"
+                      @click="copyFillExample(String(row.fillExample || row.example))"
+                    >
+                      {{ t('tenantPackageImportWizard.guideCopyExample') }}
+                    </el-button>
+                  </div>
                   <pre>{{ row.fillExample || row.example || '—' }}</pre>
                 </div>
                 <div class="guide-detail__side">
@@ -187,7 +198,9 @@
 <script setup lang="ts">
   import { computed, ref, shallowRef } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { Search } from '@lucide/vue'
+  import { ElMessage } from 'element-plus'
+  import { Copy, Search } from '@lucide/vue'
+  import { copyText } from '@/utils/clipboard'
   import {
     tenantPackageGuide,
     type TenantPackageColumnGuide,
@@ -309,6 +322,12 @@
     const sheet = activeSheet.value
     return sheet ? sheet.columns.filter((column) => columnMatches(column, sheet)) : []
   })
+
+  async function copyFillExample(text: string) {
+    const ok = await copyText(text)
+    if (ok) ElMessage.success(t('tenantPackageImportWizard.guideCopiedToast'))
+    else ElMessage.warning(t('tenantPackageImportWizard.guideCopyFailedToast'))
+  }
 
   async function loadGuideIfNeeded() {
     if (sheets.value.length || loading.value) return
@@ -521,6 +540,18 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+
+  .guide-detail__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .guide-detail__head strong {
+    margin-bottom: 0;
   }
 
   .guide-detail__block strong {

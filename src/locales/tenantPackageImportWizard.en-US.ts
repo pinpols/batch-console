@@ -8,6 +8,8 @@ const tenantPackageImportWizard = {
   downloadNeedsScope: 'Select at least one template scope first',
   btnDownloadTemplate: 'Download package template',
   btnExportCurrent: 'Export current package',
+  exportCurrentHint:
+    'Updating existing settings? Export the current tenant package as a baseline, edit it, then upload to merge.',
   btnFieldGuide: 'Field guide',
   guideScenarioPlaceholder: 'Select a business scenario',
   templateScopeTitle: 'Template scope',
@@ -61,6 +63,9 @@ const tenantPackageImportWizard = {
   guideColAllowed: 'Allowed values',
   guideColExample: 'Example',
   guideColFillExample: 'Copyable example',
+  guideCopyExample: 'Copy example',
+  guideCopiedToast: 'Example copied',
+  guideCopyFailedToast: 'Copy failed, please copy manually',
   guideColAppliesTo: 'Applies to',
   applyDesc:
     'Write the previewed configuration to the target tenant in one transaction. Review the preview before applying.',

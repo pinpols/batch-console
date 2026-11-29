@@ -55,5 +55,6 @@
 | [FE 手写 Wrapper 到 OpenAPI 类型迁移计划](./fe-wrapper-migration-plan-2026-06-02.md) | API 包装迁移状态与剩余范围 |
 | [产品信息架构整改方案](./product-ia-remediation-plan-2026-11-06.md) | 审查 P1–P10 的核实结果、分四批整改与待决事项；待实施 |
 | [控制台抽屉视觉优化与形态分流方案](./drawer-ux-and-visual-plan-2026-11-29.md) | 抽屉悬浮卡片视觉升级、形态分流口径与分阶段实施计划 |
+| [租户配置包 Excel 模板与导入向导体验优化方案](./tenant-package-excel-ux-plan-2026-11-29.md) | 基于源码取证的 Excel 模板去重纠偏与前端导入向导小步优化计划 |
 
 - [WDI 前后端能力补齐与真实联调实施计划](backend-capability-alignment-plan-2026-10-25.md)：17项功能、依赖图、运行DAG/步骤进度与租户今日总进度的实施及验收唯一矩阵。
