@@ -2,11 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { formatMetaOptionLabel } from './formatMetaOptionLabel'
 
 describe('formatMetaOptionLabel', () => {
-  it('label !== value 时拼 `中文 (CODE)`', () => {
-    expect(formatMetaOptionLabel({ value: 'CRITICAL', label: '严重' })).toBe('严重 (CRITICAL)')
-    expect(formatMetaOptionLabel({ value: 'EMAIL', label: 'Email 渠道' })).toBe(
-      'Email 渠道 (EMAIL)',
-    )
+  it('封闭枚举只显示译文，带点号的稳定标识才双语', () => {
+    expect(formatMetaOptionLabel({ value: 'CRITICAL', label: '严重' })).toBe('严重')
+    expect(formatMetaOptionLabel({ value: 'EMAIL', label: 'Email 渠道' })).toBe('Email 渠道')
+    expect(formatMetaOptionLabel({ value: 'worker.read', label: '读取' })).toBe('读取 (worker.read)')
   })
 
   it('label === value(纯字符串列表,无翻译)只显示 value', () => {

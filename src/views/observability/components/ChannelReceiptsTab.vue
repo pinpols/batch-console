@@ -64,7 +64,7 @@
               v-if="
                 receiptApplied.channelCode.trim() ||
                 receiptApplied.fileId.trim() ||
-                receiptApplied.status.trim()
+                trimmedText(receiptApplied.status)
               "
               filtered
               @reset="resetFilter"
@@ -178,6 +178,7 @@
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import { uniqueDisplayFieldValues } from '@/utils/queryFormOptions'
+  import { trimmedText } from '@/utils/trimmedText'
 
   const { t } = useI18n({ useScope: 'global' })
 
@@ -213,7 +214,7 @@
       )
     const fid = receiptApplied.fileId.trim()
     if (fid) rows = rows.filter((x) => String(x.fileId ?? '') === fid)
-    const st = receiptApplied.status.trim()
+    const st = trimmedText(receiptApplied.status)
     if (st) rows = rows.filter((x) => String(x.receiptStatus ?? '') === st)
     return rows
   })
@@ -249,7 +250,7 @@
     return runSearch(() => {
       receiptApplied.channelCode = receiptDraft.channelCode.trim()
       receiptApplied.fileId = receiptDraft.fileId.trim()
-      receiptApplied.status = receiptDraft.status.trim()
+      receiptApplied.status = trimmedText(receiptDraft.status)
       receiptPage.value = 1
     })
   }
