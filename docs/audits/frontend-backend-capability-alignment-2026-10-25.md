@@ -44,7 +44,7 @@
 
 在 BatchDayList/Window 增加历史缺口清单、catch-up 预览/暂停恢复及 FREEZE/RELEASE/SKIP/REOPEN/CLOSE/SETTLE_EMPTY 的合法动作；保留现有定时 occurrence 补登，二者不是同一功能。
 
-- 后端证据：[源码](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/job/web/ConsoleBatchDayController.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/job/web/ConsoleBatchDayController.java)。
 - 前端证据：[batchDays.ts](../../src/api/batchDays.ts)、[BatchDayWindow.vue](../../src/views/scheduler/BatchDayWindow.vue)。
 - 实施/验收条件：限定租户/日历/日期；管理员动作、原因、幂等键及冲突反馈；重新查询持久状态，不能只显示 toast。
 
@@ -52,7 +52,7 @@
 
 在调度或运行监控增加等待列表/抽屉，展示依赖快照、等待原因、最近检查和超时；管理员 RELEASE/SKIP 使用已有审计入口。作业依赖当前只有查询，不能自行增加强制放行按钮。
 
-- 后端证据：[源码](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/job/web/ConsoleCalendarDependencyWaitController.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/job/web/ConsoleCalendarDependencyWaitController.java)。
 - 前端证据：[scheduler.ts](../../src/api/scheduler.ts)、[SchedulerSnapshot.vue](../../src/views/scheduler/SchedulerSnapshot.vue)。
 - 实施/验收条件：WAITING/释放/跳过状态按服务端刷新，保留 reason；读权限与 ADMIN 写权限分开，切租户不能串数据。
 
@@ -60,7 +60,7 @@
 
 在 JobInstanceDetail、WorkflowRunDetail 及适用列表增加 RUNNING→PAUSED / PAUSED→RUNNING 操作。现有 Workflow 定义 schedule pause 仅停止定时 fire，不能代替暂停已启动的运行。
 
-- 后端证据：[源码](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/workflow/web/ConsoleWorkflowRunController.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/workflow/web/ConsoleWorkflowRunController.java)。
 - 前端证据：[workflowRuns.ts](../../src/api/workflowRuns.ts)、[WorkflowRunDetail.vue](../../src/views/monitor/WorkflowRunDetail.vue)。
 - 实施/验收条件：仅 ADMIN；按真实状态显示动作并重查；说明暂停不杀在途任务，已成功任务不重跑；冲突和恢复后的推进需真实验收。
 
@@ -68,7 +68,7 @@
 
 在 AtomicTaskTypeCenter 或运维诊断补只读运行时面板。当前页面读取静态 task schema，不能用静态默认值判断实际 executor 开关、白名单和执行环境。
 
-- 后端证据：[源码](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/ops/web/ConsoleAtomicRuntimeStatusController.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/ops/web/ConsoleAtomicRuntimeStatusController.java)。
 - 前端证据：[customTaskTypes.ts](../../src/api/customTaskTypes.ts)、[AtomicTaskTypeCenter.vue](../../src/views/system/AtomicTaskTypeCenter.vue)。
 - 实施/验收条件：available=false 或反向通道未配置显示不可用原因，不伪造全绿；只读展示脱敏后的实际门控，不增加开关写操作。
 
@@ -76,9 +76,9 @@
 
 ConfigManagement 对多个角色开放入口，ConfigSyncTab 未读取权限并仍提供导出/预览/导入。需在 tab 与按钮/处理函数按后端 ADMIN 口径约束，保留其他配置查询的独立权限。后端授权仍裁决。
 
-同类现状还出现在 WorkflowRunDetail：取消按钮仅判断 `run` 存在，跳过只按节点状态判断，处理函数没有角色前置检查；后端 WorkflowRunController 全类 ADMIN_ONLY。应同时对齐敏感操作的前端权限/状态，并保留只读运行详情。证据：[运行详情](../../src/views/monitor/WorkflowRunDetail.vue)、[运行管控权限](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/workflow/web/ConsoleWorkflowRunController.java)。
+同类现状还出现在 WorkflowRunDetail：取消按钮仅判断 `run` 存在，跳过只按节点状态判断，处理函数没有角色前置检查；后端 WorkflowRunController 全类 ADMIN_ONLY。应同时对齐敏感操作的前端权限/状态，并保留只读运行详情。证据：[运行详情](../../src/views/monitor/WorkflowRunDetail.vue)、[运行管控权限](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/workflow/web/ConsoleWorkflowRunController.java)。
 
-- 后端证据：[源码](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/web/ConsoleConfigSyncController.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/config/web/ConsoleConfigSyncController.java)。
 - 前端证据：[ConfigManagement.vue](../../src/views/system/ConfigManagement.vue)、[ConfigSyncTab.vue](../../src/views/system/components/ConfigSyncTab.vue)。
 - 实施/验收条件：四角色核对导航、直接路由和按钮；非 ADMIN 不应误显同步及运行取消/终止/跳过等 ADMIN 操作。后端仍会拒绝，本轮没有证明可越权写入。
 
@@ -86,7 +86,7 @@ ConfigManagement 对多个角色开放入口，ConfigSyncTab 未读取权限并�
 
 在现有重放或血缘页面增加结果版本详情与可选治理抽屉；不必为每个端点新建菜单。当前能选择重放版本，不等于能查看有效版本明细或提升/拒绝候选。
 
-- 后端证据：[源码](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/job/web/ConsoleResultVersionController.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/job/web/ConsoleResultVersionController.java)。
 - 前端证据：[batchDayReplay.ts](../../src/api/batchDayReplay.ts)、[useBatchDayReplay.ts](../../src/views/ops/composables/useBatchDayReplay.ts)。
 - 实施/验收条件：权限、幂等和 PENDING 等合法状态；写后确认 EFFECTIVE 唯一及审计；payload 脱敏。是否开放人工 promote/reject 按产品操作范围确定。
 
@@ -96,7 +96,7 @@ Atomic 节点配置中心现已接入已有配置查询/创建，可按当前租
 
 2026-10-26 增量：补查发现列表/映射字段被表单作为字符串提交，服务端原先只查字段名与必填，可能保存类型错误的参数。现保存前将合法 JSON 文本解析为列表/对象，错误格式与 Shell 内联凭据在页面提示；服务端按 schema 校验类型并在写库前拒绝。原批次后端配置服务及 schema 测试 24 项、前端纯逻辑测试 4 项通过；随后补齐 Shell `args` 字符串元素约束，Console 配置服务 14 项、Worker Shell 执行器 24 项及前端纯逻辑测试 5 项通过；新增行为未重跑真实认证浏览器和数据库回读，既有真实联调报告只代表当时的 SQL 配置场景。
 
-- 后端证据：[源码](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/ops/web/ConsoleAtomicTaskConfigController.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/ops/web/ConsoleAtomicTaskConfigController.java)。
 - 前端证据：[AtomicTaskTypeCenter.vue](../../src/views/system/AtomicTaskTypeCenter.vue)、[JobDefinitionList.vue](../../src/views/job/JobDefinitionList.vue)。
 - 实施/验收条件：真实 Console 持久化读回、租户/执行器隔离、角色浏览器与重复名称冲突仍待联验；只将 schema 允许参数保存，拒绝凭据明文。后端只有 list/create，不能宣称已有完整编辑/删除 CRUD。
 
@@ -104,7 +104,7 @@ Atomic 节点配置中心现已接入已有配置查询/创建，可按当前租
 
 启用企业登录时，在账户管理提供 ADMIN 维护身份绑定的抽屉。当前只接 provider 与登录重定向，不能据此称 OIDC 整体未实现。
 
-- 后端证据：[源码](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/rbac/web/ConsoleOidcController.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/rbac/web/ConsoleOidcController.java)。
 - 前端证据：[oidc.ts](../../src/api/oidc.ts)、[Login.vue](../../src/views/login/Login.vue)。
 - 实施/验收条件：只允许 ADMIN；明确 tenant、issuer/subject 与本地账户；绑定/解绑审计、冲突与失败处理，不能通过前端授权外部用户。
 
@@ -112,7 +112,7 @@ Atomic 节点配置中心现已接入已有配置查询/创建，可按当前租
 
 需要控制台取证时，在诊断页补受控日期/Job 范围导出和下载。后端目前同步小范围 v0.1，不把它设计成无限范围异步导出中心。
 
-- 后端证据：[源码](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/ops/web/ConsoleForensicController.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/ops/web/ConsoleForensicController.java)。
 - 前端证据：[clusterDiagnostic.ts](../../src/api/clusterDiagnostic.ts)、[OpsDiagnostic.vue](../../src/views/ops/OpsDiagnostic.vue)。
 - 实施/验收条件：ADMIN、显式敏感导出范围与审计；下载真实 ZIP 并核对版本/范围；大范围异步和长期保留不是当前已提供能力。
 
@@ -120,7 +120,7 @@ Atomic 节点配置中心现已接入已有配置查询/创建，可按当前租
 
 在 Worker 详情/运维诊断补对应明细。现有 Worker 状态、一致性与 Outbox 卡片不直接展示这两项；不是要重做全部诊断页。
 
-- 后端证据：[源码](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/ops/web/ConsoleClusterDiagnosticController.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/ops/web/ConsoleClusterDiagnosticController.java)。
 - 前端证据：[clusterDiagnostic.ts](../../src/api/clusterDiagnostic.ts)、[WorkerManagement.vue](../../src/views/worker/WorkerManagement.vue)。
 - 实施/验收条件：读权限、时间窗口、租户与 Task/Instance 深链准确；终态父记录不能掩盖未收敛的活动子任务。
 
@@ -128,7 +128,7 @@ Atomic 节点配置中心现已接入已有配置查询/创建，可按当前租
 
 当前差异页能读取真实两版本，但列表动作只默认比较 version-1 与 version，没有调用 versions 清单供选择任意已保存版本。按需要补选择器，不应声称后端缺版本 API。
 
-- 后端证据：[源码](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/workflow/web/ConsoleWorkflowDefinitionController.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/workflow/web/ConsoleWorkflowDefinitionController.java)。
 - 前端证据：[workflowDesigner.ts](../../src/api/workflowDesigner.ts)、[WorkflowDefinitionList.vue](../../src/views/workflow/WorkflowDefinitionList.vue)。
 - 实施/验收条件：仅列实际存在版本；可选择历史两版并核对图和参数，不把缺快照当空图；清理过期源码注释。
 
@@ -136,7 +136,7 @@ Atomic 节点配置中心现已接入已有配置查询/创建，可按当前租
 
 FileList 已在现有上传抽屉承接普通上传和文件组 Workflow 上传。绑定上传先读取租户唯一启用目标和 IMPORT 模板，提交业务日、必需文件集合及模板；后端将其写入托管文件元数据和 `file_record.biz_date`，只有对象内容上传并确认到达后，到达组扫描才会把完整文件束交给 `BundleArrivalLauncher`。普通上传仍按原参数兼容。外部 NAS/SFTP/HTTP 自动入站不属于该缺口。
 
-- 后端证据：[Console API](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/file/web/ConsoleFileController.java)、[文件组绑定校验](../../../file-batch-system/batch-orchestrator/src/main/java/io/github/pinpols/batch/orchestrator/application/service/batchday/FileGroupExpectationService.java)。
+- 后端证据：[Console API](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/file/web/ConsoleFileController.java)、[文件组绑定校验](https://github.com/pinpols/file-batch-system/blob/main/batch-orchestrator/src/main/java/io/github/pinpols/batch/orchestrator/application/service/batchday/FileGroupExpectationService.java)。
 - 前端证据：[file.ts](../../src/api/file.ts)、[FileList.vue](../../src/views/file-center/FileList.vue)。
 - 当前验证：前端 API 定向 5 项、typecheck、i18n 与 OpenAPI 类型漂移检查通过；后端编译通过，Orchestrator 上传/目标单测 43 项和 Console 文件服务/控制器单测 10 项通过。原始普通上传真实 E2E 仍有效；新补的跨 30 秒扫描占位保护及文件组 Workflow 真实触发 E2E 尚未运行，不能据此关闭 G12。验收须独立读回对象字节、到达审计和 Workflow 终态，并证明确认前运行数为0。
 
@@ -144,7 +144,7 @@ FileList 已在现有上传抽屉承接普通上传和文件组 Workflow 上传�
 
 后端补受租户/角色保护的只读分页查询与详情，可统一 waitType，也可分别暴露。前端在同一等待监控中展示。现有 job-dependency-waits、asset readiness 和 trigger-status 不等同于这两类持久等待记录。
 
-- 后端证据：[源码](../../../file-batch-system/batch-orchestrator/src/main/java/io/github/pinpols/batch/orchestrator/application/readiness/ReadinessWaitService.java)。
+- 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-orchestrator/src/main/java/io/github/pinpols/batch/orchestrator/application/readiness/ReadinessWaitService.java)。
 - 前端证据：[workflow.ts](../../src/api/workflow.ts)、[WorkflowRunList.vue](../../src/views/monitor/WorkflowRunList.vue)。
 - 实施/验收条件：展示来源允许的状态、依赖/原因、deadline、attemptCount、nextAttemptAt、lastErrorCode、requestId/traceId 与最终运行关联；字段按等待源可空，不编造。禁止返回 sealedSnapshotPayload、密文原载荷或内部 Secret；本项不要求新增强制放行写 API。
 
@@ -152,7 +152,7 @@ FileList 已在现有上传抽屉承接普通上传和文件组 Workflow 上传�
 
 `ReadinessWaitController` 只有内部 handover/close 写入口；`ReadinessWaitEntity` 已有依赖、原 fire、deadline、状态及错误。`WorkflowLaunchWaitService` 与 Mapper 持久化容量准入等待、attempt_count 和 next_attempt_at；原请求能保持 PROCESSING，但尚未形成 Workflow Run 时不会出现在运行列表中。
 
-相关证据：[readiness 内部控制器](../../../file-batch-system/batch-orchestrator/src/main/java/io/github/pinpols/batch/orchestrator/controller/ReadinessWaitController.java)、[等待模型](../../../file-batch-system/batch-orchestrator/src/main/java/io/github/pinpols/batch/orchestrator/domain/entity/ReadinessWaitEntity.java)、[容量等待服务](../../../file-batch-system/batch-orchestrator/src/main/java/io/github/pinpols/batch/orchestrator/application/service/workflow/WorkflowLaunchWaitService.java)、[容量等待 Mapper](../../../file-batch-system/batch-orchestrator/src/main/resources/mapper/WorkflowLaunchWaitMapper.xml)、[触发回执 DTO](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/workflow/application/contract/response/WorkflowTriggerStatusResponse.java)。
+相关证据：[readiness 内部控制器](https://github.com/pinpols/file-batch-system/blob/main/batch-orchestrator/src/main/java/io/github/pinpols/batch/orchestrator/controller/ReadinessWaitController.java)、[等待模型](https://github.com/pinpols/file-batch-system/blob/main/batch-orchestrator/src/main/java/io/github/pinpols/batch/orchestrator/domain/entity/ReadinessWaitEntity.java)、[容量等待服务](https://github.com/pinpols/file-batch-system/blob/main/batch-orchestrator/src/main/java/io/github/pinpols/batch/orchestrator/application/service/workflow/WorkflowLaunchWaitService.java)、[容量等待 Mapper](https://github.com/pinpols/file-batch-system/blob/main/batch-orchestrator/src/main/resources/mapper/WorkflowLaunchWaitMapper.xml)、[触发回执 DTO](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/workflow/application/contract/response/WorkflowTriggerStatusResponse.java)。
 
 新增建议是只读运维契约：按 tenant、Workflow/Job、业务日、waitType/status 限定并分页，区分 readiness、作业依赖、跨日历依赖与容量准入。现有 job-dependency-waits 只能代表自身等待源，SchedulerSnapshot 的队列负载也不能代替原请求的持久等待明细。前端不调用内部 X-Internal-Secret 端点，不展示冻结原始载荷，也不因缺明细增加“重新发起”来恢复未知结果。
 

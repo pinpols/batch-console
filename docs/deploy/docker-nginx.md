@@ -100,4 +100,4 @@ hash资源缺失、缺失version.json以及缺失icons/manifest保留404；只�
 npm run test:nginx-routing
 ```
 
-该命令需要本机Docker，从Dockerfile读取带摘要的Nginx运行镜像，加载仓库实际配置，在独占容器和随机回环端口验证缺失资源、正常静态内容、前端路由、文档和API错误状态；会按需拉取声明的镜像。临时制品与鉴权替身由测试创建，清理核对本例标签。它不需要真实后端账号，也不替代完整镜像、真实鉴权、浏览器或staging验收；首红与本地结果见[当日审查](../../../file-batch-system/docs/review/frontend-backend-bug-review-2026-10-27.md#frontend-review-静态制品错误状态续审)。
+该命令需要本机Docker，从Dockerfile读取带摘要的Nginx运行镜像，加载仓库实际配置，在独占容器和随机回环端口验证缺失资源、正常静态内容、前端路由、文档和API错误状态；会按需拉取声明的镜像。临时制品与鉴权替身由测试创建，清理核对本例标签。它不需要真实后端账号，也不替代完整镜像、真实鉴权、浏览器或staging验收；首红与本地结果见[当日审查](https://github.com/pinpols/file-batch-system/blob/main/docs/review/frontend-backend-bug-review-2026-10-27.md#frontend-review-静态制品错误状态续审)。
