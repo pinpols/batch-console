@@ -4,7 +4,7 @@
 
 ## 当前已实现的连接
 
-前端加入平台统一 release set，平台编排权威位于配对后端[Compose CD 路线](../../../file-batch-system/docs/runbook/compose-cd-roadmap.md)。
+前端加入平台统一 release set，平台编排权威位于配对后端[Compose CD 路线](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/compose-cd-roadmap.md)。
 
 | 能力 | 当前实现 | 证据边界 |
 |---|---|---|

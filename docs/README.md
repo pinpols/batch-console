@@ -1,12 +1,12 @@
 # 前端文档索引
 
-系统与跨端改动的“查找、原文维护、阶段推进、增量记录”见 [配对后端文档路由](../../file-batch-system/docs/standards/document-routing-guide.md)；前端具体归属仍按下列本仓索引执行。
+系统与跨端改动的“查找、原文维护、阶段推进、增量记录”见 [配对后端文档路由](https://github.com/pinpols/file-batch-system/blob/main/docs/standards/document-routing-guide.md)；前端具体归属仍按下列本仓索引执行。
 
 本文档是 `batch-console` 的文档入口。所有文档按「权威设计 / 阶段报告 / 归档材料」分层维护:长期规则只放一处,阶段性结论保留日期,过时材料归档参考。
 
 ## 当前待办统一索引
 
-前后端开放事项统一汇总在配对后端 [TODO Master 全部开放事项统一索引](../../file-batch-system/docs/plans/todo-master.md#2026-11-03全部开放事项统一索引)，本仓不另建重复索引。前端事项的状态、验收条件和证据仍维护在原文：[界面与菜单调整台账](backlog/frontend-ui-acceptance-2026-11-02.md)、[产品信息架构整改](engineering/product-ia-remediation-plan-2026-11-06.md)、[批量开户环境验收](backlog/bulk-user-provisioning.md)、[AI 与使用率待办](backlog/ai-and-usage-statistics-todo-2026-09-29.md)、[Workflow 实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md)、[能力承接矩阵](engineering/backend-capability-alignment-plan-2026-10-25.md#关闭矩阵)、[Compose CD 目标环境验收](runbook/compose-cd-roadmap.md#目标环境待验收)和[上线准入清单](runbook/go-live-readiness-checklist.md)。
+前后端开放事项统一汇总在配对后端 [TODO Master 全部开放事项统一索引](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#2026-11-03全部开放事项统一索引)，本仓不另建重复索引。前端事项的状态、验收条件和证据仍维护在原文：[界面与菜单调整台账](backlog/frontend-ui-acceptance-2026-11-02.md)、[产品信息架构整改](engineering/product-ia-remediation-plan-2026-11-06.md)、[批量开户环境验收](backlog/bulk-user-provisioning.md)、[AI 与使用率待办](backlog/ai-and-usage-statistics-todo-2026-09-29.md)、[Workflow 实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md)、[能力承接矩阵](engineering/backend-capability-alignment-plan-2026-10-25.md#关闭矩阵)、[Compose CD 目标环境验收](runbook/compose-cd-roadmap.md#目标环境待验收)和[上线准入清单](runbook/go-live-readiness-checklist.md)。
 
 ## 产品使用指南
 
@@ -31,7 +31,7 @@
 | [作业与工作流联动、系统 Pipeline 前端实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md) | 两个定义菜单联动、系统 Pipeline 只读展示、统一整体运行与兼容迁移；方案已确定，功能待实施 |
 | [产品信息架构整改方案](engineering/product-ia-remediation-plan-2026-11-06.md) | 重复入口合并、隐藏入口归位、自助服务与移动端审批整改；方案已确定，待实施 |
 | [项目结构图](./architecture/project-structure.md)                                      | 顶层 + src 子目录 + 关键 composable + npm script |
-| [前端方案设计说明书 V3](archive/early-proposals/frontend-design-v3-2026-03-28.md) | 前端总体方案:业务域 / 路由 / 页面职责 / 组件分层 / 联调边界       |
+| [前端方案设计说明书 V3](https://github.com/pinpols/batch-console/blob/main/docs/archive/early-proposals/frontend-design-v3-2026-03-28.md) | 前端总体方案:业务域 / 路由 / 页面职责 / 组件分层 / 联调边界       |
 | [设计 Token 治理](./engineering/design-tokens.md)                                       | 运行时 token 权威源；根目录 `design/` 是不发布到文档站的本地只读参考 |
 | [控制台视觉重设计：时刻表方向](engineering/console-visual-redesign-timetable-2026-11-03.md) | 2026-11-03 选定的色板、字号、首页时刻轨道与分期范围；第一期实施中 |
 | [控制台交互约定](./engineering/ui-interaction-conventions.md)                             | 筛选提交时机、状态分段、列表操作、日历、图表空态、JSON、提示和国际化 |
@@ -84,14 +84,14 @@
 | 日期       | 报告                                                                      | 关注点                              |
 | ---------- | ------------------------------------------------------------------------- | ----------------------------------- |
 | 2026-10-25 | [文档归档与 Skill 路由复核](./reports/2026-10-25-document-governance-and-skill-routing.md) | 前端文档分类、日期命名与脚本技能入口 |
-| 2026-05-23 | [code-change 影响范围](archive/reports/frontend-code-change-upgrade-scope-2026-05-23.md) | 升级影响范围评估                    |
-| 2026-05-23 | [依赖升级评估](archive/reports/frontend-dependency-upgrade-evaluation-2026-05-23.md)     | npm / Vite / TS 升级评估            |
-| 2026-05-19 | [前后端文档整理与深扫](archive/reports/frontend-backend-document-review-2026-05-19.md)  | 契约漂移 / Job Bundle / 分页 / 门禁 |
-| 2026-05-16 | [Prod readiness](archive/reports/frontend-prod-readiness-2026-05-16.md)                  | 上线就绪盘点                        |
-| 2026-05-16 | [Backlog cleanup](archive/reports/frontend-backlog-cleanup-2026-05-16.md)                | backlog 清理                        |
-| 2026-05-16 | [Deep scan v2](archive/reports/frontend-deep-scan-v2-2026-05-16.md)                      | 第二轮全方位深扫                    |
-| 2026-05-15 | [Deep scan v1](archive/reports/frontend-deep-scan-v1-2026-05-15.md)                      | 第一轮全方位深扫                    |
-| 2026-05-14 | [UI audit](archive/reports/frontend-ui-audit-2026-05-14.md)                              | UI 视觉一致性审计                   |
+| 2026-05-23 | [code-change 影响范围](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/frontend-code-change-upgrade-scope-2026-05-23.md) | 升级影响范围评估                    |
+| 2026-05-23 | [依赖升级评估](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/frontend-dependency-upgrade-evaluation-2026-05-23.md)     | npm / Vite / TS 升级评估            |
+| 2026-05-19 | [前后端文档整理与深扫](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/frontend-backend-document-review-2026-05-19.md)  | 契约漂移 / Job Bundle / 分页 / 门禁 |
+| 2026-05-16 | [Prod readiness](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/frontend-prod-readiness-2026-05-16.md)                  | 上线就绪盘点                        |
+| 2026-05-16 | [Backlog cleanup](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/frontend-backlog-cleanup-2026-05-16.md)                | backlog 清理                        |
+| 2026-05-16 | [Deep scan v2](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/frontend-deep-scan-v2-2026-05-16.md)                      | 第二轮全方位深扫                    |
+| 2026-05-15 | [Deep scan v1](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/frontend-deep-scan-v1-2026-05-15.md)                      | 第一轮全方位深扫                    |
+| 2026-05-14 | [UI audit](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/frontend-ui-audit-2026-05-14.md)                              | UI 视觉一致性审计                   |
 
 > 4 月报告(2026-04-\*)已归档到 `archive/`,2026-05-13 IA 重构 / 2026-04-22 UI audit 也已归档。
 
@@ -108,7 +108,7 @@
 - 2026-05-21 / 2026-05-23 FE acceptance 报告(历史)
 - 2026-06-22 E2E 剩余失败根因快照及历史 LOC 统计
 - 2026-04-01 多步骤对话落地指南(早期 AI 协作)
-- 2026-05 QA campaign、旧密码方案和废弃文档站提案
+- 2026-05 QA 归档：[D 档测试方案](https://github.com/pinpols/batch-console/blob/main/docs/archive/qa-2026-05/runbook/fe-qa-d-tier-plan.md)和[测试报告](https://github.com/pinpols/batch-console/blob/main/docs/archive/qa-2026-05/runbook/fe-qa-d-tier-report.md)。旧密码方案及废弃文档站提案见仓库归档。
 - 2026-07 视觉原型与已完成重设计计划
 
 ## 常见任务入口

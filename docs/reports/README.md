@@ -8,7 +8,7 @@
 
 ## 2026-10
 
-配置复制、作业包及向导的校验、权限、选项、提交和旧响应处置见[前后端Bug审查与验证汇总](../../../file-batch-system/docs/review/frontend-backend-bug-review-2026-10-27.md#frontend-review-record)，保留首红、维护只读反例、配对后端数据完整性与剩余边界；同日续记静态制品错误状态及真实Nginx HTTP回归。
+配置复制、作业包及向导的校验、权限、选项、提交和旧响应处置见[前后端Bug审查与验证汇总](https://github.com/pinpols/file-batch-system/blob/main/docs/review/frontend-backend-bug-review-2026-10-27.md#frontend-review-record)，保留首红、维护只读反例、配对后端数据完整性与剩余边界；同日续记静态制品错误状态及真实Nginx HTTP回归。
 
 前后端Skill界面元数据及按需参考整理见[2026-10-26复核记录](2026-10-26-skill-metadata-and-references.md)，覆盖现行入口、原方法保留与调用策略边界。
 
@@ -57,6 +57,6 @@ Workflow 实际双作业并行、条件／失败分支、失败节点及整轮�
 
 - [代码可读性治理执行记录（2026-10-13 至 2026-10-24）](code-readability-execution-log-2026-10-13-to-2026-10-24.md)：保留原始批次、扫描计数与边界；现行规则见[代码可读性治理](../engineering/code-readability-governance.md)。
 
-2026-05 早期工程、依赖及发布快照已归入[历史报告](../archive/reports/README.md)，不作为当前实施或验收结论。
+2026-05 早期工程、依赖及发布快照已归入[历史报告](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/README.md)，不作为当前实施或验收结论。
 
 - [2026-10-26 前端逐文件 Bug 覆盖清单](2026-10-26-frontend-bug-file-coverage.csv)：待审、部分审查、已审与内容摘要；全量盘点不等于语义审查完成。

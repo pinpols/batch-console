@@ -1,8 +1,7 @@
 > ✅ 已全部落库(2026-07-04):本清单键值已补进 src/locales zh/en,check:i18n 绿。留档仅作追溯。
-# i18n TODO — FileList / OutboxList redesign(proto-files / proto-outbox 对齐)
+# 历史 i18n 清单 · FileList / OutboxList redesign(proto-files / proto-outbox 对齐)
 
-> 本轮 redesign 禁改 `src/locales/`,以下新 key 已在模板中以 `t()` 正常引用,
-> 待统一补进 `src/locales/zh-CN.ts` / `src/locales/en-US.ts`(1:1 对齐,`npm run check:i18n` 验证)。
+当时实施批次先登记词条，再统一补入中英文资源。下表保留当时新增键和使用位置。
 
 ## 新增 key
 

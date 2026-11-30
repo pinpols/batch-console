@@ -9,6 +9,11 @@
 
 - [Phase 1 API CRUD 历史问题](./be-fix-backlog-2026-05-16.md)：当时发现与修复依据；日期来自首次提交，表内状态不是当前待办。
 
+## D 档归档
+
+- [测试方案](runbook/fe-qa-d-tier-plan.md)
+- [测试报告](runbook/fe-qa-d-tier-report.md)
+
 ## 历史测试数据交付记录
 
 - [测试计划与当时交付快照](e2e-data-test-plan-2026-05-11.md)

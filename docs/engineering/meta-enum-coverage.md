@@ -24,4 +24,4 @@
 
 ## 复核入口
 
-后端注册实现：[`ConsoleMetaQueryService.java`](../../../file-batch-system/batch-console-api/src/main/java/io/github/pinpols/batch/console/application/rbac/ConsoleMetaQueryService.java)；前端消费：[`src/api/meta.ts`](../../src/api/meta.ts)。接口变更按 `frontend-api-contract` 执行，`npm run gen:api:check` 检查生成契约漂移，不证明所有业务枚举都已做真实环境验收。
+后端注册实现：[`ConsoleMetaQueryService.java`](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/application/rbac/ConsoleMetaQueryService.java)；前端消费：[`src/api/meta.ts`](../../src/api/meta.ts)。接口变更按 `frontend-api-contract` 执行，`npm run gen:api:check` 检查生成契约漂移，不证明所有业务枚举都已做真实环境验收。

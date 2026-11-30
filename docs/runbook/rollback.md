@@ -4,7 +4,7 @@
 
 ## 统一 Release Set 部署
 
-平台使用 Release Manifest 部署时，优先按配对后端的[Compose CD 手册](../../../file-batch-system/docs/runbook/compose-cd-roadmap.md)回退同一 release set。实际命令入口是 `scripts/deploy/compose-release.sh`；前端不另造一份部署状态。
+平台使用 Release Manifest 部署时，优先按配对后端的[Compose CD 手册](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/compose-cd-roadmap.md)回退同一 release set。实际命令入口是 `scripts/deploy/compose-release.sh`；前端不另造一份部署状态。
 
 在已部署 release bundle 的后端根目录，确认站点实际使用的以下配置已恢复：
 
