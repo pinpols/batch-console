@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30 关闭 Dependabot 自动版本更新
+
+- 删除 `.github/dependabot.yml`，关闭 Dependabot 对 npm 与 GitHub Actions 的版本更新调度，避免季度任务自动打开依赖升级 PR。
+- 依赖告警和季度人工升级保持原流程。Renovate 仍只做季度只读盘点。
+
 ## 2026-11-29 控制台页面与公共组件整理
 
 - 拆出作业包导入导出、日历节假日管理和配置包预检影响计算，收紧超长页面基线。

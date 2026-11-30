@@ -53,6 +53,8 @@
 
 Renovate 仓库配置使用 `mode=silent`，不自动创建依赖 PR；季度工作流在每年 1、4、7、10 月首日以 `dryRun=full` 生成依赖盘点并创建一张 Issue，不修改分支、不创建 PR、不自动合并。维护者基于最新 `main` 创建一张人工依赖治理 PR；可达的 Critical/High 安全漏洞可以单独紧急修复，不等待季度窗口。
 
+Dependabot 版本更新已关闭：仓库不保留 `.github/dependabot.yml`。GitHub 将提交该文件视为启用版本更新；`open-pull-requests-limit: 0` 只是暂时停止开 PR，文件里的季度调度仍会注册。删除配置后，Dependabot 不再为 npm 或 GitHub Actions 注册版本更新，因此不会自动打开版本升级 PR。依赖告警仍由依赖图与安全扫描产生，修复 PR 由维护者人工提交。Dependabot security updates 是仓库设置里的独立开关，不由该配置文件控制。
+
 精确版本用于保证同一提交反复执行时解析相同内容，但不同生态还必须依赖不可变校验：Action SHA、Docker digest、npm lockfile integrity。只写一个语义版本号不能防止上游 tag 或制品被替换。
 
 ## 分批升级规则

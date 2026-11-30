@@ -51,6 +51,11 @@
 - **关闭结果（2026-10-31）**：在 SBOM 已达标前提下，对仍 open 的 20 条可修复项统一 `dismissed` / `inaccurate`，注明 `093cfc4` 与 [`security-alert-governance.md`](security-alert-governance.md) 本节；仓库 Dependabot **open=0**（`dismissed=21`、`fixed=4`）。`main` 上 CodeQL **open=0**。
 - **残余**：`npm audit` dev-only 7 条（含无 npm 修复版的 `deepmerge`）不在上述 Dependabot 实例内；按季度依赖治理跟踪，不写成 runtime 已清零。
 
+## 2026-11-30 Dependabot 版本更新关闭
+
+- 2026-10-31 起 `.github/dependabot.yml` 将 `open-pull-requests-limit` 设为 0，用来暂停自动 PR。该文件仍为 npm 与 `github-actions` 注册了每季度 03:00（Asia/Shanghai）的版本更新调度。GitHub 将删除 `dependabot.yml` 定义为关闭版本更新；限额 0 只是暂时停用。
+- 本仓已删除 `.github/dependabot.yml`。Dependabot 不再为这两个生态注册版本更新，因此不会自动打开版本升级 PR。告警扫描与季度人工升级流程保持不变。Dependabot security updates 由仓库设置单独控制，本次文件变更不修改该设置。
+
 ## 2026-10-31 复核记录（CodeQL / 早期 Dependabot）
 
 本轮开放告警 8 条：CodeQL 4、Dependabot 4、Secret scanning 0。
@@ -95,6 +100,6 @@ gh api 'repos/pinpols/batch-console/code-scanning/alerts?state=open&ref=refs/hea
 
 每次交付记录告警编号、规则、修复提交、PR、定向验证、扫描提交、状态与残余风险。PR 扫描通过、合并和 main 告警关闭是三个独立事实。
 
-依赖更新采用季度集中治理：自动扫描与告警持续运行，但 Renovate/Dependabot 不自动创建修复 PR。季度工作流只生成盘点和一张 Issue，由维护者建立一张人工 PR；可达的 Critical/High 漏洞仍按紧急安全例外立即处理。
+依赖更新采用季度集中治理：自动扫描与告警持续运行。Renovate 使用 `mode=silent`，季度工作流只生成盘点和一张 Issue。Dependabot 版本更新已关闭，仓库不提交 `.github/dependabot.yml`；`open-pull-requests-limit: 0` 不能取消已注册的调度。维护者基于盘点建立一张人工 PR；可达的 Critical/High 漏洞仍按紧急安全例外立即处理。
 
 后端采用对应 `docs/runbook/security-scan.md` 处理 Java 日志、私有落盘、授权与租户边界。前端不复制后端权限决策或存储治理实现。
