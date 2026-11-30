@@ -301,7 +301,7 @@ BC_API_BASE=http://127.0.0.1:18089 E2E_BASE_URL=http://127.0.0.1:5175 \
 npm run test:e2e:monitoring:real
 ```
 
-平台级 Prometheus 规则由 Docker/Helm 配置管理，不提供租户级前台编辑；事件目录是只读契约目录。通知渠道和订阅规则在“通知与投递”维护。告警列表验证读取 `alert_event`，不能据此宣称 Prometheus firing 已投递到真实外部收件端；真实收件端送达仍需按后端 [`observability-stack.md`](../../../file-batch-system/docs/runbook/observability-stack.md) 演练。
+平台级 Prometheus 规则由 Docker/Helm 配置管理，不提供租户级前台编辑；事件目录是只读契约目录。通知渠道和订阅规则在“通知与投递”维护。告警列表验证读取 `alert_event`，不能据此宣称 Prometheus firing 已投递到真实外部收件端；真实收件端送达仍需按后端 [`observability-stack.md`](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/observability-stack.md) 演练。
 
 当前本地 `ta/tb/tc` 的作业配置不等于 `batch.tenant` 中存在对应租户实例。使用率切租户迟到响应用例仅模拟租户候选和汇总行，验证前端不会回填旧租户数据；真实页头切换验收需要后端租户列表确实返回至少两个业务租户。不要把此用例当成真实租户目录联测。
 

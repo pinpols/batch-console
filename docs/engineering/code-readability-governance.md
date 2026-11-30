@@ -3,7 +3,7 @@
 本文是 Vue / TypeScript 可读性改造与评审的工程约束。全量规约治理由
 [`frontend-engineering-governance`](../../.agents/skills/frontend-engineering-governance/SKILL.md) 承接；Bug/变更综合审查使用
 [`frontend-quality-review`](../../.agents/skills/frontend-quality-review/SKILL.md)。后端 Java 调用现场遵循配对仓库
-[`docs/coding-conventions.md` §1](../../../file-batch-system/docs/coding-conventions.md#1-方法参数约束)。
+[`docs/coding-conventions.md` §1](https://github.com/pinpols/file-batch-system/blob/main/docs/coding-conventions.md#1-方法参数约束)。
 
 ## 1. 治理目标
 

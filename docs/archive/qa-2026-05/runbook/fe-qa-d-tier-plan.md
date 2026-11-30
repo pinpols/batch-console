@@ -162,7 +162,7 @@ projects: [
 
 **Day 0.5 — 收尾报告**
 
-- 输出 `docs/runbook/fe-qa-d-tier-report.md`:四维度红绿矩阵 + 跨浏览器差异 list
+- 输出 [D 档测试报告](fe-qa-d-tier-report.md):四维度红绿矩阵 + 跨浏览器差异 list
 - 把发现的真 bug PR / commit 关联
 
 ---
@@ -198,7 +198,7 @@ projects: [
 - [ ] `playwright.config.cjs` 4 projects 可选跑,关键用例 @cross-browser 标记
 - [ ] `e2e/upload-full-chain.spec.ts` mock-mode 100% PASS,真 BE 单跑 1 次抓快照
 - [ ] `e2e/soak.spec.ts` 50 轮(默认)PASS,200 轮(SOAK)PASS
-- [ ] `docs/runbook/fe-qa-d-tier-report.md` 红绿矩阵 + bug list
+- [ ] [D 档测试报告](fe-qa-d-tier-report.md) 红绿矩阵 + bug list
 
 ---
 

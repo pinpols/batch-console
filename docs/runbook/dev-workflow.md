@@ -2,7 +2,7 @@
 
 本仓采用 **GitHub Flow 简化版**:只 `main` 一个长期分支,日常交付使用短期分支与 PR；合并及分支清理由本次授权和 `git-pr-workflow` 决定。
 
-> 与配对后端 `file-batch-system` 一致策略，详见[后端本地开发手册](../../../file-batch-system/docs/runbook/local-development.md)。
+> 与配对后端 `file-batch-system` 一致策略，详见[后端本地开发手册](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/local-development.md)。
 
 ## 分支策略
 
@@ -117,4 +117,4 @@ A: 拉 BE 最新 → 本地 `npm run gen:api` → commit `src/types/api.generate
 
 - CI 流水线:[`docs/runbook/ci.md`](ci.md)
 - Agent 指南:[`AGENTS.md`](../../AGENTS.md)
-- 配对后端开发流程：[后端本地开发手册](../../../file-batch-system/docs/runbook/local-development.md)
+- 配对后端开发流程：[后端本地开发手册](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/local-development.md)

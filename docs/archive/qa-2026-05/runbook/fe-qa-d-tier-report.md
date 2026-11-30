@@ -127,6 +127,8 @@ CROSS_BROWSER=1 npx playwright test --project=webkit --grep "@cross-browser"
 
 ## 四、新增 / 修改文件清单
 
+清单保留测试执行时的路径。目前报告与[测试方案](fe-qa-d-tier-plan.md)均收录于 [D 档归档](../README.md#d-档归档)。
+
 ```
 新增:
   e2e/mobile-ops.spec.ts                            (~160L)

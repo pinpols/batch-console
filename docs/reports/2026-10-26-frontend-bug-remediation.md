@@ -10,7 +10,7 @@
 - 9 组确认问题完成本地修复。核心错误均有延迟请求、延迟校验或确认的回归证据；未将前端选项错误描述为后端授权绕过。
 - 沿用已有改动和暂存边界，未创建分支或工作树，未暂存、提交、推送；未修改 main 或冻结分支。
 
-后端本次治理的 9 项问题、真实依赖复现和命令保留在[后端修复验证](../../../file-batch-system/docs/verifications/backend-bug-remediation-2026-10-26.md)，原始发现保留在[后端审查](../../../file-batch-system/docs/review/backend-bug-review-2026-10-26.md)。两边证据不混算。
+后端本次治理的 9 项问题、真实依赖复现和命令保留在[后端修复验证](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/backend-bug-remediation-2026-10-26.md)，原始发现保留在[后端审查](https://github.com/pinpols/file-batch-system/blob/main/docs/review/backend-bug-review-2026-10-26.md)。两边证据不混算。
 
 ## 确认问题与修复
 
@@ -71,7 +71,7 @@ FE-BUG-03 是操作目标错误；后端仍是授权和租户隔离的最终边�
 
 ## 全工程逐文件续审状态
 
-用户进一步明确要求前后端均完成逐文件 Bug 审查。范围、验收、基线和下一步见[双仓任务状态卡](../../../file-batch-system/docs/plans/todo-master.md)，前端具体范围见[逐文件清单](2026-10-26-frontend-bug-file-coverage.csv)。初始登记 1,205 个代码/测试/脚本/配置文件，所有文件先记待审，不能将本报告前轮 9 组修复或全量单测视作全量语义审查完成。新增问题和证据按后续批次追加；当前状态为进行中。
+用户进一步明确要求前后端均完成逐文件 Bug 审查。范围、验收、基线和下一步见[双仓任务状态卡](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)，前端具体范围见[逐文件清单](2026-10-26-frontend-bug-file-coverage.csv)。初始登记 1,205 个代码/测试/脚本/配置文件，所有文件先记待审，不能将本报告前轮 9 组修复或全量单测视作全量语义审查完成。新增问题和证据按后续批次追加；当前状态为进行中。
 
 ## 全工程续审：第二批
 
@@ -110,7 +110,7 @@ npm run build
 
 [Outbox 组件回归](../../src/views/observability/OutboxList.test.ts)覆盖确认中切租户、四项在途后剩余排队停止、旧列表晚到、GIVE_UP 成功/零重置、权限撤销、维护冻结、FAILED 并发零重置和 NEW 拒绝；与原[批量能力回归](../../src/composables/useBulkSelection.test.ts)共 **14 项通过**。前五个问题回归均先在旧实现失败。
 
-后端同步收紧两写端点的真实方法权限，见[后端验证](../../../file-batch-system/docs/verifications/backend-bug-remediation-2026-10-26.md#全工程续审outbox-写权限)；前端按钮隐藏不作为授权边界。管理员和租户管理员可重投，审计员保持只读。
+后端同步收紧两写端点的真实方法权限，见[后端验证](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/backend-bug-remediation-2026-10-26.md#全工程续审outbox-写权限)；前端按钮隐藏不作为授权边界。管理员和租户管理员可重投，审计员保持只读。
 
 最新全量与文档检查在最终核对段记录，不重复累加同一用例。OpenAPI 当前通用响应没有新增字段；本地响应类型按现有 `ConsoleOutboxRepublishResponse` 对照，未改变线上 JSON 形状。
 
@@ -126,7 +126,7 @@ Chromium，1440×1000，中文管理员夹具，全部 `/api/` 由浏览器拦�
 
 设计器未提交 description/调度字段的候选已沿后端 fullUpdate 排除：说明取已存实体，省略调度字段保留原配置；未据缺省请求字段误报 Bug。最终截图等待路由过渡、新画布空态与加载遮罩结束后保存；不采用确认框关闭中的过渡帧。
 
-全工程逐文件审查仍在进行，当前分母及已审/部分审查状态以[覆盖清单](2026-10-26-frontend-bug-file-coverage.csv)和[任务状态卡](../../../file-batch-system/docs/plans/todo-master.md)为准。
+全工程逐文件审查仍在进行，当前分母及已审/部分审查状态以[覆盖清单](2026-10-26-frontend-bug-file-coverage.csv)和[任务状态卡](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)为准。
 
 ## 续审静态检查与工作区核对
 

@@ -115,4 +115,4 @@ version
 
 维护设置帮助文案同步后端定向抑制：`affectedServices` 仍作为公告展示，识别的固定应用编码同时限定计划停机通知范围。留空只针对 Console；未知标记不静默，也不会执行服务启停或改变业务路由。ETA 为空时通知窗口默认 2 小时，最长 24 小时；后台重试不会自动延长，窗口到期只恢复告警通知，不解除业务冻结。
 
-此功能需部署 Alertmanager 控制信号及同范围抑制规则，不能以页面保存成功表示通知已被抑制。配置、指标、传播延迟与验证边界以配对后端[维护 SOP](../../../file-batch-system/docs/runbook/maintenance-mode.md#10-维护期通知抑制2026-10-26)为准。本轮修改帮助文案，不宣称完成真实移动设备或站点维护联验。
+此功能需部署 Alertmanager 控制信号及同范围抑制规则，不能以页面保存成功表示通知已被抑制。配置、指标、传播延迟与验证边界以配对后端[维护 SOP](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/maintenance-mode.md#10-维护期通知抑制2026-10-26)为准。本轮修改帮助文案，不宣称完成真实移动设备或站点维护联验。

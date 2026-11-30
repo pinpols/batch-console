@@ -6,15 +6,15 @@
 
 > **2026-10-24 B173**：独立预检仍以明确 Job 目标调用，L1 不查询同编码 Workflow、不校验 Job 残留日程字段；前端中英文说明与后端 `validationScope=JOB`、`workflowValidated=false` 对齐。后端 41 个定向用例与 5 个真实认证 HTTP 检查通过，运行表计数不变；前端生成契约、类型和 i18n 检查通过。用户已确认保留Workflow多选批量发起、预检分开；当前新增承接以B182为准，不能据预检修复宣称批量已验收。代码质量门禁与目标发布范围独立于 36 个本地业务场景完成数，详见后端 B173 记录。
 
-> 2026-10-24 本地收尾：配置同步日志已提供管理员按持久目标收据核对原结果的操作，期间固定租户/日志身份并拦截迟到刷新；终态冷热历史、人工确认重投和原身份审计经真实 JWT/CSRF 浏览器通过。类型、构建、API 漂移和专属 fixture 事实来源检查已通过。与后端共用的 R01–R36 本地场景在 B171 收口，正式状态及目标环境例外以[后端唯一验收矩阵](../../../file-batch-system/docs/plans/workflow-daily-integration-acceptance-matrix-2026-10-14.md)为准，B172冻结联合SIM28/28、strict21/21已通过，WARN按整轮原始证据及本轮精确分类记录，正常运行态默认审计4/4；8后端服务和本地前端已恢复。用户已确认Workflow批量发起与独立预检，该新增承接的本地真实联调已在B182完成，目标环境例外保留，不把本地结果写作发布完成。
+> 2026-10-24 本地收尾：配置同步日志已提供管理员按持久目标收据核对原结果的操作，期间固定租户/日志身份并拦截迟到刷新；终态冷热历史、人工确认重投和原身份审计经真实 JWT/CSRF 浏览器通过。类型、构建、API 漂移和专属 fixture 事实来源检查已通过。与后端共用的 R01–R36 本地场景在 B171 收口，正式状态及目标环境例外以[后端唯一验收矩阵](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/workflow-daily-integration-acceptance-matrix-2026-10-14.md)为准，B172冻结联合SIM28/28、strict21/21已通过，WARN按整轮原始证据及本轮精确分类记录，正常运行态默认审计4/4；8后端服务和本地前端已恢复。用户已确认Workflow批量发起与独立预检，该新增承接的本地真实联调已在B182完成，目标环境例外保留，不把本地结果写作发布完成。
 
 > 决策日期：2026-10-14。状态：ImplementationInProgress，前端联动与后端契约正在分批落地。2026-10-25 文档治理仅核对职责与静态入口；当前局部进展见顶部原批次证据，整体正式验收仍以后端整合矩阵为准。
-> 前端调查基线：`934b91a8`。状态：ImplementationInProgress；Pipeline 编辑入口退役、Job/Workflow 双菜单联动、显式 Workflow 触发和运行详情已部分落地，真实浏览器端到端和恢复旅程仍待完成。后端主方案是[Workflow 统一运行与 Pipeline 按类型关联实施方案](../../../file-batch-system/docs/plans/workflow-unified-execution-and-system-pipeline-plan-2026-10-14.md)。
+> 前端调查基线：`934b91a8`。状态：ImplementationInProgress；Pipeline 编辑入口退役、Job/Workflow 双菜单联动、显式 Workflow 触发和运行详情已部分落地，真实浏览器端到端和恢复旅程仍待完成。后端主方案是[Workflow 统一运行与 Pipeline 按类型关联实施方案](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/workflow-unified-execution-and-system-pipeline-plan-2026-10-14.md)。
 > 本文只规定前端交互和联动验收；调度、状态、迁移和数据归属以后端主方案为准。
 
-> 2026-10-19 增量：配置同步日志的 `RUNNING` 仅表示最终结果尚未确认，不证明业务未写入，也不把暂存0计数当作零成功/零失败。前端保留计划总数并显示待确认提示；已完成日志仍展示实际统计。组件定向验证、当前真实类型检查及i18n检查通过，具体命令和后端真实PG故障注入证据见[整合验证矩阵](../../../file-batch-system/docs/plans/workflow-daily-integration-validation-2026-10-14.md#2026-10-19-config-sync审计提交与日志故障隔离)。本轮无OpenAPI字段或生成类型变化，未执行真实浏览器全旅程；不据此关闭整体UI验收。
+> 2026-10-19 增量：配置同步日志的 `RUNNING` 仅表示最终结果尚未确认，不证明业务未写入，也不把暂存0计数当作零成功/零失败。前端保留计划总数并显示待确认提示；已完成日志仍展示实际统计。组件定向验证、当前真实类型检查及i18n检查通过，具体命令和后端真实PG故障注入证据见[整合执行日志](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/workflow-daily-integration-execution-log-2026-10-14.md#2026-10-19-config-sync审计提交与日志故障隔离)。本轮无OpenAPI字段或生成类型变化，未执行真实浏览器全旅程；不据此关闭整体UI验收。
 
-> 2026-10-16 最新口径：用户已确认全新数据库部署、不兼容旧系统，历史段落中的旧运行/旧包转换不是当前完成条件。Workflow 全量保存必须提供最近读取的版本；节点跳过原因和 Trigger 动作类型以后端 OpenAPI 生成结果为准。实测旧 `typecheck` 命令未检查任何源码，本文此前仅据该命令给出的类型通过记录不能作为有效源码类型证据。入口现已修复，真实应用检查仍有失败，须修复后再完成构建、浏览器和联合验收；命令与失败清单统一见[后端整合验证矩阵](../../../file-batch-system/docs/plans/workflow-daily-integration-validation-2026-10-14.md)。
+> 2026-10-16 最新口径：用户已确认全新数据库部署、不兼容旧系统，历史段落中的旧运行/旧包转换不是当前完成条件。Workflow 全量保存必须提供最近读取的版本；节点跳过原因和 Trigger 动作类型以后端 OpenAPI 生成结果为准。实测旧 `typecheck` 命令未检查任何源码，本文此前仅据该命令给出的类型通过记录不能作为有效源码类型证据。入口现已修复，真实应用检查仍有失败，须修复后再完成构建、浏览器和联合验收；命令与失败清单统一见[后端整合验证矩阵](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/workflow-daily-integration-validation-2026-10-14.md)。
 
 > Pipeline 边界：保留 Pipeline/Definition/Step/Instance/阶段运行模型及其历史查询能力。本方案只取消 Job 对租户级 Pipeline 定义的手工选择/绑定，Job 按自身类型解析系统内置 Pipeline；前端退出可编辑的 Pipeline 定义入口，不代表删除 Pipeline 模型或数据表。
 

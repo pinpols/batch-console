@@ -7,7 +7,7 @@
 本轮累计 diff 的明确问题已落地：权限树标题统一走 i18n key；导航分组 key 获得编译期完整性；权限树改为判别联合并移除展示哨兵；重复的下拉选项清洗收敛为纯函数；日期键、主题恢复、文本解码等复杂调用提取语义中间值。配对后端的重放状态参数、AI 结算模式、多个 `null` 实参、Query 工厂和 baseline 解析同步治理。
 
 完整的发现—处置矩阵、门禁漏检原因、保留例外与验证口径见配对后端
-[`code-readability-governance-2026-10-13.md`](../../../file-batch-system/docs/audit/code-readability-governance-2026-10-13.md)。
+[`code-readability-governance-2026-10-13.md`](https://github.com/pinpols/file-batch-system/blob/main/docs/audit/code-readability-governance-2026-10-13.md)。
 
 ## 9. 2026-10-22 增量治理
 
@@ -875,10 +875,10 @@
 
 集中修改 10 个前端文件：Outbox 统计请求/解析、维护状态请求/应用、登录 PEM 解码/key import、workflow definition/graph/JSON 转换与 store 应用、配置复制 preview payload、任务草稿序列化、最近访问标题路径/文案计算。没有改变 await/catch/finally、租户读取位置、Pinia action 顺序或事件语义；`displayPath` 原两次调用保留，添加 dependency 时先取原 edges receiver 后构造 edge。普通 i18n/URL 编码/DTO 投影、Vue Query/Promise 声明和短渲染工厂保留。
 
-改前/改后 10 个前端文件的静态方法调用序列相同，新增局部变量未发现重复声明，TypeScript/Vue parse diagnostics 为 0，目标差异 `git diff --check` 通过。按用户要求未执行 typecheck、构建或测试。配对后端与多语言 SDK 的全量清单、保留理由、实际验证和本次确认待整改 0 的范围，见 [集中整改报告](../../../file-batch-system/docs/audit/nested-callsite-closure-2026-10-24.md) 及 [逐文件覆盖清单](../../../file-batch-system/docs/audit/nested-callsite-coverage-2026-10-24.csv)。
+改前/改后 10 个前端文件的静态方法调用序列相同，新增局部变量未发现重复声明，TypeScript/Vue parse diagnostics 为 0，目标差异 `git diff --check` 通过。按用户要求未执行 typecheck、构建或测试。配对后端与多语言 SDK 的全量清单、保留理由、实际验证和本次确认待整改 0 的范围，见 [集中整改报告](https://github.com/pinpols/file-batch-system/blob/main/docs/audit/nested-callsite-closure-2026-10-24.md) 及 [逐文件覆盖清单](https://github.com/pinpols/file-batch-system/blob/main/docs/audit/nested-callsite-coverage-2026-10-24.csv)。
 
 ## 2026-10-24 复合判断集中整改
 
 前端生产与测试 839 个 TS/TSX/Vue 文件的条件定位得到 75 个至少三项判断的 `if`。在 14 文件提取 18 处有明确业务含义的判断，57 处类型收窄、简单校验和短分类保留。批量启动选择校验改在原 `else` 内具名计算，维持权限和日期检查的原先短路边界。普通链式调用不在本次收敛范围。
 
-回填条件并规范化等价的单分支 `else` 后，14 文件 AST 与改前一致；仅解析，不进行类型检查、构建或应用测试。逐项证据见配对后端[复合判断报告](../../../file-batch-system/docs/audit/compound-condition-readability-2026-10-24.md)和[条件清单](../../../file-batch-system/docs/audit/compound-condition-inventory-2026-10-24.csv)。用户数据库、模型、事务等 19 个工作包的整体状态见[专用工作树治理台账](../../../file-batch-system/docs/plans/development-worktree-governance-2026-10-24.md)，不以本次可读性整改替代其他领域审查。
+回填条件并规范化等价的单分支 `else` 后，14 文件 AST 与改前一致；仅解析，不进行类型检查、构建或应用测试。逐项证据见配对后端[复合判断报告](https://github.com/pinpols/file-batch-system/blob/main/docs/audit/compound-condition-readability-2026-10-24.md)和[条件清单](https://github.com/pinpols/file-batch-system/blob/main/docs/audit/compound-condition-inventory-2026-10-24.csv)。用户数据库、模型、事务等 19 个工作包的整体状态见[专用工作树治理台账](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/development-worktree-governance-2026-10-24.md)，不以本次可读性整改替代其他领域审查。

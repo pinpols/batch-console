@@ -27,5 +27,5 @@ C/D 档 QA campaign、联测计划与历史基线均已关闭并移至仓库内 
 
 | 文档 | 用途 |
 |---|---|
-| [Phase 1 API CRUD 历史问题](../archive/qa-2026-05/be-fix-backlog-2026-05-16.md) | 早期联调问题与修复依据；不作为当前待办 |
+| [Phase 1 API CRUD 历史问题](https://github.com/pinpols/batch-console/blob/main/docs/archive/qa-2026-05/be-fix-backlog-2026-05-16.md) | 早期联调问题与修复依据；不作为当前待办 |
 | [移动端 tunnel](./mobile-frontend-tunnel.md) | 移动端联调隧道方案 |
