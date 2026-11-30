@@ -23,18 +23,18 @@ Skill 的英文 `name` 和目录名用于 `$skill` 调用；配置了 `agents/op
 
 ## 统一任务理解与执行协议
 
-前后端 Skill 共用后端 [`统一任务理解与执行协议`](../../../file-batch-system/docs/standards/agent-skills-guide.md#统一任务理解与执行协议)，本指南只补充前端路由。先分清用户要的是评估/审查、整改/实施、验证/验收还是交付；可组合多个阶段，但按依赖顺序完成。审查默认只读，实施允许工作区改动，验证允许相关本地检查；部署、环境写入、迁移、数据清理、压测、故障注入以及提交、推送、创建 PR、合并、关闭 Issue、删除分支均按具体动作单独判断授权。
+前后端 Skill 共用后端 [`统一任务理解与执行协议`](https://github.com/pinpols/file-batch-system/blob/main/docs/standards/agent-skills-guide.md#统一任务理解与执行协议)，本指南只补充前端路由。先分清用户要的是评估/审查、整改/实施、验证/验收还是交付；可组合多个阶段，但按依赖顺序完成。审查默认只读，实施允许工作区改动，验证允许相关本地检查；部署、环境写入、迁移、数据清理、压测、故障注入以及提交、推送、创建 PR、合并、关闭 Issue、删除分支均按具体动作单独判断授权。
 
-前端本地开发、构建和 Docker/Compose 联调用 `frontend-deploy-runtime` 与 `frontend-testing-ci`；共享后端服务或整套本地环境的操作方式遵循配对后端 [`developer-workflow`](../../../file-batch-system/.agents/skills/developer-workflow/SKILL.md)。平台运维只读分析使用后端 [`operations-analysis`](../../../file-batch-system/.agents/skills/operations-analysis/SKILL.md)。不因加载总控或专项 Skill 而扩大用户请求的动作范围。
+前端本地开发、构建和 Docker/Compose 联调用 `frontend-deploy-runtime` 与 `frontend-testing-ci`；共享后端服务或整套本地环境的操作方式遵循配对后端 [`developer-workflow`](https://github.com/pinpols/file-batch-system/blob/main/.agents/skills/developer-workflow/SKILL.md)。平台运维只读分析使用后端 [`operations-analysis`](https://github.com/pinpols/file-batch-system/blob/main/.agents/skills/operations-analysis/SKILL.md)。不因加载总控或专项 Skill 而扩大用户请求的动作范围。
 
-测试类任务按仓库区分：前端 Vitest/Playwright 与前端门禁用 `frontend-testing-ci`；后端 Java 测试类、fixture、测试分层用配对后端 [`backend-testing-governance`](../../../file-batch-system/.agents/skills/backend-testing-governance/SKILL.md)。两者的测试执行验收和 CI 门禁仍分别按各自验收/CI 流程处理。
+测试类任务按仓库区分：前端 Vitest/Playwright 与前端门禁用 `frontend-testing-ci`；后端 Java 测试类、fixture、测试分层用配对后端 [`backend-testing-governance`](https://github.com/pinpols/file-batch-system/blob/main/.agents/skills/backend-testing-governance/SKILL.md)。两者的测试执行验收和 CI 门禁仍分别按各自验收/CI 流程处理。
 
 改造方案、架构/系统评审、治理审查、整改计划和验收结论必须主动更新到对应权威文档，不等用户逐次提醒。优先更新现有 `docs/engineering/` 或 `docs/architecture/` 方案、匹配的 Backlog 主记录、`docs/audits/` 审计材料、`docs/reports/` 阶段报告或 `docs/runbook/`；目录与记录类型遵循 [`frontend-docs-release-governance`](../../.agents/skills/frontend-docs-release-governance/SKILL.md)。短小日常修改不新建文档；评估和评审记录发现与建议，不自动授权实施。
 
 ### 开发环境与只读运维分析
 
 - 前端本地安装/构建、Docker/Nginx/PWA 使用 `frontend-deploy-runtime`；测试与门禁使用 `frontend-testing-ci`。涉及配对后端、共享服务或全栈 Compose 时，组合后端 `developer-workflow`，先按双方 Runbook 核对服务、端口、数据和配置归属。
-- 只分析前端部署、日志、浏览器错误或观测数据时，使用 `frontend-deploy-runtime` 并遵守只读边界；涉及共享平台、后端调度、Worker、数据库或恢复链路时，使用后端只读 [`operations-analysis`](../../../file-batch-system/.agents/skills/operations-analysis/SKILL.md)。分析 Skill 不授权部署、启停、迁移、写入、清理、压测或故障注入。
+- 只分析前端部署、日志、浏览器错误或观测数据时，使用 `frontend-deploy-runtime` 并遵守只读边界；涉及共享平台、后端调度、Worker、数据库或恢复链路时，使用后端只读 [`operations-analysis`](https://github.com/pinpols/file-batch-system/blob/main/.agents/skills/operations-analysis/SKILL.md)。分析 Skill 不授权部署、启停、迁移、写入、清理、压测或故障注入。
 - 示例：`用 $frontend-deploy-runtime 检查当前 Docker/Nginx 配置和日志，做只读分析；不要改配置或重启服务。`；`用 $developer-workflow 检查前后端本地 Compose 联调，先映射服务与验证步骤，不执行清库或删除 volume。`
 
 ## 快速路由
@@ -67,7 +67,7 @@ Skill 的英文 `name` 和目录名用于 `$skill` 调用；配置了 `agents/op
 - `用 $cross-repo-governance-review 做发布前治理审查`
 - `用 $cross-repo-governance-review 复盘事故并补防复发守卫`
 
-每次必须逐项给出已审查、不适用、未验证或明确排除，不能用静态扫描、历史报告或局部 CI 绿灯代替完整结论。配对后端的 Skill 指南见 [`file-batch-system/docs/standards/agent-skills-guide.md`](../../../file-batch-system/docs/standards/agent-skills-guide.md)。
+每次必须逐项给出已审查、不适用、未验证或明确排除，不能用静态扫描、历史报告或局部 CI 绿灯代替完整结论。配对后端的 Skill 指南见 [`file-batch-system/docs/standards/agent-skills-guide.md`](https://github.com/pinpols/file-batch-system/blob/main/docs/standards/agent-skills-guide.md)。
 
 ## 组合示例
 

@@ -139,7 +139,9 @@ WorkflowMermaidViewer 中 `selectedNodeMeta.description` 走 OpenAPI schema 外�
 
 ---
 
-## 剩余 TODO(无法在本会话窗口完成,转单独 PR)
+## 当时转独立 PR 的事项
+
+下表保留 2026-05-16 的交付边界和原估时。后续的大型页面拆分见 #419、#420，当前维护规则见[前端可读性治理](../../engineering/code-readability-governance.md)。本表中的联调和接口清扫条目仅记录当时状态。
 
 | 项 | 工时 | 优先级 |
 |---|---|---|

@@ -1,6 +1,6 @@
 # 前端文档治理
 
-本文维护 `batch-console` 文档的职责边界、日期命名、归档和检查路由。系统级跨仓记录先按配对后端的[文档路由](../../../file-batch-system/docs/standards/document-routing-guide.md)定位权威资产；通用生命周期规则参考其[文档治理规范](../../../file-batch-system/docs/standards/document-governance.md)，前端目录仍以本仓 `docs/README.md` 为准。
+本文维护 `batch-console` 文档的职责边界、日期命名、归档和检查路由。系统级跨仓记录先按配对后端的[文档路由](https://github.com/pinpols/file-batch-system/blob/main/docs/standards/document-routing-guide.md)定位权威资产；通用生命周期规则参考其[文档治理规范](https://github.com/pinpols/file-batch-system/blob/main/docs/standards/document-governance.md)，前端目录仍以本仓 `docs/README.md` 为准。
 
 ## 文档分类
 
