@@ -10,7 +10,7 @@ GitHub Security 告警的分类、修复、误报处理和合并后验证遵循[
 
 | Workflow                         | 文件                                                      | 触发                                                                    | 角色                                                                                                                                                                                                                                                                                                 | 预估耗时  |
 | -------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `pr-gate`                        | `.github/workflows/pr-gate.yml`                           | PR → main / push main / 手动                                            | PR 必过门禁,fast feedback                                                                                                                                                                                                                                                                            | 5-7 min   |
+| `pr-gate`                        | `.github/workflows/pr-gate.yml`                           | PR → main / push main / 手动                                            | PR 必过门禁,fast feedback；纯文档 PR 走轻量路径（workflow 语法、密钥扫描、文档治理与编码/版本检查），其余改动保留完整门禁                                                                                                                                                             | 5-7 min（纯文档 < 2 min）   |
 | `frontend-ci`                    | `.github/workflows/frontend-ci.yml`                       | PR → main / push main / 手动                                            | 前端文档构建；Node 24 兼容套件仅手动执行                                                                                                                                                                                                                                                             | 8-12 min  |
 | `full-ci-gate`                   | `.github/workflows/full-ci-gate.yml`                      | PR → main / push main / 每周一 02:00 UTC（10:00 北京）/ 手动            | 全量回归；Markdown-only PR 保留 required check 但跳过构建和全量审计                                                                                                                                                                                                                                  | 15-20 min |
 | `staging-gate`                   | `.github/workflows/staging-gate.yml`                      | tag `v*` / 手动(可输入 base_url)                                        | 真实环境安全头、Playwright/axe、视觉及跨浏览器路由验收                                                                                                                                                                                                                                               | 20-35 min |
@@ -26,11 +26,20 @@ Actions 页面使用 `Frontend / ...` 展示工作流用途；本手册中的 `p
 ```mermaid
 %%{init: {"flowchart":{"curve":"linear","nodeSpacing":32,"rankSpacing":48},"sequence":{"mirrorActors":false}}}%%
 flowchart LR
-  SETUP["检出 / Node / npm ci"] --> STATIC["静态与治理检查<br/>版本 / lint / API / 类型 / i18n"]
+  CLASSIFY["检出 / 分类改动范围"] --> DOCS{"纯文档 PR?"}
+  DOCS -- 是 --> LIGHT["workflow 语法 / 密钥扫描 /<br/>编码与版本 / 文档治理"]
+  DOCS -- 否 --> SETUP["Node / npm ci"]
+  SETUP --> STATIC["静态与治理检查<br/>版本 / lint / API / 类型 / i18n"]
   STATIC --> UNIT["单测与覆盖率"]
   UNIT --> BUILD["生产构建与体积预算"]
   BUILD --> AUDIT["生产依赖安全审计"]
 ```
+
+纯文档判定由 `scripts/ci/classify-pr-scope.sh` 完成，与 `full-ci-gate` 共用同一脚本；
+只有全部改动都命中 `*.md`、`docs/**`、`.agents/**`、`LICENSE` 或 `NOTICE` 时才走轻量路径。
+轻量路径仍然保留 workflow 语法校验、gitleaks 密钥扫描、编码与版本对齐，以及
+`check:docs`、`check:go-live-readiness`、`check:changelog` 三项文档治理，这些脚本只依赖
+Node 内置模块，因此跳过 `npm ci` 和构建。非 PR 事件或任何未识别路径回退完整门禁。
 
 静态阶段还包括 architecture、env、maintainability、workflow、shell、docs 和 SBOM 治理；对应入口为 `check:version`、`lint:check`、`gen:api:check`、`typecheck`、`check:i18n`。后续阶段使用 `test:unit -- --coverage`、`build:fast`、`size` 和 `npm audit --omit=dev --audit-level=high`。
 
