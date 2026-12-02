@@ -1225,6 +1225,22 @@ html.dark .mobile-layout .el-select__wrapper {
     font-size: 16px !important;
   }
 
+  /* 适配 iPhone 灵动岛 / 刘海屏：操作提示弹窗统一下移避开顶部安全区，且保留多条堆叠间距 */
+  .el-message {
+    margin-top: calc(env(safe-area-inset-top, 0px) + 28px) !important;
+    max-width: calc(100vw - 32px) !important;
+    border-radius: 14px !important;
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    box-shadow: 0 8px 24px rgb(15 23 42 / 16%) !important;
+  }
+
+  .el-notification {
+    margin-top: calc(env(safe-area-inset-top, 0px) + 28px) !important;
+    max-width: calc(100vw - 24px) !important;
+    border-radius: 16px !important;
+  }
+
   .el-select-dropdown {
     border-radius: 12px !important;
     border: none !important;
