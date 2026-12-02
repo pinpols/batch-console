@@ -295,6 +295,9 @@
                   </div>
                   <div v-if="step.errorCode || step.errorMessage" class="step-event__error">
                     <code v-if="step.errorCode">{{ step.errorCode }}</code>
+                    <span v-if="step.errorCode === 'EXTERNAL_OUTCOME_UNKNOWN'">
+                      {{ t('filePipelineObservability.externalOutcomeUnknown') }}
+                    </span>
                     <span v-if="step.errorMessage">{{ step.errorMessage }}</span>
                   </div>
                   <router-link

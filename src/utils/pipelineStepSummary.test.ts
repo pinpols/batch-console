@@ -26,13 +26,19 @@ describe('processedCountFromSummary', () => {
     expect(processedCountFromSummary('VALIDATE', summary)).toBe(42)
   })
 
+  it('COMPUTE 可读取历史暂存行数，COMMIT 不继承该计数', () => {
+    const summary = { stagedCount: 40 }
+    expect(processedCountFromSummary('COMPUTE', summary)).toBe(40)
+    expect(processedCountFromSummary('COMMIT', summary)).toBeNull()
+  })
+
   it('COMMIT 取 publishedCount', () => {
     const summary = JSON.stringify({ processedCount: 42, publishedCount: 40 })
     expect(processedCountFromSummary('COMMIT', summary)).toBe(40)
   })
 
-  it('未映射 stage(如 PREPARE)且 summary 含计数 → 回退优先级列表', () => {
-    expect(processedCountFromSummary('PREPARE', JSON.stringify({ recordCount: 7 }))).toBe(7)
+  it('PREPARE 不把其他阶段的累计行数视为自身进度', () => {
+    expect(processedCountFromSummary('PREPARE', JSON.stringify({ recordCount: 7 }))).toBeNull()
   })
 
   it('已解析对象入参(非字符串)也支持', () => {
