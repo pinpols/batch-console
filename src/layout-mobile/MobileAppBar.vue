@@ -74,46 +74,51 @@
               </div>
 
               <div class="mobile-appbar__section">
-                <!-- 租户:有切换权限显示下拉,否则只读 -->
-                <div class="mobile-appbar__control-row">
+                <!-- 租户：改用移动端底部选择器抽屉，点开不弹键盘、不被遮挡 -->
+                <button
+                  v-if="canSwitchTenant"
+                  type="button"
+                  class="mobile-appbar__row mobile-appbar__row--clickable"
+                  :disabled="tenant.tenantSwitchPending"
+                  @click="openTenantPicker"
+                >
                   <span class="mobile-appbar__key">
                     <el-icon class="mobile-appbar__icon"><Building2 /></el-icon>
                     <span>{{ t('mobile.appBar.tenant') }}</span>
                   </span>
-                  <TenantSelect
-                    v-if="canSwitchTenant"
-                    :model-value="tenant.tenantId"
-                    :disabled="tenant.tenantSwitchPending"
-                    size="small"
-                    :placeholder="t('mobile.appBar.switchTenantPlaceholder')"
-                    :select-class="''"
-                    class="mobile-appbar__tenant-select"
-                    @update:model-value="handleTenantSwitch"
-                  />
-                  <span v-else class="mobile-appbar__val">{{ tenant.tenantId }}</span>
+                  <span class="mobile-appbar__picker-val">
+                    <span class="mobile-appbar__val">{{ tenant.tenantId }}</span>
+                    <el-icon class="mobile-appbar__chevron" aria-hidden="true">
+                      <ChevronRight />
+                    </el-icon>
+                  </span>
+                </button>
+                <div v-else class="mobile-appbar__control-row">
+                  <span class="mobile-appbar__key">
+                    <el-icon class="mobile-appbar__icon"><Building2 /></el-icon>
+                    <span>{{ t('mobile.appBar.tenant') }}</span>
+                  </span>
+                  <span class="mobile-appbar__val">{{ tenant.tenantId }}</span>
                 </div>
 
-                <!-- 展示时区:与桌面端共用本地偏好 -->
-                <div class="mobile-appbar__control-row">
+                <!-- 展示时区：与桌面端共用本地偏好，移动端走底部选择器抽屉 -->
+                <button
+                  type="button"
+                  class="mobile-appbar__row mobile-appbar__row--clickable"
+                  :aria-label="t('layoutHeader.timezoneTooltip')"
+                  @click="timezonePickerOpen = true"
+                >
                   <span class="mobile-appbar__key">
                     <el-icon class="mobile-appbar__icon"><TimezoneIcon /></el-icon>
                     <span>{{ t('mobile.appBar.timezone') }}</span>
                   </span>
-                  <el-select
-                    :model-value="currentTimezone"
-                    size="small"
-                    class="mobile-appbar__timezone-select"
-                    :aria-label="t('layoutHeader.timezoneTooltip')"
-                    @change="changeDisplayTimezone"
-                  >
-                    <el-option
-                      v-for="timezone in timezoneOptions"
-                      :key="timezone"
-                      :label="timezoneOptionLabel(timezone)"
-                      :value="timezone"
-                    />
-                  </el-select>
-                </div>
+                  <span class="mobile-appbar__picker-val">
+                    <span class="mobile-appbar__val">{{ timezoneOptionLabel(currentTimezone) }}</span>
+                    <el-icon class="mobile-appbar__chevron" aria-hidden="true">
+                      <ChevronRight />
+                    </el-icon>
+                  </span>
+                </button>
                 <p class="mobile-appbar__timezone-hint">{{ t('layoutHeader.timezoneScopeHint') }}</p>
               </div>
 
@@ -170,33 +175,42 @@
                 </button>
               </div>
 
-              <!-- 退出 -->
+              <!-- 退出：走移动端原生底部 ActionSheet 确认，不用桌面气泡 popconfirm -->
               <div class="mobile-appbar__footer">
-                <el-popconfirm
-                  :title="t('mobile.appBar.confirmLogout')"
-                  :confirm-button-text="t('mobile.appBar.logoutConfirmText')"
-                  :cancel-button-text="t('common.cancel')"
-                  @confirm="handleLogout"
-                >
-                  <template #reference>
-                    <button
-                      type="button"
-                      class="mobile-appbar__logout"
-                      @click="logoutSession = currentAuthSession()"
-                    >
-                      <el-icon class="mobile-appbar__logout-icon" aria-hidden="true">
-                        <LogOut />
-                      </el-icon>
-                      <span>{{ t('mobile.appBar.logout') }}</span>
-                    </button>
-                  </template>
-                </el-popconfirm>
+                <button type="button" class="mobile-appbar__logout" @click="confirmLogout">
+                  <el-icon class="mobile-appbar__logout-icon" aria-hidden="true">
+                    <LogOut />
+                  </el-icon>
+                  <span>{{ t('mobile.appBar.logout') }}</span>
+                </button>
               </div>
             </div>
           </div>
         </div>
       </transition>
     </Teleport>
+
+    <MPickerSheet
+      v-model:open="tenantPickerOpen"
+      :title="t('mobile.appBar.switchTenantPlaceholder')"
+      :model-value="tenant.tenantId"
+      :options="tenantPickerOptions"
+      :loading="tenantLoading"
+      searchable
+      remote-search
+      :search-placeholder="t('common.searchTenant')"
+      @search="fetchTenants"
+      @select="handleTenantSwitch"
+    />
+
+    <MPickerSheet
+      v-model:open="timezonePickerOpen"
+      :title="t('mobile.appBar.timezone')"
+      :model-value="currentTimezone"
+      :options="timezonePickerOptions"
+      searchable
+      @select="changeDisplayTimezone"
+    />
   </header>
 </template>
 
@@ -225,7 +239,10 @@
   import { canSwitchTenant as checkCanSwitchTenant } from '@/utils/tenantAccess'
   import { pageTitleKey } from '@/constants/pageMeta'
   import { useLocale } from '@/composables/useLocale'
-  import TenantSelect from '@/components/common/TenantSelect.vue'
+  import { listTenants, type Tenant } from '@/api/tenants'
+  import { rankTenantsByKeyword } from '@/components/common/tenantSearchRank'
+  import MPickerSheet, { type MobilePickerOption } from './MPickerSheet.vue'
+  import { confirmActionSheet } from './MActionSheet'
   import BatchMark from '@/components/common/BatchMark.vue'
   import AiAssistantLauncher from '@/components/common/AiAssistantLauncher.vue'
   import {
@@ -243,6 +260,38 @@
     compact: false,
   })
   const accountMenuOpen = ref(false)
+  const tenantPickerOpen = ref(false)
+  const timezonePickerOpen = ref(false)
+  const tenantLoading = ref(false)
+  const tenantList = ref<Tenant[]>([])
+  const HIDDEN_TENANTS = new Set(['default', 'default-tenant', 'system'])
+
+  async function fetchTenants(keyword?: string) {
+    tenantLoading.value = true
+    try {
+      const res = await listTenants({ keyword: keyword || undefined, pageNo: 1, pageSize: 50 })
+      const visible = res.items.filter((item) => !HIDDEN_TENANTS.has(item.tenantId))
+      tenantList.value = rankTenantsByKeyword(visible, keyword)
+    } catch {
+      tenantList.value = []
+    } finally {
+      tenantLoading.value = false
+    }
+  }
+
+  function openTenantPicker() {
+    tenantPickerOpen.value = true
+    void fetchTenants()
+  }
+
+  const tenantPickerOptions = computed<MobilePickerOption[]>(() =>
+    tenantList.value.map((item) => ({
+      value: item.tenantId,
+      label: item.tenantId,
+      description: item.tenantName || undefined,
+      tag: item.status && item.status !== 'ACTIVE' ? item.status : undefined,
+    })),
+  )
 
   const route = useRoute()
   const router = useRouter()
@@ -258,6 +307,13 @@
   const timezoneOptions = computed(() => getDisplayTimezoneOptions(currentTimezone.value))
   const timezoneOptionLabel = (timezone: string) =>
     `${timezone} · ${getTimezoneOffsetLabel(timezone)}`
+  const timezonePickerOptions = computed<MobilePickerOption[]>(() =>
+    timezoneOptions.value.map((tz) => ({
+      value: tz,
+      label: tz,
+      description: getTimezoneOffsetLabel(tz),
+    })),
+  )
   const userInitial = computed(() => formatUserInitials(auth.userInfo?.username))
   const userDisplayName = computed(() => auth.userInfo?.username ?? t('nav.notLoggedIn'))
   const userDisplayNameCompact = computed(() => truncateDisplayText(userDisplayName.value, 14))
@@ -327,12 +383,22 @@
     void router.push('/m/account')
   }
 
-  let logoutSession = currentAuthSession()
-  async function handleLogout() {
-    const applied = await auth.logout(logoutSession)
+  async function confirmLogout() {
+    const session = currentAuthSession()
+    try {
+      await confirmActionSheet(t('mobile.appBar.confirmLogout'), t('mobile.appBar.logout'), {
+        type: 'warning',
+        confirmButtonText: t('mobile.appBar.logoutConfirmText'),
+        cancelButtonText: t('common.cancel'),
+      })
+    } catch {
+      return
+    }
+    accountMenuOpen.value = false
+    const applied = await auth.logout(session)
     if (!applied) return
     tabsStore.clear()
-    router.push('/login')
+    void router.push('/login')
   }
 
   async function handleTenantSwitch(newTenantId: string) {
@@ -679,10 +745,17 @@
     font-weight: 500;
   }
 
+  .mobile-appbar__picker-val {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    max-width: 62%;
+  }
+
   .mobile-appbar__val {
     color: var(--color-text-primary);
     font-weight: 500;
-    max-width: 172px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

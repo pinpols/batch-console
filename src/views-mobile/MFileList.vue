@@ -11,21 +11,24 @@
       </div>
 
       <div class="m-filter-row">
-        <el-select
-          v-model="statusFilter"
+        <button
+          type="button"
+          class="m-picker-trigger"
           :aria-label="t('mobile.files.statusFilter')"
-          :placeholder="t('mobile.files.statusAll')"
-          size="small"
-          class="u-w-full"
+          @click="statusPickerOpen = true"
         >
-          <el-option
-            v-for="option in statusOptions"
-            :key="option.value"
-            :label="option.label"
-            :value="option.value"
-          />
-        </el-select>
+          <span class="m-picker-trigger__label">{{ currentStatusLabel }}</span>
+          <ChevronDown :size="16" class="m-picker-trigger__icon" aria-hidden="true" />
+        </button>
       </div>
+
+      <MPickerSheet
+        v-model:open="statusPickerOpen"
+        :title="t('mobile.files.statusFilter')"
+        :model-value="statusFilter"
+        :options="statusOptions"
+        @select="statusFilter = $event"
+      />
 
       <MSkeleton v-if="loading && rows.length === 0" :count="4" />
       <div v-else-if="!loading && !error && rows.length === 0" class="m-empty">
@@ -85,8 +88,10 @@
   import { computed, ref, watch } from 'vue'
   import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
+  import { ChevronDown } from '@lucide/vue'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import MPickerSheet from '@/layout-mobile/MPickerSheet.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -102,6 +107,7 @@
   const tenant = useTenantStore()
   const sentinel = ref<HTMLElement | null>(null)
   const statusFilter = ref<string>('')
+  const statusPickerOpen = ref(false)
 
   const statusOptions = computed(() => [
     { value: '', label: t('mobile.files.statusAll') },
@@ -112,6 +118,12 @@
       label: resolveEnumLabel('fileStatus', value),
     })),
   ])
+
+  const currentStatusLabel = computed(
+    () =>
+      statusOptions.value.find((option) => option.value === statusFilter.value)?.label ??
+      t('mobile.files.statusAll'),
+  )
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
 

@@ -15,6 +15,8 @@
           v-model="traceDraft"
           :placeholder="t('mobile.executionLog.placeholderTrace')"
           :aria-label="t('mobile.executionLog.placeholderTrace')"
+          autocomplete="off"
+          enterkeyhint="search"
           clearable
           size="small"
           class="u-w-full"

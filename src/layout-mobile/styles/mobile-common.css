@@ -580,6 +580,46 @@ html.dark .mobile-layout {
   gap: 8px;
 }
 
+/* 移动端原生底部选择器触发按钮（替代桌面端悬浮 el-select，不拉起键盘） */
+.m-picker-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--m-border);
+  background: color-mix(in srgb, var(--ios-bg-elevated) 88%, transparent);
+  color: var(--ios-label-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 4%);
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    transform 0.1s ease;
+}
+
+.m-picker-trigger:active {
+  transform: scale(0.99);
+  background: var(--ios-fill-quaternary);
+}
+
+.m-picker-trigger__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m-picker-trigger__icon {
+  flex-shrink: 0;
+  color: var(--ios-label-tertiary);
+}
+
 .m-card__meta-key {
   font-size: 11px;
   font-weight: 500;

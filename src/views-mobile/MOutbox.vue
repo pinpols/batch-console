@@ -10,20 +10,28 @@
         </div>
       </div>
 
-      <div class="m-filter-row">
-        <el-select
-          v-model="filter"
-          :aria-label="t('mobile.outbox.filterLabel')"
-          size="small"
-          class="u-w-full"
+      <!-- 5 档重试状态横向筛选胶囊，与告警/审批/作业/Worker 保持一致 -->
+      <div class="m-tabs" role="tablist" :aria-label="t('mobile.outbox.filterLabel')">
+        <button
+          v-for="option in filterOptions"
+          :key="option.value"
+          type="button"
+          role="tab"
+          :data-filter="option.value"
+          :aria-selected="filter === option.value"
+          class="m-tab"
+          :class="{ 'm-tab--active': filter === option.value }"
+          @click="filter = option.value as OutboxFilter"
         >
-          <el-option
-            v-for="option in filterOptions"
-            :key="option.value"
-            :label="option.label"
-            :value="option.value"
-          />
-        </el-select>
+          <span class="m-tab__label">{{ option.label }}</span>
+          <span
+            v-if="counts[option.value] > 0"
+            class="m-tab__badge"
+            :class="badgeToneFor(option.value)"
+          >
+            {{ counts[option.value] > 99 ? '99+' : counts[option.value] }}
+          </span>
+        </button>
       </div>
 
       <MSkeleton v-if="loading && filtered.length === 0" :count="3" />
@@ -124,7 +132,8 @@
     },
     { flush: 'sync' },
   )
-  const filter = ref<'all' | 'failed' | 'giveup' | 'pending' | 'published'>('failed')
+  type OutboxFilter = 'all' | 'failed' | 'giveup' | 'pending' | 'published'
+  const filter = ref<OutboxFilter>('failed')
 
   const filterOptions = computed(() => [
     { value: 'failed', label: t('mobile.outbox.filterFailed') },
@@ -133,6 +142,21 @@
     { value: 'published', label: t('mobile.outbox.filterPublished') },
     { value: 'all', label: t('mobile.outbox.filterAll') },
   ])
+
+  const counts = computed<Record<string, number>>(() => ({
+    failed: rows.value.filter((r) => r.retryStatus === 'FAILED').length,
+    giveup: rows.value.filter((r) => r.retryStatus === 'EXHAUSTED').length,
+    pending: rows.value.filter((r) => r.retryStatus === 'WAITING').length,
+    published: rows.value.filter((r) => r.retryStatus === 'SUCCESS').length,
+    all: rows.value.length,
+  }))
+
+  function badgeToneFor(key: string) {
+    if (key === 'failed' || key === 'giveup') return 'm-tab__badge--danger'
+    if (key === 'pending') return 'm-tab__badge--warning'
+    if (key === 'published') return 'm-tab__badge--success'
+    return ''
+  }
 
   const filtered = computed(() => {
     if (filter.value === 'all') return rows.value
