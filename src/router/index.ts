@@ -86,10 +86,13 @@ const MOBILE_DEEPLINK_MAP: { prefix: string; to: string | MobileMapper }[] = [
   },
   // 投递失败 Outbox
   { prefix: '/observability/outbox', to: '/m/outbox' },
-  // 执行日志（旧 /logs 与综合查询日志 Tab）
+  // 执行日志（旧 /logs 与 Trace 诊断页均落到移动日志页并保留 traceId 查询串）
+  { prefix: '/observability/trace', to: '/m/logs' },
   { prefix: '/logs', to: '/m/logs' },
   // Worker 节点
   { prefix: '/workers', to: '/m/workers' },
+  // 个人账户与改密页保留在移动端壳层内
+  { prefix: '/system/me', to: '/m/account' },
   // 运维快照/控制面板
   { prefix: '/ops/summary', to: MOBILE_HOME },
 ]
@@ -969,6 +972,12 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: '执行日志', minRole: 'VIEWER' },
       },
       {
+        path: 'account',
+        name: 'm-account',
+        component: () => import('@/views-mobile/MMyAccount.vue'),
+        meta: { title: '我的账户', minRole: 'VIEWER' },
+      },
+      {
         path: 'desktop-only',
         name: 'm-desktop-only',
         component: () => import('@/views-mobile/MDesktopOnly.vue'),
@@ -1153,6 +1162,7 @@ router.beforeEach(async (to, from) => {
   ]
   const allowWithoutMenu =
     to.path === '/system/me' ||
+    to.name === 'm-account' ||
     (to.path === '/system/users' && auth.profileLoaded) ||
     to.name === 'm-desktop-only' ||
     (to.name === 'initial-tenant-setup' &&

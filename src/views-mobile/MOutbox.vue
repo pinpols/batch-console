@@ -2,15 +2,15 @@
   <MPullRefresh :on-refresh="load">
     <div class="m-page">
       <div class="m-page__header">
-        <div>
-          <div class="m-page__title">{{ t('mobile.outbox.title') }}</div>
-          <div v-if="!loadError && (!loading || rows.length > 0)" class="m-page__subtitle">
-            {{ t('mobile.outbox.summary', { total: rows.length }) }}
-          </div>
+        <div class="m-page__title-group">
+          <h1 class="m-page__title">{{ t('mobile.outbox.title') }}</h1>
+          <span v-if="!loadError && rows.length > 0" class="m-page__count">
+            {{ rows.length }}
+          </span>
         </div>
       </div>
 
-      <div class="m-page__header u-gap-8">
+      <div class="m-filter-row">
         <el-select
           v-model="filter"
           :aria-label="t('mobile.outbox.filterLabel')"
@@ -35,14 +35,18 @@
         {{ t(filter !== 'all' ? 'mobile.common.emptyForSearch' : 'mobile.outbox.empty') }}
       </div>
 
-      <div v-for="row in filtered" :key="row.id" class="m-card">
+      <div
+        v-for="row in filtered"
+        :key="row.id"
+        :class="['m-card', chipToCardTone(statusChipClass(row.retryStatus))]"
+      >
         <div class="m-card__row">
           <div class="m-card__title">#{{ row.id }} · {{ row.eventType }}</div>
           <span :class="['m-chip', statusChipClass(row.retryStatus)]">
             {{ resolveEnumLabel('retryScheduleStatus', row.retryStatus) }}
           </span>
         </div>
-        <div class="m-card__sub">{{ row.eventKey }}</div>
+        <div class="m-card__sub m-mono">{{ row.eventKey }}</div>
         <div class="m-card__meta">
           <div>
             <span class="m-card__meta-key">{{ t('mobile.outbox.retryCount') }}</span>
@@ -80,8 +84,9 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh, Send } from '@lucide/vue'
+  import { Send } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { useTenantStore } from '@/stores/tenant'
   import { useAutoRefresh } from '@/composables/useAutoRefresh'

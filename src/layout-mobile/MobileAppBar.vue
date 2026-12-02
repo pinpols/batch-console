@@ -1,150 +1,220 @@
 <template>
-  <header class="mobile-appbar" :class="{ 'mobile-appbar--scrolled': scrolled }">
+  <header
+    class="mobile-appbar"
+    :class="{
+      'mobile-appbar--scrolled': scrolled,
+      'mobile-appbar--compact': compact,
+    }"
+  >
     <div class="mobile-appbar__left">
-      <BatchMark class="mobile-appbar__logo" :size="28" />
+      <button
+        v-if="isSecondaryPage"
+        type="button"
+        class="mobile-appbar__back"
+        :aria-label="t('mobile.appBar.back')"
+        @click="handleBack"
+      >
+        <el-icon><ArrowLeft /></el-icon>
+        <span>{{ t('mobile.appBar.back') }}</span>
+      </button>
+      <router-link
+        v-else
+        to="/m/ops/summary"
+        class="mobile-appbar__brand"
+        :aria-label="t('nav.appTitle')"
+      >
+        <BatchMark class="mobile-appbar__logo" :size="30" />
+        <span v-if="!scrolled" class="mobile-appbar__brand-text">
+          <span class="mobile-appbar__brand-title">{{ t('nav.appTitle') }}</span>
+          <span class="mobile-appbar__brand-sub">{{ t('login.appDesc') }}</span>
+        </span>
+      </router-link>
       <transition name="appbar-title">
         <div v-if="scrolled" key="t" class="mobile-appbar__title">{{ title }}</div>
       </transition>
     </div>
     <div class="mobile-appbar__right">
       <AiAssistantLauncher mobile />
-      <el-popover
-        placement="bottom-end"
-        popper-class="mobile-appbar__popover"
-        :width="286"
-        trigger="click"
+      <button
+        type="button"
+        class="mobile-appbar__avatar-btn"
+        :aria-label="t('mobile.appBar.accountMenu')"
+        :aria-expanded="accountMenuOpen"
+        @click="accountMenuOpen = true"
       >
-        <template #reference>
-          <button class="mobile-appbar__btn" :aria-label="t('mobile.appBar.accountMenu')">
-            <el-icon><User /></el-icon>
-          </button>
-        </template>
-        <div class="mobile-appbar__panel">
-          <div
-            class="mobile-appbar__identity"
-            :title="auth.userInfo?.username || t('mobile.appBar.user')"
-          >
-            <span class="mobile-appbar__identity-avatar">{{ userInitial }}</span>
-            <span class="mobile-appbar__identity-meta">
-              <strong class="mobile-appbar__identity-name">{{ userDisplayNameCompact }}</strong>
-              <small v-if="userRoleLabel" class="mobile-appbar__identity-role">
-                {{ userRoleLabel }}
-              </small>
-            </span>
-          </div>
-
-          <el-divider class="mobile-appbar__divider" />
-
-          <!-- 租户:有切换权限显示下拉,否则只读 -->
-          <div class="mobile-appbar__tenant">
-            <span class="mobile-appbar__key">
-              <el-icon class="mobile-appbar__icon"><User /></el-icon>
-              {{ t('mobile.appBar.tenant') }}
-            </span>
-            <TenantSelect
-              v-if="canSwitchTenant"
-              :model-value="tenant.tenantId"
-              :disabled="tenant.tenantSwitchPending"
-              size="small"
-              :placeholder="t('mobile.appBar.switchTenantPlaceholder')"
-              :select-class="''"
-              class="mobile-appbar__tenant-select"
-              @update:model-value="handleTenantSwitch"
-            />
-            <span v-else class="mobile-appbar__val">{{ tenant.tenantId }}</span>
-          </div>
-
-          <el-divider class="mobile-appbar__divider" />
-
-          <!-- 展示时区:与桌面端共用本地偏好 -->
-          <div class="mobile-appbar__row">
-            <span class="mobile-appbar__key">
-              <el-icon class="mobile-appbar__icon"><TimezoneIcon /></el-icon>
-              {{ t('mobile.appBar.timezone') }}
-            </span>
-            <el-select
-              :model-value="currentTimezone"
-              size="small"
-              class="mobile-appbar__timezone-select"
-              :aria-label="t('layoutHeader.timezoneTooltip')"
-              @change="changeDisplayTimezone"
-            >
-              <el-option
-                v-for="timezone in timezoneOptions"
-                :key="timezone"
-                :label="timezoneOptionLabel(timezone)"
-                :value="timezone"
-              />
-            </el-select>
-          </div>
-          <p class="mobile-appbar__timezone-hint">{{ t('layoutHeader.timezoneScopeHint') }}</p>
-
-          <!-- 主题切换 -->
-          <button
-            type="button"
-            class="mobile-appbar__row mobile-appbar__row--clickable"
-            @click="app.toggleTheme()"
-          >
-            <span class="mobile-appbar__key">
-              <el-icon class="mobile-appbar__icon">
-                <Monitor v-if="app.themePreference === 'system'" />
-                <Sunny v-else-if="app.themePreference === 'light'" />
-                <Moon v-else />
-              </el-icon>
-              {{ t('mobile.appBar.theme') }}
-            </span>
-            <span class="mobile-appbar__val">{{ themeLabel }}</span>
-          </button>
-
-          <!-- 语言切换 -->
-          <button
-            type="button"
-            class="mobile-appbar__row mobile-appbar__row--clickable"
-            @click="toggleLocale"
-          >
-            <span class="mobile-appbar__key">
-              <el-icon class="mobile-appbar__icon"><Promotion /></el-icon>
-              {{ t('mobile.appBar.language') }}
-            </span>
-            <span class="mobile-appbar__val">{{ localeLabel }}</span>
-          </button>
-
-          <el-divider class="mobile-appbar__divider" />
-
-          <!-- 退出 -->
-          <el-popconfirm
-            :title="t('mobile.appBar.confirmLogout')"
-            :confirm-button-text="t('mobile.appBar.logoutConfirmText')"
-            :cancel-button-text="t('common.cancel')"
-            @confirm="handleLogout"
-          >
-            <template #reference>
-              <button
-                type="button"
-                class="mobile-appbar__link mobile-appbar__link--danger"
-                @click="logoutSession = currentAuthSession()"
-              >
-                {{ t('mobile.appBar.logout') }}
-              </button>
-            </template>
-          </el-popconfirm>
-        </div>
-      </el-popover>
+        <span class="mobile-appbar__avatar-dot">{{ userInitial }}</span>
+      </button>
     </div>
+
+    <Teleport to="body">
+      <transition name="account-sheet">
+        <div
+          v-if="accountMenuOpen"
+          class="mobile-appbar__sheet-mask"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="t('mobile.appBar.accountMenu')"
+          @click="accountMenuOpen = false"
+          @keydown.esc="accountMenuOpen = false"
+        >
+          <div class="mobile-appbar__sheet" tabindex="-1" @click.stop>
+            <div class="mobile-appbar__sheet-handle" aria-hidden="true" />
+            <div class="mobile-appbar__panel">
+              <div
+                class="mobile-appbar__identity"
+                :title="auth.userInfo?.username || t('mobile.appBar.user')"
+              >
+                <span class="mobile-appbar__identity-avatar">{{ userInitial }}</span>
+                <span class="mobile-appbar__identity-meta">
+                  <strong class="mobile-appbar__identity-name">{{ userDisplayNameCompact }}</strong>
+                  <small v-if="userRoleLabel" class="mobile-appbar__identity-role">
+                    {{ userRoleLabel }}
+                  </small>
+                </span>
+              </div>
+
+              <div class="mobile-appbar__section">
+                <!-- 租户:有切换权限显示下拉,否则只读 -->
+                <div class="mobile-appbar__control-row">
+                  <span class="mobile-appbar__key">
+                    <el-icon class="mobile-appbar__icon"><Building2 /></el-icon>
+                    <span>{{ t('mobile.appBar.tenant') }}</span>
+                  </span>
+                  <TenantSelect
+                    v-if="canSwitchTenant"
+                    :model-value="tenant.tenantId"
+                    :disabled="tenant.tenantSwitchPending"
+                    size="small"
+                    :placeholder="t('mobile.appBar.switchTenantPlaceholder')"
+                    :select-class="''"
+                    class="mobile-appbar__tenant-select"
+                    @update:model-value="handleTenantSwitch"
+                  />
+                  <span v-else class="mobile-appbar__val">{{ tenant.tenantId }}</span>
+                </div>
+
+                <!-- 展示时区:与桌面端共用本地偏好 -->
+                <div class="mobile-appbar__control-row">
+                  <span class="mobile-appbar__key">
+                    <el-icon class="mobile-appbar__icon"><TimezoneIcon /></el-icon>
+                    <span>{{ t('mobile.appBar.timezone') }}</span>
+                  </span>
+                  <el-select
+                    :model-value="currentTimezone"
+                    size="small"
+                    class="mobile-appbar__timezone-select"
+                    :aria-label="t('layoutHeader.timezoneTooltip')"
+                    @change="changeDisplayTimezone"
+                  >
+                    <el-option
+                      v-for="timezone in timezoneOptions"
+                      :key="timezone"
+                      :label="timezoneOptionLabel(timezone)"
+                      :value="timezone"
+                    />
+                  </el-select>
+                </div>
+                <p class="mobile-appbar__timezone-hint">{{ t('layoutHeader.timezoneScopeHint') }}</p>
+              </div>
+
+              <el-divider class="mobile-appbar__divider" />
+
+              <div class="mobile-appbar__section">
+                <!-- 主题切换 -->
+                <button
+                  type="button"
+                  class="mobile-appbar__row mobile-appbar__row--clickable"
+                  @click="app.toggleTheme()"
+                >
+                  <span class="mobile-appbar__key">
+                    <el-icon class="mobile-appbar__icon">
+                      <Monitor v-if="app.themePreference === 'system'" />
+                      <Sunny v-else-if="app.themePreference === 'light'" />
+                      <Moon v-else />
+                    </el-icon>
+                    <span>{{ t('mobile.appBar.theme') }}</span>
+                  </span>
+                  <span class="mobile-appbar__val-pill">{{ themeLabel }}</span>
+                </button>
+
+                <!-- 语言切换 -->
+                <button
+                  type="button"
+                  class="mobile-appbar__row mobile-appbar__row--clickable"
+                  @click="toggleLocale"
+                >
+                  <span class="mobile-appbar__key">
+                    <el-icon class="mobile-appbar__icon"><Promotion /></el-icon>
+                    <span>{{ t('mobile.appBar.language') }}</span>
+                  </span>
+                  <span class="mobile-appbar__val-pill">{{ localeLabel }}</span>
+                </button>
+              </div>
+
+              <el-divider class="mobile-appbar__divider" />
+
+              <div class="mobile-appbar__section">
+                <!-- 我的账户（改密与个人设置） -->
+                <button
+                  type="button"
+                  class="mobile-appbar__row mobile-appbar__row--clickable"
+                  @click="openMyAccount"
+                >
+                  <span class="mobile-appbar__key">
+                    <el-icon class="mobile-appbar__icon"><UserCog /></el-icon>
+                    <span>{{ t('mobile.appBar.myAccount') }}</span>
+                  </span>
+                  <el-icon class="mobile-appbar__chevron" aria-hidden="true">
+                    <ChevronRight />
+                  </el-icon>
+                </button>
+              </div>
+
+              <!-- 退出 -->
+              <div class="mobile-appbar__footer">
+                <el-popconfirm
+                  :title="t('mobile.appBar.confirmLogout')"
+                  :confirm-button-text="t('mobile.appBar.logoutConfirmText')"
+                  :cancel-button-text="t('common.cancel')"
+                  @confirm="handleLogout"
+                >
+                  <template #reference>
+                    <button
+                      type="button"
+                      class="mobile-appbar__logout"
+                      @click="logoutSession = currentAuthSession()"
+                    >
+                      <el-icon class="mobile-appbar__logout-icon" aria-hidden="true">
+                        <LogOut />
+                      </el-icon>
+                      <span>{{ t('mobile.appBar.logout') }}</span>
+                    </button>
+                  </template>
+                </el-popconfirm>
+              </div>
+            </div>
+          </div>
+        </div>
+      </transition>
+    </Teleport>
   </header>
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
+  import { computed, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
-    User,
+    ArrowLeft,
+    Building2,
+    ChevronRight,
+    LogOut,
     Monitor,
     Moon,
-    Sun as Sunny,
     Send as Promotion,
+    Sun as Sunny,
     Globe2 as TimezoneIcon,
+    UserCog,
   } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { useAuthStore } from '@/stores/auth'
@@ -165,10 +235,14 @@
     writeDisplayTimezone,
   } from '@/constants/timezone'
   import { authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
-  import { truncateDisplayText } from '@/utils/text'
+  import { formatUserInitials, truncateDisplayText } from '@/utils/text'
   import { currentAuthSession } from '@/api/authSession'
 
-  withDefaults(defineProps<{ scrolled?: boolean }>(), { scrolled: false })
+  withDefaults(defineProps<{ scrolled?: boolean; compact?: boolean }>(), {
+    scrolled: false,
+    compact: false,
+  })
+  const accountMenuOpen = ref(false)
 
   const route = useRoute()
   const router = useRouter()
@@ -184,18 +258,31 @@
   const timezoneOptions = computed(() => getDisplayTimezoneOptions(currentTimezone.value))
   const timezoneOptionLabel = (timezone: string) =>
     `${timezone} · ${getTimezoneOffsetLabel(timezone)}`
-  const userInitial = computed(() => {
-    const username = auth.userInfo?.username ?? '?'
-    const trimmedUsername = username.trim()
-    const firstUsernameCharacter = trimmedUsername.charAt(0)
-    return firstUsernameCharacter.toUpperCase()
-  })
+  const userInitial = computed(() => formatUserInitials(auth.userInfo?.username))
   const userDisplayName = computed(() => auth.userInfo?.username ?? t('nav.notLoggedIn'))
   const userDisplayNameCompact = computed(() => truncateDisplayText(userDisplayName.value, 14))
   const userRoleLabel = computed(() => {
     const role = resolveAuthorityRole(auth.userInfo?.permissions ?? [])
     return role ? t(authorityRoleLabelKeyMap[role]) : ''
   })
+
+  const TAB_ROOT_PATHS = new Set([
+    '/m/alerts',
+    '/m/approvals',
+    '/m/ops/summary',
+    '/m/jobs',
+    '/m/workers',
+  ])
+  const isSecondaryPage = computed(() => !TAB_ROOT_PATHS.has(route.path))
+  function handleBack() {
+    const hasBackEntry = !!(window.history.state && window.history.state.back)
+    if (hasBackEntry) {
+      router.back()
+      return
+    }
+    const fallback = route.path.startsWith('/m/jobs/') ? '/m/jobs' : '/m/ops/summary'
+    void router.replace(fallback)
+  }
 
   const title = computed(() => {
     // 移动端路由 meta 也写了中文 title;若桌面端 page.<key>.title 命中就走 i18n,
@@ -235,6 +322,11 @@
     }
   }
 
+  function openMyAccount() {
+    accountMenuOpen.value = false
+    void router.push('/m/account')
+  }
+
   let logoutSession = currentAuthSession()
   async function handleLogout() {
     const applied = await auth.logout(logoutSession)
@@ -255,32 +347,46 @@
 </script>
 
 <style scoped>
-  /* iOS Liquid Glass Navigation Bar:毛玻璃 + 内底高光 + safe area 状态栏留白 */
+  /* 沉浸式顶栏：静止时完全透明融入画布，滚动后再浮现毛玻璃底与细边 */
   .mobile-appbar {
     position: sticky;
     top: 0;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 16px;
-    padding-top: calc(env(safe-area-inset-top, 0) + 8px);
-    background: color-mix(in srgb, var(--color-bg-elevated) 86%, transparent);
-    backdrop-filter: saturate(180%) blur(28px);
-    -webkit-backdrop-filter: saturate(180%) blur(28px);
-    border-bottom: 1px solid var(--color-border-light);
-    /* Liquid Glass:内底 0.5px 白高光 → 玻璃下缘折射;首屏无阴影,滚动塌缩时再加 */
-    box-shadow:
-      inset 0 -0.5px 0 color-mix(in srgb, var(--color-bg-base) 64%, transparent),
-      inset 0 -8px 12px color-mix(in srgb, var(--color-bg-base) 18%, transparent);
+    padding: 6px 16px;
+    padding-top: calc(env(safe-area-inset-top, 0) + 6px);
+    background: transparent;
+    border-bottom: 1px solid transparent;
+    box-shadow: none;
+    transition:
+      padding 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+      background 0.22s ease,
+      border-color 0.22s ease,
+      box-shadow 0.22s ease;
     z-index: var(--z-app-bar);
   }
 
-  /* rim light:左右两端淡彩色辉光,对称 tabbar */
+  .mobile-appbar--compact {
+    padding-top: calc(env(safe-area-inset-top, 0) + 2px);
+    padding-bottom: 2px;
+  }
+
+  .mobile-appbar--compact .mobile-appbar__btn,
+  .mobile-appbar--compact .mobile-appbar__avatar-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  /* rim light:滚动态浮现左右淡辉光，静止态透明不抢画布 */
   .mobile-appbar::after {
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s ease;
     background:
       radial-gradient(
         circle at 0% 100%,
@@ -295,12 +401,27 @@
     mix-blend-mode: screen;
   }
 
-  /* 滚动塌缩:加投影拉开层级,inset 高光强度也增加 */
+  /* 滚动塌缩：浮现毛玻璃底 + 底部分隔线 + 轻量层级阴影 */
   .mobile-appbar--scrolled {
+    background: color-mix(in srgb, var(--ios-bg-elevated, #ffffff) 78%, transparent);
+    backdrop-filter: saturate(200%) blur(28px);
+    -webkit-backdrop-filter: saturate(200%) blur(28px);
+    border-bottom-color: var(--m-border-subtle, var(--color-border-light));
     box-shadow:
-      inset 0 -0.5px 0 color-mix(in srgb, var(--color-bg-base) 76%, transparent),
-      inset 0 -8px 12px color-mix(in srgb, var(--color-bg-base) 22%, transparent),
-      0 2px 12px color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+      inset 0 -0.5px 0 rgb(255 255 255 / 26%),
+      0 2px 12px rgb(15 23 42 / 8%);
+  }
+
+  .mobile-appbar--scrolled::after {
+    opacity: 1;
+  }
+
+  :global(html.dark .mobile-appbar.mobile-appbar--scrolled) {
+    background: color-mix(in srgb, #0f141e 78%, transparent);
+    border-bottom-color: rgb(255 255 255 / 8%);
+    box-shadow:
+      inset 0 -0.5px 0 rgb(255 255 255 / 8%),
+      0 4px 16px rgb(0 0 0 / 32%);
   }
 
   .mobile-appbar__left {
@@ -310,8 +431,77 @@
     min-width: 0;
   }
 
+  .mobile-appbar__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    transition: opacity 0.14s ease;
+  }
+
+  .mobile-appbar__brand:active {
+    opacity: 0.72;
+  }
+
+  .mobile-appbar__brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .mobile-appbar__brand-title {
+    color: var(--ios-label-primary, var(--color-text-primary));
+    font-size: 13.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-appbar__brand-sub {
+    color: var(--ios-label-tertiary, var(--color-text-tertiary));
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .mobile-appbar__logo {
     flex-shrink: 0;
+  }
+
+  .mobile-appbar__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 0 8px 0 2px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ios-blue, var(--color-primary));
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      background 0.14s ease,
+      opacity 0.12s ease;
+  }
+
+  .mobile-appbar__back:active {
+    background: var(--ios-fill-quaternary);
+    opacity: 0.7;
+  }
+
+  .mobile-appbar__back :deep(.el-icon) {
+    font-size: 18px;
   }
 
   /* iOS Compact Title:17px / -0.4 tracking;Large Title 由各页面 .m-page__title 承担。
@@ -324,11 +514,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  /* 滚动塌缩态:底部分隔线显出来(顶部 large title 已离开视线,需要视觉收口) */
-  .mobile-appbar--scrolled {
-    border-bottom-color: var(--color-border);
   }
 
   /* compact title fade-in 动画 */
@@ -349,8 +534,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border: none;
     border-radius: 50%;
     background: transparent;
@@ -367,69 +552,52 @@
     font-size: 22px;
   }
 
+  .mobile-appbar__right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .mobile-appbar__avatar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  .mobile-appbar__avatar-btn:active {
+    transform: scale(0.92);
+  }
+
+  .mobile-appbar__avatar-dot {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 72%, #4f46e5));
+    color: var(--button-primary-text);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary) 32%, transparent);
+  }
+
   .mobile-appbar__panel {
-    padding: 4px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     color: var(--color-text-primary);
     font-family:
       -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
-  }
-
-  :global(.mobile-appbar__popover.el-popover) {
-    border-color: var(--color-border);
-    background: var(--color-bg-elevated);
-    color: var(--color-text-primary);
-  }
-
-  :global(.mobile-appbar__popover .el-popper__arrow::before) {
-    border-color: var(--color-border);
-    background: var(--color-bg-elevated);
-  }
-
-  .mobile-appbar__row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 4px;
-    font-size: 15px;
-  }
-
-  .mobile-appbar__key {
-    color: var(--color-text-secondary);
-  }
-
-  .mobile-appbar__val {
-    color: var(--color-text-primary);
-    font-weight: 400;
-    max-width: 140px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .mobile-appbar__link {
-    display: block;
-    padding: 12px 4px;
-    font-size: 16px;
-    font-weight: 400;
-    color: var(--color-primary);
-    cursor: pointer;
-    transition: opacity 0.1s ease;
-  }
-
-  .mobile-appbar__link:active {
-    opacity: 0.5;
-  }
-
-  .mobile-appbar__link--danger {
-    color: var(--color-danger);
-  }
-
-  .mobile-appbar__tenant {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 6px 4px;
   }
 
   .mobile-appbar__identity {
@@ -437,26 +605,31 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
-    padding: 4px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border-radius: 12px;
+    background: var(--color-bg-subtle);
   }
 
   .mobile-appbar__identity-avatar {
     display: grid;
     flex: 0 0 auto;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     background: var(--color-primary);
     color: var(--button-primary-text);
     font-size: 13px;
     font-weight: 700;
+    letter-spacing: 0.02em;
   }
 
   .mobile-appbar__identity-meta {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
+    gap: 2px;
     min-width: 0;
     line-height: 1.25;
   }
@@ -471,48 +644,236 @@
   .mobile-appbar__identity-name {
     color: var(--color-text-primary);
     font-size: 14px;
+    font-weight: 600;
   }
 
   .mobile-appbar__identity-role {
+    color: var(--color-text-secondary);
+    font-size: 12px;
+  }
+
+  .mobile-appbar__section {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mobile-appbar__control-row,
+  .mobile-appbar__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+
+  .mobile-appbar__key {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+  }
+
+  .mobile-appbar__val {
+    color: var(--color-text-primary);
+    font-weight: 500;
+    max-width: 172px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-appbar__val-pill {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .mobile-appbar__chevron {
     color: var(--color-text-tertiary);
-    font-size: 11px;
+    font-size: 15px;
+    flex-shrink: 0;
   }
 
   .mobile-appbar__divider {
-    margin: var(--space-sm) 0;
+    margin: 6px 0;
+    border-color: var(--color-border-light);
   }
 
+  .mobile-appbar__tenant-select,
   .mobile-appbar__timezone-select {
-    width: 166px;
-    flex: 0 0 auto;
+    width: 176px;
+    flex: 0 0 176px;
+  }
+
+  .mobile-appbar__tenant-select :deep(.el-select),
+  .mobile-appbar__timezone-select :deep(.el-select) {
+    width: 100%;
   }
 
   .mobile-appbar__timezone-hint {
-    margin: -2px 4px 8px;
+    margin: 2px 8px 4px;
     color: var(--color-text-tertiary);
     font-size: 11px;
-    line-height: 1.5;
+    line-height: 1.45;
   }
 
   .mobile-appbar__row--clickable {
     width: 100%;
     border: 0;
     background: transparent;
-    color: inherit;
+    color: var(--color-text-primary);
     font: inherit;
     text-align: left;
     cursor: pointer;
-    border-radius: 6px;
+    border-radius: 10px;
     transition: background 0.15s ease;
   }
 
+  .mobile-appbar__row--clickable .mobile-appbar__key {
+    color: var(--color-text-primary);
+  }
+
+  .mobile-appbar__row--clickable:hover,
   .mobile-appbar__row--clickable:active {
-    background: var(--el-fill-color-light);
+    background: var(--color-bg-subtle);
   }
 
   .mobile-appbar__icon {
-    margin-right: 6px;
-    vertical-align: -2px;
+    flex-shrink: 0;
+    color: var(--color-text-secondary);
+    font-size: 16px;
+  }
+
+  .mobile-appbar__footer {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border-light);
+  }
+
+  .mobile-appbar__logout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+    color: var(--color-danger);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      opacity 0.12s ease;
+  }
+
+  .mobile-appbar__logout:hover,
+  .mobile-appbar__logout:active {
+    background: color-mix(in srgb, var(--color-danger) 16%, transparent);
+  }
+
+  .mobile-appbar__logout-icon {
     font-size: 15px;
+  }
+</style>
+
+<style>
+  /* Teleport 到 body 的账号底部抽屉（Bottom Sheet） */
+  .mobile-appbar__sheet-mask {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgb(15 23 42 / 42%);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .mobile-appbar__sheet {
+    width: 100%;
+    max-width: 460px;
+    max-height: 85dvh;
+    overflow-y: auto;
+    padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0));
+    border-radius: 24px 24px 0 0;
+    background: var(--color-bg-elevated);
+    color: var(--color-text-primary);
+    box-shadow:
+      0 -12px 36px rgb(15 23 42 / 20%),
+      inset 0 1px 0 rgb(255 255 255 / 60%);
+  }
+
+  html.dark .mobile-appbar__sheet {
+    background: #141923;
+    box-shadow:
+      0 -14px 40px rgb(0 0 0 / 60%),
+      inset 0 1px 0 rgb(255 255 255 / 10%);
+  }
+
+  .mobile-appbar__sheet-handle {
+    width: 38px;
+    height: 4px;
+    margin: 0 auto 12px;
+    border-radius: 999px;
+    background: var(--color-border);
+  }
+
+  .mobile-appbar__sheet .mobile-appbar__tenant-select,
+  .mobile-appbar__sheet .mobile-appbar__timezone-select {
+    width: min(56vw, 200px);
+    flex: 0 0 auto;
+  }
+
+  .mobile-appbar__sheet .mobile-appbar__tenant-select .el-select,
+  .mobile-appbar__sheet .mobile-appbar__timezone-select .el-select {
+    width: 100% !important;
+  }
+
+  .account-sheet-enter-active,
+  .account-sheet-leave-active {
+    transition: opacity 0.22s ease;
+  }
+
+  .account-sheet-enter-active .mobile-appbar__sheet,
+  .account-sheet-leave-active .mobile-appbar__sheet {
+    transition:
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.22s ease;
+  }
+
+  .account-sheet-enter-from,
+  .account-sheet-leave-to {
+    opacity: 0;
+  }
+
+  .account-sheet-enter-from .mobile-appbar__sheet,
+  .account-sheet-leave-to .mobile-appbar__sheet {
+    transform: translateY(24px) scale(0.985);
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .account-sheet-enter-active,
+    .account-sheet-leave-active,
+    .account-sheet-enter-active .mobile-appbar__sheet,
+    .account-sheet-leave-active .mobile-appbar__sheet {
+      transition: none;
+    }
   }
 </style>

@@ -135,6 +135,11 @@ export default {
     filesQuick: 'Files',
     catchupQuick: 'Catch-up',
     outboxQuick: 'Outbox',
+    heroHealthy: 'All systems steady',
+    heroAttention: '{n} items need attention',
+    heroSubtitleHealthy: 'No failed runs or critical alerts',
+    heroSubtitleAttention: 'Review failed runs, alerts, and pending approvals first',
+    scopeHintToggle: 'Scope & calculation note',
   },
   approvals: {
     sectionLabel: 'Approval category',
@@ -261,7 +266,10 @@ export default {
     legacyNoApprovalNo: 'This request has no approval number and is read-only',
   },
   appBar: {
+    back: 'Back',
     accountMenu: 'Account menu',
+    quickSearch: 'Quick search',
+    myAccount: 'My account',
     user: 'User',
     role: 'Role',
     localeZh: '中文',

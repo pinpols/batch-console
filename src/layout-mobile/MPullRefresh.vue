@@ -149,4 +149,15 @@
       transform: rotate(360deg);
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m-pull__content,
+    .m-pull__indicator {
+      transition: none;
+    }
+
+    .m-pull__icon--rotating {
+      animation: none;
+    }
+  }
 </style>

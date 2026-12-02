@@ -2,6 +2,7 @@
   <nav
     v-if="tabs.length"
     class="mobile-tab-bar"
+    :class="{ 'mobile-tab-bar--compact': compact }"
     role="navigation"
     :aria-label="t('nav.mobileTab.ariaLabel')"
     :style="{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }"
@@ -15,7 +16,7 @@
     >
       <div class="mobile-tab__icon-wrap">
         <el-icon class="mobile-tab__icon">
-          <component :is="isActive(tab.path) ? tab.iconFilled : tab.icon" />
+          <component :is="tab.icon" />
         </el-icon>
         <span
           v-if="badgeOf(tab.path) > 0"
@@ -35,20 +36,17 @@
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
-    BarChart3 as Histogram,
-    BarChart3 as DataAnalysis,
-    Stamp,
-    ClipboardList as Memo,
-    TriangleAlert as Warning,
-    TriangleAlert as WarningFilled,
-    Monitor,
-    SlidersHorizontal as Operation,
+    Activity,
+    BarChart3,
+    ClipboardCheck,
     Cpu,
-    Coins as Coin,
+    TriangleAlert,
   } from '@lucide/vue'
   import { useMobileBadgesStore } from '@/stores/mobileBadges'
   import { usePermissionStore } from '@/stores/permission'
   import { mobileMenuAccess } from '@/router/mobileMenuAccess'
+
+  withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
 
   const route = useRoute()
   const badges = useMobileBadgesStore()
@@ -68,43 +66,37 @@
    *
    * 这是产品决策,不是遗漏。改动前请先确认是否需要把某条提升为常驻 Tab。
    */
-  // iOS Tab Bar:每个 tab 给 line/filled 一对图标,active 时切换到 filled
-  // Element Plus icons 集成对偶有限,这里挑接近 SF Symbols line/fill 视觉的成对图标
+  // 每个 Tab 保持单一稳定图标语义，避免切换选中态时图标隐喻突变。
   const allTabs = [
     {
       path: '/m/alerts',
       routeName: 'm-alerts',
       labelKey: 'nav.mobileTab.alerts',
-      icon: Warning,
-      iconFilled: WarningFilled,
+      icon: TriangleAlert,
     },
     {
       path: '/m/approvals',
       routeName: 'm-approvals',
       labelKey: 'nav.mobileTab.approvals',
-      icon: Memo,
-      iconFilled: Stamp,
+      icon: ClipboardCheck,
     },
     {
       path: '/m/ops/summary',
       routeName: 'm-ops-summary',
       labelKey: 'nav.mobileTab.summary',
-      icon: DataAnalysis,
-      iconFilled: Histogram,
+      icon: BarChart3,
     },
     {
       path: '/m/jobs',
       routeName: 'm-jobs',
       labelKey: 'nav.mobileTab.jobs',
-      icon: Operation,
-      iconFilled: Monitor,
+      icon: Activity,
     },
     {
       path: '/m/workers',
       routeName: 'm-workers',
       labelKey: 'nav.mobileTab.workers',
-      icon: Coin,
-      iconFilled: Cpu,
+      icon: Cpu,
     },
   ]
 
@@ -134,59 +126,47 @@
 </script>
 
 <style scoped>
-  /* iOS Liquid Glass Tab Bar:毛玻璃底 + 内顶高光 + rim glow + safe-area 留白 */
+  /* 现代悬浮毛玻璃胶囊 Dock：宽度对齐卡片、通透毛玻璃、下滑自动收缩为紧凑图标条 */
   .mobile-tab-bar {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 16px;
+    right: 16px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0));
+    max-width: 380px;
+    margin: 0 auto;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    background: color-mix(in srgb, #ffffff 72%, transparent 28%);
-    backdrop-filter: saturate(180%) blur(28px);
-    -webkit-backdrop-filter: saturate(180%) blur(28px);
-    border-top: 0.5px solid rgb(60 60 67 / 18%);
-    /* 液态玻璃效果：
-       1) inset 顶部 1px 半透白 → 玻璃顶缘折射 highlight
-       2) inset 顶部 6px 极淡白渐变 → specular(模拟漫反射)
-       3) 外向上阴影抬起 */
+    gap: 2px;
+    padding: 5px;
+    border-radius: 24px;
+    background: color-mix(in srgb, #ffffff 66%, transparent);
+    backdrop-filter: saturate(200%) blur(28px);
+    -webkit-backdrop-filter: saturate(200%) blur(28px);
+    border: 1px solid rgb(255 255 255 / 68%);
     box-shadow:
-      inset 0 0.5px 0 rgb(255 255 255 / 80%),
-      inset 0 6px 12px rgb(255 255 255 / 20%),
-      0 -2px 12px rgb(0 0 0 / 6%);
-    padding-bottom: env(safe-area-inset-bottom, 0);
+      0 10px 30px rgb(15 23 42 / 14%),
+      0 2px 6px rgb(15 23 42 / 6%),
+      inset 0 1px 0 rgb(255 255 255 / 80%);
+    transition:
+      max-width 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+      padding 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+      transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+      border-radius 0.24s ease;
     z-index: var(--z-tab-bar);
-    position: fixed; /* override 安全 */
   }
 
-  /* rim light:左右两端微淡彩色辉光 — Liquid Glass 标志性边缘 chromatic aberration */
-  .mobile-tab-bar::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background:
-      radial-gradient(circle at 0% 0%, rgb(0 122 255 / 8%) 0%, transparent 35%),
-      radial-gradient(circle at 100% 0%, rgb(90 200 250 / 8%) 0%, transparent 35%);
-    mix-blend-mode: screen;
-  }
-
-  /* 暗色 Liquid Glass:把 inset 高光透明度调高一倍,黑底上才看得见折射 */
   :global(html.dark .mobile-tab-bar) {
-    background: color-mix(in srgb, #10151d 88%, transparent 12%);
-    border-top: 0.5px solid rgb(148 163 184 / 28%);
+    background: color-mix(in srgb, #141923 64%, transparent);
+    border-color: rgb(255 255 255 / 14%);
     box-shadow:
-      inset 0 0.5px 0 rgb(255 255 255 / 16%),
-      inset 0 6px 12px rgb(96 165 250 / 5%),
-      0 -1px 0 rgb(255 255 255 / 4%),
-      0 -8px 24px rgb(0 0 0 / 50%);
+      0 12px 34px rgb(0 0 0 / 52%),
+      inset 0 1px 0 rgb(255 255 255 / 14%);
   }
 
-  :global(html.dark .mobile-tab-bar::before) {
-    background:
-      radial-gradient(circle at 0% 0%, rgb(10 132 255 / 14%) 0%, transparent 40%),
-      radial-gradient(circle at 100% 0%, rgb(94 92 230 / 12%) 0%, transparent 40%);
+  .mobile-tab-bar--compact {
+    max-width: 296px;
+    padding: 4px;
+    border-radius: 999px;
   }
 
   .mobile-tab {
@@ -195,21 +175,32 @@
     align-items: center;
     justify-content: center;
     gap: 3px;
+    min-height: 48px;
     padding: 7px 4px 5px;
-    color: rgb(60 60 67 / 60%);
+    border-radius: 18px;
+    color: var(--ios-label-secondary);
     text-decoration: none;
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.01em;
     font-weight: 500;
-    transition: color 0.1s ease;
+    transition:
+      color 0.16s ease,
+      background 0.16s ease,
+      min-height 0.22s ease,
+      padding 0.22s ease,
+      transform 0.1s ease;
   }
 
-  :global(html.dark .mobile-tab) {
-    color: rgb(235 235 245 / 60%);
+  .mobile-tab-bar--compact .mobile-tab {
+    min-height: 40px;
+    padding: 6px 4px;
+    gap: 0;
+    border-radius: 999px;
   }
 
   .mobile-tab:active {
-    opacity: 0.5;
+    transform: scale(0.95);
+    opacity: 0.75;
   }
 
   .mobile-tab__icon-wrap {
@@ -218,41 +209,54 @@
   }
 
   .mobile-tab__icon {
-    font-size: 26px;
+    font-size: 20px;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mobile-tab--active .mobile-tab__icon {
+    transform: translateY(-1px) scale(1.07);
   }
 
   .mobile-tab__badge {
     position: absolute;
-    top: -5px;
-    right: -10px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 9px;
-    background: #ff3b30;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 18px;
+    top: -6px;
+    right: -14px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--ios-red);
+    color: var(--ios-on-danger);
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 16px;
     letter-spacing: 0;
     text-align: center;
-    box-shadow: 0 0 0 1.5px #ffffff;
-  }
-
-  :global(html.dark .mobile-tab__badge) {
-    box-shadow: 0 0 0 1.5px #1c1c1e;
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ios-bg-elevated) 85%, transparent);
+    pointer-events: none;
   }
 
   .mobile-tab__badge--danger {
-    background: #ff3b30;
+    background: var(--ios-red);
   }
 
   .mobile-tab__label {
     font-weight: 500;
+    max-height: 16px;
+    overflow: hidden;
+    transition:
+      max-height 0.2s ease,
+      opacity 0.18s ease;
+  }
+
+  .mobile-tab-bar--compact .mobile-tab__label {
+    max-height: 0;
+    opacity: 0;
   }
 
   .mobile-tab--active {
-    color: #007aff;
+    background: color-mix(in srgb, var(--ios-blue) 14%, transparent);
+    color: var(--ios-blue);
   }
 
   .mobile-tab--active .mobile-tab__label {
