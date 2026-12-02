@@ -5500,6 +5500,17 @@ const messages: Messages = {
     descOutboxDeliveries: 'Delivery logs and downstream responses',
   },
   filePipelineObservability: {
+    noLiveSample: 'No live sample',
+    checkpointRows: 'Checkpoint: {count} rows',
+    lastAdvance: 'Last advance {time}',
+    externalOutcomeUnknown: 'External outcome is unknown. Verify the result before retrying.',
+    milestones: {
+      COMPUTING: 'Computing',
+      WRITING_STAGING: 'Writing staging data',
+      PUBLISHING: 'Publishing',
+      CLEANING_STAGING: 'Cleaning up staging',
+      SYNCING_FILE: 'Syncing file',
+    },
     recordsLoadFailed: 'Could not load records. The displayed data may be out of date.',
     stageVersionUnavailable:
       'The stage version for this pipeline run cannot be verified. Only observed stages are shown; missing stages are not inferred.',

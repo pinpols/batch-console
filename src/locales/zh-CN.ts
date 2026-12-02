@@ -5481,6 +5481,17 @@ export default {
     descOutboxDeliveries: '投递日志与下游响应',
   },
   filePipelineObservability: {
+    noLiveSample: '暂无实时样本',
+    checkpointRows: '可续跑 {count} 行',
+    lastAdvance: '最近推进 {time}',
+    externalOutcomeUnknown: '外部执行结果未知，请先核对实际结果。',
+    milestones: {
+      COMPUTING: '计算中',
+      WRITING_STAGING: '写入暂存中',
+      PUBLISHING: '发布中',
+      CLEANING_STAGING: '清理暂存中',
+      SYNCING_FILE: '同步文件中',
+    },
     recordsLoadFailed: '记录加载失败，当前显示的内容可能不是最新数据。',
     stageVersionUnavailable:
       '无法核实该流水线运行的阶段版本，以下只展示实际阶段记录，不推断未执行阶段。',
