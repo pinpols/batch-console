@@ -221,17 +221,17 @@
 
   .mobile-tab__badge {
     position: absolute;
-    top: -7px;
-    right: -16px;
-    min-width: 16px;
-    height: 16px;
+    top: -8px;
+    right: -18px;
+    min-width: 15px;
+    height: 15px;
     padding: 0 4px;
     border-radius: 999px;
     background: var(--ios-red);
     color: var(--ios-on-danger);
-    font-size: 9.5px;
+    font-size: 9px;
     font-weight: 700;
-    line-height: 16px;
+    line-height: 15px;
     letter-spacing: 0;
     text-align: center;
     box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ios-bg-elevated) 85%, transparent);
