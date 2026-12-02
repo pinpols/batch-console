@@ -126,27 +126,28 @@
 </script>
 
 <style scoped>
-  /* 现代悬浮毛玻璃胶囊 Dock：贴近底部安全区、通透毛玻璃、下滑自动收缩为紧凑图标条 */
+  /* 液态毛玻璃悬浮胶囊 Dock：紧贴底部安全区、高通透折射 + 顶部高光棱线 */
   .mobile-tab-bar {
     position: fixed;
-    left: 16px;
-    right: 16px;
-    bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 6px));
-    max-width: 380px;
+    left: 14px;
+    right: 14px;
+    bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 18px));
+    max-width: 384px;
     margin: 0 auto;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 2px;
     padding: 5px;
-    border-radius: 24px;
-    background: color-mix(in srgb, #ffffff 66%, transparent);
-    backdrop-filter: saturate(200%) blur(28px);
-    -webkit-backdrop-filter: saturate(200%) blur(28px);
-    border: 1px solid rgb(255 255 255 / 68%);
+    border-radius: 26px;
+    background: color-mix(in srgb, #ffffff 54%, transparent);
+    backdrop-filter: saturate(220%) blur(32px);
+    -webkit-backdrop-filter: saturate(220%) blur(32px);
+    border: 1px solid rgb(255 255 255 / 78%);
     box-shadow:
-      0 10px 30px rgb(15 23 42 / 14%),
-      0 2px 6px rgb(15 23 42 / 6%),
-      inset 0 1px 0 rgb(255 255 255 / 80%);
+      0 8px 28px rgb(15 23 42 / 12%),
+      0 2px 6px rgb(15 23 42 / 5%),
+      inset 0 1px 0 rgb(255 255 255 / 92%),
+      inset 0 -0.5px 0 rgb(15 23 42 / 6%);
     transition:
       max-width 0.24s cubic-bezier(0.32, 0.72, 0, 1),
       padding 0.24s cubic-bezier(0.32, 0.72, 0, 1),
@@ -156,11 +157,12 @@
   }
 
   :global(html.dark .mobile-tab-bar) {
-    background: color-mix(in srgb, #141923 64%, transparent);
-    border-color: rgb(255 255 255 / 14%);
+    background: color-mix(in srgb, #141923 56%, transparent);
+    border-color: rgb(255 255 255 / 16%);
     box-shadow:
-      0 12px 34px rgb(0 0 0 / 52%),
-      inset 0 1px 0 rgb(255 255 255 / 14%);
+      0 12px 36px rgb(0 0 0 / 54%),
+      inset 0 1px 0 rgb(255 255 255 / 20%),
+      inset 0 -0.5px 0 rgb(255 255 255 / 6%);
   }
 
   .mobile-tab-bar--compact {
@@ -255,8 +257,16 @@
   }
 
   .mobile-tab--active {
-    background: color-mix(in srgb, var(--ios-blue) 14%, transparent);
+    background: color-mix(in srgb, var(--ios-blue) 12%, rgb(255 255 255 / 55%));
     color: var(--ios-blue);
+    box-shadow:
+      inset 0 0.5px 0 rgb(255 255 255 / 85%),
+      0 1px 3px color-mix(in srgb, var(--ios-blue) 12%, transparent);
+  }
+
+  :global(html.dark .mobile-tab.mobile-tab--active) {
+    background: color-mix(in srgb, var(--ios-blue) 18%, rgb(255 255 255 / 6%));
+    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 16%);
   }
 
   .mobile-tab--active .mobile-tab__label {

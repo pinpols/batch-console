@@ -228,18 +228,18 @@
     background: color-mix(in srgb, var(--color-fill-light) 78%, transparent);
   }
 
-  /* 底部为悬浮胶囊 Dock + Home Indicator 留足安全滚动空间，并在 Dock 下方铺柔和画布渐变防止卡片从底缘穿帮 */
+  /* 底部为悬浮胶囊 Dock + Home Indicator 留足安全滚动空间，底部轻渐变既防穿帮又保留毛玻璃折射感 */
   .mobile-layout::after {
     content: '';
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
-    height: calc(74px + env(safe-area-inset-bottom, 0px));
+    height: calc(46px + env(safe-area-inset-bottom, 0px));
     background: linear-gradient(
       to top,
-      var(--ios-bg-grouped) 38%,
-      color-mix(in srgb, var(--ios-bg-grouped) 76%, transparent) 68%,
+      var(--ios-bg-grouped) 24%,
+      color-mix(in srgb, var(--ios-bg-grouped) 60%, transparent) 58%,
       transparent 100%
     );
     pointer-events: none;
