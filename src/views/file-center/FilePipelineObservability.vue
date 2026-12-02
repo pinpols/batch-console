@@ -257,6 +257,13 @@
           >
             <template #default="{ row }">
               {{ formatTotalEta(row as ConsoleFilePipelineStepResponse) }}
+              <StageProgressDetails
+                :sample="progressByStepId.get(row.id)"
+                :running="
+                  currentStep(row as ConsoleFilePipelineStepResponse).stepStatus === 'RUNNING'
+                "
+                :now="progressNow"
+              />
             </template>
           </el-table-column>
           <DatetimeColumn
@@ -343,7 +350,7 @@
             width="120"
           >
             <template #default="{ row }">
-              <StatusTag :value="String(row.dispatchStatus ?? '')" category="outboxPublishStatus" />
+              <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
             </template>
           </el-table-column>
           <el-table-column
@@ -373,8 +380,17 @@
           <el-table-column
             prop="receiptStatus"
             :label="t('filePipelineObservability.colReceipt')"
-            width="100"
-          />
+            width="120"
+          >
+            <template #default="{ row }">
+              <StatusTag
+                v-if="row.receiptStatus"
+                :value="row.receiptStatus"
+                category="fileReceipt"
+              />
+              <span v-else>—</span>
+            </template>
+          </el-table-column>
           <el-table-column
             prop="receiptCode"
             :label="t('filePipelineObservability.colReceiptCode')"
@@ -545,6 +561,8 @@
   import { useLivePipelineProgress } from '@/composables/useLivePipelineProgress'
   import { processedCountFromSummary } from '@/utils/pipelineStepSummary'
   import { fmtNumber } from '@/utils/number'
+  import StageProgressDetails from '@/components/common/StageProgressDetails.vue'
+  import { isProgressHeartbeatStale, useProgressClock } from '@/composables/useProgressClock'
   import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import { pipelineStageCodes } from './pipelineStageModel'
@@ -768,7 +786,9 @@
       fileSummaryUnavailable.value = false
     }
   })
-  const HEARTBEAT_STALL_MS = 90_000
+  const progressNow = useProgressClock(
+    () => activeTab.value === 'steps' && showProgressColumns.value,
+  )
 
   function formatRowsCompact(n: number): string {
     if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
@@ -777,10 +797,9 @@
   }
 
   function formatProcessed(row: ConsoleFilePipelineStepResponse): string {
-    // 运行中步骤:优先实时 cache(若 BE 实时端点可用);完成步骤:回落 outputSummary 计数
-    // (见 utils/pipelineStepSummary —— 完成步骤的计数本就在响应里,无需 BE 端点)。
     const prog = progressByStepId.value.get(row.id)
-    if (prog && prog.rowsProcessed != null) return fmtNumber(prog.rowsProcessed)
+    if (prog?.rowsProcessed != null) return fmtNumber(prog.rowsProcessed)
+    if (currentStep(row).stepStatus !== 'SUCCESS') return '—'
     const fromSummary = processedCountFromSummary(row.stageCode, row.outputSummary)
     if (fromSummary != null) return fmtNumber(fromSummary)
     return '—'
@@ -796,12 +815,7 @@
     if (!prog || prog.totalRowsHint == null) return '—'
     const totalStr = formatRowsCompact(prog.totalRowsHint)
 
-    // 心跳停滞:文本切「无响应」
-    const heartbeatIsStalled =
-      prog.lastHeartbeatAt != null && Date.now() - prog.lastHeartbeatAt > HEARTBEAT_STALL_MS
-    if (heartbeatIsStalled) {
-      return `${totalStr} · ${t('common.etaStalled')}`
-    }
+    if (isProgressHeartbeatStale(prog.lastHeartbeatAt, progressNow.value)) return totalStr
     const minutes = progress.estimateMinutes(prog)
     return minutes == null ? totalStr : `${totalStr} · ${t('common.etaPattern', { minutes })}`
   }

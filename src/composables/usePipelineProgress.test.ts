@@ -37,11 +37,13 @@ describe('usePipelineProgress', () => {
     const response = sample()
     const step = response.steps![0]
     step.totalRowsHint = 100
+    step.lastHeartbeatAt = 0
     vi.mocked(queryPipelineProgress).mockResolvedValue(response)
     await progress.refresh([1])
     expect(progress.estimateMinutes(step)).toBeNull()
     now.mockReturnValue(60_000)
     step.rowsProcessed = 40
+    step.lastHeartbeatAt = 60_000
     await progress.refresh([1])
     expect(progress.estimateMinutes(step)).toBe(2)
     expect(progress.estimateMinutes({ ...step, rowsProcessed: null })).toBeNull()
@@ -54,6 +56,38 @@ describe('usePipelineProgress', () => {
     now.mockReturnValue(90_000)
     await progress.refresh([1])
     expect(progress.estimateMinutes(step)).toBeNull()
+  })
+
+  it('ignores other pipelines updating repeatedly with the same heartbeat', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(0)
+    const response = sample()
+    const step = response.steps![0]
+    step.totalRowsHint = 100
+    step.lastHeartbeatAt = 0
+    progress.acceptSnapshot([response], 0)
+    for (let time = 2_000; time < 60_000; time += 2_000) {
+      now.mockReturnValue(time)
+      progress.acceptSnapshot([response, sample(2, time)], time)
+    }
+    now.mockReturnValue(60_000)
+    step.lastHeartbeatAt = 60_000
+    step.rowsProcessed = 40
+    progress.acceptSnapshot([response], 60_000)
+    expect(progress.estimateMinutes(step)).toBe(2)
+  })
+
+  it('keeps ETA history when browser clock is ahead of server heartbeat timestamps', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(600_000)
+    const response = sample()
+    const step = response.steps![0]
+    step.totalRowsHint = 100
+    step.lastHeartbeatAt = 10_000
+    progress.acceptSnapshot([response], 600_000)
+    now.mockReturnValue(660_000)
+    step.rowsProcessed = 40
+    step.lastHeartbeatAt = 70_000
+    progress.acceptSnapshot([response], 660_000)
+    expect(progress.estimateMinutes(step)).toBe(2)
   })
 
   it('deduplicates pipelines and preserves unknown totals without fabricating values', async () => {

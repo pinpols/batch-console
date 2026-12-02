@@ -100,8 +100,14 @@
           >
           <el-table-column prop="runSeq" :label="t('jobProgress.attempt')" width="90" />
           <el-table-column :label="t('jobProgress.processed')" min-width="120"
-            ><template #default="{ row }">{{ row.rowsProcessed ?? '—' }}</template></el-table-column
-          >
+            ><template #default="{ row }">
+              {{ row.rowsProcessed != null ? fmtNumber(row.rowsProcessed) : '—' }}
+              <StageProgressDetails
+                :sample="row as JobExecutionProgress['stages'][number]"
+                :running="row.stageStatus === 'RUNNING'"
+                :now="progressNow"
+              /> </template
+          ></el-table-column>
           <el-table-column prop="errorCode" :label="t('workflowProgress.blocker')" min-width="160">
             <template #default="{ row }"
               ><span class="wrap-cell">{{ row.errorCode || '—' }}</span></template
@@ -123,6 +129,9 @@
   import SectionCard from '@/components/common/SectionCard.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import DataState from '@/components/common/DataState.vue'
+  import StageProgressDetails from '@/components/common/StageProgressDetails.vue'
+  import { useProgressClock } from '@/composables/useProgressClock'
+  import { fmtNumber } from '@/utils/number'
   import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
   import WorkflowMiniDag from '@/components/workflow/WorkflowMiniDag.vue'
   import ExecutionAttentionLinks from '@/components/workflow/ExecutionAttentionLinks.vue'
@@ -137,6 +146,9 @@
   const { progress, status, error, loading, lastRefreshedAt } = useJobExecutionProgress(
     () => tenant.tenantId,
     () => props.jobId,
+  )
+  const progressNow = useProgressClock(
+    () => progress.value?.stages.some((stage) => stage.stageStatus === 'RUNNING') ?? false,
   )
   watch(progress, (data) => {
     if (data) emit('snapshot', data)

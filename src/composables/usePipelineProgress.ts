@@ -25,15 +25,27 @@ export function usePipelineProgress(tenantId: () => string) {
   }
 
   function recordHistory() {
-    const now = Date.now()
     for (const id of history.keys()) {
       if (!byStepId.value.has(id)) history.delete(id)
     }
     for (const [id, sample] of byStepId.value) {
-      if (sample.rowsProcessed == null) continue
+      if (
+        sample.rowsProcessed == null ||
+        sample.totalRowsHint == null ||
+        sample.lastHeartbeatAt == null
+      ) {
+        history.delete(id)
+        continue
+      }
       const samples = history.get(id) ?? []
-      samples.push({ ts: now, processed: sample.rowsProcessed })
-      const recentSamples = samples.filter((s) => s.ts >= now - HISTORY_WINDOW_MS * 2)
+      const previous = samples.at(-1)
+      if (previous && sample.lastHeartbeatAt <= previous.ts) continue
+      if (previous && sample.rowsProcessed < previous.processed) samples.length = 0
+      samples.push({ ts: sample.lastHeartbeatAt, processed: sample.rowsProcessed })
+      // 采样点使用服务端心跳时间，窗口裁剪也保持同一时钟域，避免浏览器与服务端时钟偏差清空历史。
+      const recentSamples = samples.filter(
+        (s) => s.ts >= sample.lastHeartbeatAt! - HISTORY_WINDOW_MS * 2,
+      )
       const boundedSamples = recentSamples.slice(-MAX_HISTORY_SAMPLES)
       history.set(id, boundedSamples)
     }
