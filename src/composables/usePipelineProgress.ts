@@ -30,9 +30,19 @@ export function usePipelineProgress(tenantId: () => string) {
       if (!byStepId.value.has(id)) history.delete(id)
     }
     for (const [id, sample] of byStepId.value) {
-      if (sample.rowsProcessed == null) continue
+      if (
+        sample.rowsProcessed == null ||
+        sample.totalRowsHint == null ||
+        sample.lastHeartbeatAt == null
+      ) {
+        history.delete(id)
+        continue
+      }
       const samples = history.get(id) ?? []
-      samples.push({ ts: now, processed: sample.rowsProcessed })
+      const previous = samples.at(-1)
+      if (previous && sample.lastHeartbeatAt <= previous.ts) continue
+      if (previous && sample.rowsProcessed < previous.processed) samples.length = 0
+      samples.push({ ts: sample.lastHeartbeatAt, processed: sample.rowsProcessed })
       const recentSamples = samples.filter((s) => s.ts >= now - HISTORY_WINDOW_MS * 2)
       const boundedSamples = recentSamples.slice(-MAX_HISTORY_SAMPLES)
       history.set(id, boundedSamples)

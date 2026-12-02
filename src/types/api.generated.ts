@@ -10739,6 +10739,9 @@ export interface components {
       /** @description Latest attempt per stage; historical attempts stay in the paginated step query. */
       steps: components['schemas']['PipelineExecutionStepProgress'][]
     }
+    /** @enum {string|null} */
+    PipelineProgressMilestone:
+      'COMPUTING' | 'WRITING_STAGING' | 'PUBLISHING' | 'CLEANING_STAGING' | 'SYNCING_FILE' | null
     PipelineExecutionStepProgress: {
       /** Format: int64 */
       stepId: number
@@ -10755,6 +10758,13 @@ export interface components {
       totalRowsHint?: number | null
       /** Format: int64 */
       lastHeartbeatAt?: number | null
+      /** Format: int64 */
+      checkpointRows?: number | null
+      /** Format: int64 */
+      checkpointUpdatedAt?: number | null
+      /** Format: int64 */
+      lastAdvanceAt?: number | null
+      milestone?: components['schemas']['PipelineProgressMilestone']
     }
     JobExecutionProgress: {
       tenantId: string
@@ -10800,6 +10810,13 @@ export interface components {
       rowsProcessed?: number | null
       /** Format: date-time */
       lastHeartbeatAt?: string | null
+      /** Format: int64 */
+      checkpointRows?: number | null
+      /** Format: date-time */
+      checkpointUpdatedAt?: string | null
+      /** Format: date-time */
+      lastAdvanceAt?: string | null
+      milestone?: components['schemas']['PipelineProgressMilestone']
       errorCode?: string | null
     }
     WorkflowExecutionProgress: {
@@ -19116,13 +19133,20 @@ export interface operations {
                 stageCode?: string
                 /**
                  * Format: int64
-                 * @description 实时已处理行数;持久 checkpoint 为空时服务端按当前 worker 从 orchestrator 内存 cache 桥接补上,均无则 null
+                 * @description 当前执行的处理数或当前步骤的成功产出。
                  */
                 rowsProcessed?: number | null
                 /** Format: int64 */
                 totalRowsHint?: number | null
                 /** Format: int64 */
                 lastHeartbeatAt?: number | null
+                /** Format: int64 */
+                checkpointRows?: number | null
+                /** Format: int64 */
+                checkpointUpdatedAt?: number | null
+                /** Format: int64 */
+                lastAdvanceAt?: number | null
+                milestone?: components['schemas']['PipelineProgressMilestone']
                 stepStatus?: string | null
                 runSeq?: number | null
                 errorCode?: string | null
