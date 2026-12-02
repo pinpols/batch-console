@@ -1,18 +1,21 @@
 <template>
-  <div v-if="sample" class="stage-progress-details">
-    <div v-if="running && sample.milestone">
-      {{ t(`filePipelineObservability.milestones.${sample.milestone}`) }}
+  <div v-if="hasDetails" class="stage-progress-details">
+    <div v-if="running && sample?.milestone">
+      {{ milestoneLabel(sample.milestone) }}
     </div>
-    <div v-if="running && sample.lastAdvanceAt != null">
+    <div v-if="running && sample?.lastAdvanceAt != null">
       {{ t('filePipelineObservability.lastAdvance', { time: fmtDatetime(sample.lastAdvanceAt) }) }}
     </div>
-    <div v-if="running && sample.lastHeartbeatAt == null">
+    <div v-if="running && sample?.lastHeartbeatAt == null">
       {{ t('filePipelineObservability.noLiveSample') }}
     </div>
-    <div v-else-if="running && isProgressHeartbeatStale(sample.lastHeartbeatAt, now)">
+    <div v-else-if="running && isProgressHeartbeatStale(sample?.lastHeartbeatAt, now)">
       {{ t('common.etaStalled') }}
     </div>
-    <div v-if="sample.checkpointRows != null" :title="fmtDatetime(sample.checkpointUpdatedAt)">
+    <div
+      v-if="sample?.checkpointRows != null"
+      :title="sample.checkpointUpdatedAt != null ? fmtDatetime(sample.checkpointUpdatedAt) : ''"
+    >
       {{
         t('filePipelineObservability.checkpointRows', { count: fmtNumber(sample.checkpointRows) })
       }}
@@ -21,13 +24,14 @@
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import type { components } from '@/types/api.generated'
   import { isProgressHeartbeatStale } from '@/composables/useProgressClock'
   import { fmtDatetime } from '@/utils/datetime'
   import { fmtNumber } from '@/utils/number'
 
-  defineProps<{
+  const props = defineProps<{
     sample?: {
       milestone?: components['schemas']['PipelineProgressMilestone']
       lastAdvanceAt?: number | string | null
@@ -38,7 +42,16 @@
     running: boolean
     now: number
   }>()
-  const { t } = useI18n()
+  const { t, te } = useI18n()
+
+  const hasDetails = computed(() => props.running || props.sample?.checkpointRows != null)
+
+  function milestoneLabel(
+    milestone: NonNullable<components['schemas']['PipelineProgressMilestone']>,
+  ) {
+    const key = `filePipelineObservability.milestones.${milestone}`
+    return te(key) ? t(key) : milestone
+  }
 </script>
 
 <style scoped>

@@ -76,6 +76,20 @@ describe('usePipelineProgress', () => {
     expect(progress.estimateMinutes(step)).toBe(2)
   })
 
+  it('keeps ETA history when browser clock is ahead of server heartbeat timestamps', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(600_000)
+    const response = sample()
+    const step = response.steps![0]
+    step.totalRowsHint = 100
+    step.lastHeartbeatAt = 10_000
+    progress.acceptSnapshot([response], 600_000)
+    now.mockReturnValue(660_000)
+    step.rowsProcessed = 40
+    step.lastHeartbeatAt = 70_000
+    progress.acceptSnapshot([response], 660_000)
+    expect(progress.estimateMinutes(step)).toBe(2)
+  })
+
   it('deduplicates pipelines and preserves unknown totals without fabricating values', async () => {
     vi.mocked(queryPipelineProgress).mockResolvedValue(sample())
     expect(await progress.refresh([1, 1])).toBe(true)

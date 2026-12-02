@@ -101,7 +101,7 @@
           <el-table-column prop="runSeq" :label="t('jobProgress.attempt')" width="90" />
           <el-table-column :label="t('jobProgress.processed')" min-width="120"
             ><template #default="{ row }">
-              {{ row.rowsProcessed ?? '—' }}
+              {{ row.rowsProcessed != null ? fmtNumber(row.rowsProcessed) : '—' }}
               <StageProgressDetails
                 :sample="row as JobExecutionProgress['stages'][number]"
                 :running="row.stageStatus === 'RUNNING'"
@@ -131,6 +131,7 @@
   import DataState from '@/components/common/DataState.vue'
   import StageProgressDetails from '@/components/common/StageProgressDetails.vue'
   import { useProgressClock } from '@/composables/useProgressClock'
+  import { fmtNumber } from '@/utils/number'
   import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
   import WorkflowMiniDag from '@/components/workflow/WorkflowMiniDag.vue'
   import ExecutionAttentionLinks from '@/components/workflow/ExecutionAttentionLinks.vue'
