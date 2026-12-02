@@ -126,12 +126,12 @@
 </script>
 
 <style scoped>
-  /* 现代悬浮毛玻璃胶囊 Dock：宽度对齐卡片、通透毛玻璃、下滑自动收缩为紧凑图标条 */
+  /* 现代悬浮毛玻璃胶囊 Dock：贴近底部安全区、通透毛玻璃、下滑自动收缩为紧凑图标条 */
   .mobile-tab-bar {
     position: fixed;
     left: 16px;
     right: 16px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0));
+    bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 6px));
     max-width: 380px;
     margin: 0 auto;
     display: grid;
@@ -219,8 +219,8 @@
 
   .mobile-tab__badge {
     position: absolute;
-    top: -6px;
-    right: -14px;
+    top: -7px;
+    right: -16px;
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
