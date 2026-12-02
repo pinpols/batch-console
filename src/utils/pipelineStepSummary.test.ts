@@ -26,6 +26,12 @@ describe('processedCountFromSummary', () => {
     expect(processedCountFromSummary('VALIDATE', summary)).toBe(42)
   })
 
+  it('COMPUTE 可读取历史暂存行数，COMMIT 不继承该计数', () => {
+    const summary = { stagedCount: 40 }
+    expect(processedCountFromSummary('COMPUTE', summary)).toBe(40)
+    expect(processedCountFromSummary('COMMIT', summary)).toBeNull()
+  })
+
   it('COMMIT 取 publishedCount', () => {
     const summary = JSON.stringify({ processedCount: 42, publishedCount: 40 })
     expect(processedCountFromSummary('COMMIT', summary)).toBe(40)

@@ -1,10 +1,13 @@
+// 兼容只记录暂存行数的 COMPUTE 摘要。
+const COUNT_KEY_FALLBACK = ['stagedCount'] as const
+
 /** 历史步骤仅使用对应阶段的产出，避免重复显示上下游累计值。 */
 const STAGE_COUNT_KEYS: Record<string, readonly string[]> = {
   PARSE: ['parsedCount'],
   VALIDATE: ['validatedCount', 'processedCount'],
   LOAD: ['loadedCount'],
   GENERATE: ['recordCount'],
-  COMPUTE: ['processedCount'],
+  COMPUTE: ['processedCount', ...COUNT_KEY_FALLBACK],
   COMMIT: ['publishedCount'],
 }
 
