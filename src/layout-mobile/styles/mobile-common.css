@@ -7,6 +7,27 @@
 
 /* P6 原生感:消蓝 tap 高亮 + 非文本禁长按菜单 + 禁全局橡皮筋 + 防字体放大
    (status-bar-style=black-translucent 时,顶栏内容会延到状态栏下,MobileAppBar 自己用 safe-area-inset-top) */
+/* 移动端挂载时同步把 html/body 设为页面底色并锁死整页，彻底消除 iOS 底部安全区黑边/露底 */
+html:has(.mobile-layout),
+html:has(.mobile-layout) body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-bg-page, #f5f7fa);
+}
+
+/* iOS 主屏 PWA（black-translucent + viewport-fit=cover）下 WebKit 100% 高度会少算底部安全区，
+   使用 100lvh 强制延伸至物理屏底边，彻底消除底部黑边「大下巴」 */
+@media (display-mode: standalone) {
+  html:has(.mobile-layout),
+  html:has(.mobile-layout) body,
+  .mobile-layout {
+    height: 100lvh !important;
+    min-height: 100lvh !important;
+  }
+}
+
 .mobile-layout {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;

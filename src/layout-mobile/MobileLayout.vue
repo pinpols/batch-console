@@ -149,14 +149,15 @@
 </script>
 
 <style scoped>
+  /* position: fixed; inset: 0 通顶通底铺满物理视口，彻底消除 iOS 全面屏 100dvh 产生的底部黑边「大下巴」 */
   .mobile-layout {
+    position: fixed;
+    inset: 0;
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
     overflow: hidden;
     /* iOS grouped background;mobile-common.css 会再用 var(--ios-bg-grouped) 覆盖一遍 */
-    background: #f2f2f7;
+    background: var(--color-bg-page, #f2f2f7);
   }
 
   /* 全局提示置于内容流顶部，自然排布在首屏 Hero 上方，避免浮层遮挡标题与卡片 */
@@ -226,23 +227,6 @@
     margin: -10px -10px -10px 0;
     border-radius: 50%;
     background: color-mix(in srgb, var(--color-fill-light) 78%, transparent);
-  }
-
-  /* 底部为悬浮胶囊 Dock + Home Indicator 留足安全滚动空间，底部极浅渐隐保持轻透折射 */
-  .mobile-layout::after {
-    content: '';
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: calc(14px + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(
-      to top,
-      color-mix(in srgb, var(--ios-bg-grouped) 68%, transparent) 0%,
-      transparent 100%
-    );
-    pointer-events: none;
-    z-index: calc(var(--z-tab-bar) - 1);
   }
 
   .mobile-layout__content {
