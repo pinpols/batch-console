@@ -70,6 +70,7 @@ const tenantPackageImportWizard = {
   exportedToast: '当前配置包已导出',
   applyConfirmText: '确认将配置包预览结果以单事务方式应用到租户配置？此操作不可撤销。',
   applyConfirmTitle: '应用合并导入',
+  applyConfirmContext: '目标租户「{tenantId}」，文件「{fileName}」。{detail}',
   applyConfirmYes: '确认应用',
   applyConfirmDetail:
     '将 {n} 条有效行在同一事务中写入租户配置（按工作表统计：{breakdown}）。此操作不可撤销，请确认数据无误。',
