@@ -1042,7 +1042,11 @@
       await confirmDanger({
         verb: t('tenantPackageImportWizard.applyConfirmTitle'),
         target: '',
-        consequence: detail,
+        consequence: t('tenantPackageImportWizard.applyConfirmContext', {
+          tenantId: tenant.tenantId,
+          fileName: file.value?.name ?? '',
+          detail,
+        }),
         irreversible: true,
         confirmButtonText: t('tenantPackageImportWizard.applyConfirmYes'),
         cancelButtonText: t('common.cancel'),

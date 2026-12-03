@@ -73,6 +73,7 @@ const tenantPackageImportWizard = {
   exportedToast: 'Current package exported',
   applyConfirmText: 'Apply the package preview as a single transaction? This cannot be undone.',
   applyConfirmTitle: 'Apply merged import',
+  applyConfirmContext: 'Target tenant “{tenantId}”, file “{fileName}”. {detail}',
   applyConfirmYes: 'Apply',
   applyConfirmDetail:
     'Write {n} valid rows to tenant config in a single transaction (by sheet: {breakdown}). This cannot be undone.',
