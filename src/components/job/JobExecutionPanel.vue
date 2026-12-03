@@ -149,6 +149,7 @@
   )
   const progressNow = useProgressClock(
     () => progress.value?.stages.some((stage) => stage.stageStatus === 'RUNNING') ?? false,
+    () => progress.value?.generatedAt,
   )
   watch(progress, (data) => {
     if (data) emit('snapshot', data)
