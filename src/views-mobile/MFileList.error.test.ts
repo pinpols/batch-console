@@ -59,7 +59,7 @@ describe('移动文件列表加载失败', () => {
     const wrapper = mountList()
     try {
       await flushPromises()
-      await wrapper.get('.m-sentinel button').trigger('click')
+      await wrapper.get('.m-load-more button').trigger('click')
       await flushPromises()
       expect(wrapper.text()).toContain('first.csv')
       expect(wrapper.get('[role="alert"]').text()).toContain('mobile.common.loadFail')

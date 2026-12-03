@@ -1,14 +1,7 @@
 <template>
   <MPullRefresh :on-refresh="load">
     <div class="m-page">
-      <div class="m-page__header">
-        <div class="m-page__title-group">
-          <h1 class="m-page__title">{{ t('mobile.executionLog.title') }}</h1>
-          <span v-if="(!loadError || rows.length) && total > 0" class="m-page__count">
-            {{ total }}
-          </span>
-        </div>
-      </div>
+      <h1 class="sr-only">{{ t('mobile.executionLog.title') }}</h1>
 
       <div class="m-filter-row">
         <el-input

@@ -88,24 +88,53 @@
             </div>
           </div>
           <div
-            v-if="canWriteSystem && (row.instanceStatus === 'RUNNING' || row.instanceStatus === 'FAILED')"
+            v-if="
+              canWriteSystem &&
+              (row.instanceStatus === 'RUNNING' ||
+                row.instanceStatus === 'PAUSED' ||
+                row.instanceStatus === 'FAILED' ||
+                row.instanceStatus === 'PARTIAL_FAILED')
+            "
             class="m-card__actions"
           >
             <button
-              v-if="row.instanceStatus === 'FAILED'"
-              class="m-btn m-btn--primary"
-              @click="retry"
-            >
-              <RotateCcw :size="16" aria-hidden="true" />
-              {{ t('mobile.jobs.retry') }}
-            </button>
-            <button
-              v-if="row.instanceStatus === 'RUNNING'"
+              v-if="row.instanceStatus === 'RUNNING' || row.instanceStatus === 'PAUSED'"
               class="m-btn m-btn--plain-danger"
               @click="terminate"
             >
               <OctagonX :size="16" aria-hidden="true" />
               {{ t('mobile.jobs.terminate') }}
+            </button>
+            <button
+              v-if="
+                (row.instanceStatus === 'FAILED' || row.instanceStatus === 'PARTIAL_FAILED') &&
+                hasFailedSteps
+              "
+              class="m-btn"
+              @click="retryFailedPartitions"
+            >
+              <RotateCcw :size="16" aria-hidden="true" />
+              {{ t('mobile.jobDetail.retryFailedSteps') }}
+            </button>
+            <button v-if="row.instanceStatus === 'RUNNING'" class="m-btn" @click="pause">
+              <Pause :size="15" aria-hidden="true" />
+              {{ t('mobile.jobDetail.pause') }}
+            </button>
+            <button
+              v-if="row.instanceStatus === 'PAUSED'"
+              class="m-btn m-btn--primary"
+              @click="resume"
+            >
+              <Play :size="15" aria-hidden="true" />
+              {{ t('mobile.jobDetail.resume') }}
+            </button>
+            <button
+              v-if="row.instanceStatus === 'FAILED' || row.instanceStatus === 'PARTIAL_FAILED'"
+              class="m-btn m-btn--primary"
+              @click="retry"
+            >
+              <RotateCcw :size="16" aria-hidden="true" />
+              {{ t('mobile.jobs.retry') }}
             </button>
           </div>
         </div>
@@ -167,9 +196,14 @@
             <div class="m-card__meta">
               <div class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('heartbeatPanel.heartbeatAt') }}</span>
-                <span>{{ heartbeatLatest.heartbeatAt ? fmt(heartbeatLatest.heartbeatAt) : '—' }}</span>
+                <span>{{
+                  heartbeatLatest.heartbeatAt ? fmt(heartbeatLatest.heartbeatAt) : '—'
+                }}</span>
               </div>
-              <div v-if="heartbeatLatest.cancelRequested" class="m-card__meta-wide m-card__meta-inline">
+              <div
+                v-if="heartbeatLatest.cancelRequested"
+                class="m-card__meta-wide m-card__meta-inline"
+              >
                 <span class="m-card__meta-key">{{ t('heartbeatPanel.cancelRequested') }}</span>
                 <span>✓</span>
               </div>
@@ -206,7 +240,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { OctagonX, RotateCcw, ScrollText } from '@lucide/vue'
+  import { OctagonX, Pause, Play, RotateCcw, ScrollText } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'
@@ -421,6 +455,77 @@
       await instanceApi.terminate(target.id, target.tenantId)
       if (!isTargetCurrent(target)) return
       ElMessage.success(t('mobile.jobDetail.terminateSuccess'))
+      await load()
+    } catch {
+      /* cancelled */
+    }
+  }
+
+  const hasFailedSteps = computed(() => steps.value.some((s) => s.stepStatus === 'FAILED'))
+
+  async function pause() {
+    const target = currentTarget()
+    if (!target || !canWriteSystem.value) return
+    try {
+      await confirmActionSheet(
+        t('mobile.jobDetail.confirmPause', { code: target.jobCode }),
+        t('mobile.jobDetail.pause'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
+      if (!isTargetCurrent(target) || !canWriteSystem.value) return
+      await instanceApi.pause(target.id, target.tenantId)
+      if (!isTargetCurrent(target)) return
+      ElMessage.success(t('mobile.jobDetail.pauseSuccess'))
+      await load()
+    } catch {
+      /* cancelled */
+    }
+  }
+
+  async function resume() {
+    const target = currentTarget()
+    if (!target || !canWriteSystem.value) return
+    try {
+      await confirmActionSheet(
+        t('mobile.jobDetail.confirmResume', { code: target.jobCode }),
+        t('mobile.jobDetail.resume'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
+      if (!isTargetCurrent(target) || !canWriteSystem.value) return
+      await instanceApi.resume(target.id, target.tenantId)
+      if (!isTargetCurrent(target)) return
+      ElMessage.success(t('mobile.jobDetail.resumeSuccess'))
+      await load()
+    } catch {
+      /* cancelled */
+    }
+  }
+
+  async function retryFailedPartitions() {
+    const target = currentTarget()
+    if (!target || !canWriteSystem.value) return
+    try {
+      await confirmActionSheet(
+        t('mobile.jobDetail.confirmRetryFailedSteps', { code: target.jobCode }),
+        t('mobile.jobDetail.retryFailedSteps'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
+      if (!isTargetCurrent(target) || !canWriteSystem.value) return
+      await instanceApi.retryFailedPartitions(target.id, target.tenantId)
+      if (!isTargetCurrent(target)) return
+      ElMessage.success(t('mobile.jobDetail.retryFailedStepsSuccess'))
       await load()
     } catch {
       /* cancelled */

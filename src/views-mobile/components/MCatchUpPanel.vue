@@ -51,20 +51,20 @@
       </div>
       <div v-if="canOperate && isActionable(row)" class="m-card__actions">
         <button
-          class="m-btn m-btn--primary"
-          :disabled="writesFrozen || loading || loadError || busyKey !== null"
-          @click="decide(row, 'approve')"
-        >
-          <CircleCheck :size="16" aria-hidden="true" />
-          {{ t('mobile.catchup.approve') }}
-        </button>
-        <button
           class="m-btn m-btn--plain-danger"
           :disabled="writesFrozen || loading || loadError || busyKey !== null"
           @click="decide(row, 'reject')"
         >
           <CircleX :size="16" aria-hidden="true" />
           {{ t('mobile.catchup.reject') }}
+        </button>
+        <button
+          class="m-btn m-btn--primary"
+          :disabled="writesFrozen || loading || loadError || busyKey !== null"
+          @click="decide(row, 'approve')"
+        >
+          <CircleCheck :size="16" aria-hidden="true" />
+          {{ t('mobile.catchup.approve') }}
         </button>
       </div>
       <div
@@ -91,6 +91,7 @@
   import { useAuthStore } from '@/stores/auth'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { fetchAllPageItems } from '@/api/adapters'
   import { approveOne, rejectOne } from '@/api/approvals'
   import type { ConsolePendingCatchUpResponse } from '@/types/console-api'
@@ -218,6 +219,22 @@
       !writesFrozen.value &&
       actor === (auth.userInfo?.username ?? auth.userInfo?.userId)
     const approvalNo = row.approvalNo
+    if (
+      !isCurrent() ||
+      !rows.value.some((item) => item.approvalNo === approvalNo && isActionable(item))
+    )
+      return
+    const actionLabel =
+      decision === 'approve' ? t('mobile.catchup.approve') : t('mobile.catchup.reject')
+    try {
+      await confirmActionSheet(`${actionLabel} ${approvalNo}?`, actionLabel, {
+        type: 'warning',
+        confirmButtonText: actionLabel,
+        cancelButtonText: t('common.cancel'),
+      })
+    } catch {
+      return
+    }
     if (
       !isCurrent() ||
       !rows.value.some((item) => item.approvalNo === approvalNo && isActionable(item))

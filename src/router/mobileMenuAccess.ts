@@ -5,6 +5,7 @@ export const mobileMenuAccess: Record<string, string> = {
   'm-alerts': '/observability/alerts',
   'm-jobs': '/monitor/job-instances',
   'm-job-detail': '/monitor/job-instances',
+  'm-workflow-runs': '/monitor/workflow-runs',
   'm-workflow-run': '/monitor/workflow-runs',
   'm-workflow-viewer': '/workflow/definitions',
   'm-files': '/files/list',

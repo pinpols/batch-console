@@ -1,13 +1,55 @@
 <template>
   <MPullRefresh :on-refresh="onPullRefresh">
     <div class="m-page">
-      <div class="m-page__header">
-        <div class="m-page__title-group">
-          <h1 class="m-page__title">{{ t('mobile.files.title') }}</h1>
-          <span v-if="(!error || rows.length) && (total || rows.length) > 0" class="m-page__count">
-            {{ total || rows.length }}
+      <h1 class="sr-only">{{ t('mobile.files.title') }}</h1>
+
+      <div
+        v-if="summary"
+        class="m-arrival-strip"
+        role="region"
+        :aria-label="t('mobile.files.arrivalSummary')"
+      >
+        <button
+          type="button"
+          class="m-arrival-pill"
+          :class="{ 'm-arrival-pill--active': arrivalToday }"
+          @click="toggleArrivalToday"
+        >
+          <span class="m-arrival-pill__label">{{ t('mobile.files.arrivedToday') }}</span>
+          <span class="m-arrival-pill__val">{{ summary.arrivedToday }}</span>
+        </button>
+        <button
+          type="button"
+          class="m-arrival-pill"
+          :class="{ 'm-arrival-pill--active': statusFilter === 'RECEIVED' && !arrivalToday }"
+          @click="applySummaryFilter('RECEIVED')"
+        >
+          <span class="m-arrival-pill__label">{{ t('mobile.files.pendingCount') }}</span>
+          <span class="m-arrival-pill__val">{{ summary.pending }}</span>
+        </button>
+        <button
+          type="button"
+          class="m-arrival-pill"
+          :class="{ 'm-arrival-pill--active': statusFilter === 'LOADED' && !arrivalToday }"
+          @click="applySummaryFilter('LOADED')"
+        >
+          <span class="m-arrival-pill__label">{{ t('mobile.files.processedCount') }}</span>
+          <span class="m-arrival-pill__val m-arrival-pill__val--ok">{{ summary.processed }}</span>
+        </button>
+        <button
+          type="button"
+          class="m-arrival-pill"
+          :class="{ 'm-arrival-pill--active': statusFilter === 'FAILED' && !arrivalToday }"
+          @click="applySummaryFilter('FAILED')"
+        >
+          <span class="m-arrival-pill__label">{{ t('mobile.files.failedCount') }}</span>
+          <span
+            class="m-arrival-pill__val"
+            :class="summary.failed > 0 ? 'm-arrival-pill__val--danger' : ''"
+          >
+            {{ summary.failed }}
           </span>
-        </div>
+        </button>
       </div>
 
       <div class="m-filter-row">
@@ -74,11 +116,11 @@
         <button class="m-btn" type="button" @click="loadMore">{{ t('common.retry') }}</button>
       </div>
 
-      <!-- IntersectionObserver 哨兵:进入视口前 200px 自动加载下一页 -->
-      <div v-if="rows.length > 0 && !error" ref="sentinel" class="m-load-more m-sentinel">
-        <span v-if="loading">{{ t('common.loading') }}</span>
-        <span v-else-if="!hasMore">{{ t('mobile.files.allLoaded') }}</span>
-        <button v-else class="m-btn" @click="loadMore">{{ t('mobile.files.loadMore') }}</button>
+      <div v-if="rows.length > 0 && !error" class="m-load-more">
+        <button v-if="hasMore" type="button" class="m-btn" :disabled="loading" @click="loadMore">
+          {{ loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore') }}
+        </button>
+        <span v-else>{{ t('mobile.files.allLoaded') }}</span>
       </div>
     </div>
   </MPullRefresh>
@@ -100,14 +142,35 @@
   import { fileApi, type FileQuery } from '@/api/file'
   import { fileStatusColor } from '@/constants/status'
   import type { FileStatus } from '@/types'
-  import type { ConsoleFileRecordResponse } from '@/types/console-api'
+  import type { ConsoleFileRecordResponse, ConsoleFileSummaryResponse } from '@/types/console-api'
   import { fmtDatetime } from '@/utils/datetime'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
-  const sentinel = ref<HTMLElement | null>(null)
   const statusFilter = ref<string>('')
+  const arrivalToday = ref(false)
   const statusPickerOpen = ref(false)
+  const summary = ref<ConsoleFileSummaryResponse | null>(null)
+
+  async function loadSummary() {
+    if (typeof fileApi.summary !== 'function') return
+    try {
+      summary.value = await fileApi.summary(tenant.tenantId)
+    } catch {
+      summary.value = null
+    }
+  }
+
+  function toggleArrivalToday() {
+    arrivalToday.value = !arrivalToday.value
+    if (arrivalToday.value) statusFilter.value = ''
+    void reset()
+  }
+
+  function applySummaryFilter(status: string) {
+    arrivalToday.value = false
+    statusFilter.value = statusFilter.value === status ? '' : status
+  }
 
   const statusOptions = computed(() => [
     { value: '', label: t('mobile.files.statusAll') },
@@ -138,31 +201,26 @@
         page,
         pageSize,
         ...(statusFilter.value ? { fileStatus: statusFilter.value } : {}),
+        ...(arrivalToday.value ? { arrivalToday: true } : {}),
       }
       const result = await fileApi.list(q)
       return { rows: result.records, total: result.total }
     },
   })
 
-  const { rows, total, hasMore, loading, error, loadMore, reset, attach } = list
-
-  // 在哨兵 DOM 就绪 / 重新挂载时绑定 IntersectionObserver
-  watch(
-    sentinel,
-    (el) => {
-      attach(el)
-    },
-    { flush: 'post' },
-  )
+  const { rows, total, hasMore, loading, error, loadMore, reset } = list
 
   // 切租户(走 useTenantReload,setup 时也执行一次) / 改筛选 → 整个列表重置
-  useTenantReload(() => reset(true))
+  useTenantReload(() => {
+    void loadSummary()
+    return reset(true)
+  })
   watch(statusFilter, () => {
     void reset(true)
   })
 
   async function onPullRefresh() {
-    await reset(true)
+    await Promise.all([loadSummary(), reset(true)])
   }
 
   /**
@@ -232,5 +290,62 @@
   .m-file-trace :deep(.copyable-text__inspect) {
     min-width: 44px;
     min-height: 44px;
+  }
+
+  .m-arrival-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .m-arrival-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 7px 6px;
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--ios-bg-elevated) 82%, transparent);
+    backdrop-filter: saturate(140%) blur(12px);
+    -webkit-backdrop-filter: saturate(140%) blur(12px);
+    border: 1px solid var(--m-border);
+    box-shadow: var(--m-card-shadow);
+    color: var(--ios-label);
+    cursor: pointer;
+    transition:
+      border-color 0.14s ease,
+      background 0.14s ease,
+      transform 0.1s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .m-arrival-pill:active {
+    transform: scale(0.97);
+  }
+
+  .m-arrival-pill--active {
+    border-color: color-mix(in srgb, var(--ios-blue) 55%, transparent);
+    background: color-mix(in srgb, var(--ios-blue) 12%, var(--ios-bg-elevated));
+  }
+
+  .m-arrival-pill__label {
+    font-size: 11px;
+    color: var(--ios-label-secondary);
+    white-space: nowrap;
+  }
+
+  .m-arrival-pill__val {
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .m-arrival-pill__val--ok {
+    color: var(--ios-green);
+  }
+
+  .m-arrival-pill__val--danger {
+    color: var(--ios-red);
   }
 </style>

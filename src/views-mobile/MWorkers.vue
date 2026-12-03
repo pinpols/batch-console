@@ -1,18 +1,7 @@
 <template>
   <MPullRefresh :on-refresh="load">
     <div class="m-page">
-      <div class="m-page__header">
-        <h1 class="m-page__title">{{ t('mobile.workers.title') }}</h1>
-        <button
-          type="button"
-          class="m-page__title-action"
-          :class="{ 'm-page__title-action--active': searchOpen }"
-          :aria-label="t('mobile.common.search')"
-          @click="toggleSearch"
-        >
-          <el-icon><Search /></el-icon>
-        </button>
-      </div>
+      <h1 class="sr-only">{{ t('mobile.workers.title') }}</h1>
 
       <transition name="m-reveal">
         <MSearchBar
@@ -44,6 +33,14 @@
             {{ tabCounts[opt.value] > 99 ? '99+' : tabCounts[opt.value] }}
           </span>
         </button>
+      </div>
+
+      <div v-if="sharedFallbackTenants.length > 0" class="m-workers-shared-notice" role="status">
+        {{
+          t('workerManagement.sharedFallbackNotice', {
+            tenants: sharedFallbackTenants.join(', '),
+          })
+        }}
       </div>
 
       <MSkeleton v-if="loading && filtered.length === 0" :count="3" />
@@ -78,9 +75,14 @@
               {{ row.workerCode }}
             </button>
           </div>
-          <span :class="['m-chip', statusChipClass(row.status)]">
-            {{ resolveEnumLabel('workerStatus', row.status) }}
-          </span>
+          <div class="m-workers-chips">
+            <span v-if="row.sharedFallback" class="m-chip">
+              {{ t('workerManagement.sharedFallbackBadge', { tenant: row.tenantId }) }}
+            </span>
+            <span :class="['m-chip', statusChipClass(row.status)]">
+              {{ resolveEnumLabel('workerStatus', row.status) }}
+            </span>
+          </div>
         </div>
         <div class="m-card__meta">
           <div>
@@ -108,46 +110,53 @@
             </div>
           </div>
         </div>
-        <div class="m-card__actions m-workers-actions">
+        <div
+          class="m-card__actions m-workers-actions"
+          :title="
+            row.sharedFallback && !canMutateWorker(row)
+              ? t('workerManagement.sharedFallbackReadOnlyHint')
+              : undefined
+          "
+        >
+          <button
+            v-if="canWorkerAction(row.status, 'offline')"
+            class="m-btn m-btn--plain-danger"
+            data-track="workers.forceOffline"
+            :disabled="!canMutateWorker(row) || loadError || loading || busyCode === row.workerCode"
+            @click="doForceOffline(row)"
+          >
+            <Power :size="16" aria-hidden="true" />
+            {{ t('mobile.workers.forceOffline') }}
+          </button>
           <button
             v-if="canWorkerAction(row.status, 'drain')"
             class="m-btn m-btn--plain-warning"
             data-track="workers.drain"
-            :disabled="!canMutateConfig || loadError || loading || busyCode === row.workerCode"
+            :disabled="!canMutateWorker(row) || loadError || loading || busyCode === row.workerCode"
             @click="doDrain(row)"
           >
             <CirclePause :size="16" aria-hidden="true" />
             {{ t('mobile.workers.drainAction') }}
           </button>
           <button
-            v-if="canWorkerAction(row.status, 'warmup')"
-            class="m-btn m-btn--plain-success"
-            data-track="workers.warmup"
-            :disabled="!canMutateConfig || loadError || loading || busyCode === row.workerCode"
-            @click="doWarmup(row)"
-          >
-            <Flame :size="16" aria-hidden="true" />
-            {{ t('mobile.workers.warmup') }}
-          </button>
-          <button
             v-if="canWorkerAction(row.status, 'takeover')"
             class="m-btn m-btn--plain-warning"
             data-track="workers.takeover"
-            :disabled="!canMutateConfig || loadError || loading || busyCode === row.workerCode"
+            :disabled="!canMutateWorker(row) || loadError || loading || busyCode === row.workerCode"
             @click="doTakeover(row)"
           >
             <ArrowRightLeft :size="16" aria-hidden="true" />
             {{ t('mobile.workers.takeover') }}
           </button>
           <button
-            v-if="canWorkerAction(row.status, 'offline')"
-            class="m-btn m-btn--plain-danger"
-            data-track="workers.forceOffline"
-            :disabled="!canMutateConfig || loadError || loading || busyCode === row.workerCode"
-            @click="doForceOffline(row)"
+            v-if="canWorkerAction(row.status, 'warmup')"
+            class="m-btn m-btn--plain-success"
+            data-track="workers.warmup"
+            :disabled="!canMutateWorker(row) || loadError || loading || busyCode === row.workerCode"
+            @click="doWarmup(row)"
           >
-            <Power :size="16" aria-hidden="true" />
-            {{ t('mobile.workers.forceOffline') }}
+            <Flame :size="16" aria-hidden="true" />
+            {{ t('mobile.workers.warmup') }}
           </button>
         </div>
       </div>
@@ -164,7 +173,7 @@
   import { useRoute } from 'vue-router'
   import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
-  import { ArrowRightLeft, CirclePause, Flame, Power, Search } from '@lucide/vue'
+  import { ArrowRightLeft, CirclePause, Flame, Power } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'
@@ -176,6 +185,7 @@
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
+  import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import { fmtDatetime } from '@/utils/datetime'
   import {
     queryWorkers,
@@ -192,7 +202,7 @@
   const { t, te } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
   const auth = useAuthStore()
-  const { canMutateConfig } = usePermission()
+  const { canMutateConfig, canWriteSystem } = usePermission()
   const { ensureWriteAvailable } = useWriteAvailability()
   const listScope = useTenantRequestScope()
   const actionScope = useTenantRequestScope()
@@ -246,6 +256,11 @@
       searchBarRef.value?.focus()
     }
   }
+  useRegisterMobileTopSearch({
+    active: searchOpen,
+    label: t('mobile.common.search'),
+    toggle: toggleSearch,
+  })
 
   // tabs(状态)+ keyword(workerCode/workerGroup/capabilityTags 模糊)
   const filtered = computed(() => {
@@ -313,12 +328,27 @@
     }
   }
 
+  const sharedFallbackTenants = computed(() => {
+    const tenants = new Set<string>()
+    for (const worker of rows.value) {
+      if (worker.sharedFallback && worker.tenantId) {
+        tenants.add(worker.tenantId)
+      }
+    }
+    return Array.from(tenants)
+  })
+
+  function canMutateWorker(row: ConsoleWorkerRegistryResponse) {
+    return row.sharedFallback ? canWriteSystem.value : canMutateConfig.value
+  }
+
   function captureAction(row: ConsoleWorkerRegistryResponse, action: WorkerAction) {
     const scope = actionScope.begin()
+    const targetTenantId = row.sharedFallback ? row.tenantId : scope.tenantId
     const operator = auth.userInfo?.username ?? auth.userInfo?.userId
     const isCurrentContext = () =>
       actionScope.isCurrent(scope) &&
-      canMutateConfig.value &&
+      canMutateWorker(row) &&
       operator === (auth.userInfo?.username ?? auth.userInfo?.userId)
     const isCurrent = () =>
       isCurrentContext() &&
@@ -327,7 +357,7 @@
       rows.value.some(
         (worker) => worker.workerCode === row.workerCode && canWorkerAction(worker.status, action),
       )
-    return { scope, isCurrent, isCurrentContext }
+    return { scope, targetTenantId, isCurrent, isCurrentContext }
   }
 
   async function runConfirmed(
@@ -338,7 +368,7 @@
     fn: (tenantId: string) => Promise<unknown>,
     toastKey: string,
   ) {
-    if (!ensureWriteAvailable() || !canMutateConfig.value || busyCode.value) return
+    if (!ensureWriteAvailable() || !canMutateWorker(row) || busyCode.value) return
     const context = captureAction(row, action)
     if (!context.isCurrent()) return
     try {
@@ -353,7 +383,7 @@
     if (!context.isCurrent()) return
     busyCode.value = row.workerCode
     try {
-      await fn(context.scope.tenantId)
+      await fn(context.targetTenantId)
       if (!context.isCurrentContext()) return
       ElMessage.success(t(toastKey))
       await load()
@@ -400,12 +430,12 @@
   }
 
   async function doWarmup(row: ConsoleWorkerRegistryResponse) {
-    if (!ensureWriteAvailable() || !canMutateConfig.value || busyCode.value) return
+    if (!ensureWriteAvailable() || !canMutateWorker(row) || busyCode.value) return
     const context = captureAction(row, 'warmup')
     if (!context.isCurrent()) return
     busyCode.value = row.workerCode
     try {
-      await warmupWorker(row.workerCode, context.scope.tenantId)
+      await warmupWorker(row.workerCode, context.targetTenantId)
       if (!context.isCurrentContext()) return
       ElMessage.success(t('mobile.workers.warmupDoneToast'))
       await load()
@@ -430,6 +460,23 @@
 
   .m-load-error .m-btn {
     flex: none;
+  }
+
+  .m-workers-shared-notice {
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--ios-fill-tertiary, rgba(118, 118, 128, 0.12));
+    color: var(--ios-label-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .m-workers-chips {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
   }
 
   .m-workers-actions {

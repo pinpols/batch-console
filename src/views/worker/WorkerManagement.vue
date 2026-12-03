@@ -34,6 +34,18 @@
         })
       "
     />
+    <el-alert
+      v-if="sharedFallbackTenants.length > 0"
+      class="wk-offline-notice"
+      type="info"
+      :closable="false"
+      show-icon
+      :title="
+        t('workerManagement.sharedFallbackNotice', {
+          tenants: sharedFallbackTenants.join(', '),
+        })
+      "
+    />
 
     <!-- 还原设计:tabs 与内容直铺底色,无外层卡片壳 -->
     <div>
@@ -187,6 +199,9 @@
               </div>
               <div class="wk-card__meta">
                 <StatusTag :value="String(row.status ?? '')" category="worker" />
+                <el-tag v-if="row.sharedFallback" size="small" type="info" effect="plain">
+                  {{ t('workerManagement.sharedFallbackBadge', { tenant: row.tenantId }) }}
+                </el-tag>
                 <span class="wk-card__spacer" />
                 <span class="wk-card__hb" :title="String(row.heartbeatAt ?? '')">
                   ♥ {{ relTime(row.heartbeatAt) }}
@@ -211,11 +226,18 @@
                 >
                   {{ t('workerManagement.actionClaimedTasks') }}
                 </el-button>
-                <div class="wk-card__ops">
+                <div
+                  class="wk-card__ops"
+                  :title="
+                    row.sharedFallback && !canMutateWorker(row)
+                      ? t('workerManagement.sharedFallbackReadOnlyHint')
+                      : undefined
+                  "
+                >
                   <el-button
                     v-if="canWorkerAction(row.status, 'drain')"
                     size="small"
-                    :disabled="!canMutateConfig"
+                    :disabled="!canMutateWorker(row)"
                     plain
                     type="warning"
                     :icon="CirclePause"
@@ -226,7 +248,7 @@
                   <el-button
                     v-if="canWorkerAction(row.status, 'takeover')"
                     size="small"
-                    :disabled="!canMutateConfig"
+                    :disabled="!canMutateWorker(row)"
                     plain
                     type="warning"
                     :icon="ArrowRightLeft"
@@ -237,7 +259,7 @@
                   <el-button
                     v-if="canWorkerAction(row.status, 'warmup')"
                     size="small"
-                    :disabled="!canMutateConfig"
+                    :disabled="!canMutateWorker(row)"
                     plain
                     type="success"
                     :icon="Flame"
@@ -248,7 +270,7 @@
                   <el-button
                     v-if="canWorkerAction(row.status, 'offline')"
                     size="small"
-                    :disabled="!canMutateConfig"
+                    :disabled="!canMutateWorker(row)"
                     plain
                     type="danger"
                     :icon="Power"
@@ -558,7 +580,7 @@
 
   const tenant = useTenantStore()
   const { ensureWriteAvailable } = useWriteAvailability()
-  const { canMutateConfig } = usePermission()
+  const { canMutateConfig, canWriteSystem } = usePermission()
   const auth = useAuthStore()
   const permissionStore = usePermissionStore()
   const { isMobile } = useResponsive()
@@ -881,20 +903,35 @@
     scope: () => tenant.tenantId,
   })
 
+  const sharedFallbackTenants = computed(() => {
+    const tenants = new Set<string>()
+    for (const worker of allWorkerData.value ?? []) {
+      if (worker.sharedFallback && worker.tenantId) {
+        tenants.add(worker.tenantId)
+      }
+    }
+    return Array.from(tenants)
+  })
+
+  function canMutateWorker(row: ConsoleWorkerRegistryResponse) {
+    return row.sharedFallback ? canWriteSystem.value : canMutateConfig.value
+  }
+
   /** Worker 身份与当前租户、状态共同确定确认目标，不沿用切换前的卡片。 */
   function captureWorkerAction(row: ConsoleWorkerRegistryResponse, action: WorkerAction) {
     const scope = actionScope.begin()
+    const targetTenantId = row.sharedFallback ? row.tenantId : scope.tenantId
     const operator = auth.userInfo?.username ?? auth.userInfo?.userId
     const isCurrentContext = () =>
       actionScope.isCurrent(scope) &&
-      canMutateConfig.value &&
+      canMutateWorker(row) &&
       operator === (auth.userInfo?.username ?? auth.userInfo?.userId)
     const isCurrent = () =>
       isCurrentContext() &&
       (allWorkerData.value ?? []).some(
         (worker) => worker.workerCode === row.workerCode && canWorkerAction(worker.status, action),
       )
-    return { tenantId: scope.tenantId, isCurrent, isCurrentContext }
+    return { tenantId: scope.tenantId, targetTenantId, isCurrent, isCurrentContext }
   }
 
   async function drain(row: ConsoleWorkerRegistryResponse) {
@@ -910,7 +947,10 @@
         cancelButtonText: t('common.cancel'),
       })
       if (!context.isCurrent()) return
-      await drainWorker(row.workerCode, { tenantId: context.tenantId, reason: 'console drain' })
+      await drainWorker(row.workerCode, {
+        tenantId: context.targetTenantId,
+        reason: 'console drain',
+      })
       if (!context.isCurrentContext()) return
       ElMessage.success(t('workerManagement.drainSuccess', { code: row.workerCode }))
       await queryClient.invalidateQueries({ queryKey: ['workers', context.tenantId] })
@@ -934,7 +974,7 @@
       })
       if (!context.isCurrent()) return
       await takeoverWorker(row.workerCode, {
-        tenantId: context.tenantId,
+        tenantId: context.targetTenantId,
         reason: 'console takeover',
       })
       if (!context.isCurrentContext()) return
@@ -950,7 +990,7 @@
     const context = captureWorkerAction(row, 'warmup')
     if (!context.isCurrent()) return
     try {
-      await warmupWorker(row.workerCode, context.tenantId)
+      await warmupWorker(row.workerCode, context.targetTenantId)
       if (!context.isCurrentContext()) return
       ElMessage.success(t('workerManagement.warmupSuccess', { code: row.workerCode }))
       await queryClient.invalidateQueries({ queryKey: ['workers', context.tenantId] })
@@ -972,7 +1012,7 @@
       })
       if (!context.isCurrent()) return
       await forceWorkerOffline(row.workerCode, {
-        tenantId: context.tenantId,
+        tenantId: context.targetTenantId,
         reason: 'console offline',
       })
       if (!context.isCurrentContext()) return

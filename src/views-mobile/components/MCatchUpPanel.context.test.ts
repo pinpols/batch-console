@@ -26,6 +26,9 @@ vi.mock('@/composables/queries/useConsoleMeta', () => ({
 }))
 vi.mock('@/api/adapters', () => ({ fetchAllPageItems: mocks.query }))
 vi.mock('@/api/approvals', () => ({ approveOne: mocks.approve, rejectOne: mocks.reject }))
+vi.mock('@/layout-mobile/MActionSheet', () => ({
+  confirmActionSheet: vi.fn().mockResolvedValue('confirm'),
+}))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key, te: () => false }),
@@ -118,7 +121,7 @@ describe('移动补跑审批上下文', () => {
     )
     const wrapper = render()
     await flushPromises()
-    await wrapper.get('.m-card__actions button').trigger('click')
+    await wrapper.get('.m-card__actions .m-btn--primary').trigger('click')
     expect(mocks.approve).toHaveBeenCalledWith(
       'approval-a',
       expect.objectContaining({ tenantId: 'tenant-a' }),

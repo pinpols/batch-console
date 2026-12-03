@@ -1,4 +1,23 @@
 {
   "schemaVersion": 1,
-  "approvals": []
+  "approvals": [
+    {
+      "baseline": "config/maintainability-baseline.json",
+      "item": "src/views/worker/WorkerManagement.vue",
+      "value": 1231,
+      "owner": "pinpols",
+      "reason": "共享 Worker 池只读标记与租户回退提示使页面达到 1231 行；拆分另行排期，先登记存量基线。",
+      "removalCondition": "将共享池提示/行标记抽成子组件并降回 1200 行以内后删除。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/worker/WorkerManagement.vue#lines",
+      "value": 1231,
+      "owner": "pinpols",
+      "reason": "同上，仅行数超过 1200 阈值；固定 px/弹层/表格片段均低于阈值。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    }
+  ]
 }

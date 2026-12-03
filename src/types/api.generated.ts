@@ -11141,6 +11141,8 @@ export interface components {
       port?: number | null
       /** @description Runtime executor capabilities reported at worker registration; informational only. */
       taskCapabilities?: components['schemas']['WorkerTaskCapability'][]
+      /** @description 是否来自平台共享 Worker 池回退（true 时租户管理员仅只读可见）。 */
+      sharedFallback?: boolean | null
     }
     WorkerTaskCapability: {
       taskType: string
@@ -12307,6 +12309,8 @@ export interface components {
       createdAt?: string
       /** Format: date-time */
       updatedAt?: string
+      /** @description 是否允许在无专属 ONLINE Worker 时回退到平台共享 Worker 池。 */
+      allowSharedWorkerFallback?: boolean
     }
     /**
      * @description 批量租户配置初始化请求。
@@ -24399,6 +24403,8 @@ export interface operations {
            * @enum {string|null}
            */
           initMode?: 'SKIP_EXISTING' | 'UPSERT' | null
+          /** @description 是否允许在无专属 ONLINE Worker 时回退到平台共享 Worker 池；默认 true。 */
+          allowSharedWorkerFallback?: boolean | null
         }
       }
     }
@@ -24512,6 +24518,8 @@ export interface operations {
         'application/json': {
           tenantName: string
           description?: string
+          /** @description 是否允许在无专属 ONLINE Worker 时回退到平台共享 Worker 池；null 表示保持原值。 */
+          allowSharedWorkerFallback?: boolean | null
         }
       }
     }

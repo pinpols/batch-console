@@ -1,0 +1,128 @@
+/**
+ * 移动端统一设计 Token 事实源（颜色 / 间距 / 圆角 / 字体 / 玻璃材质 / 动效曲线）。
+ *
+ * - 颜色严格继承桌面端 `src/styles/tokens.css`（`--color-*` / `--button-*`），保证双端同源不漂移。
+ * - 间距、圆角、字阶、动效曲线集中维护于此，所有 `src/layout-mobile/` 与 `src/views-mobile/` 共用。
+ */
+
+.mobile-layout {
+  /* ── 1. 颜色（与桌面 tokens.css 同源） ─────────────────────── */
+  --ios-bg-grouped: var(--color-bg-page, #f5f7fa);
+  --ios-bg-elevated: var(--color-bg-card, #ffffff);
+  --ios-separator: var(--color-border-light, rgb(15 23 42 / 8%));
+  --ios-separator-opaque: var(--color-border, #e2e8f0);
+  --ios-label: var(--color-text-primary, #0f172a);
+  --ios-label-primary: var(--color-text-primary, #0f172a);
+  --ios-label-secondary: var(--color-text-secondary, #475569);
+  --ios-label-tertiary: var(--color-text-tertiary, #64748b);
+  --ios-fill: var(--color-fill-light, rgb(15 23 42 / 6%));
+  --ios-fill-quaternary: var(--color-fill-light, rgb(15 23 42 / 4%));
+  --ios-fill-tertiary: var(--color-fill-light, rgb(15 23 42 / 7%));
+  --ios-blue: var(--color-primary, #1668e3);
+  --ios-blue-strong: var(--button-primary-bg-hover, #0e63db);
+  --ios-green: var(--color-success, #54a772);
+  --ios-orange: var(--color-warning, #e6a23c);
+  --ios-red: var(--color-danger, #ef6a6c);
+  --ios-red-strong: var(--button-danger-bg-hover, #dc2626);
+  --ios-on-accent: #ffffff;
+  --ios-on-danger: #ffffff;
+  --ios-yellow: var(--color-warning, #e6a23c);
+
+  --m-border: var(--color-border, rgb(15 23 42 / 8%));
+  --m-border-subtle: var(--color-border-light, rgb(15 23 42 / 6%));
+  --m-ink: var(--color-text-primary, #0f172a);
+  --m-on-ink: var(--color-bg-card, #ffffff);
+  --m-card-shadow:
+    0 1px 2px rgb(15 23 42 / 4%),
+    0 6px 20px rgb(15 23 42 / 4.5%);
+
+  /* ── 2. 间距阶梯 ──────────────────────────────────────────── */
+  --m-space-xs: 4px;
+  --m-space-sm: 8px;
+  --m-space-md: 12px;
+  --m-space-lg: 16px;
+  --m-space-xl: 20px;
+
+  /* ── 3. 圆角阶梯 ──────────────────────────────────────────── */
+  --m-radius-sm: 8px;
+  --m-radius-md: 12px;
+  --m-radius-lg: 16px;
+  --m-radius-xl: 20px;
+  --m-radius-pill: 999px;
+
+  /* ── 4. 字体栈与字号阶梯 ──────────────────────────────────── */
+  --m-font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'PingFang SC',
+    'Helvetica Neue', 'Segoe UI', sans-serif;
+  --m-font-mono:
+    ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  --m-text-xs: 11px;
+  --m-text-sm: 12.5px;
+  --m-text-base: 14px;
+  --m-text-md: 15.5px;
+  --m-text-lg: 17px;
+  --m-text-title: 21px;
+
+  /* ── 5. 毛玻璃 / iOS 26 Liquid Glass 材质与动效曲线 ─────────── */
+  --m-glass-bg: color-mix(in srgb, var(--ios-bg-elevated) 82%, transparent);
+  --m-glass-blur: saturate(160%) blur(16px);
+  --m-liquid-bg: color-mix(in srgb, #ffffff 14%, transparent);
+  --m-liquid-bg-strong: color-mix(in srgb, #ffffff 30%, transparent);
+  --m-liquid-blur: saturate(145%) blur(3px);
+  --m-liquid-border: rgb(255 255 255 / 56%);
+  --m-liquid-shadow:
+    0 6px 24px rgb(15 23 42 / 10%),
+    0 1.5px 4px rgb(15 23 42 / 4%),
+    inset 0 1px 0 rgb(255 255 255 / 88%),
+    inset 0 -0.5px 0 rgb(15 23 42 / 5%);
+  --m-liquid-pill-shadow:
+    0 4px 14px rgb(15 23 42 / 8%),
+    0 1px 2px rgb(15 23 42 / 4%),
+    inset 0 1px 0 rgb(255 255 255 / 86%),
+    inset 0 -0.5px 0 rgb(15 23 42 / 5%);
+  --m-ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --m-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  font-family: var(--m-font-sans);
+}
+
+/* 暗色模式：与桌面端 html.dark 完全同源 */
+html.dark .mobile-layout {
+  --ios-bg-grouped: var(--color-bg-page, #0f1419);
+  --ios-bg-elevated: var(--color-bg-card, #1a1f26);
+  --ios-separator: var(--color-border-light, #252a32);
+  --ios-separator-opaque: var(--color-border, #2d333b);
+  --ios-label: var(--color-text-primary, #e5eaf0);
+  --ios-label-primary: var(--color-text-primary, #e5eaf0);
+  --ios-label-secondary: var(--color-text-secondary, #b8c0cc);
+  --ios-label-tertiary: var(--color-text-tertiary, #96a0ae);
+  --ios-blue: var(--button-primary-bg, #3b82f6);
+  --ios-blue-strong: var(--button-primary-soft-text, #93c5fd);
+  --ios-green: var(--button-success-bg, #22c55e);
+  --ios-orange: var(--button-warning-bg, #f59e0b);
+  --ios-red: var(--button-danger-bg, #ef4444);
+  --ios-on-accent: #ffffff;
+  --ios-on-danger: #ffffff;
+  --ios-fill: var(--color-fill-light, #20262e);
+  --ios-fill-quaternary: var(--color-fill-light, #20262e);
+  --ios-fill-tertiary: var(--color-bg-elevated, #232a33);
+  --m-border: var(--color-border, #2d333b);
+  --m-border-subtle: var(--color-border-light, #252a32);
+  --m-ink: var(--color-text-primary, #e5eaf0);
+  --m-on-ink: var(--color-bg-page, #0f1419);
+  --m-card-shadow:
+    0 1px 2px rgb(0 0 0 / 22%),
+    0 8px 24px rgb(0 0 0 / 28%);
+  --m-glass-bg: color-mix(in srgb, var(--ios-bg-elevated) 78%, transparent);
+  --m-liquid-bg: color-mix(in srgb, #141923 16%, transparent);
+  --m-liquid-bg-strong: color-mix(in srgb, #181f2c 34%, transparent);
+  --m-liquid-border: rgb(255 255 255 / 18%);
+  --m-liquid-shadow:
+    0 10px 30px rgb(0 0 0 / 44%),
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    inset 0 -0.5px 0 rgb(255 255 255 / 6%);
+  --m-liquid-pill-shadow:
+    0 5px 16px rgb(0 0 0 / 34%),
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    inset 0 -0.5px 0 rgb(255 255 255 / 5%);
+}

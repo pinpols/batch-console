@@ -33,6 +33,9 @@ vi.mock('@/composables/queries/useConsoleMeta', () => ({
   useConsoleMetaEnumsQuery: () => ({ data: { value: {} } }),
 }))
 vi.mock('@/api/observabilityQueries', () => ({ queryOutboxRetries: mocks.query }))
+vi.mock('@/layout-mobile/MActionSheet', () => ({
+  confirmActionSheet: vi.fn().mockResolvedValue('confirm'),
+}))
 vi.mock('@/api/ops', () => ({ republishOutbox: mocks.republish }))
 
 enableAutoUnmount(afterEach)

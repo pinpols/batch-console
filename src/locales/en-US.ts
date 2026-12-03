@@ -3314,6 +3314,10 @@ const messages: Messages = {
     drainSuccess: 'Graceful shutdown started for executor {code}',
     offlineWorkersNotice:
       'Offline executors: {workers} ({count} total). Related jobs may not run. Check executor processes and heartbeat connectivity.',
+    sharedFallbackNotice:
+      'Showing online executors from the platform shared worker pool ({tenants}). Tenant admins have read-only visibility on shared pool workers.',
+    sharedFallbackBadge: 'Shared pool · {tenant}',
+    sharedFallbackReadOnlyHint: 'Only platform admins can drain or offline shared pool workers',
     moreOfflineWorkers: '+{count} more',
     unknownWorker: 'Unnamed executor',
     takeoverConfirmTitle: 'Takeover',
@@ -4659,6 +4663,9 @@ const messages: Messages = {
     colCreatedBy: 'Created by',
     colCreatedAt: 'Created at',
     colUpdatedAt: 'Updated at',
+    colSharedWorkerFallback: 'Shared Worker Pool',
+    sharedWorkerFallbackOn: 'Allowed',
+    sharedWorkerFallbackOff: 'Dedicated only',
     colActions: 'Actions',
     actionEdit: 'Edit',
     actionSuspend: 'Suspend',
@@ -4771,6 +4778,9 @@ const messages: Messages = {
     tenantNamePlaceholder: 'Display name',
     fieldDescription: 'Description',
     descriptionPlaceholder: 'Optional',
+    fieldSharedWorkerFallback: 'Allow platform shared worker pool',
+    sharedWorkerFallbackHint:
+      'When enabled, tasks fall back to the platform shared worker pool if no dedicated online worker is available. Disable for strict tenant isolation.',
     sectionTenant: 'Tenant',
     sectionAdmin: 'First administrator account',
     adminAlert:
