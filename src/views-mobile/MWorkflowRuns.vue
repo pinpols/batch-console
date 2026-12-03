@@ -8,27 +8,40 @@
             {{ total || rows.length }}
           </span>
         </div>
+        <button
+          type="button"
+          class="m-page__title-action"
+          :class="{ 'm-page__title-action--active': searchOpen }"
+          :aria-label="t('mobile.common.search')"
+          @click="toggleSearch"
+        >
+          <el-icon><Search /></el-icon>
+        </button>
       </div>
 
-      <MSearchBar
-        v-model="keyword"
-        :placeholder="t('mobile.workflowRuns.searchPlaceholder')"
-        @search="() => void reset()"
-        @clear="() => void reset()"
-      />
+      <transition name="m-reveal">
+        <MSearchBar
+          v-if="searchOpen"
+          ref="searchBarRef"
+          v-model="keyword"
+          :placeholder="t('mobile.workflowRuns.searchPlaceholder')"
+          @search="() => void reset()"
+          @clear="() => void reset()"
+        />
+      </transition>
 
-      <div class="m-seg" role="tablist" :aria-label="t('mobile.workflowRuns.statusFilter')">
+      <div class="m-tabs" role="tablist" :aria-label="t('mobile.workflowRuns.statusFilter')">
         <button
           v-for="tab in statusTabs"
           :key="tab.value"
           type="button"
           role="tab"
-          class="m-seg__item"
-          :class="{ 'm-seg__item--active': statusFilter === tab.value }"
+          class="m-tab"
+          :class="{ 'm-tab--active': statusFilter === tab.value }"
           :aria-selected="statusFilter === tab.value"
           @click="selectStatus(tab.value)"
         >
-          {{ t(tab.labelKey) }}
+          <span class="m-tab__label">{{ t(tab.labelKey) }}</span>
         </button>
       </div>
 
@@ -123,9 +136,10 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, watch } from 'vue'
+  import { nextTick, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import { Search } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
@@ -147,9 +161,23 @@
   const { canWriteSystem } = usePermission()
 
   const keyword = ref('')
+  const searchOpen = ref(false)
+  const searchBarRef = ref<InstanceType<typeof MSearchBar> | null>(null)
   const statusFilter = ref('')
   const actingId = ref<number | null>(null)
   const sentinel = ref<HTMLElement | null>(null)
+
+  function toggleSearch() {
+    if (searchOpen.value) {
+      const hadKeyword = Boolean(keyword.value.trim())
+      keyword.value = ''
+      searchOpen.value = false
+      if (hadKeyword) void reset()
+    } else {
+      searchOpen.value = true
+      void nextTick(() => searchBarRef.value?.focus?.())
+    }
+  }
 
   const statusTabs = [
     { value: '', labelKey: 'mobile.workflowRuns.tabAll' },
