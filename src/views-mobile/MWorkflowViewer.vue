@@ -1,14 +1,10 @@
 <template>
   <MPullRefresh :on-refresh="load">
     <div class="m-page" :style="workflowRunVisualCssVars">
-      <div class="m-page__header">
-        <button class="m-page__back" @click="goBack()">
-          <el-icon><ArrowLeft /></el-icon>
-          <span>{{ t('common.backToPrev') }}</span>
-        </button>
+      <div v-if="loading && !mermaidText" role="status">
+        <span class="sr-only">{{ t('mobile.common.loading') }}</span>
+        <MSkeleton :count="2" />
       </div>
-
-      <div v-if="loading && !mermaidText" class="m-loading">{{ t('mobile.common.loading') }}</div>
       <div v-else-if="errorMessage" class="m-empty m-load-error" role="alert">
         <span>{{ errorMessage }}</span>
         <button v-if="validId" class="m-btn" type="button" @click="load">
@@ -46,8 +42,16 @@
         </div>
 
         <!-- 节点点击 → 弹底部 sheet(移动友好,比 drawer 小一截) -->
-        <div v-if="selectedNodeMeta" class="m-sheet-mask" @click="selectedNodeMeta = null">
-          <div class="m-sheet" @click.stop>
+        <div
+          v-if="selectedNodeMeta"
+          class="m-sheet-mask"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="selectedNodeMeta.nodeName || selectedNodeMeta.nodeCode"
+          @click="selectedNodeMeta = null"
+          @keydown.esc="selectedNodeMeta = null"
+        >
+          <div class="m-sheet" tabindex="-1" @click.stop>
             <div class="m-sheet__handle" />
             <div class="m-sheet__title">
               <code>{{ selectedNodeMeta.nodeCode }}</code>
@@ -65,7 +69,7 @@
               <span class="m-sheet__key">{{ t('mobile.workflowViewer.fldWorkerGroup') }}</span>
               <span>{{ selectedNodeMeta.workerGroup }}</span>
             </div>
-            <button class="m-sheet__close" @click="selectedNodeMeta = null">
+            <button type="button" class="m-btn m-sheet__close" @click="selectedNodeMeta = null">
               {{ t('common.close') }}
             </button>
           </div>
@@ -87,13 +91,12 @@
   import { computed, nextTick, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { ArrowLeft } from '@lucide/vue'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
+  import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import { workflowApi } from '@/api/workflow'
   import { clearTrustedSvg, setTrustedMermaidSvg } from '@/utils/trustedMermaidSvg'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useSmartBack } from '@/composables/useSmartBack'
   import { loadMermaid } from '@/utils/mermaid'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { workflowRunVisualCssVars } from '@/constants/workflowStatusTheme'
@@ -108,8 +111,6 @@
     const key = `enum.${group}.${value}`
     return te(key) ? t(key) : value
   }
-  // useSmartBack 返回 () => void(非 { goBack }),直接当函数赋名
-  const goBack = useSmartBack('/m/ops/summary')
 
   const id = computed(() => Number(route.params.id))
   const validId = computed(() => Number.isSafeInteger(id.value) && id.value > 0)
@@ -280,71 +281,17 @@
   .m-graph :deep(.edgeLabel rect) {
     fill: var(--el-bg-color);
   }
-  .m-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 6px;
-  }
-  .m-legend-chip {
-    display: inline-flex;
-    padding: 2px 8px;
-    border-radius: 10px;
-    font-size: 10px;
-    line-height: 16px;
-    color: var(--color-on-status);
-    letter-spacing: 0.02em;
-  }
-  .m-legend-chip--running {
-    background: var(--workflow-run-running-fill);
-  }
-  .m-legend-chip--success {
-    background: var(--workflow-run-success-fill);
-  }
-  .m-legend-chip--failed {
-    background: var(--workflow-run-failed-fill);
-  }
-  .m-legend-chip--waiting {
-    background: var(--workflow-run-waiting-fill);
-  }
-  .m-legend-chip--cancelled {
-    background: var(--workflow-run-cancelled-fill);
-  }
-  .m-link {
-    color: var(--color-primary);
-    text-decoration: underline;
-  }
-  .m-poll-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 8px;
-    color: var(--color-text-secondary);
-    font-size: 11px;
-  }
-  .m-poll-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--workflow-run-running-fill);
-    animation: m-pulse 1.4s ease-in-out infinite;
-  }
-  @keyframes m-pulse {
-    0%,
-    100% {
-      opacity: 0.3;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-  /* 底部 sheet — 比 drawer 移动屏更友好 */
+  /* 底部 sheet：与账号抽屉保持一致的现代磨砂弹窗语言 */
   .m-sheet-mask {
     position: fixed;
     inset: 0;
-    background: rgb(0 0 0 / 35%);
-    z-index: var(--z-overlay-decoration);
+    background: rgb(15 23 42 / 42%);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: var(--z-modal);
     display: flex;
     align-items: flex-end;
+    justify-content: center;
     animation: m-sheet-mask-in 0.18s ease;
   }
   @keyframes m-sheet-mask-in {
@@ -357,12 +304,14 @@
   }
   .m-sheet {
     width: 100%;
-    background: var(--color-bg-card);
-    border-radius: 16px 16px 0 0;
-    padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0));
-    box-shadow: 0 -6px 24px rgb(0 0 0 / 20%);
+    max-width: 460px;
+    background: var(--ios-bg-elevated, var(--color-bg-card));
+    border-top: 1px solid var(--m-border);
+    border-radius: 22px 22px 0 0;
+    padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0));
+    box-shadow: 0 -10px 34px rgb(15 23 42 / 22%);
     animation: m-sheet-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-    max-height: 70vh;
+    max-height: 72dvh;
     overflow-y: auto;
   }
   @keyframes m-sheet-in {
@@ -374,15 +323,16 @@
     }
   }
   .m-sheet__handle {
-    width: 40px;
+    width: 38px;
     height: 4px;
-    background: var(--color-border);
-    border-radius: 2px;
+    background: var(--ios-separator);
+    border-radius: 999px;
     margin: 0 auto 12px;
   }
   .m-sheet__title {
     font-size: 15px;
     font-weight: 600;
+    color: var(--ios-label-primary);
     margin-bottom: 12px;
     word-break: break-all;
   }
@@ -391,9 +341,10 @@
     justify-content: space-between;
     align-items: flex-start;
     gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--color-border-light);
+    padding: 9px 0;
+    border-bottom: 1px solid var(--m-border-subtle);
     font-size: 13px;
+    color: var(--ios-label-primary);
   }
   .m-sheet__row > :last-child {
     min-width: 0;
@@ -405,23 +356,20 @@
   }
   .m-sheet__key {
     flex: none;
-    color: var(--color-text-secondary);
+    color: var(--ios-label-secondary);
   }
   .m-sheet__close {
-    margin-top: 12px;
+    margin-top: 14px;
     width: 100%;
-    padding: 10px;
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    background: transparent;
-    color: var(--color-text-primary);
-    font-size: 14px;
-  }
-  .m-sheet__close:active {
-    transform: scale(0.98);
   }
   .m-empty--inline {
     padding: 24px 0;
     text-align: center;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .m-sheet-mask,
+    .m-sheet {
+      animation: none;
+    }
   }
 </style>

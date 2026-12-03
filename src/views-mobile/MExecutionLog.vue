@@ -2,19 +2,21 @@
   <MPullRefresh :on-refresh="load">
     <div class="m-page">
       <div class="m-page__header">
-        <div>
-          <div class="m-page__title">{{ t('mobile.executionLog.title') }}</div>
-          <div v-if="!loadError || rows.length" class="m-page__subtitle">
-            {{ t('mobile.executionLog.summary', { total }) }}
-          </div>
+        <div class="m-page__title-group">
+          <h1 class="m-page__title">{{ t('mobile.executionLog.title') }}</h1>
+          <span v-if="(!loadError || rows.length) && total > 0" class="m-page__count">
+            {{ total }}
+          </span>
         </div>
       </div>
 
-      <div class="m-page__header u-gap-8">
+      <div class="m-filter-row">
         <el-input
           v-model="traceDraft"
           :placeholder="t('mobile.executionLog.placeholderTrace')"
           :aria-label="t('mobile.executionLog.placeholderTrace')"
+          autocomplete="off"
+          enterkeyhint="search"
           clearable
           size="small"
           class="u-w-full"
@@ -32,14 +34,27 @@
         {{ t('mobile.executionLog.empty') }}
       </div>
 
-      <div v-for="row in rows" :key="row.id" class="m-card">
+      <div
+        v-for="row in rows"
+        :key="row.id"
+        :class="['m-card', chipToCardTone(resultChipClass(row.operationResult))]"
+      >
         <div class="m-card__row">
           <div class="m-card__title">{{ row.operationType }}</div>
           <span :class="['m-chip', resultChipClass(row.operationResult)]">
             {{ resolveEnumLabel('operationResult', row.operationResult) }}
           </span>
         </div>
-        <div class="m-card__sub">{{ row.traceId }}</div>
+        <div v-if="row.traceId" class="m-card__sub">
+          <button
+            type="button"
+            class="m-copy-text m-mono"
+            :aria-label="`${t('common.copy')} ${t('common.trace')} ${row.traceId}`"
+            @click.stop="copy(row.traceId, 'traceId')"
+          >
+            {{ row.traceId }}
+          </button>
+        </div>
         <div class="m-card__meta">
           <div>
             <span class="m-card__meta-key">{{ t('mobile.executionLog.operator') }}</span>
@@ -49,7 +64,7 @@
             <span class="m-card__meta-key">{{ t('mobile.executionLog.time') }}</span>
             {{ fmt(row.createdAt) }}
           </div>
-          <div v-if="row.detailSummary">
+          <div v-if="row.detailSummary" class="m-card__meta-wide">
             <span class="m-card__meta-key">{{ t('mobile.executionLog.summaryColon') }}</span>
             {{ structuredSummary(row.detailSummary) }}
           </div>
@@ -85,6 +100,7 @@
   import { ref, watch } from 'vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRoute, useRouter } from 'vue-router'
+  import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
   import { useTenantStore } from '@/stores/tenant'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
@@ -280,15 +296,7 @@
 </script>
 
 <style scoped>
-  .m-load-error {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-  }
-
   .m-load-error--inline {
     padding: 12px;
-    color: var(--ios-label-secondary);
   }
 </style>

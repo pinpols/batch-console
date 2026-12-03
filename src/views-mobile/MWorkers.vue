@@ -2,23 +2,7 @@
   <MPullRefresh :on-refresh="load">
     <div class="m-page">
       <div class="m-page__header">
-        <div>
-          <div class="m-page__title">{{ t('mobile.workers.title') }}</div>
-          <div v-if="!loading && (!loadError || rows.length)" class="m-page__subtitle">
-            <span class="m-stat">
-              <i class="m-stat__dot m-stat__dot--success" />
-              {{ t('mobile.workers.filterOnline') }} {{ onlineCount }}
-            </span>
-            <span class="m-stat">
-              <i class="m-stat__dot m-stat__dot--warning" />
-              {{ t('mobile.workers.filterDraining') }} {{ drainCount }}
-            </span>
-            <span class="m-stat">
-              <i class="m-stat__dot m-stat__dot--danger" />
-              {{ t('mobile.workers.filterOffline') }} {{ offlineCount }}
-            </span>
-          </div>
-        </div>
+        <h1 class="m-page__title">{{ t('mobile.workers.title') }}</h1>
         <button
           type="button"
           class="m-page__title-action"
@@ -30,12 +14,14 @@
         </button>
       </div>
 
-      <MSearchBar
-        v-if="searchOpen"
-        ref="searchBarRef"
-        v-model="keyword"
-        :placeholder="t('mobile.workers.searchPlaceholder')"
-      />
+      <transition name="m-reveal">
+        <MSearchBar
+          v-if="searchOpen"
+          ref="searchBarRef"
+          v-model="keyword"
+          :placeholder="t('mobile.workers.searchPlaceholder')"
+        />
+      </transition>
 
       <!-- 跟告警 4-tab 同一套 .m-tabs 样式;各档 count 着色:online 绿、drain 橙、offline 红 -->
       <div class="m-tabs" role="tablist">
@@ -76,7 +62,11 @@
         <button class="m-btn" type="button" @click="load">{{ t('common.retry') }}</button>
       </div>
 
-      <div v-for="row in filtered" :key="row.workerCode" class="m-card">
+      <div
+        v-for="row in filtered"
+        :key="row.workerCode"
+        :class="['m-card', chipToCardTone(statusChipClass(row.status))]"
+      >
         <div class="m-card__row">
           <div class="m-card__title">
             <button
@@ -101,13 +91,21 @@
             <span class="m-card__meta-key">{{ t('mobile.workers.load') }}</span>
             {{ row.currentLoad ?? '—' }}
           </div>
-          <div>
+          <div class="m-card__meta-wide m-card__meta-inline">
             <span class="m-card__meta-key">{{ t('mobile.workers.heartbeat') }}</span>
-            {{ fmt(row.heartbeatAt) }}
+            <span>{{ fmt(row.heartbeatAt) }}</span>
           </div>
-          <div v-if="parseCapabilityTags(row.capabilityTags).length">
+          <div v-if="parseCapabilityTags(row.capabilityTags).length" class="m-card__meta-wide">
             <span class="m-card__meta-key">{{ t('mobile.workers.capability') }}</span>
-            {{ parseCapabilityTags(row.capabilityTags).join('、') }}
+            <div class="m-tag-list">
+              <span
+                v-for="tag in parseCapabilityTags(row.capabilityTags)"
+                :key="tag"
+                class="m-tag-pill"
+              >
+                {{ tag }}
+              </span>
+            </div>
           </div>
         </div>
         <div class="m-card__actions m-workers-actions">
@@ -164,6 +162,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useRoute } from 'vue-router'
+  import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
   import { ArrowRightLeft, CirclePause, Flame, Power, Search } from '@lucide/vue'
   import { ElMessage } from 'element-plus'

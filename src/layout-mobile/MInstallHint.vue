@@ -99,20 +99,23 @@
 <style scoped>
   .m-install-hint {
     position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(72px + env(safe-area-inset-bottom, 0) + 8px);
-    /* 略低于 tab bar (--z-tab-bar = 100),挂在 tabbar 之上但被覆盖 */
+    left: 16px;
+    right: 16px;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0));
+    max-width: 380px;
+    margin: 0 auto;
+    /* 略低于 tab bar (--z-tab-bar = 100) */
     z-index: calc(var(--z-tab-bar) - 10);
     display: flex;
     align-items: flex-start;
     gap: 10px;
     padding: 12px 14px;
-    background: var(--color-bg-card);
-    border-radius: 14px;
-    box-shadow:
-      0 10px 30px rgb(0 0 0 / 18%),
-      0 0 0 1px var(--color-border-light);
+    border: 1px solid var(--m-border, var(--color-border-light));
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--ios-bg-elevated, var(--color-bg-card)) 92%, transparent);
+    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    box-shadow: 0 10px 30px rgb(15 23 42 / 18%);
   }
   .m-install-hint__icon {
     flex-shrink: 0;

@@ -55,9 +55,6 @@ function render() {
     global: {
       stubs: {
         MPullRefresh: { template: '<div><slot /></div>' },
-        ElSelect: {
-          template: `<div><button class="show-giveup" @click="$emit('update:modelValue', 'giveup')" /><button class="show-pending" @click="$emit('update:modelValue', 'pending')" /><button class="show-published" @click="$emit('update:modelValue', 'published')" /></div>`,
-        },
       },
     },
   })
@@ -140,7 +137,7 @@ describe('移动 Outbox 重投', () => {
     ])
     const wrapper = render()
     await flushPromises()
-    await wrapper.find('.show-giveup').trigger('click')
+    await wrapper.get('[data-filter="giveup"]').trigger('click')
     const button = wrapper.find('[data-track="outbox.republish"]')
     expect(button.exists()).toBe(true)
     await button.trigger('click')
@@ -163,7 +160,7 @@ describe('移动 Outbox 重投', () => {
     ])
     const wrapper = render()
     await flushPromises()
-    await wrapper.find(`.show-${filter}`).trigger('click')
+    await wrapper.get(`[data-filter="${filter}"]`).trigger('click')
     expect(wrapper.text()).toContain('matched-event')
     expect(wrapper.find('[data-track="outbox.republish"]').exists()).toBe(false)
   })

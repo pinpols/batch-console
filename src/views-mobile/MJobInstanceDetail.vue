@@ -1,13 +1,6 @@
 <template>
   <MPullRefresh :on-refresh="load">
     <div class="m-page">
-      <div class="m-page__header">
-        <button class="m-page__back" @click="goBack()">
-          <el-icon><ArrowLeft /></el-icon>
-          <span>{{ t('common.backToPrev') }}</span>
-        </button>
-      </div>
-
       <el-alert
         v-if="!notificationContextAllowed"
         type="warning"
@@ -15,7 +8,7 @@
         :closable="false"
         :title="t('mobile.jobDetail.notificationTenantMismatch')"
       />
-      <div v-else-if="loading && !row" class="m-loading">{{ t('mobile.common.loading') }}</div>
+      <MSkeleton v-else-if="loading && !row" :count="3" />
       <div v-else-if="loadError" class="m-empty m-detail-load-error" role="alert">
         <div>{{ t('mobile.common.loadFail') }}</div>
         <button class="m-btn" type="button" @click="load">{{ t('common.retry') }}</button>
@@ -25,14 +18,23 @@
       </div>
 
       <template v-else>
-        <div class="m-card">
+        <div :class="['m-card', chipToCardTone(statusChipClass(row.instanceStatus))]">
           <div class="m-card__row">
             <div class="m-card__title">{{ row.jobCode }}</div>
             <span :class="['m-chip', statusChipClass(row.instanceStatus)]">
               {{ resolveEnumLabel('instanceStatus', row.instanceStatus) }}
             </span>
           </div>
-          <div class="m-card__sub">{{ row.instanceNo }}</div>
+          <div class="m-card__sub">
+            <button
+              type="button"
+              class="m-copy-text m-mono"
+              :aria-label="`${t('common.copy')} ${t('mobile.jobs.instanceNo')} ${row.instanceNo}`"
+              @click.stop="copy(row.instanceNo, 'instanceNo')"
+            >
+              {{ row.instanceNo }}
+            </button>
+          </div>
           <div class="m-card__meta">
             <div><span class="m-card__meta-key">ID</span>{{ row.id }}</div>
             <div>
@@ -55,34 +57,42 @@
               <span class="m-card__meta-key">{{ t('mobile.jobs.worker') }}</span>
               {{ row.workerGroup || '—' }}
             </div>
-            <div>
+            <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-              {{ fmt(row.startedAt) }}
+              <span>{{ fmt(row.startedAt) }}</span>
             </div>
-            <div>
+            <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-              {{ fmt(row.finishedAt) }}
+              <span>{{ fmt(row.finishedAt) }}</span>
             </div>
-            <div>
-              <span class="m-card__meta-key">{{ t('mobile.jobs.traceId') }}</span>
+            <div v-if="row.traceId" class="m-card__meta-wide">
+              <div class="m-inline-head">
+                <span class="m-card__meta-key">{{ t('mobile.jobs.traceId') }}</span>
+                <button
+                  type="button"
+                  class="m-inline-pill"
+                  @click="$router.push({ path: '/m/logs', query: { traceId: row.traceId } })"
+                >
+                  <ScrollText :size="13" aria-hidden="true" />
+                  <span>{{ t('mobile.jobDetail.viewLogs') }}</span>
+                </button>
+              </div>
               <button
-                v-if="row.traceId"
-                class="m-link"
-                @click="
-                  $router.push({ path: '/observability/trace', query: { traceId: row.traceId } })
-                "
+                type="button"
+                class="m-copy-text m-mono"
+                :aria-label="`${t('common.copy')} ${t('mobile.jobs.traceId')} ${row.traceId}`"
+                @click.stop="copy(row.traceId, 'traceId')"
               >
                 {{ row.traceId }}
               </button>
-              <span v-else>—</span>
             </div>
           </div>
           <div
-            v-if="row.instanceStatus === 'RUNNING' || row.instanceStatus === 'FAILED'"
+            v-if="canWriteSystem && (row.instanceStatus === 'RUNNING' || row.instanceStatus === 'FAILED')"
             class="m-card__actions"
           >
             <button
-              v-if="canWriteSystem && row.instanceStatus === 'FAILED'"
+              v-if="row.instanceStatus === 'FAILED'"
               class="m-btn m-btn--primary"
               @click="retry"
             >
@@ -90,31 +100,21 @@
               {{ t('mobile.jobs.retry') }}
             </button>
             <button
-              v-if="canWriteSystem && row.instanceStatus === 'RUNNING'"
+              v-if="row.instanceStatus === 'RUNNING'"
               class="m-btn m-btn--plain-danger"
               @click="terminate"
             >
               <OctagonX :size="16" aria-hidden="true" />
               {{ t('mobile.jobs.terminate') }}
             </button>
-            <button
-              v-if="row.traceId"
-              class="m-btn"
-              @click="
-                $router.push({ path: '/observability/trace', query: { traceId: row.traceId } })
-              "
-            >
-              <ScrollText :size="16" aria-hidden="true" />
-              {{ t('mobile.jobDetail.viewLogs') }}
-            </button>
           </div>
         </div>
 
         <div class="m-card">
-          <div class="m-card__title" style="margin-bottom: 6px">
+          <div class="m-card__title m-section-title">
             {{ t('mobile.jobDetail.sectionSteps') }}
           </div>
-          <div v-if="stepsLoading" class="m-loading">{{ t('mobile.common.loading') }}</div>
+          <MSkeleton v-if="stepsLoading" :count="2" />
           <div v-else-if="stepsError" class="m-empty m-step-load-error" role="alert">
             <div>{{ t('mobile.common.loadFail') }}</div>
             <button class="m-btn" type="button" @click="retrySteps">{{ t('common.retry') }}</button>
@@ -130,14 +130,14 @@
                   {{ resolveEnumLabel('partitionStatus', s.stepStatus) }}
                 </span>
               </div>
-              <div class="m-card__meta">
-                <div>{{ t('mobile.jobDetail.stepRetryCount') }} · {{ s.retryCount }}</div>
-                <div v-if="s.startedAt">
+              <div class="m-step__meta">
+                <span>{{ t('mobile.jobDetail.stepRetryCount') }} · {{ s.retryCount }}</span>
+                <span v-if="s.startedAt">
                   {{ t('mobile.jobDetail.stepStartedAt') }} · {{ fmt(s.startedAt) }}
-                </div>
-                <div v-if="s.finishedAt">
+                </span>
+                <span v-if="s.finishedAt">
                   {{ t('mobile.jobDetail.stepFinishedAt') }} · {{ fmt(s.finishedAt) }}
-                </div>
+                </span>
               </div>
               <div v-if="s.errorCode || s.errorMessage" class="m-step__err">
                 <span v-if="s.errorCode" class="m-step__err-code">[{{ s.errorCode }}]</span>
@@ -153,6 +153,9 @@
             <span v-if="heartbeatLoading" class="m-card__sub">{{
               t('mobile.common.loading')
             }}</span>
+            <span v-else-if="heartbeatPercent !== null" class="m-progress__pct">
+              {{ heartbeatPercent }}%
+            </span>
           </div>
           <div v-if="heartbeatNotFound" class="m-card__sub">
             {{ t('heartbeatPanel.notFoundBody') }}
@@ -160,16 +163,15 @@
           <template v-else-if="heartbeatLatest">
             <div v-if="heartbeatPercent !== null" class="m-progress">
               <div class="m-progress__bar" :style="{ width: heartbeatPercent + '%' }" />
-              <span class="m-progress__label">{{ heartbeatPercent }}%</span>
             </div>
             <div class="m-card__meta">
-              <div>
+              <div class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('heartbeatPanel.heartbeatAt') }}</span>
-                {{ heartbeatLatest.heartbeatAt ? fmt(heartbeatLatest.heartbeatAt) : '—' }}
+                <span>{{ heartbeatLatest.heartbeatAt ? fmt(heartbeatLatest.heartbeatAt) : '—' }}</span>
               </div>
-              <div v-if="heartbeatLatest.cancelRequested">
+              <div v-if="heartbeatLatest.cancelRequested" class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('heartbeatPanel.cancelRequested') }}</span>
-                ✓
+                <span>✓</span>
               </div>
             </div>
             <details v-if="heartbeatLatest.details" class="m-details">
@@ -181,14 +183,14 @@
         </div>
 
         <div class="m-card">
-          <div class="m-card__title" style="margin-bottom: 6px">
+          <div class="m-card__title m-section-title">
             {{ t('jobInstanceDetail.paramsSnapshot') }}
           </div>
           <JsonPreview :data="row.paramsSnapshot" />
         </div>
 
         <div class="m-card">
-          <div class="m-card__title" style="margin-bottom: 6px">
+          <div class="m-card__title m-section-title">
             {{ t('jobInstanceDetail.resultSummary') }}
           </div>
           <JsonPreview :data="row.resultSummary" />
@@ -204,13 +206,14 @@
   import { usePermission } from '@/composables/usePermission'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { ArrowLeft, OctagonX, RefreshCw as Refresh, RotateCcw, ScrollText } from '@lucide/vue'
+  import { OctagonX, RotateCcw, ScrollText } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAutoRefresh } from '@/composables/useAutoRefresh'
   import { useSmartBack } from '@/composables/useSmartBack'
+  import { useCopy } from '@/composables/useCopy'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { instanceApi } from '@/api/instance'
   import {
@@ -219,7 +222,9 @@
     type TaskHeartbeatDetails,
   } from '@/api/taskHeartbeat'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
+  import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
+  import { chipToCardTone } from './mobileCardTone'
   import type {
     ConsoleJobInstanceResponse,
     ConsoleJobStepInstanceResponse,
@@ -232,6 +237,7 @@
   const router = useRouter()
   const tenant = useTenantStore()
   const { canWriteSystem } = usePermission()
+  const { copy } = useCopy()
   const goBack = useSmartBack('/m/jobs')
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
@@ -284,16 +290,6 @@
 
   function fmt(ts?: string | null) {
     return fmtDatetime(ts)
-  }
-
-  function pretty(raw?: string | null): string {
-    if (!raw) return ''
-    try {
-      const parsedValue: unknown = JSON.parse(raw)
-      return JSON.stringify(parsedValue, null, 2)
-    } catch {
-      return raw
-    }
   }
 
   function stepChipClass(s?: string) {
@@ -508,32 +504,8 @@
     gap: 8px;
   }
 
-  .m-pre {
-    max-height: 400px;
-    overflow: auto;
-    padding: 10px;
-    background: var(--el-fill-color-lighter);
-    border-radius: 8px;
-    font:
-      11px/1.5 'SF Mono',
-      Menlo,
-      monospace;
-    color: var(--color-text-secondary);
-    white-space: pre-wrap;
-    word-break: break-all;
-  }
-
-  .m-link {
-    display: inline;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--color-primary);
-    text-decoration: underline;
-    cursor: pointer;
-    word-break: break-all;
-    font: inherit;
+  .m-section-title {
+    margin-bottom: 10px;
   }
 
   .m-step-list {
@@ -543,25 +515,39 @@
   }
 
   .m-step {
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--el-fill-color-lighter);
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--m-border-subtle);
+    background: var(--ios-fill-quaternary);
   }
 
   .m-step__title {
     min-width: 0;
     overflow-wrap: anywhere;
     font-weight: 600;
-    font-size: 13px;
+    font-size: 13.5px;
+    color: var(--ios-label-primary);
+  }
+
+  .m-step__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--ios-label-secondary);
+    font-variant-numeric: tabular-nums;
   }
 
   .m-step__err {
-    margin-top: 4px;
-    padding: 6px 8px;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--el-color-danger) 8%, transparent);
-    color: var(--el-color-danger);
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--ios-red) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ios-red) 20%, transparent);
+    color: var(--ios-red);
     font-size: 12px;
+    line-height: 1.45;
     word-break: break-all;
   }
 
@@ -571,42 +557,24 @@
   }
 
   .m-progress {
-    position: relative;
-    height: 14px;
+    height: 6px;
     border-radius: 999px;
-    background: var(--el-fill-color);
+    background: var(--ios-fill-tertiary);
     overflow: hidden;
-    margin: 8px 0 6px;
+    margin: 10px 0 4px;
   }
 
   .m-progress__bar {
     height: 100%;
-    background: linear-gradient(
-      90deg,
-      var(--color-primary, #1677ff),
-      color-mix(in srgb, var(--color-primary, #1677ff) 70%, white)
-    );
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--ios-blue), var(--ios-blue-strong));
     transition: width 0.3s ease;
   }
 
-  .m-progress__label {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-
-  .m-details {
-    margin-top: 6px;
-  }
-
-  .m-details summary {
-    cursor: pointer;
-    font-size: 12px;
-    color: var(--color-text-secondary);
-    padding: 4px 0;
+  .m-progress__pct {
+    color: var(--ios-blue);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 </style>

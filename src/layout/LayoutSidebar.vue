@@ -8,11 +8,13 @@
   -->
   <el-aside class="layout-sidebar" :width="app.sidebarCollapsed ? '58px' : '224px'">
     <div class="brand">
-      <BatchMark class="brand__logo" :size="38" />
-      <div v-if="!app.sidebarCollapsed" class="brand__text">
-        <div class="brand__title">{{ t('nav.appTitle') }}</div>
-        <div class="brand__subtitle">{{ t('login.appDesc') }}</div>
-      </div>
+      <router-link to="/" class="brand__home" :aria-label="t('nav.appTitle')">
+        <BatchMark class="brand__logo" :size="38" />
+        <div v-if="!app.sidebarCollapsed" class="brand__text">
+          <div class="brand__title">{{ t('nav.appTitle') }}</div>
+          <div class="brand__subtitle">{{ t('login.appDesc') }}</div>
+        </div>
+      </router-link>
       <button
         v-if="!app.sidebarCollapsed"
         type="button"
@@ -281,11 +283,36 @@
     padding: 14px 10px;
   }
 
+  .brand__home {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 auto;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: opacity 0.14s ease;
+  }
+
+  .brand__home:hover {
+    opacity: 0.88;
+  }
+
+  .brand__text {
+    min-width: 0;
+  }
+
   .brand__logo {
     flex-shrink: 0;
   }
 
   .layout-sidebar[style*='58px'] .brand {
+    justify-content: center;
+  }
+
+  .layout-sidebar[style*='58px'] .brand__home {
+    flex: 0 0 auto;
     justify-content: center;
   }
 

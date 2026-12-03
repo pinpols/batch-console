@@ -82,15 +82,25 @@ describe('移动作业列表加载', () => {
   })
 
   it('翻页失败保留已加载作业，并重试同一游标', async () => {
-    mocks.list
-      .mockResolvedValueOnce({
-        records: [{ id: 1, jobCode: 'FIRST' }],
-        total: 2,
-        hasMore: true,
-        nextCursor: 'next-a',
-      })
-      .mockRejectedValueOnce(new Error('network error'))
-      .mockResolvedValueOnce({ records: [{ id: 2, jobCode: 'SECOND' }], total: 2, hasMore: false })
+    let pageCalls = 0
+    mocks.list.mockImplementation((query) => {
+      if (query.pageSize === 1) {
+        return Promise.resolve({ records: [], total: 2, hasMore: false })
+      }
+      pageCalls += 1
+      if (pageCalls === 1) {
+        return Promise.resolve({
+          records: [{ id: 1, jobCode: 'FIRST' }],
+          total: 2,
+          hasMore: true,
+          nextCursor: 'next-a',
+        })
+      }
+      if (pageCalls === 2) {
+        return Promise.reject(new Error('network error'))
+      }
+      return Promise.resolve({ records: [{ id: 2, jobCode: 'SECOND' }], total: 2, hasMore: false })
+    })
     const wrapper = render()
     await flushPromises()
     mocks.intersect?.()
@@ -100,7 +110,26 @@ describe('移动作业列表加载', () => {
     await wrapper.get('.m-infinite button').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('SECOND')
-    expect(mocks.list.mock.calls[2][0].cursor).toBe('next-a')
+    const pagedCalls = mocks.list.mock.calls.filter(([q]) => q.pageSize !== 1)
+    expect(pagedCalls[2][0].cursor).toBe('next-a')
+  })
+
+  it('在 4 个状态筛选胶囊上标注对应数量徽章', async () => {
+    mocks.list.mockImplementation((query) => {
+      if (query.pageSize === 1) {
+        const totals: Record<string, number> = { '': 120, RUNNING: 2, FAILED: 1, SUCCESS: 117 }
+        return Promise.resolve({
+          records: [],
+          total: totals[query.instanceStatus ?? ''] ?? 0,
+          hasMore: false,
+        })
+      }
+      return Promise.resolve({ records: [{ id: 1, jobCode: 'JOB_A' }], total: 120, hasMore: false })
+    })
+    const wrapper = render()
+    await flushPromises()
+    const badges = wrapper.findAll('.m-tab__badge').map((node) => node.text())
+    expect(badges).toEqual(['99+', '2', '1', '99+'])
   })
 
   it('切换租户后迟到的旧查询不能覆盖新列表', async () => {

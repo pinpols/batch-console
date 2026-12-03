@@ -58,6 +58,24 @@ export function truncateDisplayText(input: unknown, maxCharacters: number): stri
   return `${truncatedText}…`
 }
 
+/**
+ * 生成头像双字母/双字缩写：
+ * - 含分隔符（- / _ / . / @ / 空格）取前两段首字符，如 `config-admin` → `CA`、`tadmin-ta` → `TT`
+ * - 单词取前两个字符并大写，如 `admin` → `AD`、`auditor` → `AU`
+ * - 空值回退为 `?`
+ */
+export function formatUserInitials(name?: string | null): string {
+  const trimmed = (name ?? '').trim()
+  if (!trimmed) return '?'
+  const parts = trimmed.split(/[\s._@-]+/).filter(Boolean)
+  if (parts.length >= 2) {
+    const first = Array.from(parts[0])[0] ?? ''
+    const second = Array.from(parts[1])[0] ?? ''
+    return `${first}${second}`.toUpperCase()
+  }
+  return Array.from(trimmed).slice(0, 2).join('').toUpperCase()
+}
+
 /** 从松散对象中安全提取字段为字符串，null/undefined 返回空串。 */
 export function pickString(row: Record<string, unknown>, key: string): string {
   const value = row[key]
