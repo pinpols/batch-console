@@ -13,7 +13,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Login with a seeded console account and issue a JWT */
+    /** Login with a Console account and set the HttpOnly session cookie */
     post: operations['loginConsoleAccount']
     delete?: never
     options?: never
@@ -149,7 +149,7 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Exchange current console session for a JWT token */
+    /** Renew the HttpOnly cookie for an authenticated Console session */
     post: operations['issueConsoleToken']
     delete?: never
     options?: never
@@ -352,7 +352,11 @@ export interface paths {
     }
     get?: never
     put?: never
-    /** Issue one-time SSE ticket (5min TTL) for EventSource auth */
+    /**
+     * Issue one-time SSE ticket (5min TTL) for EventSource auth
+     * @description Use the Console session cookie and CSRF header to obtain a fresh ticket for each EventSource connection.
+     *     When sending an Idempotency-Key, generate a new key for each ticket and reuse it only for retries of the same request.
+     */
     post: operations['issueConsoleSseTicket']
     delete?: never
     options?: never
@@ -14218,7 +14222,7 @@ export interface operations {
       }
     }
     responses: {
-      /** @description JWT token payload */
+      /** @description Session metadata with the HttpOnly batch_console_token set in Set-Cookie */
       200: {
         headers: {
           [name: string]: unknown
@@ -14404,7 +14408,7 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description JWT token payload */
+      /** @description Session metadata with the HttpOnly batch_console_token set in Set-Cookie */
       200: {
         headers: {
           [name: string]: unknown
