@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03 Console API 认证契约 OpenAPI 类型同步
+
+- 同步后端 Console API OpenAPI 认证契约修正（HttpOnly JWT Cookie、写请求 CSRF Cookie、EventSource 一次性 ticket）生成的 `src/types/api.generated.ts`。
+
 ## 2026-12-03 租户配置包导入确认
 
 - 应用前的确认弹窗显示目标租户编号和 Excel 文件名，便于核对本次导入。
