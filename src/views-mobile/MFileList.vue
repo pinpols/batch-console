@@ -2,37 +2,44 @@
   <MPullRefresh :on-refresh="onPullRefresh">
     <div class="m-page">
       <div class="m-page__header">
-        <div>
-          <div class="m-page__title">{{ t('mobile.files.title') }}</div>
-          <div v-if="!error || rows.length" class="m-page__subtitle">
-            {{ t('mobile.files.subtitle', { total: total || rows.length }) }}
-          </div>
+        <div class="m-page__title-group">
+          <h1 class="m-page__title">{{ t('mobile.files.title') }}</h1>
+          <span v-if="(!error || rows.length) && (total || rows.length) > 0" class="m-page__count">
+            {{ total || rows.length }}
+          </span>
         </div>
       </div>
 
-      <div class="m-page__header">
-        <el-select
-          v-model="statusFilter"
+      <div class="m-filter-row">
+        <button
+          type="button"
+          class="m-picker-trigger"
           :aria-label="t('mobile.files.statusFilter')"
-          :placeholder="t('mobile.files.statusAll')"
-          size="small"
-          class="u-w-full"
+          @click="statusPickerOpen = true"
         >
-          <el-option
-            v-for="option in statusOptions"
-            :key="option.value"
-            :label="option.label"
-            :value="option.value"
-          />
-        </el-select>
+          <span class="m-picker-trigger__label">{{ currentStatusLabel }}</span>
+          <ChevronDown :size="16" class="m-picker-trigger__icon" aria-hidden="true" />
+        </button>
       </div>
+
+      <MPickerSheet
+        v-model:open="statusPickerOpen"
+        :title="t('mobile.files.statusFilter')"
+        :model-value="statusFilter"
+        :options="statusOptions"
+        @select="statusFilter = $event"
+      />
 
       <MSkeleton v-if="loading && rows.length === 0" :count="4" />
       <div v-else-if="!loading && !error && rows.length === 0" class="m-empty">
         {{ t(statusFilter ? 'mobile.common.emptyForSearch' : 'empty.default') }}
       </div>
 
-      <div v-for="row in rows" :key="row.id" class="m-card">
+      <div
+        v-for="row in rows"
+        :key="row.id"
+        :class="['m-card', chipToCardTone(statusChipClass(row.fileStatus))]"
+      >
         <div class="m-card__row">
           <div class="m-card__title">{{ row.fileName ?? '—' }}</div>
           <span :class="['m-chip', statusChipClass(row.fileStatus)]">
@@ -68,7 +75,7 @@
       </div>
 
       <!-- IntersectionObserver 哨兵:进入视口前 200px 自动加载下一页 -->
-      <div v-if="rows.length > 0 && !error" ref="sentinel" class="m-sentinel">
+      <div v-if="rows.length > 0 && !error" ref="sentinel" class="m-load-more m-sentinel">
         <span v-if="loading">{{ t('common.loading') }}</span>
         <span v-else-if="!hasMore">{{ t('mobile.files.allLoaded') }}</span>
         <button v-else class="m-btn" @click="loadMore">{{ t('mobile.files.loadMore') }}</button>
@@ -79,10 +86,12 @@
 
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
+  import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh } from '@lucide/vue'
+  import { ChevronDown } from '@lucide/vue'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import MPickerSheet from '@/layout-mobile/MPickerSheet.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -98,6 +107,7 @@
   const tenant = useTenantStore()
   const sentinel = ref<HTMLElement | null>(null)
   const statusFilter = ref<string>('')
+  const statusPickerOpen = ref(false)
 
   const statusOptions = computed(() => [
     { value: '', label: t('mobile.files.statusAll') },
@@ -108,6 +118,12 @@
       label: resolveEnumLabel('fileStatus', value),
     })),
   ])
+
+  const currentStatusLabel = computed(
+    () =>
+      statusOptions.value.find((option) => option.value === statusFilter.value)?.label ??
+      t('mobile.files.statusAll'),
+  )
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
 
@@ -216,14 +232,5 @@
   .m-file-trace :deep(.copyable-text__inspect) {
     min-width: 44px;
     min-height: 44px;
-  }
-
-  .m-sentinel {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 20px 0 32px;
-    color: var(--color-text-tertiary);
-    font-size: 13px;
   }
 </style>

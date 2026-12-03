@@ -1,7 +1,9 @@
+import { i18n } from '@/locales'
+
 /**
- * iOS Action Sheet — 从底部滑上来的选项面板,替代 ElMessageBox.confirm 在移动端的居中弹窗。
+ * iOS Action Sheet — 从底部滑上来的选项面板，替代 ElMessageBox.confirm 在移动端的居中弹窗。
  *
- * 用法:
+ * 用法：
  *   import { presentActionSheet } from '@/layout-mobile/MActionSheet'
  *   const ok = await presentActionSheet({
  *     title: '审批通过',
@@ -9,11 +11,7 @@
  *     confirmText: '通过',
  *     confirmStyle: 'default', // 'destructive' 红字
  *   })
- *   if (!ok) return  // 用户点了取消或背景
- *
- * 实现:命令式生成 DOM,Promise resolve,自动清理。不挂 Vue 组件,
- * 不污染调用方组件树,跟 ElMessageBox.confirm 的调用契约一一对应,
- * 改造现有调用点只需替换函数名。
+ *   if (!ok) return  // 用户点了取消、Esc 或背景
  */
 
 interface ActionSheetOptions {
@@ -24,14 +22,23 @@ interface ActionSheetOptions {
   confirmStyle?: 'default' | 'destructive'
 }
 
-let activeSheet: HTMLElement | null = null
+interface ActiveSheetState {
+  sheet: HTMLElement
+  dismissImmediately: () => void
+}
+
+let activeSheet: ActiveSheetState | null = null
+let titleCounter = 0
 
 export function presentActionSheet(opts: ActionSheetOptions): Promise<boolean> {
-  // 同一时刻只允许一个 sheet,防止快速点按叠多层
+  // 同一时刻只允许一个 sheet；替换前清理旧遮罩、事件监听并结束上一个 Promise。
   if (activeSheet) {
-    activeSheet.remove()
+    activeSheet.dismissImmediately()
     activeSheet = null
   }
+
+  const previouslyFocused =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null
 
   return new Promise((resolve) => {
     const backdrop = document.createElement('div')
@@ -50,8 +57,11 @@ export function presentActionSheet(opts: ActionSheetOptions): Promise<boolean> {
       header.className = 'm-action-sheet__header'
       if (opts.title) {
         const titleEl = document.createElement('div')
+        const titleId = `m-action-sheet-title-${++titleCounter}`
+        titleEl.id = titleId
         titleEl.className = 'm-action-sheet__title'
         titleEl.textContent = opts.title
+        sheet.setAttribute('aria-labelledby', titleId)
         header.appendChild(titleEl)
       }
       if (opts.message) {
@@ -70,8 +80,7 @@ export function presentActionSheet(opts: ActionSheetOptions): Promise<boolean> {
       (opts.confirmStyle === 'destructive'
         ? 'm-action-sheet__btn--destructive'
         : 'm-action-sheet__btn--default')
-    confirmBtn.textContent = opts.confirmText || '确定'
-    // 给全局 tracker(.m-action-sheet__btn 已在 selectors)更结构化的事件名
+    confirmBtn.textContent = opts.confirmText || i18n.global.t('common.confirm')
     confirmBtn.setAttribute(
       'data-track',
       `actionSheet.confirm:${opts.title || opts.message || 'unknown'}`,
@@ -83,7 +92,7 @@ export function presentActionSheet(opts: ActionSheetOptions): Promise<boolean> {
     const cancelBtn = document.createElement('button')
     cancelBtn.type = 'button'
     cancelBtn.className = 'm-action-sheet__btn m-action-sheet__btn--cancel'
-    cancelBtn.textContent = opts.cancelText || '取消'
+    cancelBtn.textContent = opts.cancelText || i18n.global.t('common.cancel')
     cancelBtn.setAttribute(
       'data-track',
       `actionSheet.cancel:${opts.title || opts.message || 'unknown'}`,
@@ -94,35 +103,65 @@ export function presentActionSheet(opts: ActionSheetOptions): Promise<boolean> {
     sheet.appendChild(cancelCard)
     document.body.appendChild(backdrop)
     document.body.appendChild(sheet)
-    activeSheet = sheet
-    // 强制 reflow → 触发 enter 动画
+
+    let settled = false
+    let closeTimer: ReturnType<typeof setTimeout> | null = null
+
+    function finalize(result: boolean) {
+      if (settled) return
+      settled = true
+      if (closeTimer) {
+        clearTimeout(closeTimer)
+        closeTimer = null
+      }
+      window.removeEventListener('keydown', onKeydown)
+      backdrop.remove()
+      sheet.remove()
+      if (activeSheet?.sheet === sheet) activeSheet = null
+      previouslyFocused?.focus?.()
+      resolve(result)
+    }
+
+    function close(result: boolean) {
+      if (settled || activeSheet?.sheet !== sheet) return
+      window.removeEventListener('keydown', onKeydown)
+      backdrop.classList.remove('m-action-sheet-backdrop--open')
+      sheet.classList.remove('m-action-sheet--open')
+      closeTimer = setTimeout(() => finalize(result), 240)
+    }
+
+    function onKeydown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        close(false)
+      }
+    }
+
+    activeSheet = {
+      sheet,
+      dismissImmediately: () => finalize(false),
+    }
+
+    window.addEventListener('keydown', onKeydown)
+    confirmBtn.addEventListener('click', () => close(true))
+    cancelBtn.addEventListener('click', () => close(false))
+    backdrop.addEventListener('click', () => close(false))
+
+    // 强制 reflow 以触发入场过渡
     void sheet.offsetHeight
     backdrop.classList.add('m-action-sheet-backdrop--open')
     sheet.classList.add('m-action-sheet--open')
 
-    function close(result: boolean) {
-      if (activeSheet !== sheet) return
-      backdrop.classList.remove('m-action-sheet-backdrop--open')
-      sheet.classList.remove('m-action-sheet--open')
-      // 等动画结束再 remove,250ms 跟 CSS transition 时长一致
-      setTimeout(() => {
-        backdrop.remove()
-        sheet.remove()
-        if (activeSheet === sheet) activeSheet = null
-        resolve(result)
-      }, 240)
-    }
-
-    confirmBtn.addEventListener('click', () => close(true))
-    cancelBtn.addEventListener('click', () => close(false))
-    backdrop.addEventListener('click', () => close(false))
+    // 破坏性确认优先聚焦取消键，降低误按回车风险。
+    if (opts.confirmStyle === 'destructive') cancelBtn.focus()
+    else confirmBtn.focus()
   })
 }
 
 /**
- * ElMessageBox.confirm 的 drop-in 替代:
+ * ElMessageBox.confirm 的 drop-in 替代：
  *   - 参数顺序 (message, title, opts) 同 ElMessageBox.confirm
- *   - 取消时 reject('cancel'),业务代码现有 try/catch 流程不动
+ *   - 取消时 reject('cancel')，业务代码现有 try/catch 流程不动
  *   - opts.type='warning'/'error' 自动映射为 destructive 红色按钮
  */
 export async function confirmActionSheet(

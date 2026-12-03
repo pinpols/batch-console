@@ -2,28 +2,36 @@
   <MPullRefresh :on-refresh="load">
     <div class="m-page">
       <div class="m-page__header">
-        <div>
-          <div class="m-page__title">{{ t('mobile.outbox.title') }}</div>
-          <div v-if="!loadError && (!loading || rows.length > 0)" class="m-page__subtitle">
-            {{ t('mobile.outbox.summary', { total: rows.length }) }}
-          </div>
+        <div class="m-page__title-group">
+          <h1 class="m-page__title">{{ t('mobile.outbox.title') }}</h1>
+          <span v-if="!loadError && rows.length > 0" class="m-page__count">
+            {{ rows.length }}
+          </span>
         </div>
       </div>
 
-      <div class="m-page__header u-gap-8">
-        <el-select
-          v-model="filter"
-          :aria-label="t('mobile.outbox.filterLabel')"
-          size="small"
-          class="u-w-full"
+      <!-- 5 档重试状态横向筛选胶囊，与告警/审批/作业/Worker 保持一致 -->
+      <div class="m-tabs" role="tablist" :aria-label="t('mobile.outbox.filterLabel')">
+        <button
+          v-for="option in filterOptions"
+          :key="option.value"
+          type="button"
+          role="tab"
+          :data-filter="option.value"
+          :aria-selected="filter === option.value"
+          class="m-tab"
+          :class="{ 'm-tab--active': filter === option.value }"
+          @click="filter = option.value as OutboxFilter"
         >
-          <el-option
-            v-for="option in filterOptions"
-            :key="option.value"
-            :label="option.label"
-            :value="option.value"
-          />
-        </el-select>
+          <span class="m-tab__label">{{ option.label }}</span>
+          <span
+            v-if="counts[option.value] > 0"
+            class="m-tab__badge"
+            :class="badgeToneFor(option.value)"
+          >
+            {{ counts[option.value] > 99 ? '99+' : counts[option.value] }}
+          </span>
+        </button>
       </div>
 
       <MSkeleton v-if="loading && filtered.length === 0" :count="3" />
@@ -35,14 +43,18 @@
         {{ t(filter !== 'all' ? 'mobile.common.emptyForSearch' : 'mobile.outbox.empty') }}
       </div>
 
-      <div v-for="row in filtered" :key="row.id" class="m-card">
+      <div
+        v-for="row in filtered"
+        :key="row.id"
+        :class="['m-card', chipToCardTone(statusChipClass(row.retryStatus))]"
+      >
         <div class="m-card__row">
           <div class="m-card__title">#{{ row.id }} · {{ row.eventType }}</div>
           <span :class="['m-chip', statusChipClass(row.retryStatus)]">
             {{ resolveEnumLabel('retryScheduleStatus', row.retryStatus) }}
           </span>
         </div>
-        <div class="m-card__sub">{{ row.eventKey }}</div>
+        <div class="m-card__sub m-mono">{{ row.eventKey }}</div>
         <div class="m-card__meta">
           <div>
             <span class="m-card__meta-key">{{ t('mobile.outbox.retryCount') }}</span>
@@ -80,8 +92,9 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh, Send } from '@lucide/vue'
+  import { Send } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { useTenantStore } from '@/stores/tenant'
   import { useAutoRefresh } from '@/composables/useAutoRefresh'
@@ -119,7 +132,8 @@
     },
     { flush: 'sync' },
   )
-  const filter = ref<'all' | 'failed' | 'giveup' | 'pending' | 'published'>('failed')
+  type OutboxFilter = 'all' | 'failed' | 'giveup' | 'pending' | 'published'
+  const filter = ref<OutboxFilter>('failed')
 
   const filterOptions = computed(() => [
     { value: 'failed', label: t('mobile.outbox.filterFailed') },
@@ -128,6 +142,21 @@
     { value: 'published', label: t('mobile.outbox.filterPublished') },
     { value: 'all', label: t('mobile.outbox.filterAll') },
   ])
+
+  const counts = computed<Record<string, number>>(() => ({
+    failed: rows.value.filter((r) => r.retryStatus === 'FAILED').length,
+    giveup: rows.value.filter((r) => r.retryStatus === 'EXHAUSTED').length,
+    pending: rows.value.filter((r) => r.retryStatus === 'WAITING').length,
+    published: rows.value.filter((r) => r.retryStatus === 'SUCCESS').length,
+    all: rows.value.length,
+  }))
+
+  function badgeToneFor(key: string) {
+    if (key === 'failed' || key === 'giveup') return 'm-tab__badge--danger'
+    if (key === 'pending') return 'm-tab__badge--warning'
+    if (key === 'published') return 'm-tab__badge--success'
+    return ''
+  }
 
   const filtered = computed(() => {
     if (filter.value === 'all') return rows.value

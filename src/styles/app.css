@@ -857,11 +857,39 @@ html.dark .form-panel {
   text-decoration: underline;
 }
 
+.el-message:has(.error-toast) {
+  align-items: flex-start;
+  padding: 12px 38px 12px 14px;
+}
+
+.el-message:has(.error-toast) .el-message__icon {
+  margin-top: 2px;
+}
+
+.el-message:has(.error-toast) .el-message__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.el-message:has(.error-toast) .el-message__closeBtn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  margin-left: 0;
+}
+
 @media (max-width: 767px) {
+  .el-message {
+    max-width: calc(100vw - 24px);
+    padding: 10px 14px;
+    border-radius: 12px;
+  }
+
   .el-message:has(.error-toast) {
-    width: calc(100% - 24px);
+    width: calc(100vw - 24px);
     min-width: 0;
-    max-width: 520px;
+    max-width: 480px;
+    padding: 12px 36px 12px 14px;
   }
 
   .error-toast {

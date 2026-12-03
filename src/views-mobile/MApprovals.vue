@@ -2,9 +2,27 @@
   <MPullRefresh :on-refresh="refreshCurrent">
     <div class="m-page">
       <div class="m-page__header">
-        <div class="m-page__title">{{ t('mobile.approvals.title') }}</div>
+        <h1 class="sr-only">{{ t('mobile.approvals.title') }}</h1>
+        <!-- 普通审批 / 补跑审批：融合进标题行，避免与下方状态筛选胶囊形成三层堆叠 -->
+        <div
+          class="m-header-tabs"
+          role="group"
+          :aria-label="t('mobile.approvals.sectionLabel')"
+        >
+          <button
+            v-for="opt in sectionOptions"
+            :key="opt.value"
+            type="button"
+            :data-section="opt.value"
+            :aria-pressed="section === opt.value"
+            class="m-header-tab"
+            :class="{ 'm-header-tab--active': section === opt.value }"
+            @click="section = opt.value as ApprovalSection"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
         <button
-          v-if="section === 'general'"
           type="button"
           class="m-page__title-action"
           :class="{ 'm-page__title-action--active': searchOpen }"
@@ -15,19 +33,20 @@
         </button>
       </div>
 
-      <!-- 普通审批 / 补跑审批，取值与桌面 /approvals?tab= 一致 -->
-      <el-segmented
-        v-model="section"
-        class="m-approvals-section"
-        :options="sectionOptions"
-        block
-        :aria-label="t('mobile.approvals.sectionLabel')"
-      />
+      <transition name="m-reveal">
+        <MSearchBar
+          v-if="searchOpen"
+          ref="searchBarRef"
+          v-model="keyword"
+          :placeholder="t('mobile.approvals.searchPlaceholder')"
+        />
+      </transition>
 
-      <MCatchUpPanel v-if="section === 'catch-up'" ref="catchUpPanelRef" />
+      <MCatchUpPanel v-if="section === 'catch-up'" ref="catchUpPanelRef" :keyword="keyword" />
 
       <template v-else>
-        <!-- 4 tab + 搜索框,与 告警/Worker 一套交互 -->
+
+        <!-- 4 状态筛选胶囊，与告警/作业/Worker 顺序一致 -->
         <div class="m-tabs" role="tablist">
           <button
             v-for="opt in filterOptions"
@@ -50,13 +69,6 @@
           </button>
         </div>
 
-        <MSearchBar
-          v-if="searchOpen"
-          ref="searchBarRef"
-          v-model="keyword"
-          :placeholder="t('mobile.approvals.searchPlaceholder')"
-        />
-
         <MSkeleton v-if="loading && filtered.length === 0" :count="3" />
         <div v-else-if="!loadError && filtered.length === 0" class="m-empty">
           {{
@@ -78,7 +90,11 @@
           <button class="m-btn" type="button" @click="load()">{{ t('common.retry') }}</button>
         </div>
 
-        <div v-for="row in filtered" :key="row.approvalNo" class="m-card">
+        <div
+          v-for="row in filtered"
+          :key="row.approvalNo"
+          :class="['m-card', chipToCardTone(statusChipClass(row.approvalStatus))]"
+        >
           <div class="m-card__row">
             <div class="m-card__title">
               {{ resolveEnumLabel('approvalType', row.approvalType) }}
@@ -112,13 +128,13 @@
               <span class="m-card__meta-key">{{ t('mobile.approvals.submitter') }}</span>
               {{ row.requesterId || '—' }}
             </div>
-            <div>
+            <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
-              {{ fmt(row.createdAt) }}
+              <span>{{ fmt(row.createdAt) }}</span>
             </div>
-            <div v-if="row.rejectionReason">
-              <span class="m-card__meta-key">{{ t('mobile.approvals.rejectionReason') }}</span
-              >{{ row.rejectionReason }}
+            <div v-if="row.rejectionReason" class="m-card__meta-wide">
+              <span class="m-card__meta-key">{{ t('mobile.approvals.rejectionReason') }}</span>
+              {{ row.rejectionReason }}
             </div>
           </div>
           <div v-if="isPending(row)" class="m-card__actions">
@@ -174,6 +190,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
+  import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { CircleCheck, CircleX, Search } from '@lucide/vue'
@@ -514,10 +531,6 @@
 </script>
 
 <style scoped>
-  .m-approvals-section {
-    margin-bottom: 12px;
-  }
-
   .m-load-error,
   .m-count-error {
     display: flex;

@@ -133,6 +133,11 @@ export default {
     filesQuick: '文件',
     catchupQuick: '补跑',
     outboxQuick: 'Outbox',
+    heroHealthy: '运行平稳',
+    heroAttention: '待处理 {n} 项',
+    heroSubtitleHealthy: '当前无失败作业或严重告警',
+    heroSubtitleAttention: '建议优先处理失败作业、告警与待审批',
+    scopeHintToggle: '统计口径说明',
   },
   approvals: {
     sectionLabel: '审批分类',
@@ -258,7 +263,10 @@ export default {
     legacyNoApprovalNo: '该申请缺少审批编号，仅可查看',
   },
   appBar: {
+    back: '返回',
     accountMenu: '账号菜单',
+    quickSearch: '快捷搜索',
+    myAccount: '我的账户',
     user: '用户',
     role: '角色',
     localeZh: '中文',

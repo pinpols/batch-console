@@ -227,7 +227,7 @@
   import { authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
   import { getDocsBase } from '@/components/common/docsRegistry'
   import { checkDocsAvailability } from '@/utils/serviceAvailability'
-  import { truncateDisplayText } from '@/utils/text'
+  import { formatUserInitials, truncateDisplayText } from '@/utils/text'
   import { currentAuthSession } from '@/api/authSession'
 
   const { t } = useI18n({ useScope: 'global' })
@@ -242,12 +242,7 @@
   const localeToggleTooltip = computed(() =>
     currentLocale.value === 'zh-CN' ? t('layoutHeader.switchToEn') : t('layoutHeader.switchToZh'),
   )
-  const userInitial = computed(() => {
-    const username = auth.userInfo?.username ?? '?'
-    const trimmedUsername = username.trim()
-    const firstUsernameCharacter = trimmedUsername.charAt(0)
-    return firstUsernameCharacter.toUpperCase()
-  })
+  const userInitial = computed(() => formatUserInitials(auth.userInfo?.username))
   const userDisplayName = computed(() => auth.userInfo?.username ?? t('nav.notLoggedIn'))
   // 只收敛顶栏可用空间，完整用户名仍通过 title/aria-label 保留并可访问。
   const userDisplayNameCompact = computed(() => truncateDisplayText(userDisplayName.value, 16))

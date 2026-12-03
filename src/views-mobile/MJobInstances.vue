@@ -2,12 +2,7 @@
   <MPullRefresh :on-refresh="load">
     <div class="m-page">
       <div class="m-page__header">
-        <div>
-          <div class="m-page__title">{{ t('mobile.jobs.title') }}</div>
-          <div v-if="!loading && !loadError" class="m-page__subtitle">
-            {{ t('mobile.jobs.summary', { total }) }}
-          </div>
-        </div>
+        <h1 class="m-page__title">{{ t('mobile.jobs.title') }}</h1>
         <button
           type="button"
           class="m-page__title-action"
@@ -19,7 +14,17 @@
         </button>
       </div>
 
-      <!-- 4 状态 tab + jobCode 搜索栏,跟 告警/Worker/审批 一致 -->
+      <transition name="m-reveal">
+        <MSearchBar
+          v-if="searchOpen"
+          ref="searchBarRef"
+          :model-value="query.jobCode ?? ''"
+          :placeholder="t('mobile.jobs.placeholderJobCode')"
+          @update:model-value="onJobCodeInput"
+        />
+      </transition>
+
+      <!-- 4 状态筛选胶囊，与告警/审批/Worker 顺序一致 -->
       <div class="m-tabs" role="tablist">
         <button
           v-for="opt in statusTabs"
@@ -32,19 +37,11 @@
           @click="onStatusTab(opt.value)"
         >
           <span class="m-tab__label">{{ opt.label }}</span>
-          <span v-if="opt.badge != null" class="m-tab__badge" :class="badgeToneFor(opt.value)">
-            {{ opt.badge }}
+          <span v-if="opt.badge > 0" class="m-tab__badge" :class="badgeToneFor(opt.value)">
+            {{ opt.badge > 99 ? '99+' : opt.badge }}
           </span>
         </button>
       </div>
-
-      <MSearchBar
-        v-if="searchOpen"
-        ref="searchBarRef"
-        :model-value="query.jobCode ?? ''"
-        :placeholder="t('mobile.jobs.placeholderJobCode')"
-        @update:model-value="onJobCodeInput"
-      />
 
       <!-- SLA 违约筛选指示条:服务端按 deadline_at<now AND active status 过滤 -->
       <div v-if="slaBreachedOnly" class="m-filter-chip">
@@ -72,7 +69,7 @@
       <div
         v-for="row in rows"
         :key="row.id"
-        class="m-card m-card--clickable"
+        :class="['m-card', 'm-card--clickable', chipToCardTone(statusChipClass(row.instanceStatus))]"
         @click="openDetail(row)"
       >
         <div class="m-card__row">
@@ -169,6 +166,7 @@
   import { computed, nextTick, reactive, ref, watch } from 'vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRoute, useRouter } from 'vue-router'
+  import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
   import { OctagonX, RotateCcw, Search } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
@@ -199,18 +197,17 @@
   const loadMoreError = ref(false)
   const rows = ref<ConsoleJobInstanceResponse[]>([])
   const total = ref(0)
+  const statusTotals = ref<Record<string, number>>({})
   let requestSequence = 0
 
   // 4 状态 tab — '' = 全部。tab 用单数 status,跟后端 query.instanceStatus 直接对应。
   // RUNNING/FAILED/COMPLETED 是 oncall 三大高频档,其它细分状态压在「全部」里。
-  const statusTabs = computed<Array<{ value: string; label: string; badge?: number | null }>>(
-    () => [
-      { value: '', label: t('mobile.jobs.filterAll') },
-      { value: 'RUNNING', label: t('mobile.jobs.filterRunning') },
-      { value: 'FAILED', label: t('mobile.jobs.filterFailed') },
-      { value: 'SUCCESS', label: t('mobile.jobs.filterCompleted') },
-    ],
-  )
+  const statusTabs = computed<Array<{ value: string; label: string; badge: number }>>(() => [
+    { value: '', label: t('mobile.jobs.filterAll'), badge: statusTotals.value.ALL ?? 0 },
+    { value: 'RUNNING', label: t('mobile.jobs.filterRunning'), badge: statusTotals.value.RUNNING ?? 0 },
+    { value: 'FAILED', label: t('mobile.jobs.filterFailed'), badge: statusTotals.value.FAILED ?? 0 },
+    { value: 'SUCCESS', label: t('mobile.jobs.filterCompleted'), badge: statusTotals.value.SUCCESS ?? 0 },
+  ])
 
   function badgeToneFor(statusValue: string) {
     if (statusValue === 'RUNNING') return 'm-tab__badge--info'
@@ -265,6 +262,37 @@
     }
   }
 
+  // 与告警 / 审批页一致：并行拉取 4 个筛选档的总数，标注在对应筛选胶囊上
+  async function refreshCounts(sequence: number) {
+    const base = {
+      tenantId: query.tenantId,
+      jobCode: query.jobCode,
+      startDate: query.startDate,
+      endDate: query.endDate,
+      slaBreached: query.slaBreached,
+      page: 1,
+      pageSize: 1,
+      cursor: null as string | null,
+    }
+    try {
+      const [all, running, failed, success] = await Promise.all([
+        instanceApi.list({ ...base, instanceStatus: '' }),
+        instanceApi.list({ ...base, instanceStatus: 'RUNNING' }),
+        instanceApi.list({ ...base, instanceStatus: 'FAILED' }),
+        instanceApi.list({ ...base, instanceStatus: 'SUCCESS' }),
+      ])
+      if (sequence !== requestSequence) return
+      statusTotals.value = {
+        ALL: all?.total ?? 0,
+        RUNNING: running?.total ?? 0,
+        FAILED: failed?.total ?? 0,
+        SUCCESS: success?.total ?? 0,
+      }
+    } catch {
+      // 计数查询失败不阻断列表展示
+    }
+  }
+
   // load() = 重置 cursor + 替换 rows;loadMore() = 用 nextCursor 追加(ADR-031)
   // cursor 模式相比之前 offset+touch-bottom 拼接的优势:并发写时不漏/不重(token 锁定 id<N 区间)
   const hasMoreRef = ref(false)
@@ -286,6 +314,7 @@
       total.value = res.total
       query.cursor = res.nextCursor ?? null
       hasMoreRef.value = res.hasMore ?? false
+      void refreshCounts(sequence)
     } catch {
       if (sequence !== requestSequence) return
       loadError.value = true
@@ -404,6 +433,13 @@
     }
   }
 
+  watch(
+    () => tenant.tenantId,
+    () => {
+      statusTotals.value = {}
+    },
+    { flush: 'sync' },
+  )
   useTenantReload(load)
 </script>
 
@@ -420,6 +456,7 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
+    margin-top: 2px;
   }
 
   .m-job-card__instance-label {
@@ -431,7 +468,7 @@
   .m-job-card__detail,
   .m-job-card__instance .m-copy-text {
     min-width: 44px;
-    min-height: 44px;
+    min-height: 36px;
     padding: 0;
     border: 0;
     background: transparent;
@@ -452,17 +489,23 @@
 
   .m-job-card__instance .m-copy-text {
     min-width: 44px;
-    color: var(--ios-blue);
+    min-height: 24px;
+    color: var(--ios-label-secondary);
     font-family: var(--font-mono);
-    font-size: inherit;
-    overflow-wrap: anywhere;
-    white-space: normal;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .m-job-card__meta {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 10px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--ios-fill-quaternary);
   }
 
   .m-job-card__meta-item {
@@ -474,16 +517,31 @@
 
   .m-job-card__meta-item--wide {
     grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--m-border-subtle);
+  }
+
+  .m-job-card__meta-item--wide + .m-job-card__meta-item--wide {
+    padding-top: 2px;
+    border-top: none;
   }
 
   .m-job-card__meta-item .m-card__meta-key {
     margin-right: 0;
     font-size: 11px;
+    color: var(--ios-label-tertiary);
   }
 
   .m-job-card__meta-value {
     overflow-wrap: anywhere;
-    color: var(--ios-label-secondary);
+    color: var(--ios-label-primary);
+    font-size: 12.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     line-height: 1.35;
   }
   .m-filter-chip {
