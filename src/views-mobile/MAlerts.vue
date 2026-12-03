@@ -45,6 +45,21 @@
         </button>
       </div>
 
+      <div v-if="openVisibleAlerts.length > 1 && !writesFrozen" class="m-batch-bar">
+        <span class="m-batch-bar__info">
+          {{ t('mobile.alerts.batchOpenCount', { n: openVisibleAlerts.length }) }}
+        </span>
+        <button
+          type="button"
+          class="m-btn m-btn--plain-primary m-batch-bar__btn"
+          :disabled="batchAcking"
+          @click="batchAckOpen"
+        >
+          <CircleCheck :size="15" aria-hidden="true" />
+          {{ t('mobile.alerts.batchAck') }}
+        </button>
+      </div>
+
       <MSkeleton v-if="loading && filtered.length === 0" :count="3" />
       <div v-else-if="!loadError && filtered.length === 0" class="m-empty">
         {{
@@ -383,6 +398,44 @@
   async function loadMore() {
     if (loading.value || !hasMore.value) return
     await load(false)
+  }
+
+  const batchAcking = ref(false)
+  const openVisibleAlerts = computed(() => filtered.value.filter((row) => row.status === 'OPEN'))
+
+  async function batchAckOpen() {
+    if (!ensureWriteAvailable() || batchAcking.value) return
+    const targets = openVisibleAlerts.value
+    if (targets.length === 0) return
+    try {
+      await confirmActionSheet(
+        t('mobile.alerts.confirmBatchAck', { n: targets.length }),
+        t('mobile.alerts.batchAck'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
+    } catch {
+      return
+    }
+    batchAcking.value = true
+    try {
+      const results = await Promise.allSettled(
+        targets.map((item) => acknowledgeAlert(item.id, { tenantId: tenant.tenantId })),
+      )
+      const succeeded = results.filter((r) => r.status === 'fulfilled').length
+      const failed = results.length - succeeded
+      if (failed === 0) {
+        ElMessage.success(t('mobile.alerts.batchAckSuccess', { n: succeeded }))
+      } else {
+        ElMessage.warning(t('mobile.alerts.batchAckPartial', { ok: succeeded, fail: failed }))
+      }
+      await load()
+    } finally {
+      batchAcking.value = false
+    }
   }
 
   async function ack(row: ConsoleAlertEventResponse) {

@@ -100,26 +100,6 @@
                   </span>
                   <span class="mobile-appbar__val">{{ tenant.tenantId }}</span>
                 </div>
-
-                <!-- 展示时区：与桌面端共用本地偏好，移动端走底部选择器抽屉 -->
-                <button
-                  type="button"
-                  class="mobile-appbar__row mobile-appbar__row--clickable"
-                  :aria-label="t('layoutHeader.timezoneTooltip')"
-                  @click="timezonePickerOpen = true"
-                >
-                  <span class="mobile-appbar__key">
-                    <el-icon class="mobile-appbar__icon"><TimezoneIcon /></el-icon>
-                    <span>{{ t('mobile.appBar.timezone') }}</span>
-                  </span>
-                  <span class="mobile-appbar__picker-val">
-                    <span class="mobile-appbar__val">{{ timezoneOptionLabel(currentTimezone) }}</span>
-                    <el-icon class="mobile-appbar__chevron" aria-hidden="true">
-                      <ChevronRight />
-                    </el-icon>
-                  </span>
-                </button>
-                <p class="mobile-appbar__timezone-hint">{{ t('layoutHeader.timezoneScopeHint') }}</p>
               </div>
 
               <el-divider class="mobile-appbar__divider" />
@@ -202,15 +182,6 @@
       @search="fetchTenants"
       @select="handleTenantSwitch"
     />
-
-    <MPickerSheet
-      v-model:open="timezonePickerOpen"
-      :title="t('mobile.appBar.timezone')"
-      :model-value="currentTimezone"
-      :options="timezonePickerOptions"
-      searchable
-      @select="changeDisplayTimezone"
-    />
   </header>
 </template>
 
@@ -227,7 +198,6 @@
     Moon,
     Send as Promotion,
     Sun as Sunny,
-    Globe2 as TimezoneIcon,
     UserCog,
   } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
@@ -245,12 +215,6 @@
   import { confirmActionSheet } from './MActionSheet'
   import BatchMark from '@/components/common/BatchMark.vue'
   import AiAssistantLauncher from '@/components/common/AiAssistantLauncher.vue'
-  import {
-    displayTimezone,
-    getDisplayTimezoneOptions,
-    getTimezoneOffsetLabel,
-    writeDisplayTimezone,
-  } from '@/constants/timezone'
   import { authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
   import { formatUserInitials, truncateDisplayText } from '@/utils/text'
   import { currentAuthSession } from '@/api/authSession'
@@ -261,7 +225,6 @@
   })
   const accountMenuOpen = ref(false)
   const tenantPickerOpen = ref(false)
-  const timezonePickerOpen = ref(false)
   const tenantLoading = ref(false)
   const tenantList = ref<Tenant[]>([])
   const HIDDEN_TENANTS = new Set(['default', 'default-tenant', 'system'])
@@ -303,17 +266,6 @@
   const app = useAppStore()
   const { current: currentLocale, setLocale } = useLocale()
   const canSwitchTenant = computed(() => checkCanSwitchTenant(auth.userInfo?.permissions ?? []))
-  const currentTimezone = displayTimezone
-  const timezoneOptions = computed(() => getDisplayTimezoneOptions(currentTimezone.value))
-  const timezoneOptionLabel = (timezone: string) =>
-    `${timezone} · ${getTimezoneOffsetLabel(timezone)}`
-  const timezonePickerOptions = computed<MobilePickerOption[]>(() =>
-    timezoneOptions.value.map((tz) => ({
-      value: tz,
-      label: tz,
-      description: getTimezoneOffsetLabel(tz),
-    })),
-  )
   const userInitial = computed(() => formatUserInitials(auth.userInfo?.username))
   const userDisplayName = computed(() => auth.userInfo?.username ?? t('nav.notLoggedIn'))
   const userDisplayNameCompact = computed(() => truncateDisplayText(userDisplayName.value, 14))
@@ -322,13 +274,7 @@
     return role ? t(authorityRoleLabelKeyMap[role]) : ''
   })
 
-  const TAB_ROOT_PATHS = new Set([
-    '/m/alerts',
-    '/m/approvals',
-    '/m/ops/summary',
-    '/m/jobs',
-    '/m/workers',
-  ])
+  const TAB_ROOT_PATHS = new Set(['/m/ops/summary', '/m/alerts', '/m/approvals', '/m/jobs'])
   const isSecondaryPage = computed(() => !TAB_ROOT_PATHS.has(route.path))
   function handleBack() {
     const hasBackEntry = !!(window.history.state && window.history.state.back)
@@ -336,7 +282,11 @@
       router.back()
       return
     }
-    const fallback = route.path.startsWith('/m/jobs/') ? '/m/jobs' : '/m/ops/summary'
+    const fallback = route.path.startsWith('/m/jobs/')
+      ? '/m/jobs'
+      : route.path.startsWith('/m/workflow/run/')
+        ? '/m/workflow-runs'
+        : '/m/ops/summary'
     void router.replace(fallback)
   }
 
@@ -366,16 +316,6 @@
 
   function toggleLocale() {
     setLocale(currentLocale.value === 'zh-CN' ? 'en-US' : 'zh-CN')
-  }
-
-  function changeDisplayTimezone(value: unknown) {
-    if (typeof value !== 'string' || value === currentTimezone.value) return
-    try {
-      writeDisplayTimezone(value)
-      ElMessage.success(t('layoutHeader.timezoneChanged', { timezone: value }))
-    } catch {
-      ElMessage.error(t('layoutHeader.invalidTimezone'))
-    }
   }
 
   function openMyAccount() {
@@ -649,7 +589,11 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 72%, #4f46e5));
+    background: linear-gradient(
+      135deg,
+      var(--color-primary),
+      color-mix(in srgb, var(--color-primary) 72%, #4f46e5)
+    );
     color: var(--button-primary-text);
     font-size: 11.5px;
     font-weight: 700;

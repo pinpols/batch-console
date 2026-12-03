@@ -78,14 +78,28 @@ describe('mobile operations summary context', () => {
   it.each([
     [
       'ADMIN',
-      ['/files/list', '/approvals', '/observability/outbox', '/workers/management'],
-      ['/m/files', '/m/approvals?tab=catch-up', '/m/outbox'],
+      [
+        '/monitor/workflow-runs',
+        '/files/list',
+        '/observability/queries',
+        '/approvals',
+        '/observability/outbox',
+        '/workers/management',
+      ],
+      ['/m/workflow-runs', '/m/files', '/m/logs'],
       true,
     ],
     [
       'TENANT_ADMIN',
-      ['/files/list', '/approvals', '/observability/outbox', '/workers/management'],
-      ['/m/files', '/m/approvals?tab=catch-up', '/m/outbox'],
+      [
+        '/monitor/workflow-runs',
+        '/files/list',
+        '/observability/queries',
+        '/approvals',
+        '/observability/outbox',
+        '/workers/management',
+      ],
+      ['/m/workflow-runs', '/m/files', '/m/logs'],
       true,
     ],
     ['AUDITOR', ['/files/list'], ['/m/files'], false],
@@ -108,30 +122,35 @@ describe('mobile operations summary context', () => {
       const metrics = wrapper.findAll('.m-metric')
       expect(metrics[2].text()).toContain('4')
       expect(metrics[2].attributes('href')).toBe(canManage ? '/m/approvals' : undefined)
-      expect(metrics[5].text()).toContain('2')
-      expect(metrics[5].attributes('href')).toBe(canManage ? '/m/workers?filter=online' : undefined)
-      expect(metrics[6].attributes('href')).toBe(
-        canManage ? '/m/workers?filter=draining' : undefined,
-      )
-      expect(metrics[7].attributes('href')).toBe(
-        canManage ? '/m/workers?filter=offline' : undefined,
-      )
+      const workerStrip = wrapper.find('.m-health-strip')
+      expect(workerStrip.exists()).toBe(true)
+      expect(workerStrip.attributes('href')).toBe(canManage ? '/m/workers' : undefined)
+      expect(wrapper.find('.m-outbox-link').exists()).toBe(canManage)
     },
   )
 
   it('withdraws links immediately when the current menu profile is invalidated', async () => {
     mocks.permission.visibleGroups = [
-      { children: ['/files/list', '/approvals', '/workers/management'].map((path) => ({ path })) },
+      {
+        children: [
+          '/monitor/workflow-runs',
+          '/files/list',
+          '/approvals',
+          '/workers/management',
+        ].map((path) => ({ path })),
+      },
     ]
     mocks.getSummary.mockResolvedValue({ runningJobs: 11, pendingApprovals: 4, onlineWorkers: 2 })
     const wrapper = setup()
     await flushPromises()
-    expect(wrapper.find('.m-quick[href="/m/approvals?tab=catch-up"]').exists()).toBe(true)
+    expect(wrapper.find('.m-quick[href="/m/workflow-runs"]').exists()).toBe(true)
     expect(wrapper.find('.m-metric[href="/m/approvals"]').exists()).toBe(true)
+    expect(wrapper.find('.m-health-strip[href="/m/workers"]').exists()).toBe(true)
     mocks.permission.visibleGroups = []
     await wrapper.vm.$nextTick()
     expect(wrapper.findAll('.m-quick')).toHaveLength(0)
     expect(wrapper.find('.m-metric[href="/m/approvals"]').exists()).toBe(false)
+    expect(wrapper.find('.m-health-strip[href="/m/workers"]').exists()).toBe(false)
     expect(wrapper.findAll('.m-metric')[2].text()).toContain('4')
   })
 

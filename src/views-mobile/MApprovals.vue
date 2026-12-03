@@ -4,11 +4,7 @@
       <div class="m-page__header">
         <h1 class="sr-only">{{ t('mobile.approvals.title') }}</h1>
         <!-- 普通审批 / 补跑审批：融合进标题行，避免与下方状态筛选胶囊形成三层堆叠 -->
-        <div
-          class="m-header-tabs"
-          role="group"
-          :aria-label="t('mobile.approvals.sectionLabel')"
-        >
+        <div class="m-header-tabs" role="group" :aria-label="t('mobile.approvals.sectionLabel')">
           <button
             v-for="opt in sectionOptions"
             :key="opt.value"
@@ -45,7 +41,6 @@
       <MCatchUpPanel v-if="section === 'catch-up'" ref="catchUpPanelRef" :keyword="keyword" />
 
       <template v-else>
-
         <!-- 4 状态筛选胶囊，与告警/作业/Worker 顺序一致 -->
         <div class="m-tabs" role="tablist">
           <button
@@ -66,6 +61,23 @@
             >
               {{ counts[opt.value] > 99 ? '99+' : counts[opt.value] }}
             </span>
+          </button>
+        </div>
+
+        <div
+          v-if="canMutateConfig && !writesFrozen && batchEligibleRows.length > 1"
+          class="m-batch-bar"
+        >
+          <span class="m-batch-bar__info">
+            {{ t('mobile.approvals.batchPendingCount', { n: batchEligibleRows.length }) }}
+          </span>
+          <button
+            type="button"
+            class="m-btn m-btn--primary m-batch-bar__btn"
+            :disabled="Boolean(busyApproval) || batchApproving"
+            @click="batchApproveVisible"
+          >
+            {{ t('mobile.approvals.batchApprove') }}
           </button>
         </div>
 
@@ -204,7 +216,7 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import MCatchUpPanel from './components/MCatchUpPanel.vue'
-  import { queryApprovalsPage, approveOne, rejectOne } from '@/api/approvals'
+  import { queryApprovalsPage, approveOne, rejectOne, batchApprove } from '@/api/approvals'
   import type { ConsoleApprovalCommandResponse } from '@/types/console-api'
   import { fmtDatetime } from '@/utils/datetime'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -434,6 +446,61 @@
   async function loadMore() {
     if (loading.value || !hasMore.value) return
     await load(false)
+  }
+
+  const batchApproving = ref(false)
+  const batchEligibleRows = computed(() =>
+    filtered.value.filter((item) => isPending(item) && !selfApprovalBlocked(item)),
+  )
+
+  async function batchApproveVisible() {
+    if (
+      !canMutateConfig.value ||
+      !ensureWriteAvailable() ||
+      batchApproving.value ||
+      busyApproval.value
+    ) {
+      return
+    }
+    const targets = batchEligibleRows.value
+    if (targets.length === 0) return
+    const scope = actionScope.begin()
+    try {
+      await confirmActionSheet(
+        t('mobile.approvals.confirmBatchApprove', { n: targets.length }),
+        t('mobile.approvals.batchApprove'),
+        {
+          type: 'warning',
+          confirmButtonText: t('mobile.approvals.approve'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
+    } catch {
+      return
+    }
+    if (!actionScope.isCurrent(scope)) return
+    batchApproving.value = true
+    try {
+      const results = await batchApprove({
+        tenantId: scope.tenantId,
+        approvalNos: targets.map((item) => item.approvalNo),
+      })
+      if (!actionScope.isCurrent(scope)) return
+      const succeeded = results.filter((r) => r.success).length
+      const failed = results.length - succeeded
+      if (failed === 0) {
+        ElMessage.success(t('mobile.approvals.batchApproveSuccess', { n: succeeded }))
+      } else {
+        ElMessage.warning(
+          t('mobile.approvals.batchApprovePartial', { ok: succeeded, fail: failed }),
+        )
+      }
+      await load()
+    } catch {
+      /* 接口失败由统一拦截器提示 */
+    } finally {
+      if (actionScope.isCurrent(scope)) batchApproving.value = false
+    }
   }
 
   async function decide(row: ConsoleApprovalCommandResponse, decision: 'approve' | 'reject') {
