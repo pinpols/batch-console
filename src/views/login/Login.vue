@@ -737,18 +737,38 @@
     }
   }
 
-  @media (max-width: 480px) {
-    .login-card {
-      padding: 28px 20px;
+  @media (max-width: 768px) {
+    /* 防止 iOS Safari 聚焦 font-size < 16px 输入框时自动放大页面 */
+    .login-form :deep(.el-input__inner) {
+      font-size: 16px;
     }
 
     .login-locale-toggle {
-      top: 20px;
-      right: 20px;
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      right: max(16px, env(safe-area-inset-right, 0px));
+    }
+  }
+
+  @media (max-width: 480px) {
+    .login-card {
+      padding: calc(env(safe-area-inset-top, 0px) + 28px) 20px
+        calc(env(safe-area-inset-bottom, 0px) + 28px);
+    }
+
+    .login-locale-toggle {
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      right: max(16px, env(safe-area-inset-right, 0px));
     }
 
     .login-card__title {
       font-size: 22px;
+    }
+  }
+
+  @media (display-mode: standalone) {
+    .login-page,
+    .login-card {
+      min-height: 100lvh;
     }
   }
 </style>

@@ -70,7 +70,9 @@
     const el = contentRef.value
     if (!el) return
     const current = el.scrollTop
-    scrolled.value = current > 24
+    // 滚动迟滞区间（>36 切入、<16 切出），防止下拉回弹临界点反复触发顶栏标题闪烁
+    if (!scrolled.value && current > 36) scrolled.value = true
+    else if (scrolled.value && current < 16) scrolled.value = false
     const delta = current - lastScrollTop
     if (current <= 24) {
       chromeCompact.value = false
@@ -86,13 +88,7 @@
   //   - 路径加深(/m/jobs → /m/jobs/123)= push,从右滑入
   //   - 路径变浅 = pop,从左滑入
   //   - 同层级或 tab 切换 = 默认 fade
-  const TAB_ROOT_PATHS = new Set([
-    '/m/alerts',
-    '/m/approvals',
-    '/m/ops/summary',
-    '/m/jobs',
-    '/m/workers',
-  ])
+  const TAB_ROOT_PATHS = new Set(['/m/ops/summary', '/m/alerts', '/m/approvals', '/m/jobs'])
   const route = useRoute()
   const pageTransition = ref<'page-fade' | 'page-push' | 'page-pop'>('page-fade')
   const routeDepth = (path: string) => {
@@ -153,26 +149,34 @@
 </script>
 
 <style scoped>
+  /* position: fixed; inset: 0 通顶通底铺满物理视口，彻底消除 iOS 全面屏 100dvh 产生的底部黑边「大下巴」 */
   .mobile-layout {
+    position: fixed;
+    inset: 0;
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
     overflow: hidden;
     /* iOS grouped background;mobile-common.css 会再用 var(--ios-bg-grouped) 覆盖一遍 */
-    background: #f2f2f7;
+    background: var(--color-bg-page, #f2f2f7);
   }
 
-  /* 全局提示置于内容流顶部，自然排布在首屏 Hero 上方，避免浮层遮挡标题与卡片 */
+  /* 全局提示（如建议更新密码、降级条）自动避开状态栏与悬浮顶栏胶囊，避免被顶部遮挡 */
   .mobile-notification-stack {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-bottom: 10px;
+    padding-top: calc(46px + env(safe-area-inset-top, 0px));
+    margin-bottom: 8px;
   }
 
   .mobile-notification-stack:not(:has(> *)) {
     display: none;
+  }
+
+  /* 当全局提示条存在时，其已承担顶部安全区避让，下方页面不再重复叠加 padding-top */
+  .mobile-notification-stack:has(> *) ~ :deep(.m-pull) .m-page,
+  .mobile-notification-stack:has(> *) ~ :deep(.m-page) {
+    padding-top: 0;
   }
 
   .mobile-notification-stack :deep(.degradation-banner),
@@ -181,7 +185,11 @@
     padding: 10px 12px;
     border: 1px solid color-mix(in srgb, var(--color-border) 72%, transparent);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--ios-bg-elevated, var(--color-bg-elevated)) 92%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--ios-bg-elevated, var(--color-bg-elevated)) 92%,
+      transparent
+    );
     box-shadow: var(--m-card-shadow);
   }
 
@@ -228,28 +236,10 @@
     background: color-mix(in srgb, var(--color-fill-light) 78%, transparent);
   }
 
-  /* 底部为悬浮胶囊 Dock + Home Indicator 留足安全滚动空间，底部遮罩确保 Dock 下沿不穿帮且上方保留毛玻璃折射 */
-  .mobile-layout::after {
-    content: '';
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: calc(36px + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(
-      to top,
-      var(--ios-bg-grouped) 52%,
-      color-mix(in srgb, var(--ios-bg-grouped) 78%, transparent) 78%,
-      transparent 100%
-    );
-    pointer-events: none;
-    z-index: calc(var(--z-tab-bar) - 1);
-  }
-
   .mobile-layout__content {
     flex: 1;
-    padding: var(--space-sm) max(var(--space-md), env(safe-area-inset-right, 0))
-      calc(96px + env(safe-area-inset-bottom, 0)) max(var(--space-md), env(safe-area-inset-left, 0));
+    padding: 0 max(10px, env(safe-area-inset-right, 0)) calc(70px + env(safe-area-inset-bottom, 0))
+      max(10px, env(safe-area-inset-left, 0));
     overflow-y: auto;
     overflow-x: hidden;
   }
@@ -258,7 +248,7 @@
   .mobile-layout__content :deep(.page-push-leave-active),
   .mobile-layout__content :deep(.page-pop-leave-active) {
     position: absolute;
-    top: var(--space-sm);
+    top: calc(44px + env(safe-area-inset-top, 0px));
     left: max(var(--space-md), env(safe-area-inset-left, 0));
     right: max(var(--space-md), env(safe-area-inset-right, 0));
     bottom: calc(92px + env(safe-area-inset-bottom, 0));
@@ -275,50 +265,58 @@
     position: relative;
   }
 
-  /* Tab 切换：旧页立即退场彻底杜绝文字残留重影，新页轻快淡入上浮 */
+  /* Tab 切换：旧页立即退场杜绝重影，新页从 0.86 透明度柔和上浮，零黑屏闪烁 */
   .page-fade-enter-active {
     transition:
-      opacity 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+      opacity 0.14s ease-out,
+      transform 0.18s cubic-bezier(0.32, 0.72, 0, 1);
   }
   .page-fade-leave-active {
     display: none;
   }
   .page-fade-enter-from {
-    opacity: 0;
-    transform: translateY(4px);
+    opacity: 0.86;
+    transform: translate3d(0, 4px, 0);
   }
 
-  /* 二级页推入：原生弹性减速曲线 + 边缘层次阴影 */
+  /* 二级页推入：iOS 原生弹簧减速曲线 + 底层视差退后 */
   .page-push-enter-active,
   .page-push-leave-active {
+    will-change: transform, opacity;
     transition:
-      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.28s ease;
+      transform 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .page-push-enter-active {
+    box-shadow: -12px 0 32px rgb(0 0 0 / 16%);
   }
   .page-push-enter-from {
-    transform: translateX(100%);
-    opacity: 0.92;
+    transform: translate3d(100%, 0, 0);
+    opacity: 0.96;
   }
   .page-push-leave-to {
-    transform: translateX(-18%);
-    opacity: 0.5;
+    transform: translate3d(-20%, 0, 0) scale(0.975);
+    opacity: 0.45;
   }
 
-  /* 二级页返回：平滑滑出 + 上层页柔和复位 */
+  /* 二级页返回：平滑滑出 + 底层视差复位 */
   .page-pop-enter-active,
   .page-pop-leave-active {
+    will-change: transform, opacity;
     transition:
-      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.26s ease;
+      transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .page-pop-leave-active {
+    box-shadow: -12px 0 32px rgb(0 0 0 / 16%);
   }
   .page-pop-enter-from {
-    transform: translateX(-18%);
-    opacity: 0.5;
+    transform: translate3d(-20%, 0, 0) scale(0.975);
+    opacity: 0.45;
   }
   .page-pop-leave-to {
-    transform: translateX(100%);
-    opacity: 0.92;
+    transform: translate3d(100%, 0, 0);
+    opacity: 0.96;
   }
 
   @media (prefers-reduced-motion: reduce) {

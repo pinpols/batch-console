@@ -1,14 +1,7 @@
 <template>
   <MPullRefresh :on-refresh="load">
     <div class="m-page">
-      <div class="m-page__header">
-        <div class="m-page__title-group">
-          <h1 class="m-page__title">{{ t('mobile.outbox.title') }}</h1>
-          <span v-if="!loadError && rows.length > 0" class="m-page__count">
-            {{ rows.length }}
-          </span>
-        </div>
-      </div>
+      <h1 class="sr-only">{{ t('mobile.outbox.title') }}</h1>
 
       <!-- 5 档重试状态横向筛选胶囊，与告警/审批/作业/Worker 保持一致 -->
       <div class="m-tabs" role="tablist" :aria-label="t('mobile.outbox.filterLabel')">
@@ -102,6 +95,7 @@
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { queryOutboxRetries } from '@/api/observabilityQueries'
   import { republishOutbox } from '@/api/ops'
   import type { ConsoleOutboxRetryLogResponse } from '@/types/console-api'
@@ -205,6 +199,20 @@
       !positiveLongId(row.outboxEventId)
     )
       return
+    try {
+      await confirmActionSheet(
+        `${t('mobile.outbox.republish')} #${row.id}?`,
+        t('mobile.outbox.republish'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
+    } catch {
+      return
+    }
+    if (revision !== tenantRevision) return
     busyId.value = row.id
     try {
       const result = await republishOutbox(tenantId, [row.outboxEventId])

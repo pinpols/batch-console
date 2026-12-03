@@ -167,6 +167,25 @@
               <StatusTag :value="String(row.status ?? '')" category="tenant" />
             </template>
           </el-table-column>
+          <el-table-column
+            v-if="isColVisible('allowSharedWorkerFallback')"
+            :label="t('tenantList.colSharedWorkerFallback')"
+            width="130"
+          >
+            <template #default="{ row }">
+              <el-tag
+                size="small"
+                effect="plain"
+                :type="row.allowSharedWorkerFallback === false ? 'warning' : 'info'"
+              >
+                {{
+                  row.allowSharedWorkerFallback === false
+                    ? t('tenantList.sharedWorkerFallbackOff')
+                    : t('tenantList.sharedWorkerFallbackOn')
+                }}
+              </el-tag>
+            </template>
+          </el-table-column>
           <el-table-column :label="t('tenantList.colActions')" width="200" align="right">
             <template #default="{ row }">
               <div class="table-actions tenant-row-actions">
@@ -330,6 +349,7 @@
     { key: 'description', label: t('tenantList.colDescription'), defaultHidden: true },
     { key: 'createdBy', label: t('tenantList.colCreatedBy'), defaultHidden: true },
     { key: 'createdAt', label: t('tenantList.colCreatedAt'), defaultHidden: true },
+    { key: 'allowSharedWorkerFallback', label: t('tenantList.colSharedWorkerFallback') },
     { key: 'status', label: t('tenantList.statusLabel'), hideable: false },
   ])
 

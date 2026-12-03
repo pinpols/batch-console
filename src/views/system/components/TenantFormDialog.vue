@@ -50,6 +50,12 @@
             show-word-limit
           />
         </el-form-item>
+        <el-form-item :label="t('tenantFormDialog.fieldSharedWorkerFallback')">
+          <el-switch v-model="form.allowSharedWorkerFallback" />
+          <div class="field-hint">
+            {{ t('tenantFormDialog.sharedWorkerFallbackHint') }}
+          </div>
+        </el-form-item>
       </FormSection>
 
       <FormSection
@@ -109,6 +115,7 @@
     tenantId: '',
     tenantName: '',
     description: '',
+    allowSharedWorkerFallback: true,
     username: '',
     password: '',
   })
@@ -169,6 +176,7 @@
       form.tenantId = row?.tenantId ?? ''
       form.tenantName = row?.tenantName ?? ''
       form.description = row?.description ?? ''
+      form.allowSharedWorkerFallback = row?.allowSharedWorkerFallback ?? true
       form.username = ''
       form.password = ''
       // 抽屉打开时对齐基线,后续编辑触发 isDirty
@@ -199,6 +207,7 @@
         await updateTenant(tenantId, {
           tenantName: form.tenantName.trim(),
           description: form.description || undefined,
+          allowSharedWorkerFallback: form.allowSharedWorkerFallback,
         })
         ElMessage.success(t('tenantFormDialog.toastUpdated'))
       } else {
@@ -206,6 +215,7 @@
           tenantId,
           tenantName: form.tenantName.trim(),
           description: form.description || undefined,
+          allowSharedWorkerFallback: form.allowSharedWorkerFallback,
           username: form.username.trim(),
           password: form.password,
         })
