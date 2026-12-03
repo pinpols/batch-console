@@ -788,6 +788,7 @@
   })
   const progressNow = useProgressClock(
     () => activeTab.value === 'steps' && showProgressColumns.value,
+    () => progress.progress.value?.generatedAt,
   )
 
   function formatRowsCompact(n: number): string {
