@@ -3337,6 +3337,10 @@ export default {
     drainSuccess: '已发起执行器 {code} 平滑下线',
     offlineWorkersNotice:
       '执行器离线：{workers}（共 {count} 个）。相关作业可能无法执行，请检查执行器进程和心跳连接。',
+    sharedFallbackNotice:
+      '当前展示包含来自平台共享 Worker 池（{tenants}）的在线执行器；租户管理员对共享池节点仅只读可见。',
+    sharedFallbackBadge: '共享池 · {tenant}',
+    sharedFallbackReadOnlyHint: '共享池执行器仅平台管理员可执行排空或下线操作',
     moreOfflineWorkers: '另有 {count} 个',
     unknownWorker: '未命名执行器',
     takeoverConfirmTitle: '接管',
@@ -4676,6 +4680,9 @@ export default {
     colCreatedBy: '创建人',
     colCreatedAt: '创建时间',
     colUpdatedAt: '更新时间',
+    colSharedWorkerFallback: '共享 Worker 池',
+    sharedWorkerFallbackOn: '允许回退',
+    sharedWorkerFallbackOff: '仅专属',
     colActions: '操作',
     actionEdit: '编辑',
     actionSuspend: '停用',
@@ -4784,6 +4791,9 @@ export default {
     tenantNamePlaceholder: '租户显示名称',
     fieldDescription: '描述',
     descriptionPlaceholder: '可选',
+    fieldSharedWorkerFallback: '允许使用平台共享 Worker 池',
+    sharedWorkerFallbackHint:
+      '开启后，当本租户无专属在线 Worker 且平台已配置共享池时，任务将自动回退到共享池执行；强隔离租户请关闭。',
     sectionTenant: '租户信息',
     sectionAdmin: '首位管理员账号',
     adminAlert:

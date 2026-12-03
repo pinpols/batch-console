@@ -52,7 +52,7 @@
   const contentTransform = computed(() => {
     if (refreshing.value) return `translateY(${props.threshold}px)`
     if (pulling.value) return `translateY(${Math.min(dragY.value, props.maxDrag)}px)`
-    return 'translateY(0)'
+    return 'none'
   })
   const hintText = computed(() => {
     if (refreshing.value) return t('mPullRefresh.refreshing')
@@ -107,14 +107,13 @@
 </script>
 
 <style scoped>
+  /* 不设置 overflow（下拉指示器静止时 v-show 隐藏），确保内部搜索栏与状态 Tab 的 position: sticky 直接对齐主滚动容器 */
   .m-pull {
     position: relative;
-    overflow: hidden;
   }
 
   .m-pull__content {
     transition: transform 0.2s cubic-bezier(0.33, 1, 0.68, 1);
-    will-change: transform;
   }
 
   .m-pull__indicator {

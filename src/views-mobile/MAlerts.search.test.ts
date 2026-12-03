@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
+import { triggerMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
 import MAlerts from './MAlerts.vue'
 
 const mocks = vi.hoisted(() => ({ query: vi.fn() }))
@@ -74,7 +75,8 @@ describe('移动告警搜索', () => {
       },
     })
     await flushPromises()
-    await wrapper.get('.m-page__title-action').trigger('click')
+    triggerMobileTopSearch()
+    await flushPromises()
     await wrapper.get('input').setValue('Target')
     expect(wrapper.text()).toContain('mobile.alerts.searchScope')
     expect(wrapper.text()).not.toContain('First alert')

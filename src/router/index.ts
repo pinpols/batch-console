@@ -59,7 +59,7 @@ const MOBILE_DEEPLINK_MAP: { prefix: string; to: string | MobileMapper }[] = [
     prefix: '/monitor/workflow-runs',
     to: (to) => {
       const m = /^\/monitor\/workflow-runs\/([^/]+)/.exec(to.path)
-      return m ? `/m/workflow/run/${m[1]}` : '/m/jobs'
+      return m ? `/m/workflow/run/${m[1]}` : '/m/workflow-runs'
     },
   },
   {
@@ -930,19 +930,23 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: '作业实例详情', minRole: 'VIEWER' },
       },
       {
+        path: 'workflow-runs',
+        name: 'm-workflow-runs',
+        component: () => import('@/views-mobile/MWorkflowRuns.vue'),
+        meta: { title: '工作流运行', minRole: 'VIEWER' },
+      },
+      {
         path: 'workflow/run/:id',
         name: 'm-workflow-run',
         component: () => import('@/views-mobile/MWorkflowRunProgress.vue'),
         meta: { title: 'Workflow 运行进度', minRole: 'VIEWER' },
       },
       {
-        // 定义图按定义 ID 查询；旧的 runId 深链在路由守卫中迁移到运行视图。
         path: 'workflow/:id',
         name: 'm-workflow-viewer',
         component: () => import('@/views-mobile/MWorkflowViewer.vue'),
         meta: { title: 'Workflow DAG', minRole: 'VIEWER' },
       },
-      // 补跑审批已并入审批中心的“补跑审批”分段；保留旧地址供 PWA 推送与邮件链接
       {
         path: 'catchup',
         redirect: (to) => ({ path: '/m/approvals', query: { ...to.query, tab: 'catch-up' } }),

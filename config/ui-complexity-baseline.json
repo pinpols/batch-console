@@ -41,6 +41,9 @@
     "overlays": 0,
     "tableTags": 39
   },
+  "src/views/worker/WorkerManagement.vue": {
+    "lines": 1231
+  },
   "src/views/workflow/WorkflowMermaidViewer.vue": {
     "fixedPx": 48,
     "lines": 1222,

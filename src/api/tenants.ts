@@ -20,6 +20,7 @@ export interface Tenant {
   createdBy?: string
   createdAt?: string
   updatedAt?: string
+  allowSharedWorkerFallback?: boolean
 }
 
 export interface TenantListQuery {
@@ -44,6 +45,8 @@ export interface CreateTenantRequest {
   username: string
   /** 初始操作账号密码（Argon2id hashed on server） */
   password: string
+  /** 是否允许无专属在线 Worker 时回退到平台共享 Worker 池（默认 true） */
+  allowSharedWorkerFallback?: boolean
 }
 
 export interface BatchCreateTenantsRequest {
@@ -104,6 +107,7 @@ export interface ConfigInitItemStats {
 export interface UpdateTenantRequest {
   tenantName: string
   description?: string
+  allowSharedWorkerFallback?: boolean
 }
 
 /** GET /api/console/tenants */
