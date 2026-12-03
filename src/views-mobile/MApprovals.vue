@@ -3,7 +3,7 @@
     <div class="m-page">
       <div class="m-page__header">
         <h1 class="sr-only">{{ t('mobile.approvals.title') }}</h1>
-        <!-- 普通审批 / 补跑审批：融合进标题行，避免与下方状态筛选胶囊形成三层堆叠 -->
+        <!-- 普通审批 / 补跑审批：融合进标题行，搜索按钮已收进顶栏液态玻璃胶囊 -->
         <div class="m-header-tabs" role="group" :aria-label="t('mobile.approvals.sectionLabel')">
           <button
             v-for="opt in sectionOptions"
@@ -18,15 +18,6 @@
             {{ opt.label }}
           </button>
         </div>
-        <button
-          type="button"
-          class="m-page__title-action"
-          :class="{ 'm-page__title-action--active': searchOpen }"
-          :aria-label="t('mobile.common.search')"
-          @click="toggleSearch"
-        >
-          <el-icon><Search /></el-icon>
-        </button>
       </div>
 
       <transition name="m-reveal">
@@ -77,6 +68,7 @@
             :disabled="Boolean(busyApproval) || batchApproving"
             @click="batchApproveVisible"
           >
+            <CircleCheck :size="15" aria-hidden="true" />
             {{ t('mobile.approvals.batchApprove') }}
           </button>
         </div>
@@ -205,7 +197,7 @@
   import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
-  import { CircleCheck, CircleX, Search } from '@lucide/vue'
+  import { CircleCheck, CircleX } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'
@@ -215,6 +207,7 @@
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
+  import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import MCatchUpPanel from './components/MCatchUpPanel.vue'
   import { queryApprovalsPage, approveOne, rejectOne, batchApprove } from '@/api/approvals'
   import type { ConsoleApprovalCommandResponse } from '@/types/console-api'
@@ -281,6 +274,11 @@
       searchBarRef.value?.focus()
     }
   }
+  useRegisterMobileTopSearch({
+    active: searchOpen,
+    label: t('mobile.common.search'),
+    toggle: toggleSearch,
+  })
 
   const filterOptions = computed(() => [
     { value: 'pending', label: t('mobile.approvals.filterPending') },
@@ -395,7 +393,7 @@
     })
   }
 
-  async function load(reset = true) {
+  async function load(reset = true, preserveView = false) {
     const scope = listScope.begin()
     if (!scope.tenantId) {
       rows.value = []
@@ -409,10 +407,12 @@
     }
     const requestedPage = reset ? 1 : page.value + 1
     if (reset) {
-      rows.value = []
-      statusTotals.value = {}
-      total.value = 0
-      hasMore.value = false
+      if (!preserveView) {
+        rows.value = []
+        statusTotals.value = {}
+        total.value = 0
+        hasMore.value = false
+      }
       countsError.value = false
     }
     loading.value = true
@@ -436,8 +436,12 @@
       }
     } catch {
       if (!listScope.isCurrent(scope)) return
-      if (reset) loadError.value = true
-      else loadMoreError.value = true
+      if (reset) {
+        rows.value = []
+        loadError.value = true
+      } else {
+        loadMoreError.value = true
+      }
     } finally {
       if (listScope.isCurrent(scope)) loading.value = false
     }
@@ -518,17 +522,13 @@
     if (!targetIsCurrent()) return
     busyApproval.value = row.approvalNo
     try {
-      if (decision === 'reject') {
-        await confirmActionSheet(
-          `${t('mobile.approvals.reject')} ${row.approvalNo}?`,
-          t('mobile.approvals.reject'),
-          {
-            type: 'warning',
-            confirmButtonText: t('mobile.approvals.reject'),
-            cancelButtonText: t('common.cancel'),
-          },
-        )
-      }
+      const actionLabel =
+        decision === 'approve' ? t('mobile.approvals.approve') : t('mobile.approvals.reject')
+      await confirmActionSheet(`${actionLabel} ${row.approvalNo}?`, actionLabel, {
+        type: 'warning',
+        confirmButtonText: actionLabel,
+        cancelButtonText: t('common.cancel'),
+      })
       if (!targetIsCurrent()) return
       if (decision === 'approve') await approveOne(row.approvalNo, { tenantId: scope.tenantId })
       else await rejectOne(row.approvalNo, { tenantId: scope.tenantId })
@@ -570,7 +570,8 @@
       actionScope.begin()
       busyApproval.value = null
       if (searchTimer) clearTimeout(searchTimer)
-      void load(true)
+      // 同租户切换状态筛选时保留当前徽章与列表直至新数据返回，彻底消除顶部徽章与骨架屏闪烁
+      void load(true, true)
     },
     { flush: 'sync' },
   )

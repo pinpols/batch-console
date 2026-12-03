@@ -10,7 +10,7 @@
       <button
         v-if="isSecondaryPage"
         type="button"
-        class="mobile-appbar__back"
+        class="mobile-appbar__back mobile-appbar__glass-pill"
         :aria-label="t('mobile.appBar.back')"
         @click="handleBack"
       >
@@ -20,30 +20,59 @@
       <router-link
         v-else
         to="/m/ops/summary"
-        class="mobile-appbar__brand"
+        class="mobile-appbar__brand mobile-appbar__glass-pill"
+        :class="{ 'mobile-appbar__brand--compact': isHomePage && scrolled }"
         :aria-label="t('nav.appTitle')"
       >
-        <BatchMark class="mobile-appbar__logo" :size="30" />
-        <span v-if="!scrolled" class="mobile-appbar__brand-text">
-          <span class="mobile-appbar__brand-title">{{ t('nav.appTitle') }}</span>
-          <span class="mobile-appbar__brand-sub">{{ t('login.appDesc') }}</span>
+        <BatchMark class="mobile-appbar__logo" :size="22" />
+        <span v-if="isHomePage && !scrolled" class="mobile-appbar__brand-title">
+          {{ t('nav.appTitle') }}
+        </span>
+        <span
+          v-else-if="!isHomePage && tenant.tenantId"
+          class="mobile-appbar__tenant-text"
+          translate="no"
+        >
+          {{ tenant.tenantId }}
         </span>
       </router-link>
+    </div>
+
+    <div class="mobile-appbar__center">
       <transition name="appbar-title">
-        <div v-if="scrolled" key="t" class="mobile-appbar__title">{{ title }}</div>
+        <div
+          v-if="scrolled || !isHomePage"
+          class="mobile-appbar__title-pill mobile-appbar__glass-pill"
+        >
+          <span class="mobile-appbar__title">{{ title }}</span>
+        </div>
       </transition>
     </div>
+
     <div class="mobile-appbar__right">
-      <AiAssistantLauncher mobile />
-      <button
-        type="button"
-        class="mobile-appbar__avatar-btn"
-        :aria-label="t('mobile.appBar.accountMenu')"
-        :aria-expanded="accountMenuOpen"
-        @click="accountMenuOpen = true"
-      >
-        <span class="mobile-appbar__avatar-dot">{{ userInitial }}</span>
-      </button>
+      <div class="mobile-appbar__actions-pill mobile-appbar__glass-pill">
+        <button
+          v-if="topSearch"
+          type="button"
+          class="mobile-appbar__search-btn"
+          :class="{ 'mobile-appbar__search-btn--active': topSearch.active }"
+          :aria-label="topSearch.label"
+          :aria-pressed="topSearch.active"
+          @click="topSearch.toggle()"
+        >
+          <el-icon><Search /></el-icon>
+        </button>
+        <AiAssistantLauncher mobile />
+        <button
+          type="button"
+          class="mobile-appbar__avatar-btn"
+          :aria-label="t('mobile.appBar.accountMenu')"
+          :aria-expanded="accountMenuOpen"
+          @click="accountMenuOpen = true"
+        >
+          <span class="mobile-appbar__avatar-dot" translate="no">{{ userInitial }}</span>
+        </button>
+      </div>
     </div>
 
     <Teleport to="body">
@@ -64,7 +93,7 @@
                 class="mobile-appbar__identity"
                 :title="auth.userInfo?.username || t('mobile.appBar.user')"
               >
-                <span class="mobile-appbar__identity-avatar">{{ userInitial }}</span>
+                <span class="mobile-appbar__identity-avatar" translate="no">{{ userInitial }}</span>
                 <span class="mobile-appbar__identity-meta">
                   <strong class="mobile-appbar__identity-name">{{ userDisplayNameCompact }}</strong>
                   <small v-if="userRoleLabel" class="mobile-appbar__identity-role">
@@ -196,6 +225,7 @@
     LogOut,
     Monitor,
     Moon,
+    Search,
     Send as Promotion,
     Sun as Sunny,
     UserCog,
@@ -213,6 +243,7 @@
   import { rankTenantsByKeyword } from '@/components/common/tenantSearchRank'
   import MPickerSheet, { type MobilePickerOption } from './MPickerSheet.vue'
   import { confirmActionSheet } from './MActionSheet'
+  import { useMobileTopSearchState } from './useMobileTopSearch'
   import BatchMark from '@/components/common/BatchMark.vue'
   import AiAssistantLauncher from '@/components/common/AiAssistantLauncher.vue'
   import { authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
@@ -224,6 +255,7 @@
     compact: false,
   })
   const accountMenuOpen = ref(false)
+  const topSearch = useMobileTopSearchState()
   const tenantPickerOpen = ref(false)
   const tenantLoading = ref(false)
   const tenantList = ref<Tenant[]>([])
@@ -275,6 +307,7 @@
   })
 
   const TAB_ROOT_PATHS = new Set(['/m/ops/summary', '/m/alerts', '/m/approvals', '/m/jobs'])
+  const isHomePage = computed(() => route.path === '/m/ops/summary')
   const isSecondaryPage = computed(() => !TAB_ROOT_PATHS.has(route.path))
   function handleBack() {
     const hasBackEntry = !!(window.history.state && window.history.state.back)
@@ -353,125 +386,97 @@
 </script>
 
 <style scoped>
-  /* 沉浸式顶栏：静止时完全透明融入画布，滚动后再浮现毛玻璃底与细边 */
+  /* iOS 26 Liquid Glass 悬浮顶栏：position: fixed 真正浮在滚动内容上方，卡片滚动经过时呈现原生液态折射 */
   .mobile-appbar {
-    position: sticky;
+    position: fixed;
     top: 0;
-    flex-shrink: 0;
-    display: flex;
+    left: 0;
+    right: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
-    padding: 6px 16px;
-    padding-top: calc(env(safe-area-inset-top, 0) + 6px);
+    gap: 6px;
+    min-height: 42px;
+    padding: 4px 10px;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
     background: transparent;
-    border-bottom: 1px solid transparent;
-    box-shadow: none;
-    transition:
-      padding 0.2s cubic-bezier(0.32, 0.72, 0, 1),
-      background 0.22s ease,
-      border-color 0.22s ease,
-      box-shadow 0.22s ease;
+    pointer-events: none;
     z-index: var(--z-app-bar);
   }
 
-  .mobile-appbar--compact {
-    padding-top: calc(env(safe-area-inset-top, 0) + 2px);
-    padding-bottom: 2px;
-  }
-
-  .mobile-appbar--compact .mobile-appbar__btn,
-  .mobile-appbar--compact .mobile-appbar__avatar-btn {
-    width: 38px;
-    height: 38px;
-  }
-
-  /* rim light:滚动态浮现左右淡辉光，静止态透明不抢画布 */
-  .mobile-appbar::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.22s ease;
-    background:
-      radial-gradient(
-        circle at 0% 100%,
-        color-mix(in srgb, var(--color-primary) 8%, transparent) 0%,
-        transparent 35%
-      ),
-      radial-gradient(
-        circle at 100% 100%,
-        color-mix(in srgb, var(--color-info) 8%, transparent) 0%,
-        transparent 35%
-      );
-    mix-blend-mode: screen;
-  }
-
-  /* 滚动塌缩：浮现毛玻璃底 + 底部分隔线 + 轻量层级阴影 */
+  /* 全程无深色遮罩底条，仅靠液态玻璃胶囊自身轻透折射与高光棱线浮在画布上方 */
   .mobile-appbar--scrolled {
-    background: color-mix(in srgb, var(--ios-bg-elevated, #ffffff) 78%, transparent);
-    backdrop-filter: saturate(200%) blur(28px);
-    -webkit-backdrop-filter: saturate(200%) blur(28px);
-    border-bottom-color: var(--m-border-subtle, var(--color-border-light));
-    box-shadow:
-      inset 0 -0.5px 0 rgb(255 255 255 / 26%),
-      0 2px 12px rgb(15 23 42 / 8%);
+    background: transparent;
   }
 
-  .mobile-appbar--scrolled::after {
-    opacity: 1;
-  }
-
-  :global(html.dark .mobile-appbar.mobile-appbar--scrolled) {
-    background: color-mix(in srgb, #0f141e 78%, transparent);
-    border-bottom-color: rgb(255 255 255 / 8%);
-    box-shadow:
-      inset 0 -0.5px 0 rgb(255 255 255 / 8%),
-      0 4px 16px rgb(0 0 0 / 32%);
+  /* 共用 iOS 26 液态玻璃胶囊基类：与底部 Dock 完全一致的折射模糊、高光棱线与通透投影 */
+  .mobile-appbar__glass-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    border-radius: 999px;
+    background: var(--m-liquid-bg);
+    backdrop-filter: var(--m-liquid-blur);
+    -webkit-backdrop-filter: var(--m-liquid-blur);
+    border: 1px solid var(--m-liquid-border);
+    box-shadow: var(--m-liquid-pill-shadow);
+    transition:
+      transform 0.16s var(--m-ease-spring),
+      padding 0.2s var(--m-ease-spring),
+      opacity 0.16s ease;
   }
 
   .mobile-appbar__left {
     display: flex;
     align-items: center;
-    gap: 10px;
+    justify-self: start;
+    min-width: 0;
+  }
+
+  .mobile-appbar__center {
+    display: flex;
+    align-items: center;
+    justify-self: center;
     min-width: 0;
   }
 
   .mobile-appbar__brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
+    gap: 8px;
+    padding: 0 13px 0 8px;
     min-width: 0;
+    max-width: 100%;
     color: inherit;
     text-decoration: none;
-    transition: opacity 0.14s ease;
+  }
+
+  .mobile-appbar__brand--compact {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
   }
 
   .mobile-appbar__brand:active {
-    opacity: 0.72;
-  }
-
-  .mobile-appbar__brand-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    line-height: 1.25;
+    transform: scale(0.95);
+    opacity: 0.8;
   }
 
   .mobile-appbar__brand-title {
     color: var(--ios-label-primary, var(--color-text-primary));
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 700;
+    letter-spacing: -0.01em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .mobile-appbar__brand-sub {
-    color: var(--ios-label-tertiary, var(--color-text-tertiary));
-    font-size: 11px;
-    font-weight: 500;
+  .mobile-appbar__tenant-text {
+    color: var(--ios-label-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
     white-space: nowrap;
+    max-width: 92px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -481,100 +486,118 @@
   }
 
   .mobile-appbar__back {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 36px;
-    padding: 0 8px 0 2px;
-    border: none;
-    border-radius: 10px;
-    background: transparent;
+    gap: 3px;
+    padding: 0 13px 0 9px;
     color: var(--ios-blue, var(--color-primary));
     font-family: inherit;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
     flex-shrink: 0;
-    transition:
-      background 0.14s ease,
-      opacity 0.12s ease;
   }
 
   .mobile-appbar__back:active {
-    background: var(--ios-fill-quaternary);
-    opacity: 0.7;
+    transform: scale(0.94);
+    opacity: 0.78;
   }
 
   .mobile-appbar__back :deep(.el-icon) {
-    font-size: 18px;
+    font-size: 17px;
   }
 
-  /* iOS Compact Title:17px / -0.4 tracking;Large Title 由各页面 .m-page__title 承担。
-     滚动塌缩时(.mobile-appbar--scrolled)才出现并 cross-fade in。 */
+  /* 滚动塌缩后的居中液态玻璃标题胶囊：独立占据中列，与左侧完全隔离，零双标题闪烁 */
+  .mobile-appbar__title-pill {
+    padding: 0 16px;
+    max-width: min(190px, 48vw);
+  }
+
   .mobile-appbar__title {
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 600;
-    letter-spacing: 0;
-    color: var(--color-text-primary);
+    letter-spacing: -0.01em;
+    color: var(--ios-label-primary, var(--color-text-primary));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  /* compact title fade-in 动画 */
+  /* 居中标题胶囊柔滑淡入淡出，无位移抖动 */
   .appbar-title-enter-active,
   .appbar-title-leave-active {
     transition:
       opacity 0.18s ease,
-      transform 0.18s ease;
+      transform 0.18s var(--m-ease-spring);
   }
   .appbar-title-enter-from,
   .appbar-title-leave-to {
     opacity: 0;
-    transform: translateY(4px);
-  }
-
-  /* iOS Bar Button:圆角灰 fill,主色 icon */
-  .mobile-appbar__btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--color-primary);
-    cursor: pointer;
-    transition: opacity 0.1s ease;
-  }
-
-  .mobile-appbar__btn:active {
-    opacity: 0.4;
-  }
-
-  .mobile-appbar__btn :deep(.el-icon) {
-    font-size: 22px;
+    transform: scale(0.94);
   }
 
   .mobile-appbar__right {
     display: flex;
     align-items: center;
-    gap: 4px;
+    justify-self: end;
     flex-shrink: 0;
+  }
+
+  .mobile-appbar__actions-pill {
+    gap: 6px;
+    padding: 0 5px;
+  }
+
+  .mobile-appbar__search-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ios-label-primary, var(--color-text-primary));
+    outline: none;
+    cursor: pointer;
+    transition:
+      background 0.16s ease,
+      color 0.16s ease,
+      transform 0.12s var(--m-ease-spring);
+  }
+
+  .mobile-appbar__search-btn:focus {
+    outline: none;
+  }
+
+  .mobile-appbar__search-btn:focus-visible {
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ios-blue) 60%, transparent);
+  }
+
+  .mobile-appbar__search-btn :deep(.el-icon) {
+    font-size: 16px;
+  }
+
+  .mobile-appbar__search-btn:active {
+    transform: scale(0.9);
+  }
+
+  .mobile-appbar__search-btn--active {
+    background: color-mix(in srgb, var(--ios-blue) 18%, transparent);
+    color: var(--ios-blue);
   }
 
   .mobile-appbar__avatar-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 30px;
+    height: 30px;
     padding: 0;
     border: none;
     border-radius: 50%;
     background: transparent;
+    outline: none;
     cursor: pointer;
     transition: transform 0.12s ease;
   }
@@ -586,8 +609,8 @@
   .mobile-appbar__avatar-dot {
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     background: linear-gradient(
       135deg,
@@ -595,7 +618,7 @@
       color-mix(in srgb, var(--color-primary) 72%, #4f46e5)
     );
     color: var(--button-primary-text);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.02em;
     box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary) 32%, transparent);

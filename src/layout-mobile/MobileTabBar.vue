@@ -7,6 +7,12 @@
     :aria-label="t('nav.mobileTab.ariaLabel')"
     :style="{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }"
   >
+    <span
+      v-if="activeIndex >= 0"
+      class="mobile-tab-bar__indicator"
+      aria-hidden="true"
+      :style="indicatorStyle"
+    />
     <router-link
       v-for="tab in tabs"
       :key="tab.path"
@@ -92,6 +98,14 @@
   })
 
   const isActive = computed(() => (path: string) => route.path.startsWith(path))
+  const activeIndex = computed(() => tabs.value.findIndex((tab) => isActive.value(tab.path)))
+  const indicatorStyle = computed(() => {
+    const count = Math.max(tabs.value.length, 1)
+    return {
+      width: `calc((100% - 10px) / ${count})`,
+      transform: `translate3d(${activeIndex.value * 100}%, 0, 0)`,
+    }
+  })
 
   function badgeOf(path: string): number {
     if (path === '/m/approvals') return badges.approvalsBadge
@@ -111,25 +125,21 @@
   /* 液态毛玻璃悬浮胶囊 Dock：紧贴底部安全区、高通透折射 + 顶部高光棱线 */
   .mobile-tab-bar {
     position: fixed;
-    left: 14px;
-    right: 14px;
-    bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 18px));
-    max-width: 384px;
+    left: 10px;
+    right: 10px;
+    bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 26px));
+    max-width: 368px;
     margin: 0 auto;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 2px;
-    padding: 5px;
-    border-radius: 26px;
-    background: color-mix(in srgb, #ffffff 54%, transparent);
-    backdrop-filter: saturate(220%) blur(32px);
-    -webkit-backdrop-filter: saturate(220%) blur(32px);
-    border: 1px solid rgb(255 255 255 / 78%);
-    box-shadow:
-      0 8px 28px rgb(15 23 42 / 12%),
-      0 2px 6px rgb(15 23 42 / 5%),
-      inset 0 1px 0 rgb(255 255 255 / 92%),
-      inset 0 -0.5px 0 rgb(15 23 42 / 6%);
+    padding: 4px;
+    border-radius: 24px;
+    background: var(--m-liquid-bg);
+    backdrop-filter: var(--m-liquid-blur);
+    -webkit-backdrop-filter: var(--m-liquid-blur);
+    border: 1px solid var(--m-liquid-border);
+    box-shadow: var(--m-liquid-shadow);
     transition:
       max-width 0.24s cubic-bezier(0.32, 0.72, 0, 1),
       padding 0.24s cubic-bezier(0.32, 0.72, 0, 1),
@@ -138,29 +148,53 @@
     z-index: var(--z-tab-bar);
   }
 
-  :global(html.dark .mobile-tab-bar) {
-    background: color-mix(in srgb, #141923 56%, transparent);
-    border-color: rgb(255 255 255 / 16%);
-    box-shadow:
-      0 12px 36px rgb(0 0 0 / 54%),
-      inset 0 1px 0 rgb(255 255 255 / 20%),
-      inset 0 -0.5px 0 rgb(255 255 255 / 6%);
-  }
-
   .mobile-tab-bar--compact {
     max-width: 296px;
     padding: 4px;
     border-radius: 999px;
   }
 
+  /* 液态滑动高亮胶囊：切 Tab 时丝滑平移动画 */
+  .mobile-tab-bar__indicator {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--ios-blue) 12%, rgb(255 255 255 / 58%));
+    box-shadow:
+      inset 0 0.5px 0 rgb(255 255 255 / 88%),
+      0 1px 4px color-mix(in srgb, var(--ios-blue) 14%, transparent);
+    pointer-events: none;
+    z-index: 0;
+    will-change: transform;
+    transition:
+      transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+      border-radius 0.24s ease;
+  }
+
+  .mobile-tab-bar--compact .mobile-tab-bar__indicator {
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    border-radius: 999px;
+  }
+
+  :global(html.dark .mobile-tab-bar__indicator) {
+    background: color-mix(in srgb, var(--ios-blue) 20%, rgb(255 255 255 / 7%));
+    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 18%);
+  }
+
   .mobile-tab {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    min-height: 48px;
-    padding: 7px 4px 5px;
+    gap: 2px;
+    min-height: 42px;
+    padding: 4px 4px 3px;
     border-radius: 18px;
     color: var(--ios-label-secondary);
     text-decoration: none;
@@ -194,11 +228,11 @@
 
   .mobile-tab__icon {
     font-size: 20px;
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .mobile-tab--active .mobile-tab__icon {
-    transform: translateY(-1px) scale(1.07);
+    transform: translateY(-1.5px) scale(1.1);
   }
 
   .mobile-tab__badge {
@@ -239,16 +273,11 @@
   }
 
   .mobile-tab--active {
-    background: color-mix(in srgb, var(--ios-blue) 12%, rgb(255 255 255 / 55%));
     color: var(--ios-blue);
-    box-shadow:
-      inset 0 0.5px 0 rgb(255 255 255 / 85%),
-      0 1px 3px color-mix(in srgb, var(--ios-blue) 12%, transparent);
   }
 
   :global(html.dark .mobile-tab.mobile-tab--active) {
-    background: color-mix(in srgb, var(--ios-blue) 18%, rgb(255 255 255 / 6%));
-    box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 16%);
+    color: var(--ios-blue);
   }
 
   .mobile-tab--active .mobile-tab__label {

@@ -1,78 +1,9 @@
 /**
- * 移动端通用样式 — iOS Human Interface Guidelines 取向。
+ * 移动端通用组件样式 — 引用 `./mobile-tokens.css` 单一设计 Token 事实源。
  *
- * 设计基线:
- *   - 字体:SF Pro / 系统字体栈,标题 700 / 正文 400
- *   - 背景:`--ios-bg-grouped`(#F2F2F7)分组列表背景 + 白色 .m-card
- *   - 卡片:14px 圆角、几乎无边框、低对比阴影
- *   - 触感:点按 scale(0.97) + 100ms ease-out;原生橡皮筋,无 tap 高亮
- *   - 信息层级:大标题(28px / -0.5px tracking)与正文(15px)对比强
- *
- * 所有 mobile 视图共用这套 token + class,改动这里 → 10 个页面一起变。
+ * 所有 mobile 视图共用这套 token + class，改动 Token 请统一维护 `mobile-tokens.css`。
  */
-
-/* ── 现代移动端色板（Linear 任务流 + Stripe 卡片层次） ───────── */
-.mobile-layout {
-  --ios-bg-grouped: #f5f6f9;
-  --ios-bg-elevated: #ffffff;
-  --ios-separator: rgb(15 23 42 / 8%);
-  --ios-separator-opaque: #e2e8f0;
-  --ios-label-primary: #0f172a;
-  --ios-label-secondary: #475569;
-  --ios-label-tertiary: #64748b;
-  --ios-fill-quaternary: rgb(15 23 42 / 4%);
-  --ios-fill-tertiary: rgb(15 23 42 / 7%);
-  --ios-blue: #005ebd;
-  --ios-blue-strong: #004b98;
-  --ios-green: #15803d;
-  --ios-orange: #b45309;
-  --ios-red: #b42318;
-  --ios-red-strong: #c5221f;
-  --ios-on-accent: #ffffff;
-  --ios-on-danger: #ffffff;
-  --ios-yellow: #eab308;
-
-  /* 现代壳层扩展语义 token */
-  --m-border: rgb(15 23 42 / 8%);
-  --m-border-subtle: rgb(15 23 42 / 6%);
-  --m-ink: #0f172a;
-  --m-on-ink: #ffffff;
-  --m-card-shadow:
-    0 1px 2px rgb(15 23 42 / 4%),
-    0 4px 12px rgb(15 23 42 / 3%);
-
-  /* 现代无衬线字体栈 */
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'PingFang SC',
-    'Helvetica Neue', 'Segoe UI', sans-serif;
-}
-
-/* 暗色 token：跟随全局 <html class="dark"> 切换。 */
-html.dark .mobile-layout {
-  --ios-bg-grouped: #0b0e14;
-  --ios-bg-elevated: #141923;
-  --ios-separator: rgb(148 163 184 / 16%);
-  --ios-separator-opaque: #252f3f;
-  --ios-label-primary: #f8fafc;
-  --ios-label-secondary: #94a3b8;
-  --ios-label-tertiary: #7c8ca3;
-  --ios-blue: #5aa7ff;
-  --ios-blue-strong: #7cc0ff;
-  --ios-green: #4ade80;
-  --ios-orange: #fbbf24;
-  --ios-red: #ff6961;
-  --ios-on-accent: #08111c;
-  --ios-on-danger: #1c0908;
-  --ios-fill-quaternary: rgb(148 163 184 / 10%);
-  --ios-fill-tertiary: rgb(148 163 184 / 16%);
-  --m-border: rgb(148 163 184 / 14%);
-  --m-border-subtle: rgb(148 163 184 / 10%);
-  --m-ink: #f8fafc;
-  --m-on-ink: #0b0e14;
-  --m-card-shadow:
-    0 1px 2px rgb(0 0 0 / 28%),
-    0 6px 18px rgb(0 0 0 / 24%);
-}
+@import './mobile-tokens.css';
 
 /* P6 原生感:消蓝 tap 高亮 + 非文本禁长按菜单 + 禁全局橡皮筋 + 防字体放大
    (status-bar-style=black-translucent 时,顶栏内容会延到状态栏下,MobileAppBar 自己用 safe-area-inset-top) */
@@ -113,7 +44,8 @@ html.dark .mobile-layout {
 .m-page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  padding-top: calc(44px + env(safe-area-inset-top, 0px));
 }
 
 .m-page__header {
@@ -133,7 +65,7 @@ html.dark .mobile-layout {
 
 .m-page__title {
   margin: 0;
-  font-size: 21px;
+  font-size: var(--m-text-title);
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--ios-label-primary);
@@ -216,17 +148,18 @@ html.dark .mobile-layout {
 
 .m-load-more .m-btn {
   flex: 0 0 auto;
-  min-width: 148px;
-  min-height: 36px;
-  padding: 0 22px;
+  min-width: 152px;
+  min-height: 38px;
+  padding: 0 24px;
   border-radius: 999px;
-  background: var(--ios-bg-elevated);
+  background: var(--m-liquid-bg-strong);
+  backdrop-filter: var(--m-liquid-blur);
+  -webkit-backdrop-filter: var(--m-liquid-blur);
   color: var(--ios-label-primary);
   font-size: 13px;
   font-weight: 600;
-  box-shadow:
-    inset 0 0 0 1px var(--m-border),
-    var(--m-card-shadow);
+  border: 1px solid var(--m-liquid-border);
+  box-shadow: var(--m-liquid-pill-shadow);
 }
 
 .m-load-more .m-btn:hover {
@@ -242,30 +175,32 @@ html.dark .mobile-layout {
   cursor: default;
 }
 
-/* iOS 标题旁小图标按钮:用于「搜索 / 设置 / 添加」入口
-   外形跟 nav bar __btn 类似,但放在 page 内容流里(.m-page__header 右侧) */
+/* iOS 26 Liquid Glass 悬浮圆形搜索按钮：与顶栏胶囊、底部悬浮 Dock 同材质呼应 */
 .m-page__title-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--m-border);
-  border-radius: 50%;
-  background: var(--ios-bg-elevated);
-  color: var(--ios-label-secondary);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--m-liquid-border);
+  border-radius: 999px;
+  background: var(--m-liquid-bg);
+  backdrop-filter: var(--m-liquid-blur);
+  -webkit-backdrop-filter: var(--m-liquid-blur);
+  box-shadow: var(--m-liquid-pill-shadow);
+  color: var(--ios-label-primary);
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease,
-    opacity 0.12s ease;
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.14s var(--m-ease-spring);
   flex-shrink: 0;
 }
 
 .m-page__title-action:active {
-  opacity: 0.6;
+  transform: scale(0.92);
+  opacity: 0.78;
 }
 
 .m-page__title-action .el-icon {
@@ -273,8 +208,8 @@ html.dark .mobile-layout {
 }
 
 .m-page__title-action--active {
-  background: color-mix(in srgb, var(--ios-blue) 12%, var(--ios-bg-elevated));
-  border-color: color-mix(in srgb, var(--ios-blue) 32%, transparent);
+  background: color-mix(in srgb, var(--ios-blue) 18%, var(--m-liquid-bg));
+  border-color: color-mix(in srgb, var(--ios-blue) 48%, var(--m-liquid-border));
   color: var(--ios-blue);
 }
 
@@ -304,36 +239,34 @@ html.dark .mobile-layout {
   opacity: 0.4;
 }
 
-/* ── 现代轻透卡片：微透明毛玻璃底 + 极细描边 + 顶部高光 + 可选左侧 3px 语义状态条 ── */
+/* ── iOS 26 高密度质感卡片：18px 圆角 + 紧凑内边距 + 顶部高光棱线 + 柔和双层投影 ── */
 .m-card {
   position: relative;
-  background: color-mix(in srgb, var(--ios-bg-elevated) 82%, transparent);
-  backdrop-filter: saturate(140%) blur(12px);
-  -webkit-backdrop-filter: saturate(140%) blur(12px);
-  border: 1px solid var(--m-border);
+  background: color-mix(in srgb, var(--ios-bg-elevated) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--m-border) 78%, transparent);
   border-radius: 16px;
-  padding: 14px 16px;
+  padding: 10px 12px;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 72%),
+    inset 0 1px 0 rgb(255 255 255 / 92%),
     var(--m-card-shadow);
-  animation: m-card-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 html.dark .m-card {
-  background: color-mix(in srgb, var(--ios-bg-elevated) 78%, transparent);
+  background: color-mix(in srgb, var(--ios-bg-elevated) 86%, transparent);
+  border-color: rgb(255 255 255 / 7%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 7%),
+    inset 0 1px 0 rgb(255 255 255 / 9%),
     var(--m-card-shadow);
 }
 
 @keyframes m-card-in {
   from {
-    opacity: 0;
-    transform: translateY(6px);
+    opacity: 0.78;
+    transform: translate3d(0, 3px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -341,21 +274,21 @@ html.dark .m-card {
 .m-reveal-enter-active,
 .m-reveal-leave-active {
   transition:
-    opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.16s ease-out,
+    transform 0.18s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .m-reveal-enter-from,
 .m-reveal-leave-to {
   opacity: 0;
-  transform: translateY(-6px) scale(0.985);
+  transform: translate3d(0, -4px, 0);
 }
 
 .m-card--tone-danger,
 .m-card--tone-warning,
 .m-card--tone-success,
 .m-card--tone-info {
-  padding-left: 20px;
+  padding-left: 15px;
 }
 
 .m-card--tone-danger::before,
@@ -364,12 +297,12 @@ html.dark .m-card {
 .m-card--tone-info::before {
   content: '';
   position: absolute;
-  left: 6px;
-  top: 14px;
-  bottom: 14px;
+  left: 5px;
+  top: 11px;
+  bottom: 11px;
   width: 3px;
   border-radius: 999px;
-  opacity: 0.72;
+  opacity: 0.78;
 }
 
 .m-card--tone-danger::before {
@@ -432,54 +365,64 @@ html.dark .m-card {
 }
 
 .m-card__title {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 600;
   color: var(--ios-label-primary);
-  line-height: 1.35;
+  line-height: 1.32;
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: normal;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
 }
 
 .m-card__sub {
   font-size: 12px;
   color: var(--ios-label-tertiary);
-  margin-top: 3px;
+  margin-top: 2px;
   font-weight: 400;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
+  line-height: 1.32;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* 统一卡片元信息网格：浅底两列对齐，标签弱化、数值清晰，消除参差折行 */
+/* 高密度紧凑元信息盒：两列单元格改为左右单行「标签 + 数值」，压缩纵向高度约 45% 且条理清晰 */
 .m-card__meta {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px 12px;
-  margin-top: 10px;
-  padding: 9px 11px;
-  border-radius: 10px;
-  background: var(--ios-fill-quaternary);
-  font-size: 12.5px;
+  gap: 4px 10px;
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ios-fill-quaternary) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--m-border-subtle) 70%, transparent);
+  font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--ios-label-primary);
   overflow-wrap: anywhere;
 }
 
 .m-card__meta > * {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
   min-width: 0;
   max-width: 100%;
+  text-align: right;
 }
 
 .m-card__meta > .m-card__meta-wide {
   grid-column: 1 / -1;
-  padding-top: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding-top: 5px;
   border-top: 1px solid var(--m-border-subtle);
+  text-align: left;
 }
 
 .m-card__meta > .m-card__meta-wide:first-child {
@@ -636,6 +579,8 @@ html.dark .m-card {
   font-weight: 500;
   color: var(--ios-label-tertiary);
   margin-right: 0;
+  flex-shrink: 0;
+  text-align: left;
 }
 
 /* iOS 长 ID 字段:tap 复制。下划虚线提示「可点」,active 时 opacity 50% */
@@ -677,10 +622,16 @@ html.dark .m-copy-text {
 
 .m-card__actions {
   display: flex;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
+  gap: 6px;
+  margin-top: 7px;
+  padding-top: 7px;
   border-top: 1px solid var(--m-border-subtle);
+}
+
+.m-card__actions .m-btn {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
 }
 
 .m-card__actions:empty {
@@ -757,29 +708,38 @@ html.dark .m-list {
   background: var(--ios-fill-quaternary);
 }
 
-/* ── 现代移动端按钮：统一高度、圆角、柔和描边与 15px 图标比例 ── */
+/* ── iOS 26 胶囊按钮：全圆角胶囊、柔和光泽、弹性按压与 15px 图标比例 ── */
 .m-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 1;
   min-height: 40px;
-  padding: 0 12px;
-  border-radius: 11px;
+  padding: 0 14px;
+  border-radius: 999px;
   border: none;
-  background: var(--ios-fill-quaternary);
+  background: color-mix(in srgb, var(--ios-fill-quaternary) 90%, var(--ios-bg-elevated));
   color: var(--ios-blue);
   font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0;
+  letter-spacing: -0.005em;
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--m-border);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 60%),
+    inset 0 0 0 1px color-mix(in srgb, var(--m-border) 85%, transparent);
   transition:
-    background 0.14s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease,
     opacity 0.12s ease,
-    transform 0.1s ease;
+    transform 0.16s var(--m-ease-spring);
+}
+
+html.dark .m-btn {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    inset 0 0 0 1px rgb(255 255 255 / 10%);
 }
 
 .m-btn svg,
@@ -791,39 +751,70 @@ html.dark .m-list {
 }
 
 .m-btn:active {
-  opacity: 0.82;
-  transform: scale(0.97);
+  opacity: 0.86;
+  transform: scale(0.955);
+}
+
+.m-inline-pill,
+.m-copy-text {
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    opacity 0.12s ease,
+    transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.m-inline-pill:active,
+.m-copy-text:active {
+  transform: scale(0.96);
+  opacity: 0.75;
 }
 
 .m-btn--primary {
-  background: var(--ios-blue);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #ffffff 14%, var(--ios-blue)) 0%,
+    var(--ios-blue) 100%
+  );
   color: #fff;
-  /* 实色按钮:顶高光更亮 + 底部内阴影 → 玻璃凸面感 */
+  /* iOS 26 实色主按钮：顶部高光棱线 + 柔和主题色投影 */
   box-shadow:
-    inset 0 0.5px 0 rgb(255 255 255 / 50%),
-    inset 0 -1px 2px rgb(0 0 0 / 12%);
+    inset 0 1px 0 rgb(255 255 255 / 38%),
+    inset 0 -1px 2px rgb(0 0 0 / 12%),
+    0 3px 10px color-mix(in srgb, var(--ios-blue) 26%, transparent);
 }
 
 html.dark .m-btn--primary {
   color: var(--ios-on-accent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 26%),
+    0 4px 12px color-mix(in srgb, var(--ios-blue) 32%, transparent);
 }
 
 html.dark .m-btn--danger {
   color: var(--ios-on-danger);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 24%),
+    0 4px 12px color-mix(in srgb, var(--ios-red) 30%, transparent);
 }
 
 .m-btn--danger {
-  background: var(--ios-red);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #ffffff 12%, var(--ios-red)) 0%,
+    var(--ios-red) 100%
+  );
   color: #fff;
   box-shadow:
-    inset 0 0.5px 0 rgb(255 255 255 / 50%),
-    inset 0 -1px 2px rgb(0 0 0 / 12%);
+    inset 0 1px 0 rgb(255 255 255 / 36%),
+    inset 0 -1px 2px rgb(0 0 0 / 12%),
+    0 3px 10px color-mix(in srgb, var(--ios-red) 24%, transparent);
 }
 
 /* 操作按钮语义（与桌面一致）：
    实心 --primary 只给推荐操作（批准、重试、重新投递）；
    浅底 --plain-* 给其余操作：primary=普通确认/查看，success=恢复类（预热），warning=需要留意（静默、排空、接管），
-   danger=结束或破坏性操作（关闭、终止、驳回、强制下线）。按钮内放 16px 线性图标 */
+   danger=结束或破坏性操作（关闭、终止、驳回、强制下线）。按钮内放 15px 线性图标 */
 .m-btn {
   gap: 5px;
 }
@@ -833,8 +824,20 @@ html.dark .m-btn--danger {
 .m-btn--plain-warning,
 .m-btn--plain-danger {
   color: var(--m-btn-tone);
-  background: color-mix(in srgb, var(--m-btn-tone) 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-btn-tone) 22%, transparent);
+  background: color-mix(in srgb, var(--m-btn-tone) 10%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 55%),
+    inset 0 0 0 1px color-mix(in srgb, var(--m-btn-tone) 20%, transparent);
+}
+
+html.dark .m-btn--plain-primary,
+html.dark .m-btn--plain-success,
+html.dark .m-btn--plain-warning,
+html.dark .m-btn--plain-danger {
+  background: color-mix(in srgb, var(--m-btn-tone) 15%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    inset 0 0 0 1px color-mix(in srgb, var(--m-btn-tone) 28%, transparent);
 }
 
 .m-btn--plain-primary {
@@ -964,11 +967,11 @@ html.dark .m-metric {
   color: var(--ios-label-tertiary);
 }
 
-/* ── 现代状态胶囊：统一 22px 高度与柔和浅/深色半透明语义底 ─── */
+/* ── 现代状态胶囊：统一 23px 高度、半透明语义底与极细内描边 ─── */
 .m-chip {
   display: inline-flex;
   align-items: center;
-  height: 22px;
+  height: 23px;
   padding: 0 9px;
   border-radius: 999px;
   font-size: 11.5px;
@@ -976,6 +979,7 @@ html.dark .m-metric {
   line-height: 1;
   background: var(--ios-fill-tertiary);
   color: var(--ios-label-secondary);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, currentColor 16%, transparent);
   letter-spacing: 0;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1275,14 +1279,36 @@ html.dark .mobile-layout .el-select__wrapper {
        </button>
      </div>
    active 白底浮起,inactive 透明底;badge 4 种状态色(灰/info/success/warning/danger) */
-/* ── 现代横向筛选胶囊（Filter Pills）：替代千篇一律的灰色等宽分段条 ── */
+/* ── iOS 26 Liquid Glass 悬浮状态筛选胶囊：滚动吸顶悬浮，与顶栏、搜索栏、底部 Dock 同材质 ── */
 .m-tabs {
+  position: sticky;
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  z-index: 7;
   display: flex;
-  gap: 8px;
-  padding: 2px 0;
-  background: transparent;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--m-liquid-bg);
+  backdrop-filter: var(--m-liquid-blur);
+  -webkit-backdrop-filter: var(--m-liquid-blur);
+  border: 1px solid var(--m-liquid-border);
+  box-shadow: var(--m-liquid-pill-shadow);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  max-width: 100%;
+  transition: top 0.18s var(--m-ease-spring);
+}
+
+/* 当搜索栏展开时，状态胶囊自动顺延停靠在搜索胶囊正下方，双浮条丝滑共存不重叠 */
+.m-page:has(.m-searchbar) .m-tabs {
+  top: calc(90px + env(safe-area-inset-top, 0px));
+}
+
+.m-page:has(.m-search-wrap) .m-tabs {
+  top: calc(112px + env(safe-area-inset-top, 0px));
 }
 
 .m-tabs::-webkit-scrollbar {
@@ -1293,27 +1319,26 @@ html.dark .mobile-layout .el-select__wrapper {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
+  flex: 1 0 auto;
   min-width: 0;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--m-border);
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: none;
   border-radius: 999px;
-  background: var(--ios-bg-elevated);
+  background: transparent;
   color: var(--ios-label-secondary);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0;
   cursor: pointer;
   font-family: inherit;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
   transition:
-    background 0.18s ease,
+    background 0.2s var(--m-ease-spring),
     color 0.18s ease,
-    border-color 0.18s ease,
-    transform 0.1s ease;
+    box-shadow 0.2s ease,
+    transform 0.12s var(--m-ease-spring);
 }
 
 .m-tab:focus,
@@ -1330,21 +1355,22 @@ html.dark .mobile-layout .el-select__wrapper {
 }
 
 .m-tab:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
+/* 选中态液态高亮内胶囊：与底部 Dock 的滑动高亮胶囊同材质 */
 .m-tab--active {
-  background: color-mix(in srgb, var(--ios-blue) 11%, var(--ios-bg-elevated));
+  background: color-mix(in srgb, var(--ios-blue) 12%, rgb(255 255 255 / 66%));
   color: var(--ios-blue);
-  border-color: color-mix(in srgb, var(--ios-blue) 32%, transparent);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--ios-blue) 10%, transparent);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 88%),
+    0 1px 4px color-mix(in srgb, var(--ios-blue) 14%, transparent);
 }
 
 html.dark .m-tab--active {
-  background: color-mix(in srgb, var(--ios-blue) 18%, var(--ios-bg-elevated));
+  background: color-mix(in srgb, var(--ios-blue) 22%, rgb(255 255 255 / 8%));
   color: var(--ios-blue-strong);
-  border-color: color-mix(in srgb, var(--ios-blue) 38%, transparent);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 26%);
+  box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 18%);
 }
 
 .m-tab__label {
@@ -1717,30 +1743,38 @@ html.dark .m-action-sheet__btn:focus-visible {
   }
 }
 
-/* ── 批量应急操作条（告警批量确认 / 审批批量通过） ──────────────── */
+/* ── 批量应急操作条（告警批量确认 / 审批批量通过）：iOS 26 胶囊卡片 + 右侧紧凑主按钮 ── */
 .m-batch-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--ios-bg-elevated) 82%, transparent);
-  backdrop-filter: saturate(140%) blur(12px);
-  -webkit-backdrop-filter: saturate(140%) blur(12px);
-  border: 1px solid var(--m-border);
-  box-shadow: var(--m-card-shadow);
+  padding: 6px 8px 6px 13px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ios-bg-elevated) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--m-border) 78%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 88%),
+    var(--m-card-shadow);
+}
+
+html.dark .m-batch-bar {
+  background: color-mix(in srgb, var(--ios-bg-elevated) 86%, transparent);
+  border-color: rgb(255 255 255 / 7%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 9%),
+    var(--m-card-shadow);
 }
 
 .m-batch-bar__info {
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ios-label-secondary);
 }
 
 .m-batch-bar__btn {
-  flex-shrink: 0;
+  flex: 0 0 auto;
   min-height: 34px;
-  padding: 6px 12px;
+  padding: 0 14px;
   font-size: 12.5px;
 }

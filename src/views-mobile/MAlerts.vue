@@ -1,19 +1,7 @@
 <template>
   <MPullRefresh :on-refresh="load">
     <div class="m-page">
-      <!-- 紧凑标题 + 搜索按钮(默认收起,点开 inline 显示)-->
-      <div class="m-page__header">
-        <h1 class="m-page__title">{{ t('mobile.alerts.title') }}</h1>
-        <button
-          type="button"
-          class="m-page__title-action"
-          :class="{ 'm-page__title-action--active': searchOpen }"
-          :aria-label="t('mobile.common.search')"
-          @click="toggleSearch"
-        >
-          <el-icon><Search /></el-icon>
-        </button>
-      </div>
+      <h1 class="sr-only">{{ t('mobile.alerts.title') }}</h1>
 
       <transition name="m-reveal">
         <div v-if="searchOpen" class="m-search-wrap">
@@ -76,7 +64,11 @@
         <div
           v-for="row in visibleGroupRows(group)"
           :key="row.id"
-          :class="['m-card', chipToCardTone(severityChipClass(row.severity))]"
+          :class="[
+            'm-card',
+            chipToCardTone(severityChipClass(row.severity)),
+            { 'm-card--stacked': group.rows.length > 1 && !expandedGroups.has(group.key) },
+          ]"
         >
           <div class="m-card__row">
             <div class="m-card__title">
@@ -100,37 +92,35 @@
               <span class="m-card__meta-key">{{ t('mobile.alerts.lastSeen') }}</span>
               <span>{{ fmt(row.lastSeenAt) }}</span>
             </div>
-            <div v-if="row.traceId" class="m-card__meta-wide">
-              <div class="m-inline-head">
-                <span class="m-card__meta-key">{{ t('common.trace') }}</span>
-                <button
-                  type="button"
-                  class="m-inline-pill"
-                  @click="$router.push({ path: '/m/logs', query: { traceId: row.traceId } })"
-                >
-                  <ScanSearch :size="13" aria-hidden="true" />
-                  <span>{{ t('mobile.alerts.viewLogs') }}</span>
-                </button>
-              </div>
+            <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline m-trace-row">
+              <span class="m-card__meta-key">{{ t('common.trace') }}</span>
               <button
                 type="button"
-                class="m-copy-text m-mono"
+                class="m-copy-text m-mono m-trace-row__id"
                 :aria-label="`${t('common.copy')} ${t('common.trace')} ${row.traceId}`"
                 @click.stop="copy(row.traceId, 'traceId')"
               >
                 {{ row.traceId }}
               </button>
+              <button
+                type="button"
+                class="m-inline-pill"
+                @click="$router.push({ path: '/m/logs', query: { traceId: row.traceId } })"
+              >
+                <ScanSearch :size="12" aria-hidden="true" />
+                <span>{{ t('mobile.alerts.viewLogs') }}</span>
+              </button>
             </div>
           </div>
           <div v-if="row.status === 'OPEN'" class="m-card__actions">
             <button
-              class="m-btn m-btn--plain-primary"
+              class="m-btn m-btn--plain-danger"
               :disabled="writesFrozen"
-              data-track="alerts.ack"
-              @click="ack(row)"
+              data-track="alerts.close"
+              @click="close(row)"
             >
-              <CircleCheck :size="16" aria-hidden="true" />
-              {{ t('mobile.alerts.ack') }}
+              <CircleX :size="16" aria-hidden="true" />
+              {{ t('mobile.alerts.close') }}
             </button>
             <button
               class="m-btn m-btn--plain-warning"
@@ -142,13 +132,13 @@
               {{ t('mobile.alerts.silence') }}
             </button>
             <button
-              class="m-btn m-btn--plain-danger"
+              class="m-btn m-btn--plain-primary"
               :disabled="writesFrozen"
-              data-track="alerts.close"
-              @click="close(row)"
+              data-track="alerts.ack"
+              @click="ack(row)"
             >
-              <CircleX :size="16" aria-hidden="true" />
-              {{ t('mobile.alerts.close') }}
+              <CircleCheck :size="16" aria-hidden="true" />
+              {{ t('mobile.alerts.ack') }}
             </button>
           </div>
         </div>
@@ -195,7 +185,7 @@
   import { computed, nextTick, ref, watch } from 'vue'
   import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
-  import { BellOff, ChevronDown, CircleCheck, CircleX, ScanSearch, Search } from '@lucide/vue'
+  import { BellOff, ChevronDown, CircleCheck, CircleX, ScanSearch } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'
@@ -207,6 +197,7 @@
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
+  import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import { queryAlertsPage } from '@/api/alertsQuery'
   import { acknowledgeAlert, silenceAlert, closeAlert } from '@/api/alertsCommands'
   import type { ConsoleAlertEventResponse } from '@/types/console-api'
@@ -285,6 +276,11 @@
       searchBarRef.value?.focus()
     }
   }
+  useRegisterMobileTopSearch({
+    active: searchOpen,
+    label: t('mobile.common.search'),
+    toggle: toggleSearch,
+  })
 
   // tabs(状态)+ keyword(title/serviceName/alertType/traceId 模糊)
   const filtered = computed(() => {
@@ -452,11 +448,20 @@
   async function silence(row: ConsoleAlertEventResponse) {
     if (!ensureWriteAvailable()) return
     try {
+      await confirmActionSheet(
+        `${t('mobile.alerts.silence')} #${row.id}?`,
+        t('mobile.alerts.silence'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
       await silenceAlert(row.id, { tenantId: tenant.tenantId })
       ElMessage.success(t('mobile.alerts.silencedToast'))
       await load()
     } catch {
-      /* */
+      /* cancelled */
     }
   }
 
@@ -497,11 +502,52 @@
     padding-block: 24px;
   }
 
+  .m-search-wrap {
+    position: sticky;
+    top: calc(44px + env(safe-area-inset-top, 0px));
+    z-index: 9;
+  }
+
+  .m-search-wrap :deep(.m-searchbar) {
+    position: static;
+  }
+
+  .m-trace-row {
+    align-items: center;
+    gap: 8px;
+  }
+
+  .m-trace-row__id {
+    flex: 1;
+    min-width: 0;
+    font-size: 11.5px;
+    color: var(--ios-label-secondary);
+  }
+
   .m-alert-search-scope {
-    margin: 6px 4px 10px;
+    margin: 6px 4px 2px;
     color: var(--ios-label-secondary);
     font-size: 12px;
     line-height: 1.4;
+  }
+
+  /* 同类折叠告警主卡：底部 4px 轻叠卡边缘暗示，提示下方叠有同组记录 */
+  .m-card--stacked {
+    margin-bottom: 4px;
+  }
+
+  .m-card--stacked::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: -5px;
+    height: 4px;
+    border-radius: 0 0 12px 12px;
+    background: color-mix(in srgb, var(--ios-bg-elevated) 68%, transparent);
+    border: 1px solid var(--m-border-subtle);
+    border-top: none;
+    pointer-events: none;
   }
 
   /* 同类告警折叠按钮：带轻边框、图标与悬停/按压态，明确传达可点击展开 */

@@ -1,18 +1,7 @@
 <template>
   <MPullRefresh :on-refresh="load">
     <div class="m-page">
-      <div class="m-page__header">
-        <h1 class="m-page__title">{{ t('mobile.jobs.title') }}</h1>
-        <button
-          type="button"
-          class="m-page__title-action"
-          :class="{ 'm-page__title-action--active': searchOpen }"
-          :aria-label="t('mobile.common.search')"
-          @click="toggleSearch"
-        >
-          <el-icon><Search /></el-icon>
-        </button>
-      </div>
+      <h1 class="sr-only">{{ t('mobile.jobs.title') }}</h1>
 
       <transition name="m-reveal">
         <MSearchBar
@@ -63,13 +52,17 @@
       </div>
       <div v-if="loadError" class="m-empty m-load-error" role="alert">
         <div>{{ t('mobile.common.loadFail') }}</div>
-        <button class="m-btn" type="button" @click="load">{{ t('common.retry') }}</button>
+        <button class="m-btn" type="button" @click="() => load()">{{ t('common.retry') }}</button>
       </div>
 
       <div
         v-for="row in rows"
         :key="row.id"
-        :class="['m-card', 'm-card--clickable', chipToCardTone(statusChipClass(row.instanceStatus))]"
+        :class="[
+          'm-card',
+          'm-card--clickable',
+          chipToCardTone(statusChipClass(row.instanceStatus)),
+        ]"
         @click="openDetail(row)"
       >
         <div class="m-card__row">
@@ -146,16 +139,21 @@
         </div>
       </div>
 
-      <!-- 触底自动加载 sentinel:IntersectionObserver 监听这个 div 进入视口 → 加载下一页 -->
-      <div v-if="rows.length > 0" ref="bottomSentinelRef" class="m-infinite">
-        <span v-if="loadingMore" class="m-infinite__text">{{
-          t('mobile.common.loadingMore')
-        }}</span>
-        <div v-else-if="loadMoreError" class="m-load-error" role="alert">
+      <div v-if="rows.length > 0" class="m-load-more">
+        <div v-if="loadMoreError" class="m-load-error" role="alert">
           <span>{{ t('mobile.common.loadFail') }}</span>
           <button class="m-btn" type="button" @click="loadMore">{{ t('common.retry') }}</button>
         </div>
-        <span v-else-if="!hasMore" class="m-infinite__text">{{ t('mobile.common.noMore') }}</span>
+        <button
+          v-else-if="hasMore"
+          type="button"
+          class="m-btn"
+          :disabled="loadingMore"
+          @click="loadMore"
+        >
+          {{ loadingMore ? t('mobile.common.loadingMore') : t('mobile.common.loadMore') }}
+        </button>
+        <span v-else class="m-infinite__text">{{ t('mobile.common.noMore') }}</span>
       </div>
     </div>
   </MPullRefresh>
@@ -168,7 +166,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
-  import { OctagonX, RotateCcw, Search } from '@lucide/vue'
+  import { OctagonX, RotateCcw } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'
@@ -176,6 +174,7 @@
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
+  import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import { useCopy } from '@/composables/useCopy'
   import { instanceApi } from '@/api/instance'
   import type { ConsoleJobInstanceResponse } from '@/types/console-api'
@@ -204,9 +203,21 @@
   // RUNNING/FAILED/COMPLETED 是 oncall 三大高频档,其它细分状态压在「全部」里。
   const statusTabs = computed<Array<{ value: string; label: string; badge: number }>>(() => [
     { value: '', label: t('mobile.jobs.filterAll'), badge: statusTotals.value.ALL ?? 0 },
-    { value: 'RUNNING', label: t('mobile.jobs.filterRunning'), badge: statusTotals.value.RUNNING ?? 0 },
-    { value: 'FAILED', label: t('mobile.jobs.filterFailed'), badge: statusTotals.value.FAILED ?? 0 },
-    { value: 'SUCCESS', label: t('mobile.jobs.filterCompleted'), badge: statusTotals.value.SUCCESS ?? 0 },
+    {
+      value: 'RUNNING',
+      label: t('mobile.jobs.filterRunning'),
+      badge: statusTotals.value.RUNNING ?? 0,
+    },
+    {
+      value: 'FAILED',
+      label: t('mobile.jobs.filterFailed'),
+      badge: statusTotals.value.FAILED ?? 0,
+    },
+    {
+      value: 'SUCCESS',
+      label: t('mobile.jobs.filterCompleted'),
+      badge: statusTotals.value.SUCCESS ?? 0,
+    },
   ])
 
   function badgeToneFor(statusValue: string) {
@@ -296,15 +307,17 @@
   // load() = 重置 cursor + 替换 rows;loadMore() = 用 nextCursor 追加(ADR-031)
   // cursor 模式相比之前 offset+touch-bottom 拼接的优势:并发写时不漏/不重(token 锁定 id<N 区间)
   const hasMoreRef = ref(false)
-  async function load() {
+  async function load(preserveView = false) {
     const sequence = ++requestSequence
     loading.value = true
     loadingMore.value = false
     loadError.value = false
     loadMoreError.value = false
-    rows.value = []
-    total.value = 0
-    hasMoreRef.value = false
+    if (!preserveView) {
+      rows.value = []
+      total.value = 0
+      hasMoreRef.value = false
+    }
     query.tenantId = tenant.tenantId
     query.cursor = null
     try {
@@ -317,6 +330,7 @@
       void refreshCounts(sequence)
     } catch {
       if (sequence !== requestSequence) return
+      rows.value = []
       loadError.value = true
     } finally {
       if (sequence === requestSequence) loading.value = false
@@ -351,29 +365,15 @@
     }
   }
 
-  // IntersectionObserver:sentinel 进入视口 → 触发 loadMore
-  const bottomSentinelRef = ref<HTMLElement | null>(null)
-  let io: IntersectionObserver | null = null
-  watch(bottomSentinelRef, (el, _old, onCleanup) => {
-    io?.disconnect()
-    if (!el) return
-    io = new IntersectionObserver(
-      (entries) => {
-        if (!loadMoreError.value && entries.some((e) => e.isIntersecting)) loadMore()
-      },
-      { rootMargin: '200px' },
-    )
-    io.observe(el)
-    onCleanup(() => io?.disconnect())
-  })
-
   function openDetail(row: ConsoleJobInstanceResponse) {
     router.push(`/m/jobs/${row.id}`)
   }
 
   function onStatusTab(status: string) {
+    if ((query.instanceStatus || '') === status) return
     query.instanceStatus = status
-    load()
+    // 同租户切换状态档保留旧列表直到新响应返回，避免骨架屏闪屏
+    void load(true)
   }
 
   let kwTimer: ReturnType<typeof setTimeout> | null = null
@@ -402,15 +402,28 @@
       searchBarRef.value?.focus()
     }
   }
+  useRegisterMobileTopSearch({
+    active: searchOpen,
+    label: t('mobile.common.search'),
+    toggle: toggleSearch,
+  })
 
-  // 重试 = 构造性,直接执行 + toast(终止才确认 — 真破坏性)
   async function retry(row: ConsoleJobInstanceResponse) {
     try {
+      await confirmActionSheet(
+        `${t('mobile.jobs.retry')} ${row.instanceNo}?`,
+        t('mobile.jobs.retry'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
       await instanceApi.retry(row.instanceNo, tenant.tenantId, row.jobCode, row.bizDate)
       ElMessage.success(t('mobile.jobs.retryToast'))
       await load()
     } catch {
-      /* api 失败已由 interceptor 处理 */
+      /* 取消或接口失败已由拦截器处理 */
     }
   }
 

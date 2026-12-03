@@ -98,12 +98,12 @@
             class="m-card__actions"
           >
             <button
-              v-if="row.instanceStatus === 'FAILED' || row.instanceStatus === 'PARTIAL_FAILED'"
-              class="m-btn m-btn--primary"
-              @click="retry"
+              v-if="row.instanceStatus === 'RUNNING' || row.instanceStatus === 'PAUSED'"
+              class="m-btn m-btn--plain-danger"
+              @click="terminate"
             >
-              <RotateCcw :size="16" aria-hidden="true" />
-              {{ t('mobile.jobs.retry') }}
+              <OctagonX :size="16" aria-hidden="true" />
+              {{ t('mobile.jobs.terminate') }}
             </button>
             <button
               v-if="
@@ -117,6 +117,7 @@
               {{ t('mobile.jobDetail.retryFailedSteps') }}
             </button>
             <button v-if="row.instanceStatus === 'RUNNING'" class="m-btn" @click="pause">
+              <Pause :size="15" aria-hidden="true" />
               {{ t('mobile.jobDetail.pause') }}
             </button>
             <button
@@ -124,15 +125,16 @@
               class="m-btn m-btn--primary"
               @click="resume"
             >
+              <Play :size="15" aria-hidden="true" />
               {{ t('mobile.jobDetail.resume') }}
             </button>
             <button
-              v-if="row.instanceStatus === 'RUNNING' || row.instanceStatus === 'PAUSED'"
-              class="m-btn m-btn--plain-danger"
-              @click="terminate"
+              v-if="row.instanceStatus === 'FAILED' || row.instanceStatus === 'PARTIAL_FAILED'"
+              class="m-btn m-btn--primary"
+              @click="retry"
             >
-              <OctagonX :size="16" aria-hidden="true" />
-              {{ t('mobile.jobs.terminate') }}
+              <RotateCcw :size="16" aria-hidden="true" />
+              {{ t('mobile.jobs.retry') }}
             </button>
           </div>
         </div>
@@ -238,7 +240,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { OctagonX, RotateCcw, ScrollText } from '@lucide/vue'
+  import { OctagonX, Pause, Play, RotateCcw, ScrollText } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'

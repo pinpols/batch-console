@@ -1,23 +1,7 @@
 <template>
   <MPullRefresh :on-refresh="onPullRefresh">
     <div class="m-page">
-      <div class="m-page__header">
-        <div class="m-page__title-group">
-          <h1 class="m-page__title">{{ t('mobile.workflowRuns.title') }}</h1>
-          <span v-if="(!error || rows.length) && (total || rows.length) > 0" class="m-page__count">
-            {{ total || rows.length }}
-          </span>
-        </div>
-        <button
-          type="button"
-          class="m-page__title-action"
-          :class="{ 'm-page__title-action--active': searchOpen }"
-          :aria-label="t('mobile.common.search')"
-          @click="toggleSearch"
-        >
-          <el-icon><Search /></el-icon>
-        </button>
-      </div>
+      <h1 class="sr-only">{{ t('mobile.workflowRuns.title') }}</h1>
 
       <transition name="m-reveal">
         <MSearchBar
@@ -25,8 +9,8 @@
           ref="searchBarRef"
           v-model="keyword"
           :placeholder="t('mobile.workflowRuns.searchPlaceholder')"
-          @search="() => void reset()"
-          @clear="() => void reset()"
+          @search="onSearchChange"
+          @clear="onSearchChange"
         />
       </transition>
 
@@ -42,6 +26,9 @@
           @click="selectStatus(tab.value)"
         >
           <span class="m-tab__label">{{ t(tab.labelKey) }}</span>
+          <span v-if="tab.badge > 0" class="m-tab__badge" :class="badgeToneFor(tab.value)">
+            {{ tab.badge > 99 ? '99+' : tab.badge }}
+          </span>
         </button>
       </div>
 
@@ -55,7 +42,7 @@
       <div
         v-for="row in rows"
         :key="row.id"
-        :class="['m-card', chipToCardTone(statusChipClass(row.runStatus))]"
+        :class="['m-card', 'm-card--clickable', chipToCardTone(statusChipClass(row.runStatus))]"
         role="button"
         tabindex="0"
         @click="openRun(row.id)"
@@ -63,26 +50,37 @@
         @keydown.space.prevent="openRun(row.id)"
       >
         <div class="m-card__row">
-          <div class="m-card__title">
-            {{ row.currentNodeCode || `#${row.id}` }}
-          </div>
+          <div class="m-card__title">{{ workflowTitle(row) }}</div>
           <span :class="['m-chip', statusChipClass(row.runStatus)]">
-            {{ resolveStatusLabel(row.runStatus) }}
+            {{ resolveEnumLabel('workflowRunStatus', row.runStatus) }}
           </span>
         </div>
-        <div class="m-card__sub m-mono">#{{ row.id }} · DEF #{{ row.workflowDefinitionId }}</div>
+        <div class="m-card__sub m-wf-sub">
+          <span v-if="workflowCodeOf(row)" class="m-mono m-wf-sub__code">{{
+            workflowCodeOf(row)
+          }}</span>
+          <span class="m-mono m-wf-sub__id">#{{ row.id }}</span>
+        </div>
         <div class="m-card__meta">
           <div>
             <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
             {{ row.bizDate || '—' }}
           </div>
           <div>
+            <span class="m-card__meta-key">{{ t('mobile.workflowRuns.duration') }}</span>
+            {{ runDuration(row) }}
+          </div>
+          <div>
             <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
             {{ fmt(row.startedAt) }}
           </div>
-          <div v-if="row.finishedAt" class="m-card__meta-wide m-card__meta-inline">
+          <div v-if="isSucceededStatus(row.runStatus)">
             <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-            <span>{{ fmt(row.finishedAt) }}</span>
+            {{ fmt(row.finishedAt) }}
+          </div>
+          <div v-else>
+            <span class="m-card__meta-key">{{ t('mobile.workflowRuns.currentNode') }}</span>
+            {{ row.currentNodeCode || '—' }}
           </div>
         </div>
         <div
@@ -91,12 +89,22 @@
           @click.stop
         >
           <button
+            type="button"
+            class="m-btn m-btn--plain-danger"
+            :disabled="actingId === row.id"
+            @click="onTerminate(row)"
+          >
+            <OctagonX :size="15" aria-hidden="true" />
+            {{ t('mobile.workflowRuns.terminate') }}
+          </button>
+          <button
             v-if="row.runStatus === 'RUNNING'"
             type="button"
             class="m-btn"
             :disabled="actingId === row.id"
             @click="onPause(row)"
           >
+            <Pause :size="15" aria-hidden="true" />
             {{ t('mobile.workflowRuns.pause') }}
           </button>
           <button
@@ -106,15 +114,8 @@
             :disabled="actingId === row.id"
             @click="onResume(row)"
           >
+            <Play :size="15" aria-hidden="true" />
             {{ t('mobile.workflowRuns.resume') }}
-          </button>
-          <button
-            type="button"
-            class="m-btn m-btn--plain-danger"
-            :disabled="actingId === row.id"
-            @click="onTerminate(row)"
-          >
-            {{ t('mobile.workflowRuns.terminate') }}
           </button>
         </div>
       </div>
@@ -124,25 +125,25 @@
         <button class="m-btn" type="button" @click="loadMore">{{ t('common.retry') }}</button>
       </div>
 
-      <div v-if="rows.length > 0 && !error" ref="sentinel" class="m-load-more m-sentinel">
-        <span v-if="loading">{{ t('common.loading') }}</span>
-        <span v-else-if="!hasMore">{{ t('mobile.files.allLoaded') }}</span>
-        <button v-else class="m-btn" type="button" @click="loadMore">
-          {{ t('mobile.files.loadMore') }}
+      <div v-if="rows.length > 0 && !error" class="m-load-more">
+        <button v-if="hasMore" type="button" class="m-btn" :disabled="loading" @click="loadMore">
+          {{ loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore') }}
         </button>
+        <span v-else>{{ t('mobile.files.allLoaded') }}</span>
       </div>
     </div>
   </MPullRefresh>
 </template>
 
 <script setup lang="ts">
-  import { nextTick, ref, watch } from 'vue'
+  import { computed, nextTick, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { Search } from '@lucide/vue'
+  import { OctagonX, Pause, Play } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
+  import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { chipToCardTone } from './mobileCardTone'
@@ -150,41 +151,132 @@
   import { usePermission } from '@/composables/usePermission'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useInfiniteList } from '@/composables/useInfiniteList'
+  import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
+  import { useEnumLabel } from '@/composables/useEnumLabel'
   import { instanceApi } from '@/api/instance'
+  import { queryWorkflowDefinitions } from '@/api/workflowQueries'
   import { pauseWorkflowRun, resumeWorkflowRun, terminateWorkflowRun } from '@/api/workflowRuns'
-  import { fmtDatetime } from '@/utils/datetime'
+  import { fmtDatetime, fmtDuration } from '@/utils/datetime'
   import type { ConsoleWorkflowRunResponse } from '@/types/console-api'
 
-  const { t, te } = useI18n({ useScope: 'global' })
+  const { t } = useI18n({ useScope: 'global' })
   const router = useRouter()
   const tenant = useTenantStore()
   const { canWriteSystem } = usePermission()
+  const { data: metaEnums } = useConsoleMetaEnumsQuery()
+  const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums })
+
+  const cachedDefs = ref<Awaited<ReturnType<typeof queryWorkflowDefinitions>>>([])
+  const definitionById = computed(
+    () => new Map(cachedDefs.value.map((definition) => [definition.id, definition])),
+  )
+
+  async function loadDefinitions() {
+    if (!tenant.tenantId) return
+    try {
+      cachedDefs.value = await queryWorkflowDefinitions(tenant.tenantId)
+    } catch {
+      cachedDefs.value = []
+    }
+  }
+
+  function workflowTitle(row: ConsoleWorkflowRunResponse) {
+    const def = definitionById.value.get(row.workflowDefinitionId)
+    return def?.workflowName || def?.workflowCode || `#${row.workflowDefinitionId}`
+  }
+
+  function workflowCodeOf(row: ConsoleWorkflowRunResponse) {
+    return definitionById.value.get(row.workflowDefinitionId)?.workflowCode || ''
+  }
+
+  function runDuration(row: ConsoleWorkflowRunResponse) {
+    if (!row.startedAt) return '—'
+    if (!row.finishedAt) return t('mobile.workflowRuns.tabRunning')
+    const ms = Date.parse(row.finishedAt) - Date.parse(row.startedAt)
+    return Number.isFinite(ms) && ms >= 0 ? fmtDuration(ms) : '—'
+  }
 
   const keyword = ref('')
   const searchOpen = ref(false)
   const searchBarRef = ref<InstanceType<typeof MSearchBar> | null>(null)
   const statusFilter = ref('')
   const actingId = ref<number | null>(null)
-  const sentinel = ref<HTMLElement | null>(null)
+
+  function onSearchChange() {
+    void refreshStatusTotals()
+    void reset()
+  }
 
   function toggleSearch() {
     if (searchOpen.value) {
       const hadKeyword = Boolean(keyword.value.trim())
       keyword.value = ''
       searchOpen.value = false
-      if (hadKeyword) void reset()
+      if (hadKeyword) onSearchChange()
     } else {
       searchOpen.value = true
       void nextTick(() => searchBarRef.value?.focus?.())
     }
   }
+  useRegisterMobileTopSearch({
+    active: searchOpen,
+    label: t('mobile.common.search'),
+    toggle: toggleSearch,
+  })
 
-  const statusTabs = [
-    { value: '', labelKey: 'mobile.workflowRuns.tabAll' },
-    { value: 'RUNNING', labelKey: 'mobile.workflowRuns.tabRunning' },
-    { value: 'FAILED', labelKey: 'mobile.workflowRuns.tabFailed' },
-    { value: 'PAUSED', labelKey: 'mobile.workflowRuns.tabPaused' },
-  ] as const
+  const statusTotals = ref<Record<string, number>>({})
+
+  const statusTabs = computed(() => [
+    { value: '', labelKey: 'mobile.workflowRuns.tabAll', badge: statusTotals.value.ALL ?? 0 },
+    {
+      value: 'RUNNING',
+      labelKey: 'mobile.workflowRuns.tabRunning',
+      badge: statusTotals.value.RUNNING ?? 0,
+    },
+    {
+      value: 'FAILED',
+      labelKey: 'mobile.workflowRuns.tabFailed',
+      badge: statusTotals.value.FAILED ?? 0,
+    },
+    {
+      value: 'PAUSED',
+      labelKey: 'mobile.workflowRuns.tabPaused',
+      badge: statusTotals.value.PAUSED ?? 0,
+    },
+  ])
+
+  function badgeToneFor(statusValue: string) {
+    if (statusValue === 'RUNNING') return 'm-tab__badge--info'
+    if (statusValue === 'FAILED') return 'm-tab__badge--danger'
+    if (statusValue === 'PAUSED') return 'm-tab__badge--warning'
+    return ''
+  }
+
+  async function refreshStatusTotals() {
+    if (!tenant.tenantId) return
+    const wfCode = keyword.value.trim() || undefined
+    const fetchCount = async (runStatus?: string) => {
+      const res = await instanceApi.workflowRuns({
+        tenantId: tenant.tenantId,
+        workflowCode: wfCode,
+        runStatus,
+        page: 1,
+        pageSize: 1,
+      })
+      return res.total ?? 0
+    }
+    try {
+      const [all, running, failed, paused] = await Promise.all([
+        fetchCount(undefined),
+        fetchCount('RUNNING'),
+        fetchCount('FAILED'),
+        fetchCount('PAUSED'),
+      ])
+      statusTotals.value = { ALL: all, RUNNING: running, FAILED: failed, PAUSED: paused }
+    } catch {
+      /* 统计失败不阻塞主列表 */
+    }
+  }
 
   const list = useInfiniteList<ConsoleWorkflowRunResponse>({
     pageSize: 15,
@@ -200,15 +292,7 @@
     },
   })
 
-  const { rows, total, hasMore, loading, error, loadMore, reset, attach } = list
-
-  watch(
-    sentinel,
-    (el) => {
-      attach(el)
-    },
-    { flush: 'post' },
-  )
+  const { rows, total, hasMore, loading, error, loadMore, reset } = list
 
   function selectStatus(val: string) {
     if (statusFilter.value === val) return
@@ -217,7 +301,7 @@
   }
 
   async function onPullRefresh() {
-    await reset()
+    await Promise.all([refreshStatusTotals(), reset()])
   }
 
   function openRun(id?: number) {
@@ -225,18 +309,18 @@
     void router.push(`/m/workflow/run/${id}`)
   }
 
+  function isSucceededStatus(status?: string) {
+    return status === 'SUCCESS' || status === 'COMPLETED'
+  }
+
   function statusChipClass(status?: string) {
     if (status === 'SUCCESS' || status === 'COMPLETED') return 'm-chip--success'
-    if (status === 'FAILED' || status === 'TERMINATED') return 'm-chip--danger'
+    if (status === 'FAILED' || status === 'TERMINATED' || status === 'CANCELLED') {
+      return 'm-chip--danger'
+    }
     if (status === 'PAUSED') return 'm-chip--warning'
     if (status === 'RUNNING') return 'm-chip--info'
     return ''
-  }
-
-  function resolveStatusLabel(status?: string) {
-    if (!status) return '—'
-    const key = `status.workflowRun.${status}`
-    return te(key) ? t(key) : status
   }
 
   function fmt(v?: string) {
@@ -270,9 +354,10 @@
   }
 
   function onPause(row: ConsoleWorkflowRunResponse) {
+    const label = workflowTitle(row)
     return runAction(
       row,
-      t('mobile.workflowRuns.confirmPause', { code: row.currentNodeCode || `#${row.id}` }),
+      t('mobile.workflowRuns.confirmPause', { code: label }),
       t('mobile.workflowRuns.pause'),
       'warning',
       pauseWorkflowRun,
@@ -281,9 +366,10 @@
   }
 
   function onResume(row: ConsoleWorkflowRunResponse) {
+    const label = workflowTitle(row)
     return runAction(
       row,
-      t('mobile.workflowRuns.confirmResume', { code: row.currentNodeCode || `#${row.id}` }),
+      t('mobile.workflowRuns.confirmResume', { code: label }),
       t('mobile.workflowRuns.resume'),
       'warning',
       resumeWorkflowRun,
@@ -292,9 +378,10 @@
   }
 
   function onTerminate(row: ConsoleWorkflowRunResponse) {
+    const label = workflowTitle(row)
     return runAction(
       row,
-      t('mobile.workflowRuns.confirmTerminate', { code: row.currentNodeCode || `#${row.id}` }),
+      t('mobile.workflowRuns.confirmTerminate', { code: label }),
       t('mobile.workflowRuns.terminate'),
       'error',
       terminateWorkflowRun,
@@ -303,6 +390,29 @@
   }
 
   useTenantReload(() => {
+    void loadDefinitions()
+    void refreshStatusTotals()
     void reset()
   })
 </script>
+
+<style scoped>
+  .m-wf-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .m-wf-sub__code {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m-wf-sub__id {
+    flex-shrink: 0;
+    color: var(--ios-label-tertiary);
+  }
+</style>

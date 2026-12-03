@@ -1,14 +1,7 @@
 <template>
   <MPullRefresh :on-refresh="onPullRefresh">
     <div class="m-page">
-      <div class="m-page__header">
-        <div class="m-page__title-group">
-          <h1 class="m-page__title">{{ t('mobile.files.title') }}</h1>
-          <span v-if="(!error || rows.length) && (total || rows.length) > 0" class="m-page__count">
-            {{ total || rows.length }}
-          </span>
-        </div>
-      </div>
+      <h1 class="sr-only">{{ t('mobile.files.title') }}</h1>
 
       <div
         v-if="summary"
@@ -123,11 +116,11 @@
         <button class="m-btn" type="button" @click="loadMore">{{ t('common.retry') }}</button>
       </div>
 
-      <!-- IntersectionObserver 哨兵:进入视口前 200px 自动加载下一页 -->
-      <div v-if="rows.length > 0 && !error" ref="sentinel" class="m-load-more m-sentinel">
-        <span v-if="loading">{{ t('common.loading') }}</span>
-        <span v-else-if="!hasMore">{{ t('mobile.files.allLoaded') }}</span>
-        <button v-else class="m-btn" @click="loadMore">{{ t('mobile.files.loadMore') }}</button>
+      <div v-if="rows.length > 0 && !error" class="m-load-more">
+        <button v-if="hasMore" type="button" class="m-btn" :disabled="loading" @click="loadMore">
+          {{ loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore') }}
+        </button>
+        <span v-else>{{ t('mobile.files.allLoaded') }}</span>
       </div>
     </div>
   </MPullRefresh>
@@ -154,7 +147,6 @@
 
   const { t, te } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
-  const sentinel = ref<HTMLElement | null>(null)
   const statusFilter = ref<string>('')
   const arrivalToday = ref(false)
   const statusPickerOpen = ref(false)
@@ -216,16 +208,7 @@
     },
   })
 
-  const { rows, total, hasMore, loading, error, loadMore, reset, attach } = list
-
-  // 在哨兵 DOM 就绪 / 重新挂载时绑定 IntersectionObserver
-  watch(
-    sentinel,
-    (el) => {
-      attach(el)
-    },
-    { flush: 'post' },
-  )
+  const { rows, total, hasMore, loading, error, loadMore, reset } = list
 
   // 切租户(走 useTenantReload,setup 时也执行一次) / 改筛选 → 整个列表重置
   useTenantReload(() => {
@@ -320,8 +303,8 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    padding: 8px 6px;
-    border-radius: 12px;
+    padding: 7px 6px;
+    border-radius: 13px;
     background: color-mix(in srgb, var(--ios-bg-elevated) 82%, transparent);
     backdrop-filter: saturate(140%) blur(12px);
     -webkit-backdrop-filter: saturate(140%) blur(12px);

@@ -57,14 +57,14 @@ function setup() {
   })
 }
 function running(wrapper: ReturnType<typeof setup>) {
-  return wrapper.find('.m-metric__value').text()
+  return wrapper.find('.m-health-strip').text()
 }
 
 describe('mobile operations summary context', () => {
   it('shows a retryable error instead of an empty summary after a failed request', async () => {
     mocks.getSummary
       .mockRejectedValueOnce(new Error('unavailable'))
-      .mockResolvedValueOnce({ runningJobs: 22 })
+      .mockResolvedValueOnce({ runningJobs: 22, onlineWorkers: 22 })
     const wrapper = setup()
     await flushPromises()
     expect(wrapper.find('[role="alert"]').text()).toContain('mobile.common.loadFail')
@@ -72,7 +72,7 @@ describe('mobile operations summary context', () => {
     await wrapper.find('[role="alert"] button').trigger('click')
     await flushPromises()
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(running(wrapper)).toBe('22')
+    expect(running(wrapper)).toContain('mobile.summary.onlineShort')
   })
 
   it.each([
@@ -119,9 +119,7 @@ describe('mobile operations summary context', () => {
       const wrapper = setup()
       await flushPromises()
       expect(wrapper.findAll('.m-quick').map((link) => link.attributes('href'))).toEqual(quickPaths)
-      const metrics = wrapper.findAll('.m-metric')
-      expect(metrics[2].text()).toContain('4')
-      expect(metrics[2].attributes('href')).toBe(canManage ? '/m/approvals' : undefined)
+      expect(wrapper.find('.m-hero__pill[href="/m/approvals"]').exists()).toBe(canManage)
       const workerStrip = wrapper.find('.m-health-strip')
       expect(workerStrip.exists()).toBe(true)
       expect(workerStrip.attributes('href')).toBe(canManage ? '/m/workers' : undefined)
@@ -144,17 +142,17 @@ describe('mobile operations summary context', () => {
     const wrapper = setup()
     await flushPromises()
     expect(wrapper.find('.m-quick[href="/m/workflow-runs"]').exists()).toBe(true)
-    expect(wrapper.find('.m-metric[href="/m/approvals"]').exists()).toBe(true)
+    expect(wrapper.find('.m-hero__pill[href="/m/approvals"]').exists()).toBe(true)
     expect(wrapper.find('.m-health-strip[href="/m/workers"]').exists()).toBe(true)
     mocks.permission.visibleGroups = []
     await wrapper.vm.$nextTick()
     expect(wrapper.findAll('.m-quick')).toHaveLength(0)
-    expect(wrapper.find('.m-metric[href="/m/approvals"]').exists()).toBe(false)
+    expect(wrapper.find('.m-hero__pill[href="/m/approvals"]').exists()).toBe(false)
     expect(wrapper.find('.m-health-strip[href="/m/workers"]').exists()).toBe(false)
-    expect(wrapper.findAll('.m-metric')[2].text()).toContain('4')
   })
 
   it('keeps the new tenant loading and discards an earlier tenant response', async () => {
+    mocks.permission.visibleGroups = [{ children: [{ path: '/monitor/job-instances' }] }]
     const old = deferred<{ runningJobs: number }>()
     const current = deferred<{ runningJobs: number }>()
     mocks.getSummary.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise)
@@ -167,35 +165,38 @@ describe('mobile operations summary context', () => {
     expect(wrapper.text()).not.toContain('11')
     current.resolve({ runningJobs: 22 })
     await flushPromises()
-    expect(running(wrapper)).toBe('22')
+    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
   })
 
   it('keeps new tenant metrics when the previous tenant succeeds late', async () => {
+    mocks.permission.visibleGroups = [{ children: [{ path: '/monitor/job-instances' }] }]
     const old = deferred<{ runningJobs: number }>()
     mocks.getSummary.mockReturnValueOnce(old.promise).mockResolvedValueOnce({ runningJobs: 22 })
     const wrapper = setup()
     mocks.tenant.tenantId = 'tenant-b'
     await flushPromises()
-    expect(running(wrapper)).toBe('22')
+    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
     old.resolve({ runningJobs: 11 })
     await flushPromises()
-    expect(running(wrapper)).toBe('22')
+    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
   })
 
   it('keeps current metrics when the previous tenant finishes or fails late', async () => {
+    mocks.permission.visibleGroups = [{ children: [{ path: '/monitor/job-instances' }] }]
     const old = deferred<{ runningJobs: number }>()
     mocks.getSummary.mockReturnValueOnce(old.promise).mockResolvedValueOnce({ runningJobs: 22 })
     const wrapper = setup()
     mocks.tenant.tenantId = 'tenant-b'
     await flushPromises()
-    expect(running(wrapper)).toBe('22')
+    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
     old.reject(new Error('stale failure'))
     await flushPromises()
-    expect(running(wrapper)).toBe('22')
+    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
     expect(mocks.error).not.toHaveBeenCalled()
   })
 
   it('keeps the newest same-tenant refresh when responses arrive out of order', async () => {
+    mocks.permission.visibleGroups = [{ children: [{ path: '/monitor/job-instances' }] }]
     const first = deferred<{ runningJobs: number }>()
     const second = deferred<{ runningJobs: number }>()
     mocks.getSummary.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
@@ -205,6 +206,6 @@ describe('mobile operations summary context', () => {
     await later
     first.resolve({ runningJobs: 11 })
     await flushPromises()
-    expect(running(wrapper)).toBe('22')
+    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
   })
 })

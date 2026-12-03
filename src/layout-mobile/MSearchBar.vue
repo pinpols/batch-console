@@ -105,38 +105,34 @@
 </script>
 
 <style scoped>
-  /* 现代毛玻璃胶囊搜索栏：与悬浮 Dock 和筛选胶囊保持一致的通透材质与柔和聚焦光晕 */
+  /* iOS 26 Liquid Glass 全圆角悬浮搜索胶囊（参考信息 / 电话本 / 备忘录）：与顶栏、底部 Dock 同材质 */
   .m-searchbar {
+    position: sticky;
+    top: calc(44px + env(safe-area-inset-top, 0px));
+    z-index: 9;
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 0 14px;
-    min-height: 42px;
-    background: color-mix(in srgb, var(--ios-bg-elevated) 74%, transparent);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    border: 1px solid var(--m-border);
-    border-radius: 14px;
-    box-shadow:
-      0 2px 8px rgb(15 23 42 / 5%),
-      inset 0 1px 0 rgb(255 255 255 / 45%);
+    min-height: 40px;
+    background: var(--m-liquid-bg);
+    backdrop-filter: var(--m-liquid-blur);
+    -webkit-backdrop-filter: var(--m-liquid-blur);
+    border: 1px solid var(--m-liquid-border);
+    border-radius: 999px;
+    box-shadow: var(--m-liquid-pill-shadow);
     transition:
-      border-color 0.16s ease,
-      box-shadow 0.16s ease,
-      background 0.16s ease;
-  }
-
-  :global(html.dark .m-searchbar) {
-    background: color-mix(in srgb, #141923 68%, transparent);
-    border-color: rgb(255 255 255 / 12%);
-    box-shadow:
-      0 4px 14px rgb(0 0 0 / 28%),
-      inset 0 1px 0 rgb(255 255 255 / 8%);
+      border-color 0.18s ease,
+      box-shadow 0.18s ease,
+      background 0.18s ease;
   }
 
   .m-searchbar--focused {
-    border-color: color-mix(in srgb, var(--ios-blue) 70%, transparent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ios-blue) 18%, transparent);
+    background: var(--m-liquid-bg-strong);
+    border-color: color-mix(in srgb, var(--ios-blue) 62%, var(--m-liquid-border));
+    box-shadow:
+      var(--m-liquid-pill-shadow),
+      0 0 0 3px color-mix(in srgb, var(--ios-blue) 18%, transparent);
   }
 
   .m-searchbar__icon {

@@ -27,35 +27,67 @@
               : t('mobile.summary.heroSubtitleHealthy')
           }}
         </p>
-        <div v-if="summary && attentionCount > 0" class="m-hero__pills">
-          <router-link
-            v-if="summary.failedJobs > 0 && canOpenMobile('m-jobs')"
-            to="/m/jobs?status=FAILED"
-            class="m-hero__pill m-hero__pill--danger"
+        <div v-if="summary" class="m-hero__kpi-strip">
+          <component
+            :is="canOpenMobile('m-jobs') ? 'router-link' : 'div'"
+            :to="canOpenMobile('m-jobs') ? '/m/jobs?status=RUNNING' : undefined"
+            class="m-hero__pill m-hero__kpi"
           >
-            {{ t('mobile.summary.failedJobs') }} · {{ summary.failedJobs }}
-          </router-link>
-          <router-link
-            v-if="summary.openAlerts > 0 && canOpenMobile('m-alerts')"
-            to="/m/alerts"
-            class="m-hero__pill m-hero__pill--warning"
+            <strong
+              class="m-hero__kpi-val"
+              :class="summary.runningJobs > 0 ? 'm-hero__kpi-val--info' : 'm-hero__kpi-val--zero'"
+            >
+              {{ summary.runningJobs ?? 0 }}
+            </strong>
+            <span class="m-hero__kpi-label">{{ t('mobile.summary.runningJobs') }}</span>
+          </component>
+          <component
+            :is="canOpenMobile('m-jobs') ? 'router-link' : 'div'"
+            :to="canOpenMobile('m-jobs') ? '/m/jobs?status=FAILED' : undefined"
+            class="m-hero__pill m-hero__kpi"
           >
-            {{ t('mobile.summary.openAlerts') }} · {{ summary.openAlerts }}
-          </router-link>
-          <router-link
-            v-if="summary.pendingApprovals > 0 && canOpenMobile('m-approvals')"
-            to="/m/approvals"
-            class="m-hero__pill m-hero__pill--info"
+            <strong
+              class="m-hero__kpi-val"
+              :class="summary.failedJobs > 0 ? 'm-hero__kpi-val--danger' : 'm-hero__kpi-val--zero'"
+            >
+              {{ summary.failedJobs ?? 0 }}
+            </strong>
+            <span class="m-hero__kpi-label">{{ t('mobile.summary.failedJobs') }}</span>
+          </component>
+          <component
+            :is="canOpenMobile('m-alerts') ? 'router-link' : 'div'"
+            :to="canOpenMobile('m-alerts') ? '/m/alerts' : undefined"
+            class="m-hero__pill m-hero__kpi"
           >
-            {{ t('mobile.summary.pendingApprovals') }} · {{ summary.pendingApprovals }}
-          </router-link>
-          <router-link
-            v-if="summary.slaBreaches > 0 && canOpenMobile('m-jobs')"
-            to="/m/jobs?slaBreached=1"
-            class="m-hero__pill m-hero__pill--warning"
+            <strong
+              class="m-hero__kpi-val"
+              :class="
+                summary.criticalAlerts > 0
+                  ? 'm-hero__kpi-val--danger'
+                  : summary.openAlerts > 0
+                    ? 'm-hero__kpi-val--warning'
+                    : 'm-hero__kpi-val--zero'
+              "
+            >
+              {{ summary.openAlerts ?? 0 }}
+            </strong>
+            <span class="m-hero__kpi-label">{{ t('mobile.summary.openAlerts') }}</span>
+          </component>
+          <component
+            :is="canOpenMobile('m-approvals') ? 'router-link' : 'div'"
+            :to="canOpenMobile('m-approvals') ? '/m/approvals' : undefined"
+            class="m-hero__pill m-hero__kpi"
           >
-            {{ t('mobile.summary.slaBreaches') }} · {{ summary.slaBreaches }}
-          </router-link>
+            <strong
+              class="m-hero__kpi-val"
+              :class="
+                summary.pendingApprovals > 0 ? 'm-hero__kpi-val--warning' : 'm-hero__kpi-val--zero'
+              "
+            >
+              {{ summary.pendingApprovals ?? 0 }}
+            </strong>
+            <span class="m-hero__kpi-label">{{ t('mobile.summary.pendingApprovals') }}</span>
+          </component>
         </div>
       </section>
 
@@ -84,66 +116,6 @@
       <MTenantDailyProgress ref="dailyProgress" />
 
       <template v-if="summary">
-        <div class="m-metric-grid">
-          <component
-            :is="canOpenMobile('m-jobs') ? 'router-link' : 'div'"
-            :to="canOpenMobile('m-jobs') ? '/m/jobs?status=RUNNING' : undefined"
-            class="m-metric"
-            :class="{ 'm-metric--zero': !(summary.runningJobs > 0) }"
-          >
-            <span class="m-metric__label">{{ t('mobile.summary.runningJobs') }}</span>
-            <span class="m-metric__value">{{ summary.runningJobs }}</span>
-          </component>
-          <component
-            :is="canOpenMobile('m-jobs') ? 'router-link' : 'div'"
-            :to="canOpenMobile('m-jobs') ? '/m/jobs?status=FAILED' : undefined"
-            class="m-metric"
-            :class="{ 'm-metric--zero': !(summary.failedJobs > 0) }"
-          >
-            <span class="m-metric__label">{{ t('mobile.summary.failedJobs') }}</span>
-            <span
-              class="m-metric__value"
-              :class="summary.failedJobs > 0 ? 'm-metric__value--danger' : ''"
-            >
-              {{ summary.failedJobs }}
-            </span>
-          </component>
-          <component
-            :is="canOpenMobile('m-approvals') ? 'router-link' : 'div'"
-            :to="canOpenMobile('m-approvals') ? '/m/approvals' : undefined"
-            class="m-metric"
-            :class="{ 'm-metric--zero': !(summary.pendingApprovals > 0) }"
-          >
-            <span class="m-metric__label">{{ t('mobile.summary.pendingApprovals') }}</span>
-            <span
-              class="m-metric__value"
-              :class="summary.pendingApprovals > 0 ? 'm-metric__value--warning' : ''"
-            >
-              {{ summary.pendingApprovals }}
-            </span>
-          </component>
-          <component
-            :is="canOpenMobile('m-alerts') ? 'router-link' : 'div'"
-            :to="canOpenMobile('m-alerts') ? '/m/alerts' : undefined"
-            class="m-metric"
-            :class="{ 'm-metric--zero': !(summary.openAlerts > 0) }"
-          >
-            <span class="m-metric__label">{{ t('mobile.summary.openAlerts') }}</span>
-            <span
-              class="m-metric__value"
-              :class="
-                summary.criticalAlerts > 0
-                  ? 'm-metric__value--danger'
-                  : summary.openAlerts > 0
-                    ? 'm-metric__value--warning'
-                    : ''
-              "
-            >
-              {{ summary.openAlerts }}
-            </span>
-          </component>
-        </div>
-
         <!-- Worker 节点健康条：合并在线/排空/离线 3 项计数，替代 3 张独立卡与底部 Worker Tab -->
         <component
           :is="canOpenMobile('m-workers') ? 'router-link' : 'div'"
@@ -286,47 +258,32 @@
 </script>
 
 <style scoped>
-  /* 柔和值班简报 Hero 卡：浅色用柔蓝/暖杏渐变，深色用微亮板岩渐变，与下方卡片自然过渡 */
+  /* 统一系统冷蓝色系 Hero 简报卡：卡片底色保持清爽蓝灰玻璃质感，告警仅通过状态胶囊与数字点缀 */
   .m-hero {
     position: relative;
     overflow: hidden;
-    padding: 16px 18px;
-    border-radius: 18px;
-    border: 1px solid color-mix(in srgb, var(--ios-blue) 18%, var(--m-border));
+    padding: 13px 15px;
+    border-radius: 16px;
+    border: 1px solid color-mix(in srgb, var(--ios-blue) 20%, var(--m-border));
     color: var(--ios-label-primary);
     background:
       radial-gradient(
         circle at 100% 0%,
-        color-mix(in srgb, var(--ios-blue) 12%, transparent) 0%,
-        transparent 58%
+        color-mix(in srgb, var(--ios-blue) 14%, transparent) 0%,
+        transparent 60%
       ),
       linear-gradient(155deg, #f3f7ff 0%, #ffffff 100%);
-    box-shadow: var(--m-card-shadow);
-  }
-
-  .m-hero--attention {
-    border-color: color-mix(in srgb, var(--ios-orange) 24%, var(--m-border));
-    background:
-      radial-gradient(
-        circle at 100% 0%,
-        color-mix(in srgb, var(--ios-orange) 13%, transparent) 0%,
-        transparent 58%
-      ),
-      linear-gradient(155deg, #fffaf0 0%, #ffffff 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 80%),
+      var(--m-card-shadow);
   }
 
   :global(html.dark .m-hero) {
-    border-color: rgb(148 163 184 / 16%);
-    background:
-      radial-gradient(circle at 100% 0%, rgb(90 167 255 / 16%) 0%, transparent 58%),
-      linear-gradient(155deg, #171f2e 0%, #141923 100%);
-  }
-
-  :global(html.dark .m-hero.m-hero--attention) {
-    border-color: rgb(251 191 36 / 22%);
-    background:
-      radial-gradient(circle at 100% 0%, rgb(251 191 36 / 14%) 0%, transparent 58%),
-      linear-gradient(155deg, #1f1b17 0%, #141923 100%);
+    border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
+    background: var(--color-bg-hero);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 10%),
+      var(--m-card-shadow);
   }
 
   .m-hero__top {
@@ -334,7 +291,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
   }
 
   .m-hero__tenant {
@@ -448,6 +405,70 @@
     padding-block: 32px;
   }
 
+  .m-hero__kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 0.5px solid color-mix(in srgb, var(--ios-separator) 80%, transparent);
+    gap: 4px;
+  }
+
+  .m-hero__kpi {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 2px;
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--ios-label);
+    transition:
+      background 0.14s ease,
+      transform 0.1s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .m-hero__kpi:active {
+    background: color-mix(in srgb, var(--ios-fill) 60%, transparent);
+    transform: scale(0.96);
+  }
+
+  .m-hero__kpi-val {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--ios-label);
+  }
+
+  .m-hero__kpi-val--info {
+    color: var(--ios-blue);
+  }
+
+  .m-hero__kpi-val--warning {
+    color: var(--ios-orange);
+  }
+
+  .m-hero__kpi-val--danger {
+    color: var(--ios-red);
+  }
+
+  .m-hero__kpi-val--zero {
+    color: var(--ios-label-tertiary);
+    font-weight: 600;
+  }
+
+  .m-hero__kpi-label {
+    font-size: 11px;
+    color: var(--ios-label-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
   .m-quick-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -459,18 +480,20 @@
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    min-height: 44px;
-    padding: 8px 10px;
-    border: 1px solid var(--m-border, var(--color-border-light));
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 8px;
+    border: 1px solid color-mix(in srgb, var(--m-border) 78%, transparent);
     border-radius: 14px;
-    background: var(--ios-bg-elevated, var(--color-bg-card));
-    box-shadow: var(--m-card-shadow);
+    background: color-mix(in srgb, var(--ios-bg-elevated) 92%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 88%),
+      var(--m-card-shadow);
     color: var(--ios-label-primary, var(--color-text-primary));
     text-decoration: none;
     font-size: 13px;
     font-weight: 600;
-    transition: transform 0.12s ease-out;
+    transition: transform 0.14s var(--m-ease-spring);
   }
 
   .m-quick__icon-badge {
@@ -512,16 +535,16 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 12px 14px;
+    padding: 10px 12px;
     border-radius: 16px;
-    background: color-mix(in srgb, var(--ios-bg-elevated) 82%, transparent);
-    backdrop-filter: saturate(140%) blur(12px);
-    -webkit-backdrop-filter: saturate(140%) blur(12px);
-    border: 1px solid var(--m-border);
-    box-shadow: var(--m-card-shadow);
+    background: color-mix(in srgb, var(--ios-bg-elevated) 92%, transparent);
+    border: 1px solid color-mix(in srgb, var(--m-border) 78%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 88%),
+      var(--m-card-shadow);
     color: var(--ios-label);
     text-decoration: none;
-    transition: transform 0.12s ease;
+    transition: transform 0.14s var(--m-ease-spring);
   }
 
   .m-health-strip:active {

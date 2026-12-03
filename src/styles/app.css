@@ -1588,18 +1588,19 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
   padding: 0 !important;
 }
 
-/* ── 路由内容进场淡入(subtle,快)：切页更有质感,不干扰交互 ── */
+/* ── 路由内容进场淡入：弹簧减速曲线，切页轻盈顺滑不干扰交互 ── */
 .page-fade-enter-active {
+  will-change: transform, opacity;
   transition:
-    opacity 0.16s ease,
-    transform 0.16s ease;
+    opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .page-fade-leave-active {
   transition: opacity 0.1s ease;
 }
 .page-fade-enter-from {
   opacity: 0;
-  transform: translateY(6px);
+  transform: translate3d(0, 6px, 0) scale(0.996);
 }
 .page-fade-leave-to {
   opacity: 0;
@@ -1614,55 +1615,97 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
   }
 }
 
-/* ═══════════════ 交互质感统一(polish batch) ═══════════════ */
+/* ═══════════════ 交互质感与动效反馈统一（桌面 + 全局弹层） ═══════════════ */
 
-/* 按钮:统一过渡 + 按下 0.5px 微反馈(仅实心按钮,text/link 不位移);不改配色只加手感 */
+/* 按钮：弹簧回弹 + 轻触按压反馈（实心按钮微缩与微抬阴影，text/link 保持稳态） */
 .el-button {
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.06s ease;
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
 }
-.el-button:not(.is-text):not(.is-link):active {
-  transform: translateY(0.5px);
+.el-button:not(.is-text):not(.is-link):not(.is-disabled):active {
+  transform: scale(0.975) translateY(0.5px);
 }
 
-/* 表格行:hover 背景平滑过渡(配合已有 --el-table-row-hover-bg-color) */
+/* 抽屉：iOS/macOS 丝滑减速曲线（不额外叠加 keyframe 避免与 Element Plus 内置过渡双重闪烁） */
+.el-drawer {
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+/* 侧边栏菜单与顶部页签：丝滑态切换 + 轻微按压反馈 */
+.el-menu-item,
+.el-sub-menu__title {
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.el-menu-item:active,
+.el-sub-menu__title:active {
+  transform: scale(0.985);
+}
+
+/* 输入框 / 下拉选择器：平滑聚焦光晕过渡 */
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease;
+}
+
+/* 表格行：hover 背景平滑过渡(配合已有 --el-table-row-hover-bg-color) */
 .el-table__body tr.el-table__row {
-  transition: background-color 0.12s ease;
+  transition: background-color 0.14s ease;
 }
 
-/* 行内文字操作链:hover 统一下划线反馈 */
+/* 行内文字操作链：hover 统一下划线反馈 */
 .el-table .table-actions .el-button.is-link:hover,
 .el-table .table-actions .el-button.is-text:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-/* el-tag:轻微过渡,状态切换不生硬 */
+/* el-tag：轻微过渡，状态切换不生硬 */
 .el-tag {
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
 }
 
-/* el-switch / el-select 焦点态过渡已由 EP 提供,这里补齐开关把手更顺滑 */
+/* el-switch：开关把手弹簧过渡 */
 .el-switch__core {
   transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease;
+    border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .el-button,
+  .el-drawer,
+  .el-menu-item,
+  .el-sub-menu__title,
+  .el-input__wrapper,
+  .el-select__wrapper,
+  .el-textarea__inner,
   .el-table__body tr.el-table__row,
-  .el-tag {
-    transition: none;
+  .el-tag,
+  .el-switch__core {
+    transition: none !important;
   }
-  .el-button:not(.is-text):not(.is-link):active {
+  .el-dialog,
+  .el-message-box,
+  .el-message {
+    animation: none !important;
+  }
+  .el-button:not(.is-text):not(.is-link):active,
+  .el-menu-item:active,
+  .el-sub-menu__title:active {
     transform: none;
   }
 }
