@@ -15,13 +15,12 @@
       </transition>
 
       <!-- 共享 .m-tabs / .m-tab / .m-tab__badge — 跟 MWorkers 一套样式 -->
-      <div class="m-tabs" role="tablist">
+      <div class="m-tabs" role="group" :aria-label="t('common.status')">
         <button
           v-for="opt in filterOptions"
           :key="opt.value"
           type="button"
-          role="tab"
-          :aria-selected="filter === opt.value"
+          :aria-pressed="filter === opt.value"
           class="m-tab"
           :class="{ 'm-tab--active': filter === opt.value }"
           @click="filter = opt.value as typeof filter"

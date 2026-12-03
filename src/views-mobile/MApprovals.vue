@@ -33,13 +33,12 @@
 
       <template v-else>
         <!-- 4 状态筛选胶囊，与告警/作业/Worker 顺序一致 -->
-        <div class="m-tabs" role="tablist">
+        <div class="m-tabs" role="group" :aria-label="t('common.status')">
           <button
             v-for="opt in filterOptions"
             :key="opt.value"
             type="button"
-            role="tab"
-            :aria-selected="filter === opt.value"
+            :aria-pressed="filter === opt.value"
             class="m-tab"
             :class="{ 'm-tab--active': filter === opt.value }"
             @click="filter = opt.value as ApprovalFilter"
