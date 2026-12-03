@@ -12084,10 +12084,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/glob@13.0.7",
+      "bom-ref": "pkg:npm/glob@14.0.7",
       "name": "glob",
-      "version": "13.0.7",
-      "purl": "pkg:npm/glob@13.0.7",
+      "version": "14.0.7",
+      "purl": "pkg:npm/glob@14.0.7",
       "licenses": [
         {
           "license": {
@@ -12099,7 +12099,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/glob/-/glob-13.0.7.tgz"
+          "url": "https://registry.npmjs.org/glob/-/glob-14.0.7.tgz"
         }
       ]
     },
@@ -15402,10 +15402,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/path-scurry@2.0.2",
+      "bom-ref": "pkg:npm/path-scurry@3.0.3",
       "name": "path-scurry",
-      "version": "2.0.2",
-      "purl": "pkg:npm/path-scurry@2.0.2",
+      "version": "3.0.3",
+      "purl": "pkg:npm/path-scurry@3.0.3",
       "licenses": [
         {
           "license": {
@@ -15417,7 +15417,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/path-scurry/-/path-scurry-2.0.2.tgz"
+          "url": "https://registry.npmjs.org/path-scurry/-/path-scurry-3.0.3.tgz"
         }
       ]
     },
@@ -20242,7 +20242,7 @@
         "pkg:npm/get-own-enumerable-property-symbols@3.0.2",
         "pkg:npm/get-proto@1.0.1",
         "pkg:npm/get-symbol-description@1.1.0",
-        "pkg:npm/glob@13.0.7",
+        "pkg:npm/glob@14.0.7",
         "pkg:npm/glob-parent@6.0.2",
         "pkg:npm/globals@17.13.0",
         "pkg:npm/globalthis@1.0.4",
@@ -20400,7 +20400,7 @@
         "pkg:npm/path-exists@4.0.0",
         "pkg:npm/path-key@3.1.1",
         "pkg:npm/path-parse@1.0.7",
-        "pkg:npm/path-scurry@2.0.2",
+        "pkg:npm/path-scurry@3.0.3",
         "pkg:npm/pathe@2.0.3",
         "pkg:npm/perfect-debounce@1.0.0",
         "pkg:npm/picocolors@1.1.1",

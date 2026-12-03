@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03 修复 Dependabot 安全告警（glob CVE-2026-137196）
+
+- 将 `package.json` 中的 `overrides.glob` 升级至 `^14.0.6`，同步更新 `package-lock.json` 与合规 SBOM 清单，修复 Dependabot Alert #32（`GHSA-qxr8-q827-836c`）。
+
 ## 2026-12-03 Console API 认证契约 OpenAPI 类型同步
 
 - 同步后端 Console API OpenAPI 认证契约修正（HttpOnly JWT Cookie、写请求 CSRF Cookie、EventSource 一次性 ticket）生成的 `src/types/api.generated.ts`。
