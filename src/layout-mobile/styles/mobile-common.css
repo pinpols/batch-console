@@ -37,6 +37,15 @@ html:has(.mobile-layout) body {
 .mobile-layout * {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* iOS Safari 在 font-size < 16px 的输入框聚焦时会自动放大页面；移动端输入框统一保持 16px 彻底禁止自动缩放 */
+.mobile-layout input,
+.mobile-layout textarea,
+.mobile-layout select,
+.mobile-layout .el-input__inner,
+.mobile-layout .el-textarea__inner {
+  font-size: 16px;
+}
 .mobile-layout button,
 .mobile-layout .m-card,
 .mobile-layout .m-chip,

@@ -160,16 +160,23 @@
     background: var(--color-bg-page, #f2f2f7);
   }
 
-  /* 全局提示置于内容流顶部，自然排布在首屏 Hero 上方，避免浮层遮挡标题与卡片 */
+  /* 全局提示（如建议更新密码、降级条）自动避开状态栏与悬浮顶栏胶囊，避免被顶部遮挡 */
   .mobile-notification-stack {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-bottom: 10px;
+    padding-top: calc(46px + env(safe-area-inset-top, 0px));
+    margin-bottom: 8px;
   }
 
   .mobile-notification-stack:not(:has(> *)) {
     display: none;
+  }
+
+  /* 当全局提示条存在时，其已承担顶部安全区避让，下方页面不再重复叠加 padding-top */
+  .mobile-notification-stack:has(> *) ~ :deep(.m-pull) .m-page,
+  .mobile-notification-stack:has(> *) ~ :deep(.m-page) {
+    padding-top: 0;
   }
 
   .mobile-notification-stack :deep(.degradation-banner),
