@@ -41,6 +41,7 @@
     () =>
       !dismissed.value &&
       route.path !== '/system/me' &&
+      route.path !== '/m/account' &&
       (needsPasswordUpdate.value || isExpiringSoon.value),
   )
   const title = computed(() =>
@@ -104,8 +105,8 @@
   function openAccount() {
     const query: Record<string, string> = {}
     if (needsPasswordUpdate.value) query.mustChange = '1'
-    if (route.path.startsWith('/m/')) query.desktop = '1'
-    void router.push({ path: '/system/me', query })
+    const targetPath = route.path.startsWith('/m/') ? '/m/account' : '/system/me'
+    void router.push({ path: targetPath, query })
   }
 </script>
 

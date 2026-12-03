@@ -46,12 +46,6 @@ function render() {
     global: {
       stubs: {
         MPullRefresh: { template: '<div><slot /></div>' },
-        ElSegmented: {
-          name: 'ElSegmented',
-          props: ['modelValue', 'options'],
-          emits: ['update:modelValue', 'change'],
-          template: '<div class="segment-stub" :data-value="modelValue" />',
-        },
       },
     },
   })
@@ -68,7 +62,8 @@ describe('移动审批中心分段', () => {
     const wrapper = render()
     await flushPromises()
 
-    expect(wrapper.get('.segment-stub').attributes('data-value')).toBe('general')
+    expect(wrapper.get('[data-section="general"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-section="catch-up"]').attributes('aria-pressed')).toBe('false')
     expect(wrapper.findComponent({ name: 'MCatchUpPanel' }).exists()).toBe(false)
     expect(wrapper.find('.m-tabs').exists()).toBe(true)
   })
@@ -78,7 +73,7 @@ describe('移动审批中心分段', () => {
     const wrapper = render()
     await flushPromises()
 
-    expect(wrapper.get('.segment-stub').attributes('data-value')).toBe('catch-up')
+    expect(wrapper.get('[data-section="catch-up"]').attributes('aria-pressed')).toBe('true')
     expect(wrapper.findComponent({ name: 'MCatchUpPanel' }).exists()).toBe(true)
     expect(wrapper.find('.m-tabs').exists()).toBe(false)
   })
@@ -88,7 +83,7 @@ describe('移动审批中心分段', () => {
     const wrapper = render()
     await flushPromises()
 
-    wrapper.findComponent({ name: 'ElSegmented' }).vm.$emit('update:modelValue', 'catch-up')
+    await wrapper.get('[data-section="catch-up"]').trigger('click')
     await flushPromises()
 
     expect(mocks.replace).toHaveBeenCalledWith({ query: { from: 'push', tab: 'catch-up' } })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pickString, truncateDisplayText } from './text'
+import { formatUserInitials, pickString, truncateDisplayText } from './text'
 
 describe('pickString', () => {
   it('returns empty string for nullish or missing fields', () => {
@@ -26,5 +26,26 @@ describe('truncateDisplayText', () => {
 
   it('does not split a surrogate pair', () => {
     expect(truncateDisplayText('ops🛠️owner', 5)).toBe('ops🛠…')
+  })
+})
+
+describe('formatUserInitials', () => {
+  it('空值或空白用户名回退为问号', () => {
+    expect(formatUserInitials(null)).toBe('?')
+    expect(formatUserInitials(undefined)).toBe('?')
+    expect(formatUserInitials('   ')).toBe('?')
+  })
+
+  it('带分隔符的用户名取前两段首字符大写', () => {
+    expect(formatUserInitials('config-admin')).toBe('CA')
+    expect(formatUserInitials('tadmin-ta')).toBe('TT')
+    expect(formatUserInitials('op_ta')).toBe('OT')
+    expect(formatUserInitials('john.doe@example.com')).toBe('JD')
+  })
+
+  it('单词和中文用户名取前两个字符', () => {
+    expect(formatUserInitials('admin')).toBe('AD')
+    expect(formatUserInitials('a')).toBe('A')
+    expect(formatUserInitials('管理员')).toBe('管理')
   })
 })

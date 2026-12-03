@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@/locales'
+import { presentActionSheet } from './MActionSheet'
+
+describe('MActionSheet', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    document.body.innerHTML = ''
+  })
+
+  afterEach(() => {
+    vi.runOnlyPendingTimers()
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+  })
+
+  it('uses active i18n defaults and supports Escape dismissal', async () => {
+    const prevLocale = i18n.global.locale.value
+    i18n.global.locale.value = 'en-US'
+    try {
+      const pending = presentActionSheet({ title: 'Confirm action', confirmStyle: 'destructive' })
+      const dialog = document.querySelector<HTMLElement>('.m-action-sheet')
+      expect(dialog?.getAttribute('role')).toBe('dialog')
+      expect(dialog?.getAttribute('aria-modal')).toBe('true')
+      expect(dialog?.getAttribute('aria-labelledby')).toBeTruthy()
+      const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.m-action-sheet__btn'))
+      expect(buttons.map((b) => b.textContent)).toEqual([
+        i18n.global.t('common.confirm'),
+        i18n.global.t('common.cancel'),
+      ])
+      // 破坏性确认默认聚焦取消键
+      expect(document.activeElement).toBe(buttons[1])
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      vi.advanceTimersByTime(250)
+      await expect(pending).resolves.toBe(false)
+      expect(document.querySelector('.m-action-sheet')).toBeNull()
+      expect(document.querySelector('.m-action-sheet-backdrop')).toBeNull()
+    } finally {
+      i18n.global.locale.value = prevLocale
+    }
+  })
+
+  it('cleans up previous sheet and backdrop and resolves false when opened concurrently', async () => {
+    const first = presentActionSheet({ title: 'First' })
+    const second = presentActionSheet({ title: 'Second' })
+
+    await expect(first).resolves.toBe(false)
+    expect(document.querySelectorAll('.m-action-sheet')).toHaveLength(1)
+    expect(document.querySelectorAll('.m-action-sheet-backdrop')).toHaveLength(1)
+
+    document.querySelector<HTMLButtonElement>('.m-action-sheet__btn--default')!.click()
+    vi.advanceTimersByTime(250)
+    await expect(second).resolves.toBe(true)
+    expect(document.querySelectorAll('.m-action-sheet')).toHaveLength(0)
+    expect(document.querySelectorAll('.m-action-sheet-backdrop')).toHaveLength(0)
+  })
+})

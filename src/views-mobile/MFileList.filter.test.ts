@@ -30,15 +30,11 @@ vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key, te: () => false }),
 }))
-const select = {
-  props: ['modelValue', 'options'],
-  emits: ['update:modelValue'],
+const pickerSheet = {
+  props: ['open', 'modelValue', 'options'],
+  emits: ['update:open', 'select'],
   template:
-    '<select :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option><slot /></select>',
-}
-const option = {
-  props: ['value', 'label'],
-  template: '<option :value="value">{{ label }}</option>',
+    '<select :value="modelValue" @change="$emit(\'select\', $event.target.value)"><option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option></select>',
 }
 
 describe('移动文件状态筛选', () => {
@@ -56,9 +52,7 @@ describe('移动文件状态筛选', () => {
         stubs: {
           MPullRefresh: { template: '<div><slot /></div>' },
           MSkeleton: true,
-          ElSegmented: select,
-          ElSelect: select,
-          ElOption: option,
+          MPickerSheet: pickerSheet,
           ElPopover: { template: '<span><slot name="reference" /></span>' },
           ElIcon: true,
         },
@@ -84,9 +78,7 @@ describe('移动文件状态筛选', () => {
         stubs: {
           MPullRefresh: { template: '<div><slot /></div>' },
           MSkeleton: true,
-          ElSegmented: select,
-          ElSelect: select,
-          ElOption: option,
+          MPickerSheet: pickerSheet,
         },
       },
     })
@@ -111,9 +103,7 @@ describe('移动文件状态筛选', () => {
         stubs: {
           MPullRefresh: { template: '<div><slot /></div>' },
           MSkeleton: true,
-          ElSegmented: select,
-          ElSelect: select,
-          ElOption: option,
+          MPickerSheet: pickerSheet,
         },
       },
     })
@@ -147,9 +137,7 @@ describe('移动文件状态筛选', () => {
         stubs: {
           MPullRefresh: { template: '<div><slot /></div>' },
           MSkeleton: true,
-          ElSegmented: select,
-          ElSelect: select,
-          ElOption: option,
+          MPickerSheet: pickerSheet,
         },
       },
     })

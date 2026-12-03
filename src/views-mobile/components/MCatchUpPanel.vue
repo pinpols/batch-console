@@ -4,16 +4,20 @@
       {{ t('mobile.catchup.pendingCount', { n: pendingCount }) }}
     </div>
 
-    <MSkeleton v-if="loading && rows.length === 0" :count="3" />
-    <div v-else-if="!loadError && rows.length === 0" class="m-empty">
-      {{ t('mobile.catchup.empty') }}
+    <MSkeleton v-if="loading && visibleRows.length === 0" :count="3" />
+    <div v-else-if="!loadError && visibleRows.length === 0" class="m-empty">
+      {{ keyword.trim() ? t('mobile.common.emptyForSearch') : t('mobile.catchup.empty') }}
     </div>
     <div v-if="loadError" class="m-load-error" :class="{ 'm-empty': !rows.length }" role="alert">
       <span>{{ rows.length ? t('mobile.catchup.stale') : t('mobile.common.loadFail') }}</span>
       <button class="m-btn" type="button" @click="load">{{ t('common.retry') }}</button>
     </div>
 
-    <div v-for="row in rows" :key="row.id" class="m-card">
+    <div
+      v-for="row in visibleRows"
+      :key="row.id"
+      :class="['m-card', chipToCardTone(statusChipClass(row.approvalStatus))]"
+    >
       <div class="m-card__row">
         <div class="m-card__title m-catchup-title">
           <span>{{ row.workflowCode }}</span>
@@ -29,13 +33,20 @@
       </div>
       <div class="m-card__sub">{{ t('mobile.catchup.requestId') }}: {{ row.requestId }}</div>
       <div class="m-card__meta">
-        <div>
+        <div class="m-card__meta-wide m-card__meta-inline">
           <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
-          {{ fmt(row.createdAt) }}
+          <span>{{ fmt(row.createdAt) }}</span>
         </div>
-        <div>
-          <span class="m-card__meta-key">{{ t('common.trace') }}</span
-          >{{ row.traceId }}
+        <div v-if="row.traceId" class="m-card__meta-wide">
+          <span class="m-card__meta-key">{{ t('common.trace') }}</span>
+          <button
+            type="button"
+            class="m-copy-text m-mono"
+            :aria-label="`${t('common.copy')} ${t('common.trace')} ${row.traceId}`"
+            @click.stop="copy(row.traceId, 'traceId')"
+          >
+            {{ row.traceId }}
+          </button>
         </div>
       </div>
       <div v-if="canOperate && isActionable(row)" class="m-card__actions">
@@ -67,11 +78,13 @@
 </template>
 
 <script setup lang="ts">
+  import { chipToCardTone } from '../mobileCardTone'
   import { CircleCheck, CircleX } from '@lucide/vue'
   import { computed, ref, watch } from 'vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
+  import { useCopy } from '@/composables/useCopy'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   import { useTenantStore } from '@/stores/tenant'
@@ -83,9 +96,11 @@
   import type { ConsolePendingCatchUpResponse } from '@/types/console-api'
   import { fmtDatetime } from '@/utils/datetime'
 
+  const props = withDefaults(defineProps<{ keyword?: string }>(), { keyword: '' })
   const { t, te } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
   const auth = useAuthStore()
+  const { copy } = useCopy()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const listScope = useTenantRequestScope()
   const actionScope = useTenantRequestScope()
@@ -112,6 +127,20 @@
   const pendingCount = computed(
     () => rows.value.filter((r) => r.approvalStatus === 'PENDING').length,
   )
+
+  const visibleRows = computed(() => {
+    const kw = props.keyword.trim().toLowerCase()
+    if (!kw) return rows.value
+    const match = (value?: string | null) => value?.toLowerCase().includes(kw) ?? false
+    return rows.value.filter(
+      (r) =>
+        match(r.workflowCode) ||
+        match(r.requestId) ||
+        match(r.approvalNo) ||
+        match(r.traceId) ||
+        match(r.bizDate),
+    )
+  })
 
   function fmt(ts?: string | null) {
     return fmtDatetime(ts)
@@ -222,19 +251,14 @@
 </script>
 
 <style scoped>
-  .m-load-error {
+  .m-catchup-panel {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
     gap: 12px;
-    padding: 12px;
-    color: var(--ios-label-secondary);
   }
 
-  .m-load-error .m-btn {
-    flex: none;
+  .m-catchup-panel > .m-card + .m-card {
+    margin-top: 0;
   }
 
   .m-catchup-title {

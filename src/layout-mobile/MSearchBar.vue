@@ -105,21 +105,38 @@
 </script>
 
 <style scoped>
-  /* iOS SearchBar:跟 .m-tabs 视觉对齐 — 同 fill-tertiary 底、同 12px 圆角、同 40px 总高,
-     上下并排时形成完整的「灰底卡组」分组列表感。focus 时 2px iOS-blue ring */
+  /* 现代毛玻璃胶囊搜索栏：与悬浮 Dock 和筛选胶囊保持一致的通透材质与柔和聚焦光晕 */
   .m-searchbar {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 0 12px;
-    min-height: 40px;
-    background: var(--ios-fill-tertiary);
-    border-radius: 12px;
-    transition: box-shadow 0.15s ease;
+    padding: 0 14px;
+    min-height: 42px;
+    background: color-mix(in srgb, var(--ios-bg-elevated) 74%, transparent);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border: 1px solid var(--m-border);
+    border-radius: 14px;
+    box-shadow:
+      0 2px 8px rgb(15 23 42 / 5%),
+      inset 0 1px 0 rgb(255 255 255 / 45%);
+    transition:
+      border-color 0.16s ease,
+      box-shadow 0.16s ease,
+      background 0.16s ease;
+  }
+
+  :global(html.dark .m-searchbar) {
+    background: color-mix(in srgb, #141923 68%, transparent);
+    border-color: rgb(255 255 255 / 12%);
+    box-shadow:
+      0 4px 14px rgb(0 0 0 / 28%),
+      inset 0 1px 0 rgb(255 255 255 / 8%);
   }
 
   .m-searchbar--focused {
-    box-shadow: 0 0 0 2px var(--ios-blue);
+    border-color: color-mix(in srgb, var(--ios-blue) 70%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ios-blue) 18%, transparent);
   }
 
   .m-searchbar__icon {
