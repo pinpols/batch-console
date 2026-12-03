@@ -31,8 +31,8 @@ vi.mock('@/composables/useImportWizard', async (original) => {
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({
-    t: (key: string, params?: { count?: number }) =>
-      typeof params?.count === 'number' ? `${key}: ${params.count}` : key,
+    t: (key: string, params?: Record<string, string | number>) =>
+      params ? `${key}: ${Object.values(params).join(' ')}` : key,
   }),
 }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ hasPermission: () => true }) }))
@@ -300,6 +300,12 @@ describe('tenant package workbook identity', () => {
       .findAll('button')
       .find((button) => button.text() === 'excelMaintenanceWizard.btnApply')!
       .trigger('click')
+    expect(state.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        consequence:
+          'tenantPackageImportWizard.applyConfirmContext: tenant-a a.xlsx tenantPackageImportWizard.applyConfirmText',
+      }),
+    )
     state.tenant.tenantId = 'tenant-b'
     state.tenant.tenantId = 'tenant-a'
     resolveConfirmation()
