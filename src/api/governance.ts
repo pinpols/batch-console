@@ -182,25 +182,19 @@ function normalizeQueue(row: RawRow): GovernanceQueueRow {
 function normalizeBatchWindow(row: RawRow): GovernanceBatchWindowRow {
   return {
     id: readNumber(row, 'id') ?? 0,
-    tenantId: readString(row, 'tenantId', 'tenant_id'),
-    windowCode: readString(row, 'windowCode', 'window_code'),
-    windowName: readString(row, 'windowName', 'window_name', 'name'),
+    tenantId: readString(row, 'tenantId'),
+    windowCode: readString(row, 'windowCode'),
+    windowName: readString(row, 'windowName', 'name'),
     timezone: readString(row, 'timezone', 'timeZone'),
-    startTime: readString(row, 'startTime', 'start_time', 'windowStartTime'),
-    endTime: readString(row, 'endTime', 'end_time', 'windowEndTime'),
-    endStrategy: readString(row, 'endStrategy', 'end_strategy'),
-    crossDayPolicy: readString(
-      row,
-      'crossDayPolicy',
-      'cross_day_policy',
-      'endStrategy',
-      'end_strategy',
-    ),
-    outOfWindowAction: readString(row, 'outOfWindowAction', 'out_of_window_action'),
-    allowCrossDay: readBoolean(row, 'allowCrossDay', 'allow_cross_day'),
+    startTime: readString(row, 'startTime'),
+    endTime: readString(row, 'endTime'),
+    endStrategy: readString(row, 'endStrategy'),
+    crossDayPolicy: readString(row, 'crossDayPolicy', 'endStrategy'),
+    outOfWindowAction: readString(row, 'outOfWindowAction'),
+    allowCrossDay: readBoolean(row, 'allowCrossDay'),
     enabled: readBoolean(row, 'enabled'),
     description: readString(row, 'description'),
-    updatedAt: readString(row, 'updatedAt', 'updated_at'),
+    updatedAt: readString(row, 'updatedAt'),
   }
 }
 

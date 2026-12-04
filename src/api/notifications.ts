@@ -22,54 +22,6 @@ export function previewNotificationRoute(
   })
 }
 
-function normalizeChannel(row: NotificationChannelWire) {
-  return {
-    ...row,
-    tenantId: row.tenant_id,
-    channelCode: row.channel_code,
-    channelName: row.channel_name,
-    channelType: row.channel_type,
-    configJson: row.config_json,
-    createdBy: row.created_by,
-    updatedBy: row.updated_by,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  }
-}
-
-function normalizeRule(row: NotificationRuleWire) {
-  return {
-    ...row,
-    tenantId: row.tenant_id,
-    ruleName: row.rule_name,
-    channelCode: row.channel_code,
-    eventTypes: row.event_types,
-    severityFilter: row.severity_filter,
-    jobCodeFilter: row.job_code_filter,
-    createdBy: row.created_by,
-    updatedBy: row.updated_by,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  }
-}
-
-function normalizeDelivery(row: NotificationDeliveryWire) {
-  return {
-    ...row,
-    tenantId: row.tenant_id,
-    ruleId: row.rule_id,
-    channelCode: row.channel_code,
-    eventType: row.event_type,
-    alertEventId: row.alert_event_id,
-    payloadJson: row.payload_json,
-    deliveryStatus: row.delivery_status,
-    errorMessage: row.error_message,
-    errorKey: row.error_key,
-    errorArgs: row.error_args,
-    createdAt: row.created_at,
-  }
-}
-
 // 后端契约：
 //  - 所有端点的 tenantId 均为 query 参数（不在 body 内）
 //  - 通知渠道以 channelCode(string) 为路径标识
@@ -83,7 +35,7 @@ export async function listNotificationChannels(tenantId: string) {
   const rows = await get<NotificationChannelWire[]>('/api/console/notifications/channels', {
     tenantId,
   })
-  return rows.map(normalizeChannel)
+  return rows
 }
 
 /** GET /api/console/notifications/channels/{channelCode}?tenantId= */
@@ -92,7 +44,7 @@ export async function getNotificationChannel(channelCode: string, tenantId: stri
     `/api/console/notifications/channels/${encodeURIComponent(channelCode)}`,
     { tenantId },
   )
-  return normalizeChannel(row)
+  return row
 }
 
 /** POST /api/console/notifications/channels?tenantId= */
@@ -134,7 +86,7 @@ export function testNotificationChannel(channelCode: string, tenantId: string) {
 /** GET /api/console/notifications/rules?tenantId= */
 export async function listNotificationRules(tenantId: string) {
   const rows = await get<NotificationRuleWire[]>('/api/console/notifications/rules', { tenantId })
-  return rows.map(normalizeRule)
+  return rows
 }
 
 /** GET /api/console/notifications/rules/{ruleId}?tenantId= */
@@ -142,7 +94,7 @@ export async function getNotificationRule(ruleId: number, tenantId: string) {
   const row = await get<NotificationRuleWire>(`/api/console/notifications/rules/${ruleId}`, {
     tenantId,
   })
-  return normalizeRule(row)
+  return row
 }
 
 /** POST /api/console/notifications/rules?tenantId= */
@@ -174,5 +126,5 @@ export async function listNotificationDeliveryLogs(tenantId: string, limit = 100
     tenantId,
     limit,
   })
-  return rows.map(normalizeDelivery)
+  return rows
 }

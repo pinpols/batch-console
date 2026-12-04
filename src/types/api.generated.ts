@@ -8062,106 +8062,106 @@ export interface components {
     LineageJobInstance: {
       /** Format: int64 */
       id?: number | null
-      tenant_id?: string | null
-      job_code?: string | null
+      tenantId?: string | null
+      jobCode?: string | null
       /** Format: date */
-      biz_date?: string | null
-      instance_status?: string | null
+      bizDate?: string | null
+      instanceStatus?: string | null
       /** Format: int32 */
-      run_attempt?: number | null
-      trace_id?: string | null
+      runAttempt?: number | null
+      traceId?: string | null
       /** Format: int64 */
-      related_file_id?: number | null
+      relatedFileId?: number | null
       /** Format: int64 */
-      parent_instance_id?: number | null
+      parentInstanceId?: number | null
       /** Format: int64 */
-      replay_session_id?: number | null
+      replaySessionId?: number | null
       /** Format: date-time */
-      started_at?: string | null
+      startedAt?: string | null
       /** Format: date-time */
-      finished_at?: string | null
+      finishedAt?: string | null
       /** Format: date-time */
-      created_at?: string | null
+      createdAt?: string | null
       /** Format: date-time */
-      updated_at?: string | null
+      updatedAt?: string | null
     }
     LineagePipelineInstance: {
       /** Format: int64 */
       id?: number | null
-      tenant_id?: string | null
-      job_code?: string | null
-      pipeline_type?: string | null
+      tenantId?: string | null
+      jobCode?: string | null
+      pipelineType?: string | null
       /** Format: int64 */
-      file_id?: number | null
+      fileId?: number | null
       /** Format: int64 */
-      related_job_instance_id?: number | null
-      current_stage?: string | null
-      last_success_stage?: string | null
-      run_status?: string | null
-      trace_id?: string | null
+      relatedJobInstanceId?: number | null
+      currentStage?: string | null
+      lastSuccessStage?: string | null
+      runStatus?: string | null
+      traceId?: string | null
       /** Format: date-time */
-      started_at?: string | null
+      startedAt?: string | null
       /** Format: date-time */
-      finished_at?: string | null
+      finishedAt?: string | null
       /** Format: date-time */
-      created_at?: string | null
+      createdAt?: string | null
       /** Format: date-time */
-      updated_at?: string | null
+      updatedAt?: string | null
     }
     LineageFileRecord: {
       /** Format: int64 */
       id?: number | null
-      tenant_id?: string | null
-      file_code?: string | null
-      biz_type?: string | null
-      file_category?: string | null
-      file_name?: string | null
-      file_format_type?: string | null
+      tenantId?: string | null
+      fileCode?: string | null
+      bizType?: string | null
+      fileCategory?: string | null
+      fileName?: string | null
+      fileFormatType?: string | null
       /** Format: int64 */
-      file_size_bytes?: number | null
-      checksum_type?: string | null
-      checksum_value?: string | null
-      storage_type?: string | null
-      storage_bucket?: string | null
-      storage_path?: string | null
-      file_status?: string | null
+      fileSizeBytes?: number | null
+      checksumType?: string | null
+      checksumValue?: string | null
+      storageType?: string | null
+      storageBucket?: string | null
+      storagePath?: string | null
+      fileStatus?: string | null
       /** Format: date */
-      biz_date?: string | null
-      trace_id?: string | null
-      metadata_json?: {
+      bizDate?: string | null
+      traceId?: string | null
+      metadataJson?: {
         [key: string]: unknown
       } | null
       /** Format: date-time */
-      created_at?: string | null
+      createdAt?: string | null
       /** Format: date-time */
-      updated_at?: string | null
+      updatedAt?: string | null
     }
     LineageDispatchRecord: {
       /** Format: int64 */
       id?: number | null
-      tenant_id?: string | null
+      tenantId?: string | null
       /** Format: int64 */
-      file_id?: number | null
+      fileId?: number | null
       /** Format: int64 */
-      pipeline_instance_id?: number | null
-      channel_code?: string | null
-      dispatch_target?: string | null
-      dispatch_status?: string | null
+      pipelineInstanceId?: number | null
+      channelCode?: string | null
+      dispatchTarget?: string | null
+      dispatchStatus?: string | null
       /** Format: int32 */
-      dispatch_attempt?: number | null
-      receipt_code?: string | null
-      receipt_status?: string | null
-      external_request_id?: string | null
-      error_code?: string | null
-      error_message?: string | null
+      dispatchAttempt?: number | null
+      receiptCode?: string | null
+      receiptStatus?: string | null
+      externalRequestId?: string | null
+      errorCode?: string | null
+      errorMessage?: string | null
       /** Format: date-time */
-      dispatched_at?: string | null
+      dispatchedAt?: string | null
       /** Format: date-time */
-      ack_at?: string | null
+      ackAt?: string | null
       /** Format: date-time */
-      created_at?: string | null
+      createdAt?: string | null
       /** Format: date-time */
-      updated_at?: string | null
+      updatedAt?: string | null
     }
     LineageResultVersion: {
       /** Format: int64 */
@@ -12124,14 +12124,14 @@ export interface components {
     ConsoleFileRecordDetailResponse: {
       /** Format: int64 */
       id?: number
-      tenant_id?: string | null
-      file_name?: string | null
-      mime_type?: string | null
-      storage_type?: string | null
-      storage_path?: string | null
-      storage_bucket?: string | null
+      tenantId?: string | null
+      fileName?: string | null
+      mimeType?: string | null
+      storageType?: string | null
+      storagePath?: string | null
+      storageBucket?: string | null
       /** @description JSONB 扩展元数据，响应遮蔽已识别凭据。 */
-      metadata_json?: unknown
+      metadataJson?: unknown
     }
     ConsoleExcelRowIssueResponse: components['schemas']['ExcelRowIssue']
     ExcelChangeSummary: {
@@ -13378,23 +13378,23 @@ export interface components {
     BatchWindowResponse: {
       /** Format: int64 */
       id: number
-      tenant_id: string
-      window_code: string
-      window_name?: string | null
+      tenantId?: string
+      windowCode?: string
+      windowName?: string | null
       timezone?: string | null
       /** @description 局部时间 HH:mm[:ss]。 */
-      start_time?: string | null
+      startTime?: string | null
       /** @description 局部时间 HH:mm[:ss]。 */
-      end_time?: string | null
-      end_strategy?: string | null
-      out_of_window_action?: string | null
-      allow_cross_day?: boolean | null
+      endTime?: string | null
+      endStrategy?: string | null
+      outOfWindowAction?: string | null
+      allowCrossDay?: boolean | null
       enabled?: boolean | null
       description?: string | null
       /** Format: date-time */
-      created_at?: string | null
+      createdAt?: string | null
       /** Format: date-time */
-      updated_at?: string | null
+      updatedAt?: string | null
     }
     BatchWindowPageResponse: {
       /** Format: int64 */
@@ -13918,19 +13918,19 @@ export interface components {
     ConsoleNotificationChannelResponse: {
       /** Format: int64 */
       id: number
-      tenant_id?: string | null
-      channel_code?: string | null
-      channel_name?: string | null
-      channel_type?: string | null
+      tenantId?: string | null
+      channelCode?: string | null
+      channelName?: string | null
+      channelType?: string | null
       /** @description jsonb 渠道配置；敏感键与 URL 脱敏，更新回传 **** 保留现值，删除字段可清除 */
-      config_json?: unknown
+      configJson?: unknown
       enabled?: boolean | null
-      created_by?: string | null
-      updated_by?: string | null
+      createdBy?: string | null
+      updatedBy?: string | null
       /** Format: date-time */
-      created_at?: string | null
+      createdAt?: string | null
       /** Format: date-time */
-      updated_at?: string | null
+      updatedAt?: string | null
     }
     CommonResponseConsoleNotificationChannel: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsoleNotificationChannelResponse']
@@ -13942,19 +13942,19 @@ export interface components {
     ConsoleSubscriptionRuleResponse: {
       /** Format: int64 */
       id: number
-      tenant_id?: string | null
-      rule_name?: string | null
-      channel_code?: string | null
-      event_types?: string | null
-      severity_filter?: string | null
-      job_code_filter?: string | null
+      tenantId?: string | null
+      ruleName?: string | null
+      channelCode?: string | null
+      eventTypes?: string | null
+      severityFilter?: string | null
+      jobCodeFilter?: string | null
       enabled?: boolean | null
-      created_by?: string | null
-      updated_by?: string | null
+      createdBy?: string | null
+      updatedBy?: string | null
       /** Format: date-time */
-      created_at?: string | null
+      createdAt?: string | null
       /** Format: date-time */
-      updated_at?: string | null
+      updatedAt?: string | null
     }
     CommonResponseConsoleSubscriptionRule: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsoleSubscriptionRuleResponse']
@@ -13966,24 +13966,24 @@ export interface components {
     ConsoleNotificationDeliveryLogResponse: {
       /** Format: int64 */
       id: number
-      tenant_id?: string | null
+      tenantId?: string | null
       /** Format: int64 */
-      rule_id?: number | null
-      channel_code?: string | null
-      event_type?: string | null
+      ruleId?: number | null
+      channelCode?: string | null
+      eventType?: string | null
       /** Format: int64 */
-      alert_event_id?: number | null
+      alertEventId?: number | null
       /** @description JSON 投递负载，敏感字段已遮罩 */
-      payload_json?: unknown
-      delivery_status?: string | null
-      error_message?: string | null
-      error_key?: string | null
+      payloadJson?: unknown
+      deliveryStatus?: string | null
+      errorMessage?: string | null
+      errorKey?: string | null
       /** @description JSON 错误参数，敏感字段已遮罩 */
-      error_args?: unknown
+      errorArgs?: unknown
       /** Format: int32 */
       attempt?: number | null
       /** Format: date-time */
-      created_at?: string | null
+      createdAt?: string | null
     }
     CommonResponseConsoleNotificationDeliveryLogList: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsoleNotificationDeliveryLogResponse'][]
@@ -14036,29 +14036,29 @@ export interface components {
     ConsoleAlertRoutingConfigResponse: {
       /** Format: int64 */
       id: number
-      tenant_id?: string | null
-      route_code?: string | null
-      route_name?: string | null
+      tenantId?: string | null
+      routeCode?: string | null
+      routeName?: string | null
       team?: string | null
-      alert_group?: string | null
+      alertGroup?: string | null
       severity?: string | null
       receiver?: string | null
-      group_by?: string | null
+      groupBy?: string | null
       /** Format: int32 */
-      group_wait_seconds?: number | null
+      groupWaitSeconds?: number | null
       /** Format: int32 */
-      group_interval_seconds?: number | null
+      groupIntervalSeconds?: number | null
       /** Format: int32 */
-      repeat_interval_seconds?: number | null
+      repeatIntervalSeconds?: number | null
       enabled?: boolean | null
       description?: string | null
-      created_by?: string | null
-      updated_by?: string | null
+      createdBy?: string | null
+      updatedBy?: string | null
       /** Format: date-time */
-      created_at?: string | null
+      createdAt?: string | null
       /** Format: date-time */
-      updated_at?: string | null
-      is_deleted?: boolean | null
+      updatedAt?: string | null
+      isDeleted?: boolean | null
     }
     ConsoleAlertRoutingConfigPageResponse: {
       /** Format: int64 */

@@ -77,14 +77,14 @@ export function buildLineageRelations(evidence: LineageEvidence) {
     connect('version:0', 'file', 'coverage.payloadFileId', evidence.coverage.payloadFileId)
   }
   if (evidence.jobInstance)
-    connect('job:0', 'file', 'related_file_id', evidence.jobInstance.related_file_id)
+    connect('job:0', 'file', 'relatedFileId', evidence.jobInstance.relatedFileId)
   ;(evidence.pipelineInstances ?? []).forEach((item, index) => {
-    connect(`pipeline:${index}`, 'job', 'related_job_instance_id', item.related_job_instance_id)
-    connect(`pipeline:${index}`, 'file', 'file_id', item.file_id)
+    connect(`pipeline:${index}`, 'job', 'relatedJobInstanceId', item.relatedJobInstanceId)
+    connect(`pipeline:${index}`, 'file', 'fileId', item.fileId)
   })
   ;(evidence.dispatchRecords ?? []).forEach((item, index) => {
-    connect(`dispatch:${index}`, 'pipeline', 'pipeline_instance_id', item.pipeline_instance_id)
-    connect(`dispatch:${index}`, 'file', 'file_id', item.file_id)
+    connect(`dispatch:${index}`, 'pipeline', 'pipelineInstanceId', item.pipelineInstanceId)
+    connect(`dispatch:${index}`, 'file', 'fileId', item.fileId)
   })
   return { nodes, relations, unresolved }
 }
