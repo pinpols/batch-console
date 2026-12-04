@@ -41,8 +41,8 @@ describe('移动审批分页', () => {
       global: { stubs: { MPullRefresh: { template: '<div><slot /></div>' } } },
     })
     await flushPromises()
-    for (const tab of wrapper.findAll('.m-tab')) {
-      await tab.trigger('click')
+    for (const filterButton of wrapper.findAll('.m-tabs button[aria-pressed]')) {
+      await filterButton.trigger('click')
       await flushPromises()
     }
     expect(mocks.query.mock.calls.filter((args) => args[2] === 1)).toHaveLength(20)
@@ -111,7 +111,7 @@ describe('移动审批分页', () => {
       },
     })
     await flushPromises()
-    await wrapper.findAll('.m-tab')[1].trigger('click')
+    await wrapper.findAll('.m-tabs button[aria-pressed]')[1].trigger('click')
     await flushPromises()
     await wrapper.get('.m-load-more button').trigger('click')
     await flushPromises()
