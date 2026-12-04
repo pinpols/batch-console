@@ -88,15 +88,15 @@
                 <p>{{ t('lineageEvidence.recordId') }}: {{ evidence.jobInstance.id ?? '—' }}</p>
                 <p>
                   {{ t('lineageEvidence.jobCodeLabel') }}:
-                  {{ evidence.jobInstance.job_code || '—' }}
+                  {{ evidence.jobInstance.jobCode || '—' }}
                 </p>
                 <p>
                   {{ t('lineageEvidence.recordStatus') }}:
-                  {{ evidence.jobInstance.instance_status || '—' }}
+                  {{ evidence.jobInstance.instanceStatus || '—' }}
                 </p>
                 <p>
                   {{ t('lineageEvidence.relatedFileId') }}:
-                  {{ evidence.jobInstance.related_file_id ?? '—' }}
+                  {{ evidence.jobInstance.relatedFileId ?? '—' }}
                 </p>
               </template>
               <p v-else>{{ t('lineageEvidence.recordUnavailable') }}</p>
@@ -112,12 +112,12 @@
                   :key="item.id ?? index"
                 >
                   <strong>#{{ item.id ?? '—' }}</strong>
-                  <span>{{ t('lineageEvidence.recordStatus') }}: {{ item.run_status || '—' }}</span>
+                  <span>{{ t('lineageEvidence.recordStatus') }}: {{ item.runStatus || '—' }}</span>
                   <span
                     >{{ t('lineageEvidence.jobInstanceId') }}:
-                    {{ item.related_job_instance_id ?? '—' }}</span
+                    {{ item.relatedJobInstanceId ?? '—' }}</span
                   >
-                  <span>{{ t('lineageEvidence.relatedFileId') }}: {{ item.file_id ?? '—' }}</span>
+                  <span>{{ t('lineageEvidence.relatedFileId') }}: {{ item.fileId ?? '—' }}</span>
                 </li>
               </ul>
               <p v-if="(evidence.pipelineInstances?.length ?? 0) > 3">
@@ -137,10 +137,8 @@
                   :key="item.id ?? index"
                 >
                   <strong>#{{ item.id ?? '—' }}</strong>
-                  <span>{{ t('lineageEvidence.fileName') }}: {{ item.file_name || '—' }}</span>
-                  <span
-                    >{{ t('lineageEvidence.recordStatus') }}: {{ item.file_status || '—' }}</span
-                  >
+                  <span>{{ t('lineageEvidence.fileName') }}: {{ item.fileName || '—' }}</span>
+                  <span>{{ t('lineageEvidence.recordStatus') }}: {{ item.fileStatus || '—' }}</span>
                 </li>
               </ul>
               <p v-if="(evidence.fileRecords?.length ?? 0) > 3">
@@ -161,13 +159,12 @@
                 >
                   <strong>#{{ item.id ?? '—' }}</strong>
                   <span
-                    >{{ t('lineageEvidence.recordStatus') }}:
-                    {{ item.dispatch_status || '—' }}</span
+                    >{{ t('lineageEvidence.recordStatus') }}: {{ item.dispatchStatus || '—' }}</span
                   >
-                  <span>{{ t('lineageEvidence.relatedFileId') }}: {{ item.file_id ?? '—' }}</span>
+                  <span>{{ t('lineageEvidence.relatedFileId') }}: {{ item.fileId ?? '—' }}</span>
                   <span
                     >{{ t('lineageEvidence.pipelineId') }}:
-                    {{ item.pipeline_instance_id ?? '—' }}</span
+                    {{ item.pipelineInstanceId ?? '—' }}</span
                   >
                 </li>
               </ul>
@@ -496,12 +493,12 @@
 
   // 只为已确认的业务标识提供完整查看，动态元数据与存储字段保留原有展示边界。
   const inspectableEvidenceFields = new Set([
-    'job_code',
-    'file_code',
-    'file_name',
-    'biz_type',
-    'channel_code',
-    'trace_id',
+    'jobCode',
+    'fileCode',
+    'fileName',
+    'bizType',
+    'channelCode',
+    'traceId',
   ])
 
   const GenericRowsTable = defineComponent({

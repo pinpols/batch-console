@@ -23,13 +23,13 @@ describe('notification response adapters', () => {
     mockedGet.mockResolvedValue([
       {
         id: 1,
-        tenant_id: 'ta',
-        channel_code: 'mail',
-        channel_name: 'Mail',
-        channel_type: 'EMAIL',
-        config_json: {},
+        tenantId: 'ta',
+        channelCode: 'mail',
+        channelName: 'Mail',
+        channelType: 'EMAIL',
+        configJson: {},
         enabled: true,
-        created_at: '2026-09-21T00:00:00Z',
+        createdAt: '2026-09-21T00:00:00Z',
       },
     ] as never)
 
@@ -51,20 +51,20 @@ describe('notification response adapters', () => {
       .mockResolvedValueOnce([
         {
           id: 2,
-          tenant_id: 'ta',
-          rule_name: 'Failures',
-          channel_code: 'mail',
-          event_types: 'JOB_FAILED',
+          tenantId: 'ta',
+          ruleName: 'Failures',
+          channelCode: 'mail',
+          eventTypes: 'JOB_FAILED',
         },
       ] as never)
       .mockResolvedValueOnce([
         {
           id: 3,
-          tenant_id: 'ta',
-          rule_id: 2,
-          channel_code: 'mail',
-          event_type: 'JOB_FAILED',
-          delivery_status: 'SUCCESS',
+          tenantId: 'ta',
+          ruleId: 2,
+          channelCode: 'mail',
+          eventType: 'JOB_FAILED',
+          deliveryStatus: 'SUCCESS',
         },
       ] as never)
 
@@ -91,14 +91,14 @@ describe('notification response adapters', () => {
     mockedGet.mockResolvedValue([
       {
         id: 3,
-        tenant_id: 'ta',
-        channel_code: 'mail',
-        event_type: 'JOB_FAILED',
-        delivery_status: 'FAILED',
+        tenantId: 'ta',
+        channelCode: 'mail',
+        eventType: 'JOB_FAILED',
+        deliveryStatus: 'FAILED',
         attempt: 2,
-        error_message: 'connection unavailable',
-        payload_json: { token: '****', message: 'example' },
-        error_args: { password: '****' },
+        errorMessage: 'connection unavailable',
+        payloadJson: { token: '****', message: 'example' },
+        errorArgs: { password: '****' },
       },
     ] as never)
 

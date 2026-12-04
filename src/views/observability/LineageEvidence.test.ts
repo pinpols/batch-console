@@ -72,9 +72,9 @@ describe('LineageEvidence', () => {
     mocks.load.mockResolvedValue({
       resultVersion: { id: 7 },
       coverage: {},
-      pipelineInstances: [{ job_code: jobCode }],
-      fileRecords: [{ file_code: fileCode, file_name: fileName, storage_path: storagePath }],
-      dispatchRecords: [{ channel_code: null }],
+      pipelineInstances: [{ jobCode: jobCode }],
+      fileRecords: [{ fileCode: fileCode, fileName: fileName, storagePath: storagePath }],
+      dispatchRecords: [{ channelCode: null }],
     })
     const table = defineComponent({
       props: { data: { type: Array, required: true } },
@@ -143,9 +143,9 @@ describe('LineageEvidence', () => {
     mocks.load.mockResolvedValue({
       resultVersion: { id: 7, businessKey: 'invoice-1', jobInstanceId: 42 },
       jobInstance: null,
-      pipelineInstances: [{ id: 12, file_id: null, related_job_instance_id: 42 }],
-      fileRecords: [{ id: 88, file_name: 'a.csv' }],
-      dispatchRecords: [{ id: 99, file_id: 88, pipeline_instance_id: null }],
+      pipelineInstances: [{ id: 12, fileId: null, relatedJobInstanceId: 42 }],
+      fileRecords: [{ id: 88, fileName: 'a.csv' }],
+      dispatchRecords: [{ id: 99, fileId: 88, pipelineInstanceId: null }],
       coverage: { scope: 'PARTIAL', knownGaps: ['missing-job'] },
     })
     const wrapper = renderPage()
