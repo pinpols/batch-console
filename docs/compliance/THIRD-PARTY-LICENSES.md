@@ -61,7 +61,7 @@
 | `codemirror` | `6.0.2` |
 | `cronstrue` | `^3.32.0` |
 | `dayjs` | `1.11.23` |
-| `dompurify` | `^3.4.17` |
+| `dompurify` | `^3.5.1` |
 | `driver.js` | `^1.9.0` |
 | `echarts` | `^6.1.0` |
 | `element-plus` | `^2.14.7` |

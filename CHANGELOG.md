@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 DOMPurify 安全更新
+
+- 将 DOMPurify 升级至 3.5.1，修复 GHSA-qm7q-q8h9-jg8q 与 GHSA-hrxw-jjj6-2g2j，并同步合规清单。
+
 ## 2026-12-04 移动端键盘、文件追踪与运行进度
 
 - 账户抽屉和 Workflow 节点详情支持键盘进入、关闭和归还焦点。Workflow 节点详情遮罩覆盖移动视口。

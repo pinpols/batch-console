@@ -10698,10 +10698,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/dompurify@3.4.17",
+      "bom-ref": "pkg:npm/dompurify@3.5.1",
       "name": "dompurify",
-      "version": "3.4.17",
-      "purl": "pkg:npm/dompurify@3.4.17",
+      "version": "3.5.1",
+      "purl": "pkg:npm/dompurify@3.5.1",
       "licenses": [
         {
           "license": {
@@ -10713,7 +10713,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz"
+          "url": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz"
         }
       ]
     },
@@ -20176,7 +20176,7 @@
         "pkg:npm/detect-libc@2.1.2",
         "pkg:npm/devlop@1.1.0",
         "pkg:npm/dom-align@1.12.4",
-        "pkg:npm/dompurify@3.4.17",
+        "pkg:npm/dompurify@3.5.1",
         "pkg:npm/driver.js@1.9.0",
         "pkg:npm/dunder-proto@1.0.1",
         "pkg:npm/echarts@6.1.0",
