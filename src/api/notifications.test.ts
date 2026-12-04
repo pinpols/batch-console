@@ -9,6 +9,8 @@ vi.mock('./client', () => ({
 
 import { get } from './client'
 import {
+  getNotificationChannel,
+  getNotificationRule,
   listNotificationChannels,
   listNotificationDeliveryLogs,
   listNotificationRules,
@@ -85,6 +87,33 @@ describe('notification response adapters', () => {
         deliveryStatus: 'SUCCESS',
       },
     ])
+  })
+
+  it('returns a channel and a rule by identifier', async () => {
+    mockedGet
+      .mockResolvedValueOnce({
+        id: 1,
+        tenantId: 'ta',
+        channelCode: 'mail',
+        channelName: 'Mail',
+        channelType: 'EMAIL',
+      } as never)
+      .mockResolvedValueOnce({
+        id: 2,
+        tenantId: 'ta',
+        ruleName: 'Failures',
+        channelCode: 'mail',
+        eventTypes: 'JOB_FAILED',
+      } as never)
+
+    await expect(getNotificationChannel('mail', 'ta')).resolves.toMatchObject({
+      channelCode: 'mail',
+      channelName: 'Mail',
+    })
+    await expect(getNotificationRule(2, 'ta')).resolves.toMatchObject({
+      ruleName: 'Failures',
+      channelCode: 'mail',
+    })
   })
 
   it('preserves masked JSON and maps delivery diagnostics from the wire response', async () => {
