@@ -2,6 +2,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { expect, test } from './support/app'
 import { enterDemoApp, expectPageTitle, isVisible } from './support/app'
+import { e2eText } from './support/i18n'
 import { clearConsoleRateLimitKeys } from './support/rate-limit'
 import { seedStorageForConfiguredOrigin } from './support/storage'
 
@@ -28,6 +29,10 @@ const FIXTURES = {
 }
 
 async function uploadTenantPackage(page: import('@playwright/test').Page) {
+  const uploadButton = page.getByRole('button', {
+    name: e2eText('excelMaintenanceWizard.btnStartUpload'),
+    exact: true,
+  })
   let uploadResp
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const uploadCall = page.waitForResponse(
@@ -36,8 +41,8 @@ async function uploadTenantPackage(page: import('@playwright/test').Page) {
         r.request().method() === 'POST',
       { timeout: 45_000 },
     )
-    await expect(page.getByRole('button', { name: '开始上传' })).toBeEnabled({ timeout: 10_000 })
-    await page.getByRole('button', { name: '开始上传' }).click()
+    await expect(uploadButton).toBeEnabled({ timeout: 10_000 })
+    await uploadButton.click()
     uploadResp = await uploadCall
     if (uploadResp.status() !== 429) return uploadResp
     await page.waitForTimeout(2_000 * (attempt + 1))
@@ -181,7 +186,7 @@ test.describe('合并导入 — 租户配置包', () => {
 
     const [fileChooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('button', { name: '选择文件' }).first().click(),
+      page.getByText(e2eText('excelMaintenanceWizard.btnPickFile'), { exact: true }).click(),
     ])
     await fileChooser.setFiles({
       name: 'tenant-config.xlsx',
@@ -189,7 +194,12 @@ test.describe('合并导入 — 租户配置包', () => {
       buffer: Buffer.from('mock-xlsx'),
     })
     await uploadTenantPackage(page)
-    await expect(page.getByRole('button', { name: '拉取预览' })).toBeVisible()
+    await expect(
+      page.getByRole('button', {
+        name: e2eText('excelMaintenanceWizard.btnFetchPreview'),
+        exact: true,
+      }),
+    ).toBeVisible()
     await expect(page.getByText('预览通过，可应用 1 条有效行')).toBeVisible()
     await page.getByRole('button', { name: '下一步' }).click()
 
@@ -204,7 +214,12 @@ test.describe('合并导入 — 租户配置包', () => {
     await expect(
       page.getByText('预览已过期或配置已变化，已刷新预览。请重新核对后再应用。'),
     ).toBeVisible()
-    await expect(page.getByRole('button', { name: '拉取预览' })).toBeVisible()
+    await expect(
+      page.getByRole('button', {
+        name: e2eText('excelMaintenanceWizard.btnFetchPreview'),
+        exact: true,
+      }),
+    ).toBeVisible()
     await expect(page.getByRole('button', { name: '下一步' })).toBeVisible()
     expect(previewRequests).toBe(2)
   })
@@ -213,9 +228,16 @@ test.describe('合并导入 — 租户配置包', () => {
     await expect(page.getByRole('button', { name: '导出当前配置包' })).toBeVisible()
   })
 
-  test('选择文件按钮可见，开始上传初始禁用', async ({ page }) => {
-    await expect(page.getByRole('button', { name: '选择文件' }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: '开始上传' })).toBeDisabled()
+  test('选择文件入口可见，上传并预检初始禁用', async ({ page }) => {
+    await expect(
+      page.getByText(e2eText('excelMaintenanceWizard.btnPickFile'), { exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('button', {
+        name: e2eText('excelMaintenanceWizard.btnStartUpload'),
+        exact: true,
+      }),
+    ).toBeDisabled()
   })
 
   test('步骤导航初始状态正确', async ({ page }) => {
@@ -255,10 +277,10 @@ test.describe('合并导入 — 文件选择交互', () => {
     })
   })
 
-  test('选择文件后「开始上传」按钮变为可用', async ({ page }) => {
+  test('选择文件后可上传并预检', async ({ page }) => {
     const [fileChooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('button', { name: '选择文件' }).first().click(),
+      page.getByText(e2eText('excelMaintenanceWizard.btnPickFile'), { exact: true }).click(),
     ])
     // 优先使用导出的 fixture，其次用已有的种子文件
     const fixtureFile = fs.existsSync(FIXTURES.tenantPackage)
@@ -266,7 +288,12 @@ test.describe('合并导入 — 文件选择交互', () => {
       : FIXTURES.seedA
     await fileChooser.setFiles(fixtureFile)
     await expect(page.locator('.upload-zone__file-name').first()).toBeVisible()
-    await expect(page.getByRole('button', { name: '开始上传' })).toBeEnabled()
+    await expect(
+      page.getByRole('button', {
+        name: e2eText('excelMaintenanceWizard.btnStartUpload'),
+        exact: true,
+      }),
+    ).toBeEnabled()
   })
 })
 
@@ -288,7 +315,7 @@ test.describe('合并导入 — 完整上传链路（依赖后端）', () => {
   test('@release-required 上传 → 预览 → 确认应用成功', async ({ page }) => {
     const [fileChooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('button', { name: '选择文件' }).first().click(),
+      page.getByText(e2eText('excelMaintenanceWizard.btnPickFile'), { exact: true }).click(),
     ])
     await fileChooser.setFiles(FIXTURES.seedA)
     const uploadResp = await uploadTenantPackage(page)
@@ -297,7 +324,12 @@ test.describe('合并导入 — 完整上传链路（依赖后端）', () => {
     )
 
     // 上传成功后向导会自动进入预览并拉取结果。
-    await expect(page.getByRole('button', { name: '拉取预览' })).toBeVisible()
+    await expect(
+      page.getByRole('button', {
+        name: e2eText('excelMaintenanceWizard.btnFetchPreview'),
+        exact: true,
+      }),
+    ).toBeVisible()
     const previewResult = page.locator('.excel-wizard__desc, .el-table__body').first()
     await expect(previewResult).toBeVisible({ timeout: 10_000 })
 
@@ -310,7 +342,12 @@ test.describe('合并导入 — 完整上传链路（依赖后端）', () => {
     await expect(applyButton).toBeEnabled({ timeout: 5_000 })
     await applyButton.click()
     const box = page.locator('.el-message-box').first()
+    const tenantId = 'ta'
     await expect(box).toBeVisible({ timeout: 5_000 })
+    await expect(box).toContainText(tenantId)
+    await expect(box).toContainText(path.basename(FIXTURES.seedA))
+    const uploadTarget = new URL(uploadResp.url()).searchParams.get('tenantId')
+    expect(uploadTarget).toBe(tenantId)
 
     clearConsoleRateLimitKeys()
     const applyCall = page.waitForResponse(
@@ -327,10 +364,29 @@ test.describe('合并导入 — 完整上传链路（依赖后端）', () => {
     expect(applyResp.status(), `tenant package apply status=${applyResp.status()}`).toBeLessThan(
       400,
     )
-    await expect(page.locator('.el-message--success')).toBeVisible({ timeout: 10_000 })
+    const applyPayload = await applyResp.json()
+    expect(applyPayload).toMatchObject({
+      code: 'SUCCESS',
+      data: { tenantId, jobInserted: expect.any(Number), jobUpdated: expect.any(Number) },
+    })
+    expect(applyPayload.data.jobInserted + applyPayload.data.jobUpdated).toBeGreaterThan(0)
     await expect(
       page.locator('.apply-zone__block.el-alert--success, .apply-result-table').first(),
     ).toBeVisible({ timeout: 10_000 })
+
+    const jobCode = 'TA_IMPORT_CUSTOMER'
+    const jobs = await page.request.get('/api/console/queries/job-definitions', {
+      params: { tenantId, exactJobCode: jobCode, includeDisabled: true, pageNo: 1, pageSize: 15 },
+    })
+    expect(jobs.ok(), `读回租户作业失败 HTTP ${jobs.status()}`).toBe(true)
+    expect(await jobs.json()).toMatchObject({
+      code: 'SUCCESS',
+      data: {
+        items: expect.arrayContaining([
+          expect.objectContaining({ jobCode, jobType: 'IMPORT', queueCode: 'ta-import-queue' }),
+        ]),
+      },
+    })
   })
 })
 
@@ -361,7 +417,7 @@ test.describe('租户管理员 — 配置包导出回导', () => {
 
     const [fileChooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('button', { name: '选择文件' }).first().click(),
+      page.getByText(e2eText('excelMaintenanceWizard.btnPickFile'), { exact: true }).click(),
     ])
     await fileChooser.setFiles({
       name: exportedFile.suggestedFilename(),
@@ -379,7 +435,12 @@ test.describe('租户管理员 — 配置包导出回导', () => {
       400,
     )
 
-    await expect(page.getByRole('button', { name: '拉取预览' })).toBeVisible()
+    await expect(
+      page.getByRole('button', {
+        name: e2eText('excelMaintenanceWizard.btnFetchPreview'),
+        exact: true,
+      }),
+    ).toBeVisible()
     const previewResp = await previewResponse
     const previewPayload = await previewResp.json()
     expect(
