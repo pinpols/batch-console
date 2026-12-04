@@ -42,38 +42,41 @@
         </div>
 
         <!-- 节点点击 → 弹底部 sheet(移动友好,比 drawer 小一截) -->
-        <div
-          v-if="selectedNodeMeta"
-          class="m-sheet-mask"
-          role="dialog"
-          aria-modal="true"
-          :aria-label="selectedNodeMeta.nodeName || selectedNodeMeta.nodeCode"
-          @click="selectedNodeMeta = null"
-          @keydown.esc="selectedNodeMeta = null"
-        >
-          <div class="m-sheet" tabindex="-1" @click.stop>
-            <div class="m-sheet__handle" />
-            <div class="m-sheet__title">
-              <code>{{ selectedNodeMeta.nodeCode }}</code>
-              <span v-if="selectedNodeMeta.nodeName">· {{ selectedNodeMeta.nodeName }}</span>
+        <Teleport to="body">
+          <div
+            v-if="selectedNodeMeta"
+            class="m-sheet-mask"
+            role="dialog"
+            aria-modal="true"
+            :aria-label="selectedNodeMeta.nodeName || selectedNodeMeta.nodeCode"
+            @click="selectedNodeMeta = null"
+            @keydown.esc.stop="selectedNodeMeta = null"
+            @keydown.tab="onNodeDetailTab"
+          >
+            <div ref="nodeDetailPanel" class="m-sheet" tabindex="-1" @click.stop>
+              <div class="m-sheet__handle" />
+              <div class="m-sheet__title">
+                <code>{{ selectedNodeMeta.nodeCode }}</code>
+                <span v-if="selectedNodeMeta.nodeName">· {{ selectedNodeMeta.nodeName }}</span>
+              </div>
+              <div class="m-sheet__row">
+                <span class="m-sheet__key">{{ t('mobile.workflowViewer.fldNodeType') }}</span>
+                <span>{{ enumLabel('workflowNodeType', selectedNodeMeta.nodeType) }}</span>
+              </div>
+              <div v-if="selectedNodeMeta.relatedJobCode" class="m-sheet__row">
+                <span class="m-sheet__key">{{ t('mobile.workflowViewer.fldRelatedJob') }}</span>
+                <code>{{ selectedNodeMeta.relatedJobCode }}</code>
+              </div>
+              <div v-if="selectedNodeMeta.workerGroup" class="m-sheet__row">
+                <span class="m-sheet__key">{{ t('mobile.workflowViewer.fldWorkerGroup') }}</span>
+                <span>{{ selectedNodeMeta.workerGroup }}</span>
+              </div>
+              <button type="button" class="m-btn m-sheet__close" @click="selectedNodeMeta = null">
+                {{ t('common.close') }}
+              </button>
             </div>
-            <div class="m-sheet__row">
-              <span class="m-sheet__key">{{ t('mobile.workflowViewer.fldNodeType') }}</span>
-              <span>{{ enumLabel('workflowNodeType', selectedNodeMeta.nodeType) }}</span>
-            </div>
-            <div v-if="selectedNodeMeta.relatedJobCode" class="m-sheet__row">
-              <span class="m-sheet__key">{{ t('mobile.workflowViewer.fldRelatedJob') }}</span>
-              <code>{{ selectedNodeMeta.relatedJobCode }}</code>
-            </div>
-            <div v-if="selectedNodeMeta.workerGroup" class="m-sheet__row">
-              <span class="m-sheet__key">{{ t('mobile.workflowViewer.fldWorkerGroup') }}</span>
-              <span>{{ selectedNodeMeta.workerGroup }}</span>
-            </div>
-            <button type="button" class="m-btn m-sheet__close" @click="selectedNodeMeta = null">
-              {{ t('common.close') }}
-            </button>
           </div>
-        </div>
+        </Teleport>
       </template>
     </div>
   </MPullRefresh>
@@ -88,11 +91,12 @@
    *   - 节点点击弹底部 sheet 而非右侧 drawer(移动友好)
    *   - 仅展示定义图；运行深链转到独立的冻结快照视图。
    */
-  import { computed, nextTick, ref, watch } from 'vue'
+  import { computed, nextTick, ref, shallowRef, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import { useMobileDialogFocus } from '@/layout-mobile/useMobileDialogFocus'
   import { workflowApi } from '@/api/workflow'
   import { clearTrustedSvg, setTrustedMermaidSvg } from '@/utils/trustedMermaidSvg'
   import { useTenantStore } from '@/stores/tenant'
@@ -122,6 +126,13 @@
   const nodeCodeBySanitized = ref<Map<string, string>>(new Map())
   type NodeMeta = NonNullable<WorkflowDefinitionDetailResponse['nodes']>[number]
   const selectedNodeMeta = ref<NodeMeta | null>(null)
+  const selectedNodeTrigger = shallowRef<SVGGElement | null>(null)
+  const nodeDetailPanel = ref<HTMLDivElement | null>(null)
+  const { onTab: onNodeDetailTab } = useMobileDialogFocus(
+    () => selectedNodeMeta.value !== null,
+    nodeDetailPanel,
+    () => selectedNodeTrigger.value,
+  )
 
   let loadRevision = 0
   function invalidateView() {
@@ -157,7 +168,7 @@
       mermaidText.value = mer.mermaid ?? ''
       buildNodeMap(d)
       const renderId = await renderMermaid(mermaidText.value, isCurrent)
-      if (renderId && isCurrent()) attachNodeClicks(renderId)
+      if (renderId && isCurrent()) bindNodeDetails(renderId)
     } catch (err: unknown) {
       if (isCurrent()) errorMessage.value = userErrorMessage(err)
     } finally {
@@ -173,7 +184,7 @@
     nodeCodeBySanitized.value = m
   }
 
-  function attachNodeClicks(renderId: string) {
+  function bindNodeDetails(renderId: string) {
     if (!graphRef.value) return
     const nodes = graphRef.value.querySelectorAll<SVGGElement>('g.node')
     const prefix = `${renderId}-flowchart-`
@@ -183,15 +194,23 @@
       if (!m) return
       const original = nodeCodeBySanitized.value.get(m[1])
       if (!original) return
+      const meta = detail.value?.nodes?.find((node) => node.nodeCode === original)
+      if (!meta) return
+      const openDetails = () => {
+        selectedNodeTrigger.value = n
+        selectedNodeMeta.value = meta
+      }
       n.style.cursor = 'pointer'
-      n.addEventListener('click', () => onNodeClick(original))
+      n.setAttribute('role', 'button')
+      n.setAttribute('tabindex', '0')
+      n.setAttribute('aria-label', meta.nodeName || original)
+      n.addEventListener('click', openDetails)
+      n.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        openDetails()
+      })
     })
-  }
-
-  function onNodeClick(nodeCode: string) {
-    const meta = detail.value?.nodes?.find((x) => x.nodeCode === nodeCode)
-    if (!meta) return
-    selectedNodeMeta.value = meta
   }
 
   function sanitize(raw: string) {
@@ -281,6 +300,11 @@
   .m-graph :deep(.edgeLabel rect) {
     fill: var(--el-bg-color);
   }
+  .m-graph :deep(g.node:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
   /* 底部 sheet：与账号抽屉保持一致的现代磨砂弹窗语言 */
   .m-sheet-mask {
     position: fixed;
@@ -313,6 +337,7 @@
     animation: m-sheet-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     max-height: 72dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
   @keyframes m-sheet-in {
     from {

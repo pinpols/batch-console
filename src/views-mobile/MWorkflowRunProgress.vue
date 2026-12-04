@@ -10,6 +10,16 @@
       <div v-else-if="!progress" class="m-empty">{{ t('workflowProgress.empty') }}</div>
 
       <template v-else>
+        <div class="m-wf-live">
+          <LiveStatusBadge :status="status" />
+          <button type="button" class="m-btn" :disabled="loading" @click="refresh">
+            {{ t('common.refresh') }}
+          </button>
+          <div class="m-wf-live__timestamp">
+            <span>{{ t('common.updatedAt') }}</span>
+            <time :datetime="progress.generatedAt">{{ fmtDatetime(progress.generatedAt) }}</time>
+          </div>
+        </div>
         <div v-if="error" class="m-card m-card--tone-warning m-wf-warn" role="status">
           {{ t('workflowProgress.unavailable') }}
         </div>
@@ -200,6 +210,8 @@
   import { ElMessage } from 'element-plus'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
+  import { fmtDatetime } from '@/utils/datetime'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { chipToCardTone } from './mobileCardTone'
   import { useTenantStore } from '@/stores/tenant'
@@ -221,7 +233,7 @@
   const validRunId = computed(() => Number.isSafeInteger(runId.value) && runId.value > 0)
   const effectiveRunId = computed(() => (validRunId.value ? runId.value : 0))
 
-  const { progress, loading, error, refresh } = useWorkflowExecutionProgress(
+  const { progress, loading, error, status, refresh } = useWorkflowExecutionProgress(
     () => tenant.tenantId,
     effectiveRunId,
   )
@@ -400,6 +412,24 @@
 </script>
 
 <style scoped>
+  .m-wf-live {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs) var(--space-sm);
+    margin-bottom: var(--space-sm);
+  }
+
+  .m-wf-live__timestamp {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+  }
+
   .m-wf-warn {
     font-size: 13px;
     color: var(--ios-orange);

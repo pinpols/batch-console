@@ -231,7 +231,7 @@ npm run test:unit -- src/stores/auth.test.ts src/stores/tenant.test.ts src/direc
 全模块编译后同期调整了 `ConsoleSlaReportResponse`，补验 Console 时测试编译一度报告 AI、审批、RBAC 等大量现有包缺失（`/private/tmp/wdi-bug-completion-console-compile-final4.log`）。源码、package 和 import 均存在，失败后同一输出目录又恢复 1,791 个 class，包含原报错的 AI 配置与 Mapper；本任务没有在此间改这些源码或生成这些 class。记录为共享构建产物并发更新，不按报错改写正常业务引用。恢复后重跑结果另记，旧全模块通过不覆盖此首红。
 
 
-恢复后执行 `./mvnw -ntp -pl batch-console-api -am -DskipTests test` **通过**，7 个受影响及依赖模块生产/测试源码编译成功、跳过测试（`/private/tmp/wdi-bug-completion-console-compile-final5.log`，21:14:28）。未改写报错引用，保留并发产物缺失首红。最后一次前端来源 mtime 复核没有晚于 `front-unit-final9.log` 的代码变化；已审/部分审查文件 SHA-256 与覆盖清单一致。全工程未审项继续见 TODO Master，不在此销项。
+恢复后执行 `./mvnw -ntp -pl batch-console-api -am -DskipTests test` **通过**，7 个受影响及依赖模块生产/测试源码编译成功、跳过测试（`/private/tmp/wdi-bug-completion-console-compile-final5.log`，21:14:28）。未改写报错引用，保留并发产物缺失首红。最后一次前端来源 mtime 复核没有晚于 `front-unit-final9.log` 的代码变化；已审/部分审查文件 SHA-256 与覆盖清单一致。全工程未审项继续见[统一待办索引](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)。
 
 
 ## 全工程续审：配置发布与补跑审批

@@ -99,7 +99,7 @@
 | `npm run docs:build` | VitePress 编译与页面渲染完成，随后被 `DOCS_BUNDLE_SIZE` 阻断：`backend_audit_nested-callsite-inventory-2026-10-21` raw 1,335,177 bytes / gzip 402,458 bytes；`backend_plans_workflow-daily-integration-execution-log-2026-10-14` raw 2,229,179 bytes / gzip 655,830 bytes。未改后端页面、排除项或体积预算。 |
 | 全工作区 `git diff --check` | 仍被未修改的 `src/views/governance/QueueConfig.vue:634` 尾随空格阻断；该 Vue 文件不属于本轮文档改动。 |
 
-未运行应用行为测试、后端验收或生产环境验证。站点体积问题涉及配对后端页面，需由后端治理记录中的 TODO 后续拆分；本轮没有把构建失败改报为通过。
+未运行应用行为测试、后端验收或生产环境验证。站点体积问题涉及配对后端页面，待按后端治理记录拆分；本轮没有把构建失败改报为通过。
 
 ## 运行进度实施后的增量来源
 

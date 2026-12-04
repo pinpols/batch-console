@@ -42,7 +42,7 @@ function deferred<T>() {
 }
 function setup() {
   return shallowMount(MWorkflowViewer, {
-    global: { stubs: { MPullRefresh: { template: '<div><slot /></div>' } } },
+    global: { stubs: { Teleport: true, MPullRefresh: { template: '<div><slot /></div>' } } },
   })
 }
 function detail(name: string) {

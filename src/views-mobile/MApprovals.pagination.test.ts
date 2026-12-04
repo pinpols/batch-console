@@ -41,7 +41,7 @@ describe('移动审批分页', () => {
       global: { stubs: { MPullRefresh: { template: '<div><slot /></div>' } } },
     })
     await flushPromises()
-    for (const tab of wrapper.findAll('[role="tab"]')) {
+    for (const tab of wrapper.findAll('.m-tab')) {
       await tab.trigger('click')
       await flushPromises()
     }
@@ -111,7 +111,7 @@ describe('移动审批分页', () => {
       },
     })
     await flushPromises()
-    await wrapper.findAll('[role="tab"]')[1].trigger('click')
+    await wrapper.findAll('.m-tab')[1].trigger('click')
     await flushPromises()
     await wrapper.get('.m-load-more button').trigger('click')
     await flushPromises()

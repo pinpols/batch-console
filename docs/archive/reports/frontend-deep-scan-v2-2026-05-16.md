@@ -79,7 +79,7 @@ issues 发现:2 处(均已修)
 |---|---|---|
 | `await` in for-of loop | 3 处 | **0**(全部有明确注释"BE 没批量端点,顺序串行避免压垮") |
 | `console.log` 残留 | 0 | 0 |
-| `TODO / FIXME / XXX` | 1 | 0(假阳性,字符串里出现 `"POST /api/xxx → 500"` 的 `xxx` 占位符) |
+| 未完成、修复及占位标记 | 1 | 0(假阳性,字符串里出现 `"POST /api/xxx → 500"` 的 `xxx` 占位符) |
 | `unhandled .then` | 15 个 .then 无 .catch | **1 真问题**(JobInstanceDetail:497,已修) |
 |        | 其余 14 都是 `api(...).then(normalize)` 模式,返回 Promise 给调用方 await,**不是 fire-and-forget** | |
 
