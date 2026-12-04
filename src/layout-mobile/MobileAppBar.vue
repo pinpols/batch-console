@@ -64,6 +64,7 @@
         </button>
         <AiAssistantLauncher mobile />
         <button
+          ref="accountTrigger"
           type="button"
           class="mobile-appbar__avatar-btn"
           :aria-label="t('mobile.appBar.accountMenu')"
@@ -84,9 +85,10 @@
           aria-modal="true"
           :aria-label="t('mobile.appBar.accountMenu')"
           @click="accountMenuOpen = false"
-          @keydown.esc="accountMenuOpen = false"
+          @keydown.esc.stop="accountMenuOpen = false"
+          @keydown.tab="!tenantPickerOpen && onAccountTab($event)"
         >
-          <div class="mobile-appbar__sheet" tabindex="-1" @click.stop>
+          <div ref="accountPanel" class="mobile-appbar__sheet" tabindex="-1" @click.stop>
             <div class="mobile-appbar__sheet-handle" aria-hidden="true" />
             <div class="mobile-appbar__panel">
               <div
@@ -244,6 +246,7 @@
   import MPickerSheet, { type MobilePickerOption } from './MPickerSheet.vue'
   import { confirmActionSheet } from './MActionSheet'
   import { useMobileTopSearchState } from './useMobileTopSearch'
+  import { useMobileDialogFocus } from './useMobileDialogFocus'
   import BatchMark from '@/components/common/BatchMark.vue'
   import AiAssistantLauncher from '@/components/common/AiAssistantLauncher.vue'
   import { authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
@@ -255,6 +258,13 @@
     compact: false,
   })
   const accountMenuOpen = ref(false)
+  const accountTrigger = ref<HTMLButtonElement | null>(null)
+  const accountPanel = ref<HTMLDivElement | null>(null)
+  const { onTab: onAccountTab } = useMobileDialogFocus(
+    () => accountMenuOpen.value,
+    accountPanel,
+    () => accountTrigger.value,
+  )
   const topSearch = useMobileTopSearchState()
   const tenantPickerOpen = ref(false)
   const tenantLoading = ref(false)
