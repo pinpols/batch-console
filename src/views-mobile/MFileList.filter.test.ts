@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import MFileList from './MFileList.vue'
-import CopyableText from '@/components/common/CopyableText.vue'
 
 const mocks = vi.hoisted(() => ({ list: vi.fn().mockResolvedValue({ records: [], total: 0 }) }))
 let provideEnums = true
@@ -38,7 +37,7 @@ const pickerSheet = {
 }
 
 describe('移动文件状态筛选', () => {
-  it('保留 Trace 摘要并可只读查看已返回的完整值，空值不显示入口', async () => {
+  it('保留 Trace 摘要，展开后可查看并复制完整值，空值不显示入口', async () => {
     const traceId = 'trace-' + 'a'.repeat(80)
     mocks.list.mockResolvedValueOnce({
       records: [
@@ -61,11 +60,11 @@ describe('移动文件状态筛选', () => {
     try {
       await flushPromises()
       const cards = wrapper.findAll('.m-card')
-      expect(cards[0].text()).toContain(traceId.slice(0, 8))
-      const preview = cards[0].getComponent(CopyableText)
-      expect(preview.props('text')).toBe(traceId)
-      expect(preview.props('copyable')).toBe(false)
-      expect(cards[1].findComponent(CopyableText).exists()).toBe(false)
+      const trace = cards[0].get('details.m-file-trace')
+      expect(trace.get('summary').text()).toContain(traceId.slice(0, 8))
+      expect(trace.get('.m-file-trace__full-value').text()).toBe(traceId)
+      expect(trace.get('button.m-file-trace__copy').text()).toBe('common.copy')
+      expect(cards[1].find('details.m-file-trace').exists()).toBe(false)
     } finally {
       wrapper.unmount()
     }

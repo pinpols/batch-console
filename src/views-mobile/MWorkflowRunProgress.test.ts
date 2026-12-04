@@ -27,6 +27,7 @@ vi.mock('@/composables/useWorkflowExecutionProgress', () => ({
     progress: state.progress,
     loading: ref(false),
     error: ref(undefined),
+    status: ref('live'),
     refresh: state.refresh,
   }),
 }))
@@ -41,6 +42,7 @@ describe('移动 Workflow 运行页', () => {
       snapshotAvailable: true,
       runStatus: 'RUNNING',
       workflowVersion: 3,
+      generatedAt: '2026-12-03T10:00:00Z',
       nodes: [
         {
           nodeCode: 'START',

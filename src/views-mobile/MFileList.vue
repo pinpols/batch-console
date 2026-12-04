@@ -102,11 +102,19 @@
             <span class="m-card__meta-key">{{ t('mobile.files.received') }}</span>
             {{ receivedAtLabel(row) }}
           </div>
-          <div v-if="row.traceId">
-            <span class="m-card__meta-key">{{ t('common.trace') }}</span>
-            <CopyableText class="m-file-trace" :text="String(row.traceId)" :copyable="false">
-              <span>{{ String(row.traceId).slice(0, 8) }}</span>
-            </CopyableText>
+          <div v-if="row.traceId" class="m-card__meta-wide">
+            <details class="m-file-trace">
+              <summary>
+                <span class="m-card__meta-key">{{ t('common.trace') }}</span>
+                <span class="m-file-trace__preview">{{ row.traceId }}</span>
+              </summary>
+              <div class="m-file-trace__details">
+                <code class="m-file-trace__full-value">{{ row.traceId }}</code>
+                <button type="button" class="m-btn m-file-trace__copy" @click="copy(row.traceId)">
+                  {{ t('common.copy') }}
+                </button>
+              </div>
+            </details>
           </div>
         </div>
       </div>
@@ -134,7 +142,7 @@
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MPickerSheet from '@/layout-mobile/MPickerSheet.vue'
-  import CopyableText from '@/components/common/CopyableText.vue'
+  import { useCopy } from '@/composables/useCopy'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useInfiniteList } from '@/composables/useInfiniteList'
@@ -146,6 +154,7 @@
   import { fmtDatetime } from '@/utils/datetime'
 
   const { t, te } = useI18n({ useScope: 'global' })
+  const { copy } = useCopy()
   const tenant = useTenantStore()
   const statusFilter = ref<string>('')
   const arrivalToday = ref(false)
@@ -287,7 +296,42 @@
     padding-block: 24px;
   }
 
-  .m-file-trace :deep(.copyable-text__inspect) {
+  .m-file-trace summary {
+    min-height: 44px;
+    padding-block: var(--space-xs);
+    cursor: pointer;
+  }
+
+  .m-file-trace summary .m-card__meta-key {
+    display: inline;
+    margin-inline-end: var(--space-xs);
+  }
+
+  .m-file-trace__preview {
+    display: inline-block;
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+  }
+
+  .m-file-trace__details {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  .m-file-trace__full-value {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  .m-file-trace__copy {
+    flex-shrink: 0;
     min-width: 44px;
     min-height: 44px;
   }

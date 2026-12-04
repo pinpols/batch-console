@@ -176,7 +176,7 @@ CROSS_BROWSER=1 npx playwright test --project=webkit --grep "@cross-browser"
 - **现象**:approve / republish / retry 按钮在 mock-mode 不渲染。
 - **推测**:`page.route('**/api/console/queries/approvals*')` 的 `**` 通配在某些参数组合下不命中(fetchAllPageItems 可能拼了额外的 query string)。
 - **缓解**:在 mobile-mocks.ts 加 `route.continue()` 兜底 + URL 调试日志;或切到 `E2E_REAL_BE=1` 跑。
-- **修复 TODO**:Day 0.5 余量内可做,但不阻塞 UAT(read-only 已覆盖)。
+- **修复余项**可在 Day 0.5 的剩余时间处理。只读验收已经覆盖，UAT 可继续。
 
 ### 6.2 BE 401 — global-setup 拿到 token,但 seed 上传 401
 
