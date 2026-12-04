@@ -1,7 +1,7 @@
 /**
  * 对抗"后端 Long 超过 JS Number.MAX_SAFE_INTEGER (2^53 - 1 = 9007199254740991)"的静默截断问题。
  *
- * 后端返回的 id / parent_id / related_file_id / trace_id 等很多字段声明为 int64。
+ * 后端返回的 id / parentId / relatedFileId / traceId 等很多字段声明为 int64。
  * PostgreSQL `bigserial` 通常从 1 开始、线性增长，要走到 2^53 需要 9 × 10^15 行；
  * 但 snowflake / twitter-style id 生成的就是 64-bit（时间戳 41 bit + 机器 10 bit + 序号 12 bit），
  * 这种场景下 id **一定**超 2^53。一旦前端 `JSON.parse` 读到，会静默四舍五入到最近的 2 的幂次，

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 Console API 字段 camelCase 同步
+
+- 同步后端 Console API 10 个 schema 的 camelCase 字段：血缘证据、通知渠道/规则/投递日志、批量窗口和文件详情。
+- 重新生成 `src/types/api.generated.ts`，更新通知、治理、血缘和文件中心调用方及相关测试。
+
 ## 2026-12-04 DOMPurify 安全更新
 
 - 将 DOMPurify 升级至 3.5.1，修复 GHSA-qm7q-q8h9-jg8q 与 GHSA-hrxw-jjj6-2g2j，并同步合规清单。

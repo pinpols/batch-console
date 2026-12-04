@@ -158,7 +158,7 @@
               <StatusTag :value="String(row.fileStatus ?? '')" category="file" />
             </template>
           </el-table-column>
-          <!-- 到达时间(file_record.created_at = 文件登记/到达时刻;dump 列名「到达时间」) -->
+          <!-- 到达时间(file_record.createdAt = 文件登记/到达时刻;dump 列名「到达时间」) -->
           <DatetimeColumn
             v-if="isColVisible('createdAt')"
             prop="createdAt"
@@ -208,25 +208,25 @@
       <el-descriptions v-if="detail" :column="isMobile ? 1 : 2" border size="small">
         <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
         <el-descriptions-item :label="t('fileList.detailTenant')">{{
-          detail.tenant_id ?? '—'
+          detail.tenantId ?? '—'
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('fileList.detailName')">{{
-          detail.file_name ?? '—'
+          detail.fileName ?? '—'
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('fileList.detailMime')">{{
-          detail.mime_type ?? '—'
+          detail.mimeType ?? '—'
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('fileList.detailStorageType')">{{
-          detail.storage_type ?? '—'
+          detail.storageType ?? '—'
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('fileList.detailBucket')">{{
-          detail.storage_bucket ?? '—'
+          detail.storageBucket ?? '—'
         }}</el-descriptions-item>
         <el-descriptions-item :label="t('fileList.detailPath')" :span="isMobile ? 1 : 2">
-          <span class="cell-mono">{{ detail.storage_path ?? '—' }}</span>
+          <span class="cell-mono">{{ detail.storagePath ?? '—' }}</span>
         </el-descriptions-item>
         <el-descriptions-item :label="t('fileList.detailMetadata')" :span="isMobile ? 1 : 2">
-          <JsonPreview :data="detail.metadata_json ?? null" />
+          <JsonPreview :data="detail.metadataJson ?? null" />
         </el-descriptions-item>
         <el-descriptions-item :label="t('fileList.detailRawResponse')" :span="isMobile ? 1 : 2">
           <JsonPreview :data="detail" />
@@ -826,7 +826,7 @@
   const auditRows = ref<ConsoleAuditLogResponse[]>([])
   const auditPage = ref(1)
   const auditPageSize = ref(15)
-  // 列表筛选默认锚到「近 7 天 + 全部状态」:文件 biz_date 多为 T-1 及更早,默认只看
+  // 列表筛选默认锚到「近 7 天 + 全部状态」:文件 bizDate 多为 T-1 及更早,默认只看
   // "今天单日"(start==end)常空屏(当天尚无文件到达时尤甚)。近 7 天更贴合运维诉求;
   // 需精确单日用户自行收窄。
   function recentRange(days = 7): [string, string] {

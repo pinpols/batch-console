@@ -28,7 +28,7 @@ const i18n = createI18n({
 })
 const record = {
   resultVersion: { id: 7, jobInstanceId: 42 },
-  jobInstance: { id: 42, job_code: 'daily' },
+  jobInstance: { id: 42, jobCode: 'daily' },
   pipelineInstances: [],
   fileRecords: [],
   dispatchRecords: [],
