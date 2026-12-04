@@ -5,10 +5,10 @@ import { buildLineageRelations } from './lineageRelations'
 const evidence = {
   resultVersion: { id: 7, jobInstanceId: 42 },
   coverage: { resultVersionId: 7, payloadFileId: 88, payloadFileResolved: true },
-  jobInstance: { id: 42, related_file_id: 88 },
-  pipelineInstances: [{ id: 12, related_job_instance_id: 42, file_id: 88 }],
+  jobInstance: { id: 42, relatedFileId: 88 },
+  pipelineInstances: [{ id: 12, relatedJobInstanceId: 42, fileId: 88 }],
   fileRecords: [{ id: 88 }],
-  dispatchRecords: [{ id: 99, file_id: 88, pipeline_instance_id: 12 }],
+  dispatchRecords: [{ id: 99, fileId: 88, pipelineInstanceId: 12 }],
 } as unknown as LineageEvidence
 
 describe('buildLineageRelations', () => {
@@ -17,11 +17,11 @@ describe('buildLineageRelations', () => {
     expect(result.relations).toEqual([
       { from: 'version:0', to: 'job:0', field: 'jobInstanceId' },
       { from: 'version:0', to: 'file:0', field: 'coverage.payloadFileId' },
-      { from: 'job:0', to: 'file:0', field: 'related_file_id' },
-      { from: 'pipeline:0', to: 'job:0', field: 'related_job_instance_id' },
-      { from: 'pipeline:0', to: 'file:0', field: 'file_id' },
-      { from: 'dispatch:0', to: 'pipeline:0', field: 'pipeline_instance_id' },
-      { from: 'dispatch:0', to: 'file:0', field: 'file_id' },
+      { from: 'job:0', to: 'file:0', field: 'relatedFileId' },
+      { from: 'pipeline:0', to: 'job:0', field: 'relatedJobInstanceId' },
+      { from: 'pipeline:0', to: 'file:0', field: 'fileId' },
+      { from: 'dispatch:0', to: 'pipeline:0', field: 'pipelineInstanceId' },
+      { from: 'dispatch:0', to: 'file:0', field: 'fileId' },
     ])
   })
 
@@ -42,8 +42,8 @@ describe('buildLineageRelations', () => {
       ...evidence,
       jobInstance: null,
       fileRecords: [{ id: 88 }, { id: 88 }],
-      pipelineInstances: [{ id: 9007199254740992, file_id: 88 }],
-      dispatchRecords: [{ id: 99, pipeline_instance_id: 9007199254740992, file_id: 88 }],
+      pipelineInstances: [{ id: 9007199254740992, fileId: 88 }],
+      dispatchRecords: [{ id: 99, pipelineInstanceId: 9007199254740992, fileId: 88 }],
     } as unknown as LineageEvidence
     const result = buildLineageRelations(changed)
     expect(result.relations).toEqual([])
@@ -55,13 +55,13 @@ describe('buildLineageRelations', () => {
     })
     expect(result.unresolved).toContainEqual({
       from: 'dispatch:0',
-      field: 'file_id',
+      field: 'fileId',
       reference: '88',
       reason: 'ambiguous',
     })
     expect(result.unresolved).toContainEqual({
       from: 'dispatch:0',
-      field: 'pipeline_instance_id',
+      field: 'pipelineInstanceId',
       reference: null,
       reason: 'invalidId',
     })
