@@ -1,6 +1,6 @@
 # 前端上线准入清单
 
-本文是 `batch-console` 发布前的准入矩阵。它补充 [`release-promotion.md`](./release-promotion.md) 和 [`ci.md`](./ci.md):CI 能自动挡住确定性问题,但上线前仍需要确认真实环境、角色、权限和主要业务链路。
+本表用于 `batch-console` 发布前逐项验收。按[前后端联合上线验收清单](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/go-live-readiness.md)记录同一 releaseId 的签收。候选和部署操作见[发布晋级](./release-promotion.md)，自动门禁见 [CI](./ci.md)。
 
 ## 准入结论口径
 
@@ -40,6 +40,13 @@
 | 账号治理 | ADMIN / TENANT_ADMIN | 四角色边界、批量开户、重置密码、停用和审计提示 |
 | 运维工具 | 全部角色按权限 | 时区、Cron、文件样本、重试时间线不越权修改业务状态 |
 
+### 联合签收的最小闭环
+
+- [ ] 在实际 staging 入口用四个正式角色和至少两个测试租户登录，验证会话过期、权限菜单、服务端拒绝及租户切换后的查询、导出与缓存。跨租户读取不得泄露数据，写入拒绝后核对业务状态、产物和审计。
+- [ ] 用真实页面完成配置预览/应用、Workflow 触发、审批或失败恢复。记录请求 ID、Workflow/Job ID 和 Trace ID，由后端回读终态及产物或外部回执。
+- [ ] 在已部署的同一候选上测移动值班主路径。iOS Safari 和 Android Chrome 核对账户抽屉、文件完整 Trace ID、Workflow 图节点、离线快照与刷新、告警和审批筛选。记录机型、系统与浏览器版本，并按[前端发布验收矩阵](../testing/release-acceptance-matrix.md)跑跨浏览器、键盘和无障碍检查。
+- [ ] 保留一页旧版本页面跨候选发布，验证刷新后能加载新资源。核对真实 Nginx/API 反代、同源认证、实时推送重连和恢复，回滚后重复登录和业务冒烟。
+
 ## 3. UI 与交互准入
 
 | 检查项 | 标准 |
@@ -66,7 +73,7 @@
 
 上线前报告至少包含:
 
-- 目标 commit / 镜像 digest / 环境 URL。
+- releaseId、前后端完整 commit SHA、镜像 digest、环境 URL 和实际部署证据。
 - 自动门禁状态,区分 pass、pending、skipped 和 failed。
 - 真实验收覆盖的角色、页面、核心流程和未覆盖项。
 - 已知风险、owner、回滚动作和是否阻断。
