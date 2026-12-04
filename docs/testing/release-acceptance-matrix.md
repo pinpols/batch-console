@@ -15,6 +15,7 @@
 | 调度快照空态、403、超时与恢复      | `e2e/error-states.spec.ts`、`e2e/error-recovery.spec.ts`                                     | 注入测试 + 真实后端恢复 | 不出现空白页且可恢复                        |
 | 失败运行重试与文件/实例/Trace 深链 | `e2e/flows-ui/03-job-fail-rerun-ui.spec.ts`、`e2e/page-polish-deeplinks.spec.ts`             | 真实失败实例            | 三类来源均回到对应业务对象                  |
 | 隐藏页、二级页、返回链路           | `e2e/smoke.spec.ts`、`e2e/cross-navigation.spec.ts`、`e2e/navigation.spec.ts`                | 真实后端                | 路由可达、权限正确、返回上下文不丢          |
+| 租户配置包上传、预检及应用 | `e2e/excel-import.spec.ts`（`@release-required`） | 同版真实后端和 ta 种子包 | 确认框租户与文件、实际上传目标和应用结果一致，应用后通过独立作业查询回读种子配置 |
 | 维护写冻结与恢复                   | `src/api/interceptors.maintenance.test.ts` + `npm run test:e2e:maintenance` 独占真实后端切换 | 后端维护端点            | 前端不发写请求，后端仍为最终防线            |
 | 空态、错误态、加载态               | `e2e/all-pages-zero-error.spec.ts`、`e2e/error-states.spec.ts`                               | 真实或明确注入          | 空数据不伪装成接口失败                      |
 | 键盘与可访问性                     | `e2e/keyboard-flow.spec.ts`、`e2e/a11y.spec.ts`                                              | staging                 | 无阻断级 axe 违规，焦点可达                 |
@@ -31,6 +32,8 @@
 - 审批、重放、停用、删除等破坏性动作使用隔离的 `e2e-*` 数据，并由 teardown 清理。
 
 ## 每轮执行记录
+
+主 Playwright 配置收集 `e2e/**/*.spec.ts`，同目录下的 Vitest `*.test.ts` 夹具测试仍由 Vitest 执行，视觉用例由独立配置执行。发布前可先运行 `E2E_SKIP_GLOBAL_SETUP=1 npm run test:e2e:all -- --list` 检查收集。
 
 执行命令、结果、代码基线、目标环境、数据/角色范围及未覆盖项写入当次日期报告，并在有交付时同步 PR 与 CI 证据。`npm run verify:local` 只证明无后端门禁；
 真实业务链路需要 `bash scripts/local/fe-acceptance.sh` 或 staging gate 在目标环境中的实际结果，且仅对报告声明的场景范围有效。
