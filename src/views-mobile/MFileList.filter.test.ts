@@ -4,8 +4,12 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import MFileList from './MFileList.vue'
 
-const mocks = vi.hoisted(() => ({ list: vi.fn().mockResolvedValue({ records: [], total: 0 }) }))
+const mocks = vi.hoisted(() => ({
+  list: vi.fn().mockResolvedValue({ records: [], total: 0 }),
+  copy: vi.fn(),
+}))
 let provideEnums = true
+vi.mock('@/composables/useCopy', () => ({ useCopy: () => ({ copy: mocks.copy }) }))
 vi.mock('@/api/file', () => ({ fileApi: { list: mocks.list } }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => ({ tenantId: 'tenant-a' }) }))
 vi.mock('@/composables/useTenantReload', () => ({ useTenantReload: (load: () => void) => load() }))
@@ -52,7 +56,6 @@ describe('移动文件状态筛选', () => {
           MPullRefresh: { template: '<div><slot /></div>' },
           MSkeleton: true,
           MPickerSheet: pickerSheet,
-          ElPopover: { template: '<span><slot name="reference" /></span>' },
           ElIcon: true,
         },
       },
@@ -63,7 +66,10 @@ describe('移动文件状态筛选', () => {
       const trace = cards[0].get('details.m-file-trace')
       expect(trace.get('summary').text()).toContain(traceId.slice(0, 8))
       expect(trace.get('.m-file-trace__full-value').text()).toBe(traceId)
-      expect(trace.get('button.m-file-trace__copy').text()).toBe('common.copy')
+      const copyButton = trace.get('button.m-file-trace__copy')
+      expect(copyButton.text()).toBe('common.copy')
+      await copyButton.trigger('click')
+      expect(mocks.copy).toHaveBeenCalledExactlyOnceWith(traceId)
       expect(cards[1].find('details.m-file-trace').exists()).toBe(false)
     } finally {
       wrapper.unmount()
