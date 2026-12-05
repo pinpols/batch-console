@@ -42,7 +42,7 @@
             <el-form-item :label="t('monitor.runListWorkflowLabel')">
               <el-select
                 class="query-w-200"
-                v-model="workflowCode"
+                v-model="filterDraft.workflowCode"
                 clearable
                 filterable
                 allow-create
@@ -60,7 +60,7 @@
             <el-form-item :label="t('monitor.runListStatusLabel')">
               <MetaSelect
                 class="query-w-200"
-                v-model="runStatus"
+                v-model="filterDraft.runStatus"
                 clearable
                 filterable
                 enum-key="workflowRunStatus"
@@ -71,7 +71,7 @@
             <el-form-item :label="t('monitor.runListTraceIdLabel')">
               <TraceIdInput
                 class="query-w-240"
-                v-model="traceId"
+                v-model="filterDraft.traceId"
                 :go-to="false"
                 :placeholder="t('monitor.runListTraceIdPlaceholder')"
               />
@@ -186,7 +186,7 @@
 
 <script setup lang="ts">
   import { Eye } from '@lucide/vue'
-  import { ref, computed, watch } from 'vue'
+  import { ref, reactive, computed, watch } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
 
@@ -233,26 +233,26 @@
   }
   const page = ref(positiveQueryNumber(route.query.page, 1))
   const pageSize = ref(positiveQueryNumber(route.query.pageSize, 15))
-  const workflowCode = ref(String(route.query.workflowCode ?? ''))
-  const runStatus = ref(String(route.query.status ?? ''))
-  const traceId = ref(String(route.query.traceId ?? ''))
+  const filterDraft = reactive({
+    workflowCode: trimmedText(route.query.workflowCode),
+    runStatus: trimmedText(route.query.status),
+    traceId: trimmedText(route.query.traceId),
+  })
+  const appliedFilters = ref({ ...filterDraft })
   const workflowCodeOptions = ref<string[]>([])
 
   const auth = useAuthStore()
   const savedFilters = useSavedFilters({
     pageKey: 'workflow-runs',
     userId: () => auth.userInfo?.userId,
-    getCurrent: () => ({
-      workflowCode: workflowCode.value,
-      runStatus: runStatus.value,
-      traceId: traceId.value,
-    }),
+    getCurrent: () => ({ ...appliedFilters.value }),
     apply: (f) => {
-      workflowCode.value = String(f.workflowCode ?? '')
-      runStatus.value = String(f.runStatus ?? '')
-      traceId.value = String(f.traceId ?? '')
-      page.value = 1
-      void load()
+      Object.assign(filterDraft, {
+        workflowCode: trimmedText(f.workflowCode),
+        runStatus: trimmedText(f.runStatus),
+        traceId: trimmedText(f.traceId),
+      })
+      void applyFilters()
     },
   })
 
@@ -318,12 +318,12 @@
       // 名称列只依赖缓存，失败不影响运行列表和服务端编码筛选。
       void loadWorkflowCodes().catch(() => undefined)
       if (!listScope.isCurrent(scope)) return
-      const code = trimmedText(workflowCode.value)
+      const { workflowCode, runStatus, traceId } = appliedFilters.value
       const pr = await instanceApi.workflowRuns({
         tenantId: scope.tenantId,
-        workflowCode: code || undefined,
-        runStatus: trimmedText(runStatus.value) || undefined,
-        traceId: trimmedText(traceId.value) || undefined,
+        workflowCode: workflowCode || undefined,
+        runStatus: runStatus || undefined,
+        traceId: traceId || undefined,
         page: page.value,
         pageSize: pageSize.value,
       })
@@ -339,25 +339,27 @@
     }
   }
 
+  function applyFilters() {
+    appliedFilters.value = {
+      workflowCode: trimmedText(filterDraft.workflowCode),
+      runStatus: trimmedText(filterDraft.runStatus),
+      traceId: trimmedText(filterDraft.traceId),
+    }
+    page.value = 1
+    return load()
+  }
+
   function search() {
-    return runSearch(async () => {
-      page.value = 1
-      await load()
-    })
+    return runSearch(applyFilters)
   }
 
   // 工作流 / 状态 / 链路任一筛选生效时，空表是筛选造成的
-  const hasRunFilters = computed(() =>
-    Boolean(workflowCode.value || runStatus.value || traceId.value),
-  )
+  const hasRunFilters = computed(() => Object.values(appliedFilters.value).some(Boolean))
 
   function resetQueryBar() {
-    return runReset(async () => {
-      workflowCode.value = ''
-      runStatus.value = ''
-      traceId.value = ''
-      page.value = 1
-      await load()
+    return runReset(() => {
+      Object.assign(filterDraft, { workflowCode: '', runStatus: '', traceId: '' })
+      return applyFilters()
     })
   }
 
@@ -374,6 +376,7 @@
   watch(
     () => tenant.tenantId,
     () => {
+      Object.assign(filterDraft, appliedFilters.value)
       page.value = 1
       rows.value = []
       total.value = 0
@@ -394,14 +397,15 @@
   // URL state:筛选 + 分页 round-trip,详情页 back 返回不丢上下文
   function syncFiltersToUrl() {
     const params: Record<string, string> = {}
-    if (workflowCode.value) params.workflowCode = workflowCode.value
-    if (runStatus.value) params.status = runStatus.value
-    if (traceId.value) params.traceId = traceId.value
+    const { workflowCode, runStatus, traceId } = appliedFilters.value
+    if (workflowCode) params.workflowCode = workflowCode
+    if (runStatus) params.status = runStatus
+    if (traceId) params.traceId = traceId
     if (page.value > 1) params.page = String(page.value)
     if (pageSize.value !== 15) params.pageSize = String(pageSize.value)
     void router.replace({ query: params })
   }
-  watch([workflowCode, runStatus, traceId, page, pageSize], syncFiltersToUrl)
+  watch([appliedFilters, page, pageSize], syncFiltersToUrl)
 </script>
 
 <style scoped>

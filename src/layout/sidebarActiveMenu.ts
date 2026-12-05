@@ -14,6 +14,8 @@ const hiddenParents: Record<string, string> = {
   '/observability/lineage': '/observability/trace',
   '/workflow/designer': '/workflow/definitions',
   '/ops/batch-day-replay': '/scheduler/batch-days',
+  '/governance/windows': '/scheduler/batch-days',
+  '/governance/queues': '/scheduler/snapshot',
   '/observability/operation-audits': '/observability/audit',
   '/observability/audits': '/observability/audit',
   '/system/parameters': '/system/settings',

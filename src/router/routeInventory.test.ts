@@ -30,17 +30,16 @@ describe('route inventory', () => {
     inventory.flatMap((item) => [item.path, item.path.replace(/\/:\w+\?$/, '')]),
   )
 
-  it('暴露有权限的资源治理入口并保留各自权限', () => {
+  it('保留资源治理入口和各自权限，窗口与队列从任务页进入', () => {
     const items = navigationGroups.flatMap((group) => group.children)
-    for (const path of ['/governance/queues', '/governance/windows', '/governance/calendars']) {
-      expect(items.find((item) => item.path === path)?.hidden).not.toBe(true)
+    for (const path of ['/governance/queues', '/governance/windows']) {
+      const entry = items.find((item) => item.path === path)
+      expect(entry?.hidden).toBe(true)
+      expect(entry?.minRole).toBe('ADMIN')
     }
-    expect(items.find((item) => item.path === '/governance/queues')?.minRole).toBe('ADMIN')
-    expect(items.find((item) => item.path === '/governance/windows')?.minRole).toBe('ADMIN')
-    expect(items.find((item) => item.path === '/governance/calendars')?.authorities).toEqual([
-      'ROLE_ADMIN',
-      'ROLE_TENANT_ADMIN',
-    ])
+    const calendars = items.find((item) => item.path === '/governance/calendars')
+    expect(calendars?.hidden).not.toBe(true)
+    expect(calendars?.authorities).toEqual(['ROLE_ADMIN', 'ROLE_TENANT_ADMIN'])
   })
 
   it('旧路径重定向保留查询参数并落到目标页签', () => {
@@ -101,8 +100,8 @@ describe('route inventory', () => {
     const navigationPaths = navigationItems.map((item) => item.path)
 
     expect(navigationPaths).toHaveLength(48)
-    expect(navigationItems.filter((item) => !item.hidden)).toHaveLength(32)
-    expect(navigationItems.filter((item) => item.hidden)).toHaveLength(16)
+    expect(navigationItems.filter((item) => !item.hidden)).toHaveLength(30)
+    expect(navigationItems.filter((item) => item.hidden)).toHaveLength(18)
     expect(navigationPaths).not.toContain('/runs')
     expect(navigationPaths.filter((path) => !routePaths.has(path))).toEqual([])
     expect(navigationPaths).not.toContain('/jobs/pipelines')

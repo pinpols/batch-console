@@ -3999,10 +3999,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@intlify/core-base@11.4.14",
+      "bom-ref": "pkg:npm/@intlify/core-base@11.4.25",
       "name": "@intlify/core-base",
-      "version": "11.4.14",
-      "purl": "pkg:npm/@intlify/core-base@11.4.14",
+      "version": "11.4.25",
+      "purl": "pkg:npm/@intlify/core-base@11.4.25",
       "licenses": [
         {
           "license": {
@@ -4014,16 +4014,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@intlify/core-base/-/core-base-11.4.14.tgz"
+          "url": "https://registry.npmjs.org/@intlify/core-base/-/core-base-11.4.25.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@intlify/devtools-types@11.4.14",
+      "bom-ref": "pkg:npm/@intlify/devtools-types@11.4.25",
       "name": "@intlify/devtools-types",
-      "version": "11.4.14",
-      "purl": "pkg:npm/@intlify/devtools-types@11.4.14",
+      "version": "11.4.25",
+      "purl": "pkg:npm/@intlify/devtools-types@11.4.25",
       "licenses": [
         {
           "license": {
@@ -4035,16 +4035,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@intlify/devtools-types/-/devtools-types-11.4.14.tgz"
+          "url": "https://registry.npmjs.org/@intlify/devtools-types/-/devtools-types-11.4.25.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@intlify/message-compiler@11.4.14",
+      "bom-ref": "pkg:npm/@intlify/message-compiler@11.4.25",
       "name": "@intlify/message-compiler",
-      "version": "11.4.14",
-      "purl": "pkg:npm/@intlify/message-compiler@11.4.14",
+      "version": "11.4.25",
+      "purl": "pkg:npm/@intlify/message-compiler@11.4.25",
       "licenses": [
         {
           "license": {
@@ -4056,16 +4056,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@intlify/message-compiler/-/message-compiler-11.4.14.tgz"
+          "url": "https://registry.npmjs.org/@intlify/message-compiler/-/message-compiler-11.4.25.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@intlify/shared@11.4.14",
+      "bom-ref": "pkg:npm/@intlify/shared@11.4.25",
       "name": "@intlify/shared",
-      "version": "11.4.14",
-      "purl": "pkg:npm/@intlify/shared@11.4.14",
+      "version": "11.4.25",
+      "purl": "pkg:npm/@intlify/shared@11.4.25",
       "licenses": [
         {
           "license": {
@@ -4077,7 +4077,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@intlify/shared/-/shared-11.4.14.tgz"
+          "url": "https://registry.npmjs.org/@intlify/shared/-/shared-11.4.25.tgz"
         }
       ]
     },
@@ -18720,10 +18720,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/vue-i18n@11.4.14",
+      "bom-ref": "pkg:npm/vue-i18n@11.4.25",
       "name": "vue-i18n",
-      "version": "11.4.14",
-      "purl": "pkg:npm/vue-i18n@11.4.14",
+      "version": "11.4.25",
+      "purl": "pkg:npm/vue-i18n@11.4.25",
       "licenses": [
         {
           "license": {
@@ -18735,7 +18735,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/vue-i18n/-/vue-i18n-11.4.14.tgz"
+          "url": "https://registry.npmjs.org/vue-i18n/-/vue-i18n-11.4.25.tgz"
         }
       ]
     },
@@ -19857,10 +19857,10 @@
         "pkg:npm/@iconify-json/simple-icons@1.2.97",
         "pkg:npm/@iconify/types@2.0.0",
         "pkg:npm/@iconify/utils@3.1.7",
-        "pkg:npm/@intlify/core-base@11.4.14",
-        "pkg:npm/@intlify/devtools-types@11.4.14",
-        "pkg:npm/@intlify/message-compiler@11.4.14",
-        "pkg:npm/@intlify/shared@11.4.14",
+        "pkg:npm/@intlify/core-base@11.4.25",
+        "pkg:npm/@intlify/devtools-types@11.4.25",
+        "pkg:npm/@intlify/message-compiler@11.4.25",
+        "pkg:npm/@intlify/shared@11.4.25",
         "pkg:npm/@isaacs/nonrecursive-glob-match@1.1.0",
         "pkg:npm/@jridgewell/gen-mapping@0.3.13",
         "pkg:npm/@jridgewell/remapping@2.3.5",
@@ -20558,7 +20558,7 @@
         "pkg:npm/vue-demi@0.14.10",
         "pkg:npm/vue-echarts@8.3.2",
         "pkg:npm/vue-eslint-parser@10.4.1",
-        "pkg:npm/vue-i18n@11.4.14",
+        "pkg:npm/vue-i18n@11.4.25",
         "pkg:npm/vue-router@5.4.0",
         "pkg:npm/vue-tsc@3.3.13",
         "pkg:npm/w3c-keyname@2.2.8",
