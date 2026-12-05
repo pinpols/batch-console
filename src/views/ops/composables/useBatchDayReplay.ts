@@ -1094,7 +1094,6 @@ export function useBatchDayReplay() {
   )
 
   useTenantReload(() => {
-    rangeDrawerOpen.value = false
     rangeVersionIdsText.value = ''
     submitForm.tenantId = tenant.tenantId
     jobCodeOptions.value = []
