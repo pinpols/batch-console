@@ -37,7 +37,7 @@
           <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
           <span>{{ fmt(row.createdAt) }}</span>
         </div>
-        <div v-if="row.traceId" class="m-card__meta-wide">
+        <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline">
           <span class="m-card__meta-key">{{ t('common.trace') }}</span>
           <button
             type="button"

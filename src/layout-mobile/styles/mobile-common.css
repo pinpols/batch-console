@@ -524,7 +524,68 @@ html.dark .m-card {
   padding: 0 18px;
 }
 
+.m-run-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 8px 10px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ios-fill-quaternary);
+}
+
+.m-run-meta__group {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 6px;
+}
+
+.m-run-meta__times {
+  align-self: stretch;
+  border-inline-start: 1px solid color-mix(in srgb, var(--ios-label-tertiary) 40%, transparent);
+  padding-inline-start: 10px;
+}
+
+.m-run-meta__item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.m-run-meta__item .m-card__meta-key {
+  flex-shrink: 0;
+  margin-right: 0;
+  font-size: 11px;
+  color: var(--ios-label-tertiary);
+}
+
+.m-run-meta__value {
+  min-width: 0;
+  text-align: end;
+  overflow-wrap: anywhere;
+  color: var(--ios-label-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
 /* 奇数元信息字段横向整行铺平，消除两列网格右下角空洞 */
+.m-meta-copy {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ios-blue);
+  cursor: pointer;
+}
+
 .m-card__meta > .m-card__meta-inline {
   flex-direction: row;
   align-items: baseline;
@@ -666,6 +727,15 @@ html.dark .m-copy-text {
 
 .m-card__actions:empty {
   display: none;
+}
+
+.m-card__actions > .m-btn:only-child {
+  flex: 0 1 auto;
+  margin-inline: auto;
+  min-width: 44px;
+  min-height: 32px;
+  padding-inline: 9px;
+  font-size: 12px;
 }
 
 /* 同卡内连续两组操作栏（如排障入口 + 处置按钮）不重复画第二条分割线 */
