@@ -165,6 +165,11 @@
                   </span>
                   <span class="mobile-appbar__val-pill">{{ localeLabel }}</span>
                 </button>
+                <MobileNotificationSetting
+                  :key="JSON.stringify([tenant.tenantId, auth.userInfo?.username])"
+                  :tenant-id="tenant.tenantId"
+                  :username="auth.userInfo?.username || ''"
+                />
               </div>
 
               <el-divider class="mobile-appbar__divider" />
@@ -244,6 +249,7 @@
   import { listTenants, type Tenant } from '@/api/tenants'
   import { rankTenantsByKeyword } from '@/components/common/tenantSearchRank'
   import MPickerSheet, { type MobilePickerOption } from './MPickerSheet.vue'
+  import MobileNotificationSetting from './MobileNotificationSetting.vue'
   import { confirmActionSheet } from './MActionSheet'
   import { useMobileTopSearchState } from './useMobileTopSearch'
   import { useMobileDialogFocus } from './useMobileDialogFocus'

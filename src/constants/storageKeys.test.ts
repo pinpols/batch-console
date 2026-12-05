@@ -25,6 +25,7 @@ describe('STORAGE_KEYS', () => {
       batchDayGovernanceRecoveryPrefix: 'batch-console:batch-day-governance:',
       configSyncRecoveryPrefix: 'batch-console:config-sync-recovery:',
       configBatchRecoveryPrefix: 'batch-console:config-batch-recovery:',
+      devicePushBinding: 'batch-console:device-push-binding',
     })
   })
 })

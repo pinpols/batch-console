@@ -100,10 +100,7 @@
         >
           <div class="m-card__row">
             <div class="m-card__title">
-              {{ resolveEnumLabel('approvalType', row.approvalType) }}
-              <template v-if="row.actionType && row.actionType !== row.approvalType">
-                · {{ resolveEnumLabel('approvalActionType', row.actionType) }}
-              </template>
+              {{ approvalTitle(row) }}
             </div>
             <span :class="['m-chip', statusChipClass(row.approvalStatus)]">
               {{ resolveEnumLabel('approvalStatus', row.approvalStatus) }}
@@ -307,6 +304,14 @@
 
   function fmt(ts?: string | null) {
     return fmtDatetime(ts)
+  }
+
+  function approvalTitle(row: ConsoleApprovalCommandResponse) {
+    const typeLabel = resolveEnumLabel('approvalType', row.approvalType)
+    if (!row.actionType || row.actionType === row.approvalType) return typeLabel
+    const actionLabel = resolveEnumLabel('approvalActionType', row.actionType)
+    if (!actionLabel || actionLabel === typeLabel) return typeLabel
+    return `${typeLabel} · ${actionLabel}`
   }
 
   function isPending(row: ConsoleApprovalCommandResponse) {

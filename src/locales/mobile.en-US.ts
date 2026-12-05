@@ -118,6 +118,15 @@ export default {
     republishNotReset: 'Event was not reset; it may no longer be eligible',
     republishConfirmTitle: 'Republish outbox',
     republishConfirmText: 'Republish event #{id}?',
+    eventTypes: {
+      WORKFLOW_TERMINAL: 'Workflow terminal event',
+      JOB_TERMINAL: 'Job terminal event',
+      JOB_SUCCESS: 'Job succeeded',
+      JOB_FAILED: 'Job failed',
+      WORKFLOW_SUCCESS: 'Workflow succeeded',
+      WORKFLOW_FAILED: 'Workflow failed',
+      ALERT_ESCALATED: 'Alert escalated',
+    },
   },
   executionLog: {
     title: 'Execution log',
@@ -322,6 +331,23 @@ export default {
     legacyNoApprovalNo: 'This request has no approval number and is read-only',
   },
   appBar: {
+    notifications: 'Notifications',
+    pushState: {
+      off: 'Enable',
+      on: 'On · Turn off',
+      denied: 'Blocked',
+      unsupported: 'Unavailable',
+    },
+    pushHint: {
+      denied: 'Allow notifications in your browser’s site settings.',
+      unsupported:
+        'Push is unavailable in this browser. On iOS, open the app from your Home Screen.',
+      'not-standalone':
+        'Add this app to your Home Screen and open it there to enable notifications.',
+      'no-worker': 'Push is unavailable in this build. Use a push-enabled release.',
+      default: 'Permission was not granted. Notifications remain off.',
+      error: 'Could not update notifications. Check service availability and try again.',
+    },
     back: 'Back',
     accountMenu: 'Account menu',
     quickSearch: 'Quick search',

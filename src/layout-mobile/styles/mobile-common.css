@@ -395,25 +395,59 @@ html.dark .m-card {
 }
 
 .m-card__title {
-  font-size: 15.5px;
+  font-family:
+    'PingFang SC', 'Hiragino Sans GB', 'SF Pro Text', -apple-system, BlinkMacSystemFont,
+    'Helvetica Neue', sans-serif;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ios-label-primary);
-  line-height: 1.32;
+  line-height: 1.4;
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: normal;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 72%);
+}
+
+html.dark .m-card__title {
+  color: color-mix(in srgb, var(--ios-label-primary) 96%, #ffffff 4%);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 42%);
+}
+
+.m-card__title .m-copy-text {
+  min-height: 0;
+  padding: 0;
+  line-height: inherit;
+  vertical-align: baseline;
 }
 
 .m-card__sub {
+  font-family:
+    'PingFang SC', 'Hiragino Sans GB', 'SF Pro Text', -apple-system, BlinkMacSystemFont,
+    'Helvetica Neue', sans-serif;
   font-size: 12px;
-  color: var(--ios-label-tertiary);
-  margin-top: 2px;
+  color: color-mix(in srgb, var(--ios-label-secondary) 72%, var(--ios-label-tertiary));
+  margin-top: 3px;
   font-weight: 400;
-  line-height: 1.32;
+  line-height: 1.4;
+  letter-spacing: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.m-card__sub .m-copy-text {
+  min-height: 0;
+  padding: 0;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+
+html.dark .m-card__sub {
+  color: color-mix(in srgb, var(--ios-label-secondary) 68%, var(--ios-label-tertiary));
 }
 
 /* 高密度紧凑元信息盒：两列单元格改为左右单行「标签 + 数值」，压缩纵向高度约 45% 且条理清晰 */
@@ -421,7 +455,7 @@ html.dark .m-card {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 10px;
-  margin-top: 6px;
+  margin-top: 8px;
   padding: 6px 9px;
   border-radius: 11px;
   background: color-mix(in srgb, var(--ios-fill-quaternary) 85%, transparent);
@@ -711,31 +745,20 @@ html.dark .m-copy-text {
   text-decoration-color: rgb(235 235 245 / 30%);
 }
 
+/* ── 卡片底部操作区：右对齐紧凑胶囊，统一单/多按钮尺寸与克制层级 ── */
 .m-card__actions {
   display: flex;
-  gap: 6px;
-  margin-top: 7px;
-  padding-top: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid var(--m-border-subtle);
-}
-
-.m-card__actions .m-btn {
-  min-height: 34px;
-  padding: 0 10px;
-  font-size: 13px;
 }
 
 .m-card__actions:empty {
   display: none;
-}
-
-.m-card__actions > .m-btn:only-child {
-  flex: 0 1 auto;
-  margin-inline: auto;
-  min-width: 44px;
-  min-height: 32px;
-  padding-inline: 9px;
-  font-size: 12px;
 }
 
 /* 同卡内连续两组操作栏（如排障入口 + 处置按钮）不重复画第二条分割线 */
@@ -954,6 +977,108 @@ html.dark .m-btn--plain-danger {
 
 .m-btn--plain-danger {
   --m-btn-tone: var(--ios-red);
+}
+
+/* ── 卡片底部操作按钮：像素级统一尺寸（84px × 30px 基准）、视觉克制 ── */
+.m-card__actions .m-btn {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: 30px;
+  min-height: 30px;
+  min-width: 84px;
+  padding: 0 10px;
+  gap: 4px;
+  border-radius: var(--m-radius-pill);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  background: var(--ios-fill-quaternary);
+  color: var(--ios-label-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-border) 82%, transparent);
+}
+
+html.dark .m-card__actions .m-btn {
+  background: color-mix(in srgb, var(--ios-fill-tertiary) 80%, transparent);
+  color: var(--ios-label-primary);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%);
+}
+
+.m-card__actions .m-btn svg,
+.m-card__actions .m-btn .el-icon {
+  width: 13px;
+  height: 13px;
+  font-size: 13px;
+  opacity: 0.88;
+}
+
+/* 卡片内主操作：去掉高饱和渐变与厚重阴影，保留清晰但不刺眼的纯色胶囊 */
+.m-card__actions .m-btn--primary {
+  background: var(--ios-blue);
+  color: var(--ios-on-accent);
+  font-weight: 600;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ios-blue) 20%, transparent);
+}
+
+html.dark .m-card__actions .m-btn--primary {
+  background: var(--ios-blue);
+  color: var(--ios-on-accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 28%);
+}
+
+.m-card__actions .m-btn--danger {
+  background: var(--ios-red);
+  color: var(--ios-on-danger);
+  font-weight: 600;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ios-red) 18%, transparent);
+}
+
+html.dark .m-card__actions .m-btn--danger {
+  background: var(--ios-red);
+  color: var(--ios-on-danger);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 28%);
+}
+
+/* 卡片内语义次操作：极轻语义底色 + 细腻描边，多按钮并排干净不花哨 */
+.m-card__actions .m-btn--plain-primary,
+.m-card__actions .m-btn--plain-success,
+.m-card__actions .m-btn--plain-warning,
+.m-card__actions .m-btn--plain-danger {
+  background: color-mix(in srgb, var(--m-btn-tone) 7%, transparent);
+  color: var(--m-btn-tone);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-btn-tone) 18%, transparent);
+}
+
+.m-card__actions .m-btn--plain-success {
+  color: color-mix(in srgb, var(--ios-green) 86%, #000 14%);
+}
+
+.m-card__actions .m-btn--plain-warning {
+  color: color-mix(in srgb, var(--ios-orange) 84%, #000 16%);
+}
+
+html.dark .m-card__actions .m-btn--plain-primary,
+html.dark .m-card__actions .m-btn--plain-success,
+html.dark .m-card__actions .m-btn--plain-warning,
+html.dark .m-card__actions .m-btn--plain-danger {
+  background: color-mix(in srgb, var(--m-btn-tone) 12%, transparent);
+  color: var(--m-btn-tone);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-btn-tone) 24%, transparent);
+}
+
+html.dark .m-card__actions .m-btn--plain-primary {
+  color: var(--ios-blue-strong);
+}
+
+html.dark .m-card__actions .m-btn--plain-danger {
+  color: color-mix(in srgb, var(--ios-red) 82%, #ffffff 18%);
+}
+
+.m-card__actions .m-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
 }
 
 /* ── 指标网格:工作台用 ────────────────────────────────────── */
@@ -1874,7 +1999,10 @@ html.dark .m-batch-bar {
 
 .m-batch-bar__btn {
   flex: 0 0 auto;
-  min-height: 34px;
-  padding: 0 14px;
-  font-size: 12.5px;
+  height: 30px;
+  min-height: 30px;
+  min-width: 84px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 12px;
 }

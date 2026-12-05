@@ -77,7 +77,7 @@
               {{ resolveEnumLabel('severity', row.severity) }}
             </span>
           </div>
-          <div class="m-card__sub">{{ row.serviceName }} · {{ row.alertType }}</div>
+          <div v-if="alertSubtitle(row)" class="m-card__sub">{{ alertSubtitle(row) }}</div>
           <div class="m-card__meta">
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('common.status') }}</span>
@@ -317,6 +317,14 @@
 
   function fmt(ts?: string | null) {
     return fmtDatetime(ts)
+  }
+
+  function alertSubtitle(row: ConsoleAlertEventResponse) {
+    const title = (row.title || row.alertType || '').trim()
+    const parts: string[] = []
+    if (row.serviceName && !title.includes(row.serviceName)) parts.push(row.serviceName)
+    if (row.alertType && !title.includes(row.alertType)) parts.push(row.alertType)
+    return parts.join(' · ')
   }
 
   function severityChipClass(sev?: string | null) {
