@@ -24,6 +24,11 @@
         />
         <div class="field-hint">{{ t('tenantBatchCreateDialog.tenantsHint') }}</div>
       </el-form-item>
+      <el-table v-if="previewRows.length" :data="previewRows" size="small" max-height="220">
+        <el-table-column prop="tenantId" :label="t('tenantFormDialog.fieldTenantId')" />
+        <el-table-column prop="tenantName" :label="t('tenantFormDialog.fieldTenantName')" />
+        <el-table-column prop="description" :label="t('tenantFormDialog.fieldDescription')" />
+      </el-table>
       <el-form-item :label="t('tenantBatchCreateDialog.fieldPrefix')" prop="usernamePrefix">
         <el-input
           v-model="form.usernamePrefix"
@@ -154,9 +159,8 @@
           }
           for (const [index, item] of items.entries()) {
             if (!item.tenantId || !item.tenantName) {
-              const rowLabel = item.tenantId || t('tenantBatchCreateDialog.ruleLineEmpty')
               const validationMessage = t('tenantBatchCreateDialog.ruleLineMissing', {
-                row: rowLabel,
+                row: lineNumbers[index],
               })
               const validationError = new Error(validationMessage)
               return cb(validationError)
@@ -197,12 +201,16 @@
     const trimmedLines = lines.map((line) => line.trim())
     const nonEmptyLines = trimmedLines.filter(Boolean)
     return nonEmptyLines.map((line) => {
-      const rawFields = line.split(',')
-      const trimmedFields = rawFields.map((field) => field.trim())
-      const [tenantId = '', tenantName = '', description] = trimmedFields
-      return { tenantId, tenantName, description: description || undefined }
+      const [id = '', name = '', ...rest] = line.split(',')
+      return {
+        tenantId: id.trim(),
+        tenantName: name.trim(),
+        description: rest.join(',').trim() || undefined,
+      }
     })
   }
+
+  const previewRows = computed(() => parseTenants(form.tenantsText))
 
   // useAsyncAction:连点抗抖,完成后 300ms 内 :loading 仍 true,防止用户在 emit
   // 关闭弹窗的动画期间二次点击触发重复批量创建

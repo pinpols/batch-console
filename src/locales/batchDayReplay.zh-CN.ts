@@ -94,6 +94,7 @@ const batchDayReplay = {
   rangeDisposition: { READY: '有候选项', NO_CANDIDATES: '无候选项', CALENDAR_BLOCKED: '日历限制' },
   rangeMissingRequired: '请填写日历、日期范围和原因',
   invalidRange: '开始日期不能晚于结束日期',
+  invalidVersionIds: '无效版本 ID：{ids}',
   rangeVersionIdsHint: '输入区间内要晋升的结果版本 ID，使用空格或逗号分隔。',
   colFailed: '失败',
   noSessions: '暂无会话',

@@ -8,6 +8,14 @@
       </template>
     </PageHeader>
 
+    <el-drawer
+      v-if="myRequestsOpen"
+      v-model="myRequestsOpen"
+      :title="t('selfServicePanel.headerMyApprovals')"
+      destroy-on-close
+    >
+      <SelfServiceMyRequests />
+    </el-drawer>
     <SectionCard>
       <div class="service-catalog">
         <!-- 照设计 proto-selfservice dump:卡片整卡可点,tone 图标块 + 标题/描述 + 底部「发起 →」式链接 -->
@@ -64,8 +72,11 @@
       @closed="onDrawerClosed"
     >
       <SelfServiceQuotaChangeTab v-if="drawerKey === 'quotaChange'" />
-      <SelfServiceRerunTab v-else-if="drawerKey === 'rerun'" />
-      <SelfServiceCompensationTab v-else-if="drawerKey === 'compensation'" />
+      <SelfServiceRerunTab v-else-if="drawerKey === 'rerun'" @view-approvals="goMyApprovals" />
+      <SelfServiceCompensationTab
+        v-else-if="drawerKey === 'compensation'"
+        @view-approvals="goMyApprovals"
+      />
       <SelfServiceNotifSubsTab v-else-if="drawerKey === 'notifSubs'" />
       <SelfServiceMyAuditsTab v-else-if="drawerKey === 'myAudits'" />
       <SelfServiceTriggerPauseTab v-else-if="drawerKey === 'triggerPause'" />
@@ -96,6 +107,7 @@
   import SectionCard from '@/components/common/SectionCard.vue'
   import SelfServiceQuotaTab from './components/SelfServiceQuotaTab.vue'
   import SelfServiceQuotaChangeTab from './components/SelfServiceQuotaChangeTab.vue'
+  import SelfServiceMyRequests from './components/SelfServiceMyRequests.vue'
   import SelfServiceRerunTab from './components/SelfServiceRerunTab.vue'
   import SelfServiceCompensationTab from './components/SelfServiceCompensationTab.vue'
   import SelfServiceNotifSubsTab from './components/SelfServiceNotifSubsTab.vue'
@@ -116,7 +128,8 @@
   const { canManageSystem } = usePermission()
   // 平台管理员和租户管理员拥有直接操作权限，重跑/补偿/暂停卡片直达操作页，仅租户用户走申请
   const canOperateDirectly = computed(
-    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
+    () =>
+      auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
 
   /**
@@ -341,7 +354,14 @@
     void loadPendingCounts()
   }
 
+  const myRequestsOpen = ref(false)
+  useDrawerAutoClose(myRequestsOpen)
   function goMyApprovals() {
+    if (!canOperateDirectly.value) {
+      drawerOpen.value = false
+      myRequestsOpen.value = true
+      return
+    }
     void router.push({ path: '/approvals', query: { requester: 'me' } })
   }
 

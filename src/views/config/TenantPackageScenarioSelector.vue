@@ -52,9 +52,19 @@
         :icon="Download"
         :loading="loading"
         :disabled="model.length === 0"
-        @click="$emit('download')"
+        @click="$emit('download', 'blank')"
       >
         {{ t('tenantPackageImportWizard.btnDownloadTemplate') }}
+      </el-button>
+      <el-button
+        class="scenario-template-control__button"
+        link
+        type="primary"
+        :icon="Download"
+        :disabled="loading || model.length === 0"
+        @click="$emit('download', 'sample')"
+      >
+        {{ t('tenantPackageImportWizard.btnDownloadSample') }}
       </el-button>
       <span v-if="model.length === 0" class="scenario-template-control__reason">
         {{ t('tenantPackageImportWizard.downloadNeedsScope') }}
@@ -82,7 +92,7 @@
 
   const model = defineModel<TenantPackageSampleScenario[]>({ required: true })
   defineProps<{ loading: boolean }>()
-  defineEmits<{ download: [] }>()
+  defineEmits<{ download: [kind: 'blank' | 'sample'] }>()
   const { t } = useI18n({ useScope: 'global' })
 
   const groupedOptions = computed<ScenarioGroup[]>(() => [
