@@ -370,15 +370,15 @@ const navigationGroupsByKey = {
         title: pageTitle('/governance/windows'),
         path: '/governance/windows',
         minRole: 'ADMIN',
-        subGroup: 'schedulingRules',
         icon: Clock,
+        hidden: true,
       },
       {
         title: pageTitle('/governance/queues'),
         path: '/governance/queues',
         minRole: 'ADMIN',
-        subGroup: 'schedulingRules',
         icon: Tools,
+        hidden: true,
       },
       {
         title: pageTitle('/governance/quota'),

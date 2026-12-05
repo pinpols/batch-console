@@ -45,12 +45,9 @@ describe('navigation role authorities', () => {
     ])
     expect(
       visible.filter((child) => child.subGroup === 'schedulingRules').map((child) => child.path),
-    ).toEqual([
-      '/governance/calendars',
-      '/governance/windows',
-      '/governance/queues',
-      '/governance/quota',
-    ])
+    ).toEqual(['/governance/calendars', '/governance/quota'])
+    expect(item('/governance/windows').hidden).toBe(true)
+    expect(item('/governance/queues').hidden).toBe(true)
   })
 
   it('长菜单使用简洁标题并保留原页面标题作为定位依据', () => {

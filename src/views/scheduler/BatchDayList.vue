@@ -11,6 +11,12 @@
         <el-button v-if="canReplay" @click="router.push('/ops/batch-day-replay')">
           {{ t('batchDayList.replayAction') }}
         </el-button>
+        <el-button
+          v-if="canOpenPath('/governance/windows')"
+          @click="router.push('/governance/windows')"
+        >
+          {{ t('queueConfig.sectionWindows') }}
+        </el-button>
         <el-segmented v-model="viewMode" :options="viewModeOptions" />
       </template>
     </PageHeader>
@@ -301,6 +307,7 @@
   import { useMetaCalendarsQuery } from '@/composables/queries/useConsoleMeta'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
@@ -319,12 +326,15 @@
   } from './batchDayPresentation'
 
   const router = useRouter()
+  const { canOpenPath } = useRouteAccess()
   const { canAccess, hasPermission } = usePermission()
   const canReplay = computed(() => canAccess('OPERATOR'))
   const tenant = useTenantStore()
   const governanceVisible = ref(false)
   const canReadGovernance = computed(() =>
-    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some(hasPermission),
+    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some(
+      hasPermission,
+    ),
   )
   const loading = ref(false)
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =

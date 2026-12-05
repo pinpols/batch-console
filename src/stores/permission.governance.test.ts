@@ -33,7 +33,7 @@ beforeEach(() => {
 })
 describe('治理入口菜单权限', () => {
   it.each([
-    ['ADMIN', ['ROLE_ADMIN'], 'ADMIN', allPaths],
+    ['ADMIN', ['ROLE_ADMIN'], 'ADMIN', ['/governance/calendars']],
     ['TENANT_ADMIN', ['ROLE_TENANT_ADMIN'], 'OPERATOR', ['/governance/calendars']],
     ['AUDITOR', ['ROLE_AUDITOR'], 'VIEWER', []],
     ['TENANT_USER', ['ROLE_TENANT_USER'], 'VIEWER', []],

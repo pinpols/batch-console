@@ -20,7 +20,7 @@
 
       <DateRangePresetPicker
         class="jr-date"
-        v-model="dateRange"
+        :model-value="dateRange"
         type="daterange"
         default-preset="7d"
         @update:model-value="onDateChange"
@@ -33,20 +33,20 @@
         allow-create
         default-first-option
         :placeholder="t('jobInstanceList.jobCodePlaceholder')"
-        @change="searchInstances"
+        @change="onJobCodeChange"
       >
         <el-option v-for="code in jobCodeOptions" :key="code" :label="code" :value="code" />
       </el-select>
       <TraceIdInput
         class="jr-trace"
-        v-model="query.traceId"
+        v-model="traceDraft"
         :go-to="false"
         :placeholder="t('jobInstanceList.traceIdPlaceholder')"
         @keyup.enter="searchInstances"
       />
       <label class="jr-sla">
         <span>{{ t('jobInstanceList.slaBreachedLabel') }}</span>
-        <el-switch size="small" v-model="query.slaBreached" @change="onSlaBreachedChange" />
+        <el-switch size="small" v-model="query.slaBreached" @change="reloadFromFirstPage" />
       </label>
 
       <template #actions>
@@ -611,12 +611,9 @@
     if (isCurrent()) void loadData(true)
   }
 
-  // 按作业开始时间默认查看近7天；业务日期在行中独立展示，URL可覆盖日期范围。
-  function recentRange(days = 7): [string, string] {
-    return recentBusinessDateRange(days)
-  }
-  const initialRange = recentRange()
-  const dateRange = ref<[string, string] | null>(initialRange)
+  // 默认按作业开始时间查看近七天，业务日期在运行行中单独展示。
+  const defaultRange = ref(recentBusinessDateRange())
+  const traceDraft = ref(String(route.query.traceId ?? ''))
 
   const query = reactive({
     tenantId: tenant.tenantId,
@@ -625,14 +622,17 @@
     instanceStatus: '',
     /** CSV 多状态(优先于 instanceStatus 单值);OpsSummary 失败任务卡片用 */
     instanceStatuses: '',
-    startDate: initialRange[0],
-    endDate: initialRange[1],
-    traceId: '',
+    startDate: defaultRange.value[0],
+    endDate: defaultRange.value[1],
+    traceId: traceDraft.value,
     /** SLA 违约过滤(服务端 deadline_at<now AND active);OpsSummary「SLA 违规」卡片用 */
     slaBreached: false,
     page: 1,
     pageSize: 15,
   })
+  const dateRange = computed<[string, string] | null>(() =>
+    query.startDate && query.endDate ? [query.startDate, query.endDate] : null,
+  )
 
   const auth = useAuthStore()
   const savedFilters = useSavedFilters({
@@ -656,10 +656,9 @@
       query.startDate = String(f.startDate ?? '')
       query.endDate = String(f.endDate ?? '')
       query.traceId = String(f.traceId ?? '')
+      traceDraft.value = query.traceId
       query.slaBreached = !!f.slaBreached
-      query.page = 1
-      syncFiltersToUrl()
-      void loadData()
+      void reloadFromFirstPage()
     },
   })
 
@@ -733,10 +732,14 @@
     if (failed && countScope.isCurrent(scope)) lastCountSig = ''
   }
 
-  // 有收窄筛选，或“全部”在当前时间段内有记录时，空表是筛选造成的
   const narrowingKeys = ['instanceStatus', 'instanceStatuses', 'jobCode', 'traceId'] as const
+  const hasCustomDateRange = computed(
+    () =>
+      Boolean(query.startDate || query.endDate) &&
+      (query.startDate !== defaultRange.value[0] || query.endDate !== defaultRange.value[1]),
+  )
   const hasNarrowingFilters = computed(
-    () => narrowingKeys.some((k) => query[k]) || query.slaBreached || !!statusCounts[''],
+    () => narrowingKeys.some((k) => query[k]) || query.slaBreached || hasCustomDateRange.value,
   )
 
   const statusTabs = computed(() =>
@@ -769,10 +772,7 @@
   function pickStatusTab(key: string) {
     query.instanceStatuses = ''
     query.instanceStatus = query.instanceStatus === key ? '' : key
-    if (!key) query.instanceStatus = ''
-    query.page = 1
-    syncFiltersToUrl()
-    void loadData()
+    void reloadFromFirstPage()
   }
 
   const lastRefreshText = computed(() => {
@@ -803,48 +803,52 @@
   function onDateChange(val: [string, string] | null) {
     query.startDate = val?.[0] ?? ''
     query.endDate = val?.[1] ?? ''
-    query.page = 1
-    syncFiltersToUrl()
-    void loadData()
+    void reloadFromFirstPage()
   }
 
   function resetQuery() {
     return runReset(async () => {
-      const t = recentRange()
+      defaultRange.value = recentBusinessDateRange()
       query.tenantId = tenant.tenantId
       query.jobCode = ''
       query.exactJobCode = ''
       query.instanceStatus = ''
       query.instanceStatuses = ''
-      query.startDate = t[0]
-      query.endDate = t[1]
+      query.startDate = defaultRange.value[0]
+      query.endDate = defaultRange.value[1]
       query.traceId = ''
+      traceDraft.value = ''
       query.slaBreached = false
-      dateRange.value = t
-      query.page = 1
-      syncFiltersToUrl()
-      await loadData()
+      await reloadFromFirstPage()
     })
   }
 
   function searchInstances() {
     return runSearch(async () => {
+      query.traceId = traceDraft.value.trim()
       // traceId 是全局唯一键,搜它时清掉默认的今日日期锚定——否则别的业务日的 trace 会被
       // 日期范围挡掉(从详情页拷 traceId 来搜却"搜不到")。
       if (query.traceId) {
         query.startDate = ''
         query.endDate = ''
-        dateRange.value = null
       }
-      query.page = 1
-      syncFiltersToUrl()
-      await loadData()
+      await reloadFromFirstPage()
     })
+  }
+
+  function reloadFromFirstPage() {
+    query.page = 1
+    syncFiltersToUrl()
+    return loadData()
+  }
+
+  function onJobCodeChange() {
+    return runSearch(reloadFromFirstPage)
   }
 
   function clearExactJobCode() {
     query.exactJobCode = ''
-    void searchInstances()
+    void onJobCodeChange()
   }
 
   const loadError = ref<unknown>(null)
@@ -879,10 +883,7 @@
     else if (query.jobCode) params.jobCode = query.jobCode
     if (query.instanceStatus) params.status = query.instanceStatus
     // deeplink 的多状态过滤也写回 URL(刷新/分享不丢失),与单值 status 互斥
-    if (query.instanceStatuses) {
-      params.statuses = query.instanceStatuses
-      params.range = 'all'
-    }
+    if (query.instanceStatuses) params.statuses = query.instanceStatuses
     if (query.startDate) params.startDate = query.startDate
     if (query.endDate) params.endDate = query.endDate
     if (!query.startDate && !query.endDate) params.range = 'all'
@@ -891,19 +892,11 @@
     void router.replace({ query: params })
   }
 
-  function onSlaBreachedChange() {
-    query.page = 1
-    syncFiltersToUrl()
-    void loadData()
-  }
-
   function onStatusChange() {
     // 用户手动选单值状态时,清掉 deeplink(失败任务卡片)带来的 instanceStatuses CSV——
     // CSV 优先级高于单值,不清会出现"选成功却仍列失败"(搜索条件不生效)。
     query.instanceStatuses = ''
-    query.page = 1
-    syncFiltersToUrl()
-    void loadData()
+    void reloadFromFirstPage()
   }
 
   // 多状态深链回显:把 CSV 各码映射到枚举 label(映射不到则原样显示码)
@@ -988,16 +981,12 @@
     } else if (q.jobCode) query.jobCode = String(q.jobCode)
     if (q.startDate) query.startDate = String(q.startDate)
     if (q.endDate) query.endDate = String(q.endDate)
-    if (q.traceId) query.traceId = String(q.traceId)
     // SLA 违约深链(OpsSummary「SLA 违规」卡片传 slaBreached=1)
     if (q.slaBreached === '1') query.slaBreached = true
     // range=all:跨页跳转(如 Ops 卡片"失败任务"全量计数)主动清空默认的今日锚定
     if (q.range === 'all') {
       query.startDate = ''
       query.endDate = ''
-      dateRange.value = null
-    } else if (query.startDate && query.endDate) {
-      dateRange.value = [query.startDate, query.endDate]
     }
   }
 
@@ -1012,6 +1001,7 @@
   watch(
     () => tenant.tenantId,
     () => {
+      traceDraft.value = query.traceId
       query.tenantId = tenant.tenantId
       query.page = 1
       rows.value = []
