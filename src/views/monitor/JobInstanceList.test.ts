@@ -169,6 +169,38 @@ describe('作业实例列表的读取与批量操作上下文', () => {
     await vi.waitFor(() => expect(ElMessage).toHaveBeenCalledOnce())
   })
 
+  it('切换状态只使用已提交的 Trace ID', async () => {
+    mocks.route.query = { traceId: 'applied-trace', range: 'all' }
+    const wrapper = render()
+    await flushPromises()
+    mocks.page.mockClear()
+    wrapper.getComponent(TraceIdInput).vm.$emit('update:modelValue', 'draft-trace')
+    wrapper.getComponent({ name: 'StatusSegment' }).vm.$emit('update:modelValue', 'FAILED')
+    await flushPromises()
+    expect(mocks.page).toHaveBeenCalledWith(
+      expect.objectContaining({ instanceStatus: 'FAILED', traceId: 'applied-trace', pageSize: 15 }),
+    )
+    expect(mocks.replace).toHaveBeenLastCalledWith({
+      query: { status: 'FAILED', range: 'all', traceId: 'applied-trace' },
+    })
+  })
+
+  it('多状态深链上选择的日期范围可随地址恢复', async () => {
+    mocks.route.query = { statuses: 'FAILED,PARTIAL_FAILED', range: 'all' }
+    const wrapper = render()
+    await flushPromises()
+    const range = ['2026-10-26', '2026-10-27']
+    wrapper.getComponent({ name: 'DateRangePresetPicker' }).vm.$emit('update:modelValue', range)
+    await flushPromises()
+    const expected = { startDate: range[0], endDate: range[1] }
+    expect(mocks.page).toHaveBeenCalledWith(
+      expect.objectContaining({ ...expected, instanceStatuses: 'FAILED,PARTIAL_FAILED' }),
+    )
+    expect(mocks.replace).toHaveBeenLastCalledWith({
+      query: { ...expected, statuses: 'FAILED,PARTIAL_FAILED' },
+    })
+  })
+
   it('队列和 Worker 组可分别查看完整值，空值仍显示占位符', async () => {
     const queueCode = `queue-${'q'.repeat(100)}`
     const workerGroup = `worker-${'w'.repeat(100)}`
@@ -429,5 +461,13 @@ describe('作业运行空表文案', () => {
     const empty = wrapper.get('.empty')
     expect(empty.attributes('data-filtered')).toBe('false')
     expect(empty.text()).toContain('jobInstanceList.emptyGoDefinitions')
+  })
+
+  it('自选日期范围没有运行记录时显示筛选空态', async () => {
+    mocks.route.query = { startDate: '2026-10-26', endDate: '2026-10-27' }
+    mocks.page.mockReset().mockResolvedValue({ records: [], total: 0 })
+    const wrapper = render({ ProTable: emptyTable, ListEmptyState })
+    await flushPromises()
+    expect(wrapper.get('.empty').attributes('data-filtered')).toBe('true')
   })
 })

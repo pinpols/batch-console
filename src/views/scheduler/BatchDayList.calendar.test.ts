@@ -6,6 +6,9 @@ import { i18n } from '@/locales'
 import BatchDayList from './BatchDayList.vue'
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/composables/useRouteAccess', () => ({
+  useRouteAccess: () => ({ canOpenPath: () => false }),
+}))
 vi.mock('@/composables/usePermission', () => ({
   usePermission: () => ({ canAccess: () => false, hasPermission: () => false }),
 }))

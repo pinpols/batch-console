@@ -30,6 +30,12 @@
             <el-button disabled :icon="Pause">{{ t('schedulerSnapshot.statusUnknown') }}</el-button>
           </span>
         </el-tooltip>
+        <el-button
+          v-if="canOpenPath('/governance/queues')"
+          @click="router.push('/governance/queues')"
+        >
+          {{ t('queueConfig.sectionQueues') }}
+        </el-button>
       </template>
     </PageHeader>
 
@@ -521,6 +527,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useResponsive } from '@/composables/useResponsive'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -540,6 +547,7 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const router = useRouter()
+  const { canOpenPath } = useRouteAccess()
   type PanelKey = 'policies' | 'queues' | 'workers' | 'history'
   type KpiVariant = 'primary' | 'success' | 'warning' | 'info'
 
@@ -562,7 +570,9 @@
   const KPI_KEYS: PanelKey[] = ['policies', 'queues', 'workers', 'history']
   const workerStates = computed(() => summarizeWorkerStates(snap.value?.workers ?? []))
   const canReadWaits = computed(() =>
-    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some((role) => hasPermission(role)),
+    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some((role) =>
+      hasPermission(role),
+    ),
   )
 
   function openSnapshotPanel(panel: PanelKey) {
