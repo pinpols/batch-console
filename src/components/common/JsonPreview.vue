@@ -13,7 +13,14 @@
       <el-icon :size="14"><component :is="copied ? Check : DocumentCopy" /></el-icon>
     </button>
     <div v-if="!hasContent" class="json-preview__empty">—</div>
-    <JsonNode v-else :value="parsed" :depth="0" :is-last="true" :initially-open="true" />
+    <JsonNode
+      v-else
+      :key="String(initiallyOpen)"
+      :value="parsed"
+      :depth="0"
+      :is-last="true"
+      :initially-open="initiallyOpen"
+    />
   </div>
 </template>
 
@@ -30,8 +37,9 @@
       data: unknown
       copyable?: boolean
       inline?: boolean
+      initiallyOpen?: boolean
     }>(),
-    { copyable: true, inline: false },
+    { copyable: true, inline: false, initiallyOpen: true },
   )
 
   const { t } = useI18n({ useScope: 'global' })

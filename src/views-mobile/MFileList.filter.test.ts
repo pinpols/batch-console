@@ -41,7 +41,7 @@ const pickerSheet = {
 }
 
 describe('移动文件状态筛选', () => {
-  it('保留 Trace 摘要，展开后可查看并复制完整值，空值不显示入口', async () => {
+  it('直接显示并复制完整 Trace，空值不显示入口', async () => {
     const traceId = 'trace-' + 'a'.repeat(80)
     mocks.list.mockResolvedValueOnce({
       records: [
@@ -63,14 +63,14 @@ describe('移动文件状态筛选', () => {
     try {
       await flushPromises()
       const cards = wrapper.findAll('.m-card')
-      const trace = cards[0].get('details.m-file-trace')
-      expect(trace.get('summary').text()).toContain(traceId.slice(0, 8))
+      const trace = cards[0].get('.m-file-trace')
+      expect(cards[0].find('details').exists()).toBe(false)
       expect(trace.get('.m-file-trace__full-value').text()).toBe(traceId)
-      const copyButton = trace.get('button.m-file-trace__copy')
-      expect(copyButton.text()).toBe('common.copy')
+      const copyButton = trace.get('button')
+      expect(copyButton.attributes('aria-label')).toContain('common.copy')
       await copyButton.trigger('click')
       expect(mocks.copy).toHaveBeenCalledExactlyOnceWith(traceId)
-      expect(cards[1].find('details.m-file-trace').exists()).toBe(false)
+      expect(cards[1].find('.m-file-trace').exists()).toBe(false)
     } finally {
       wrapper.unmount()
     }

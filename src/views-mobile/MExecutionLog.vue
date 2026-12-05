@@ -49,26 +49,35 @@
           </button>
         </div>
         <div class="m-card__meta">
-          <div>
+          <div class="m-card__meta-wide m-card__meta-inline">
             <span class="m-card__meta-key">{{ t('mobile.executionLog.operator') }}</span>
-            {{ row.operatorId }} ({{ row.operatorType }})
+            <span class="m-log-value">{{ row.operatorId }} ({{ row.operatorType }})</span>
           </div>
-          <div>
+          <div class="m-card__meta-wide m-card__meta-inline">
             <span class="m-card__meta-key">{{ t('mobile.executionLog.time') }}</span>
-            {{ fmt(row.createdAt) }}
+            <span class="m-log-value">{{ fmt(row.createdAt) }}</span>
           </div>
           <div v-if="row.detailSummary" class="m-card__meta-wide">
             <span class="m-card__meta-key">{{ t('mobile.executionLog.summaryColon') }}</span>
-            {{ structuredSummary(row.detailSummary) }}
+            <div class="m-log-body">
+              <div class="m-log-json">
+                <JsonNode
+                  :value="safeParseJson(decodeHtmlEntities(row.detailSummary))"
+                  :depth="0"
+                  :initially-open="isErrorResult(row.operationResult)"
+                />
+              </div>
+              <button
+                class="m-meta-copy"
+                type="button"
+                :aria-label="t('common.copy')"
+                @click="copyDecodedDetailSummary(row.detailSummary)"
+              >
+                <Copy :size="14" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
-        <details v-if="row.detailSummary" class="m-details">
-          <summary>{{ t('mobile.executionLog.fullDetail') }}</summary>
-          <pre>{{ decodeHtmlEntities(row.detailSummary) }}</pre>
-          <button class="m-btn" type="button" @click="copyDecodedDetailSummary(row.detailSummary)">
-            {{ t('common.copy') }}
-          </button>
-        </details>
       </div>
       <div
         v-if="loadError"
@@ -91,6 +100,7 @@
 
 <script setup lang="ts">
   import { ref, watch } from 'vue'
+  import { Copy } from '@lucide/vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRoute, useRouter } from 'vue-router'
   import { chipToCardTone } from './mobileCardTone'
@@ -102,7 +112,9 @@
   import { queryAuditsPage } from '@/api/observabilityQueries'
   import type { ConsoleAuditLogResponse } from '@/types/console-api'
   import { fmtDatetime } from '@/utils/datetime'
-  import { decodeHtmlEntities, structuredSummary } from '@/utils/structuredSummary'
+  import JsonNode from '@/components/common/JsonNode.vue'
+  import { safeParseJson } from '@/utils/safeJson'
+  import { decodeHtmlEntities } from '@/utils/structuredSummary'
   import { useCopy } from '@/composables/useCopy'
 
   const { t, te } = useI18n({ useScope: 'global' })
@@ -141,9 +153,13 @@
     return copy(decodedSummary, 'detailSummary')
   }
 
+  function isErrorResult(result?: string) {
+    return result === 'FAILED' || result === 'FAILURE' || result === 'ERROR'
+  }
+
   function resultChipClass(r?: string) {
-    if (r === 'SUCCESS') return 'm-chip--success'
-    if (r === 'FAILURE') return 'm-chip--danger'
+    if (r === 'SUCCESS' || r === 'SUCCEEDED' || r === 'OK') return 'm-chip--success'
+    if (isErrorResult(r)) return 'm-chip--danger'
     return 'm-chip--info'
   }
 
@@ -289,6 +305,30 @@
 </script>
 
 <style scoped>
+  .m-log-value {
+    text-align: end;
+  }
+
+  .m-log-body {
+    display: flex;
+    align-items: start;
+    gap: 6px;
+  }
+
+  .m-log-json {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .m-card__sub .m-copy-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .m-load-error--inline {
     padding: 12px;
   }

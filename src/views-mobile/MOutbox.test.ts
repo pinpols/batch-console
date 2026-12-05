@@ -124,8 +124,8 @@ describe('移动 Outbox 重投', () => {
     ])
     const wrapper = render()
     await flushPromises()
-    expect(wrapper.find('.m-card__meta').text()).toContain('mobile.outbox.retryCount 3')
-    expect(wrapper.find('.m-card__meta').text()).not.toContain('·')
+    expect(wrapper.find('.m-outbox-retries').text()).toContain('mobile.outbox.retryCount 3')
+    expect(wrapper.find('.m-outbox-retries').text()).not.toContain('·')
   })
 
   it('耗尽状态的重试记录可进入重投', async () => {

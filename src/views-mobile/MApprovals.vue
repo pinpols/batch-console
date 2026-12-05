@@ -121,23 +121,25 @@
             </button>
           </div>
           <div class="m-card__meta">
-            <div>
-              <span class="m-card__meta-key">{{ t('mobile.approvals.target') }}</span
-              >{{ resolveEnumLabel('approvalTargetType', row.targetType) }}/{{
-                row.targetId || '—'
-              }}
+            <div class="m-card__meta-wide m-card__meta-inline">
+              <span class="m-card__meta-key">{{ t('mobile.approvals.target') }}</span>
+              <span class="m-approval-card__value">
+                {{ resolveEnumLabel('approvalTargetType', row.targetType) }}/<wbr />{{
+                  row.targetId || '—'
+                }}
+              </span>
             </div>
-            <div>
+            <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.approvals.submitter') }}</span>
-              {{ row.requesterId || '—' }}
+              <span class="m-approval-card__value">{{ row.requesterId || '—' }}</span>
             </div>
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
-              <span>{{ fmt(row.createdAt) }}</span>
+              <span class="m-approval-card__value">{{ fmt(row.createdAt) }}</span>
             </div>
-            <div v-if="row.rejectionReason" class="m-card__meta-wide">
+            <div v-if="row.rejectionReason" class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.approvals.rejectionReason') }}</span>
-              {{ row.rejectionReason }}
+              <span class="m-approval-card__value">{{ row.rejectionReason }}</span>
             </div>
           </div>
           <div v-if="isPending(row)" class="m-card__actions">
@@ -598,6 +600,11 @@
 </script>
 
 <style scoped>
+  .m-approval-card__value {
+    min-width: 0;
+    text-align: end;
+  }
+
   .m-load-error,
   .m-count-error {
     display: flex;

@@ -29,6 +29,7 @@ describe('桌面通知中心和移动端徽章租户隔离', () => {
         openAlerts: 3,
         criticalAlerts: 1,
         failedJobs: 4,
+        slaBreaches: 5,
       })
     const badges = useMobileBadgesStore()
     const pending = badges.refresh()
@@ -41,6 +42,8 @@ describe('桌面通知中心和移动端徽章租户隔离', () => {
     expect(badges.openAlerts).toBe(3)
     expect(badges.criticalAlerts).toBe(1)
     expect(badges.failedJobs).toBe(4)
+    expect(badges.jobsBadge).toBe(5)
+    expect(badges.summaryBadge).toBe(14)
     badges.$dispose()
   })
 

@@ -12,6 +12,7 @@ export const useMobileBadgesStore = defineStore('mobile-badges', () => {
   const openAlerts = ref(0)
   const criticalAlerts = ref(0)
   const failedJobs = ref(0)
+  const slaBreaches = ref(0)
   const tenant = useTenantStore()
   let requestGeneration = 0
   let fetchingTenantId: string | null = null
@@ -25,6 +26,7 @@ export const useMobileBadgesStore = defineStore('mobile-badges', () => {
       openAlerts.value = 0
       criticalAlerts.value = 0
       failedJobs.value = 0
+      slaBreaches.value = 0
     },
     { flush: 'sync' },
   )
@@ -41,6 +43,7 @@ export const useMobileBadgesStore = defineStore('mobile-badges', () => {
       openAlerts.value = s.openAlerts ?? 0
       criticalAlerts.value = s.criticalAlerts ?? 0
       failedJobs.value = s.failedJobs ?? 0
+      slaBreaches.value = s.slaBreaches ?? 0
     } catch {
       /* 保留上次值 */
     } finally {
@@ -50,8 +53,11 @@ export const useMobileBadgesStore = defineStore('mobile-badges', () => {
 
   const approvalsBadge = computed(() => pendingApprovals.value)
   const alertsBadge = computed(() => openAlerts.value)
-  // failedJobs 是历史失败数；后端暂未提供“未处理失败”计数，不能作为导航待办徽章。
-  const jobsBadge = computed(() => 0)
+  // 任务角标只标出已超时且仍处于活动状态的作业。
+  const jobsBadge = computed(() => slaBreaches.value)
+  const summaryBadge = computed(
+    () => failedJobs.value + openAlerts.value + pendingApprovals.value + slaBreaches.value,
+  )
 
   return {
     pendingApprovals,
@@ -61,6 +67,7 @@ export const useMobileBadgesStore = defineStore('mobile-badges', () => {
     approvalsBadge,
     alertsBadge,
     jobsBadge,
+    summaryBadge,
     refresh,
   }
 })

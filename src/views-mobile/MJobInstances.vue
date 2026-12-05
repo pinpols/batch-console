@@ -89,28 +89,32 @@
             {{ row.instanceNo }}
           </button>
         </div>
-        <div class="m-card__meta m-job-card__meta">
-          <div class="m-job-card__meta-item">
-            <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
-            <span class="m-job-card__meta-value">{{ row.bizDate }}</span>
+        <div class="m-run-meta">
+          <div class="m-run-meta__group">
+            <div class="m-run-meta__item">
+              <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
+              <span class="m-run-meta__value">{{ row.bizDate }}</span>
+            </div>
+            <div class="m-run-meta__item">
+              <span class="m-card__meta-key">{{ t('mobile.jobs.trigger') }}</span>
+              <span class="m-run-meta__value">{{
+                resolveEnumLabel('triggerType', jobInstanceTriggerSource(row))
+              }}</span>
+            </div>
+            <div class="m-run-meta__item">
+              <span class="m-card__meta-key">{{ t('mobile.jobs.priority') }}</span>
+              <span class="m-run-meta__value">{{ row.priority }}</span>
+            </div>
           </div>
-          <div class="m-job-card__meta-item">
-            <span class="m-card__meta-key">{{ t('mobile.jobs.trigger') }}</span>
-            <span class="m-job-card__meta-value">{{
-              resolveEnumLabel('triggerType', jobInstanceTriggerSource(row))
-            }}</span>
-          </div>
-          <div class="m-job-card__meta-item">
-            <span class="m-card__meta-key">{{ t('mobile.jobs.priority') }}</span>
-            <span class="m-job-card__meta-value">{{ row.priority }}</span>
-          </div>
-          <div class="m-job-card__meta-item m-job-card__meta-item--wide">
-            <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-            <span class="m-job-card__meta-value">{{ fmt(row.startedAt) }}</span>
-          </div>
-          <div v-if="row.finishedAt" class="m-job-card__meta-item m-job-card__meta-item--wide">
-            <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-            <span class="m-job-card__meta-value">{{ fmt(row.finishedAt) }}</span>
+          <div class="m-run-meta__group m-run-meta__times">
+            <div class="m-run-meta__item">
+              <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
+              <span class="m-run-meta__value">{{ fmt(row.startedAt) }}</span>
+            </div>
+            <div class="m-run-meta__item">
+              <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
+              <span class="m-run-meta__value">{{ fmt(row.finishedAt) }}</span>
+            </div>
           </div>
         </div>
         <div
@@ -511,52 +515,6 @@
     white-space: nowrap;
   }
 
-  .m-job-card__meta {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px 10px;
-    margin-top: 8px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--ios-fill-quaternary);
-  }
-
-  .m-job-card__meta-item {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .m-job-card__meta-item--wide {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    padding-top: 6px;
-    border-top: 1px solid var(--m-border-subtle);
-  }
-
-  .m-job-card__meta-item--wide + .m-job-card__meta-item--wide {
-    padding-top: 2px;
-    border-top: none;
-  }
-
-  .m-job-card__meta-item .m-card__meta-key {
-    margin-right: 0;
-    font-size: 11px;
-    color: var(--ios-label-tertiary);
-  }
-
-  .m-job-card__meta-value {
-    overflow-wrap: anywhere;
-    color: var(--ios-label-primary);
-    font-size: 12.5px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.35;
-  }
   .m-filter-chip {
     display: flex;
     align-items: center;

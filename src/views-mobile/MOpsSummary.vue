@@ -156,11 +156,27 @@
           />
         </component>
 
-        <router-link v-if="canOpenMobile('m-outbox')" to="/m/outbox" class="m-outbox-link">
-          <span class="m-outbox-link__left">
-            <Promotion :size="14" aria-hidden="true" />
-            <span>{{ t('mobile.summary.outboxQuick') }}</span>
-          </span>
+        <router-link
+          v-if="canOpenMobile('m-outbox')"
+          to="/m/outbox"
+          class="m-health-strip m-outbox-link"
+        >
+          <div class="m-health-strip__left">
+            <span class="m-health-strip__title">
+              <Promotion :size="15" aria-hidden="true" />{{ t('mobile.summary.outboxQuick') }}
+            </span>
+            <div class="m-health-strip__stats">
+              <span
+                v-for="item in retryStates"
+                :key="item.status"
+                class="m-health-stat"
+                :class="outboxCounts[item.status] ? `m-health-stat--${item.tone}` : ''"
+              >
+                <i class="m-health-stat__dot" aria-hidden="true" />{{ t(item.label) }}
+                {{ outboxCounts[item.status] ?? '—' }}
+              </span>
+            </div>
+          </div>
           <ChevronRight :size="15" class="m-health-strip__chevron" aria-hidden="true" />
         </router-link>
       </template>
@@ -193,6 +209,7 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MTenantDailyProgress from './MTenantDailyProgress.vue'
   import { getOpsSummary } from '@/api/ops'
+  import { queryOutboxRetriesPage } from '@/api/observabilityQueries'
   import type { ConsoleOpsSummaryResponse } from '@/types/console-api'
 
   const tenant = useTenantStore()
@@ -209,6 +226,27 @@
     return visiblePaths.value.has(mobileMenuAccess[routeName])
   }
   const scope = useTenantRequestScope()
+  const retryStates = [
+    { status: 'FAILED', label: 'mobile.outbox.filterFailed', tone: 'danger' },
+    { status: 'EXHAUSTED', label: 'mobile.outbox.filterGiveUp', tone: 'danger' },
+    { status: 'WAITING', label: 'mobile.outbox.filterPending', tone: 'warn' },
+    { status: 'SUCCESS', label: 'mobile.outbox.filterPublished', tone: 'ok' },
+  ] as const
+  const outboxCounts = ref<Partial<Record<string, number>>>({})
+
+  async function loadOutboxCounts(request: ReturnType<typeof scope.begin>) {
+    if (!request.tenantId || !canOpenMobile('m-outbox')) return
+    const tenantId = request.tenantId
+    await Promise.all(
+      retryStates.map(async ({ status }) => {
+        const count = await queryOutboxRetriesPage(tenantId, 1, 1, { retryStatus: status }).then(
+          (page) => page.total,
+          () => undefined,
+        )
+        if (scope.isCurrent(request)) outboxCounts.value[status] = count
+      }),
+    )
+  }
   const loading = ref(false)
   const loadError = ref(false)
   const summary = ref<ConsoleOpsSummaryResponse | null>(null)
@@ -228,6 +266,7 @@
   async function load() {
     const request = scope.begin()
     if (!request.tenantId) return
+    const countsRequest = loadOutboxCounts(request)
     loading.value = true
     loadError.value = false
     try {
@@ -242,11 +281,13 @@
     } finally {
       if (scope.isCurrent(request)) loading.value = false
     }
+    await countsRequest
   }
   watch(
     () => tenant.tenantId,
     () => {
       summary.value = null
+      outboxCounts.value = {}
       loading.value = false
       loadError.value = false
     },
@@ -616,24 +657,5 @@
   .m-health-strip__chevron {
     color: var(--ios-label-tertiary);
     flex-shrink: 0;
-  }
-
-  .m-outbox-link {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--ios-bg-elevated) 82%, transparent);
-    border: 1px solid var(--m-border);
-    color: var(--ios-label-secondary);
-    font-size: 13px;
-    text-decoration: none;
-  }
-
-  .m-outbox-link__left {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
   }
 </style>
