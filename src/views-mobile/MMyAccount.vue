@@ -448,8 +448,27 @@
 
   .m-account__section-head h2 {
     margin: 0;
-    font-size: 15.5px;
-    font-weight: 700;
+    font-family:
+      'PingFang SC',
+      'Hiragino Sans GB',
+      'SF Pro Text',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Helvetica Neue',
+      sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0;
+    color: var(--ios-label-primary);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    text-shadow: 0 1px 0 rgb(255 255 255 / 72%);
+  }
+
+  :global(html.dark) .m-account__section-head h2 {
+    color: color-mix(in srgb, var(--ios-label-primary) 96%, #ffffff 4%);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 42%);
   }
 
   .m-account__section-desc {

@@ -116,6 +116,15 @@ export default {
     republishNotReset: '事件未重置，可能已不处于可重投状态',
     republishConfirmTitle: '重投 Outbox',
     republishConfirmText: '重新投递事件 #{id}?',
+    eventTypes: {
+      WORKFLOW_TERMINAL: '工作流终态事件',
+      JOB_TERMINAL: '作业终态事件',
+      JOB_SUCCESS: '作业成功',
+      JOB_FAILED: '作业失败',
+      WORKFLOW_SUCCESS: '工作流成功',
+      WORKFLOW_FAILED: '工作流失败',
+      ALERT_ESCALATED: '告警升级',
+    },
   },
   executionLog: {
     title: '执行日志',
@@ -319,6 +328,16 @@ export default {
     legacyNoApprovalNo: '该申请缺少审批编号，仅可查看',
   },
   appBar: {
+    notifications: '通知设置',
+    pushState: { off: '开启通知', on: '已开启 · 关闭', denied: '已被阻止', unsupported: '不可用' },
+    pushHint: {
+      denied: '请在浏览器的站点设置中允许通知。',
+      unsupported: '当前浏览器不支持推送；在 iOS 上请从主屏幕打开。',
+      'not-standalone': '请将此应用添加到主屏幕，再从主屏幕开启通知。',
+      'no-worker': '当前版本未启用推送，请使用已启用推送的正式版。',
+      default: '尚未授权，通知保持关闭。',
+      error: '未能更新通知设置，请确认服务已启用后重试。',
+    },
     back: '返回',
     accountMenu: '账号菜单',
     quickSearch: '快捷搜索',

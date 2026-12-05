@@ -1,4 +1,5 @@
 {
+  "devicePushBinding": "batch-console:device-push-binding",
   "tenantId": "batch-console-tenant-id",
   "operationLog": "batch-console-oplog",
   "session": "batch-console-session",

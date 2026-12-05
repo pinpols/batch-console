@@ -56,9 +56,11 @@
           </span>
         </div>
         <div class="m-card__sub m-wf-sub">
-          <span v-if="workflowCodeOf(row)" class="m-mono m-wf-sub__code">{{
-            workflowCodeOf(row)
-          }}</span>
+          <span
+            v-if="workflowCodeOf(row) && workflowCodeOf(row) !== workflowTitle(row)"
+            class="m-mono m-wf-sub__code"
+            >{{ workflowCodeOf(row) }}</span
+          >
           <span class="m-mono m-wf-sub__id">#{{ row.id }}</span>
         </div>
         <div class="m-run-meta">

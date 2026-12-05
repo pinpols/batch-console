@@ -114,7 +114,7 @@
           </div>
         </div>
         <div
-          class="m-card__actions m-workers-actions"
+          class="m-card__actions"
           :title="
             row.sharedFallback && !canMutateWorker(row)
               ? t('workerManagement.sharedFallbackReadOnlyHint')
@@ -153,7 +153,7 @@
           </button>
           <button
             v-if="canWorkerAction(row.status, 'warmup')"
-            class="m-btn m-btn--plain-success m-workers-warmup"
+            class="m-btn m-btn--plain-success"
             data-track="workers.warmup"
             :disabled="!canMutateWorker(row) || loadError || loading || busyCode === row.workerCode"
             @click="doWarmup(row)"
@@ -482,11 +482,6 @@
     flex-shrink: 0;
   }
 
-  .m-workers-actions {
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
   .m-workers-meta > .m-card__meta-inline {
     text-align: end;
     align-items: center;
@@ -495,14 +490,5 @@
   .m-workers-meta .m-tag-list {
     min-width: 0;
     justify-content: flex-end;
-  }
-
-  .m-workers-actions .m-btn {
-    white-space: nowrap;
-  }
-
-  .m-workers-actions > .m-workers-warmup:only-child {
-    flex: 0 0 calc(100% / 3);
-    margin-inline: auto;
   }
 </style>

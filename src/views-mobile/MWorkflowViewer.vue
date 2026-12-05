@@ -20,7 +20,12 @@
               {{ detail.workflowName ?? detail.workflowCode }}
             </div>
           </div>
-          <div class="m-card__sub">{{ detail.workflowCode }} · v{{ detail.version ?? '?' }}</div>
+          <div class="m-card__sub">
+            <template v-if="detail.workflowName && detail.workflowName !== detail.workflowCode">
+              {{ detail.workflowCode }} ·
+            </template>
+            v{{ detail.version ?? '?' }}
+          </div>
           <div class="m-card__meta">
             <div>
               <span class="m-card__meta-key">{{ t('mobile.workflowViewer.fldType') }}</span>

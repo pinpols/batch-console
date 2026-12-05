@@ -485,7 +485,7 @@
   .m-job-card__detail,
   .m-job-card__instance .m-copy-text {
     min-width: 44px;
-    min-height: 36px;
+    min-height: 0;
     padding: 0;
     border: 0;
     background: transparent;

@@ -15,8 +15,10 @@
 
 import { pushApi } from '@/api/push'
 import { readActiveTenantId } from '@/utils/tenantContext'
+import { currentAuthSession } from '@/api/authSession'
 
-export type PushPermissionResult = 'granted' | 'denied' | 'unsupported' | 'not-standalone'
+export type PushPermissionResult =
+  'granted' | 'denied' | 'unsupported' | 'not-standalone' | 'default' | 'no-worker'
 
 /** 当前环境是否能用 Push */
 export function isPushSupported(): boolean {
@@ -56,29 +58,39 @@ function urlBase64ToUint8(base64: string): Uint8Array {
  */
 export async function requestPushPermission(): Promise<PushPermissionResult> {
   if (!isPushSupported()) return 'unsupported'
-  if (!isInStandalone()) return 'not-standalone'
+  const ios =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  if (ios && !isInStandalone()) return 'not-standalone'
+  const tenantId = readActiveTenantId()
+  const session = currentAuthSession()
+  if (!tenantId) throw new Error('Missing tenant')
 
   // 1. 浏览器原生权限弹窗
   const perm = await Notification.requestPermission()
-  if (perm !== 'granted') return 'denied'
+  if (perm !== 'granted') return perm
+  const reg = await navigator.serviceWorker.getRegistration()
+  if (!reg?.active) return 'no-worker'
 
   // 2. 拿 VAPID 公钥
   const { publicKey } = await pushApi.getVapidPublicKey()
   if (!publicKey) throw new Error('VAPID key missing')
 
   // 3. SW 注册 + 订阅
-  const reg = await navigator.serviceWorker.ready
   const vapidKey = urlBase64ToUint8(publicKey)
   const applicationServerKey = new ArrayBuffer(vapidKey.byteLength)
   const applicationServerKeyView = new Uint8Array(applicationServerKey)
   applicationServerKeyView.set(vapidKey)
-  const sub = await reg.pushManager.subscribe({
-    userVisibleOnly: true, // Web Push API 要求所有 push 必须有 UI(防 silent push)
-    applicationServerKey,
-  })
+  const sub =
+    (await reg.pushManager.getSubscription()) ??
+    (await reg.pushManager.subscribe({
+      userVisibleOnly: true, // Web Push API 要求所有 push 必须有 UI(防 silent push)
+      applicationServerKey,
+    }))
 
   // 4. 上报后端持久化
-  const tenantId = readActiveTenantId()
+  if (session !== currentAuthSession() || tenantId !== readActiveTenantId())
+    throw new Error('Notification context changed')
   const subscriptionPayload = sub.toJSON()
   await pushApi.subscribe(tenantId, subscriptionPayload)
 
@@ -88,20 +100,21 @@ export async function requestPushPermission(): Promise<PushPermissionResult> {
 /** 取消订阅 */
 export async function unsubscribePush(): Promise<void> {
   if (!isPushSupported()) return
-  const reg = await navigator.serviceWorker.ready
-  const sub = await reg.pushManager.getSubscription()
-  if (!sub) return
   const tenantId = readActiveTenantId()
-  await pushApi.unsubscribe(tenantId, sub.endpoint).catch(() => {
-    /* 后端失败也继续 unsubscribe,前端态优先 */
-  })
-  await sub.unsubscribe()
+  const session = currentAuthSession()
+  const reg = await navigator.serviceWorker.getRegistration()
+  const sub = await reg?.pushManager.getSubscription()
+  if (!sub) return
+  if (session !== currentAuthSession() || tenantId !== readActiveTenantId())
+    throw new Error('Notification context changed')
+  // 原生 endpoint 可能也用于其他租户；仅删除当前用户、当前租户的绑定。
+  await pushApi.unsubscribe(tenantId, sub.endpoint)
 }
 
 /** 当前是否已订阅 */
 export async function isPushSubscribed(): Promise<boolean> {
   if (!isPushSupported()) return false
-  const reg = await navigator.serviceWorker.ready
-  const sub = await reg.pushManager.getSubscription()
+  const reg = await navigator.serviceWorker.getRegistration()
+  const sub = await reg?.pushManager.getSubscription()
   return !!sub
 }
