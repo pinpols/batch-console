@@ -6,7 +6,8 @@ const tenantPackageImportWizard = {
   uploadDesc:
     'Upload a full .xlsx configuration package up to 50 MB or download a focused template for selected job scenarios. Scenario templates include relevant business settings and exclude platform resource allocation. Omitted configuration is not deleted; blank optional fields keep their current values. Delete items from their configuration pages. Review validation before applying.',
   downloadNeedsScope: 'Select at least one template scope first',
-  btnDownloadTemplate: 'Download package template',
+  btnDownloadTemplate: 'Download blank template',
+  btnDownloadSample: 'Download example with sample data',
   btnExportCurrent: 'Export current package',
   exportCurrentHint:
     'Updating existing settings? Export the current tenant package as a baseline, edit it, then upload to merge.',

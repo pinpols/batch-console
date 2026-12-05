@@ -64,8 +64,11 @@
       @closed="onDrawerClosed"
     >
       <SelfServiceQuotaChangeTab v-if="drawerKey === 'quotaChange'" />
-      <SelfServiceRerunTab v-else-if="drawerKey === 'rerun'" />
-      <SelfServiceCompensationTab v-else-if="drawerKey === 'compensation'" />
+      <SelfServiceRerunTab v-else-if="drawerKey === 'rerun'" @view-approvals="goMyApprovals" />
+      <SelfServiceCompensationTab
+        v-else-if="drawerKey === 'compensation'"
+        @view-approvals="goMyApprovals"
+      />
       <SelfServiceNotifSubsTab v-else-if="drawerKey === 'notifSubs'" />
       <SelfServiceMyAuditsTab v-else-if="drawerKey === 'myAudits'" />
       <SelfServiceTriggerPauseTab v-else-if="drawerKey === 'triggerPause'" />
@@ -116,7 +119,8 @@
   const { canManageSystem } = usePermission()
   // 平台管理员和租户管理员拥有直接操作权限，重跑/补偿/暂停卡片直达操作页，仅租户用户走申请
   const canOperateDirectly = computed(
-    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
+    () =>
+      auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
 
   /**

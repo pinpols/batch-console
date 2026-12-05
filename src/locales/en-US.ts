@@ -5780,6 +5780,7 @@ const messages: Messages = {
     reconcileFailed: 'Reconciliation failed; please retry later',
   },
   selfServiceCommon: {
+    receipt: 'Request submitted: {no} · {job} · {date} · {instance}',
     jobCodeLabel: 'Job Code',
     jobCodePlaceholder: 'Type a keyword to search',
     jobCodeHint: 'Type a job code keyword and pick the target job; results use the current tenant.',

@@ -602,6 +602,7 @@
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import {
     tenantPackageDownloadTemplate,
+    tenantPackageDownloadSampleTemplate,
     tenantPackageExport,
     tenantPackageUpload,
     tenantPackagePreview,
@@ -926,14 +927,16 @@
     uploadRef.value?.clearFiles()
   }
 
-  async function doDownloadTemplate() {
-    if (selectedScenarios.value.length === 0) return
+  async function doDownloadTemplate(kind: 'blank' | 'sample') {
+    if (tplLoading.value || selectedScenarios.value.length === 0) return
     tplLoading.value = true
     try {
       const scenarios = selectedScenarios.value
-      const blob = await tenantPackageDownloadTemplate(scenarios)
+      const sample = kind === 'sample'
+      const download = sample ? tenantPackageDownloadSampleTemplate : tenantPackageDownloadTemplate
+      const blob = await download(scenarios)
       const scenarioName = scenarios.join('-').toLowerCase()
-      triggerBlobDownload(blob, `tenant-package-${scenarioName}.xlsx`)
+      triggerBlobDownload(blob, `tenant-package-${sample ? 'sample-' : ''}${scenarioName}.xlsx`)
       ElMessage.success(t('tenantPackageImportWizard.templateDownloadedToast'))
     } finally {
       tplLoading.value = false

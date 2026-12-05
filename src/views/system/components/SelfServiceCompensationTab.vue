@@ -1,5 +1,15 @@
 <template>
   <div class="form-panel">
+    <el-alert
+      v-if="receipt"
+      :title="t('selfServiceCommon.receipt', receipt)"
+      type="success"
+      :closable="false"
+    >
+      <el-button link type="primary" @click="$emit('viewApprovals')">{{
+        t('selfServicePanel.headerMyApprovals')
+      }}</el-button>
+    </el-alert>
     <el-form
       ref="compFormRef"
       :model="compForm"
@@ -34,19 +44,8 @@
         />
         <div class="field-hint">{{ t('selfServiceCommon.bizDateHint') }}</div>
       </el-form-item>
-      <el-form-item :label="t('selfServiceCompensationTab.typeLabel')" prop="compensationType">
-        <el-select
-          v-model="compForm.compensationType"
-          :placeholder="t('selfServiceCompensationTab.typePlaceholder')"
-          class="query-w-full"
-        >
-          <el-option
-            v-for="opt in compensationTypeOptions"
-            :key="opt.value"
-            :label="opt.label"
-            :value="opt.value"
-          />
-        </el-select>
+      <el-form-item :label="t('selfServiceCompensationTab.typeLabel')">
+        <span>{{ t('selfServiceCompensationTab.optJob') }}</span>
         <div class="field-hint">{{ t('selfServiceCompensationTab.typeHint') }}</div>
       </el-form-item>
       <el-form-item :label="t('selfServiceCommon.targetInstanceLabel')" prop="targetInstanceNo">
@@ -108,7 +107,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, reactive, computed, toRefs, watch } from 'vue'
+  import { ref, reactive, toRefs, watch } from 'vue'
   import { Send } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
@@ -123,19 +122,16 @@
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import StatusTag from '@/components/common/StatusTag.vue'
 
+  defineEmits<{ viewApprovals: [] }>()
+  const receipt = ref<{ no: string; job: string; date: string; instance: string } | null>(null)
   const tenant = useTenantStore()
   const compLoading = ref(false)
   const compForm = reactive({
     jobCode: '',
     bizDate: '',
-    compensationType: '',
     targetInstanceNo: '',
     reason: '',
   })
-
-  const compensationTypeOptions = computed(() => [
-    { value: 'JOB', label: t('selfServiceCompensationTab.optJob') },
-  ])
 
   const { jobCodeLoading, jobCodeOptions, loadDefaultJobCodes, queryJobCodes, clearOptions } =
     useJobCodeSearch()
@@ -156,14 +152,12 @@
   const compFormRules: FormRules = {
     jobCode: [rules.required(t('selfServiceCommon.ruleJobCode'), 'change')],
     bizDate: [rules.required(t('selfServiceCommon.ruleBizDate'), 'change')],
-    compensationType: [rules.required(t('selfServiceCommon.ruleCompensationType'), 'change')],
     targetInstanceNo: [rules.required(t('selfServiceCommon.ruleTargetInstance'), 'change')],
   }
 
   function resetCompForm() {
     compForm.jobCode = ''
     compForm.bizDate = ''
-    compForm.compensationType = ''
     compForm.targetInstanceNo = ''
     compForm.reason = ''
     compFormRef.value?.clearValidate()
@@ -177,7 +171,12 @@
     if (!(await validateCompForm()) || !submitScope.isCurrent(request)) return
     compLoading.value = true
     try {
-      await selfServiceCompensationRequest({
+      const target = {
+        job: compForm.jobCode,
+        date: compForm.bizDate,
+        instance: compForm.targetInstanceNo || '—',
+      }
+      const no = await selfServiceCompensationRequest({
         tenantId: request.tenantId,
         jobCode: compForm.jobCode,
         bizDate: compForm.bizDate,
@@ -186,10 +185,10 @@
         ...(compForm.reason ? { reason: compForm.reason } : {}),
       })
       if (!submitScope.isCurrent(request)) return
+      receipt.value = { no, ...target }
       ElMessage.success(t('selfServiceCompensationTab.submittedToast'))
       compForm.jobCode = ''
       compForm.bizDate = ''
-      compForm.compensationType = ''
       compForm.targetInstanceNo = ''
       compForm.reason = ''
     } finally {
@@ -200,6 +199,7 @@
   watch(
     () => tenant.tenantId,
     () => {
+      receipt.value = null
       resetCompForm()
       compLoading.value = false
     },

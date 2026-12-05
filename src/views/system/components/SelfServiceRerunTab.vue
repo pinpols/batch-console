@@ -1,5 +1,15 @@
 <template>
   <div class="form-panel">
+    <el-alert
+      v-if="receipt"
+      :title="t('selfServiceCommon.receipt', receipt)"
+      type="success"
+      :closable="false"
+    >
+      <el-button link type="primary" @click="$emit('viewApprovals')">{{
+        t('selfServicePanel.headerMyApprovals')
+      }}</el-button>
+    </el-alert>
     <el-form
       ref="rerunFormRef"
       :model="rerunForm"
@@ -109,6 +119,8 @@
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import StatusTag from '@/components/common/StatusTag.vue'
 
+  defineEmits<{ viewApprovals: [] }>()
+  const receipt = ref<{ no: string; job: string; date: string; instance: string } | null>(null)
   const tenant = useTenantStore()
   const rerunLoading = ref(false)
   const rerunForm = reactive({ jobCode: '', bizDate: '', targetInstanceNo: '', reason: '' })
@@ -150,7 +162,12 @@
     if (!(await validateRerunForm()) || !submitScope.isCurrent(request)) return
     rerunLoading.value = true
     try {
-      await selfServiceRerunRequest({
+      const target = {
+        job: rerunForm.jobCode,
+        date: rerunForm.bizDate,
+        instance: rerunForm.targetInstanceNo || '—',
+      }
+      const no = await selfServiceRerunRequest({
         tenantId: request.tenantId,
         jobCode: rerunForm.jobCode,
         bizDate: rerunForm.bizDate,
@@ -158,6 +175,7 @@
         ...(rerunForm.reason ? { reason: rerunForm.reason } : {}),
       })
       if (!submitScope.isCurrent(request)) return
+      receipt.value = { no, ...target }
       ElMessage.success(t('selfServiceRerunTab.submittedToast'))
       rerunForm.jobCode = ''
       rerunForm.bizDate = ''
@@ -171,6 +189,7 @@
   watch(
     () => tenant.tenantId,
     () => {
+      receipt.value = null
       resetRerunForm()
       rerunLoading.value = false
     },

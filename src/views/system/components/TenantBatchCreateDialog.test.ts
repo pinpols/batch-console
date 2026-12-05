@@ -36,6 +36,8 @@ describe('TenantBatchCreateDialog', () => {
     expect(done.mock.lastCall?.[0]?.message).toContain('ruleLineTooLong:1:256')
     validator!({}, `ok,name,${'d'.repeat(513)}`, done)
     expect(done.mock.lastCall?.[0]?.message).toContain('ruleLineTooLong:1:512')
+    validator!({}, `ok,name,${'d'.repeat(511)},x`, done)
+    expect(done.mock.lastCall?.[0]?.message).toContain('ruleLineTooLong:1:512')
     validator!({}, 'a,name', done)
     expect(done.mock.lastCall?.[0]?.message).toContain('ruleLineIdLength:1:')
     validator!({}, `ok,${'😀'.repeat(129)}`, done)

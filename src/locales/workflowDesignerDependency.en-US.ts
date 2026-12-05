@@ -13,6 +13,7 @@ export default {
   dependency: {
     createTitle: 'Add dependency',
     createAction: 'Add dependency',
+    invalidSelfEdge: '{node} (cannot depend on itself)',
     createHint:
       'Dependencies are validated: duplicates, self loops, incoming START edges, outgoing END edges, and cycles are rejected.',
     created: 'Dependency added',
