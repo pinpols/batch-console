@@ -62,6 +62,9 @@ function setup() {
 function running(wrapper: ReturnType<typeof setup>) {
   return wrapper.find('.m-health-strip').text()
 }
+function runningKpi(wrapper: ReturnType<typeof setup>) {
+  return wrapper.find('.m-hero__pill[href="/m/jobs?status=RUNNING"]').text()
+}
 
 describe('mobile operations summary context', () => {
   it('shows server totals per retry status, distinguishing zero from an unavailable count', async () => {
@@ -184,7 +187,7 @@ describe('mobile operations summary context', () => {
     expect(wrapper.text()).not.toContain('11')
     current.resolve({ runningJobs: 22 })
     await flushPromises()
-    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
+    expect(runningKpi(wrapper)).toContain('22')
   })
 
   it('keeps new tenant metrics when the previous tenant succeeds late', async () => {
@@ -194,10 +197,10 @@ describe('mobile operations summary context', () => {
     const wrapper = setup()
     mocks.tenant.tenantId = 'tenant-b'
     await flushPromises()
-    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
+    expect(runningKpi(wrapper)).toContain('22')
     old.resolve({ runningJobs: 11 })
     await flushPromises()
-    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
+    expect(runningKpi(wrapper)).toContain('22')
   })
 
   it('keeps current metrics when the previous tenant finishes or fails late', async () => {
@@ -207,10 +210,10 @@ describe('mobile operations summary context', () => {
     const wrapper = setup()
     mocks.tenant.tenantId = 'tenant-b'
     await flushPromises()
-    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
+    expect(runningKpi(wrapper)).toContain('22')
     old.reject(new Error('stale failure'))
     await flushPromises()
-    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
+    expect(runningKpi(wrapper)).toContain('22')
     expect(mocks.error).not.toHaveBeenCalled()
   })
 
@@ -225,6 +228,6 @@ describe('mobile operations summary context', () => {
     await later
     first.resolve({ runningJobs: 11 })
     await flushPromises()
-    expect(wrapper.find('.m-hero__pill').text()).toContain('22')
+    expect(runningKpi(wrapper)).toContain('22')
   })
 })

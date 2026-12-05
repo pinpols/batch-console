@@ -164,7 +164,10 @@
                     {{ statusText(executionNodeDisplayStatus(node)) }}
                   </span>
                 </div>
-                <div v-if="node.nodeCode && node.nodeName" class="m-card__sub m-mono">
+                <div
+                  v-if="node.nodeCode && node.nodeName && node.nodeName !== node.nodeCode"
+                  class="m-card__sub m-mono"
+                >
                   {{ node.nodeCode }}
                 </div>
 

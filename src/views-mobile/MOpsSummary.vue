@@ -30,19 +30,6 @@
         <div v-if="summary" class="m-hero__kpi-strip">
           <component
             :is="canOpenMobile('m-jobs') ? 'router-link' : 'div'"
-            :to="canOpenMobile('m-jobs') ? '/m/jobs?status=RUNNING' : undefined"
-            class="m-hero__pill m-hero__kpi"
-          >
-            <strong
-              class="m-hero__kpi-val"
-              :class="summary.runningJobs > 0 ? 'm-hero__kpi-val--info' : 'm-hero__kpi-val--zero'"
-            >
-              {{ summary.runningJobs ?? 0 }}
-            </strong>
-            <span class="m-hero__kpi-label">{{ t('mobile.summary.runningJobs') }}</span>
-          </component>
-          <component
-            :is="canOpenMobile('m-jobs') ? 'router-link' : 'div'"
             :to="canOpenMobile('m-jobs') ? '/m/jobs?status=FAILED' : undefined"
             class="m-hero__pill m-hero__kpi"
           >
@@ -88,6 +75,19 @@
             </strong>
             <span class="m-hero__kpi-label">{{ t('mobile.summary.pendingApprovals') }}</span>
           </component>
+          <component
+            :is="canOpenMobile('m-jobs') ? 'router-link' : 'div'"
+            :to="canOpenMobile('m-jobs') ? '/m/jobs?status=RUNNING' : undefined"
+            class="m-hero__pill m-hero__kpi"
+          >
+            <strong
+              class="m-hero__kpi-val"
+              :class="summary.runningJobs > 0 ? 'm-hero__kpi-val--info' : 'm-hero__kpi-val--zero'"
+            >
+              {{ summary.runningJobs ?? 0 }}
+            </strong>
+            <span class="m-hero__kpi-label">{{ t('mobile.summary.runningJobs') }}</span>
+          </component>
         </div>
       </section>
 
@@ -128,9 +128,12 @@
               {{ t('mobile.summary.workerHealth') }}
             </span>
             <div class="m-health-strip__stats">
-              <span class="m-health-stat m-health-stat--ok">
+              <span
+                class="m-health-stat"
+                :class="summary.offlineWorkers > 0 ? 'm-health-stat--danger' : ''"
+              >
                 <i class="m-health-stat__dot" aria-hidden="true" />
-                {{ t('mobile.summary.onlineShort', { n: summary.onlineWorkers }) }}
+                {{ t('mobile.summary.offlineShort', { n: summary.offlineWorkers }) }}
               </span>
               <span
                 class="m-health-stat"
@@ -141,10 +144,10 @@
               </span>
               <span
                 class="m-health-stat"
-                :class="summary.offlineWorkers > 0 ? 'm-health-stat--danger' : ''"
+                :class="summary.onlineWorkers > 0 ? 'm-health-stat--ok' : ''"
               >
                 <i class="m-health-stat__dot" aria-hidden="true" />
-                {{ t('mobile.summary.offlineShort', { n: summary.offlineWorkers }) }}
+                {{ t('mobile.summary.onlineShort', { n: summary.onlineWorkers }) }}
               </span>
             </div>
           </div>
@@ -593,9 +596,10 @@
   }
 
   .m-health-strip__left {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
     min-width: 0;
   }
 
@@ -609,17 +613,25 @@
   }
 
   .m-health-strip__stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    font-size: 12.5px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(max-content, 1fr));
+    align-items: center;
+    gap: 6px 8px;
+    font-size: 12px;
     color: var(--ios-label-secondary);
+  }
+
+  @media (max-width: 359px) {
+    .m-health-strip__stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .m-health-stat {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
 
@@ -627,7 +639,7 @@
     width: 6px;
     height: 6px;
     border-radius: 999px;
-    background: var(--ios-label-quaternary);
+    background: color-mix(in srgb, var(--ios-label-tertiary) 45%, transparent);
   }
 
   .m-health-stat--ok {
