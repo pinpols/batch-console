@@ -5753,6 +5753,7 @@ export default {
     reconcileFailed: '核对失败，请稍后重试',
   },
   selfServiceCommon: {
+    receipt: '申请已提交：{no} · {job} · {date} · {instance}',
     jobCodeLabel: '作业编码',
     jobCodePlaceholder: '搜索关键字',
     jobCodeHint: '输入作业编码关键字后选择目标作业；会按当前租户过滤。',

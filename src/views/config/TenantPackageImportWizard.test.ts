@@ -14,6 +14,8 @@ const state = vi.hoisted(() => ({
   confirm: vi.fn(),
   exportPackage: vi.fn(),
   download: vi.fn(),
+  blank: vi.fn(),
+  sample: vi.fn(),
   tenant: null as unknown as { tenantId: string },
   useRealTenant: false,
 }))
@@ -51,7 +53,8 @@ vi.mock('@/api/tenantPackageExcel', () => ({
   tenantPackagePreview: state.preview,
   tenantPackageApply: state.apply,
   tenantPackageGuide: vi.fn(),
-  tenantPackageDownloadTemplate: vi.fn(),
+  tenantPackageDownloadTemplate: state.blank,
+  tenantPackageDownloadSampleTemplate: state.sample,
   tenantPackageExport: state.exportPackage,
   tenantPackageDownloadPreviewWorkbook: vi.fn(),
   tenantPackagePatchRow: vi.fn(),
@@ -103,6 +106,27 @@ describe('tenant package workbook identity', () => {
     state.confirm.mockReset().mockResolvedValue(undefined)
     state.exportPackage.mockReset()
     state.download.mockReset()
+  })
+
+  it('同一组场景可分别下载空白模板与含数据的示例', async () => {
+    const wrapper = mount(TenantPackageImportWizard, {
+      global: { stubs, directives: { loading: () => {} } },
+    })
+    const picker = wrapper.findComponent({ name: 'TenantPackageScenarioSelector' })
+    const selection = ['IMPORT_EXCEL', 'PROCESS']
+    picker.vm.$emit('update:modelValue', selection)
+    for (const kind of ['blank', 'sample'] as const) {
+      const blob = new Blob([kind])
+      state[kind].mockResolvedValueOnce(blob)
+      picker.vm.$emit('download', kind)
+      await flushPromises()
+      expect(state[kind]).toHaveBeenCalledWith(selection)
+      const prefix = kind === 'sample' ? 'sample-' : ''
+      expect(state.download).toHaveBeenCalledWith(
+        blob,
+        `tenant-package-${prefix}import_excel-process.xlsx`,
+      )
+    }
   })
 
   it('切租户后旧导出不下载，也不解除新租户导出的加载状态', async () => {

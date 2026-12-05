@@ -6,7 +6,8 @@ type RangeForm = Omit<
   'fromDate' | 'throughDate' | 'operationKey' | 'previewToken'
 >
 type RangeResult =
-  { request: BatchDayReplayRangeRequest; error?: never } | { error: string; request?: never }
+  | { request: BatchDayReplayRangeRequest; error?: never }
+  | { error: string; ids?: string; request?: never }
 
 /** 校验日期范围与选定范围后构造重放请求。 */
 export function buildBatchDayReplayRangeRequest(
@@ -24,13 +25,17 @@ export function buildBatchDayReplayRangeRequest(
   if (fromDate > throughDate) return { error: 'invalidRange' }
   if (form.scope === 'SUBSET_JOB_CODES' && selectedJobCodes.length === 0)
     return { error: 'missingJobCodes' }
-  const splitVersionIdTokens = versionIdsText.split(/[\s,]+/)
+  const splitVersionIdTokens = versionIdsText.split(/[\s,，]+/)
   const versionIdTokens = splitVersionIdTokens.filter(Boolean)
   const versionIds = versionIdTokens.map(Number)
-  const outputVersionIdsAreInvalid =
-    form.scope === 'OUTPUTS_ONLY' &&
-    (versionIds.length === 0 || versionIds.some((id) => !Number.isSafeInteger(id) || id <= 0))
-  if (outputVersionIdsAreInvalid) return { error: 'missingVersionIds' }
+  if (form.scope === 'OUTPUTS_ONLY') {
+    if (!versionIds.length) return { error: 'missingVersionIds' }
+    const invalid = versionIdTokens.filter(
+      (token, i) =>
+        !/^\d+$/.test(token) || !Number.isSafeInteger(versionIds[i]) || versionIds[i] <= 0,
+    )
+    if (invalid.length) return { error: 'invalidVersionIds', ids: invalid.join(', ') }
+  }
   return {
     request: {
       ...form,
@@ -38,7 +43,7 @@ export function buildBatchDayReplayRangeRequest(
       fromDate,
       throughDate,
       jobCodes: form.scope === 'SUBSET_JOB_CODES' ? [...selectedJobCodes] : undefined,
-      versionIds: form.scope === 'OUTPUTS_ONLY' ? versionIds : undefined,
+      versionIds: form.scope === 'OUTPUTS_ONLY' ? [...new Set(versionIds)] : undefined,
     },
   }
 }

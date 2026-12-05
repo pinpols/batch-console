@@ -12,6 +12,7 @@ export default {
   dependency: {
     createTitle: '新增依赖',
     createAction: '新增依赖',
+    invalidSelfEdge: '{node}（不能依赖自身）',
     createHint: '依赖会按工作流规则校验；不允许重复、自环、START 入边、END 出边或形成环。',
     created: '依赖已新增',
     updated: '依赖上下游已更新',

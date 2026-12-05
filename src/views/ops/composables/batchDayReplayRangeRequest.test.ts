@@ -50,9 +50,18 @@ describe('批次日重放范围请求', () => {
         [],
         '1,0',
       ).error,
-    ).toBe('missingVersionIds')
+    ).toBe('invalidVersionIds')
   })
   it('以当前租户构造范围，版本按分隔符解析，作业编码独立复制', () => {
+    expect(
+      buildBatchDayReplayRangeRequest(
+        { ...form, scope: 'OUTPUTS_ONLY' },
+        dates,
+        'tenant',
+        [],
+        '1，bad 2.5',
+      ),
+    ).toEqual({ error: 'invalidVersionIds', ids: 'bad, 2.5' })
     const selected = ['JOB_A']
     const jobs = buildBatchDayReplayRangeRequest(
       { ...form, scope: 'SUBSET_JOB_CODES' },

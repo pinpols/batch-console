@@ -77,7 +77,7 @@ test.describe('合并导入 — 租户配置包', () => {
   })
 
   test('下载配置包模板按钮可见', async ({ page }) => {
-    await expect(page.getByRole('button', { name: '下载配置包模板' })).toBeVisible()
+    await expect(page.getByRole('button', { name: e2eText('tenantPackageImportWizard.btnDownloadTemplate') })).toBeVisible()
   })
 
   test('选择多个作业场景后下载对应的精简模板', async ({ page }) => {
@@ -101,7 +101,7 @@ test.describe('合并导入 — 租户配置包', () => {
 
     await importGroup.getByText('Excel', { exact: true }).click()
     await otherGroup.getByText('数据处理', { exact: true }).click()
-    await page.getByRole('button', { name: '下载配置包模板' }).click()
+    await page.getByRole('button', { name: e2eText('tenantPackageImportWizard.btnDownloadTemplate') }).click()
 
     const [response, downloadedFile] = await Promise.all([scenarioResponse, download])
     const selectedScenarios = new URL(response.url()).searchParams.getAll('scenarios').sort()
