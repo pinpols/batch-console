@@ -33,7 +33,9 @@
         :class="['m-card', chipToCardTone(resultChipClass(row.operationResult))]"
       >
         <div class="m-card__row">
-          <div class="m-card__title">{{ row.operationType }}</div>
+          <div class="m-card__title">
+            {{ resolveEnumLabel('operationType', row.operationType) }}
+          </div>
           <span :class="['m-chip', resultChipClass(row.operationResult)]">
             {{ resolveEnumLabel('operationResult', row.operationResult) }}
           </span>

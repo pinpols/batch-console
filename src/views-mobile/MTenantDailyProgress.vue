@@ -20,14 +20,10 @@
         }}
       </p>
 
-      <!-- 统一图例列头：全卡只展示一次，彻底消除 5 行重复文案 -->
+      <!-- 统一图例列头：全卡只展示一次，按「已结束 / 失败 / 执行中 / 成功」异常优先排列 -->
       <div class="m-daily__legend" aria-hidden="true">
         <span class="m-daily__col-scope" />
         <span class="m-daily__legend-item">{{ t('dailyProgress.ended') }}</span>
-        <span class="m-daily__legend-item">
-          <i class="m-daily__dot m-daily__dot--ok" />
-          {{ t('dailyProgress.succeeded') }}
-        </span>
         <span class="m-daily__legend-item">
           <i class="m-daily__dot m-daily__dot--danger" />
           {{ t('dailyProgress.failed') }}
@@ -35,6 +31,10 @@
         <span class="m-daily__legend-item">
           <i class="m-daily__dot m-daily__dot--info" />
           {{ t('dailyProgress.active') }}
+        </span>
+        <span class="m-daily__legend-item">
+          <i class="m-daily__dot m-daily__dot--ok" />
+          {{ t('dailyProgress.succeeded') }}
         </span>
       </div>
 
@@ -54,14 +54,14 @@
               </span>
             </div>
             <span class="m-daily__num">{{ row.ended }}/{{ row.total }}</span>
-            <span class="m-daily__num" :class="{ 'm-daily__num--ok': row.succeeded > 0 }">
-              {{ row.succeeded }}
-            </span>
             <span class="m-daily__num" :class="{ 'm-daily__num--danger': row.failed > 0 }">
               {{ row.failed }}
             </span>
             <span class="m-daily__num" :class="{ 'm-daily__num--info': row.active > 0 }">
               {{ row.active }}
+            </span>
+            <span class="m-daily__num" :class="{ 'm-daily__num--ok': row.succeeded > 0 }">
+              {{ row.succeeded }}
             </span>
           </div>
 
@@ -167,10 +167,27 @@
 
   .m-daily__heading h2 {
     margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-family:
+      'PingFang SC',
+      'Hiragino Sans GB',
+      'SF Pro Text',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Helvetica Neue',
+      sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0;
     color: var(--ios-label-primary, var(--color-text-primary));
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    text-shadow: 0 1px 0 rgb(255 255 255 / 72%);
+  }
+
+  :global(html.dark) .m-daily__heading h2 {
+    color: color-mix(in srgb, var(--ios-label-primary, var(--color-text-primary)) 96%, #ffffff 4%);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 42%);
   }
 
   .m-daily__date-pill {

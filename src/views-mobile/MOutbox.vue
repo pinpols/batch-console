@@ -42,7 +42,7 @@
         :class="['m-card', chipToCardTone(statusChipClass(row.retryStatus))]"
       >
         <div class="m-card__row">
-          <div class="m-card__title m-outbox-title">{{ row.eventType || '—' }}</div>
+          <div class="m-card__title m-outbox-title">{{ eventTypeLabel(row.eventType) }}</div>
           <span :class="['m-chip', statusChipClass(row.retryStatus)]">
             {{ resolveEnumLabel('retryScheduleStatus', row.retryStatus) }}
           </span>
@@ -50,24 +50,48 @@
         <div class="m-card__sub m-outbox-key">
           #{{ row.id }}<template v-if="row.eventKey"> · {{ row.eventKey }}</template>
         </div>
-        <div class="m-outbox-footer">
-          <div class="m-outbox-retries">
-            <span class="m-card__meta-key">{{ t('mobile.outbox.retryCount') }}</span>
-            {{ row.retryCount
-            }}<template v-if="row.retryPolicy">
-              · {{ resolveEnumLabel('retryPolicy', row.retryPolicy) }}
-            </template>
+        <div class="m-card__meta">
+          <div
+            :class="[
+              'm-outbox-retries',
+              {
+                'm-card__meta-wide m-card__meta-inline':
+                  !row.nextRetryAt && !row.updatedAt && !row.createdAt,
+              },
+            ]"
+          >
+            <span class="m-card__meta-key">{{ t('mobile.outbox.retryCount') }}</span
+            >{{ ' '
+            }}<span>
+              {{ row.retryCount
+              }}<template v-if="row.retryPolicy">
+                · {{ resolveEnumLabel('retryPolicy', row.retryPolicy) }}
+              </template>
+            </span>
           </div>
+          <div v-if="row.nextRetryAt">
+            <span class="m-card__meta-key">{{ t('observability.outboxColNextRetry') }}</span>
+            <span>{{ fmt(row.nextRetryAt) }}</span>
+          </div>
+          <div v-else-if="row.updatedAt || row.createdAt">
+            <span class="m-card__meta-key">{{ t('observability.outboxColUpdated') }}</span>
+            <span>{{ fmt(row.updatedAt || row.createdAt) }}</span>
+          </div>
+        </div>
+        <div
+          v-if="
+            canMutateConfig && (row.retryStatus === 'FAILED' || row.retryStatus === 'EXHAUSTED')
+          "
+          class="m-card__actions"
+        >
           <button
-            v-if="
-              canMutateConfig && (row.retryStatus === 'FAILED' || row.retryStatus === 'EXHAUSTED')
-            "
-            class="m-btn m-outbox-republish"
+            type="button"
+            class="m-btn m-btn--plain-primary m-outbox-republish"
             data-track="outbox.republish"
             :disabled="busyId !== null || !positiveLongId(row.outboxEventId)"
             @click="doRepublish(row)"
           >
-            <Send :size="16" aria-hidden="true" />
+            <Send :size="15" aria-hidden="true" />
             {{ t('mobile.outbox.republish') }}
           </button>
         </div>
@@ -95,6 +119,7 @@
   import type { ConsoleOutboxRetryLogResponse } from '@/types/console-api'
   import { usePermission } from '@/composables/usePermission'
   import { positiveLongId } from '@/utils/positiveLongId'
+  import { fmtDatetime } from '@/utils/datetime'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
@@ -154,6 +179,17 @@
     if (filter.value === 'published') return rows.value.filter((r) => r.retryStatus === 'SUCCESS')
     return rows.value
   })
+
+  function fmt(ts?: string | null) {
+    return fmtDatetime(ts)
+  }
+
+  function eventTypeLabel(eventType?: string | null) {
+    if (!eventType) return '—'
+    const key = `mobile.outbox.eventTypes.${eventType}`
+    if (te(key)) return t(key)
+    return eventType
+  }
 
   function statusChipClass(s?: string) {
     if (s === 'FAILED' || s === 'EXHAUSTED') return 'm-chip--danger'
@@ -231,30 +267,6 @@
 
   .m-outbox-key {
     font-family: var(--font-mono);
-  }
-
-  .m-outbox-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 8px;
-    padding-top: 6px;
-    border-top: 1px solid var(--ios-separator);
-  }
-
-  .m-outbox-retries {
-    font-size: 13px;
-    overflow-wrap: anywhere;
-  }
-
-  .m-outbox-footer .m-outbox-republish {
-    flex: none;
-    min-height: 44px;
-    background: transparent;
-    color: var(--ios-blue);
-    border: 0;
-    box-shadow: none;
   }
 
   .m-outbox-error {

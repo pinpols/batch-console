@@ -16,7 +16,7 @@
     <router-link
       v-for="tab in tabs"
       :key="tab.path"
-      :to="tab.path"
+      :to="tab.path === '/m/jobs' && badges.jobsBadge > 0 ? '/m/jobs?slaBreached=1' : tab.path"
       class="mobile-tab"
       :class="{ 'mobile-tab--active': isActive(tab.path) }"
     >
