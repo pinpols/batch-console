@@ -227,7 +227,10 @@
           <div class="m-card__title m-section-title">
             {{ t('jobInstanceDetail.resultSummary') }}
           </div>
-          <JsonPreview :data="row.resultSummary" />
+          <JsonPreview
+            :data="row.resultSummary"
+            :initially-open="['FAILED', 'PARTIAL_FAILED', 'CANCELLED'].includes(row.instanceStatus)"
+          />
         </div>
       </template>
     </div>

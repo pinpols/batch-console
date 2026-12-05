@@ -84,20 +84,23 @@
             </span>
           </div>
         </div>
-        <div class="m-card__meta">
-          <div>
+        <div class="m-card__meta m-workers-meta">
+          <div class="m-card__meta-wide m-card__meta-inline">
             <span class="m-card__meta-key">{{ t('mobile.workers.group') }}</span>
-            {{ row.workerGroup || '—' }}
-          </div>
-          <div>
-            <span class="m-card__meta-key">{{ t('mobile.workers.load') }}</span>
-            {{ row.currentLoad ?? '—' }}
+            <span>{{ row.workerGroup || '—' }}</span>
           </div>
           <div class="m-card__meta-wide m-card__meta-inline">
             <span class="m-card__meta-key">{{ t('mobile.workers.heartbeat') }}</span>
             <span>{{ fmt(row.heartbeatAt) }}</span>
           </div>
-          <div v-if="parseCapabilityTags(row.capabilityTags).length" class="m-card__meta-wide">
+          <div class="m-card__meta-wide m-card__meta-inline">
+            <span class="m-card__meta-key">{{ t('mobile.workers.load') }}</span>
+            <span>{{ row.currentLoad ?? '—' }}</span>
+          </div>
+          <div
+            v-if="parseCapabilityTags(row.capabilityTags).length"
+            class="m-card__meta-wide m-card__meta-inline"
+          >
             <span class="m-card__meta-key">{{ t('mobile.workers.capability') }}</span>
             <div class="m-tag-list">
               <span
@@ -150,7 +153,7 @@
           </button>
           <button
             v-if="canWorkerAction(row.status, 'warmup')"
-            class="m-btn m-btn--plain-success"
+            class="m-btn m-btn--plain-success m-workers-warmup"
             data-track="workers.warmup"
             :disabled="!canMutateWorker(row) || loadError || loading || busyCode === row.workerCode"
             @click="doWarmup(row)"
@@ -480,11 +483,26 @@
   }
 
   .m-workers-actions {
+    justify-content: center;
     flex-wrap: wrap;
   }
 
+  .m-workers-meta > .m-card__meta-inline {
+    text-align: end;
+    align-items: center;
+  }
+
+  .m-workers-meta .m-tag-list {
+    min-width: 0;
+    justify-content: flex-end;
+  }
+
   .m-workers-actions .m-btn {
-    flex: 1 1 9rem;
     white-space: nowrap;
+  }
+
+  .m-workers-actions > .m-workers-warmup:only-child {
+    flex: 0 0 calc(100% / 3);
+    margin-inline: auto;
   }
 </style>

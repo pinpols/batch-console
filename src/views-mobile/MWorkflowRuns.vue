@@ -61,26 +61,30 @@
           }}</span>
           <span class="m-mono m-wf-sub__id">#{{ row.id }}</span>
         </div>
-        <div class="m-card__meta">
-          <div>
-            <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
-            {{ row.bizDate || '—' }}
+        <div class="m-run-meta">
+          <div class="m-run-meta__group">
+            <div class="m-run-meta__item">
+              <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
+              <span class="m-run-meta__value">{{ row.bizDate || '—' }}</span>
+            </div>
+            <div class="m-run-meta__item">
+              <span class="m-card__meta-key">{{ t('mobile.workflowRuns.duration') }}</span>
+              <span class="m-run-meta__value">{{ runDuration(row) }}</span>
+            </div>
+            <div class="m-run-meta__item">
+              <span class="m-card__meta-key">{{ t('mobile.workflowRuns.currentNode') }}</span>
+              <span class="m-run-meta__value">{{ row.currentNodeCode || '—' }}</span>
+            </div>
           </div>
-          <div>
-            <span class="m-card__meta-key">{{ t('mobile.workflowRuns.duration') }}</span>
-            {{ runDuration(row) }}
-          </div>
-          <div>
-            <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-            {{ fmt(row.startedAt) }}
-          </div>
-          <div v-if="isSucceededStatus(row.runStatus)">
-            <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-            {{ fmt(row.finishedAt) }}
-          </div>
-          <div v-else>
-            <span class="m-card__meta-key">{{ t('mobile.workflowRuns.currentNode') }}</span>
-            {{ row.currentNodeCode || '—' }}
+          <div class="m-run-meta__group m-run-meta__times">
+            <div class="m-run-meta__item">
+              <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
+              <span class="m-run-meta__value">{{ fmt(row.startedAt) }}</span>
+            </div>
+            <div class="m-run-meta__item">
+              <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
+              <span class="m-run-meta__value">{{ fmt(row.finishedAt) }}</span>
+            </div>
           </div>
         </div>
         <div
@@ -307,10 +311,6 @@
   function openRun(id?: number) {
     if (id == null) return
     void router.push(`/m/workflow/run/${id}`)
-  }
-
-  function isSucceededStatus(status?: string) {
-    return status === 'SUCCESS' || status === 'COMPLETED'
   }
 
   function statusChipClass(status?: string) {

@@ -108,6 +108,7 @@
   })
 
   function badgeOf(path: string): number {
+    if (path === '/m/ops/summary') return badges.summaryBadge
     if (path === '/m/approvals') return badges.approvalsBadge
     if (path === '/m/alerts') return badges.alertsBadge
     if (path === '/m/jobs') return badges.jobsBadge
