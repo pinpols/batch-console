@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { STORAGE_KEYS } from './support/storage'
-import { installE2eLocale } from './support/i18n'
+import { e2eText, installE2eLocale } from './support/i18n'
 import { ONBOARDING_GUIDE_VERSION } from '../src/composables/onboardingModel'
 
 test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: 'block' })
@@ -483,7 +483,7 @@ test('配置包场景选择驱动多场景精简模板下载', async ({ page }) 
   await otherGroup.getByText('数据处理', { exact: true }).click()
 
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: '下载配置包模板' }).click()
+  await page.getByRole('button', { name: e2eText('tenantPackageImportWizard.btnDownloadTemplate') }).click()
   const file = await download
 
   expect(requestedScenarios.sort()).toEqual(['IMPORT_EXCEL', 'PROCESS'])

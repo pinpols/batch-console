@@ -441,7 +441,7 @@ export function useBatchDayReplay() {
       rangeVersionIdsText.value,
     )
     if (result.error) {
-      ElMessage.warning(t(`batchDayReplay.${result.error}`))
+      ElMessage.warning(t(`batchDayReplay.${result.error}`, { ids: result.ids ?? '' }))
       return null
     }
     return result.request ?? null
@@ -1094,6 +1094,7 @@ export function useBatchDayReplay() {
   )
 
   useTenantReload(() => {
+    rangeVersionIdsText.value = ''
     submitForm.tenantId = tenant.tenantId
     jobCodeOptions.value = []
     selectedJobCodes.value = []

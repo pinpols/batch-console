@@ -37,8 +37,7 @@ export function useInstanceNoSearch(
       const res = await queryJobInstances({
         tenantId: requestedTenantId,
         exactJobCode: requestedJobCode,
-        startDate: requestedBizDate,
-        endDate: requestedBizDate,
+        bizDate: requestedBizDate,
         page: 1,
         pageSize: 30,
       })

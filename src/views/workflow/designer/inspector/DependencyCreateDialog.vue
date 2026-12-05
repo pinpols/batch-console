@@ -89,7 +89,12 @@
             <el-option
               v-for="node in sourceOptions"
               :key="node.id"
-              :label="nodeLabel(node)"
+              :label="
+                node.id === targetId
+                  ? t('workflowDesignerMvp.dependency.invalidSelfEdge', { node: nodeLabel(node) })
+                  : nodeLabel(node)
+              "
+              :disabled="node.id === targetId"
               :value="node.id"
             />
           </el-select>
@@ -99,7 +104,12 @@
             <el-option
               v-for="node in targetOptions"
               :key="node.id"
-              :label="nodeLabel(node)"
+              :label="
+                node.id === sourceId
+                  ? t('workflowDesignerMvp.dependency.invalidSelfEdge', { node: nodeLabel(node) })
+                  : nodeLabel(node)
+              "
+              :disabled="node.id === sourceId"
               :value="node.id"
             />
           </el-select>

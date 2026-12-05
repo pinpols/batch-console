@@ -106,6 +106,7 @@ const batchDayReplay = {
   },
   rangeMissingRequired: 'Calendar, date range, and reason are required',
   invalidRange: 'Start date must be on or before end date',
+  invalidVersionIds: 'Invalid version IDs: {ids}',
   rangeVersionIdsHint: 'Enter result-version IDs for the range, separated by spaces or commas.',
   colFailed: 'Failed',
   noSessions: 'No sessions',

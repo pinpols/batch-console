@@ -179,6 +179,12 @@
             :label="t('batchDayReplay.fieldVersionIds')"
             required
           >
+            <RangeOutputVersionPicker
+              v-if="rangeDrawerOpen"
+              :dates="rangeDates"
+              :jobs="jobCodeOptions"
+              @add="addRangeVersion"
+            />
             <el-input
               v-model="rangeVersionIdsText"
               type="textarea"
@@ -248,6 +254,9 @@
             candidates: rangePreview.totalCandidateCount,
           })
         }}</template>
+        <p v-if="isCurrentRangePreview && rangeForm.scope === 'OUTPUTS_ONLY'">
+          {{ t('batchDayReplay.fieldVersionIds') }}: {{ rangeVersionIdsText }}
+        </p>
         <el-table :data="rangePreview.days" size="small" max-height="300">
           <el-table-column prop="bizDate" :label="t('batchDayReplay.colBizDate')" width="120" />
           <el-table-column :label="t('batchDayReplay.colStatus')" width="170">
@@ -875,6 +884,7 @@
   import ResultVersionGovernancePanel from './components/ResultVersionGovernancePanel.vue'
   import BatchDayReplaySessionsTable from './components/BatchDayReplaySessionsTable.vue'
   import ReplayStatusSummary from './components/ReplayStatusSummary.vue'
+  import RangeOutputVersionPicker from './components/RangeOutputVersionPicker.vue'
   import type {
     BatchDayReplaySession,
     BatchDayReplayEntry,
@@ -883,6 +893,10 @@
   import { useBatchDayReplay } from './composables/useBatchDayReplay'
 
   const { te } = useI18n({ useScope: 'global' })
+  function addRangeVersion(id: number) {
+    const tokens = rangeVersionIdsText.value.split(/[\s,，]+/).filter(Boolean)
+    if (!tokens.includes(String(id))) rangeVersionIdsText.value = [...tokens, String(id)].join(', ')
+  }
   const {
     t,
     writesFrozen,
