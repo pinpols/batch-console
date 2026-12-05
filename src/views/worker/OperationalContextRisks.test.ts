@@ -38,7 +38,10 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: {} }),
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({
+    push: vi.fn(),
+    resolve: () => ({ matched: [], name: 'not-found', meta: {}, path: '' }),
+  }),
 }))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),

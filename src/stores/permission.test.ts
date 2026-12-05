@@ -116,6 +116,8 @@ describe('permission navigation filtering', () => {
       '/ops/batch-day-replay',
       '/system/maintenance',
       '/ops/shard-catalog',
+      '/governance/windows',
+      '/governance/queues',
     ]) {
       const item = navigationGroups
         .flatMap((group) => group.children)
@@ -126,7 +128,7 @@ describe('permission navigation filtering', () => {
     const visiblePaths = navigationGroups.flatMap((group) =>
       group.children.filter((item) => !item.hidden).map((item) => item.path),
     )
-    expect(visiblePaths).toHaveLength(32)
+    expect(visiblePaths).toHaveLength(30)
     expect(visiblePaths).toContain('/system/settings')
     expect(visiblePaths).toContain('/observability/audit')
     expect(visiblePaths).toContain('/ops/diagnostic')
@@ -137,6 +139,6 @@ describe('permission navigation filtering', () => {
     const hiddenPaths = navigationGroups.flatMap((group) =>
       group.children.filter((item) => item.hidden).map((item) => item.path),
     )
-    expect(hiddenPaths).toHaveLength(16)
+    expect(hiddenPaths).toHaveLength(18)
   })
 })
