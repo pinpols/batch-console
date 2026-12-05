@@ -79,17 +79,17 @@
           </div>
           <div class="m-card__sub">{{ row.serviceName }} · {{ row.alertType }}</div>
           <div class="m-card__meta">
-            <div>
+            <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('common.status') }}</span>
-              {{ resolveEnumLabel('alertStatus', row.status) }}
-            </div>
-            <div>
-              <span class="m-card__meta-key">{{ t('mobile.alerts.occurrences') }}</span>
-              {{ row.occurrenceCount }}
+              <span>{{ resolveEnumLabel('alertStatus', row.status) }}</span>
             </div>
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.alerts.lastSeen') }}</span>
               <span>{{ fmt(row.lastSeenAt) }}</span>
+            </div>
+            <div class="m-card__meta-wide m-card__meta-inline">
+              <span class="m-card__meta-key">{{ t('mobile.alerts.occurrences') }}</span>
+              <span>{{ row.occurrenceCount }}</span>
             </div>
             <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline m-trace-row">
               <span class="m-card__meta-key">{{ t('common.trace') }}</span>
@@ -519,6 +519,9 @@
   .m-trace-row__id {
     flex: 1;
     min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: end;
     font-size: 11.5px;
     color: var(--ios-label-secondary);
   }

@@ -90,31 +90,29 @@
         </div>
         <div class="m-card__sub">{{ row.bizType ?? '—' }}</div>
         <div class="m-card__meta">
-          <div>
+          <div class="m-card__meta-wide m-card__meta-inline">
             <span class="m-card__meta-key">{{ t('mobile.files.bizDate') }}</span>
-            {{ row.bizDate ?? '—' }}
+            <span>{{ row.bizDate ?? '—' }}</span>
           </div>
-          <div>
-            <span class="m-card__meta-key">{{ t('mobile.files.size') }}</span>
-            {{ fileSizeLabel(row) }}
-          </div>
-          <div>
+          <div class="m-card__meta-wide m-card__meta-inline">
             <span class="m-card__meta-key">{{ t('mobile.files.received') }}</span>
-            {{ receivedAtLabel(row) }}
+            <span>{{ receivedAtLabel(row) }}</span>
           </div>
-          <div v-if="row.traceId" class="m-card__meta-wide">
-            <details class="m-file-trace">
-              <summary>
-                <span class="m-card__meta-key">{{ t('common.trace') }}</span>
-                <span class="m-file-trace__preview">{{ row.traceId }}</span>
-              </summary>
-              <div class="m-file-trace__details">
-                <code class="m-file-trace__full-value">{{ row.traceId }}</code>
-                <button type="button" class="m-btn m-file-trace__copy" @click="copy(row.traceId)">
-                  {{ t('common.copy') }}
-                </button>
-              </div>
-            </details>
+          <div class="m-card__meta-wide m-card__meta-inline">
+            <span class="m-card__meta-key">{{ t('mobile.files.size') }}</span>
+            <span>{{ fileSizeLabel(row) }}</span>
+          </div>
+          <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline m-file-trace">
+            <span class="m-card__meta-key">{{ t('common.trace') }}</span>
+            <code class="m-file-trace__full-value">{{ row.traceId }}</code>
+            <button
+              type="button"
+              class="m-meta-copy"
+              :aria-label="`${t('common.copy')} ${t('common.trace')}`"
+              @click="copy(row.traceId)"
+            >
+              <Copy :size="14" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </div>
@@ -138,7 +136,7 @@
   import { computed, ref, watch } from 'vue'
   import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
-  import { ChevronDown } from '@lucide/vue'
+  import { ChevronDown, Copy } from '@lucide/vue'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MPickerSheet from '@/layout-mobile/MPickerSheet.vue'
@@ -296,44 +294,16 @@
     padding-block: 24px;
   }
 
-  .m-file-trace summary {
-    min-height: 44px;
-    padding-block: var(--space-xs);
-    cursor: pointer;
-  }
-
-  .m-file-trace summary .m-card__meta-key {
-    display: inline;
-    margin-inline-end: var(--space-xs);
-  }
-
-  .m-file-trace__preview {
-    display: inline-block;
-    max-width: 55%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    vertical-align: bottom;
-    white-space: nowrap;
-    font-family: var(--font-mono);
-  }
-
-  .m-file-trace__details {
-    display: flex;
+  .m-card__meta > .m-file-trace {
     align-items: center;
-    gap: var(--space-xs);
   }
 
   .m-file-trace__full-value {
     min-width: 0;
     flex: 1;
+    text-align: end;
     overflow-wrap: anywhere;
     user-select: text;
-  }
-
-  .m-file-trace__copy {
-    flex-shrink: 0;
-    min-width: 44px;
-    min-height: 44px;
   }
 
   .m-arrival-strip {

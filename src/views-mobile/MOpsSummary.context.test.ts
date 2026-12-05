@@ -7,6 +7,7 @@ import MOpsSummary from './MOpsSummary.vue'
 const mocks = vi.hoisted(() => ({
   tenant: null as unknown as { tenantId: string },
   getSummary: vi.fn(),
+  retryPage: vi.fn(),
   error: vi.fn(),
   refresh: null as unknown as () => Promise<void>,
   permission: null as unknown as { visibleGroups: Array<{ children: Array<{ path: string }> }> },
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.tenant }))
 vi.mock('@/stores/permission', () => ({ usePermissionStore: () => mocks.permission }))
 vi.mock('@/api/ops', () => ({ getOpsSummary: mocks.getSummary }))
+vi.mock('@/api/observabilityQueries', () => ({ queryOutboxRetriesPage: mocks.retryPage }))
 vi.mock('@/composables/useAutoRefresh', () => ({
   useAutoRefresh: (fn: () => Promise<void>) => {
     mocks.refresh = fn
@@ -33,6 +35,7 @@ beforeEach(() => {
   mocks.tenant = reactive({ tenantId: 'tenant-a' })
   mocks.permission = reactive({ visibleGroups: [] })
   mocks.getSummary.mockReset()
+  mocks.retryPage.mockReset().mockResolvedValue({ total: 0 })
   mocks.error.mockReset()
 })
 function deferred<T>() {
@@ -61,6 +64,22 @@ function running(wrapper: ReturnType<typeof setup>) {
 }
 
 describe('mobile operations summary context', () => {
+  it('shows server totals per retry status, distinguishing zero from an unavailable count', async () => {
+    mocks.permission.visibleGroups = [{ children: [{ path: '/observability/outbox' }] }]
+    mocks.getSummary.mockResolvedValue({})
+    mocks.retryPage.mockImplementation(async (_tenant, _page, _size, { retryStatus }) => {
+      if (retryStatus === 'EXHAUSTED') throw new Error('unavailable')
+      return { total: retryStatus === 'FAILED' ? 36 : 0 }
+    })
+    const wrapper = setup()
+    await flushPromises()
+    expect(wrapper.findAll('.m-outbox-link .m-health-stat').map((item) => item.text())).toEqual([
+      'mobile.outbox.filterFailed 36',
+      'mobile.outbox.filterGiveUp —',
+      'mobile.outbox.filterPending 0',
+      'mobile.outbox.filterPublished 0',
+    ])
+  })
   it('shows a retryable error instead of an empty summary after a failed request', async () => {
     mocks.getSummary
       .mockRejectedValueOnce(new Error('unavailable'))
