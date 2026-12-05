@@ -8,6 +8,14 @@
       </template>
     </PageHeader>
 
+    <el-drawer
+      v-if="myRequestsOpen"
+      v-model="myRequestsOpen"
+      :title="t('selfServicePanel.headerMyApprovals')"
+      destroy-on-close
+    >
+      <SelfServiceMyRequests />
+    </el-drawer>
     <SectionCard>
       <div class="service-catalog">
         <!-- 照设计 proto-selfservice dump:卡片整卡可点,tone 图标块 + 标题/描述 + 底部「发起 →」式链接 -->
@@ -99,6 +107,7 @@
   import SectionCard from '@/components/common/SectionCard.vue'
   import SelfServiceQuotaTab from './components/SelfServiceQuotaTab.vue'
   import SelfServiceQuotaChangeTab from './components/SelfServiceQuotaChangeTab.vue'
+  import SelfServiceMyRequests from './components/SelfServiceMyRequests.vue'
   import SelfServiceRerunTab from './components/SelfServiceRerunTab.vue'
   import SelfServiceCompensationTab from './components/SelfServiceCompensationTab.vue'
   import SelfServiceNotifSubsTab from './components/SelfServiceNotifSubsTab.vue'
@@ -345,7 +354,14 @@
     void loadPendingCounts()
   }
 
+  const myRequestsOpen = ref(false)
+  useDrawerAutoClose(myRequestsOpen)
   function goMyApprovals() {
+    if (!canOperateDirectly.value) {
+      drawerOpen.value = false
+      myRequestsOpen.value = true
+      return
+    }
     void router.push({ path: '/approvals', query: { requester: 'me' } })
   }
 

@@ -42,7 +42,7 @@ describe('useInstanceNoSearch', () => {
     const search = scope.run(() => useInstanceNoSearch(ref('JOB_A'), ref('2026-10-12'), ref('')))!
     await search.loadInstances()
     expect(queryJobInstances).toHaveBeenCalledWith(
-      expect.objectContaining({ exactJobCode: 'JOB_A' }),
+      expect.objectContaining({ exactJobCode: 'JOB_A', bizDate: '2026-10-12' }),
     )
     scope.stop()
   })
