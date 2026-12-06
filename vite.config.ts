@@ -170,7 +170,8 @@ export default defineConfig(({ mode }) => {
                 return 'vendor-echarts'
               }
               if (id.includes('@vue-flow')) {
-                return 'vendor-vue-flow'
+                // 不能叫 vendor-vue-*：体积门禁按前缀 vendor-vue- 只认 Vue 运行时那一块。
+                return 'vue-flow'
               }
               if (id.includes('/dagre/')) {
                 return 'vendor-dagre'
