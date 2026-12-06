@@ -59,7 +59,11 @@ export function showErrorToast(opts: ErrorToastOptions) {
     : null
   let traceContent = null
   if (trace) {
-    const traceLabel = h('span', { class: 'error-toast__trace-label' }, 'TraceId')
+    const traceLabel = h(
+      'span',
+      { class: 'error-toast__trace-label' },
+      i18n.global.t('common.trace'),
+    )
     const traceCodeTitle = i18n.global.t('errorToast.copyTraceTitle')
     const traceCode = h(
       'code',

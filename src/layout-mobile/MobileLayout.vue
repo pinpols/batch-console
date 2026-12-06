@@ -8,8 +8,16 @@
         <PasswordNoticeBanner />
       </div>
       <router-view v-slot="{ Component, route: r }">
-        <transition :name="pageTransition">
-          <keep-alive :max="10">
+        <transition
+          :name="pageTransition"
+          @before-leave="onBeforeLeave"
+          @after-leave="onAfterLeave"
+          @leave-cancelled="onAfterLeave"
+        >
+          <keep-alive
+            :max="10"
+            :exclude="['MJobInstanceDetail', 'MWorkflowRunProgress', 'MWorkflowViewer']"
+          >
             <component :is="Component" :key="r.path" />
           </keep-alive>
         </transition>
@@ -84,24 +92,42 @@
     lastScrollTop = current
   }
 
-  // 页面切换 push/pop 方向:
-  //   - 路径加深(/m/jobs → /m/jobs/123)= push,从右滑入
-  //   - 路径变浅 = pop,从左滑入
-  //   - 同层级或 tab 切换 = 默认 fade
+  // 页面切换 push/pop 方向（按业务导航层级而非单纯 URL 段数，避免 /m/workflow/run/:id → /m/jobs/:id 被误判为 pop）：
+  //   - Level 1：主 Tab 根页（/m/ops/summary、/m/alerts、/m/approvals、/m/jobs）
+  //   - Level 2：二级列表 / 工具页（/m/workflow-runs、/m/workers、/m/files、/m/logs 等）
+  //   - Level 3：工作流运行进度 / 查看页（/m/workflow/...）
+  //   - Level 4：最深作业实例详情页（/m/jobs/:id）
   const TAB_ROOT_PATHS = new Set(['/m/ops/summary', '/m/alerts', '/m/approvals', '/m/jobs'])
   const route = useRoute()
   const pageTransition = ref<'page-fade' | 'page-push' | 'page-pop'>('page-fade')
-  const routeDepth = (path: string) => {
-    // 5 个主 Tab 统一归为同级，避免 /m/ops/summary（3 段路径）切入时被误判为二级页推入
-    if (TAB_ROOT_PATHS.has(path)) return 2
-    const pathSegments = path.split('/')
-    const nonEmptyPathSegments = pathSegments.filter(Boolean)
-    return nonEmptyPathSegments.length
+  let leavingScrollTop = 0
+
+  function routeDepth(path: string): number {
+    if (TAB_ROOT_PATHS.has(path)) return 1
+    if (/^\/m\/jobs\/[^/]+/.test(path)) return 4
+    if (/^\/m\/workflow\/[^/]+/.test(path)) return 3
+    const segments = path.split('/').filter(Boolean)
+    return Math.max(2, segments.length)
   }
+
+  function onBeforeLeave(el: Element) {
+    if (pageTransition.value !== 'page-fade' && leavingScrollTop > 0) {
+      // 离开页在绝对定位期间抵消已滚距离，视觉上定格在原位平滑滑走，杜绝回顶闪跳
+      ;(el as HTMLElement).style.marginTop = `-${leavingScrollTop}px`
+    }
+    contentRef.value?.scrollTo({ top: 0 })
+  }
+
+  function onAfterLeave(el: Element) {
+    ;(el as HTMLElement).style.marginTop = ''
+    leavingScrollTop = 0
+  }
+
   watch(
     () => route.path,
     (to, from) => {
       if (!from) return
+      leavingScrollTop = contentRef.value?.scrollTop ?? 0
       const toDepth = routeDepth(to)
       const fromDepth = routeDepth(from)
       if (toDepth > fromDepth) pageTransition.value = 'page-push'
@@ -111,7 +137,9 @@
       scrolled.value = false
       chromeCompact.value = false
       lastScrollTop = 0
-      contentRef.value?.scrollTo({ top: 0 })
+      if (pageTransition.value === 'page-fade') {
+        contentRef.value?.scrollTo({ top: 0 })
+      }
     },
   )
 
@@ -244,79 +272,89 @@
     overflow-x: hidden;
   }
 
-  /* 二级页推入/返回时旧页浮起，加实底避免上下层文字透叠 */
+  /* 二级页推入/返回时旧页原地绝对定位（top: 0 与 .m-page 自身 padding-top 对齐，杜绝 44px 跳动与左右收缩） */
   .mobile-layout__content :deep(.page-push-leave-active),
   .mobile-layout__content :deep(.page-pop-leave-active) {
     position: absolute;
-    top: calc(44px + env(safe-area-inset-top, 0px));
-    left: max(var(--space-md), env(safe-area-inset-left, 0));
-    right: max(var(--space-md), env(safe-area-inset-right, 0));
-    bottom: calc(92px + env(safe-area-inset-bottom, 0));
-    overflow: hidden;
+    top: 0;
+    left: max(10px, env(safe-area-inset-left, 0px));
+    right: max(10px, env(safe-area-inset-right, 0px));
+    min-height: 100%;
     background: var(--ios-bg-grouped);
+    pointer-events: none;
   }
-  .mobile-layout__content :deep(.page-push-enter-active),
-  .mobile-layout__content :deep(.page-pop-leave-active) {
+  .mobile-layout__content :deep(.page-push-enter-active) {
     position: relative;
     z-index: 2;
+    min-height: 100%;
     background: var(--ios-bg-grouped);
+  }
+  .mobile-layout__content :deep(.page-pop-enter-active) {
+    position: relative;
+    z-index: 1;
+    min-height: 100%;
+    background: var(--ios-bg-grouped);
+  }
+  /* 返回时旧页保持 absolute 盖在新页上方滑出，绝不覆盖为 relative 导致新旧两页上下堆叠跳闪 */
+  .mobile-layout__content :deep(.page-pop-leave-active) {
+    z-index: 2;
   }
   .mobile-layout__content {
     position: relative;
   }
 
-  /* Tab 切换：旧页立即退场杜绝重影，新页从 0.86 透明度柔和上浮，零黑屏闪烁 */
+  /* Tab 切换：旧页立即退场杜绝重影，新页从 0.9 透明度柔和上浮，零黑屏闪烁 */
   .page-fade-enter-active {
     transition:
       opacity 0.14s ease-out,
-      transform 0.18s cubic-bezier(0.32, 0.72, 0, 1);
+      transform 0.16s cubic-bezier(0.32, 0.72, 0, 1);
   }
   .page-fade-leave-active {
     display: none;
   }
   .page-fade-enter-from {
-    opacity: 0.86;
-    transform: translate3d(0, 4px, 0);
+    opacity: 0.9;
+    transform: translate3d(0, 3px, 0);
   }
 
-  /* 二级页推入：iOS 原生弹簧减速曲线 + 底层视差退后 */
+  /* 二级页推入：实底从右滑入，底层轻微视差退后（全程高不透明度杜绝半透明透字与惨白闪烁） */
   .page-push-enter-active,
   .page-push-leave-active {
     will-change: transform, opacity;
     transition:
-      transform 0.34s cubic-bezier(0.32, 0.72, 0, 1),
-      opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+      transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1);
   }
   .page-push-enter-active {
-    box-shadow: -12px 0 32px rgb(0 0 0 / 16%);
+    box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
   }
   .page-push-enter-from {
     transform: translate3d(100%, 0, 0);
-    opacity: 0.96;
+    opacity: 1;
   }
   .page-push-leave-to {
-    transform: translate3d(-20%, 0, 0) scale(0.975);
-    opacity: 0.45;
+    transform: translate3d(-16%, 0, 0);
+    opacity: 0.92;
   }
 
-  /* 二级页返回：平滑滑出 + 底层视差复位 */
+  /* 二级页返回：旧页实底向右滑出，新页在底层平滑复位 */
   .page-pop-enter-active,
   .page-pop-leave-active {
     will-change: transform, opacity;
     transition:
-      transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
-      opacity 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+      transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1);
   }
   .page-pop-leave-active {
-    box-shadow: -12px 0 32px rgb(0 0 0 / 16%);
+    box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
   }
   .page-pop-enter-from {
-    transform: translate3d(-20%, 0, 0) scale(0.975);
-    opacity: 0.45;
+    transform: translate3d(-16%, 0, 0);
+    opacity: 0.92;
   }
   .page-pop-leave-to {
     transform: translate3d(100%, 0, 0);
-    opacity: 0.96;
+    opacity: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {

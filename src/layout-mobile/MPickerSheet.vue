@@ -268,10 +268,19 @@
     align-items: center;
     gap: 8px;
     min-height: 40px;
-    padding: 0 12px;
-    border-radius: 12px;
+    padding: 0 14px;
+    border-radius: 999px;
     background: var(--ios-fill-quaternary, var(--color-bg-subtle));
     border: 1px solid var(--m-border-subtle, var(--color-border-light));
+    transition:
+      border-color 0.16s ease,
+      box-shadow 0.16s ease,
+      background 0.16s ease;
+  }
+
+  .m-picker__search:focus-within {
+    border-color: color-mix(in srgb, var(--ios-blue, var(--color-primary)) 65%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ios-blue, var(--color-primary)) 16%, transparent);
   }
 
   .m-picker__search-icon {

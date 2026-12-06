@@ -1588,22 +1588,19 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
   padding: 0 !important;
 }
 
-/* ── 路由内容进场淡入：弹簧减速曲线，切页轻盈顺滑不干扰交互 ── */
+/* ── 路由内容进场淡入：旧页立即让位避免 mode="out-in" 100ms 整屏白闪，新页轻微上浮柔和就位 ── */
 .page-fade-enter-active {
   will-change: transform, opacity;
   transition:
-    opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.14s ease-out,
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .page-fade-leave-active {
-  transition: opacity 0.1s ease;
+  display: none;
 }
 .page-fade-enter-from {
-  opacity: 0;
-  transform: translate3d(0, 6px, 0) scale(0.996);
-}
-.page-fade-leave-to {
-  opacity: 0;
+  opacity: 0.9;
+  transform: translate3d(0, 3px, 0);
 }
 @media (prefers-reduced-motion: reduce) {
   .page-fade-enter-active,
@@ -1612,6 +1609,7 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
   }
   .page-fade-enter-from {
     transform: none;
+    opacity: 1;
   }
 }
 

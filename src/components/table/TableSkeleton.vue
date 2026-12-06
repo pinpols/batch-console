@@ -38,6 +38,17 @@
 <style scoped>
   .table-skeleton {
     border: 1px solid var(--color-border-light);
+    /* 120ms 防闪烁延迟：局域网/缓存接口直接出真实表格，慢接口再平滑显出骨架 */
+    animation: table-skel-delay-in 0.16s ease 0.12s both;
+  }
+
+  @keyframes table-skel-delay-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 
   .table-skeleton__header,
@@ -67,6 +78,9 @@
     width: 60%;
   }
   @media (prefers-reduced-motion: reduce) {
+    .table-skeleton {
+      animation: none;
+    }
     .table-skeleton :deep(.el-skeleton__item) {
       animation: none;
       background: var(--el-skeleton-color);

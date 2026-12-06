@@ -129,7 +129,7 @@ describe('移动作业列表加载', () => {
     const wrapper = render()
     await flushPromises()
     const badges = wrapper.findAll('.m-tab__badge').map((node) => node.text())
-    expect(badges).toEqual(['99+', '2', '1', '99+'])
+    expect(badges).toEqual(['2', '1', '99+', '99+'])
   })
 
   it('切换租户后迟到的旧查询不能覆盖新列表', async () => {
@@ -181,7 +181,7 @@ describe('移动作业列表加载', () => {
     const wrapper = render()
     await flushPromises()
     await wrapper.get('.m-load-more button').trigger('click')
-    await wrapper.get('[role="tab"]:nth-child(3)').trigger('click')
+    await wrapper.get('[role="tab"]:nth-child(2)').trigger('click')
     await flushPromises()
     finishMore({ records: [{ id: 2, jobCode: 'OLD_PAGE' }], total: 2, hasMore: false })
     await flushPromises()

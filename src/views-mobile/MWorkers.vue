@@ -59,110 +59,272 @@
         <button class="m-btn" type="button" @click="load">{{ t('common.retry') }}</button>
       </div>
 
-      <div
-        v-for="row in filtered"
-        :key="row.workerCode"
-        :class="['m-card', chipToCardTone(statusChipClass(row.status))]"
-      >
-        <div class="m-card__row">
-          <div class="m-card__title">
-            <button
-              type="button"
-              class="m-copy-text"
-              :aria-label="`${t('common.copy')} ${t('mobile.workers.title')} ${row.workerCode}`"
-              @click.stop="copy(row.workerCode, 'workerCode')"
-            >
-              {{ row.workerCode }}
-            </button>
-          </div>
-          <div class="m-workers-chips">
-            <span v-if="row.sharedFallback" class="m-chip">
-              {{ t('workerManagement.sharedFallbackBadge', { tenant: row.tenantId }) }}
-            </span>
-            <span :class="['m-chip', statusChipClass(row.status)]">
-              {{ resolveEnumLabel('workerStatus', row.status) }}
-            </span>
-          </div>
-        </div>
-        <div class="m-card__meta m-workers-meta">
-          <div class="m-card__meta-wide m-card__meta-inline">
-            <span class="m-card__meta-key">{{ t('mobile.workers.group') }}</span>
-            <span>{{ row.workerGroup || '—' }}</span>
-          </div>
-          <div class="m-card__meta-wide m-card__meta-inline">
-            <span class="m-card__meta-key">{{ t('mobile.workers.heartbeat') }}</span>
-            <span>{{ fmt(row.heartbeatAt) }}</span>
-          </div>
-          <div class="m-card__meta-wide m-card__meta-inline">
-            <span class="m-card__meta-key">{{ t('mobile.workers.load') }}</span>
-            <span>{{ row.currentLoad ?? '—' }}</span>
-          </div>
+      <template v-for="group in workerDisplayGroups" :key="group.key">
+        <div v-if="group.type === 'wallet'" class="m-wallet-stack">
           <div
-            v-if="parseCapabilityTags(row.capabilityTags).length"
-            class="m-card__meta-wide m-card__meta-inline"
+            v-for="(row, idx) in group.rows"
+            :key="row.workerCode"
+            :class="[
+              'm-card',
+              'm-wallet-card',
+              isWalletExpanded(row.workerCode) && 'm-wallet-card--expanded',
+              chipToCardTone(statusChipClass(row.status)),
+            ]"
+            :style="{ zIndex: isWalletExpanded(row.workerCode) ? group.rows.length + 2 : idx + 1 }"
+            role="button"
+            tabindex="0"
+            :aria-expanded="isWalletExpanded(row.workerCode)"
+            @click="toggleWallet(row.workerCode)"
+            @keydown.enter.self.prevent="toggleWallet(row.workerCode)"
+            @keydown.space.self.prevent="toggleWallet(row.workerCode)"
           >
-            <span class="m-card__meta-key">{{ t('mobile.workers.capability') }}</span>
-            <div class="m-tag-list">
-              <span
-                v-for="tag in parseCapabilityTags(row.capabilityTags)"
-                :key="tag"
-                class="m-tag-pill"
-              >
-                {{ tag }}
-              </span>
+            <div class="m-card__row m-wallet-card__tab">
+              <div class="m-card__title">
+                <button
+                  type="button"
+                  class="m-copy-text"
+                  :aria-label="`${t('common.copy')} ${t('mobile.workers.title')} ${row.workerCode}`"
+                  @click.stop="copy(row.workerCode, 'workerCode')"
+                >
+                  {{ row.workerCode }}
+                </button>
+              </div>
+              <div class="m-wallet-card__tab-right">
+                <span
+                  v-if="!isWalletExpanded(row.workerCode) && row.workerGroup"
+                  class="m-wallet-card__tab-meta"
+                >
+                  {{ row.workerGroup }}
+                </span>
+                <span :class="['m-chip', statusChipClass(row.status)]">
+                  {{ resolveEnumLabel('workerStatus', row.status) }}
+                </span>
+              </div>
+            </div>
+            <div
+              :class="[
+                'm-wallet-card__collapse',
+                isWalletExpanded(row.workerCode) && 'm-wallet-card__collapse--open',
+              ]"
+              :aria-hidden="!isWalletExpanded(row.workerCode)"
+              :inert="!isWalletExpanded(row.workerCode)"
+              @click.stop
+            >
+              <div class="m-wallet-card__collapse-inner">
+                <div class="m-wallet-card__body">
+                  <div class="m-card__meta m-workers-meta">
+                    <div>
+                      <span class="m-card__meta-key">{{ t('mobile.workers.group') }}</span>
+                      <span>{{ row.workerGroup || '—' }}</span>
+                    </div>
+                    <div>
+                      <span class="m-card__meta-key">{{ t('mobile.workers.load') }}</span>
+                      <span>{{ row.currentLoad ?? '—' }}</span>
+                    </div>
+                    <div class="m-card__meta-wide m-card__meta-inline">
+                      <span class="m-card__meta-key">{{ t('mobile.workers.heartbeat') }}</span>
+                      <span>{{ fmt(row.heartbeatAt) }}</span>
+                    </div>
+                    <div
+                      v-if="parseCapabilityTags(row.capabilityTags).length"
+                      class="m-card__meta-wide m-card__meta-inline"
+                    >
+                      <span class="m-card__meta-key">{{ t('mobile.workers.capability') }}</span>
+                      <div class="m-tag-list">
+                        <span
+                          v-for="tag in parseCapabilityTags(row.capabilityTags)"
+                          :key="tag"
+                          class="m-tag-pill"
+                        >
+                          {{ tag }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    class="m-card__actions"
+                    :title="
+                      row.sharedFallback && !canMutateWorker(row)
+                        ? t('workerManagement.sharedFallbackReadOnlyHint')
+                        : undefined
+                    "
+                  >
+                    <button
+                      v-if="canWorkerAction(row.status, 'offline')"
+                      class="m-btn m-btn--plain-danger"
+                      data-track="workers.forceOffline"
+                      :disabled="
+                        !canMutateWorker(row) || loadError || loading || busyCode === row.workerCode
+                      "
+                      @click="doForceOffline(row)"
+                    >
+                      <Power :size="16" aria-hidden="true" />
+                      {{ t('mobile.workers.forceOffline') }}
+                    </button>
+                    <button
+                      v-if="canWorkerAction(row.status, 'drain')"
+                      class="m-btn m-btn--plain-warning"
+                      data-track="workers.drain"
+                      :disabled="
+                        !canMutateWorker(row) || loadError || loading || busyCode === row.workerCode
+                      "
+                      @click="doDrain(row)"
+                    >
+                      <CirclePause :size="16" aria-hidden="true" />
+                      {{ t('mobile.workers.drainAction') }}
+                    </button>
+                    <button
+                      v-if="canWorkerAction(row.status, 'takeover')"
+                      class="m-btn m-btn--plain-warning"
+                      data-track="workers.takeover"
+                      :disabled="
+                        !canMutateWorker(row) || loadError || loading || busyCode === row.workerCode
+                      "
+                      @click="doTakeover(row)"
+                    >
+                      <ArrowRightLeft :size="16" aria-hidden="true" />
+                      {{ t('mobile.workers.takeover') }}
+                    </button>
+                    <button
+                      v-if="canWorkerAction(row.status, 'warmup')"
+                      class="m-btn m-btn--plain-success"
+                      data-track="workers.warmup"
+                      :disabled="
+                        !canMutateWorker(row) || loadError || loading || busyCode === row.workerCode
+                      "
+                      @click="doWarmup(row)"
+                    >
+                      <Flame :size="16" aria-hidden="true" />
+                      {{ t('mobile.workers.warmup') }}
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-        <div
-          class="m-card__actions"
-          :title="
-            row.sharedFallback && !canMutateWorker(row)
-              ? t('workerManagement.sharedFallbackReadOnlyHint')
-              : undefined
-          "
-        >
-          <button
-            v-if="canWorkerAction(row.status, 'offline')"
-            class="m-btn m-btn--plain-danger"
-            data-track="workers.forceOffline"
-            :disabled="!canMutateWorker(row) || loadError || loading || busyCode === row.workerCode"
-            @click="doForceOffline(row)"
+
+        <div v-else :class="['m-card', chipToCardTone(statusChipClass(group.row.status))]">
+          <div class="m-card__row">
+            <div class="m-card__title">
+              <button
+                type="button"
+                class="m-copy-text"
+                :aria-label="`${t('common.copy')} ${t('mobile.workers.title')} ${group.row.workerCode}`"
+                @click.stop="copy(group.row.workerCode, 'workerCode')"
+              >
+                {{ group.row.workerCode }}
+              </button>
+            </div>
+            <div class="m-workers-chips">
+              <span v-if="group.row.sharedFallback" class="m-chip">
+                {{ t('workerManagement.sharedFallbackBadge', { tenant: group.row.tenantId }) }}
+              </span>
+              <span :class="['m-chip', statusChipClass(group.row.status)]">
+                {{ resolveEnumLabel('workerStatus', group.row.status) }}
+              </span>
+            </div>
+          </div>
+          <div class="m-card__meta m-workers-meta">
+            <div>
+              <span class="m-card__meta-key">{{ t('mobile.workers.group') }}</span>
+              <span>{{ group.row.workerGroup || '—' }}</span>
+            </div>
+            <div>
+              <span class="m-card__meta-key">{{ t('mobile.workers.load') }}</span>
+              <span>{{ group.row.currentLoad ?? '—' }}</span>
+            </div>
+            <div class="m-card__meta-wide m-card__meta-inline">
+              <span class="m-card__meta-key">{{ t('mobile.workers.heartbeat') }}</span>
+              <span>{{ fmt(group.row.heartbeatAt) }}</span>
+            </div>
+            <div
+              v-if="parseCapabilityTags(group.row.capabilityTags).length"
+              class="m-card__meta-wide m-card__meta-inline"
+            >
+              <span class="m-card__meta-key">{{ t('mobile.workers.capability') }}</span>
+              <div class="m-tag-list">
+                <span
+                  v-for="tag in parseCapabilityTags(group.row.capabilityTags)"
+                  :key="tag"
+                  class="m-tag-pill"
+                >
+                  {{ tag }}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div
+            class="m-card__actions"
+            :title="
+              group.row.sharedFallback && !canMutateWorker(group.row)
+                ? t('workerManagement.sharedFallbackReadOnlyHint')
+                : undefined
+            "
           >
-            <Power :size="16" aria-hidden="true" />
-            {{ t('mobile.workers.forceOffline') }}
-          </button>
-          <button
-            v-if="canWorkerAction(row.status, 'drain')"
-            class="m-btn m-btn--plain-warning"
-            data-track="workers.drain"
-            :disabled="!canMutateWorker(row) || loadError || loading || busyCode === row.workerCode"
-            @click="doDrain(row)"
-          >
-            <CirclePause :size="16" aria-hidden="true" />
-            {{ t('mobile.workers.drainAction') }}
-          </button>
-          <button
-            v-if="canWorkerAction(row.status, 'takeover')"
-            class="m-btn m-btn--plain-warning"
-            data-track="workers.takeover"
-            :disabled="!canMutateWorker(row) || loadError || loading || busyCode === row.workerCode"
-            @click="doTakeover(row)"
-          >
-            <ArrowRightLeft :size="16" aria-hidden="true" />
-            {{ t('mobile.workers.takeover') }}
-          </button>
-          <button
-            v-if="canWorkerAction(row.status, 'warmup')"
-            class="m-btn m-btn--plain-success"
-            data-track="workers.warmup"
-            :disabled="!canMutateWorker(row) || loadError || loading || busyCode === row.workerCode"
-            @click="doWarmup(row)"
-          >
-            <Flame :size="16" aria-hidden="true" />
-            {{ t('mobile.workers.warmup') }}
-          </button>
+            <button
+              v-if="canWorkerAction(group.row.status, 'offline')"
+              class="m-btn m-btn--plain-danger"
+              data-track="workers.forceOffline"
+              :disabled="
+                !canMutateWorker(group.row) ||
+                loadError ||
+                loading ||
+                busyCode === group.row.workerCode
+              "
+              @click="doForceOffline(group.row)"
+            >
+              <Power :size="16" aria-hidden="true" />
+              {{ t('mobile.workers.forceOffline') }}
+            </button>
+            <button
+              v-if="canWorkerAction(group.row.status, 'drain')"
+              class="m-btn m-btn--plain-warning"
+              data-track="workers.drain"
+              :disabled="
+                !canMutateWorker(group.row) ||
+                loadError ||
+                loading ||
+                busyCode === group.row.workerCode
+              "
+              @click="doDrain(group.row)"
+            >
+              <CirclePause :size="16" aria-hidden="true" />
+              {{ t('mobile.workers.drainAction') }}
+            </button>
+            <button
+              v-if="canWorkerAction(group.row.status, 'takeover')"
+              class="m-btn m-btn--plain-warning"
+              data-track="workers.takeover"
+              :disabled="
+                !canMutateWorker(group.row) ||
+                loadError ||
+                loading ||
+                busyCode === group.row.workerCode
+              "
+              @click="doTakeover(group.row)"
+            >
+              <ArrowRightLeft :size="16" aria-hidden="true" />
+              {{ t('mobile.workers.takeover') }}
+            </button>
+            <button
+              v-if="canWorkerAction(group.row.status, 'warmup')"
+              class="m-btn m-btn--plain-success"
+              data-track="workers.warmup"
+              :disabled="
+                !canMutateWorker(group.row) ||
+                loadError ||
+                loading ||
+                busyCode === group.row.workerCode
+              "
+              @click="doWarmup(group.row)"
+            >
+              <Flame :size="16" aria-hidden="true" />
+              {{ t('mobile.workers.warmup') }}
+            </button>
+          </div>
         </div>
-      </div>
+      </template>
     </div>
   </MPullRefresh>
 </template>
@@ -175,6 +337,7 @@
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useRoute } from 'vue-router'
   import { chipToCardTone } from './mobileCardTone'
+  import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
   import { ArrowRightLeft, CirclePause, Flame, Power } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
@@ -236,10 +399,10 @@
   )
 
   const filterOptions = computed(() => [
-    { value: 'all', label: t('mobile.workers.filterAll') },
     { value: 'online', label: t('mobile.workers.filterOnline') },
     { value: 'draining', label: t('mobile.workers.filterDraining') },
     { value: 'offline', label: t('mobile.workers.filterOffline') },
+    { value: 'all', label: t('mobile.workers.filterAll') },
   ])
 
   const onlineCount = computed(() => rows.value.filter((r) => r.status === 'ONLINE').length)
@@ -285,6 +448,19 @@
     }
     return list
   })
+
+  const {
+    groups: workerDisplayGroups,
+    isExpanded: isWalletExpanded,
+    toggle: toggleWallet,
+    collapseAll: collapseAllWallets,
+  } = useWalletStack<ConsoleWorkerRegistryResponse, string>({
+    rows: filtered,
+    getId: (row) => row.workerCode,
+    isQuiet: (row) => row.status === 'ONLINE',
+  })
+
+  watch(filter, () => collapseAllWallets())
 
   // tab 徽章 count
   const tabCounts = computed<Record<string, number>>(() => ({

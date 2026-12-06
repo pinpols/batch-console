@@ -4,13 +4,37 @@
       <h1 class="sr-only">{{ t('mobile.jobs.title') }}</h1>
 
       <transition name="m-reveal">
-        <MSearchBar
-          v-if="searchOpen"
-          ref="searchBarRef"
-          :model-value="query.jobCode ?? ''"
-          :placeholder="t('mobile.jobs.placeholderJobCode')"
-          @update:model-value="onJobCodeInput"
-        />
+        <div v-if="searchOpen" class="m-search-drawer">
+          <MSearchBar
+            ref="searchBarRef"
+            :model-value="searchKeyword"
+            :placeholder="t('mobile.jobs.placeholderJobCode')"
+            @update:model-value="onJobCodeInput"
+          />
+          <div class="m-quick-filters" role="group" :aria-label="t('mobile.common.search')">
+            <button
+              v-for="preset in timePresets"
+              :key="preset.value || 'all'"
+              type="button"
+              class="m-quick-filter"
+              :class="{ 'm-quick-filter--active': timePreset === preset.value }"
+              :aria-pressed="timePreset === preset.value"
+              @click="selectTimePreset(preset.value)"
+            >
+              {{ preset.label }}
+            </button>
+            <span class="m-quick-filter__sep" aria-hidden="true" />
+            <button
+              type="button"
+              class="m-quick-filter m-quick-filter--danger"
+              :class="{ 'm-quick-filter--active': query.slaBreached }"
+              :aria-pressed="query.slaBreached"
+              @click="toggleSlaQuick"
+            >
+              {{ t('mobile.jobs.slaQuickToggle') }}
+            </button>
+          </div>
+        </div>
       </transition>
 
       <!-- 4 状态筛选胶囊，与告警/审批/Worker 顺序一致 -->
@@ -55,93 +79,189 @@
         <button class="m-btn" type="button" @click="() => load()">{{ t('common.retry') }}</button>
       </div>
 
-      <div
-        v-for="row in rows"
-        :key="row.id"
-        :class="[
-          'm-card',
-          'm-card--clickable',
-          chipToCardTone(statusChipClass(row.instanceStatus)),
-        ]"
-        @click="openDetail(row)"
-      >
-        <div class="m-card__row">
-          <button
-            type="button"
-            class="m-card__title m-job-card__detail"
-            :aria-label="`${t('common.detail')} ${row.jobCode}`"
-            @click.stop="openDetail(row)"
-          >
-            {{ row.jobCode }}
-          </button>
-          <span :class="['m-chip', statusChipClass(row.instanceStatus)]">
-            {{ resolveEnumLabel('instanceStatus', row.instanceStatus) }}
-          </span>
-        </div>
-        <div class="m-card__sub m-job-card__instance">
-          <span class="m-job-card__instance-label">{{ t('mobile.jobs.instanceNo') }}</span>
-          <button
-            type="button"
-            class="m-copy-text"
-            :aria-label="`${t('common.copy')} ${t('mobile.jobs.instanceNo')} ${row.instanceNo}`"
-            @click.stop="copy(row.instanceNo, 'instanceNo')"
-          >
-            {{ row.instanceNo }}
-          </button>
-        </div>
-        <div class="m-run-meta">
-          <div class="m-run-meta__group">
-            <div class="m-run-meta__item">
-              <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
-              <span class="m-run-meta__value">{{ row.bizDate }}</span>
-            </div>
-            <div class="m-run-meta__item">
-              <span class="m-card__meta-key">{{ t('mobile.jobs.trigger') }}</span>
-              <span class="m-run-meta__value">{{
-                resolveEnumLabel('triggerType', jobInstanceTriggerSource(row))
-              }}</span>
-            </div>
-            <div class="m-run-meta__item">
-              <span class="m-card__meta-key">{{ t('mobile.jobs.priority') }}</span>
-              <span class="m-run-meta__value">{{ row.priority }}</span>
-            </div>
-          </div>
-          <div class="m-run-meta__group m-run-meta__times">
-            <div class="m-run-meta__item">
-              <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-              <span class="m-run-meta__value">{{ fmt(row.startedAt) }}</span>
-            </div>
-            <div class="m-run-meta__item">
-              <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-              <span class="m-run-meta__value">{{ fmt(row.finishedAt) }}</span>
-            </div>
-          </div>
-        </div>
+      <template v-for="group in jobDisplayGroups" :key="group.key">
         <div
-          v-if="row.instanceStatus === 'RUNNING' || row.instanceStatus === 'FAILED'"
-          class="m-card__actions"
-          @click.stop
+          v-if="group.type === 'wallet'"
+          class="m-wallet-stack"
+          :aria-label="t('mobile.jobs.filterCompleted')"
         >
-          <button
-            v-if="row.instanceStatus === 'FAILED'"
-            class="m-btn m-btn--primary"
-            data-track="jobs.retry"
-            @click="retry(row)"
+          <div
+            v-for="(row, idx) in group.rows"
+            :key="row.id"
+            :class="[
+              'm-card',
+              'm-wallet-card',
+              isWalletExpanded(row.id) && 'm-card--clickable m-wallet-card--expanded',
+              chipToCardTone(statusChipClass(row.instanceStatus)),
+            ]"
+            :style="{ zIndex: isWalletExpanded(row.id) ? group.rows.length + 2 : idx + 1 }"
+            @click="onWalletCardClick(row)"
           >
-            <RotateCcw :size="16" aria-hidden="true" />
-            {{ t('mobile.jobs.retry') }}
-          </button>
-          <button
-            v-if="row.instanceStatus === 'RUNNING'"
-            class="m-btn m-btn--plain-danger"
-            data-track="jobs.terminate"
-            @click="terminate(row)"
-          >
-            <OctagonX :size="16" aria-hidden="true" />
-            {{ t('mobile.jobs.terminate') }}
-          </button>
+            <div class="m-card__row m-wallet-card__tab">
+              <button
+                type="button"
+                class="m-card__title m-job-card__detail"
+                :aria-label="`${t('common.detail')} ${row.jobCode}`"
+                @click.stop="isWalletExpanded(row.id) ? openDetail(row) : toggleWallet(row.id)"
+              >
+                {{ row.jobCode }}
+              </button>
+              <div class="m-wallet-card__tab-right">
+                <span
+                  v-if="!isWalletExpanded(row.id) && row.bizDate"
+                  class="m-wallet-card__tab-meta"
+                >
+                  {{ row.bizDate }}
+                </span>
+                <span :class="['m-chip', statusChipClass(row.instanceStatus)]">
+                  {{ resolveEnumLabel('instanceStatus', row.instanceStatus) }}
+                </span>
+              </div>
+            </div>
+            <div
+              :class="[
+                'm-wallet-card__collapse',
+                isWalletExpanded(row.id) && 'm-wallet-card__collapse--open',
+              ]"
+              :aria-hidden="!isWalletExpanded(row.id)"
+              :inert="!isWalletExpanded(row.id)"
+            >
+              <div class="m-wallet-card__collapse-inner">
+                <div class="m-wallet-card__body">
+                  <div class="m-card__sub m-job-card__instance">
+                    <span class="m-job-card__instance-label">{{
+                      t('mobile.jobs.instanceNo')
+                    }}</span>
+                    <button
+                      type="button"
+                      class="m-copy-text"
+                      :aria-label="`${t('common.copy')} ${t('mobile.jobs.instanceNo')} ${row.instanceNo}`"
+                      @click.stop="copy(row.instanceNo, 'instanceNo')"
+                    >
+                      {{ row.instanceNo }}
+                    </button>
+                  </div>
+                  <div class="m-run-meta">
+                    <div class="m-run-meta__group">
+                      <div class="m-run-meta__item">
+                        <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
+                        <span class="m-run-meta__value">{{ row.bizDate }}</span>
+                      </div>
+                      <div class="m-run-meta__item">
+                        <span class="m-card__meta-key">{{ t('mobile.jobs.trigger') }}</span>
+                        <span class="m-run-meta__value">{{
+                          resolveEnumLabel('triggerType', jobInstanceTriggerSource(row))
+                        }}</span>
+                      </div>
+                      <div class="m-run-meta__item">
+                        <span class="m-card__meta-key">{{ t('mobile.jobs.priority') }}</span>
+                        <span class="m-run-meta__value">{{ row.priority }}</span>
+                      </div>
+                    </div>
+                    <div class="m-run-meta__group m-run-meta__times">
+                      <div class="m-run-meta__item">
+                        <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
+                        <span class="m-run-meta__value">{{ fmt(row.startedAt) }}</span>
+                      </div>
+                      <div class="m-run-meta__item">
+                        <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
+                        <span class="m-run-meta__value">{{ fmt(row.finishedAt) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+
+        <div
+          v-else
+          :class="[
+            'm-card',
+            'm-card--clickable',
+            chipToCardTone(statusChipClass(group.row.instanceStatus)),
+          ]"
+          @click="openDetail(group.row)"
+        >
+          <div class="m-card__row">
+            <button
+              type="button"
+              class="m-card__title m-job-card__detail"
+              :aria-label="`${t('common.detail')} ${group.row.jobCode}`"
+              @click.stop="openDetail(group.row)"
+            >
+              {{ group.row.jobCode }}
+            </button>
+            <span :class="['m-chip', statusChipClass(group.row.instanceStatus)]">
+              {{ resolveEnumLabel('instanceStatus', group.row.instanceStatus) }}
+            </span>
+          </div>
+          <div class="m-card__sub m-job-card__instance">
+            <span class="m-job-card__instance-label">{{ t('mobile.jobs.instanceNo') }}</span>
+            <button
+              type="button"
+              class="m-copy-text"
+              :aria-label="`${t('common.copy')} ${t('mobile.jobs.instanceNo')} ${group.row.instanceNo}`"
+              @click.stop="copy(group.row.instanceNo, 'instanceNo')"
+            >
+              {{ group.row.instanceNo }}
+            </button>
+          </div>
+          <div class="m-run-meta">
+            <div class="m-run-meta__group">
+              <div class="m-run-meta__item">
+                <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
+                <span class="m-run-meta__value">{{ group.row.bizDate }}</span>
+              </div>
+              <div class="m-run-meta__item">
+                <span class="m-card__meta-key">{{ t('mobile.jobs.trigger') }}</span>
+                <span class="m-run-meta__value">{{
+                  resolveEnumLabel('triggerType', jobInstanceTriggerSource(group.row))
+                }}</span>
+              </div>
+              <div class="m-run-meta__item">
+                <span class="m-card__meta-key">{{ t('mobile.jobs.priority') }}</span>
+                <span class="m-run-meta__value">{{ group.row.priority }}</span>
+              </div>
+            </div>
+            <div class="m-run-meta__group m-run-meta__times">
+              <div class="m-run-meta__item">
+                <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
+                <span class="m-run-meta__value">{{ fmt(group.row.startedAt) }}</span>
+              </div>
+              <div class="m-run-meta__item">
+                <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
+                <span class="m-run-meta__value">{{ fmt(group.row.finishedAt) }}</span>
+              </div>
+            </div>
+          </div>
+          <div
+            v-if="group.row.instanceStatus === 'RUNNING' || group.row.instanceStatus === 'FAILED'"
+            class="m-card__actions"
+            @click.stop
+          >
+            <button
+              v-if="group.row.instanceStatus === 'FAILED'"
+              class="m-btn m-btn--primary"
+              data-track="jobs.retry"
+              @click="retry(group.row)"
+            >
+              <RotateCcw :size="16" aria-hidden="true" />
+              {{ t('mobile.jobs.retry') }}
+            </button>
+            <button
+              v-if="group.row.instanceStatus === 'RUNNING'"
+              class="m-btn m-btn--plain-danger"
+              data-track="jobs.terminate"
+              @click="terminate(group.row)"
+            >
+              <OctagonX :size="16" aria-hidden="true" />
+              {{ t('mobile.jobs.terminate') }}
+            </button>
+          </div>
+        </div>
+      </template>
 
       <div v-if="rows.length > 0" class="m-load-more">
         <div v-if="loadMoreError" class="m-load-error" role="alert">
@@ -151,11 +271,14 @@
         <button
           v-else-if="hasMore"
           type="button"
-          class="m-btn"
+          class="m-btn m-load-more__icon-btn"
           :disabled="loadingMore"
+          :aria-label="loadingMore ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
+          :title="loadingMore ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
           @click="loadMore"
         >
-          {{ loadingMore ? t('mobile.common.loadingMore') : t('mobile.common.loadMore') }}
+          <Loader2 v-if="loadingMore" :size="18" class="m-spin" aria-hidden="true" />
+          <ChevronsDown v-else :size="18" aria-hidden="true" />
         </button>
         <span v-else class="m-infinite__text">{{ t('mobile.common.noMore') }}</span>
       </div>
@@ -169,8 +292,9 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRoute, useRouter } from 'vue-router'
   import { chipToCardTone } from './mobileCardTone'
+  import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
-  import { OctagonX, RotateCcw } from '@lucide/vue'
+  import { ChevronsDown, Loader2, OctagonX, RotateCcw } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'
@@ -179,6 +303,13 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import {
+    isInstanceNoInput,
+    isTraceIdInput,
+    parseNumericIdInput,
+    resolveTimePresetRange,
+    type MobileTimePreset,
+  } from '@/layout-mobile/mobileSearchUtils'
   import { useCopy } from '@/composables/useCopy'
   import { instanceApi } from '@/api/instance'
   import type { ConsoleJobInstanceResponse } from '@/types/console-api'
@@ -203,10 +334,9 @@
   const statusTotals = ref<Record<string, number>>({})
   let requestSequence = 0
 
-  // 4 状态 tab — '' = 全部。tab 用单数 status,跟后端 query.instanceStatus 直接对应。
+  // 4 状态 tab — '' = 全部（统一置最右，与告警/审批/投递一致）。
   // RUNNING/FAILED/COMPLETED 是 oncall 三大高频档,其它细分状态压在「全部」里。
   const statusTabs = computed<Array<{ value: string; label: string; badge: number }>>(() => [
-    { value: '', label: t('mobile.jobs.filterAll'), badge: statusTotals.value.ALL ?? 0 },
     {
       value: 'RUNNING',
       label: t('mobile.jobs.filterRunning'),
@@ -222,6 +352,7 @@
       label: t('mobile.jobs.filterCompleted'),
       badge: statusTotals.value.SUCCESS ?? 0,
     },
+    { value: '', label: t('mobile.jobs.filterAll'), badge: statusTotals.value.ALL ?? 0 },
   ])
 
   function badgeToneFor(statusValue: string) {
@@ -237,6 +368,7 @@
   const query = reactive({
     tenantId: tenant.tenantId,
     jobCode: '',
+    traceId: '',
     instanceStatus: (route.query.status as string) || '',
     startDate: '',
     endDate: '',
@@ -246,6 +378,29 @@
     /** ADR-031 cursor 模式:首屏 null,loadMore 用上次响应的 nextCursor */
     cursor: null as string | null,
   })
+
+  const searchKeyword = ref('')
+  const timePreset = ref<MobileTimePreset>('')
+  const timePresets = computed<Array<{ value: MobileTimePreset; label: string }>>(() => [
+    { value: '', label: t('mobile.jobs.timeAll') },
+    { value: 'today', label: t('mobile.jobs.timeToday') },
+    { value: 'yesterday', label: t('mobile.jobs.timeYesterday') },
+    { value: '7d', label: t('mobile.jobs.time7d') },
+  ])
+
+  function selectTimePreset(preset: MobileTimePreset) {
+    if (timePreset.value === preset) return
+    timePreset.value = preset
+    const range = resolveTimePresetRange(preset)
+    query.startDate = range.startDate ?? ''
+    query.endDate = range.endDate ?? ''
+    void load(true)
+  }
+
+  function toggleSlaQuick() {
+    query.slaBreached = !query.slaBreached
+    void load(true)
+  }
 
   function clearSlaFilter() {
     const q = { ...route.query }
@@ -257,6 +412,29 @@
 
   function fmt(ts?: string | null) {
     return fmtDatetime(ts)
+  }
+
+  function isQuietJobStatus(status?: string) {
+    return status === 'SUCCESS' || status === 'COMPLETED' || status === 'SKIPPED'
+  }
+
+  const {
+    groups: jobDisplayGroups,
+    isExpanded: isWalletExpanded,
+    toggle: toggleWallet,
+    collapseAll: collapseAllWallets,
+  } = useWalletStack<ConsoleJobInstanceResponse, number>({
+    rows,
+    getId: (row) => row.id,
+    isQuiet: (row) => isQuietJobStatus(row.instanceStatus),
+  })
+
+  function onWalletCardClick(row: ConsoleJobInstanceResponse) {
+    if (isWalletExpanded(row.id)) {
+      openDetail(row)
+    } else {
+      toggleWallet(row.id)
+    }
   }
 
   function statusChipClass(s?: string) {
@@ -282,6 +460,7 @@
     const base = {
       tenantId: query.tenantId,
       jobCode: query.jobCode,
+      traceId: query.traceId,
       startDate: query.startDate,
       endDate: query.endDate,
       slaBreached: query.slaBreached,
@@ -317,6 +496,7 @@
     loadingMore.value = false
     loadError.value = false
     loadMoreError.value = false
+    collapseAllWallets()
     if (!preserveView) {
       rows.value = []
       total.value = 0
@@ -324,7 +504,48 @@
     }
     query.tenantId = tenant.tenantId
     query.cursor = null
+    const rawKw = searchKeyword.value.trim()
+    const numericId = parseNumericIdInput(rawKw)
+    const instanceNoMode = isInstanceNoInput(rawKw)
+    const traceMode = !instanceNoMode && isTraceIdInput(rawKw)
+    query.jobCode = !numericId && !instanceNoMode && !traceMode ? rawKw : ''
+    query.traceId = traceMode ? rawKw : ''
     try {
+      if (numericId != null) {
+        const detail = await instanceApi.detail(numericId, tenant.tenantId).catch(() => null)
+        if (sequence !== requestSequence) return
+        const matched = detail ? [detail] : []
+        rows.value = matched
+        total.value = matched.length
+        hasMoreRef.value = false
+        statusTotals.value = {
+          ALL: matched.length,
+          RUNNING: matched.filter((r) => r.instanceStatus === 'RUNNING').length,
+          FAILED: matched.filter((r) => r.instanceStatus === 'FAILED').length,
+          SUCCESS: matched.filter((r) => r.instanceStatus === 'SUCCESS').length,
+        }
+        return
+      }
+      if (instanceNoMode) {
+        const res = await instanceApi.list({ ...query, instanceStatus: '', pageSize: 100 })
+        if (sequence !== requestSequence) return
+        const lower = rawKw.toLowerCase()
+        const allMatched = res.records.filter((r) => r.instanceNo?.toLowerCase().includes(lower))
+        statusTotals.value = {
+          ALL: allMatched.length,
+          RUNNING: allMatched.filter((r) => r.instanceStatus === 'RUNNING').length,
+          FAILED: allMatched.filter((r) => r.instanceStatus === 'FAILED').length,
+          SUCCESS: allMatched.filter((r) => r.instanceStatus === 'SUCCESS').length,
+        }
+        const filtered = query.instanceStatus
+          ? allMatched.filter((r) => r.instanceStatus === query.instanceStatus)
+          : allMatched
+        rows.value = filtered
+        total.value = filtered.length
+        query.cursor = null
+        hasMoreRef.value = false
+        return
+      }
       const res = await instanceApi.list({ ...query })
       if (sequence !== requestSequence) return
       rows.value = res.records
@@ -382,7 +603,7 @@
 
   let kwTimer: ReturnType<typeof setTimeout> | null = null
   function onJobCodeInput(v: string) {
-    query.jobCode = v
+    searchKeyword.value = v
     // 250ms 防抖,避免每个字符都请求
     if (kwTimer) clearTimeout(kwTimer)
     kwTimer = setTimeout(() => {
@@ -392,13 +613,15 @@
 
   const searchOpen = ref(false)
   const searchBarRef = ref<{ focus: () => void } | null>(null)
+  const topSearchActive = computed(
+    () =>
+      searchOpen.value ||
+      Boolean(searchKeyword.value.trim()) ||
+      Boolean(timePreset.value) ||
+      query.slaBreached,
+  )
   async function toggleSearch() {
     if (searchOpen.value) {
-      // 收起 → 清空 keyword 并立即重查
-      if (query.jobCode) {
-        query.jobCode = ''
-        load()
-      }
       searchOpen.value = false
     } else {
       searchOpen.value = true
@@ -407,7 +630,7 @@
     }
   }
   useRegisterMobileTopSearch({
-    active: searchOpen,
+    active: topSearchActive,
     label: t('mobile.common.search'),
     toggle: toggleSearch,
   })

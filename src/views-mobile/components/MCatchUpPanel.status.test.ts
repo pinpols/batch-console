@@ -58,8 +58,18 @@ describe('移动补跑审批状态', () => {
   it('按审批状态展示待审批数量和操作，并对旧记录显示只读原因', async () => {
     const wrapper = shallowMount(MCatchUpPanel)
     await flushPromises()
-    expect(wrapper.text()).toContain('mobile.catchup.pendingCount:1')
+    // 默认落在「待审批」Tab，展示 PENDING 与无 approvalNo 的待审旧记录
+    const tabs = wrapper.findAll('.m-tab')
+    expect(tabs).toHaveLength(4)
+    expect(tabs[0].text()).toContain('2')
+    expect(tabs[1].text()).toContain('1')
+    expect(tabs[3].text()).toContain('3')
+
+    // 切到「全部」Tab 查看全部 3 条记录与对应操作
+    await tabs[3].trigger('click')
+    await flushPromises()
     const cards = wrapper.findAll('.m-card')
+    expect(cards).toHaveLength(3)
     expect(cards[0].text()).toContain('enum.approvalStatus.PENDING')
     expect(cards[0].findAll('.m-card__actions button')).toHaveLength(2)
     expect(cards[1].text()).toContain('mobile.catchup.legacyNoApprovalNo')
