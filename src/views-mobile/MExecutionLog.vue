@@ -45,9 +45,10 @@
             :style="{ zIndex: isWalletExpanded(row.id) ? group.rows.length + 2 : idx + 1 }"
             role="button"
             tabindex="0"
+            :aria-expanded="isWalletExpanded(row.id)"
             @click="toggleWallet(row.id)"
-            @keydown.enter.prevent="toggleWallet(row.id)"
-            @keydown.space.prevent="toggleWallet(row.id)"
+            @keydown.enter.self.prevent="toggleWallet(row.id)"
+            @keydown.space.self.prevent="toggleWallet(row.id)"
           >
             <div class="m-card__row m-wallet-card__tab">
               <div class="m-card__title">

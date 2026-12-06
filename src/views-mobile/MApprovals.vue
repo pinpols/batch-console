@@ -113,9 +113,10 @@
               }"
               role="button"
               tabindex="0"
+              :aria-expanded="isWalletExpanded(row.approvalNo)"
               @click="toggleWallet(row.approvalNo)"
-              @keydown.enter.prevent="toggleWallet(row.approvalNo)"
-              @keydown.space.prevent="toggleWallet(row.approvalNo)"
+              @keydown.enter.self.prevent="toggleWallet(row.approvalNo)"
+              @keydown.space.self.prevent="toggleWallet(row.approvalNo)"
             >
               <div class="m-card__row m-wallet-card__tab">
                 <div class="m-card__title">{{ approvalTitle(row) }}</div>

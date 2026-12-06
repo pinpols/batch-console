@@ -308,3 +308,32 @@ test('catch-up cards show trace IDs beside their labels and copy the full value'
   await traceButton.tap()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(longTraceId)
 })
+
+test('expanded approval cards preserve keyboard activation of their copy button', async ({
+  page,
+  context,
+}) => {
+  const rows = FIXTURES.approvals.map((row) => ({ ...row, approvalStatus: 'APPROVED' }))
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.route('**/api/console/queries/approvals?*', (route) => {
+    const status = new URL(route.request().url()).searchParams.get('approvalStatus')
+    const items = rows.filter((row) => !status || row.approvalStatus === status)
+    return route.fulfill(result({ items, total: items.length, page: 1, pageSize: 15 }))
+  })
+  await page.goto('/m/approvals')
+  await page.getByRole('button', { name: e2eText('mobile.approvals.filterApproved') }).tap()
+
+  const approvalNo = rows[0].approvalNo
+  const card = page.locator('.m-wallet-card').filter({ hasText: approvalNo })
+  await expect(card).toBeVisible()
+  await expect(card).toHaveAttribute('aria-expanded', 'false')
+  await card.press('Enter')
+  await expect(card).toHaveAttribute('aria-expanded', 'true')
+  const copy = card.getByRole('button', {
+    name: `${e2eText('common.copy')} ${e2eText('mobile.approvals.approvalNo')} ${approvalNo}`,
+  })
+  await expect(copy).toBeVisible()
+  await copy.press('Enter')
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(approvalNo)
+  await expect(copy).toBeVisible()
+})

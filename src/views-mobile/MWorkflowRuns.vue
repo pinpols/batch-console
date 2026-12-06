@@ -52,9 +52,10 @@
             :style="{ zIndex: isWalletExpanded(row.id ?? 0) ? group.rows.length + 2 : idx + 1 }"
             role="button"
             tabindex="0"
+            :aria-expanded="isWalletExpanded(row.id ?? 0)"
             @click="onWalletRunClick(row)"
-            @keydown.enter.prevent="onWalletRunClick(row)"
-            @keydown.space.prevent="onWalletRunClick(row)"
+            @keydown.enter.self.prevent="onWalletRunClick(row)"
+            @keydown.space.self.prevent="onWalletRunClick(row)"
           >
             <div class="m-card__row m-wallet-card__tab">
               <div class="m-card__title">{{ workflowTitle(row) }}</div>
