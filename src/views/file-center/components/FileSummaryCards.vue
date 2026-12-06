@@ -81,7 +81,7 @@
     position: absolute;
     top: 16px;
     right: 18px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     line-height: 1;
     color: var(--color-text-tertiary);
     pointer-events: none;

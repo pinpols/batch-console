@@ -34,12 +34,13 @@ test.describe('@workflow-designer-dependencies dependency overview', () => {
     })
     await page.goto(`/workflow/designer/${workflowId}`)
     const canvas = page.locator('.dag-canvas__graph')
-    await expect(canvas.locator('.x6-node')).toHaveCount(7, { timeout: 15_000 })
+    await expect(canvas.locator('.vue-flow__node')).toHaveCount(7, { timeout: 15_000 })
 
+    await page.getByRole('button', { name: '按关联作业名搜索' }).click()
     const search = page.locator('.node-search input')
     await search.fill(currentNodeCode)
     await page.getByRole('option', { name: new RegExp(currentNodeCode) }).click()
-    await expect(page.locator('.node-search .el-select__placeholder')).toContainText(currentNodeCode)
+    await expect(page.locator('.node-search .el-select__placeholder')).toContainText(`JOB · ${currentJobCode}`)
 
     const inspector = page.locator('.node-inspector')
     await expect(inspector).toBeVisible()
@@ -59,13 +60,13 @@ test.describe('@workflow-designer-dependencies dependency overview', () => {
     await expect(inspector).toContainText(downstreamCodes[0]!)
     await expect(inspector).not.toContainText(downstreamCodes[15]!)
 
-    const flowEdgeCount = await canvas.locator('.x6-edge').count()
+    const flowEdgeCount = await canvas.locator('.vue-flow__edge').count()
     await selectNode(page, `file_${stamp}`)
     await expect(inspector).toContainText('关联作业')
-    await expect(inspector.locator('input[readonly]').nth(1)).toHaveValue(`file_${stamp}`)
+    await expect(inspector.locator('[data-testid="inspector-node-code"]')).toContainText(`file_${stamp}`)
     await selectNode(page, `fork_${stamp}`)
-    await expect(inspector.locator('input[readonly]').nth(1)).toHaveValue(`fork_${stamp}`)
-    await expect(canvas.locator('.x6-edge')).toHaveCount(flowEdgeCount)
+    await expect(inspector.locator('[data-testid="inspector-node-code"]')).toContainText(`fork_${stamp}`)
+    await expect(canvas.locator('.vue-flow__edge')).toHaveCount(flowEdgeCount)
   })
 })
 

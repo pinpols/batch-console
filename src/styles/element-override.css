@@ -296,6 +296,33 @@ html.dark {
   padding-bottom: 11px;
 }
 
+/* 笔记本视口高度下自动收紧表格、描述表与卡片头行高，一屏多展示 30%+ 数据行 */
+@media (max-height: 900px) {
+  .console-table.el-table .el-table__cell {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+
+  .section-card .el-table:not(.console-table) th.el-table__cell,
+  .section-card .el-table:not(.console-table) td.el-table__cell {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .el-descriptions.is-bordered .el-descriptions__cell {
+    padding: 7px 12px;
+  }
+
+  .el-card__header {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .pro-table__pager {
+    margin-top: 8px;
+  }
+}
+
 .console-table.el-table .el-table__cell .cell {
   line-height: 1.45;
   padding-top: 0;

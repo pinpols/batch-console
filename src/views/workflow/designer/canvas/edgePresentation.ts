@@ -5,7 +5,7 @@ export type DesignerEdgeType = 'SUCCESS' | 'FAILURE' | 'CONDITION' | 'ALWAYS'
 const KNOWN_EDGE_TYPES = new Set<DesignerEdgeType>(['SUCCESS', 'FAILURE', 'CONDITION', 'ALWAYS'])
 
 const EDGE_TONES: Record<DesignerEdgeType, string> = {
-  SUCCESS: 'var(--color-text-placeholder, #8c959f)',
+  SUCCESS: 'var(--color-success, #16a34a)',
   FAILURE: 'var(--color-danger, #dc2626)',
   CONDITION: 'var(--color-warning, #d97706)',
   ALWAYS: 'var(--color-primary, #1668e3)',
@@ -21,19 +21,8 @@ export function isEdgeEnabled(edge: DesignerEdge): boolean {
   return edge.attrs?.enabled !== false
 }
 
-function compactExpression(expression: string, maxLength = 36): string {
-  const whitespaceNormalized = expression.replace(/\s+/g, ' ')
-  const compact = whitespaceNormalized.trim()
-  if (compact.length <= maxLength) return compact
-  return `${compact.slice(0, maxLength - 1)}…`
-}
-
-export function edgeCanvasLabel(edge: DesignerEdge): string {
-  const edgeType = edgeTypeOf(edge)
-  const expression = edgeType === 'CONDITION' ? compactExpression(edge.label ?? '') : ''
-  const semanticLabel = expression ? `${edgeType} · ${expression}` : edgeType
-  if (!isEdgeEnabled(edge)) return `DISABLED · ${semanticLabel}`
-  if (edgeType === 'CONDITION' || edgeType === 'FAILURE') return semanticLabel
+/** 画布连线不放文字：类型由图例和线型表达，表达式在右侧检查器查看。 */
+export function edgeCanvasLabel(_edge: DesignerEdge): string {
   return ''
 }
 

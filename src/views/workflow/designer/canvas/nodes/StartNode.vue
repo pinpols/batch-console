@@ -1,75 +1,154 @@
 <script setup lang="ts">
   import { computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { Handle, Position, type NodeProps } from '@vue-flow/core'
+  import { Play, Plus, Trash2 } from '@lucide/vue'
   import { useDesignerStore } from '../../store/useDesignerStore'
   import type { DesignerNode } from '../../types'
+  import { FLOW_QUICK_ACTIONS_KEY } from '../flowLayout'
+
+  const props = defineProps<NodeProps<DesignerNode>>()
 
   const { t } = useI18n()
   const store = useDesignerStore()
-  // X6 vue-shape 通过 provide(getNode/node) 把节点实例传进来。
-  // 取节点数据用于显示类型徽标和节点名称。
-  const getNode = inject<(() => { getData?: () => DesignerNode | undefined }) | null>(
-    'getNode',
-    null,
-  )
-  const data = getNode?.()?.getData?.()
-  const hasError = computed(() => (data?.id ? store.errorNodeIds.has(data.id) : false))
-  const isSelected = computed(() => (data?.id ? store.selectedIds.has(data.id) : false))
+  const quickActions = inject(FLOW_QUICK_ACTIONS_KEY, null)
+
+  const liveNode = computed(() => store.nodes.find((n) => n.id === props.id) ?? props.data)
+  const displayName = computed(() => {
+    const n = liveNode.value
+    if (n?.nodeName && n.nodeName !== n.nodeCode) return n.nodeName
+    return t('workflowDesignerSpike.nodeStart')
+  })
+  const hasError = computed(() => store.errorNodeIds.has(props.id))
+  const isSelected = computed(() => props.selected || store.selectedIds.has(props.id))
+  const isVertical = computed(() => quickActions?.getLayoutDirection() === 'TB')
+
+  let downX = 0
+  let downY = 0
+  function onPlusPointerDown(ev: PointerEvent) {
+    downX = ev.clientX
+    downY = ev.clientY
+  }
+  function onPlusClick(ev: MouseEvent) {
+    if (!store.editable) return
+    if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 5) return
+    quickActions?.openNodeAppend(props.id, ev)
+  }
 </script>
 
 <template>
   <div
-    class="designer-node designer-node--start"
-    :class="{ 'designer-node--error': hasError, 'designer-node--selected': isSelected }"
+    class="designer-node wf-pill wf-pill--start"
+    :class="{ 'wf-pill--error': hasError, 'wf-pill--selected': isSelected }"
+    :data-cell-id="props.id"
     role="img"
     :aria-label="t('workflowDesignerSpike.nodeStart')"
   >
-    <span class="designer-node__badge">{{ t('workflowDesignerSpike.nodeStart') }}</span>
-    <span v-if="data?.nodeName" class="designer-node__label" :title="data.nodeName">
-      {{ data.nodeName }}
+    <Handle id="top" type="source" :position="Position.Top" class="wf-handle" />
+    <Handle
+      id="right"
+      type="source"
+      :position="Position.Right"
+      :class="['wf-handle', { 'wf-handle--plus': !isVertical }]"
+      :title="!isVertical ? t('workflowDesignerMvp.quickAdd.appendAria') : undefined"
+      @pointerdown="onPlusPointerDown"
+      @click.stop="!isVertical && onPlusClick($event)"
+    >
+      <Plus
+        v-if="!isVertical"
+        :size="11"
+        :stroke-width="2.6"
+        class="wf-handle__plus"
+        aria-hidden="true"
+      />
+    </Handle>
+    <Handle
+      id="bottom"
+      type="source"
+      :position="Position.Bottom"
+      :class="['wf-handle', { 'wf-handle--plus': isVertical }]"
+      :title="isVertical ? t('workflowDesignerMvp.quickAdd.appendAria') : undefined"
+      @pointerdown="onPlusPointerDown"
+      @click.stop="isVertical && onPlusClick($event)"
+    >
+      <Plus
+        v-if="isVertical"
+        :size="11"
+        :stroke-width="2.6"
+        class="wf-handle__plus"
+        aria-hidden="true"
+      />
+    </Handle>
+
+    <span class="wf-pill__icon" aria-hidden="true">
+      <Play :size="12" fill="currentColor" />
     </span>
+    <span class="wf-pill__text" :title="displayName">
+      {{ displayName }}
+    </span>
+    <button
+      v-if="isSelected && store.editable"
+      type="button"
+      class="wf-node-delete nodrag nopan"
+      :title="t('workflowDesignerMvp.deleteNodeAction')"
+      :aria-label="t('workflowDesignerMvp.deleteNodeAction')"
+      @click.stop="quickActions?.deleteNode(props.id, $event)"
+    >
+      <Trash2 :size="12" aria-hidden="true" />
+    </button>
   </div>
 </template>
 
 <style scoped>
-  .designer-node {
-    width: 100%;
-    height: 100%;
+  .wf-pill {
+    position: relative;
+    width: 128px;
+    height: 46px;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    font-size: 12px;
-    color: #fff;
+    gap: 8px;
+    padding: 6px 14px 6px 8px;
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    border: 1.5px solid color-mix(in srgb, var(--wf-node-start) 55%, var(--color-border));
+    box-shadow: var(--shadow-sm);
+    color: var(--color-text-primary);
     user-select: none;
-  }
-  .designer-node--start {
-    background: var(--wf-node-start);
-    border: 2px solid var(--wf-node-start);
     transition:
-      box-shadow 0.12s ease,
-      border-color 0.12s ease;
+      border-color 0.16s ease,
+      box-shadow 0.18s ease;
   }
-  .designer-node--start:hover {
-    box-shadow: 0 0 0 3px var(--wf-node-start-light);
+  .wf-pill:hover {
+    border-color: var(--wf-node-start);
+    box-shadow:
+      0 4px 12px color-mix(in srgb, var(--wf-node-start) 18%, transparent),
+      var(--shadow-sm);
   }
-  .designer-node--selected {
-    box-shadow: 0 0 0 4px var(--color-primary-light-8) !important;
+  .wf-pill--selected {
+    border-color: var(--color-primary) !important;
+    box-shadow: 0 0 0 3px var(--color-primary-light-8) !important;
   }
-  .designer-node--error {
+  .wf-pill--error {
     border-color: var(--wf-node-error) !important;
     box-shadow: 0 0 0 3px var(--wf-node-error-light);
   }
-  .designer-node__badge {
-    font-weight: 600;
+  .wf-pill__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: color-mix(in srgb, var(--wf-node-start) 16%, transparent);
+    color: var(--wf-node-start);
   }
-  .designer-node__label {
-    max-width: 48px;
+  .wf-pill__text {
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11px;
-    opacity: 0.9;
   }
 </style>

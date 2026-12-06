@@ -119,6 +119,7 @@ function factory() {
         id: 'target',
         nodeCode: 'target',
         nodeName: '生成报表',
+        attrs: { jobCode: 'REPORT_JOB' },
         nodeType: 'JOB',
         x: 0,
         y: 120,
@@ -151,15 +152,15 @@ describe('EdgeInspector', () => {
     const selectValues = wrapper
       .findAll('select')
       .map((select) => (select.element as HTMLSelectElement).value)
-    expect(selectValues).toEqual(['source', 'target', 'SUCCESS'])
-    expect(wrapper.text()).toContain('清洗数据 (source)')
-    expect(wrapper.text()).toContain('生成报表 (target)')
+    expect(selectValues).toEqual(['SUCCESS'])
+    expect(wrapper.get('[data-testid="edge-source"]').text()).toBe('清洗数据')
+    expect(wrapper.get('[data-testid="edge-target"]').text()).toBe('JOB · REPORT_JOB')
     expect(wrapper.text()).toContain('成功说明')
   })
 
   it('CONDITION 边即时提示必填并把表达式写回 store', async () => {
     const { store, wrapper } = factory()
-    await wrapper.findAll('select')[2]!.setValue('CONDITION')
+    await wrapper.findAll('select')[0]!.setValue('CONDITION')
 
     const conditionItem = wrapper
       .findAll('.el-form-item')
@@ -176,7 +177,7 @@ describe('EdgeInspector', () => {
 
   it('无失焦同步边表达式，重复提交不新增撤销项', async () => {
     const { store, wrapper } = factory()
-    await wrapper.findAll('select')[2]!.setValue('CONDITION')
+    await wrapper.findAll('select')[0]!.setValue('CONDITION')
     store.setSelection(['edge-1'])
     await wrapper.find('textarea').setValue('amount > 42')
     const editor = wrapper.vm as unknown as { hasDraft: () => boolean; flushDraft: () => void }
@@ -193,7 +194,7 @@ describe('EdgeInspector', () => {
 
   it('边锁丢失后仍报告草稿但不写入', async () => {
     const { store, wrapper } = factory()
-    await wrapper.findAll('select')[2]!.setValue('CONDITION')
+    await wrapper.findAll('select')[0]!.setValue('CONDITION')
     await wrapper.find('textarea').setValue('pending draft')
     await wrapper.setProps({ readonly: true })
     const editor = wrapper.vm as unknown as { hasDraft: () => boolean; flushDraft: () => void }
@@ -204,7 +205,7 @@ describe('EdgeInspector', () => {
 
   it('按 Unicode 字符提示超长条件表达式并在失焦时保留完整值', async () => {
     const { store, wrapper } = factory()
-    await wrapper.findAll('select')[2]!.setValue('CONDITION')
+    await wrapper.findAll('select')[0]!.setValue('CONDITION')
     const item = wrapper
       .findAll('.el-form-item')
       .find((field) => field.attributes('data-label') === '条件表达式')!
@@ -230,7 +231,7 @@ describe('EdgeInspector', () => {
 
   it('CONDITION 边拒绝运行时不支持的模板包裹', async () => {
     const { wrapper } = factory()
-    await wrapper.findAll('select')[2]!.setValue('CONDITION')
+    await wrapper.findAll('select')[0]!.setValue('CONDITION')
     await wrapper.find('textarea').setValue('${bizDate != null}')
 
     const conditionItem = wrapper

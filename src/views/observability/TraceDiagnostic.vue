@@ -721,7 +721,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 48px 0;
+    padding: 28px 0;
     color: var(--color-text-secondary);
   }
   .trace-no-hit__alt {

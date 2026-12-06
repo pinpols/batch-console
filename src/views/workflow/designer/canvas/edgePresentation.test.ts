@@ -14,25 +14,32 @@ describe('edgePresentation', () => {
     expect(edgeCanvasLabel(value)).toBe('')
   })
 
-  it('shows a compact CONDITION expression on the canvas', () => {
-    const value = edge(
-      { edgeType: 'CONDITION', enabled: true },
-      'amount >= 10000   && currency == "CNY" && customer.status == "ACTIVE"',
-    )
-    expect(edgeCanvasLabel(value)).toMatch(/^CONDITION · amount >= 10000 && currency/)
-    expect(edgeCanvasLabel(value).endsWith('…')).toBe(true)
+  it('keeps CONDITION expressions and FAILURE types off the canvas line', () => {
+    expect(
+      edgeCanvasLabel(
+        edge(
+          { edgeType: 'CONDITION', enabled: true },
+          'amount >= 10000   && currency == "CNY" && customer.status == "ACTIVE"',
+        ),
+      ),
+    ).toBe('')
+    expect(edgeCanvasLabel(edge({ edgeType: 'FAILURE', enabled: true }))).toBe('')
+    expect(
+      edgeCanvasAttrs(edge({ edgeType: 'CONDITION', enabled: true }, 'amount > 1000')).line
+        .strokeDasharray,
+    ).toBe('3 3')
   })
 
-  it('marks disabled dependencies with both text and dashed styling', () => {
+  it('marks disabled dependencies with dashed styling and no canvas text', () => {
     const value = edge({ edgeType: 'FAILURE', enabled: false })
-    expect(edgeCanvasLabel(value)).toBe('DISABLED · FAILURE')
+    expect(edgeCanvasLabel(value)).toBe('')
     expect(edgeCanvasAttrs(value).line).toMatchObject({ strokeDasharray: '6 4', opacity: 0.6 })
   })
 
-  it('uses error styling without losing the edge type label', () => {
+  it('uses error styling without inventing a type label', () => {
     const value = edge({ edgeType: 'CONDITION', enabled: true })
     const presentation = edgeCanvasAttrs(value, true)
-    expect(presentation.label.text.text).toBe('CONDITION')
+    expect(presentation.label.text.text).toBe('')
     expect(presentation.line.stroke).toContain('--color-danger')
   })
 

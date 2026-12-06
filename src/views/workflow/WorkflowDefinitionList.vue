@@ -260,9 +260,8 @@
       </ProTable>
     </SectionCard>
 
-    <el-drawer
-      :append-to-body="true"
-      v-model="detailVisible"
+    <DetailDrawer
+      v-model:visible="detailVisible"
       :title="t('workflowDefinitionList.detailTitle')"
       size="800px"
     >
@@ -393,7 +392,7 @@
           </el-descriptions>
         </el-tab-pane>
       </el-tabs>
-    </el-drawer>
+    </DetailDrawer>
 
     <WorkflowTriggerDialog
       v-model="triggerVisible"
@@ -518,6 +517,7 @@
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import { isScheduled } from '@/utils/workflowScheduleValidation'
   import WorkflowTriggerDialog from './WorkflowTriggerDialog.vue'
   import { computed, reactive, ref, watch } from 'vue'

@@ -199,12 +199,7 @@
       </ProTable>
     </SectionCard>
 
-    <el-drawer
-      :append-to-body="true"
-      v-model="detailVisible"
-      :title="t('fileList.detailTitle')"
-      size="800px"
-    >
+    <DetailDrawer v-model:visible="detailVisible" :title="t('fileList.detailTitle')" size="800px">
       <el-descriptions v-if="detail" :column="isMobile ? 1 : 2" border size="small">
         <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
         <el-descriptions-item :label="t('fileList.detailTenant')">{{
@@ -232,7 +227,7 @@
           <JsonPreview :data="detail" />
         </el-descriptions-item>
       </el-descriptions>
-    </el-drawer>
+    </DetailDrawer>
 
     <el-dialog
       v-model="auditVisible"
@@ -477,6 +472,7 @@
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Upload } from '@lucide/vue'

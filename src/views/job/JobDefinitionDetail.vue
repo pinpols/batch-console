@@ -100,7 +100,7 @@
                 :closable="false"
                 show-icon
               />
-              <el-descriptions :column="isMobile ? 1 : 2" border size="small">
+              <el-descriptions :column="isMobile ? 1 : 3" border size="small">
                 <el-descriptions-item :label="t('jobConfigBasic.fieldScheduleType')">
                   {{ job.scheduleType || '—' }}
                 </el-descriptions-item>
@@ -151,7 +151,7 @@
 
           <el-tab-pane :label="t('jobDefinitionDetail.tabResource')" name="resource">
             <div class="tab-panel">
-              <el-descriptions :column="isMobile ? 1 : 2" border size="small">
+              <el-descriptions :column="isMobile ? 1 : 3" border size="small">
                 <el-descriptions-item :label="t('jobConfigBasic.fieldQueueCode')">
                   {{ job.queueCode || '—' }}
                 </el-descriptions-item>

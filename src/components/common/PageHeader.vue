@@ -7,7 +7,7 @@
     <div class="page-header__left">
       <div>
         <h1 class="title">{{ displayTitle }}</h1>
-        <p v-if="shouldShowDescription" class="description">
+        <p v-if="shouldShowDescription" class="description" :title="displayDescription">
           {{ displayDescription }}
         </p>
       </div>
@@ -228,7 +228,23 @@
     background: transparent;
     color: var(--color-text-secondary);
     cursor: pointer;
-    transition: all 0.2s;
+    transition:
+      color 0.16s ease,
+      border-color 0.16s ease,
+      background-color 0.16s ease,
+      transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .nav-arrow-btn .el-icon {
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-arrow-btn:not(:disabled):hover .el-icon {
+    transform: translateX(-2px);
+  }
+
+  .nav-arrow-btn:not(:disabled):active {
+    transform: scale(0.96);
   }
 
   .nav-arrow-btn:has(.nav-arrow-btn__label) {
@@ -265,6 +281,33 @@
     flex-wrap: wrap;
     min-width: 0;
     max-width: 100%;
+  }
+
+  @media (min-width: 960px) and (max-height: 900px) {
+    .page-header {
+      align-items: center;
+      padding: 2px 0 0;
+    }
+
+    .page-header__left > div {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      max-width: 100%;
+    }
+
+    .title {
+      flex-shrink: 0;
+    }
+
+    .description {
+      margin: 0;
+      font-size: var(--font-size-xs);
+      color: var(--color-text-tertiary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 
   @media (max-width: 720px) {

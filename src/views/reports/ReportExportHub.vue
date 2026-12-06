@@ -683,7 +683,7 @@
     flex: 0 0 28px;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     font-family: var(--font-mono);
   }
@@ -809,7 +809,7 @@
   }
 
   .report-card__file {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     max-width: 180px;
     overflow: hidden;

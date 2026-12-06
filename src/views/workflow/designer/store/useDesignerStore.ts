@@ -664,6 +664,7 @@ export const useDesignerStore = defineStore('workflowDesigner', () => {
     addNode,
     addConnectedNode,
     addEdge,
+    validateDependency,
     addDependency,
     rewireDependency,
     deleteNode,

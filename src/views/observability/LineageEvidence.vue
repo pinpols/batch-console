@@ -255,7 +255,7 @@
               {{ readiness.ready ? t('common.yes') : t('common.no') }}
             </el-tag>
           </div>
-          <el-descriptions :column="2" border size="small">
+          <el-descriptions :column="3" border size="small">
             <el-descriptions-item :label="t('lineageEvidence.reason')">
               {{ readiness.reason || '—' }}
             </el-descriptions-item>

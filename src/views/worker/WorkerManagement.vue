@@ -413,9 +413,8 @@
       </el-tabs>
     </div>
 
-    <el-drawer
-      :append-to-body="true"
-      v-model="claimedTasksVisible"
+    <DetailDrawer
+      v-model:visible="claimedTasksVisible"
       :title="t('workerManagement.claimedTasksTitle')"
       size="920px"
     >
@@ -477,11 +476,10 @@
           {{ t('workerManagement.claimedTasksEmpty') }}
         </template>
       </el-table>
-    </el-drawer>
+    </DetailDrawer>
 
-    <el-drawer
-      :append-to-body="true"
-      v-model="channelDetailVisible"
+    <DetailDrawer
+      v-model:visible="channelDetailVisible"
       :title="t('workerManagement.channelDetailTitle')"
       size="640px"
     >
@@ -510,11 +508,12 @@
           <JsonPreview :data="channelDetailRow" />
         </el-descriptions-item>
       </el-descriptions>
-    </el-drawer>
+    </DetailDrawer>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import { ArrowRightLeft, CirclePause, Eye, Flame, Power } from '@lucide/vue'
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'

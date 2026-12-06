@@ -1,7 +1,14 @@
 <template>
-  <el-button v-bind="attrs" :icon="QuestionFilled" text @click="visible = true">
-    {{ t('workflowDesignerShortcuts.button') }}
-  </el-button>
+  <el-tooltip :content="t('workflowDesignerShortcuts.button')" placement="bottom">
+    <el-button
+      v-bind="attrs"
+      :icon="QuestionFilled"
+      size="small"
+      :aria-label="t('workflowDesignerShortcuts.button')"
+      @click="visible = true"
+      ><span v-if="showLabel">{{ t('workflowDesignerShortcuts.button') }}</span></el-button
+    >
+  </el-tooltip>
 
   <el-dialog
     v-model="visible"
@@ -25,6 +32,7 @@
 
   const { t } = useI18n({ useScope: 'global' })
   defineOptions({ inheritAttrs: false })
+  defineProps<{ showLabel?: boolean }>()
   const attrs = useAttrs()
   const visible = ref(false)
 
@@ -59,13 +67,13 @@
     font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
     font-size: 12px;
     padding: 2px 8px;
-    background: var(--color-bg-subtle, #f5f7fa);
-    border: 1px solid var(--color-border-light, #ebeef5);
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content, 6px);
     text-align: center;
   }
   .shortcut-list__desc {
     font-size: 13px;
-    color: var(--color-text-primary, #303133);
+    color: var(--color-text-primary);
   }
 </style>

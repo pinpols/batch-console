@@ -23,7 +23,16 @@ export default {
     invalidEndpoint: 'Invalid endpoints: START cannot be downstream and END cannot be upstream',
     duplicate: 'A dependency with the same endpoints already exists',
     cycle: 'This change would create a cycle, which is not allowed in a DAG workflow',
+    redundantHint: 'Blocked: a transitive redundant dependency path already exists',
   },
   deleteNodeAction: 'Delete node',
   nodeDeleted: 'Node and {count} connected dependencies deleted; use Undo to restore them',
+  quickAdd: {
+    title: 'Add & connect next node',
+    insertTitle: 'Insert node on edge',
+    appendAria: 'Append downstream node',
+    insertAria: 'Insert node on edge',
+    deleteEdgeAria: 'Delete selected edge',
+    dropped: 'Node placed; drag from a port to connect',
+  },
 }

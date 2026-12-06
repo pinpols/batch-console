@@ -1,5 +1,9 @@
 <template>
-  <el-drawer v-model="visible" :title="t('batchDayGovernance.title')" size="min(960px, 100vw)">
+  <DetailDrawer
+    v-model:visible="visible"
+    :title="t('batchDayGovernance.title')"
+    size="min(960px, 100vw)"
+  >
     <el-alert
       :title="t('batchDayGovernance.scope', { tenant: tenant.tenantId, calendar: calendarCode })"
       type="info"
@@ -201,9 +205,10 @@
         ></template
       >
     </el-dialog>
-  </el-drawer>
+  </DetailDrawer>
 </template>
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onBeforeUnmount, ref, shallowReactive, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
@@ -253,7 +258,9 @@
     () => canWriteSystem.value && !recoveryBlocked.value && Boolean(actor.value),
   )
   const canRead = computed(() =>
-    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some(hasPermission),
+    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some(
+      hasPermission,
+    ),
   )
   const selectedDate = ref(props.bizDate || todayBusinessDate())
   const fromDate = ref('')

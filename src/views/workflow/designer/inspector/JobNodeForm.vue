@@ -8,6 +8,7 @@
    */
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { ChevronDown, ChevronRight } from '@lucide/vue'
   import { useDesignerStore, type InspectorDraftField } from '../store/useDesignerStore'
   import { useJobCodeOptions } from '@/composables/useJobCodeOptions'
   import { useJobDefinitionDependencies } from '@/composables/useJobDefinitionDependencies'
@@ -195,16 +196,20 @@
     store.applyInspectorDrafts(props.node.id)
   }
   defineExpose({ hasDraft, flushDraft })
+
+  const hasExecutionPolicy = computed(() =>
+    Boolean(
+      local.value.windowCode ||
+      local.value.maxRetries !== undefined ||
+      local.value.timeoutSeconds !== undefined ||
+      localSkip.value.trim(),
+    ),
+  )
+  const policyOpen = ref(hasExecutionPolicy.value)
 </script>
 
 <template>
-  <el-form label-position="top" size="small">
-    <el-form-item :label="t('workflowDesignerMvp.field.nodeType')">
-      <el-input :model-value="t('workflowDesignerSpike.nodeJob')" readonly />
-    </el-form-item>
-    <el-form-item :label="t('workflowDesignerMvp.field.nodeCode')">
-      <el-input :model-value="props.node.nodeCode" readonly />
-    </el-form-item>
+  <el-form class="job-inspector" label-position="top" size="small">
     <el-form-item
       :label="t('workflowDesignerMvp.field.nodeName')"
       :error="
@@ -239,60 +244,83 @@
         <el-option v-for="c in options" :key="c" :label="c" :value="c" />
       </el-select>
     </el-form-item>
-    <el-form-item :label="t('workflowDesignerMvp.field.windowCode')">
-      <el-select
-        v-model="local.windowCode"
-        clearable
-        filterable
-        :disabled="props.readonly"
-        :placeholder="t('workflowDesignerMvp.field.windowCodePlaceholder')"
-        @change="writeAttr('windowCode', $event)"
+
+    <!-- 低频执行策略折叠区：批次窗口、重试/超时（两列并排）、跳过条件 -->
+    <section class="job-inspector__section">
+      <button
+        type="button"
+        class="job-inspector__section-toggle"
+        :aria-expanded="policyOpen"
+        @click="policyOpen = !policyOpen"
       >
-        <el-option
-          v-for="window in windowOptions ?? []"
-          :key="window.value"
-          :label="window.label ?? window.value"
-          :value="window.value"
-        />
-      </el-select>
-    </el-form-item>
-    <el-form-item
-      :label="t('workflowDesignerMvp.field.maxRetries')"
-      @input.capture="captureNumber('nodeMaxRetries', $event)"
-    >
-      <el-input-number
-        v-model="local.maxRetries"
-        :min="0"
-        :max="10"
-        :disabled="props.readonly"
-        controls-position="right"
-        @change="writeAttr('maxRetries', $event)"
-      />
-    </el-form-item>
-    <el-form-item
-      :label="t('workflowDesignerMvp.field.timeoutSeconds')"
-      @input.capture="captureNumber('nodeTimeoutSeconds', $event)"
-    >
-      <el-input-number
-        v-model="local.timeoutSeconds"
-        :min="0"
-        :disabled="props.readonly"
-        controls-position="right"
-        @change="writeAttr('timeoutSeconds', $event)"
-      />
-    </el-form-item>
-    <el-form-item
-      :label="t('workflowDesignerMvp.field.skipExpression')"
-      @input.capture="captureSkip"
-    >
-      <el-input
-        :model-value="localSkip"
-        :readonly="props.readonly"
-        :placeholder="t('workflowDesignerMvp.field.skipExpressionPlaceholder')"
-        @update:model-value="updateSkip"
-        @blur="flushDraft"
-      />
-    </el-form-item>
+        <span class="job-inspector__section-title">
+          <ChevronDown v-if="policyOpen" :size="14" aria-hidden="true" />
+          <ChevronRight v-else :size="14" aria-hidden="true" />
+          <span>{{ t('workflowDesignerMvp.sectionExecutionPolicy') }}</span>
+        </span>
+        <span v-if="hasExecutionPolicy" class="job-inspector__section-dot" aria-hidden="true" />
+      </button>
+      <div v-show="policyOpen" class="job-inspector__section-body">
+        <el-form-item :label="t('workflowDesignerMvp.field.windowCode')">
+          <el-select
+            v-model="local.windowCode"
+            clearable
+            filterable
+            :disabled="props.readonly"
+            :placeholder="t('workflowDesignerMvp.field.windowCodePlaceholder')"
+            @change="writeAttr('windowCode', $event)"
+          >
+            <el-option
+              v-for="window in windowOptions ?? []"
+              :key="window.value"
+              :label="window.label ?? window.value"
+              :value="window.value"
+            />
+          </el-select>
+        </el-form-item>
+        <div class="job-inspector__two-col">
+          <el-form-item
+            :label="t('workflowDesignerMvp.field.maxRetries')"
+            @input.capture="captureNumber('nodeMaxRetries', $event)"
+          >
+            <el-input-number
+              v-model="local.maxRetries"
+              :min="0"
+              :max="10"
+              :disabled="props.readonly"
+              controls-position="right"
+              class="job-inspector__num"
+              @change="writeAttr('maxRetries', $event)"
+            />
+          </el-form-item>
+          <el-form-item
+            :label="t('workflowDesignerMvp.field.timeoutSeconds')"
+            @input.capture="captureNumber('nodeTimeoutSeconds', $event)"
+          >
+            <el-input-number
+              v-model="local.timeoutSeconds"
+              :min="0"
+              :disabled="props.readonly"
+              controls-position="right"
+              class="job-inspector__num"
+              @change="writeAttr('timeoutSeconds', $event)"
+            />
+          </el-form-item>
+        </div>
+        <el-form-item
+          :label="t('workflowDesignerMvp.field.skipExpression')"
+          @input.capture="captureSkip"
+        >
+          <el-input
+            :model-value="localSkip"
+            :readonly="props.readonly"
+            :placeholder="t('workflowDesignerMvp.field.skipExpressionPlaceholder')"
+            @update:model-value="updateSkip"
+            @blur="flushDraft"
+          />
+        </el-form-item>
+      </div>
+    </section>
 
     <section class="job-dependencies" :aria-label="t('workflowDesignerMvp.jobDependencies.title')">
       <h4>{{ t('workflowDesignerMvp.jobDependencies.title') }}</h4>
@@ -436,6 +464,55 @@
 </template>
 
 <style scoped>
+  .job-inspector__section {
+    margin-bottom: 14px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 10px;
+    background: var(--color-bg-subtle);
+    overflow: hidden;
+  }
+  .job-inspector__section-toggle {
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+  }
+  .job-inspector__section-toggle:hover {
+    background: var(--color-bg-hover);
+  }
+  .job-inspector__section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .job-inspector__section-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-primary);
+  }
+  .job-inspector__section-body {
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+  }
+  .job-inspector__two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .job-inspector__num {
+    width: 100%;
+  }
   .job-dependencies {
     display: grid;
     gap: 10px;
@@ -482,7 +559,7 @@
     display: block;
     margin-bottom: 5px;
     color: var(--color-text-secondary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
   }
   .job-dependencies__items {
     display: grid;
@@ -501,7 +578,7 @@
   .job-dependencies__empty,
   .job-dependencies__code-detail {
     color: var(--color-text-tertiary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
   }
   .job-dependencies__definition-row {
     justify-content: flex-start;

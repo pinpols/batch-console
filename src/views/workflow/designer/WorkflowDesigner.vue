@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { rules as formRules } from '@/composables/useFormValidate'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   /**
    * Workflow DAG 设计器顶层容器(MVP 阶段)。
    *
@@ -22,15 +23,17 @@
    * - 作用域销毁 → useLockManager 释放锁；窗口卸载时尝试 keepalive DELETE
    */
 
-  import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+  import { computed, nextTick, onMounted, onBeforeUnmount, provide, ref, watch } from 'vue'
+  import { useQuery } from '@tanstack/vue-query'
+  import { jobApi } from '@/api/job'
+  import { designerJobNames } from './nodeDisplay'
   import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import { PanelRightOpen } from '@lucide/vue'
+  import { Files, PanelRightOpen, Play } from '@lucide/vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useDesignerStore } from './store/useDesignerStore'
   import type { DesignerNodeType, DesignerSnapshot } from './types'
-  import { exportMermaid } from './codec/mermaidExporter'
   import { graphToDefinition } from './codec/graphToDefinition'
   import { definitionToGraph } from './codec/definitionToGraph'
   import { toWorkflowSaveEdges, toWorkflowSaveNodes } from './codec/workflowSaveMapper'
@@ -64,11 +67,19 @@
   const tenantStore = useTenantStore()
 
   const store = useDesignerStore()
+  const { data: jobNames } = useQuery({
+    queryKey: computed(() => ['designer-job-names', tenantStore.tenantId] as const),
+    enabled: computed(() =>
+      Boolean(tenantStore.tenantId && store.nodes.some((n) => n.nodeType === 'JOB')),
+    ),
+    queryFn: ({ queryKey: [, tenantId] }) => jobApi.listCodes(tenantId),
+    select: (rows) => new Map(rows.map((row) => [row.code, row.name])),
+    staleTime: 5 * 60_000,
+  })
+  provide(designerJobNames, jobNames)
   const canvasRef = ref<InstanceType<typeof DagCanvas> | null>(null)
   const jsonPanelRef = ref<InstanceType<typeof JsonSyncPanel> | null>(null)
   const inspectorRef = ref<InstanceType<typeof NodeInspector> | null>(null)
-  const mermaidDialogVisible = ref(false)
-  const mermaidText = ref('')
   const errorDrawerVisible = ref(false)
   const composing = ref(false)
   const saving = ref(false)
@@ -171,7 +182,13 @@
   const focusMode = ref(false)
 
   const selectedElementKey = computed(() => Array.from(store.selectedIds).sort().join('|'))
-  const inspectorVisible = computed(() => !focusMode.value && inspectorExpanded.value)
+  const inspectorVisible = computed(() => inspectorExpanded.value)
+  /** 右侧属性面板或代码面板展开时，通知画布右下角缩略图停靠坞平滑左移避让 */
+  const rightPanelInset = computed(() => {
+    if (!jsonPanelCollapsed.value) return '474px'
+    if (inspectorVisible.value) return '354px'
+    return '0px'
+  })
 
   watch(selectedElementKey, (key) => {
     inspectorExpanded.value = key.length > 0 && !focusMode.value
@@ -184,8 +201,11 @@
 
   function toggleFocusMode() {
     focusMode.value = !focusMode.value
-    if (focusMode.value) jsonPanelCollapsed.value = true
-    else inspectorExpanded.value = selectedElementKey.value.length > 0
+    if (focusMode.value) {
+      jsonPanelCollapsed.value = true
+      paletteCollapsed.value = true
+      inspectorExpanded.value = false
+    } else inspectorExpanded.value = selectedElementKey.value.length > 0
     nextTick(() => canvasRef.value?.fitToViewport())
   }
 
@@ -235,6 +255,20 @@
     refreshCanvasCenter()
     const resolution = resolveAutomaticPlacement(store.nodes, store.edges, store.selectedIds, type)
     if (!resolution.ok) {
+      // 无明确插入点（例如图上已封口 END 且未选中上游节点）时，直接落在视口中心附近供用户自由连线
+      if (resolution.reason === 'selectInsertionPoint') {
+        const position = findVacantNodePosition(type, canvasCenter.value, store.nodes)
+        const code = createUniqueNodeCode(type, store.nodes)
+        store.addNode({
+          nodeCode: code,
+          nodeName: code,
+          nodeType: type,
+          x: position.x,
+          y: position.y,
+        })
+        ElMessage.success(t('workflowDesignerMvp.quickAdd.dropped'))
+        return
+      }
       ElMessage.warning(t(`workflowDesignerMvp.autoConnect.${resolution.reason}`))
       return
     }
@@ -760,11 +794,6 @@
       if (generation === loadGeneration) saving.value = false
     }
   }
-
-  function onExportMermaid() {
-    mermaidText.value = exportMermaid(store.snapshot)
-    mermaidDialogVisible.value = true
-  }
 </script>
 
 <template>
@@ -783,7 +812,6 @@
       @redo="onRedo"
       @validate="onValidate"
       @save="onSave"
-      @export-mermaid="onExportMermaid"
       @open-quick-palette="openQuickPalette"
       @open-template-library="openTemplateLibrary"
       @toggle-layout-direction="toggleLayoutDirection"
@@ -821,27 +849,24 @@
     >
       {{ t('workflowDesignerMvp.errorBanner', { count: errorCount }) }}
     </div>
-    <JsonSyncPanel
-      :key="store.inspectorScope"
-      v-show="!jsonPanelCollapsed"
-      ref="jsonPanelRef"
-      v-model:collapsed="jsonPanelCollapsed"
-      :readonly="!store.editable"
-    />
     <div
       class="workflow-designer__body"
+      :style="{ '--designer-right-inset': rightPanelInset }"
       :class="{
-        'workflow-designer__body--palette-expanded': !paletteCollapsed && !focusMode,
+        'workflow-designer__body--palette-expanded': !paletteCollapsed,
         'workflow-designer__body--inspector-visible': inspectorVisible,
         'workflow-designer__body--focus': focusMode,
       }"
     >
-      <NodePalette
-        v-if="!focusMode"
-        :collapsed="paletteCollapsed"
-        @toggle="togglePalette"
-        @add="onPaletteAdd"
+      <JsonSyncPanel
+        :key="store.inspectorScope"
+        v-show="!jsonPanelCollapsed"
+        ref="jsonPanelRef"
+        v-model:collapsed="jsonPanelCollapsed"
+        class="workflow-designer__json-overlay"
+        :readonly="!store.editable"
       />
+      <NodePalette :collapsed="paletteCollapsed" @toggle="togglePalette" @add="onPaletteAdd" />
       <section class="workflow-designer__canvas-shell">
         <div class="workflow-designer__canvas-status">
           <span>{{ store.meta.workflowCode || t('workflowDesignerMvp.untitledWorkflow') }}</span>
@@ -861,9 +886,9 @@
           </el-tag>
           <el-tag size="small" type="info" effect="plain"> {{ layoutDirection }} </el-tag>
         </div>
-        <DagCanvas ref="canvasRef" />
+        <DagCanvas ref="canvasRef" :layout-direction="layoutDirection" :focus-mode="focusMode" />
         <el-tooltip
-          v-if="!inspectorVisible && !focusMode"
+          v-if="!inspectorVisible"
           :content="t('workflowDesignerMvp.layout.openInspector')"
           placement="left"
         >
@@ -883,11 +908,16 @@
             {{ t('workflowDesignerMvp.canvasEmptyDesc') }}
           </div>
           <div class="workflow-designer__empty-actions">
-            <el-button type="primary" @click="openQuickPalette">
-              {{ t('workflowDesignerPolish.actionQuickPalette') }}
+            <el-button
+              type="primary"
+              :icon="Play"
+              :disabled="!store.editable"
+              @click="onPaletteAdd('START')"
+            >
+              {{ t('workflowDesignerMvp.canvasEmptyAddStart') }}
             </el-button>
-            <el-button @click="openTemplateLibrary">
-              {{ t('workflowDesignerPolish.actionTemplates') }}
+            <el-button :icon="Files" @click="openTemplateLibrary">
+              {{ t('workflowDesignerMvp.canvasEmptyUseTemplate') }}
             </el-button>
           </div>
         </div>
@@ -901,11 +931,10 @@
       />
     </div>
 
-    <el-drawer
-      v-model="errorDrawerVisible"
+    <DetailDrawer
+      v-model:visible="errorDrawerVisible"
       :title="t('workflowDesignerMvp.errorDrawerTitle')"
-      direction="rtl"
-      size="380px"
+      size="420px"
     >
       <ul class="error-list">
         <li
@@ -923,7 +952,7 @@
           {{ localizeError(e) }}
         </li>
       </ul>
-    </el-drawer>
+    </DetailDrawer>
 
     <QuickPalette
       v-model:visible="quickPaletteVisible"
@@ -936,21 +965,8 @@
       v-model:visible="templateLibraryVisible"
       :has-unsaved-changes="hasUnsavedChanges"
       :get-overwrite-state="getOverwriteState"
+      @applied="onTopologyChanged"
     />
-
-    <el-dialog
-      v-model="mermaidDialogVisible"
-      :title="t('workflowDesignerSpike.mermaidDialogTitle')"
-      width="600px"
-    >
-      <el-input
-        v-model="mermaidText"
-        type="textarea"
-        :rows="12"
-        readonly
-        :aria-label="t('workflowDesignerSpike.mermaidDialogTitle')"
-      />
-    </el-dialog>
   </div>
 </template>
 
@@ -960,71 +976,107 @@
     flex-direction: column;
     width: 100%;
     height: 100%;
-    min-height: calc(100vh - 60px);
+    min-height: 0;
     min-width: 0;
     overflow: hidden;
-    background: var(--color-bg-page);
+    background: var(--color-bg-canvas);
   }
   .workflow-designer__body {
-    --designer-palette-width: 44px;
-    --designer-inspector-width: 0px;
+    --designer-palette-width: 48px;
+    --designer-inspector-width: 340px;
 
-    display: grid;
-    grid-template-columns:
-      var(--designer-palette-width) minmax(0, 1fr)
-      var(--designer-inspector-width);
+    position: relative;
+    display: flex;
     flex: 1 1 auto;
     min-height: 0;
     min-width: 0;
-    gap: 8px;
-    padding: 8px;
+    padding: 0;
     overflow: hidden;
-    transition: grid-template-columns 160ms ease;
+  }
+  .workflow-designer__json-overlay {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    bottom: 14px;
+    z-index: 7;
+    width: min(460px, calc(100% - 28px));
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--color-bg-card) 94%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-pop);
+    overflow-y: auto;
   }
   .workflow-designer__body--palette-expanded {
-    --designer-palette-width: 168px;
-  }
-  .workflow-designer__body--inspector-visible {
-    --designer-inspector-width: 280px;
-  }
-  .workflow-designer__body--focus {
-    --designer-palette-width: 0px;
-    --designer-inspector-width: 0px;
-    transition: none;
+    --designer-palette-width: 184px;
   }
   .workflow-designer__body > :deep(.node-palette) {
-    grid-column: 1;
+    position: absolute;
+    left: 14px;
+    top: 62px;
+    z-index: 5;
+    width: var(--designer-palette-width);
+    max-height: calc(100% - 132px);
+    overflow-y: auto;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--color-bg-card) 90%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-pop);
+    transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .workflow-designer__canvas-shell {
-    grid-column: 2;
     position: relative;
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-    background: var(--color-bg-subtle, #f6f8fa);
-    box-shadow: 0 1px 2px color-mix(in srgb, #1f2328 7%, transparent);
+    border: none;
+    border-radius: 0;
+    /* 现代无限画布点阵网格背景（明暗双主题自适应） */
+    background-color: var(--color-bg-canvas);
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--color-border-strong) 48%, transparent) 1.1px,
+      transparent 1.1px
+    );
+    background-size: 20px 20px;
   }
   .workflow-designer__body > :deep(.node-inspector) {
-    grid-column: 3;
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    bottom: 14px;
+    z-index: 6;
+    width: var(--designer-inspector-width);
+    max-width: calc(100% - 28px);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--color-bg-card) 94%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-pop);
   }
   .workflow-designer__canvas-status {
     position: absolute;
-    top: 12px;
-    left: 12px;
-    z-index: 3;
+    top: 14px;
+    left: 14px;
+    z-index: 4;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    max-width: calc(100% - 24px);
-    padding: 6px 8px;
+    max-width: calc(100% - 76px);
+    padding: 6px 12px;
     border: 1px solid var(--color-border-light);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--color-bg-card) 96%, transparent);
-    box-shadow: 0 1px 3px color-mix(in srgb, #1f2328 10%, transparent);
+    background: color-mix(in srgb, var(--color-bg-card) 88%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-sm);
     color: var(--color-text-secondary);
     font-size: 12px;
   }
@@ -1039,7 +1091,7 @@
   }
   .workflow-designer__open-inspector {
     position: absolute;
-    top: 52px;
+    top: 12px;
     right: 12px;
     z-index: 4;
     box-shadow: var(--shadow-sm);
@@ -1054,7 +1106,7 @@
     border: 1px dashed var(--color-border);
     border-radius: 10px;
     background: color-mix(in srgb, var(--color-bg-card) 97%, transparent);
-    box-shadow: 0 4px 16px color-mix(in srgb, #1f2328 7%, transparent);
+    box-shadow: var(--shadow-pop);
     text-align: center;
     transform: translate(-50%, -50%);
   }
@@ -1078,7 +1130,7 @@
   .workflow-designer__banner {
     padding: 8px 16px;
     font-size: 12px;
-    border-bottom: 1px solid var(--color-border-light, #ebeef5);
+    border-bottom: 1px solid var(--color-border-light);
     cursor: pointer;
   }
   .workflow-designer__banner--readonly {
@@ -1088,7 +1140,7 @@
   }
   .workflow-designer__banner--error {
     background: var(--el-color-danger-light-9);
-    color: var(--color-danger, #f56c6c);
+    color: var(--color-danger);
   }
   .error-list {
     list-style: none;
@@ -1097,18 +1149,18 @@
   }
   .error-list__item {
     padding: 8px 16px;
-    border-bottom: 1px solid var(--color-border-light, #ebeef5);
+    border-bottom: 1px solid var(--color-border-light);
     font-size: 12px;
-    color: var(--color-text-primary, #303133);
+    color: var(--color-text-primary);
   }
   .error-list__item--locatable {
     cursor: pointer;
   }
   .error-list__item--locatable:hover {
-    background: var(--color-bg-subtle, #f5f7fa);
+    background: var(--color-bg-subtle);
   }
   .error-list__node {
-    color: var(--color-danger, #f56c6c);
+    color: var(--color-danger);
     margin-right: 4px;
     font-family: monospace;
   }

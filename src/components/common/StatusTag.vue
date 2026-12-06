@@ -1,7 +1,7 @@
 <template>
   <el-tag
     class="status-tag"
-    :class="{ 'status-tag--enum': !showDot }"
+    :class="{ 'status-tag--enum': !showDot, 'status-tag--live': showDot && isLiveStatus }"
     :type="tagType"
     :size="size"
     effect="light"
@@ -21,6 +21,8 @@
     border-radius: 999px;
     font-size: var(--font-size-xs);
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
   }
 
   .status-tag--enum {
@@ -30,11 +32,42 @@
   }
 
   .status-tag__dot {
+    position: relative;
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: currentColor;
     flex-shrink: 0;
+  }
+
+  /* 运行中/处理中/排空中状态：柔和呼吸波纹，一眼识别正在活跃执行的任务 */
+  .status-tag--live .status-tag__dot::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    opacity: 0;
+    animation: status-dot-pulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  @keyframes status-dot-pulse {
+    0% {
+      transform: scale(0.75);
+      opacity: 0.65;
+    }
+    70%,
+    100% {
+      transform: scale(1.75);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .status-tag--live .status-tag__dot::after {
+      animation: none;
+      display: none;
+    }
   }
 </style>
 
@@ -67,6 +100,16 @@
       translate: (key: string) => t(key),
     }),
   )
+
+  const LIVE_STATUSES = new Set([
+    'RUNNING',
+    'PROCESSING',
+    'RETRYING',
+    'DISPATCHING',
+    'IN_PROGRESS',
+    'DRAINING',
+  ])
+  const isLiveStatus = computed(() => LIVE_STATUSES.has((props.value || '').toUpperCase()))
 
   const showDot = computed(() => !['executionMode', 'jobType'].includes(props.category))
   // 分类枚举不表达状态，统一中性色，避免类型标签按颜色区分
