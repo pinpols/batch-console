@@ -36,66 +36,148 @@
         {{ t(filter !== 'all' ? 'mobile.common.emptyForSearch' : 'mobile.outbox.empty') }}
       </div>
 
-      <div
-        v-for="row in filtered"
-        :key="row.id"
-        :class="['m-card', chipToCardTone(statusChipClass(row.retryStatus))]"
-      >
-        <div class="m-card__row">
-          <div class="m-card__title m-outbox-title">{{ eventTypeLabel(row.eventType) }}</div>
-          <span :class="['m-chip', statusChipClass(row.retryStatus)]">
-            {{ resolveEnumLabel('retryScheduleStatus', row.retryStatus) }}
-          </span>
-        </div>
-        <div class="m-card__sub m-outbox-key">
-          #{{ row.id }}<template v-if="row.eventKey"> · {{ row.eventKey }}</template>
-        </div>
-        <div class="m-card__meta">
+      <template v-for="group in outboxDisplayGroups" :key="group.key">
+        <div v-if="group.type === 'wallet'" class="m-wallet-stack">
           <div
+            v-for="(row, idx) in group.rows"
+            :key="row.id"
             :class="[
-              'm-outbox-retries',
-              {
-                'm-card__meta-wide m-card__meta-inline':
-                  !row.nextRetryAt && !row.updatedAt && !row.createdAt,
-              },
+              'm-card',
+              'm-wallet-card',
+              isWalletExpanded(row.id) && 'm-wallet-card--expanded',
+              chipToCardTone(statusChipClass(row.retryStatus)),
             ]"
+            :style="{ zIndex: isWalletExpanded(row.id) ? group.rows.length + 2 : idx + 1 }"
+            role="button"
+            tabindex="0"
+            @click="toggleWallet(row.id)"
+            @keydown.enter.prevent="toggleWallet(row.id)"
+            @keydown.space.prevent="toggleWallet(row.id)"
           >
-            <span class="m-card__meta-key">{{ t('mobile.outbox.retryCount') }}</span
-            >{{ ' '
-            }}<span>
-              {{ row.retryCount
-              }}<template v-if="row.retryPolicy">
-                · {{ resolveEnumLabel('retryPolicy', row.retryPolicy) }}
-              </template>
+            <div class="m-card__row m-wallet-card__tab">
+              <div class="m-card__title m-outbox-title">{{ eventTypeLabel(row.eventType) }}</div>
+              <div class="m-wallet-card__tab-right">
+                <span v-if="!isWalletExpanded(row.id)" class="m-wallet-card__tab-meta">
+                  #{{ row.id }}
+                </span>
+                <span :class="['m-chip', statusChipClass(row.retryStatus)]">
+                  {{ resolveEnumLabel('retryScheduleStatus', row.retryStatus) }}
+                </span>
+              </div>
+            </div>
+            <div
+              :class="[
+                'm-wallet-card__collapse',
+                isWalletExpanded(row.id) && 'm-wallet-card__collapse--open',
+              ]"
+              :aria-hidden="!isWalletExpanded(row.id)"
+              :inert="!isWalletExpanded(row.id)"
+              @click.stop
+            >
+              <div class="m-wallet-card__collapse-inner">
+                <div class="m-wallet-card__body">
+                  <div class="m-card__sub m-outbox-key">
+                    #{{ row.id }}<template v-if="row.eventKey"> · {{ row.eventKey }}</template>
+                  </div>
+                  <div class="m-card__meta">
+                    <div
+                      :class="[
+                        'm-outbox-retries',
+                        {
+                          'm-card__meta-wide m-card__meta-inline':
+                            !row.nextRetryAt && !row.updatedAt && !row.createdAt,
+                        },
+                      ]"
+                    >
+                      <span class="m-card__meta-key">{{ t('mobile.outbox.retryCount') }}</span
+                      >{{ ' '
+                      }}<span>
+                        {{ row.retryCount
+                        }}<template v-if="row.retryPolicy">
+                          · {{ resolveEnumLabel('retryPolicy', row.retryPolicy) }}
+                        </template>
+                      </span>
+                    </div>
+                    <div v-if="row.nextRetryAt">
+                      <span class="m-card__meta-key">{{
+                        t('observability.outboxColNextRetry')
+                      }}</span>
+                      <span>{{ fmt(row.nextRetryAt) }}</span>
+                    </div>
+                    <div v-else-if="row.updatedAt || row.createdAt">
+                      <span class="m-card__meta-key">{{
+                        t('observability.outboxColUpdated')
+                      }}</span>
+                      <span>{{ fmt(row.updatedAt || row.createdAt) }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-else :class="['m-card', chipToCardTone(statusChipClass(group.row.retryStatus))]">
+          <div class="m-card__row">
+            <div class="m-card__title m-outbox-title">
+              {{ eventTypeLabel(group.row.eventType) }}
+            </div>
+            <span :class="['m-chip', statusChipClass(group.row.retryStatus)]">
+              {{ resolveEnumLabel('retryScheduleStatus', group.row.retryStatus) }}
             </span>
           </div>
-          <div v-if="row.nextRetryAt">
-            <span class="m-card__meta-key">{{ t('observability.outboxColNextRetry') }}</span>
-            <span>{{ fmt(row.nextRetryAt) }}</span>
+          <div class="m-card__sub m-outbox-key">
+            #{{ group.row.id
+            }}<template v-if="group.row.eventKey"> · {{ group.row.eventKey }}</template>
           </div>
-          <div v-else-if="row.updatedAt || row.createdAt">
-            <span class="m-card__meta-key">{{ t('observability.outboxColUpdated') }}</span>
-            <span>{{ fmt(row.updatedAt || row.createdAt) }}</span>
+          <div class="m-card__meta">
+            <div
+              :class="[
+                'm-outbox-retries',
+                {
+                  'm-card__meta-wide m-card__meta-inline':
+                    !group.row.nextRetryAt && !group.row.updatedAt && !group.row.createdAt,
+                },
+              ]"
+            >
+              <span class="m-card__meta-key">{{ t('mobile.outbox.retryCount') }}</span
+              >{{ ' '
+              }}<span>
+                {{ group.row.retryCount
+                }}<template v-if="group.row.retryPolicy">
+                  · {{ resolveEnumLabel('retryPolicy', group.row.retryPolicy) }}
+                </template>
+              </span>
+            </div>
+            <div v-if="group.row.nextRetryAt">
+              <span class="m-card__meta-key">{{ t('observability.outboxColNextRetry') }}</span>
+              <span>{{ fmt(group.row.nextRetryAt) }}</span>
+            </div>
+            <div v-else-if="group.row.updatedAt || group.row.createdAt">
+              <span class="m-card__meta-key">{{ t('observability.outboxColUpdated') }}</span>
+              <span>{{ fmt(group.row.updatedAt || group.row.createdAt) }}</span>
+            </div>
           </div>
-        </div>
-        <div
-          v-if="
-            canMutateConfig && (row.retryStatus === 'FAILED' || row.retryStatus === 'EXHAUSTED')
-          "
-          class="m-card__actions"
-        >
-          <button
-            type="button"
-            class="m-btn m-btn--plain-primary m-outbox-republish"
-            data-track="outbox.republish"
-            :disabled="busyId !== null || !positiveLongId(row.outboxEventId)"
-            @click="doRepublish(row)"
+          <div
+            v-if="
+              canMutateConfig &&
+              (group.row.retryStatus === 'FAILED' || group.row.retryStatus === 'EXHAUSTED')
+            "
+            class="m-card__actions"
           >
-            <Send :size="15" aria-hidden="true" />
-            {{ t('mobile.outbox.republish') }}
-          </button>
+            <button
+              type="button"
+              class="m-btn m-btn--plain-primary m-outbox-republish"
+              data-track="outbox.republish"
+              :disabled="busyId !== null || !positiveLongId(group.row.outboxEventId)"
+              @click="doRepublish(group.row)"
+            >
+              <Send :size="15" aria-hidden="true" />
+              {{ t('mobile.outbox.republish') }}
+            </button>
+          </div>
         </div>
-      </div>
+      </template>
     </div>
   </MPullRefresh>
 </template>
@@ -104,6 +186,7 @@
   import { computed, ref, watch } from 'vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { chipToCardTone } from './mobileCardTone'
+  import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
   import { Send } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
@@ -179,6 +262,19 @@
     if (filter.value === 'published') return rows.value.filter((r) => r.retryStatus === 'SUCCESS')
     return rows.value
   })
+
+  const {
+    groups: outboxDisplayGroups,
+    isExpanded: isWalletExpanded,
+    toggle: toggleWallet,
+    collapseAll: collapseAllWallets,
+  } = useWalletStack<ConsoleOutboxRetryLogResponse, number>({
+    rows: filtered,
+    getId: (row) => row.id,
+    isQuiet: (row) => row.retryStatus === 'SUCCESS',
+  })
+
+  watch(filter, () => collapseAllWallets())
 
   function fmt(ts?: string | null) {
     return fmtDatetime(ts)

@@ -27,16 +27,16 @@
             v{{ detail.version ?? '?' }}
           </div>
           <div class="m-card__meta">
-            <div>
+            <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.workflowViewer.fldType') }}</span>
-              {{ enumLabel('workflowType', detail.workflowType) }}
+              <span>{{ enumLabel('workflowType', detail.workflowType) }}</span>
             </div>
           </div>
         </div>
 
         <!-- DAG(可横向 / 双指缩放) -->
         <div class="m-card m-card--graph">
-          <div class="m-card__title" style="margin-bottom: 6px">
+          <div class="m-card__title m-graph-card__title">
             {{ t('mobile.workflowViewer.dag') }}
           </div>
           <div v-if="!mermaidText" class="m-empty m-empty--inline">
@@ -121,7 +121,15 @@
     return te(key) ? t(key) : value
   }
 
-  const id = computed(() => Number(route.params.id))
+  const id = computed(() => {
+    if (
+      route.path &&
+      (!route.path.startsWith('/m/workflow/') || route.path.startsWith('/m/workflow/run/'))
+    ) {
+      return 0
+    }
+    return Number(route.params.id)
+  })
   const validId = computed(() => Number.isSafeInteger(id.value) && id.value > 0)
   const detail = ref<WorkflowDefinitionDetailResponse | null>(null)
   const mermaidText = ref('')
@@ -395,6 +403,9 @@
   .m-empty--inline {
     padding: 24px 0;
     text-align: center;
+  }
+  .m-graph-card__title {
+    margin-bottom: 6px;
   }
   @media (prefers-reduced-motion: reduce) {
     .m-sheet-mask,

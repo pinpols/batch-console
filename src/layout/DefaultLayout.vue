@@ -26,13 +26,23 @@
               </el-button>
             </el-tooltip>
           </div>
-          <div class="layout-main__body">
+          <div ref="mainBodyRef" class="layout-main__body">
             <div class="layout-main__content">
               <RouterView v-slot="{ Component, route: r }">
                 <ErrorBoundary :route-key="r.fullPath">
-                  <Transition name="page-fade" mode="out-in">
+                  <Transition name="page-fade">
                     <!-- 设计器使用单一图状态和远端编辑锁，离页时必须销毁，不能缓存多个画布实例。 -->
-                    <KeepAlive :max="20" :exclude="['WorkflowDesigner']">
+                    <KeepAlive
+                      :max="20"
+                      :exclude="[
+                        'WorkflowDesigner',
+                        'JobInstanceDetail',
+                        'JobDefinitionDetail',
+                        'WorkflowRunDetail',
+                        'WorkflowMermaidViewer',
+                        'PartitionView',
+                      ]"
+                    >
                       <component
                         :is="Component"
                         :key="r.name === 'workflow-designer' ? r.name : r.path"
@@ -54,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-  import { watch, onMounted, onUnmounted } from 'vue'
+  import { ref, watch, onMounted, onUnmounted } from 'vue'
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { Maximize as FullScreen } from '@lucide/vue'
@@ -76,6 +86,7 @@
   import { useTenantStore } from '@/stores/tenant'
 
   const route = useRoute()
+  const mainBodyRef = ref<HTMLElement | null>(null)
   const auth = useAuthStore()
   const tenant = useTenantStore()
   const { app, tabsStore, paletteOpen, visibleGroups } = useHeaderLogic()
@@ -137,6 +148,15 @@
       }, 800)
     },
     { immediate: true },
+  )
+
+  watch(
+    () => route.path,
+    (to, from) => {
+      if (from && to !== from) {
+        mainBodyRef.value?.scrollTo({ top: 0 })
+      }
+    },
   )
 
   watch(
@@ -285,7 +305,7 @@
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    scrollbar-gutter: auto;
+    scrollbar-gutter: stable;
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--color-text-tertiary) 38%, transparent) transparent;
     display: flex;

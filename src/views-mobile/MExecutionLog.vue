@@ -12,14 +12,18 @@
           enterkeyhint="search"
           clearable
           size="small"
-          class="u-w-full"
+          class="u-w-full m-trace-search"
           @change="onTraceChange"
           @keydown.enter="onTraceEnterDown"
           @keyup.enter="onTraceEnterUp"
           @compositionstart="traceComposing = true"
           @compositionend="onTraceCompositionEnd"
           @blur="onTraceBlur"
-        />
+        >
+          <template #prefix>
+            <Search :size="15" aria-hidden="true" />
+          </template>
+        </el-input>
       </div>
 
       <MSkeleton v-if="loading && rows.length === 0" :count="3" />
@@ -27,60 +31,190 @@
         {{ t('mobile.executionLog.empty') }}
       </div>
 
-      <div
-        v-for="row in rows"
-        :key="row.id"
-        :class="['m-card', chipToCardTone(resultChipClass(row.operationResult))]"
-      >
-        <div class="m-card__row">
-          <div class="m-card__title">
-            {{ resolveEnumLabel('operationType', row.operationType) }}
-          </div>
-          <span :class="['m-chip', resultChipClass(row.operationResult)]">
-            {{ resolveEnumLabel('operationResult', row.operationResult) }}
-          </span>
-        </div>
-        <div v-if="row.traceId" class="m-card__sub">
-          <button
-            type="button"
-            class="m-copy-text m-mono"
-            :aria-label="`${t('common.copy')} ${t('common.trace')} ${row.traceId}`"
-            @click.stop="copy(row.traceId, 'traceId')"
+      <template v-for="group in logDisplayGroups" :key="group.key">
+        <div v-if="group.type === 'wallet'" class="m-wallet-stack">
+          <div
+            v-for="(row, idx) in group.rows"
+            :key="row.id"
+            :class="[
+              'm-card',
+              'm-wallet-card',
+              isWalletExpanded(row.id) && 'm-wallet-card--expanded',
+              chipToCardTone(resultChipClass(row.operationResult)),
+            ]"
+            :style="{ zIndex: isWalletExpanded(row.id) ? group.rows.length + 2 : idx + 1 }"
+            role="button"
+            tabindex="0"
+            @click="toggleWallet(row.id)"
+            @keydown.enter.prevent="toggleWallet(row.id)"
+            @keydown.space.prevent="toggleWallet(row.id)"
           >
-            {{ row.traceId }}
-          </button>
-        </div>
-        <div class="m-card__meta">
-          <div class="m-card__meta-wide m-card__meta-inline">
-            <span class="m-card__meta-key">{{ t('mobile.executionLog.operator') }}</span>
-            <span class="m-log-value">{{ row.operatorId }} ({{ row.operatorType }})</span>
-          </div>
-          <div class="m-card__meta-wide m-card__meta-inline">
-            <span class="m-card__meta-key">{{ t('mobile.executionLog.time') }}</span>
-            <span class="m-log-value">{{ fmt(row.createdAt) }}</span>
-          </div>
-          <div v-if="row.detailSummary" class="m-card__meta-wide">
-            <span class="m-card__meta-key">{{ t('mobile.executionLog.summaryColon') }}</span>
-            <div class="m-log-body">
-              <div class="m-log-json">
-                <JsonNode
-                  :value="safeParseJson(decodeHtmlEntities(row.detailSummary))"
-                  :depth="0"
-                  :initially-open="isErrorResult(row.operationResult)"
-                />
+            <div class="m-card__row m-wallet-card__tab">
+              <div class="m-card__title">
+                {{ resolveEnumLabel('operationType', row.operationType) }}
               </div>
-              <button
-                class="m-meta-copy"
-                type="button"
-                :aria-label="t('common.copy')"
-                @click="copyDecodedDetailSummary(row.detailSummary)"
-              >
-                <Copy :size="14" aria-hidden="true" />
-              </button>
+              <div class="m-wallet-card__tab-right">
+                <span
+                  v-if="!isWalletExpanded(row.id) && row.createdAt"
+                  class="m-wallet-card__tab-meta"
+                >
+                  {{ fmt(row.createdAt) }}
+                </span>
+                <span :class="['m-chip', resultChipClass(row.operationResult)]">
+                  {{ resolveEnumLabel('operationResult', row.operationResult) }}
+                </span>
+              </div>
+            </div>
+            <div
+              :class="[
+                'm-wallet-card__collapse',
+                isWalletExpanded(row.id) && 'm-wallet-card__collapse--open',
+              ]"
+              :aria-hidden="!isWalletExpanded(row.id)"
+              :inert="!isWalletExpanded(row.id)"
+              @click.stop
+            >
+              <div class="m-wallet-card__collapse-inner">
+                <div class="m-wallet-card__body">
+                  <div v-if="row.traceId" class="m-card__sub">
+                    <button
+                      type="button"
+                      class="m-copy-text m-mono"
+                      :aria-label="`${t('common.copy')} ${t('common.trace')} ${row.traceId}`"
+                      @click.stop="copy(row.traceId, 'traceId')"
+                    >
+                      {{ row.traceId }}
+                    </button>
+                  </div>
+                  <div class="m-card__meta">
+                    <div class="m-card__meta-wide m-card__meta-inline">
+                      <span class="m-card__meta-key">{{ t('mobile.executionLog.operator') }}</span>
+                      <span class="m-log-value">{{ row.operatorId }} ({{ row.operatorType }})</span>
+                    </div>
+                    <div class="m-card__meta-wide m-card__meta-inline">
+                      <span class="m-card__meta-key">{{ t('mobile.executionLog.time') }}</span>
+                      <span class="m-log-value">{{ fmt(row.createdAt) }}</span>
+                    </div>
+                    <div v-if="row.detailSummary" class="m-card__meta-wide m-log-summary-block">
+                      <div class="m-log-head">
+                        <button
+                          type="button"
+                          class="m-log-toggle"
+                          :aria-expanded="isSummaryOpen(row)"
+                          @click="toggleSummary(row)"
+                        >
+                          <ChevronRight
+                            :size="14"
+                            class="m-log-toggle__arrow"
+                            :class="{ 'm-log-toggle__arrow--open': isSummaryOpen(row) }"
+                            aria-hidden="true"
+                          />
+                          <span class="m-card__meta-key">{{
+                            t('mobile.executionLog.summaryColon')
+                          }}</span>
+                          <span v-if="!isSummaryOpen(row)" class="m-log-toggle__preview">
+                            {{ summaryPreview(row.detailSummary) }}
+                          </span>
+                        </button>
+                        <button
+                          class="m-log-copy"
+                          type="button"
+                          :aria-label="t('common.copy')"
+                          :title="t('common.copy')"
+                          @click.stop="copyDecodedDetailSummary(row.detailSummary)"
+                        >
+                          <Copy :size="13.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <div v-if="isSummaryOpen(row)" class="m-log-json-box">
+                        <div class="m-log-json">
+                          <JsonNode
+                            :value="safeParseJson(decodeHtmlEntities(row.detailSummary))"
+                            :depth="0"
+                            :initially-open="true"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+
+        <div v-else :class="['m-card', chipToCardTone(resultChipClass(group.row.operationResult))]">
+          <div class="m-card__row">
+            <div class="m-card__title">
+              {{ resolveEnumLabel('operationType', group.row.operationType) }}
+            </div>
+            <span :class="['m-chip', resultChipClass(group.row.operationResult)]">
+              {{ resolveEnumLabel('operationResult', group.row.operationResult) }}
+            </span>
+          </div>
+          <div v-if="group.row.traceId" class="m-card__sub">
+            <button
+              type="button"
+              class="m-copy-text m-mono"
+              :aria-label="`${t('common.copy')} ${t('common.trace')} ${group.row.traceId}`"
+              @click.stop="copy(group.row.traceId, 'traceId')"
+            >
+              {{ group.row.traceId }}
+            </button>
+          </div>
+          <div class="m-card__meta">
+            <div class="m-card__meta-wide m-card__meta-inline">
+              <span class="m-card__meta-key">{{ t('mobile.executionLog.operator') }}</span>
+              <span class="m-log-value"
+                >{{ group.row.operatorId }} ({{ group.row.operatorType }})</span
+              >
+            </div>
+            <div class="m-card__meta-wide m-card__meta-inline">
+              <span class="m-card__meta-key">{{ t('mobile.executionLog.time') }}</span>
+              <span class="m-log-value">{{ fmt(group.row.createdAt) }}</span>
+            </div>
+            <div v-if="group.row.detailSummary" class="m-card__meta-wide m-log-summary-block">
+              <div class="m-log-head">
+                <button
+                  type="button"
+                  class="m-log-toggle"
+                  :aria-expanded="isSummaryOpen(group.row)"
+                  @click="toggleSummary(group.row)"
+                >
+                  <ChevronRight
+                    :size="14"
+                    class="m-log-toggle__arrow"
+                    :class="{ 'm-log-toggle__arrow--open': isSummaryOpen(group.row) }"
+                    aria-hidden="true"
+                  />
+                  <span class="m-card__meta-key">{{ t('mobile.executionLog.summaryColon') }}</span>
+                  <span v-if="!isSummaryOpen(group.row)" class="m-log-toggle__preview">
+                    {{ summaryPreview(group.row.detailSummary) }}
+                  </span>
+                </button>
+                <button
+                  class="m-log-copy"
+                  type="button"
+                  :aria-label="t('common.copy')"
+                  :title="t('common.copy')"
+                  @click.stop="copyDecodedDetailSummary(group.row.detailSummary)"
+                >
+                  <Copy :size="13.5" aria-hidden="true" />
+                </button>
+              </div>
+              <div v-if="isSummaryOpen(group.row)" class="m-log-json-box">
+                <div class="m-log-json">
+                  <JsonNode
+                    :value="safeParseJson(decodeHtmlEntities(group.row.detailSummary))"
+                    :depth="0"
+                    :initially-open="true"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
       <div
         v-if="loadError"
         class="m-load-error"
@@ -91,8 +225,17 @@
         <button class="m-btn" type="button" @click="retryLoad">{{ t('common.retry') }}</button>
       </div>
       <div v-if="rows.length > 0 && !loadError" class="m-load-more">
-        <button v-if="hasMore" class="m-btn" :disabled="loading" @click="loadMore">
-          {{ loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore') }}
+        <button
+          v-if="hasMore"
+          type="button"
+          class="m-btn m-load-more__icon-btn"
+          :disabled="loading"
+          :aria-label="loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
+          :title="loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
+          @click="loadMore"
+        >
+          <Loader2 v-if="loading" :size="18" class="m-spin" aria-hidden="true" />
+          <ChevronsDown v-else :size="18" aria-hidden="true" />
         </button>
         <span v-else>{{ t('mobile.common.noMore') }}</span>
       </div>
@@ -102,10 +245,11 @@
 
 <script setup lang="ts">
   import { ref, watch } from 'vue'
-  import { Copy } from '@lucide/vue'
+  import { ChevronRight, ChevronsDown, Copy, Loader2, Search } from '@lucide/vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRoute, useRouter } from 'vue-router'
   import { chipToCardTone } from './mobileCardTone'
+  import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
   import { useTenantStore } from '@/stores/tenant'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
@@ -159,11 +303,62 @@
     return result === 'FAILED' || result === 'FAILURE' || result === 'ERROR'
   }
 
+  const summaryToggled = ref<Record<number, boolean>>({})
+
+  function isSummaryOpen(row: ConsoleAuditLogResponse) {
+    if (row.id in summaryToggled.value) return summaryToggled.value[row.id]
+    return isErrorResult(row.operationResult)
+  }
+
+  function toggleSummary(row: ConsoleAuditLogResponse) {
+    summaryToggled.value = {
+      ...summaryToggled.value,
+      [row.id]: !isSummaryOpen(row),
+    }
+  }
+
+  function summaryPreview(raw: string) {
+    const parsed = safeParseJson(decodeHtmlEntities(raw))
+    if (parsed !== null && typeof parsed === 'object') {
+      if (Array.isArray(parsed)) {
+        return `[${parsed.length}]`
+      }
+      const entries = Object.entries(parsed as Record<string, unknown>)
+      const parts = entries.slice(0, 2).map(([k, v]) => {
+        const val =
+          v === null || typeof v === 'undefined'
+            ? 'null'
+            : typeof v === 'object'
+              ? Array.isArray(v)
+                ? `[${v.length}]`
+                : '{…}'
+              : String(v)
+        const shortVal = val.length > 20 ? `${val.slice(0, 20)}…` : val
+        return `${k}: ${shortVal}`
+      })
+      const suffix = entries.length > 2 ? ', …' : ''
+      return `{${entries.length}} ${parts.join(', ')}${suffix}`
+    }
+    const text = String(parsed ?? '')
+    return text.length > 36 ? `${text.slice(0, 36)}…` : text
+  }
+
   function resultChipClass(r?: string) {
     if (r === 'SUCCESS' || r === 'SUCCEEDED' || r === 'OK') return 'm-chip--success'
     if (isErrorResult(r)) return 'm-chip--danger'
     return 'm-chip--info'
   }
+
+  const {
+    groups: logDisplayGroups,
+    isExpanded: isWalletExpanded,
+    toggle: toggleWallet,
+    collapseAll: collapseAllWallets,
+  } = useWalletStack<ConsoleAuditLogResponse, number>({
+    rows,
+    getId: (row) => row.id,
+    isQuiet: (row) => resultChipClass(row.operationResult) === 'm-chip--success',
+  })
 
   async function load(reset = true) {
     const sequence = ++requestSequence
@@ -174,6 +369,8 @@
     const requestedPage = reset ? 1 : page.value + 1
     if (reset) {
       rows.value = []
+      summaryToggled.value = {}
+      collapseAllWallets()
       total.value = 0
       hasMore.value = false
     }
@@ -307,28 +504,165 @@
 </script>
 
 <style scoped>
+  .m-filter-row {
+    position: sticky;
+    top: calc(44px + env(safe-area-inset-top, 0px));
+    z-index: 9;
+  }
+
+  /* 与全站 MSearchBar 对齐 iOS 26 Liquid Glass 全圆角悬浮胶囊，保留 IME / Enter / Clear 原生交互 */
+  .m-trace-search :deep(.el-input__wrapper) {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--m-liquid-bg);
+    backdrop-filter: var(--m-liquid-blur);
+    -webkit-backdrop-filter: var(--m-liquid-blur);
+    border: 1px solid var(--m-liquid-border);
+    box-shadow: var(--m-liquid-pill-shadow);
+    transition:
+      border-color 0.18s ease,
+      box-shadow 0.18s ease,
+      background 0.18s ease;
+  }
+
+  .m-trace-search :deep(.el-input__wrapper.is-focus) {
+    background: var(--m-liquid-bg-strong);
+    border-color: color-mix(in srgb, var(--ios-blue) 62%, var(--m-liquid-border));
+    box-shadow:
+      var(--m-liquid-pill-shadow),
+      0 0 0 3px color-mix(in srgb, var(--ios-blue) 18%, transparent);
+  }
+
+  .m-trace-search :deep(.el-input__inner) {
+    font-size: 16px;
+    color: var(--ios-label-primary);
+  }
+
   .m-log-value {
     text-align: end;
   }
 
-  .m-log-body {
-    display: flex;
-    align-items: start;
+  .m-log-summary-block {
     gap: 6px;
   }
 
-  .m-log-json {
+  .m-log-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 28px;
+  }
+
+  .m-log-toggle {
     flex: 1;
     min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 2px 6px 2px 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ios-label-secondary);
+    font-family: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+  }
+
+  .m-log-toggle:active {
+    background: color-mix(in srgb, var(--ios-blue) 10%, transparent);
+  }
+
+  .m-log-toggle__arrow {
+    flex-shrink: 0;
+    color: var(--ios-label-tertiary);
+    transition: transform 0.16s ease;
+  }
+
+  .m-log-toggle__arrow--open {
+    transform: rotate(90deg);
+    color: var(--ios-blue);
+  }
+
+  .m-log-toggle__preview {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ios-label-tertiary);
+  }
+
+  .m-log-copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--ios-blue) 10%, transparent);
+    color: var(--ios-blue);
+    cursor: pointer;
+    transition:
+      background-color 0.14s ease,
+      transform 0.12s ease;
+  }
+
+  .m-log-copy:active {
+    transform: scale(0.92);
+    background: color-mix(in srgb, var(--ios-blue) 18%, transparent);
+  }
+
+  .m-log-json-box {
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--ios-bg-elevated) 72%, var(--ios-bg-grouped));
+    border: 1px solid var(--m-border-subtle);
+  }
+
+  .m-log-json {
     margin: 0;
     font-family: var(--font-mono);
-    white-space: pre-wrap;
+    font-size: 11.5px;
+    line-height: 1.55;
     overflow-wrap: anywhere;
   }
 
   .m-card__sub .m-copy-text {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+
+  .m-trace-search :deep(.el-input__wrapper) {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--m-liquid-bg);
+    backdrop-filter: var(--m-liquid-blur);
+    -webkit-backdrop-filter: var(--m-liquid-blur);
+    border: 1px solid var(--m-liquid-border);
+    box-shadow: var(--m-liquid-pill-shadow) !important;
+  }
+
+  .m-trace-search :deep(.el-input__wrapper.is-focus) {
+    background: var(--m-liquid-bg-strong);
+    border-color: color-mix(in srgb, var(--ios-blue) 62%, var(--m-liquid-border));
+    box-shadow:
+      var(--m-liquid-pill-shadow),
+      0 0 0 3px color-mix(in srgb, var(--ios-blue) 18%, transparent) !important;
+  }
+
+  .m-trace-search :deep(.el-input__prefix-inner) {
+    color: var(--ios-label-tertiary);
+    margin-right: 4px;
   }
 
   .m-load-error--inline {

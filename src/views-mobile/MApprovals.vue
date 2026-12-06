@@ -25,7 +25,11 @@
           v-if="searchOpen"
           ref="searchBarRef"
           v-model="keyword"
-          :placeholder="t('mobile.approvals.searchPlaceholder')"
+          :placeholder="
+            section === 'catch-up'
+              ? t('mobile.catchup.searchPlaceholder')
+              : t('mobile.approvals.searchPlaceholder')
+          "
         />
       </transition>
 
@@ -93,92 +97,194 @@
           <button class="m-btn" type="button" @click="load()">{{ t('common.retry') }}</button>
         </div>
 
-        <div
-          v-for="row in filtered"
-          :key="row.approvalNo"
-          :class="['m-card', chipToCardTone(statusChipClass(row.approvalStatus))]"
-        >
-          <div class="m-card__row">
-            <div class="m-card__title">
-              {{ approvalTitle(row) }}
-            </div>
-            <span :class="['m-chip', statusChipClass(row.approvalStatus)]">
-              {{ resolveEnumLabel('approvalStatus', row.approvalStatus) }}
-            </span>
-          </div>
-          <div class="m-card__sub">
-            {{ t('mobile.approvals.approvalNo') }}:
-            <button
-              type="button"
-              class="m-copy-text"
-              :aria-label="`${t('common.copy')} ${t('mobile.approvals.approvalNo')} ${row.approvalNo}`"
-              @click.stop="copy(row.approvalNo, 'approvalNo')"
+        <template v-for="group in approvalDisplayGroups" :key="group.key">
+          <div v-if="group.type === 'wallet'" class="m-wallet-stack">
+            <div
+              v-for="(row, idx) in group.rows"
+              :key="row.approvalNo"
+              :class="[
+                'm-card',
+                'm-wallet-card',
+                isWalletExpanded(row.approvalNo) && 'm-wallet-card--expanded',
+                chipToCardTone(statusChipClass(row.approvalStatus)),
+              ]"
+              :style="{
+                zIndex: isWalletExpanded(row.approvalNo) ? group.rows.length + 2 : idx + 1,
+              }"
+              role="button"
+              tabindex="0"
+              @click="toggleWallet(row.approvalNo)"
+              @keydown.enter.prevent="toggleWallet(row.approvalNo)"
+              @keydown.space.prevent="toggleWallet(row.approvalNo)"
             >
-              {{ row.approvalNo }}
-            </button>
+              <div class="m-card__row m-wallet-card__tab">
+                <div class="m-card__title">{{ approvalTitle(row) }}</div>
+                <div class="m-wallet-card__tab-right">
+                  <span
+                    v-if="!isWalletExpanded(row.approvalNo) && row.approvalNo"
+                    class="m-wallet-card__tab-meta"
+                  >
+                    {{ row.approvalNo }}
+                  </span>
+                  <span :class="['m-chip', statusChipClass(row.approvalStatus)]">
+                    {{ resolveEnumLabel('approvalStatus', row.approvalStatus) }}
+                  </span>
+                </div>
+              </div>
+              <div
+                :class="[
+                  'm-wallet-card__collapse',
+                  isWalletExpanded(row.approvalNo) && 'm-wallet-card__collapse--open',
+                ]"
+                :aria-hidden="!isWalletExpanded(row.approvalNo)"
+                :inert="!isWalletExpanded(row.approvalNo)"
+                @click.stop
+              >
+                <div class="m-wallet-card__collapse-inner">
+                  <div class="m-wallet-card__body">
+                    <div class="m-card__sub">
+                      {{ t('mobile.approvals.approvalNo') }}:
+                      <button
+                        type="button"
+                        class="m-copy-text"
+                        :aria-label="`${t('common.copy')} ${t('mobile.approvals.approvalNo')} ${row.approvalNo}`"
+                        @click.stop="copy(row.approvalNo, 'approvalNo')"
+                      >
+                        {{ row.approvalNo }}
+                      </button>
+                    </div>
+                    <div class="m-card__meta">
+                      <div class="m-card__meta-wide m-card__meta-inline">
+                        <span class="m-card__meta-key">{{ t('mobile.approvals.target') }}</span>
+                        <span class="m-approval-card__value">
+                          {{ resolveEnumLabel('approvalTargetType', row.targetType) }}/<wbr />{{
+                            row.targetId || '—'
+                          }}
+                        </span>
+                      </div>
+                      <div class="m-card__meta-wide m-card__meta-inline">
+                        <span class="m-card__meta-key">{{ t('mobile.approvals.submitter') }}</span>
+                        <span class="m-approval-card__value">{{ row.requesterId || '—' }}</span>
+                      </div>
+                      <div class="m-card__meta-wide m-card__meta-inline">
+                        <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
+                        <span class="m-approval-card__value">{{ fmt(row.createdAt) }}</span>
+                      </div>
+                      <div v-if="row.rejectionReason" class="m-card__meta-wide m-card__meta-inline">
+                        <span class="m-card__meta-key">{{
+                          t('mobile.approvals.rejectionReason')
+                        }}</span>
+                        <span class="m-approval-card__value">{{ row.rejectionReason }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="m-card__meta">
-            <div class="m-card__meta-wide m-card__meta-inline">
-              <span class="m-card__meta-key">{{ t('mobile.approvals.target') }}</span>
-              <span class="m-approval-card__value">
-                {{ resolveEnumLabel('approvalTargetType', row.targetType) }}/<wbr />{{
-                  row.targetId || '—'
-                }}
+
+          <div
+            v-else
+            :class="['m-card', chipToCardTone(statusChipClass(group.row.approvalStatus))]"
+          >
+            <div class="m-card__row">
+              <div class="m-card__title">
+                {{ approvalTitle(group.row) }}
+              </div>
+              <span :class="['m-chip', statusChipClass(group.row.approvalStatus)]">
+                {{ resolveEnumLabel('approvalStatus', group.row.approvalStatus) }}
               </span>
             </div>
-            <div class="m-card__meta-wide m-card__meta-inline">
-              <span class="m-card__meta-key">{{ t('mobile.approvals.submitter') }}</span>
-              <span class="m-approval-card__value">{{ row.requesterId || '—' }}</span>
+            <div class="m-card__sub">
+              {{ t('mobile.approvals.approvalNo') }}:
+              <button
+                type="button"
+                class="m-copy-text"
+                :aria-label="`${t('common.copy')} ${t('mobile.approvals.approvalNo')} ${group.row.approvalNo}`"
+                @click.stop="copy(group.row.approvalNo, 'approvalNo')"
+              >
+                {{ group.row.approvalNo }}
+              </button>
             </div>
-            <div class="m-card__meta-wide m-card__meta-inline">
-              <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
-              <span class="m-approval-card__value">{{ fmt(row.createdAt) }}</span>
+            <div class="m-card__meta">
+              <div class="m-card__meta-wide m-card__meta-inline">
+                <span class="m-card__meta-key">{{ t('mobile.approvals.target') }}</span>
+                <span class="m-approval-card__value">
+                  {{ resolveEnumLabel('approvalTargetType', group.row.targetType) }}/<wbr />{{
+                    group.row.targetId || '—'
+                  }}
+                </span>
+              </div>
+              <div class="m-card__meta-wide m-card__meta-inline">
+                <span class="m-card__meta-key">{{ t('mobile.approvals.submitter') }}</span>
+                <span class="m-approval-card__value">{{ group.row.requesterId || '—' }}</span>
+              </div>
+              <div class="m-card__meta-wide m-card__meta-inline">
+                <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
+                <span class="m-approval-card__value">{{ fmt(group.row.createdAt) }}</span>
+              </div>
+              <div v-if="group.row.rejectionReason" class="m-card__meta-wide m-card__meta-inline">
+                <span class="m-card__meta-key">{{ t('mobile.approvals.rejectionReason') }}</span>
+                <span class="m-approval-card__value">{{ group.row.rejectionReason }}</span>
+              </div>
             </div>
-            <div v-if="row.rejectionReason" class="m-card__meta-wide m-card__meta-inline">
-              <span class="m-card__meta-key">{{ t('mobile.approvals.rejectionReason') }}</span>
-              <span class="m-approval-card__value">{{ row.rejectionReason }}</span>
+            <div v-if="isPending(group.row)" class="m-card__actions">
+              <button
+                class="m-btn m-btn--plain-danger"
+                :disabled="!canMutateConfig || writesFrozen || busyApproval !== null"
+                data-track="approvals.reject"
+                @click="decide(group.row, 'reject')"
+              >
+                <CircleX :size="16" aria-hidden="true" />
+                {{ t('mobile.approvals.reject') }}
+              </button>
+              <button
+                class="m-btn m-btn--primary"
+                :disabled="
+                  !canMutateConfig ||
+                  writesFrozen ||
+                  busyApproval !== null ||
+                  selfApprovalBlocked(group.row)
+                "
+                data-track="approvals.approve"
+                @click="decide(group.row, 'approve')"
+              >
+                <CircleCheck :size="16" aria-hidden="true" />
+                {{
+                  selfApprovalBlocked(group.row)
+                    ? t('mobile.approvals.selfApprovalForbidden')
+                    : t('mobile.approvals.approve')
+                }}
+              </button>
             </div>
           </div>
-          <div v-if="isPending(row)" class="m-card__actions">
-            <button
-              class="m-btn m-btn--plain-danger"
-              :disabled="!canMutateConfig || writesFrozen || busyApproval !== null"
-              data-track="approvals.reject"
-              @click="decide(row, 'reject')"
-            >
-              <CircleX :size="16" aria-hidden="true" />
-              {{ t('mobile.approvals.reject') }}
-            </button>
-            <button
-              class="m-btn m-btn--primary"
-              :disabled="
-                !canMutateConfig ||
-                writesFrozen ||
-                busyApproval !== null ||
-                selfApprovalBlocked(row)
-              "
-              data-track="approvals.approve"
-              @click="decide(row, 'approve')"
-            >
-              <CircleCheck :size="16" aria-hidden="true" />
-              {{
-                selfApprovalBlocked(row)
-                  ? t('mobile.approvals.selfApprovalForbidden')
-                  : t('mobile.approvals.approve')
-              }}
-            </button>
-          </div>
-        </div>
+        </template>
         <div v-if="filtered.length > 0" class="m-load-more">
           <div v-if="loadMoreError" role="alert">{{ t('mobile.common.loadFail') }}</div>
-          <button v-if="hasMore" class="m-btn" :disabled="loading" @click="loadMore">
-            {{
+          <button
+            v-if="hasMore"
+            type="button"
+            class="m-btn m-load-more__icon-btn"
+            :disabled="loading"
+            :aria-label="
               loading
                 ? t('mobile.common.loadingMore')
                 : loadMoreError
                   ? t('common.retry')
                   : t('mobile.common.loadMore')
-            }}
+            "
+            :title="
+              loading
+                ? t('mobile.common.loadingMore')
+                : loadMoreError
+                  ? t('common.retry')
+                  : t('mobile.common.loadMore')
+            "
+            @click="loadMore"
+          >
+            <Loader2 v-if="loading" :size="18" class="m-spin" aria-hidden="true" />
+            <RotateCcw v-else-if="loadMoreError" :size="17" aria-hidden="true" />
+            <ChevronsDown v-else :size="18" aria-hidden="true" />
           </button>
           <span v-else>{{ t('mobile.common.noMore') }}</span>
         </div>
@@ -193,9 +299,10 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
   import { chipToCardTone } from './mobileCardTone'
+  import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
-  import { CircleCheck, CircleX } from '@lucide/vue'
+  import { ChevronsDown, CircleCheck, CircleX, Loader2, RotateCcw } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'
@@ -301,6 +408,19 @@
   }
 
   const filtered = computed(() => rows.value)
+
+  const {
+    groups: approvalDisplayGroups,
+    isExpanded: isWalletExpanded,
+    toggle: toggleWallet,
+    collapseAll: collapseAllWallets,
+  } = useWalletStack<ConsoleApprovalCommandResponse, string>({
+    rows: filtered,
+    getId: (row) => row.approvalNo,
+    isQuiet: (row) => row.approvalStatus === 'APPROVED' || row.approvalStatus === 'EXECUTED',
+  })
+
+  watch(filter, () => collapseAllWallets())
 
   function fmt(ts?: string | null) {
     return fmtDatetime(ts)
@@ -584,6 +704,7 @@
   watch(
     keyword,
     () => {
+      if (section.value !== 'general') return
       if (searchTimer) clearTimeout(searchTimer)
       actionScope.begin()
       busyApproval.value = null

@@ -513,20 +513,25 @@
     display: flex;
     align-items: center;
     width: 100%;
-    height: 44px;
-    padding: 0 6px 0 12px;
+    height: 42px;
+    padding: 0 6px 0 13px;
     border-radius: 12px;
     border: 1px solid var(--m-border);
-    background: color-mix(in srgb, var(--ios-fill) 55%, transparent);
+    background: color-mix(in srgb, var(--ios-bg-elevated) 88%, transparent);
     transition:
       border-color 0.16s ease,
       box-shadow 0.16s ease;
     box-sizing: border-box;
   }
 
+  :global(html.dark) .m-pw-box {
+    background: color-mix(in srgb, #141923 84%, transparent);
+    border-color: rgb(255 255 255 / 12%);
+  }
+
   .m-pw-box:focus-within {
-    border-color: var(--ios-blue);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ios-blue) 16%, transparent);
+    border-color: color-mix(in srgb, var(--ios-blue) 68%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ios-blue) 18%, transparent);
   }
 
   .m-pw-box--error {

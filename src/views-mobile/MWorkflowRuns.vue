@@ -10,7 +10,6 @@
           v-model="keyword"
           :placeholder="t('mobile.workflowRuns.searchPlaceholder')"
           @search="onSearchChange"
-          @clear="onSearchChange"
         />
       </transition>
 
@@ -39,92 +38,187 @@
         }}
       </div>
 
-      <div
-        v-for="row in rows"
-        :key="row.id"
-        :class="['m-card', 'm-card--clickable', chipToCardTone(statusChipClass(row.runStatus))]"
-        role="button"
-        tabindex="0"
-        @click="openRun(row.id)"
-        @keydown.enter.prevent="openRun(row.id)"
-        @keydown.space.prevent="openRun(row.id)"
-      >
-        <div class="m-card__row">
-          <div class="m-card__title">{{ workflowTitle(row) }}</div>
-          <span :class="['m-chip', statusChipClass(row.runStatus)]">
-            {{ resolveEnumLabel('workflowRunStatus', row.runStatus) }}
-          </span>
-        </div>
-        <div class="m-card__sub m-wf-sub">
-          <span
-            v-if="workflowCodeOf(row) && workflowCodeOf(row) !== workflowTitle(row)"
-            class="m-mono m-wf-sub__code"
-            >{{ workflowCodeOf(row) }}</span
+      <template v-for="group in runDisplayGroups" :key="group.key">
+        <div v-if="group.type === 'wallet'" class="m-wallet-stack">
+          <div
+            v-for="(row, idx) in group.rows"
+            :key="row.id"
+            :class="[
+              'm-card',
+              'm-wallet-card',
+              isWalletExpanded(row.id ?? 0) && 'm-card--clickable m-wallet-card--expanded',
+              chipToCardTone(statusChipClass(row.runStatus)),
+            ]"
+            :style="{ zIndex: isWalletExpanded(row.id ?? 0) ? group.rows.length + 2 : idx + 1 }"
+            role="button"
+            tabindex="0"
+            @click="onWalletRunClick(row)"
+            @keydown.enter.prevent="onWalletRunClick(row)"
+            @keydown.space.prevent="onWalletRunClick(row)"
           >
-          <span class="m-mono m-wf-sub__id">#{{ row.id }}</span>
-        </div>
-        <div class="m-run-meta">
-          <div class="m-run-meta__group">
-            <div class="m-run-meta__item">
-              <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
-              <span class="m-run-meta__value">{{ row.bizDate || '—' }}</span>
+            <div class="m-card__row m-wallet-card__tab">
+              <div class="m-card__title">{{ workflowTitle(row) }}</div>
+              <div class="m-wallet-card__tab-right">
+                <span
+                  v-if="!isWalletExpanded(row.id ?? 0) && (row.bizDate || row.id != null)"
+                  class="m-wallet-card__tab-meta"
+                >
+                  {{ row.bizDate || `#${row.id}` }}
+                </span>
+                <span :class="['m-chip', statusChipClass(row.runStatus)]">
+                  {{ resolveEnumLabel('workflowRunStatus', row.runStatus) }}
+                </span>
+              </div>
             </div>
-            <div class="m-run-meta__item">
-              <span class="m-card__meta-key">{{ t('mobile.workflowRuns.duration') }}</span>
-              <span class="m-run-meta__value">{{ runDuration(row) }}</span>
-            </div>
-            <div class="m-run-meta__item">
-              <span class="m-card__meta-key">{{ t('mobile.workflowRuns.currentNode') }}</span>
-              <span class="m-run-meta__value">{{ row.currentNodeCode || '—' }}</span>
+            <div
+              :class="[
+                'm-wallet-card__collapse',
+                isWalletExpanded(row.id ?? 0) && 'm-wallet-card__collapse--open',
+              ]"
+              :aria-hidden="!isWalletExpanded(row.id ?? 0)"
+              :inert="!isWalletExpanded(row.id ?? 0)"
+            >
+              <div class="m-wallet-card__collapse-inner">
+                <div class="m-wallet-card__body">
+                  <div class="m-card__sub m-wf-sub">
+                    <span
+                      v-if="workflowCodeOf(row) && workflowCodeOf(row) !== workflowTitle(row)"
+                      class="m-mono m-wf-sub__code"
+                      >{{ workflowCodeOf(row) }}</span
+                    >
+                    <span class="m-mono m-wf-sub__id">#{{ row.id }}</span>
+                  </div>
+                  <div class="m-run-meta">
+                    <div class="m-run-meta__group">
+                      <div class="m-run-meta__item">
+                        <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
+                        <span class="m-run-meta__value">{{ row.bizDate || '—' }}</span>
+                      </div>
+                      <div class="m-run-meta__item">
+                        <span class="m-card__meta-key">{{
+                          t('mobile.workflowRuns.duration')
+                        }}</span>
+                        <span class="m-run-meta__value">{{ runDuration(row) }}</span>
+                      </div>
+                      <div class="m-run-meta__item">
+                        <span class="m-card__meta-key">{{
+                          t('mobile.workflowRuns.currentNode')
+                        }}</span>
+                        <span class="m-run-meta__value">{{ row.currentNodeCode || '—' }}</span>
+                      </div>
+                    </div>
+                    <div class="m-run-meta__group m-run-meta__times">
+                      <div class="m-run-meta__item">
+                        <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
+                        <span class="m-run-meta__value">{{ fmt(row.startedAt) }}</span>
+                      </div>
+                      <div class="m-run-meta__item">
+                        <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
+                        <span class="m-run-meta__value">{{ fmt(row.finishedAt) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="m-run-meta__group m-run-meta__times">
-            <div class="m-run-meta__item">
-              <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-              <span class="m-run-meta__value">{{ fmt(row.startedAt) }}</span>
-            </div>
-            <div class="m-run-meta__item">
-              <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-              <span class="m-run-meta__value">{{ fmt(row.finishedAt) }}</span>
-            </div>
-          </div>
         </div>
+
         <div
-          v-if="canWriteSystem && (row.runStatus === 'RUNNING' || row.runStatus === 'PAUSED')"
-          class="m-card__actions"
-          @click.stop
+          v-else
+          :class="[
+            'm-card',
+            'm-card--clickable',
+            chipToCardTone(statusChipClass(group.row.runStatus)),
+          ]"
+          role="button"
+          tabindex="0"
+          @click="openRun(group.row.id)"
+          @keydown.enter.prevent="openRun(group.row.id)"
+          @keydown.space.prevent="openRun(group.row.id)"
         >
-          <button
-            type="button"
-            class="m-btn m-btn--plain-danger"
-            :disabled="actingId === row.id"
-            @click="onTerminate(row)"
+          <div class="m-card__row">
+            <div class="m-card__title">{{ workflowTitle(group.row) }}</div>
+            <span :class="['m-chip', statusChipClass(group.row.runStatus)]">
+              {{ resolveEnumLabel('workflowRunStatus', group.row.runStatus) }}
+            </span>
+          </div>
+          <div class="m-card__sub m-wf-sub">
+            <span
+              v-if="
+                workflowCodeOf(group.row) && workflowCodeOf(group.row) !== workflowTitle(group.row)
+              "
+              class="m-mono m-wf-sub__code"
+              >{{ workflowCodeOf(group.row) }}</span
+            >
+            <span class="m-mono m-wf-sub__id">#{{ group.row.id }}</span>
+          </div>
+          <div class="m-run-meta">
+            <div class="m-run-meta__group">
+              <div class="m-run-meta__item">
+                <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
+                <span class="m-run-meta__value">{{ group.row.bizDate || '—' }}</span>
+              </div>
+              <div class="m-run-meta__item">
+                <span class="m-card__meta-key">{{ t('mobile.workflowRuns.duration') }}</span>
+                <span class="m-run-meta__value">{{ runDuration(group.row) }}</span>
+              </div>
+              <div class="m-run-meta__item">
+                <span class="m-card__meta-key">{{ t('mobile.workflowRuns.currentNode') }}</span>
+                <span class="m-run-meta__value">{{ group.row.currentNodeCode || '—' }}</span>
+              </div>
+            </div>
+            <div class="m-run-meta__group m-run-meta__times">
+              <div class="m-run-meta__item">
+                <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
+                <span class="m-run-meta__value">{{ fmt(group.row.startedAt) }}</span>
+              </div>
+              <div class="m-run-meta__item">
+                <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
+                <span class="m-run-meta__value">{{ fmt(group.row.finishedAt) }}</span>
+              </div>
+            </div>
+          </div>
+          <div
+            v-if="
+              canWriteSystem &&
+              (group.row.runStatus === 'RUNNING' || group.row.runStatus === 'PAUSED')
+            "
+            class="m-card__actions"
+            @click.stop
           >
-            <OctagonX :size="15" aria-hidden="true" />
-            {{ t('mobile.workflowRuns.terminate') }}
-          </button>
-          <button
-            v-if="row.runStatus === 'RUNNING'"
-            type="button"
-            class="m-btn"
-            :disabled="actingId === row.id"
-            @click="onPause(row)"
-          >
-            <Pause :size="15" aria-hidden="true" />
-            {{ t('mobile.workflowRuns.pause') }}
-          </button>
-          <button
-            v-if="row.runStatus === 'PAUSED'"
-            type="button"
-            class="m-btn m-btn--primary"
-            :disabled="actingId === row.id"
-            @click="onResume(row)"
-          >
-            <Play :size="15" aria-hidden="true" />
-            {{ t('mobile.workflowRuns.resume') }}
-          </button>
+            <button
+              type="button"
+              class="m-btn m-btn--plain-danger"
+              :disabled="actingId === group.row.id"
+              @click="onTerminate(group.row)"
+            >
+              <OctagonX :size="15" aria-hidden="true" />
+              {{ t('mobile.workflowRuns.terminate') }}
+            </button>
+            <button
+              v-if="group.row.runStatus === 'RUNNING'"
+              type="button"
+              class="m-btn"
+              :disabled="actingId === group.row.id"
+              @click="onPause(group.row)"
+            >
+              <Pause :size="15" aria-hidden="true" />
+              {{ t('mobile.workflowRuns.pause') }}
+            </button>
+            <button
+              v-if="group.row.runStatus === 'PAUSED'"
+              type="button"
+              class="m-btn m-btn--primary"
+              :disabled="actingId === group.row.id"
+              @click="onResume(group.row)"
+            >
+              <Play :size="15" aria-hidden="true" />
+              {{ t('mobile.workflowRuns.resume') }}
+            </button>
+          </div>
         </div>
-      </div>
+      </template>
 
       <div v-if="error" class="m-empty" role="alert">
         <div>{{ t('mobile.common.loadFail') }}</div>
@@ -132,8 +226,17 @@
       </div>
 
       <div v-if="rows.length > 0 && !error" class="m-load-more">
-        <button v-if="hasMore" type="button" class="m-btn" :disabled="loading" @click="loadMore">
-          {{ loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore') }}
+        <button
+          v-if="hasMore"
+          type="button"
+          class="m-btn m-load-more__icon-btn"
+          :disabled="loading"
+          :aria-label="loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
+          :title="loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
+          @click="loadMore"
+        >
+          <Loader2 v-if="loading" :size="18" class="m-spin" aria-hidden="true" />
+          <ChevronsDown v-else :size="18" aria-hidden="true" />
         </button>
         <span v-else>{{ t('mobile.files.allLoaded') }}</span>
       </div>
@@ -145,14 +248,16 @@
   import { computed, nextTick, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { OctagonX, Pause, Play } from '@lucide/vue'
+  import { ChevronsDown, Loader2, OctagonX, Pause, Play } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import { isTraceIdInput, parseNumericIdInput } from '@/layout-mobile/mobileSearchUtils'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { chipToCardTone } from './mobileCardTone'
+  import { useWalletStack } from './composables/useWalletStack'
   import { useTenantStore } from '@/stores/tenant'
   import { usePermission } from '@/composables/usePermission'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -209,23 +314,23 @@
   const actingId = ref<number | null>(null)
 
   function onSearchChange() {
+    collapseAllWallets()
     void refreshStatusTotals()
     void reset()
   }
 
+  const topSearchActive = computed(() => searchOpen.value || Boolean(keyword.value.trim()))
+
   function toggleSearch() {
     if (searchOpen.value) {
-      const hadKeyword = Boolean(keyword.value.trim())
-      keyword.value = ''
       searchOpen.value = false
-      if (hadKeyword) onSearchChange()
     } else {
       searchOpen.value = true
       void nextTick(() => searchBarRef.value?.focus?.())
     }
   }
   useRegisterMobileTopSearch({
-    active: searchOpen,
+    active: topSearchActive,
     label: t('mobile.common.search'),
     toggle: toggleSearch,
   })
@@ -233,7 +338,6 @@
   const statusTotals = ref<Record<string, number>>({})
 
   const statusTabs = computed(() => [
-    { value: '', labelKey: 'mobile.workflowRuns.tabAll', badge: statusTotals.value.ALL ?? 0 },
     {
       value: 'RUNNING',
       labelKey: 'mobile.workflowRuns.tabRunning',
@@ -249,6 +353,7 @@
       labelKey: 'mobile.workflowRuns.tabPaused',
       badge: statusTotals.value.PAUSED ?? 0,
     },
+    { value: '', labelKey: 'mobile.workflowRuns.tabAll', badge: statusTotals.value.ALL ?? 0 },
   ])
 
   function badgeToneFor(statusValue: string) {
@@ -258,13 +363,51 @@
     return ''
   }
 
+  /**
+   * 智能解析工作流搜索词：
+   * - `#123` / `123` → 运行号精准过滤
+   * - 32 位十六进制 / UUID → 服务端 traceId 精确查
+   * - 命中已加载工作流名称（支持中文）→ 自动映射为对应 workflowCode 查服务端
+   * - 其余 → 按 workflowCode 查服务端
+   */
+  function resolveWorkflowSearch() {
+    const raw = keyword.value.trim()
+    if (!raw) return {}
+    const runId = parseNumericIdInput(raw)
+    if (runId != null) return { runId }
+    if (isTraceIdInput(raw)) return { traceId: raw }
+    const lower = raw.toLowerCase()
+    for (const def of cachedDefs.value) {
+      if (def.workflowName?.toLowerCase().includes(lower) && def.workflowCode) {
+        return { workflowCode: def.workflowCode }
+      }
+    }
+    return { workflowCode: raw }
+  }
+
   async function refreshStatusTotals() {
     if (!tenant.tenantId) return
-    const wfCode = keyword.value.trim() || undefined
+    const parsed = resolveWorkflowSearch()
+    if (parsed.runId != null) {
+      const result = await instanceApi.workflowRuns({
+        tenantId: tenant.tenantId,
+        page: 1,
+        pageSize: 100,
+      })
+      const matched = result.records.filter((r) => r.id === parsed.runId)
+      statusTotals.value = {
+        ALL: matched.length,
+        RUNNING: matched.filter((r) => r.runStatus === 'RUNNING').length,
+        FAILED: matched.filter((r) => r.runStatus === 'FAILED').length,
+        PAUSED: matched.filter((r) => r.runStatus === 'PAUSED').length,
+      }
+      return
+    }
     const fetchCount = async (runStatus?: string) => {
       const res = await instanceApi.workflowRuns({
         tenantId: tenant.tenantId,
-        workflowCode: wfCode,
+        workflowCode: parsed.workflowCode,
+        traceId: parsed.traceId,
         runStatus,
         page: 1,
         pageSize: 1,
@@ -287,9 +430,21 @@
   const list = useInfiniteList<ConsoleWorkflowRunResponse>({
     pageSize: 15,
     fetchPage: async (page, pageSize) => {
+      const parsed = resolveWorkflowSearch()
+      if (parsed.runId != null) {
+        const result = await instanceApi.workflowRuns({
+          tenantId: tenant.tenantId,
+          runStatus: statusFilter.value || undefined,
+          page: 1,
+          pageSize: 100,
+        })
+        const matched = result.records.filter((r) => r.id === parsed.runId)
+        return { rows: matched, total: matched.length }
+      }
       const result = await instanceApi.workflowRuns({
         tenantId: tenant.tenantId,
-        workflowCode: keyword.value.trim() || undefined,
+        workflowCode: parsed.workflowCode,
+        traceId: parsed.traceId,
         runStatus: statusFilter.value || undefined,
         page,
         pageSize,
@@ -300,13 +455,39 @@
 
   const { rows, total, hasMore, loading, error, loadMore, reset } = list
 
+  function isQuietRunStatus(status?: string) {
+    return status === 'SUCCESS' || status === 'COMPLETED'
+  }
+
+  const {
+    groups: runDisplayGroups,
+    isExpanded: isWalletExpanded,
+    toggle: toggleWallet,
+    collapseAll: collapseAllWallets,
+  } = useWalletStack<ConsoleWorkflowRunResponse, number>({
+    rows,
+    getId: (row) => row.id ?? 0,
+    isQuiet: (row) => isQuietRunStatus(row.runStatus),
+  })
+
+  function onWalletRunClick(row: ConsoleWorkflowRunResponse) {
+    const id = row.id ?? 0
+    if (isWalletExpanded(id)) {
+      openRun(row.id)
+    } else {
+      toggleWallet(id)
+    }
+  }
+
   function selectStatus(val: string) {
     if (statusFilter.value === val) return
     statusFilter.value = val
+    collapseAllWallets()
     void reset()
   }
 
   async function onPullRefresh() {
+    collapseAllWallets()
     await Promise.all([refreshStatusTotals(), reset()])
   }
 
@@ -392,6 +573,7 @@
   }
 
   useTenantReload(() => {
+    collapseAllWallets()
     void loadDefinitions()
     void refreshStatusTotals()
     void reset()
@@ -416,5 +598,16 @@
   .m-wf-sub__id {
     flex-shrink: 0;
     color: var(--ios-label-tertiary);
+  }
+
+  .m-run-meta__item {
+    min-width: 0;
+  }
+
+  .m-run-meta__value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 </style>

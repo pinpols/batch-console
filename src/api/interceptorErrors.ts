@@ -3,7 +3,7 @@ import type { CommonResponse } from '@/types'
 import { showErrorToast } from '@/utils/errorToast'
 import { resolveErrorSuggestion } from '@/utils/errorCatalog'
 import { i18n } from '@/locales'
-import { userErrorMessage } from '@/utils/userErrorMessage'
+import { translateKnownBackendPhrase, userErrorMessage } from '@/utils/userErrorMessage'
 
 type SpringLikeErrorBody = {
   message?: string
@@ -24,9 +24,11 @@ export function translateBizMessage(raw: string | undefined): string | undefined
   if (!raw) return raw
   const rawText = String(raw)
   const trimmed = rawText.trim()
-  if (!/^error\.[a-z][a-z0-9_]*(?:\.[a-zA-Z0-9_]+)+$/.test(trimmed)) return raw
-  const { t, te } = i18n.global
-  return te(trimmed) ? t(trimmed) : i18n.global.t('apiError.requestFailed')
+  if (/^error\.[a-z][a-z0-9_]*(?:\.[a-zA-Z0-9_]+)+$/.test(trimmed)) {
+    const { t, te } = i18n.global
+    return te(trimmed) ? t(trimmed) : i18n.global.t('apiError.requestFailed')
+  }
+  return translateKnownBackendPhrase(trimmed) ?? raw
 }
 
 /** 提取面向用户的 HTTP 错误消息，过滤 Spring 静态资源 404 原文。 */

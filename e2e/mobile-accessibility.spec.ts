@@ -199,3 +199,112 @@ for (const { route, initial, next } of [
     await expect(first).toHaveAttribute('aria-pressed', 'false')
   })
 }
+
+test('approval cards keep long targets, submitters, dates, and rejection reasons in aligned rows', async ({
+  page,
+}) => {
+  const rows = [
+    {
+      ...FIXTURES.approvals[0],
+      approvalStatus: 'REJECTED',
+      targetType: 'JOB_INSTANCE',
+      targetId: 'RECONCILIATION_SETTLEMENT_DAILY_EXPORT_REPORT_20261202_0001',
+      requesterId: 'op-ta',
+      rejectionReason:
+        '当前业务日已完成对账，无需重复补偿。请检查上游文件的批次日期和对账结果，避免重复提交。',
+    },
+    {
+      ...FIXTURES.approvals[0],
+      approvalNo: FIXTURES.approvals[1].approvalNo,
+      approvalStatus: 'REJECTED',
+      targetType: 'JOB_INSTANCE',
+      targetId: 'TA_IMPORT_CUSTOMER',
+      requesterId: 'op-ta',
+    },
+  ]
+  await page.setViewportSize({ width: 320, height: 640 })
+  await seedBrowserStorage(page, { theme: 'dark' })
+  await page.route('**/api/console/queries/approvals?*', (route) => {
+    const status = new URL(route.request().url()).searchParams.get('approvalStatus')
+    const items = rows.filter((row) => !status || row.approvalStatus === status)
+    return route.fulfill(result({ items, total: items.length, page: 1, pageSize: 15 }))
+  })
+  await page.goto('/m/approvals')
+  await page.getByRole('button', { name: e2eText('mobile.approvals.filterRejected') }).tap()
+
+  for (const row of rows) {
+    const card = page.locator('.m-card').filter({ hasText: row.approvalNo })
+    const meta = card.locator('.m-card__meta')
+    await expect(meta).toContainText(row.targetId)
+    await expect(meta).toContainText(row.requesterId)
+    const keys = ['mobile.approvals.target', 'mobile.approvals.submitter', 'mobile.tenants.created']
+    if (row.rejectionReason) {
+      const reasonKey = 'mobile.approvals.rejectionReason'
+      keys.push(reasonKey)
+      const reason = meta.getByText(row.rejectionReason, { exact: true })
+      await expect(reason).toBeVisible()
+      const reasonBox = (await reason.boundingBox())!
+      const labelBox = (await meta.getByText(e2eText(reasonKey), { exact: true }).boundingBox())!
+      const submitterBox = (await meta.getByText(row.requesterId, { exact: true }).boundingBox())!
+      expect(reasonBox.x).toBeGreaterThan(labelBox.x + labelBox.width)
+      expect(reasonBox.x + reasonBox.width).toBeCloseTo(submitterBox.x + submitterBox.width, 0)
+      expect(reasonBox.height).toBeGreaterThan(submitterBox.height)
+    }
+
+    const firstLabel = await meta.getByText(e2eText(keys[0]), { exact: true }).boundingBox()
+    let previousY = -1
+    for (const key of keys) {
+      const label = meta.getByText(e2eText(key), { exact: true })
+      await expect(label).toBeVisible()
+      const box = await label.boundingBox()
+      expect(box!.x).toBeCloseTo(firstLabel!.x, 0)
+      expect(box!.y).toBeGreaterThan(previousY)
+      previousY = box!.y
+    }
+    expect(await meta.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+  }
+})
+
+test('catch-up cards show trace IDs beside their labels and copy the full value', async ({
+  page,
+  context,
+}) => {
+  const longTraceId = traceId.repeat(2)
+  const row = {
+    id: 71,
+    requestId: 'REQUEST-71',
+    workflowCode: 'DAILY_EXPORT',
+    approvalNo: FIXTURES.approvals[0].approvalNo,
+    approvalStatus: 'PENDING',
+    requestStatus: 'PENDING_APPROVAL',
+    bizDate: '2026-12-02',
+    createdAt: snapshot.generatedAt,
+    traceId: longTraceId,
+  }
+  await page.setViewportSize({ width: 320, height: 640 })
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.route('**/api/console/queries/catch-up-approvals?*', (route) =>
+    route.fulfill(result({ items: [row], total: 1, page: 1, pageSize: 15 })),
+  )
+  await page.goto('/m/approvals?tab=catch-up')
+  const card = page.locator('.m-card').filter({ hasText: row.requestId })
+  const traceLabel = card.getByText(e2eText('common.trace'), { exact: true })
+  const traceButton = card.getByRole('button', {
+    name: `${e2eText('common.copy')} ${e2eText('common.trace')} ${longTraceId}`,
+  })
+  await expect(traceButton).toBeVisible()
+  const labelBox = (await traceLabel.boundingBox())!
+  const valueBox = (await traceButton.boundingBox())!
+  const metaBox = (await card.locator('.m-card__meta').boundingBox())!
+  expect(valueBox.x).toBeGreaterThan(labelBox.x + labelBox.width)
+  expect(valueBox.y).toBeLessThan(labelBox.y + labelBox.height)
+  expect(valueBox.x + valueBox.width).toBeLessThan(metaBox.x + metaBox.width)
+  await expect(traceButton).toHaveCSS('white-space', 'nowrap')
+  await expect(traceButton).toHaveCSS('text-overflow', 'ellipsis')
+  expect(await traceButton.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
+    true,
+  )
+
+  await traceButton.tap()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(longTraceId)
+})

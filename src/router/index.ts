@@ -939,7 +939,7 @@ export const routes: RouteRecordRaw[] = [
         path: 'workflow/run/:id',
         name: 'm-workflow-run',
         component: () => import('@/views-mobile/MWorkflowRunProgress.vue'),
-        meta: { title: 'Workflow 运行进度', minRole: 'VIEWER' },
+        meta: { title: '工作流运行进度', minRole: 'VIEWER' },
       },
       {
         path: 'workflow/:id',

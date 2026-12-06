@@ -16,7 +16,7 @@
     <router-link
       v-for="tab in tabs"
       :key="tab.path"
-      :to="tab.path === '/m/jobs' && badges.jobsBadge > 0 ? '/m/jobs?slaBreached=1' : tab.path"
+      :to="tabTarget(tab.path)"
       class="mobile-tab"
       :class="{ 'mobile-tab--active': isActive(tab.path) }"
     >
@@ -27,10 +27,15 @@
         <span
           v-if="badgeOf(tab.path) > 0"
           class="mobile-tab__badge"
-          :class="{ 'mobile-tab__badge--danger': isDangerBadge(tab.path) }"
+          :class="badgeToneClass(tab.path)"
         >
           {{ badgeOf(tab.path) > 99 ? '99+' : badgeOf(tab.path) }}
         </span>
+        <span
+          v-else-if="tab.path === '/m/ops/summary' && badges.summaryBadge > 0"
+          class="mobile-tab__dot"
+          aria-hidden="true"
+        />
       </div>
       <span class="mobile-tab__label">{{ t(tab.labelKey) }}</span>
     </router-link>
@@ -107,18 +112,30 @@
     }
   })
 
+  function tabTarget(path: string): string {
+    if (path !== '/m/jobs') return path
+    if ((badges.jobsBadge ?? 0) > 0) return '/m/jobs?slaBreached=1'
+    if ((badges.failedJobs ?? 0) > 0) return '/m/jobs?status=FAILED'
+    return path
+  }
+
   function badgeOf(path: string): number {
-    if (path === '/m/ops/summary') return badges.summaryBadge
-    if (path === '/m/approvals') return badges.approvalsBadge
-    if (path === '/m/alerts') return badges.alertsBadge
-    if (path === '/m/jobs') return badges.jobsBadge
+    // 概览页作为首页不重复展示汇总数字角标，仅以轻量圆点提示；数字角标由各具体待办 Tab 承担
+    if (path === '/m/approvals') return badges.approvalsBadge ?? 0
+    if (path === '/m/alerts') return badges.alertsBadge ?? 0
+    if (path === '/m/jobs') return (badges.jobsBadge ?? 0) + (badges.failedJobs ?? 0)
     return 0
   }
 
-  function isDangerBadge(path: string): boolean {
-    // 只有真正的待办/告警才显示导航徽章；历史失败数在运维摘要中查看。
-    if (path === '/m/alerts') return badges.criticalAlerts > 0 || badges.openAlerts > 0
-    return false
+  function badgeToneClass(path: string): string {
+    if (path === '/m/alerts') return 'mobile-tab__badge--danger'
+    if (path === '/m/jobs') {
+      return (badges.failedJobs ?? 0) > 0
+        ? 'mobile-tab__badge--danger'
+        : 'mobile-tab__badge--warning'
+    }
+    if (path === '/m/approvals') return 'mobile-tab__badge--warning'
+    return ''
   }
 </script>
 
@@ -238,25 +255,44 @@
 
   .mobile-tab__badge {
     position: absolute;
-    top: -8px;
-    right: -18px;
+    top: -5px;
+    left: calc(50% + 5px);
     min-width: 15px;
     height: 15px;
     padding: 0 4px;
     border-radius: 999px;
     background: var(--ios-red);
     color: var(--ios-on-danger);
-    font-size: 9px;
+    font-size: 9.5px;
     font-weight: 700;
     line-height: 15px;
+    font-variant-numeric: tabular-nums;
     letter-spacing: 0;
     text-align: center;
-    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ios-bg-elevated) 85%, transparent);
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ios-bg-elevated) 88%, transparent);
     pointer-events: none;
   }
 
   .mobile-tab__badge--danger {
     background: var(--ios-red);
+    color: var(--ios-on-danger);
+  }
+
+  .mobile-tab__badge--warning {
+    background: var(--ios-orange);
+    color: #fff;
+  }
+
+  .mobile-tab__dot {
+    position: absolute;
+    top: -1px;
+    right: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--ios-orange);
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ios-bg-elevated) 88%, transparent);
+    pointer-events: none;
   }
 
   .mobile-tab__label {
