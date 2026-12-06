@@ -753,7 +753,10 @@
     }
   })
 
-  const instanceId = computed(() => Number(route.params.id))
+  const instanceId = computed(() => {
+    if (route.path && !route.path.startsWith('/monitor/job-instances/')) return 0
+    return Number(route.params.id)
+  })
 
   const headerDesc = computed(() => {
     if (!row.value) return t('monitor.detailLoading')

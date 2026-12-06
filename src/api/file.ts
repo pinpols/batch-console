@@ -22,6 +22,8 @@ export interface FileQuery {
   bizType?: string
   /** 模糊匹配 */
   fileName?: string
+  /** 关联作业编码 */
+  jobCode?: string
   /** 精确匹配 */
   traceId?: string
   /** 精确匹配 */
@@ -59,6 +61,7 @@ export const fileApi = {
       ...(query.fileStatus ? { fileStatus: query.fileStatus } : {}),
       ...(query.bizType ? { bizType: query.bizType } : {}),
       ...(query.fileName ? { fileName: query.fileName } : {}),
+      ...(query.jobCode ? { jobCode: query.jobCode } : {}),
       ...(query.traceId ? { traceId: query.traceId } : {}),
       ...(query.fileId ? { fileId: query.fileId } : {}),
       ...(query.startDate ? { startDate: query.startDate } : {}),

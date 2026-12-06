@@ -3,6 +3,16 @@
     <div class="m-page">
       <h1 class="sr-only">{{ t('mobile.files.title') }}</h1>
 
+      <transition name="m-reveal">
+        <MSearchBar
+          v-if="searchOpen"
+          ref="searchBarRef"
+          v-model="keyword"
+          :placeholder="t('mobile.files.searchPlaceholder')"
+          @search="onSearchChange"
+        />
+      </transition>
+
       <div
         v-if="summary"
         class="m-arrival-strip"
@@ -77,45 +87,125 @@
         {{ t(statusFilter ? 'mobile.common.emptyForSearch' : 'empty.default') }}
       </div>
 
-      <div
-        v-for="row in rows"
-        :key="row.id"
-        :class="['m-card', chipToCardTone(statusChipClass(row.fileStatus))]"
-      >
-        <div class="m-card__row">
-          <div class="m-card__title">{{ row.fileName ?? '—' }}</div>
-          <span :class="['m-chip', statusChipClass(row.fileStatus)]">
-            {{ resolveEnumLabel('fileStatus', row.fileStatus) }}
-          </span>
-        </div>
-        <div class="m-card__sub">{{ row.bizType ?? '—' }}</div>
-        <div class="m-card__meta">
-          <div class="m-card__meta-wide m-card__meta-inline">
-            <span class="m-card__meta-key">{{ t('mobile.files.bizDate') }}</span>
-            <span>{{ row.bizDate ?? '—' }}</span>
-          </div>
-          <div class="m-card__meta-wide m-card__meta-inline">
-            <span class="m-card__meta-key">{{ t('mobile.files.received') }}</span>
-            <span>{{ receivedAtLabel(row) }}</span>
-          </div>
-          <div class="m-card__meta-wide m-card__meta-inline">
-            <span class="m-card__meta-key">{{ t('mobile.files.size') }}</span>
-            <span>{{ fileSizeLabel(row) }}</span>
-          </div>
-          <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline m-file-trace">
-            <span class="m-card__meta-key">{{ t('common.trace') }}</span>
-            <code class="m-file-trace__full-value">{{ row.traceId }}</code>
-            <button
-              type="button"
-              class="m-meta-copy"
-              :aria-label="`${t('common.copy')} ${t('common.trace')}`"
-              @click="copy(row.traceId)"
+      <template v-for="group in fileDisplayGroups" :key="group.key">
+        <div v-if="group.type === 'wallet'" class="m-wallet-stack">
+          <div
+            v-for="(row, idx) in group.rows"
+            :key="row.id"
+            :class="[
+              'm-card',
+              'm-wallet-card',
+              isWalletExpanded(row.id) && 'm-wallet-card--expanded',
+              chipToCardTone(statusChipClass(row.fileStatus)),
+            ]"
+            :style="{ zIndex: isWalletExpanded(row.id) ? group.rows.length + 2 : idx + 1 }"
+            role="button"
+            tabindex="0"
+            :aria-expanded="isWalletExpanded(row.id)"
+            @click="toggleWallet(row.id)"
+            @keydown.enter.self.prevent="toggleWallet(row.id)"
+            @keydown.space.self.prevent="toggleWallet(row.id)"
+          >
+            <div class="m-card__row m-wallet-card__tab">
+              <div class="m-card__title">{{ row.fileName ?? '—' }}</div>
+              <div class="m-wallet-card__tab-right">
+                <span
+                  v-if="!isWalletExpanded(row.id) && row.bizDate"
+                  class="m-wallet-card__tab-meta"
+                >
+                  {{ row.bizDate }}
+                </span>
+                <span :class="['m-chip', statusChipClass(row.fileStatus)]">
+                  {{ resolveEnumLabel('fileStatus', row.fileStatus) }}
+                </span>
+              </div>
+            </div>
+            <div
+              :class="[
+                'm-wallet-card__collapse',
+                isWalletExpanded(row.id) && 'm-wallet-card__collapse--open',
+              ]"
+              :aria-hidden="!isWalletExpanded(row.id)"
+              :inert="!isWalletExpanded(row.id)"
+              @click.stop
             >
-              <Copy :size="14" aria-hidden="true" />
-            </button>
+              <div class="m-wallet-card__collapse-inner">
+                <div class="m-wallet-card__body">
+                  <div class="m-card__sub">{{ row.bizType ?? '—' }}</div>
+                  <div class="m-card__meta">
+                    <div>
+                      <span class="m-card__meta-key">{{ t('mobile.files.bizDate') }}</span>
+                      <span>{{ row.bizDate ?? '—' }}</span>
+                    </div>
+                    <div>
+                      <span class="m-card__meta-key">{{ t('mobile.files.size') }}</span>
+                      <span>{{ fileSizeLabel(row) }}</span>
+                    </div>
+                    <div class="m-card__meta-wide m-card__meta-inline">
+                      <span class="m-card__meta-key">{{ t('mobile.files.received') }}</span>
+                      <span>{{ receivedAtLabel(row) }}</span>
+                    </div>
+                    <div
+                      v-if="row.traceId"
+                      class="m-card__meta-wide m-card__meta-inline m-file-trace"
+                    >
+                      <span class="m-card__meta-key">{{ t('common.trace') }}</span>
+                      <code class="m-file-trace__full-value">{{ row.traceId }}</code>
+                      <button
+                        type="button"
+                        class="m-meta-copy"
+                        :aria-label="`${t('common.copy')} ${t('common.trace')}`"
+                        @click="copy(row.traceId)"
+                      >
+                        <Copy :size="14" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+
+        <div v-else :class="['m-card', chipToCardTone(statusChipClass(group.row.fileStatus))]">
+          <div class="m-card__row">
+            <div class="m-card__title">{{ group.row.fileName ?? '—' }}</div>
+            <span :class="['m-chip', statusChipClass(group.row.fileStatus)]">
+              {{ resolveEnumLabel('fileStatus', group.row.fileStatus) }}
+            </span>
+          </div>
+          <div class="m-card__sub">{{ group.row.bizType ?? '—' }}</div>
+          <div class="m-card__meta">
+            <div>
+              <span class="m-card__meta-key">{{ t('mobile.files.bizDate') }}</span>
+              <span>{{ group.row.bizDate ?? '—' }}</span>
+            </div>
+            <div>
+              <span class="m-card__meta-key">{{ t('mobile.files.size') }}</span>
+              <span>{{ fileSizeLabel(group.row) }}</span>
+            </div>
+            <div class="m-card__meta-wide m-card__meta-inline">
+              <span class="m-card__meta-key">{{ t('mobile.files.received') }}</span>
+              <span>{{ receivedAtLabel(group.row) }}</span>
+            </div>
+            <div
+              v-if="group.row.traceId"
+              class="m-card__meta-wide m-card__meta-inline m-file-trace"
+            >
+              <span class="m-card__meta-key">{{ t('common.trace') }}</span>
+              <code class="m-file-trace__full-value">{{ group.row.traceId }}</code>
+              <button
+                type="button"
+                class="m-meta-copy"
+                :aria-label="`${t('common.copy')} ${t('common.trace')}`"
+                @click="copy(group.row.traceId)"
+              >
+                <Copy :size="14" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </template>
 
       <div v-if="error" class="m-file-error" :class="{ 'm-empty': rows.length === 0 }" role="alert">
         <div>{{ t('mobile.common.loadFail') }}</div>
@@ -123,8 +213,17 @@
       </div>
 
       <div v-if="rows.length > 0 && !error" class="m-load-more">
-        <button v-if="hasMore" type="button" class="m-btn" :disabled="loading" @click="loadMore">
-          {{ loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore') }}
+        <button
+          v-if="hasMore"
+          type="button"
+          class="m-btn m-load-more__icon-btn"
+          :disabled="loading"
+          :aria-label="loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
+          :title="loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
+          @click="loadMore"
+        >
+          <Loader2 v-if="loading" :size="18" class="m-spin" aria-hidden="true" />
+          <ChevronsDown v-else :size="18" aria-hidden="true" />
         </button>
         <span v-else>{{ t('mobile.files.allLoaded') }}</span>
       </div>
@@ -133,13 +232,17 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, nextTick, ref, watch } from 'vue'
   import { chipToCardTone } from './mobileCardTone'
+  import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
-  import { ChevronDown, Copy } from '@lucide/vue'
+  import { ChevronDown, ChevronsDown, Copy, Loader2 } from '@lucide/vue'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
+  import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MPickerSheet from '@/layout-mobile/MPickerSheet.vue'
+  import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import { isJobCodeLikeInput, isTraceIdInput } from '@/layout-mobile/mobileSearchUtils'
   import { useCopy } from '@/composables/useCopy'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -158,6 +261,30 @@
   const arrivalToday = ref(false)
   const statusPickerOpen = ref(false)
   const summary = ref<ConsoleFileSummaryResponse | null>(null)
+  const keyword = ref('')
+  const searchOpen = ref(false)
+  const searchBarRef = ref<InstanceType<typeof MSearchBar> | null>(null)
+  const topSearchActive = computed(() => searchOpen.value || Boolean(keyword.value.trim()))
+
+  function onSearchChange() {
+    collapseAllWallets()
+    void reset(true)
+  }
+
+  async function toggleSearch() {
+    if (searchOpen.value) {
+      searchOpen.value = false
+    } else {
+      searchOpen.value = true
+      await nextTick()
+      searchBarRef.value?.focus()
+    }
+  }
+  useRegisterMobileTopSearch({
+    active: topSearchActive,
+    label: t('mobile.common.search'),
+    toggle: toggleSearch,
+  })
 
   async function loadSummary() {
     if (typeof fileApi.summary !== 'function') return
@@ -203,12 +330,21 @@
   const list = useInfiniteList<ConsoleFileRecordResponse>({
     pageSize: 15,
     fetchPage: async (page, pageSize) => {
+      const raw = keyword.value.trim()
+      const traceSearch = raw && isTraceIdInput(raw) ? { traceId: raw } : {}
+      const jobSearch =
+        raw && !isTraceIdInput(raw) && isJobCodeLikeInput(raw) ? { jobCode: raw } : {}
+      const fileSearch =
+        raw && !isTraceIdInput(raw) && !isJobCodeLikeInput(raw) ? { fileName: raw } : {}
       const q: FileQuery = {
         tenantId: tenant.tenantId,
         page,
         pageSize,
         ...(statusFilter.value ? { fileStatus: statusFilter.value } : {}),
         ...(arrivalToday.value ? { arrivalToday: true } : {}),
+        ...traceSearch,
+        ...jobSearch,
+        ...fileSearch,
       }
       const result = await fileApi.list(q)
       return { rows: result.records, total: result.total }
@@ -217,16 +353,30 @@
 
   const { rows, total, hasMore, loading, error, loadMore, reset } = list
 
+  const {
+    groups: fileDisplayGroups,
+    isExpanded: isWalletExpanded,
+    toggle: toggleWallet,
+    collapseAll: collapseAllWallets,
+  } = useWalletStack<ConsoleFileRecordResponse, number>({
+    rows,
+    getId: (row) => row.id,
+    isQuiet: (row) => statusChipClass(row.fileStatus) === 'm-chip--success',
+  })
+
   // 切租户(走 useTenantReload,setup 时也执行一次) / 改筛选 → 整个列表重置
   useTenantReload(() => {
+    collapseAllWallets()
     void loadSummary()
     return reset(true)
   })
   watch(statusFilter, () => {
+    collapseAllWallets()
     void reset(true)
   })
 
   async function onPullRefresh() {
+    collapseAllWallets()
     await Promise.all([loadSummary(), reset(true)])
   }
 

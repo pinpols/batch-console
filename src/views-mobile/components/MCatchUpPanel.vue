@@ -1,7 +1,21 @@
 <template>
   <div class="m-catchup-panel">
-    <div v-if="!loading && (!loadError || rows.length)" class="m-page__subtitle">
-      {{ t('mobile.catchup.pendingCount', { n: pendingCount }) }}
+    <!-- 4 档状态筛选胶囊，与普通审批 / 告警 / 作业保持一致 -->
+    <div class="m-tabs" role="group" :aria-label="t('common.status')">
+      <button
+        v-for="opt in filterOptions"
+        :key="opt.value"
+        type="button"
+        class="m-tab"
+        :class="{ 'm-tab--active': statusFilter === opt.value }"
+        :aria-pressed="statusFilter === opt.value"
+        @click="statusFilter = opt.value"
+      >
+        <span class="m-tab__label">{{ opt.label }}</span>
+        <span v-if="counts[opt.value] > 0" class="m-tab__badge" :class="badgeToneFor(opt.value)">
+          {{ counts[opt.value] > 99 ? '99+' : counts[opt.value] }}
+        </span>
+      </button>
     </div>
 
     <MSkeleton v-if="loading && visibleRows.length === 0" :count="3" />
@@ -125,11 +139,39 @@
     { flush: 'sync' },
   )
 
-  const pendingCount = computed(
-    () => rows.value.filter((r) => r.approvalStatus === 'PENDING').length,
-  )
+  type CatchUpFilter = 'pending' | 'approved' | 'rejected' | 'all'
+  const statusFilter = ref<CatchUpFilter>('pending')
 
-  const visibleRows = computed(() => {
+  const filterOptions = computed<Array<{ value: CatchUpFilter; label: string }>>(() => [
+    { value: 'pending', label: t('mobile.approvals.filterPending') },
+    { value: 'approved', label: t('mobile.approvals.filterApproved') },
+    { value: 'rejected', label: t('mobile.approvals.filterRejected') },
+    { value: 'all', label: t('mobile.approvals.filterAll') },
+  ])
+
+  function badgeToneFor(key: CatchUpFilter) {
+    if (key === 'pending') return 'm-tab__badge--warning'
+    if (key === 'approved') return 'm-tab__badge--success'
+    if (key === 'rejected') return 'm-tab__badge--danger'
+    return ''
+  }
+
+  function isPendingRow(r: ConsolePendingCatchUpResponse) {
+    if (r.approvalStatus) {
+      return r.approvalStatus === 'PENDING' || r.approvalStatus === 'PENDING_APPROVAL'
+    }
+    return isPendingRequest(r.requestStatus)
+  }
+
+  function isApprovedRow(r: ConsolePendingCatchUpResponse) {
+    return r.approvalStatus === 'APPROVED' || r.approvalStatus === 'EXECUTED'
+  }
+
+  function isRejectedRow(r: ConsolePendingCatchUpResponse) {
+    return r.approvalStatus === 'REJECTED'
+  }
+
+  const keywordMatchedRows = computed(() => {
     const kw = props.keyword.trim().toLowerCase()
     if (!kw) return rows.value
     const match = (value?: string | null) => value?.toLowerCase().includes(kw) ?? false
@@ -141,6 +183,20 @@
         match(r.traceId) ||
         match(r.bizDate),
     )
+  })
+
+  const counts = computed<Record<CatchUpFilter, number>>(() => ({
+    pending: keywordMatchedRows.value.filter(isPendingRow).length,
+    approved: keywordMatchedRows.value.filter(isApprovedRow).length,
+    rejected: keywordMatchedRows.value.filter(isRejectedRow).length,
+    all: keywordMatchedRows.value.length,
+  }))
+
+  const visibleRows = computed(() => {
+    if (statusFilter.value === 'pending') return keywordMatchedRows.value.filter(isPendingRow)
+    if (statusFilter.value === 'approved') return keywordMatchedRows.value.filter(isApprovedRow)
+    if (statusFilter.value === 'rejected') return keywordMatchedRows.value.filter(isRejectedRow)
+    return keywordMatchedRows.value
   })
 
   function fmt(ts?: string | null) {

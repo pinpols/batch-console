@@ -155,24 +155,24 @@ html:has(.mobile-layout) body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 12px 20px;
-  min-height: 44px;
+  padding: 8px 12px;
+  min-height: 28px;
 }
 
 .m-infinite__text {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--ios-label-tertiary);
 }
 
-/* 列表底部「加载更多 / 没有更多了」：居中胶囊按钮与轻提示文本 */
+/* 列表底部「加载更多 / 没有更多了」：居中图标按钮与轻提示文本 */
 .m-load-more {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 6px 0 12px;
-  font-size: 12.5px;
+  gap: 6px;
+  padding: 4px 0 8px;
+  font-size: 12px;
   color: var(--ios-label-tertiary);
 }
 
@@ -190,6 +190,30 @@ html:has(.mobile-layout) body {
   font-weight: 600;
   border: 1px solid var(--m-liquid-border);
   box-shadow: var(--m-liquid-pill-shadow);
+}
+
+.m-load-more .m-load-more__icon-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  color: var(--ios-label-secondary);
+}
+
+.m-load-more .m-load-more__icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+@keyframes m-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.m-spin {
+  animation: m-spin 0.9s linear infinite;
 }
 
 .m-load-more .m-btn:hover {
@@ -402,6 +426,7 @@ html.dark .m-card {
   font-weight: 600;
   color: var(--ios-label-primary);
   line-height: 1.4;
+  padding-top: 1px;
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: normal;
@@ -422,6 +447,7 @@ html.dark .m-card__title {
   padding: 0;
   line-height: inherit;
   vertical-align: baseline;
+  text-decoration: none;
 }
 
 .m-card__sub {
@@ -450,22 +476,30 @@ html.dark .m-card__sub {
   color: color-mix(in srgb, var(--ios-label-secondary) 68%, var(--ios-label-tertiary));
 }
 
-/* 高密度紧凑元信息盒：两列单元格改为左右单行「标签 + 数值」，压缩纵向高度约 45% 且条理清晰 */
+/* 高密度紧凑元信息盒：短字段两列并排、长字段横跨整行，压缩纵向高度且条理清晰 */
 .m-card__meta {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 10px;
+  gap: 6px 14px;
   margin-top: 8px;
-  padding: 6px 9px;
+  padding: 8px 11px;
   border-radius: 11px;
   background: color-mix(in srgb, var(--ios-fill-quaternary) 85%, transparent);
   border: 1px solid color-mix(in srgb, var(--m-border-subtle) 70%, transparent);
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  line-height: 1.35;
+  line-height: 1.38;
   color: var(--ios-label-primary);
   overflow-wrap: anywhere;
+}
+
+html.dark .m-card__meta {
+  border-color: rgb(255 255 255 / 7%);
+}
+
+.m-card__meta:empty {
+  display: none;
 }
 
 .m-card__meta > * {
@@ -479,14 +513,27 @@ html.dark .m-card__sub {
   text-align: right;
 }
 
+.m-card__meta > :not(.m-card__meta-wide):nth-child(odd) {
+  padding-right: 12px;
+  border-right: 1px solid rgb(15 23 42 / 7%);
+}
+
+html.dark .m-card__meta > :not(.m-card__meta-wide):nth-child(odd) {
+  border-right-color: rgb(255 255 255 / 8%);
+}
+
 .m-card__meta > .m-card__meta-wide {
   grid-column: 1 / -1;
   flex-direction: column;
   align-items: stretch;
-  gap: 3px;
-  padding-top: 5px;
-  border-top: 1px solid var(--m-border-subtle);
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgb(15 23 42 / 7%);
   text-align: left;
+}
+
+html.dark .m-card__meta > .m-card__meta-wide {
+  border-top-color: rgb(255 255 255 / 8%);
 }
 
 .m-card__meta > .m-card__meta-wide:first-child {
@@ -515,17 +562,20 @@ html.dark .m-card__sub {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  min-height: 24px;
+  padding: 3px 10px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ios-blue) 12%, transparent);
+  background: color-mix(in srgb, var(--ios-blue) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ios-blue) 20%, transparent);
   color: var(--ios-blue);
   font-family: inherit;
   font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
   flex-shrink: 0;
+  text-decoration: none;
   transition:
     background 0.14s ease,
     opacity 0.12s ease;
@@ -563,9 +613,10 @@ html.dark .m-card__sub {
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 8px 10px;
   margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--ios-fill-quaternary);
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ios-fill-quaternary) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--m-border-subtle) 70%, transparent);
 }
 
 .m-run-meta__group {
@@ -659,24 +710,26 @@ html.dark .m-card__sub {
   gap: 8px;
 }
 
-/* 移动端原生底部选择器触发按钮（替代桌面端悬浮 el-select，不拉起键盘） */
+/* 移动端原生底部选择器触发按钮：与 MSearchBar / MTab 同款 iOS 26 毛玻璃胶囊 */
 .m-picker-trigger {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  min-height: 42px;
+  min-height: 40px;
   padding: 0 14px;
-  border-radius: 14px;
-  border: 1px solid var(--m-border);
-  background: color-mix(in srgb, var(--ios-bg-elevated) 88%, transparent);
+  border-radius: 999px;
+  border: 1px solid var(--m-liquid-border);
+  background: var(--m-liquid-bg);
+  backdrop-filter: var(--m-liquid-blur);
+  -webkit-backdrop-filter: var(--m-liquid-blur);
   color: var(--ios-label-primary);
   font-family: inherit;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 4%);
+  box-shadow: var(--m-liquid-pill-shadow);
   transition:
     background 0.14s ease,
     border-color 0.14s ease,
@@ -979,13 +1032,13 @@ html.dark .m-btn--plain-danger {
   --m-btn-tone: var(--ios-red);
 }
 
-/* ── 卡片底部操作按钮：像素级统一尺寸（84px × 30px 基准）、视觉克制 ── */
+/* ── 卡片底部操作按钮：像素级统一尺寸（76px × 30px 基准，三按钮窄屏不折行）、视觉克制 ── */
 .m-card__actions .m-btn {
   flex: 0 0 auto;
   box-sizing: border-box;
   height: 30px;
   min-height: 30px;
-  min-width: 84px;
+  min-width: 76px;
   padding: 0 10px;
   gap: 4px;
   border-radius: var(--m-radius-pill);
@@ -1055,7 +1108,7 @@ html.dark .m-card__actions .m-btn--danger {
 }
 
 .m-card__actions .m-btn--plain-warning {
-  color: color-mix(in srgb, var(--ios-orange) 84%, #000 16%);
+  color: color-mix(in srgb, var(--ios-orange) 76%, #78350f 24%);
 }
 
 html.dark .m-card__actions .m-btn--plain-primary,
@@ -1160,14 +1213,21 @@ html.dark .m-metric {
 /* ── 空 / 加载态（80ms 延迟淡入，消除首帧挂载或切页瞬间误闪空态框） ── */
 .m-empty {
   text-align: center;
-  padding: 44px 20px;
+  padding: 32px 16px;
   border-radius: 16px;
   border: 1px dashed var(--m-border);
   background: color-mix(in srgb, var(--ios-bg-elevated) 55%, transparent);
   color: var(--ios-label-tertiary);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.5;
   animation: m-empty-in 0.2s ease 0.08s both;
+}
+
+/* 嵌在卡片内的局部空态（如作业步骤为空）：紧凑呈现，不浪费宝贵首屏纵向空间 */
+.m-card .m-empty {
+  padding: 16px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
 }
 
 @keyframes m-empty-in {
@@ -1344,13 +1404,13 @@ html.dark .m-chip--danger {
   }
 }
 
-/* ── 现代移动端输入框：与搜索栏、下拉框保持 14px 圆角、42px 高与柔和聚焦光晕 ── */
+/* ── 现代移动端表单输入框：统一 12px 圆角、42px 高与柔和聚焦光晕 ── */
 .mobile-layout .el-input__wrapper {
   background: color-mix(in srgb, var(--ios-bg-elevated) 88%, transparent);
   box-shadow: 0 1px 3px rgb(15 23 42 / 4%) !important;
   border: 1px solid var(--m-border);
-  border-radius: 14px;
-  padding: 0 14px;
+  border-radius: 12px;
+  padding: 0 13px;
   min-height: 42px;
   transition:
     border-color 0.16s ease,
@@ -1391,11 +1451,11 @@ html.dark .mobile-layout .el-input__wrapper {
   font-size: 16px;
 }
 
-/* Element Plus 2.6+ el-select 使用 .el-select__wrapper：统一为现代毛玻璃胶囊下拉框 */
+/* Element Plus 2.6+ el-select 使用 .el-select__wrapper：与表单输入框保持 12px 圆角与 42px 高度 */
 .mobile-layout .el-select__wrapper {
   min-height: 42px;
-  padding: 0 14px;
-  border-radius: 14px;
+  padding: 0 13px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--ios-bg-elevated) 88%, transparent);
   border: 1px solid var(--m-border);
   box-shadow: 0 1px 3px rgb(15 23 42 / 4%) !important;
@@ -1452,22 +1512,6 @@ html.dark .mobile-layout .el-select__wrapper {
   .mobile-appbar__sheet .el-input__inner,
   .mobile-appbar__sheet .el-select__input {
     font-size: 16px !important;
-  }
-
-  /* 适配 iPhone 灵动岛 / 刘海屏：操作提示弹窗统一下移避开顶部安全区，且保留多条堆叠间距 */
-  .el-message {
-    margin-top: calc(env(safe-area-inset-top, 0px) + 28px) !important;
-    max-width: calc(100vw - 32px) !important;
-    border-radius: 14px !important;
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    box-shadow: 0 8px 24px rgb(15 23 42 / 16%) !important;
-  }
-
-  .el-notification {
-    margin-top: calc(env(safe-area-inset-top, 0px) + 28px) !important;
-    max-width: calc(100vw - 24px) !important;
-    border-radius: 16px !important;
   }
 
   .el-select-dropdown {
@@ -1532,8 +1576,100 @@ html.dark .mobile-layout .el-select__wrapper {
   top: calc(90px + env(safe-area-inset-top, 0px));
 }
 
+.m-page:has(.m-search-drawer) .m-tabs {
+  top: calc(124px + env(safe-area-inset-top, 0px));
+}
+
 .m-page:has(.m-search-wrap) .m-tabs {
   top: calc(112px + env(safe-area-inset-top, 0px));
+}
+
+.m-page:has(.m-search-wrap--with-filters) .m-tabs {
+  top: calc(146px + env(safe-area-inset-top, 0px));
+}
+
+/* 展开态搜索 + 单行快捷筛选胶囊容器（平时 0 占用，展开后统一吸顶） */
+.m-search-drawer {
+  position: sticky;
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.m-search-drawer .m-searchbar {
+  position: static;
+}
+
+.m-quick-filters {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 1px 0;
+}
+
+.m-quick-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.m-quick-filter {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--m-liquid-border);
+  background: var(--m-liquid-bg);
+  backdrop-filter: var(--m-liquid-blur);
+  -webkit-backdrop-filter: var(--m-liquid-blur);
+  box-shadow: var(--m-liquid-pill-shadow);
+  color: var(--ios-label-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.12s var(--m-ease-spring);
+}
+
+.m-quick-filter:active {
+  transform: scale(0.95);
+}
+
+.m-quick-filter--active {
+  background: color-mix(in srgb, var(--ios-blue) 16%, var(--m-liquid-bg-strong));
+  border-color: color-mix(in srgb, var(--ios-blue) 44%, var(--m-liquid-border));
+  color: var(--ios-blue);
+}
+
+html.dark .m-quick-filter--active {
+  background: color-mix(in srgb, var(--ios-blue) 24%, var(--m-liquid-bg-strong));
+  color: var(--ios-blue-strong);
+}
+
+.m-quick-filter--danger.m-quick-filter--active {
+  background: color-mix(in srgb, var(--ios-red) 16%, var(--m-liquid-bg-strong));
+  border-color: color-mix(in srgb, var(--ios-red) 44%, var(--m-liquid-border));
+  color: var(--ios-red);
+}
+
+.m-quick-filter__sep {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 14px;
+  background: var(--m-border);
+  margin: 0 2px;
 }
 
 .m-tabs::-webkit-scrollbar {
@@ -1544,11 +1680,12 @@ html.dark .mobile-layout .el-select__wrapper {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 1 0 auto;
+  /* ≤4 项时严格等分容器宽度，跨页面从左到右槽位完全对齐 */
+  flex: 1 1 0;
   min-width: 0;
   gap: 4px;
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0 6px;
   border: none;
   border-radius: 999px;
   background: transparent;
@@ -1564,6 +1701,12 @@ html.dark .mobile-layout .el-select__wrapper {
     color 0.18s ease,
     box-shadow 0.2s ease,
     transform 0.12s var(--m-ease-spring);
+}
+
+/* ≥5 项（如 Outbox）退回自适应宽 + 横向轻滑，避免窄屏把文字挤裁 */
+.m-tabs:has(.m-tab:nth-child(5)) .m-tab {
+  flex: 1 0 auto;
+  padding: 0 10px;
 }
 
 .m-tab:focus,
@@ -1612,15 +1755,15 @@ html.dark .m-tab--active {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 19px;
-  height: 18px;
-  padding: 0 6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5.5px;
   border-radius: 999px;
   background: var(--ios-fill-tertiary);
-  color: var(--ios-label-primary);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 18px;
+  color: var(--ios-label-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 17px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   flex-shrink: 0;
@@ -1644,8 +1787,8 @@ html.dark .m-tab--active {
   color: color-mix(in srgb, var(--ios-orange) 80%, #000 20%);
 }
 .m-tab__badge--danger {
-  background: var(--ios-red-strong);
-  color: #fff;
+  background: color-mix(in srgb, var(--ios-red) 15%, transparent);
+  color: var(--ios-red-strong);
 }
 
 /* 选中态柔和主色胶囊内：保留各状态徽章自身语义色 */
@@ -1662,8 +1805,8 @@ html.dark .m-tab--active {
   color: var(--ios-blue-strong);
 }
 .m-tab--active .m-tab__badge--danger {
-  background: var(--ios-red-strong);
-  color: #fff;
+  background: color-mix(in srgb, var(--ios-red) 16%, transparent);
+  color: var(--ios-red-strong);
 }
 
 html.dark .m-tab__badge--success {
@@ -1671,6 +1814,11 @@ html.dark .m-tab__badge--success {
 }
 html.dark .m-tab__badge--warning {
   color: var(--ios-orange);
+}
+html.dark .m-tab__badge--danger,
+html.dark .m-tab--active .m-tab__badge--danger {
+  background: color-mix(in srgb, var(--ios-red) 22%, transparent);
+  color: #ff8a82;
 }
 html.dark .m-tab__badge--info,
 html.dark .m-tab--active .m-tab__badge--info {
@@ -1809,10 +1957,200 @@ html.dark .mobile-layout .el-segmented__item.is-selected {
   transform: translateX(-50%);
 }
 
-/* ── el-message-box / el-dialog 在移动端给点 iOS 圆角 ──────── */
-.mobile-layout .el-message-box,
-.mobile-layout .el-dialog {
-  border-radius: 14px;
+/* ── 移动端 iOS 26 顶部通知横幅（仅作用于 mobile-layout，不污染桌面端 ElMessage / ElNotification） ── */
+html:has(.mobile-layout) .el-message {
+  position: fixed;
+  width: min(calc(100vw - 20px), 400px) !important;
+  min-width: 0 !important;
+  max-width: calc(100vw - 20px) !important;
+  margin-top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
+  padding: 11px 14px !important;
+  gap: 10px !important;
+  align-items: center !important;
+  border-radius: 18px !important;
+  background: color-mix(in srgb, #ffffff 88%, transparent) !important;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid rgb(255 255 255 / 78%) !important;
+  box-shadow:
+    0 12px 32px rgb(15 23 42 / 14%),
+    0 2px 6px rgb(15 23 42 / 6%),
+    inset 0 1px 0 rgb(255 255 255 / 92%) !important;
+  transition:
+    opacity 0.24s ease,
+    transform 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    top 0.3s cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+html:has(.mobile-layout) .el-message:has(.error-toast) {
+  align-items: flex-start !important;
+  padding: 12px 14px !important;
+}
+
+html.dark:has(.mobile-layout) .el-message {
+  background: color-mix(in srgb, #181e28 88%, transparent) !important;
+  border: 1px solid rgb(255 255 255 / 14%) !important;
+  box-shadow:
+    0 14px 36px rgb(0 0 0 / 50%),
+    0 2px 8px rgb(0 0 0 / 28%),
+    inset 0 1px 0 rgb(255 255 255 / 12%) !important;
+}
+
+html:has(.mobile-layout) .el-message .el-message__icon {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: 15px !important;
+  flex-shrink: 0;
+  margin-right: 0 !important;
+}
+
+html:has(.mobile-layout) .el-message:has(.error-toast) .el-message__icon {
+  margin-top: 1px;
+}
+
+html:has(.mobile-layout) .el-message--success .el-message__icon {
+  background: color-mix(in srgb, var(--color-success, #34c759) 16%, transparent);
+  color: var(--color-success, #34c759) !important;
+}
+
+html:has(.mobile-layout) .el-message--error .el-message__icon {
+  background: color-mix(in srgb, var(--color-danger, #ef4444) 16%, transparent);
+  color: var(--color-danger, #ef4444) !important;
+}
+
+html:has(.mobile-layout) .el-message--warning .el-message__icon {
+  background: color-mix(in srgb, var(--color-warning, #f59e0b) 18%, transparent);
+  color: var(--color-warning, #f59e0b) !important;
+}
+
+html:has(.mobile-layout) .el-message--info .el-message__icon {
+  background: color-mix(in srgb, var(--color-primary, #3b82f6) 15%, transparent);
+  color: var(--color-primary, #3b82f6) !important;
+}
+
+html:has(.mobile-layout) .el-message .el-message__content {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px !important;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-primary) !important;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+html:has(.mobile-layout) .el-message .el-message__closeBtn {
+  position: static;
+  margin-left: 2px;
+  padding: 2px;
+  color: var(--color-text-tertiary);
+  font-size: 14px;
+}
+
+/* 移动端错误横幅内部排版：去嵌套白框，链路 ID 与复制按钮合为一个轻柔胶囊条 */
+html:has(.mobile-layout) .error-toast {
+  gap: 3px;
+}
+
+html:has(.mobile-layout) .error-toast__title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+html:has(.mobile-layout) .error-toast__message {
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+html:has(.mobile-layout) .error-toast__trace {
+  margin-top: 5px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 999px;
+  background: var(--color-fill-light, rgb(15 23 42 / 5%));
+  border: 0.5px solid var(--color-border-light, rgb(15 23 42 / 8%));
+}
+
+html:has(.mobile-layout) .error-toast__trace-label {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+html:has(.mobile-layout) .error-toast__trace-code {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html:has(.mobile-layout) .error-toast__trace-copy {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: none;
+  background: color-mix(in srgb, var(--color-primary, #1668e3) 12%, transparent);
+  color: var(--color-primary, #1668e3);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+html.dark:has(.mobile-layout) .error-toast__trace {
+  background: rgb(255 255 255 / 6%);
+  border-color: rgb(255 255 255 / 10%);
+}
+
+/* 同款 iOS 顶部毛玻璃通知横幅（ElNotification） */
+html:has(.mobile-layout) .el-notification {
+  left: 10px !important;
+  right: 10px !important;
+  width: auto !important;
+  max-width: 400px !important;
+  margin-inline: auto !important;
+  margin-top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
+  padding: 12px 15px !important;
+  border-radius: 18px !important;
+  background: color-mix(in srgb, #ffffff 88%, transparent) !important;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid rgb(255 255 255 / 78%) !important;
+  box-shadow:
+    0 12px 32px rgb(15 23 42 / 14%),
+    0 2px 6px rgb(15 23 42 / 6%),
+    inset 0 1px 0 rgb(255 255 255 / 92%) !important;
+}
+
+html.dark:has(.mobile-layout) .el-notification {
+  background: color-mix(in srgb, #181e28 88%, transparent) !important;
+  border: 1px solid rgb(255 255 255 / 14%) !important;
+  box-shadow:
+    0 14px 36px rgb(0 0 0 / 50%),
+    0 2px 8px rgb(0 0 0 / 28%),
+    inset 0 1px 0 rgb(255 255 255 / 12%) !important;
+}
+
+/* ── el-message-box / el-dialog 在移动端统一 iOS 26 大圆角毛玻璃 ──────── */
+html:has(.mobile-layout) .el-message-box,
+html:has(.mobile-layout) .el-dialog {
+  width: min(calc(100vw - 28px), 380px) !important;
+  border-radius: 22px !important;
+  overflow: hidden;
 }
 
 /* ── iOS Action Sheet(MActionSheet.ts 命令式调用) ────────────
@@ -1851,16 +2189,24 @@ html.dark .mobile-layout .el-segmented__item.is-selected {
 
 .m-action-sheet__card,
 .m-action-sheet__cancel-card {
-  background: rgba(255 255 255 / 92%);
+  background: color-mix(in srgb, #ffffff 90%, transparent);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
-  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 72%);
+  border-radius: 20px;
+  box-shadow:
+    0 10px 30px rgb(15 23 42 / 14%),
+    inset 0 1px 0 rgb(255 255 255 / 88%);
   overflow: hidden;
 }
 
 html.dark .m-action-sheet__card,
 html.dark .m-action-sheet__cancel-card {
-  background: rgba(40 40 42 / 92%);
+  background: color-mix(in srgb, #1c222d 90%, transparent);
+  border-color: rgb(255 255 255 / 14%);
+  box-shadow:
+    0 12px 36px rgb(0 0 0 / 52%),
+    inset 0 1px 0 rgb(255 255 255 / 12%);
 }
 
 .m-action-sheet__header {
@@ -1968,41 +2314,252 @@ html.dark .m-action-sheet__btn:focus-visible {
   }
 }
 
-/* ── 批量应急操作条（告警批量确认 / 审批批量通过）：iOS 26 胶囊卡片 + 右侧紧凑主按钮 ── */
+/* ── 批量应急操作条（告警批量确认 / 审批批量通过）：极轻内联工具条，不抢正文卡片视觉层级 ── */
 .m-batch-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 8px 6px 13px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--ios-bg-elevated) 92%, transparent);
-  border: 1px solid color-mix(in srgb, var(--m-border) 78%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 88%),
-    var(--m-card-shadow);
-}
-
-html.dark .m-batch-bar {
-  background: color-mix(in srgb, var(--ios-bg-elevated) 86%, transparent);
-  border-color: rgb(255 255 255 / 7%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 9%),
-    var(--m-card-shadow);
+  padding: 2px 4px;
 }
 
 .m-batch-bar__info {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ios-label-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ios-label-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .m-batch-bar__btn {
   flex: 0 0 auto;
-  height: 30px;
-  min-height: 30px;
-  min-width: 84px;
-  padding: 0 12px;
+  height: 26px;
+  min-height: 26px;
+  min-width: auto;
+  padding: 0 11px;
+  gap: 4px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.m-batch-bar__btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* ── 方案 A（Apple Wallet 物理叠放抽文件）：连续安静卡片纵向错层叠放，单击柔和翻开、再点收起/进详情 ── */
+.m-wallet-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0 6px;
+  perspective: 1100px;
+}
+
+.m-wallet-card {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 13px 15px 28px;
+  border-radius: 18px 18px 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--m-border) 92%, transparent);
+  border-top-color: rgb(255 255 255 / 92%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #ffffff 32%, var(--ios-bg-elevated)) 0%,
+    var(--ios-bg-elevated) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 95%),
+    0 2px 6px rgb(15 23 42 / 7%);
+  cursor: pointer;
+  transform-origin: top center;
+  transition:
+    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.34s ease,
+    border-color 0.32s ease,
+    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 左侧状态色条内缩，避免顶破 18px 大圆角 */
+.m-wallet-card.m-card--tone-success::before,
+.m-wallet-card.m-card--tone-info::before,
+.m-wallet-card.m-card--tone-warning::before,
+.m-wallet-card.m-card--tone-danger::before {
+  top: 13px;
+  bottom: 13px;
+}
+
+/* 偶数卡轻微表面明暗差，打破表单同色感 */
+.m-wallet-card:nth-child(2n):not(.m-wallet-card--expanded) {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ios-bg-elevated) 92%, var(--ios-bg-grouped)) 0%,
+    color-mix(in srgb, var(--ios-bg-elevated) 84%, var(--ios-bg-grouped)) 100%
+  );
+}
+
+/* 前 3 张后排卡片做真实 3D 透视微缩，一眼呈现卡包纵深层次 */
+.m-wallet-card:not(.m-wallet-card--expanded):first-child {
+  width: calc(100% - 14px);
+}
+
+.m-wallet-card:not(.m-wallet-card--expanded):nth-child(2) {
+  width: calc(100% - 8px);
+}
+
+.m-wallet-card:not(.m-wallet-card--expanded):nth-child(3) {
+  width: calc(100% - 3px);
+}
+
+/* 核心物理压叠：下方卡片向上深叠 20px 并投出强烈向上阴影，压暗上一张卡的下半截 */
+.m-wallet-card + .m-wallet-card {
+  margin-top: -20px;
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 95%),
+    0 -8px 20px rgb(15 23 42 / 14%),
+    0 -2px 5px rgb(15 23 42 / 9%),
+    0 2px 6px rgb(15 23 42 / 6%);
+}
+
+/* 末张卡片始终 100% 宽度并露出完整底部圆角 */
+.m-wallet-card:last-child {
+  width: 100%;
+  padding-bottom: 14px;
+  border-radius: 18px;
+}
+
+.m-wallet-card:active:not(.m-wallet-card--expanded) {
+  transform: translateY(-2px) rotateX(2deg);
+}
+
+/* 抽出展开态：恢复全宽、上下拉开缝隙、主题蓝微光边框 + 强悬浮投影 */
+.m-wallet-card--expanded {
+  width: 100% !important;
+  margin-top: 8px !important;
+  margin-bottom: 14px;
+  padding: 13px 15px 14px;
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--ios-blue) 48%, var(--m-border));
+  border-top-color: color-mix(in srgb, var(--ios-blue) 62%, #ffffff);
+  background: var(--ios-bg-elevated) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 85%),
+    0 12px 28px rgb(15 23 42 / 16%),
+    0 0 0 1px color-mix(in srgb, var(--ios-blue) 22%, transparent);
+}
+
+/* 展开且可跳转详情的卡包卡片保留右侧 34px 箭头通道，防止右侧 chevron 压住元信息数字 */
+.m-wallet-card--expanded.m-card--clickable {
+  padding-right: 34px;
+}
+
+.m-wallet-card--expanded:first-child {
+  margin-top: 0 !important;
+}
+
+.m-wallet-card--expanded:last-child {
+  margin-bottom: 2px;
+}
+
+/* 已抽出卡片紧邻的下一张卡解除负边距，不再压住展开内容 */
+.m-wallet-card--expanded + .m-wallet-card {
+  margin-top: 0;
+}
+
+html.dark .m-wallet-card {
+  border-color: rgb(255 255 255 / 12%);
+  border-top-color: rgb(255 255 255 / 26%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #ffffff 7%, var(--ios-bg-elevated)) 0%,
+    var(--ios-bg-elevated) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 2px 8px rgb(0 0 0 / 32%);
+}
+
+html.dark .m-wallet-card:nth-child(2n):not(.m-wallet-card--expanded) {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #ffffff 3%, var(--ios-bg-elevated)) 0%,
+    color-mix(in srgb, #000000 18%, var(--ios-bg-elevated)) 100%
+  );
+}
+
+html.dark .m-wallet-card + .m-wallet-card {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 24%),
+    0 -12px 24px rgb(0 0 0 / 68%),
+    0 -3px 8px rgb(0 0 0 / 50%),
+    0 2px 8px rgb(0 0 0 / 30%);
+}
+
+html.dark .m-wallet-card--expanded {
+  border-color: color-mix(in srgb, var(--ios-blue) 52%, rgb(255 255 255 / 14%));
+  border-top-color: color-mix(in srgb, var(--ios-blue) 68%, rgb(255 255 255 / 35%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 14px 32px rgb(0 0 0 / 58%),
+    0 0 0 1px color-mix(in srgb, var(--ios-blue) 30%, transparent);
+}
+
+.m-wallet-card__tab {
+  gap: 8px;
+}
+
+.m-wallet-card__tab-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 52%;
+}
+
+.m-wallet-card__tab-meta {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ios-label-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m-wallet-card__collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.m-wallet-card__collapse--open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    grid-template-rows 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.34s ease 0.04s;
+}
+
+.m-wallet-card__collapse-inner {
+  overflow: hidden;
+  transform-origin: top center;
+  transform: translateY(-8px) rotateX(-12deg) scale(0.985);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.m-wallet-card__collapse--open > .m-wallet-card__collapse-inner {
+  transform: translateY(0) rotateX(0deg) scale(1);
+}
+
+.m-wallet-card__body {
+  padding-top: 8px;
 }

@@ -4,13 +4,43 @@
       <h1 class="sr-only">{{ t('mobile.alerts.title') }}</h1>
 
       <transition name="m-reveal">
-        <div v-if="searchOpen" class="m-search-wrap">
+        <div v-if="searchOpen" class="m-search-wrap m-search-wrap--with-filters">
           <MSearchBar
             ref="searchBarRef"
             v-model="keyword"
             :placeholder="t('mobile.alerts.searchPlaceholder')"
           />
-          <p class="m-alert-search-scope">{{ t('mobile.alerts.searchScope') }}</p>
+          <div class="m-quick-filters" role="group" :aria-label="t('mobile.common.search')">
+            <button
+              v-for="opt in severityOptions"
+              :key="opt.value || 'all-sev'"
+              type="button"
+              class="m-quick-filter"
+              :class="{
+                'm-quick-filter--active': severityFilter === opt.value,
+                'm-quick-filter--danger': Boolean(opt.value),
+              }"
+              :aria-pressed="severityFilter === opt.value"
+              @click="selectSeverity(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+            <span class="m-quick-filter__sep" aria-hidden="true" />
+            <button
+              v-for="preset in timePresets"
+              :key="preset.value || 'all-time'"
+              type="button"
+              class="m-quick-filter"
+              :class="{ 'm-quick-filter--active': timePreset === preset.value }"
+              :aria-pressed="timePreset === preset.value"
+              @click="selectTimePreset(preset.value)"
+            >
+              {{ preset.label }}
+            </button>
+          </div>
+          <p v-if="!serverTraceId" class="m-alert-search-scope">
+            {{ t('mobile.alerts.searchScope') }}
+          </p>
         </div>
       </transition>
 
@@ -71,7 +101,7 @@
         >
           <div class="m-card__row">
             <div class="m-card__title">
-              {{ row.title || row.alertType }}
+              {{ alertTitle(row) }}
             </div>
             <span :class="['m-chip', severityChipClass(row.severity)]">
               {{ resolveEnumLabel('severity', row.severity) }}
@@ -79,17 +109,17 @@
           </div>
           <div v-if="alertSubtitle(row)" class="m-card__sub">{{ alertSubtitle(row) }}</div>
           <div class="m-card__meta">
-            <div class="m-card__meta-wide m-card__meta-inline">
+            <div>
               <span class="m-card__meta-key">{{ t('common.status') }}</span>
               <span>{{ resolveEnumLabel('alertStatus', row.status) }}</span>
+            </div>
+            <div>
+              <span class="m-card__meta-key">{{ t('mobile.alerts.occurrences') }}</span>
+              <span>{{ row.occurrenceCount }}</span>
             </div>
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.alerts.lastSeen') }}</span>
               <span>{{ fmt(row.lastSeenAt) }}</span>
-            </div>
-            <div class="m-card__meta-wide m-card__meta-inline">
-              <span class="m-card__meta-key">{{ t('mobile.alerts.occurrences') }}</span>
-              <span>{{ row.occurrenceCount }}</span>
             </div>
             <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline m-trace-row">
               <span class="m-card__meta-key">{{ t('common.trace') }}</span>
@@ -170,8 +200,17 @@
         </button>
       </div>
       <div v-if="rows.length > 0 && !loadError" class="m-load-more">
-        <button v-if="hasMore" class="m-btn" :disabled="loading" @click="loadMore">
-          {{ loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore') }}
+        <button
+          v-if="hasMore"
+          type="button"
+          class="m-btn m-load-more__icon-btn"
+          :disabled="loading"
+          :aria-label="loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
+          :title="loading ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
+          @click="loadMore"
+        >
+          <Loader2 v-if="loading" :size="18" class="m-spin" aria-hidden="true" />
+          <ChevronsDown v-else :size="18" aria-hidden="true" />
         </button>
         <span v-else>{{ t('mobile.common.noMore') }}</span>
       </div>
@@ -184,7 +223,15 @@
   import { computed, nextTick, ref, watch } from 'vue'
   import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
-  import { BellOff, ChevronDown, CircleCheck, CircleX, ScanSearch } from '@lucide/vue'
+  import {
+    BellOff,
+    ChevronDown,
+    ChevronsDown,
+    CircleCheck,
+    CircleX,
+    Loader2,
+    ScanSearch,
+  } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'
@@ -197,6 +244,11 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import {
+    isTraceIdInput,
+    resolveTimePresetRange,
+    type MobileTimePreset,
+  } from '@/layout-mobile/mobileSearchUtils'
   import { queryAlertsPage } from '@/api/alertsQuery'
   import { acknowledgeAlert, silenceAlert, closeAlert } from '@/api/alertsCommands'
   import type { ConsoleAlertEventResponse } from '@/types/console-api'
@@ -261,13 +313,55 @@
   }
 
   const keyword = ref('')
+  const severityFilter = ref<'' | 'CRITICAL' | 'ERROR'>('')
+  const timePreset = ref<MobileTimePreset>('')
   const searchOpen = ref(false)
   const searchBarRef = ref<{ focus: () => void } | null>(null)
 
+  const severityOptions = computed<Array<{ value: '' | 'CRITICAL' | 'ERROR'; label: string }>>(
+    () => [
+      { value: '', label: t('mobile.alerts.severityAll') },
+      { value: 'CRITICAL', label: t('mobile.alerts.severityCritical') },
+      { value: 'ERROR', label: t('mobile.alerts.severityError') },
+    ],
+  )
+  const timePresets = computed<Array<{ value: MobileTimePreset; label: string }>>(() => [
+    { value: '', label: t('mobile.alerts.timeAll') },
+    { value: 'today', label: t('mobile.alerts.timeToday') },
+    { value: '7d', label: t('mobile.alerts.time7d') },
+  ])
+
+  const serverTraceId = computed(() => {
+    const trimmed = keyword.value.trim()
+    return isTraceIdInput(trimmed) ? trimmed : ''
+  })
+
+  const topSearchActive = computed(
+    () =>
+      searchOpen.value ||
+      Boolean(keyword.value.trim()) ||
+      Boolean(severityFilter.value) ||
+      Boolean(timePreset.value),
+  )
+
+  function selectSeverity(val: '' | 'CRITICAL' | 'ERROR') {
+    if (severityFilter.value === val) return
+    severityFilter.value = val
+    void load(true)
+  }
+
+  function selectTimePreset(preset: MobileTimePreset) {
+    if (timePreset.value === preset) return
+    timePreset.value = preset
+    void load(true)
+  }
+
+  watch(serverTraceId, (next, prev) => {
+    if (next !== prev) void load(true)
+  })
+
   async function toggleSearch() {
     if (searchOpen.value) {
-      // 收起时清空 keyword,避免「看不见的过滤器」
-      keyword.value = ''
       searchOpen.value = false
     } else {
       searchOpen.value = true
@@ -276,7 +370,7 @@
     }
   }
   useRegisterMobileTopSearch({
-    active: searchOpen,
+    active: topSearchActive,
     label: t('mobile.common.search'),
     toggle: toggleSearch,
   })
@@ -319,8 +413,20 @@
     return fmtDatetime(ts)
   }
 
+  function alertTitle(row: ConsoleAlertEventResponse) {
+    const raw = (row.title || row.alertType || '').trim()
+    if (
+      row.alertType &&
+      raw.endsWith(`: ${row.alertType}`) &&
+      raw.length > row.alertType.length + 2
+    ) {
+      return raw.slice(0, -(row.alertType.length + 2)).trim()
+    }
+    return raw
+  }
+
   function alertSubtitle(row: ConsoleAlertEventResponse) {
-    const title = (row.title || row.alertType || '').trim()
+    const title = alertTitle(row)
     const parts: string[] = []
     if (row.serviceName && !title.includes(row.serviceName)) parts.push(row.serviceName)
     if (row.alertType && !title.includes(row.alertType)) parts.push(row.alertType)
@@ -349,12 +455,23 @@
     return undefined
   }
 
+  function buildServerFilters(status?: string) {
+    const range = resolveTimePresetRange(timePreset.value)
+    const filters: Record<string, string> = {}
+    if (status) filters.status = status
+    if (severityFilter.value) filters.severity = severityFilter.value
+    if (serverTraceId.value) filters.traceId = serverTraceId.value
+    if (range.startDate) filters.startDate = range.startDate
+    if (range.endDate) filters.endDate = range.endDate
+    return Object.keys(filters).length > 0 ? filters : undefined
+  }
+
   async function refreshCounts() {
     const [all, open, acked, closed] = await Promise.all([
-      queryAlertsPage(tenant.tenantId, 1, 1),
-      queryAlertsPage(tenant.tenantId, 1, 1, { status: 'OPEN' }),
-      queryAlertsPage(tenant.tenantId, 1, 1, { status: 'ACKED' }),
-      queryAlertsPage(tenant.tenantId, 1, 1, { status: 'CLOSED' }),
+      queryAlertsPage(tenant.tenantId, 1, 1, buildServerFilters()),
+      queryAlertsPage(tenant.tenantId, 1, 1, buildServerFilters('OPEN')),
+      queryAlertsPage(tenant.tenantId, 1, 1, buildServerFilters('ACKED')),
+      queryAlertsPage(tenant.tenantId, 1, 1, buildServerFilters('CLOSED')),
     ])
     statusTotals.value = {
       ALL: all.total ?? 0,
@@ -375,7 +492,7 @@
         tenant.tenantId,
         requestedPage,
         pageSize,
-        status ? { status } : undefined,
+        buildServerFilters(status),
       )
       page.value = requestedPage
       const next = result.items ?? []
@@ -513,6 +630,9 @@
     position: sticky;
     top: calc(44px + env(safe-area-inset-top, 0px));
     z-index: 9;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
 
   .m-search-wrap :deep(.m-searchbar) {
@@ -527,71 +647,93 @@
   .m-trace-row__id {
     flex: 1;
     min-width: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-align: end;
     font-size: 11.5px;
     color: var(--ios-label-secondary);
   }
 
   .m-alert-search-scope {
-    margin: 6px 4px 2px;
-    color: var(--ios-label-secondary);
-    font-size: 12px;
-    line-height: 1.4;
+    margin: 3px 6px 0;
+    color: var(--ios-label-tertiary);
+    font-size: 11px;
+    line-height: 1.35;
   }
 
-  /* 同类折叠告警主卡：底部 4px 轻叠卡边缘暗示，提示下方叠有同组记录 */
+  /* 同类折叠告警主卡：经典 iOS 通知堆叠双层叠卡层次，一眼识别下方叠有同组告警 */
   .m-card--stacked {
-    margin-bottom: 4px;
+    margin-bottom: 12px;
+    z-index: 2;
   }
 
   .m-card--stacked::after {
     content: '';
     position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: -5px;
-    height: 4px;
-    border-radius: 0 0 12px 12px;
-    background: color-mix(in srgb, var(--ios-bg-elevated) 68%, transparent);
-    border: 1px solid var(--m-border-subtle);
+    left: 10px;
+    right: 10px;
+    bottom: -7px;
+    height: 7px;
+    border-radius: 0 0 14px 14px;
+    background: color-mix(in srgb, var(--ios-bg-elevated) 84%, var(--ios-bg-grouped));
+    border: 1px solid color-mix(in srgb, var(--m-border) 92%, transparent);
     border-top: none;
+    box-shadow:
+      0 4px 10px rgb(15 23 42 / 10%),
+      0 5px 0 -2px color-mix(in srgb, var(--ios-bg-elevated) 62%, var(--ios-bg-grouped)),
+      0 6px 0 -2px color-mix(in srgb, var(--m-border) 72%, transparent);
     pointer-events: none;
   }
 
-  /* 同类告警折叠按钮：带轻边框、图标与悬停/按压态，明确传达可点击展开 */
+  :global(html.dark) .m-card--stacked::after {
+    background: color-mix(in srgb, var(--ios-bg-elevated) 82%, #000 18%);
+    border-color: rgb(255 255 255 / 13%);
+    box-shadow:
+      0 6px 14px rgb(0 0 0 / 36%),
+      0 5px 0 -2px color-mix(in srgb, var(--ios-bg-elevated) 64%, #000 36%),
+      0 6px 0 -2px rgb(255 255 255 / 10%);
+  }
+
+  /* 同类告警折叠条：克制居中的中性轻胶囊，不抢主告警卡片视觉层级 */
   .m-group-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    width: 100%;
-    min-height: 36px;
-    margin: -4px 0 4px;
+    align-self: center;
+    gap: 4px;
+    width: auto;
+    min-height: 28px;
+    margin: -2px auto 4px;
     padding: 0 14px;
-    border: 1px solid color-mix(in srgb, var(--ios-blue) 22%, var(--m-border));
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--ios-blue) 7%, var(--ios-bg-elevated));
-    color: var(--ios-blue);
+    border: 1px solid var(--m-border-subtle);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ios-bg-elevated) 72%, transparent);
+    color: var(--ios-label-secondary);
     font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 500;
     cursor: pointer;
     transition:
       background 0.15s ease,
       border-color 0.15s ease,
-      transform 0.1s ease,
-      opacity 0.12s ease;
+      color 0.15s ease,
+      transform 0.1s ease;
+  }
+
+  :global(html.dark) .m-group-toggle {
+    border-color: rgb(255 255 255 / 8%);
+    background: color-mix(in srgb, var(--ios-bg-elevated) 76%, transparent);
   }
 
   .m-group-toggle:hover {
-    background: color-mix(in srgb, var(--ios-blue) 13%, var(--ios-bg-elevated));
-    border-color: color-mix(in srgb, var(--ios-blue) 36%, var(--m-border));
+    background: color-mix(in srgb, var(--ios-blue) 8%, var(--ios-bg-elevated));
+    border-color: color-mix(in srgb, var(--ios-blue) 26%, var(--m-border));
+    color: var(--ios-blue);
   }
 
   .m-group-toggle:active {
-    transform: scale(0.985);
+    transform: scale(0.96);
     opacity: 0.85;
   }
 

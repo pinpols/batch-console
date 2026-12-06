@@ -675,7 +675,10 @@
   const calendarMiniVisible = ref(false)
   const windowMiniVisible = ref(false)
 
-  const jobId = computed(() => Number(route.params.id))
+  const jobId = computed(() => {
+    if (route.path && !route.path.startsWith('/jobs/')) return 0
+    return Number(route.params.id)
+  })
   const tenantId = computed(() => String(route.query.tenantId || tenant.tenantId))
   const pageTitle = computed(() =>
     job.value
