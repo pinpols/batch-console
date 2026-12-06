@@ -25,7 +25,7 @@
               {{ resolveEnumLabel('instanceStatus', row.instanceStatus) }}
             </span>
           </div>
-          <div class="m-card__sub">
+          <div class="m-card__sub m-detail-sub-row">
             <button
               type="button"
               class="m-copy-text m-mono"
@@ -33,6 +33,15 @@
               @click.stop="copy(row.instanceNo, 'instanceNo')"
             >
               {{ row.instanceNo }}
+            </button>
+            <button
+              type="button"
+              class="m-inline-pill"
+              :aria-label="t('mobile.common.shareSummary')"
+              @click="shareJobSummary"
+            >
+              <Share2 :size="12" aria-hidden="true" />
+              <span>{{ t('mobile.common.shareSummary') }}</span>
             </button>
           </div>
           <div class="m-card__meta">
@@ -239,13 +248,14 @@
 
 <script setup lang="ts">
   import { jobInstanceTriggerSource } from '@/utils/jobInstanceTrigger'
-  import { computed, ref, watch } from 'vue'
+  import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
   import { usePermission } from '@/composables/usePermission'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { OctagonX, Pause, Play, RotateCcw, ScrollText } from '@lucide/vue'
+  import { OctagonX, Pause, Play, RotateCcw, ScrollText, Share2 } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
+  import { useMobileShare } from '@/layout-mobile/useMobileShare'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAutoRefresh } from '@/composables/useAutoRefresh'
@@ -275,6 +285,21 @@
   const tenant = useTenantStore()
   const { canWriteSystem } = usePermission()
   const { copy } = useCopy()
+  const { shareDiagnosticSummary } = useMobileShare()
+
+  function shareJobSummary() {
+    if (!row.value) return
+    const item = row.value
+    const statusLabel = resolveEnumLabel('instanceStatus', item.instanceStatus)
+    void shareDiagnosticSummary({
+      title: `${item.jobCode} (${statusLabel})`,
+      lines: [
+        `${t('mobile.appBar.tenant')}: ${tenant.tenantId} · ${t('mobile.jobs.bizDate')}: ${item.bizDate}`,
+        `${t('mobile.jobs.instanceNo')}: ${item.instanceNo}`,
+        item.traceId ? `${t('mobile.jobs.traceId')}: ${item.traceId}` : null,
+      ],
+    })
+  }
   const goBack = useSmartBack('/m/jobs')
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
@@ -380,7 +405,20 @@
     if (target && !stepsLoading.value) void loadSteps(target.id, target.tenantId, loadGeneration)
   }
 
+  const isPageActive = ref(true)
+  onActivated(() => {
+    isPageActive.value = true
+  })
+  onDeactivated(() => {
+    isPageActive.value = false
+  })
+
+  function isJobDetailRoute() {
+    return !route.path || route.path.startsWith('/m/jobs/')
+  }
+
   async function load() {
+    if (!isPageActive.value || !isJobDetailRoute()) return
     const generation = ++loadGeneration
     const id = instanceId()
     const expectedTenant = tenant.tenantId
@@ -604,6 +642,18 @@
 </script>
 
 <style scoped>
+  .m-detail-sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .m-detail-sub-row .m-copy-text {
+    flex: 1;
+    min-width: 0;
+  }
+
   .m-detail-load-error,
   .m-step-load-error {
     display: flex;
@@ -613,7 +663,7 @@
   }
 
   .m-section-title {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   .m-step-list {

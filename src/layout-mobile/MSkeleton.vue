@@ -25,6 +25,23 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    /* 120ms 防闪烁延迟：极速接口直接渲染真实内容不闪一帧骨架，慢接口再柔和淡入 */
+    animation: m-skel-delay-in 0.16s ease 0.12s both;
+  }
+
+  @keyframes m-skel-delay-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m-skel {
+      animation: none;
+    }
   }
 
   .m-skel__card {

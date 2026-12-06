@@ -95,19 +95,20 @@
     font-family:
       ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono',
       'Courier New', monospace;
-    font-size: 12.5px;
+    font-size: 12px;
     line-height: 1.6;
     color: var(--color-text-primary);
     background: var(--color-bg-subtle, #fafbfc);
     border: 1px solid var(--color-border-light);
-    border-radius: 8px;
-    padding: 12px 14px;
+    border-radius: 10px;
+    padding: 10px 42px 10px 12px;
     overflow: auto;
     max-height: 480px;
   }
 
   html.dark .json-preview {
     background: rgb(255 255 255 / 3%);
+    border-color: rgb(255 255 255 / 8%);
   }
 
   .json-preview--inline {
@@ -132,30 +133,33 @@
 
   .json-preview__copy {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    background: rgb(255 255 255 / 80%);
-    border: 1px solid var(--color-border-light);
-    border-radius: 6px;
-    width: 26px;
-    height: 26px;
+    top: 8px;
+    right: 8px;
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+    border: 0;
+    border-radius: 8px;
+    width: 28px;
+    height: 28px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: var(--color-text-secondary);
+    color: var(--color-primary);
     z-index: 1;
     transition:
-      color 0.15s ease,
-      border-color 0.15s ease;
+      background-color 0.15s ease,
+      transform 0.12s ease;
   }
 
   .json-preview__copy:hover {
-    color: var(--color-primary);
-    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  }
+
+  .json-preview__copy:active {
+    transform: scale(0.92);
   }
 
   html.dark .json-preview__copy {
-    background: rgb(0 0 0 / 30%);
+    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
   }
 </style>

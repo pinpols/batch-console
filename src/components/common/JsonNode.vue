@@ -9,26 +9,29 @@
       class="json-node__toggle"
       role="button"
       tabindex="0"
+      :aria-expanded="open"
       @click="open = !open"
       @keydown.enter.prevent="open = !open"
       @keydown.space.prevent="open = !open"
     >
-      <span class="json-node__arrow">{{ open ? '▾' : '▸' }}</span>
+      <span class="json-node__arrow" :class="{ 'json-node__arrow--open': open }">▸</span>
       <span class="json-node__bracket">{{ kind === 'array' ? '[' : '{' }}</span>
       <span v-if="!open" class="json-node__summary">
-        {{ entries.length }} {{ kind === 'array' ? 'items' : 'keys' }}
+        {{ collapsedSummary }}
       </span>
       <span v-if="!open" class="json-node__bracket">{{ kind === 'array' ? ']' : '}' }}</span>
     </span>
     <template v-if="open">
-      <div v-for="(entry, idx) in entries" :key="entry.key" class="json-node__row">
-        <span class="json-node__indent" :style="{ width: `${(depth + 1) * 14}px` }" />
-        <span v-if="kind === 'object'" class="json-node__key">"{{ entry.key }}"</span>
-        <span v-if="kind === 'object'" class="json-node__colon">:&nbsp;</span>
-        <JsonNode :value="entry.value" :depth="depth + 1" :is-last="idx === entries.length - 1" />
+      <div class="json-node__children">
+        <div v-for="(entry, idx) in entries" :key="entry.key" class="json-node__row">
+          <template v-if="kind === 'object'">
+            <span class="json-node__key">"{{ entry.key }}"</span>
+            <span class="json-node__colon">:&nbsp;</span>
+          </template>
+          <JsonNode :value="entry.value" :depth="depth + 1" :is-last="idx === entries.length - 1" />
+        </div>
       </div>
       <div class="json-node__row json-node__row--close">
-        <span class="json-node__indent" :style="{ width: `${depth * 14}px` }" />
         <span class="json-node__bracket">{{ kind === 'array' ? ']' : '}' }}</span>
       </div>
     </template>
@@ -87,11 +90,36 @@
     }
     return []
   })
+
+  function previewScalar(val: unknown): string {
+    if (val === null || typeof val === 'undefined') return 'null'
+    if (typeof val === 'string') return val.length > 22 ? `${val.slice(0, 22)}…` : val
+    if (typeof val === 'number' || typeof val === 'boolean') return String(val)
+    if (Array.isArray(val)) return `[${val.length}]`
+    return '{…}'
+  }
+
+  const collapsedSummary = computed(() => {
+    const countLabel = `${entries.value.length} ${kind.value === 'array' ? 'items' : 'keys'}`
+    if (entries.value.length === 0) return countLabel
+    const preview = entries.value
+      .slice(0, 2)
+      .map((entry) =>
+        kind.value === 'object'
+          ? `${entry.key}: ${previewScalar(entry.value)}`
+          : previewScalar(entry.value),
+      )
+      .join(', ')
+    const suffix = entries.value.length > 2 ? ', …' : ''
+    return `${countLabel} · ${preview}${suffix}`
+  })
 </script>
 
 <style scoped>
   .json-node__group {
     display: block;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .json-node__toggle {
@@ -99,7 +127,17 @@
     align-items: center;
     cursor: pointer;
     user-select: none;
-    gap: 2px;
+    gap: 3px;
+    min-height: 22px;
+    max-width: 100%;
+    padding: 1px 6px 1px 2px;
+    border-radius: 6px;
+    transition: background-color 0.14s ease;
+  }
+
+  .json-node__toggle:hover,
+  .json-node__toggle:active {
+    background: color-mix(in srgb, var(--color-primary) 9%, transparent);
   }
 
   .json-node__toggle:hover .json-node__arrow {
@@ -107,35 +145,52 @@
   }
 
   .json-node__arrow {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 12px;
     color: var(--color-text-tertiary);
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1;
+    flex-shrink: 0;
+    transition: transform 0.16s ease;
+  }
+
+  .json-node__arrow--open {
+    transform: rotate(90deg);
   }
 
   .json-node__bracket {
     color: var(--color-text-secondary);
     font-weight: 600;
+    flex-shrink: 0;
   }
 
   .json-node__summary {
-    margin: 0 4px;
+    margin: 0 3px;
     color: var(--color-text-tertiary);
-    font-style: italic;
     font-size: 11.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .json-node__children {
+    margin-left: 7px;
+    padding-left: 11px;
+    border-left: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
   }
 
   .json-node__row {
-    display: flex;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    min-height: 1.6em;
+    display: block;
+    min-height: 1.55em;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
   }
 
-  .json-node__indent {
-    display: inline-block;
-    flex-shrink: 0;
+  .json-node__row--close {
+    padding-left: 2px;
   }
 
   .json-node__key {
