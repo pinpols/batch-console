@@ -133,9 +133,8 @@
       "
     />
 
-    <el-drawer
-      :append-to-body="true"
-      v-model="secretDetailVisible"
+    <DetailDrawer
+      v-model:visible="secretDetailVisible"
       :title="t('configSecretsTab.drawerTitle')"
       size="640px"
     >
@@ -173,11 +172,12 @@
           <JsonPreview :data="secretDetail" />
         </el-descriptions-item>
       </el-descriptions>
-    </el-drawer>
+    </DetailDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { ref, computed, watch } from 'vue'
   import { useI18n } from 'vue-i18n'

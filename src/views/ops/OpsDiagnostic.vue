@@ -1026,7 +1026,7 @@
   }
 
   .diag-card__time {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
   }
 
@@ -1101,7 +1101,7 @@
 
   .diag-card__result :deep(.diag-mini-table .mono) {
     font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, monospace;
-    font-size: 11.5px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-primary);
   }
 

@@ -299,7 +299,7 @@
               :title="t('jobDefinitionWizard.reviewDisabledHint')"
             />
             <JobConfigBasicSection :job="reviewJob" :execution-mode-label="form.executionMode" />
-            <el-descriptions :column="2" border size="small" class="bundle-summary">
+            <el-descriptions :column="3" border size="small" class="bundle-summary">
               <el-descriptions-item :label="t('jobDefinitionWizard.selectChannelLabel')">
                 {{ summarizeCount(selectedChannelIds.length, fileChannelsJson) }}
                 <div v-if="selectedReview.channels.length" class="bundle-summary__selection">
@@ -947,7 +947,7 @@
   .wizard-layout {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 16px;
     align-items: stretch;
     width: 100%;
     max-width: 1120px;

@@ -209,9 +209,8 @@
       </aside>
     </div>
 
-    <el-drawer
-      :append-to-body="true"
-      v-model="governanceVisible"
+    <DetailDrawer
+      v-model:visible="governanceVisible"
       :title="t('configReleaseList.governanceCatalog')"
       size="760px"
     >
@@ -259,7 +258,7 @@
           </template>
         </el-table-column>
       </el-table>
-    </el-drawer>
+    </DetailDrawer>
 
     <FormDrawer
       v-model:visible="createVisible"
@@ -343,9 +342,8 @@
       </el-form>
     </FormDrawer>
 
-    <el-drawer
-      :append-to-body="true"
-      v-model="depsVisible"
+    <DetailDrawer
+      v-model:visible="depsVisible"
       :title="t('configReleaseList.depsTitle')"
       size="640px"
     >
@@ -356,7 +354,7 @@
         />
         <JsonPreview v-else class="release-json" :data="depsData" />
       </div>
-    </el-drawer>
+    </DetailDrawer>
 
     <el-dialog
       v-model="diffVisible"
@@ -452,9 +450,8 @@
       </div>
     </el-dialog>
 
-    <el-drawer
-      :append-to-body="true"
-      v-model="detailVisible"
+    <DetailDrawer
+      v-model:visible="detailVisible"
       :title="t('configReleaseList.detailTitle')"
       size="640px"
     >
@@ -481,7 +478,7 @@
           <JsonPreview :data="detail" />
         </el-collapse-item>
       </el-collapse>
-    </el-drawer>
+    </DetailDrawer>
   </PageContainer>
 </template>
 
@@ -527,6 +524,7 @@
   import PageHeader from '@/components/common/PageHeader.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
   import CopyableText from '@/components/common/CopyableText.vue'

@@ -10,12 +10,12 @@ interface NodeSize {
   height: number
 }
 
-const DEFAULT_NODE_SIZE: NodeSize = { width: 140, height: 60 }
-const NODE_GAP = 28
+const DEFAULT_NODE_SIZE: NodeSize = { width: 220, height: 68 }
+const NODE_GAP = 32
 
 export function designerNodeSize(type: DesignerNodeType): NodeSize {
-  if (type === 'START' || type === 'END') return { width: 60, height: 60 }
-  if (type === 'GATEWAY') return { width: 80, height: 80 }
+  if (type === 'START' || type === 'END') return { width: 128, height: 46 }
+  if (type === 'GATEWAY') return { width: 188, height: 64 }
   return DEFAULT_NODE_SIZE
 }
 

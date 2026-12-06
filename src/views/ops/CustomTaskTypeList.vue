@@ -106,15 +106,14 @@
       </ProTable>
     </SectionCard>
 
-    <el-drawer
-      v-model="detailOpen"
+    <DetailDrawer
+      v-model:visible="detailOpen"
       :title="
         detailRow
           ? t('customTaskTypeList.detailTitle', { code: detailRow.taskTypeCode })
           : t('customTaskTypeList.detailTitleFallback')
       "
       size="720px"
-      direction="rtl"
     >
       <div v-if="detailRow" class="ctt-detail">
         <el-descriptions :column="1" border size="small">
@@ -174,11 +173,12 @@
           :image-size="60"
         />
       </div>
-    </el-drawer>
+    </DetailDrawer>
   </component>
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   defineProps<{ embedded?: boolean }>()
   import { ref, computed } from 'vue'
   import { useI18n } from 'vue-i18n'

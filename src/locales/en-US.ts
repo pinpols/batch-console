@@ -322,16 +322,15 @@ const messages: Messages = {
     legendConnectTo: 'connect to target',
     legendLeftAnchor: 'left anchor',
     legendPanTail: '; drag empty area to pan the canvas.',
-    canvasHintTail1:
-      'Drag from library to add · drag empty area to pan · drag minimap viewport in lower-right ·',
+    canvasHintTail1: 'Drag from the library, pan the canvas, or drag the minimap.',
     canvasHintTail2: '+ wheel to zoom · right-click node/edge for quick actions ·',
     canvasHintDelete: 'to delete ·',
     canvasHintShiftKey: 'to quick-add downstream',
   },
-  // Workflow DAG 设计器文案。
-  // 与 `workflowDesigner` 分开命名；后者为当前构建未使用的历史键。
   workflowDesignerSearch: {
-    placeholder: 'Search nodes…',
+    showLabels: 'Show labels',
+    hideLabels: 'Hide labels',
+    placeholder: 'Search by linked job name',
     noMatch: 'No matching node',
     noData: 'No nodes on canvas',
   },
@@ -350,8 +349,7 @@ const messages: Messages = {
     title: 'Workflow designer',
     paletteTitle: 'Add step',
     paletteAriaLabel: 'Choose a node type to add it to the workflow',
-    paletteAddHint:
-      'Select a node or edge, then choose a type; connections and layout are automatic',
+    paletteAddHint: 'Drag a node onto the canvas, or click to append automatically',
     canvasAriaLabel: 'Workflow DAG canvas',
     minimapAriaLabel: 'Canvas minimap',
     toolbarAriaLabel: 'Designer toolbar',
@@ -368,9 +366,7 @@ const messages: Messages = {
     saveSpikeToast: 'Snapshot generated. Submit to save.',
     mermaidDialogTitle: 'Mermaid export',
   },
-  // Workflow DAG 设计器预览能力。
   workflowDesignerMvp,
-  // 工作流 DAG 设计器的完善阶段，参见 file-batch-system/docs/design/workflow-dag-designer.md §Polish FE。
   workflowDesignerPolish: {
     actionQuickPalette: 'Quick palette',
     actionTemplates: 'Templates',
@@ -386,6 +382,14 @@ const messages: Messages = {
     templateFanOutDesc: 'GATEWAY dispatches to 3 independent ENDs',
     templateFanIn: 'Fan-out + merge',
     templateFanInDesc: 'Two JOB paths from GATEWAY merge into a shared END',
+    templateConditionalBranch: 'Conditional branch',
+    templateConditionalBranchDesc:
+      'GATEWAY routes by CONDITION expressions to different jobs then merges',
+    templateFailureCompensation: 'Failure fallback',
+    templateFailureCompensationDesc:
+      'Primary job exits on SUCCESS or routes via FAILURE edge to compensation',
+    templateNOfJoin: 'N-of-M join gateway',
+    templateNOfJoinDesc: '3 parallel jobs converge at an N_OF (2/3) gateway before summary job',
     templateStats: '{nodes} nodes · {edges} edges',
     templateOverwriteTitle: 'Overwrite current canvas?',
     templateOverwriteChanged:
@@ -425,9 +429,11 @@ const messages: Messages = {
     diffStatus_modified: 'Modified',
     diffStatus_unchanged: 'Unchanged',
   },
-  // 工作流 DAG 设计器的 JSON 同步底部页签。
   workflowDesignerJson: {
     toolbarButton: 'JSON',
+    codeToolbarButton: 'Code',
+    mermaidTab: 'Mermaid',
+    mermaidHint: 'Live Mermaid flowchart code ready to copy into docs or reviews',
     panelTitle: 'JSON sync',
     placeholder: 'Edit then blur or pause 500ms to apply to canvas',
     parseError: 'JSON parse error: {msg}',

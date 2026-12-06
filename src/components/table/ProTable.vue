@@ -3,7 +3,11 @@
     <div v-if="$slots.query" class="pro-table__query">
       <slot name="query" />
     </div>
-    <div v-if="$slots.toolbar || showColumnSettingsControl" class="pro-table__toolbar">
+    <div
+      v-if="$slots.toolbar || showColumnSettingsControl"
+      class="pro-table__toolbar"
+      :class="{ 'pro-table__toolbar--col-only': !$slots.toolbar && showColumnSettingsControl }"
+    >
       <slot name="toolbar" />
       <!-- 列设置:仅在传入 columnConfigId + columnDefs 时渲染,默认行为零变化 -->
       <div v-if="showColumnSettingsControl" class="pro-table__col-settings">
@@ -461,6 +465,17 @@
 
   .pro-table__toolbar:has(> *) {
     margin-bottom: 10px;
+  }
+
+  .pro-table__toolbar--col-only:has(> *) {
+    margin-top: -4px;
+    margin-bottom: 6px;
+  }
+
+  .pro-table__toolbar--col-only :deep(.el-button--small) {
+    min-height: 24px;
+    padding: 3px 9px;
+    font-size: var(--font-size-xs);
   }
 
   .pro-table__col-settings {

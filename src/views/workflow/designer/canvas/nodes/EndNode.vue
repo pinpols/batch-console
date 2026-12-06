@@ -1,73 +1,107 @@
 <script setup lang="ts">
   import { computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { Handle, Position, type NodeProps } from '@vue-flow/core'
+  import { Square, Trash2 } from '@lucide/vue'
   import { useDesignerStore } from '../../store/useDesignerStore'
   import type { DesignerNode } from '../../types'
+  import { FLOW_QUICK_ACTIONS_KEY } from '../flowLayout'
+
+  const props = defineProps<NodeProps<DesignerNode>>()
 
   const { t } = useI18n()
   const store = useDesignerStore()
-  const getNode = inject<(() => { getData?: () => DesignerNode | undefined }) | null>(
-    'getNode',
-    null,
-  )
-  const data = getNode?.()?.getData?.()
-  const hasError = computed(() => (data?.id ? store.errorNodeIds.has(data.id) : false))
-  const isSelected = computed(() => (data?.id ? store.selectedIds.has(data.id) : false))
+  const quickActions = inject(FLOW_QUICK_ACTIONS_KEY, null)
+
+  const liveNode = computed(() => store.nodes.find((n) => n.id === props.id) ?? props.data)
+  const displayName = computed(() => {
+    const n = liveNode.value
+    if (n?.nodeName && n.nodeName !== n.nodeCode) return n.nodeName
+    return t('workflowDesignerSpike.nodeEnd')
+  })
+  const hasError = computed(() => store.errorNodeIds.has(props.id))
+  const isSelected = computed(() => props.selected || store.selectedIds.has(props.id))
 </script>
 
 <template>
   <div
-    class="designer-node designer-node--end"
-    :class="{ 'designer-node--error': hasError, 'designer-node--selected': isSelected }"
+    class="designer-node wf-pill wf-pill--end"
+    :class="{ 'wf-pill--error': hasError, 'wf-pill--selected': isSelected }"
+    :data-cell-id="props.id"
     role="img"
     :aria-label="t('workflowDesignerSpike.nodeEnd')"
   >
-    <span class="designer-node__badge">{{ t('workflowDesignerSpike.nodeEnd') }}</span>
-    <span v-if="data?.nodeName" class="designer-node__label" :title="data.nodeName">
-      {{ data.nodeName }}
+    <Handle id="top" type="target" :position="Position.Top" class="wf-handle" />
+    <Handle id="left" type="target" :position="Position.Left" class="wf-handle" />
+    <Handle id="bottom" type="target" :position="Position.Bottom" class="wf-handle" />
+
+    <span class="wf-pill__icon" aria-hidden="true">
+      <Square :size="11" fill="currentColor" />
     </span>
+    <span class="wf-pill__text" :title="displayName">
+      {{ displayName }}
+    </span>
+    <button
+      v-if="isSelected && store.editable"
+      type="button"
+      class="wf-node-delete nodrag nopan"
+      :title="t('workflowDesignerMvp.deleteNodeAction')"
+      :aria-label="t('workflowDesignerMvp.deleteNodeAction')"
+      @click.stop="quickActions?.deleteNode(props.id, $event)"
+    >
+      <Trash2 :size="12" aria-hidden="true" />
+    </button>
   </div>
 </template>
 
 <style scoped>
-  .designer-node {
-    width: 100%;
-    height: 100%;
+  .wf-pill {
+    position: relative;
+    width: 128px;
+    height: 46px;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    font-size: 12px;
-    color: #fff;
+    gap: 8px;
+    padding: 6px 14px 6px 8px;
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    border: 1.5px solid color-mix(in srgb, var(--wf-node-end) 48%, var(--color-border));
+    box-shadow: var(--shadow-sm);
+    color: var(--color-text-primary);
     user-select: none;
-  }
-  .designer-node--end {
-    background: var(--wf-node-end);
-    border: 2px solid var(--wf-node-end);
     transition:
-      box-shadow 0.12s ease,
-      border-color 0.12s ease;
+      border-color 0.16s ease,
+      box-shadow 0.18s ease;
   }
-  .designer-node--end:hover {
-    box-shadow: 0 0 0 3px var(--wf-node-end-light);
+  .wf-pill:hover {
+    border-color: var(--wf-node-end);
+    box-shadow: var(--shadow-card);
   }
-  .designer-node--selected {
-    box-shadow: 0 0 0 4px var(--color-primary-light-8) !important;
+  .wf-pill--selected {
+    border-color: var(--color-primary) !important;
+    box-shadow: 0 0 0 3px var(--color-primary-light-8) !important;
   }
-  .designer-node--error {
-    border-color: var(--color-text-primary, #303133) !important;
+  .wf-pill--error {
+    border-color: var(--wf-node-error) !important;
     box-shadow: 0 0 0 3px var(--wf-node-error-light);
   }
-  .designer-node__badge {
-    font-weight: 600;
+  .wf-pill__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: color-mix(in srgb, var(--wf-node-end) 16%, transparent);
+    color: var(--wf-node-end);
   }
-  .designer-node__label {
-    max-width: 48px;
+  .wf-pill__text {
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11px;
-    opacity: 0.9;
   }
 </style>

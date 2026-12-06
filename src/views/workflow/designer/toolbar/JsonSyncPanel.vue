@@ -16,9 +16,11 @@
   import { computed, nextTick, ref, watch, onBeforeUnmount } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import { Check, Copy, X } from '@lucide/vue'
   import { useDesignerStore } from '../store/useDesignerStore'
   import { graphToDefinition } from '../codec/graphToDefinition'
   import { definitionToGraph } from '../codec/definitionToGraph'
+  import { exportMermaid } from '../codec/mermaidExporter'
   import type { WorkflowDefinitionJson } from '../types'
 
   const props = withDefaults(
@@ -235,6 +237,27 @@
     tryApplyToStore(jsonText.value)
   }
 
+  const activeTab = ref<'json' | 'mermaid'>('json')
+  const copied = ref(false)
+  let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
+  const mermaidText = computed(() => exportMermaid(store.snapshot))
+
+  async function copyActiveCode() {
+    const content = activeTab.value === 'mermaid' ? mermaidText.value : jsonText.value
+    try {
+      await navigator.clipboard.writeText(content)
+      copied.value = true
+      if (copiedTimer) clearTimeout(copiedTimer)
+      copiedTimer = setTimeout(() => {
+        copied.value = false
+      }, 1600)
+      ElMessage.success(t('common.copied'))
+    } catch {
+      ElMessage.warning(t('common.copyFailed'))
+    }
+  }
+
   defineExpose({ flushDraft, hasDraft, discardDraft, getDraftState })
 
   function toggle() {
@@ -246,29 +269,63 @@
   onBeforeUnmount(() => {
     compositionGeneration += 1
     if (debounceTimer) clearTimeout(debounceTimer)
+    if (copiedTimer) clearTimeout(copiedTimer)
   })
 </script>
 
 <template>
   <section class="json-sync-panel" :aria-expanded="expanded" @input.capture="onNativeInput">
-    <header
-      class="json-sync-panel__header"
-      role="button"
-      tabindex="0"
-      :aria-label="t('workflowDesignerJson.panelTitle')"
-      @click="toggle"
-      @keydown.enter.prevent="toggle"
-      @keydown.space.prevent="toggle"
-    >
-      <span class="json-sync-panel__caret">{{ expanded ? '▼' : '▶' }}</span>
-      <span class="json-sync-panel__title">{{ t('workflowDesignerJson.panelTitle') }}</span>
-      <span v-if="parseError" class="json-sync-panel__error-badge">!</span>
+    <header class="json-sync-panel__header">
+      <div class="json-sync-panel__tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          class="json-sync-panel__tab"
+          :class="{ 'is-active': activeTab === 'json' }"
+          :aria-selected="activeTab === 'json'"
+          @click="activeTab = 'json'"
+        >
+          <span>{{ t('workflowDesignerJson.toolbarButton') }}</span>
+          <span v-if="parseError" class="json-sync-panel__error-badge">!</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="json-sync-panel__tab"
+          :class="{ 'is-active': activeTab === 'mermaid' }"
+          :aria-selected="activeTab === 'mermaid'"
+          @click="activeTab = 'mermaid'"
+        >
+          <span>{{ t('workflowDesignerJson.mermaidTab') }}</span>
+        </button>
+      </div>
+      <div class="json-sync-panel__actions">
+        <el-tooltip :content="t('common.copy')" placement="bottom">
+          <el-button
+            text
+            circle
+            size="small"
+            :icon="copied ? Check : Copy"
+            :type="copied ? 'success' : undefined"
+            :aria-label="t('common.copy')"
+            @click="copyActiveCode"
+          />
+        </el-tooltip>
+        <el-button
+          text
+          circle
+          size="small"
+          :icon="X"
+          :aria-label="t('workflowDesignerJson.panelTitle')"
+          @click="toggle"
+        />
+      </div>
     </header>
-    <div v-show="expanded" class="json-sync-panel__body">
+    <div v-show="expanded && activeTab === 'json'" class="json-sync-panel__body">
       <el-input
         :model-value="jsonText"
         type="textarea"
-        :rows="12"
+        :rows="18"
         :placeholder="t('workflowDesignerJson.placeholder')"
         spellcheck="false"
         class="json-sync-panel__textarea"
@@ -300,63 +357,127 @@
         {{ t('workflowDesignerJson.applyTooltip') }}
       </p>
     </div>
+    <div v-show="expanded && activeTab === 'mermaid'" class="json-sync-panel__body">
+      <pre
+        class="json-sync-panel__mermaid"
+        :aria-label="t('workflowDesignerSpike.mermaidDialogTitle')"
+        >{{ mermaidText }}</pre>
+      <p class="json-sync-panel__hint">
+        {{ t('workflowDesignerJson.mermaidHint') }}
+      </p>
+    </div>
   </section>
 </template>
 
 <style scoped>
   .json-sync-panel {
-    border-top: 1px solid var(--color-border);
-    background: var(--color-bg-overlay, #fff);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     font-size: 12px;
   }
   .json-sync-panel__header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
-    padding: 6px 16px;
-    cursor: pointer;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-border-light);
     user-select: none;
-    background: var(--color-fill-light, #fafafa);
   }
-  .json-sync-panel__caret {
-    font-size: 10px;
-    width: 12px;
-    color: var(--color-text-secondary, #909399);
+  .json-sync-panel__tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--color-bg-subtle);
   }
-  .json-sync-panel__title {
+  .json-sync-panel__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: 12.5px;
     font-weight: 600;
-    color: var(--color-text-primary, #303133);
+    cursor: pointer;
+    transition:
+      background-color 0.14s ease,
+      color 0.14s ease,
+      box-shadow 0.14s ease;
+  }
+  .json-sync-panel__tab:hover {
+    color: var(--color-text-primary);
+  }
+  .json-sync-panel__tab.is-active {
+    background: var(--color-bg-card);
+    color: var(--color-text-primary);
+    box-shadow: var(--shadow-sm);
+  }
+  .json-sync-panel__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
   }
   .json-sync-panel__error-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     border-radius: 50%;
-    background: var(--color-danger, #f56c6c);
-    color: #fff;
-    font-size: 10px;
-    font-weight: bold;
+    background: var(--color-danger);
+    color: var(--color-on-status);
+    font-size: 11px;
+    font-weight: 700;
   }
   .json-sync-panel__body {
-    padding: 8px 16px 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    overflow-y: auto;
   }
   .json-sync-panel__textarea :deep(.el-textarea__inner) {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
     font-size: 12px;
+    line-height: 1.55;
+    border-radius: 8px;
+  }
+  .json-sync-panel__mermaid {
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 8px;
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-y: auto;
+    flex: 1 1 auto;
   }
   .json-sync-panel__error {
-    margin: 6px 0 0;
-    color: var(--color-danger, #f56c6c);
+    margin: 8px 0 0;
+    color: var(--color-danger);
     font-size: 12px;
   }
   .json-sync-panel__conflict {
-    color: var(--color-danger, #f56c6c);
+    margin-top: 8px;
+    color: var(--color-danger);
   }
   .json-sync-panel__hint {
-    margin: 6px 0 0;
-    color: var(--color-text-secondary, #909399);
+    margin: 8px 0 0;
+    color: var(--color-text-secondary);
     font-size: 12px;
+    line-height: 1.5;
   }
 </style>

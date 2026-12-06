@@ -3,7 +3,7 @@
     <el-descriptions
       v-if="!overviewOnly"
       :title="t('jobConfigBasic.groupBasic')"
-      :column="isMobile ? 1 : 2"
+      :column="isMobile ? 1 : 3"
       border
       size="small"
       class="config-group"
@@ -32,7 +32,7 @@
 
     <el-descriptions
       :title="t('jobConfigBasic.groupSchedule')"
-      :column="isMobile ? 1 : 2"
+      :column="isMobile ? 1 : 3"
       border
       size="small"
       class="config-group"

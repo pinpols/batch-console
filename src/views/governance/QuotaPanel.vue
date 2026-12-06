@@ -559,7 +559,7 @@
     padding: 1px 8px;
     background: var(--color-bg-subtle);
     border-radius: 10px;
-    font-size: 11.5px;
+    font-size: var(--font-size-xs);
     line-height: 18px;
   }
 
@@ -608,7 +608,7 @@
   }
 
   .kpi__label {
-    font-size: 11.5px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     line-height: 1;
     letter-spacing: 0.02em;

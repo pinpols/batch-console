@@ -186,13 +186,7 @@
       </template>
     </el-dialog>
 
-    <el-drawer
-      :append-to-body="true"
-      v-model="detailVisible"
-      :title="t('apiKeyList.detailTitle')"
-      direction="rtl"
-      size="640px"
-    >
+    <DetailDrawer v-model:visible="detailVisible" :title="t('apiKeyList.detailTitle')" size="640px">
       <el-descriptions v-if="detail" :column="1" border size="small">
         <el-descriptions-item :label="t('common.id')">{{ detail.id }}</el-descriptions-item>
         <el-descriptions-item :label="t('apiKeyList.colName')">
@@ -217,11 +211,12 @@
           <JsonPreview :data="detail" />
         </el-descriptions-item>
       </el-descriptions>
-    </el-drawer>
+    </DetailDrawer>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import FormDialog from '@/components/common/FormDialog.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { ref, reactive, computed } from 'vue'

@@ -93,10 +93,9 @@
       </el-table>
     </SectionCard>
 
-    <el-drawer
-      v-model="rangeDrawerOpen"
+    <DetailDrawer
+      v-model:visible="rangeDrawerOpen"
       :title="t('batchDayReplay.rangeSubmitTitle')"
-      direction="rtl"
       size="560px"
     >
       <p class="replay-flow-hint">{{ t('batchDayReplay.submitFlowHint') }}</p>
@@ -285,12 +284,11 @@
           @submit="submitRange"
         />
       </template>
-    </el-drawer>
+    </DetailDrawer>
 
-    <el-drawer
-      v-model="operationDrawerOpen"
+    <DetailDrawer
+      v-model:visible="operationDrawerOpen"
       :title="t('batchDayReplay.operationDetailTitle')"
-      direction="rtl"
       size="520px"
     >
       <ReplayStatusSummary v-if="currentOperation" :record="currentOperation" />
@@ -367,7 +365,7 @@
           {{ t('batchDayReplay.cancelBtn') }}
         </el-button>
       </template>
-    </el-drawer>
+    </DetailDrawer>
 
     <!-- 提交工作台弹层：宽屏左右两栏对照参数与影响预演，窄屏自动回落单栏 -->
     <WorkspaceDialog
@@ -720,14 +718,13 @@
     </WorkspaceDialog>
 
     <!-- 详情抽屉 -->
-    <el-drawer
-      v-model="detailDrawerOpen"
+    <DetailDrawer
+      v-model:visible="detailDrawerOpen"
       :title="
         currentSession
           ? t('batchDayReplay.detailTitle', { id: currentSession.id })
           : t('batchDayReplay.detailTitleEmpty')
       "
-      direction="rtl"
       size="720px"
     >
       <div v-if="currentSession">
@@ -865,11 +862,12 @@
           {{ t('batchDayReplay.approveBtn') }}
         </el-button>
       </template>
-    </el-drawer>
+    </DetailDrawer>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
   import { CircleCheck, CircleX, RefreshCw as Refresh, Plus } from '@lucide/vue'
   import StepActionFooter from '@/components/common/StepActionFooter.vue'

@@ -561,7 +561,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: ui-monospace, monospace;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-primary);
   }
 

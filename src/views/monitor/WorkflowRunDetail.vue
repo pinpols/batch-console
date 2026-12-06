@@ -54,7 +54,7 @@
 
     <SectionCard v-if="run">
       <template #header>{{ t('monitor.runDetailMaster') }}</template>
-      <el-descriptions :column="isMobile ? 1 : 2" border>
+      <el-descriptions :column="isMobile ? 1 : 4" border size="small">
         <el-descriptions-item :label="t('monitor.runDetailRunId')">
           {{ run.id }}
         </el-descriptions-item>

@@ -1,29 +1,27 @@
 <script setup lang="ts">
   /**
-   * GATEWAY 节点(菱形)。
-   * 显示真实运行语义：分支出边数，或汇聚 joinMode / threshold。
-   * 红框:store.errorNodeIds 命中时显示(校验失败可视化)。
+   * GATEWAY 节点：现代圆角分叉卡片（左侧琥珀徽章 + 右侧水平策略与名称），支持四向连线。
    */
   import { computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { Handle, Position, type NodeProps } from '@vue-flow/core'
+  import { GitFork, Plus, Trash2 } from '@lucide/vue'
   import { useDesignerStore } from '../../store/useDesignerStore'
   import type { DesignerNode } from '../../types'
+  import { FLOW_QUICK_ACTIONS_KEY } from '../flowLayout'
+
+  const props = defineProps<NodeProps<DesignerNode>>()
 
   const { t } = useI18n()
   const store = useDesignerStore()
-  type GatewayViewData = DesignerNode & { getData?: () => DesignerNode | undefined }
-  const getNode = inject<(() => { getData?: () => GatewayViewData | undefined }) | null>(
-    'getNode',
-    null,
-  )
-  const viewData = getNode?.()?.getData?.()
-  const data = computed(() => viewData?.getData?.() ?? viewData)
+  const quickActions = inject(FLOW_QUICK_ACTIONS_KEY, null)
+
+  const liveNode = computed(() => store.nodes.find((n) => n.id === props.id) ?? props.data)
   const semanticLabel = computed(() => {
-    const nodeId = data.value?.id ?? data.value?.nodeCode
-    if (!nodeId) return 'GATEWAY'
+    const nodeId = props.id
     const incoming = store.edges.filter((edge) => edge.target === nodeId).length
     const outgoing = store.edges.filter((edge) => edge.source === nodeId).length
-    const attrs = (data.value?.attrs ?? {}) as Record<string, unknown>
+    const attrs = (liveNode.value?.attrs ?? {}) as Record<string, unknown>
     const rawMode = String(attrs.joinMode ?? 'ALL')
     const mode = rawMode.toUpperCase()
     if (incoming >= 2) {
@@ -36,86 +34,160 @@
     if (outgoing >= 2) return `FORK ${outgoing}`
     return 'GATEWAY'
   })
-  const hasError = computed(() => {
-    const nodeId = data.value?.id ?? data.value?.nodeCode
-    return nodeId ? store.errorNodeIds.has(nodeId) : false
+  const customName = computed(() => {
+    const n = liveNode.value
+    return n?.nodeName && n.nodeName !== n.nodeCode ? n.nodeName : ''
   })
-  const isSelected = computed(() => {
-    const nodeId = data.value?.id ?? data.value?.nodeCode
-    return nodeId ? store.selectedIds.has(nodeId) : false
-  })
+  const hasError = computed(() => store.errorNodeIds.has(props.id))
+  const isSelected = computed(() => props.selected || store.selectedIds.has(props.id))
+  const isVertical = computed(() => quickActions?.getLayoutDirection() === 'TB')
+
+  let downX = 0
+  let downY = 0
+  function onPlusPointerDown(ev: PointerEvent) {
+    downX = ev.clientX
+    downY = ev.clientY
+  }
+  function onPlusClick(ev: MouseEvent) {
+    if (!store.editable) return
+    if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 5) return
+    quickActions?.openNodeAppend(props.id, ev)
+  }
 </script>
 
 <template>
   <div
-    class="designer-gateway"
-    :class="{ 'designer-gateway--error': hasError, 'designer-gateway--selected': isSelected }"
+    class="designer-gateway wf-gateway"
+    :class="{ 'wf-gateway--error': hasError, 'wf-gateway--selected': isSelected }"
+    :data-cell-id="props.id"
     role="img"
     :aria-label="t('workflowDesignerMvp.nodeGateway')"
   >
-    <div class="designer-gateway__diamond">
-      <div class="designer-gateway__inner">
-        <span class="designer-gateway__strategy">
-          {{ semanticLabel }}
-        </span>
-        <span class="designer-gateway__label">{{ data?.nodeName || data?.nodeCode || '' }}</span>
-      </div>
+    <Handle id="top" type="source" :position="Position.Top" class="wf-handle" />
+    <Handle
+      id="right"
+      type="source"
+      :position="Position.Right"
+      :class="['wf-handle', { 'wf-handle--plus': !isVertical }]"
+      :title="!isVertical ? t('workflowDesignerMvp.quickAdd.appendAria') : undefined"
+      @pointerdown="onPlusPointerDown"
+      @click.stop="!isVertical && onPlusClick($event)"
+    >
+      <Plus
+        v-if="!isVertical"
+        :size="11"
+        :stroke-width="2.6"
+        class="wf-handle__plus"
+        aria-hidden="true"
+      />
+    </Handle>
+    <Handle
+      id="bottom"
+      type="source"
+      :position="Position.Bottom"
+      :class="['wf-handle', { 'wf-handle--plus': isVertical }]"
+      :title="isVertical ? t('workflowDesignerMvp.quickAdd.appendAria') : undefined"
+      @pointerdown="onPlusPointerDown"
+      @click.stop="isVertical && onPlusClick($event)"
+    >
+      <Plus
+        v-if="isVertical"
+        :size="11"
+        :stroke-width="2.6"
+        class="wf-handle__plus"
+        aria-hidden="true"
+      />
+    </Handle>
+    <Handle id="left" type="source" :position="Position.Left" class="wf-handle" />
+
+    <span class="wf-gateway__badge" aria-hidden="true">
+      <GitFork :size="15" />
+    </span>
+    <div class="wf-gateway__body">
+      <span class="designer-gateway__strategy wf-gateway__strategy">{{ semanticLabel }}</span>
+      <span v-if="customName" class="wf-gateway__label" :title="customName">
+        {{ customName }}
+      </span>
     </div>
+    <button
+      v-if="isSelected && store.editable"
+      type="button"
+      class="wf-node-delete nodrag nopan"
+      :title="t('workflowDesignerMvp.deleteNodeAction')"
+      :aria-label="t('workflowDesignerMvp.deleteNodeAction')"
+      @click.stop="quickActions?.deleteNode(props.id, $event)"
+    >
+      <Trash2 :size="12" aria-hidden="true" />
+    </button>
   </div>
 </template>
 
 <style scoped>
-  .designer-gateway {
-    width: 100%;
-    height: 100%;
+  .wf-gateway {
+    position: relative;
+    width: 188px;
+    height: 64px;
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--color-bg-card);
+    border: 1.5px solid color-mix(in srgb, var(--wf-node-gateway) 60%, var(--color-border));
+    box-shadow: var(--shadow-sm);
+    color: var(--color-text-primary);
     user-select: none;
+    transition:
+      border-color 0.16s ease,
+      box-shadow 0.18s ease;
   }
-  .designer-gateway__diamond {
-    width: 100%;
-    height: 100%;
-    transform: rotate(45deg);
-    background: var(--wf-node-gateway-light);
-    border: 2px solid var(--wf-node-gateway);
-    display: flex;
+  .wf-gateway:hover {
+    border-color: var(--wf-node-gateway);
+    box-shadow:
+      0 6px 16px color-mix(in srgb, var(--wf-node-gateway) 16%, transparent),
+      var(--shadow-sm);
+  }
+  .wf-gateway--selected {
+    border-color: var(--color-primary) !important;
+    box-shadow:
+      0 0 0 3px var(--color-primary-light-8),
+      var(--shadow-card) !important;
+  }
+  .wf-gateway--error {
+    border-color: var(--wf-node-error) !important;
+    background: color-mix(in srgb, var(--wf-node-error) 6%, var(--color-bg-card)) !important;
+  }
+  .wf-gateway__badge {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition:
-      box-shadow 0.12s ease,
-      border-color 0.12s ease;
-  }
-  .designer-gateway__diamond:hover {
-    box-shadow: 0 0 0 3px var(--wf-node-gateway-light);
-  }
-  .designer-gateway--error .designer-gateway__diamond {
-    border-color: var(--wf-node-error);
-    background: var(--wf-node-error-light);
-  }
-  .designer-gateway--selected .designer-gateway__diamond {
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 4px var(--color-primary-light-8);
-  }
-  .designer-gateway__inner {
-    transform: rotate(-45deg);
-    text-align: center;
-    font-size: 11px;
-    color: #243247;
-  }
-  .designer-gateway__strategy {
-    display: block;
-    font-size: 11px;
-    font-weight: 700;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    background: color-mix(in srgb, var(--wf-node-gateway) 16%, transparent);
     color: var(--wf-node-gateway);
   }
-  .designer-gateway__label {
-    display: block;
-    font-size: 10px;
-    margin-top: 2px;
+  .wf-gateway__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .wf-gateway__strategy {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--wf-node-gateway);
+  }
+  .wf-gateway__label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--color-text-primary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 100%;
   }
 </style>

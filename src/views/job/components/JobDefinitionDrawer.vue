@@ -202,7 +202,7 @@
   }
 
   .jdd__kind {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     letter-spacing: 0.08em;
     color: var(--color-text-tertiary);
@@ -215,7 +215,7 @@
     gap: 5px;
     padding: 2px 8px;
     border-radius: 6px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 500;
     white-space: nowrap;
   }

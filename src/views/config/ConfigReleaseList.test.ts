@@ -77,6 +77,7 @@ const stubs = {
   ListPageQueryBar: pass,
   ElButton: { template: '<button><slot /></button>' },
   ElDrawer: overlay,
+  DetailDrawer: false,
   FormDrawer: false,
   FormSection: false,
   ElDialog: overlay,

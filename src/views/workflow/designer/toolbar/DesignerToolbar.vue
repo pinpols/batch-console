@@ -1,23 +1,24 @@
 <script setup lang="ts">
-  import { computed } from 'vue'
+  import { computed, nextTick, ref } from 'vue'
+  import type { ButtonInstance } from 'element-plus'
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
   import {
     ArrowLeft,
+    ArrowLeftRight,
     RotateCcw as RefreshLeft,
     RotateCw as RefreshRight,
-    ArrowUpDown as Rank,
+    LayoutGrid as Rank,
     ArrowUpDown as Sort,
-    Sparkles as MagicStick,
     Files,
-    MoreHorizontal as More,
-    Share2 as Share,
-    FileText as Document,
+    Code2,
     CircleCheck,
     Check as Select,
     Maximize2,
     Minimize2,
     Settings,
+    Search,
+    Type,
   } from '@lucide/vue'
   import { useDesignerStore } from '../store/useDesignerStore'
   import ShortcutHelpButton from './ShortcutHelpButton.vue'
@@ -26,6 +27,30 @@
   const { t } = useI18n()
   const router = useRouter()
   const store = useDesignerStore()
+  const searchOpen = ref(false)
+  const labelsVisible = ref(false)
+  const labelsToggleText = computed(() =>
+    t(
+      labelsVisible.value
+        ? 'workflowDesignerSearch.hideLabels'
+        : 'workflowDesignerSearch.showLabels',
+    ),
+  )
+  const nodeSearch = ref<InstanceType<typeof NodeSearchBox>>()
+  const searchButton = ref<ButtonInstance>()
+
+  const searchFieldVisible = computed(() => labelsVisible.value || searchOpen.value)
+
+  async function toggleSearch() {
+    searchOpen.value = !searchOpen.value
+    await nextTick()
+    if (searchOpen.value) nodeSearch.value?.focus()
+    else searchButton.value?.ref?.focus()
+  }
+
+  function onSearchEscape() {
+    if (!labelsVisible.value) void toggleSearch()
+  }
 
   // 设计器是全屏路由(无侧边栏),需显式返回入口;回工作流定义列表
   function goBack() {
@@ -76,29 +101,27 @@
     if (command === 'monitoring') emit('openMonitoring')
   }
 
-  function onMoreCommand(command: string) {
-    if (command === 'templates') emit('openTemplateLibrary')
-    if (command === 'mermaid') emit('exportMermaid')
-    if (command === 'json') emit('toggleJson')
-  }
-
-  // 保存按钮在有未保存变更时更醒目(danger pill 语义 = "需要保存")
-  const saveButtonType = computed<'primary' | 'danger'>(() =>
-    store.dirty && props.canSave ? 'danger' : 'primary',
+  // 保存按钮始终保持主色语义，未保存时以小圆点提醒，不再使用危险红（避免与删除/终止混淆）
+  const isDirtySaveable = computed(() => store.dirty && props.canSave)
+  const layoutDirectionIcon = computed(() =>
+    props.layoutDirection === 'LR' ? ArrowLeftRight : Sort,
   )
 </script>
 
 <template>
   <div
     class="designer-toolbar"
+    :class="{ 'designer-toolbar--expanded': labelsVisible }"
     role="toolbar"
     :aria-label="t('workflowDesignerSpike.toolbarAriaLabel')"
   >
     <!-- 分组:返回 -->
     <div class="designer-toolbar__group">
-      <el-button size="small" :icon="ArrowLeft" :title="t('common.backToList')" @click="goBack">
-        <span class="designer-toolbar__btn-text">{{ t('common.backToList') }}</span>
-      </el-button>
+      <el-tooltip :content="t('common.backToList')" placement="bottom">
+        <el-button size="small" :icon="ArrowLeft" @click="goBack">
+          <span class="designer-toolbar__btn-text">{{ t('common.backToList') }}</span>
+        </el-button>
+      </el-tooltip>
     </div>
 
     <el-divider direction="vertical" />
@@ -106,28 +129,34 @@
     <!-- 分组:编辑(undo / redo) -->
     <div class="designer-toolbar__group">
       <el-button-group>
-        <el-button
-          size="small"
-          :icon="RefreshLeft"
-          :disabled="!store.editable || !store.canUndo"
-          :title="t('workflowDesignerSpike.actionUndo')"
-          @click="$emit('undo')"
+        <el-tooltip :content="t('workflowDesignerSpike.actionUndo')" placement="bottom"
+          ><span class="designer-toolbar__trigger">
+            <el-button
+              size="small"
+              :icon="RefreshLeft"
+              :disabled="!store.editable || !store.canUndo"
+              @click="$emit('undo')"
+            >
+              <span class="designer-toolbar__btn-text">{{
+                t('workflowDesignerSpike.actionUndo')
+              }}</span>
+            </el-button>
+          </span></el-tooltip
         >
-          <span class="designer-toolbar__btn-text">{{
-            t('workflowDesignerSpike.actionUndo')
-          }}</span>
-        </el-button>
-        <el-button
-          size="small"
-          :icon="RefreshRight"
-          :disabled="!store.editable || !store.canRedo"
-          :title="t('workflowDesignerSpike.actionRedo')"
-          @click="$emit('redo')"
+        <el-tooltip :content="t('workflowDesignerSpike.actionRedo')" placement="bottom"
+          ><span class="designer-toolbar__trigger">
+            <el-button
+              size="small"
+              :icon="RefreshRight"
+              :disabled="!store.editable || !store.canRedo"
+              @click="$emit('redo')"
+            >
+              <span class="designer-toolbar__btn-text">{{
+                t('workflowDesignerSpike.actionRedo')
+              }}</span>
+            </el-button>
+          </span></el-tooltip
         >
-          <span class="designer-toolbar__btn-text">{{
-            t('workflowDesignerSpike.actionRedo')
-          }}</span>
-        </el-button>
       </el-button-group>
     </div>
 
@@ -136,67 +165,64 @@
     <!-- 分组:布局(auto-layout / layout-direction) -->
     <div class="designer-toolbar__group">
       <el-button-group>
-        <el-button
-          size="small"
-          :icon="Rank"
-          :disabled="!store.editable"
-          :title="t('workflowDesignerSpike.actionAutoLayout')"
-          @click="$emit('autoLayout')"
+        <el-tooltip :content="t('workflowDesignerSpike.actionAutoLayout')" placement="bottom"
+          ><span class="designer-toolbar__trigger">
+            <el-button
+              size="small"
+              :icon="Rank"
+              :disabled="!store.editable"
+              @click="$emit('autoLayout')"
+            >
+              <span class="designer-toolbar__btn-text">{{
+                t('workflowDesignerSpike.actionAutoLayout')
+              }}</span>
+            </el-button>
+          </span></el-tooltip
         >
-          <span class="designer-toolbar__btn-text">{{
-            t('workflowDesignerSpike.actionAutoLayout')
-          }}</span>
-        </el-button>
-        <el-button
-          size="small"
-          :icon="Sort"
-          :disabled="!store.editable"
-          :title="t('workflowDesignerPolish.actionLayoutDirection', { dir: layoutDirection })"
-          @click="$emit('toggleLayoutDirection')"
+        <el-tooltip
+          :content="t('workflowDesignerPolish.actionLayoutDirection', { dir: layoutDirection })"
+          placement="bottom"
+          ><span class="designer-toolbar__trigger">
+            <el-button
+              size="small"
+              :icon="layoutDirectionIcon"
+              :disabled="!store.editable"
+              @click="$emit('toggleLayoutDirection')"
+            >
+              <span class="designer-toolbar__btn-text">{{
+                t('workflowDesignerPolish.actionLayoutDirection', { dir: layoutDirection })
+              }}</span>
+            </el-button>
+          </span></el-tooltip
         >
-          <span class="designer-toolbar__btn-text">{{
-            t('workflowDesignerPolish.actionLayoutDirection', { dir: layoutDirection })
-          }}</span>
-        </el-button>
       </el-button-group>
     </div>
 
     <el-divider direction="vertical" />
 
-    <!-- 分组:视图。快捷添加保留直显，低频工具收进菜单减少工具栏拥挤。 -->
+    <!-- 分组:模板与代码（取消冗余的“更多”下拉，高频入口直显；JSON 与 Mermaid 合并在右侧统一代码面板） -->
     <div class="designer-toolbar__group">
-      <el-button
-        size="small"
-        :icon="MagicStick"
-        :title="t('workflowDesignerPolish.actionQuickPalette')"
-        @click="$emit('openQuickPalette')"
-      >
-        <span class="designer-toolbar__btn-text">{{
-          t('workflowDesignerPolish.actionQuickPalette')
-        }}</span>
-      </el-button>
-      <el-dropdown trigger="click" @command="onMoreCommand">
-        <el-button size="small" :icon="More" :title="t('common.more')">
-          <span class="designer-toolbar__btn-text">{{ t('common.more') }}</span>
+      <el-tooltip :content="t('workflowDesignerPolish.actionTemplates')" placement="bottom">
+        <el-button size="small" :icon="Files" @click="$emit('openTemplateLibrary')">
+          <span class="designer-toolbar__btn-text">{{
+            t('workflowDesignerPolish.actionTemplates')
+          }}</span>
         </el-button>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item command="templates">
-              <el-icon><Files /></el-icon>
-              {{ t('workflowDesignerPolish.actionTemplates') }}
-            </el-dropdown-item>
-            <el-dropdown-item command="mermaid">
-              <el-icon><Share /></el-icon>
-              {{ t('workflowDesignerSpike.actionMermaid') }}
-            </el-dropdown-item>
-            <el-dropdown-item command="json">
-              <el-icon><Document /></el-icon>
-              {{ t('workflowDesignerJson.toolbarButton') }}
-              <span v-if="jsonPanelOpen" class="designer-toolbar__menu-state">●</span>
-            </el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+      </el-tooltip>
+      <el-tooltip :content="t('workflowDesignerJson.codeToolbarButton')" placement="bottom">
+        <el-button
+          size="small"
+          :icon="Code2"
+          :type="jsonPanelOpen ? 'primary' : undefined"
+          :plain="jsonPanelOpen"
+          :aria-pressed="jsonPanelOpen"
+          @click="$emit('toggleJson')"
+        >
+          <span class="designer-toolbar__btn-text">{{
+            t('workflowDesignerJson.codeToolbarButton')
+          }}</span>
+        </el-button>
+      </el-tooltip>
     </div>
 
     <!-- 工作流设置:调度与时限告警只在设计器编辑（列表仅保留启停开关）；新建未保存时不可用 -->
@@ -206,11 +232,13 @@
       class="designer-toolbar__group"
       @command="onSettingsCommand"
     >
-      <el-button size="small" :icon="Settings" :title="t('workflowDesignerMvp.actionSettings')">
-        <span class="designer-toolbar__btn-text">{{
-          t('workflowDesignerMvp.actionSettings')
-        }}</span>
-      </el-button>
+      <el-tooltip :content="t('workflowDesignerMvp.actionSettings')" placement="bottom"
+        ><el-button size="small" :icon="Settings">
+          <span class="designer-toolbar__btn-text">{{
+            t('workflowDesignerMvp.actionSettings')
+          }}</span>
+        </el-button></el-tooltip
+      >
       <template #dropdown>
         <el-dropdown-menu>
           <el-dropdown-item command="schedule">
@@ -227,28 +255,31 @@
 
     <!-- 分组:校验保存(validate / save) -->
     <div class="designer-toolbar__group">
-      <el-button
-        size="small"
-        :icon="CircleCheck"
-        :title="t('workflowDesignerMvp.actionValidate')"
-        @click="$emit('validate')"
-      >
-        <span class="designer-toolbar__btn-text">{{
-          t('workflowDesignerMvp.actionValidate')
-        }}</span>
-      </el-button>
-      <el-button
-        size="small"
-        class="designer-toolbar__save-btn"
-        :type="saveButtonType"
-        :icon="Select"
-        :loading="saving"
-        :disabled="!canSave"
-        :title="t('workflowDesignerSpike.actionSave')"
-        @click="$emit('save')"
-      >
-        <span class="designer-toolbar__btn-text">{{ t('workflowDesignerSpike.actionSave') }}</span>
-      </el-button>
+      <el-tooltip :content="t('workflowDesignerMvp.actionValidate')" placement="bottom">
+        <el-button size="small" :icon="CircleCheck" @click="$emit('validate')">
+          <span class="designer-toolbar__btn-text">{{
+            t('workflowDesignerMvp.actionValidate')
+          }}</span>
+        </el-button>
+      </el-tooltip>
+      <el-tooltip :content="t('workflowDesignerSpike.actionSave')" placement="bottom"
+        ><span class="designer-toolbar__trigger">
+          <el-button
+            size="small"
+            class="designer-toolbar__save-btn"
+            :class="{ 'designer-toolbar__save-btn--dirty': isDirtySaveable }"
+            type="primary"
+            :icon="Select"
+            :loading="saving"
+            :disabled="!canSave"
+            @click="$emit('save')"
+          >
+            <span class="designer-toolbar__btn-text">{{
+              t('workflowDesignerSpike.actionSave')
+            }}</span>
+            <span v-if="isDirtySaveable" class="designer-toolbar__dirty-dot" aria-hidden="true" />
+          </el-button> </span
+      ></el-tooltip>
     </div>
 
     <div class="designer-toolbar__spacer" />
@@ -256,8 +287,29 @@
     <el-tag v-if="store.dirty" type="warning" size="small">
       {{ t('workflowDesignerSpike.dirtyTag') }}
     </el-tag>
-    <NodeSearchBox class="designer-toolbar__search" @focus="$emit('focusNode', $event)" />
-    <ShortcutHelpButton class="designer-toolbar__help" />
+    <el-tooltip
+      v-if="!labelsVisible"
+      :content="t('workflowDesignerSearch.placeholder')"
+      placement="bottom"
+    >
+      <el-button
+        ref="searchButton"
+        size="small"
+        :icon="Search"
+        class="designer-toolbar__search-toggle"
+        :aria-label="t('workflowDesignerSearch.placeholder')"
+        :aria-expanded="searchOpen"
+        @click="toggleSearch"
+      />
+    </el-tooltip>
+    <NodeSearchBox
+      v-if="searchFieldVisible"
+      ref="nodeSearch"
+      class="designer-toolbar__search"
+      @keydown.esc.stop="onSearchEscape"
+      @focus="$emit('focusNode', $event)"
+    />
+    <ShortcutHelpButton class="designer-toolbar__help" :show-label="labelsVisible" />
     <el-tooltip
       :content="
         focusMode
@@ -268,7 +320,7 @@
     >
       <el-button
         size="small"
-        circle
+        :circle="!labelsVisible"
         :icon="focusMode ? Minimize2 : Maximize2"
         :type="focusMode ? 'primary' : 'default'"
         :aria-label="
@@ -277,7 +329,26 @@
             : t('workflowDesignerMvp.layout.enterFocusMode')
         "
         @click="$emit('toggleFocusMode')"
-      />
+        ><span v-if="labelsVisible">{{
+          t(
+            focusMode
+              ? 'workflowDesignerMvp.layout.exitFocusMode'
+              : 'workflowDesignerMvp.layout.enterFocusMode',
+          )
+        }}</span></el-button
+      >
+    </el-tooltip>
+    <el-tooltip :content="labelsToggleText" placement="bottom">
+      <el-button
+        class="designer-toolbar__label-toggle"
+        size="small"
+        :circle="!labelsVisible"
+        :icon="Type"
+        :aria-pressed="labelsVisible"
+        :aria-label="labelsToggleText"
+        @click="labelsVisible = !labelsVisible"
+        ><span v-if="labelsVisible">{{ labelsToggleText }}</span></el-button
+      >
     </el-tooltip>
   </div>
 </template>
@@ -286,20 +357,51 @@
   .designer-toolbar {
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--color-border);
-    background: var(--color-bg-card, #fff);
-    box-shadow: 0 1px 0 color-mix(in srgb, var(--color-border) 72%, transparent);
+    gap: 6px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--color-bg-card) 92%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     min-width: 0;
+    z-index: 8;
   }
   .designer-toolbar__group {
     display: flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
+  }
+  .designer-toolbar__trigger {
+    display: inline-flex;
+  }
+  .designer-toolbar__trigger :deep(.el-button:disabled) {
+    pointer-events: none;
+  }
+  .designer-toolbar--expanded {
+    flex-wrap: wrap;
+  }
+  .designer-toolbar--expanded .designer-toolbar__btn-text {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    overflow: visible;
+  }
+  .designer-toolbar.designer-toolbar--expanded :deep(.el-button) {
+    width: auto;
+    padding-inline: 10px;
+  }
+  .designer-toolbar.designer-toolbar--expanded :deep(.el-icon + span) {
+    margin-left: 5px;
+  }
+  .designer-toolbar__group :deep(.el-button-group) {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
   }
   .designer-toolbar :deep(.el-icon) {
-    font-size: 14px;
+    font-size: 18px;
   }
   .designer-toolbar :deep(.el-divider--vertical) {
     margin: 0 4px;
@@ -309,31 +411,62 @@
     flex: 1 1 auto;
     min-width: 0;
   }
+  .designer-toolbar__search-toggle:hover,
+  .designer-toolbar__search-toggle[aria-expanded='true'] {
+    background: var(--color-bg-subtle);
+    color: var(--color-primary);
+  }
   .designer-toolbar__search {
     min-width: 0;
-    max-width: 220px;
+    max-width: 240px;
   }
   .designer-toolbar__menu-state {
     margin-left: 8px;
     color: var(--el-color-primary);
-    font-size: 10px;
+    font-size: 11.5px;
   }
-  /* 保存按钮最突出:更大触达 + dirty 时 danger pill 提醒 */
+  /* 保存按钮最突出：始终保持主色，未保存时附加小圆点与柔和光环提示 */
   .designer-toolbar__save-btn {
     font-weight: 600;
   }
-  /* 侧栏展开时内容区会比视口窄，常规笔记本宽度提前收起按钮文字。 */
-  @media (max-width: 1366px) {
-    .designer-toolbar__btn-text {
-      display: none;
-    }
-    .designer-toolbar__save-btn .designer-toolbar__btn-text,
-    .designer-toolbar__group:first-child .designer-toolbar__btn-text {
-      display: inline;
-    }
-    .designer-toolbar__search {
-      max-width: 180px;
-    }
+  .designer-toolbar__save-btn--dirty {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 26%, transparent);
+  }
+  .designer-toolbar__dirty-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: 5px;
+    border-radius: 50%;
+    background: var(--color-warning);
+    flex-shrink: 0;
+  }
+  .designer-toolbar__group :deep(.el-button),
+  .designer-toolbar__search-toggle,
+  .designer-toolbar__label-toggle,
+  .designer-toolbar :deep(.designer-toolbar__help) {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+  .designer-toolbar__btn-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .designer-toolbar__group :deep(.el-icon + span) {
+    margin-left: 0;
+  }
+  .designer-toolbar__dirty-dot {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+  }
+  .designer-toolbar__search {
+    width: 240px;
   }
 
   /* 窄桌面允许工具栏换行，保留所有操作的可达性。 */

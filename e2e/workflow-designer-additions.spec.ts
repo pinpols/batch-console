@@ -6,6 +6,25 @@ import { csrfHeaders, enterDemoApp, expect, test } from './support/app'
 
 async function openDesigner(page): Promise<void> {
   const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+  const jobDefinitionCode = `e2e_job_${stamp}`
+  const jobResponse = await page.request.post('/api/console/job-definitions', {
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Tenant-Id': 'ta',
+      'Idempotency-Key': `e2e-wfd-tools-job-${stamp}`,
+      ...(await csrfHeaders(page.request)),
+    },
+    data: {
+      tenantId: 'ta',
+      jobCode: jobDefinitionCode,
+      jobName: `E2E workflow tools job ${stamp}`,
+      jobType: 'GENERAL',
+      scheduleType: 'MANUAL',
+      enabled: true,
+    },
+  })
+  expect(jobResponse.ok(), await jobResponse.text()).toBe(true)
+
   const response = await page.request.post('/api/console/workflow-definitions', {
     headers: {
       'Content-Type': 'application/json',

@@ -95,7 +95,7 @@ test.describe('@workflow-designer-smoke 工作流设计器主路径', () => {
 
     // ── Step 3: 从 palette 补齐 START / JOB / END ─────────────────
     // 选中既有 START → END 依赖，新节点将自动插入其中。
-    const baselineEdge = page.locator('.dag-canvas__graph .x6-edge').first()
+    const baselineEdge = page.locator('.dag-canvas__graph .vue-flow__edge').first()
     expect(baseline.edges, '新建的 START → END 依赖必须进入主画布').toBeGreaterThan(0)
     await expect(baselineEdge).toHaveCount(1)
     await addPaletteNode(page, 'JOB', async () => baselineEdge.click({ force: true }))
@@ -112,7 +112,7 @@ test.describe('@workflow-designer-smoke 工作流设计器主路径', () => {
 
     // ── Step 4: 连边 START → JOB → END ───────────────────────────
     // ── Step 5: 选 JOB 节点 → inspector → 填 jobCode ────────────
-    await page.locator(`.x6-node[data-cell-id="${jobId}"]`).first().click({ force: true })
+    await page.locator(`.vue-flow__node[data-id="${jobId}"]`).first().click({ force: true })
     await expect(inspector).toBeVisible({ timeout: 3_000 })
 
     // ElSelect 下拉:打开 → 选第一个既有作业。后端拒绝不存在的 job_definition，
@@ -180,17 +180,12 @@ test.describe('@workflow-designer-smoke 工作流设计器主路径', () => {
 // ─── 辅助方法 ─────────────────────────────────────────────────────
 
 /**
- * 数节点 / 边数:走 DOM 选择器(X6 渲染节点为 .x6-node,边为 .x6-edge)。
+ * 数节点 / 边数:走 DOM 选择器(Vue Flow 渲染节点为 .vue-flow__node,边为 .vue-flow__edge)。
  */
 async function readGraphCounts(page: import('@playwright/test').Page) {
   return await page.evaluate(() => {
-    const isMainCanvasCell = (element: Element) => !element.closest('.x6-widget-minimap')
-    const nodes = Array.from(document.querySelectorAll('.dag-canvas .x6-node')).filter(
-      isMainCanvasCell,
-    ).length
-    const edges = Array.from(document.querySelectorAll('.dag-canvas .x6-edge')).filter(
-      isMainCanvasCell,
-    ).length
+    const nodes = document.querySelectorAll('.dag-canvas .vue-flow__node').length
+    const edges = document.querySelectorAll('.dag-canvas .vue-flow__edge').length
     return { nodes, edges }
   })
 }
@@ -233,26 +228,14 @@ async function pickIdByType(
   prefix: 'start' | 'job' | 'end',
 ): Promise<string | null> {
   return await page.evaluate((pfx) => {
-    const x6 = (
-      window as unknown as {
-        x6Graph?: { getNodes(): Array<{ id: string }> }
-      }
-    ).x6Graph
-    if (x6) {
-      const matches = x6.getNodes().filter((n) => n.id.startsWith(`${pfx}_`))
-      return matches[matches.length - 1]?.id ?? null
-    }
-    // DOM 兜底:.x6-node 的 data-cell-id 包含 nodeCode
-    const nodes = Array.from(document.querySelectorAll('.x6-node[data-cell-id]')).filter(
-      (node) => !node.closest('.x6-widget-minimap'),
+    const nodes = Array.from(
+      document.querySelectorAll('.dag-canvas .vue-flow__node[data-id]'),
     ) as HTMLElement[]
     const ids = nodes
-      .map((n) => n.getAttribute('data-cell-id') ?? '')
+      .map((n) => n.getAttribute('data-id') ?? '')
       .filter((id) => id.startsWith(`${pfx}_`))
     if (ids.length > 0) return ids[ids.length - 1]
-    const existing = Array.from(
-      document.querySelectorAll(`.dag-canvas .x6-node[data-shape="designer-${pfx}"]`),
-    ).find((node) => !node.closest('.x6-widget-minimap'))
-    return existing?.getAttribute('data-cell-id') ?? null
+    const existing = document.querySelector(`.dag-canvas .vue-flow__node-designer-${pfx}[data-id]`)
+    return existing?.getAttribute('data-id') ?? null
   }, prefix)
 }

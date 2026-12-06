@@ -48,9 +48,9 @@
 
   const NODE_TYPE_ROWS: PaletteRow[] = [
     { key: 'START', nodeType: 'START', display: 'START' },
-    { key: 'END', nodeType: 'END', display: 'END' },
     { key: 'JOB', nodeType: 'JOB', display: 'JOB' },
     { key: 'GATEWAY', nodeType: 'GATEWAY', display: 'GATEWAY' },
+    { key: 'END', nodeType: 'END', display: 'END' },
   ]
 
   const query = ref('')
@@ -227,7 +227,7 @@
   .quick-palette__panel {
     width: 480px;
     max-width: 90vw;
-    background: var(--color-bg-overlay, #fff);
+    background: var(--color-bg-overlay);
     border-radius: 8px;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
     padding: 16px;
@@ -238,7 +238,7 @@
   .quick-palette__title {
     font-size: 14px;
     font-weight: 600;
-    color: var(--color-text-primary, #303133);
+    color: var(--color-text-primary);
   }
   .quick-palette__input {
     width: 100%;
@@ -249,7 +249,7 @@
     outline: none;
   }
   .quick-palette__input:focus {
-    border-color: var(--color-primary, #409eff);
+    border-color: var(--color-primary);
   }
   .quick-palette__list {
     list-style: none;
@@ -257,7 +257,7 @@
     padding: 0;
     max-height: 320px;
     overflow-y: auto;
-    border: 1px solid var(--color-border-light, #ebeef5);
+    border: 1px solid var(--color-border-light);
     border-radius: 4px;
   }
   .quick-palette__item {
@@ -267,22 +267,22 @@
     padding: 8px 12px;
     font-size: 13px;
     cursor: pointer;
-    border-bottom: 1px solid var(--color-border-light, #ebeef5);
+    border-bottom: 1px solid var(--color-border-light);
   }
   .quick-palette__item:last-child {
     border-bottom: none;
   }
   .quick-palette__item.is-active {
     background: var(--el-color-primary-light-9);
-    color: var(--color-primary, #409eff);
+    color: var(--color-primary);
   }
   .quick-palette__item-type {
     font-family: monospace;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     padding: 2px 6px;
     border-radius: 3px;
-    background: var(--color-bg-base, #fafafa);
-    color: var(--color-text-secondary, #606266);
+    background: var(--color-bg-base);
+    color: var(--color-text-secondary);
     min-width: 72px;
     text-align: center;
   }
@@ -290,11 +290,11 @@
     padding: 12px;
     text-align: center;
     font-size: 12px;
-    color: var(--color-text-secondary, #909399);
+    color: var(--color-text-secondary);
   }
   .quick-palette__hint {
-    font-size: 11px;
-    color: var(--color-text-secondary, #909399);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
     text-align: right;
   }
 </style>

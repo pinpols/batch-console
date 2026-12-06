@@ -17,6 +17,8 @@ export default {
   },
   approvalTemplateUnset: 'no template',
   inspectorTitle: 'Properties',
+  sectionExecutionPolicy: 'Execution policy',
+  edgeRoute: 'Flow route',
   inspectorAriaLabel: 'Workflow element properties panel',
   readonlyTag: 'Read-only',
   drafts: {
@@ -44,9 +46,10 @@ export default {
   multiSelectNotice: 'Multiple nodes selected; pick one to edit',
   untitledWorkflow: 'Untitled workflow',
   ...workflowDesignerDependency,
-  canvasEmptyTitle: 'Start composing with nodes',
-  canvasEmptyDesc:
-    'Choose START, JOB, and END in order; dependencies and layout are generated automatically.',
+  canvasEmptyTitle: 'Start building your workflow',
+  canvasEmptyDesc: 'Drag nodes from the left palette to connect freely, or start from a template.',
+  canvasEmptyAddStart: 'Add start node',
+  canvasEmptyUseTemplate: 'Use template',
   actionSettings: 'Workflow settings',
   actionValidate: 'Validate',
   validateOk: 'Validation passed, ready to save',

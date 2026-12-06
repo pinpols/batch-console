@@ -47,6 +47,24 @@ test.describe('编排设计器 — 桌面控件', () => {
     await expect(page.locator('.workflow-designer')).toBeVisible({ timeout: 15_000 })
 
     const body = page.locator('.workflow-designer__body')
+    const toolbar = page.getByRole('toolbar')
+    const back = toolbar.getByRole('button', { name: '返回列表' })
+    await back.hover()
+    await expect(page.getByRole('tooltip', { name: '返回列表' })).toBeVisible()
+    const compactWidth = (await back.boundingBox())!.width
+    await toolbar.getByRole('button', { name: '显示文字' }).click()
+    expect((await back.boundingBox())!.width).toBeGreaterThan(compactWidth)
+    await expect(toolbar.getByRole('button', { name: '按关联作业名搜索' })).toHaveCount(0)
+    await expect(page.locator('.node-search input')).toBeVisible()
+    await toolbar.getByRole('button', { name: '隐藏文字' }).click()
+    await expect(page.locator('.node-search input')).toBeHidden()
+    const searchButton = page.getByRole('button', { name: '按关联作业名搜索' })
+    const searchInput = page.locator('.node-search input')
+    await expect(searchInput).toBeHidden()
+    await searchButton.click()
+    await expect(searchInput).toBeFocused()
+    await searchButton.click()
+    await expect(searchInput).toBeHidden()
     const canvas = page.locator('.workflow-designer__canvas-shell')
     const canvasRatio = async () => {
       const bodyBox = await body.boundingBox()
@@ -74,12 +92,25 @@ test.describe('编排设计器 — 桌面控件', () => {
     await expect(body).not.toHaveClass(/workflow-designer__body--palette-expanded/)
 
     await page.getByRole('button', { name: '专注画布' }).click()
-    await expect(page.locator('.node-palette')).toHaveCount(0)
+    const legend = page.locator('.dag-canvas__legend')
+    const minimap = page.locator('.dag-canvas__minimap')
+    const zoom = page.locator('.dag-canvas__zoom-pct')
+    await expect(legend).toBeHidden()
+    await expect(minimap).toBeHidden()
+    await expect(zoom).toBeHidden()
+    await page.getByRole('button', { name: '画布缩略图' }).click()
+    await expect(minimap).toBeVisible()
+    await expect(zoom).toBeVisible()
+    await expect(page.locator('.node-palette')).toHaveClass(/node-palette--collapsed/)
+    await expect(page.getByRole('button', { name: '展开节点库' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '打开属性面板' })).toBeVisible()
     await expect(page.locator('.node-inspector')).toHaveCount(0)
     await expect(body).toHaveClass(/workflow-designer__body--focus/)
     expect(await canvasRatio()).toBeGreaterThan(0.96)
 
     await page.getByRole('button', { name: '退出专注画布' }).click()
+    await expect(legend).toBeVisible()
+    await expect(minimap).toBeVisible()
     await expect(page.locator('.node-palette')).toBeVisible()
   })
 
@@ -91,7 +122,7 @@ test.describe('编排设计器 — 桌面控件', () => {
       await page.getByRole('button', { name: type, exact: true }).click()
     }
 
-    const nodes = page.locator('.dag-canvas__graph .x6-node')
+    const nodes = page.locator('.dag-canvas__graph .vue-flow__node')
     await expect(nodes).toHaveCount(3)
     const boxes = await nodes.evaluateAll((items) =>
       items.map((item) => {
@@ -110,6 +141,6 @@ test.describe('编排设计器 — 桌面控件', () => {
     expect(overlaps(boxes[1]!, boxes[2]!)).toBe(false)
 
     await expect(page.locator('.workflow-designer__canvas-status')).toContainText('2 条依赖')
-    await expect(page.locator('.dag-canvas__graph .x6-edge')).toHaveCount(2)
+    await expect(page.locator('.dag-canvas__graph .vue-flow__edge')).toHaveCount(2)
   })
 })

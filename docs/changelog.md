@@ -6,6 +6,10 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-06
+
+- **移动端开发范式**：新增长期规范 [移动端 UI、信息架构与交互开发范式](engineering/mobile-ui-paradigm.md)，并在 `AGENTS.md`、`docs/README.md`、`docs/engineering/README.md` 登记权威入口；沉淀 4-Tab 壳层与徽章语义、卡片密度与底部紧凑胶囊操作栏、Apple Wallet 方案 A 物理叠放抽文件（`useWalletStack` + 3D 翻开过渡）、顶栏折叠搜索/磨砂通知/Web Push 绑定、JSON 折叠预览及移动端无障碍自查清单。
+
 ### 2026-12-04
 
 - **联合上线验收**：[前端上线准入](runbook/go-live-readiness-checklist.md)接入联合签收，补充同版制品、四角色两租户、真机及跨版本运行证据。
