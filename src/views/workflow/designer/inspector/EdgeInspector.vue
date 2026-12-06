@@ -1,6 +1,8 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
+  import { nodeDisplayName } from '../nodeDisplay'
   import { useI18n } from 'vue-i18n'
+  import { ArrowRight } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { useDesignerStore } from '../store/useDesignerStore'
   import type { DesignerEdge } from '../types'
@@ -8,7 +10,6 @@
   import { useInspectorTextDraft } from './useInspectorTextDraft'
 
   const props = defineProps<{ edge: DesignerEdge; readonly: boolean }>()
-  const emit = defineEmits<{ (event: 'topology-changed'): void }>()
   const { t } = useI18n()
   const store = useDesignerStore()
 
@@ -49,11 +50,9 @@
   function endpointLabel(nodeId: string): string {
     const node = store.nodes.find((item) => item.id === nodeId)
     if (!node) return nodeId
-    return node.nodeName === node.nodeCode ? node.nodeCode : `${node.nodeName} (${node.nodeCode})`
+    return nodeDisplayName(node)
   }
 
-  const sourceOptions = computed(() => store.nodes.filter((node) => node.nodeType !== 'END'))
-  const targetOptions = computed(() => store.nodes.filter((node) => node.nodeType !== 'START'))
   const conditionError = computed(() => {
     if (local.value.edgeType !== 'CONDITION') return ''
     if (!localCondition.value.trim()) {
@@ -126,62 +125,22 @@
     }
     commit()
   }
-
-  function rewire(endpoint: 'source' | 'target', rawNodeId: unknown) {
-    const nodeId = String(rawNodeId)
-    if (!isCurrent() || props.readonly || !store.editable) return
-    const source = endpoint === 'source' ? nodeId : props.edge.source
-    const target = endpoint === 'target' ? nodeId : props.edge.target
-    const result = store.rewireDependency(props.edge.id, source, target)
-    if (!result.ok) {
-      ElMessage.warning(t(`workflowDesignerMvp.dependency.${result.reason}`))
-      return
-    }
-    ElMessage.success(t('workflowDesignerMvp.dependency.updated'))
-    emit('topology-changed')
-  }
-
-  function deleteDependency() {
-    if (!isCurrent() || props.readonly || !store.editable) return
-    store.deleteEdge(props.edge.id)
-    store.setSelection([])
-    ElMessage.success(t('workflowDesignerMvp.dependency.deleted'))
-    emit('topology-changed')
-  }
 </script>
 
 <template>
   <el-form class="edge-inspector" label-position="top" size="small">
-    <el-form-item :label="t('workflowDesignerMvp.field.edgeSource')">
-      <el-select
-        :model-value="props.edge.source"
-        :disabled="props.readonly"
-        filterable
-        @change="rewire('source', $event)"
-      >
-        <el-option
-          v-for="node in sourceOptions"
-          :key="node.id"
-          :label="endpointLabel(node.id)"
-          :value="node.id"
-        />
-      </el-select>
-    </el-form-item>
-    <el-form-item :label="t('workflowDesignerMvp.field.edgeTarget')">
-      <el-select
-        :model-value="props.edge.target"
-        :disabled="props.readonly"
-        filterable
-        @change="rewire('target', $event)"
-      >
-        <el-option
-          v-for="node in targetOptions"
-          :key="node.id"
-          :label="endpointLabel(node.id)"
-          :value="node.id"
-        />
-      </el-select>
-    </el-form-item>
+    <div class="edge-inspector__route-section">
+      <div class="edge-inspector__route-label">{{ t('workflowDesignerMvp.edgeRoute') }}</div>
+      <div class="edge-inspector__route" data-testid="edge-route">
+        <span class="edge-inspector__endpoint" data-testid="edge-source">
+          {{ endpointLabel(props.edge.source) }}
+        </span>
+        <ArrowRight :size="14" class="edge-inspector__arrow" aria-hidden="true" />
+        <span class="edge-inspector__endpoint" data-testid="edge-target">
+          {{ endpointLabel(props.edge.target) }}
+        </span>
+      </div>
+    </div>
     <el-form-item :label="t('workflowDesignerMvp.field.edgeType')">
       <el-select
         v-model="local.edgeType"
@@ -215,25 +174,59 @@
         {{ t('workflowDesignerMvp.conditionExprHelp') }}
       </div>
     </el-form-item>
-    <el-form-item :label="t('workflowDesignerMvp.field.edgeEnabled')">
-      <el-switch v-model="local.enabled" :disabled="props.readonly" @change="commit" />
-      <span v-if="!local.enabled" class="edge-inspector__disabled-hint">
-        {{ t('workflowDesignerMvp.disabledEdgeHint') }}
-      </span>
-    </el-form-item>
-    <el-button
-      class="edge-inspector__delete"
-      type="danger"
-      plain
-      :disabled="props.readonly"
-      @click="deleteDependency"
-    >
-      {{ t('workflowDesignerMvp.dependency.deleteAction') }}
-    </el-button>
+    <div class="edge-inspector__enabled">
+      <span>{{ t('workflowDesignerMvp.field.edgeEnabled') }}</span>
+      <el-switch
+        v-model="local.enabled"
+        :aria-label="t('workflowDesignerMvp.field.edgeEnabled')"
+        :disabled="props.readonly"
+        @change="commit"
+      />
+    </div>
+    <span v-if="!local.enabled" class="edge-inspector__disabled-hint">
+      {{ t('workflowDesignerMvp.disabledEdgeHint') }}
+    </span>
   </el-form>
 </template>
 
 <style scoped>
+  .edge-inspector__route-section {
+    margin-bottom: 14px;
+  }
+  .edge-inspector__route-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    margin-bottom: 6px;
+  }
+  .edge-inspector__route {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+  }
+  .edge-inspector__enabled {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--color-border-light);
+    padding-top: 10px;
+  }
+  .edge-inspector__endpoint {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+  }
+  .edge-inspector__arrow {
+    color: var(--color-text-tertiary);
+    flex-shrink: 0;
+  }
   .edge-inspector :deep(.el-form-item__error) {
     position: static;
     width: 100%;
@@ -244,19 +237,14 @@
   .edge-inspector__hint {
     width: 100%;
     margin-top: 6px;
-    color: var(--color-text-secondary, #606266);
-    font-size: 11px;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
     line-height: 1.5;
   }
 
   .edge-inspector__disabled-hint {
     margin-left: 8px;
-    color: var(--color-warning, #d97706);
-    font-size: 11px;
-  }
-
-  .edge-inspector__delete {
-    width: 100%;
-    margin-top: 4px;
+    color: var(--color-warning);
+    font-size: var(--font-size-xs);
   }
 </style>

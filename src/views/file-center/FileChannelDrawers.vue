@@ -63,9 +63,8 @@
     </el-form>
   </FormDrawer>
 
-  <el-drawer
-    v-model="detailVisible"
-    :append-to-body="true"
+  <DetailDrawer
+    v-model:visible="detailVisible"
     :title="t('workerManagement.channelDetailTitle')"
     size="640px"
   >
@@ -95,10 +94,11 @@
         <JsonPreview :data="detailRow" />
       </el-descriptions-item>
     </el-descriptions>
-  </el-drawer>
+  </DetailDrawer>
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import { useI18n } from 'vue-i18n'

@@ -54,11 +54,15 @@
           v-if="copyable"
           type="button"
           class="copyable-text__copy"
+          :class="{ 'is-copied': justCopied }"
           :aria-label="t('common.copy')"
           :title="t('common.copy')"
           @click.stop="copy"
         >
-          <el-icon class="copyable-text__icon"><Copy /></el-icon>
+          <el-icon class="copyable-text__icon">
+            <Check v-if="justCopied" />
+            <Copy v-else />
+          </el-icon>
         </button>
       </div>
     </el-popover>
@@ -66,7 +70,7 @@
 </template>
 
 <script setup lang="ts">
-  import { Copy, Eye } from '@lucide/vue'
+  import { Check, Copy, Eye } from '@lucide/vue'
   import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
   import { isTabbable, tabbable } from 'tabbable'
   import type { PopoverInstance } from 'element-plus'
@@ -190,8 +194,16 @@
     popoverRef.value?.hide()
     triggerRef.value?.focus()
   }
+  const justCopied = ref(false)
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined
+
   function copy() {
     void copyText(props.text)
+    justCopied.value = true
+    if (copiedTimer) clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => {
+      justCopied.value = false
+    }, 1600)
   }
   onMounted(() => {
     measureTruncation()
@@ -207,7 +219,10 @@
       })
     },
   )
-  onBeforeUnmount(() => resizeObserver?.disconnect())
+  onBeforeUnmount(() => {
+    resizeObserver?.disconnect()
+    if (copiedTimer) clearTimeout(copiedTimer)
+  })
 
   function onValueKeydown(event: KeyboardEvent) {
     if (
@@ -241,6 +256,14 @@
 
   .copyable-text__value--copyable {
     cursor: pointer;
+    border-radius: 3px;
+    transition: color 0.14s ease;
+  }
+
+  .copyable-text__value--copyable:hover {
+    color: var(--color-primary-text);
+    text-decoration: underline dotted color-mix(in srgb, var(--color-primary-text) 55%, transparent);
+    text-underline-offset: 3px;
   }
 
   .copyable-text__value :deep(a) {
@@ -330,10 +353,20 @@
     color: var(--el-text-color-secondary);
     background: transparent;
     cursor: pointer;
+    transition:
+      color 0.16s ease,
+      background-color 0.16s ease,
+      transform 0.14s ease;
   }
 
   .copyable-text__copy:hover,
   .copyable-text__copy:focus-visible {
     color: var(--el-color-primary);
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  }
+
+  .copyable-text__copy.is-copied {
+    color: var(--color-success);
+    transform: scale(1.08);
   }
 </style>

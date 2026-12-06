@@ -21,7 +21,16 @@ export default {
     invalidEndpoint: '该上下游组合不合法；START 不能作为下游，END 不能作为上游',
     duplicate: '相同上下游的依赖已存在',
     cycle: '该调整会形成环，DAG 工作流不允许循环依赖',
+    redundantHint: '已阻止：存在传递冗余依赖（上下游已可通过其他路径到达）',
   },
   deleteNodeAction: '删除节点',
   nodeDeleted: '节点及其 {count} 条关联依赖已删除，可使用撤销恢复',
+  quickAdd: {
+    title: '添加并连接下游节点',
+    insertTitle: '在连线中插入节点',
+    appendAria: '添加下游节点并自动连线',
+    insertAria: '在连线中插入节点',
+    deleteEdgeAria: '删除当前连线',
+    dropped: '节点已放置，可从连接桩拖线连接',
+  },
 }

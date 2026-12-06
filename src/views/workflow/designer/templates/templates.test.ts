@@ -42,13 +42,34 @@ describe('templates / BUILTIN_TEMPLATES', () => {
     const sources = new Set(incomingToEnd.map((e) => e.sourceNodeCode))
     expect(sources.size).toBe(2)
   })
+  it('conditionalBranch uses CONDITION expressions on gateway branches', () => {
+    const tpl = findTemplate('conditionalBranch')
+    expect(tpl).toBeDefined()
+    const conditionEdges = tpl!.definition.edges.filter((e) => e.edgeType === 'CONDITION')
+    expect(conditionEdges).toHaveLength(2)
+    expect(conditionEdges.every((e) => Boolean(e.label?.trim()))).toBe(true)
+  })
+
+  it('failureCompensation routes FAILURE to fallback job and ALWAYS to END', () => {
+    const tpl = findTemplate('failureCompensation')
+    expect(tpl).toBeDefined()
+    expect(tpl!.definition.edges.some((e) => e.edgeType === 'FAILURE')).toBe(true)
+    expect(tpl!.definition.edges.some((e) => e.edgeType === 'ALWAYS')).toBe(true)
+  })
+
+  it('nOfJoin converges 3 parallel branches through an N_OF gateway', () => {
+    const tpl = findTemplate('nOfJoin')
+    expect(tpl).toBeDefined()
+    const joinNode = tpl!.definition.nodes.find((n) => n.nodeCode === 'join')
+    expect(joinNode).toMatchObject({ nodeType: 'GATEWAY', joinMode: 'N_OF', joinThreshold: 2 })
+  })
 })
 
 describe('templates / BUILTIN_TEMPLATES list', () => {
-  it('exposes exactly 3 builtin templates with unique keys', () => {
-    expect(BUILTIN_TEMPLATES).toHaveLength(3)
+  it('exposes 6 builtin templates with unique keys covering all branching patterns', () => {
+    expect(BUILTIN_TEMPLATES).toHaveLength(6)
     const keys = new Set(BUILTIN_TEMPLATES.map((t) => t.key))
-    expect(keys.size).toBe(3)
+    expect(keys.size).toBe(6)
     expect(findTemplate('approval')).toBeUndefined()
   })
 })

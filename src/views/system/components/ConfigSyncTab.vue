@@ -728,7 +728,7 @@
 
   .sync__subtitle {
     font-family: var(--font-family-mono, ui-monospace, Menlo, Monaco, Consolas, monospace);
-    font-size: 11.5px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     line-height: 1.4;
     white-space: nowrap;

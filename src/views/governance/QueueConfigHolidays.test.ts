@@ -54,6 +54,7 @@ function render() {
     global: {
       stubs: {
         PageContainer: slot,
+        DetailDrawer: false,
         ElDrawer: slot,
         ElDialog: slot,
         ElForm: slot,

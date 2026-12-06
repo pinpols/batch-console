@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { shallowMount, flushPromises } from '@vue/test-utils'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick, reactive, ref } from 'vue'
 import { ElMessageBox } from 'element-plus'
@@ -61,8 +62,12 @@ function detail(id: number, tenantId = 'tenant-a') {
   }
 }
 function mountDesigner(extraStubs: Record<string, unknown> = {}) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
   return shallowMount(WorkflowDesigner, {
     global: {
+      plugins: [[VueQueryPlugin, { queryClient }]],
       directives: { loading: () => {} },
       stubs: {
         ElTooltip: true,

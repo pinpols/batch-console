@@ -127,24 +127,24 @@
     transition: all 0.15s;
   }
   .template-library__card:hover {
-    border-color: var(--color-primary, #409eff);
+    border-color: var(--color-primary);
     background: var(--el-color-primary-light-9);
   }
   .template-library__card-title {
     font-size: 14px;
     font-weight: 600;
-    color: var(--color-text-primary, #303133);
+    color: var(--color-text-primary);
     margin-bottom: 8px;
   }
   .template-library__card-desc {
     font-size: 12px;
-    color: var(--color-text-secondary, #606266);
+    color: var(--color-text-secondary);
     margin-bottom: 12px;
     min-height: 32px;
   }
   .template-library__card-stats {
-    font-size: 11px;
-    color: var(--color-text-secondary, #909399);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
     font-family: monospace;
   }
 </style>

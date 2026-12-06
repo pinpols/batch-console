@@ -153,10 +153,9 @@
     </template>
   </SectionCard>
 
-  <el-drawer
-    v-model="detailOpen"
+  <DetailDrawer
+    v-model:visible="detailOpen"
     :title="t('batchDayReplay.resultGovernanceDetail')"
-    direction="rtl"
     size="min(520px, 92vw)"
   >
     <el-skeleton v-if="detailLoading" animated :rows="5" />
@@ -209,10 +208,11 @@
         class="result-version-governance__payload-note"
       />
     </template>
-  </el-drawer>
+  </DetailDrawer>
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import { computed, ref, watch } from 'vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { useI18n } from 'vue-i18n'

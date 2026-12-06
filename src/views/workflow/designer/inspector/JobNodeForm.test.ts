@@ -226,10 +226,9 @@ describe('JobNodeForm', () => {
     expect(store.nodes[0]!.nodeName).toBe('pending draft')
   })
 
-  it('渲染节点 code / name 并展示 jobCode 下拉选项', () => {
+  it('渲染节点 name 并展示 jobCode 下拉选项', () => {
     const { wrapper } = factory(mkNode({ jobCode: 'job-a' }))
     const inputs = wrapper.findAll('input')
-    expect(inputs.some((i) => (i.element as HTMLInputElement).value === 'job-1')).toBe(true)
     expect(inputs.some((i) => (i.element as HTMLInputElement).value === 'My Job')).toBe(true)
     // jobCode 下拉默认选项渲染出 2 条
     expect(wrapper.findAll('select')[0].findAll('option')).toHaveLength(2)
@@ -437,7 +436,7 @@ describe('NodeInspector 草稿委托', () => {
     store.setLock({ isMine: true, lockedBy: 'test', expiresAt: '2099-01-01' })
     store.setSelection(['job-1'])
     const wrapper = mount(NodeInspector, {
-      global: { plugins: [i18n], stubs: { DependencyCreateDialog: true } },
+      global: { plugins: [i18n], stubs: { CopyableText: true } },
     })
     const name = wrapper
       .findAll('input')
@@ -474,7 +473,7 @@ describe('NodeInspector 草稿委托', () => {
     store.setLock({ isMine: true, lockedBy: 'test', expiresAt: '2099-01-01' })
     store.setSelection(['job-1'])
     const wrapper = mount(NodeInspector, {
-      global: { plugins: [i18n], stubs: { DependencyCreateDialog: true } },
+      global: { plugins: [i18n], stubs: { CopyableText: true } },
     })
     const oldInput = wrapper
       .findAll('input')
@@ -502,7 +501,7 @@ describe('NodeInspector 草稿委托', () => {
     store.setLock({ isMine: true, lockedBy: 'test', expiresAt: '2099-01-01' })
     store.setSelection(['job-1'])
     const wrapper = mount(NodeInspector, {
-      global: { plugins: [i18n], stubs: { DependencyCreateDialog: true } },
+      global: { plugins: [i18n], stubs: { CopyableText: true } },
     })
     const number = wrapper.find('input[type="number"]').element as HTMLInputElement
     number.addEventListener('input', (event) => event.stopImmediatePropagation(), {
@@ -534,7 +533,7 @@ describe('NodeInspector 草稿委托', () => {
     store.setSelection(['job-1'])
     const wrapper = mount(NodeInspector, {
       attachTo: document.body,
-      global: { plugins: [i18n], stubs: { DependencyCreateDialog: true } },
+      global: { plugins: [i18n], stubs: { CopyableText: true } },
     })
     const name = wrapper
       .findAll('input')
@@ -558,7 +557,7 @@ describe('NodeInspector 草稿委托', () => {
     store.setLock({ isMine: true, lockedBy: 'test', expiresAt: '2099-01-01' })
     store.setSelection(['job-1'])
     const wrapper = mount(NodeInspector, {
-      global: { plugins: [i18n], stubs: { DependencyCreateDialog: true } },
+      global: { plugins: [i18n], stubs: { CopyableText: true } },
     })
     const input = wrapper
       .findAll('input')

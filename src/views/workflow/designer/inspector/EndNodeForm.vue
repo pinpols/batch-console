@@ -35,12 +35,6 @@
 
 <template>
   <el-form label-position="top" size="small">
-    <el-form-item :label="t('workflowDesignerMvp.field.nodeType')">
-      <el-input :model-value="t('workflowDesignerSpike.nodeEnd')" readonly />
-    </el-form-item>
-    <el-form-item :label="t('workflowDesignerMvp.field.nodeCode')">
-      <el-input :model-value="props.node.nodeCode" readonly />
-    </el-form-item>
     <el-form-item
       :label="t('workflowDesignerMvp.field.nodeName')"
       :error="

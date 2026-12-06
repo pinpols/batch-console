@@ -366,9 +366,8 @@
       </el-tabs>
     </div>
 
-    <el-drawer
-      :append-to-body="true"
-      v-model="holidayDrawerVisible"
+    <DetailDrawer
+      v-model:visible="holidayDrawerVisible"
       :title="holidayDrawerTitle"
       size="480px"
       destroy-on-close
@@ -474,7 +473,7 @@
         @update:page="(p) => (holidayPage = p)"
         @update:page-size="onHolidayPageSize"
       />
-    </el-drawer>
+    </DetailDrawer>
 
     <GovernanceQueueEditor
       v-model="queueDialogVisible"
@@ -540,6 +539,7 @@
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import FormDialog from '@/components/common/FormDialog.vue'
   import {
     filterGovernanceQueues,

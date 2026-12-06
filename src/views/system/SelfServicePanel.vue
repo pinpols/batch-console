@@ -8,14 +8,14 @@
       </template>
     </PageHeader>
 
-    <el-drawer
+    <DetailDrawer
       v-if="myRequestsOpen"
-      v-model="myRequestsOpen"
+      v-model:visible="myRequestsOpen"
       :title="t('selfServicePanel.headerMyApprovals')"
       destroy-on-close
     >
       <SelfServiceMyRequests />
-    </el-drawer>
+    </DetailDrawer>
     <SectionCard>
       <div class="service-catalog">
         <!-- 照设计 proto-selfservice dump:卡片整卡可点,tone 图标块 + 标题/描述 + 底部「发起 →」式链接 -->
@@ -63,10 +63,9 @@
     </SectionCard>
 
     <!-- Drawer:全部 view-drawer + request 类用同一个抽屉,destroy-on-close 确保数据/表单重置 -->
-    <el-drawer
-      v-model="drawerOpen"
+    <DetailDrawer
+      v-model:visible="drawerOpen"
       :title="drawerTitle"
-      direction="rtl"
       size="600px"
       destroy-on-close
       @closed="onDrawerClosed"
@@ -80,11 +79,12 @@
       <SelfServiceNotifSubsTab v-else-if="drawerKey === 'notifSubs'" />
       <SelfServiceMyAuditsTab v-else-if="drawerKey === 'myAudits'" />
       <SelfServiceTriggerPauseTab v-else-if="drawerKey === 'triggerPause'" />
-    </el-drawer>
+    </DetailDrawer>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onMounted, ref, watch, type Component } from 'vue'
   import { useRoute, useRouter } from 'vue-router'

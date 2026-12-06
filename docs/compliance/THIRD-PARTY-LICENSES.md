@@ -11,9 +11,9 @@
 
 | Item | Count |
 |---|---:|
-| Runtime direct dependencies | 34 |
+| Runtime direct dependencies | 36 |
 | Development direct dependencies | 37 |
-| Resolved lockfile components | 935 |
+| Resolved lockfile components | 934 |
 
 ## 许可证分布
 
@@ -23,7 +23,6 @@
 | (MPL-2.0 OR Apache-2.0) | 1 |
 | 0BSD | 1 |
 | Apache-2.0 | 28 |
-| Apache-2.0 WITH LLVM-exception | 1 |
 | BlueOak-1.0.0 | 6 |
 | BSD-2-Clause | 13 |
 | BSD-3-Clause | 12 |
@@ -42,8 +41,6 @@
 
 | Package | Version range |
 |---|---|
-| `@antv/x6` | `^3.1.8` |
-| `@antv/x6-vue-shape` | `^3.0.2` |
 | `@codemirror/autocomplete` | `^6.20.3` |
 | `@codemirror/commands` | `^6.11.1` |
 | `@codemirror/lang-json` | `^6.0.2` |
@@ -57,6 +54,10 @@
 | `@lucide/vue` | `^1.57.0` |
 | `@sentry/vue` | `^11.7.0` |
 | `@tanstack/vue-query` | `^5.104.2` |
+| `@vue-flow/background` | `^1.3.2` |
+| `@vue-flow/controls` | `^1.1.3` |
+| `@vue-flow/core` | `^1.48.2` |
+| `@vue-flow/minimap` | `^1.5.4` |
 | `axios` | `^1.20.0` |
 | `codemirror` | `6.0.2` |
 | `cronstrue` | `^3.32.0` |

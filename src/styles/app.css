@@ -1633,6 +1633,63 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
   transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
+/* 弹窗与浮层：轻雾毛玻璃遮罩 + 柔和缩放上浮入场 + 现代悬浮阴影 */
+.el-overlay {
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.el-dialog {
+  border-radius: 14px;
+  border: 1px solid var(--color-border-light);
+  box-shadow: var(--shadow-pop);
+}
+
+.dialog-fade-enter-active .el-dialog {
+  animation: console-dialog-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes console-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.el-popper.is-light {
+  border-radius: var(--radius-control);
+  border-color: var(--color-border-light);
+  box-shadow: var(--shadow-pop);
+}
+
+.el-select-dropdown__item,
+.el-dropdown-menu__item {
+  border-radius: 6px;
+  margin: 0 4px;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+/* 详情描述表：行悬停柔和微亮，提升大段键值信息扫读体验 */
+.el-descriptions.is-bordered tr {
+  transition: background-color 0.14s ease;
+}
+
+.el-descriptions.is-bordered tr:hover > td.el-descriptions__cell {
+  background-color: color-mix(in srgb, var(--color-primary) 3.5%, transparent);
+}
+
+/* 统计数值统一等宽数字，避免刷新跳动 */
+.el-statistic__number,
+.metric-card__value {
+  font-variant-numeric: tabular-nums;
+}
+
 /* 侧边栏菜单与顶部页签：丝滑态切换 + 轻微按压反馈 */
 .el-menu-item,
 .el-sub-menu__title {
@@ -1661,6 +1718,70 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
   transition: background-color 0.14s ease;
 }
 
+/* 桌面端裸 el-table（SectionCard / 抽屉 / 弹层内未包 ProTable 的表格）统一现代圆角与清晰层次 */
+.section-card .el-table:not(.console-table),
+.el-drawer__body .el-table:not(.console-table),
+.el-dialog__body .el-table:not(.console-table) {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-light);
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+}
+
+.section-card .el-table:not(.console-table) th.el-table__cell,
+.el-drawer__body .el-table:not(.console-table) th.el-table__cell,
+.el-dialog__body .el-table:not(.console-table) th.el-table__cell {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 9px 0;
+}
+
+.section-card .el-table:not(.console-table) td.el-table__cell,
+.el-drawer__body .el-table:not(.console-table) td.el-table__cell,
+.el-dialog__body .el-table:not(.console-table) td.el-table__cell {
+  padding: 9px 0;
+}
+
+/* 桌面端页签与提示条统一精致化：去粗底线、轻圆角与柔和描边 */
+.el-tabs__nav-wrap::after {
+  height: 1px;
+  background-color: var(--color-border-light);
+}
+
+.el-tabs__item {
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+  transition: color 0.16s ease;
+}
+
+.el-tabs__item.is-active {
+  font-weight: 600;
+  color: var(--color-primary-text);
+}
+
+.el-tabs__active-bar {
+  height: 2px;
+  border-radius: 2px;
+}
+
+.el-alert {
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  padding: 10px 14px;
+}
+
+.el-alert__title {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.el-alert__description {
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+
 /* 行内文字操作链：hover 统一下划线反馈 */
 .el-table .table-actions .el-button.is-link:hover,
 .el-table .table-actions .el-button.is-text:hover {
@@ -1686,6 +1807,7 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
 @media (prefers-reduced-motion: reduce) {
   .el-button,
   .el-drawer,
+  .dialog-fade-enter-active .el-dialog,
   .el-menu-item,
   .el-sub-menu__title,
   .el-input__wrapper,

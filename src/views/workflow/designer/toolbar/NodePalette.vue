@@ -1,14 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
   import type { Component } from 'vue'
-  import {
-    GitFork,
-    PanelLeftClose,
-    PanelLeftOpen,
-    Play,
-    Square,
-    Workflow,
-  } from '@lucide/vue'
+  import { Cpu, GitFork, PanelLeftClose, PanelLeftOpen, Play, Square } from '@lucide/vue'
   import type { DesignerNodeType } from '../types'
   import { useDesignerStore } from '../store/useDesignerStore'
 
@@ -28,6 +21,7 @@
     labelKey: string
     styleClass: string
     icon: Component
+    filled?: boolean
   }
 
   const items: PaletteItem[] = [
@@ -36,18 +30,13 @@
       labelKey: 'workflowDesignerSpike.nodeStart',
       styleClass: 'palette-item--start',
       icon: Play,
-    },
-    {
-      type: 'END',
-      labelKey: 'workflowDesignerSpike.nodeEnd',
-      styleClass: 'palette-item--end',
-      icon: Square,
+      filled: true,
     },
     {
       type: 'JOB',
       labelKey: 'workflowDesignerSpike.nodeJob',
       styleClass: 'palette-item--job',
-      icon: Workflow,
+      icon: Cpu,
     },
     {
       type: 'GATEWAY',
@@ -55,11 +44,29 @@
       styleClass: 'palette-item--gateway',
       icon: GitFork,
     },
+    {
+      type: 'END',
+      labelKey: 'workflowDesignerSpike.nodeEnd',
+      styleClass: 'palette-item--end',
+      icon: Square,
+      filled: true,
+    },
   ]
 
   function onClickAdd(type: DesignerNodeType) {
     if (!store.editable) return
     emit('add', type)
+  }
+
+  /** 支持直接从左侧节点库拖放到画布任意位置 */
+  function onDragStart(ev: DragEvent, type: DesignerNodeType) {
+    if (!store.editable || !ev.dataTransfer) {
+      ev.preventDefault()
+      return
+    }
+    ev.dataTransfer.setData('application/x-batch-designer-node', type)
+    ev.dataTransfer.setData('text/plain', type)
+    ev.dataTransfer.effectAllowed = 'copy'
   }
 </script>
 
@@ -94,20 +101,35 @@
     <div v-if="!collapsed" class="node-palette__hint">
       {{ t('workflowDesignerSpike.paletteAddHint') }}
     </div>
-    <button
+    <el-tooltip
       v-for="item in items"
       :key="item.type"
-      type="button"
-      class="palette-item"
-      :class="item.styleClass"
-      :disabled="!store.editable"
-      :aria-label="t(item.labelKey)"
-      :title="t('workflowDesignerSpike.paletteAddHint')"
-      @click="onClickAdd(item.type)"
+      :disabled="!collapsed"
+      :content="`${t(item.labelKey)} · ${t('workflowDesignerSpike.paletteAddHint')}`"
+      placement="right"
     >
-      <component :is="item.icon" class="palette-item__icon" aria-hidden="true" />
-      <span v-if="!collapsed" class="palette-item__label">{{ t(item.labelKey) }}</span>
-    </button>
+      <button
+        type="button"
+        class="palette-item"
+        :class="item.styleClass"
+        :disabled="!store.editable"
+        :draggable="store.editable"
+        :aria-label="t(item.labelKey)"
+        :title="`${t(item.labelKey)} — ${t('workflowDesignerSpike.paletteAddHint')}`"
+        @click="onClickAdd(item.type)"
+        @dragstart="onDragStart($event, item.type)"
+      >
+        <span class="palette-item__badge" aria-hidden="true">
+          <component
+            :is="item.icon"
+            class="palette-item__icon"
+            :class="{ 'palette-item__icon--solid': item.filled }"
+            :fill="item.filled ? 'currentColor' : 'none'"
+          />
+        </span>
+        <span v-if="!collapsed" class="palette-item__label">{{ t(item.labelKey) }}</span>
+      </button>
+    </el-tooltip>
   </div>
 </template>
 
@@ -122,7 +144,7 @@
     border: 1px solid var(--color-border);
     border-radius: 10px;
     background: var(--color-bg-card);
-    box-shadow: 0 1px 2px color-mix(in srgb, #1f2328 6%, transparent);
+    box-shadow: var(--shadow-sm);
   }
   .node-palette--collapsed {
     align-items: center;
@@ -147,34 +169,34 @@
   }
   .node-palette__hint {
     font-size: 12px;
-    color: var(--color-text-secondary, #909399);
+    color: var(--color-text-secondary);
     line-height: 1.5;
   }
   .palette-item {
     --palette-accent: var(--color-text-tertiary);
 
     position: relative;
-    min-height: 44px;
-    padding: 8px 10px 8px 14px;
-    border-radius: 8px;
+    min-height: 42px;
+    padding: 6px 10px 6px 6px;
+    border-radius: 10px;
     font-size: 13px;
     font-weight: 600;
     text-align: left;
-    cursor: pointer;
+    cursor: grab;
     user-select: none;
     width: 100%;
     font: inherit;
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
-    color: var(--color-text-secondary);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text-primary);
     overflow-wrap: anywhere;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     transition:
-      border-color 120ms ease,
-      background-color 120ms ease,
-      color 120ms ease;
+      border-color 140ms ease,
+      background-color 140ms ease,
+      transform 140ms ease;
   }
 
   .node-palette--collapsed .palette-item {
@@ -183,42 +205,59 @@
     height: 34px;
     min-height: 34px;
     padding: 0;
+    border-radius: 9px;
   }
 
-  .palette-item::before {
-    content: '';
-    position: absolute;
-    left: 7px;
-    top: 50%;
-    width: 3px;
-    height: 22px;
-    border-radius: var(--radius-pill);
-    background: var(--palette-accent);
-    transform: translateY(-50%);
+  .palette-item__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    flex-shrink: 0;
+    background: color-mix(in srgb, var(--palette-accent) 13%, transparent);
+    color: var(--palette-accent);
+    transition:
+      background-color 140ms ease,
+      transform 140ms ease;
   }
 
-  .node-palette--collapsed .palette-item::before {
-    display: none;
+  .node-palette--collapsed .palette-item__badge {
+    width: 34px;
+    height: 34px;
   }
 
   .palette-item__icon {
     flex: 0 0 auto;
     width: 15px;
     height: 15px;
-    color: var(--palette-accent);
+    color: currentColor;
+  }
+  .palette-item__icon--solid {
+    width: 12px;
+    height: 12px;
   }
   .palette-item__label {
     min-width: 0;
   }
 
   .palette-item:hover {
-    border-color: color-mix(in srgb, var(--palette-accent) 50%, var(--color-border) 50%);
-    background: color-mix(in srgb, var(--palette-accent) 6%, var(--color-bg-card) 94%);
-    color: var(--color-text-primary);
+    border-color: color-mix(in srgb, var(--palette-accent) 28%, transparent);
+    background: color-mix(in srgb, var(--palette-accent) 7%, var(--color-bg-card));
+  }
+  .palette-item:hover .palette-item__badge {
+    background: color-mix(in srgb, var(--palette-accent) 20%, transparent);
+    transform: scale(1.04);
+  }
+  .node-palette--collapsed .palette-item:hover {
+    border-color: transparent;
+    background: transparent;
   }
 
   .palette-item:active {
-    background: color-mix(in srgb, var(--palette-accent) 10%, var(--color-bg-card) 90%);
+    cursor: grabbing;
+    transform: scale(0.97);
   }
 
   .palette-item:disabled {

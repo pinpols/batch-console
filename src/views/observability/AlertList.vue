@@ -830,14 +830,14 @@
   }
 
   .al-card__sev {
-    font-size: 10.5px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     padding: 1px 7px;
     border-radius: 5px;
   }
 
   .al-card__time {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     font-family: var(--font-mono);
   }
@@ -857,7 +857,7 @@
   }
 
   .al-card__chip {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     padding: 1px 7px;
     border-radius: 5px;
     background: var(--color-bg-elevated);
@@ -929,7 +929,7 @@
     gap: 5px;
     padding: 3px 9px;
     border-radius: 7px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-success);
     background: color-mix(in srgb, var(--color-success) 10%, transparent);
   }

@@ -1,5 +1,13 @@
 <template>
-  <el-drawer :append-to-body="true" v-model="visible" :title="title" :size="size">
+  <el-drawer
+    :append-to-body="true"
+    v-model="visible"
+    :title="title"
+    :size="size"
+    :destroy-on-close="destroyOnClose"
+    v-bind="$attrs"
+    @closed="emit('closed')"
+  >
     <slot v-if="$slots.default" />
     <template v-else-if="metaRows && metaRows.length">
       <div class="detail-drawer__meta">
@@ -10,6 +18,9 @@
       </div>
     </template>
     <JsonPreview v-if="raw !== undefined" class="detail-drawer__raw" :data="raw" />
+    <template v-if="$slots.footer" #footer>
+      <slot name="footer" />
+    </template>
   </el-drawer>
 </template>
 
@@ -17,19 +28,24 @@
   import CopyableText from './CopyableText.vue'
   import JsonPreview from './JsonPreview.vue'
 
+  defineOptions({ inheritAttrs: false })
+
   const visible = defineModel<boolean>('visible', { required: true })
 
   withDefaults(
     defineProps<{
       title: string
       size?: string | number
+      destroyOnClose?: boolean
       /** 顶部 label/value 元信息行;默认 slot 优先 */
       metaRows?: Array<{ label: string; value: string }>
       /** 底部原始 JSON 区(传则展示);与默认 slot 可共存 */
       raw?: unknown
     }>(),
-    { size: '720px' },
+    { size: '720px', destroyOnClose: false },
   )
+
+  const emit = defineEmits<{ closed: [] }>()
 </script>
 
 <style scoped>

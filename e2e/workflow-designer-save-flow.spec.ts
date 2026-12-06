@@ -113,7 +113,7 @@ test.describe('@workflow-designer-save 工作流设计器保存流', () => {
     const initialNodes = await mainCanvasNodeCount(page)
 
     // ── 属性编辑 + 撤销:画布、表单和 dirty 状态必须同步恢复 ──
-    await page.locator(`.dag-canvas .x6-node[data-cell-id="${jobCode}"]`).first().click()
+    await page.locator(`.dag-canvas .vue-flow__node[data-id="${jobCode}"]`).first().click()
     const nodeNameInput = page.getByRole('textbox', { name: '节点名称' }).first()
     await expect(nodeNameInput).toHaveValue('作业')
     await nodeNameInput.fill('作业-验收修改')
@@ -131,7 +131,7 @@ test.describe('@workflow-designer-save 工作流设计器保存流', () => {
     await expectEdgesRendered(page, 2)
 
     // 用确定会产生变化的名称编辑验证撤销/重做,避免依赖自动布局是否改变已布局图坐标。
-    await page.locator(`.dag-canvas .x6-node[data-cell-id="${jobCode}"]`).first().click({ force: true })
+    await page.locator(`.dag-canvas .vue-flow__node[data-id="${jobCode}"]`).first().click({ force: true })
     await nodeNameInput.fill('作业-保存验收')
     await nodeNameInput.blur()
     await expect(page.getByText('未保存', { exact: true })).toBeVisible()
@@ -148,31 +148,26 @@ test.describe('@workflow-designer-save 工作流设计器保存流', () => {
     await expectNodesInsideCanvas(page)
     await expectEdgesRendered(page, 2)
 
-    // ── 连线语义:依赖方向可读,CONDITION 表达式可编辑并参与保存 ──
+    // ── 连线语义:直接点击画布连线打开边属性，验证依赖方向与 CONDITION 表达式编辑 ──
     const firstEdgeId = `e_${startCode}_${jobCode}_0`
-    if ((await page.locator('.node-inspector').count()) === 0) {
-      await page.getByRole('button', { name: '打开属性面板' }).click()
-    }
-    await page.getByRole('combobox', { name: '依赖连线选择器' }).click()
-    await page.getByRole('option', { name: new RegExp(`${startCode}.*${jobCode}.*成功`) }).click()
-    await expect(
-      page.locator('.edge-inspector .el-select').nth(0).locator('.el-select__placeholder'),
-    ).toContainText(`开始 (${startCode})`)
-    await expect(
-      page.locator('.edge-inspector .el-select').nth(1).locator('.el-select__placeholder'),
-    ).toContainText(`作业-保存验收 (${jobCode})`)
+    await page.locator(`.dag-canvas__graph .vue-flow__edge[data-id="${firstEdgeId}"]`).first().click({ force: true })
+    await expect(page.locator('.edge-inspector [data-testid="edge-source"]')).toContainText(
+      '开始',
+    )
+    await expect(page.locator('.edge-inspector [data-testid="edge-target"]')).toContainText(
+      `JOB · ${jobDefinitionCode}`,
+    )
 
-    await page.locator('.edge-inspector .el-select').nth(2).click()
-    await page.getByRole('option', { name: /条件.*CONDITION/ }).click()
+    await page.locator('.edge-inspector .el-select').first().click()
+    await page.getByRole('option', { name: /^条件/ }).click()
     const conditionExpr = page.locator('.node-inspector textarea').first()
     await expect(conditionExpr).toBeVisible()
     await expect(page.getByText(/必须配置表达式/)).toBeVisible()
     await conditionExpr.fill('amount > 1000')
     await conditionExpr.blur()
     await expect(page.getByText(/必须配置表达式/)).toHaveCount(0)
-    await expect(
-      page.locator('.dag-canvas__graph .x6-edge-label').filter({ hasText: 'CONDITION' }),
-    ).toBeVisible()
+    await expect(conditionExpr).toHaveValue('amount > 1000')
+    await expect(page.locator('.dag-canvas__graph .wf-edge-label')).toHaveCount(0)
 
     const saveBtn = page.getByRole('button', { name: '保存' }).first()
     await expect(saveBtn).toBeEnabled({ timeout: 5_000 })
@@ -185,22 +180,18 @@ test.describe('@workflow-designer-save 工作流设计器保存流', () => {
     await expect(page.locator('.dag-canvas').first()).toBeVisible({ timeout: 12_000 })
     await expect(page.locator('.designer-node').first()).toBeVisible({ timeout: 8_000 })
     expect(await mainCanvasNodeCount(page)).toBe(initialNodes)
+    await page.getByRole('button', { name: '按关联作业名搜索' }).click()
     await page.locator('.node-search input').fill(jobCode)
-    await page.getByRole('option', { name: new RegExp(jobCode) }).click()
+    await page.getByRole('option', { name: new RegExp(`E2E workflow save job ${stamp}`) }).click()
     await expect(nodeNameInput).toHaveValue('作业-保存验收')
 
+    await page
+      .locator(`.dag-canvas__graph .vue-flow__edge[data-id="${firstEdgeId}"]`)
+      .first()
+      .click({ force: true })
     await expect(
-      page.locator(`.dag-canvas__graph .x6-edge[data-cell-id="${firstEdgeId}"] .x6-edge-label`),
-    ).toContainText('CONDITION · amount > 1000')
-
-    if ((await page.locator('.node-inspector').count()) === 0) {
-      await page.getByRole('button', { name: '打开属性面板' }).click()
-    }
-    await page.getByRole('combobox', { name: '依赖连线选择器' }).click()
-    await page.getByRole('option', { name: new RegExp(`${startCode}.*${jobCode}.*条件`) }).click()
-    await expect(
-      page.locator('.edge-inspector .el-select').nth(2).locator('.el-select__placeholder'),
-    ).toContainText('CONDITION')
+      page.locator('.edge-inspector .el-select').first().locator('.el-select__placeholder'),
+    ).toContainText('条件')
     await expect(page.locator('.edge-inspector textarea').first()).toHaveValue('amount > 1000')
 
     const persistedResponse = await page.request.get(
@@ -229,18 +220,14 @@ test.describe('@workflow-designer-save 工作流设计器保存流', () => {
 
 async function mainCanvasNodeCount(page: import('@playwright/test').Page): Promise<number> {
   return await page.evaluate(
-    () =>
-      Array.from(document.querySelectorAll('.dag-canvas .x6-node')).filter(
-        (node) => !node.closest('.x6-widget-minimap'),
-      ).length,
+    () => document.querySelectorAll('.dag-canvas .vue-flow__node').length,
   )
 }
 
 async function expectNodesInsideCanvas(page: import('@playwright/test').Page) {
   const currentLayout = () => page.evaluate(() => {
     const canvas = document.querySelector('.dag-canvas__graph')?.getBoundingClientRect()
-    const nodes = Array.from(document.querySelectorAll('.dag-canvas__graph .x6-node'))
-      .filter((node) => !node.closest('.x6-widget-minimap'))
+    const nodes = Array.from(document.querySelectorAll('.dag-canvas__graph .vue-flow__node'))
       .map((node) => node.getBoundingClientRect())
     if (!canvas) return { canvas: false, outside: nodes.length }
     const tolerance = 2
@@ -260,8 +247,7 @@ async function expectEdgesRendered(page: import('@playwright/test').Page, expect
   const renderedEdgeCount = () => page.evaluate(() => {
     const canvas = document.querySelector('.dag-canvas__graph')?.getBoundingClientRect()
     if (!canvas) return 0
-    return Array.from(document.querySelectorAll('.dag-canvas__graph .x6-edge')).filter((edge) => {
-      if (edge.closest('.x6-widget-minimap')) return false
+    return Array.from(document.querySelectorAll('.dag-canvas__graph .vue-flow__edge')).filter((edge) => {
       return Array.from(edge.querySelectorAll('path')).some((path) => {
         const style = window.getComputedStyle(path)
         const length = typeof path.getTotalLength === 'function' ? path.getTotalLength() : 0

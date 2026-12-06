@@ -1037,7 +1037,7 @@
   }
 
   .jr-presets__label {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     letter-spacing: 0.06em;
     color: var(--color-text-tertiary);

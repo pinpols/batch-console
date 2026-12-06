@@ -1,10 +1,5 @@
 <template>
-  <el-drawer
-    :append-to-body="true"
-    v-model="visible"
-    :title="t('fileTemplateList.detailTitle')"
-    size="800px"
-  >
+  <DetailDrawer v-model:visible="visible" :title="t('fileTemplateList.detailTitle')" size="800px">
     <el-descriptions v-if="detail" :column="2" border size="small">
       <el-descriptions-item :label="t('fileTemplateList.descTemplateCode')">{{
         detail.templateCode
@@ -49,10 +44,11 @@
         <JsonPreview :data="detail.description || '—'" />
       </el-descriptions-item>
     </el-descriptions>
-  </el-drawer>
+  </DetailDrawer>
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import { useI18n } from 'vue-i18n'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import type { ConsoleFileTemplateResponse } from '@/types/console-api'
