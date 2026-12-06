@@ -186,7 +186,7 @@
           <template #header>{{ t('monitor.detailTimeSection') }}</template>
           <el-descriptions
             class="detail-descriptions"
-            :column="isMobile ? 1 : 2"
+            :column="isMobile ? 1 : 3"
             border
             size="small"
           >
@@ -480,19 +480,19 @@
       <EmptyState :description="t('monitor.detailEmpty')" />
     </SectionCard>
 
-    <el-drawer
-      v-model="diagnosisDrawerOpen"
+    <DetailDrawer
+      v-model:visible="diagnosisDrawerOpen"
       :title="t('monitor.detailDiagnosisSection')"
       size="720px"
-      direction="rtl"
     >
       <JsonPreview v-if="diagnosisResult" :data="diagnosisResult" />
       <EmptyState v-else :description="t('monitor.detailDiagnosisEmpty')" />
-    </el-drawer>
+    </DetailDrawer>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import StepTimelineStrip from './components/StepTimelineStrip.vue'
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'

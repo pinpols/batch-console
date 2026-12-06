@@ -18,6 +18,33 @@
       "reason": "同上，仅行数超过 1200 阈值；固定 px/弹层/表格片段均低于阈值。",
       "removalCondition": "拆分页面后重新评估并删除基线条目。",
       "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/maintainability-baseline.json",
+      "item": "src/views/workflow/designer/canvas/DagCanvas.vue",
+      "value": 1217,
+      "owner": "pinpols",
+      "reason": "Vue Flow 画布把节点、连线、快捷追加和缩略图收在同一视图，当前 1217 行；继续拆分留到画布交互稳定之后。",
+      "removalCondition": "把快捷菜单或缩略图抽成独立组件并降到 1200 行以内后删除。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/workflow/designer/canvas/DagCanvas.vue#fixedPx",
+      "value": 79,
+      "owner": "pinpols",
+      "reason": "画布样式里的固定尺寸当前 79 处，低于 120 的复杂度阈值；写入基线是为了锁住行数记录的同一页面，不让尺寸继续增加。",
+      "removalCondition": "拆分画布组件后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/workflow/designer/canvas/DagCanvas.vue#lines",
+      "value": 1217,
+      "owner": "pinpols",
+      "reason": "同上，仅行数超过 1200；固定 px、弹层和表格片段均低于阈值。",
+      "removalCondition": "拆分画布组件后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
     }
   ]
 }

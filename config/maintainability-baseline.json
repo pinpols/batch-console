@@ -1,3 +1,4 @@
 {
-  "src/views/worker/WorkerManagement.vue": 1231
+  "src/views/worker/WorkerManagement.vue": 1231,
+  "src/views/workflow/designer/canvas/DagCanvas.vue": 1217
 }

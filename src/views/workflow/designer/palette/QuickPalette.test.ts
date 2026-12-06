@@ -103,7 +103,7 @@ describe('QuickPalette', () => {
     expect(wrapper.find('.quick-palette__mask').exists()).toBe(true)
     expect(wrapper.find('.quick-palette__input').exists()).toBe(true)
     const items = wrapper.findAll('.quick-palette__item')
-    expect(items.length).toBe(4) // START / END / JOB / GATEWAY
+    expect(items.length).toBe(4) // START / JOB / GATEWAY / END
   })
 
   it('搜索 "job" → 仅保留 JOB 类型行', async () => {
@@ -128,9 +128,9 @@ describe('QuickPalette', () => {
     await nextTick()
     expect(store.nodes.length).toBe(1)
     expect(store.nodes[0].nodeType).toBe('JOB')
-    // centerX / centerY 是视口中心坐标，节点位置使用其左上角坐标。
-    expect(store.nodes[0].x).toBe(130)
-    expect(store.nodes[0].y).toBe(270)
+    // centerX / centerY 是视口中心坐标，节点位置使用其左上角坐标（JOB 220×68 → 200-110=90, 300-34=266）。
+    expect(store.nodes[0].x).toBe(90)
+    expect(store.nodes[0].y).toBe(266)
     expect(wrapper.emitted('created')).toBeTruthy()
     expect(wrapper.emitted('update:visible')?.[0]).toEqual([false])
   })

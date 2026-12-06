@@ -28,6 +28,12 @@ const SelectStub = defineComponent({
   template: '<div class="select-stub" :data-value="modelValue"><slot /></div>',
 })
 
+const OptionStub = defineComponent({
+  name: 'ElOption',
+  props: ['value', 'label'],
+  template: '<div class="option-stub" :data-value="value">{{ label }}</div>',
+})
+
 describe('NodeSearchBox', () => {
   it('echoes the selected workflow node and clears with the canvas selection', async () => {
     setActivePinia(createPinia())
@@ -42,7 +48,7 @@ describe('NodeSearchBox', () => {
       attrs: {},
     })
     const wrapper = mount(NodeSearchBox, {
-      global: { plugins: [i18n], stubs: { ElSelect: SelectStub, ElOption: true } },
+      global: { plugins: [i18n], stubs: { ElSelect: SelectStub, ElOption: OptionStub } },
     })
     const select = wrapper.findComponent(SelectStub)
 
@@ -59,5 +65,25 @@ describe('NodeSearchBox', () => {
     await wrapper.vm.$nextTick()
     expect(store.selectedIds.size).toBe(0)
     expect(select.attributes('data-value')).toBe('')
+  })
+
+  it('lists END nodes after the other nodes', () => {
+    setActivePinia(createPinia())
+    const store = useDesignerStore()
+    for (const node of [
+      { id: 'end', nodeCode: 'end', nodeName: 'END', nodeType: 'END' as const },
+      { id: 'start', nodeCode: 'start', nodeName: 'START', nodeType: 'START' as const },
+      { id: 'job', nodeCode: 'job', nodeName: 'JOB', nodeType: 'JOB' as const },
+      { id: 'end-2', nodeCode: 'end-2', nodeName: 'END 2', nodeType: 'END' as const },
+    ]) {
+      store.nodes.push({ ...node, x: 0, y: 0, attrs: {} })
+    }
+    const wrapper = mount(NodeSearchBox, {
+      global: { plugins: [i18n], stubs: { ElSelect: SelectStub, ElOption: OptionStub } },
+    })
+
+    expect(
+      wrapper.findAll('.option-stub').map((option) => option.attributes('data-value')),
+    ).toEqual(['start', 'job', 'end', 'end-2'])
   })
 })

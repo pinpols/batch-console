@@ -9,16 +9,17 @@
    */
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { X } from '@lucide/vue'
-  import { ElMessage, ElMessageBox } from 'element-plus'
+  import { ArrowRightLeft, Cpu, GitFork, Play, Square, X } from '@lucide/vue'
+  import { ElMessageBox } from 'element-plus'
+  import CopyableText from '@/components/common/CopyableText.vue'
   import { useDesignerStore, type InspectorDraft } from '../store/useDesignerStore'
+  import { nodeDisplayName } from '../nodeDisplay'
   import StartNodeForm from './StartNodeForm.vue'
   import EndNodeForm from './EndNodeForm.vue'
   import JobNodeForm from './JobNodeForm.vue'
   import GatewayNodeForm from './GatewayNodeForm.vue'
   import EdgeInspector from './EdgeInspector.vue'
-  import DependencyCreateDialog from './DependencyCreateDialog.vue'
-  import { edgeTypeOf } from '../canvas/edgePresentation'
+  import { edgeTypeOf, isEdgeEnabled } from '../canvas/edgePresentation'
 
   const { t } = useI18n()
   const store = useDesignerStore()
@@ -40,7 +41,6 @@
   })
 
   const readonly = computed(() => !store.editable)
-  const dependencyDialogVisible = ref(false)
   const formRef = ref<{
     hasDraft: () => boolean
     flushDraft: () => void
@@ -83,61 +83,105 @@
     store.resolveInspectorDraft(draft.field, draft.elementId, 'apply')
   }
 
-  const selectedEdgeId = computed(() => selectedEdge.value?.id ?? '')
-
-  function nodeLabel(nodeId: string): string {
-    const node = store.nodes.find((item) => item.id === nodeId)
-    if (!node) return nodeId
-    return node.nodeName === node.nodeCode ? node.nodeCode : `${node.nodeName} (${node.nodeCode})`
-  }
-
-  function edgeOptionLabel(edge: (typeof store.edges)[number]): string {
+  const selectedEdgeMeta = computed(() => {
+    const edge = selectedEdge.value
+    if (!edge) return null
     const type = edgeTypeOf(edge)
-    const sourceLabel = nodeLabel(edge.source)
-    const targetLabel = nodeLabel(edge.target)
-    const edgeTypeLabel = t(`enum.edgeType.${type}`)
-    return `${sourceLabel} → ${targetLabel} · ${edgeTypeLabel}`
-  }
+    const enabled = isEdgeEnabled(edge)
+    const tone = !enabled
+      ? 'disabled'
+      : type === 'FAILURE'
+        ? 'end'
+        : type === 'CONDITION'
+          ? 'gateway'
+          : type === 'ALWAYS'
+            ? 'job'
+            : 'start'
+    return {
+      tone,
+      subtitle: enabled
+        ? t(`enum.edgeType.${type}`)
+        : `${t(`enum.edgeType.${type}`)} · ${t('common.disabled')}`,
+    }
+  })
 
-  function selectEdge(edgeId: string) {
-    store.setSelection(edgeId ? [edgeId] : [])
-  }
-
-  function onEdgeSelectionChange(value: unknown) {
-    const edgeId = String(value ?? '')
-    selectEdge(edgeId)
-  }
-
-  function deleteSelectedNode() {
-    if (readonly.value || !selectedNode.value) return
-    const nodeId = selectedNode.value.id
-    const dependencyCount = store.edges.filter(
-      (edge) => edge.source === nodeId || edge.target === nodeId,
-    ).length
-    store.deleteNode(nodeId)
-    store.setSelection([])
-    ElMessage.success(
-      t('workflowDesignerMvp.nodeDeleted', {
-        count: dependencyCount,
-      }),
-    )
-    emit('topology-changed')
-  }
+  const selectedNodeMeta = computed(() => {
+    const node = selectedNode.value
+    if (!node) return null
+    if (node.nodeType === 'START') {
+      return {
+        label: t('workflowDesignerSpike.nodeStart'),
+        tone: 'start',
+        icon: Play,
+        filled: true,
+      }
+    }
+    if (node.nodeType === 'END') {
+      return {
+        label: t('workflowDesignerSpike.nodeEnd'),
+        tone: 'end',
+        icon: Square,
+        filled: true,
+      }
+    }
+    if (node.nodeType === 'GATEWAY') {
+      return {
+        label: t('workflowDesignerMvp.nodeGateway'),
+        tone: 'gateway',
+        icon: GitFork,
+        filled: false,
+      }
+    }
+    return {
+      label: nodeDisplayName(node),
+      tone: 'job',
+      icon: Cpu,
+      filled: false,
+    }
+  })
 </script>
 
 <template>
   <aside class="node-inspector" :aria-label="t('workflowDesignerMvp.inspectorAriaLabel')">
     <div class="node-inspector__header">
-      <span class="node-inspector__title">{{ t('workflowDesignerMvp.inspectorTitle') }}</span>
-      <div class="node-inspector__header-actions">
-        <el-button
-          v-if="!readonly && store.nodes.length >= 2"
-          text
-          type="primary"
-          @click="dependencyDialogVisible = true"
+      <div v-if="selectedNode && selectedNodeMeta" class="node-inspector__identity">
+        <span
+          class="node-inspector__badge"
+          :class="`node-inspector__badge--${selectedNodeMeta.tone}`"
+          aria-hidden="true"
         >
-          {{ t('workflowDesignerMvp.dependency.createAction') }}
-        </el-button>
+          <component
+            :is="selectedNodeMeta.icon"
+            :size="selectedNodeMeta.filled ? 11 : 14"
+            :fill="selectedNodeMeta.filled ? 'currentColor' : 'none'"
+          />
+        </span>
+        <div class="node-inspector__identity-text">
+          <span class="node-inspector__title">{{ selectedNodeMeta.label }}</span>
+          <CopyableText
+            class="node-inspector__code"
+            :text="selectedNode.nodeCode"
+            data-testid="inspector-node-code"
+          />
+        </div>
+      </div>
+      <div v-else-if="selectedEdge && selectedEdgeMeta" class="node-inspector__identity">
+        <span
+          class="node-inspector__badge"
+          :class="`node-inspector__badge--${selectedEdgeMeta.tone}`"
+          aria-hidden="true"
+        >
+          <ArrowRightLeft :size="14" />
+        </span>
+        <div class="node-inspector__identity-text">
+          <span class="node-inspector__title">{{ t('workflowDesignerMvp.edgeRoute') }}</span>
+          <span class="node-inspector__code">{{ selectedEdgeMeta.subtitle }}</span>
+        </div>
+      </div>
+      <span v-else class="node-inspector__title">{{
+        t('workflowDesignerMvp.inspectorTitle')
+      }}</span>
+      <div class="node-inspector__header-actions">
         <el-tag v-if="readonly" type="info" size="small">
           {{ t('workflowDesignerMvp.readonlyTag') }}
         </el-tag>
@@ -187,29 +231,27 @@
         }}</el-button>
       </div>
     </div>
-    <el-select
-      v-if="store.edges.length > 0"
-      class="node-inspector__dependency-picker"
-      :model-value="selectedEdgeId"
-      :placeholder="t('workflowDesignerMvp.dependencyPickerPlaceholder')"
-      :aria-label="t('workflowDesignerMvp.dependencyPickerAria')"
-      filterable
-      clearable
-      @change="onEdgeSelectionChange"
-    >
-      <el-option
-        v-for="edge in store.edges"
-        :key="edge.id"
-        :label="edgeOptionLabel(edge)"
-        :value="edge.id"
-      />
-    </el-select>
     <div v-if="!selectedNode && !selectedEdge" class="node-inspector__empty">
-      {{
-        Array.from(store.selectedIds).length > 1
-          ? t('workflowDesignerMvp.multiSelectNotice')
-          : t('workflowDesignerMvp.noSelectNotice')
-      }}
+      <div class="node-inspector__overview">
+        <div class="node-inspector__overview-code">
+          {{ store.meta.workflowCode || t('workflowDesignerMvp.untitledWorkflow') }}
+        </div>
+        <div class="node-inspector__overview-stats">
+          {{
+            t('workflowDesignerMvp.graphStats', {
+              nodes: store.nodes.length,
+              edges: store.edges.length,
+            })
+          }}
+        </div>
+      </div>
+      <p class="node-inspector__empty-tip">
+        {{
+          Array.from(store.selectedIds).length > 1
+            ? t('workflowDesignerMvp.multiSelectNotice')
+            : t('workflowDesignerMvp.noSelectNotice')
+        }}
+      </p>
     </div>
     <EdgeInspector
       v-else-if="selectedEdge"
@@ -248,21 +290,7 @@
         :node="selectedNode"
         :readonly="readonly"
       />
-      <el-button
-        class="node-inspector__delete"
-        type="danger"
-        plain
-        :disabled="readonly"
-        @click="deleteSelectedNode"
-      >
-        {{ t('workflowDesignerMvp.deleteNodeAction') }}
-      </el-button>
     </template>
-    <DependencyCreateDialog
-      v-model="dependencyDialogVisible"
-      :preferred-node-id="selectedNode?.id"
-      @created="emit('topology-changed')"
-    />
   </aside>
 </template>
 
@@ -271,27 +299,86 @@
     width: 100%;
     min-width: 0;
     border: 1px solid var(--color-border);
-    border-radius: 10px;
-    background: var(--color-bg-card, #fff);
-    padding: 14px;
+    border-radius: 14px;
+    background: var(--color-bg-card);
+    padding: 14px 16px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    box-shadow: 0 1px 2px color-mix(in srgb, #1f2328 6%, transparent);
+    gap: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .node-inspector :deep(.el-form-item) {
+    margin-bottom: 14px;
+  }
+  .node-inspector :deep(.el-form-item:last-child) {
+    margin-bottom: 0;
+  }
+  .node-inspector :deep(.el-form-item__label) {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    line-height: 1.4;
+    padding-bottom: 4px;
   }
   .node-inspector__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding-bottom: 10px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--color-border-light);
   }
   .node-inspector__title {
     font-size: 13px;
-    font-weight: 650;
-    color: var(--color-text-primary, #303133);
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+  .node-inspector__identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .node-inspector__badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .node-inspector__badge--start {
+    background: color-mix(in srgb, var(--wf-node-start) 14%, transparent);
+    color: var(--wf-node-start);
+  }
+  .node-inspector__badge--end {
+    background: color-mix(in srgb, var(--wf-node-end) 14%, transparent);
+    color: var(--wf-node-end);
+  }
+  .node-inspector__badge--job {
+    background: color-mix(in srgb, var(--wf-node-job) 14%, transparent);
+    color: var(--wf-node-job);
+  }
+  .node-inspector__badge--gateway {
+    background: color-mix(in srgb, var(--wf-node-gateway) 14%, transparent);
+    color: var(--wf-node-gateway);
+  }
+  .node-inspector__badge--disabled {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-tertiary);
+  }
+  .node-inspector__identity-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .node-inspector__code {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--color-text-secondary);
   }
   .node-inspector__header-actions {
     display: flex;
@@ -299,11 +386,36 @@
     gap: 4px;
   }
   .node-inspector__empty {
-    font-size: 12px;
-    color: var(--color-text-secondary, #909399);
-    text-align: center;
-    padding: 32px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    padding: 8px 0;
     line-height: 1.6;
+  }
+  .node-inspector__overview {
+    padding: 10px 12px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+  }
+  .node-inspector__overview-code {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+  }
+  .node-inspector__overview-stats {
+    margin-top: 4px;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+  .node-inspector__empty-tip {
+    margin: 0;
+    padding: 8px 4px;
+    text-align: center;
   }
   .node-inspector__drafts {
     color: var(--color-warning);

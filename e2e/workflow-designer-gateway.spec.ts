@@ -9,6 +9,26 @@ test.describe('@workflow-designer-gateway 网关与依赖语义', () => {
   test('FORK 条件分支和 N_OF 汇聚按后端运行模型展示并通过校验', async ({ page }) => {
     const stamp = Date.now()
     const workflowCode = `e2e-wfd-gateway-${stamp}`
+    for (const suffix of ['a', 'b', 'c']) {
+      const jobResponse = await page.request.post('/api/console/job-definitions', {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Tenant-Id': 'ta',
+          'Idempotency-Key': `e2e-wfd-gateway-job-${suffix}-${stamp}`,
+          ...(await csrfHeaders(page.request)),
+        },
+        data: {
+          tenantId: 'ta',
+          jobCode: `e2e_job_${suffix}_${stamp}`,
+          jobName: `E2E gateway job ${suffix} ${stamp}`,
+          jobType: 'GENERAL',
+          scheduleType: 'MANUAL',
+          enabled: true,
+        },
+      })
+      expect(jobResponse.ok(), await jobResponse.text()).toBe(true)
+    }
+
     const createResponse = await page.request.post('/api/console/workflow-definitions', {
       headers: {
         'Content-Type': 'application/json',
@@ -96,26 +116,28 @@ test.describe('@workflow-designer-gateway 网关与依赖语义', () => {
       page.locator('.designer-gateway__strategy').filter({ hasText: 'N_OF 2/3' }).first(),
     ).toBeVisible()
 
-    await page.locator('.x6-node[data-cell-id="MERGE"]').first().click()
+    await page.locator('.vue-flow__node[data-id="MERGE"]').first().click()
     const inspector = page.locator('.node-inspector')
     await expect(inspector).toBeVisible()
     await expect(inspector).toContainText('入边')
     await expect(inspector).toContainText('出边')
-    await expect(inspector.getByRole('radio', { name: 'N_OF' })).toBeChecked()
+    await expect(inspector.getByRole('radio', { name: '指定数量' })).toBeChecked()
     await expect(inspector.getByRole('spinbutton', { name: /满足数量/ })).toHaveValue('2')
 
     await page.getByRole('button', { name: '校验' }).first().click()
     await expect(page.getByRole('dialog', { name: /校验错误/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: '展开校验错误列表' })).toHaveCount(0)
 
-    await page.getByRole('combobox', { name: '依赖连线选择器' }).click()
-    await page.getByRole('option', { name: /Fork.*Branch B.*条件/ }).click()
-    await expect(
-      page.locator('.edge-inspector .el-select').nth(0).locator('.el-select__placeholder'),
-    ).toContainText('Fork (FORK)')
-    await expect(
-      page.locator('.edge-inspector .el-select').nth(1).locator('.el-select__placeholder'),
-    ).toContainText('Branch B (B)')
+    await page
+      .locator('.dag-canvas__graph .vue-flow__edge[data-id^="e_FORK_B_"]')
+      .first()
+      .click({ force: true })
+    await expect(page.locator('.edge-inspector [data-testid="edge-source"]')).toContainText(
+      'Fork',
+    )
+    await expect(page.locator('.edge-inspector [data-testid="edge-target"]')).toContainText(
+      `JOB · e2e_job_b_${stamp}`,
+    )
     await expect(page.locator('.edge-inspector textarea')).toHaveValue('bizDate != null')
   })
 })

@@ -403,7 +403,8 @@
   // 每个 taskType 维护一份独立 draft;切 tab 不丢
   const drafts = reactive<Record<string, Record<string, unknown>>>({})
   const canManageSavedConfigs = computed(
-    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
+    () =>
+      auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
   const { writesFrozen } = useWriteAvailability()
   const currentSensitivePaths = computed(() => {
@@ -692,7 +693,7 @@
   }
 
   .atc__form {
-    background: var(--color-bg-subtle, #f7f8fa);
+    background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content, 8px);
     padding: 16px;

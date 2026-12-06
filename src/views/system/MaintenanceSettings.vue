@@ -377,7 +377,7 @@
     gap: 6px 16px;
     align-items: start;
     margin-bottom: 16px;
-    padding: 20px 22px;
+    padding: 16px 20px;
     border: 1px solid var(--color-border);
     border-left: 4px solid var(--mt-tone);
     border-radius: var(--radius-content);
@@ -399,7 +399,7 @@
   .mt-status__lamp {
     width: 12px;
     height: 12px;
-    margin-top: 30px;
+    margin-top: 16px;
     border-radius: 50%;
     background: var(--mt-tone);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--mt-tone) 18%, transparent);
@@ -507,7 +507,7 @@
     display: grid;
     grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
     gap: 16px 40px;
-    padding: 22px 24px;
+    padding: 16px 20px;
   }
 
   .mt-section + .mt-section {

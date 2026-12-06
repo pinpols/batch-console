@@ -333,7 +333,7 @@
   }
   .diff-page__versions {
     font-family: monospace;
-    color: var(--color-text-secondary, #606266);
+    color: var(--color-text-secondary);
   }
 
   .diff-page__version-select {
@@ -341,7 +341,7 @@
   }
   .diff-page__notice {
     font-size: 12px;
-    color: var(--color-warning, #e6a23c);
+    color: var(--color-warning);
   }
   .diff-page__summary {
     display: flex;
@@ -352,15 +352,15 @@
   .diff-summary {
     padding: 4px 12px;
     border-radius: 4px;
-    background: var(--color-bg-base, #fafafa);
+    background: var(--color-bg-base);
   }
   .diff-summary--added {
     background: var(--el-color-success-light-9);
-    color: var(--color-success, #67c23a);
+    color: var(--color-success);
   }
   .diff-summary--removed {
     background: var(--el-color-info-light-9);
-    color: var(--color-text-secondary, #909399);
+    color: var(--color-text-secondary);
   }
   .diff-summary--modified {
     background: var(--el-color-warning-light-9);
@@ -377,13 +377,13 @@
     border: 1px solid var(--color-border);
     border-radius: 4px;
     padding: 12px;
-    background: var(--color-bg-overlay, #fff);
+    background: var(--color-bg-overlay);
   }
   .diff-canvas__title {
     font-size: 13px;
     font-weight: 600;
     margin-bottom: 12px;
-    color: var(--color-text-primary, #303133);
+    color: var(--color-text-primary);
   }
   .diff-canvas__nodes {
     display: flex;
@@ -397,39 +397,39 @@
     width: 100%;
     text-align: center;
     font-size: 12px;
-    color: var(--color-text-secondary, #909399);
+    color: var(--color-text-secondary);
     padding: 32px 0;
   }
   .diff-node {
     border: 2px solid var(--color-border);
     border-radius: 4px;
     padding: 6px 10px;
-    background: var(--color-bg-base, #fafafa);
+    background: var(--color-bg-base);
     min-width: 100px;
     max-width: 100%;
   }
   .diff-node__type {
-    font-size: 10px;
+    font-size: 11.5px;
     font-family: monospace;
-    color: var(--color-text-secondary, #909399);
+    color: var(--color-text-secondary);
   }
   .diff-node__code {
     overflow-wrap: anywhere;
     font-size: 12px;
     font-weight: 500;
-    color: var(--color-text-primary, #303133);
+    color: var(--color-text-primary);
   }
   .diff-node--added {
-    border-color: var(--color-success, #67c23a);
+    border-color: var(--color-success);
     background: var(--el-color-success-light-9);
   }
   .diff-node--removed {
-    border-color: var(--color-text-secondary, #909399);
+    border-color: var(--color-text-secondary);
     background: var(--el-color-info-light-9);
     opacity: 0.7;
   }
   .diff-node--modified {
-    border-color: var(--color-warning, #e6a23c);
+    border-color: var(--color-warning);
     background: var(--el-color-warning-light-9);
   }
   .diff-page__details {
@@ -443,7 +443,7 @@
   }
   .diff-table th,
   .diff-table td {
-    border: 1px solid var(--color-border-light, #ebeef5);
+    border: 1px solid var(--color-border-light);
     padding: 6px 10px;
     text-align: left;
     overflow-wrap: anywhere;
@@ -457,15 +457,15 @@
   .diff-badge {
     padding: 2px 8px;
     border-radius: 3px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
   }
   .diff-badge--added {
     background: var(--el-color-success-light-9);
-    color: var(--color-success, #67c23a);
+    color: var(--color-success);
   }
   .diff-badge--removed {
     background: var(--el-color-info-light-9);
-    color: var(--color-text-secondary, #909399);
+    color: var(--color-text-secondary);
   }
   .diff-badge--modified {
     background: var(--el-color-warning-light-9);
@@ -484,7 +484,7 @@
     }
   }
   .diff-badge--unchanged {
-    background: var(--color-bg-base, #fafafa);
-    color: var(--color-text-secondary, #909399);
+    background: var(--color-bg-base);
+    color: var(--color-text-secondary);
   }
 </style>

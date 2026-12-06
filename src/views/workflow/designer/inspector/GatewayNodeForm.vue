@@ -154,12 +154,6 @@
 
 <template>
   <el-form class="gateway-inspector" label-position="top" size="small">
-    <el-form-item :label="t('workflowDesignerMvp.field.nodeType')">
-      <el-input :model-value="t('workflowDesignerMvp.nodeGateway')" readonly />
-    </el-form-item>
-    <el-form-item :label="t('workflowDesignerMvp.field.nodeCode')">
-      <el-input :model-value="props.node.nodeCode" readonly />
-    </el-form-item>
     <el-form-item
       :label="t('workflowDesignerMvp.field.nodeName')"
       :error="
@@ -288,7 +282,7 @@
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-control, 4px);
     color: var(--color-text-secondary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
   }
 
   .gateway-inspector__topology strong {
@@ -301,7 +295,7 @@
     width: 100%;
     margin-top: 6px;
     color: var(--color-text-secondary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     line-height: 1.5;
   }
 

@@ -41,6 +41,12 @@
     "overlays": 0,
     "tableTags": 39
   },
+  "src/views/workflow/designer/canvas/DagCanvas.vue": {
+    "fixedPx": 79,
+    "lines": 1217,
+    "overlays": 0,
+    "tableTags": 0
+  },
   "src/views/worker/WorkerManagement.vue": {
     "lines": 1231
   },

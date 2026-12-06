@@ -129,7 +129,7 @@
 
   .ap-tab__count {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
   }
 

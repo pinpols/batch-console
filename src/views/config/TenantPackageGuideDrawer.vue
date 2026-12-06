@@ -1,12 +1,11 @@
 <template>
-  <el-drawer
-    :model-value="modelValue"
+  <DetailDrawer
+    :visible="modelValue"
     class="tenant-pkg-guide-drawer"
     :title="t('tenantPackageImportWizard.guideDrawerTitle')"
     size="min(1280px, 94vw)"
-    append-to-body
     destroy-on-close
-    @update:model-value="emit('update:modelValue', $event)"
+    @update:visible="emit('update:modelValue', $event)"
     @open="loadGuideIfNeeded"
   >
     <div v-loading="loading" class="guide">
@@ -192,10 +191,11 @@
         </el-table>
       </section>
     </div>
-  </el-drawer>
+  </DetailDrawer>
 </template>
 
 <script setup lang="ts">
+  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import { computed, ref, shallowRef } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'

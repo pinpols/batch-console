@@ -121,20 +121,20 @@
     min-height: 100vh;
     min-height: 100dvh;
     padding: 24px;
-    background: var(--color-bg-page, #f5f7fa);
+    background: var(--color-bg-page);
   }
   .maintenance-page__inner {
     width: min(100%, 480px);
     min-width: 0;
     text-align: center;
     padding: 40px 32px;
-    background: var(--color-bg-card, #fff);
+    background: var(--color-bg-card);
     border-radius: 16px;
     box-shadow: 0 4px 24px rgb(0 0 0 / 6%);
   }
   .maintenance-page__icon {
     font-size: 48px;
-    color: var(--color-warning, #f59e0b);
+    color: var(--color-warning);
   }
   .maintenance-page__title {
     margin: 16px 0 8px;
@@ -151,13 +151,13 @@
   .maintenance-page__eta {
     margin: 6px 0;
     font-size: 14px;
-    color: var(--color-warning, #b45309);
+    color: var(--color-warning);
     font-weight: 600;
   }
   .maintenance-page__services {
     margin: 16px 0 8px;
     padding: 12px;
-    background: var(--color-bg-page, #f9fafb);
+    background: var(--color-bg-page);
     border-radius: 8px;
     text-align: left;
   }
@@ -179,7 +179,7 @@
     padding: 2px 10px;
     border-radius: 12px;
     background: var(--color-danger-light);
-    color: var(--color-danger, #b91c1c);
+    color: var(--color-danger);
     font-size: 12px;
     font-weight: 600;
   }
