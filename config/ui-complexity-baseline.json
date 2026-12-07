@@ -1,8 +1,1 @@
-{
-  "src/views/file-center/FilePipelineObservability.vue": {
-    "tableTags": 38
-  },
-  "src/views/workflow/designer/canvas/DagCanvas.vue": {
-    "lines": 1217
-  }
-}
+{}

@@ -295,232 +295,43 @@
       </el-tab-pane>
 
       <el-tab-pane :label="t('filePipelineObservability.tabDispatches')" name="dispatches">
-        <el-alert
-          v-if="dispatchLoadError && dispatchRows.length"
-          :title="t('filePipelineObservability.recordsLoadFailed')"
-          type="warning"
-          :closable="false"
-          show-icon
-        />
-        <ProTable
-          :data="dispatchRows"
+        <FilePipelineDispatchesTable
+          :rows="dispatchRows"
           :loading="tableBlocking"
+          :refresh-busy="loading"
+          :query-action-busy="queryActionBusy"
           :error="dispatchLoadError"
           :on-retry="loadDispatches"
           :has-active-filters="!!kwApplied.trim()"
-          @reset="onReset"
           :total="total"
           v-model:page="page"
           v-model:page-size="pageSize"
+          v-model:keyword="kwDraft"
+          @search="onSearch"
+          @reset="onReset"
+          @refresh="refreshTab"
           @change="onPageChange"
-        >
-          <template #query>
-            <ListPageQueryBar
-              :filter-busy="queryActionBusy"
-              :refresh-busy="loading"
-              :disabled="loading"
-              @search="onSearch"
-              @reset="onReset"
-              @refresh="refreshTab"
-            >
-              <el-form-item :label="t('filePipelineObservability.keywordLabel')">
-                <el-input
-                  class="query-w-280"
-                  v-model="kwDraft"
-                  clearable
-                  :placeholder="t('filePipelineObservability.dispatchesKw')"
-                />
-              </el-form-item>
-            </ListPageQueryBar>
-          </template>
-          <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="88" />
-          <el-table-column
-            prop="fileId"
-            :label="t('filePipelineObservability.colFileId')"
-            width="88"
-          />
-          <el-table-column
-            prop="pipelineInstanceId"
-            :label="t('filePipelineObservability.colPipeline')"
-            width="100"
-          />
-          <el-table-column
-            prop="dispatchStatus"
-            :label="t('filePipelineObservability.colStatus')"
-            width="120"
-          >
-            <template #default="{ row }">
-              <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="channelCode"
-            :label="t('filePipelineObservability.colChannel')"
-            min-width="160"
-          >
-            <template #default="{ row }"
-              ><CopyableText v-if="row.channelCode" :text="row.channelCode"
-            /></template>
-          </el-table-column>
-          <el-table-column
-            prop="dispatchTarget"
-            :label="t('filePipelineObservability.colTarget')"
-            min-width="160"
-          >
-            <template #default="{ row }"
-              ><CopyableText v-if="row.dispatchTarget" :text="row.dispatchTarget" :copyable="false"
-            /></template>
-          </el-table-column>
-          <el-table-column
-            prop="dispatchAttempt"
-            :label="t('filePipelineObservability.colAttempt')"
-            width="70"
-            align="right"
-          />
-          <el-table-column
-            prop="receiptStatus"
-            :label="t('filePipelineObservability.colReceipt')"
-            width="120"
-          >
-            <template #default="{ row }">
-              <StatusTag
-                v-if="row.receiptStatus"
-                :value="row.receiptStatus"
-                category="fileReceipt"
-              />
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="receiptCode"
-            :label="t('filePipelineObservability.colReceiptCode')"
-            min-width="160"
-          >
-            <template #default="{ row }"
-              ><CopyableText v-if="row.receiptCode" :text="row.receiptCode"
-            /></template>
-          </el-table-column>
-          <el-table-column
-            prop="externalRequestId"
-            :label="t('filePipelineObservability.colExternalReqId')"
-            min-width="140"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.externalRequestId" :text="String(row.externalRequestId)" />
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="t('filePipelineObservability.colError')"
-            min-width="200"
-            show-overflow-tooltip
-          >
-            <template #default="{ row }">
-              <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
-            </template>
-          </el-table-column>
-          <DatetimeColumn
-            prop="dispatchedAt"
-            :label="t('filePipelineObservability.colDispatchedAt')"
-            width="160"
-          />
-          <DatetimeColumn
-            prop="ackAt"
-            :label="t('filePipelineObservability.colAckAt')"
-            width="160"
-          />
-        </ProTable>
+        />
       </el-tab-pane>
 
       <el-tab-pane :label="t('filePipelineObservability.tabErrors')" name="errors">
-        <el-alert
-          v-if="errorLoadError && errorRows.length"
-          :title="t('filePipelineObservability.recordsLoadFailed')"
-          type="warning"
-          :closable="false"
-          show-icon
-        />
-        <ProTable
-          :data="errorRows"
+        <FilePipelineErrorsTable
+          :rows="errorRows"
           :loading="tableBlocking"
+          :refresh-busy="loading"
+          :query-action-busy="queryActionBusy"
           :error="errorLoadError"
           :on-retry="loadErrors"
           :has-active-filters="!!kwApplied.trim()"
-          @reset="onReset"
           :total="total"
           v-model:page="page"
           v-model:page-size="pageSize"
+          v-model:keyword="kwDraft"
+          @search="onSearch"
+          @reset="onReset"
+          @refresh="refreshTab"
           @change="onPageChange"
-        >
-          <template #query>
-            <ListPageQueryBar
-              :filter-busy="queryActionBusy"
-              :refresh-busy="loading"
-              :disabled="loading"
-              @search="onSearch"
-              @reset="onReset"
-              @refresh="refreshTab"
-            >
-              <el-form-item :label="t('filePipelineObservability.keywordLabel')">
-                <el-input
-                  class="query-w-280"
-                  v-model="kwDraft"
-                  clearable
-                  :placeholder="t('filePipelineObservability.errorsKw')"
-                />
-              </el-form-item>
-            </ListPageQueryBar>
-          </template>
-          <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="88" />
-          <el-table-column
-            prop="fileId"
-            :label="t('filePipelineObservability.colFileId')"
-            width="88"
-          />
-          <el-table-column
-            prop="recordNo"
-            :label="t('filePipelineObservability.colRecordNo')"
-            width="80"
-            align="right"
-          />
-          <el-table-column
-            prop="errorCode"
-            :label="t('filePipelineObservability.colErrorCode')"
-            min-width="160"
-          >
-            <template #default="{ row }"
-              ><CopyableText v-if="row.errorCode" :text="row.errorCode"
-            /></template>
-          </el-table-column>
-          <el-table-column
-            prop="errorStage"
-            :label="t('filePipelineObservability.colStage')"
-            width="100"
-          />
-          <el-table-column
-            prop="errorMessage"
-            :label="t('filePipelineObservability.colErrorMessage')"
-            min-width="200"
-          >
-            <template #default="{ row }"
-              ><CopyableText v-if="row.errorMessage" :text="row.errorMessage" :copyable="false"
-            /></template>
-          </el-table-column>
-          <el-table-column :label="t('filePipelineObservability.colSkipped')" width="100">
-            <template #default="{ row }">
-              <el-tag v-if="row.skipped" size="small" type="warning" effect="plain">
-                {{ t('filePipelineObservability.tagSkipped')
-                }}{{ row.skipAction ? `(${row.skipAction})` : '' }}
-              </el-tag>
-              <span v-else class="muted">—</span>
-            </template>
-          </el-table-column>
-          <DatetimeColumn
-            prop="createdAt"
-            :label="t('filePipelineObservability.colTime')"
-            width="160"
-          />
-        </ProTable>
+        />
       </el-tab-pane>
     </el-tabs>
   </PageContainer>
@@ -551,6 +362,8 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import ErrorDetailsText from '@/components/common/ErrorDetailsText.vue'
   import SelectedPipelinePanel from './components/SelectedPipelinePanel.vue'
+  import FilePipelineDispatchesTable from './components/FilePipelineDispatchesTable.vue'
+  import FilePipelineErrorsTable from './components/FilePipelineErrorsTable.vue'
   import type {
     ConsoleFileDispatchRecordResponse,
     ConsoleFileErrorRecordResponse,

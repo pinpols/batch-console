@@ -74,6 +74,18 @@ export interface GovernanceCalendarHolidaySavePayload {
   description?: string
 }
 
+export interface GovernanceCalendarHolidayBatchItem {
+  bizDate: string
+  dayType: string
+  holidayName?: string
+  description?: string
+}
+
+export interface GovernanceCalendarHolidayBatchPayload {
+  tenantId: string
+  items: GovernanceCalendarHolidayBatchItem[]
+}
+
 export interface GovernanceQuotaPolicyRow {
   id: number
   tenantId: string
@@ -334,6 +346,9 @@ export const governanceApi = {
     const rows = Array.isArray(response) ? response : (response.items ?? [])
     return rows.map(normalizeHoliday)
   },
+
+  importCalendarHolidays: (calendarId: number, body: GovernanceCalendarHolidayBatchPayload) =>
+    post<void>(`/api/console/calendars/${calendarId}/holidays`, body),
 
   createCalendarHoliday: (calendarId: number, body: GovernanceCalendarHolidaySavePayload) =>
     post<void>(`/api/console/calendars/${calendarId}/holidays`, {

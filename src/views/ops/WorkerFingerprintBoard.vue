@@ -74,6 +74,9 @@
           :value="fingerprintStats.drifted"
           :description="t('workerFingerprintBoard.metricDriftedDesc')"
           :tone="fingerprintStats.drifted > 0 ? 'warning' : 'success'"
+          :clickable="fingerprintStats.drifted > 0"
+          :active="activeFilter?.mode === 'drifted'"
+          @click="fingerprintStats.drifted > 0 && toggleDriftedFilter()"
         />
         <MetricCard
           :label="t('workerFingerprintBoard.metricAvailability')"
@@ -96,22 +99,28 @@
       />
 
       <div v-else-if="!summaryError && summary.length > 0" class="wfb__cards">
-        <div
+        <button
           v-for="item in summary"
           :key="`${item.buildId}__${item.sdkVersion}`"
+          type="button"
           class="wfb__card"
-          :class="{ 'wfb__card--dominant': item.buildId === fingerprintStats.dominantBuild }"
+          :class="{
+            'wfb__card--dominant': isDominantCard(item),
+            'wfb__card--drifted': !isDominantCard(item),
+            'wfb__card--selected': isCardSelected(item),
+          }"
+          :aria-pressed="isCardSelected(item)"
+          :title="t('workerFingerprintBoard.cardFilterTip')"
+          @click="toggleVersionFilter(item)"
         >
           <div class="wfb__card-head">
             <el-tag size="small" effect="plain" type="primary">{{ item.buildId }}</el-tag>
             <el-tag size="small" effect="plain">SDK {{ item.sdkVersion }}</el-tag>
-            <el-tag
-              v-if="item.buildId === fingerprintStats.dominantBuild"
-              size="small"
-              effect="plain"
-              type="success"
-            >
+            <el-tag v-if="isDominantCard(item)" size="small" effect="plain" type="success">
               {{ t('workerFingerprintBoard.dominantTag') }}
+            </el-tag>
+            <el-tag v-else size="small" effect="plain" type="warning">
+              {{ t('workerFingerprintBoard.driftedTag') }}
             </el-tag>
           </div>
           <div class="wfb__card-count">{{ item.count }}</div>
@@ -124,7 +133,7 @@
             :show-text="false"
             :stroke-width="6"
           />
-        </div>
+        </button>
       </div>
     </SectionCard>
 
@@ -133,19 +142,29 @@
         <div class="wfb__header">
           <span>{{ t('workerFingerprintBoard.listTitle') }}</span>
           <el-tag size="small" type="info" effect="plain">
-            {{ t('workerFingerprintBoard.listTotal', { n: rows.length }) }}
+            {{ t('workerFingerprintBoard.listTotal', { n: filteredRows.length }) }}
           </el-tag>
+          <template v-if="activeFilter">
+            <el-tag size="small" type="warning" effect="plain" closable @close="clearFilter">
+              {{ activeFilterLabel }}
+            </el-tag>
+            <el-button link type="primary" size="small" @click="clearFilter">
+              {{ t('workerFingerprintBoard.clearFilter') }}
+            </el-button>
+          </template>
         </div>
       </template>
 
       <ProTable
-        :data="rows"
+        :data="pagedRows"
         :loading="loading"
-        :total="rows.length"
+        :total="filteredRows.length"
         v-model:page="page"
         v-model:page-size="pageSize"
+        :has-active-filters="!!activeFilter"
         :error="loadError"
         :on-retry="load"
+        @reset="clearFilter"
       >
         <template #empty>
           <EmptyState :description="t('workerFingerprintBoard.listEmpty')" :image-size="80" />
@@ -233,7 +252,14 @@
     type WorkerFingerprint,
     type WorkerFingerprintSummary,
   } from '@/api/workerFingerprint'
-  import { summarizeWorkerFingerprints } from './workerFingerprintPresentation'
+  import { toPageResult } from '@/api/adapters'
+  import {
+    filterWorkerFingerprints,
+    findDominantFingerprint,
+    isDriftedFingerprint,
+    summarizeWorkerFingerprints,
+    type FingerprintDrillFilter,
+  } from './workerFingerprintPresentation'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
@@ -246,11 +272,64 @@
   const page = ref(1)
   const pageSize = ref(15)
   const autoRefreshOn = ref(false)
+  const activeFilter = ref<FingerprintDrillFilter>(null)
 
   const totalOnline = computed(() =>
     summary.value.reduce((sum, item) => sum + (item.count ?? 0), 0),
   )
+  const dominantFingerprint = computed(() => findDominantFingerprint(summary.value))
   const fingerprintStats = computed(() => summarizeWorkerFingerprints(rows.value, summary.value))
+  const filteredRows = computed(() =>
+    filterWorkerFingerprints(rows.value, activeFilter.value, dominantFingerprint.value),
+  )
+  const pagedRows = computed(
+    () => toPageResult(filteredRows.value, page.value, pageSize.value).records,
+  )
+  const activeFilterLabel = computed(() => {
+    if (!activeFilter.value) return ''
+    if (activeFilter.value.mode === 'drifted') {
+      return t('workerFingerprintBoard.filterDriftedActive')
+    }
+    return t('workerFingerprintBoard.filterVersionActive', {
+      build: activeFilter.value.buildId,
+      sdk: activeFilter.value.sdkVersion,
+    })
+  })
+
+  function isDominantCard(item: WorkerFingerprintSummary): boolean {
+    return !isDriftedFingerprint(item, dominantFingerprint.value)
+  }
+
+  function isCardSelected(item: WorkerFingerprintSummary): boolean {
+    return (
+      activeFilter.value?.mode === 'version' &&
+      activeFilter.value.buildId === item.buildId &&
+      activeFilter.value.sdkVersion === item.sdkVersion
+    )
+  }
+
+  function toggleVersionFilter(item: WorkerFingerprintSummary) {
+    if (isCardSelected(item)) {
+      activeFilter.value = null
+    } else {
+      activeFilter.value = {
+        mode: 'version',
+        buildId: item.buildId,
+        sdkVersion: item.sdkVersion,
+      }
+    }
+    page.value = 1
+  }
+
+  function toggleDriftedFilter() {
+    activeFilter.value = activeFilter.value?.mode === 'drifted' ? null : { mode: 'drifted' }
+    page.value = 1
+  }
+
+  function clearFilter() {
+    activeFilter.value = null
+    page.value = 1
+  }
 
   function rawPercentOf(count: number): number {
     const total = totalOnline.value
@@ -350,11 +429,37 @@
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content, 8px);
     background: var(--color-bg-subtle, var(--el-fill-color-light));
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .wfb__card:hover,
+  .wfb__card:focus-visible {
+    border-color: var(--color-primary);
+    outline: none;
   }
 
   .wfb__card--dominant {
     border-color: var(--el-color-success-light-5);
     background: var(--el-color-success-light-9);
+  }
+
+  .wfb__card--drifted {
+    border-color: var(--el-color-warning-light-5);
+  }
+
+  .wfb__card--selected {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px var(--el-color-primary-light-7);
+  }
+
+  .wfb__metric--active {
+    box-shadow: 0 0 0 2px var(--el-color-warning-light-5);
+    border-radius: var(--radius-content, 8px);
   }
 
   .wfb__card-head {
