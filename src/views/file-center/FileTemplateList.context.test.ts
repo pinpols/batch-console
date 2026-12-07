@@ -15,7 +15,11 @@ const mocks = vi.hoisted(() => ({
     reader: boolean
     fileMenu: boolean
   },
-  route: null as unknown as { meta: { mode: 'all' | 'templates' | 'channels' } },
+  route: null as unknown as {
+    path: string
+    query: Record<string, string>
+    meta: { mode: 'all' | 'templates' | 'channels' }
+  },
   createTemplate: vi.fn(),
   updateTemplate: vi.fn(),
   createChannel: vi.fn(),
@@ -67,7 +71,10 @@ vi.mock('@/api/meta', () => ({ getMetaBizTypes: vi.fn().mockResolvedValue([]) })
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
   useConsoleMetaEnumsQuery: () => ({ data: ref({}) }),
 }))
-vi.mock('vue-router', () => ({ useRoute: () => mocks.route }))
+vi.mock('vue-router', () => ({
+  useRoute: () => mocks.route,
+  useRouter: () => ({ replace: vi.fn() }),
+}))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({
@@ -92,7 +99,7 @@ beforeEach(() => {
     reader: true,
     fileMenu: true,
   })
-  mocks.route = reactive({ meta: { mode: 'all' } })
+  mocks.route = reactive({ path: '/files/templates', query: {}, meta: { mode: 'all' } })
   mocks.createTemplate.mockReset().mockResolvedValue({})
   mocks.updateTemplate.mockReset().mockResolvedValue({})
   mocks.createChannel.mockReset().mockResolvedValue({})

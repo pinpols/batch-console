@@ -2,22 +2,41 @@
   <PageContainer>
     <PageHeader>
       <template #actions>
-        <el-button
-          v-if="canReadGovernance"
-          :disabled="!filters.calendarCode"
-          @click="governanceVisible = true"
-          >{{ t('batchDayGovernance.title') }}</el-button
-        >
-        <el-button v-if="canReplay" @click="router.push('/ops/batch-day-replay')">
-          {{ t('batchDayList.replayAction') }}
-        </el-button>
-        <el-button
-          v-if="canOpenPath('/governance/windows')"
-          @click="router.push('/governance/windows')"
-        >
-          {{ t('queueConfig.sectionWindows') }}
-        </el-button>
-        <el-segmented v-model="viewMode" :options="viewModeOptions" />
+        <div class="batch-day-header-actions">
+          <el-button
+            v-if="canReadGovernance"
+            :icon="SlidersHorizontal"
+            :disabled="!filters.calendarCode"
+            @click="governanceVisible = true"
+            >{{ t('batchDayGovernance.title') }}</el-button
+          >
+          <el-button
+            v-if="canReplay"
+            text
+            bg
+            class="batch-day-jump-btn"
+            @click="router.push('/ops/batch-day-replay')"
+          >
+            <span>{{ t('batchDayList.replayAction') }}</span>
+            <ArrowUpRight :size="14" class="batch-day-jump-btn__icon" aria-hidden="true" />
+          </el-button>
+          <el-button
+            v-if="canOpenPath('/governance/windows')"
+            text
+            bg
+            class="batch-day-jump-btn"
+            @click="router.push('/governance/windows')"
+          >
+            <span>{{ t('queueConfig.sectionWindows') }}</span>
+            <ArrowUpRight :size="14" class="batch-day-jump-btn__icon" aria-hidden="true" />
+          </el-button>
+          <span
+            v-if="canReadGovernance || canReplay || canOpenPath('/governance/windows')"
+            class="batch-day-header-divider"
+            aria-hidden="true"
+          />
+          <el-segmented v-model="viewMode" :options="viewModeOptions" />
+        </div>
       </template>
     </PageHeader>
 
@@ -300,7 +319,16 @@
   import { usePermission } from '@/composables/usePermission'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { Check, ChevronLeft, ChevronRight, Clock3, Info, X } from '@lucide/vue'
+  import {
+    ArrowUpRight,
+    Check,
+    ChevronLeft,
+    ChevronRight,
+    Clock3,
+    Info,
+    SlidersHorizontal,
+    X,
+  } from '@lucide/vue'
 
   const { t, te, locale } = useI18n({ useScope: 'global' })
   import { queryBatchDays } from '@/api/batchDays'
@@ -439,11 +467,29 @@
 
   const { data: calendarMeta } = useMetaCalendarsQuery()
 
-  const calendarCodeOptions = computed(() => {
-    const api = calendarMeta.value ?? []
-    const codes = api.map((o) => o.value).filter(Boolean)
-    return [...new Set([...codes, 'DEFAULT'])].sort((a, b) => a.localeCompare(b))
-  })
+  const realCalendarCodes = computed(() =>
+    Array.from(new Set((calendarMeta.value ?? []).map((o) => o.value).filter(Boolean))).sort(
+      (a, b) => a.localeCompare(b),
+    ),
+  )
+
+  const calendarCodeOptions = computed(() =>
+    realCalendarCodes.value.length > 0 ? realCalendarCodes.value : ['DEFAULT'],
+  )
+
+  // 当租户实际已启用的业务日历加载后，若当前仍停在不存在的占位值 DEFAULT，自动切到第一个真实日历避免治理预览 500
+  watch(
+    realCalendarCodes,
+    (codes) => {
+      if (codes.length === 0) return
+      if (!codes.includes(filters.calendarCode)) {
+        filters.calendarCode = codes[0]
+        page.value = 1
+        void load()
+      }
+    },
+    { immediate: true },
+  )
 
   const loadError = ref<unknown>(null)
   const showEmptyMonthHint = computed(
@@ -737,6 +783,34 @@
 
   .batch-calendar__count--running {
     color: var(--el-color-primary);
+  }
+
+  .batch-day-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .batch-day-jump-btn {
+    color: var(--color-text-secondary);
+    font-weight: 500;
+  }
+
+  .batch-day-jump-btn:hover {
+    color: var(--color-primary);
+  }
+
+  .batch-day-jump-btn__icon {
+    margin-left: 3px;
+    opacity: 0.72;
+  }
+
+  .batch-day-header-divider {
+    width: 1px;
+    height: 18px;
+    background: var(--color-border-base);
+    margin: 0 2px;
   }
 
   .batch-calendar__late {

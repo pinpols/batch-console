@@ -49,9 +49,10 @@
 </style>
 
 <script setup lang="ts">
-  import { ref, watch } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
+  import { ref } from 'vue'
+  import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import { useRouteTab } from '@/composables/useRouteTab'
 
   const { t } = useI18n({ useScope: 'global' })
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -63,18 +64,11 @@
   import ChannelReceiptsTab from './components/ChannelReceiptsTab.vue'
 
   type Tab = 'deadLetters' | 'retries' | 'executionLogs' | 'channelReceipts'
-  const VALID = new Set<Tab>(['deadLetters', 'retries', 'executionLogs', 'channelReceipts'])
+  const TABS: readonly Tab[] = ['executionLogs', 'deadLetters', 'retries', 'channelReceipts']
 
-  const route = useRoute()
   const router = useRouter()
   // P2.2 默认 tab 改为"执行日志"——比 Dead Letters 更接近"综合搜索"心智
-  const activeTab = ref<Tab>(
-    VALID.has(route.query.tab as Tab) ? (route.query.tab as Tab) : 'executionLogs',
-  )
-
-  watch(activeTab, (tab) => {
-    void router.replace({ query: { ...route.query, tab } })
-  })
+  const activeTab = useRouteTab<Tab>({ tabs: TABS, defaultTab: 'executionLogs' })
 
   // P2.2 顶部 traceId 快搜:直跳 Trace 诊断页
   const traceQuick = ref<string>('')

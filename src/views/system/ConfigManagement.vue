@@ -102,6 +102,7 @@
   watch(
     activeTab,
     (tab) => {
+      if (route.query.tab === tab) return
       void router.replace({ query: { ...route.query, tab } })
     },
     { immediate: true },
