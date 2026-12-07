@@ -114,7 +114,7 @@
         label-position="top"
         @submit.prevent
       >
-        <FormSection :title="t('notificationWebhooksTab.sectionEndpoint')">
+        <FormSection :title="t('notificationWebhooksTab.sectionEndpoint')" :columns="3">
           <el-form-item :label="t('notificationWebhooksTab.fieldName')" prop="name">
             <el-input
               v-model="webhookForm.name"
@@ -123,7 +123,11 @@
               maxlength="128"
             />
           </el-form-item>
-          <el-form-item :label="t('notificationWebhooksTab.fieldUrl')" prop="callbackUrl">
+          <el-form-item
+            class="form-block__span-2"
+            :label="t('notificationWebhooksTab.fieldUrl')"
+            prop="callbackUrl"
+          >
             <el-input
               v-model="webhookForm.callbackUrl"
               :placeholder="t('notificationWebhooksTab.urlPlaceholder')"
@@ -134,8 +138,13 @@
         <FormSection
           :title="t('notificationWebhooksTab.sectionDelivery')"
           :description="t('notificationWebhooksTab.sectionDeliveryDesc')"
+          :columns="2"
         >
-          <el-form-item :label="t('notificationWebhooksTab.fieldEventTypes')" prop="eventTypes">
+          <el-form-item
+            class="form-block__full"
+            :label="t('notificationWebhooksTab.fieldEventTypes')"
+            prop="eventTypes"
+          >
             <el-input
               v-model="webhookForm.eventTypes"
               :placeholder="t('notificationWebhooksTab.eventTypesPlaceholder')"

@@ -258,4 +258,41 @@ describe('CommandPalette', () => {
     expect(wrapper.text()).toContain('Templates')
     wrapper.unmount()
   })
+
+  it('支持按别名检索二级子功能直达并按权限过滤', async () => {
+    const wrapper = render([])
+    await wrapper.setProps({
+      groups: [
+        ...groups,
+        {
+          key: 'system',
+          title: 'System',
+          icon: { render: () => null },
+          children: [
+            { path: '/system/notifications', title: 'Notifications' },
+            { path: '/ops/diagnostic', title: 'Ops Diagnostic' },
+          ],
+        },
+      ],
+    })
+
+    // 搜 kafka 命中事件目录 -> Kafka 主题深链
+    await wrapper.get('input').setValue('kafka')
+    expect(wrapper.text()).toContain('palette.sectionSubEntries')
+    expect(wrapper.text()).toContain('observability.eventCatalogTabTopics')
+    const kafkaOption = wrapper
+      .findAll('[role="option"]')
+      .find((opt) => opt.text().includes('observability.eventCatalogTabTopics'))
+    expect(kafkaOption).toBeTruthy()
+    await kafkaOption!.trigger('click')
+    expect(mocks.push).toHaveBeenCalledWith(
+      '/system/notifications?tab=eventCatalog&catalogTab=topics',
+    )
+
+    // 搜未授权路径的别名（如 /system/settings 下的分片）不应出现
+    mocks.push.mockClear()
+    await wrapper.get('input').setValue('分片目录')
+    expect(wrapper.text()).not.toContain('shardManagementCenter.tabCatalog')
+    wrapper.unmount()
+  })
 })

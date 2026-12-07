@@ -8,34 +8,40 @@
       class="form-section"
       @submit.prevent="submitQuotaChange"
     >
-      <el-form-item :label="t('selfServiceQuotaChangeTab.keyLabel')" prop="quotaKey">
-        <el-select
-          v-model="quotaForm.quotaKey"
-          filterable
-          :placeholder="t('selfServiceQuotaChangeTab.keyPlaceholder')"
-          class="query-w-full"
-          :loading="quotaKeysLoading"
+      <FormSection :columns="2">
+        <el-form-item :label="t('selfServiceQuotaChangeTab.keyLabel')" prop="quotaKey">
+          <el-select
+            v-model="quotaForm.quotaKey"
+            filterable
+            :placeholder="t('selfServiceQuotaChangeTab.keyPlaceholder')"
+            class="query-w-full"
+            :loading="quotaKeysLoading"
+          >
+            <el-option v-for="k in quotaKeys" :key="k" :label="k" :value="k" />
+          </el-select>
+          <div class="field-hint">{{ t('selfServiceQuotaChangeTab.keyHint') }}</div>
+        </el-form-item>
+        <el-form-item :label="t('selfServiceQuotaChangeTab.valueLabel')" prop="requestedValue">
+          <el-input
+            v-model="quotaForm.requestedValue"
+            :placeholder="t('selfServiceQuotaChangeTab.valuePlaceholder')"
+          />
+          <div class="field-hint">{{ t('selfServiceQuotaChangeTab.valueHint') }}</div>
+        </el-form-item>
+        <el-form-item
+          class="form-block__full"
+          :label="t('selfServiceQuotaChangeTab.reasonLabel')"
+          prop="reason"
         >
-          <el-option v-for="k in quotaKeys" :key="k" :label="k" :value="k" />
-        </el-select>
-        <div class="field-hint">{{ t('selfServiceQuotaChangeTab.keyHint') }}</div>
-      </el-form-item>
-      <el-form-item :label="t('selfServiceQuotaChangeTab.valueLabel')" prop="requestedValue">
-        <el-input
-          v-model="quotaForm.requestedValue"
-          :placeholder="t('selfServiceQuotaChangeTab.valuePlaceholder')"
-        />
-        <div class="field-hint">{{ t('selfServiceQuotaChangeTab.valueHint') }}</div>
-      </el-form-item>
-      <el-form-item :label="t('selfServiceQuotaChangeTab.reasonLabel')" prop="reason">
-        <el-input
-          v-model="quotaForm.reason"
-          type="textarea"
-          :rows="3"
-          :placeholder="t('selfServiceQuotaChangeTab.reasonPlaceholder')"
-        />
-        <div class="field-hint">{{ t('selfServiceQuotaChangeTab.reasonHint') }}</div>
-      </el-form-item>
+          <el-input
+            v-model="quotaForm.reason"
+            type="textarea"
+            :rows="3"
+            :placeholder="t('selfServiceQuotaChangeTab.reasonPlaceholder')"
+          />
+          <div class="field-hint">{{ t('selfServiceQuotaChangeTab.reasonHint') }}</div>
+        </el-form-item>
+      </FormSection>
       <el-form-item class="form-actions">
         <el-button native-type="button" :disabled="submittingQuota" @click="resetQuotaForm">
           {{ t('common.reset') }}
@@ -57,6 +63,7 @@
 <script setup lang="ts">
   import { ref, reactive, watch } from 'vue'
   import { Send } from '@lucide/vue'
+  import FormSection from '@/components/common/FormSection.vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   const { t } = useI18n({ useScope: 'global' })

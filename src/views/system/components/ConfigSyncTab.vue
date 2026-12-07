@@ -1,6 +1,20 @@
 <template>
   <div class="sync">
-    <p class="sync__hint">{{ t('configSyncTab.hint') }}</p>
+    <div class="sync__top-bar">
+      <p class="sync__hint">{{ t('configSyncTab.hint') }}</p>
+      <div class="sync__route-pill" aria-hidden="true">
+        <span class="sync__route-node">
+          <strong>{{ tenant.tenantId || '—' }}</strong>
+          <small>{{ sourceEnv || 'default' }}</small>
+        </span>
+        <ArrowRight :size="13" class="sync__route-arrow" />
+        <span class="sync__route-node">
+          <strong>{{ targetTenantsSubtitle }}</strong>
+          <small>{{ targetEnv || 'default' }}</small>
+        </span>
+      </div>
+    </div>
+
     <el-alert
       v-if="recoveryBlocked || pendingCommand"
       :closable="false"
@@ -9,7 +23,7 @@
         t(recoveryBlocked ? 'configSyncTab.recoveryUnavailable' : 'configSyncTab.unknownOutcome')
       "
     />
-    <div v-if="pendingCommand && canManageSystem">
+    <div v-if="pendingCommand && canManageSystem" class="sync__recovery-actions">
       <el-button :loading="checkingOutcome" :disabled="importing" @click="checkOriginalOutcome">
         {{ t('configSyncTab.checkOriginal') }}
       </el-button>
@@ -22,21 +36,37 @@
       </el-button>
     </div>
 
-    <div class="sync__flow">
-      <!-- ─── 源 ──────────────────────────────────────── -->
-      <section class="sync__pane" :aria-label="t('configSyncTab.sourceTitle')">
+    <div class="sync__pipeline">
+      <!-- ─── 01 源配置（紧凑导出卡） ────────────────────── -->
+      <section class="sync__pane sync__pane--source" :aria-label="t('configSyncTab.sourceTitle')">
         <header class="sync__head">
-          <span class="sync__step">01</span>
-          <div class="sync__head-text">
-            <span class="sync__title">{{ t('configSyncTab.sourceTitle') }}</span>
-            <span class="sync__subtitle">{{ tenant.tenantId }}</span>
+          <div class="sync__head-left">
+            <span class="sync__step sync__step--source">01</span>
+            <div class="sync__head-text">
+              <span class="sync__title">{{ t('configSyncTab.sourceTitle') }}</span>
+              <span class="sync__subtitle">{{ tenant.tenantId }}</span>
+            </div>
+          </div>
+          <div class="sync__head-actions">
+            <el-button v-if="exportResult" :icon="Right" plain size="default" @click="copyToTarget">
+              {{ t('configSyncTab.btnCopyToTarget') }}
+            </el-button>
+            <el-button
+              type="primary"
+              :loading="exporting"
+              :icon="Download"
+              v-track-click="t('configSyncTab.trackExport')"
+              @click="doExport"
+            >
+              {{ t('configSyncTab.btnExport') }}
+            </el-button>
           </div>
         </header>
 
         <div class="sync__body sync__body--source">
-          <el-form label-position="top" class="sync__form" size="default">
-            <div class="sync__section">
-              <el-form-item :label="t('configSyncTab.sourceEnvLabel')">
+          <el-form label-position="top" class="sync__form sync__form--source" size="default">
+            <div class="sync__source-grid">
+              <el-form-item :label="t('configSyncTab.sourceEnvLabel')" class="sync__env-field">
                 <el-select
                   v-model="sourceEnv"
                   filterable
@@ -47,57 +77,52 @@
                   <el-option v-for="e in ENV_PRESETS" :key="e" :label="e" :value="e" />
                 </el-select>
               </el-form-item>
-            </div>
 
-            <div class="sync__section sync__section--grow">
-              <div class="sync__section-title">{{ t('configSyncTab.typesTitle') }}</div>
-              <el-checkbox-group v-model="selectedExportTypes" class="sync__types">
-                <div
-                  v-for="opt in exportTypeOptions"
-                  :key="opt.value"
-                  class="sync__type-option"
-                  :class="{ 'is-checked': selectedExportTypes.includes(opt.value) }"
-                >
-                  <el-checkbox :value="opt.value">
-                    {{ opt.label }}
-                  </el-checkbox>
+              <div class="sync__section sync__section--grow">
+                <div class="sync__section-head">
+                  <span class="sync__section-title">{{ t('configSyncTab.typesTitle') }}</span>
+                  <span class="sync__types-hint">{{ t('configSyncTab.typesDescAll') }}</span>
                 </div>
-              </el-checkbox-group>
-              <p class="sync__types-hint">{{ t('configSyncTab.typesDescAll') }}</p>
+                <el-checkbox-group v-model="selectedExportTypes" class="sync__types">
+                  <div
+                    v-for="opt in exportTypeOptions"
+                    :key="opt.value"
+                    class="sync__type-chip"
+                    :class="{ 'is-checked': selectedExportTypes.includes(opt.value) }"
+                  >
+                    <el-checkbox :value="opt.value">
+                      {{ opt.label }}
+                    </el-checkbox>
+                  </div>
+                </el-checkbox-group>
+              </div>
             </div>
           </el-form>
         </div>
-
-        <footer class="sync__footer">
-          <el-button v-if="exportResult" :icon="Right" plain size="default" @click="copyToTarget">
-            {{ t('configSyncTab.btnCopyToTarget') }}
-          </el-button>
-          <el-button
-            type="primary"
-            :loading="exporting"
-            :icon="Download"
-            v-track-click="t('configSyncTab.trackExport')"
-            @click="doExport"
-          >
-            {{ t('configSyncTab.btnExport') }}
-          </el-button>
-        </footer>
       </section>
 
-      <!-- 流向连接(>=1100px 显示) -->
-      <div class="sync__connector" aria-hidden="true">
-        <span class="sync__connector-line"></span>
-        <span class="sync__connector-icon"><ArrowRight :size="24" :stroke-width="2.5" /></span>
-        <span class="sync__connector-line"></span>
+      <!-- 流向连接桥接 -->
+      <div class="sync__bridge" aria-hidden="true">
+        <span class="sync__bridge-line" />
+        <span
+          class="sync__bridge-badge"
+          :class="{ 'is-ready': !!exportResult }"
+          @click="exportResult && copyToTarget()"
+        >
+          <ArrowDown :size="15" :stroke-width="2.2" />
+        </span>
+        <span class="sync__bridge-line" />
       </div>
 
-      <!-- ─── 目标 ─────────────────────────────────────── -->
-      <section class="sync__pane" :aria-label="t('configSyncTab.targetTitle')">
+      <!-- ─── 02 目标应用（全宽编辑与校验卡） ───────────────── -->
+      <section class="sync__pane sync__pane--target" :aria-label="t('configSyncTab.targetTitle')">
         <header class="sync__head">
-          <span class="sync__step">02</span>
-          <div class="sync__head-text">
-            <span class="sync__title">{{ t('configSyncTab.targetTitle') }}</span>
-            <span class="sync__subtitle">{{ targetTenantsSubtitle }}</span>
+          <div class="sync__head-left">
+            <span class="sync__step sync__step--target">02</span>
+            <div class="sync__head-text">
+              <span class="sync__title">{{ t('configSyncTab.targetTitle') }}</span>
+              <span class="sync__subtitle">{{ targetTenantsSubtitle }}</span>
+            </div>
           </div>
         </header>
 
@@ -191,7 +216,14 @@
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { ArrowRight, Download, ChevronRight as Right, Eye as View, Upload } from '@lucide/vue'
+  import {
+    ArrowDown,
+    ArrowRight,
+    Download,
+    ChevronRight as Right,
+    Eye as View,
+    Upload,
+  } from '@lucide/vue'
   import {
     exportConfigSync,
     importConfigSync,
@@ -643,57 +675,107 @@
   .sync {
     display: grid;
     gap: 14px;
+    min-width: 0;
   }
 
-  /* 顶部说明:纯文字,不再用色块抢视觉 */
+  .sync__top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 0 2px;
+  }
+
   .sync__hint {
     margin: 0;
-    padding: 0 2px;
     color: var(--color-text-tertiary);
     font-size: 13px;
-    line-height: 1.65;
+    line-height: 1.6;
   }
 
-  /* 双栏布局:>=1100px 才显示连接线 */
-  .sync__flow {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 14px;
-    align-items: stretch;
+  .sync__route-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    font-size: 12px;
+    box-shadow: var(--shadow-card);
   }
 
-  @media (min-width: 1100px) {
-    .sync__flow {
-      grid-template-columns: minmax(360px, 0.95fr) 44px minmax(420px, 1.05fr);
-      gap: 0;
-    }
+  .sync__route-node {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    color: var(--color-text-primary);
   }
 
-  /* Pane:纯中性边框 + 微弱底色,不再用主题色边框喧宾夺主 */
+  .sync__route-node small {
+    font-family: var(--font-family-mono, ui-monospace, Menlo, Monaco, Consolas, monospace);
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+  }
+
+  .sync__route-arrow {
+    color: var(--color-primary);
+    flex-shrink: 0;
+  }
+
+  .sync__recovery-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* 纵向两步流水线：100% 适配任意桌面视口，彻底消除横向溢出截断与空白留白 */
+  .sync__pipeline {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
   .sync__pane {
     display: flex;
     flex-direction: column;
-    min-height: 460px;
-    border-radius: 10px;
+    min-width: 0;
+    border-radius: 12px;
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-card);
+    box-shadow: var(--shadow-card);
     overflow: hidden;
-    transition: border-color 0.15s ease;
+    transition: border-color 0.16s ease;
   }
 
   .sync__pane:hover {
-    border-color: color-mix(in srgb, var(--color-border) 90%, var(--color-text-primary) 10%);
+    border-color: color-mix(in srgb, var(--color-border) 84%, var(--color-primary) 16%);
   }
 
-  /* Pane 头部:序号 + 标题 + 副标题(租户名) */
   .sync__head {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 64px;
-    padding: 14px 18px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 13px 18px;
     border-bottom: 1px solid var(--color-border-light);
-    background: color-mix(in srgb, var(--color-bg-card) 84%, var(--color-bg-canvas) 16%);
+    background: color-mix(in srgb, var(--color-bg-card) 86%, var(--color-bg-canvas) 14%);
+  }
+
+  .sync__head-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .sync__head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   .sync__step {
@@ -704,12 +786,19 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
-    color: var(--color-text-secondary);
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.4px;
     font-variant-numeric: tabular-nums;
+  }
+
+  .sync__step--source {
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-primary-text);
+  }
+
+  .sync__step--target {
+    background: color-mix(in srgb, var(--color-success) 14%, transparent);
+    color: var(--color-success);
   }
 
   .sync__head-text {
@@ -736,23 +825,13 @@
     text-overflow: ellipsis;
   }
 
-  /* 内容区:占满中间,使 footer 自动贴底 */
   .sync__body {
-    flex: 1 1 auto;
-    min-height: 0;
     padding: 16px 18px;
-  }
-
-  .sync__body--source,
-  .sync__body--target {
-    display: flex;
+    min-width: 0;
   }
 
   .sync__form {
     width: 100%;
-  }
-
-  .sync__form {
     --el-form-label-color: var(--color-text-secondary);
   }
 
@@ -766,98 +845,137 @@
     color: var(--color-text-secondary);
   }
 
+  /* Step 01：左侧源环境 + 右侧胶囊多选芯片流 */
+  .sync__source-grid {
+    display: grid;
+    grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+    gap: 16px 24px;
+    align-items: start;
+  }
+
   .sync__section {
     min-width: 0;
   }
 
-  .sync__section + .sync__section {
-    margin-top: 16px;
+  .sync__section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-bottom: 8px;
   }
 
   .sync__section-title {
-    margin-bottom: 8px;
     color: var(--color-text-secondary);
     font-size: 13px;
     font-weight: 600;
   }
 
-  .sync__section--grow {
-    display: flex;
-    min-height: 0;
-    flex-direction: column;
-  }
-
-  /* 配置类型 checkbox 网格 */
-  /* 导出范围是勾选清单而非输入格：去掉格子边框，三列紧凑排布，只用勾选状态区分 */
-  .sync__types {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
-    gap: 2px 16px;
-    width: 100%;
-  }
-
-  .sync__type-option {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    min-height: 32px;
-  }
-
-  .sync__type-option.is-checked :deep(.el-checkbox__label) {
-    color: var(--color-text-primary);
-    font-weight: 500;
-  }
-
-  .sync__types :deep(.el-checkbox) {
-    width: 100%;
-    margin-right: 0;
-    height: auto;
-    line-height: 1.5;
-  }
-
-  .sync__types :deep(.el-checkbox__label) {
-    min-width: 0;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-    white-space: normal;
-  }
-
   .sync__types-hint {
-    margin: 8px 0 0;
     font-size: 12px;
     color: var(--color-text-tertiary);
   }
 
+  /* 导出范围：流式胶囊芯片，彻底告别 4+4+1 落单 */
+  .sync__types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .sync__type-chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--color-bg-canvas) 55%, var(--color-bg-card) 45%);
+    padding: 0 12px 0 10px;
+    min-height: 30px;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .sync__type-chip:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 40%, var(--color-border) 60%);
+  }
+
+  .sync__type-chip.is-checked {
+    border-color: color-mix(in srgb, var(--color-primary) 48%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card) 90%);
+  }
+
+  .sync__type-chip.is-checked :deep(.el-checkbox__label) {
+    color: var(--color-primary-text);
+    font-weight: 600;
+  }
+
+  .sync__types :deep(.el-checkbox) {
+    margin-right: 0;
+    height: auto;
+    line-height: 1.4;
+  }
+
+  .sync__types :deep(.el-checkbox__label) {
+    padding-left: 6px;
+    font-size: 13px;
+  }
+
+  /* 紧凑流向连接桥接 */
+  .sync__bridge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 0;
+  }
+
+  .sync__bridge-line {
+    flex: 1;
+    height: 1px;
+    background: var(--color-border-light);
+  }
+
+  .sync__bridge-badge {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 12px;
+    border-radius: 50%;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    color: var(--color-text-tertiary);
+    transition:
+      border-color 0.16s ease,
+      color 0.16s ease,
+      transform 0.14s ease;
+  }
+
+  .sync__bridge-badge.is-ready {
+    border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card) 90%);
+    color: var(--color-primary);
+    cursor: pointer;
+  }
+
+  .sync__bridge-badge.is-ready:hover {
+    transform: translateY(1px);
+  }
+
+  /* Step 02：目标环境 & 目标租户并行 + 载荷编辑器 */
   .sync__form--target {
     display: flex;
-    min-height: 0;
     flex-direction: column;
+    gap: 14px;
   }
 
   .sync__target-grid {
     display: grid;
-    grid-template-columns: minmax(140px, 0.62fr) minmax(220px, 1fr);
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-
-  /* JSON textarea:等宽字体 + 浅底 */
-  .sync__payload {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .sync__payload :deep(.el-form-item__content) {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-
-  .sync__payload :deep(.json-textarea-input) {
-    height: 100%;
-    min-height: 0;
+    grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+    gap: 14px;
   }
 
   .sync__payload :deep(.el-textarea__inner) {
@@ -865,44 +983,19 @@
     font-size: 12px;
     line-height: 1.55;
     background: var(--color-bg-card);
-    min-height: 196px;
-    height: 100%;
+    min-height: 180px;
   }
 
   .sync__payload :deep(.json-textarea-input__bar) {
-    justify-content: flex-end;
-    gap: 10px 18px;
-  }
-
-  .sync__payload :deep(.json-textarea-input__left),
-  .sync__payload :deep(.json-textarea-input__right) {
-    flex: 0 1 auto;
-    justify-content: center;
-  }
-
-  .sync__payload :deep(.json-textarea-input__right) {
-    gap: 10px;
+    justify-content: space-between;
+    gap: 10px 16px;
   }
 
   .sync__payload :deep(.json-textarea-input__actions) {
     gap: 8px;
-    padding-left: 12px;
   }
 
-  /* 底部操作区:操作按钮成组居中 */
-  .sync__footer {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding: 12px 18px;
-    border-top: 1px solid var(--color-border-light);
-    background: color-mix(in srgb, var(--color-bg-canvas) 40%, var(--color-bg-card) 60%);
-  }
-
-  /* 应用按钮:走 danger 色,但不用 type=danger(避免 hover 状态不一致);
-     disabled 时回灰,避免"按不动还红着"的歧义 */
+  /* 应用按钮:走 danger 色,disabled 时回灰 */
   .sync__apply:not(.is-disabled) {
     background: var(--color-danger);
     border-color: var(--color-danger);
@@ -914,63 +1007,12 @@
     border-color: color-mix(in srgb, var(--color-danger) 88%, #000 12%);
   }
 
-  /* 流向连接:窄屏纵向(短),宽屏横向(铺满中间列) */
-  .sync__connector {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 4px 0;
-  }
-
-  .sync__connector-line {
-    flex: 1;
-    width: 2px;
-    min-height: 12px;
-    background: color-mix(in srgb, var(--color-border) 70%, transparent);
-  }
-
-  .sync__connector-icon {
-    width: 42px;
-    height: 42px;
-    flex: 0 0 42px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card) 90%);
-    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, var(--color-border) 65%);
-    color: var(--color-primary);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-primary) 12%, transparent);
-    margin: 8px 0;
-    /* 窄屏 icon 朝下,宽屏朝右 */
-    transform: rotate(90deg);
-  }
-
-  @media (min-width: 1100px) {
-    .sync__connector {
-      flex-direction: row;
-      padding: 0 4px;
-    }
-
-    .sync__connector-line {
-      width: auto;
-      height: 2px;
-      min-height: 0;
-      min-width: 12px;
-    }
-
-    .sync__connector-icon {
-      transform: none;
-      margin: 0 8px;
-    }
-  }
-
-  /* 结果区:全宽,中性卡片样式 */
+  /* 结果区 */
   .sync__result {
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-card);
+    box-shadow: var(--shadow-card);
     overflow: hidden;
   }
 
@@ -991,25 +1033,10 @@
     border-radius: 0;
   }
 
-  @media (max-width: 1099px) {
-    .sync__pane {
-      min-height: 0;
-    }
-  }
-
-  @media (max-width: 720px) {
+  @media (max-width: 820px) {
+    .sync__source-grid,
     .sync__target-grid {
       grid-template-columns: 1fr;
-    }
-
-    .sync__payload :deep(.json-textarea-input__left),
-    .sync__payload :deep(.json-textarea-input__right) {
-      flex-basis: 100%;
-    }
-
-    .sync__payload :deep(.json-textarea-input__actions) {
-      padding-left: 0;
-      border-left: 0;
     }
   }
 </style>

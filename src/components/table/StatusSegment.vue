@@ -79,7 +79,20 @@
     transition:
       border-color 120ms ease,
       background-color 120ms ease,
-      color 120ms ease;
+      color 120ms ease,
+      transform 0.12s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .status-segment__item:active {
+    transform: scale(0.96);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .status-segment__item,
+    .status-segment__item:active {
+      transition: none;
+      transform: none;
+    }
   }
 
   .status-segment__item:hover {

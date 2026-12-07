@@ -20,6 +20,7 @@
     },
     "platformSettingsHub": {
       "openEntry": "进入设置",
+      "tabGeneral": "基础配置",
       "emptyDescription": "当前账号暂无可访问的平台设置项。"
     },
     "triggerList": {
@@ -87,6 +88,7 @@
     },
     "platformSettingsHub": {
       "openEntry": "Open settings",
+      "tabGeneral": "General settings",
       "emptyDescription": "No platform settings are available for your current role."
     },
     "triggerList": {

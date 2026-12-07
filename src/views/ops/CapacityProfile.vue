@@ -145,7 +145,7 @@
             <template #empty>
               <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
             </template>
-            <el-table-column :label="dimensionLabel" min-width="220">
+            <el-table-column :label="dimensionLabel" min-width="156">
               <template #default="{ row }">
                 <div class="cell-stack">
                   <div class="cell-main">
@@ -160,52 +160,52 @@
             <el-table-column
               prop="instanceCount"
               :label="t('capacityProfile.colInstances')"
-              width="110"
+              width="74"
               align="right"
             />
             <el-table-column
               prop="taskCount"
               :label="t('capacityProfile.colTasks')"
-              width="100"
+              width="74"
               align="right"
             />
             <el-table-column
               prop="successCount"
               :label="t('capacityProfile.colSuccess')"
-              width="100"
+              width="74"
               align="right"
             />
             <el-table-column
               prop="failureCount"
               :label="t('capacityProfile.colFailure')"
-              width="100"
+              width="74"
               align="right"
             />
-            <el-table-column :label="t('capacityProfile.colAvg')" width="120" align="right">
+            <el-table-column :label="t('capacityProfile.colAvg')" width="88" align="right">
               <template #default="{ row }">{{ formatDuration(row.avgDurationMs) }}</template>
             </el-table-column>
-            <el-table-column :label="t('capacityProfile.colP95')" width="120" align="right">
+            <el-table-column :label="t('capacityProfile.colP95')" width="88" align="right">
               <template #default="{ row }">{{ formatDuration(row.p95DurationMs) }}</template>
             </el-table-column>
-            <el-table-column :label="t('capacityProfile.colBytes')" width="130" align="right">
+            <el-table-column :label="t('capacityProfile.colBytes')" width="96" align="right">
               <template #default="{ row }">{{ formatBytes(row.totalFileBytes) }}</template>
             </el-table-column>
             <el-table-column
               prop="processedRecords"
               :label="t('capacityProfile.colRecords')"
-              width="130"
+              width="96"
               align="right"
             />
             <el-table-column
               prop="recordsPerSecond"
               :label="t('capacityProfile.colRecordsRate')"
-              width="130"
+              width="96"
               align="right"
             />
             <el-table-column
               prop="mbPerSecond"
               :label="t('capacityProfile.colMbRate')"
-              width="110"
+              width="86"
               align="right"
             />
           </el-table>

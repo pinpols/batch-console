@@ -24,29 +24,43 @@
       </template>
     </PageHeader>
 
-    <div>
-      <el-tabs v-model="activeTab" class="pill-tabs">
-        <el-tab-pane :label="t('tagManagement.tabResource')" name="resource">
-          <p class="tag-tabs__desc">{{ t('tagManagement.descResource') }}</p>
-          <TagResourceTab ref="resourceTabRef" @can-create-change="resourceCanCreate = $event" />
-        </el-tab-pane>
-        <el-tab-pane :label="t('tagManagement.tabSearch')" name="search">
-          <p class="tag-tabs__desc">{{ t('tagManagement.descSearch') }}</p>
-          <TagSearchTab />
-        </el-tab-pane>
-      </el-tabs>
-    </div>
+    <SectionCard class="tag-card">
+      <div class="tag-subbar">
+        <el-tabs
+          v-model="activeTab"
+          class="sub-tabs-underline sub-tabs-underline--nav-only tag-subtabs"
+        >
+          <el-tab-pane :label="t('tagManagement.tabResource')" name="resource" />
+          <el-tab-pane :label="t('tagManagement.tabSearch')" name="search" />
+        </el-tabs>
+        <span class="tag-tabs__desc">
+          {{
+            activeTab === 'resource'
+              ? t('tagManagement.descResource')
+              : t('tagManagement.descSearch')
+          }}
+        </span>
+      </div>
+      <TagResourceTab
+        v-if="activeTab === 'resource'"
+        ref="resourceTabRef"
+        @can-create-change="resourceCanCreate = $event"
+      />
+      <TagSearchTab v-else />
+    </SectionCard>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, inject, ref, watch } from 'vue'
   import type { ComputedRef } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { Plus } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
+  import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
+  import SectionCard from '@/components/common/SectionCard.vue'
   import TagResourceTab from './components/TagResourceTab.vue'
   import TagSearchTab from './components/TagSearchTab.vue'
 
@@ -56,9 +70,13 @@
 
   const route = useRoute()
   const router = useRouter()
+  const inHub = inject(PAGE_HEADER_HUB_ACTIONS_KEY, null) != null
   const validTabs = new Set<TagTab>(['resource', 'search'])
+  const queryTabKey = inHub ? 'tagTab' : 'tab'
   const activeTab = ref<TagTab>(
-    validTabs.has(route.query.tab as TagTab) ? (route.query.tab as TagTab) : 'resource',
+    validTabs.has(route.query[queryTabKey] as TagTab)
+      ? (route.query[queryTabKey] as TagTab)
+      : 'resource',
   )
   const resourceTabRef = ref<{
     openNewDialog: () => void
@@ -78,16 +96,34 @@
   }
 
   watch(activeTab, (tab) => {
-    void router.replace({ query: { ...route.query, tab } })
+    void router.replace({ query: { ...route.query, [queryTabKey]: tab } })
   })
 </script>
 
 <style scoped>
+  .tag-subbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .tag-subtabs :deep(.el-tabs__header) {
+    margin-bottom: -1px;
+  }
+
+  .tag-subtabs :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
+
   .tag-tabs__desc {
-    margin: 0 0 var(--space-md);
-    font-size: 13px;
+    margin: 0;
+    font-size: 12.5px;
     color: var(--color-text-tertiary);
-    line-height: 1.55;
+    line-height: 1.5;
   }
 
   /* tooltip wrap:disabled button 不接收 pointer events,只能 wrap span 兜 hover */

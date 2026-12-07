@@ -132,18 +132,14 @@
             </div>
           </div>
         </div>
-        <div v-if="total > 0" class="cr-pagination">
-          <el-pagination
-            background
-            layout="total, sizes, prev, pager, next"
-            :total="total"
-            :page-sizes="[15, 30, 50, 100]"
-            v-model:current-page="page"
-            v-model:page-size="pageSize"
-            @current-change="slicePage"
-            @size-change="onPageSizeChange"
-          />
-        </div>
+        <TablePagerBar
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          class="cr-pagination"
+          :total="total"
+          @update:page="slicePage"
+          @update:page-size="onPageSizeChange"
+        />
       </div>
 
       <aside v-if="selectedRow" class="cr-panel">
@@ -484,6 +480,7 @@
 
 <script setup lang="ts">
   import { ref, watch, computed, reactive } from 'vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { useI18n } from 'vue-i18n'
   import type { components } from '@/types/api.generated'
   import { releaseDiffPaths } from './releaseDiffPaths'

@@ -1,8 +1,14 @@
 <template>
   <div class="wait-graph" data-testid="wait-relationship-graph">
-    <el-form inline @submit.prevent="load">
+    <ListPageQueryBar
+      :filter-busy="loading"
+      :refresh-busy="loading"
+      @search="load"
+      @reset="resetFilters"
+      @refresh="load"
+    >
       <el-form-item :label="t('dependencyWaits.waitType')">
-        <el-select v-model="waitType" class="wait-graph__filter">
+        <el-select v-model="waitType" clearable class="query-w-160">
           <el-option :label="t('dependencyWaits.graph.allTypes')" value="" />
           <el-option
             v-for="kind in kinds"
@@ -13,7 +19,7 @@
         </el-select>
       </el-form-item>
       <el-form-item :label="t('dependencyWaits.status')">
-        <el-select v-model="waitStatus" class="wait-graph__filter">
+        <el-select v-model="waitStatus" clearable class="query-w-140">
           <el-option :label="t('dependencyWaits.all')" value="" />
           <el-option
             v-for="status in statuses"
@@ -24,23 +30,58 @@
         </el-select>
       </el-form-item>
       <el-form-item :label="t('dependencyWaits.fromDate')">
-        <el-date-picker v-model="bizDateFrom" type="date" value-format="YYYY-MM-DD" />
+        <el-date-picker
+          v-model="bizDateFrom"
+          type="date"
+          value-format="YYYY-MM-DD"
+          class="query-w-150"
+          :placeholder="t('dependencyWaits.fromDate')"
+        />
       </el-form-item>
       <el-form-item :label="t('dependencyWaits.toDate')">
-        <el-date-picker v-model="bizDateTo" type="date" value-format="YYYY-MM-DD" />
+        <el-date-picker
+          v-model="bizDateTo"
+          type="date"
+          value-format="YYYY-MM-DD"
+          class="query-w-150"
+          :placeholder="t('dependencyWaits.toDate')"
+        />
       </el-form-item>
-      <el-form-item>
-        <el-button type="primary" :loading="loading" @click="load">{{
-          t('common.search')
-        }}</el-button>
-      </el-form-item>
-    </el-form>
-    <el-alert
-      :title="t('dependencyWaits.graph.liveHint')"
-      type="info"
-      :closable="false"
-      show-icon
-    />
+    </ListPageQueryBar>
+
+    <div class="wait-graph__status-strip">
+      <div class="wait-graph__status-left">
+        <span role="status" class="wait-graph__count">
+          {{
+            loading
+              ? t('dependencyWaits.graph.loading', { count: records.length })
+              : t('dependencyWaits.graph.count', { count: records.length })
+          }}
+        </span>
+        <div v-if="!loading && statusBreakdown.length" class="wait-graph__chips">
+          <button
+            v-for="entry in statusBreakdown"
+            :key="entry.status"
+            type="button"
+            class="wait-graph__stat-chip"
+            :class="[
+              `is-${statusTagType(entry.status)}`,
+              { 'is-selected': waitStatus === entry.status },
+            ]"
+            @click="filterByStatus(entry.status)"
+          >
+            <span>{{ stateLabel(entry.status) }}</span>
+            <strong>{{ entry.count }}</strong>
+          </button>
+        </div>
+      </div>
+      <el-tooltip :content="t('dependencyWaits.graph.liveHint')" placement="top">
+        <span class="wait-graph__live-icon" :aria-label="t('dependencyWaits.graph.liveHint')">
+          <Info :size="14" aria-hidden="true" />
+        </span>
+      </el-tooltip>
+    </div>
+
     <el-alert
       v-if="error"
       :title="t('dependencyWaits.graph.incomplete')"
@@ -48,26 +89,46 @@
       :closable="false"
       show-icon
     />
-    <p role="status" class="wait-graph__summary">
-      {{
-        loading
-          ? t('dependencyWaits.graph.loading', { count: records.length })
-          : t('dependencyWaits.graph.count', { count: records.length })
-      }}
-    </p>
-    <section v-if="!loading && !error && records.length" class="wait-graph__topology">
-      <h3>{{ t('dependencyWaits.graph.topologyTitle') }}</h3>
-      <p class="wait-graph__summary">{{ t('dependencyWaits.graph.topologyHint') }}</p>
+
+    <div
+      v-if="!loading && !error && records.length && topology.tooLarge"
+      class="wait-graph__oversized"
+    >
       <el-alert
-        v-if="topology.tooLarge"
         :title="t('dependencyWaits.graph.topologyTooLarge')"
         type="warning"
         :closable="false"
         show-icon
       />
-      <template v-else>
+      <el-button
+        v-if="waitStatus !== 'WAITING'"
+        size="small"
+        type="primary"
+        plain
+        @click="filterByStatus('WAITING')"
+      >
+        {{ t('dependencyWaits.states.WAITING') }}
+      </el-button>
+    </div>
+
+    <section v-else-if="!loading && !error && records.length" class="wait-graph__card">
+      <div class="wait-graph__card-head">
+        <div class="wait-graph__card-title-group">
+          <h3>{{ t('dependencyWaits.graph.topologyTitle') }}</h3>
+          <span v-if="topology.nodes.length" class="wait-graph__badge">
+            {{ topology.nodes.length }} / {{ topology.edges.length }}
+          </span>
+        </div>
+        <el-tooltip :content="t('dependencyWaits.graph.topologyHint')" placement="top">
+          <span class="wait-graph__live-icon" :aria-label="t('dependencyWaits.graph.topologyHint')">
+            <Info :size="14" aria-hidden="true" />
+          </span>
+        </el-tooltip>
+      </div>
+      <div class="wait-graph__card-body">
         <el-alert
           v-if="topology.unresolved"
+          class="wait-graph__inline-alert"
           :title="t('dependencyWaits.graph.topologyUnresolved', { count: topology.unresolved })"
           type="warning"
           :closable="false"
@@ -78,79 +139,97 @@
           interactive
           auto-fit
           :mermaid-text="mermaidText"
-          :max-height="520"
+          :max-height="460"
         />
         <p v-else class="wait-graph__summary">
           {{ t('dependencyWaits.graph.topologyUnavailable') }}
         </p>
-      </template>
+      </div>
     </section>
-    <h3 v-if="records.length">{{ t('dependencyWaits.graph.detailsTitle') }}</h3>
-    <EmptyState
-      v-if="!loading && !error && records.length === 0"
-      :description="t('dependencyWaits.graph.empty')"
-    />
-    <ol v-else class="wait-graph__list" :aria-label="t('dependencyWaits.graph.title')">
-      <li
-        v-for="row in visibleRows"
-        :key="`${row.item.waitType}:${row.item.id}`"
-        class="wait-graph__record"
-      >
-        <div class="wait-graph__meta">
-          <el-tag size="small">{{ t(`dependencyWaits.graph.types.${row.item.waitType}`) }}</el-tag>
-          <span>{{ row.item.bizDate }}</span>
-          <el-tag size="small" type="info">{{ stateLabel(row.item.waitStatus) }}</el-tag>
-          <span>{{
-            t('dependencyWaits.updatedAt', { time: fmtDatetime(row.item.updatedAt) })
-          }}</span>
-        </div>
-        <div class="wait-graph__relation">
-          <div class="wait-graph__upstreams">
-            <span
-              v-for="(code, index) in row.dependencies.codes"
-              :key="`${index}:${code}`"
-              class="wait-graph__node"
-              >{{ code }}</span
-            >
-            <span v-if="!row.dependencies.codes.length" class="wait-graph__empty-node">{{
-              row.item.waitType === 'CAPACITY_ADMISSION'
-                ? t('dependencyWaits.graph.capacity')
-                : t('dependencyWaits.graph.noDependency')
-            }}</span>
-          </div>
-          <span
-            v-if="row.dependencies.codes.length"
-            class="wait-graph__arrow"
-            :aria-label="t('dependencyWaits.graph.arrow')"
-            >→</span
-          >
-          <strong class="wait-graph__subject">{{ row.item.subjectCode }}</strong>
-        </div>
-        <p
-          v-if="!row.item.dependencySnapshotValid || row.dependencies.unknown"
-          class="wait-graph__unknown"
+
+    <section class="wait-graph__card">
+      <div v-if="records.length" class="wait-graph__card-head">
+        <h3>{{ t('dependencyWaits.graph.detailsTitle') }}</h3>
+        <span class="wait-graph__badge">{{ records.length }}</span>
+      </div>
+      <EmptyState
+        v-if="!loading && !error && records.length === 0"
+        :description="t('dependencyWaits.graph.empty')"
+      />
+      <ol v-else class="wait-graph__list" :aria-label="t('dependencyWaits.graph.title')">
+        <li
+          v-for="row in visibleRows"
+          :key="`${row.item.waitType}:${row.item.id}`"
+          class="wait-graph__record"
         >
-          {{ t('dependencyWaits.graph.unknown') }}
-        </p>
-        <p v-if="row.item.reason" class="wait-graph__reason">
-          {{ t('dependencyWaits.blockedReason') }}: {{ row.item.reason }}
-        </p>
-      </li>
-    </ol>
-    <el-pagination
-      v-if="records.length > pageSize"
-      v-model:current-page="page"
-      :page-size="pageSize"
-      :total="records.length"
-      layout="total, prev, pager, next"
-    />
+          <div class="wait-graph__record-top">
+            <div class="wait-graph__record-tags">
+              <el-tag size="small" :type="statusTagType(row.item.waitStatus)">
+                {{ stateLabel(row.item.waitStatus) }}
+              </el-tag>
+              <el-tag size="small" effect="plain">
+                {{ t(`dependencyWaits.graph.types.${row.item.waitType}`) }}
+              </el-tag>
+              <span class="wait-graph__date-chip">{{ row.item.bizDate }}</span>
+            </div>
+            <span class="wait-graph__updated">
+              {{ t('dependencyWaits.updatedAt', { time: fmtDatetime(row.item.updatedAt) }) }}
+            </span>
+          </div>
+          <div class="wait-graph__record-main">
+            <div class="wait-graph__relation">
+              <div class="wait-graph__upstreams">
+                <span
+                  v-for="(code, index) in row.dependencies.codes"
+                  :key="`${index}:${code}`"
+                  class="wait-graph__node"
+                  >{{ code }}</span
+                >
+                <span v-if="!row.dependencies.codes.length" class="wait-graph__empty-node">{{
+                  row.item.waitType === 'CAPACITY_ADMISSION'
+                    ? t('dependencyWaits.graph.capacity')
+                    : t('dependencyWaits.graph.noDependency')
+                }}</span>
+              </div>
+              <span
+                v-if="row.dependencies.codes.length"
+                class="wait-graph__arrow"
+                :aria-label="t('dependencyWaits.graph.arrow')"
+                >→</span
+              >
+              <strong class="wait-graph__subject">{{ row.item.subjectCode }}</strong>
+            </div>
+            <p v-if="row.item.reason" class="wait-graph__reason">
+              {{ t('dependencyWaits.blockedReason') }}: <code>{{ row.item.reason }}</code>
+            </p>
+          </div>
+          <p
+            v-if="!row.item.dependencySnapshotValid || row.dependencies.unknown"
+            class="wait-graph__unknown"
+          >
+            {{ t('dependencyWaits.graph.unknown') }}
+          </p>
+        </li>
+      </ol>
+      <div v-if="records.length > 15" class="wait-graph__pager">
+        <TablePagerBar
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          :total="records.length"
+          @update:page-size="page = 1"
+        />
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { Info } from '@lucide/vue'
   import EmptyState from '@/components/common/EmptyState.vue'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { listWaitRelationships, type WaitRelationship } from '@/api/dependencyWaits'
   import { fmtDatetime } from '@/utils/datetime'
   import WorkflowMiniDag from '@/components/workflow/WorkflowMiniDag.vue'
@@ -185,18 +264,32 @@
   const bizDateTo = ref('')
   const records = ref<WaitRelationship[]>([])
   const page = ref(1)
-  const pageSize = 15
+  const pageSize = ref(15)
   const loading = ref(false)
   const error = ref(false)
   let controller: AbortController | undefined
   let sequence = 0
+
+  const statusBreakdown = computed(() => {
+    const counts = new Map<string, number>()
+    for (const item of records.value) {
+      counts.set(item.waitStatus, (counts.get(item.waitStatus) ?? 0) + 1)
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([status, count]) => ({ status, count }))
+  })
+
   const visibleRows = computed(() =>
-    records.value.slice((page.value - 1) * pageSize, page.value * pageSize).map((item) => ({
-      item,
-      dependencies: item.dependencySnapshotValid
-        ? relationshipDependencies(item.waitType, item.dependencySnapshot)
-        : { codes: [], unknown: true },
-    })),
+    records.value
+      .slice((page.value - 1) * pageSize.value, page.value * pageSize.value)
+      .map((item) => ({
+        item,
+        dependencies: item.dependencySnapshotValid
+          ? relationshipDependencies(item.waitType, item.dependencySnapshot)
+          : { codes: [], unknown: true },
+      })),
   )
   const topology = computed(() => buildWaitTopology(loading.value ? [] : records.value))
   const mermaidText = computed(() =>
@@ -212,10 +305,42 @@
       return `${kind} · ${node.code} · ${node.date}${waits} · ${state}`
     }),
   )
+
   function stateLabel(status: string) {
     const key = `dependencyWaits.states.${status}`
     return te(key) ? t(key) : status
   }
+
+  function statusTagType(status: string): 'warning' | 'success' | 'danger' | 'info' {
+    switch (status) {
+      case 'WAITING':
+      case 'PENDING':
+        return 'warning'
+      case 'OPENED':
+      case 'RELEASED':
+      case 'RESUMED':
+        return 'success'
+      case 'TIMED_OUT':
+      case 'REJECTED':
+        return 'danger'
+      default:
+        return 'info'
+    }
+  }
+
+  function filterByStatus(status: string) {
+    waitStatus.value = waitStatus.value === status ? '' : status
+    void load()
+  }
+
+  function resetFilters() {
+    waitType.value = ''
+    waitStatus.value = ''
+    bizDateFrom.value = ''
+    bizDateTo.value = ''
+    void load()
+  }
+
   async function load() {
     controller?.abort()
     controller = new AbortController()
@@ -285,71 +410,353 @@
   .wait-graph {
     display: flex;
     flex-direction: column;
-    gap: var(--space-sm);
+    gap: 12px;
   }
+
+  .wait-graph__toolbar {
+    padding: 12px 14px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--color-bg-subtle);
+  }
+
+  .wait-graph__form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 12px;
+  }
+
+  .wait-graph__form :deep(.el-form-item) {
+    margin-right: 0;
+    margin-bottom: 0;
+  }
+
+  .wait-graph__form :deep(.el-form-item__label) {
+    padding-bottom: 4px;
+    line-height: 1.2;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+
   .wait-graph__filter {
-    min-width: 180px;
+    width: 164px;
   }
+
+  .wait-graph__date {
+    width: 152px;
+  }
+
+  .wait-graph__actions {
+    margin-left: auto;
+  }
+
+  .wait-graph__actions :deep(.el-form-item__content) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .wait-graph__status-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 2px 2px;
+  }
+
+  .wait-graph__status-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .wait-graph__count {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+  }
+
+  .wait-graph__chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .wait-graph__stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .wait-graph__stat-chip strong {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .wait-graph__stat-chip:hover,
+  .wait-graph__stat-chip.is-selected {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
+    color: var(--color-primary);
+  }
+
+  .wait-graph__stat-chip.is-warning strong {
+    color: var(--color-warning);
+  }
+
+  .wait-graph__stat-chip.is-success strong {
+    color: var(--color-success);
+  }
+
+  .wait-graph__stat-chip.is-danger strong {
+    color: var(--color-danger);
+  }
+
+  .wait-graph__live-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 440px;
+    color: var(--color-text-tertiary);
+    font-size: 12px;
+  }
+
+  .wait-graph__live-note-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wait-graph__card {
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--color-bg-card);
+    overflow: hidden;
+  }
+
+  .wait-graph__card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+  }
+
+  .wait-graph__card-title-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .wait-graph__card-head h3 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .wait-graph__card-hint {
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+  }
+
+  .wait-graph__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-text-secondary);
+  }
+
+  .wait-graph__card-body {
+    padding: 12px 14px;
+  }
+
+  .wait-graph__card-body :deep(.mini-dag) {
+    min-width: 0;
+  }
+
+  .wait-graph__oversized {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .wait-graph__oversized :deep(.el-alert) {
+    flex: 1 1 320px;
+  }
+
+  .wait-graph__inline-alert {
+    margin-bottom: 10px;
+  }
+
   .wait-graph__summary,
-  .wait-graph__reason,
   .wait-graph__unknown {
     color: var(--color-text-secondary);
+    font-size: 12.5px;
     margin: 0;
     overflow-wrap: anywhere;
   }
-  .wait-graph__topology {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-sm);
-  }
-  .wait-graph__topology :deep(.mini-dag) {
-    min-width: 0;
-  }
-  .wait-graph h3 {
-    margin: var(--space-sm) 0 0;
-  }
+
   .wait-graph__list {
     list-style: none;
     padding: 0;
     margin: 0;
-    display: grid;
-    gap: var(--space-sm);
   }
+
   .wait-graph__record {
-    border: 1px solid var(--el-border-color);
-    border-radius: var(--el-border-radius-base);
-    padding: var(--space-md);
-    display: grid;
-    gap: var(--space-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+    transition: background-color 0.14s ease;
   }
-  .wait-graph__meta,
+
+  .wait-graph__record:last-child {
+    border-bottom: none;
+  }
+
+  .wait-graph__record:hover {
+    background: var(--color-bg-subtle);
+  }
+
+  .wait-graph__record-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+  }
+
+  .wait-graph__record-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .wait-graph__date-chip {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+
+  .wait-graph__updated {
+    font-size: 11.5px;
+    color: var(--color-text-tertiary);
+  }
+
+  .wait-graph__record-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+
   .wait-graph__relation,
   .wait-graph__upstreams {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--space-sm);
+    gap: 6px;
   }
-  .wait-graph__meta {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-  }
+
   .wait-graph__node,
   .wait-graph__subject {
-    border: 1px solid var(--el-border-color);
-    border-radius: var(--el-border-radius-base);
-    padding: var(--space-xs) var(--space-sm);
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.45;
     overflow-wrap: anywhere;
     max-width: 100%;
   }
-  .wait-graph__subject {
-    border-color: var(--color-primary);
-    background: var(--el-color-primary-light-9);
+
+  .wait-graph__node {
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
   }
+
+  .wait-graph__subject {
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+
   .wait-graph__empty-node {
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+  }
+
+  .wait-graph__arrow {
+    font-size: 13px;
+    color: var(--color-text-tertiary);
+  }
+
+  .wait-graph__reason {
+    margin: 0;
+    font-size: 12px;
     color: var(--color-text-secondary);
   }
-  .wait-graph__arrow {
-    font-size: 1.25em;
+
+  .wait-graph__reason code {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--color-warning) 12%, var(--color-bg-card));
+    color: var(--color-warning);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  .wait-graph__unknown {
+    font-size: 12px;
+    color: var(--color-warning);
+  }
+
+  .wait-graph__live-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-tertiary);
+    cursor: help;
+  }
+
+  .wait-graph__pager {
+    display: flex;
+    justify-content: flex-end;
+    padding: 10px 14px;
+    border-top: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
   }
 </style>

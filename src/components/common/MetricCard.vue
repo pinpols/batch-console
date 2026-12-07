@@ -135,6 +135,7 @@
 
   .metric-card__value {
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 30px;
     font-weight: 600;
     line-height: var(--line-height-tight);
@@ -168,17 +169,24 @@
   .metric-card--clickable {
     cursor: pointer;
     transition:
+      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
       border-color 0.18s ease,
-      box-shadow 0.18s ease;
+      box-shadow 0.18s ease,
+      background-color 0.18s ease;
   }
 
   .metric-card--clickable:hover {
+    transform: translateY(-2px);
     border-color: color-mix(in srgb, var(--metric-tone) 60%, var(--color-border-light));
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--metric-tone) 12%, transparent);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--metric-tone) 14%, transparent);
+  }
+
+  .metric-card--clickable:active {
+    transform: translateY(0) scale(0.99);
   }
 
   .metric-card--clickable::before {
-    opacity: 0.3;
+    opacity: 0.35;
   }
 
   .metric-card--clickable:hover::before {
@@ -187,7 +195,10 @@
 
   .metric-card--clickable.metric-card--active {
     border-color: var(--metric-tone);
-    background: color-mix(in srgb, var(--metric-tone) 6%, var(--color-bg-card));
+    background: color-mix(in srgb, var(--metric-tone) 7%, var(--color-bg-card));
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--metric-tone) 24%, transparent),
+      0 4px 14px color-mix(in srgb, var(--metric-tone) 12%, transparent);
   }
 
   .metric-card--clickable.metric-card--active::before {
@@ -198,5 +209,14 @@
   .metric-card--clickable:focus-visible {
     outline: 2px solid var(--metric-tone);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .metric-card--clickable,
+    .metric-card--clickable:hover,
+    .metric-card--clickable:active {
+      transition: none;
+      transform: none;
+    }
   }
 </style>

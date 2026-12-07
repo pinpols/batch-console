@@ -55,6 +55,9 @@ function mountSidebar() {
         ElAside: { template: '<aside><slot /></aside>' },
         ElIcon: { template: '<span><slot /></span>' },
         ElTooltip: { template: '<span><slot /></span>' },
+        ElPopover: {
+          template: '<div class="el-popover-stub"><slot name="reference" /><slot /></div>',
+        },
         BatchMark: true,
         RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
       },
@@ -91,5 +94,14 @@ describe('LayoutSidebar 调度资源分组小标题', () => {
     expect(hrefs).not.toContain('/governance/windows')
     expect(hrefs).not.toContain('/governance/queues')
     expect(hrefs).not.toContain('/governance/quota')
+  })
+
+  it('多子页 Hub 菜单项在侧栏悬浮浮层中提供二级直达链接', () => {
+    const wrapper = mountSidebar()
+    const hrefs = wrapper.findAll('.nav-subflyout__item').map((a) => a.attributes('href'))
+    expect(hrefs).toContain('/scheduler/snapshot?tab=queues')
+    expect(hrefs).toContain('/scheduler/snapshot?tab=waits&waitTab=graph')
+    expect(hrefs).toContain('/system/notifications?tab=webhooks')
+    expect(hrefs).toContain('/system/settings?tab=general&section=tags')
   })
 })

@@ -10,9 +10,11 @@
     @change="() => {}"
   >
     <template #toolbar>
-      <el-button :loading="loading" @click="load">{{
-        t('terminalNotifications.refresh')
-      }}</el-button>
+      <div class="terminal-toolbar">
+        <el-button size="small" :icon="RefreshCw" :loading="loading" @click="load">{{
+          t('terminalNotifications.refresh')
+        }}</el-button>
+      </div>
     </template>
     <el-table-column prop="source" :label="t('terminalNotifications.source')" width="100" />
     <el-table-column prop="id" :label="t('terminalNotifications.id')" width="90" />
@@ -121,6 +123,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { RefreshCw } from '@lucide/vue'
   import { RouterLink } from 'vue-router'
   import { ElMessage } from 'element-plus'
   import {
@@ -156,7 +159,8 @@
   const confirmed = ref(false)
   const selected = ref<{ tenantId: string; row: TerminalDelivery; requestId: string } | null>(null)
   const canManage = computed(
-    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
+    () =>
+      auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
   const ready = computed(
     () =>
@@ -235,3 +239,11 @@
     return load()
   })
 </script>
+
+<style scoped>
+  .terminal-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+  }
+</style>

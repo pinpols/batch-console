@@ -39,7 +39,8 @@ describe('审计日志文件 ID 筛选', () => {
           SectionCard: { template: '<section><slot /></section>' },
           ProTable: { template: '<div><slot name="query" /></div>' },
           ListPageQueryBar: {
-            template: '<div><slot /><button @click="$emit(\'search\')">search</button></div>',
+            template:
+              '<div><slot /><slot name="advanced" /><button @click="$emit(\'search\')">search</button></div>',
           },
           ElFormItem: { template: '<div><slot /></div>' },
           ElInput: {

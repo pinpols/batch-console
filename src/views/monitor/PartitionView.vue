@@ -85,15 +85,15 @@
         <el-table-column
           prop="jobInstanceId"
           :label="t('monitor.partColInstanceId')"
-          width="100"
+          width="84"
           align="right"
         />
-        <el-table-column prop="partitionStatus" :label="t('monitor.partColStatus')" width="140">
+        <el-table-column prop="partitionStatus" :label="t('monitor.partColStatus')" width="108">
           <template #default="{ row }">
             <StatusTag :value="String(row.partitionStatus ?? '')" category="partition" />
           </template>
         </el-table-column>
-        <el-table-column prop="workerGroup" :label="t('monitor.partColWorkerGroup')" width="140">
+        <el-table-column prop="workerGroup" :label="t('monitor.partColWorkerGroup')" width="112">
           <template #default="{ row }">
             <CopyableText
               v-if="row.workerGroup"
@@ -103,7 +103,7 @@
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="workerCode" :label="t('monitor.partColWorker')" width="140">
+        <el-table-column prop="workerCode" :label="t('monitor.partColWorker')" width="112">
           <template #default="{ row }">
             <CopyableText
               v-if="row.workerCode"
@@ -120,8 +120,8 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="retryCount" :label="t('monitor.partColRetry')" width="70" />
-        <el-table-column :label="t('monitor.partColError')" min-width="200">
+        <el-table-column prop="retryCount" :label="t('monitor.partColRetry')" width="60" />
+        <el-table-column :label="t('monitor.partColError')" min-width="140">
           <template #default="{ row }">
             <CopyableText
               v-if="row.errorCode || row.errorMessage"
@@ -134,12 +134,12 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <DatetimeColumn prop="leaseExpireAt" :label="t('monitor.partColLeaseExpire')" width="160" />
-        <DatetimeColumn prop="startedAt" :label="t('monitor.partColStarted')" width="160" />
-        <DatetimeColumn prop="finishedAt" :label="t('monitor.partColFinished')" width="160" />
+        <DatetimeColumn prop="leaseExpireAt" :label="t('monitor.partColLeaseExpire')" width="144" />
+        <DatetimeColumn prop="startedAt" :label="t('monitor.partColStarted')" width="144" />
+        <DatetimeColumn prop="finishedAt" :label="t('monitor.partColFinished')" width="144" />
         <el-table-column
           :label="t('monitor.partColActions')"
-          width="170"
+          width="136"
           :fixed="isMobile ? false : 'right'"
         >
           <template #default="{ row }">

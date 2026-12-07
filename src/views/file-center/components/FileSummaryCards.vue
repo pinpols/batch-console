@@ -85,6 +85,14 @@
     line-height: 1;
     color: var(--color-text-tertiary);
     pointer-events: none;
+    transition:
+      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.18s ease;
+  }
+
+  .file-summary__cell:hover .file-summary__arrow {
+    transform: translateX(3px);
+    color: var(--color-primary);
   }
 
   @media (max-width: 768px) {
