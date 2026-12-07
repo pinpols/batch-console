@@ -452,6 +452,7 @@
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { createFileTemplateValidation, optionalText } from './fileTemplateValidation'
   import { createFileTemplateForm } from './fileTemplateForm'
+  import { createEditorScopeGuard, type EditorScope } from './editorScopeGuard'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const { requireText, requireCode } = createFileTemplateValidation((key, label) =>
@@ -553,56 +554,25 @@
   const channelEditingId = ref<number | null>(null)
   const templateSaving = ref(false)
   const channelSaving = ref(false)
-  type EditorScope = { tenantId: string; username: string; session: number }
-  let templateEditor: EditorScope | null = null
-  let channelEditor: EditorScope | null = null
-  function newContextScope(): EditorScope | null {
-    const username = auth.userInfo?.username
-    if (
-      !tenant.tenantId ||
-      !username ||
-      !auth.isLoggedIn ||
-      !auth.profileLoaded ||
-      !canReadFileConfig.value ||
-      !canMutateConfig.value ||
-      !isSharedAuthRevisionCurrent()
-    )
-      return null
-    return { tenantId: tenant.tenantId, username, session: currentAuthSession() }
-  }
-  function contextIsCurrent(scope: EditorScope) {
-    return (
-      scope.tenantId === tenant.tenantId &&
-      scope.username === auth.userInfo?.username &&
-      scope.session === currentAuthSession() &&
-      auth.isLoggedIn &&
-      auth.profileLoaded &&
-      canReadFileConfig.value &&
-      canMutateConfig.value &&
-      isSharedAuthRevisionCurrent()
-    )
-  }
-  function editorIsCurrent(scope: EditorScope | null, kind: 'template' | 'channel') {
-    return (
-      !!scope &&
-      scope === (kind === 'template' ? templateEditor : channelEditor) &&
-      (kind === 'template' ? templateDialogVisible.value : channelDialogVisible.value) &&
-      contextIsCurrent(scope)
-    )
-  }
-  function captureReadSession() {
-    return { username: auth.userInfo?.username, session: currentAuthSession() }
-  }
-  function readSessionIsCurrent(scope: ReturnType<typeof captureReadSession>) {
-    return (
-      scope.session === currentAuthSession() &&
-      scope.username === auth.userInfo?.username &&
-      auth.isLoggedIn &&
-      auth.profileLoaded &&
-      canReadFileConfig.value &&
-      isSharedAuthRevisionCurrent()
-    )
-  }
+  const {
+    slots: editorSlots,
+    newContextScope,
+    contextIsCurrent,
+    editorIsCurrent,
+    captureReadSession,
+    readSessionIsCurrent,
+  } = createEditorScopeGuard({
+    tenantId: () => tenant.tenantId,
+    username: () => auth.userInfo?.username,
+    isLoggedIn: () => auth.isLoggedIn,
+    profileLoaded: () => auth.profileLoaded,
+    canRead: canReadFileConfig,
+    canMutate: canMutateConfig,
+    authSessionCurrent: isSharedAuthRevisionCurrent,
+    currentSession: currentAuthSession,
+    templateDialogVisible,
+    channelDialogVisible,
+  })
   const togglingTemplateIds = shallowReactive(new Map<number, EditorScope>())
   const togglingChannelIds = shallowReactive(new Map<number, EditorScope>())
   let templateToggleRevision = 0
@@ -688,7 +658,7 @@
   const isDelimited = computed(() => templateForm.fileFormatType === 'DELIMITED')
   function applyMappingDraft(draft: FileTemplateMappingDraftResponse) {
     if (
-      !editorIsCurrent(templateEditor, 'template') ||
+      !editorIsCurrent(editorSlots.template, 'template') ||
       templateEditingId.value != null ||
       !isDelimited.value ||
       templateForm.fieldMappingsJson.trim() ||
@@ -884,7 +854,7 @@
     if (!ensureTenantSelected()) return
     const scope = newContextScope()
     if (!scope) return
-    templateEditor = scope
+    editorSlots.template = scope
     templateEditingId.value = null
     initialDefaultQuerySql.value = null
     Object.assign(templateForm, createFileTemplateForm())
@@ -894,7 +864,7 @@
   function openTemplateEdit(row: ConsoleFileTemplateResponse) {
     const scope = newContextScope()
     if (!scope || (row.tenantId && row.tenantId !== scope.tenantId)) return
-    templateEditor = scope
+    editorSlots.template = scope
     templateEditingId.value = row.id
     initialDefaultQuerySql.value = row.defaultQuerySql ?? null
     Object.assign(templateForm, {
@@ -951,7 +921,7 @@
   }
 
   async function saveTemplate() {
-    const scope = templateEditor
+    const scope = editorSlots.template
     if (!editorIsCurrent(scope, 'template') || !scope || templateSaving.value) return
     templateSaving.value = true
     try {
@@ -965,7 +935,7 @@
     } catch (err) {
       if (editorIsCurrent(scope, 'template')) handleValidationError(err)
     } finally {
-      if (templateEditor === scope) templateSaving.value = false
+      if (editorSlots.template === scope) templateSaving.value = false
     }
   }
 
@@ -991,7 +961,7 @@
     if (!ensureTenantSelected()) return
     const scope = newContextScope()
     if (!scope) return
-    channelEditor = scope
+    editorSlots.channel = scope
     channelEditingId.value = null
     Object.assign(channelForm, {
       channelCode: '',
@@ -1010,7 +980,7 @@
   function openChannelEdit(row: ConsoleFileChannelResponse) {
     const scope = newContextScope()
     if (!scope || row.id == null || (row.tenantId && row.tenantId !== scope.tenantId)) return
-    channelEditor = scope
+    editorSlots.channel = scope
     channelEditingId.value = row.id
     Object.assign(channelForm, {
       channelCode: row.channelCode ?? '',
@@ -1059,7 +1029,7 @@
   }
 
   async function saveChannel() {
-    const scope = channelEditor
+    const scope = editorSlots.channel
     if (!editorIsCurrent(scope, 'channel') || !scope || channelSaving.value) return
     channelSaving.value = true
     try {
@@ -1073,7 +1043,7 @@
     } catch (err) {
       if (editorIsCurrent(scope, 'channel')) handleValidationError(err)
     } finally {
-      if (channelEditor === scope) channelSaving.value = false
+      if (editorSlots.channel === scope) channelSaving.value = false
     }
   }
 
@@ -1127,8 +1097,8 @@
   }
 
   function invalidateEditors() {
-    templateEditor = null
-    channelEditor = null
+    editorSlots.template = null
+    editorSlots.channel = null
     templateSaving.value = false
     channelSaving.value = false
     templateToggleRevision++
@@ -1154,7 +1124,7 @@
     templateDialogVisible,
     (visible) => {
       if (!visible) {
-        templateEditor = null
+        editorSlots.template = null
         templateSaving.value = false
       }
     },
@@ -1164,7 +1134,7 @@
     channelDialogVisible,
     (visible) => {
       if (!visible) {
-        channelEditor = null
+        editorSlots.channel = null
         channelSaving.value = false
       }
     },

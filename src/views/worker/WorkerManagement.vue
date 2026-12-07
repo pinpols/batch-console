@@ -582,6 +582,17 @@
     ConsoleWorkerRegistryResponse,
   } from '@/types/console-api'
   import { canWorkerAction, workerActionsForStatus, type WorkerAction } from './workerActions'
+  import {
+    cardStateClassOf,
+    countWorkerStatuses,
+    filterWorkers,
+    parseWorkerStatusCodes,
+    heartbeatAgoOf,
+    loadBarWidthOf,
+    offlineWorkerLabels,
+    workerLoadPeakOf,
+    workerStatusTone,
+  } from './workerPresentation'
   import type { ConsoleFileChannelResponse } from '@/types/console-api'
   import { fmtDatetime, fmtDuration } from '@/utils/datetime'
   import { trimmedText } from '@/utils/trimmedText'
@@ -682,17 +693,13 @@
   })
 
   const workerMultiStatusLabel = computed(() => {
-    const raw = trimmedText(workerFilters.status)
-    if (!raw.includes(',')) return ''
-    const parts = raw
-      .split(',')
-      .map((s) => s.trim().toUpperCase())
-      .filter(Boolean)
-      .map((code) => {
-        const key = `enum.workerStatus.${code}`
-        return te(key) ? t(key) : code
-      })
-    return parts.length ? `${t('workerManagement.statusLabel')}: ${parts.join(' / ')}` : ''
+    const codes = parseWorkerStatusCodes(workerFilters.status)
+    if (codes.length < 2) return ''
+    const labels = codes.map((code) => {
+      const key = `enum.workerStatus.${code}`
+      return te(key) ? t(key) : code
+    })
+    return `${t('workerManagement.statusLabel')}: ${labels.join(' / ')}`
   })
 
   function clearWorkerMultiStatus() {
@@ -700,43 +707,22 @@
     workerPage.value = 1
   }
 
-  const workerStatusSegmentItems = computed<StatusSegmentItem[]>(() => [
-    { value: '', label: t('common.all'), tone: 'neutral' },
-    ...workerStatusOptions.value.map((option) => {
+  const workerStatusSegmentItems = computed<StatusSegmentItem[]>(() => {
+    const extra = workerStatusOptions.value.map((option) => {
       const value = String(option.value)
-      const tone: StatusSegmentItem['tone'] =
-        value === 'ONLINE'
-          ? 'success'
-          : value === 'DRAINING'
-            ? 'warning'
-            : value === 'OFFLINE'
-              ? 'danger'
-              : 'muted'
       const labelKey = `enum.workerStatus.${value}`
-      return { value, label: te(labelKey) ? t(labelKey) : option.label, tone }
-    }),
-  ])
+      return {
+        value,
+        label: te(labelKey) ? t(labelKey) : option.label,
+        tone: workerStatusTone(value),
+      }
+    })
+    return [{ value: '', label: t('common.all'), tone: 'neutral' }, ...extra]
+  })
 
   const filteredWorkers = computed(() => {
-    let r = allWorkerData.value ?? []
-    const g = trimmedText(workerFilters.workerGroup)
-    if (g) r = r.filter((x) => String(x.workerGroup ?? '') === g)
-    const s = trimmedText(workerFilters.status)
-    if (s) {
-      // 支持 CSV 多值,如 OpsSummary「离线 Worker」卡片传 "OFFLINE,DECOMMISSIONED"
-      // 与计数语义(OFFLINE + DECOMMISSIONED)对齐
-      const requestedStatuses = s.split(',')
-      const normalizedStatuses = requestedStatuses.map((status) => {
-        const trimmedStatus = status.trim()
-        return trimmedStatus.toUpperCase()
-      })
-      const nonEmptyStatuses = normalizedStatuses.filter(Boolean)
-      const wanted = new Set(nonEmptyStatuses)
-      r = r.filter((worker) => wanted.has(normalizedWorkerStatus(worker.status)))
-    }
-    const k = workerFilters.keyword.trim()
-    if (k) r = r.filter((x) => String(x.workerCode ?? '').includes(k))
-    return r
+    const all = allWorkerData.value ?? []
+    return filterWorkers(all, workerFilters)
   })
 
   const workerTotal = computed(() => filteredWorkers.value.length)
@@ -764,31 +750,24 @@
 
   // 状态统计卡(还原设计 workercards):按全量(未过滤)数据聚合,点击联动状态筛选
   function normalizedWorkerStatus(status: string | null | undefined): string {
-    const statusText = String(status ?? '')
-    return statusText.toUpperCase()
+    return String(status ?? '').toUpperCase()
   }
 
   const workerStats = computed(() => {
     const all = allWorkerData.value ?? []
-    const by = (status: string) =>
-      all.filter((worker) => normalizedWorkerStatus(worker.status) === status).length
-    const offlineRows = all.filter((worker) =>
-      ['OFFLINE', 'DECOMMISSIONED'].includes(normalizedWorkerStatus(worker.status)),
+    const counts = countWorkerStatuses(all)
+    const offlineCodeList = offlineWorkerLabels(all, t('workerManagement.unknownWorker')).slice(
+      0,
+      4,
     )
-    const offlineCodeList = offlineRows.slice(0, 4).map((worker) => {
-      const workerName = worker.workerCode ?? worker.workerGroup
-      const displayedWorkerName = workerName ?? t('workerManagement.unknownWorker')
-      return String(displayedWorkerName)
-    })
-    if (offlineRows.length > 4) {
-      offlineCodeList.push(
-        t('workerManagement.moreOfflineWorkers', { count: offlineRows.length - 4 }),
-      )
+    const offlineCount = counts.offline
+    if (offlineCount > 4) {
+      offlineCodeList.push(t('workerManagement.moreOfflineWorkers', { count: offlineCount - 4 }))
     }
     return {
-      online: by('ONLINE'),
-      draining: by('DRAINING'),
-      offline: offlineRows.length,
+      online: counts.online,
+      draining: counts.draining,
+      offline: offlineCount,
       offlineCodes: offlineCodeList.join(', '),
     }
   })
@@ -825,10 +804,7 @@
 
   /** 卡片描边跟状态走(dump:Draining=warning 边、离线=danger 边) */
   function cardStateClass(status: string | null | undefined) {
-    const s = normalizedWorkerStatus(status)
-    if (s === 'DRAINING') return 'wk-card--draining'
-    if (s === 'OFFLINE' || s === 'DECOMMISSIONED') return 'wk-card--offline'
-    return ''
+    return cardStateClassOf(status)
   }
 
   function recommendedTimeoutText(timeoutMillis: number): string {
@@ -837,37 +813,23 @@
   }
 
   // mini bar 口径:相对当前筛选结果中的负载峰值(后端无容量分母,不编造 x/y)
-  const workerLoadPeak = computed(() =>
-    filteredWorkers.value.reduce((peak, worker) => {
-      const currentLoad = Number(worker.currentLoad ?? 0)
-      return Math.max(peak, currentLoad)
-    }, 0),
-  )
+  const workerLoadPeak = computed(() => workerLoadPeakOf(filteredWorkers.value))
 
   function loadBarWidth(row: ConsoleWorkerRegistryResponse): string {
-    const peak = workerLoadPeak.value
-    const load = Number(row.currentLoad ?? 0)
-    const loadCanBeDisplayed = Boolean(peak) && Number.isFinite(load) && load > 0
-    if (!loadCanBeDisplayed) return '0%'
-    const loadPercent = Math.round((load / peak) * 100)
-    const boundedLoadPercent = Math.min(100, loadPercent)
-    return `${boundedLoadPercent}%`
+    return loadBarWidthOf(row, workerLoadPeak.value)
   }
 
   /** 心跳相对时间(设计「♥ 3s 前」) */
   function relTime(iso: string | null | undefined): string {
-    if (!iso) return '—'
-    const currentTime = Date.now()
-    const heartbeatDate = new Date(iso)
-    const heartbeatTime = heartbeatDate.getTime()
-    const diff = currentTime - heartbeatTime
-    if (!Number.isFinite(diff) || diff < 0) return '—'
-    const s = Math.floor(diff / 1000)
-    if (s < 60) return t('workerManagement.hbSecondsAgo', { n: s })
-    const m = Math.floor(s / 60)
-    if (m < 60) return t('workerManagement.hbMinutesAgo', { n: m })
-    const h = Math.floor(m / 60)
-    return t('workerManagement.hbHoursAgo', { n: h })
+    const ago = heartbeatAgoOf(iso)
+    if (!ago) return '—'
+    const key =
+      ago.unit === 'seconds'
+        ? 'workerManagement.hbSecondsAgo'
+        : ago.unit === 'minutes'
+          ? 'workerManagement.hbMinutesAgo'
+          : 'workerManagement.hbHoursAgo'
+    return t(key, { n: ago.value })
   }
 
   function onWorkerSearch() {
