@@ -56,15 +56,81 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="value"
-          :label="t('systemParameterList.colValue')"
-          min-width="300"
-          show-overflow-tooltip
-        >
+        <el-table-column prop="value" :label="t('systemParameterList.colValue')" min-width="320">
           <template #default="{ row }">
-            <CopyableText v-if="row.value" :text="String(row.value)" :copyable="false" />
-            <span v-else class="cell-empty">—</span>
+            <div v-if="inlineEditingKey === row.key" class="param-inline-editor">
+              <div class="param-inline-editor__controls">
+                <el-input
+                  v-if="isMultilineInline"
+                  v-model="inlineDraft"
+                  type="textarea"
+                  :autosize="{ minRows: 2, maxRows: 5 }"
+                  size="small"
+                  :disabled="inlineSaving || writesFrozen"
+                  :placeholder="t('systemParameterList.fieldValuePlaceholder')"
+                  @keydown.ctrl.enter.prevent="
+                    saveInlineEdit(row as { key: string; value: string })
+                  "
+                  @keydown.meta.enter.prevent="
+                    saveInlineEdit(row as { key: string; value: string })
+                  "
+                  @keydown.esc.prevent="cancelInlineEdit"
+                />
+                <el-input
+                  v-else
+                  v-model="inlineDraft"
+                  size="small"
+                  :disabled="inlineSaving || writesFrozen"
+                  :placeholder="t('systemParameterList.fieldValuePlaceholder')"
+                  @keydown.enter.prevent="saveInlineEdit(row as { key: string; value: string })"
+                  @keydown.esc.prevent="cancelInlineEdit"
+                />
+                <div class="param-inline-editor__actions">
+                  <el-button
+                    type="primary"
+                    size="small"
+                    :icon="Check"
+                    :loading="inlineSaving"
+                    :disabled="writesFrozen"
+                    :aria-label="t('systemParameterList.inlineSave')"
+                    @click="saveInlineEdit(row as { key: string; value: string })"
+                  />
+                  <el-button
+                    size="small"
+                    :icon="X"
+                    :disabled="inlineSaving"
+                    :aria-label="t('systemParameterList.inlineCancel')"
+                    @click="cancelInlineEdit"
+                  />
+                </div>
+              </div>
+              <div v-if="inlineError" class="param-inline-editor__error" role="alert">
+                {{ inlineError }}
+              </div>
+            </div>
+            <div
+              v-else
+              class="param-value-display"
+              :class="{ 'is-editable': !writesFrozen }"
+              :title="!writesFrozen ? t('systemParameterList.inlineEditHint') : undefined"
+            >
+              <span
+                class="param-value-display__text"
+                @click="!writesFrozen && startInlineEdit(row as { key: string; value: string })"
+              >
+                <CopyableText v-if="row.value" :text="String(row.value)" :copyable="false" />
+                <span v-else class="cell-empty">—</span>
+              </span>
+              <el-button
+                v-if="!writesFrozen"
+                link
+                size="small"
+                class="param-value-display__trigger"
+                :icon="Pencil"
+                :aria-label="t('systemParameterList.actionInlineEdit')"
+                @click="startInlineEdit(row as { key: string; value: string })"
+              />
+            </div>
           </template>
         </el-table-column>
         <el-table-column :label="t('systemParameterList.colActions')" width="160" fixed="right">
@@ -127,7 +193,7 @@
   const { t } = useI18n({ useScope: 'global' })
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import type { FormRules } from 'element-plus'
-  import { Plus } from '@lucide/vue'
+  import { Check, Pencil, Plus, X } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import FormDialog from '@/components/common/FormDialog.vue'
   import { useFormValidate, rules } from '@/composables/useFormValidate'
@@ -155,8 +221,16 @@
   const loadError = ref<unknown>(null)
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
+  const PARAM_VALUE_MAX_LENGTH = 4096
   const dialogVisible = ref(false)
   const editingKey = ref('')
+  const inlineEditingKey = ref<string | null>(null)
+  const inlineDraft = ref('')
+  const inlineError = ref('')
+  const inlineSaving = ref(false)
+  const isMultilineInline = computed(
+    () => inlineDraft.value.includes('\n') || inlineDraft.value.length > 80,
+  )
   const allRows = ref<{ key: string; value: string }[]>([])
   const form = reactive({ key: '', value: '' })
 
@@ -203,6 +277,8 @@
   async function load() {
     loading.value = true
     loadError.value = null
+    inlineEditingKey.value = null
+    inlineError.value = ''
     try {
       const data = await listSystemParameters(tenant.tenantId)
       allRows.value = Array.isArray(data)
@@ -233,11 +309,50 @@
   }
 
   function openEdit(row: { key: string; value: string }) {
+    inlineEditingKey.value = null
+    inlineError.value = ''
     editingKey.value = row.key
     form.key = row.key
     form.value = row.value
     dialogVisible.value = true
     void nextTick(clearValidate)
+  }
+
+  function startInlineEdit(row: { key: string; value: string }) {
+    if (writesFrozen.value || !ensureWriteAvailable()) return
+    inlineEditingKey.value = row.key
+    inlineDraft.value = row.value
+    inlineError.value = ''
+  }
+
+  function cancelInlineEdit() {
+    if (inlineSaving.value) return
+    inlineEditingKey.value = null
+    inlineDraft.value = ''
+    inlineError.value = ''
+  }
+
+  async function saveInlineEdit(row: { key: string; value: string }) {
+    if (inlineSaving.value || writesFrozen.value || !ensureWriteAvailable()) return
+    if (inlineDraft.value.length > PARAM_VALUE_MAX_LENGTH) {
+      inlineError.value = t('systemParameterList.valueTooLong', { max: PARAM_VALUE_MAX_LENGTH })
+      return
+    }
+    if (inlineDraft.value === row.value) {
+      cancelInlineEdit()
+      return
+    }
+    inlineSaving.value = true
+    inlineError.value = ''
+    try {
+      await upsertSystemParameter(tenant.tenantId, { key: row.key, value: inlineDraft.value })
+      ElMessage.success(t('systemParameterList.saveSuccess'))
+      inlineEditingKey.value = null
+      inlineDraft.value = ''
+      await load()
+    } finally {
+      inlineSaving.value = false
+    }
   }
 
   function parameterRowActions(row: { key: string; value: string }): RowAction[] {
@@ -293,3 +408,67 @@
 
   useTenantReload(load)
 </script>
+
+<style scoped>
+  .param-value-display {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-width: 0;
+  }
+
+  .param-value-display__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .param-value-display.is-editable .param-value-display__text {
+    cursor: pointer;
+    border-radius: var(--radius-xs);
+    padding: 2px 4px;
+    margin: -2px -4px;
+    transition: background-color 0.15s ease;
+  }
+
+  .param-value-display.is-editable .param-value-display__text:hover {
+    background: var(--color-bg-subtle);
+  }
+
+  .param-value-display__trigger {
+    flex: 0 0 auto;
+    opacity: 0.7;
+  }
+
+  .param-value-display:hover .param-value-display__trigger,
+  .param-value-display__trigger:focus-visible {
+    opacity: 1;
+  }
+
+  .param-inline-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .param-inline-editor__controls {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-xs);
+  }
+
+  .param-inline-editor__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    flex: 0 0 auto;
+  }
+
+  .param-inline-editor__error {
+    color: var(--color-danger);
+    font-size: var(--font-size-xs);
+    line-height: 1.4;
+  }
+</style>

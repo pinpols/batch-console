@@ -24,10 +24,33 @@
         :total="filtered.length"
         v-model:page="page"
         v-model:page-size="pageSize"
-        :has-active-filters="!!keyword"
+        :has-active-filters="!!keyword || expiryOnly"
         @reset="onReset"
         @change="() => {}"
       >
+        <template
+          v-if="expirySummary.expiredCount > 0 || expirySummary.expiringSoonCount > 0"
+          #toolbar
+        >
+          <div class="apikey-expiry-bar">
+            <el-tag v-if="expirySummary.expiredCount > 0" size="small" type="danger" effect="plain">
+              {{ t('apiKeyList.expirySummaryExpired', { n: expirySummary.expiredCount }) }}
+            </el-tag>
+            <el-tag
+              v-if="expirySummary.expiringSoonCount > 0"
+              size="small"
+              type="warning"
+              effect="plain"
+            >
+              {{ t('apiKeyList.expirySummarySoon', { n: expirySummary.expiringSoonCount }) }}
+            </el-tag>
+            <el-button link type="primary" size="small" @click="toggleExpiryOnly">
+              {{
+                expiryOnly ? t('apiKeyList.expiryFilterClear') : t('apiKeyList.expiryFilterOnly')
+              }}
+            </el-button>
+          </div>
+        </template>
         <template #query>
           <ListPageQueryBar
             :filter-busy="filterBusy"
@@ -83,7 +106,21 @@
             <StatusTag :value="apiKeyStatus(row)" category="apiKey" />
           </template>
         </el-table-column>
-        <DatetimeColumn prop="expiresAt" :label="t('apiKeyList.colExpiresAt')" width="160" />
+        <el-table-column :label="t('apiKeyList.colExpiresAt')" min-width="210">
+          <template #default="{ row }">
+            <div class="apikey-expiry-cell">
+              <DatetimeText :value="row.expiresAt" />
+              <el-tag
+                v-if="expiryBadge(row)"
+                size="small"
+                :type="expiryBadge(row)!.type"
+                effect="plain"
+              >
+                {{ expiryBadge(row)!.label }}
+              </el-tag>
+            </div>
+          </template>
+        </el-table-column>
         <DatetimeColumn prop="revokedAt" :label="t('apiKeyList.colRevokedAt')" width="160" />
         <DatetimeColumn prop="createdAt" :label="t('apiKeyList.colCreatedAt')" width="160" />
         <el-table-column :label="t('apiKeyList.colActions')" width="180" fixed="right">
@@ -253,6 +290,7 @@
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import InstantPicker from '@/components/common/InstantPicker.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { classifyApiKeyExpiry, summarizeApiKeyExpiry } from './apiKeyExpiry'
 
   const tenant = useTenantStore()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
@@ -288,6 +326,7 @@
   const pageSize = ref(15)
   const kwDraft = ref('')
   const keyword = ref('')
+  const expiryOnly = ref(false)
 
   function isEnabled(row: Record<string, unknown>): boolean {
     const v = row.enabled
@@ -310,11 +349,40 @@
     return isEnabled(row) ? 'ENABLED' : 'DISABLED'
   }
 
+  const expirySummary = computed(() => summarizeApiKeyExpiry(allRows.value, isRevoked))
+
+  function expiryBadge(
+    row: Record<string, unknown>,
+  ): { type: 'danger' | 'warning'; label: string } | null {
+    const info = classifyApiKeyExpiry(row.expiresAt, isRevoked(row))
+    if (info.state === 'expired') {
+      return { type: 'danger', label: t('apiKeyList.expiryBadgeExpired') }
+    }
+    if (info.state === 'expiringToday') {
+      return { type: 'warning', label: t('apiKeyList.expiryBadgeToday') }
+    }
+    if (info.state === 'expiringSoon') {
+      return { type: 'warning', label: t('apiKeyList.expiryBadgeDays', { days: info.daysLeft }) }
+    }
+    return null
+  }
+
+  function toggleExpiryOnly() {
+    expiryOnly.value = !expiryOnly.value
+    page.value = 1
+  }
+
   const filtered = computed(() => {
     const trimmedKeyword = keyword.value.trim()
     const k = trimmedKeyword.toLowerCase()
-    if (!k) return allRows.value
     return allRows.value.filter((row) => {
+      if (expiryOnly.value) {
+        const state = classifyApiKeyExpiry(row.expiresAt, isRevoked(row)).state
+        if (state !== 'expired' && state !== 'expiringToday' && state !== 'expiringSoon') {
+          return false
+        }
+      }
+      if (!k) return true
       const keyNameText = String(row.keyName ?? '')
       const normalizedKeyName = keyNameText.toLowerCase()
       return normalizedKeyName.includes(k)
@@ -339,6 +407,7 @@
     return runReset(() => {
       kwDraft.value = ''
       keyword.value = ''
+      expiryOnly.value = false
       page.value = 1
     })
   }
@@ -495,5 +564,19 @@
 
   .raw-key-block__copy {
     align-self: flex-start;
+  }
+
+  .apikey-expiry-bar {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .apikey-expiry-cell {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
   }
 </style>
