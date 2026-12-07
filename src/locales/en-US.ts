@@ -1,3 +1,4 @@
+import palette from './palette.en-US.ts'
 import monitor from './monitor.en-US.ts'
 import fileTemplateList from './fileTemplateList.en-US.ts'
 import atomicRuntime from './atomicRuntime.en-US.ts'
@@ -156,6 +157,8 @@ const messages: Messages = {
     copy: 'Copy',
     viewFullValue: 'View full value',
     copied: 'Copied',
+    expandAll: 'Expand all',
+    collapseAll: 'Collapse all',
     loading: 'Loading…',
     noData: 'No data',
     yes: 'Yes',
@@ -1136,31 +1139,7 @@ const messages: Messages = {
     fail: 'Copy failed',
   },
   mobile,
-  palette: {
-    placeholder: 'Search pages or jump directly…',
-    footOpen: 'open',
-    footToggle: 'toggle',
-    footClose: 'close',
-    empty: 'No matches',
-    sectionJump: 'Quick jump',
-    sectionEntity: 'Entity matches',
-    sectionRecent: 'Recent',
-    sectionMenu: 'Menu',
-    metaRecent: 'Recent',
-    metaMenu: 'Menu',
-    sidebarHidden: 'Hidden from sidebar',
-    sidebarHiddenOnly: 'Hidden from sidebar only',
-    metaJump: 'Jump',
-    metaJob: 'Job instance',
-    metaWorkflow: 'Workflow',
-    metaFile: 'File record',
-    searching: 'Searching…',
-    jumpJobInstance: 'Job instance #{id}',
-    jumpFile: 'File record #{id}',
-    jumpDetail: 'Open detail page',
-    jumpTrace: 'Diagnose trace {trace}',
-    jumpTraceSubtitle: 'Cross-domain query by traceId',
-  },
+  palette,
   page: {
     opsSummary: {
       title: 'Dashboard',

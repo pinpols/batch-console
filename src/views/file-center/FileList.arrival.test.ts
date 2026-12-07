@@ -37,7 +37,10 @@ describe('文件列表今日到达筛选', () => {
           PageContainer: { template: '<div><slot /></div>' },
           SectionCard: { template: '<div><slot /></div>' },
           ProTable: { template: '<div><slot name="query" /></div>' },
-          ListPageQueryBar: { name: 'ListPageQueryBar', template: '<div><slot /></div>' },
+          ListPageQueryBar: {
+            name: 'ListPageQueryBar',
+            template: '<div><slot /><slot name="advanced" /></div>',
+          },
           ElFormItem: { template: '<div><slot /></div>' },
         },
       },
@@ -59,7 +62,10 @@ describe('文件列表今日到达筛选', () => {
           PageContainer: { template: '<div><slot /></div>' },
           SectionCard: { template: '<div><slot /></div>' },
           ProTable: { template: '<div><slot name="query" /></div>' },
-          ListPageQueryBar: { name: 'ListPageQueryBar', template: '<div><slot /></div>' },
+          ListPageQueryBar: {
+            name: 'ListPageQueryBar',
+            template: '<div><slot /><slot name="advanced" /></div>',
+          },
           ElFormItem: { template: '<div><slot /></div>' },
         },
       },

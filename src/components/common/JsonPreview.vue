@@ -3,15 +3,30 @@
     <div v-if="$slots.summary" class="json-preview__summary">
       <slot name="summary" :data="parsed" />
     </div>
-    <button
-      v-if="!inline && copyable && hasContent"
-      class="json-preview__copy"
-      type="button"
-      :title="copied ? t('common.copied') : t('common.copy')"
-      @click="copy"
-    >
-      <el-icon :size="14"><component :is="copied ? Check : DocumentCopy" /></el-icon>
-    </button>
+    <div v-if="!inline && hasContent && (isStructured || copyable)" class="json-preview__actions">
+      <button
+        v-if="isStructured"
+        class="json-preview__btn"
+        type="button"
+        :title="allExpanded ? t('common.collapseAll') : t('common.expandAll')"
+        :aria-label="allExpanded ? t('common.collapseAll') : t('common.expandAll')"
+        @click="toggleExpandAll"
+      >
+        <el-icon :size="14">
+          <component :is="allExpanded ? ChevronsDownUp : ChevronsUpDown" />
+        </el-icon>
+      </button>
+      <button
+        v-if="copyable"
+        class="json-preview__btn json-preview__copy"
+        type="button"
+        :title="copied ? t('common.copied') : t('common.copy')"
+        :aria-label="copied ? t('common.copied') : t('common.copy')"
+        @click="copy"
+      >
+        <el-icon :size="14"><component :is="copied ? Check : DocumentCopy" /></el-icon>
+      </button>
+    </div>
     <div v-if="!hasContent" class="json-preview__empty">—</div>
     <JsonNode
       v-else
@@ -25,12 +40,13 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, provide, ref } from 'vue'
   import { copyText } from '@/utils/clipboard'
   import { ElIcon } from 'element-plus'
-  import { Copy as DocumentCopy, Check } from '@lucide/vue'
+  import { Check, ChevronsDownUp, ChevronsUpDown, Copy as DocumentCopy } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
   import JsonNode from './JsonNode.vue'
+  import { JSON_PREVIEW_EXPAND_KEY, type JsonExpandCommand } from './jsonPreviewContext'
 
   const props = withDefaults(
     defineProps<{
@@ -44,6 +60,17 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const copied = ref(false)
+  const allExpanded = ref(props.initiallyOpen)
+  const expandCommand = ref<JsonExpandCommand>({ version: 0, expanded: props.initiallyOpen })
+  provide(JSON_PREVIEW_EXPAND_KEY, expandCommand)
+
+  function toggleExpandAll() {
+    allExpanded.value = !allExpanded.value
+    expandCommand.value = {
+      version: expandCommand.value.version + 1,
+      expanded: allExpanded.value,
+    }
+  }
 
   // 把 data 归一为可遍历值:object/array 原样、JSON 字符串先 parse、其他原值
   const parsed = computed(() => {
@@ -69,6 +96,8 @@
     if (typeof v === 'string') return v.length > 0
     return true
   })
+
+  const isStructured = computed(() => parsed.value !== null && typeof parsed.value === 'object')
 
   const serialized = computed(() => {
     const v = parsed.value
@@ -101,7 +130,7 @@
     background: var(--color-bg-subtle, #fafbfc);
     border: 1px solid var(--color-border-light);
     border-radius: 10px;
-    padding: 10px 42px 10px 12px;
+    padding: 10px 72px 10px 12px;
     overflow: auto;
     max-height: 480px;
   }
@@ -131,35 +160,41 @@
     color: var(--color-text-secondary);
   }
 
-  .json-preview__copy {
+  .json-preview__actions {
     position: absolute;
     top: 8px;
     right: 8px;
-    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-    border: 0;
-    border-radius: 8px;
-    width: 28px;
-    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    z-index: 1;
+  }
+
+  .json-preview__btn {
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
+    border-radius: 7px;
+    width: 26px;
+    height: 26px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     color: var(--color-primary);
-    z-index: 1;
     transition:
       background-color 0.15s ease,
       transform 0.12s ease;
   }
 
-  .json-preview__copy:hover {
-    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  .json-preview__btn:hover {
+    background: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-card));
   }
 
-  .json-preview__copy:active {
+  .json-preview__btn:active {
     transform: scale(0.92);
   }
 
-  html.dark .json-preview__copy {
-    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  html.dark .json-preview__btn {
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card));
   }
 </style>

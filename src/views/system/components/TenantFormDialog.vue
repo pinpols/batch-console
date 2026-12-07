@@ -15,7 +15,7 @@
     @submit="submit"
   >
     <el-form ref="formRef" :model="form" :rules="formRules" label-position="top">
-      <FormSection :title="t('tenantFormDialog.sectionTenant')">
+      <FormSection :title="t('tenantFormDialog.sectionTenant')" :columns="2">
         <el-form-item :label="t('tenantFormDialog.fieldTenantId')" prop="tenantId">
           <!-- 编辑态走只读 input(主键不可改);创建态走 TenantIdInput 带实时校验 + 保留前缀提示 -->
           <el-input
@@ -40,7 +40,11 @@
             maxlength="256"
           />
         </el-form-item>
-        <el-form-item :label="t('tenantFormDialog.fieldDescription')" prop="description">
+        <el-form-item
+          class="form-block__full"
+          :label="t('tenantFormDialog.fieldDescription')"
+          prop="description"
+        >
           <el-input
             v-model="form.description"
             type="textarea"
@@ -50,7 +54,10 @@
             show-word-limit
           />
         </el-form-item>
-        <el-form-item :label="t('tenantFormDialog.fieldSharedWorkerFallback')">
+        <el-form-item
+          class="form-block__full"
+          :label="t('tenantFormDialog.fieldSharedWorkerFallback')"
+        >
           <el-switch v-model="form.allowSharedWorkerFallback" />
           <div class="field-hint">
             {{ t('tenantFormDialog.sharedWorkerFallbackHint') }}
@@ -62,6 +69,7 @@
         v-if="!editing"
         :title="t('tenantFormDialog.sectionAdmin')"
         :description="t('tenantFormDialog.adminAlert')"
+        :columns="2"
       >
         <el-form-item :label="t('tenantFormDialog.fieldUsername')" prop="username">
           <el-input

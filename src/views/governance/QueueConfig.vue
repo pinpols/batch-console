@@ -70,20 +70,24 @@
                 :image-size="80"
               />
             </template>
-            <el-table-column prop="queueCode" :label="t('queueConfig.colQueueCode')" width="220">
+            <el-table-column
+              prop="queueCode"
+              :label="t('queueConfig.colQueueCode')"
+              min-width="140"
+            >
               <template #default="{ row }"><CopyableText :text="row.queueCode" /></template>
             </el-table-column>
             <el-table-column
               prop="queueName"
               :label="t('queueConfig.colQueueName')"
-              min-width="240"
+              min-width="130"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.queueName" :text="row.queueName" />
                 <span v-else>—</span>
               </template>
             </el-table-column>
-            <el-table-column prop="queueType" :label="t('queueConfig.colQueueType')" width="120">
+            <el-table-column prop="queueType" :label="t('queueConfig.colQueueType')" width="92">
               <template #default="{ row }">
                 {{ row.queueType ? t(`enum.queueType.${row.queueType}`, row.queueType) : '—' }}
               </template>
@@ -91,7 +95,7 @@
             <el-table-column
               prop="fairShareGroup"
               :label="t('queueConfig.colFairShareGroup')"
-              width="180"
+              min-width="110"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.fairShareGroup" :text="row.fairShareGroup" />
@@ -101,15 +105,11 @@
             <el-table-column
               prop="concurrentCap"
               :label="t('queueConfig.colConcurrentCap')"
-              width="110"
+              width="86"
             />
-            <el-table-column
-              prop="burstLimit"
-              :label="t('queueConfig.colBurstLimit')"
-              width="110"
-            />
-            <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" width="180" />
-            <el-table-column :label="t('queueConfig.colEnabled')" width="110">
+            <el-table-column prop="burstLimit" :label="t('queueConfig.colBurstLimit')" width="86" />
+            <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" width="148" />
+            <el-table-column :label="t('queueConfig.colEnabled')" width="76">
               <template #default="{ row }">
                 <el-switch
                   :model-value="row.enabled"
@@ -122,7 +122,7 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column :label="t('fileTemplateList.colActions')" width="120" fixed="right">
+            <el-table-column :label="t('fileTemplateList.colActions')" width="98" fixed="right">
               <template #default="{ row }">
                 <el-button
                   v-if="canMutateConfig"
@@ -176,25 +176,29 @@
                 :image-size="80"
               />
             </template>
-            <el-table-column prop="windowCode" :label="t('queueConfig.colWindowCode')" width="220">
+            <el-table-column
+              prop="windowCode"
+              :label="t('queueConfig.colWindowCode')"
+              min-width="140"
+            >
               <template #default="{ row }"><CopyableText :text="row.windowCode" /></template>
             </el-table-column>
             <el-table-column
               prop="windowName"
               :label="t('queueConfig.colWindowName')"
-              min-width="240"
+              min-width="130"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.windowName" :text="row.windowName" />
                 <span v-else>—</span>
               </template>
             </el-table-column>
-            <el-table-column prop="startTime" :label="t('queueConfig.colStartTime')" width="110" />
-            <el-table-column prop="endTime" :label="t('queueConfig.colEndTime')" width="110" />
+            <el-table-column prop="startTime" :label="t('queueConfig.colStartTime')" width="86" />
+            <el-table-column prop="endTime" :label="t('queueConfig.colEndTime')" width="86" />
             <el-table-column
               prop="endStrategy"
               :label="t('queueConfig.fieldEndStrategy')"
-              width="150"
+              width="108"
             >
               <template #default="{ row }">
                 {{
@@ -205,7 +209,7 @@
             <el-table-column
               prop="outOfWindowAction"
               :label="t('queueConfig.colOutOfWindow')"
-              width="160"
+              width="112"
             >
               <template #default="{ row }">
                 {{
@@ -215,8 +219,8 @@
                 }}
               </template>
             </el-table-column>
-            <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" width="180" />
-            <el-table-column :label="t('queueConfig.colEnabled')" width="110">
+            <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" width="148" />
+            <el-table-column :label="t('queueConfig.colEnabled')" width="76">
               <template #default="{ row }">
                 <el-switch
                   :model-value="row.enabled"
@@ -229,7 +233,7 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column :label="t('fileTemplateList.colActions')" width="120" fixed="right">
+            <el-table-column :label="t('fileTemplateList.colActions')" width="98" fixed="right">
               <template #default="{ row }">
                 <el-button
                   v-if="canMutateConfig"

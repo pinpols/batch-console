@@ -22,6 +22,7 @@
           :min="0"
           :precision="0"
           :max="maxSeconds"
+          controls-position="right"
         />
         <el-select
           v-model="form.startGraceSeverity"
@@ -41,6 +42,7 @@
           :min="0"
           :precision="0"
           :max="maxSeconds"
+          controls-position="right"
         />
         <el-select
           v-model="form.softRuntimeSeverity"

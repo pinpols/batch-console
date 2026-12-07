@@ -16,7 +16,7 @@
         </el-button>
       </template>
     </PageHeader>
-    <div v-else class="embedded-tab-actions">
+    <Teleport v-if="embedded && hubActionsTarget" :to="hubActionsTarget">
       <el-button
         v-if="canManage"
         type="primary"
@@ -29,17 +29,34 @@
       <el-button :icon="Refresh" :loading="loading" @click="load">
         {{ t('common.refresh') }}
       </el-button>
-    </div>
+    </Teleport>
 
     <SectionCard>
       <template #header>
         <div class="tpl__header">
-          <HelpLabel :tip="t('tenantPlacementList.introBody')">
-            {{ t('tenantPlacementList.sectionTitle') }}
-          </HelpLabel>
-          <el-tag size="small" type="info" effect="plain">
-            {{ t('tenantPlacementList.total', { n: rows.length }) }}
-          </el-tag>
+          <div class="tpl__title">
+            <HelpLabel :tip="t('tenantPlacementList.introBody')">
+              {{ t('tenantPlacementList.sectionTitle') }}
+            </HelpLabel>
+            <el-tag size="small" type="info" effect="plain">
+              {{ t('tenantPlacementList.total', { n: rows.length }) }}
+            </el-tag>
+          </div>
+          <div v-if="embedded && !hubActionsTarget" class="tpl__actions">
+            <el-button
+              v-if="canManage"
+              size="small"
+              type="primary"
+              :icon="Plus"
+              :disabled="writesFrozen"
+              @click="openCreate"
+            >
+              {{ t('common.create') }}
+            </el-button>
+            <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
+              {{ t('common.refresh') }}
+            </el-button>
+          </div>
         </div>
       </template>
 
@@ -141,7 +158,8 @@
   import { AUTHORITY_ROLES } from '@/constants/role'
   defineProps<{ embedded?: boolean }>()
   import FormDrawer from '@/components/common/FormDrawer.vue'
-  import { ref, reactive, computed } from 'vue'
+  import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
+  import { ref, reactive, computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh, Plus } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
@@ -168,6 +186,7 @@
   } from '@/api/opsManagement'
 
   const { t } = useI18n({ useScope: 'global' })
+  const hubActionsTarget = inject(PAGE_HEADER_HUB_ACTIONS_KEY, null)
   const auth = useAuthStore()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const canManage = computed(() => auth.hasPermission(AUTHORITY_ROLES.ADMIN))
@@ -294,6 +313,15 @@
 <style scoped>
   .tpl__header {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .tpl__title,
+  .tpl__actions {
+    display: inline-flex;
     align-items: center;
     gap: 8px;
   }

@@ -4,7 +4,7 @@
     {
       "baseline": "config/maintainability-baseline.json",
       "item": "src/views/worker/WorkerManagement.vue",
-      "value": 1231,
+      "value": 1237,
       "owner": "pinpols",
       "reason": "共享 Worker 池只读标记与租户回退提示使页面达到 1231 行；拆分另行排期，先登记存量基线。",
       "removalCondition": "将共享池提示/行标记抽成子组件并降回 1200 行以内后删除。",
@@ -13,7 +13,7 @@
     {
       "baseline": "config/ui-complexity-baseline.json",
       "item": "src/views/worker/WorkerManagement.vue#lines",
-      "value": 1231,
+      "value": 1237,
       "owner": "pinpols",
       "reason": "同上，仅行数超过 1200 阈值；固定 px/弹层/表格片段均低于阈值。",
       "removalCondition": "拆分页面后重新评估并删除基线条目。",
@@ -44,6 +44,546 @@
       "owner": "pinpols",
       "reason": "同上，仅行数超过 1200；固定 px、弹层和表格片段均低于阈值。",
       "removalCondition": "拆分画布组件后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/maintainability-baseline.json",
+      "item": "src/views/file-center/FileList.vue",
+      "value": 1325,
+      "owner": "pinpols",
+      "reason": "文件列表新增到达分组、阶段筛选与批量操作，页面 1325 行；拆分留到列表交互稳定之后。",
+      "removalCondition": "把新增区块抽成子组件并降到 1200 行以内后删除。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FileList.vue#lines",
+      "value": 1325,
+      "owner": "pinpols",
+      "reason": "同上，lines 记录在当前页面复杂度基线内，避免继续膨胀。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/maintainability-baseline.json",
+      "item": "src/views/file-center/FileTemplateList.vue",
+      "value": 1219,
+      "owner": "pinpols",
+      "reason": "文件模板列表把高级字段收进折叠区并统一筛选工具栏，页面 1214 行。",
+      "removalCondition": "把新增区块抽成子组件并降到 1200 行以内后删除。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FileTemplateList.vue#lines",
+      "value": 1219,
+      "owner": "pinpols",
+      "reason": "同上，lines 记录在当前页面复杂度基线内，避免继续膨胀。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/maintainability-baseline.json",
+      "item": "src/views/job/JobDefinitionWizard.vue",
+      "value": 1263,
+      "owner": "pinpols",
+      "reason": "作业定义向导按场景预设重排必填与高级参数，页面 1263 行。",
+      "removalCondition": "把新增区块抽成子组件并降到 1200 行以内后删除。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/job/JobDefinitionWizard.vue#lines",
+      "value": 1263,
+      "owner": "pinpols",
+      "reason": "同上，lines 记录在当前页面复杂度基线内，避免继续膨胀。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/maintainability-baseline.json",
+      "item": "src/views/ops/OpsDiagnostic.vue",
+      "value": 1257,
+      "owner": "pinpols",
+      "reason": "运维诊断页补充分区导航与取证入口，页面 1247 行。",
+      "removalCondition": "把新增区块抽成子组件并降到 1200 行以内后删除。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/ops/OpsDiagnostic.vue#lines",
+      "value": 1257,
+      "owner": "pinpols",
+      "reason": "同上，lines 记录在当前页面复杂度基线内，避免继续膨胀。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/maintainability-baseline.json",
+      "item": "src/views/workflow/designer/WorkflowDesigner.vue",
+      "value": 1306,
+      "owner": "pinpols",
+      "reason": "设计器宿主页接入页头聚合操作与作业名查询，页面 1306 行；画布逻辑仍在 DagCanvas。",
+      "removalCondition": "把新增区块抽成子组件并降到 1200 行以内后删除。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/workflow/designer/WorkflowDesigner.vue#lines",
+      "value": 1306,
+      "owner": "pinpols",
+      "reason": "同上，lines 记录在当前页面复杂度基线内，避免继续膨胀。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FilePipelineObservability.vue#lines",
+      "value": 1128,
+      "owner": "pinpols",
+      "reason": "流水线观测补主行阶段进度与固定详情检视，行数升到 1128；表格片段已接近阈值，本次不再加表。",
+      "removalCondition": "拆出阶段进度条组件后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/layout/components/LayoutHeader.vue#fixedPx",
+      "value": 121,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/layout/components/LayoutHeader.vue#overlays",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/layout/components/LayoutHeader.vue#tableTags",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/config/ConfigReleaseList.vue#fixedPx",
+      "value": 84,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/config/ConfigReleaseList.vue#overlays",
+      "value": 5,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/config/ConfigReleaseList.vue#tableTags",
+      "value": 6,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/config/TenantPackageImportWizard.vue#fixedPx",
+      "value": 163,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/config/TenantPackageImportWizard.vue#overlays",
+      "value": 1,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/config/TenantPackageImportWizard.vue#tableTags",
+      "value": 23,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FilePipelineObservability.vue#fixedPx",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FilePipelineObservability.vue#overlays",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FilePipelineObservability.vue#tableTags",
+      "value": 38,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/governance/QueueConfig.vue#fixedPx",
+      "value": 10,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/governance/QueueConfig.vue#overlays",
+      "value": 5,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/governance/QueueConfig.vue#tableTags",
+      "value": 31,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/job/JobDefinitionList.vue#fixedPx",
+      "value": 32,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/job/JobDefinitionList.vue#overlays",
+      "value": 1,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/job/JobDefinitionList.vue#tableTags",
+      "value": 17,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/scheduler/SchedulerSnapshot.vue#fixedPx",
+      "value": 12,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/scheduler/SchedulerSnapshot.vue#overlays",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/scheduler/SchedulerSnapshot.vue#tableTags",
+      "value": 39,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/workflow/designer/canvas/DagCanvas.vue#overlays",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/workflow/designer/canvas/DagCanvas.vue#tableTags",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/worker/WorkerManagement.vue#fixedPx",
+      "value": 2,
+      "owner": "pinpols",
+      "reason": "共享池提示与租户回退调整后复测，指标写入同一条基线记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/worker/WorkerManagement.vue#overlays",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "共享池提示与租户回退调整后复测，指标写入同一条基线记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/worker/WorkerManagement.vue#tableTags",
+      "value": 15,
+      "owner": "pinpols",
+      "reason": "共享池提示与租户回退调整后复测，指标写入同一条基线记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/workflow/WorkflowMermaidViewer.vue#fixedPx",
+      "value": 48,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/workflow/WorkflowMermaidViewer.vue#overlays",
+      "value": 1,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/workflow/WorkflowMermaidViewer.vue#tableTags",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "页面调整后复测的复杂度指标记录。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FileList.vue#fixedPx",
+      "value": 24,
+      "owner": "pinpols",
+      "reason": "同上，文件列表新增分组与批量操作后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FileList.vue#overlays",
+      "value": 2,
+      "owner": "pinpols",
+      "reason": "同上，文件列表新增分组与批量操作后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FileList.vue#tableTags",
+      "value": 16,
+      "owner": "pinpols",
+      "reason": "同上，文件列表新增分组与批量操作后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FileTemplateList.vue#fixedPx",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "同上，模板列表收敛筛选与折叠高级字段后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FileTemplateList.vue#overlays",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "同上，模板列表收敛筛选与折叠高级字段后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/file-center/FileTemplateList.vue#tableTags",
+      "value": 19,
+      "owner": "pinpols",
+      "reason": "同上，模板列表收敛筛选与折叠高级字段后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/job/JobDefinitionWizard.vue#fixedPx",
+      "value": 63,
+      "owner": "pinpols",
+      "reason": "同上，向导按场景预设重排后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/job/JobDefinitionWizard.vue#overlays",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "同上，向导按场景预设重排后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/job/JobDefinitionWizard.vue#tableTags",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "同上，向导按场景预设重排后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/ops/OpsDiagnostic.vue#fixedPx",
+      "value": 49,
+      "owner": "pinpols",
+      "reason": "同上，诊断页补分区导航后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/ops/OpsDiagnostic.vue#overlays",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "同上，诊断页补分区导航后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/ops/OpsDiagnostic.vue#tableTags",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "同上，诊断页补分区导航后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/workflow/designer/WorkflowDesigner.vue#fixedPx",
+      "value": 89,
+      "owner": "pinpols",
+      "reason": "同上，设计器宿主页接入页头聚合操作后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/workflow/designer/WorkflowDesigner.vue#overlays",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "同上，设计器宿主页接入页头聚合操作后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/workflow/designer/WorkflowDesigner.vue#tableTags",
+      "value": 0,
+      "owner": "pinpols",
+      "reason": "同上，设计器宿主页接入页头聚合操作后复测的指标。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/maintainability-baseline.json",
+      "item": "src/views/scheduler/BatchDayWindow.vue",
+      "value": 1201,
+      "owner": "pinpols",
+      "reason": "批次窗口页补充窗口预览后达到 1201 行，按实际值登记。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/scheduler/BatchDayWindow.vue#lines",
+      "value": 1201,
+      "owner": "pinpols",
+      "reason": "批次窗口页补充窗口预览后达到 1201 行，按实际值登记。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/scheduler/BatchDayWindow.vue#fixedPx",
+      "value": 8,
+      "owner": "pinpols",
+      "reason": "同上，fixedPx 记录在当前页面复杂度基线内。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/scheduler/BatchDayWindow.vue#overlays",
+      "value": 1,
+      "owner": "pinpols",
+      "reason": "同上，overlays 记录在当前页面复杂度基线内。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/scheduler/BatchDayWindow.vue#tableTags",
+      "value": 16,
+      "owner": "pinpols",
+      "reason": "同上，tableTags 记录在当前页面复杂度基线内。",
+      "removalCondition": "拆分页面后重新评估并删除基线条目。",
       "reviewBy": "2027-03-31"
     }
   ]

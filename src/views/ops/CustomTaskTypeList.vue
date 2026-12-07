@@ -7,6 +7,11 @@
         </el-button>
       </template>
     </PageHeader>
+    <Teleport v-else-if="hubActionsTarget" :to="hubActionsTarget">
+      <el-button :icon="Refresh" :loading="loading" @click="load">
+        {{ t('common.refresh') }}
+      </el-button>
+    </Teleport>
     <div v-else class="embedded-tab-actions">
       <el-button :icon="Refresh" :loading="loading" @click="load">
         {{ t('common.refresh') }}
@@ -180,7 +185,9 @@
 <script setup lang="ts">
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   defineProps<{ embedded?: boolean }>()
-  import { ref, computed } from 'vue'
+  import { ref, computed, inject } from 'vue'
+  import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
+  const hubActionsTarget = inject(PAGE_HEADER_HUB_ACTIONS_KEY, null)
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh } from '@lucide/vue'
   import { ElMessage } from 'element-plus'

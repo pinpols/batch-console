@@ -20,12 +20,6 @@
       :class="{ 'single-mode': mode !== 'all' }"
     >
       <el-tab-pane :label="t('fileTemplateList.tabTemplates')" name="templates">
-        <div class="panel-head">
-          <div class="panel-title">
-            <span class="dot dot--primary" />
-            {{ t('fileTemplateList.sectionTemplates') }}
-          </div>
-        </div>
         <ProTable
           :data="rows"
           :loading="tableBlocking"
@@ -37,7 +31,12 @@
           :on-retry="load"
           :empty-text="t('fileTemplateList.emptyDescription')"
           :has-active-filters="
-            !!(keyword.trim() || trimmedText(templateType) || trimmedText(bizType) || enabled !== undefined)
+            !!(
+              keyword.trim() ||
+              trimmedText(templateType) ||
+              trimmedText(bizType) ||
+              enabled !== undefined
+            )
           "
           @reset="reset"
         >
@@ -53,7 +52,7 @@
               <el-form-item :label="t('fileTemplateList.codeLabel')">
                 <el-input
                   v-model="keyword"
-                  class="query-w-280"
+                  class="query-w-220"
                   clearable
                   :placeholder="t('fileTemplateList.codePlaceholder')"
                 />
@@ -90,7 +89,11 @@
             </ListPageQueryBar>
           </template>
 
-          <el-table-column prop="templateCode" :label="t('fileTemplateList.colCode')" width="220">
+          <el-table-column
+            prop="templateCode"
+            :label="t('fileTemplateList.colCode')"
+            min-width="150"
+          >
             <template #default="{ row }">
               <CopyableText v-if="row.templateCode" :text="row.templateCode" />
             </template>
@@ -98,13 +101,13 @@
           <el-table-column
             prop="templateName"
             :label="t('fileTemplateList.colName')"
-            min-width="260"
+            min-width="150"
           >
             <template #default="{ row }">
               <CopyableText v-if="row.templateName" :text="row.templateName" />
             </template>
           </el-table-column>
-          <el-table-column prop="templateType" :label="t('fileTemplateList.colType')" width="120">
+          <el-table-column prop="templateType" :label="t('fileTemplateList.colType')" width="84">
             <template #default="{ row }">
               {{ resolveEnumLabel('fileTemplateType', row.templateType) }}
             </template>
@@ -112,19 +115,19 @@
           <el-table-column
             prop="fileFormatType"
             :label="t('fileTemplateList.colFormat')"
-            width="120"
+            width="88"
           >
             <template #default="{ row }">
               {{ resolveEnumLabel('fileTemplateFormat', row.fileFormatType) }}
             </template>
           </el-table-column>
-          <el-table-column prop="bizType" :label="t('fileTemplateList.colBizType')" min-width="160">
+          <el-table-column prop="bizType" :label="t('fileTemplateList.colBizType')" min-width="110">
             <template #default="{ row }">
               <CopyableText v-if="row.bizType" :text="row.bizType" />
             </template>
           </el-table-column>
-          <el-table-column prop="version" :label="t('fileTemplateList.colVersion')" width="90" />
-          <el-table-column :label="t('fileTemplateList.colEnabled')" width="90">
+          <el-table-column prop="version" :label="t('fileTemplateList.colVersion')" width="68" />
+          <el-table-column :label="t('fileTemplateList.colEnabled')" width="76">
             <template #default="{ row }">
               <el-switch
                 :model-value="row.enabled"
@@ -140,9 +143,9 @@
           <DatetimeColumn
             prop="updatedAt"
             :label="t('fileTemplateList.colUpdatedAt')"
-            width="180"
+            width="148"
           />
-          <el-table-column :label="t('fileTemplateList.colActions')" width="180" fixed="right">
+          <el-table-column :label="t('fileTemplateList.colActions')" width="148" fixed="right">
             <template #default="{ row }">
               <RowActions
                 :actions="templateRowActions(row as ConsoleFileTemplateResponse)"
@@ -154,12 +157,6 @@
       </el-tab-pane>
 
       <el-tab-pane :label="t('fileTemplateList.tabChannels')" name="channels">
-        <div class="panel-head">
-          <div class="panel-title">
-            <span class="dot dot--success" />
-            {{ t('fileTemplateList.sectionChannels') }}
-          </div>
-        </div>
         <ListPageQueryBar
           class="query"
           :filter-busy="queryActionBusy"
@@ -172,7 +169,7 @@
           <el-form-item :label="t('fileTemplateList.channelKeywordLabel')">
             <el-input
               v-model="channelKeyword"
-              class="query__search query-w-280"
+              class="query__search query-w-220"
               clearable
               :placeholder="t('fileTemplateList.channelKeywordPlaceholder')"
             />
@@ -199,7 +196,7 @@
         </ListPageQueryBar>
         <el-table
           v-loading="loading"
-          :data="channelRows"
+          :data="pagedChannelRows"
           stripe
           border
           size="small"
@@ -213,7 +210,7 @@
           <el-table-column
             prop="channelCode"
             :label="t('fileTemplateList.colChannelCode')"
-            width="220"
+            min-width="136"
           >
             <template #default="{ row }">
               <CopyableText v-if="row.channelCode" :text="row.channelCode" />
@@ -222,7 +219,7 @@
           <el-table-column
             prop="channelName"
             :label="t('fileTemplateList.colChannelName')"
-            min-width="240"
+            min-width="124"
           >
             <template #default="{ row }">
               <CopyableText v-if="row.channelName" :text="row.channelName" />
@@ -231,23 +228,23 @@
           <el-table-column
             prop="channelType"
             :label="t('fileTemplateList.colChannelType')"
-            width="130"
+            width="84"
           />
           <el-table-column
             prop="timeoutSeconds"
             :label="t('workerManagement.channelColTimeout')"
-            width="100"
+            width="72"
           />
           <el-table-column
             prop="targetEndpoint"
             :label="t('fileTemplateList.colTargetEndpoint')"
-            min-width="320"
+            min-width="156"
           >
             <template #default="{ row }"
               ><CopyableText v-if="row.targetEndpoint" :text="row.targetEndpoint" :copyable="false"
             /></template>
           </el-table-column>
-          <el-table-column prop="authType" :label="t('fileTemplateList.colAuthType')" width="120">
+          <el-table-column prop="authType" :label="t('fileTemplateList.colAuthType')" width="88">
             <template #default="{ row }">
               {{ resolveEnumLabel('authType', row.authType) }}
             </template>
@@ -255,13 +252,13 @@
           <el-table-column
             prop="receiptPolicy"
             :label="t('fileTemplateList.colReceiptPolicy')"
-            width="140"
+            width="96"
           >
             <template #default="{ row }">
               {{ resolveEnumLabel('receiptPolicy', row.receiptPolicy) }}
             </template>
           </el-table-column>
-          <el-table-column :label="t('fileTemplateList.colEnabled')" width="110">
+          <el-table-column :label="t('fileTemplateList.colEnabled')" width="76">
             <template #default="{ row }">
               <el-switch
                 :model-value="row.enabled"
@@ -277,9 +274,9 @@
           <DatetimeColumn
             prop="updatedAt"
             :label="t('fileTemplateList.colUpdatedAt')"
-            width="180"
+            width="148"
           />
-          <el-table-column :label="t('fileTemplateList.colActions')" width="180" fixed="right">
+          <el-table-column :label="t('fileTemplateList.colActions')" width="140" fixed="right">
             <template #default="{ row }">
               <el-button
                 size="small"
@@ -303,6 +300,12 @@
             </template>
           </el-table-column>
         </el-table>
+        <TablePagerBar
+          v-model:page="channelPage"
+          v-model:page-size="channelPageSize"
+          :total="channelRows.length"
+          @update:page-size="channelPage = 1"
+        />
       </el-tab-pane>
     </el-tabs>
 
@@ -322,7 +325,7 @@
     >
       <el-form :model="templateForm" label-position="top">
         <!-- 基本信息 -->
-        <FormSection :title="t('fileTemplateList.sectionBasic')" :columns="2">
+        <FormSection :title="t('fileTemplateList.sectionBasic')" :columns="3">
           <el-form-item
             class="form-block__full"
             :label="t('fileTemplateList.fieldTemplateCode')"
@@ -337,7 +340,7 @@
             <!-- 新建态:CodeNameBuilder 默认 DOMAIN=IMPORT(文件模板多用于导入) -->
             <CodeNameBuilder v-else v-model="templateForm.templateCode" default-domain="IMPORT" />
           </el-form-item>
-          <el-form-item :label="t('fileTemplateList.fieldTemplateName')"
+          <el-form-item class="form-block__span-2" :label="t('fileTemplateList.fieldTemplateName')"
             ><el-input v-model="templateForm.templateName" maxlength="256"
           /></el-form-item>
           <el-form-item :label="t('fileTemplateList.fieldTemplateType')" required
@@ -353,11 +356,15 @@
               clearable
               filterable
           /></el-form-item>
+          <el-form-item :label="t('fileTemplateList.fieldVersion')"
+            ><el-input-number
+              v-model="templateForm.version"
+              :min="1"
+              :max="2147483647"
+              controls-position="right"
+          /></el-form-item>
           <el-form-item :label="t('fileTemplateList.fieldEnabled')"
             ><el-switch v-model="templateForm.enabled"
-          /></el-form-item>
-          <el-form-item :label="t('fileTemplateList.fieldVersion')"
-            ><el-input-number v-model="templateForm.version" :min="1" :max="2147483647"
           /></el-form-item>
           <el-form-item class="form-block__full" :label="t('fileTemplateList.fieldDescription')"
             ><el-input
@@ -380,8 +387,7 @@
         />
 
         <!-- 字段映射 -->
-        <div class="form-section">
-          <div class="section-title">{{ t('fileTemplateList.sectionMapping') }}</div>
+        <FormSection :title="t('fileTemplateList.sectionMapping')">
           <MappingDraftAssistant
             v-if="
               templateEditingId == null &&
@@ -417,7 +423,7 @@
           >
             <el-input v-model="templateForm.defaultQuerySql" type="textarea" :rows="4" />
           </el-form-item>
-        </div>
+        </FormSection>
       </el-form>
     </FormDrawer>
 
@@ -437,6 +443,7 @@
   import { AUTHORITY_ROLES } from '@/constants/role'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { computed, onScopeDispose, reactive, ref, shallowReactive, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -512,7 +519,9 @@
   const canReadFileConfig = computed(() => {
     if (!auth.isLoggedIn || !auth.profileLoaded) return false
     if (
-      ![AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.TENANT_ADMIN, AUTHORITY_ROLES.AUDITOR].some((role) => auth.hasPermission(role))
+      ![AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.TENANT_ADMIN, AUTHORITY_ROLES.AUDITOR].some((role) =>
+        auth.hasPermission(role),
+      )
     )
       return false
     return (
@@ -622,6 +631,14 @@
   const rows = ref<ConsoleFileTemplateResponse[]>([])
   const allChannelRows = ref<ConsoleFileChannelResponse[]>([])
   const channelRows = ref<ConsoleFileChannelResponse[]>([])
+  const channelPage = ref(1)
+  const channelPageSize = ref(15)
+  const pagedChannelRows = computed(() =>
+    channelRows.value.slice(
+      (channelPage.value - 1) * channelPageSize.value,
+      channelPage.value * channelPageSize.value,
+    ),
+  )
   const total = ref(0)
   const page = ref(1)
   const pageSize = ref(15)
@@ -751,6 +768,7 @@
       if (enabled.value != null && row.enabled !== enabled.value) return false
       return true
     })
+    channelPage.value = 1
   })
 
   function syncPage() {
@@ -796,6 +814,7 @@
         return false
       return true
     })
+    channelPage.value = 1
   }
 
   function openChannelDetail(row: ConsoleFileChannelResponse) {

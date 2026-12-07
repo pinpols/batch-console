@@ -16,19 +16,35 @@
         </el-select>
       </el-form-item>
       <el-form-item :label="t('operationsToolkit.retry.maxRetries')">
-        <el-input-number v-model="form.maxRetries" :min="0" :max="20" />
+        <el-input-number v-model="form.maxRetries" :min="0" :max="20" controls-position="right" />
       </el-form-item>
       <el-form-item :label="t('operationsToolkit.retry.baseDelay')">
-        <el-input-number v-model="form.fixedDelaySeconds" :min="0" :max="86400" />
+        <el-input-number
+          v-model="form.fixedDelaySeconds"
+          :min="0"
+          :max="86400"
+          controls-position="right"
+        />
       </el-form-item>
       <el-form-item :label="t('operationsToolkit.retry.multiplier')">
-        <el-input-number v-model="form.multiplier" :min="1" :max="10" :step="0.5" />
+        <el-input-number
+          v-model="form.multiplier"
+          :min="1"
+          :max="10"
+          :step="0.5"
+          controls-position="right"
+        />
       </el-form-item>
       <el-form-item :label="t('operationsToolkit.retry.maxDelay')">
-        <el-input-number v-model="form.maxDelaySeconds" :min="0" :max="604800" />
+        <el-input-number
+          v-model="form.maxDelaySeconds"
+          :min="0"
+          :max="604800"
+          controls-position="right"
+        />
       </el-form-item>
       <el-form-item :label="t('operationsToolkit.retry.jitter')">
-        <el-input-number v-model="jitterPercent" :min="0" :max="100" />
+        <el-input-number v-model="jitterPercent" :min="0" :max="100" controls-position="right" />
       </el-form-item>
     </el-form>
     <el-table

@@ -408,102 +408,110 @@
             </el-button>
           </template>
         </el-alert>
-        <el-form-item :label="t('jobDefinitionList.fieldJobCode')" prop="jobCode">
-          <el-input
-            v-model="createForm.jobCode"
-            maxlength="128"
-            show-word-limit
-            :placeholder="t('jobDefinitionList.createJobCodePlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item :label="t('jobDefinitionList.fieldJobName')" prop="jobName">
-          <el-input
-            v-model="createForm.jobName"
-            maxlength="256"
-            :placeholder="t('jobDefinitionList.createJobNamePlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item :label="t('jobDefinitionList.fieldJobType')" prop="jobType">
-          <MetaSelect
-            v-model="createForm.jobType"
-            class="query-w-full"
-            enum-key="jobType"
-            :placeholder="t('jobDefinitionList.createJobTypePlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item
-          v-if="canManageSystem"
-          :label="t('jobDefinitionList.queueLabel')"
-          prop="queueCode"
-        >
-          <div class="queue-field">
-            <MetaSelect
-              v-model="createForm.queueCode"
-              class="query-w-full"
-              clearable
-              filterable
-              :placeholder="
-                queueOptions.length
-                  ? t('jobDefinitionList.queuePlaceholder')
-                  : t('jobDefinitionList.queueEmptyPlaceholder')
-              "
-              :options="queueOptions"
-            />
-            <el-button
-              v-if="!queueOptions.length"
-              link
-              type="primary"
-              @click="router.push('/governance/queues')"
-            >
-              {{ t('jobDefinitionList.queueGoCreate') }}
-            </el-button>
-          </div>
-        </el-form-item>
-        <el-form-item
-          v-if="canManageSystem"
-          :label="t('jobDefinitionList.workerGroupLabel')"
-          prop="workerGroup"
-        >
-          <el-select
-            v-model="createForm.workerGroup"
-            class="query-w-full"
-            filterable
-            allow-create
-            clearable
-            default-first-option
-            :placeholder="t('jobDefinitionList.workerGroupPlaceholder')"
+        <FormSection :title="t('jobConfigBasic.groupBasic')" :columns="2">
+          <el-form-item
+            class="form-block__full"
+            :label="t('jobDefinitionList.fieldJobCode')"
+            prop="jobCode"
           >
-            <el-option
-              v-for="option in workerGroupOptions"
-              :key="option"
-              :label="option"
-              :value="option"
+            <el-input
+              v-model="createForm.jobCode"
+              maxlength="128"
+              show-word-limit
+              :placeholder="t('jobDefinitionList.createJobCodePlaceholder')"
             />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('jobDefinitionList.fieldExecutionMode')" prop="executionMode">
-          <MetaSelect
-            v-model="createForm.executionMode"
-            class="query-w-full"
-            enum-key="executionMode"
-            :options="executionModeOptions"
-          />
-        </el-form-item>
-        <el-form-item
-          v-if="createForm.executionMode === 'INCREMENTAL'"
-          :label="t('jobDefinitionList.fieldWatermark')"
-          prop="watermarkField"
-        >
-          <el-input
-            v-model="createForm.watermarkField"
-            :placeholder="t('jobDefinitionList.fieldWatermarkPlaceholder')"
-            maxlength="64"
-            show-word-limit
-          />
-        </el-form-item>
-        <el-form-item :label="t('jobDefinitionList.enabledLabel')" prop="enabled">
-          <el-switch v-model="createForm.enabled" />
-        </el-form-item>
+          </el-form-item>
+          <el-form-item :label="t('jobDefinitionList.fieldJobName')" prop="jobName">
+            <el-input
+              v-model="createForm.jobName"
+              maxlength="256"
+              :placeholder="t('jobDefinitionList.createJobNamePlaceholder')"
+            />
+          </el-form-item>
+          <el-form-item :label="t('jobDefinitionList.fieldJobType')" prop="jobType">
+            <MetaSelect
+              v-model="createForm.jobType"
+              class="query-w-full"
+              enum-key="jobType"
+              :placeholder="t('jobDefinitionList.createJobTypePlaceholder')"
+            />
+          </el-form-item>
+        </FormSection>
+        <FormSection :title="t('jobConfigBasic.groupResource')" :columns="2">
+          <el-form-item
+            v-if="canManageSystem"
+            :label="t('jobDefinitionList.queueLabel')"
+            prop="queueCode"
+          >
+            <div class="queue-field">
+              <MetaSelect
+                v-model="createForm.queueCode"
+                class="query-w-full"
+                clearable
+                filterable
+                :placeholder="
+                  queueOptions.length
+                    ? t('jobDefinitionList.queuePlaceholder')
+                    : t('jobDefinitionList.queueEmptyPlaceholder')
+                "
+                :options="queueOptions"
+              />
+              <el-button
+                v-if="!queueOptions.length"
+                link
+                type="primary"
+                @click="router.push('/governance/queues')"
+              >
+                {{ t('jobDefinitionList.queueGoCreate') }}
+              </el-button>
+            </div>
+          </el-form-item>
+          <el-form-item
+            v-if="canManageSystem"
+            :label="t('jobDefinitionList.workerGroupLabel')"
+            prop="workerGroup"
+          >
+            <el-select
+              v-model="createForm.workerGroup"
+              class="query-w-full"
+              filterable
+              allow-create
+              clearable
+              default-first-option
+              :placeholder="t('jobDefinitionList.workerGroupPlaceholder')"
+            >
+              <el-option
+                v-for="option in workerGroupOptions"
+                :key="option"
+                :label="option"
+                :value="option"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('jobDefinitionList.fieldExecutionMode')" prop="executionMode">
+            <MetaSelect
+              v-model="createForm.executionMode"
+              class="query-w-full"
+              enum-key="executionMode"
+              :options="executionModeOptions"
+            />
+          </el-form-item>
+          <el-form-item
+            v-if="createForm.executionMode === 'INCREMENTAL'"
+            :label="t('jobDefinitionList.fieldWatermark')"
+            prop="watermarkField"
+          >
+            <el-input
+              v-model="createForm.watermarkField"
+              :placeholder="t('jobDefinitionList.fieldWatermarkPlaceholder')"
+              maxlength="64"
+              show-word-limit
+            />
+          </el-form-item>
+          <el-form-item :label="t('jobDefinitionList.enabledLabel')" prop="enabled">
+            <el-switch v-model="createForm.enabled" />
+          </el-form-item>
+        </FormSection>
       </el-form>
     </JobDefinitionDrawer>
 
@@ -526,17 +534,19 @@
           />
         </el-form-item>
         <el-form-item :label="t('jobDefinitionList.bundleImportModeLabel')">
-          <el-radio-group v-model="bundleImportMode" class="bundle-import-mode">
-            <el-radio value="UPSERT">{{ t('jobDefinitionList.bundleImportModeUpsert') }}</el-radio>
-            <el-radio value="SKIP_EXISTING">{{
-              t('jobDefinitionList.bundleImportModeSkip')
-            }}</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item>
-          <el-checkbox v-model="bundleImportDryRun">{{
-            t('jobDefinitionList.bundleImportDryRun')
-          }}</el-checkbox>
+          <div class="bundle-import-mode-row">
+            <el-radio-group v-model="bundleImportMode" class="bundle-import-mode">
+              <el-radio value="UPSERT">{{
+                t('jobDefinitionList.bundleImportModeUpsert')
+              }}</el-radio>
+              <el-radio value="SKIP_EXISTING">{{
+                t('jobDefinitionList.bundleImportModeSkip')
+              }}</el-radio>
+            </el-radio-group>
+            <el-checkbox v-model="bundleImportDryRun" class="bundle-import-dry-run">{{
+              t('jobDefinitionList.bundleImportDryRun')
+            }}</el-checkbox>
+          </div>
         </el-form-item>
         <el-form-item :label="t('jobDefinitionList.bundleImportJsonLabel')">
           <JsonTextareaInput
@@ -569,6 +579,7 @@
 
 <script setup lang="ts">
   import { triggerInputTemplate } from './jobTriggerInputTemplate'
+  import FormSection from '@/components/common/FormSection.vue'
   import { ref, reactive, computed, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'

@@ -1,27 +1,25 @@
 <template>
   <PageContainer>
-    <PageHeader compact>
-      <template #actions>
-        <el-button :icon="Refresh" :loading="loading" @click="load">
-          {{ t('common.refresh') }}
-        </el-button>
-      </template>
-    </PageHeader>
+    <PageHeader compact />
 
     <AtomicRuntimePanel />
 
     <SectionCard>
+      <template #header>
+        <div class="atc__card-head">
+          <span class="atc__card-title">{{ t('atomicTaskTypeCenter.introTitle') }}</span>
+          <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
+            {{ t('common.refresh') }}
+          </el-button>
+        </div>
+      </template>
       <el-alert
         type="info"
         :closable="false"
         show-icon
         class="atc__intro"
-        :title="t('atomicTaskTypeCenter.introTitle')"
-      >
-        <template #default>
-          {{ t('atomicTaskTypeCenter.introBody') }}
-        </template>
-      </el-alert>
+        :title="t('atomicTaskTypeCenter.introBody')"
+      />
 
       <div v-if="loadError" class="atc__error">
         <el-alert
@@ -744,6 +742,20 @@
 
   .atc__num {
     width: 200px;
+  }
+
+  .atc__card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .atc__card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-primary);
   }
 
   .muted {

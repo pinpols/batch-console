@@ -22,69 +22,58 @@
   color: var(--color-text-tertiary);
 }
 
-/* ── 照设计 proto-workers dump(docs/redesign/proto-workers.html) ── */
-/* 统计卡:横排 色点 + 标签 + spacer + mono 22px 数值,卡底 r12 padding 14 18 */
+/* 与 FileSummaryCards.vue 一致的 MetricCard 摘要卡片网格 */
 .wk-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-md);
   width: 100%;
   min-width: 0;
-  margin-bottom: 18px;
+  margin-bottom: var(--space-md);
+}
+
+.wk-stat-cell {
+  position: relative;
+  min-width: 0;
+}
+
+.wk-stat__arrow {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  font-size: var(--font-size-xs);
+  line-height: 1;
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s ease;
+}
+
+.wk-stat-cell:hover .wk-stat__arrow {
+  transform: translateX(3px);
+  color: var(--color-primary);
+}
+
+@media (max-width: 768px) {
+  .wk-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wk-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 6px;
 }
 
 .wk-offline-notice {
-  margin: 12px 0;
+  margin: 0;
 }
 
-.wk-stat {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 14px 18px;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  cursor: pointer;
-  font-family: inherit;
-  text-align: left;
-  transition:
-    border-color 120ms ease,
-    background 120ms ease;
-}
-
-.wk-stat:hover {
-  border-color: var(--color-border-strong, rgba(255, 255, 255, 0.16));
-  background: color-mix(in srgb, var(--color-bg-card) 94%, var(--color-primary) 6%);
-}
-
-.wk-stat.is-active {
-  border-color: var(--color-primary);
-}
-
-.wk-stat__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.wk-stat__label {
-  color: var(--color-text-secondary);
-  font-size: 13px;
-}
-
-.wk-stat__spacer,
 .wk-card__spacer {
   flex: 1;
-}
-
-.wk-stat__num {
-  font-family: var(--font-mono);
-  font-size: 22px;
-  font-weight: 600;
-  color: var(--color-text-primary);
 }
 
 /* Worker 卡片:r14 padding 16 18,auto-fill 网格 */

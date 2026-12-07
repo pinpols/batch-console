@@ -337,7 +337,7 @@
         <el-table-column
           prop="workflowCode"
           :label="t('batchDayWindow.colWorkflow')"
-          min-width="180"
+          min-width="140"
         >
           <template #default="{ row }">
             <CopyableText v-if="row.workflowCode" :text="String(row.workflowCode)" />
@@ -347,18 +347,18 @@
         <el-table-column
           prop="scheduleVersion"
           :label="t('batchDayWindow.colScheduleVersion')"
-          width="100"
+          width="72"
         />
         <el-table-column
           prop="scheduledFireTime"
           :label="t('batchDayWindow.colScheduledFire')"
-          min-width="190"
+          min-width="148"
         >
           <template #default="{ row }">
             <DatetimeText :value="row.scheduledFireTime" />
           </template>
         </el-table-column>
-        <el-table-column :label="t('batchDayWindow.colActualFire')" min-width="240">
+        <el-table-column :label="t('batchDayWindow.colActualFire')" min-width="156">
           <template #default="{ row }">
             <template v-if="row.actualFires?.length">
               <div
@@ -375,7 +375,7 @@
         <el-table-column
           prop="occurrenceStatus"
           :label="t('batchDayWindow.colOccurrenceStatus')"
-          min-width="170"
+          min-width="120"
         >
           <template #default="{ row }">
             <el-tag :type="row.occurrenceStatus === 'CLOSED_DAY_REJECTED' ? 'danger' : 'info'">
@@ -383,7 +383,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="requestId" :label="t('batchDayWindow.colRequestId')" min-width="180">
+        <el-table-column prop="requestId" :label="t('batchDayWindow.colRequestId')" min-width="132">
           <template #default="{ row }">
             <CopyableText v-if="row.requestId" :text="String(row.requestId)" />
             <span v-else>—</span>
@@ -392,7 +392,7 @@
         <el-table-column
           prop="lastRejectionReason"
           :label="t('batchDayWindow.colRejectionReason')"
-          min-width="260"
+          min-width="160"
         >
           <template #default="{ row }">
             <CopyableText
@@ -403,7 +403,7 @@
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('batchDayWindow.occurrenceAction')" width="150" fixed="right">
+        <el-table-column :label="t('batchDayWindow.occurrenceAction')" width="112" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="
@@ -581,7 +581,9 @@
   const auth = useAuthStore()
   const governanceVisible = ref(false)
   const canReadGovernance = computed(() =>
-    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some(hasPermission),
+    [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some(
+      hasPermission,
+    ),
   )
 
   const bizDate = computed(() => (route.params.bizDate as string) || '')

@@ -6,20 +6,32 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useAuthStore } from '@/stores/auth'
   import StatusTag from '@/components/common/StatusTag.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
 
   const { t } = useI18n()
   const tenant = useTenantStore()
   const auth = useAuthStore()
   const page = ref(1)
+  const pageSize = ref(15)
   const requester = computed(() => auth.userInfo?.username || auth.userInfo?.userId)
   const requests = useQuery({
     queryKey: computed(
-      () => ['self-service-requests', tenant.tenantId, requester.value, page.value] as const,
+      () =>
+        [
+          'self-service-requests',
+          tenant.tenantId,
+          requester.value,
+          page.value,
+          pageSize.value,
+        ] as const,
     ),
     enabled: computed(() => Boolean(tenant.tenantId && requester.value)),
-    queryFn: ({ queryKey: [, tenantId, requesterId, pageNo] }) => {
+    queryFn: ({ queryKey: [, tenantId, requesterId, pageNo, size] }) => {
       if (!tenantId || !requesterId) throw new Error(t('selfServicePanel.listError'))
-      return queryApprovalsPage(tenantId, pageNo, 15, { requesterId, approvalType: 'SELF_SERVICE' })
+      return queryApprovalsPage(tenantId, pageNo, size, {
+        requesterId,
+        approvalType: 'SELF_SERVICE',
+      })
     },
   })
 </script>
@@ -34,11 +46,10 @@
       /></template>
     </el-table-column>
   </el-table>
-  <el-pagination
-    v-model:current-page="page"
-    :page-size="15"
+  <TablePagerBar
+    v-model:page="page"
+    v-model:page-size="pageSize"
     :total="requests.data.value?.total ?? 0"
-    layout="prev, pager, next"
-    hide-on-single-page
+    @update:page-size="page = 1"
   />
 </template>

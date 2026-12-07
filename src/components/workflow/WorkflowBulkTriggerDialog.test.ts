@@ -10,18 +10,36 @@ import WorkflowBulkTriggerDialog from './WorkflowBulkTriggerDialog.vue'
 vi.mock('@/api/workflow', () => ({ workflowApi: { trigger: vi.fn(), triggerStatus: vi.fn() } }))
 vi.mock('@/utils/userErrorMessage', () => ({ userErrorMessage: () => '请求未完成' }))
 enableAutoUnmount(afterEach)
-const targets = [1, 2].map((id) => ({ id, tenantId: 'ta', workflowCode: `WF_${id}`, enabled: true }))
+const targets = [1, 2].map((id) => ({
+  id,
+  tenantId: 'ta',
+  workflowCode: `WF_${id}`,
+  enabled: true,
+}))
 const button = defineComponent({
-  props: ['disabled', 'loading'], emits: ['click'],
+  props: ['disabled', 'loading'],
+  emits: ['click'],
   setup(props, { slots, emit }) {
-    return () => h('button', { disabled: props.disabled || props.loading, onClick: () => emit('click') }, slots.default?.())
+    return () =>
+      h(
+        'button',
+        { disabled: props.disabled || props.loading, onClick: () => emit('click') },
+        slots.default?.(),
+      )
   },
 })
 const picker = defineComponent({
-  props: ['modelValue', 'disabled'], emits: ['update:modelValue'],
+  props: ['modelValue', 'disabled'],
+  emits: ['update:modelValue'],
   setup(props, { emit }) {
-    return () => h('input', { type: 'date', value: props.modelValue, disabled: props.disabled,
-      onInput: (event: Event) => emit('update:modelValue', (event.target as HTMLInputElement).value) })
+    return () =>
+      h('input', {
+        type: 'date',
+        value: props.modelValue,
+        disabled: props.disabled,
+        onInput: (event: Event) =>
+          emit('update:modelValue', (event.target as HTMLInputElement).value),
+      })
   },
 })
 
@@ -29,15 +47,34 @@ function render() {
   return mount(WorkflowBulkTriggerDialog, {
     props: { modelValue: true, tenantId: 'ta', canTrigger: true, targets },
     global: {
-      plugins: [createI18n({ legacy: false, locale: 'zh-CN', messages: {
-        'zh-CN': { common: { close: '关闭' }, workflowDefinitionList: labels },
-      } })],
+      plugins: [
+        createI18n({
+          legacy: false,
+          locale: 'zh-CN',
+          messages: {
+            'zh-CN': {
+              common: { close: '关闭' },
+              bulk: { selectedCount: '已选 {n} 项' },
+              workflowDefinitionList: labels,
+            },
+          },
+        }),
+      ],
       stubs: {
-        ElDialog: { props: ['modelValue'], template: '<section v-if="modelValue"><slot /><slot name="footer" /></section>' },
-        ElForm: { template: '<form><slot /></form>' }, ElFormItem: { template: '<div><slot /></div>' },
-        ElButton: button, ElDatePicker: picker,
+        ElDialog: {
+          props: ['modelValue'],
+          template: '<section v-if="modelValue"><slot /><slot name="footer" /></section>',
+        },
+        ElForm: { template: '<form><slot /></form>' },
+        ElFormItem: { template: '<div><slot /></div>' },
+        ElButton: button,
+        ElDatePicker: picker,
         ElAlert: { props: ['title'], template: '<p role="alert">{{ title }}</p>' },
-        ElTable: { props: ['data'], template: '<div><span v-for="row in data" :key="row.workflowDefinitionId">{{ row.workflowCode }} {{ row.state }} {{ row.receipt }}</span><slot /></div>' },
+        ElTable: {
+          props: ['data'],
+          template:
+            '<div><span v-for="row in data" :key="row.workflowDefinitionId">{{ row.workflowCode }} {{ row.state }} {{ row.receipt }}</span><slot /></div>',
+        },
         ElTableColumn: { template: '<div><slot :row="{}" /></div>' },
       },
     },
@@ -81,11 +118,21 @@ describe('WorkflowBulkTriggerDialog', () => {
     vi.mocked(workflowApi.trigger).mockRejectedValue(new Error('timeout'))
     const wrapper = render()
     await wrapper.get('input[type=date]').setValue('2026-10-24')
-    await wrapper.findAll('button').find((item) => item.text() === '确认发起 2 项')!.trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((item) => item.text() === '确认发起 2 项')!
+      .trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain(labels.bulk.unknownHint)
-    expect(wrapper.findAll('button').some((item) => item.text() === labels.bulk.retryFailed)).toBe(false)
-    expect(wrapper.findAll('button').find((item) => item.text() === labels.bulk.newBatch)!.attributes('disabled')).toBeDefined()
+    expect(wrapper.findAll('button').some((item) => item.text() === labels.bulk.retryFailed)).toBe(
+      false,
+    )
+    expect(
+      wrapper
+        .findAll('button')
+        .find((item) => item.text() === labels.bulk.newBatch)!
+        .attributes('disabled'),
+    ).toBeDefined()
     await wrapper.setProps({ modelValue: false })
     await wrapper.setProps({ modelValue: true })
     expect(wrapper.text()).toContain('UNKNOWN')

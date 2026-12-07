@@ -23,13 +23,6 @@
         :description="t('alertRoutingPanel.reservedDescription')"
       />
 
-      <div class="panel-head">
-        <div class="panel-title">
-          <span class="dot dot--warning" />
-          {{ t('alertRoutingPanel.sectionTitle') }}
-        </div>
-      </div>
-
       <ListPageQueryBar
         class="query"
         :filter-busy="filterBusy"
@@ -87,37 +80,33 @@
         <el-table-column
           prop="routeName"
           :label="t('alertRoutingPanel.colRouteName')"
-          min-width="160"
+          min-width="130"
         >
           <template #default="{ row }"
             ><CopyableText v-if="row.routeName" :text="row.routeName"
           /></template>
         </el-table-column>
-        <el-table-column prop="team" :label="t('alertRoutingPanel.fieldTeam')" min-width="120">
+        <el-table-column prop="team" :label="t('alertRoutingPanel.fieldTeam')" min-width="96">
           <template #default="{ row }"
             ><CopyableText v-if="row.team" :text="row.team" :copyable="false"
           /></template>
         </el-table-column>
-        <el-table-column
-          prop="severity"
-          :label="t('alertRoutingPanel.fieldSeverity')"
-          width="120"
-        />
+        <el-table-column prop="severity" :label="t('alertRoutingPanel.fieldSeverity')" width="88" />
         <el-table-column
           prop="receiver"
           :label="t('alertRoutingPanel.fieldReceiver')"
-          min-width="180"
+          min-width="130"
         >
           <template #default="{ row }"
             ><CopyableText v-if="row.receiver" :text="row.receiver" :copyable="false"
           /></template>
         </el-table-column>
-        <el-table-column prop="groupBy" :label="t('alertRoutingPanel.colGroupBy')" min-width="140">
+        <el-table-column prop="groupBy" :label="t('alertRoutingPanel.colGroupBy')" min-width="104">
           <template #default="{ row }"
             ><CopyableText v-if="row.groupBy" :text="row.groupBy" :copyable="false"
           /></template>
         </el-table-column>
-        <el-table-column :label="t('alertRoutingPanel.fieldEnabled')" width="120">
+        <el-table-column :label="t('alertRoutingPanel.fieldEnabled')" width="76">
           <template #default="{ row }">
             <el-switch
               :model-value="row.enabled"
@@ -133,9 +122,9 @@
         <el-table-column
           prop="updatedAt"
           :label="t('alertRoutingPanel.colUpdatedAt')"
-          min-width="180"
+          width="148"
         />
-        <el-table-column :label="t('alertRoutingPanel.actions')" width="120" fixed="right">
+        <el-table-column :label="t('alertRoutingPanel.actions')" width="92" fixed="right">
           <template #default="{ row }">
             <el-button
               type="primary"
@@ -173,7 +162,7 @@
       @submit="submitForm"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
-        <FormSection :title="t('alertRoutingPanel.sectionBasic')" :columns="2">
+        <FormSection :title="t('alertRoutingPanel.sectionBasic')" :columns="3">
           <el-form-item :label="t('alertRoutingPanel.fieldRouteCode')" prop="routeCode">
             <el-input v-model="form.routeCode" :disabled="editingId != null" maxlength="128" />
           </el-form-item>
@@ -237,13 +226,28 @@
           </el-form-item>
           <div class="route-timing form-block__full">
             <el-form-item :label="t('alertRoutingPanel.fieldGroupWaitSeconds')">
-              <el-input-number v-model="form.groupWaitSeconds" :min="0" :max="INT32_MAX" />
+              <el-input-number
+                v-model="form.groupWaitSeconds"
+                :min="0"
+                :max="INT32_MAX"
+                controls-position="right"
+              />
             </el-form-item>
             <el-form-item :label="t('alertRoutingPanel.fieldGroupIntervalSeconds')">
-              <el-input-number v-model="form.groupIntervalSeconds" :min="0" :max="INT32_MAX" />
+              <el-input-number
+                v-model="form.groupIntervalSeconds"
+                :min="0"
+                :max="INT32_MAX"
+                controls-position="right"
+              />
             </el-form-item>
             <el-form-item :label="t('alertRoutingPanel.fieldRepeatIntervalSeconds')">
-              <el-input-number v-model="form.repeatIntervalSeconds" :min="0" :max="INT32_MAX" />
+              <el-input-number
+                v-model="form.repeatIntervalSeconds"
+                :min="0"
+                :max="INT32_MAX"
+                controls-position="right"
+              />
             </el-form-item>
           </div>
         </FormSection>
@@ -521,11 +525,16 @@
   .route-timing {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 0 var(--space-md);
+    align-items: start;
+    gap: 12px var(--space-md);
   }
 
   .route-timing :deep(.el-input-number) {
     width: 100%;
+  }
+
+  .route-timing :deep(.el-form-item) {
+    margin-bottom: 0 !important;
   }
 
   .panel-head {

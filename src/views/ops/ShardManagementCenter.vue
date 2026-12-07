@@ -2,12 +2,12 @@
   <PageContainer>
     <PageHeader compact />
 
-    <el-tabs v-model="activeTab" class="pill-tabs">
+    <el-tabs v-model="activeTab" class="shard-subtabs sub-tabs-underline">
       <el-tab-pane :label="t('shardManagementCenter.tabCatalog')" name="catalog" lazy>
-        <ShardCatalogList embedded />
+        <ShardCatalogList v-if="activeTab === 'catalog'" embedded />
       </el-tab-pane>
       <el-tab-pane :label="t('shardManagementCenter.tabPlacements')" name="placements" lazy>
-        <TenantPlacementList embedded />
+        <TenantPlacementList v-if="activeTab === 'placements'" embedded />
       </el-tab-pane>
     </el-tabs>
   </PageContainer>

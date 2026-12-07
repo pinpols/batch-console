@@ -12,7 +12,7 @@
     @submit="emit('save')"
   >
     <el-form :model="form" label-position="top" @submit.prevent>
-      <FormSection :title="t('fileTemplateList.sectionBasic')" :columns="2">
+      <FormSection :title="t('fileTemplateList.sectionBasic')" :columns="3">
         <el-form-item
           class="form-block__full"
           :label="t('fileTemplateList.fieldChannelCode')"
@@ -34,7 +34,7 @@
       <FormSection
         :title="t('fileTemplateList.sectionChannelTarget')"
         :description="t('fileTemplateList.sectionChannelTargetDesc')"
-        :columns="2"
+        :columns="3"
       >
         <el-form-item class="form-block__full" :label="t('fileTemplateList.fieldTargetEndpoint')">
           <el-input v-model="form.targetEndpoint" maxlength="512" />
@@ -51,7 +51,13 @@
           />
         </el-form-item>
         <el-form-item :label="t('fileTemplateList.fieldTimeoutSeconds')">
-          <el-input-number v-model="form.timeoutSeconds" :min="0" :max="2147483647" />
+          <el-input-number
+            v-model="form.timeoutSeconds"
+            :min="0"
+            :max="2147483647"
+            controls-position="right"
+            class="query-w-full"
+          />
         </el-form-item>
       </FormSection>
       <FormSection :title="t('fileTemplateList.sectionChannelAdvanced')">

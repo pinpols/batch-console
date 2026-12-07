@@ -1,3 +1,4 @@
+import palette from './palette.zh-CN.ts'
 import monitor from './monitor.zh-CN.ts'
 import fileTemplateList from './fileTemplateList.zh-CN.ts'
 import atomicRuntime from './atomicRuntime.zh-CN.ts'
@@ -154,6 +155,8 @@ export default {
     copy: '复制',
     viewFullValue: '查看完整内容',
     copied: '已复制',
+    expandAll: '全部展开',
+    collapseAll: '全部收起',
     loading: '加载中…',
     noData: '暂无数据',
     yes: '是',
@@ -1268,31 +1271,7 @@ export default {
     fail: '复制失败',
   },
   mobile,
-  palette: {
-    placeholder: '搜索页面或直接跳转…',
-    footOpen: '打开',
-    footToggle: '开关',
-    footClose: '关闭',
-    empty: '无匹配结果',
-    sectionJump: '快捷跳转',
-    sectionEntity: '实体匹配',
-    sectionRecent: '最近访问',
-    sectionMenu: '菜单',
-    metaRecent: '最近',
-    metaMenu: '菜单',
-    sidebarHidden: '侧栏隐藏',
-    sidebarHiddenOnly: '仅看侧栏隐藏页面',
-    metaJump: '跳转',
-    metaJob: '作业实例',
-    metaWorkflow: '工作流',
-    metaFile: '文件记录',
-    searching: '搜索中…',
-    jumpJobInstance: '作业实例 #{id}',
-    jumpFile: '文件记录 #{id}',
-    jumpDetail: '打开详情页',
-    jumpTrace: '诊断 trace {trace}',
-    jumpTraceSubtitle: '跨域聚合查询 traceId',
-  },
+  palette,
   page: {
     opsSummary: {
       title: '控制面板',

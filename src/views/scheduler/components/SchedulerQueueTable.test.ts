@@ -122,14 +122,14 @@ describe('调度快照队列表', () => {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: 320 })
       const mobile = makeTable()
       await nextTick()
-      expect(findColumn(mobile, 'schedulerSnapshot.colQueue').props('minWidth')).toBe(200)
+      expect(findColumn(mobile, 'schedulerSnapshot.colQueue').props('minWidth')).toBe(160)
       expect(findColumn(mobile, 'schedulerSnapshot.colActions').props('fixed')).toBe(false)
       mobile.unmount()
 
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
       const desktop = makeTable()
       await nextTick()
-      expect(findColumn(desktop, 'schedulerSnapshot.colQueue').props('minWidth')).toBe(280)
+      expect(findColumn(desktop, 'schedulerSnapshot.colQueue').props('minWidth')).toBe(168)
       expect(findColumn(desktop, 'schedulerSnapshot.colActions').props('fixed')).toBe('right')
       desktop.unmount()
     } finally {

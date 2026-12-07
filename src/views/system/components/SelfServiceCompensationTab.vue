@@ -18,76 +18,78 @@
       class="form-section"
       @submit.prevent="submitCompensation"
     >
-      <el-form-item :label="t('selfServiceCommon.jobCodeLabel')" prop="jobCode">
-        <el-select
-          v-model="compForm.jobCode"
-          filterable
-          remote
-          reserve-keyword
-          :placeholder="t('selfServiceCommon.jobCodePlaceholder')"
-          :remote-method="queryJobCodes"
-          :loading="jobCodeLoading"
-          @focus="loadDefaultJobCodes"
-          class="query-w-full"
-        >
-          <el-option v-for="opt in jobCodeOptions" :key="opt" :label="opt" :value="opt" />
-        </el-select>
-        <div class="field-hint">{{ t('selfServiceCommon.jobCodeHint') }}</div>
-      </el-form-item>
-      <el-form-item :label="t('selfServiceCommon.bizDateLabel')" prop="bizDate">
-        <el-date-picker
-          v-model="compForm.bizDate"
-          type="date"
-          value-format="YYYY-MM-DD"
-          :placeholder="t('selfServiceCommon.bizDatePlaceholder')"
-          class="query-w-full"
-        />
-        <div class="field-hint">{{ t('selfServiceCommon.bizDateHint') }}</div>
-      </el-form-item>
-      <el-form-item :label="t('selfServiceCompensationTab.typeLabel')">
-        <span>{{ t('selfServiceCompensationTab.optJob') }}</span>
-        <div class="field-hint">{{ t('selfServiceCompensationTab.typeHint') }}</div>
-      </el-form-item>
-      <el-form-item :label="t('selfServiceCommon.targetInstanceLabel')" prop="targetInstanceNo">
-        <el-select
-          v-model="compForm.targetInstanceNo"
-          filterable
-          remote
-          reserve-keyword
-          :placeholder="
-            compForm.jobCode && compForm.bizDate
-              ? t('selfServiceCommon.targetInstanceSelect')
-              : t('selfServiceCommon.targetInstanceDisabledHint')
-          "
-          :disabled="!compForm.jobCode || !compForm.bizDate"
-          :remote-method="queryInstances"
-          :loading="instanceLoading"
-          @focus="loadInstances()"
-          class="query-w-full"
-        >
-          <el-option
-            v-for="opt in instanceOptions"
-            :key="opt.instanceNo"
-            :label="opt.instanceNo"
-            :value="opt.instanceNo"
+      <FormSection :columns="2">
+        <el-form-item :label="t('selfServiceCommon.jobCodeLabel')" prop="jobCode">
+          <el-select
+            v-model="compForm.jobCode"
+            filterable
+            remote
+            reserve-keyword
+            :placeholder="t('selfServiceCommon.jobCodePlaceholder')"
+            :remote-method="queryJobCodes"
+            :loading="jobCodeLoading"
+            @focus="loadDefaultJobCodes"
+            class="query-w-full"
           >
-            <span class="self-service-instance-option">
-              <span>{{ opt.instanceNo }}</span>
-              <StatusTag :value="opt.status" category="instance" />
-            </span>
-          </el-option>
-        </el-select>
-        <div class="field-hint">{{ t('selfServiceCompensationTab.targetInstanceHint') }}</div>
-      </el-form-item>
-      <el-form-item :label="t('selfServiceCommon.reasonLabel')">
-        <el-input
-          v-model="compForm.reason"
-          type="textarea"
-          :rows="3"
-          :placeholder="t('selfServiceCompensationTab.reasonPlaceholder')"
-        />
-        <div class="field-hint">{{ t('selfServiceCompensationTab.reasonHint') }}</div>
-      </el-form-item>
+            <el-option v-for="opt in jobCodeOptions" :key="opt" :label="opt" :value="opt" />
+          </el-select>
+          <div class="field-hint">{{ t('selfServiceCommon.jobCodeHint') }}</div>
+        </el-form-item>
+        <el-form-item :label="t('selfServiceCommon.bizDateLabel')" prop="bizDate">
+          <el-date-picker
+            v-model="compForm.bizDate"
+            type="date"
+            value-format="YYYY-MM-DD"
+            :placeholder="t('selfServiceCommon.bizDatePlaceholder')"
+            class="query-w-full"
+          />
+          <div class="field-hint">{{ t('selfServiceCommon.bizDateHint') }}</div>
+        </el-form-item>
+        <el-form-item :label="t('selfServiceCompensationTab.typeLabel')">
+          <span>{{ t('selfServiceCompensationTab.optJob') }}</span>
+          <div class="field-hint">{{ t('selfServiceCompensationTab.typeHint') }}</div>
+        </el-form-item>
+        <el-form-item :label="t('selfServiceCommon.targetInstanceLabel')" prop="targetInstanceNo">
+          <el-select
+            v-model="compForm.targetInstanceNo"
+            filterable
+            remote
+            reserve-keyword
+            :placeholder="
+              compForm.jobCode && compForm.bizDate
+                ? t('selfServiceCommon.targetInstanceSelect')
+                : t('selfServiceCommon.targetInstanceDisabledHint')
+            "
+            :disabled="!compForm.jobCode || !compForm.bizDate"
+            :remote-method="queryInstances"
+            :loading="instanceLoading"
+            @focus="loadInstances()"
+            class="query-w-full"
+          >
+            <el-option
+              v-for="opt in instanceOptions"
+              :key="opt.instanceNo"
+              :label="opt.instanceNo"
+              :value="opt.instanceNo"
+            >
+              <span class="self-service-instance-option">
+                <span>{{ opt.instanceNo }}</span>
+                <StatusTag :value="opt.status" category="instance" />
+              </span>
+            </el-option>
+          </el-select>
+          <div class="field-hint">{{ t('selfServiceCompensationTab.targetInstanceHint') }}</div>
+        </el-form-item>
+        <el-form-item class="form-block__full" :label="t('selfServiceCommon.reasonLabel')">
+          <el-input
+            v-model="compForm.reason"
+            type="textarea"
+            :rows="3"
+            :placeholder="t('selfServiceCompensationTab.reasonPlaceholder')"
+          />
+          <div class="field-hint">{{ t('selfServiceCompensationTab.reasonHint') }}</div>
+        </el-form-item>
+      </FormSection>
       <el-form-item class="form-actions">
         <el-button native-type="button" :disabled="compLoading" @click="resetCompForm">
           {{ t('common.reset') }}
@@ -109,6 +111,7 @@
 <script setup lang="ts">
   import { ref, reactive, toRefs, watch } from 'vue'
   import { Send } from '@lucide/vue'
+  import FormSection from '@/components/common/FormSection.vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   const { t } = useI18n({ useScope: 'global' })

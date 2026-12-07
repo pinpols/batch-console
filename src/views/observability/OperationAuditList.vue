@@ -44,13 +44,14 @@
             :filter-busy="queryActionBusy"
             :refresh-busy="loading"
             :disabled="loading"
+            :advanced-active="advancedFilterCount"
             @search="search"
             @reset="reset"
             @refresh="() => runRefresh(load)"
           >
             <el-form-item :label="t('operationAuditList.actionLabel')">
               <el-input
-                class="query-w-200"
+                class="query-w-180"
                 v-model="filters.action"
                 clearable
                 :placeholder="t('operationAuditList.actionPlaceholder')"
@@ -58,7 +59,7 @@
             </el-form-item>
             <el-form-item :label="t('operationAuditList.aggregateTypeLabel')">
               <el-select
-                class="query-w-160"
+                class="query-w-150"
                 v-model="filters.aggregateType"
                 clearable
                 filterable
@@ -72,22 +73,6 @@
                 />
               </el-select>
             </el-form-item>
-            <el-form-item :label="t('operationAuditList.aggregateIdLabel')">
-              <el-input
-                class="query-w-240"
-                v-model="filters.aggregateId"
-                clearable
-                :placeholder="t('operationAuditList.aggregateIdPlaceholder')"
-              />
-            </el-form-item>
-            <el-form-item :label="t('operationAuditList.operatorLabel')">
-              <el-input
-                class="query-w-140"
-                v-model="filters.operatorId"
-                clearable
-                :placeholder="t('operationAuditList.operatorPlaceholder')"
-              />
-            </el-form-item>
             <el-form-item :label="t('operationAuditList.resultLabel')">
               <el-select
                 class="query-w-120"
@@ -99,17 +84,35 @@
                 <el-option :label="t('enum.operationResult.FAILED')" value="FAILED" />
               </el-select>
             </el-form-item>
-            <el-form-item :label="t('operationAuditList.traceLabel')">
-              <el-input
-                class="query-w-320"
-                v-model="filters.traceId"
-                clearable
-                :placeholder="t('operationAuditList.tracePlaceholder')"
-              />
-            </el-form-item>
             <el-form-item :label="t('operationAuditList.timeRangeLabel')">
               <DateRangePresetPicker v-model="timeRange" type="datetimerange" default-preset="7d" />
             </el-form-item>
+            <template #advanced>
+              <el-form-item :label="t('operationAuditList.aggregateIdLabel')">
+                <el-input
+                  class="query-w-220"
+                  v-model="filters.aggregateId"
+                  clearable
+                  :placeholder="t('operationAuditList.aggregateIdPlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('operationAuditList.operatorLabel')">
+                <el-input
+                  class="query-w-160"
+                  v-model="filters.operatorId"
+                  clearable
+                  :placeholder="t('operationAuditList.operatorPlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('operationAuditList.traceLabel')">
+                <el-input
+                  class="query-w-320"
+                  v-model="filters.traceId"
+                  clearable
+                  :placeholder="t('operationAuditList.tracePlaceholder')"
+                />
+              </el-form-item>
+            </template>
           </ListPageQueryBar>
         </template>
 
@@ -195,7 +198,7 @@
 
 <script setup lang="ts">
   defineProps<{ embedded?: boolean }>()
-  import { reactive, ref, watch } from 'vue'
+  import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { RouterLink, useRoute } from 'vue-router'
   import { ChartNoAxesCombined, FileClock } from '@lucide/vue'
@@ -228,6 +231,12 @@
 
   const rows = ref<OperationAuditResponse[]>([])
   const total = ref(0)
+  const advancedFilterCount = computed(
+    () =>
+      (filters.aggregateId.trim() ? 1 : 0) +
+      (filters.operatorId.trim() ? 1 : 0) +
+      (filters.traceId.trim() ? 1 : 0),
+  )
   const page = ref(1)
   const pageSize = ref(15)
   const timeRange = ref<[string, string] | null>(null)

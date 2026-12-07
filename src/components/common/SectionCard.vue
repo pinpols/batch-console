@@ -11,7 +11,7 @@
 
 <style scoped>
   .section-card {
-    border: none;
+    border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
   }
 
