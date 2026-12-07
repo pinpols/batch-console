@@ -26,12 +26,12 @@
         <template #empty>
           <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column prop="id" :label="t('configChangeLogsTab.colId')" width="80" />
-        <el-table-column prop="configType" :label="t('configChangeLogsTab.colType')" width="100" />
+        <el-table-column prop="id" :label="t('configChangeLogsTab.colId')" width="60" />
+        <el-table-column prop="configType" :label="t('configChangeLogsTab.colType')" width="84" />
         <el-table-column
           prop="configKey"
           :label="t('configChangeLogsTab.colConfigKey')"
-          min-width="200"
+          min-width="140"
           show-overflow-tooltip
         >
           <template #default="{ row }">
@@ -39,17 +39,13 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="versionNo" :label="t('configChangeLogsTab.colVersion')" width="80" />
+        <el-table-column prop="versionNo" :label="t('configChangeLogsTab.colVersion')" width="60" />
         <el-table-column
           prop="changeAction"
           :label="t('configChangeLogsTab.colAction')"
-          width="110"
+          width="84"
         />
-        <el-table-column
-          prop="changeResult"
-          :label="t('configChangeLogsTab.colResult')"
-          width="100"
-        >
+        <el-table-column prop="changeResult" :label="t('configChangeLogsTab.colResult')" width="78">
           <template #default="{ row }">
             <StatusTag :value="String(row.changeResult ?? '')" category="operationResult" />
           </template>
@@ -57,12 +53,12 @@
         <el-table-column
           prop="operatorType"
           :label="t('configChangeLogsTab.colOperatorType')"
-          width="110"
+          width="88"
         />
         <el-table-column
           prop="operatorId"
           :label="t('configChangeLogsTab.colOperator')"
-          width="140"
+          width="104"
           show-overflow-tooltip
         >
           <template #default="{ row }">
@@ -73,7 +69,7 @@
         <el-table-column
           prop="traceId"
           :label="t('configChangeLogsTab.colTrace')"
-          width="180"
+          width="132"
           show-overflow-tooltip
         >
           <template #default="{ row }">
@@ -81,8 +77,8 @@
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <DatetimeColumn prop="createdAt" :label="t('configChangeLogsTab.colTime')" width="160" />
-        <el-table-column :label="t('configChangeLogsTab.colSummary')" min-width="180">
+        <DatetimeColumn prop="createdAt" :label="t('configChangeLogsTab.colTime')" width="144" />
+        <el-table-column :label="t('configChangeLogsTab.colSummary')" min-width="136">
           <template #default="{ row }">
             <JsonPreviewPopover
               v-if="row.changeSummaryJson"

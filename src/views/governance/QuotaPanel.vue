@@ -165,8 +165,12 @@
       @submit="submitForm"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
-        <FormSection :title="t('quotaPanel.sectionBasic')" :columns="2">
-          <el-form-item :label="t('quotaPanel.fieldPolicyCode')" prop="policyCode">
+        <FormSection :title="t('quotaPanel.sectionBasic')" :columns="3">
+          <el-form-item
+            class="form-block__span-2"
+            :label="t('quotaPanel.fieldPolicyCode')"
+            prop="policyCode"
+          >
             <el-input v-model="form.policyCode" :disabled="editingId != null" maxlength="128" />
           </el-form-item>
           <el-form-item :label="t('quotaPanel.fieldEnabled')">
@@ -191,19 +195,39 @@
             :label="t('quotaPanel.fieldMaxRunningJobsPerTenant')"
             prop="maxRunningJobsPerTenant"
           >
-            <el-input-number v-model="form.maxRunningJobsPerTenant" :min="0" :max="INT32_MAX" />
+            <el-input-number
+              v-model="form.maxRunningJobsPerTenant"
+              :min="0"
+              :max="INT32_MAX"
+              controls-position="right"
+            />
           </el-form-item>
           <el-form-item
             :label="t('quotaPanel.fieldMaxPartitionsPerTenant')"
             prop="maxPartitionsPerTenant"
           >
-            <el-input-number v-model="form.maxPartitionsPerTenant" :min="0" :max="INT32_MAX" />
+            <el-input-number
+              v-model="form.maxPartitionsPerTenant"
+              :min="0"
+              :max="INT32_MAX"
+              controls-position="right"
+            />
           </el-form-item>
           <el-form-item :label="t('quotaPanel.fieldMaxQpsPerTenant')" prop="maxQpsPerTenant">
-            <el-input-number v-model="form.maxQpsPerTenant" :min="0" :max="INT32_MAX" />
+            <el-input-number
+              v-model="form.maxQpsPerTenant"
+              :min="0"
+              :max="INT32_MAX"
+              controls-position="right"
+            />
           </el-form-item>
           <el-form-item :label="t('quotaPanel.fieldFairShareWeight')" prop="fairShareWeight">
-            <el-input-number v-model="form.fairShareWeight" :min="1" :max="INT32_MAX" />
+            <el-input-number
+              v-model="form.fairShareWeight"
+              :min="1"
+              :max="INT32_MAX"
+              controls-position="right"
+            />
           </el-form-item>
         </FormSection>
       </el-form>

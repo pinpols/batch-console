@@ -18,13 +18,21 @@
       <div v-if="!singleSection" class="config-group__title">
         {{ t('jobConfigBasic.groupBasic') }}
       </div>
-      <!-- 先选作业类型，编码前缀随类型自动带出 -->
+      <!-- 先选作业类型，编码前缀随类型自动带出；与执行模式并排填满第一行 -->
       <el-form-item
         :label="t('jobDefinitionList.fieldJobType')"
         :prop="readonlyIdentity ? undefined : 'jobType'"
       >
         <el-input v-if="readonlyIdentity" :model-value="model.jobType" disabled />
         <MetaSelect v-else v-model="model.jobType" class="query-w-full" enum-key="jobType" />
+      </el-form-item>
+      <el-form-item :label="t('jobDefinitionList.fieldExecutionMode')" prop="executionMode">
+        <MetaSelect
+          v-model="model.executionMode"
+          class="query-w-full"
+          enum-key="executionMode"
+          :options="executionModeOptions"
+        />
       </el-form-item>
       <el-form-item
         class="config-full"
@@ -45,16 +53,9 @@
       <el-form-item :label="t('jobDefinitionList.enabledLabel')" prop="enabled">
         <el-switch v-model="model.enabled" />
       </el-form-item>
-      <el-form-item :label="t('jobDefinitionList.fieldExecutionMode')" prop="executionMode">
-        <MetaSelect
-          v-model="model.executionMode"
-          class="query-w-full"
-          enum-key="executionMode"
-          :options="executionModeOptions"
-        />
-      </el-form-item>
       <el-form-item
         v-if="model.executionMode === 'INCREMENTAL'"
+        class="config-full"
         :label="t('jobDefinitionList.fieldWatermark')"
         prop="watermarkField"
       >
@@ -91,25 +92,32 @@
         />
       </el-form-item>
       <!-- scheduleType=MANUAL 时不需要 cron / 日历 / 窗口,本组其他字段隐藏 -->
-      <template v-if="!isManualSchedule">
-        <el-form-item :label="t('jobDefinitionList.fieldScheduleExpr')" prop="scheduleExpr">
-          <CronExprInput v-model="model.scheduleExpr" />
-        </el-form-item>
-        <el-form-item
-          class="config-full"
-          :label="t('jobConfigBasic.fieldDependsOnJobCode')"
-          prop="dependsOnJobCode"
-        >
-          <el-input
-            v-model="model.dependsOnJobCode"
-            clearable
-            maxlength="64"
-            show-word-limit
-            :placeholder="t('jobConfigBasic.placeholderDependsOnJobCode')"
-          />
-        </el-form-item>
-      </template>
-      <el-form-item :label="t('jobConfigBasic.fieldTimezone')" prop="timezone">
+      <el-form-item
+        v-if="!isManualSchedule"
+        class="config-full"
+        :label="t('jobDefinitionList.fieldScheduleExpr')"
+        prop="scheduleExpr"
+      >
+        <CronExprInput v-model="model.scheduleExpr" />
+      </el-form-item>
+      <el-form-item
+        v-if="!isManualSchedule"
+        :label="t('jobConfigBasic.fieldDependsOnJobCode')"
+        prop="dependsOnJobCode"
+      >
+        <el-input
+          v-model="model.dependsOnJobCode"
+          clearable
+          maxlength="64"
+          show-word-limit
+          :placeholder="t('jobConfigBasic.placeholderDependsOnJobCode')"
+        />
+      </el-form-item>
+      <el-form-item
+        :class="{ 'config-full': isManualSchedule }"
+        :label="t('jobConfigBasic.fieldTimezone')"
+        prop="timezone"
+      >
         <el-select
           v-model="model.timezone"
           class="query-w-full"
@@ -122,11 +130,7 @@
         </el-select>
       </el-form-item>
       <template v-if="!isManualSchedule">
-        <el-form-item
-          class="config-full"
-          :label="t('jobConfigBasic.fieldCalendarCode')"
-          prop="calendarCode"
-        >
+        <el-form-item :label="t('jobConfigBasic.fieldCalendarCode')" prop="calendarCode">
           <div class="inline-create-wrapper">
             <el-select
               v-model="model.calendarCode"
@@ -155,11 +159,7 @@
             </el-button>
           </div>
         </el-form-item>
-        <el-form-item
-          class="config-full"
-          :label="t('jobConfigBasic.fieldWindowCode')"
-          prop="windowCode"
-        >
+        <el-form-item :label="t('jobConfigBasic.fieldWindowCode')" prop="windowCode">
           <div class="inline-create-wrapper">
             <el-select
               v-model="model.windowCode"
@@ -245,7 +245,13 @@
         />
       </el-form-item>
       <el-form-item :label="t('jobConfigBasic.fieldPriority')" prop="priority">
-        <el-input-number v-model="model.priority" :min="1" :max="9" class="query-w-160" />
+        <el-input-number
+          v-model="model.priority"
+          :min="1"
+          :max="9"
+          controls-position="right"
+          class="query-w-full"
+        />
       </el-form-item>
     </div>
 
@@ -268,7 +274,8 @@
           v-model="model.retryMaxCount"
           :min="0"
           :max="100"
-          class="query-w-160"
+          controls-position="right"
+          class="query-w-full"
           :disabled="isNoRetry"
         />
         <span v-if="isNoRetry" class="field-hint">{{
@@ -276,7 +283,13 @@
         }}</span>
       </el-form-item>
       <el-form-item :label="t('jobConfigBasic.fieldTimeoutSeconds')" prop="timeoutSeconds">
-        <el-input-number v-model="model.timeoutSeconds" :min="0" :max="86400" class="query-w-160" />
+        <el-input-number
+          v-model="model.timeoutSeconds"
+          :min="0"
+          :max="86400"
+          controls-position="right"
+          class="query-w-full"
+        />
       </el-form-item>
       <el-form-item :label="t('jobConfigBasic.fieldDagEnabled')" prop="dagEnabled">
         <el-switch v-model="model.dagEnabled" />
@@ -288,15 +301,21 @@
       <div v-if="!singleSection" class="config-group__title">
         {{ t('jobConfigBasic.groupParams') }}
       </div>
-      <el-form-item
-        class="config-full"
-        :label="t('jobConfigBasic.fieldExecutionHandler')"
-        prop="executionHandler"
-      >
+      <el-form-item :label="t('jobConfigBasic.fieldExecutionHandler')" prop="executionHandler">
         <el-input
           v-model="model.executionHandler"
           :placeholder="t('jobConfigBasic.placeholderExecutionHandler')"
         />
+      </el-form-item>
+      <el-form-item :label="t('jobConfigBasic.fieldBizType')" prop="bizType">
+        <el-select v-model="model.bizType" class="query-w-full" filterable clearable allow-create>
+          <el-option
+            v-for="b in bizTypeOptions ?? []"
+            :key="b.value"
+            :label="b.label ?? b.value"
+            :value="b.value"
+          />
+        </el-select>
       </el-form-item>
       <el-form-item
         class="config-full"
@@ -319,16 +338,6 @@
           :rows="3"
           :placeholder="t('jobConfigBasic.placeholderJson')"
         />
-      </el-form-item>
-      <el-form-item :label="t('jobConfigBasic.fieldBizType')" prop="bizType">
-        <el-select v-model="model.bizType" class="query-w-full" filterable clearable allow-create>
-          <el-option
-            v-for="b in bizTypeOptions ?? []"
-            :key="b.value"
-            :label="b.label ?? b.value"
-            :value="b.value"
-          />
-        </el-select>
       </el-form-item>
       <el-form-item
         class="config-full"
@@ -485,12 +494,16 @@
     flex-direction: column;
   }
 
-  /* 分组即表单分节：不画灰框，组间分隔线；短字段两列，长字段（JSON、说明、带新建按钮的选择）占整行 */
+  /* 分组即表单分节：不画灰框，组间分隔线；统一由 grid row-gap 控制行距，避免 :last-child 导致右侧开关下沉 */
   .config-group {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    column-gap: 20px;
+    gap: 16px 20px;
+  }
+
+  .config-group :deep(.el-form-item) {
+    margin-bottom: 0 !important;
   }
 
   .config-group + .config-group {
@@ -500,16 +513,33 @@
   }
 
   .config-group__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     grid-column: 1 / -1;
-    margin-bottom: 14px;
+    margin-bottom: 0;
     color: var(--color-text-primary);
-    font-size: var(--font-size-md);
+    font-size: 13.5px;
     font-weight: 600;
+  }
+
+  .config-group__title::before {
+    content: '';
+    width: 3px;
+    height: 13px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    flex-shrink: 0;
   }
 
   .config-group > .config-full,
   .config-group > :deep(.el-alert) {
     grid-column: 1 / -1;
+  }
+
+  /* 两列并排时，纯开关项与左侧输入框底边严格齐平 */
+  .config-group :deep(.el-form-item:has(> .el-form-item__content > .el-switch:only-child)) {
+    align-self: end;
   }
 
   .config-group :deep(.el-form-item__content > .el-select),
@@ -519,7 +549,10 @@
 
   /* 字段下方提示(联动禁用时) */
   .field-hint {
+    display: block;
+    margin-top: 4px;
     font-size: 12px;
+    line-height: 1.4;
     color: var(--color-text-tertiary);
   }
 

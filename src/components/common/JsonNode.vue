@@ -1,9 +1,10 @@
 <template>
-  <span
-    v-if="kind === 'primitive'"
-    :class="['json-node__val', `json-node__val--${primitiveType}`]"
-    >{{ primitiveDisplay }}</span
-  >
+  <span v-if="kind === 'primitive'" class="json-node__primitive">
+    <span :class="['json-node__val', `json-node__val--${primitiveType}`]">{{
+      primitiveDisplay
+    }}</span
+    ><span v-if="!isLast" class="json-node__comma">,</span>
+  </span>
   <div v-else class="json-node__group">
     <span
       class="json-node__toggle"
@@ -19,7 +20,10 @@
       <span v-if="!open" class="json-node__summary">
         {{ collapsedSummary }}
       </span>
-      <span v-if="!open" class="json-node__bracket">{{ kind === 'array' ? ']' : '}' }}</span>
+      <span v-if="!open" class="json-node__bracket"
+        >{{ kind === 'array' ? ']' : '}'
+        }}<span v-if="!isLast" class="json-node__comma">,</span></span
+      >
     </span>
     <template v-if="open">
       <div class="json-node__children">
@@ -32,14 +36,16 @@
         </div>
       </div>
       <div class="json-node__row json-node__row--close">
-        <span class="json-node__bracket">{{ kind === 'array' ? ']' : '}' }}</span>
+        <span class="json-node__bracket">{{ kind === 'array' ? ']' : '}' }}</span
+        ><span v-if="!isLast" class="json-node__comma">,</span>
       </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, inject, ref, watch } from 'vue'
+  import { JSON_PREVIEW_EXPAND_KEY } from './jsonPreviewContext'
 
   const props = withDefaults(
     defineProps<{
@@ -52,6 +58,15 @@
   )
 
   const open = ref(props.initiallyOpen ?? (props.depth > 0 && props.depth < 3))
+  const expandCommand = inject(JSON_PREVIEW_EXPAND_KEY, null)
+  if (expandCommand) {
+    watch(
+      () => expandCommand.value.version,
+      () => {
+        open.value = expandCommand.value.expanded
+      },
+    )
+  }
 
   const kind = computed<'primitive' | 'object' | 'array'>(() => {
     const v = props.value
@@ -180,6 +195,15 @@
     margin-left: 7px;
     padding-left: 11px;
     border-left: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
+    transition: border-left-color 0.14s ease;
+  }
+
+  .json-node__children:hover {
+    border-left-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border-light));
+  }
+
+  .json-node__comma {
+    color: var(--color-text-tertiary);
   }
 
   .json-node__row {

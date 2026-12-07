@@ -16,7 +16,8 @@
         </el-button>
       </template>
     </PageHeader>
-    <div v-else class="embedded-tab-actions">
+
+    <Teleport v-if="embedded && hubActionsTarget" :to="hubActionsTarget">
       <el-button
         v-if="canManage"
         type="primary"
@@ -29,17 +30,34 @@
       <el-button :icon="Refresh" :loading="loading" @click="load">
         {{ t('common.refresh') }}
       </el-button>
-    </div>
+    </Teleport>
 
     <SectionCard>
       <template #header>
         <div class="scl__header">
-          <HelpLabel :tip="t('shardCatalogList.introBody')">
-            {{ t('shardCatalogList.sectionTitle') }}
-          </HelpLabel>
-          <el-tag size="small" type="info" effect="plain">
-            {{ t('shardCatalogList.total', { n: rows.length }) }}
-          </el-tag>
+          <div class="scl__title">
+            <HelpLabel :tip="t('shardCatalogList.introBody')">
+              {{ t('shardCatalogList.sectionTitle') }}
+            </HelpLabel>
+            <el-tag size="small" type="info" effect="plain">
+              {{ t('shardCatalogList.total', { n: rows.length }) }}
+            </el-tag>
+          </div>
+          <div v-if="embedded && !hubActionsTarget" class="scl__actions">
+            <el-button
+              v-if="canManage"
+              size="small"
+              type="primary"
+              :icon="Plus"
+              :disabled="writesFrozen"
+              @click="openCreate"
+            >
+              {{ t('common.create') }}
+            </el-button>
+            <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
+              {{ t('common.refresh') }}
+            </el-button>
+          </div>
         </div>
       </template>
 
@@ -108,51 +126,65 @@
       @submit="save"
     >
       <el-form :model="form" label-position="top" class="shard-form">
-        <el-form-item
-          :label="t('shardCatalogList.colKey')"
-          :error="validationErrors.placementKey"
-          required
-        >
-          <el-input
-            v-model="form.placementKey"
-            :disabled="editing"
-            maxlength="64"
-            :placeholder="t('shardCatalogList.keyPlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item
-          :label="t('shardCatalogList.fieldHost')"
-          :error="validationErrors.host"
-          required
-        >
-          <el-input v-model="form.host" maxlength="255" />
-        </el-form-item>
-        <el-form-item :label="t('shardCatalogList.fieldPort')" required>
-          <el-input-number v-model="form.port" :min="1" :max="65535" />
-        </el-form-item>
-        <el-form-item
-          :label="t('shardCatalogList.fieldDbName')"
-          :error="validationErrors.dbName"
-          required
-        >
-          <el-input v-model="form.dbName" maxlength="64" />
-        </el-form-item>
-        <el-form-item :label="t('shardCatalogList.colSecretRef')">
-          <el-input
-            v-model="form.secretRef"
-            maxlength="128"
-            :placeholder="t('shardCatalogList.secretRefPlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item :label="t('shardCatalogList.colPool')">
-          <el-input-number v-model="form.poolMaxSize" :min="1" :max="1000" />
-        </el-form-item>
-        <el-form-item :label="t('shardCatalogList.colEnabled')">
-          <el-switch v-model="form.enabled" />
-        </el-form-item>
-        <el-form-item :label="t('shardCatalogList.fieldDescription')">
-          <el-input v-model="form.description" type="textarea" maxlength="512" show-word-limit />
-        </el-form-item>
+        <FormSection :columns="2">
+          <el-form-item
+            class="form-block__full"
+            :label="t('shardCatalogList.colKey')"
+            :error="validationErrors.placementKey"
+            required
+          >
+            <el-input
+              v-model="form.placementKey"
+              :disabled="editing"
+              maxlength="64"
+              :placeholder="t('shardCatalogList.keyPlaceholder')"
+            />
+          </el-form-item>
+          <el-form-item
+            :label="t('shardCatalogList.fieldHost')"
+            :error="validationErrors.host"
+            required
+          >
+            <el-input v-model="form.host" maxlength="255" />
+          </el-form-item>
+          <el-form-item :label="t('shardCatalogList.fieldPort')" required>
+            <el-input-number v-model="form.port" :min="1" :max="65535" controls-position="right" />
+          </el-form-item>
+          <el-form-item
+            :label="t('shardCatalogList.fieldDbName')"
+            :error="validationErrors.dbName"
+            required
+          >
+            <el-input v-model="form.dbName" maxlength="64" />
+          </el-form-item>
+          <el-form-item :label="t('shardCatalogList.colSecretRef')">
+            <el-input
+              v-model="form.secretRef"
+              maxlength="128"
+              :placeholder="t('shardCatalogList.secretRefPlaceholder')"
+            />
+          </el-form-item>
+          <el-form-item :label="t('shardCatalogList.colPool')">
+            <el-input-number
+              v-model="form.poolMaxSize"
+              :min="1"
+              :max="1000"
+              controls-position="right"
+            />
+          </el-form-item>
+          <el-form-item :label="t('shardCatalogList.colEnabled')">
+            <el-switch v-model="form.enabled" />
+          </el-form-item>
+          <el-form-item class="form-block__full" :label="t('shardCatalogList.fieldDescription')">
+            <el-input
+              v-model="form.description"
+              type="textarea"
+              :rows="3"
+              maxlength="512"
+              show-word-limit
+            />
+          </el-form-item>
+        </FormSection>
       </el-form>
     </FormDrawer>
   </component>
@@ -162,7 +194,9 @@
   import { AUTHORITY_ROLES } from '@/constants/role'
   defineProps<{ embedded?: boolean }>()
   import FormDrawer from '@/components/common/FormDrawer.vue'
-  import { ref, reactive, computed } from 'vue'
+  import FormSection from '@/components/common/FormSection.vue'
+  import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
+  import { ref, reactive, computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh, Plus } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
@@ -188,6 +222,7 @@
   } from '@/api/opsManagement'
 
   const { t } = useI18n({ useScope: 'global' })
+  const hubActionsTarget = inject(PAGE_HEADER_HUB_ACTIONS_KEY, null)
   const auth = useAuthStore()
   const canManage = computed(() => auth.hasPermission(AUTHORITY_ROLES.ADMIN))
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
@@ -343,6 +378,15 @@
 
   .scl__header {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .scl__title,
+  .scl__actions {
+    display: inline-flex;
     align-items: center;
     gap: 8px;
   }

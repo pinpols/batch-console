@@ -310,7 +310,9 @@ describe('Worker 操作的租户身份', () => {
 
   it('切换租户时不展示旧租户数字，成功空列表才显示零', async () => {
     const wrapper = renderWorkers()
-    expect(wrapper.findAll('.wk-stat__num').map((item) => item.text())).toEqual(['1', '0', '0'])
+    expect(
+      wrapper.findAllComponents({ name: 'MetricCard' }).map((item) => String(item.props('value'))),
+    ).toEqual(['1', '0', '0'])
 
     mocks.state.tenantId = 'tenant-b'
     mocks.state.workerPending = true
@@ -321,7 +323,9 @@ describe('Worker 操作的租户身份', () => {
     mocks.state.workerRowsPresent = false
     mocks.state.workerPending = false
     await flushPromises()
-    expect(wrapper.findAll('.wk-stat__num').map((item) => item.text())).toEqual(['0', '0', '0'])
+    expect(
+      wrapper.findAllComponents({ name: 'MetricCard' }).map((item) => String(item.props('value'))),
+    ).toEqual(['0', '0', '0'])
   })
 
   it('状态筛选优先使用已翻译的名称，未知状态使用元数据名称', () => {

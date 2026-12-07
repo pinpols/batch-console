@@ -97,12 +97,12 @@
             <PolicyValue :seconds="row.softRuntimeSeconds" :severity="row.softRuntimeSeverity" />
           </template>
         </el-table-column>
-        <el-table-column :label="t('jobMonitoringPolicy.scheduledDeadlines')" min-width="250">
+        <el-table-column :label="t('jobMonitoringPolicy.scheduledDeadlines')" min-width="200">
           <template #default="{ row }">
             <ScheduledPolicySummary :job="row as ConsoleJobDefinitionResponse" />
           </template>
         </el-table-column>
-        <el-table-column :label="t('jobMonitoringPolicy.jobStatus')" width="105">
+        <el-table-column :label="t('jobMonitoringPolicy.jobStatus')" width="84">
           <template #default="{ row }">
             <el-tag :type="row.enabled ? 'success' : 'info'" effect="plain">
               {{
@@ -113,7 +113,7 @@
         </el-table-column>
         <el-table-column
           :label="t('common.actions')"
-          width="90"
+          width="76"
           :fixed="isMobile ? false : 'right'"
         >
           <template #default="{ row }">
@@ -132,17 +132,14 @@
       </el-table>
     </div>
 
-    <div class="policy-pagination">
-      <el-pagination
-        v-model:current-page="pageNo"
-        v-model:page-size="pageSize"
-        :page-sizes="[15, 30, 50, 100]"
-        :total="total"
-        layout="total, sizes, prev, pager, next"
-        @current-change="load"
-        @size-change="changePageSize"
-      />
-    </div>
+    <TablePagerBar
+      v-model:page="pageNo"
+      v-model:page-size="pageSize"
+      class="policy-pagination"
+      :total="total"
+      @update:page="load"
+      @update:page-size="changePageSize"
+    />
 
     <FormDrawer
       v-model:visible="drawerOpen"
@@ -189,6 +186,7 @@
   defineProps<{ embedded?: boolean }>()
   import { useRoute } from 'vue-router'
   import FormDrawer from '@/components/common/FormDrawer.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'

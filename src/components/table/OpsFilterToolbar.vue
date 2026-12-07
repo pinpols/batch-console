@@ -23,24 +23,26 @@
         >
           {{ t('common.search') }}
         </el-button>
-        <el-button
-          v-if="showReset"
-          plain
-          :icon="RotateCcw"
-          :disabled="disabled || filterBusy"
-          @click="emit('reset')"
-        >
+        <el-button v-if="showReset" plain :disabled="disabled || filterBusy" @click="emit('reset')">
           {{ t('common.reset') }}
         </el-button>
+        <span
+          v-if="(showSearch || showReset) && showRefresh"
+          class="ops-actions__sep"
+          aria-hidden="true"
+        />
         <el-button
           v-if="showRefresh"
           plain
+          class="ops-icon-btn"
           :icon="Refresh"
+          :title="t('common.refresh')"
+          :aria-label="t('common.refresh')"
           :loading="refreshBusy"
           :disabled="disabled"
           @click="emit('refresh')"
         >
-          {{ t('common.refresh') }}
+          <span class="sr-only">{{ t('common.refresh') }}</span>
         </el-button>
         <slot name="actions" />
       </div>
@@ -55,7 +57,7 @@
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh, RotateCcw, Search } from '@lucide/vue'
+  import { RefreshCw as Refresh, Search } from '@lucide/vue'
 
   withDefaults(
     defineProps<{
@@ -148,6 +150,38 @@
   .ops-filter-toolbar__actions :deep(.el-button) {
     min-width: 66px;
     padding-inline: 10px;
+  }
+
+  .ops-actions__sep {
+    display: inline-block;
+    width: 1px;
+    height: 18px;
+    margin: 0 2px;
+    background: var(--color-border-light);
+    flex-shrink: 0;
+  }
+
+  .ops-filter-toolbar__actions :deep(.el-button.ops-icon-btn) {
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .ops-filter-toolbar__actions :deep(.el-button.ops-icon-btn > span) {
+    margin-left: 0;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .ops-filter-toolbar__context {

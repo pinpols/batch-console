@@ -14,16 +14,8 @@
       </template>
     </PageHeader>
 
-    <el-alert
-      v-if="activeTab === 'rules' || activeTab === 'webhooks'"
-      :title="t('notificationCommon.slaAlertHint')"
-      type="info"
-      show-icon
-      :closable="false"
-    />
-
     <div>
-      <el-tabs v-model="activeTab" class="pill-tabs">
+      <el-tabs v-model="activeTab" class="pill-tabs notification-tabs">
         <el-tab-pane
           v-if="canManageNotifications"
           :label="t('notificationManagement.tabChannels')"
@@ -36,6 +28,13 @@
           :label="t('notificationManagement.tabRules')"
           name="rules"
         >
+          <el-alert
+            class="notification-scope-alert"
+            :title="t('notificationCommon.slaAlertHint')"
+            type="info"
+            show-icon
+            :closable="false"
+          />
           <NotificationRulesTab ref="rulesTabRef" />
         </el-tab-pane>
         <el-tab-pane
@@ -43,6 +42,13 @@
           :label="t('notificationManagement.tabWebhooks')"
           name="webhooks"
         >
+          <el-alert
+            class="notification-scope-alert"
+            :title="t('notificationCommon.slaAlertHint')"
+            type="info"
+            show-icon
+            :closable="false"
+          />
           <NotificationWebhooksTab ref="webhooksTabRef" />
         </el-tab-pane>
         <el-tab-pane
@@ -114,7 +120,8 @@
   const permission = usePermissionStore()
   const canManageNotifications = computed(() => permission.canAccessRole('OPERATOR'))
   const canPreviewRoute = computed(
-    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
+    () =>
+      auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
   const availableTabs = computed<NotificationTab[]>(() => {
     const tabs: NotificationTab[] = []
@@ -172,3 +179,17 @@
     activeCreateAction.value?.open()
   }
 </script>
+
+<style scoped>
+  .notification-tabs > :deep(.el-tabs__content) {
+    overflow: visible;
+    padding: 16px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+  }
+
+  .notification-scope-alert {
+    margin-bottom: 14px;
+  }
+</style>

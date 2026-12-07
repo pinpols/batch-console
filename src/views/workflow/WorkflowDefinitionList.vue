@@ -71,13 +71,14 @@
             :model="filters"
             :filter-busy="filterBusy"
             :refresh-busy="loading"
+            :advanced-active="advancedFilterCount"
             @search="onSearch"
             @reset="reset"
             @refresh="() => runRefresh(load)"
           >
             <el-form-item :label="t('workflowDefinitionList.codeLabel')">
               <el-input
-                class="query-w-240"
+                class="query-w-220"
                 v-model="filters.workflowCode"
                 clearable
                 :placeholder="t('workflowDefinitionList.codePlaceholder')"
@@ -85,7 +86,7 @@
             </el-form-item>
             <el-form-item :label="t('workflowDefinitionList.nameLabel')">
               <el-input
-                class="query-w-220"
+                class="query-w-200"
                 v-model="filters.workflowName"
                 clearable
                 :placeholder="t('workflowDefinitionList.namePlaceholder')"
@@ -102,17 +103,6 @@
                 <el-option :label="t('workflowDefinitionList.optDisabled')" :value="false" />
               </el-select>
             </el-form-item>
-            <el-form-item :label="t('workflowDefinitionList.typeLabel')">
-              <MetaSelect
-                class="query-w-160"
-                v-model="filters.workflowType"
-                :options="workflowTypeOptions"
-                clearable
-                filterable
-                enum-key="workflowType"
-                :placeholder="t('workflowDefinitionList.typePlaceholder')"
-              />
-            </el-form-item>
             <el-form-item :label="t('workflowDefinitionList.categoryLabel')">
               <el-select
                 class="query-w-160"
@@ -124,16 +114,29 @@
                 <el-option :label="t('workflowDefinitionList.optComposed')" :value="false" />
               </el-select>
             </el-form-item>
-            <el-form-item :label="t('workflowDefinitionList.versionLabel')">
-              <el-input-number
-                class="query-w-140"
-                v-model="filters.version"
-                :min="1"
-                :step="1"
-                controls-position="right"
-                :placeholder="t('workflowDefinitionList.versionPlaceholder')"
-              />
-            </el-form-item>
+            <template #advanced>
+              <el-form-item :label="t('workflowDefinitionList.typeLabel')">
+                <MetaSelect
+                  class="query-w-160"
+                  v-model="filters.workflowType"
+                  :options="workflowTypeOptions"
+                  clearable
+                  filterable
+                  enum-key="workflowType"
+                  :placeholder="t('workflowDefinitionList.typePlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('workflowDefinitionList.versionLabel')">
+                <el-input-number
+                  class="query-w-140"
+                  v-model="filters.version"
+                  :min="1"
+                  :step="1"
+                  controls-position="right"
+                  :placeholder="t('workflowDefinitionList.versionPlaceholder')"
+                />
+              </el-form-item>
+            </template>
           </ListPageQueryBar>
         </template>
 
@@ -602,6 +605,9 @@
   const page = ref(1)
   const pageSize = ref(15)
   const actingIds = ref<Set<number>>(new Set())
+  const advancedFilterCount = computed(
+    () => (filters.workflowType ? 1 : 0) + (filters.version != null ? 1 : 0),
+  )
 
   function removeActingId(id: number) {
     actingIds.value = new Set([...actingIds.value].filter((actingId) => actingId !== id))

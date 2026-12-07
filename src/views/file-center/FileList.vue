@@ -41,41 +41,25 @@
             :model="filters"
             :filter-busy="filterBusy"
             :refresh-busy="loading"
+            :advanced-active="advancedFilterCount"
             @search="onSearch"
             @reset="reset"
             @refresh="() => runRefresh(load)"
           >
             <el-form-item :label="t('fileList.fileName')">
               <el-input
-                class="query-w-280"
+                class="query-w-220"
                 v-model="filters.fileName"
                 clearable
                 :placeholder="t('fileList.fileNamePlaceholder')"
               />
             </el-form-item>
-            <el-form-item :label="t('fileList.fileId')">
-              <el-input
-                class="query-w-120"
-                v-model="filters.fileId"
-                clearable
-                :placeholder="t('fileList.fileIdPlaceholder')"
-              />
-            </el-form-item>
             <el-form-item :label="t('fileList.bizDate')">
               <DateRangePresetPicker v-model="bizDateRange" type="daterange" default-preset="7d" />
             </el-form-item>
-            <el-form-item :label="t('fileList.trace')">
-              <TraceIdInput
-                class="query-w-320"
-                v-model="filters.traceId"
-                :go-to="false"
-                :placeholder="t('fileList.tracePlaceholder')"
-              />
-            </el-form-item>
-            <!-- 照设计 dump:渠道/状态两个下拉右置,紧邻搜索按钮 -->
             <el-form-item :label="t('fileList.bizType')">
               <MetaSelect
-                class="query-w-160"
+                class="query-w-140"
                 v-model="filters.bizType"
                 clearable
                 filterable
@@ -85,7 +69,7 @@
             </el-form-item>
             <el-form-item :label="t('fileList.statusLabel')">
               <MetaSelect
-                class="query-w-160"
+                class="query-w-140"
                 v-model="filters.fileStatus"
                 clearable
                 filterable
@@ -94,6 +78,25 @@
                 :options="fileStatusSelectOptions"
               />
             </el-form-item>
+            <!-- 精确 ID 类条件收入"更多筛选"，主筛选条保持单行；带 ?fileId= / ?traceId= 深链进入时自动展开 -->
+            <template #advanced>
+              <el-form-item :label="t('fileList.fileId')">
+                <el-input
+                  class="query-w-180"
+                  v-model="filters.fileId"
+                  clearable
+                  :placeholder="t('fileList.fileIdPlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('fileList.trace')">
+                <TraceIdInput
+                  class="query-w-320"
+                  v-model="filters.traceId"
+                  :go-to="false"
+                  :placeholder="t('fileList.tracePlaceholder')"
+                />
+              </el-form-item>
+            </template>
           </ListPageQueryBar>
         </template>
 
@@ -399,17 +402,41 @@
         </template>
         <el-form-item :label="t('fileList.uploadFile')" required>
           <el-upload
+            ref="uploadRef"
+            class="file-upload-dropzone"
+            drag
             :auto-upload="false"
             :limit="1"
+            :show-file-list="false"
             :file-list="uploadFileList"
             :disabled="uploading || uploadTenantId !== tenant.tenantId"
             :on-change="onUploadFileChange"
+            :on-exceed="onUploadFileExceed"
             :on-remove="onUploadFileRemove"
           >
-            <el-button :icon="Upload" :disabled="uploading || uploadTenantId !== tenant.tenantId">
-              {{ t('fileList.uploadChooseFile') }}
-            </el-button>
+            <div class="file-upload-dropzone__inner">
+              <Upload :size="20" class="file-upload-dropzone__icon" aria-hidden="true" />
+              <span class="file-upload-dropzone__title">{{ t('fileList.uploadChooseFile') }}</span>
+            </div>
           </el-upload>
+          <div v-if="selectedUploadFile" class="file-upload-selected">
+            <FileText :size="15" class="file-upload-selected__icon" aria-hidden="true" />
+            <span class="file-upload-selected__name" :title="selectedUploadFile.name">
+              {{ selectedUploadFile.name }}
+            </span>
+            <span class="file-upload-selected__size">
+              {{ formatFileSize(selectedUploadFile.size) }}
+            </span>
+            <el-button
+              v-if="!uploading"
+              link
+              type="info"
+              class="file-upload-selected__remove"
+              :icon="X"
+              :aria-label="t('common.delete')"
+              @click="onUploadFileRemove"
+            />
+          </div>
         </el-form-item>
       </el-form>
       <el-alert
@@ -449,8 +476,9 @@
             status: uploadResult.fileStatus,
           })
         "
+        :description="uploadStageKey ? t(`fileList.${uploadStageKey}`) : undefined"
       />
-      <p v-if="uploadStageKey" class="file-upload-stage" role="status">
+      <p v-else-if="uploadStageKey" class="file-upload-stage" role="status">
         {{ t(`fileList.${uploadStageKey}`) }}
       </p>
       <template #footer>
@@ -475,9 +503,9 @@
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { Upload } from '@lucide/vue'
+  import { FileText, Upload, X } from '@lucide/vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import type { UploadFile, UploadUserFile } from 'element-plus'
+  import type { UploadFile, UploadInstance, UploadRawFile, UploadUserFile } from 'element-plus'
 
   const { t } = useI18n({ useScope: 'global' })
   import { confirmDanger } from '@/composables/useDangerConfirm'
@@ -544,6 +572,7 @@
   const uploadBizDate = ref('')
   const uploadRequiredFilesText = ref('')
   const uploadBundleTemplateCode = ref('')
+  const uploadRef = ref<UploadInstance>()
   const uploadFileList = ref<UploadUserFile[]>([])
   const selectedUploadFile = ref<File | null>(null)
   const uploading = ref(false)
@@ -578,10 +607,15 @@
       .filter(Boolean),
   )
   const canSubmitManualUpload = computed(() => {
+    // 当前文件已完成上传并验证后禁止重复提交同一份文件，避免误点反复生成重复文件记录；
+    // 同时阻止 0 字节空文件进入 presignUpload，避免产生无内容的孤儿记录。
     const baseReady =
       canMutateConfig.value &&
+      !uploading.value &&
+      !uploadResult.value &&
       Boolean(uploadChannelCode.value) &&
       Boolean(selectedUploadFile.value) &&
+      (selectedUploadFile.value?.size ?? 0) > 0 &&
       uploadTenantId.value === tenant.tenantId
     if (!baseReady) return false
     if (!selectedUploadTarget.value) return true
@@ -668,7 +702,20 @@
     return `${target.fileGroupCode} · ${target.workflowCode} · ${target.workflowName}`
   }
 
+  function formatFileSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+  }
+
+  watch(uploadChannelCode, () => {
+    uploadResult.value = null
+    uploadStageKey.value = ''
+  })
+
   function onUploadTargetChange(targetKey: string | undefined) {
+    uploadResult.value = null
+    uploadStageKey.value = ''
     if (!targetKey) {
       uploadBizDate.value = ''
       uploadRequiredFilesText.value = ''
@@ -688,11 +735,22 @@
     }
     uploadErrorKey.value = ''
     uploadResult.value = null
+    uploadStageKey.value = ''
+  }
+
+  function onUploadFileExceed(files: File[]) {
+    const nextFile = files[0] as UploadRawFile | undefined
+    if (!nextFile) return
+    uploadRef.value?.clearFiles()
+    uploadRef.value?.handleStart(nextFile)
   }
 
   function onUploadFileRemove() {
+    uploadRef.value?.clearFiles()
     uploadFileList.value = []
     selectedUploadFile.value = null
+    uploadResult.value = null
+    uploadStageKey.value = ''
   }
 
   async function submitManualUpload() {
@@ -844,6 +902,9 @@
     endDate: initialBizRange[1],
     arrivalToday: false,
   })
+  const advancedFilterCount = computed(
+    () => (filters.fileId.trim() ? 1 : 0) + (filters.traceId.trim() ? 1 : 0),
+  )
 
   // 行操作:1 主 + 4 次,折进"更多"避免一行 5 个 plain 按钮
   function rowActions(row: ConsoleFileRecordResponse): RowAction[] {
@@ -1168,6 +1229,87 @@
   .file-upload-form :deep(.el-select),
   .file-upload-form :deep(.el-date-editor) {
     width: 100%;
+  }
+
+  .file-upload-dropzone {
+    width: 100%;
+  }
+
+  .file-upload-dropzone :deep(.el-upload) {
+    width: 100%;
+  }
+
+  .file-upload-dropzone :deep(.el-upload-dragger) {
+    width: 100%;
+    padding: 18px 16px;
+    border-radius: var(--radius-sm, 8px);
+    border-color: var(--color-border);
+    background: var(--color-bg-subtle);
+    transition:
+      border-color 0.16s ease,
+      background-color 0.16s ease;
+  }
+
+  .file-upload-dropzone :deep(.el-upload-dragger:hover) {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 5%, var(--color-bg-subtle));
+  }
+
+  .file-upload-dropzone__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .file-upload-dropzone__icon {
+    color: var(--color-primary);
+  }
+
+  .file-upload-dropzone__title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+  }
+
+  .file-upload-selected {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--color-bg-card);
+  }
+
+  .file-upload-selected__icon {
+    flex-shrink: 0;
+    color: var(--color-primary);
+  }
+
+  .file-upload-selected__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-upload-selected__size {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+  }
+
+  .file-upload-selected__remove {
+    flex-shrink: 0;
+    padding: 2px;
   }
 
   .file-upload-alert {

@@ -30,7 +30,7 @@
   import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import { Files, PanelRightOpen, Play } from '@lucide/vue'
+  import { ChevronLeft, Files, Layers, PanelRightOpen, Play } from '@lucide/vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useDesignerStore } from './store/useDesignerStore'
   import type { DesignerNodeType, DesignerSnapshot } from './types'
@@ -178,8 +178,18 @@
   const canvasCenter = ref<{ x: number; y: number }>({ x: 320, y: 200 })
   const jsonPanelCollapsed = ref(true)
   const paletteCollapsed = ref(true)
+  const statusCollapsed = ref(false)
   const inspectorExpanded = ref(false)
   const focusMode = ref(false)
+
+  const statusSummaryTooltip = computed(() => {
+    const title = store.meta.workflowCode || t('workflowDesignerMvp.untitledWorkflow')
+    const stats = t('workflowDesignerMvp.graphStats', {
+      nodes: store.nodes.length,
+      edges: store.edges.length,
+    })
+    return `${title} · ${stats} · ${layoutDirection.value}`
+  })
 
   const selectedElementKey = computed(() => Array.from(store.selectedIds).sort().join('|'))
   const inspectorVisible = computed(() => inspectorExpanded.value)
@@ -868,23 +878,55 @@
       />
       <NodePalette :collapsed="paletteCollapsed" @toggle="togglePalette" @add="onPaletteAdd" />
       <section class="workflow-designer__canvas-shell">
-        <div class="workflow-designer__canvas-status">
-          <span>{{ store.meta.workflowCode || t('workflowDesignerMvp.untitledWorkflow') }}</span>
-          <CopyableText
-            v-if="store.meta.workflowCode"
-            :text="store.meta.workflowCode"
-            icon-only
-            :copyable="false"
-          />
-          <el-tag size="small" effect="plain">
-            {{
-              t('workflowDesignerMvp.graphStats', {
-                nodes: store.nodes.length,
-                edges: store.edges.length,
-              })
-            }}
-          </el-tag>
-          <el-tag size="small" type="info" effect="plain"> {{ layoutDirection }} </el-tag>
+        <div
+          class="workflow-designer__canvas-status"
+          :class="{ 'workflow-designer__canvas-status--collapsed': statusCollapsed }"
+        >
+          <el-tooltip
+            :disabled="!statusCollapsed"
+            :content="statusSummaryTooltip"
+            placement="right"
+          >
+            <button
+              type="button"
+              class="workflow-designer__status-toggle"
+              :aria-expanded="!statusCollapsed"
+              :aria-label="statusSummaryTooltip"
+              @click="statusCollapsed = !statusCollapsed"
+            >
+              <Layers :size="14" aria-hidden="true" />
+            </button>
+          </el-tooltip>
+          <template v-if="!statusCollapsed">
+            <span class="workflow-designer__status-name">
+              {{ store.meta.workflowCode || t('workflowDesignerMvp.untitledWorkflow') }}
+            </span>
+            <CopyableText
+              v-if="store.meta.workflowCode"
+              :text="store.meta.workflowCode"
+              icon-only
+              :copyable="false"
+            />
+            <i class="workflow-designer__status-sep" aria-hidden="true" />
+            <span class="workflow-designer__status-stats">
+              {{
+                t('workflowDesignerMvp.graphStats', {
+                  nodes: store.nodes.length,
+                  edges: store.edges.length,
+                })
+              }}
+            </span>
+            <i class="workflow-designer__status-sep" aria-hidden="true" />
+            <span class="workflow-designer__status-dir">{{ layoutDirection }}</span>
+            <button
+              type="button"
+              class="workflow-designer__status-collapse"
+              :aria-label="statusSummaryTooltip"
+              @click="statusCollapsed = true"
+            >
+              <ChevronLeft :size="13" aria-hidden="true" />
+            </button>
+          </template>
         </div>
         <DagCanvas ref="canvasRef" :layout-direction="layoutDirection" :focus-mode="focusMode" />
         <el-tooltip
@@ -1070,23 +1112,94 @@
     align-items: center;
     gap: 8px;
     max-width: calc(100% - 76px);
-    padding: 6px 12px;
-    border: 1px solid var(--color-border-light);
+    height: 36px;
+    padding: 4px 6px 4px 4px;
+    border: 1px solid var(--color-border);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--color-bg-card) 88%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: var(--shadow-sm);
+    background: color-mix(in srgb, var(--color-bg-card) 92%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-pop);
     color: var(--color-text-secondary);
     font-size: 12px;
+    transition:
+      padding 0.18s ease,
+      gap 0.18s ease,
+      box-shadow 0.18s ease;
   }
-  .workflow-designer__canvas-status > span {
+  .workflow-designer__canvas-status--collapsed {
+    gap: 0;
+    padding: 3px;
+  }
+  .workflow-designer__status-toggle {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition:
+      background-color 0.14s ease,
+      transform 0.14s ease;
+  }
+  .workflow-designer__status-toggle:hover {
+    background: color-mix(in srgb, var(--color-primary) 20%, transparent);
+    transform: scale(1.04);
+  }
+  .workflow-designer__status-name {
     min-width: 0;
-    max-width: 220px;
+    max-width: 200px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     font-weight: 650;
+    color: var(--color-text-primary);
+  }
+  .workflow-designer__status-sep {
+    width: 1px;
+    height: 12px;
+    background: var(--color-border-light);
+    flex-shrink: 0;
+  }
+  .workflow-designer__status-stats {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+  }
+  .workflow-designer__status-dir {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .workflow-designer__status-collapse {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition:
+      background-color 0.12s ease,
+      color 0.12s ease;
+  }
+  .workflow-designer__status-collapse:hover {
+    background: var(--color-bg-hover);
     color: var(--color-text-primary);
   }
   .workflow-designer__open-inspector {

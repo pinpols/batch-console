@@ -12,30 +12,30 @@
         :image-size="80"
       />
     </template>
-    <el-table-column :label="t('dependencyWaits.waitType')" width="155">
+    <el-table-column :label="t('dependencyWaits.waitType')" width="112">
       <template #default="{ row }">{{ t(`dependencyWaits.waitTypes.${row.waitType}`) }}</template>
     </el-table-column>
-    <el-table-column prop="workflowCode" :label="t('dependencyWaits.workflowCode')" min-width="150">
+    <el-table-column prop="workflowCode" :label="t('dependencyWaits.workflowCode')" min-width="112">
       <template #default="{ row }">
         <CopyableText v-if="row.workflowCode" :text="String(row.workflowCode)" />
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column prop="calendarCode" :label="t('dependencyWaits.calendarCode')" min-width="140">
+    <el-table-column prop="calendarCode" :label="t('dependencyWaits.calendarCode')" min-width="104">
       <template #default="{ row }">
         <CopyableText v-if="row.calendarCode" :text="String(row.calendarCode)" />
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" width="125" />
-    <el-table-column :label="t('dependencyWaits.status')" width="135">
+    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" width="96" />
+    <el-table-column :label="t('dependencyWaits.status')" width="94">
       <template #default="{ row }">
         <el-tag :type="persistentWaitStatusTone(row.waitStatus)">
           {{ t(`dependencyWaits.states.${row.waitStatus}`) }}
         </el-tag>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.blockedReason')" min-width="155">
+    <el-table-column :label="t('dependencyWaits.blockedReason')" min-width="112">
       <template #default="{ row }">
         <CopyableText
           v-if="row.reasonCode || row.lastErrorCode"
@@ -48,32 +48,32 @@
     <el-table-column
       prop="dependencyJobCodes"
       :label="t('dependencyWaits.dependencies')"
-      min-width="175"
+      min-width="116"
     >
       <template #default="{ row }">
         <CopyableText v-if="row.dependencyJobCodes" :text="String(row.dependencyJobCodes)" />
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.waitStartedAt')" width="170">
+    <el-table-column :label="t('dependencyWaits.waitStartedAt')" width="136">
       <template #default="{ row }">{{ fmtDatetime(row.deferredSince) }}</template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.scheduledFireTime')" width="170">
+    <el-table-column :label="t('dependencyWaits.scheduledFireTime')" width="136">
       <template #default="{ row }">{{ fmtDatetime(row.scheduledFireTime) }}</template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.deadline')" width="170">
+    <el-table-column :label="t('dependencyWaits.deadline')" width="136">
       <template #default="{ row }">{{ fmtDatetime(row.deadline || row.nextAttemptAt) }}</template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.attempts')" width="95" align="right">
+    <el-table-column :label="t('dependencyWaits.attempts')" width="64" align="right">
       <template #default="{ row }">{{ row.attemptCount ?? '—' }}</template>
     </el-table-column>
-    <el-table-column prop="requestId" :label="t('dependencyWaits.requestId')" min-width="180">
+    <el-table-column prop="requestId" :label="t('dependencyWaits.requestId')" min-width="116">
       <template #default="{ row }">
         <CopyableText v-if="row.requestId" :text="String(row.requestId)" />
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column prop="traceId" :label="t('dependencyWaits.traceId')" min-width="180">
+    <el-table-column prop="traceId" :label="t('dependencyWaits.traceId')" min-width="116">
       <template #default="{ row }">
         <CopyableText v-if="row.traceId" :text="String(row.traceId)" />
         <span v-else>—</span>

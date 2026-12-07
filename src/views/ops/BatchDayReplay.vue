@@ -58,10 +58,10 @@
         <el-table-column :label="t('batchDayReplay.operationRange')" min-width="210">
           <template #default="{ row }">{{ row.fromDate }} – {{ row.throughDate }}</template>
         </el-table-column>
-        <el-table-column :label="t('batchDayReplay.colScope')" width="140">
+        <el-table-column :label="t('batchDayReplay.colScope')" width="112">
           <template #default="{ row }">{{ replayScopeLabel(row.scope) }}</template>
         </el-table-column>
-        <el-table-column :label="t('batchDayReplay.colStatus')" width="160">
+        <el-table-column :label="t('batchDayReplay.colStatus')" width="120">
           <template #default="{ row }">
             <el-tag :type="statusTagType(row.status)">{{
               te(`batchDayReplay.statusLabels.${row.status}`)
@@ -70,20 +70,24 @@
             }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('batchDayReplay.colProgress')" width="210">
+        <el-table-column :label="t('batchDayReplay.colProgress')" width="160">
           <template #default="{ row }">
             <el-progress :percentage="operationProgressPct(row as ReplayOperation)" />
             <span class="cell-mute">{{ row.succeededCount }} / {{ row.totalCount }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('batchDayReplay.colRequestedBy')" prop="requestedBy">
+        <el-table-column
+          :label="t('batchDayReplay.colRequestedBy')"
+          prop="requestedBy"
+          min-width="96"
+        >
           <template #default="{ row }">
             <CopyableText v-if="row.requestedBy" :text="row.requestedBy" />
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('batchDayReplay.colCreatedAt')" prop="createdAt" width="180" />
-        <el-table-column :label="t('batchDayReplay.colActions')" width="110" fixed="right">
+        <el-table-column :label="t('batchDayReplay.colCreatedAt')" prop="createdAt" width="152" />
+        <el-table-column :label="t('batchDayReplay.colActions')" width="84" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openOperation(row as ReplayOperation)">
               {{ t('common.detail') }}
@@ -234,7 +238,7 @@
             :label="t('batchDayReplay.fieldConfigVersion')"
             required
           >
-            <el-input-number v-model="rangeForm.configVersion" :min="1" />
+            <el-input-number v-model="rangeForm.configVersion" :min="1" controls-position="right" />
           </el-form-item>
         </FormSection>
         <FormSection :title="t('batchDayReplay.sectionApproval')">
@@ -582,7 +586,11 @@
               v-if="submitForm.configVersionPolicy === 'USE_SPECIFIED_VERSION'"
               :label="t('batchDayReplay.fieldConfigVersion')"
             >
-              <el-input-number v-model="submitForm.configVersion" :min="1" />
+              <el-input-number
+                v-model="submitForm.configVersion"
+                :min="1"
+                controls-position="right"
+              />
             </el-form-item>
           </FormSection>
           <FormSection :title="t('batchDayReplay.sectionApproval')">

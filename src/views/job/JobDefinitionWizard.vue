@@ -111,62 +111,63 @@
               :title="t('jobDefinitionWizard.associationsHint')"
               type="info"
               :closable="false"
+              show-icon
             />
             <section class="association-section">
-              <h3>{{ t('jobDefinitionWizard.stepFilesTitle') }}</h3>
+              <div class="association-section__head">
+                <h3>{{ t('jobDefinitionWizard.stepFilesTitle') }}</h3>
+                <p class="association-section__desc">{{ t('jobDefinitionWizard.filesHint') }}</p>
+              </div>
               <div class="json-step">
-                <el-alert
-                  :title="t('jobDefinitionWizard.filesHint')"
-                  type="info"
-                  :closable="false"
-                />
-                <el-form-item :label="t('jobDefinitionWizard.selectChannelLabel')">
-                  <el-select
-                    v-model="selectedChannelIds"
-                    multiple
-                    filterable
-                    collapse-tags
-                    collapse-tags-tooltip
-                    clearable
-                    :loading="associationsLoading"
-                    :placeholder="t('jobDefinitionWizard.selectChannelPlaceholder')"
-                    class="query-w-full"
-                  >
-                    <el-option
-                      v-for="ch in channelOptions"
-                      :key="ch.id"
-                      :label="
-                        ch.channelName ? `${ch.channelCode} / ${ch.channelName}` : ch.channelCode
-                      "
-                      :value="ch.id"
-                    />
-                  </el-select>
-                </el-form-item>
-                <el-form-item :label="t('jobDefinitionWizard.selectTemplateLabel')">
-                  <el-select
-                    v-model="selectedTemplateIds"
-                    multiple
-                    filterable
-                    collapse-tags
-                    collapse-tags-tooltip
-                    clearable
-                    :loading="associationsLoading"
-                    :placeholder="t('jobDefinitionWizard.selectTemplatePlaceholder')"
-                    class="query-w-full"
-                  >
-                    <el-option
-                      v-for="tpl in templateOptions"
-                      :key="tpl.id"
-                      :label="
-                        tpl.templateName
-                          ? `${tpl.templateCode} / ${tpl.templateName}`
-                          : tpl.templateCode
-                      "
-                      :value="tpl.id"
-                    />
-                  </el-select>
-                </el-form-item>
-                <el-collapse>
+                <div class="association-grid">
+                  <el-form-item :label="t('jobDefinitionWizard.selectChannelLabel')">
+                    <el-select
+                      v-model="selectedChannelIds"
+                      multiple
+                      filterable
+                      collapse-tags
+                      collapse-tags-tooltip
+                      clearable
+                      :loading="associationsLoading"
+                      :placeholder="t('jobDefinitionWizard.selectChannelPlaceholder')"
+                      class="query-w-full"
+                    >
+                      <el-option
+                        v-for="ch in channelOptions"
+                        :key="ch.id"
+                        :label="
+                          ch.channelName ? `${ch.channelCode} / ${ch.channelName}` : ch.channelCode
+                        "
+                        :value="ch.id"
+                      />
+                    </el-select>
+                  </el-form-item>
+                  <el-form-item :label="t('jobDefinitionWizard.selectTemplateLabel')">
+                    <el-select
+                      v-model="selectedTemplateIds"
+                      multiple
+                      filterable
+                      collapse-tags
+                      collapse-tags-tooltip
+                      clearable
+                      :loading="associationsLoading"
+                      :placeholder="t('jobDefinitionWizard.selectTemplatePlaceholder')"
+                      class="query-w-full"
+                    >
+                      <el-option
+                        v-for="tpl in templateOptions"
+                        :key="tpl.id"
+                        :label="
+                          tpl.templateName
+                            ? `${tpl.templateCode} / ${tpl.templateName}`
+                            : tpl.templateCode
+                        "
+                        :value="tpl.id"
+                      />
+                    </el-select>
+                  </el-form-item>
+                </div>
+                <el-collapse class="association-collapse">
                   <el-collapse-item
                     :title="t('jobDefinitionWizard.advancedJsonConfig')"
                     name="file-json"
@@ -193,13 +194,11 @@
             </section>
 
             <section class="association-section">
-              <h3>{{ t('jobDefinitionWizard.stepWorkflowTitle') }}</h3>
+              <div class="association-section__head">
+                <h3>{{ t('jobDefinitionWizard.stepWorkflowTitle') }}</h3>
+                <p class="association-section__desc">{{ t('jobDefinitionWizard.workflowHint') }}</p>
+              </div>
               <div class="json-step">
-                <el-alert
-                  :title="t('jobDefinitionWizard.workflowHint')"
-                  type="info"
-                  :closable="false"
-                />
                 <el-form-item :label="t('jobDefinitionWizard.selectWorkflowLabel')">
                   <el-select
                     v-model="selectedWorkflowIds"
@@ -224,7 +223,7 @@
                     />
                   </el-select>
                 </el-form-item>
-                <el-collapse>
+                <el-collapse class="association-collapse">
                   <el-collapse-item
                     :title="t('jobDefinitionWizard.advancedJsonConfig')"
                     name="workflow-json"
@@ -243,13 +242,11 @@
             </section>
 
             <section class="association-section">
-              <h3>{{ t('jobDefinitionWizard.stepAlertsTitle') }}</h3>
+              <div class="association-section__head">
+                <h3>{{ t('jobDefinitionWizard.stepAlertsTitle') }}</h3>
+                <p class="association-section__desc">{{ t('jobDefinitionWizard.alertsHint') }}</p>
+              </div>
               <div class="json-step">
-                <el-alert
-                  :title="t('jobDefinitionWizard.alertsHint')"
-                  type="info"
-                  :closable="false"
-                />
                 <el-form-item :label="t('jobDefinitionWizard.selectAlertRoutingLabel')">
                   <el-select
                     v-model="selectedAlertRoutingIds"
@@ -270,7 +267,7 @@
                     />
                   </el-select>
                 </el-form-item>
-                <el-collapse>
+                <el-collapse class="association-collapse">
                   <el-collapse-item
                     :title="t('jobDefinitionWizard.advancedJsonConfig')"
                     name="alert-json"
@@ -296,10 +293,11 @@
               class="review-step__disabled-hint"
               type="warning"
               :closable="false"
+              show-icon
               :title="t('jobDefinitionWizard.reviewDisabledHint')"
             />
             <JobConfigBasicSection :job="reviewJob" :execution-mode-label="form.executionMode" />
-            <el-descriptions :column="3" border size="small" class="bundle-summary">
+            <el-descriptions :column="2" border size="small" class="bundle-summary">
               <el-descriptions-item :label="t('jobDefinitionWizard.selectChannelLabel')">
                 {{ summarizeCount(selectedChannelIds.length, fileChannelsJson) }}
                 <div v-if="selectedReview.channels.length" class="bundle-summary__selection">
@@ -345,26 +343,39 @@
         </el-form>
 
         <div class="wizard-footer">
-          <el-button :disabled="step === 0 || saving" @click="step--">
-            {{ t('jobDefinitionWizard.prevStep') }}
+          <el-button
+            class="wizard-footer__btn wizard-footer__btn--prev"
+            :disabled="step === 0 || saving"
+            @click="step--"
+          >
+            <el-icon class="wizard-footer__arrow wizard-footer__arrow--left"><ArrowLeft /></el-icon>
+            <span>{{ t('jobDefinitionWizard.prevStep') }}</span>
           </el-button>
           <el-button
             v-if="step < steps.length - 1"
+            class="wizard-footer__btn wizard-footer__btn--next"
             type="primary"
             :loading="advancing"
             :disabled="saving"
             @click="next"
           >
-            {{ t('jobDefinitionWizard.nextStep') }}
+            <span>{{ t('jobDefinitionWizard.nextStep') }}</span>
+            <el-icon v-if="!advancing" class="wizard-footer__arrow wizard-footer__arrow--right">
+              <ArrowRight />
+            </el-icon>
           </el-button>
           <el-button
             v-else
+            class="wizard-footer__btn"
             type="primary"
             :loading="saving"
             :disabled="!canWriteSystem"
             @click="submit"
           >
-            {{ t('jobDefinitionWizard.submitCreate') }}
+            <el-icon v-if="!saving" class="wizard-footer__arrow wizard-footer__arrow--left">
+              <Check />
+            </el-icon>
+            <span>{{ t('jobDefinitionWizard.submitCreate') }}</span>
           </el-button>
         </div>
       </div>
@@ -378,6 +389,7 @@
   import { useRouter } from 'vue-router'
   import type { FormInstance } from 'element-plus'
   import { ElMessage } from 'element-plus'
+  import { ArrowLeft, ArrowRight, Check } from '@lucide/vue'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
   import { jobApi, type JobBundlePayload } from '@/api/job'
   import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
@@ -947,7 +959,7 @@
   .wizard-layout {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 20px;
     align-items: stretch;
     width: 100%;
     max-width: 1120px;
@@ -958,10 +970,12 @@
     width: 100%;
     max-width: 920px;
     margin: 0 auto;
+    padding-top: 4px;
   }
 
   .wizard-steps :deep(.el-step__title) {
-    line-height: 1.35;
+    font-size: 13px;
+    line-height: 1.4;
   }
 
   .wizard-form {
@@ -979,8 +993,7 @@
     align-items: center;
     align-self: flex-start;
     height: auto;
-    min-height: 32px;
-    line-height: 20px;
+    line-height: 1.4;
   }
 
   .wizard-form :deep(.el-input),
@@ -1006,24 +1019,6 @@
     max-width: none;
   }
 
-  .wizard-form :deep(.code-name-builder),
-  .wizard-form :deep(.cnb-row) {
-    width: 100%;
-  }
-
-  .wizard-form :deep(.cnb-row) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 8px;
-  }
-
-  .wizard-form :deep(.cnb-domain),
-  .wizard-form :deep(.cnb-biz),
-  .wizard-form :deep(.cnb-version) {
-    width: 100%;
-    min-width: 0;
-  }
-
   .wizard-form :deep(.inline-create-wrapper .inline-create-input) {
     width: auto;
     min-width: 0;
@@ -1032,11 +1027,12 @@
   .wizard-step-banner {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
     padding: 12px 16px;
-    border-left: 3px solid var(--el-color-primary);
-    background: var(--color-bg-subtle, rgba(64, 158, 255, 0.06));
-    border-radius: var(--radius-md, 6px);
+    border: 1px solid var(--color-border-light);
+    border-left: 3px solid var(--color-primary);
+    background: var(--color-bg-subtle);
+    border-radius: var(--radius-card);
     max-width: 920px;
     margin: 0 auto;
     width: 100%;
@@ -1044,54 +1040,107 @@
 
   .wizard-step-banner__idx {
     flex: 0 0 auto;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--color-primary-text);
     padding: 4px 10px;
-    background: var(--el-color-primary-light-9, rgba(64, 158, 255, 0.12));
-    border-radius: 12px;
+    background: var(--color-primary-light);
+    border-radius: 999px;
     font-variant-numeric: tabular-nums;
   }
 
   .wizard-step-banner__title {
     font-size: 15px;
     font-weight: 600;
-    color: var(--el-text-color-primary);
+    color: var(--color-text-primary);
     line-height: 1.4;
   }
 
   .wizard-step-banner__desc {
     font-size: 12px;
-    color: var(--el-text-color-secondary);
+    color: var(--color-text-secondary);
     margin-top: 2px;
+    line-height: 1.45;
   }
 
   .json-step {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
   }
 
   .association-step {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
   }
 
   .association-section {
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--el-border-color-lighter);
+    padding: 16px 20px;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-card);
   }
 
-  .association-section:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
+  .association-section__head {
+    margin-bottom: 14px;
   }
 
   .association-section h3 {
-    margin: 0 0 16px;
-    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
     font-weight: 600;
+    color: var(--color-text-primary);
+    line-height: 1.4;
+  }
+
+  .association-section h3::before {
+    content: '';
+    width: 3px;
+    height: 13px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    flex-shrink: 0;
+  }
+
+  .association-section__desc {
+    margin: 4px 0 0 11px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+  }
+
+  .association-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 20px;
+  }
+
+  .association-collapse {
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .association-collapse :deep(.el-collapse-item__header) {
+    height: 38px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    background: var(--color-bg-subtle);
+    border-bottom: 0;
+  }
+
+  .association-collapse :deep(.el-collapse-item__wrap) {
+    border-bottom: 0;
+  }
+
+  .association-collapse :deep(.el-collapse-item__content) {
+    padding: 14px 14px 4px;
   }
 
   .review-step {
@@ -1106,6 +1155,8 @@
   }
 
   .bundle-summary__selection {
+    margin-top: 2px;
+    font-size: 12px;
     color: var(--color-text-secondary);
     overflow-wrap: anywhere;
   }
@@ -1113,12 +1164,44 @@
   .wizard-footer {
     display: flex;
     justify-content: center;
+    align-items: center;
     gap: 12px;
     border-top: 1px solid var(--color-border-light);
     padding-top: 16px;
     width: 100%;
     max-width: 920px;
     margin: 0 auto;
+  }
+
+  .wizard-footer__btn {
+    min-width: 112px;
+  }
+
+  .wizard-footer__arrow {
+    font-size: 14px;
+    transition: transform var(--motion-duration-fast, 140ms) ease;
+  }
+
+  .wizard-footer__arrow--left {
+    margin-right: 6px;
+  }
+
+  .wizard-footer__arrow--right {
+    margin-left: 6px;
+  }
+
+  .wizard-footer__btn--prev:not(.is-disabled):hover .wizard-footer__arrow--left {
+    transform: translateX(-2px);
+  }
+
+  .wizard-footer__btn--next:not(.is-disabled):hover .wizard-footer__arrow--right {
+    transform: translateX(2px);
+  }
+
+  @media (max-width: 640px) {
+    .association-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   @media (max-width: 768px) {

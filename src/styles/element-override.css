@@ -236,7 +236,7 @@ html.dark {
   min-width: 100%;
 }
 
-/* 表头：纯色柔和底、次级字重，与正文留出清晰层次 */
+/* 表头：纯色柔和底、次级字重，允许紧凑列标题最多两行自然换行，避免出现“活跃 J...”“突发上...”截断 */
 .el-table .el-table__header-wrapper th.el-table__cell {
   font-weight: 600;
   font-size: 12px;
@@ -256,6 +256,16 @@ html.dark {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.el-table .el-table__header-wrapper th.el-table__cell .cell {
+  white-space: normal;
+  word-break: break-word;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.32;
+  padding-left: 10px;
+  padding-right: 10px;
 }
 
 .el-table .el-table__cell:first-child .cell {
@@ -1698,6 +1708,17 @@ a:focus-visible,
   background-color: color-mix(in srgb, var(--color-bg-card) 90%, transparent);
   border-radius: inherit;
   container-type: size;
+  /* 120ms 防闪烁延迟：120ms 内返回的快请求不闪一帧白雾遮罩，慢请求再柔和淡入 */
+  animation: console-loading-delay-in 0.16s ease 0.12s both;
+}
+
+@keyframes console-loading-delay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .el-loading-mask .el-loading-spinner:has(.circular) {
@@ -1939,10 +1960,7 @@ html.dark {
   --el-tag-text-color: var(--color-primary-text);
 }
 
-/* 分段选择器选中项是主色实底：深色主题主色较亮，白字只有 3.2:1，改用深色字（与状态色块一致） */
-html.dark .el-segmented {
-  --el-segmented-item-selected-color: var(--color-on-status);
-}
+/* 分段选择器深色文字由 app.css 统一维护高对比主色文字 */
 
 /* 消息框里的结构化说明（如重放预览的阻塞原因）：概要在上，逐条原因用列表 */
 .el-message-box .replay-preview p {
@@ -1954,4 +1972,246 @@ html.dark .el-segmented {
   gap: 4px;
   margin: 4px 0 0;
   padding-left: 18px;
+}
+
+/* ─────────────────────────────────────────────────────────────
+ * 顶置标签表单里的纯开关项（如"启用状态"）：
+ * 避免"标签在上、40px 开关孤零零在下"造成大面积留白，统一收敛为单行卡片（左标签右开关）。
+ * 仅命中纯 <el-switch> 的表单项，不影响行内筛选条及含附加说明/复合控件的条目。
+ * ──────────────────────────────────────────────────────────── */
+.el-form--label-top:not(.el-form--inline)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child),
+.el-dialog__body
+  .el-form:not(.el-form--inline):not(.form-preserve-label-position)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child),
+.el-drawer__body
+  .el-form:not(.el-form--inline):not(.form-preserve-label-position)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child) {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  box-sizing: border-box;
+  min-height: var(--control-height, 36px);
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-bg-card);
+  transition: border-color var(--motion-duration-fast, 140ms) ease;
+}
+
+.el-form--label-top:not(.el-form--inline)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child):hover,
+.el-dialog__body
+  .el-form:not(.el-form--inline):not(.form-preserve-label-position)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child):hover,
+.el-drawer__body
+  .el-form:not(.el-form--inline):not(.form-preserve-label-position)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child):hover {
+  border-color: var(--color-border-strong, var(--color-border));
+}
+
+.el-form--label-top:not(.el-form--inline)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child)
+  > .el-form-item__label,
+.el-dialog__body
+  .el-form:not(.el-form--inline):not(.form-preserve-label-position)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child)
+  > .el-form-item__label,
+.el-drawer__body
+  .el-form:not(.el-form--inline):not(.form-preserve-label-position)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child)
+  > .el-form-item__label {
+  flex: 1 1 auto;
+  width: auto !important;
+  min-height: 0;
+  margin-bottom: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+  font-weight: 400;
+}
+
+.el-form--label-top:not(.el-form--inline)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child)
+  > .el-form-item__content,
+.el-dialog__body
+  .el-form:not(.el-form--inline):not(.form-preserve-label-position)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child)
+  > .el-form-item__content,
+.el-drawer__body
+  .el-form:not(.el-form--inline):not(.form-preserve-label-position)
+  .el-form-item:has(> .el-form-item__content > .el-switch:only-child)
+  > .el-form-item__content {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 0;
+  margin-left: 0 !important;
+  line-height: 1;
+}
+
+/* ─────────────────────────────────────────────────────────────
+ * 二级 Tab 统一风格：底部滑动指示条，与一级胶囊 Tab 拉开视觉层级
+ * ──────────────────────────────────────────────────────────── */
+.el-tabs.sub-tabs-underline > .el-tabs__header {
+  margin-bottom: 12px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.el-tabs.sub-tabs-underline > .el-tabs__header .el-tabs__nav-wrap::after {
+  display: block;
+  height: 1px;
+  background-color: var(--color-border-light);
+}
+
+.el-tabs.sub-tabs-underline > .el-tabs__header .el-tabs__active-bar {
+  display: block;
+  height: 2px;
+  border-radius: 999px;
+  background-color: var(--color-primary);
+}
+
+.el-tabs.sub-tabs-underline > .el-tabs__header .el-tabs__item {
+  height: 36px;
+  padding: 0 14px !important;
+  border: none;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  transition: color var(--motion-duration-fast, 140ms) ease;
+}
+
+.el-tabs.sub-tabs-underline > .el-tabs__header .el-tabs__item:first-child {
+  padding-left: 4px !important;
+}
+
+.el-tabs.sub-tabs-underline > .el-tabs__header .el-tabs__item:hover {
+  color: var(--color-text-primary);
+}
+
+.el-tabs.sub-tabs-underline > .el-tabs__header .el-tabs__item.is-active {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.el-tabs.sub-tabs-underline.sub-tabs-underline--nav-only > .el-tabs__content {
+  display: none !important;
+}
+
+/* ─────────────────────────────────────────────────────────────
+ * 全站表单视觉统一与防溢出增强（弹窗 / 抽屉 / 独立顶置表单）：
+ * 1. 防横向滚动：表单项内容区显式 min-width: 0；
+ * 2. 直接子级数字框与级联器统一拉满列宽，步进按钮浅底柔化、数字等宽对齐；
+ * 3. 校验报错不压下一字段标签，统一留出 4px 呼吸间距；
+ * 4. 抽屉顶部提示条、单选/复选组、辅助说明文案、分隔线与弹窗底栏视觉一致。
+ * ──────────────────────────────────────────────────────────── */
+.el-dialog__body .el-form:not(.el-form--inline) .el-form-item,
+.el-drawer__body .el-form:not(.el-form--inline) .el-form-item,
+.el-form--label-top:not(.el-form--inline) .el-form-item {
+  min-width: 0;
+}
+
+.el-dialog__body .el-form:not(.el-form--inline) .el-form-item__content,
+.el-drawer__body .el-form:not(.el-form--inline) .el-form-item__content,
+.el-form--label-top:not(.el-form--inline) .el-form-item__content {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.el-dialog__body .el-form:not(.el-form--inline) .el-form-item__content > .el-input-number,
+.el-drawer__body .el-form:not(.el-form--inline) .el-form-item__content > .el-input-number,
+.el-dialog__body .el-form:not(.el-form--inline) .el-form-item__content > .el-cascader,
+.el-drawer__body .el-form:not(.el-form--inline) .el-form-item__content > .el-cascader {
+  width: 100%;
+}
+
+.el-input-number .el-input__inner {
+  font-variant-numeric: tabular-nums;
+}
+
+.el-input-number .el-input-number__decrease,
+.el-input-number .el-input-number__increase {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+}
+
+.el-input-number .el-input-number__decrease:hover,
+.el-input-number .el-input-number__increase:hover {
+  color: var(--color-primary);
+}
+
+.el-dialog__body
+  .el-form:not(.el-form--inline):not(.form-preserve-label-position)
+  .el-form-item__error,
+.el-drawer__body
+  .el-form:not(.el-form--inline):not(.form-preserve-label-position)
+  .el-form-item__error {
+  position: static;
+  width: 100%;
+  margin-top: 4px;
+  padding-top: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.el-drawer__body > .el-alert:not(:last-child),
+.el-drawer__body > .el-form > .el-alert:not(:last-child) {
+  margin-bottom: 16px;
+}
+
+.el-dialog__body .el-form:not(.el-form--inline) .el-radio-group,
+.el-drawer__body .el-form:not(.el-form--inline) .el-radio-group,
+.el-dialog__body .el-form:not(.el-form--inline) .el-checkbox-group,
+.el-drawer__body .el-form:not(.el-form--inline) .el-checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.el-dialog__body .el-form:not(.el-form--inline) .el-radio-group .el-radio,
+.el-drawer__body .el-form:not(.el-form--inline) .el-radio-group .el-radio,
+.el-dialog__body .el-form:not(.el-form--inline) .el-checkbox-group .el-checkbox,
+.el-drawer__body .el-form:not(.el-form--inline) .el-checkbox-group .el-checkbox {
+  margin-right: 0;
+}
+
+.el-form .field-hint,
+.el-form .form-hint {
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-tertiary);
+}
+
+.el-dialog__body .el-form .el-divider--horizontal,
+.el-drawer__body .el-form .el-divider--horizontal {
+  margin: 20px 0 16px;
+  border-top-color: var(--color-border-light);
+}
+
+.el-dialog__body .el-form .el-divider__text,
+.el-drawer__body .el-form .el-divider__text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-card);
+}
+
+.el-dialog__footer {
+  background: var(--color-bg-subtle);
+  border-top: 1px solid var(--color-border-light);
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
 }

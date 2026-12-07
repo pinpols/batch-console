@@ -529,7 +529,7 @@
 <script setup lang="ts">
   import { ref, computed, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { useRoute } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import { fetchAllPageItems } from '@/api/adapters'
   import {
     queryFileDispatchPage,
@@ -569,7 +569,30 @@
 
   const tenant = useTenantStore()
   const route = useRoute()
-  const activeTab = ref<'pipelines' | 'steps' | 'dispatches' | 'errors'>('pipelines')
+  const router = useRouter()
+  type PipelineTab = 'pipelines' | 'steps' | 'dispatches' | 'errors'
+  const validPipelineTabs = new Set<PipelineTab>(['pipelines', 'steps', 'dispatches', 'errors'])
+  function resolvePipelineTab(raw: unknown): PipelineTab {
+    return typeof raw === 'string' && validPipelineTabs.has(raw as PipelineTab)
+      ? (raw as PipelineTab)
+      : 'pipelines'
+  }
+  const activeTab = ref<PipelineTab>(resolvePipelineTab(route.query.tab))
+  watch(
+    () => route.query.tab,
+    (raw) => {
+      const next = resolvePipelineTab(raw)
+      if (next !== activeTab.value) {
+        activeTab.value = next
+        onTabChange()
+      }
+    },
+  )
+  watch(activeTab, (tab) => {
+    if (route.query.tab !== tab) {
+      void router.replace({ query: { ...route.query, tab } })
+    }
+  })
   const loading = ref(false)
   const loadError = ref<unknown>(null)
   const {

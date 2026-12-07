@@ -15,20 +15,6 @@
     <el-form-item v-if="showTrailing || collapsible" class="query-actions">
       <!-- prepend(已保存筛选等辅助控件)与操作按钮同行,不再占字段格(label 上置布局下孤格突兀) -->
       <slot name="prepend" />
-      <!-- 收起/展开筛选:放操作组最左(用户反馈),笔记本首屏省 ~113px 竖向空间,状态按路由持久化 -->
-      <el-button
-        v-if="collapsible"
-        text
-        native-type="button"
-        class="query-collapse-toggle"
-        :aria-expanded="!collapsed"
-        @click="toggleCollapsed"
-      >
-        {{ collapsed ? t('proTable.filterExpand') : t('proTable.filterCollapse') }}
-        <el-icon class="query-collapse-toggle__chev" :class="{ 'is-collapsed': collapsed }">
-          <ChevronUp />
-        </el-icon>
-      </el-button>
       <span v-if="collapsible && collapsed" class="query-collapsed-hint" role="status">
         {{ t('proTable.filtersHidden') }}
       </span>
@@ -61,32 +47,61 @@
       <el-button
         v-if="showReset"
         native-type="button"
-        :icon="RefreshLeft"
         :loading="filterBusy"
         :disabled="disabled"
         @click="emit('reset')"
       >
         {{ t('common.reset') }}
       </el-button>
+      <span
+        v-if="showQueryActions && showToolActions"
+        class="query-actions__sep"
+        aria-hidden="true"
+      />
       <el-button
         v-if="showRefresh"
         native-type="button"
+        class="query-icon-btn"
         :icon="Refresh"
+        :title="t('common.refresh')"
+        :aria-label="t('common.refresh')"
         :loading="refreshLoading"
         :disabled="disabled"
         @click="emit('refresh')"
       >
-        {{ t('common.refresh') }}
+        <span class="sr-only">{{ t('common.refresh') }}</span>
+      </el-button>
+      <!-- ProTable 无独立 toolbar 时，把“列设置”图标按钮内联挂载于此，不另起一行 -->
+      <span ref="tailRef" class="query-actions__tail" />
+      <!-- 收起/展开筛选：展开态收成紧凑图标按钮，避免与“更多筛选”并列文字冲突；收起态保留文字便于找回 -->
+      <el-button
+        v-if="collapsible"
+        :text="collapsed"
+        native-type="button"
+        class="query-collapse-toggle"
+        :class="{ 'query-icon-btn': !collapsed }"
+        :title="collapsed ? t('proTable.filterExpand') : t('proTable.filterCollapse')"
+        :aria-label="collapsed ? t('proTable.filterExpand') : t('proTable.filterCollapse')"
+        :aria-expanded="!collapsed"
+        @click="toggleCollapsed"
+      >
+        <span :class="{ 'sr-only': !collapsed }">
+          {{ collapsed ? t('proTable.filterExpand') : t('proTable.filterCollapse') }}
+        </span>
+        <el-icon class="query-collapse-toggle__chev" :class="{ 'is-collapsed': collapsed }">
+          <ChevronUp />
+        </el-icon>
       </el-button>
     </el-form-item>
   </el-form>
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, useAttrs } from 'vue'
+  import { computed, inject, onBeforeUnmount, onMounted, ref, useAttrs } from 'vue'
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh, RotateCcw as RefreshLeft, Search, ChevronUp } from '@lucide/vue'
+  import { RefreshCw as Refresh, Search, ChevronUp } from '@lucide/vue'
+  import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
   const { t } = useI18n({ useScope: 'global' })
 
   defineOptions({ inheritAttrs: false })
@@ -163,6 +178,21 @@
   )
 
   const showTrailing = computed(() => props.showSearch || props.showReset || props.showRefresh)
+  const showQueryActions = computed(
+    () => (props.showSearch && !(props.collapsible && collapsed.value)) || props.showReset,
+  )
+  const showToolActions = computed(() => props.showRefresh || props.collapsible)
+
+  const tailRef = ref<HTMLElement | null>(null)
+  const proTableTail = inject(PRO_TABLE_QUERY_TAIL_KEY, null)
+  onMounted(() => {
+    if (proTableTail) proTableTail.value = tailRef.value
+  })
+  onBeforeUnmount(() => {
+    if (proTableTail && proTableTail.value === tailRef.value) {
+      proTableTail.value = null
+    }
+  })
 </script>
 
 <style scoped>
@@ -425,5 +455,50 @@
 
   .query-actions :deep(.el-button + .el-button) {
     margin-left: 0;
+  }
+
+  .query-actions__sep {
+    display: inline-block;
+    width: 1px;
+    height: 18px;
+    margin: 0 2px;
+    background: var(--color-border-light);
+    flex-shrink: 0;
+  }
+
+  .query-actions__tail {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .query-actions__tail:empty {
+    display: none;
+  }
+
+  .query-icon-btn {
+    width: 32px;
+    min-width: 32px;
+    padding: 0 !important;
+    justify-content: center;
+  }
+
+  .query-icon-btn :deep(> span) {
+    margin-left: 0 !important;
+  }
+
+  .query-icon-btn .query-collapse-toggle__chev {
+    margin-left: 0;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 </style>

@@ -85,89 +85,63 @@
       </EmptyState>
     </SectionCard>
 
-    <SectionCard v-if="snap">
-      <template #header>
-        <div class="card-header">
-          <div class="card-title">
-            {{ t('schedulerSnapshot.cardSnapshotTitle') }}
-            <el-tag size="small" effect="plain" type="info">{{
-              fmtDatetime(snap.generatedAt)
-            }}</el-tag>
-            <el-tag size="small" effect="plain" :type="schedulerStateTagType">
-              {{ schedulerStateLabel }}
-            </el-tag>
-          </div>
-          <div class="card-actions">
-            <el-tag size="small" effect="plain" type="info">
-              {{ t('schedulerSnapshot.tenantLabel', { id: snap.tenantId }) }}
-            </el-tag>
-          </div>
-        </div>
-      </template>
-
-      <div
-        class="kpis"
-        role="tablist"
-        :aria-label="t('schedulerSnapshot.kpiAriaLabel')"
-        @keydown="onKpiKeydown"
-      >
-        <SnapshotKpiTab
-          v-for="t in kpiTabs"
-          :key="t.key"
-          :label="t.label"
-          :value="t.value"
-          :variant="t.variant"
-          :active="activePanel === t.key"
-          :tab-id="`snapshot-tab-${t.key}`"
-          :panel-id="`snapshot-panel-${t.key}`"
-          @select="activePanel = t.key"
-        />
+    <div v-if="snap" class="snapshot-meta-bar">
+      <div class="snapshot-meta-bar__left">
+        <span class="snapshot-meta-bar__time">{{ fmtDatetime(snap.generatedAt) }}</span>
+        <el-tag size="small" effect="plain" :type="schedulerStateTagType">
+          {{ schedulerStateLabel }}
+        </el-tag>
+        <el-tag size="small" effect="plain" type="info">
+          {{ t('schedulerSnapshot.tenantLabel', { id: snap.tenantId }) }}
+        </el-tag>
       </div>
-      <div v-if="Array.isArray(snap.workers)" class="snapshot-attention">
-        <div>
-          <strong>{{ t('schedulerSnapshot.attentionTitle') }}</strong>
-          <p>{{ t('schedulerSnapshot.attentionHint') }}</p>
-        </div>
-        <div class="snapshot-attention__actions">
-          <el-button
-            :type="workerStates.offline ? 'danger' : 'info'"
-            plain
-            @click="openSnapshotPanel('workers')"
-          >
-            {{ t('schedulerSnapshot.offlineWorkers', { count: workerStates.offline }) }}
-          </el-button>
-          <el-button
-            :type="workerStates.draining ? 'warning' : 'info'"
-            plain
-            @click="openSnapshotPanel('workers')"
-          >
-            {{ t('schedulerSnapshot.drainingWorkers', { count: workerStates.draining }) }}
-          </el-button>
-          <el-button v-if="workerStates.unknown" plain @click="openSnapshotPanel('workers')">
-            {{ t('schedulerSnapshot.unknownWorkers', { count: workerStates.unknown }) }}
-          </el-button>
-          <el-button plain @click="openSnapshotPanel('queues')">{{
-            t('schedulerSnapshot.viewQueues')
-          }}</el-button>
-          <el-button v-if="canReadWaits" plain @click="openDependencyWaits">{{
-            t('schedulerSnapshot.viewWaits')
-          }}</el-button>
-        </div>
-      </div>
-    </SectionCard>
 
-    <SectionCard v-if="snap" class="mt detail-card">
-      <template #header>
-        <div class="card-header">
-          <div class="card-title">
-            <span class="dot" :class="activeDotClass" />
-            {{ activePanelTitle }}
-          </div>
-          <el-tag size="small" effect="plain" type="info">
-            {{ activePanelCount }}{{ t('schedulerSnapshot.countSuffix') }}
-          </el-tag>
-        </div>
-      </template>
+      <div v-if="Array.isArray(snap.workers)" class="snapshot-meta-bar__right">
+        <button
+          type="button"
+          class="snapshot-health-chip"
+          :class="{ 'is-danger': workerStates.offline > 0 }"
+          @click="openSnapshotPanel('workers')"
+        >
+          {{ t('schedulerSnapshot.offlineWorkers', { count: workerStates.offline }) }}
+        </button>
+        <button
+          type="button"
+          class="snapshot-health-chip"
+          :class="{ 'is-warning': workerStates.draining > 0 }"
+          @click="openSnapshotPanel('workers')"
+        >
+          {{ t('schedulerSnapshot.drainingWorkers', { count: workerStates.draining }) }}
+        </button>
+        <button
+          v-if="workerStates.unknown"
+          type="button"
+          class="snapshot-health-chip"
+          @click="openSnapshotPanel('workers')"
+        >
+          {{ t('schedulerSnapshot.unknownWorkers', { count: workerStates.unknown }) }}
+        </button>
+      </div>
+    </div>
+
+    <SectionCard v-if="snap" class="snapshot-workbench">
+      <el-tabs v-model="activePanel" class="pill-tabs snapshot-primary-tabs">
+        <el-tab-pane v-for="tab in kpiTabs" :key="tab.key" :name="tab.key">
+          <template #label>
+            <span class="snapshot-tab-label">
+              <span>{{ tab.label }}</span>
+              <span class="snapshot-tab-count">{{ tab.value }}</span>
+            </span>
+          </template>
+        </el-tab-pane>
+        <el-tab-pane v-if="canReadWaits" name="waits">
+          <template #label>
+            <span class="snapshot-tab-label">
+              <span>{{ t('dependencyWaits.title') }}</span>
+            </span>
+          </template>
+        </el-tab-pane>
+      </el-tabs>
 
       <div
         v-show="activePanel === 'policies'"
@@ -189,7 +163,7 @@
           </template>
           <el-table-column
             :label="t('schedulerSnapshot.colPolicy')"
-            :min-width="isMobile ? 200 : 280"
+            :min-width="isMobile ? 160 : 170"
           >
             <template #default="{ row }">
               <div class="cell-stack">
@@ -215,74 +189,78 @@
           <el-table-column
             prop="fairShareWeight"
             :label="t('schedulerSnapshot.colWeight')"
-            width="90"
+            width="56"
           />
           <el-table-column
             prop="activeJobs"
             :label="t('schedulerSnapshot.colActiveJobs')"
-            width="110"
+            width="74"
           />
           <el-table-column
             prop="activePartitions"
             :label="t('schedulerSnapshot.colActivePartitions')"
-            width="110"
+            width="74"
           />
           <el-table-column
             prop="effectiveTenantJobCap"
             :label="t('schedulerSnapshot.colTenantJobCap')"
-            width="140"
+            width="84"
           />
           <el-table-column
             prop="effectiveTenantPartitionCap"
             :label="t('schedulerSnapshot.colTenantPartitionCap')"
-            width="150"
+            width="88"
           />
           <el-table-column
             prop="maxRunningJobsPerTenant"
             :label="t('schedulerSnapshot.colMaxRunningJobsPerTenant')"
-            width="190"
+            width="92"
           />
           <el-table-column
             prop="burstLimit"
             :label="t('schedulerSnapshot.colBurstLimit')"
-            width="110"
+            width="74"
           />
           <el-table-column
             prop="partitionBurstLimit"
             :label="t('schedulerSnapshot.colPartitionBurstLimit')"
-            width="150"
+            width="86"
           />
           <el-table-column
             prop="quotaBurstRemaining"
             :label="t('schedulerSnapshot.colQuotaBurstRemaining')"
-            width="160"
+            width="74"
           />
           <el-table-column
             prop="quotaBurstPeakBorrowed"
             :label="t('schedulerSnapshot.colQuotaBurstPeakBorrowed')"
-            width="180"
+            width="90"
           />
           <el-table-column
             prop="groupSharedMaxRunningJobs"
             :label="t('schedulerSnapshot.colGroupSharedMax')"
-            width="130"
+            width="82"
           />
           <DatetimeColumn
             prop="quotaResetWindowExpiresAt"
             :label="t('schedulerSnapshot.colQuotaWindow')"
-            width="170"
+            width="144"
           />
           <el-table-column
             :label="t('schedulerSnapshot.colActions')"
-            width="140"
+            width="120"
             :fixed="isMobile ? false : 'right'"
           >
             <template #default="{ row }">
-              <CopyableText :text="String(row.policyCode ?? '')" class="snapshot-copy-action">
-                <el-button type="primary" plain size="small" :icon="DocumentCopy">
-                  {{ t('schedulerSnapshot.actionCopyCode') }}
-                </el-button>
-              </CopyableText>
+              <el-button
+                type="primary"
+                plain
+                size="small"
+                :icon="DocumentCopy"
+                @click="copyCode(String(row.policyCode ?? ''))"
+              >
+                {{ t('schedulerSnapshot.actionCopyCode') }}
+              </el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -361,15 +339,19 @@
           </el-table-column>
           <el-table-column
             :label="t('schedulerSnapshot.colActions')"
-            width="140"
+            width="120"
             :fixed="isMobile ? false : 'right'"
           >
             <template #default="{ row }">
-              <CopyableText :text="String(row.workerCode ?? '')" class="snapshot-copy-action">
-                <el-button type="primary" plain size="small" :icon="DocumentCopy">
-                  {{ t('schedulerSnapshot.actionCopyCode') }}
-                </el-button>
-              </CopyableText>
+              <el-button
+                type="primary"
+                plain
+                size="small"
+                :icon="DocumentCopy"
+                @click="copyCode(String(row.workerCode ?? ''))"
+              >
+                {{ t('schedulerSnapshot.actionCopyCode') }}
+              </el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -404,11 +386,11 @@
             v-if="!isMobile"
             prop="snapshotAt"
             :label="t('schedulerSnapshot.colTime')"
-            width="170"
+            width="148"
           />
           <el-table-column
             :label="t('schedulerSnapshot.colPolicyGroup')"
-            :min-width="isMobile ? 200 : 220"
+            :min-width="isMobile ? 160 : 176"
           >
             <template #default="{ row }">
               <div class="cell-stack">
@@ -435,54 +417,54 @@
             v-if="isMobile"
             prop="snapshotAt"
             :label="t('schedulerSnapshot.colTime')"
-            width="170"
+            width="148"
           />
           <el-table-column
             prop="activeJobs"
             :label="t('schedulerSnapshot.colActiveJobs')"
-            width="100"
+            width="76"
             align="right"
           />
           <el-table-column
             prop="activePartitions"
             :label="t('schedulerSnapshot.colActivePartitions')"
-            width="130"
+            width="86"
             align="right"
           />
           <el-table-column
             prop="effectiveJobCap"
             :label="t('schedulerSnapshot.colEffectiveJobCap')"
-            width="130"
+            width="92"
             align="right"
           />
           <el-table-column
             prop="maxJobsBase"
             :label="t('schedulerSnapshot.colMaxJobsBase')"
-            width="120"
+            width="88"
             align="right"
           />
           <el-table-column
             prop="burstLimit"
             :label="t('schedulerSnapshot.colBurstLimit')"
-            width="110"
+            width="76"
             align="right"
           />
           <el-table-column
             prop="groupActiveJobs"
             :label="t('schedulerSnapshot.colGroupActiveJobs')"
-            width="140"
+            width="92"
             align="right"
           />
           <el-table-column
             prop="groupMaxJobs"
             :label="t('schedulerSnapshot.colGroupMaxJobs')"
-            width="120"
+            width="84"
             align="right"
           />
           <el-table-column
             prop="onlineWorkers"
             :label="t('schedulerSnapshot.colOnlineWorkers')"
-            width="120"
+            width="86"
             align="right"
           />
         </el-table>
@@ -494,9 +476,16 @@
           @update:page-size="onDetailPageSizeChange"
         />
       </div>
+      <div
+        v-if="canReadWaits && activePanel === 'waits'"
+        id="snapshot-dependency-waits"
+        class="detail-pane"
+      >
+        <DependencyWaitPanel embedded />
+      </div>
     </SectionCard>
 
-    <DependencyWaitPanel id="snapshot-dependency-waits" class="mt" />
+    <DependencyWaitPanel v-if="canReadWaits && !snap" id="snapshot-dependency-waits" class="mt" />
   </PageContainer>
 </template>
 
@@ -504,14 +493,13 @@
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, nextTick, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { useRouter } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import { ElMessage } from 'element-plus'
   import { Copy as DocumentCopy, Pause, Play, RefreshCw as Refresh } from '@lucide/vue'
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import { fmtDatetime } from '@/utils/datetime'
   import {
     errorCorrelation,
-    panelDotClass,
     summarizeWorkerStates,
     tagTypeForKey,
   } from './schedulerSnapshotPresentation'
@@ -529,6 +517,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useResponsive } from '@/composables/useResponsive'
+  import { useCopy } from '@/composables/useCopy'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
@@ -537,7 +526,6 @@
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
-  import SnapshotKpiTab from './components/SnapshotKpiTab.vue'
   import SchedulerQueueTable from './components/SchedulerQueueTable.vue'
   import DependencyWaitPanel from './components/DependencyWaitPanel.vue'
   import type {
@@ -546,13 +534,16 @@
   } from '@/types/console-api'
 
   const { t } = useI18n({ useScope: 'global' })
+  const route = useRoute()
   const router = useRouter()
   const { canOpenPath } = useRouteAccess()
-  type PanelKey = 'policies' | 'queues' | 'workers' | 'history'
+  type PanelKey = 'policies' | 'queues' | 'workers' | 'history' | 'waits'
+  type KpiPanelKey = 'policies' | 'queues' | 'workers' | 'history'
   type KpiVariant = 'primary' | 'success' | 'warning' | 'info'
 
   const tenant = useTenantStore()
   const { isMobile } = useResponsive()
+  const { copy: copyCode } = useCopy()
   const snapshotScope = useTenantRequestScope()
   const { canManageSystem, hasPermission } = usePermission()
   const { writesFrozen } = useWriteAvailability()
@@ -566,22 +557,38 @@
   const loadError = ref(false)
   const loadErrorTrace = ref('')
   const lastSuccessfulAt = ref<string | null>(null)
-  const activePanel = ref<PanelKey>('policies')
-  const KPI_KEYS: PanelKey[] = ['policies', 'queues', 'workers', 'history']
   const workerStates = computed(() => summarizeWorkerStates(snap.value?.workers ?? []))
   const canReadWaits = computed(() =>
     [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN].some((role) =>
       hasPermission(role),
     ),
   )
+  const validPanels = new Set<PanelKey>(['policies', 'queues', 'workers', 'history', 'waits'])
+  function resolvePanelFromQuery(raw: unknown): PanelKey {
+    const value = typeof raw === 'string' ? (raw as PanelKey) : 'queues'
+    if (value === 'waits' && !canReadWaits.value) return 'queues'
+    return validPanels.has(value) ? value : 'queues'
+  }
+  const activePanel = ref<PanelKey>(resolvePanelFromQuery(route.query.tab))
 
-  function openSnapshotPanel(panel: PanelKey) {
+  watch(
+    () => route.query.tab,
+    (tab) => {
+      const next = resolvePanelFromQuery(tab)
+      if (next !== activePanel.value) activePanel.value = next
+    },
+  )
+  watch(activePanel, (tab) => {
+    const nextQuery: Record<string, unknown> = { ...route.query, tab }
+    if (tab !== 'waits') delete nextQuery.waitTab
+    if (route.query.tab !== tab || (tab !== 'waits' && route.query.waitTab)) {
+      void router.replace({ query: nextQuery as Record<string, string> })
+    }
+  })
+
+  function openSnapshotPanel(panel: KpiPanelKey) {
     activePanel.value = panel
     nextTick(() => document.getElementById(`snapshot-panel-${panel}`)?.scrollIntoView())
-  }
-
-  function openDependencyWaits() {
-    document.getElementById('snapshot-dependency-waits')?.scrollIntoView()
   }
 
   const snapshotFailed = ref(false)
@@ -591,23 +598,6 @@
     const lastSuccessfulTime = fmtDatetime(lastSuccessfulAt.value)
     return t('schedulerSnapshot.staleDescription', { time: lastSuccessfulTime })
   })
-
-  function onKpiKeydown(event: KeyboardEvent) {
-    let nextIndex = KPI_KEYS.indexOf(activePanel.value)
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown')
-      nextIndex = (nextIndex + 1) % KPI_KEYS.length
-    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp')
-      nextIndex = (nextIndex - 1 + KPI_KEYS.length) % KPI_KEYS.length
-    else if (event.key === 'Home') nextIndex = 0
-    else if (event.key === 'End') nextIndex = KPI_KEYS.length - 1
-    else return
-
-    event.preventDefault()
-    activePanel.value = KPI_KEYS[nextIndex]
-    requestAnimationFrame(() =>
-      document.getElementById(`snapshot-tab-${activePanel.value}`)?.focus(),
-    )
-  }
 
   const pageSize = ref(15)
   const pagePolicies = ref(1)
@@ -701,27 +691,6 @@
     pageWorkers.value = 1
     pageHistory.value = 1
   }
-
-  const activePanelTitle = computed(() => {
-    const m: Record<PanelKey, string> = {
-      policies: t('schedulerSnapshot.panelPolicies'),
-      queues: t('schedulerSnapshot.panelQueues'),
-      workers: t('schedulerSnapshot.panelWorkers'),
-      history: t('schedulerSnapshot.panelHistory'),
-    }
-    return m[activePanel.value]
-  })
-
-  const activeDotClass = computed(() => panelDotClass(activePanel.value))
-  const activePanelCount = computed(() => {
-    const m: Record<PanelKey, number> = {
-      policies: snap.value?.policies?.length ?? 0,
-      queues: snap.value?.queues?.length ?? 0,
-      workers: snap.value?.workers?.length ?? 0,
-      history: history.value.length,
-    }
-    return m[activePanel.value]
-  })
 
   async function loadAll(silent = false) {
     const scope = snapshotScope.begin()
@@ -828,32 +797,84 @@
 </script>
 
 <style scoped>
-  .snapshot-attention {
+  .snapshot-overview {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .snapshot-meta-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-md);
     flex-wrap: wrap;
-    margin-top: var(--space-md);
-    padding: var(--space-md);
-    background: var(--color-bg-subtle);
+    gap: 10px 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
+    background: var(--color-bg-card);
   }
-  .snapshot-attention p {
-    margin: var(--space-xs) 0 0;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-  }
-  .snapshot-attention__actions {
+
+  .snapshot-meta-bar__left,
+  .snapshot-meta-bar__right {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    gap: var(--space-sm);
+    gap: 8px;
   }
-  .snapshot-attention__actions :deep(.el-button + .el-button) {
-    margin-left: 0;
+
+  .snapshot-meta-bar__title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-text-primary);
   }
+
+  .snapshot-meta-bar__time {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--color-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .snapshot-health-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition:
+      border-color 0.14s ease,
+      background-color 0.14s ease,
+      color 0.14s ease;
+  }
+
+  .snapshot-health-chip:hover {
+    border-color: var(--color-border-strong, var(--color-border));
+    background: var(--color-bg-card);
+    color: var(--color-text-primary);
+  }
+
+  .snapshot-health-chip.is-danger {
+    border-color: var(--el-color-danger-light-5);
+    background: var(--el-color-danger-light-9);
+    color: var(--el-color-danger-dark-2);
+  }
+
+  .snapshot-health-chip.is-warning {
+    border-color: var(--el-color-warning-light-5);
+    background: var(--el-color-warning-light-9);
+    color: var(--el-color-warning-dark-2);
+  }
+
   .mt {
-    margin-top: 16px;
+    margin-top: 14px;
   }
 
   .snapshot-alert {
@@ -876,7 +897,7 @@
 
   .card-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-md);
     flex-wrap: wrap;
@@ -891,17 +912,10 @@
     color: var(--color-text-primary);
   }
 
-  .card-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-  }
-
   .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: var(--radius-content);
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-primary) 4%, transparent);
   }
 
@@ -918,10 +932,38 @@
     background: var(--color-text-tertiary);
   }
 
-  .kpis {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-md);
+  .snapshot-workbench {
+    margin-top: 12px;
+  }
+
+  .snapshot-primary-tabs :deep(.el-tabs__content) {
+    display: none !important;
+  }
+
+  .snapshot-primary-tabs :deep(.el-tabs__header) {
+    margin-bottom: 14px;
+  }
+
+  .snapshot-tab-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .snapshot-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
   }
 
   .detail-pane {
@@ -948,14 +990,22 @@
     color: var(--color-text-tertiary);
   }
 
+  @media (max-width: 1120px) {
+    .kpis--five {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   @media (max-width: 960px) {
-    .kpis {
+    .kpis,
+    .kpis--five {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (max-width: 520px) {
-    .kpis {
+    .kpis,
+    .kpis--five {
       grid-template-columns: 1fr;
     }
   }

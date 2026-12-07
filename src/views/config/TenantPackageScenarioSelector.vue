@@ -6,6 +6,8 @@
         <p>{{ t('tenantPackageImportWizard.templateScopeHint') }}</p>
       </div>
       <el-checkbox
+        class="scenario-template-control__all"
+        :class="{ 'is-all-checked': model.includes('ALL') }"
         :model-value="model.includes('ALL')"
         @change="(checked: unknown) => toggleAll(checked === true)"
       >
@@ -17,24 +19,34 @@
         v-for="group in groupedOptions"
         :key="group.key"
         class="scenario-template-control__group"
-        :class="{ 'scenario-template-control__group--other': group.key === 'other' }"
+        :class="{
+          'scenario-template-control__group--other': group.key === 'other',
+          'is-active': isGroupActive(group.options),
+        }"
       >
-        <el-checkbox
-          v-if="group.titleKey"
-          :model-value="isGroupChecked(group.options)"
-          :indeterminate="isGroupIndeterminate(group.options)"
-          :disabled="model.includes('ALL')"
-          @change="(checked: unknown) => toggleGroup(group.options, checked === true)"
-        >
-          {{ t(group.titleKey) }}
-        </el-checkbox>
-        <span v-else class="scenario-template-control__group-title">
-          {{ t('tenantPackageImportWizard.scenarioOther') }}
-        </span>
+        <div class="scenario-template-control__group-head">
+          <el-checkbox
+            v-if="group.titleKey"
+            class="scenario-template-control__group-check"
+            :model-value="isGroupChecked(group.options)"
+            :indeterminate="isGroupIndeterminate(group.options)"
+            :disabled="model.includes('ALL')"
+            @change="(checked: unknown) => toggleGroup(group.options, checked === true)"
+          >
+            {{ t(group.titleKey) }}
+          </el-checkbox>
+          <span v-else class="scenario-template-control__group-title">
+            {{ t('tenantPackageImportWizard.scenarioOther') }}
+          </span>
+          <span class="scenario-template-control__group-count">
+            {{ selectedCount(group.options) }}/{{ group.options.length }}
+          </span>
+        </div>
         <div class="scenario-template-control__options">
           <el-checkbox
             v-for="option in group.options"
             :key="option.value"
+            class="scenario-template-control__chip"
             :model-value="isSelected(option.value)"
             :disabled="model.includes('ALL')"
             @change="(checked: unknown) => toggleScenario(option.value, checked === true)"
@@ -45,30 +57,35 @@
       </section>
     </div>
     <div class="scenario-template-control__download">
-      <el-button
-        class="scenario-template-control__button"
-        link
-        type="primary"
-        :icon="Download"
-        :loading="loading"
-        :disabled="model.length === 0"
-        @click="$emit('download', 'blank')"
-      >
-        {{ t('tenantPackageImportWizard.btnDownloadTemplate') }}
-      </el-button>
-      <el-button
-        class="scenario-template-control__button"
-        link
-        type="primary"
-        :icon="Download"
-        :disabled="loading || model.length === 0"
-        @click="$emit('download', 'sample')"
-      >
-        {{ t('tenantPackageImportWizard.btnDownloadSample') }}
-      </el-button>
-      <span v-if="model.length === 0" class="scenario-template-control__reason">
-        {{ t('tenantPackageImportWizard.downloadNeedsScope') }}
-      </span>
+      <div class="scenario-template-control__download-actions">
+        <el-button
+          class="scenario-template-control__button"
+          size="small"
+          type="primary"
+          plain
+          :icon="Download"
+          :loading="loading"
+          :disabled="model.length === 0"
+          @click="$emit('download', 'blank')"
+        >
+          {{ t('tenantPackageImportWizard.btnDownloadTemplate') }}
+        </el-button>
+        <el-button
+          class="scenario-template-control__button"
+          size="small"
+          plain
+          :icon="Download"
+          :disabled="loading || model.length === 0"
+          @click="$emit('download', 'sample')"
+        >
+          {{ t('tenantPackageImportWizard.btnDownloadSample') }}
+        </el-button>
+      </div>
+      <div class="scenario-template-control__reason-slot">
+        <span v-if="model.length === 0" class="scenario-template-control__reason">
+          {{ t('tenantPackageImportWizard.downloadNeedsScope') }}
+        </span>
+      </div>
     </div>
   </div>
 </template>
@@ -180,6 +197,15 @@
     return model.value.includes('ALL') || model.value.includes(scenario)
   }
 
+  function selectedCount(options: ScenarioOption[]) {
+    if (model.value.includes('ALL')) return options.length
+    return options.filter((option) => model.value.includes(option.value)).length
+  }
+
+  function isGroupActive(options: ScenarioOption[]) {
+    return selectedCount(options) > 0
+  }
+
   function isGroupChecked(options: ScenarioOption[]) {
     return (
       model.value.includes('ALL') || options.every((option) => model.value.includes(option.value))
@@ -208,7 +234,7 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 6px;
+    gap: 12px;
     width: 100%;
     min-width: 0;
     padding: 0;
@@ -216,11 +242,9 @@
 
   .scenario-template-control__heading {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--color-border-light);
   }
 
   .scenario-template-control__heading h3 {
@@ -232,100 +256,173 @@
   }
 
   .scenario-template-control__heading p {
-    margin: 3px 0 0;
+    margin: 2px 0 0;
     color: var(--color-text-tertiary);
     font-size: 12px;
     line-height: 1.45;
   }
 
+  .scenario-template-control__all {
+    flex-shrink: 0;
+    padding: 4px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-bg-subtle);
+    transition:
+      border-color 0.16s ease,
+      background-color 0.16s ease;
+  }
+
+  .scenario-template-control__all.is-all-checked {
+    border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
+  }
+
   .scenario-template-control__groups {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-    gap: 4px 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 10px;
   }
 
   .scenario-template-control__group {
     min-width: 0;
-    padding: 5px 0 8px;
-    border-bottom: 1px solid var(--color-border-light);
+    padding: 10px 12px 12px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--color-bg-subtle);
+    transition: border-color 0.16s ease;
+  }
+
+  .scenario-template-control__group.is-active {
+    border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border-light));
   }
 
   .scenario-template-control__group--other {
     grid-column: 1 / -1;
   }
 
-  .scenario-template-control__options {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
-    gap: 2px 4px;
-    padding-top: 4px;
+  .scenario-template-control__group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--color-border-light);
   }
 
-  .scenario-template-control__group--other .scenario-template-control__options {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
-  }
-
-  .scenario-template-control:lang(en)
-    .scenario-template-control__group--other
-    .scenario-template-control__options {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  .scenario-template-control__group-check :deep(.el-checkbox__label) {
+    color: var(--color-text-primary);
+    font-size: 13px;
+    font-weight: 600;
   }
 
   .scenario-template-control__group-title {
-    display: block;
-    margin-bottom: 4px;
-    color: var(--color-text-secondary);
-    font-size: 12px;
+    color: var(--color-text-primary);
+    font-size: 13px;
     font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .scenario-template-control__group-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+  }
+
+  .scenario-template-control__options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .scenario-template-control :deep(.el-checkbox) {
     min-width: 0;
     height: auto;
     margin-right: 0;
-    min-height: 28px;
     white-space: normal;
   }
 
-  /* 模板范围是勾选清单：不画格子边框，选中项只加深文字，避免像一排输入框 */
-  .scenario-template-control__options :deep(.el-checkbox) {
-    width: 100%;
-    min-height: var(--control-height-sm);
+  /* 子项以轻胶囊承载，选中态淡主色高亮，层级清晰且与父级分组头拉开对比 */
+  .scenario-template-control__options :deep(.el-checkbox.scenario-template-control__chip) {
+    padding: 5px 10px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 6px;
+    background: var(--color-bg-card);
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
   }
 
+  .scenario-template-control__options
+    :deep(.el-checkbox.scenario-template-control__chip:not(.is-disabled):hover) {
+    border-color: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+  }
+
+  .scenario-template-control__options
+    :deep(.el-checkbox.scenario-template-control__chip.is-checked) {
+    border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 9%, var(--color-bg-card));
+  }
+
+  /* 选中态仅变色不改字重，避免文字略微加宽触发 flex-wrap 换行抖动 */
   .scenario-template-control__options :deep(.el-checkbox.is-checked .el-checkbox__label) {
-    color: var(--color-text-primary);
-    font-weight: 500;
+    color: var(--color-primary-text);
   }
 
   .scenario-template-control__download {
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  .scenario-template-control__download-actions {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 4px 10px;
+    gap: 8px;
+  }
+
+  /* 固定提示位高度，勾选/取消勾选时下方区域与底部分页不上下跳动 */
+  .scenario-template-control__reason-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 18px;
+    line-height: 18px;
   }
 
   .scenario-template-control__reason {
     color: var(--color-text-tertiary);
     font-size: var(--font-size-xs);
+    line-height: 18px;
   }
 
   .scenario-template-control__options :deep(.el-checkbox.is-disabled) {
     cursor: not-allowed;
+    opacity: 0.72;
   }
 
   .scenario-template-control :deep(.el-checkbox__label) {
+    padding-left: 6px;
+    font-size: 12.5px;
     white-space: normal;
     overflow-wrap: anywhere;
     line-height: 1.35;
   }
 
   .scenario-template-control :deep(.el-checkbox__inner) {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     background: var(--color-bg-card);
-    border-color: color-mix(in srgb, var(--color-text-secondary) 70%, transparent);
+    border-color: color-mix(in srgb, var(--color-text-secondary) 60%, transparent);
     border-radius: 4px;
   }
 
@@ -339,17 +436,6 @@
 
   .scenario-template-control :deep(.el-checkbox__input.is-checked .el-checkbox__inner::after) {
     top: 2px;
-    left: 5px;
-  }
-
-  .scenario-template-control :deep(.el-button.scenario-template-control__button) {
-    justify-content: flex-start;
-    align-self: center;
-    width: auto;
-    min-height: 34px;
-    margin: 0;
-    padding: 0 12px;
-    border-radius: var(--radius-input);
-    font-weight: 600;
+    left: 4.5px;
   }
 </style>

@@ -29,16 +29,17 @@
         maxlength="6"
       />
     </div>
-    <div class="cnb-preview" :class="{ 'cnb-preview--err': !ok && biz }">
-      <span class="cnb-preview__label">{{ t('codeNameBuilder.previewLabel') }}:</span>
-      <code>{{ finalCode || '—' }}</code>
-      <span v-if="!ok && biz" class="cnb-preview__err">{{ errMsg }}</span>
+    <div class="cnb-meta">
+      <div class="cnb-preview" :class="{ 'cnb-preview--err': !ok && biz }">
+        <span class="cnb-preview__label">{{ t('codeNameBuilder.previewLabel') }}:</span>
+        <code>{{ finalCode || '—' }}</code>
+        <span v-if="!ok && biz" class="cnb-preview__err">{{ errMsg }}</span>
+      </div>
+      <div v-if="similar.length > 0" class="cnb-similar">
+        <span>{{ t('codeNameBuilder.existingPrefix', { list: similarCodeSummary }) }}</span>
+      </div>
+      <div v-else class="cnb-hint">{{ t('codeNameBuilder.bizHint') }}</div>
     </div>
-    <div v-if="similar.length > 0" class="cnb-similar">
-      {{ t('codeNameBuilder.bizHint') }}
-      <span>{{ t('codeNameBuilder.existingPrefix', { list: similarCodeSummary }) }}</span>
-    </div>
-    <div v-else class="cnb-hint">{{ t('codeNameBuilder.bizHint') }}</div>
   </div>
 </template>
 
@@ -146,25 +147,31 @@
 <style scoped>
   .code-name-builder {
     width: 100%;
+    min-width: 0;
   }
   .cnb-row {
     display: flex;
     align-items: center;
-    gap: 4px;
-  }
-  .cnb-domain {
-    width: 140px;
-    flex-shrink: 0;
-  }
-  .cnb-biz {
-    flex: 1;
+    gap: 6px;
+    width: 100%;
     min-width: 0;
   }
-  .cnb-version {
-    width: 100px;
-    flex-shrink: 0;
+  /* 覆盖弹窗/抽屉表单全局 .el-select/.el-input { width: 100% }，防止三段拼接把右侧控件顶出弹窗产生横向滚动条 */
+  .cnb-row :deep(.cnb-domain.el-select) {
+    flex: 0 0 152px;
+    width: 152px !important;
+  }
+  .cnb-row :deep(.cnb-biz.el-input) {
+    flex: 1 1 0;
+    width: auto !important;
+    min-width: 0;
+  }
+  .cnb-row :deep(.cnb-version.el-input) {
+    flex: 0 0 96px;
+    width: 96px !important;
   }
   .cnb-sep {
+    flex-shrink: 0;
     color: var(--color-text-tertiary);
     font-weight: 600;
     user-select: none;
@@ -177,12 +184,13 @@
       gap: var(--space-sm);
     }
 
-    .cnb-domain,
-    .cnb-version {
-      width: 100%;
+    .cnb-row :deep(.cnb-domain.el-select),
+    .cnb-row :deep(.cnb-biz.el-input),
+    .cnb-row :deep(.cnb-version.el-input) {
+      width: 100% !important;
     }
 
-    .cnb-version {
+    .cnb-row :deep(.cnb-version.el-input) {
       grid-column: 1 / -1;
     }
 
@@ -190,12 +198,19 @@
       display: none;
     }
   }
-  .cnb-preview {
-    margin-top: 6px;
-    font-size: 12px;
+  .cnb-meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-top: 6px;
+  }
+  .cnb-preview {
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .cnb-preview__label {
     color: var(--color-text-tertiary);
@@ -214,7 +229,6 @@
   }
   .cnb-hint,
   .cnb-similar {
-    margin-top: 4px;
     font-size: 12px;
     color: var(--color-text-tertiary);
   }

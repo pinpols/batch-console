@@ -1,7 +1,6 @@
 <template>
   <PageContainer>
     <PageHeader compact />
-    <RelatedPageLinks :paths="['/reports']" />
 
     <el-tabs v-model="activeTab" class="pill-tabs">
       <el-tab-pane
@@ -30,7 +29,6 @@
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
-  import RelatedPageLinks from '@/components/common/RelatedPageLinks.vue'
   import { useRouteTab } from '@/composables/useRouteTab'
   import UsageSummary from './UsageSummary.vue'
   import CapacityProfile from '@/views/ops/CapacityProfile.vue'

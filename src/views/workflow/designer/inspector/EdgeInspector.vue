@@ -213,8 +213,15 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-top: 1px solid var(--color-border-light);
-    padding-top: 10px;
+    gap: 12px;
+    min-height: var(--control-height-sm, 32px);
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-input);
+    background: var(--color-bg-card);
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+    color: var(--color-text-primary);
   }
   .edge-inspector__endpoint {
     text-align: center;
@@ -243,8 +250,11 @@
   }
 
   .edge-inspector__disabled-hint {
-    margin-left: 8px;
+    display: block;
+    margin-top: 6px;
+    padding-left: 2px;
     color: var(--color-warning);
     font-size: var(--font-size-xs);
+    line-height: 1.5;
   }
 </style>

@@ -51,7 +51,12 @@
           />
         </el-form-item>
         <el-form-item :label="t('queueConfig.fieldCatchUpMaxDays')">
-          <el-input-number v-model="calendarForm.catchUpMaxDays" :min="0" :max="INT32_MAX" />
+          <el-input-number
+            v-model="calendarForm.catchUpMaxDays"
+            :min="0"
+            :max="INT32_MAX"
+            controls-position="right"
+          />
         </el-form-item>
       </FormSection>
     </el-form>

@@ -1,9 +1,13 @@
 <template>
+  <!-- 在聚合中心页（如平台设置）内作为子页渲染时，将主操作按钮统一 Teleport 到中心页右上角，不重复占行 -->
+  <Teleport v-if="teleportToHub && hubActionsTarget && $slots.actions" :to="hubActionsTarget">
+    <slot name="actions" />
+  </Teleport>
   <!--
     hideDuplicateTitle 模式下:全局顶栏已经显示标题,本组件只剩描述 / 操作按钮。
     去掉 .app-surface(卡片阴影)+ 缩小内边距,避免"卡片套卡片"的视觉层叠。
   -->
-  <section class="page-header">
+  <section v-else-if="!teleportToHub" class="page-header">
     <div class="page-header__left">
       <div>
         <h1 class="title">{{ displayTitle }}</h1>
@@ -43,11 +47,12 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, inject, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { ArrowLeft, ArrowRight } from '@lucide/vue'
   import { pageTitleKey } from '@/constants/pageMeta'
+  import { PAGE_HEADER_HUB_ACTIONS_KEY } from './pageHeaderHubContext'
 
   const { t } = useI18n({ useScope: 'global' })
 
@@ -71,13 +76,19 @@
        * 这里视觉隐藏标题，只保留页面说明/操作区；详情返回页仍显示。
        */
       showTitle?: boolean
+      /** 聚合中心页宿主自身传 true，避免把自身也当作子页吞掉 */
+      hubHost?: boolean
     }>(),
     {
       compact: undefined,
       toolbar: true,
       showDescription: true,
+      hubHost: false,
     },
   )
+
+  const hubActionsTarget = inject(PAGE_HEADER_HUB_ACTIONS_KEY, null)
+  const teleportToHub = computed(() => !props.hubHost && hubActionsTarget != null)
 
   const router = useRouter()
   const route = useRoute()

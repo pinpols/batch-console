@@ -1,7 +1,9 @@
 <template>
-  <div class="form-section">
-    <div class="section-title">{{ t('fileTemplateList.sectionFormat') }}</div>
-    <el-form-item :label="t('fileTemplateList.fieldFileFormatType')">
+  <FormSection :title="t('fileTemplateList.sectionFormat')" :columns="3">
+    <el-form-item
+      :class="{ 'form-block__span-2': fileFormatType !== 'DELIMITED' }"
+      :label="t('fileTemplateList.fieldFileFormatType')"
+    >
       <MetaSelect
         v-model="fileFormatType"
         enum-key="fileTemplateFormat"
@@ -11,13 +13,13 @@
     </el-form-item>
     <template v-if="fileFormatType === 'DELIMITED'">
       <el-form-item :label="t('fileTemplateList.fieldDelimiter')">
-        <el-input v-model="delimiter" class="form-control--short" maxlength="8" />
+        <el-input v-model="delimiter" maxlength="8" />
       </el-form-item>
       <el-form-item :label="t('fileTemplateList.fieldLineSeparator')">
-        <el-input v-model="lineSeparator" class="form-control--short" maxlength="16" />
+        <el-input v-model="lineSeparator" maxlength="16" />
       </el-form-item>
     </template>
-    <el-form-item>
+    <div class="form-block__full format-advanced-toggle">
       <el-button
         type="primary"
         link
@@ -26,23 +28,24 @@
       >
         {{ showAdvanced ? t('fileTemplateList.hideAdvanced') : t('fileTemplateList.showAdvanced') }}
       </el-button>
-    </el-form-item>
+    </div>
     <template v-if="showAdvanced">
       <el-form-item :label="t('fileTemplateList.fieldCharset')">
-        <el-input v-model="charset" class="form-control--short" maxlength="32" />
+        <el-input v-model="charset" maxlength="32" />
       </el-form-item>
       <el-form-item :label="t('fileTemplateList.fieldTargetCharset')">
-        <el-input v-model="targetCharset" class="form-control--short" maxlength="32" />
+        <el-input v-model="targetCharset" maxlength="32" />
       </el-form-item>
       <el-form-item :label="t('fileTemplateList.fieldWithBom')">
-        <el-checkbox v-model="withBom" />
+        <el-switch v-model="withBom" />
       </el-form-item>
     </template>
-  </div>
+  </FormSection>
 </template>
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
+  import FormSection from '@/components/common/FormSection.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
 
   const { t } = useI18n({ useScope: 'global' })
@@ -54,3 +57,11 @@
   const withBom = defineModel<boolean>('withBom', { required: true })
   const showAdvanced = defineModel<boolean>('showAdvanced', { required: true })
 </script>
+
+<style scoped>
+  .format-advanced-toggle {
+    display: flex;
+    align-items: center;
+    margin-top: -4px;
+  }
+</style>

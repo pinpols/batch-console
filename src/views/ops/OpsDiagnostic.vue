@@ -138,110 +138,154 @@
             </el-tooltip>
           </footer>
         </article>
+
+        <!-- 取证包导出卡片：融入诊断卡片网格，与补救卡片视觉统一 -->
+        <article
+          v-if="canExportForensics"
+          id="forensic-export-card"
+          class="diag-card diag-card--warning forensic-export"
+        >
+          <header class="diag-card__head">
+            <span class="diag-card__icon diag-card__icon--warning">
+              <el-icon><FileArchive /></el-icon>
+            </span>
+            <div class="diag-card__title">
+              <h3>{{ t('opsDiagnostic.forensicTitle') }}</h3>
+              <p>{{ t('opsDiagnostic.forensicDescription') }}</p>
+            </div>
+          </header>
+
+          <div class="diag-card__meta">
+            <el-tag size="small" effect="plain" type="warning">
+              {{ t('opsDiagnostic.forensicAdminOnly') }}
+            </el-tag>
+            <el-tag v-if="tenant.tenantId" size="small" effect="plain" type="info">
+              {{ t('opsDiagnostic.forensicTenant') }}: {{ tenant.tenantId }}
+            </el-tag>
+          </div>
+
+          <div class="diag-card__hint diag-card__hint--warning">
+            <el-icon><Warning /></el-icon>
+            <span>{{ t('opsDiagnostic.forensicSensitiveDataNotice') }}</span>
+          </div>
+
+          <el-form label-position="top" size="small" class="forensic-export__form" @submit.prevent>
+            <el-form-item :label="t('opsDiagnostic.forensicDateFrom')">
+              <el-date-picker
+                v-model="forensicDateFrom"
+                type="date"
+                value-format="YYYY-MM-DD"
+                :placeholder="t('opsDiagnostic.forensicDatePlaceholder')"
+                :disabled="forensicPending || forensicDownloading"
+              />
+            </el-form-item>
+            <el-form-item :label="t('opsDiagnostic.forensicDateTo')">
+              <el-date-picker
+                v-model="forensicDateTo"
+                type="date"
+                value-format="YYYY-MM-DD"
+                :placeholder="t('opsDiagnostic.forensicDatePlaceholder')"
+                :disabled="forensicPending || forensicDownloading"
+              />
+            </el-form-item>
+            <el-form-item
+              class="forensic-export__codes"
+              :label="t('opsDiagnostic.forensicJobCodes')"
+            >
+              <el-input
+                v-model="forensicJobCodeText"
+                type="textarea"
+                :rows="2"
+                :placeholder="t('opsDiagnostic.forensicJobCodesPlaceholder')"
+                :disabled="forensicPending || forensicDownloading"
+              />
+            </el-form-item>
+          </el-form>
+
+          <p v-if="forensicValidationKey" class="forensic-export__validation" role="alert">
+            {{ t(`opsDiagnostic.${forensicValidationKey}`) }}
+          </p>
+          <el-alert
+            v-if="forensicErrorKey"
+            class="forensic-export__error"
+            type="error"
+            :closable="false"
+            show-icon
+            :title="t(`opsDiagnostic.${forensicErrorKey}`)"
+          />
+
+          <footer class="diag-card__action forensic-export__actions">
+            <el-button
+              type="warning"
+              plain
+              size="small"
+              :icon="FileArchive"
+              :loading="forensicPending"
+              :disabled="
+                writesFrozen || !tenant.tenantId || !!forensicValidationKey || forensicDownloading
+              "
+              @click="submitForensicExport"
+            >
+              {{ t('opsDiagnostic.forensicCreate') }}
+            </el-button>
+            <el-button
+              v-if="forensicExport"
+              type="primary"
+              plain
+              size="small"
+              :icon="Download"
+              :loading="forensicDownloading"
+              :disabled="forensicExport.status !== 'COMPLETED' || !forensicExport.sha256"
+              @click="downloadForensicBundle"
+            >
+              {{ t('opsDiagnostic.forensicDownload') }}
+            </el-button>
+          </footer>
+
+          <div v-if="forensicExport" class="diag-card__result forensic-export__result">
+            <table class="diag-mini-table">
+              <tbody>
+                <tr>
+                  <th>{{ t('opsDiagnostic.forensicExportId') }}</th>
+                  <td class="mono">{{ forensicExport.exportId }}</td>
+                </tr>
+                <tr>
+                  <th>{{ t('opsDiagnostic.forensicStatus') }}</th>
+                  <td>{{ forensicStatusLabel }}</td>
+                </tr>
+                <tr>
+                  <th>{{ t('opsDiagnostic.forensicFileSize') }}</th>
+                  <td class="num">{{ forensicSizeText }}</td>
+                </tr>
+                <tr>
+                  <th>{{ t('opsDiagnostic.forensicSha256') }}</th>
+                  <td>
+                    <code>{{ forensicExport.sha256 || '—' }}</code>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
       </div>
     </div>
-
-    <section v-if="canExportForensics" class="forensic-export">
-      <header class="forensic-export__header">
-        <div>
-          <h3>{{ t('opsDiagnostic.forensicTitle') }}</h3>
-          <p>{{ t('opsDiagnostic.forensicDescription') }}</p>
-        </div>
-        <el-tag type="warning" effect="plain">{{ t('opsDiagnostic.forensicAdminOnly') }}</el-tag>
-      </header>
-      <el-alert
-        :title="t('opsDiagnostic.forensicSensitiveDataNotice')"
-        type="warning"
-        :closable="false"
-        show-icon
-      />
-      <el-form label-position="top" class="forensic-export__form">
-        <el-form-item :label="t('opsDiagnostic.forensicTenant')">
-          <el-input :model-value="tenant.tenantId" disabled />
-        </el-form-item>
-        <el-form-item :label="t('opsDiagnostic.forensicDateFrom')">
-          <el-date-picker
-            v-model="forensicDateFrom"
-            type="date"
-            value-format="YYYY-MM-DD"
-            :placeholder="t('opsDiagnostic.forensicDatePlaceholder')"
-            :disabled="forensicPending || forensicDownloading"
-          />
-        </el-form-item>
-        <el-form-item :label="t('opsDiagnostic.forensicDateTo')">
-          <el-date-picker
-            v-model="forensicDateTo"
-            type="date"
-            value-format="YYYY-MM-DD"
-            :placeholder="t('opsDiagnostic.forensicDatePlaceholder')"
-            :disabled="forensicPending || forensicDownloading"
-          />
-        </el-form-item>
-        <el-form-item :label="t('opsDiagnostic.forensicJobCodes')">
-          <el-input
-            v-model="forensicJobCodeText"
-            type="textarea"
-            :rows="2"
-            :placeholder="t('opsDiagnostic.forensicJobCodesPlaceholder')"
-            :disabled="forensicPending || forensicDownloading"
-          />
-        </el-form-item>
-      </el-form>
-      <p v-if="forensicValidationKey" class="forensic-export__validation" role="alert">
-        {{ t(`opsDiagnostic.${forensicValidationKey}`) }}
-      </p>
-      <el-alert
-        v-if="forensicErrorKey"
-        class="forensic-export__error"
-        type="error"
-        :closable="false"
-        show-icon
-        :title="t(`opsDiagnostic.${forensicErrorKey}`)"
-      />
-      <div class="forensic-export__actions">
-        <el-button
-          type="warning"
-          :loading="forensicPending"
-          :disabled="
-            writesFrozen || !tenant.tenantId || !!forensicValidationKey || forensicDownloading
-          "
-          @click="submitForensicExport"
-        >
-          {{ t('opsDiagnostic.forensicCreate') }}
-        </el-button>
-      </div>
-      <el-descriptions v-if="forensicExport" class="forensic-export__result" :column="2" border>
-        <el-descriptions-item :label="t('opsDiagnostic.forensicExportId')">
-          {{ forensicExport.exportId }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('opsDiagnostic.forensicStatus')">
-          {{ forensicStatusLabel }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('opsDiagnostic.forensicFileSize')">
-          {{ forensicSizeText }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('opsDiagnostic.forensicSha256')" :span="2">
-          <code>{{ forensicExport.sha256 || '—' }}</code>
-        </el-descriptions-item>
-      </el-descriptions>
-      <div v-if="forensicExport" class="forensic-export__actions">
-        <el-button
-          type="primary"
-          plain
-          :loading="forensicDownloading"
-          :disabled="forensicExport.status !== 'COMPLETED' || !forensicExport.sha256"
-          @click="downloadForensicBundle"
-        >
-          {{ t('opsDiagnostic.forensicDownload') }}
-        </el-button>
-      </div>
-    </section>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
-  import { computed, h, onMounted, reactive, ref, watch, type Component } from 'vue'
+  import {
+    computed,
+    h,
+    inject,
+    nextTick,
+    onMounted,
+    reactive,
+    ref,
+    watch,
+    type Component,
+  } from 'vue'
+  import { routeLocationKey } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { confirmDanger } from '@/composables/useDangerConfirm'
@@ -251,6 +295,8 @@
     Cpu,
     BarChart3 as DataAnalysis,
     Trash2 as Delete,
+    Download,
+    FileArchive,
     Info as InfoFilled,
     Lock,
     MessageSquare as MessageBox,
@@ -874,9 +920,26 @@
     }
   }
 
+  const injectedRoute = inject(routeLocationKey, null)
+
+  function scrollToForensicIfRequested() {
+    if (injectedRoute?.query.section === 'forensic') {
+      void nextTick(() =>
+        document
+          .getElementById('forensic-export-card')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+      )
+    }
+  }
+
+  if (injectedRoute) {
+    watch(() => injectedRoute.query.section, scrollToForensicIfRequested)
+  }
+
   // 进页面并发预热所有卡，避免用户手动逐个点"加载"
   onMounted(() => {
     void Promise.all(diagCards.value.map((c) => c.run().catch(() => undefined)))
+    scrollToForensicIfRequested()
   })
 </script>
 
@@ -968,6 +1031,11 @@
     background: color-mix(in srgb, var(--color-danger) 3%, var(--color-bg-card) 97%);
   }
 
+  .diag-card--warning {
+    border-color: color-mix(in srgb, var(--color-warning) 28%, var(--color-border) 72%);
+    background: color-mix(in srgb, var(--color-warning) 3%, var(--color-bg-card) 97%);
+  }
+
   .diag-card__head {
     display: flex;
     gap: 10px;
@@ -991,6 +1059,12 @@
     background: color-mix(in srgb, var(--color-danger) 12%, var(--color-bg-card) 88%);
     border-color: color-mix(in srgb, var(--color-danger) 22%, var(--color-border) 78%);
     color: var(--color-danger);
+  }
+
+  .diag-card__icon--warning {
+    background: color-mix(in srgb, var(--color-warning) 14%, var(--color-bg-card) 86%);
+    border-color: color-mix(in srgb, var(--color-warning) 26%, var(--color-border) 74%);
+    color: var(--color-warning);
   }
 
   .diag-card__icon :deep(svg) {
@@ -1120,42 +1194,33 @@
     color: var(--color-text-tertiary);
   }
 
-  .forensic-export {
-    display: grid;
-    gap: 14px;
-    margin-top: 20px;
-    padding: 18px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    background: var(--color-bg-card);
+  .diag-card__hint--warning {
+    background: color-mix(in srgb, var(--color-warning) 7%, transparent);
+    border-left-color: color-mix(in srgb, var(--color-warning) 55%, transparent);
   }
 
-  .forensic-export__header,
-  .forensic-export__actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .forensic-export__header h3 {
-    margin: 0;
-    font-size: 15px;
-  }
-
-  .forensic-export__header p {
-    margin: 5px 0 0;
-    color: var(--color-text-secondary);
-    font-size: 12px;
+  .diag-card__hint--warning .el-icon {
+    color: var(--color-warning);
   }
 
   .forensic-export__form {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
   }
 
-  .forensic-export__form :deep(.el-form-item:last-child) {
+  .forensic-export__form :deep(.el-form-item) {
+    margin-bottom: 0;
+    min-width: 0;
+  }
+
+  .forensic-export__form :deep(.el-form-item__label) {
+    font-size: 12px;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+
+  .forensic-export__codes {
     grid-column: 1 / -1;
   }
 
@@ -1164,13 +1229,19 @@
   }
 
   .forensic-export__validation {
-    margin: -8px 0 0;
+    margin: 0;
     color: var(--color-danger);
     font-size: 12px;
   }
 
+  .forensic-export__result th {
+    width: 84px;
+    white-space: nowrap;
+  }
+
   .forensic-export__result code {
     overflow-wrap: anywhere;
+    font-size: 11.5px;
   }
 
   @media (max-width: 640px) {
@@ -1180,10 +1251,6 @@
 
     .forensic-export__form {
       grid-template-columns: 1fr;
-    }
-
-    .forensic-export__header {
-      align-items: flex-start;
     }
   }
 </style>

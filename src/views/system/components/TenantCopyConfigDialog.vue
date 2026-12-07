@@ -206,7 +206,7 @@
               }}
             </el-tag>
             <el-tag v-else type="warning">{{ t('tenantCopyConfigDialog.recoveryUnknown') }}</el-tag>
-            <pre v-if="target.result">{{ JSON.stringify(target.result, null, 2) }}</pre>
+            <JsonPreview v-if="target.result" :data="target.result" />
           </div>
         </template>
       </div>
@@ -450,6 +450,7 @@
 <script setup lang="ts">
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import JsonPreview from '@/components/common/JsonPreview.vue'
   import StepActionFooter from '@/components/common/StepActionFooter.vue'
   import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
