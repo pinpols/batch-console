@@ -198,7 +198,7 @@
 
 <script setup lang="ts">
   defineProps<{ embedded?: boolean }>()
-  import { reactive, ref, watch } from 'vue'
+  import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { RouterLink, useRoute } from 'vue-router'
   import { ChartNoAxesCombined, FileClock } from '@lucide/vue'
