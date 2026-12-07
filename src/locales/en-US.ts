@@ -21,6 +21,7 @@ import onboardingCenter from './onboardingCenter.en-US.ts'
 import maintenance from './maintenance.en-US.ts'
 import maintenanceSettings from './maintenanceSettings.en-US.ts'
 import sidebarOperationalStatus from './sidebarOperationalStatus.en-US.ts'
+import workerFingerprintBoard from './workerFingerprintBoard.en-US.ts'
 
 import mobile from './mobile.en-US.ts'
 import iaCenters from './iaCenters.json' with { type: 'json' }
@@ -2212,8 +2213,23 @@ const messages: Messages = {
     fieldCatchUpPolicy: 'Catch-up policy',
     fieldCatchUpMaxDays: 'Catch-up max days',
     fieldBizDate: 'Business date',
+    fieldBizDates: 'Business dates (multi-select)',
+    fieldBizDatesPlaceholder: 'Select one or more dates',
+    holidayBatchHint: '{count} date(s) selected for batch import under the same day type',
+    holidayBatchSaveSuccess: 'Batch imported {count} holiday records',
     fieldDayType: 'Day type',
     fieldHolidayName: 'Holiday name',
+    windowOverlapTitle: 'Enabled windows 24h overlap',
+    windowOverlapEnabledCount: '{n} enabled',
+    windowOverlapConflictCount: '{n} overlap(s)',
+    windowOverlapNoConflict: 'No overlap',
+    windowOverlapGapCount: '{n} gap(s)',
+    windowOverlapMultiTzNote:
+      'Enabled windows span multiple timezones; tracks compare local 00:00–24:00 clocks',
+    windowOverlapCombinedLabel: 'Combined',
+    windowOverlapRangeTip: '{range} overlapping windows: {codes}',
+    windowOverlapDetails: 'Overlaps:',
+    windowOverlapAria: '{enabled} enabled windows with {overlaps} overlap(s) and {gaps} gap(s)',
   },
   quotaPanel: {
     sectionBasic: 'Basics',
@@ -2992,6 +3008,11 @@ const messages: Messages = {
     colValue: 'Value',
     colActions: 'Actions',
     actionEdit: 'Edit',
+    actionInlineEdit: 'Edit value inline',
+    inlineSave: 'Save change',
+    inlineCancel: 'Cancel editing',
+    inlineEditHint: 'Click to edit inline',
+    valueTooLong: 'Parameter value cannot exceed {max} characters',
     actionDelete: 'Delete',
     dialogCreateTitle: 'New parameter',
     dialogEditTitle: 'Edit parameter',
@@ -3254,6 +3275,13 @@ const messages: Messages = {
     revokeConsequence:
       'The key is invalidated immediately; SDK clients and CI/CD pipelines using it will receive 401 responses.',
     revokedToast: 'Revoked',
+    expiryBadgeExpired: 'Expired',
+    expiryBadgeToday: 'Expires <24h',
+    expiryBadgeDays: 'Expires in {days}d',
+    expirySummaryExpired: '{n} expired',
+    expirySummarySoon: '{n} expiring in 7d',
+    expiryFilterOnly: 'Expiring / expired only',
+    expiryFilterClear: 'Show all',
   },
   userBatch,
   userAccountList,
@@ -4374,42 +4402,7 @@ const messages: Messages = {
     heartbeatTitle: 'Task heartbeat / progress',
     heartbeatRaw: 'Show raw details',
   },
-  workerFingerprintBoard: {
-    summaryTitle: 'Rollout overview',
-    fingerprintTermTip:
-      'A worker fingerprint identifies a running worker by buildId and sdkVersion. Use it to track rollout share and locate heartbeat anomalies.',
-    colBuildIdTip:
-      'Build ID is the version identifier of the artifact the worker process runs; use it to tell new vs. old instances apart during a release.',
-    summaryTotalOnline: '{n} active workers',
-    summaryEmpty:
-      'No ONLINE workers right now. They will appear here automatically once a worker registers.',
-    summaryLoadError: 'Failed to load aggregated data, please retry.',
-    listTitle: 'Active workers',
-    listTotal: '{n} total',
-    listEmpty: 'No ONLINE / DRAINING workers for this tenant.',
-    loadError: 'Failed to load, please retry',
-    autoRefreshOn: 'Auto refresh · on',
-    autoRefreshOff: 'Auto refresh · off',
-    introTitle: 'Worker fingerprints',
-    introBody:
-      'Aggregates this tenant’s active workers by buildId and sdkVersion for rollout monitoring and heartbeat triage. Lists ONLINE / DRAINING workers only, capped at 200 rows.',
-    cardWorkers: 'Workers',
-    metricDominantBuild: 'Dominant build',
-    metricDominantBuildDesc: 'SDK {sdk}',
-    metricDrifted: 'Version drift',
-    metricDriftedDesc: 'Active workers outside the dominant fingerprint',
-    metricAvailability: 'Online / draining',
-    metricAvailabilityDesc: 'Current runtime availability',
-    metricVersions: 'Active fingerprints',
-    metricVersionsDesc: 'Build and SDK combinations',
-    dominantTag: 'Dominant',
-    colWorkerCode: 'Worker code',
-    colStatus: 'Status',
-    colBuildId: 'Build ID',
-    colSdkVersion: 'SDK version',
-    colPid: 'Process PID',
-    colHeartbeatAt: 'Last heartbeat',
-  },
+  workerFingerprintBoard,
   shardCatalogList: {
     sectionTitle: 'Shard catalog',
     total: '{n} shard(s)',
@@ -4459,6 +4452,12 @@ const messages: Messages = {
     deleteTitle: 'Unassign',
     deleteConfirm: 'Unassign the placement for tenant "{tenant}"? (falls back to hash routing)',
     deleteSuccess: 'Unassigned',
+    viewTable: 'Table',
+    viewSwimlane: 'Shard swimlanes',
+    viewSwitchAria: 'Switch placement view mode',
+    shardFilterAll: 'All shards',
+    shardTenantCount: '{n} tenant(s)',
+    swimlaneEmpty: 'No shard placements',
   },
   customTaskTypeList: {
     sectionTitle: 'Registered task types',

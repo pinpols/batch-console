@@ -65,6 +65,8 @@ function render() {
         PageHeader: true,
         ElTabs: { name: 'ElTabs', template: '<div><slot /></div>' },
         ElTabPane: pass,
+        FilePipelineDispatchesTable: false,
+        FilePipelineErrorsTable: false,
         ProTable: table,
         ListPageQueryBar: { name: 'ListPageQueryBar', template: '<div><slot /></div>' },
         ElFormItem: pass,
