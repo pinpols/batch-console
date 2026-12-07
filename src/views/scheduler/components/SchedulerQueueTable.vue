@@ -3,7 +3,7 @@
     <template #empty>
       <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
     </template>
-    <el-table-column :label="t('schedulerSnapshot.colQueue')" :min-width="isMobile ? 200 : 280">
+    <el-table-column :label="t('schedulerSnapshot.colQueue')" :min-width="isMobile ? 160 : 168">
       <template #default="{ row }">
         <div class="cell-stack">
           <div class="cell-main">
@@ -23,19 +23,19 @@
         </div>
       </template>
     </el-table-column>
-    <el-table-column prop="fairShareWeight" :label="t('schedulerSnapshot.colWeight')" width="90" />
-    <el-table-column prop="activeJobs" :label="t('schedulerSnapshot.colActiveJobs')" width="110" />
+    <el-table-column prop="fairShareWeight" :label="t('schedulerSnapshot.colWeight')" width="58" />
+    <el-table-column prop="activeJobs" :label="t('schedulerSnapshot.colActiveJobs')" width="84" />
     <el-table-column
       prop="maxRunningJobs"
       :label="t('schedulerSnapshot.colMaxRunningJobs')"
-      width="150"
+      width="80"
     />
     <el-table-column
       prop="effectiveMaxRunningJobs"
       :label="t('schedulerSnapshot.colEffectiveMaxRunningJobs')"
-      width="190"
+      width="102"
     />
-    <el-table-column :label="t('schedulerSnapshot.partitionCapacity')" min-width="180">
+    <el-table-column :label="t('schedulerSnapshot.partitionCapacity')" min-width="116">
       <template #default="{ row }">
         <template v-if="queuePartitionCapacity(row.activePartitions, row.maxRunningPartitions)">
           <span>{{ row.activePartitions }} / {{ row.maxRunningPartitions }}</span>
@@ -49,38 +49,42 @@
         <span v-else>{{ t('schedulerSnapshot.partitionCapacityUnknown') }}</span>
       </template>
     </el-table-column>
-    <el-table-column prop="burstLimit" :label="t('schedulerSnapshot.colBurstLimit')" width="110" />
+    <el-table-column prop="burstLimit" :label="t('schedulerSnapshot.colBurstLimit')" width="78" />
     <el-table-column
       prop="quotaBurstRemaining"
       :label="t('schedulerSnapshot.colQuotaBurstRemaining')"
-      width="160"
+      width="78"
     />
     <el-table-column
       prop="quotaBurstPeakBorrowed"
       :label="t('schedulerSnapshot.colQuotaBurstPeakBorrowed')"
-      width="180"
+      width="102"
     />
     <el-table-column
       prop="groupSharedMaxRunningJobs"
       :label="t('schedulerSnapshot.colGroupSharedMax')"
-      width="130"
+      width="92"
     />
     <DatetimeColumn
       prop="quotaResetWindowExpiresAt"
       :label="t('schedulerSnapshot.colQuotaWindow')"
-      width="170"
+      width="124"
     />
     <el-table-column
       :label="t('schedulerSnapshot.colActions')"
-      width="140"
+      width="120"
       :fixed="isMobile ? false : 'right'"
     >
       <template #default="{ row }">
-        <CopyableText :text="String(row.queueCode ?? '')" class="snapshot-copy-action">
-          <el-button type="primary" plain size="small" :icon="DocumentCopy">
-            {{ t('schedulerSnapshot.actionCopyCode') }}
-          </el-button>
-        </CopyableText>
+        <el-button
+          type="primary"
+          plain
+          size="small"
+          :icon="DocumentCopy"
+          @click="copyCode(String(row.queueCode ?? ''))"
+        >
+          {{ t('schedulerSnapshot.actionCopyCode') }}
+        </el-button>
       </template>
     </el-table-column>
   </el-table>
@@ -103,6 +107,7 @@
   import type { ConsoleSchedulerQueueSnapshot } from '@/types/console-api'
   import { queuePartitionCapacity, tagTypeForKey } from '../schedulerSnapshotPresentation'
   import { useResponsive } from '@/composables/useResponsive'
+  import { useCopy } from '@/composables/useCopy'
 
   defineProps<{
     records: ConsoleSchedulerQueueSnapshot[]
@@ -117,6 +122,7 @@
   }>()
   const { t } = useI18n({ useScope: 'global' })
   const { isMobile } = useResponsive()
+  const { copy: copyCode } = useCopy()
 </script>
 
 <style scoped>

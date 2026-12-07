@@ -247,7 +247,7 @@ html.layout-shell-lock .layout-root > .layout-sidebar.el-aside {
   padding: 0 16px;
   border-radius: var(--radius-button);
   overflow: hidden;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--color-text-secondary);
   font-weight: 600;
@@ -260,6 +260,7 @@ html.layout-shell-lock .layout-root > .layout-sidebar.el-aside {
   user-select: none;
   transition:
     background-color var(--motion-duration-sm) var(--motion-ease-standard),
+    border-color var(--motion-duration-sm) var(--motion-ease-standard),
     color var(--motion-duration-sm) var(--motion-ease-standard);
 }
 
@@ -450,96 +451,93 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
   }
 }
 
+/* ── 全站分段胶囊统一规范：只使用 Element Plus 单一滑动底块 .el-segmented__item-selected，
+   不在 .el-segmented__item.is-selected 上叠第二层背景/边框，彻底消除滑块位移动画时的双层打架闪烁 ── */
+.el-segmented,
 .el-segmented.pill-segmented {
-  --el-segmented-item-selected-color: color-mix(
-    in srgb,
-    var(--color-primary) 96%,
-    var(--color-text-primary) 4%
-  );
+  --el-segmented-item-selected-color: var(--color-primary-text);
   --el-segmented-item-selected-bg-color: color-mix(
     in srgb,
-    var(--color-primary) 10%,
-    var(--color-bg-card) 90%
+    var(--color-primary) 13%,
+    var(--color-bg-card) 87%
   );
   --el-segmented-item-hover-bg-color: color-mix(
     in srgb,
-    var(--color-bg-card) 92%,
-    var(--color-bg-canvas) 8%
+    var(--color-text-primary) 5%,
+    transparent
   );
-  --el-segmented-bg-color: color-mix(in srgb, var(--color-bg-card) 90%, var(--color-bg-canvas) 10%);
-  --el-segmented-padding: 4px;
-  padding: 4px;
-  border: 1px solid color-mix(in srgb, var(--color-border-light) 70%, var(--color-border) 30%);
+  --el-segmented-bg-color: color-mix(in srgb, var(--color-bg-card) 82%, var(--color-bg-canvas) 18%);
+  --el-segmented-padding: 3px;
+  --el-border-radius-base: var(--radius-button);
+  padding: 3px;
+  border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 55%),
-    0 1px 2px rgb(15 23 42 / 6%);
+    0 1px 2px rgb(15 23 42 / 5%);
 }
 
-.pill-segmented .el-segmented__item {
-  min-height: var(--control-height-md);
-  height: var(--control-height-md);
-  line-height: var(--control-height-md);
-  padding: 0 12px;
+.el-segmented .el-segmented__item-selected {
+  border: 1px solid color-mix(in srgb, var(--color-primary) 26%, var(--color-border) 74%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 6%);
+  transition:
+    transform 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+    width 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.el-segmented .el-segmented__item {
+  min-height: 30px;
+  height: 30px;
+  line-height: 30px;
+  padding: 0 13px;
   border-radius: var(--radius-button);
   font-weight: 600;
   font-size: var(--font-size-sm);
-  letter-spacing: 0.1px;
+  letter-spacing: 0;
   color: var(--color-text-secondary);
+  background: transparent !important;
   border: 1px solid transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition:
-    box-shadow var(--motion-duration-md) var(--motion-ease-standard),
-    border-color var(--motion-duration-sm) var(--motion-ease-standard),
-    background-color var(--motion-duration-sm) var(--motion-ease-standard),
-    color var(--motion-duration-sm) var(--motion-ease-standard);
+  transition: color var(--motion-duration-sm) var(--motion-ease-standard);
 }
 
-.pill-segmented .el-segmented__item:hover {
+.el-segmented .el-segmented__item:not(.is-selected):not(.is-disabled):hover {
   color: var(--color-text-primary);
-  background-color: color-mix(in srgb, var(--color-bg-card) 92%, var(--color-bg-canvas) 8%);
-  border-color: color-mix(in srgb, var(--color-border) 82%, var(--color-primary) 18%);
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent) !important;
 }
 
-.pill-segmented .el-segmented__item.is-selected {
-  border-color: color-mix(in srgb, var(--color-primary) 24%, var(--color-border) 76%);
-  background-color: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card) 90%);
-  box-shadow: 0 0 0 1px rgb(15 23 42 / 3%);
+.el-segmented .el-segmented__item.is-selected {
+  color: var(--color-primary-text);
 }
 
-html.dark .pill-segmented {
+html.dark .el-segmented,
+html.dark .el-segmented.pill-segmented {
+  --el-segmented-item-selected-color: var(--color-primary-text);
+  --el-segmented-item-selected-bg-color: color-mix(
+    in srgb,
+    var(--color-primary) 18%,
+    var(--color-bg-card) 82%
+  );
+  --el-segmented-bg-color: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 8%),
-    0 1px 2px rgb(0 0 0 / 45%);
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 1px 2px rgb(0 0 0 / 40%);
 }
 
-.pill-segmented .el-segmented__item.is-selected:hover {
-  background-color: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg-card) 88%);
-  box-shadow: 0 0 0 1px rgb(15 23 42 / 4%);
-}
-
-html.dark .pill-segmented .el-segmented__item.is-selected {
-  background-color: color-mix(in srgb, var(--color-primary) 16%, var(--color-bg-card) 84%);
+html.dark .el-segmented .el-segmented__item-selected {
   border-color: color-mix(in srgb, var(--color-primary) 34%, var(--color-border) 66%);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 6%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 32%);
 }
 
-html.dark .pill-segmented .el-segmented__item:hover {
-  background-color: color-mix(in srgb, var(--color-bg-card) 86%, #ffffff 14%);
-  border-color: color-mix(in srgb, var(--color-border) 86%, #ffffff 14%);
-}
-
-html.dark .pill-segmented .el-segmented__item.is-selected:hover {
-  background-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-card) 82%);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 7%);
+html.dark .el-segmented .el-segmented__item:not(.is-selected):not(.is-disabled):hover {
+  background: color-mix(in srgb, #ffffff 8%, transparent) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pill-segmented .el-segmented__item,
-  .pill-segmented .el-segmented__item:hover,
-  .pill-segmented .el-segmented__item.is-selected {
+  .el-segmented .el-segmented__item-selected,
+  .el-segmented .el-segmented__item {
     transition: none;
   }
 }
@@ -1716,6 +1714,20 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
 /* 表格行：hover 背景平滑过渡(配合已有 --el-table-row-hover-bg-color) */
 .el-table__body tr.el-table__row {
   transition: background-color 0.14s ease;
+}
+
+/* 分页器页码与翻页按钮：悬停微亮 + 轻巧按压反馈 */
+.el-pagination .el-pager li,
+.el-pagination button {
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.12s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.el-pagination .el-pager li:not(.is-disabled):active,
+.el-pagination button:not(:disabled):active {
+  transform: scale(0.94);
 }
 
 /* 桌面端裸 el-table（SectionCard / 抽屉 / 弹层内未包 ProTable 的表格）统一现代圆角与清晰层次 */

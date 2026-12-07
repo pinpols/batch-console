@@ -118,6 +118,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useAuthStore } from '@/stores/auth'
+  import { COMMAND_SUB_ENTRIES } from '@/constants/commandSubEntries'
   import { parseCommandPaletteJump } from './commandPaletteJumps'
   import type {
     ConsoleFileRecordResponse,
@@ -153,7 +154,7 @@
     return path.split(/[?#]/, 1)[0] || path
   }
 
-  type PaletteSource = 'recent' | 'menu' | 'jump' | 'entity'
+  type PaletteSource = 'recent' | 'menu' | 'subentry' | 'jump' | 'entity'
 
   type PaletteItem = {
     key: string
@@ -295,6 +296,38 @@
     return out
   })
 
+  // 二级/三级页面子入口（带深链查询参数）：受父路由与角色权限双重过滤，支持中英文别名检索直达
+  const subEntryItems = computed((): Omit<PaletteItem, 'globalIndex'>[] => {
+    const out: Omit<PaletteItem, 'globalIndex'>[] = []
+    for (const entry of COMMAND_SUB_ENTRIES) {
+      if (!canOpenPath(entry.accessPath ?? entry.parentPath)) continue
+      if (
+        entry.authorities &&
+        entry.authorities.length > 0 &&
+        typeof auth.hasPermission === 'function' &&
+        !entry.authorities.some((role) => auth.hasPermission(role))
+      ) {
+        continue
+      }
+      const title = te(entry.titleKey) ? t(entry.titleKey) : entry.titleKey
+      const breadcrumb = entry.breadcrumbKeys
+        .map((key) => (te(key) ? t(key) : key))
+        .filter(Boolean)
+        .join(' › ')
+      out.push({
+        key: `subentry:${entry.id}`,
+        title,
+        subtitle: breadcrumb,
+        searchText: `${title} ${breadcrumb} ${entry.keywords.join(' ')}`,
+        meta: t('palette.metaSubEntry'),
+        path: entry.to,
+        sidebarHidden: false,
+        source: 'subentry' as const,
+      })
+    }
+    return out
+  })
+
   const jumpItems = computed((): Omit<PaletteItem, 'globalIndex'>[] => {
     const term = q.value.trim()
     const jump = parseCommandPaletteJump(term)
@@ -364,8 +397,15 @@
     const isJump = Boolean(parseCommandPaletteJump(rawTerm))
     if (term && isJump) {
       base.push(...jumpItems.value, ...recentItems.value, ...menuItems.value)
+    } else if (term) {
+      // 有搜索词时纳入子功能直达入口，支持搜别名（如 kafka、取证、webhook、分片）一键直达目标子 Tab
+      base.push(
+        ...entityItems.value,
+        ...recentItems.value,
+        ...menuItems.value,
+        ...subEntryItems.value,
+      )
     } else {
-      // 实体匹配排在 menu 前面:用户搜 jobCode/workflowCode 时希望优先看到真实数据
       base.push(...entityItems.value, ...recentItems.value, ...menuItems.value)
     }
 
@@ -401,11 +441,13 @@
     const entity = flatItems.value.filter((x) => x.source === 'entity')
     const rec = flatItems.value.filter((x) => x.source === 'recent')
     const menu = flatItems.value.filter((x) => x.source === 'menu')
+    const subentry = flatItems.value.filter((x) => x.source === 'subentry')
     return [
       { key: 'jump', title: t('palette.sectionJump'), items: jump },
       { key: 'entity', title: t('palette.sectionEntity'), items: entity },
       { key: 'recent', title: t('palette.sectionRecent'), items: rec },
       { key: 'menu', title: t('palette.sectionMenu'), items: menu },
+      { key: 'subentry', title: t('palette.sectionSubEntries'), items: subentry },
     ].filter((s) => s.items.length)
   })
 

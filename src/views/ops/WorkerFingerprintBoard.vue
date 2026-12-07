@@ -13,6 +13,17 @@
         </el-button>
       </template>
     </PageHeader>
+    <Teleport v-else-if="hubActionsTarget" :to="hubActionsTarget">
+      <el-switch
+        v-model="autoRefreshOn"
+        :active-text="t('workerFingerprintBoard.autoRefreshOn')"
+        :inactive-text="t('workerFingerprintBoard.autoRefreshOff')"
+        inline-prompt
+      />
+      <el-button :icon="Refresh" :loading="loading" @click="load">
+        {{ t('common.refresh') }}
+      </el-button>
+    </Teleport>
     <div v-else class="embedded-tab-actions">
       <el-switch
         v-model="autoRefreshOn"
@@ -198,7 +209,9 @@
 
 <script setup lang="ts">
   defineProps<{ embedded?: boolean }>()
-  import { ref, computed } from 'vue'
+  import { ref, computed, inject } from 'vue'
+  import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
+  const hubActionsTarget = inject(PAGE_HEADER_HUB_ACTIONS_KEY, null)
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh } from '@lucide/vue'
   import { ElMessage } from 'element-plus'

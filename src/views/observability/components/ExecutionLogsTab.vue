@@ -82,11 +82,11 @@
               :image-size="80"
             />
           </template>
-          <el-table-column prop="id" label="ID" width="80" />
+          <el-table-column prop="id" label="ID" width="68" />
           <el-table-column
             prop="operationType"
             :label="t('observability.execColOperationType')"
-            width="180"
+            width="136"
           >
             <template #default="{ row }">
               {{ resolveEnumLabel('operationType', row.operationType) }}
@@ -95,7 +95,7 @@
           <el-table-column
             prop="operationResult"
             :label="t('observability.execColResult')"
-            width="100"
+            width="84"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />
@@ -104,7 +104,7 @@
           <el-table-column
             prop="operatorId"
             :label="t('observability.execColOperator')"
-            width="140"
+            width="112"
             show-overflow-tooltip
           >
             <template #default="{ row }">
@@ -119,13 +119,13 @@
           <el-table-column
             prop="displaySummary"
             :label="t('observability.execColSummary')"
-            min-width="300"
+            min-width="200"
             show-overflow-tooltip
           />
           <el-table-column
             prop="traceId"
             :label="t('observability.execColTrace')"
-            width="220"
+            width="156"
             show-overflow-tooltip
           >
             <template #default="{ row }">

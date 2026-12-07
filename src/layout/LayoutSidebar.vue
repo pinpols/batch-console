@@ -71,23 +71,71 @@
               class="nav__subgroup-divider"
               role="separator"
             />
-            <RouterLink
-              v-for="item in section.items"
-              :key="item.path"
-              :to="item.path"
-              class="nav__item"
-              :class="{ 'is-active': activeMenu === item.path }"
-              :title="resolveItemTitle(item)"
-              @mouseenter="prefetchRouteComponent(item.path)"
-              @focus="prefetchRouteComponent(item.path)"
-            >
-              <el-icon v-if="item.icon" class="nav__icon">
-                <component :is="item.icon" />
-              </el-icon>
-              <span v-if="!app.sidebarCollapsed" class="nav__label">{{
-                resolveItemTitle(item)
-              }}</span>
-            </RouterLink>
+            <template v-for="item in section.items" :key="item.path">
+              <el-popover
+                v-if="visibleSubEntries(item.path).length > 1"
+                placement="right-start"
+                trigger="hover"
+                :show-after="160"
+                :hide-after="120"
+                :offset="8"
+                :width="216"
+                popper-class="nav-subflyout-popper"
+              >
+                <template #reference>
+                  <RouterLink
+                    :to="item.path"
+                    class="nav__item nav__item--hub"
+                    :class="{ 'is-active': activeMenu === item.path }"
+                    :title="resolveItemTitle(item)"
+                    @mouseenter="prefetchRouteComponent(item.path)"
+                    @focus="prefetchRouteComponent(item.path)"
+                  >
+                    <el-icon v-if="item.icon" class="nav__icon">
+                      <component :is="item.icon" />
+                    </el-icon>
+                    <span v-if="!app.sidebarCollapsed" class="nav__label">{{
+                      resolveItemTitle(item)
+                    }}</span>
+                    <el-icon v-if="!app.sidebarCollapsed" class="nav__hub-caret" aria-hidden="true">
+                      <ChevronRight />
+                    </el-icon>
+                  </RouterLink>
+                </template>
+                <div class="nav-subflyout">
+                  <div class="nav-subflyout__head">{{ resolveItemTitle(item) }}</div>
+                  <div class="nav-subflyout__list">
+                    <RouterLink
+                      v-for="sub in visibleSubEntries(item.path)"
+                      :key="sub.id"
+                      :to="sub.to"
+                      class="nav-subflyout__item"
+                      :class="{ 'is-active': isSubEntryActive(sub) }"
+                      @mouseenter="prefetchRouteComponent(sub.parentPath)"
+                    >
+                      <span class="nav-subflyout__dot" aria-hidden="true" />
+                      <span class="nav-subflyout__label">{{ resolveSubEntryTitle(sub) }}</span>
+                    </RouterLink>
+                  </div>
+                </div>
+              </el-popover>
+              <RouterLink
+                v-else
+                :to="item.path"
+                class="nav__item"
+                :class="{ 'is-active': activeMenu === item.path }"
+                :title="resolveItemTitle(item)"
+                @mouseenter="prefetchRouteComponent(item.path)"
+                @focus="prefetchRouteComponent(item.path)"
+              >
+                <el-icon v-if="item.icon" class="nav__icon">
+                  <component :is="item.icon" />
+                </el-icon>
+                <span v-if="!app.sidebarCollapsed" class="nav__label">{{
+                  resolveItemTitle(item)
+                }}</span>
+              </RouterLink>
+            </template>
           </template>
         </div>
       </div>
@@ -145,6 +193,7 @@
     type NavigationGroup,
     type NavigationItem,
   } from '@/constants/navigation'
+  import { subEntriesForSidebarPath, type CommandSubEntry } from '@/constants/commandSubEntries'
   import { useResponsive } from '@/composables/useResponsive'
   import { resolveSidebarOperationalStatus } from './sidebarOperationalStatus'
   import { resolveSidebarActiveMenu } from './sidebarActiveMenu'
@@ -180,6 +229,47 @@
   function resolveItemTitle(item: NavigationItem): string {
     const key = navigationItemTitleKey(item)
     return te(key) ? t(key) : item.title
+  }
+
+  const accessibleNavPaths = computed(
+    () =>
+      new Set(
+        permission.visibleGroups.flatMap((group) =>
+          group.children.map((item) => item.path.split(/[?#]/, 1)[0] || item.path),
+        ),
+      ),
+  )
+
+  function visibleSubEntries(path: string): CommandSubEntry[] {
+    return subEntriesForSidebarPath(path).filter((entry) => {
+      const checkPath = entry.accessPath ?? entry.parentPath
+      if (!accessibleNavPaths.value.has(checkPath)) return false
+      if (
+        entry.authorities &&
+        entry.authorities.length > 0 &&
+        typeof permission.canAccessPermissions === 'function'
+      ) {
+        return permission.canAccessPermissions([...entry.authorities])
+      }
+      return true
+    })
+  }
+
+  function resolveSubEntryTitle(entry: CommandSubEntry): string {
+    return te(entry.titleKey) ? t(entry.titleKey) : entry.titleKey
+  }
+
+  function isSubEntryActive(entry: CommandSubEntry): boolean {
+    if (route.path !== entry.parentPath) return false
+    const queryStr = entry.to.split('?')[1]
+    if (!queryStr) return false
+    const params = new URLSearchParams(queryStr)
+    for (const [key, val] of params.entries()) {
+      const current = route.query[key]
+      const currentVal = Array.isArray(current) ? current[0] : current
+      if (currentVal !== val) return false
+    }
+    return true
   }
 
   function groupSections(group: NavigationGroup): Array<{ key?: string; items: NavigationItem[] }> {
@@ -626,5 +716,96 @@
   .layout-sidebar[style*='58px'] .sidebar-foot {
     justify-content: center;
     padding: 0;
+  }
+
+  .nav__hub-caret {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+    opacity: 0.55;
+    flex-shrink: 0;
+    transition:
+      opacity 0.14s ease,
+      transform 0.14s ease;
+  }
+
+  .nav__item--hub:hover .nav__hub-caret,
+  .nav__item--hub.is-active .nav__hub-caret {
+    opacity: 1;
+    color: var(--layout-sidebar-active-text);
+    transform: translateX(1px);
+  }
+</style>
+
+<style>
+  /* 侧栏多子页 Hub 悬浮快捷子入口浮层（teleport 至 body，需非 scoped 样式） */
+  .el-popover.nav-subflyout-popper {
+    padding: 6px !important;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    box-shadow: var(--shadow-md);
+  }
+
+  .nav-subflyout__head {
+    padding: 5px 10px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-tertiary);
+    letter-spacing: 0.02em;
+    border-bottom: 1px solid var(--color-border-lighter);
+    margin-bottom: 4px;
+  }
+
+  .nav-subflyout__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-subflyout__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--color-text-regular);
+    text-decoration: none;
+    transition:
+      background-color 0.12s ease,
+      color 0.12s ease;
+  }
+
+  .nav-subflyout__item:hover {
+    background: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
+
+  .nav-subflyout__item.is-active {
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-weight: 500;
+  }
+
+  .nav-subflyout__dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--color-border-base);
+    flex-shrink: 0;
+  }
+
+  .nav-subflyout__item:hover .nav-subflyout__dot,
+  .nav-subflyout__item.is-active .nav-subflyout__dot {
+    background: var(--color-primary);
+  }
+
+  .nav-subflyout__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 </style>

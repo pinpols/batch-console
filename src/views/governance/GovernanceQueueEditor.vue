@@ -34,13 +34,28 @@
       >
         <div class="queue-limits form-block__full">
           <el-form-item :label="t('queueConfig.fieldMaxRunningJobs')">
-            <el-input-number v-model="queueForm.maxRunningJobs" :min="0" :max="INT32_MAX" />
+            <el-input-number
+              v-model="queueForm.maxRunningJobs"
+              :min="0"
+              :max="INT32_MAX"
+              controls-position="right"
+            />
           </el-form-item>
           <el-form-item :label="t('queueConfig.fieldMaxRunningPartitions')">
-            <el-input-number v-model="queueForm.maxRunningPartitions" :min="0" :max="INT32_MAX" />
+            <el-input-number
+              v-model="queueForm.maxRunningPartitions"
+              :min="0"
+              :max="INT32_MAX"
+              controls-position="right"
+            />
           </el-form-item>
           <el-form-item :label="t('queueConfig.fieldMaxQps')">
-            <el-input-number v-model="queueForm.maxQps" :min="0" :max="INT32_MAX" />
+            <el-input-number
+              v-model="queueForm.maxQps"
+              :min="0"
+              :max="INT32_MAX"
+              controls-position="right"
+            />
           </el-form-item>
         </div>
         <el-form-item :label="t('queueConfig.fieldPriorityPolicy')">
@@ -52,7 +67,12 @@
           />
         </el-form-item>
         <el-form-item :label="t('queueConfig.fieldFairShareWeight')">
-          <el-input-number v-model="queueForm.fairShareWeight" :min="1" :max="INT32_MAX" />
+          <el-input-number
+            v-model="queueForm.fairShareWeight"
+            :min="1"
+            :max="INT32_MAX"
+            controls-position="right"
+          />
         </el-form-item>
       </FormSection>
       <FormSection :title="t('queueConfig.sectionRouting')" :columns="2">
@@ -110,14 +130,16 @@
   .queue-limits {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 0 var(--space-md);
+    align-items: start;
+    gap: 12px var(--space-md);
+    margin-bottom: 16px;
   }
 
   .queue-limits :deep(.el-input-number) {
     width: 100%;
   }
 
-  .queue-limits :deep(.el-form-item:last-child) {
-    margin-bottom: var(--space-md);
+  .queue-limits :deep(.el-form-item) {
+    margin-bottom: 0 !important;
   }
 </style>

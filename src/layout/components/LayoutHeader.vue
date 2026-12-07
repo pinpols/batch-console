@@ -438,7 +438,12 @@
     transition:
       color var(--motion-duration-sm) var(--motion-ease-standard),
       border-color var(--motion-duration-sm) var(--motion-ease-standard),
-      background-color var(--motion-duration-sm) var(--motion-ease-standard);
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      transform 0.12s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .nav-arrow:active {
+    transform: scale(0.93);
   }
 
   .nav-arrow:hover {

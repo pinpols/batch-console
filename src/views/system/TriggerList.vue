@@ -1,10 +1,13 @@
 <template>
   <PageContainer>
     <PageHeader />
-    <!-- 后端暂停与注销都会移除 Quartz 任务并关闭工作流调度，列表以“未启用调度”行展示，可重新注册 -->
-    <p class="trigger-paused-hint">{{ t('triggerList.pausedHint') }}</p>
 
-    <div>
+    <div class="trigger-card">
+      <!-- 后端暂停与注销都会移除 Quartz 任务并关闭工作流调度，列表以“未启用调度”行展示，可重新注册 -->
+      <div class="trigger-paused-hint" role="note">
+        <Info :size="15" class="trigger-paused-hint__icon" aria-hidden="true" />
+        <span>{{ t('triggerList.pausedHint') }}</span>
+      </div>
       <ProTable
         :data="pagedRows"
         :loading="tableBlocking"
@@ -126,7 +129,7 @@
 </template>
 
 <script setup lang="ts">
-  import { Pause, Play, SlidersHorizontal } from '@lucide/vue'
+  import { Info, Pause, Play, SlidersHorizontal } from '@lucide/vue'
   import { ref, computed } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -293,9 +296,29 @@
 </script>
 
 <style scoped>
+  .trigger-card {
+    padding: 16px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+  }
+
   .trigger-paused-hint {
-    margin: 0 0 var(--space-sm, 8px);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 9px 12px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-border-light));
+    border-radius: var(--radius-sm, 8px);
+    background: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-card));
     color: var(--color-text-secondary);
-    font-size: var(--font-size-sm, 13px);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+
+  .trigger-paused-hint__icon {
+    flex-shrink: 0;
+    color: var(--color-primary);
   }
 </style>

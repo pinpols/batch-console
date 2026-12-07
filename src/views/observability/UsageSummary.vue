@@ -108,9 +108,9 @@
         <template #empty>
           <EmptyState :description="t('usageSummary.empty')" />
         </template>
-        <el-table-column prop="statDate" :label="t('usageSummary.date')" width="125" />
-        <el-table-column prop="source" :label="t('usageSummary.source')" width="170" />
-        <el-table-column :label="t('usageSummary.metric')" min-width="260">
+        <el-table-column prop="statDate" :label="t('usageSummary.date')" width="104" />
+        <el-table-column prop="source" :label="t('usageSummary.source')" width="130" />
+        <el-table-column :label="t('usageSummary.metric')" min-width="180">
           <template #default="{ row }">
             <div class="usage-metric">
               <span>{{ usageMetricLabel(row.metricCode, t) }}</span>
@@ -118,12 +118,12 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="pageCode" :label="t('usageSummary.page')" min-width="180">
+        <el-table-column prop="pageCode" :label="t('usageSummary.page')" min-width="136">
           <template #default="{ row }"
             ><CopyableText v-if="row.pageCode" :text="row.pageCode"
           /></template>
         </el-table-column>
-        <el-table-column prop="appVersion" :label="t('usageSummary.version')" width="125">
+        <el-table-column prop="appVersion" :label="t('usageSummary.version')" width="96">
           <template #default="{ row }"
             ><CopyableText v-if="row.appVersion" :text="row.appVersion"
           /></template>
@@ -131,19 +131,19 @@
         <el-table-column
           prop="eventCount"
           :label="t('usageSummary.events')"
-          width="100"
+          width="78"
           align="right"
         />
         <el-table-column
           prop="successCount"
           :label="t('usageSummary.success')"
-          width="100"
+          width="78"
           align="right"
         />
         <el-table-column
           prop="failureCount"
           :label="t('usageSummary.failure')"
-          width="100"
+          width="78"
           align="right"
         />
       </el-table>

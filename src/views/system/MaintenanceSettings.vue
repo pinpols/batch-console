@@ -376,6 +376,9 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 6px 16px;
     align-items: start;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
     margin-bottom: 16px;
     padding: 16px 20px;
     border: 1px solid var(--color-border);
@@ -569,6 +572,9 @@
   }
 
   .mt-modes :deep(.mt-mode.el-radio) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
     height: auto;
     margin: 0;
     padding: 14px 16px;

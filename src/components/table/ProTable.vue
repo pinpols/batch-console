@@ -4,13 +4,13 @@
       <slot name="query" />
     </div>
     <div
-      v-if="$slots.toolbar || showColumnSettingsControl"
+      v-if="$slots.toolbar || (showColumnSettingsControl && !inlineColSettings)"
       class="pro-table__toolbar"
       :class="{ 'pro-table__toolbar--col-only': !$slots.toolbar && showColumnSettingsControl }"
     >
       <slot name="toolbar" />
-      <!-- 列设置:仅在传入 columnConfigId + columnDefs 时渲染,默认行为零变化 -->
-      <div v-if="showColumnSettingsControl" class="pro-table__col-settings">
+      <!-- 列设置:有自定义 toolbar 时留在右侧；无 toolbar 且存在 ListPageQueryBar 时内联挂载进筛选操作组尾部，不另起一行 -->
+      <div v-if="showColumnSettingsControl && !inlineColSettings" class="pro-table__col-settings">
         <el-popover
           placement="bottom-end"
           trigger="click"
@@ -18,8 +18,15 @@
           popper-class="pro-table__col-popover"
         >
           <template #reference>
-            <el-button size="small" :icon="Operation" plain>
-              {{ t('proTable.columnSettings.trigger') }}
+            <el-button
+              size="small"
+              text
+              class="pro-table__col-trigger"
+              :icon="Operation"
+              :title="t('proTable.columnSettings.trigger')"
+              :aria-label="t('proTable.columnSettings.trigger')"
+            >
+              <span class="sr-only">{{ t('proTable.columnSettings.trigger') }}</span>
             </el-button>
           </template>
           <div class="pro-table__col-panel">
@@ -55,6 +62,57 @@
         </el-popover>
       </div>
     </div>
+    <Teleport v-if="inlineColSettings && queryTailTarget" :to="queryTailTarget">
+      <div class="pro-table__col-settings pro-table__col-settings--inline">
+        <el-popover
+          placement="bottom-end"
+          trigger="click"
+          :width="240"
+          popper-class="pro-table__col-popover"
+        >
+          <template #reference>
+            <el-button
+              class="pro-table__col-trigger pro-table__col-trigger--inline"
+              :icon="Operation"
+              :title="t('proTable.columnSettings.trigger')"
+              :aria-label="t('proTable.columnSettings.trigger')"
+            >
+              <span class="sr-only">{{ t('proTable.columnSettings.trigger') }}</span>
+            </el-button>
+          </template>
+          <div class="pro-table__col-panel">
+            <div class="pro-table__col-panel-head">
+              <span class="pro-table__col-panel-title">{{
+                t('proTable.columnSettings.title')
+              }}</span>
+              <div class="pro-table__col-panel-ops">
+                <el-button link size="small" @click="selectAllColumns">{{
+                  t('proTable.columnSettings.selectAll')
+                }}</el-button>
+                <el-button link size="small" @click="invertColumns">{{
+                  t('proTable.columnSettings.invert')
+                }}</el-button>
+                <el-button link size="small" @click="resetColumns">{{
+                  t('proTable.columnSettings.reset')
+                }}</el-button>
+              </div>
+            </div>
+            <div class="pro-table__col-list">
+              <el-checkbox
+                v-for="def in columnDefs"
+                :key="def.key"
+                :model-value="isColVisible(def.key)"
+                :disabled="def.hideable === false"
+                :title="def.hideable === false ? t('proTable.columnSettings.required') : ''"
+                @update:model-value="(v: unknown) => toggleColumn(def.key, v === true)"
+              >
+                {{ def.label }}
+              </el-checkbox>
+            </div>
+          </div>
+        </el-popover>
+      </div>
+    </Teleport>
     <TableSkeleton v-if="loading && !data.length" :rows="skeletonRows" />
     <!-- 加载失败 + 没有历史数据时,展示错误态(可选 retry CTA);避免和"暂无数据"混淆 -->
     <EmptyState v-else-if="error && !data.length" variant="error" :description="resolvedErrorText">
@@ -123,13 +181,23 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+  import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    provide,
+    ref,
+    useSlots,
+    watch,
+  } from 'vue'
   import type { TableInstance } from 'element-plus'
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { RefreshCw as Refresh, SlidersHorizontal as Operation } from '@lucide/vue'
   import type { PaginationMode } from '@/api/pagination'
+  import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
 
   /**
    * 列设置的列描述。key 与页面里 el-table-column 的标识一一对应。
@@ -245,6 +313,10 @@
     }
   })
 
+  const slots = useSlots()
+  const queryTailTarget = ref<HTMLElement | null>(null)
+  provide(PRO_TABLE_QUERY_TAIL_KEY, queryTailTarget)
+
   // ── 列显隐(column settings)──────────────────────────────────────────────
   // 仅当同时传入 columnConfigId + 非空 columnDefs 时启用;否则整套能力关闭。
   const hasColumnSettings = computed(
@@ -252,6 +324,9 @@
   )
   const showColumnSettingsControl = computed(
     () => props.showColumnSettings && hasColumnSettings.value,
+  )
+  const inlineColSettings = computed(
+    () => !slots.toolbar && showColumnSettingsControl.value && Boolean(queryTailTarget.value),
   )
   const colStorageKey = computed(() => 'protable-cols:' + (props.columnConfigId ?? ''))
 
@@ -480,6 +555,43 @@
 
   .pro-table__col-settings {
     margin-left: auto;
+  }
+
+  .pro-table__col-settings--inline {
+    margin-left: 0;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .pro-table__col-trigger {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 !important;
+    justify-content: center;
+    color: var(--color-text-secondary);
+  }
+
+  .pro-table__col-trigger--inline {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+  }
+
+  .pro-table__col-trigger :deep(> span) {
+    margin-left: 0 !important;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .pro-table__col-panel-head {

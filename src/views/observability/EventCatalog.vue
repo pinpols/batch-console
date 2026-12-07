@@ -5,46 +5,64 @@
         <el-segmented v-model="viewMode" :options="viewModeOptions" />
       </template>
     </PageHeader>
-    <div v-else class="embedded-tab-actions">
-      <el-segmented v-model="viewMode" :options="viewModeOptions" />
+
+    <div class="catalog-toolbar">
+      <el-tabs
+        v-model="activeTab"
+        class="catalog-subtabs sub-tabs-underline sub-tabs-underline--nav-only"
+      >
+        <el-tab-pane name="eventTypes">
+          <template #label>
+            <span class="catalog-tab-label">
+              <span>{{ t('observability.eventCatalogTabEventTypes') }}</span>
+              <span class="catalog-tab-count">{{ filteredEventTypes.length }}</span>
+            </span>
+          </template>
+        </el-tab-pane>
+        <el-tab-pane name="topics">
+          <template #label>
+            <span class="catalog-tab-label">
+              <span>{{ t('observability.eventCatalogTabTopics') }}</span>
+              <span class="catalog-tab-count">{{ filteredTopics.length }}</span>
+            </span>
+          </template>
+        </el-tab-pane>
+      </el-tabs>
+
+      <div class="catalog-toolbar__controls">
+        <el-input
+          v-model="activeKeyword"
+          class="catalog-search"
+          clearable
+          :prefix-icon="Search"
+          :placeholder="activePlaceholder"
+          @keyup.enter="runActiveSearch"
+          @clear="runActiveReset"
+        />
+        <el-tooltip :content="t('common.refresh')" placement="top">
+          <el-button
+            class="catalog-refresh-btn"
+            :icon="RefreshCw"
+            :loading="activeLoading"
+            :aria-label="t('common.refresh')"
+            @click="refreshActive"
+          />
+        </el-tooltip>
+        <el-segmented v-if="embedded" v-model="viewMode" size="small" :options="viewModeOptions" />
+      </div>
     </div>
 
     <el-alert
       v-if="activeTab === 'eventTypes'"
+      class="catalog-scope-alert"
       :title="t('notificationCommon.slaAlertHint')"
       type="info"
       show-icon
       :closable="false"
     />
 
-    <el-tabs v-model="activeTab" class="pill-tabs">
-      <el-tab-pane :label="t('observability.eventCatalogTabEventTypes')" name="eventTypes" />
-      <el-tab-pane :label="t('observability.eventCatalogTabTopics')" name="topics" />
-    </el-tabs>
-
-    <ListPageQueryBar
-      :filter-busy="activeFilterBusy"
-      :refresh-busy="activeLoading"
-      @search="runActiveSearch"
-      @reset="runActiveReset"
-      @refresh="refreshActive"
-    >
-      <el-form-item :label="t('observability.eventCatalogKeywordLabel')">
-        <el-input
-          class="query-w-240"
-          v-model="activeKeyword"
-          clearable
-          :placeholder="activePlaceholder"
-        />
-      </el-form-item>
-    </ListPageQueryBar>
-
     <section v-if="viewMode === 'explorer'" class="catalog-workbench">
       <aside class="catalog-list" :aria-label="activeTabLabel">
-        <div class="catalog-list__header">
-          <span>{{ activeTabLabel }}</span>
-          <el-tag size="small" effect="plain" type="info">{{ activeRows.length }}</el-tag>
-        </div>
         <div v-loading="activeLoading" class="catalog-list__body">
           <button
             v-for="row in activeRows"
@@ -74,24 +92,39 @@
       <main class="catalog-detail">
         <template v-if="selectedRow">
           <div class="catalog-detail__header">
-            <div>
-              <div class="catalog-detail__eyebrow">{{ activeTabLabel }}</div>
-              <h2>{{ rowTitle(selectedRow) }}</h2>
+            <div class="catalog-detail__title-wrap">
+              <h2 class="catalog-detail__title">
+                <CopyableText :text="rowTitle(selectedRow)" />
+              </h2>
+              <p class="catalog-detail__description">
+                {{ selectedRow.description || t('observability.eventCatalogDescriptionMissing') }}
+              </p>
             </div>
+            <el-tag v-if="activeTab === 'eventTypes'" size="small" effect="plain" type="primary">
+              {{ selectedCategory }}
+            </el-tag>
+            <el-tag v-else size="small" effect="plain" type="info">
+              {{ t('observability.eventCatalogTabTopics') }}
+            </el-tag>
           </div>
-          <p class="catalog-detail__description">
-            {{ selectedRow.description || t('observability.eventCatalogDescriptionMissing') }}
-          </p>
 
           <template v-if="activeTab === 'eventTypes'">
-            <el-descriptions :column="2" border>
-              <el-descriptions-item :label="t('observability.eventCatalogColCategory')">
-                {{ selectedCategory }}
-              </el-descriptions-item>
-              <el-descriptions-item :label="t('observability.eventCatalogColEventType')">
-                {{ selectedEventType?.eventType || '—' }}
-              </el-descriptions-item>
-            </el-descriptions>
+            <div class="catalog-meta-grid catalog-meta-grid--2">
+              <div class="catalog-meta-card">
+                <span class="catalog-meta-card__label">
+                  {{ t('observability.eventCatalogColCategory') }}
+                </span>
+                <span class="catalog-meta-card__value">{{ selectedCategory }}</span>
+              </div>
+              <div class="catalog-meta-card">
+                <span class="catalog-meta-card__label">
+                  {{ t('observability.eventCatalogColEventType') }}
+                </span>
+                <span class="catalog-meta-card__value catalog-meta-card__value--mono">
+                  {{ selectedEventType?.eventType || '—' }}
+                </span>
+              </div>
+            </div>
             <div class="catalog-detail__section-title">
               {{ t('observability.eventCatalogSchemaTitle') }}
             </div>
@@ -106,17 +139,32 @@
           </template>
 
           <template v-else>
-            <el-descriptions :column="2" border>
-              <el-descriptions-item :label="t('observability.eventCatalogColTopic')">
-                {{ selectedTopic?.topic || selectedTopic?.name || '—' }}
-              </el-descriptions-item>
-              <el-descriptions-item :label="t('observability.eventCatalogColPartitions')">
-                {{ selectedTopic?.partitions || '—' }}
-              </el-descriptions-item>
-              <el-descriptions-item :label="t('observability.eventCatalogColReplicas')">
-                {{ selectedTopic?.replicationFactor || '—' }}
-              </el-descriptions-item>
-            </el-descriptions>
+            <div class="catalog-meta-grid catalog-meta-grid--3">
+              <div class="catalog-meta-card">
+                <span class="catalog-meta-card__label">
+                  {{ t('observability.eventCatalogColTopic') }}
+                </span>
+                <span class="catalog-meta-card__value catalog-meta-card__value--mono">
+                  {{ selectedTopic?.topic || selectedTopic?.name || '—' }}
+                </span>
+              </div>
+              <div class="catalog-meta-card">
+                <span class="catalog-meta-card__label">
+                  {{ t('observability.eventCatalogColPartitions') }}
+                </span>
+                <span class="catalog-meta-card__value">
+                  {{ selectedTopic?.partitions || '—' }}
+                </span>
+              </div>
+              <div class="catalog-meta-card">
+                <span class="catalog-meta-card__label">
+                  {{ t('observability.eventCatalogColReplicas') }}
+                </span>
+                <span class="catalog-meta-card__value">
+                  {{ selectedTopic?.replicationFactor || '—' }}
+                </span>
+              </div>
+            </div>
           </template>
         </template>
         <EmptyState
@@ -244,8 +292,9 @@
 
 <script setup lang="ts">
   defineProps<{ embedded?: boolean }>()
-  import { Eye } from '@lucide/vue'
-  import { computed, onMounted, ref, watch } from 'vue'
+  import { Eye, RefreshCw, Search } from '@lucide/vue'
+  import { computed, inject, onMounted, ref, watch } from 'vue'
+  import { routeLocationKey, routerKey } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
     listEventTypes,
@@ -257,7 +306,6 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import ProTable from '@/components/table/ProTable.vue'
-  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
@@ -273,7 +321,28 @@
   type CatalogRow = EventCatalogTypeRow | EventCatalogTopicRow
 
   const { t } = useI18n({ useScope: 'global' })
-  const activeTab = ref<'eventTypes' | 'topics'>('eventTypes')
+  const injectedRoute = inject(routeLocationKey, null)
+  const injectedRouter = inject(routerKey, null)
+  function resolveCatalogTab(raw: unknown): 'eventTypes' | 'topics' {
+    return raw === 'topics' ? 'topics' : 'eventTypes'
+  }
+  const activeTab = ref<'eventTypes' | 'topics'>(resolveCatalogTab(injectedRoute?.query.catalogTab))
+  if (injectedRoute) {
+    watch(
+      () => injectedRoute.query.catalogTab,
+      (raw) => {
+        const next = resolveCatalogTab(raw)
+        if (next !== activeTab.value) activeTab.value = next
+      },
+    )
+    watch(activeTab, (tab) => {
+      if (injectedRouter && injectedRoute.query.catalogTab !== tab) {
+        void injectedRouter.replace({
+          query: { ...injectedRoute.query, catalogTab: tab },
+        })
+      }
+    })
+  }
   const viewMode = ref<'explorer' | 'dense'>('explorer')
   const viewModeOptions = computed(() => [
     { label: t('observability.eventCatalogViewExplorer'), value: 'explorer' },
@@ -282,13 +351,11 @@
   const { loading: loadingTypes, error: loadTypesError, run: runLoadTypes } = useListLoadState()
   const { loading: loadingTopics, error: loadTopicsError, run: runLoadTopics } = useListLoadState()
   const {
-    filterBusy: typesFilterBusy,
     runSearch: runTypesSearch,
     runReset: runTypesReset,
     runRefresh: runTypesRefresh,
   } = useListFilterFeedback(loadingTypes)
   const {
-    filterBusy: topicsFilterBusy,
     runSearch: runTopicsSearch,
     runReset: runTopicsReset,
     runRefresh: runTopicsRefresh,
@@ -348,9 +415,6 @@
   )
   const activeError = computed(() =>
     activeTab.value === 'eventTypes' ? loadTypesError.value : loadTopicsError.value,
-  )
-  const activeFilterBusy = computed(() =>
-    activeTab.value === 'eventTypes' ? typesFilterBusy.value : topicsFilterBusy.value,
   )
   const activeKeyword = computed({
     get: () => (activeTab.value === 'eventTypes' ? eventTypeKeyword.value : topicKeyword.value),
@@ -482,11 +546,80 @@
 </script>
 
 <style scoped>
+  .catalog-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .catalog-subtabs {
+    min-width: 0;
+  }
+
+  .catalog-subtabs :deep(.el-tabs__header) {
+    margin-bottom: -1px;
+  }
+
+  .catalog-subtabs :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
+
+  .catalog-subtabs :deep(.el-tabs__item) {
+    height: 38px;
+    font-size: 13px;
+  }
+
+  .catalog-tab-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .catalog-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .catalog-toolbar__controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .catalog-search {
+    width: 220px;
+  }
+
+  .catalog-refresh-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+
+  .catalog-scope-alert {
+    margin-bottom: 12px;
+  }
+
   .catalog-workbench {
     display: grid;
-    min-height: 34rem;
-    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
-    margin-top: var(--page-block-gap);
+    min-height: 32rem;
+    grid-template-columns: minmax(16rem, 21rem) minmax(0, 1fr);
     overflow: hidden;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
@@ -499,88 +632,157 @@
     background: var(--color-bg-subtle);
   }
 
-  .catalog-list__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--space-md);
-    border-bottom: 1px solid var(--color-border-light);
-    font-weight: 600;
-  }
-
   .catalog-list__body {
-    max-height: 42rem;
+    max-height: 40rem;
+    padding: 8px;
     overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
 
   .catalog-list__item {
     display: flex;
     width: 100%;
     flex-direction: column;
-    gap: var(--space-xs);
-    padding: var(--space-md);
+    gap: 2px;
+    padding: 9px 12px;
     color: var(--color-text-primary);
     text-align: left;
-    border: 0;
-    border-bottom: 1px solid var(--color-border-light);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
     background: transparent;
     cursor: pointer;
+    transition:
+      background-color 0.14s ease,
+      border-color 0.14s ease;
   }
 
   .catalog-list__item:hover,
   .catalog-list__item:focus-visible {
-    background: var(--el-fill-color-light);
+    background: var(--color-bg-card);
+    border-color: var(--color-border-light);
     outline: none;
   }
 
   .catalog-list__item--active {
-    box-shadow: inset 0.2rem 0 0 var(--el-color-primary);
-    background: var(--el-color-primary-light-9);
+    background: var(--color-bg-card);
+    border-color: color-mix(in srgb, var(--color-primary) 38%, var(--color-border-light));
+    box-shadow: inset 3px 0 0 var(--color-primary);
   }
 
   .catalog-list__name {
     overflow: hidden;
     font-family: var(--font-mono);
+    font-size: 13px;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .catalog-list__meta,
-  .catalog-detail__eyebrow {
+  .catalog-list__meta {
     overflow: hidden;
     color: var(--color-text-tertiary);
-    font-size: var(--font-size-sm);
+    font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .catalog-detail {
     min-width: 0;
-    padding: var(--space-lg);
+    padding: 20px 24px;
   }
 
   .catalog-detail__header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-lg);
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--color-border-light);
   }
 
-  .catalog-detail__header h2 {
-    margin: var(--space-xs) 0 0;
-    font-size: var(--font-size-xl);
+  .catalog-detail__title-wrap {
+    min-width: 0;
+  }
+
+  .catalog-detail__title {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    line-height: 1.4;
   }
 
   .catalog-detail__description {
-    margin: var(--space-md) 0 var(--space-lg);
+    margin: 6px 0 0;
     color: var(--color-text-secondary);
-    line-height: var(--line-height-relaxed);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .catalog-meta-grid {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .catalog-meta-grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalog-meta-grid--3 {
+    grid-template-columns: minmax(0, 1.8fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .catalog-meta-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-subtle);
+    min-width: 0;
+  }
+
+  .catalog-meta-card__label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--color-text-tertiary);
+  }
+
+  .catalog-meta-card__value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .catalog-meta-card__value--mono {
+    font-family: var(--font-mono);
+    font-size: 13px;
   }
 
   .catalog-detail__section-title {
-    margin: var(--space-lg) 0 var(--space-sm);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 20px 0 10px;
+    font-size: 13.5px;
     font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .catalog-detail__section-title::before {
+    content: '';
+    width: 3px;
+    height: 13px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    flex-shrink: 0;
   }
 
   .catalog-detail__schema-empty {
@@ -602,6 +804,10 @@
     .catalog-list__body {
       max-height: 18rem;
     }
+
+    .catalog-meta-grid--3 {
+      grid-template-columns: 1fr;
+    }
   }
 
   @media (max-width: 640px) {
@@ -620,6 +826,14 @@
     .catalog-detail__header {
       flex-direction: column;
       gap: var(--space-sm);
+    }
+
+    .catalog-meta-grid--2 {
+      grid-template-columns: 1fr;
+    }
+
+    .catalog-search {
+      width: 100%;
     }
   }
 </style>

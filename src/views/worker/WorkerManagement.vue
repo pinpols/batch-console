@@ -1,51 +1,25 @@
 <template>
   <PageContainer v-if="canReadWorkers">
-    <PageHeader compact />
+    <PageHeader compact hub-host>
+      <template #actions>
+        <div ref="hubActionsTarget" class="worker-hub-actions" />
+      </template>
+    </PageHeader>
 
-    <!-- 照设计 proto-workers dump:统计卡位于 tab pill 之上、常显(执行通道 tab 也可见);
-         横排状态统计卡(色点 + 标签 + mono 大数),点击联动状态筛选并切回 Workers tab -->
+    <!-- 与文件列表一致的 MetricCard 状态摘要卡：点击联动状态筛选并切回 Workers tab -->
     <div v-if="hasWorkerStats" class="wk-stats">
-      <button
-        v-for="s in statCards"
-        :key="s.status"
-        type="button"
-        class="wk-stat"
-        :class="{ 'is-active': workerFilters.status === s.status }"
-        @click="toggleStatusFilter(s.status)"
-      >
-        <span class="wk-stat__dot" :style="{ background: s.color }" />
-        <span class="wk-stat__label">{{ s.label }}</span>
-        <span class="wk-stat__spacer" />
-        <span class="wk-stat__num" :style="s.value > 0 ? { color: s.numColor } : undefined">
-          {{ s.value }}
-        </span>
-      </button>
+      <div v-for="s in statCards" :key="s.status" class="wk-stat-cell">
+        <MetricCard
+          :label="s.label"
+          :value="s.value"
+          :tone="s.tone"
+          clickable
+          :active="workerFilters.status === s.status"
+          @click="toggleStatusFilter(s.status)"
+        />
+        <span class="wk-stat__arrow" aria-hidden="true">›</span>
+      </div>
     </div>
-    <el-alert
-      v-if="hasWorkerStats && workerStats.offline > 0"
-      class="wk-offline-notice"
-      type="warning"
-      :closable="false"
-      show-icon
-      :title="
-        t('workerManagement.offlineWorkersNotice', {
-          count: workerStats.offline,
-          workers: workerStats.offlineCodes,
-        })
-      "
-    />
-    <el-alert
-      v-if="sharedFallbackTenants.length > 0"
-      class="wk-offline-notice"
-      type="info"
-      :closable="false"
-      show-icon
-      :title="
-        t('workerManagement.sharedFallbackNotice', {
-          tenants: sharedFallbackTenants.join(', '),
-        })
-      "
-    />
 
     <!-- 还原设计:tabs 与内容直铺底色,无外层卡片壳 -->
     <div>
@@ -96,6 +70,37 @@
             :items="[{ key: 'status', label: workerMultiStatusLabel, type: 'danger' }]"
             @remove="clearWorkerMultiStatus"
           />
+
+          <div
+            v-if="(hasWorkerStats && workerStats.offline > 0) || sharedFallbackTenants.length > 0"
+            class="wk-notices"
+          >
+            <el-alert
+              v-if="hasWorkerStats && workerStats.offline > 0"
+              class="wk-offline-notice"
+              type="warning"
+              :closable="false"
+              show-icon
+              :title="
+                t('workerManagement.offlineWorkersNotice', {
+                  count: workerStats.offline,
+                  workers: workerStats.offlineCodes,
+                })
+              "
+            />
+            <el-alert
+              v-if="sharedFallbackTenants.length > 0"
+              class="wk-offline-notice"
+              type="info"
+              :closable="false"
+              show-icon
+              :title="
+                t('workerManagement.sharedFallbackNotice', {
+                  tenants: sharedFallbackTenants.join(', '),
+                })
+              "
+            />
+          </div>
 
           <OpsListToolbar
             v-if="tenant.tenantId"
@@ -405,10 +410,10 @@
           </ProTable>
         </el-tab-pane>
         <el-tab-pane :label="t('page.opsWorkerFingerprints.title')" name="fingerprints" lazy>
-          <WorkerFingerprintBoard embedded />
+          <WorkerFingerprintBoard v-if="activeTab === 'fingerprints'" embedded />
         </el-tab-pane>
         <el-tab-pane :label="t('page.opsCustomTaskTypes.title')" name="customTaskTypes" lazy>
-          <CustomTaskTypeList embedded />
+          <CustomTaskTypeList v-if="activeTab === 'customTaskTypes'" embedded />
         </el-tab-pane>
       </el-tabs>
     </div>
@@ -514,13 +519,17 @@
 
 <script setup lang="ts">
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import MetricCard, { type MetricTone } from '@/components/common/MetricCard.vue'
   import { ArrowRightLeft, CirclePause, Eye, Flame, Power } from '@lucide/vue'
-  import { computed, reactive, ref, watch } from 'vue'
+  import { computed, provide, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   import { RefreshCw as Refresh } from '@lucide/vue'
+  import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
 
   const { t, te } = useI18n({ useScope: 'global' })
+  const hubActionsTarget = ref<HTMLElement | null>(null)
+  provide(PAGE_HEADER_HUB_ACTIONS_KEY, hubActionsTarget)
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import { useQueryClient } from '@tanstack/vue-query'
   import { useRoute, useRouter } from 'vue-router'
@@ -791,28 +800,26 @@
     activeTab.value = 'workers'
   }
 
-  // 照 dump 统计卡三件套(在线/Draining/离线):色点 + 标签 + mono 数值
-  const statCards = computed(() => [
+  const statCards = computed<
+    Array<{ status: string; label: string; value: number; tone: MetricTone }>
+  >(() => [
     {
       status: 'ONLINE',
       label: t('workerManagement.statOnline'),
       value: workerStats.value.online,
-      color: 'var(--color-success)',
-      numColor: 'var(--color-text-primary)',
+      tone: 'success',
     },
     {
       status: 'DRAINING',
       label: t('enum.workerStatus.DRAINING'),
       value: workerStats.value.draining,
-      color: 'var(--color-warning)',
-      numColor: 'var(--color-warning)',
+      tone: 'warning',
     },
     {
       status: 'OFFLINE',
       label: t('workerManagement.statOffline'),
       value: workerStats.value.offline,
-      color: 'var(--color-danger)',
-      numColor: 'var(--color-danger)',
+      tone: 'danger',
     },
   ])
 

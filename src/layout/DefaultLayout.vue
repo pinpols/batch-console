@@ -43,10 +43,7 @@
                         'PartitionView',
                       ]"
                     >
-                      <component
-                        :is="Component"
-                        :key="r.name === 'workflow-designer' ? r.name : r.path"
-                      />
+                      <component :is="Component" :key="resolveRouteComponentKey(r)" />
                     </KeepAlive>
                   </Transition>
                 </ErrorBoundary>
@@ -65,7 +62,7 @@
 
 <script setup lang="ts">
   import { ref, watch, onMounted, onUnmounted } from 'vue'
-  import { useRoute } from 'vue-router'
+  import { useRoute, type RouteLocationNormalizedLoaded } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { Maximize as FullScreen } from '@lucide/vue'
   const { t } = useI18n({ useScope: 'global' })
@@ -84,6 +81,20 @@
   import { useMaintenancePolling } from '@/composables/useMaintenancePolling'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
+
+  const SHARED_ROUTE_COMPONENT_KEYS: Record<string, string> = {
+    'workflow-designer': 'workflow-designer',
+    'queue-config': 'governance-workspace',
+    'governance-windows': 'governance-workspace',
+    'governance-calendars': 'governance-workspace',
+    'file-template-list': 'file-config-workspace',
+    'file-channel-list': 'file-config-workspace',
+  }
+
+  function resolveRouteComponentKey(r: RouteLocationNormalizedLoaded): string {
+    const name = typeof r.name === 'string' ? r.name : ''
+    return SHARED_ROUTE_COMPONENT_KEYS[name] ?? r.path
+  }
 
   const route = useRoute()
   const mainBodyRef = ref<HTMLElement | null>(null)

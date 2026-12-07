@@ -10,6 +10,14 @@
         </el-button>
       </template>
     </PageHeader>
+    <Teleport v-else-if="hubActionsTarget" :to="hubActionsTarget">
+      <el-button :icon="Refresh" :loading="loading" @click="load">
+        {{ t('assetFreshness.refresh') }}
+      </el-button>
+      <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
+        {{ t('assetFreshness.create') }}
+      </el-button>
+    </Teleport>
     <div v-else class="embedded-tab-actions">
       <el-button :icon="Refresh" :loading="loading" @click="load">
         {{ t('assetFreshness.refresh') }}
@@ -70,7 +78,7 @@
           />
           <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column prop="assetCode" :label="t('assetFreshness.assetCode')" min-width="180">
+        <el-table-column prop="assetCode" :label="t('assetFreshness.assetCode')" min-width="150">
           <template #default="{ row }">
             <CopyableText v-if="row.assetCode" :text="row.assetCode" />
             <span v-else>—</span>
@@ -79,23 +87,19 @@
         <el-table-column
           prop="expectedByLocalTime"
           :label="t('assetFreshness.expectedBy')"
-          width="150"
+          width="108"
         />
-        <el-table-column prop="timezone" :label="t('assetFreshness.timezone')" width="160">
+        <el-table-column prop="timezone" :label="t('assetFreshness.timezone')" width="132">
           <template #default="{ row }">
             <CopyableText v-if="row.timezone" :text="row.timezone" />
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('assetFreshness.staleAfter')" width="150" align="right">
+        <el-table-column :label="t('assetFreshness.staleAfter')" width="110" align="right">
           <template #default="{ row }">{{ formatSeconds(row.staleAfterSeconds) }}</template>
         </el-table-column>
-        <el-table-column
-          prop="lookbackDays"
-          :label="t('assetFreshness.lookbackDays')"
-          width="120"
-        />
-        <el-table-column prop="severity" :label="t('assetFreshness.severity')" width="120">
+        <el-table-column prop="lookbackDays" :label="t('assetFreshness.lookbackDays')" width="88" />
+        <el-table-column prop="severity" :label="t('assetFreshness.severity')" width="90">
           <template #default="{ row }">
             <el-tag :type="severityTag(row.severity)" effect="plain">{{
               te(`enum.severity.${row.severity}`)
@@ -104,7 +108,7 @@
             }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="enabled" :label="t('assetFreshness.enabled')" width="110">
+        <el-table-column prop="enabled" :label="t('assetFreshness.enabled')" width="76">
           <template #default="{ row }">
             <el-switch
               :model-value="!!row.enabled"
@@ -114,7 +118,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.actions')" width="120" fixed="right">
+        <el-table-column :label="t('common.actions')" width="84" fixed="right">
           <template #default="{ row }">
             <el-tooltip :content="t('common.edit')" placement="top">
               <el-button
@@ -208,7 +212,8 @@
   defineProps<{ embedded?: boolean }>()
   import FormSection from '@/components/common/FormSection.vue'
   import FormDrawer from '@/components/common/FormDrawer.vue'
-  import { reactive, ref } from 'vue'
+  import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
+  import { inject, reactive, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import EnabledStatusFilter from '@/components/table/EnabledStatusFilter.vue'
@@ -234,6 +239,7 @@
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
 
   const { t, te } = useI18n({ useScope: 'global' })
+  const hubActionsTarget = inject(PAGE_HEADER_HUB_ACTIONS_KEY, null)
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const tenant = useTenantStore()
   const rows = ref<AssetFreshnessPolicy[]>([])

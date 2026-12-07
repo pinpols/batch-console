@@ -18,10 +18,10 @@
     "tableTags": 23
   },
   "src/views/file-center/FilePipelineObservability.vue": {
-    "fixedPx": 6,
-    "lines": 1107,
+    "fixedPx": 0,
+    "lines": 1128,
     "overlays": 0,
-    "tableTags": 42
+    "tableTags": 38
   },
   "src/views/governance/QueueConfig.vue": {
     "fixedPx": 10,
@@ -48,12 +48,51 @@
     "tableTags": 0
   },
   "src/views/worker/WorkerManagement.vue": {
-    "lines": 1231
+    "fixedPx": 2,
+    "lines": 1237,
+    "overlays": 0,
+    "tableTags": 15
   },
   "src/views/workflow/WorkflowMermaidViewer.vue": {
     "fixedPx": 48,
     "lines": 1222,
     "overlays": 1,
     "tableTags": 0
+  },
+  "src/views/file-center/FileList.vue": {
+    "fixedPx": 24,
+    "lines": 1325,
+    "overlays": 2,
+    "tableTags": 16
+  },
+  "src/views/file-center/FileTemplateList.vue": {
+    "fixedPx": 0,
+    "lines": 1219,
+    "overlays": 0,
+    "tableTags": 19
+  },
+  "src/views/job/JobDefinitionWizard.vue": {
+    "fixedPx": 63,
+    "lines": 1263,
+    "overlays": 0,
+    "tableTags": 0
+  },
+  "src/views/ops/OpsDiagnostic.vue": {
+    "fixedPx": 49,
+    "lines": 1257,
+    "overlays": 0,
+    "tableTags": 0
+  },
+  "src/views/workflow/designer/WorkflowDesigner.vue": {
+    "fixedPx": 89,
+    "lines": 1306,
+    "overlays": 0,
+    "tableTags": 0
+  },
+  "src/views/scheduler/BatchDayWindow.vue": {
+    "fixedPx": 8,
+    "lines": 1201,
+    "overlays": 1,
+    "tableTags": 16
   }
 }

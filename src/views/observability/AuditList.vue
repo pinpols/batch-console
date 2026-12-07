@@ -39,21 +39,14 @@
             :filter-busy="queryActionBusy"
             :refresh-busy="loading"
             :disabled="loading"
+            :advanced-active="advancedFilterCount"
             @search="search"
             @reset="reset"
             @refresh="() => runRefresh(load)"
           >
-            <el-form-item :label="t('auditList.traceLabel')">
-              <el-input
-                class="query-w-320"
-                v-model="filters.traceId"
-                clearable
-                :placeholder="t('auditList.tracePlaceholder')"
-              />
-            </el-form-item>
             <el-form-item :label="t('auditList.operationTypeLabel')">
               <MetaSelect
-                class="query-w-200"
+                class="query-w-180"
                 v-model="filters.operationType"
                 clearable
                 filterable
@@ -64,25 +57,9 @@
                 :options="operationTypeOptions"
               />
             </el-form-item>
-            <el-form-item :label="t('auditList.operatorLabel')">
-              <el-input
-                class="query-w-160"
-                v-model="filters.operatorId"
-                clearable
-                :placeholder="t('auditList.operatorPlaceholder')"
-              />
-            </el-form-item>
-            <el-form-item :label="t('auditList.fileIdLabel')">
-              <el-input
-                class="query-w-140"
-                v-model="filters.fileId"
-                clearable
-                :placeholder="t('auditList.fileIdPlaceholder')"
-              />
-            </el-form-item>
             <el-form-item :label="t('auditList.resultLabel')">
               <MetaSelect
-                class="query-w-200"
+                class="query-w-160"
                 v-model="filters.operationResult"
                 clearable
                 filterable
@@ -94,6 +71,32 @@
             <el-form-item :label="t('auditList.timeRangeLabel')">
               <DateRangePresetPicker v-model="timeRange" type="datetimerange" default-preset="7d" />
             </el-form-item>
+            <template #advanced>
+              <el-form-item :label="t('auditList.traceLabel')">
+                <el-input
+                  class="query-w-320"
+                  v-model="filters.traceId"
+                  clearable
+                  :placeholder="t('auditList.tracePlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('auditList.operatorLabel')">
+                <el-input
+                  class="query-w-160"
+                  v-model="filters.operatorId"
+                  clearable
+                  :placeholder="t('auditList.operatorPlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('auditList.fileIdLabel')">
+                <el-input
+                  class="query-w-160"
+                  v-model="filters.fileId"
+                  clearable
+                  :placeholder="t('auditList.fileIdPlaceholder')"
+                />
+              </el-form-item>
+            </template>
           </ListPageQueryBar>
         </template>
 
@@ -193,6 +196,12 @@
     runRefresh,
   } = useListFilterFeedback(loading)
   const display = ref<ConsoleAuditLogResponse[]>([])
+  const advancedFilterCount = computed(
+    () =>
+      (filters.traceId.trim() ? 1 : 0) +
+      (filters.operatorId.trim() ? 1 : 0) +
+      (filters.fileId.trim() ? 1 : 0),
+  )
   const total = ref(0)
   const page = ref(1)
   const pageSize = ref(15)

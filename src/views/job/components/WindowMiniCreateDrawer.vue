@@ -294,15 +294,23 @@
   .switch-row {
     display: flex;
     align-items: center;
-    gap: 24px;
+    justify-content: space-between;
+    gap: 12px 24px;
     flex-wrap: wrap;
+    width: 100%;
+    min-height: var(--control-height, 36px);
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-input);
+    background: var(--color-bg-card);
   }
   .switch-row__item {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     font-size: 13px;
-    color: var(--color-text-secondary);
+    font-weight: 500;
+    color: var(--color-text-primary);
     cursor: pointer;
   }
 </style>
