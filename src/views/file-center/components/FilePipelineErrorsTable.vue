@@ -36,7 +36,7 @@
               :model-value="keyword"
               clearable
               :placeholder="t('filePipelineObservability.errorsKw')"
-              @update:model-value="(v) => emit('update:keyword', v)"
+              @update:model-value="emit('update:keyword', $event)"
             />
           </el-form-item>
         </ListPageQueryBar>
