@@ -29,6 +29,7 @@
       :tenant-id="tenant.tenantId"
       :can-trigger="canTriggerWorkflows"
       :targets="bulkSelection.selected.value"
+      :available-workflows="rows"
     />
 
     <SectionCard>
