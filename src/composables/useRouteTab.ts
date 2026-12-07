@@ -32,11 +32,21 @@ export function useRouteTab<T extends string>(options: UseRouteTabOptions<T>): R
   const activeTab = ref(resolveTab(route.query[queryKey])) as Ref<T>
 
   watch(
-    () => [route.query[queryKey], toValue(options.tabs).join(',')] as const,
-    ([rawTab]) => {
+    () => route.query[queryKey],
+    (rawTab) => {
       const next = resolveTab(rawTab)
       if (next !== undefined && next !== activeTab.value) {
         activeTab.value = next
+      }
+    },
+  )
+
+  watch(
+    () => toValue(options.tabs).join(','),
+    () => {
+      const allowed = toValue(options.tabs)
+      if (allowed.length > 0 && !allowed.includes(activeTab.value)) {
+        activeTab.value = resolveTab(route.query[queryKey])
       }
     },
   )

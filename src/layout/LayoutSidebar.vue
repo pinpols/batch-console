@@ -76,10 +76,10 @@
                 v-if="visibleSubEntries(item.path).length > 1"
                 placement="right-start"
                 trigger="hover"
-                :show-after="160"
-                :hide-after="120"
-                :offset="8"
-                :width="216"
+                :show-after="120"
+                :hide-after="140"
+                :offset="10"
+                width="auto"
                 popper-class="nav-subflyout-popper"
               >
                 <template #reference>
@@ -106,15 +106,21 @@
                   <div class="nav-subflyout__head">{{ resolveItemTitle(item) }}</div>
                   <div class="nav-subflyout__list">
                     <RouterLink
-                      v-for="sub in visibleSubEntries(item.path)"
+                      v-for="(sub, subIdx) in visibleSubEntries(item.path)"
                       :key="sub.id"
                       :to="sub.to"
                       class="nav-subflyout__item"
-                      :class="{ 'is-active': isSubEntryActive(sub) }"
-                      @mouseenter="prefetchRouteComponent(sub.parentPath)"
+                      :class="{ 'is-active': isSubEntryActive(sub, subIdx) }"
+                      @mouseenter="prefetchRouteComponent(sub.to.split('?')[0] || sub.parentPath)"
                     >
                       <span class="nav-subflyout__dot" aria-hidden="true" />
                       <span class="nav-subflyout__label">{{ resolveSubEntryTitle(sub) }}</span>
+                      <Check
+                        v-if="isSubEntryActive(sub, subIdx)"
+                        :size="13"
+                        class="nav-subflyout__check"
+                        aria-hidden="true"
+                      />
                     </RouterLink>
                   </div>
                 </div>
@@ -179,6 +185,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
+    Check,
     ChevronRight,
     ChevronsDown,
     ChevronsUp,
@@ -259,11 +266,21 @@
     return te(entry.titleKey) ? t(entry.titleKey) : entry.titleKey
   }
 
-  function isSubEntryActive(entry: CommandSubEntry): boolean {
-    if (route.path !== entry.parentPath) return false
-    const queryStr = entry.to.split('?')[1]
-    if (!queryStr) return false
+  function isSubEntryActive(entry: CommandSubEntry, index = 0): boolean {
+    const [targetPath, queryStr] = entry.to.split('?')
+    if (route.path !== targetPath) return false
+    if (!queryStr) {
+      return !route.query.tab
+    }
     const params = new URLSearchParams(queryStr)
+    let hasQueryParamInRoute = false
+    for (const [key] of params.entries()) {
+      if (route.query[key] != null && route.query[key] !== '') {
+        hasQueryParamInRoute = true
+        break
+      }
+    }
+    if (!hasQueryParamInRoute) return index === 0
     for (const [key, val] of params.entries()) {
       const current = route.query[key]
       const currentVal = Array.isArray(current) ? current[0] : current
@@ -740,20 +757,22 @@
 <style>
   /* 侧栏多子页 Hub 悬浮快捷子入口浮层（teleport 至 body，需非 scoped 样式） */
   .el-popover.nav-subflyout-popper {
+    min-width: 164px !important;
+    max-width: 248px;
     padding: 6px !important;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    border: 1px solid var(--color-border);
     background: var(--color-bg-card);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-pop);
   }
 
   .nav-subflyout__head {
-    padding: 5px 10px 6px;
+    padding: 5px 10px 7px;
     font-size: 11px;
     font-weight: 600;
     color: var(--color-text-tertiary);
-    letter-spacing: 0.02em;
-    border-bottom: 1px solid var(--color-border-lighter);
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--color-border-light);
     margin-bottom: 4px;
   }
 
@@ -767,45 +786,58 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 10px;
-    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    border-radius: var(--radius-control);
     font-size: 13px;
     line-height: 1.35;
-    color: var(--color-text-regular);
+    color: var(--color-text-secondary);
     text-decoration: none;
     transition:
-      background-color 0.12s ease,
-      color 0.12s ease;
+      background-color 0.14s ease,
+      color 0.14s ease;
   }
 
   .nav-subflyout__item:hover {
-    background: var(--color-bg-hover);
+    background: var(--color-bg-subtle);
     color: var(--color-text-primary);
   }
 
   .nav-subflyout__item.is-active {
     background: var(--color-primary-soft);
     color: var(--color-primary);
-    font-weight: 500;
+    font-weight: 600;
   }
 
   .nav-subflyout__dot {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     border-radius: 999px;
-    background: var(--color-border-base);
+    background: var(--color-border);
     flex-shrink: 0;
+    transition:
+      background-color 0.14s ease,
+      transform 0.14s ease;
   }
 
-  .nav-subflyout__item:hover .nav-subflyout__dot,
+  .nav-subflyout__item:hover .nav-subflyout__dot {
+    background: var(--color-text-tertiary);
+  }
+
   .nav-subflyout__item.is-active .nav-subflyout__dot {
     background: var(--color-primary);
+    transform: scale(1.15);
   }
 
   .nav-subflyout__label {
+    flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .nav-subflyout__check {
+    flex-shrink: 0;
+    color: var(--color-primary);
   }
 </style>

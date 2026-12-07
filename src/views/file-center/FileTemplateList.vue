@@ -445,7 +445,7 @@
   import FormSection from '@/components/common/FormSection.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { computed, onScopeDispose, reactive, ref, shallowReactive, watch } from 'vue'
-  import { useRoute } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   import { Pencil as Edit, Plus, Eye as View } from '@lucide/vue'
@@ -461,6 +461,7 @@
   // P2 IA 拆分:route.meta.mode 限定本页只显示某一类资源,实现两条路由共用一个组件
   // 'templates' | 'channels' — 缺省视为单 tab 模式;不传则两个 tab 全显示(兼容老入口)
   const route = useRoute()
+  const router = useRouter()
   const mode = computed<'templates' | 'channels' | 'all'>(
     () => (route.meta?.mode as 'templates' | 'channels' | undefined) ?? 'all',
   )
@@ -580,10 +581,17 @@
   const activeTab = ref<'templates' | 'channels'>(
     mode.value === 'channels' ? 'channels' : 'templates',
   )
-  // 不在 el-tab-pane 根节点叠加 v-show，显隐由 Element Plus 按当前 tab 管理。
-  watch(mode, (value) => {
-    activeTab.value = value === 'channels' ? 'channels' : 'templates'
-  })
+  watch(
+    () => [mode.value, route.query.tab] as const,
+    ([m, rawTab]) => {
+      if (rawTab === 'channels' || rawTab === 'templates') {
+        const target = rawTab === 'channels' ? '/files/channels' : '/files/templates'
+        if (m !== 'all' && target !== route.path) void router.replace({ path: target })
+        else activeTab.value = rawTab
+      } else activeTab.value = m === 'channels' ? 'channels' : 'templates'
+    },
+    { immediate: true },
+  )
 
   // PageHeader 右上"新建"按钮按当前 tab 切换文案与动作
   const activeCreateLabel = computed(() =>

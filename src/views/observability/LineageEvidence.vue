@@ -310,6 +310,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { useRouteTab } from '@/composables/useRouteTab'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import MetricCard from '@/components/common/MetricCard.vue'
@@ -347,7 +348,10 @@
   const route = useRoute()
   const evidenceScope = useTenantRequestScope()
   const readinessScope = useTenantRequestScope()
-  const activeTab = ref<'evidence' | 'readiness'>('evidence')
+  const activeTab = useRouteTab<'evidence' | 'readiness'>({
+    tabs: ['evidence', 'readiness'],
+    defaultTab: 'evidence',
+  })
   const relatedTab = ref<'pipelines' | 'files' | 'dispatches'>('pipelines')
   const evidenceMode = ref<'businessKey' | 'resultVersion'>('businessKey')
   const businessKey = ref('')

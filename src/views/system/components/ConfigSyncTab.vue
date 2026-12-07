@@ -1,19 +1,39 @@
 <template>
   <div class="sync">
-    <div class="sync__top-bar">
-      <p class="sync__hint">{{ t('configSyncTab.hint') }}</p>
-      <div class="sync__route-pill" aria-hidden="true">
-        <span class="sync__route-node">
-          <strong>{{ tenant.tenantId || '—' }}</strong>
-          <small>{{ sourceEnv || 'default' }}</small>
-        </span>
-        <ArrowRight :size="13" class="sync__route-arrow" />
-        <span class="sync__route-node">
-          <strong>{{ targetTenantsSubtitle }}</strong>
-          <small>{{ targetEnv || 'default' }}</small>
+    <!-- 顶部流向概览条 + 4 步极简连接线进度条 -->
+    <section class="sync__hero">
+      <div class="sync__hero-left">
+        <div class="sync__route-pill">
+          <span class="sync__route-node sync__route-node--source">
+            <strong>{{ tenant.tenantId || '—' }}</strong>
+            <span class="sync__route-env">{{ sourceEnv || 'default' }}</span>
+          </span>
+          <span class="sync__route-arrow-wrap" aria-hidden="true">
+            <ArrowRight :size="14" />
+          </span>
+          <span class="sync__route-node sync__route-node--target">
+            <strong>{{ targetTenantsSubtitle }}</strong>
+            <span class="sync__route-env">{{ targetEnv || 'default' }}</span>
+          </span>
+        </div>
+        <p class="sync__hint">{{ t('configSyncTab.hint') }}</p>
+      </div>
+      <div class="sync__stepper" role="list">
+        <span
+          v-for="step in workflowSteps"
+          :key="step.key"
+          role="listitem"
+          class="sync__step-item"
+          :class="{ 'is-done': step.done, 'is-active': step.active }"
+        >
+          <span class="sync__step-dot">
+            <Check v-if="step.done" :size="12" aria-hidden="true" />
+            <template v-else>{{ step.num }}</template>
+          </span>
+          <span>{{ step.label }}</span>
         </span>
       </div>
-    </div>
+    </section>
 
     <el-alert
       v-if="recoveryBlocked || pendingCommand"
@@ -36,23 +56,96 @@
       </el-button>
     </div>
 
-    <div class="sync__pipeline">
-      <!-- ─── 01 源配置（紧凑导出卡） ────────────────────── -->
+    <!-- 等高左右双栏工作台 -->
+    <div class="sync__workbench">
+      <!-- 01 源配置导出 -->
       <section class="sync__pane sync__pane--source" :aria-label="t('configSyncTab.sourceTitle')">
         <header class="sync__head">
           <div class="sync__head-left">
             <span class="sync__step sync__step--source">01</span>
             <div class="sync__head-text">
               <span class="sync__title">{{ t('configSyncTab.sourceTitle') }}</span>
-              <span class="sync__subtitle">{{ tenant.tenantId }}</span>
+              <span class="sync__subtitle">{{ tenant.tenantId || '—' }}</span>
             </div>
           </div>
-          <div class="sync__head-actions">
-            <el-button v-if="exportResult" :icon="Right" plain size="default" @click="copyToTarget">
-              {{ t('configSyncTab.btnCopyToTarget') }}
-            </el-button>
+          <el-tag v-if="exportResult" size="small" type="success" effect="plain">
+            {{ t('configSyncTab.toastExportDone') }}
+          </el-tag>
+        </header>
+
+        <div class="sync__body">
+          <el-form label-position="top" size="default" @submit.prevent>
+            <el-form-item :label="t('configSyncTab.sourceEnvLabel')">
+              <div class="sync__env-bar">
+                <div class="sync__env-pills">
+                  <button
+                    v-for="env in ENV_PRESETS"
+                    :key="env"
+                    type="button"
+                    class="sync__env-pill"
+                    :class="{ 'is-active': sourceEnv === env }"
+                    @click="sourceEnv = env"
+                  >
+                    {{ env }}
+                  </button>
+                </div>
+                <el-select
+                  v-model="sourceEnv"
+                  filterable
+                  allow-create
+                  default-first-option
+                  size="small"
+                  class="query-w-full"
+                  :placeholder="t('configSyncTab.sourceEnvPlaceholder')"
+                >
+                  <el-option v-for="e in ENV_PRESETS" :key="e" :label="e" :value="e" />
+                </el-select>
+              </div>
+            </el-form-item>
+
+            <div class="sync__section">
+              <div class="sync__section-head">
+                <span class="sync__section-title">{{ t('configSyncTab.typesTitle') }}</span>
+                <div class="sync__section-ops">
+                  <span class="sync__types-hint">{{ t('configSyncTab.typesDescAll') }}</span>
+                  <el-button link size="small" type="primary" @click="selectAllExportTypes">
+                    {{ t('configSyncTab.selectAllTypes') }}
+                  </el-button>
+                  <el-button
+                    v-if="selectedExportTypes.length > 0"
+                    link
+                    size="small"
+                    @click="clearExportTypes"
+                  >
+                    {{ t('configSyncTab.clearTypes') }}
+                  </el-button>
+                </div>
+              </div>
+              <el-checkbox-group v-model="selectedExportTypes" class="sync__types">
+                <div
+                  v-for="opt in exportTypeOptions"
+                  :key="opt.value"
+                  class="sync__type-chip"
+                  :class="{ 'is-checked': selectedExportTypes.includes(opt.value) }"
+                >
+                  <el-checkbox :value="opt.value">{{ opt.label }}</el-checkbox>
+                </div>
+              </el-checkbox-group>
+            </div>
+          </el-form>
+        </div>
+
+        <footer class="sync__foot">
+          <span class="sync__foot-note">
+            {{
+              selectedExportTypes.length > 0
+                ? t('configSyncTab.bundleSummaryItems', { n: selectedExportTypes.length })
+                : t('configSyncTab.typesDescAll')
+            }}
+          </span>
+          <div class="sync__foot-actions">
             <el-button
-              type="primary"
+              plain
               :loading="exporting"
               :icon="Download"
               v-track-click="t('configSyncTab.trackExport')"
@@ -60,61 +153,22 @@
             >
               {{ t('configSyncTab.btnExport') }}
             </el-button>
+            <el-button v-if="exportResult" :icon="Right" plain @click="copyToTarget">
+              {{ t('configSyncTab.btnCopyToTarget') }}
+            </el-button>
+            <el-button
+              type="primary"
+              :loading="exporting || previewing"
+              :icon="ArrowRight"
+              @click="loadSourceAndPreview"
+            >
+              {{ t('configSyncTab.btnLoadToTarget') }}
+            </el-button>
           </div>
-        </header>
-
-        <div class="sync__body sync__body--source">
-          <el-form label-position="top" class="sync__form sync__form--source" size="default">
-            <div class="sync__source-grid">
-              <el-form-item :label="t('configSyncTab.sourceEnvLabel')" class="sync__env-field">
-                <el-select
-                  v-model="sourceEnv"
-                  filterable
-                  allow-create
-                  default-first-option
-                  :placeholder="t('configSyncTab.sourceEnvPlaceholder')"
-                >
-                  <el-option v-for="e in ENV_PRESETS" :key="e" :label="e" :value="e" />
-                </el-select>
-              </el-form-item>
-
-              <div class="sync__section sync__section--grow">
-                <div class="sync__section-head">
-                  <span class="sync__section-title">{{ t('configSyncTab.typesTitle') }}</span>
-                  <span class="sync__types-hint">{{ t('configSyncTab.typesDescAll') }}</span>
-                </div>
-                <el-checkbox-group v-model="selectedExportTypes" class="sync__types">
-                  <div
-                    v-for="opt in exportTypeOptions"
-                    :key="opt.value"
-                    class="sync__type-chip"
-                    :class="{ 'is-checked': selectedExportTypes.includes(opt.value) }"
-                  >
-                    <el-checkbox :value="opt.value">
-                      {{ opt.label }}
-                    </el-checkbox>
-                  </div>
-                </el-checkbox-group>
-              </div>
-            </div>
-          </el-form>
-        </div>
+        </footer>
       </section>
 
-      <!-- 流向连接桥接 -->
-      <div class="sync__bridge" aria-hidden="true">
-        <span class="sync__bridge-line" />
-        <span
-          class="sync__bridge-badge"
-          :class="{ 'is-ready': !!exportResult }"
-          @click="exportResult && copyToTarget()"
-        >
-          <ArrowDown :size="15" :stroke-width="2.2" />
-        </span>
-        <span class="sync__bridge-line" />
-      </div>
-
-      <!-- ─── 02 目标应用（全宽编辑与校验卡） ───────────────── -->
+      <!-- 02 目标应用与预检 -->
       <section class="sync__pane sync__pane--target" :aria-label="t('configSyncTab.targetTitle')">
         <header class="sync__head">
           <div class="sync__head-left">
@@ -124,10 +178,13 @@
               <span class="sync__subtitle">{{ targetTenantsSubtitle }}</span>
             </div>
           </div>
+          <el-tag v-if="previewResult" size="small" type="warning" effect="plain">
+            {{ t('configSyncTab.resultPreview') }}
+          </el-tag>
         </header>
 
-        <div class="sync__body sync__body--target">
-          <el-form label-position="top" class="sync__form sync__form--target" size="default">
+        <div class="sync__body">
+          <el-form label-position="top" size="default" @submit.prevent>
             <div class="sync__target-grid">
               <el-form-item :label="t('configSyncTab.targetEnvLabel')">
                 <el-select
@@ -135,6 +192,7 @@
                   filterable
                   allow-create
                   default-first-option
+                  class="query-w-full"
                   :placeholder="t('configSyncTab.targetEnvPlaceholder')"
                 >
                   <el-option v-for="e in ENV_PRESETS" :key="e" :label="e" :value="e" />
@@ -147,6 +205,7 @@
                   filterable
                   collapse-tags
                   collapse-tags-tooltip
+                  class="query-w-full"
                   :loading="tenantsLoading"
                   :placeholder="t('configSyncTab.targetTenantsPlaceholder')"
                 >
@@ -159,55 +218,104 @@
                 </el-select>
               </el-form-item>
             </div>
-            <el-form-item :label="t('configSyncTab.payloadLabel')" class="sync__payload">
-              <JsonTextareaInput
-                v-model="importPayload"
-                :rows="8"
-                :initialize-default="false"
-                expect="object"
-                :placeholder="t('configSyncTab.payloadPlaceholder')"
-              >
-                <template #actions>
-                  <el-button
-                    :loading="previewing"
-                    :disabled="!importPayload.trim()"
-                    :icon="View"
-                    v-track-click="t('configSyncTab.trackPreview')"
-                    @click="doPreview"
-                  >
-                    {{ t('configSyncTab.btnPreview') }}
-                  </el-button>
-                  <el-button
-                    type="primary"
-                    :loading="importing"
-                    :disabled="
-                      !canWriteSystem ||
-                      !!pendingCommand ||
-                      recoveryBlocked ||
-                      checkingOutcome ||
-                      !importPayload.trim()
-                    "
-                    :icon="Upload"
-                    class="sync__apply"
-                    v-track-click="t('configSyncTab.trackImport')"
-                    @click="doImport(false)"
-                  >
-                    {{ t('configSyncTab.btnImport') }}
-                  </el-button>
-                </template>
-              </JsonTextareaInput>
-            </el-form-item>
+
+            <!-- 一体化代码载荷壳（支持拖拽上传 .json + 结构化摘要） -->
+            <div
+              class="sync__code-shell"
+              :class="{ 'is-dragging': draggingFile }"
+              @dragover.prevent="draggingFile = true"
+              @dragleave.prevent="draggingFile = false"
+              @drop.prevent="onJsonFileDrop"
+            >
+              <div class="sync__code-bar">
+                <span class="sync__code-title">
+                  <FileJson :size="14" class="sync__code-icon" aria-hidden="true" />
+                  <span>{{ t('configSyncTab.payloadLabel') }}</span>
+                  <el-tag v-if="payloadBundleStats.length > 0" size="small" effect="plain">
+                    {{ t('configSyncTab.bundleSummaryItems', { n: payloadBundleStats.length }) }}
+                  </el-tag>
+                </span>
+                <el-tag v-if="alreadyApplied" size="small" type="success" effect="plain">
+                  {{ t('configSyncTab.btnApplied') }}
+                </el-tag>
+              </div>
+
+              <div v-if="payloadBundleStats.length > 0" class="sync__bundle-summary">
+                <span>{{ t('configSyncTab.bundleSummaryLabel') }}</span>
+                <el-tag
+                  v-for="stat in payloadBundleStats"
+                  :key="stat.key"
+                  size="small"
+                  type="info"
+                  effect="plain"
+                >
+                  {{ stat.key }} · {{ t('configSyncTab.bundleSummaryItems', { n: stat.count }) }}
+                </el-tag>
+              </div>
+
+              <div class="sync__code-body">
+                <JsonTextareaInput
+                  v-model="importPayload"
+                  :rows="8"
+                  :initialize-default="false"
+                  expect="object"
+                  :placeholder="t('configSyncTab.payloadPlaceholder')"
+                >
+                  <template #actions>
+                    <el-button
+                      :loading="previewing"
+                      :disabled="!importPayload.trim()"
+                      :icon="View"
+                      v-track-click="t('configSyncTab.trackPreview')"
+                      @click="doPreview"
+                    >
+                      {{ t('configSyncTab.btnPreview') }}
+                    </el-button>
+                    <el-button
+                      type="primary"
+                      :loading="importing"
+                      :disabled="
+                        !canWriteSystem ||
+                        !!pendingCommand ||
+                        recoveryBlocked ||
+                        checkingOutcome ||
+                        alreadyApplied ||
+                        !importPayload.trim()
+                      "
+                      :icon="alreadyApplied ? Check : Upload"
+                      v-track-click="t('configSyncTab.trackImport')"
+                      @click="doImport(false)"
+                    >
+                      {{
+                        alreadyApplied
+                          ? t('configSyncTab.btnApplied')
+                          : t('configSyncTab.btnImport')
+                      }}
+                    </el-button>
+                  </template>
+                </JsonTextareaInput>
+              </div>
+            </div>
           </el-form>
         </div>
       </section>
     </div>
 
-    <!-- ─── 结果区(导出/差异共享) ─────────────────────── -->
-    <section v-if="displayResult" class="sync__result">
+    <!-- 结果区（导出 / 差异预检共享） -->
+    <section
+      v-if="displayResult"
+      class="sync__result"
+      :class="{ 'sync__result--preview': !!previewResult }"
+    >
       <header class="sync__result-head">
         <span class="sync__result-title">{{ displayResultTitle }}</span>
+        <el-tag size="small" :type="previewResult ? 'warning' : 'info'" effect="plain">
+          {{ previewResult ? t('configSyncTab.resultPreview') : t('configSyncTab.resultExport') }}
+        </el-tag>
       </header>
-      <JsonPreview :data="displayResult" />
+      <div class="sync__result-body">
+        <JsonPreview :data="displayResult" />
+      </div>
     </section>
   </div>
 </template>
@@ -217,9 +325,10 @@
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   import {
-    ArrowDown,
     ArrowRight,
+    Check,
     Download,
+    FileJson,
     ChevronRight as Right,
     Eye as View,
     Upload,
@@ -254,6 +363,7 @@
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
   import { localizeConfigSyncTypeOptions, type ConfigSyncType } from './configSyncTypeOptions'
+  import { summarizeConfigBundle } from './configSyncSummary'
 
   const ENV_PRESETS = ['default', 'dev', 'staging', 'prod']
 
@@ -272,8 +382,11 @@
   const pendingCommand = ref<ConfigSyncRecovery | null>(null)
   const recoveryBlocked = ref(false)
   const checkingOutcome = ref(false)
-  let inputRevision = 0
-  let committedRevision: number | null = null
+  const inputRevision = ref(0)
+  const committedRevision = ref<number | null>(null)
+  const alreadyApplied = computed(
+    () => committedRevision.value !== null && committedRevision.value === inputRevision.value,
+  )
   const { canManageSystem, canWriteSystem } = usePermission()
 
   // BE NotBlank,默认 'default' 兼容单环境场景
@@ -310,6 +423,99 @@
   const exportResult = ref<ConfigSyncExportResponse | null>(null)
   const previewResult = ref<unknown>(null)
   const importPayload = ref('')
+  const draggingFile = ref(false)
+
+  const payloadBundleStats = computed(() => summarizeConfigBundle(importPayload.value))
+  const workflowSteps = computed(() => {
+    const hasExport = Boolean(exportResult.value)
+    const hasPayload = Boolean(importPayload.value.trim())
+    const hasPreview = Boolean(previewResult.value)
+    return [
+      {
+        key: 'export',
+        num: '01',
+        label: t('configSyncTab.stepExport'),
+        done: hasExport,
+        active: !hasExport && !hasPayload,
+      },
+      {
+        key: 'load',
+        num: '02',
+        label: t('configSyncTab.stepLoad'),
+        done: hasPayload,
+        active: hasExport && !hasPayload,
+      },
+      {
+        key: 'preview',
+        num: '03',
+        label: t('configSyncTab.stepPreview'),
+        done: hasPreview || alreadyApplied.value,
+        active: hasPayload && !hasPreview && !alreadyApplied.value,
+      },
+      {
+        key: 'apply',
+        num: '04',
+        label: t('configSyncTab.stepApply'),
+        done: alreadyApplied.value,
+        active: hasPreview && !alreadyApplied.value,
+      },
+    ]
+  })
+
+  function selectAllExportTypes() {
+    selectedExportTypes.value = exportTypeOptions.value.map((opt) => opt.value)
+  }
+
+  function clearExportTypes() {
+    selectedExportTypes.value = []
+  }
+
+  async function readJsonFile(file: File) {
+    try {
+      const content = await file.text()
+      importPayload.value = content
+      ElMessage.success(t('configSyncTab.toastFileLoaded', { name: file.name }))
+    } catch {
+      ElMessage.error(t('configSyncTab.errFileReadFailed'))
+    }
+  }
+
+  async function onJsonFileDrop(event: DragEvent) {
+    draggingFile.value = false
+    const file = event.dataTransfer?.files?.[0]
+    if (!file) return
+    await readJsonFile(file)
+  }
+
+  /** 同环境跨租户一键路径：拉取源配置 → 自动载入目标侧 → 自动预检差异（无需手动下载再粘贴）。 */
+  async function loadSourceAndPreview() {
+    if (!canManageSystem.value || !tenant.tenantId || exporting.value || previewing.value) return
+    const scope = exportScope.begin()
+    previewScope.begin()
+    previewResult.value = null
+    previewing.value = false
+    const types = [...selectedExportTypes.value]
+    const body = {
+      sourceTenantId: scope.tenantId,
+      sourceEnv: sourceEnv.value.trim() || 'default',
+      targetEnv: targetEnv.value.trim() || 'default',
+      ...(types.length ? { configTypes: types } : {}),
+    }
+    exporting.value = true
+    try {
+      const result = await exportConfigSync(body)
+      if (!exportScope.isCurrent(scope)) return
+      exportResult.value = result
+      importPayload.value = JSON.stringify(result.bundle, null, 2)
+    } finally {
+      if (exportScope.isCurrent(scope)) exporting.value = false
+    }
+    if (!exportScope.isCurrent(scope)) return
+    await doPreview()
+    if (previewResult.value) {
+      ElMessage.success(t('configSyncTab.toastLoadedAndPreviewed'))
+    }
+  }
   useTenantChangeGuard(
     () =>
       Boolean(
@@ -317,7 +523,7 @@
         previewing.value ||
         importing.value ||
         selectedExportTypes.value.length ||
-        (inputRevision !== committedRevision &&
+        (inputRevision.value !== committedRevision.value &&
           (importPayload.value.trim() || targetTenantIds.value.length)),
       ),
     () => [
@@ -350,7 +556,7 @@
   watch(
     [importPayload, sourceEnv, targetEnv, targetTenantIds],
     () => {
-      inputRevision += 1
+      inputRevision.value += 1
       previewScope.begin()
       previewResult.value = null
       previewing.value = false
@@ -476,7 +682,8 @@
       recoveryBlocked.value
     )
       return
-    if (retryOriginal ? !pendingCommand.value : !!pendingCommand.value) return
+    if (retryOriginal ? !pendingCommand.value : !!pendingCommand.value || alreadyApplied.value)
+      return
     if (!importPayload.value.trim()) {
       ElMessage.warning(t('configSyncTab.toastNeedPayload'))
       return
@@ -484,7 +691,7 @@
     const bundle = parseImportBundle()
     if (!bundle) return
     const scope = importScope.begin()
-    const revision = inputRevision
+    const revision = inputRevision.value
     const commandScope = recoveryScope.value
     const body: ConfigSyncImportBody = {
       tenantId: scope.tenantId,
@@ -494,7 +701,7 @@
       bundle,
     }
     const isCurrent = () =>
-      importScope.isCurrent(scope) && revision === inputRevision && canWriteSystem.value
+      importScope.isCurrent(scope) && revision === inputRevision.value && canWriteSystem.value
     let command: ConfigSyncRecovery | null = null
     let sent = false
     importing.value = true
@@ -544,7 +751,7 @@
         return
       }
       ElMessage.success(t('configSyncTab.toastImportDone'))
-      committedRevision = inputRevision
+      committedRevision.value = inputRevision.value
     } catch (error) {
       // 只有首次请求在业务执行前被明确拒绝才解除记录；重试的拒绝不能证明原请求未执行。
       const status = (error as { response?: { status?: number } }).response?.status
@@ -671,372 +878,4 @@
   useTenantReload(loadTenants)
 </script>
 
-<style scoped>
-  .sync {
-    display: grid;
-    gap: 14px;
-    min-width: 0;
-  }
-
-  .sync__top-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    padding: 0 2px;
-  }
-
-  .sync__hint {
-    margin: 0;
-    color: var(--color-text-tertiary);
-    font-size: 13px;
-    line-height: 1.6;
-  }
-
-  .sync__route-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
-    font-size: 12px;
-    box-shadow: var(--shadow-card);
-  }
-
-  .sync__route-node {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 5px;
-    color: var(--color-text-primary);
-  }
-
-  .sync__route-node small {
-    font-family: var(--font-family-mono, ui-monospace, Menlo, Monaco, Consolas, monospace);
-    font-size: 11px;
-    color: var(--color-text-tertiary);
-  }
-
-  .sync__route-arrow {
-    color: var(--color-primary);
-    flex-shrink: 0;
-  }
-
-  .sync__recovery-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  /* 纵向两步流水线：100% 适配任意桌面视口，彻底消除横向溢出截断与空白留白 */
-  .sync__pipeline {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .sync__pane {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    border-radius: 12px;
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
-    transition: border-color 0.16s ease;
-  }
-
-  .sync__pane:hover {
-    border-color: color-mix(in srgb, var(--color-border) 84%, var(--color-primary) 16%);
-  }
-
-  .sync__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px 14px;
-    padding: 13px 18px;
-    border-bottom: 1px solid var(--color-border-light);
-    background: color-mix(in srgb, var(--color-bg-card) 86%, var(--color-bg-canvas) 14%);
-  }
-
-  .sync__head-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }
-
-  .sync__head-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .sync__step {
-    flex: 0 0 auto;
-    width: 28px;
-    height: 28px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    font-size: 12px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sync__step--source {
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary-text);
-  }
-
-  .sync__step--target {
-    background: color-mix(in srgb, var(--color-success) 14%, transparent);
-    color: var(--color-success);
-  }
-
-  .sync__head-text {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    min-width: 0;
-  }
-
-  .sync__title {
-    font-size: 14px;
-    font-weight: 650;
-    color: var(--color-text-primary);
-    line-height: 1.35;
-  }
-
-  .sync__subtitle {
-    font-family: var(--font-family-mono, ui-monospace, Menlo, Monaco, Consolas, monospace);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-    line-height: 1.4;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .sync__body {
-    padding: 16px 18px;
-    min-width: 0;
-  }
-
-  .sync__form {
-    width: 100%;
-    --el-form-label-color: var(--color-text-secondary);
-  }
-
-  .sync__form :deep(.el-form-item) {
-    margin-bottom: 0;
-  }
-
-  .sync__form :deep(.el-form-item__label) {
-    padding-bottom: 6px;
-    font-weight: 600;
-    color: var(--color-text-secondary);
-  }
-
-  /* Step 01：左侧源环境 + 右侧胶囊多选芯片流 */
-  .sync__source-grid {
-    display: grid;
-    grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
-    gap: 16px 24px;
-    align-items: start;
-  }
-
-  .sync__section {
-    min-width: 0;
-  }
-
-  .sync__section-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    margin-bottom: 8px;
-  }
-
-  .sync__section-title {
-    color: var(--color-text-secondary);
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .sync__types-hint {
-    font-size: 12px;
-    color: var(--color-text-tertiary);
-  }
-
-  /* 导出范围：流式胶囊芯片，彻底告别 4+4+1 落单 */
-  .sync__types {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    width: 100%;
-  }
-
-  .sync__type-chip {
-    display: inline-flex;
-    align-items: center;
-    border-radius: 999px;
-    border: 1px solid var(--color-border-light);
-    background: color-mix(in srgb, var(--color-bg-canvas) 55%, var(--color-bg-card) 45%);
-    padding: 0 12px 0 10px;
-    min-height: 30px;
-    transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
-  }
-
-  .sync__type-chip:hover {
-    border-color: color-mix(in srgb, var(--color-primary) 40%, var(--color-border) 60%);
-  }
-
-  .sync__type-chip.is-checked {
-    border-color: color-mix(in srgb, var(--color-primary) 48%, transparent);
-    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card) 90%);
-  }
-
-  .sync__type-chip.is-checked :deep(.el-checkbox__label) {
-    color: var(--color-primary-text);
-    font-weight: 600;
-  }
-
-  .sync__types :deep(.el-checkbox) {
-    margin-right: 0;
-    height: auto;
-    line-height: 1.4;
-  }
-
-  .sync__types :deep(.el-checkbox__label) {
-    padding-left: 6px;
-    font-size: 13px;
-  }
-
-  /* 紧凑流向连接桥接 */
-  .sync__bridge {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 4px 0;
-  }
-
-  .sync__bridge-line {
-    flex: 1;
-    height: 1px;
-    background: var(--color-border-light);
-  }
-
-  .sync__bridge-badge {
-    width: 30px;
-    height: 30px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 12px;
-    border-radius: 50%;
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
-    color: var(--color-text-tertiary);
-    transition:
-      border-color 0.16s ease,
-      color 0.16s ease,
-      transform 0.14s ease;
-  }
-
-  .sync__bridge-badge.is-ready {
-    border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
-    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card) 90%);
-    color: var(--color-primary);
-    cursor: pointer;
-  }
-
-  .sync__bridge-badge.is-ready:hover {
-    transform: translateY(1px);
-  }
-
-  /* Step 02：目标环境 & 目标租户并行 + 载荷编辑器 */
-  .sync__form--target {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .sync__target-grid {
-    display: grid;
-    grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
-    gap: 14px;
-  }
-
-  .sync__payload :deep(.el-textarea__inner) {
-    font-family: var(--font-family-mono, ui-monospace, Menlo, Monaco, Consolas, monospace);
-    font-size: 12px;
-    line-height: 1.55;
-    background: var(--color-bg-card);
-    min-height: 180px;
-  }
-
-  .sync__payload :deep(.json-textarea-input__bar) {
-    justify-content: space-between;
-    gap: 10px 16px;
-  }
-
-  .sync__payload :deep(.json-textarea-input__actions) {
-    gap: 8px;
-  }
-
-  /* 应用按钮:走 danger 色,disabled 时回灰 */
-  .sync__apply:not(.is-disabled) {
-    background: var(--color-danger);
-    border-color: var(--color-danger);
-  }
-
-  .sync__apply:not(.is-disabled):hover,
-  .sync__apply:not(.is-disabled):focus {
-    background: color-mix(in srgb, var(--color-danger) 88%, #000 12%);
-    border-color: color-mix(in srgb, var(--color-danger) 88%, #000 12%);
-  }
-
-  /* 结果区 */
-  .sync__result {
-    border-radius: 12px;
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
-  }
-
-  .sync__result-head {
-    padding: 12px 18px;
-    border-bottom: 1px solid var(--color-border-light);
-    background: color-mix(in srgb, var(--color-bg-canvas) 40%, var(--color-bg-card) 60%);
-  }
-
-  .sync__result-title {
-    font-size: 13px;
-    font-weight: 650;
-    color: var(--color-text-primary);
-  }
-
-  .sync__result :deep(.json-preview) {
-    margin: 0;
-    border-radius: 0;
-  }
-
-  @media (max-width: 820px) {
-    .sync__source-grid,
-    .sync__target-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
+<style scoped src="./ConfigSyncTab.css"></style>
