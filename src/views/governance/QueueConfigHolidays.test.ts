@@ -7,6 +7,7 @@ import { useTenantStore } from '@/stores/tenant'
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
+  importBatch: vi.fn(),
   remove: vi.fn(),
   update: vi.fn(),
   confirm: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock('@/composables/useDangerConfirm', () => ({ confirmDanger: mocks.confirm 
 vi.mock('@/api/governance', () => ({
   governanceApi: {
     listCalendarHolidays: mocks.list,
+    importCalendarHolidays: mocks.importBatch,
     deleteCalendarHoliday: mocks.remove,
     updateCalendarHoliday: mocks.update,
   },
@@ -66,8 +68,17 @@ function render() {
   const vm = wrapper.vm as unknown as {
     openHolidays: (row: object) => Promise<void>
     deleteHoliday: (row: object) => Promise<void>
+    openHolidayCreate: () => void
     openHolidayEdit: (row: object) => void
+    removeSelectedHolidayDate: (date: string) => void
     saveHoliday: () => Promise<void>
+    holidayForm: {
+      bizDate: string
+      bizDates: string[]
+      dayType: string
+      holidayName: string
+      description: string
+    }
   }
   return { wrapper, vm }
 }
@@ -75,6 +86,7 @@ describe('节假日抽屉请求范围', () => {
   beforeEach(() => {
     useTenantStore().tenantId = 'tenant-a'
     mocks.list.mockReset()
+    mocks.importBatch.mockReset().mockResolvedValue(undefined)
     mocks.remove.mockReset().mockResolvedValue(undefined)
     mocks.update.mockReset().mockResolvedValue(undefined)
     mocks.confirm.mockReset().mockResolvedValue(undefined)
@@ -185,6 +197,46 @@ describe('节假日抽屉请求范围', () => {
     await vm.deleteHoliday(holiday(11))
     expect(mocks.remove).toHaveBeenCalledWith(1, 11, 'tenant-a')
     expect(mocks.list).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+  it('新建节假日支持多日期去重排序后一次批量导入并刷新', async () => {
+    mocks.list.mockResolvedValue([])
+    const { wrapper, vm } = render()
+    await vm.openHolidays(calendar(1))
+    vm.openHolidayCreate()
+    vm.holidayForm.bizDates = ['2026-10-03', '2026-10-01', '2026-10-01', '2026-10-02']
+    vm.holidayForm.dayType = 'HOLIDAY'
+    vm.holidayForm.holidayName = '国庆节'
+    vm.removeSelectedHolidayDate('2026-10-02')
+    await vm.saveHoliday()
+    expect(mocks.importBatch).toHaveBeenCalledWith(1, {
+      tenantId: 'tenant-a',
+      items: [
+        {
+          bizDate: '2026-10-01',
+          dayType: 'HOLIDAY',
+          holidayName: '国庆节',
+          description: undefined,
+        },
+        {
+          bizDate: '2026-10-03',
+          dayType: 'HOLIDAY',
+          holidayName: '国庆节',
+          description: undefined,
+        },
+      ],
+    })
+    expect(mocks.list).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+  it('新建节假日未选择任何日期时拦截提交', async () => {
+    mocks.list.mockResolvedValue([])
+    const { wrapper, vm } = render()
+    await vm.openHolidays(calendar(1))
+    vm.openHolidayCreate()
+    vm.holidayForm.bizDates = []
+    await vm.saveHoliday()
+    expect(mocks.importBatch).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })
