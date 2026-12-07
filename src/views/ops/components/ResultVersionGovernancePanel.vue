@@ -1,9 +1,13 @@
 <template>
-  <SectionCard class="result-version-governance">
-    <template #header>
+  <component
+    :is="embedded ? 'div' : SectionCard"
+    class="result-version-governance"
+    :class="{ 'result-version-governance--embedded': embedded }"
+  >
+    <template v-if="!embedded" #header>
       <div class="result-version-governance__header">
         <span>{{ t('batchDayReplay.resultGovernanceTitle') }}</span>
-        <el-button :loading="loading" @click="refresh">
+        <el-button :icon="RefreshCw" :loading="loading" @click="refresh">
           {{ t('common.refresh') }}
         </el-button>
       </div>
@@ -20,8 +24,11 @@
       :closable="false"
     />
     <template v-else>
-      <el-form inline @submit.prevent="search">
-        <el-form-item :label="t('batchDayReplay.resultGovernanceBusinessKey')">
+      <el-form inline class="result-version-governance__form" @submit.prevent="search">
+        <el-form-item
+          class="result-version-governance__key-item"
+          :label="t('batchDayReplay.resultGovernanceBusinessKey')"
+        >
           <el-input
             v-model="businessKey"
             class="result-version-governance__business-key"
@@ -31,9 +38,12 @@
             :placeholder="t('batchDayReplay.resultGovernanceBusinessKeyPlaceholder')"
           />
         </el-form-item>
-        <el-form-item>
-          <el-button type="primary" native-type="submit" :loading="loading">
+        <el-form-item class="result-version-governance__actions">
+          <el-button type="primary" :icon="Search" native-type="submit" :loading="loading">
             {{ t('batchDayReplay.resultGovernanceSearch') }}
+          </el-button>
+          <el-button v-if="embedded" :icon="RefreshCw" :loading="loading" @click="refresh">
+            {{ t('common.refresh') }}
           </el-button>
         </el-form-item>
       </el-form>
@@ -151,7 +161,7 @@
         {{ t('batchDayReplay.resultGovernanceReadOnly') }}
       </p>
     </template>
-  </SectionCard>
+  </component>
 
   <DetailDrawer
     v-model:visible="detailOpen"
@@ -213,9 +223,12 @@
 
 <script setup lang="ts">
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
+
+  defineProps<{ embedded?: boolean }>()
   import { computed, ref, watch } from 'vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { useI18n } from 'vue-i18n'
+  import { RefreshCw, Search } from '@lucide/vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import { batchDayReplayApi, type ResultVersion } from '@/api/batchDayReplay'
   import { usePermission } from '@/composables/usePermission'
@@ -440,8 +453,37 @@
     font-size: 13px;
   }
 
+  .result-version-governance__form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .result-version-governance__form :deep(.el-form-item) {
+    margin-bottom: 0;
+    margin-right: 0;
+  }
+
+  .result-version-governance__key-item {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  .result-version-governance__key-item :deep(.el-form-item__content) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .result-version-governance__business-key {
-    width: min(560px, 55vw);
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .result-version-governance__actions {
+    margin-left: auto;
   }
 
   .result-version-governance__effective,

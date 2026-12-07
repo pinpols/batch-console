@@ -12,6 +12,12 @@
     @opened="emit('opened')"
     @closed="emit('closed')"
   >
+    <template v-if="subtitle" #header="{ titleId, titleClass }">
+      <div class="workspace-dialog__header">
+        <div :id="titleId" :class="['workspace-dialog__title', titleClass]">{{ title }}</div>
+        <p class="workspace-dialog__subtitle">{{ subtitle }}</p>
+      </div>
+    </template>
     <slot name="banner" />
     <div class="workspace-dialog__grid">
       <div class="workspace-dialog__left">
@@ -37,33 +43,60 @@
   withDefaults(
     defineProps<{
       title: string
+      /** 可选副标题，直接紧贴标题下方展示在弹窗头部，避免占用正文空间 */
+      subtitle?: string
       width?: string
       /** 为 true 时禁止点击遮罩或按 Esc 关闭 */
       preventClose?: boolean
       beforeClose?: (done: () => void) => void
     }>(),
-    { width: 'min(1160px, 94vw)', preventClose: false, beforeClose: undefined },
+    { subtitle: '', width: 'min(1160px, 94vw)', preventClose: false, beforeClose: undefined },
   )
 
   const emit = defineEmits<{ opened: []; closed: [] }>()
 </script>
 
 <style scoped>
+  .workspace-dialog__header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 28px;
+  }
+
+  .workspace-dialog__title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-text-primary);
+  }
+
+  .workspace-dialog__subtitle {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+    font-weight: 400;
+  }
+
   .workspace-dialog__grid {
     display: grid;
-    grid-template-columns: minmax(340px, 0.92fr) minmax(0, 1.18fr);
-    gap: 20px;
-    align-items: start;
+    grid-template-columns: minmax(360px, 0.95fr) minmax(0, 1.15fr);
+    gap: 24px;
+    align-items: stretch;
   }
 
   .workspace-dialog__left,
   .workspace-dialog__right {
     min-width: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   @media (max-width: 960px) {
     .workspace-dialog__grid {
       grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
     }
   }
 </style>

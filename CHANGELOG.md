@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-07 Tab 切换修复、三级菜单补全与配置同步工作台重做
+
+- 修复 `PlatformSettingsHub`、`ObservabilityQueryTabs`、`ApprovalList`、`TagManagement`、`LineageEvidence`、`FileTemplateList`、`QueueConfig`、`ConfigManagement` 与 `useRouteTab` 在侧边栏三级菜单、⌘K 直达和页内切换时的 Tab 同步与回弹问题。
+- 优化侧边栏三级悬浮菜单视觉交互（修复失效 CSS token、改为自适应紧凑宽度、补齐当前默认子项高亮与选中勾标），并将审批中心、综合查询、数据血缘、审计中心、配置管理与标签管理的全部 Tab 补入三级菜单与 ⌘K 菜单搜索直链。
+- 重做配置同步页面（`ConfigSyncTab`）：升级为 4 步状态进度条 + 左右双栏工作台，支持导出范围全选/清空、本地 JSON 文件上传以及配置包结构化摘要展示。
+
 ## 2026-12-07 节假日批量录入、参数行内编辑与工程基线清零
 
 - 业务日历节假日新增支持一次多选日期并去重排序后批量导入，复用后端既有批量导入接口。

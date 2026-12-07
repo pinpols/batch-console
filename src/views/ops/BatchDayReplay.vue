@@ -14,87 +14,118 @@
       </template>
     </PageHeader>
 
-    <!-- Sessions 列表 -->
-    <SectionCard class="replay-card">
-      <template #header>
-        <div class="replay-card__title">
-          <span>{{ t('batchDayReplay.sessionsHeader') }}</span>
-          <el-tag v-if="historyUnavailable" size="small" type="info" effect="plain">
-            {{ t('batchDayReplay.historyUnavailableTag') }}
-          </el-tag>
-        </div>
-      </template>
-      <el-alert
-        v-if="historyUnavailable"
-        type="info"
-        :closable="false"
-        show-icon
-        class="replay-compat-alert"
-      >
-        <template #title>{{ t('batchDayReplay.historyUnavailableTitle') }}</template>
-        <template #default>{{ t('batchDayReplay.historyUnavailableBody') }}</template>
-      </el-alert>
-      <BatchDayReplaySessionsTable
-        :sessions="sessions"
-        :loading="loadingSessions"
-        :history-unavailable="historyUnavailable"
-        :writes-frozen="writesFrozen"
-        :scope-label="replayScopeLabel"
-        :scope-tag-type="scopeTagType"
-        :status-tag-type="statusTagType"
-        :progress-pct="progressPct"
-        :progress-status="progressStatus"
-        @open-detail="openDetail"
-        @submit="openSubmitDrawer"
-      />
-    </SectionCard>
+    <!-- 统一单卡 Tab 工作台：合并单日重放会话、日期区间重放、结果版本治理，避免三张巨型卡片纵向堆叠 -->
+    <SectionCard class="replay-workbench">
+      <el-tabs v-model="activeTab" class="sub-tabs-underline replay-workbench__tabs">
+        <el-tab-pane name="sessions">
+          <template #label>
+            <span class="replay-tab-label">
+              <span>{{ t('batchDayReplay.sessionsHeader') }}</span>
+              <span class="replay-tab-count">{{ sessions.length }}</span>
+            </span>
+          </template>
+          <div v-if="historyUnavailable" class="replay-pane-notice">
+            <el-tag size="small" type="info" effect="plain">
+              {{ t('batchDayReplay.historyUnavailableTag') }}
+            </el-tag>
+          </div>
+          <el-alert
+            v-if="historyUnavailable"
+            type="info"
+            :closable="false"
+            show-icon
+            class="replay-compat-alert"
+          >
+            <template #title>{{ t('batchDayReplay.historyUnavailableTitle') }}</template>
+            <template #default>{{ t('batchDayReplay.historyUnavailableBody') }}</template>
+          </el-alert>
+          <BatchDayReplaySessionsTable
+            :sessions="sessions"
+            :loading="loadingSessions"
+            :history-unavailable="historyUnavailable"
+            :writes-frozen="writesFrozen"
+            :scope-label="replayScopeLabel"
+            :scope-tag-type="scopeTagType"
+            :status-tag-type="statusTagType"
+            :progress-pct="progressPct"
+            :progress-status="progressStatus"
+            @open-detail="openDetail"
+            @submit="openSubmitDrawer"
+          />
+        </el-tab-pane>
 
-    <ResultVersionGovernancePanel />
+        <el-tab-pane name="operations">
+          <template #label>
+            <span class="replay-tab-label">
+              <span>{{ t('batchDayReplay.operationsHeader') }}</span>
+              <span class="replay-tab-count">{{ operations.length }}</span>
+            </span>
+          </template>
+          <el-table
+            :data="operations"
+            v-loading="loadingOperations"
+            row-key="id"
+            table-layout="fixed"
+            border
+            stripe
+            size="small"
+          >
+            <el-table-column :label="t('batchDayReplay.colId')" prop="id" width="80" />
+            <el-table-column :label="t('batchDayReplay.operationRange')" min-width="210">
+              <template #default="{ row }">{{ row.fromDate }} – {{ row.throughDate }}</template>
+            </el-table-column>
+            <el-table-column :label="t('batchDayReplay.colScope')" width="112">
+              <template #default="{ row }">{{ replayScopeLabel(row.scope) }}</template>
+            </el-table-column>
+            <el-table-column :label="t('batchDayReplay.colStatus')" width="120">
+              <template #default="{ row }">
+                <el-tag :type="statusTagType(row.status)">{{
+                  te(`batchDayReplay.statusLabels.${row.status}`)
+                    ? t(`batchDayReplay.statusLabels.${row.status}`)
+                    : row.status
+                }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('batchDayReplay.colProgress')" width="160">
+              <template #default="{ row }">
+                <el-progress :percentage="operationProgressPct(row as ReplayOperation)" />
+                <span class="cell-mute">{{ row.succeededCount }} / {{ row.totalCount }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('batchDayReplay.colRequestedBy')"
+              prop="requestedBy"
+              min-width="96"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.requestedBy" :text="row.requestedBy" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('batchDayReplay.colCreatedAt')"
+              prop="createdAt"
+              width="152"
+            />
+            <el-table-column :label="t('batchDayReplay.colActions')" width="84" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="openOperation(row as ReplayOperation)">
+                  {{ t('common.detail') }}
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
 
-    <SectionCard class="replay-card">
-      <template #header>{{ t('batchDayReplay.operationsHeader') }}</template>
-      <el-table :data="operations" v-loading="loadingOperations" row-key="id" table-layout="fixed">
-        <el-table-column :label="t('batchDayReplay.colId')" prop="id" width="80" />
-        <el-table-column :label="t('batchDayReplay.operationRange')" min-width="210">
-          <template #default="{ row }">{{ row.fromDate }} – {{ row.throughDate }}</template>
-        </el-table-column>
-        <el-table-column :label="t('batchDayReplay.colScope')" width="112">
-          <template #default="{ row }">{{ replayScopeLabel(row.scope) }}</template>
-        </el-table-column>
-        <el-table-column :label="t('batchDayReplay.colStatus')" width="120">
-          <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)">{{
-              te(`batchDayReplay.statusLabels.${row.status}`)
-                ? t(`batchDayReplay.statusLabels.${row.status}`)
-                : row.status
-            }}</el-tag>
+        <el-tab-pane name="versions">
+          <template #label>
+            <span class="replay-tab-label">
+              <span>{{ t('batchDayReplay.resultGovernanceTitle') }}</span>
+            </span>
           </template>
-        </el-table-column>
-        <el-table-column :label="t('batchDayReplay.colProgress')" width="160">
-          <template #default="{ row }">
-            <el-progress :percentage="operationProgressPct(row as ReplayOperation)" />
-            <span class="cell-mute">{{ row.succeededCount }} / {{ row.totalCount }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="t('batchDayReplay.colRequestedBy')"
-          prop="requestedBy"
-          min-width="96"
-        >
-          <template #default="{ row }">
-            <CopyableText v-if="row.requestedBy" :text="row.requestedBy" />
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('batchDayReplay.colCreatedAt')" prop="createdAt" width="152" />
-        <el-table-column :label="t('batchDayReplay.colActions')" width="84" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="openOperation(row as ReplayOperation)">
-              {{ t('common.detail') }}
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+          <ResultVersionGovernancePanel embedded />
+        </el-tab-pane>
+      </el-tabs>
     </SectionCard>
 
     <DetailDrawer
@@ -104,12 +135,12 @@
     >
       <p class="replay-flow-hint">{{ t('batchDayReplay.submitFlowHint') }}</p>
       <el-form label-position="top" @submit.prevent>
-        <FormSection
-          :title="t('batchDayReplay.sectionTarget')"
-          :description="t('batchDayReplay.sectionTargetDesc')"
-          :columns="2"
-        >
-          <el-form-item class="form-block__full" :label="t('batchDayReplay.fieldMode')" required>
+        <FormSection :title="t('batchDayReplay.sectionTarget')" :columns="2">
+          <el-form-item
+            :class="{ 'form-block__full': rangeForm.executionMode !== 'DRY_RUN' }"
+            :label="t('batchDayReplay.fieldMode')"
+            required
+          >
             <el-segmented
               v-model="rangeForm.executionMode"
               :options="[
@@ -119,19 +150,17 @@
             />
           </el-form-item>
           <el-form-item
-            class="form-block__full"
             v-if="rangeForm.executionMode === 'DRY_RUN'"
             :label="t('batchDayReplay.fieldCandidateSource')"
             required
           >
-            <el-radio-group v-model="rangeForm.candidateSource">
-              <el-radio-button value="EXISTING_INSTANCES">{{
-                t('batchDayReplay.sourceExisting')
-              }}</el-radio-button>
-              <el-radio-button value="SCHEDULE_PLAN">{{
-                t('batchDayReplay.sourcePlan')
-              }}</el-radio-button>
-            </el-radio-group>
+            <el-segmented
+              v-model="rangeForm.candidateSource"
+              :options="[
+                { label: t('batchDayReplay.sourceExisting'), value: 'EXISTING_INSTANCES' },
+                { label: t('batchDayReplay.sourcePlan'), value: 'SCHEDULE_PLAN' },
+              ]"
+            />
           </el-form-item>
           <el-form-item :label="t('batchDayReplay.fieldCalendar')" required>
             <el-input v-model="rangeForm.calendarCode" />
@@ -198,8 +227,7 @@
         </FormSection>
         <FormSection
           :title="t('batchDayReplay.sectionPolicy')"
-          :description="t('batchDayReplay.sectionPolicyDesc')"
-          :columns="2"
+          :columns="rangeForm.executionMode === 'DRY_RUN' ? 1 : 2"
         >
           <el-form-item
             v-if="rangeForm.executionMode !== 'DRY_RUN'"
@@ -402,12 +430,12 @@
           label-position="top"
           @submit.prevent="doSubmit"
         >
-          <FormSection
-            :title="t('batchDayReplay.sectionTarget')"
-            :description="t('batchDayReplay.sectionTargetDesc')"
-            :columns="2"
-          >
-            <el-form-item class="form-block__full" :label="t('batchDayReplay.fieldMode')" required>
+          <FormSection :title="t('batchDayReplay.sectionTarget')" :columns="2">
+            <el-form-item
+              :class="{ 'form-block__full': submitForm.executionMode !== 'DRY_RUN' }"
+              :label="t('batchDayReplay.fieldMode')"
+              required
+            >
               <el-segmented
                 v-model="submitForm.executionMode"
                 :options="[
@@ -418,18 +446,16 @@
             </el-form-item>
             <el-form-item
               v-if="submitForm.executionMode === 'DRY_RUN'"
-              class="form-block__full"
               :label="t('batchDayReplay.fieldCandidateSource')"
               required
             >
-              <el-radio-group v-model="submitForm.candidateSource">
-                <el-radio-button value="EXISTING_INSTANCES">
-                  {{ t('batchDayReplay.sourceExisting') }}
-                </el-radio-button>
-                <el-radio-button value="SCHEDULE_PLAN">
-                  {{ t('batchDayReplay.sourcePlan') }}
-                </el-radio-button>
-              </el-radio-group>
+              <el-segmented
+                v-model="submitForm.candidateSource"
+                :options="[
+                  { label: t('batchDayReplay.sourceExisting'), value: 'EXISTING_INSTANCES' },
+                  { label: t('batchDayReplay.sourcePlan'), value: 'SCHEDULE_PLAN' },
+                ]"
+              />
             </el-form-item>
             <el-form-item :label="t('batchDayReplay.fieldCalendar')" required>
               <el-input
@@ -547,8 +573,12 @@
           </FormSection>
           <FormSection
             :title="t('batchDayReplay.sectionPolicy')"
-            :description="t('batchDayReplay.sectionPolicyDesc')"
-            :columns="2"
+            :columns="
+              submitForm.executionMode === 'DRY_RUN' &&
+              submitForm.configVersionPolicy !== 'USE_SPECIFIED_VERSION'
+                ? 1
+                : 2
+            "
           >
             <el-form-item
               v-if="submitForm.executionMode !== 'DRY_RUN'"
@@ -590,28 +620,34 @@
                 v-model="submitForm.configVersion"
                 :min="1"
                 controls-position="right"
+                class="query-w-full"
               />
             </el-form-item>
           </FormSection>
-          <FormSection :title="t('batchDayReplay.sectionApproval')">
+          <FormSection :title="t('batchDayReplay.sectionApproval')" class="replay-approval-section">
             <el-form-item :label="t('batchDayReplay.fieldReason')" required>
               <el-input
                 v-model="submitForm.reason"
                 type="textarea"
-                :rows="2"
+                :rows="3"
                 :placeholder="t('batchDayReplay.fieldReasonPlaceholder')"
               />
             </el-form-item>
-            <el-form-item :label="t('batchDayReplay.fieldAutoApprove')">
+            <div class="replay-approval-card" :class="{ 'is-enabled': submitForm.autoApprove }">
+              <div class="replay-approval-card__text">
+                <div class="replay-approval-card__label">
+                  {{ t('batchDayReplay.fieldAutoApprove') }}
+                </div>
+                <div class="replay-approval-card__hint">
+                  {{
+                    submitForm.autoApprove
+                      ? t('batchDayReplay.autoApproveOnHint')
+                      : t('batchDayReplay.autoApproveOffHint')
+                  }}
+                </div>
+              </div>
               <el-switch v-model="submitForm.autoApprove" />
-              <span class="cell-mute">
-                {{
-                  submitForm.autoApprove
-                    ? t('batchDayReplay.autoApproveOnHint')
-                    : t('batchDayReplay.autoApproveOffHint')
-                }}
-              </span>
-            </el-form-item>
+            </div>
           </FormSection>
         </el-form>
       </template>
@@ -698,8 +734,23 @@
           />
         </div>
         <div v-else class="preview-panel preview-panel--empty">
-          <div class="preview-panel__title">{{ t('batchDayReplay.previewTitle') }}</div>
-          <p class="preview-panel__sub">{{ t('batchDayReplay.hintPreviewFirst') }}</p>
+          <div class="preview-empty-state">
+            <div class="preview-empty-state__icon" aria-hidden="true">
+              <ScanSearch :size="24" />
+            </div>
+            <div class="preview-panel__title">{{ t('batchDayReplay.previewTitle') }}</div>
+            <p class="preview-panel__sub">{{ t('batchDayReplay.hintPreviewFirst') }}</p>
+            <el-button
+              plain
+              type="primary"
+              :loading="previewing"
+              :disabled="Boolean(submissionOutcomeUnknown)"
+              class="preview-empty-state__btn"
+              @click="doPreview"
+            >
+              {{ t('batchDayReplay.previewBtn') }}
+            </el-button>
+          </div>
         </div>
       </template>
       <template #footer>
@@ -718,7 +769,7 @@
             !submissionOutcomeUnknown && (writesFrozen || !preview || preview.totalCount === 0)
           "
           submit-form="batch-day-replay-form"
-          :hint="submitHint"
+          :hint="preview || submissionOutcomeUnknown ? submitHint : ''"
           @cancel="submitDrawerOpen = false"
           @preview="doPreview"
         />
@@ -877,10 +928,11 @@
 <script setup lang="ts">
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
-  import { CircleCheck, CircleX, RefreshCw as Refresh, Plus } from '@lucide/vue'
+  import { CircleCheck, CircleX, RefreshCw as Refresh, Plus, ScanSearch } from '@lucide/vue'
   import StepActionFooter from '@/components/common/StepActionFooter.vue'
   import WorkspaceDialog from '@/components/common/WorkspaceDialog.vue'
-  import { computed } from 'vue'
+  import { computed, inject, ref, watch } from 'vue'
+  import { routeLocationKey, routerKey } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
@@ -899,6 +951,32 @@
   import { useBatchDayReplay } from './composables/useBatchDayReplay'
 
   const { te } = useI18n({ useScope: 'global' })
+
+  type ReplayTab = 'sessions' | 'operations' | 'versions'
+  const validReplayTabs = new Set<ReplayTab>(['sessions', 'operations', 'versions'])
+  const injectedRoute = inject(routeLocationKey, null)
+  const injectedRouter = inject(routerKey, null)
+  function resolveReplayTab(raw: unknown): ReplayTab {
+    const value = Array.isArray(raw) ? raw[0] : raw
+    return typeof value === 'string' && validReplayTabs.has(value as ReplayTab)
+      ? (value as ReplayTab)
+      : 'sessions'
+  }
+  const activeTab = ref<ReplayTab>(resolveReplayTab(injectedRoute?.query.tab))
+  if (injectedRoute) {
+    watch(
+      () => injectedRoute.query.tab,
+      (raw) => {
+        const next = resolveReplayTab(raw)
+        if (next !== activeTab.value) activeTab.value = next
+      },
+    )
+    watch(activeTab, (tab) => {
+      if (injectedRouter && injectedRoute.query.tab !== tab) {
+        void injectedRouter.replace({ query: { ...injectedRoute.query, tab } })
+      }
+    })
+  }
   function addRangeVersion(id: number) {
     const tokens = rangeVersionIdsText.value.split(/[\s,，]+/).filter(Boolean)
     if (!tokens.includes(String(id))) rangeVersionIdsText.value = [...tokens, String(id)].join(', ')
@@ -1000,119 +1078,4 @@
   })
 </script>
 
-<style scoped>
-  .replay-flow-hint {
-    margin: 0 0 var(--space-md);
-    color: var(--color-text-secondary);
-    line-height: 1.6;
-  }
-
-  .replay-card__title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .replay-compat-alert {
-    margin-bottom: 12px;
-  }
-
-  .replay-scope-group {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-    column-gap: 8px;
-    width: 100%;
-    padding: 2px 0;
-  }
-
-  .replay-scope-group :deep(.el-radio) {
-    margin-right: 0;
-    white-space: nowrap;
-  }
-
-  .detail-progress {
-    margin: 14px 0 6px;
-  }
-  .entries-toolbar {
-    margin: 8px 0;
-  }
-  :deep(.cell-mute) {
-    color: var(--color-text-secondary);
-    font-size: 12px;
-    margin-left: 8px;
-  }
-
-  .preview-panel {
-    margin-top: 16px;
-    padding: 12px;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
-    background: var(--color-bg-subtle);
-  }
-
-  .preview-panel--workspace,
-  .preview-panel--empty {
-    margin-top: 0;
-    padding: 16px;
-  }
-
-  .preview-panel--empty {
-    min-height: 160px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  .replay-sessions-table :deep(.el-table__cell .cell),
-  .replay-preview-table :deep(.el-table__cell .cell),
-  .replay-entries-table :deep(.el-table__cell .cell) {
-    min-width: 0;
-  }
-
-  .preview-panel__summary {
-    margin: 8px 0;
-    color: var(--color-text-secondary);
-    font-size: 12px;
-  }
-
-  .replay-preview-pagination {
-    justify-content: flex-end;
-    margin-top: 12px;
-  }
-
-  .replay-submit-form :deep(.el-form-item) {
-    margin-bottom: 16px;
-  }
-
-  .preview-panel__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 10px;
-  }
-
-  .preview-panel__title {
-    font-size: 14px;
-    font-weight: 650;
-    color: var(--color-text-primary);
-  }
-
-  .preview-panel__sub {
-    margin-top: 4px;
-    font-size: 12px;
-    color: var(--color-text-secondary);
-  }
-
-  .preview-warning {
-    margin-bottom: 10px;
-  }
-
-  @media (max-width: 720px) {
-    .preview-panel__head {
-      flex-direction: column;
-    }
-  }
-</style>
+<style scoped src="./BatchDayReplay.css"></style>

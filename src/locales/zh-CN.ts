@@ -29,6 +29,7 @@ import maintenance from './maintenance.zh-CN.ts'
 import maintenanceSettings from './maintenanceSettings.zh-CN.ts'
 import sidebarOperationalStatus from './sidebarOperationalStatus.zh-CN.ts'
 import workerFingerprintBoard from './workerFingerprintBoard.zh-CN.ts'
+import configSyncTab from './configSyncTab.zh-CN.ts'
 
 import mobile from './mobile.zh-CN.ts'
 
@@ -2333,8 +2334,7 @@ export default {
     sectionDelivery: '接收与合并',
     sectionDeliveryDesc: '同一分组的告警合并后发给接收方；等待和间隔以秒为单位。',
     reservedTitle: '预留配置，当前不生效',
-    reservedDescription:
-      '此处仅保留历史配置供审计。当前告警通过 Prometheus / Alertmanager 静态模板及告警升级 Webhook 投递，运行时不会读取本页记录。',
+    reservedDescription: '仅保留历史配置供审计；当前告警由 Alertmanager 与 Webhook 投递。',
     sectionTitle: '路由列表',
     emptyTitle: '暂无告警路由',
     emptyDescription: '未找到历史告警路由。',
@@ -3619,8 +3619,7 @@ export default {
       '作业定义是调度的最小单位,通常通过"配置批量导入"批量创建。也可以由管理员手工新增。',
     emptyGoImport: '去批量导入配置包',
     headerNew: '新建作业',
-    headerNewTip:
-      '分步向导：填写基础信息、调度、执行策略和触发，可一并创建关联的文件渠道、模板、工作流与告警路由。适合首次配置。',
+    headerNewTip: '按步骤配置基础信息、调度与执行策略，可一并创建关联资源。',
     headerQuickCreateTip:
       '在当前页只填写作业本身的字段，不创建关联对象。适合已有渠道、工作流时快速新增。',
     headerQuickCreate: '快速表单',
@@ -4449,8 +4448,7 @@ export default {
     sectionTitle: '分片目录',
     total: '共 {n} 片',
     introTitle: 'biz 分片拓扑登记(平台 ADMIN)',
-    introBody:
-      '登记有哪些分片、各片位置(host / port / db)与状态,作为「租户分片指派」的 key 白名单权威源。只存位置不存账密(凭据走 secretRef 引用)。注意:本表是登记/校验层,worker 实际连接池由其 routing 配置在启动时构建,改本表需重启 worker 才重建连接池。',
+    introBody: '登记分片位置与状态（不存凭据，走 secretRef）；变更后需重启 Worker 重建连接池。',
     empty: '暂无分片',
     colKey: '分片 key',
     colEndpoint: '位置',
@@ -4475,8 +4473,7 @@ export default {
     sectionTitle: '租户分片映射',
     total: '共 {n} 条',
     introTitle: '租户分片指派(平台 ADMIN 跨租)',
-    introBody:
-      '为租户指派、迁移或取消分片。取消后按哈希路由；此处仅保存映射，不保存凭据。执行器按 TTL 缓存读取，迁移最迟在一个 TTL 内生效。',
+    introBody: '管理租户分片指派与迁移（不存凭据）；取消后按哈希路由，迁移在一个 TTL 内生效。',
     empty: '暂无指派(全部按 hash 路由)',
     colTenant: '租户',
     colPlacement: '分片 key',
@@ -4507,8 +4504,7 @@ export default {
     colWorkerTip: '上报该任务类型的 Worker;编排器会把此类任务派给声明了匹配能力的 Worker 实例。',
     totalActive: '共 {n} 项',
     introTitle: 'SDK 自定义任务类型',
-    introBody:
-      '由本租户 SDK Worker 启动时通过注册协议上报。注册由 SDK 维护，本页只读；下线后会在 TTL 到期时自动归档。',
+    introBody: '由 SDK Worker 启动时上报（本页只读），节点下线后按 TTL 自动归档。',
     loadError: '加载失败,请稍后重试',
     emptyDescription: '本租户暂未注册自定义任务类型。通过 SDK 注册 Worker 处理器后会显示在这里。',
     colCode: '任务类型编码',
@@ -4529,8 +4525,7 @@ export default {
   },
   atomicTaskTypeCenter: {
     introTitle: '内置原子节点配置中心',
-    introBody:
-      '平台内置 SQL、Shell、存储过程和 HTTP 四类原子执行器。本页展示参数 schema 与安全策略，并支持在当前租户内保存可复用的参数配置。',
+    introBody: '查看 SQL / Shell / 存储过程 / HTTP 原子节点参数与安全策略，支持保存可复用配置。',
     loadError: '加载 schema 失败,请稍后重试',
     empty: '暂无原子节点 schema。',
     tagDefaultDisabled: '默认禁用',
@@ -4797,8 +4792,7 @@ export default {
     fieldDescription: '描述',
     descriptionPlaceholder: '可选',
     fieldSharedWorkerFallback: '允许使用平台共享 Worker 池',
-    sharedWorkerFallbackHint:
-      '开启后，当本租户无专属在线 Worker 且平台已配置共享池时，任务将自动回退到共享池执行；强隔离租户请关闭。',
+    sharedWorkerFallbackHint: '无专属在线 Worker 时自动回退至平台共享池；强隔离租户请关闭。',
     sectionTenant: '租户信息',
     sectionAdmin: '首位管理员账号',
     adminAlert:
@@ -4851,8 +4845,7 @@ export default {
     title: '初始化租户配置',
     advancedAlertStrong: '高级配置：需要填写配置 JSON。',
     advancedAlert: '常规配置建议使用页面顶部的“复制配置”，从模板或其他租户导入。',
-    descAlert:
-      '把一份配置 JSON 写入目标租户，可包含九类配置：作业、工作流、文件渠道、模板、队列、窗口、日历、配额和告警路由。',
+    descAlert: '支持批量导入作业、工作流、文件、队列、窗口、日历、配额及告警配置。',
     fieldTarget: '目标租户',
     modeHintSkip: '保留已有配置，仅创建新增配置。',
     modeHintUpsert: '使用输入的配置覆盖已有配置，请谨慎操作。',
@@ -5047,7 +5040,7 @@ export default {
     deleteConsequence: '匹配此规则的事件将不再触发通知，但事件仍会正常产生。',
   },
   notificationWebhooksTab: {
-    emptyDescription: '尚未注册 Webhook。注册一个 URL 把事件推给外部系统(如 PagerDuty / Slack)。',
+    emptyDescription: '尚未注册 Webhook，可添加 URL 推送事件到外部系统。',
     kwLabel: 'URL',
     kwPlaceholder: '搜索 URL / 事件类型',
     colId: 'ID',
@@ -5083,71 +5076,7 @@ export default {
     deleteTarget: 'Webhook 「{name}」',
     deleteConsequence: '该 Webhook 将立即停止接收事件，历史投递日志仍可查询。',
   },
-  configSyncTab: {
-    unknownOutcome: '存在结果待确认的配置同步，请先核对原操作，不要发起另一条导入。',
-    checkOriginal: '核对原同步',
-    retryOriginal: '重试原同步',
-    restoreOriginalInput: '请恢复原环境、目标租户和 JSON；超过23小时请仅核对审计，不再重试。',
-    recoveryUnavailable: '无法可靠恢复操作身份，已暂停导入；请核对同步审计并检查浏览器会话存储。',
-    originalConfirmed: '原配置同步已确认完成',
-    originalReviewRequired: '原同步结果已确认，请在同步审计中查看失败目标后再处理。',
-    checkOriginalFailed: '原同步结果核对失败，请稍后继续核对。',
-
-    hint: '把当前租户的配置导出为 JSON,或粘贴 JSON 应用到目标租户。跨环境(dev→prod)时记得切换环境字段。',
-    // 源侧
-    sourceTitle: '源',
-    sourceTenantLabel: '当前租户',
-    sourceEnvLabel: '环境',
-    sourceEnvPlaceholder: '如 default / prod',
-    typesTitle: '导出范围',
-    typesDescAll: '不勾选 = 导出全部',
-    btnExport: '导出为 JSON 文件',
-    btnCopyToTarget: '复制到目标侧 →',
-    // 目标侧
-    targetTitle: '目标',
-    targetCurrentTenant: '当前租户',
-    targetMultiTenants: '{first} 等 {n} 个',
-    targetEnvLabel: '环境',
-    targetEnvPlaceholder: '如 default / staging',
-    targetTenantsLabel: '目标租户',
-    targetTenantsPlaceholder: '选择租户（默认当前租户）',
-    payloadLabel: 'JSON',
-    payloadPlaceholder: '粘贴导出的 JSON,或点左侧"复制到目标侧"',
-    btnPreview: '预览差异',
-    btnImport: '应用到目标',
-    // 流向 / 结果
-    flowArrow: '→',
-    resultTitle: '结果',
-    resultExport: '导出结果',
-    resultPreview: '差异预览',
-    // 类型短别名(BE TenantConfigCopyRequest.ConfigType)
-    typeJob: '作业',
-    typeWorkflow: '工作流',
-    typeFileChannel: '文件渠道',
-    typeFileTemplate: '文件模板',
-    typeResourceQueue: '资源队列',
-    typeBatchWindow: '批次窗口',
-    typeBusinessCalendar: '业务日历',
-    typeQuotaPolicy: '配额策略',
-    typeAlertRouting: '告警路由',
-    // 反馈
-    trackExport: '配置同步-导出',
-    trackPreview: '配置同步-预览',
-    trackImport: '配置同步-导入',
-    toastExportDone: '导出完成',
-    toastCopiedToTarget: '已复制到目标侧 JSON',
-    toastNeedPayload: '请先在目标侧粘贴 JSON',
-    errInvalidJson: 'JSON 格式不合法',
-    errPreviewFailed: '预览失败',
-    errImportFailed: '应用失败',
-    errImportBusinessFailed: '配置导入未完整成功，请检查并重试租户：{tenants}',
-    toastImportDone: '已应用到目标',
-    // 危险操作确认
-    importConsequence: '将覆盖目标租户的对应配置项,立即生效。建议先"预览差异"确认无误。',
-    importConfirmVerb: '应用配置',
-    importConfirmTarget: '到 {count} 个目标租户({sample})',
-    importConfirmButton: '确认应用',
-  },
+  configSyncTab,
   configSecretsTab: {
     colSecret: 'Secret',
     colVersion: '版本',
