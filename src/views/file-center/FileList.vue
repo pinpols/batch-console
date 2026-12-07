@@ -202,35 +202,7 @@
       </ProTable>
     </SectionCard>
 
-    <DetailDrawer v-model:visible="detailVisible" :title="t('fileList.detailTitle')" size="800px">
-      <el-descriptions v-if="detail" :column="isMobile ? 1 : 2" border size="small">
-        <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
-        <el-descriptions-item :label="t('fileList.detailTenant')">{{
-          detail.tenantId ?? '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="t('fileList.detailName')">{{
-          detail.fileName ?? '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="t('fileList.detailMime')">{{
-          detail.mimeType ?? '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="t('fileList.detailStorageType')">{{
-          detail.storageType ?? '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="t('fileList.detailBucket')">{{
-          detail.storageBucket ?? '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="t('fileList.detailPath')" :span="isMobile ? 1 : 2">
-          <span class="cell-mono">{{ detail.storagePath ?? '—' }}</span>
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('fileList.detailMetadata')" :span="isMobile ? 1 : 2">
-          <JsonPreview :data="detail.metadataJson ?? null" />
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('fileList.detailRawResponse')" :span="isMobile ? 1 : 2">
-          <JsonPreview :data="detail" />
-        </el-descriptions-item>
-      </el-descriptions>
-    </DetailDrawer>
+    <FileDetailDrawer v-model:visible="detailVisible" :detail="detail" :is-mobile="isMobile" />
 
     <el-dialog
       v-model="auditVisible"
@@ -500,7 +472,7 @@
 </template>
 
 <script setup lang="ts">
-  import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import FileDetailDrawer from './components/FileDetailDrawer.vue'
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { FileText, Upload, X } from '@lucide/vue'
@@ -1206,119 +1178,4 @@
   })
 </script>
 
-<style scoped>
-  .file-list-value {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    max-width: 100%;
-    gap: 4px;
-  }
-
-  .file-list-value > .cell-link {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .file-upload-form {
-    margin-top: 16px;
-  }
-
-  .file-upload-form :deep(.el-select),
-  .file-upload-form :deep(.el-date-editor) {
-    width: 100%;
-  }
-
-  .file-upload-dropzone {
-    width: 100%;
-  }
-
-  .file-upload-dropzone :deep(.el-upload) {
-    width: 100%;
-  }
-
-  .file-upload-dropzone :deep(.el-upload-dragger) {
-    width: 100%;
-    padding: 18px 16px;
-    border-radius: var(--radius-sm, 8px);
-    border-color: var(--color-border);
-    background: var(--color-bg-subtle);
-    transition:
-      border-color 0.16s ease,
-      background-color 0.16s ease;
-  }
-
-  .file-upload-dropzone :deep(.el-upload-dragger:hover) {
-    border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 5%, var(--color-bg-subtle));
-  }
-
-  .file-upload-dropzone__inner {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .file-upload-dropzone__icon {
-    color: var(--color-primary);
-  }
-
-  .file-upload-dropzone__title {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--color-text-primary);
-  }
-
-  .file-upload-selected {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    margin-top: 8px;
-    padding: 8px 10px;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-sm, 8px);
-    background: var(--color-bg-card);
-  }
-
-  .file-upload-selected__icon {
-    flex-shrink: 0;
-    color: var(--color-primary);
-  }
-
-  .file-upload-selected__name {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--color-text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .file-upload-selected__size {
-    flex-shrink: 0;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--color-text-tertiary);
-  }
-
-  .file-upload-selected__remove {
-    flex-shrink: 0;
-    padding: 2px;
-  }
-
-  .file-upload-alert {
-    margin-top: 12px;
-  }
-
-  .file-upload-stage {
-    margin: 12px 0 0;
-    color: var(--color-text-secondary);
-    font-size: 13px;
-  }
-</style>
+<style scoped src="./FileList.css"></style>
