@@ -6,6 +6,7 @@
 import type {
   GovernanceBatchWindowRow,
   GovernanceBatchWindowSavePayload,
+  GovernanceCalendarHolidayBatchPayload,
   GovernanceCalendarHolidayRow,
   GovernanceCalendarHolidaySavePayload,
   GovernanceCalendarRow,
@@ -57,6 +58,7 @@ export interface CalendarFormState {
 
 export interface HolidayFormState {
   bizDate: string
+  bizDates: string[]
   dayType: string
   holidayName: string
   description: string
@@ -218,6 +220,7 @@ export function buildCalendarSavePayload(
 export function createEmptyHolidayForm(): HolidayFormState {
   return {
     bizDate: '',
+    bizDates: [],
     dayType: 'HOLIDAY',
     holidayName: '',
     description: '',
@@ -227,6 +230,7 @@ export function createEmptyHolidayForm(): HolidayFormState {
 export function holidayRowToForm(row: GovernanceCalendarHolidayRow): HolidayFormState {
   return {
     bizDate: row.holidayDate,
+    bizDates: row.holidayDate ? [row.holidayDate] : [],
     dayType: row.holidayType,
     holidayName: row.holidayName,
     description: row.description,
@@ -244,5 +248,32 @@ export function buildHolidaySavePayload(
     dayType: requireField(form.dayType, 'queueConfig.fieldDayType'),
     holidayName: optionalText(form.holidayName),
     description: optionalText(form.description),
+  }
+}
+
+/** 构造同日历、同类型的多日期批量导入载荷，自动去重并按日期升序排列。 */
+export function buildHolidayBatchPayload(
+  form: HolidayFormState,
+  tenantId: string,
+  requireField: TextRequirementValidator,
+): GovernanceCalendarHolidayBatchPayload {
+  const candidates = form.bizDates.length > 0 ? form.bizDates : form.bizDate ? [form.bizDate] : []
+  const uniqueDates = Array.from(
+    new Set(candidates.map((item) => item.trim()).filter(Boolean)),
+  ).sort()
+  if (uniqueDates.length === 0) {
+    requireField('', 'queueConfig.fieldBizDate')
+  }
+  const dayType = requireField(form.dayType, 'queueConfig.fieldDayType')
+  const holidayName = optionalText(form.holidayName)
+  const description = optionalText(form.description)
+  return {
+    tenantId,
+    items: uniqueDates.map((bizDate) => ({
+      bizDate,
+      dayType,
+      holidayName,
+      description,
+    })),
   }
 }

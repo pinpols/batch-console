@@ -158,6 +158,11 @@
             @reset="onTabReset"
             @refresh="() => runRefresh(load)"
           />
+          <WindowOverlapTimeline
+            :windows="filteredWindows"
+            :can-edit="canMutateConfig"
+            @select="openWindowEdit"
+          />
           <el-table
             v-loading="loading"
             :data="pagedWindows.records"
@@ -517,13 +522,45 @@
       @submit="saveHoliday"
     >
       <el-form :model="holidayForm" label-position="top">
-        <el-form-item :label="t('queueConfig.fieldBizDate')" required
-          ><el-date-picker
+        <el-form-item
+          :label="
+            holidayEditingId == null
+              ? t('queueConfig.fieldBizDates')
+              : t('queueConfig.fieldBizDate')
+          "
+          required
+        >
+          <template v-if="holidayEditingId == null">
+            <el-date-picker
+              v-model="holidayForm.bizDates"
+              class="query-w-full"
+              type="dates"
+              value-format="YYYY-MM-DD"
+              :placeholder="t('queueConfig.fieldBizDatesPlaceholder')"
+            />
+            <div class="holiday-batch-hint">
+              {{ t('queueConfig.holidayBatchHint', { count: holidayForm.bizDates.length }) }}
+            </div>
+            <div v-if="holidayForm.bizDates.length > 0" class="holiday-batch-tags">
+              <el-tag
+                v-for="date in holidayForm.bizDates"
+                :key="date"
+                size="small"
+                closable
+                @close="removeSelectedHolidayDate(date)"
+              >
+                {{ date }}
+              </el-tag>
+            </div>
+          </template>
+          <el-date-picker
+            v-else
             v-model="holidayForm.bizDate"
             class="query-w-full"
             type="date"
             value-format="YYYY-MM-DD"
-        /></el-form-item>
+          />
+        </el-form-item>
         <el-form-item :label="t('queueConfig.fieldDayType')" required
           ><MetaSelect v-model="holidayForm.dayType" enum-key="dayType" class="query-w-full"
         /></el-form-item>
@@ -586,6 +623,7 @@
   import GovernanceFilterBar from './components/GovernanceFilterBar.vue'
   import HolidayMonthView from './HolidayMonthView.vue'
   import GovernanceWindowEditor from './GovernanceWindowEditor.vue'
+  import WindowOverlapTimeline from './WindowOverlapTimeline.vue'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { clampPage } from './queueConfigSupport'
   import { useQueueConfigHolidays } from './useQueueConfigHolidays'
@@ -716,6 +754,7 @@
     openHolidays,
     openHolidayCreate,
     openHolidayEdit,
+    removeSelectedHolidayDate,
     reloadCurrentHolidays,
     saveHoliday,
     deleteHoliday,
