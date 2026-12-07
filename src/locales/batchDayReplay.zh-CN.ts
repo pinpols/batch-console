@@ -4,8 +4,7 @@ const batchDayReplay = {
   sectionPolicy: '结果与配置',
   sectionPolicyDesc: '决定新结果如何与原结果并存，以及重放使用哪一版作业配置。',
   sectionApproval: '原因与审批',
-  submitFlowHint:
-    '先填写范围和原因，再预览并核对影响；提交后在详情查看处理状态和结果。如需审批，由授权人员处理。',
+  submitFlowHint: '填写范围与原因后先预览影响，确认无误再提交。',
   statusGuidanceUnknown: '状态由服务端返回，请结合下方明细核对。',
   statusGuidance: {
     PENDING_APPROVAL: '等待审批；具备权限的管理员可在详情中处理。',
@@ -32,8 +31,7 @@ const batchDayReplay = {
   },
   colActions: '操作',
   resultGovernanceTitle: '结果版本治理',
-  resultGovernanceHint:
-    '按业务键查询结果版本；提升或拒绝操作仅对待处理版本开放，原始结果载荷不会在此页展开。',
+  resultGovernanceHint: '按业务键查询结果版本，支持提升或拒绝待处理版本。',
   resultGovernanceBusinessKey: '业务键',
   resultGovernanceBusinessKeyPlaceholder: '输入完整业务键，例如 job:billing:2026-10-25',
   resultGovernanceSearch: '查询版本',
@@ -125,7 +123,7 @@ const batchDayReplay = {
   fieldMode: '执行模式',
   fieldCandidateSource: '候选来源',
   modeReplay: '正式重放',
-  modeDryRun: '无副作用演练',
+  modeDryRun: '演练模式',
   sourceExisting: '已有实例',
   sourcePlan: '调度计划',
   fieldScope: '范围',
@@ -193,7 +191,7 @@ const batchDayReplay = {
   entryStatusSucceeded: '已成功',
   entryStatusFailed: '失败',
   previewBtn: '预览影响',
-  hintPreviewFirst: '先点“预览影响”确认重放范围再提交；修改条件后需要重新预览。',
+  hintPreviewFirst: '点击“预览影响”核对范围后再提交',
   hintPreviewEmpty: '预览结果没有可重放的对象，调整条件后再预览。',
   hintWritesFrozen: '系统维护中，暂不能提交重放。',
   previewOk: '预览已生成',

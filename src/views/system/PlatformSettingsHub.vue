@@ -201,6 +201,13 @@
   )
 
   function syncRoute(tab: SettingsTabName, section: GeneralSectionKey) {
+    const currentTab = typeof route.query.tab === 'string' ? route.query.tab : ''
+    const currentSection = typeof route.query.section === 'string' ? route.query.section : ''
+    if (tab === 'general') {
+      if (currentTab === tab && currentSection === section) return
+    } else if (currentTab === tab && !currentSection) {
+      return
+    }
     const nextQuery: Record<string, unknown> = { ...route.query, tab }
     if (tab === 'general') nextQuery.section = section
     else delete nextQuery.section
@@ -211,6 +218,17 @@
     activeGeneralSection.value = key
     syncRoute('general', key)
   }
+
+  watch(
+    () => [route.query.tab, route.query.section] as const,
+    () => {
+      const next = resolveInitialState()
+      if (next.tab !== activeTab.value) activeTab.value = next.tab
+      if (next.tab === 'general' && next.section !== activeGeneralSection.value) {
+        activeGeneralSection.value = next.section
+      }
+    },
+  )
 
   watch(activeTab, (tab) => {
     syncRoute(tab, activeGeneralSection.value)

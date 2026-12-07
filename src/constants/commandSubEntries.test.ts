@@ -13,15 +13,17 @@ function resolveNestedKey(dict: Record<string, unknown>, key: string): unknown {
 }
 
 describe('commandSubEntries', () => {
-  it('所有子入口 ID 唯一且目标路径均带直达查询参数', () => {
+  it('所有子入口 ID 唯一且目标路径均指向自身父路由或显式授权路由', () => {
     const ids = new Set<string>()
     for (const entry of COMMAND_SUB_ENTRIES) {
       expect(ids.has(entry.id), `重复 id: ${entry.id}`).toBe(false)
       ids.add(entry.id)
-      expect(entry.to.startsWith(entry.parentPath), `${entry.id} 路径应以 parentPath 开头`).toBe(
+      const basePath = entry.to.split(/[?#]/, 1)[0]
+      const validTarget =
+        basePath === entry.parentPath || (entry.accessPath != null && basePath === entry.accessPath)
+      expect(validTarget, `${entry.id} 目标路径 ${entry.to} 应匹配 parentPath 或 accessPath`).toBe(
         true,
       )
-      expect(entry.to.includes('?'), `${entry.id} 应包含直达查询参数`).toBe(true)
       expect(entry.keywords.length, `${entry.id} 至少包含一个搜索关键词`).toBeGreaterThan(0)
     }
   })

@@ -16,6 +16,16 @@ const groups = [
     children: [{ path: '/monitor/job-instances' }, { path: '/monitor/job-steps', hidden: true }],
   },
   { key: 'workspace', children: [{ path: '/approvals' }, { path: '/approvals?tab=catch-up' }] },
+  {
+    key: 'scheduling',
+    children: [
+      { path: '/scheduler/snapshot' },
+      { path: '/scheduler/batch-days' },
+      { path: '/governance/calendars' },
+      { path: '/governance/windows', hidden: true },
+      { path: '/governance/queues', hidden: true },
+    ],
+  },
 ]
 
 describe('sidebar active menu', () => {
@@ -28,6 +38,12 @@ describe('sidebar active menu', () => {
     ).toBe('/files/list')
     expect(resolveSidebarActiveMenu('/monitor/job-steps', {}, '/monitor/job-steps', groups)).toBe(
       '/monitor/job-instances',
+    )
+    expect(resolveSidebarActiveMenu('/governance/queues', {}, '/governance/queues', groups)).toBe(
+      '/governance/calendars',
+    )
+    expect(resolveSidebarActiveMenu('/governance/windows', {}, '/governance/windows', groups)).toBe(
+      '/governance/calendars',
     )
   })
   it('uses the most specific visible query target and detail parent', () => {

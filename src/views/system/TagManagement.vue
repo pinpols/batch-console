@@ -52,10 +52,10 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, inject, ref, watch } from 'vue'
+  import { computed, inject, ref } from 'vue'
   import type { ComputedRef } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import { useRouteTab } from '@/composables/useRouteTab'
   import { Plus } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
@@ -68,16 +68,13 @@
 
   type TagTab = 'resource' | 'search'
 
-  const route = useRoute()
-  const router = useRouter()
   const inHub = inject(PAGE_HEADER_HUB_ACTIONS_KEY, null) != null
-  const validTabs = new Set<TagTab>(['resource', 'search'])
   const queryTabKey = inHub ? 'tagTab' : 'tab'
-  const activeTab = ref<TagTab>(
-    validTabs.has(route.query[queryTabKey] as TagTab)
-      ? (route.query[queryTabKey] as TagTab)
-      : 'resource',
-  )
+  const activeTab = useRouteTab<TagTab>({
+    tabs: ['resource', 'search'],
+    defaultTab: 'resource',
+    queryKey: queryTabKey,
+  })
   const resourceTabRef = ref<{
     openNewDialog: () => void
     canCreate: ComputedRef<boolean>
@@ -94,10 +91,6 @@
   function openResourceCreate() {
     resourceTabRef.value?.openNewDialog()
   }
-
-  watch(activeTab, (tab) => {
-    void router.replace({ query: { ...route.query, [queryTabKey]: tab } })
-  })
 </script>
 
 <style scoped>

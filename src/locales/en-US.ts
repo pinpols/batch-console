@@ -22,6 +22,7 @@ import maintenance from './maintenance.en-US.ts'
 import maintenanceSettings from './maintenanceSettings.en-US.ts'
 import sidebarOperationalStatus from './sidebarOperationalStatus.en-US.ts'
 import workerFingerprintBoard from './workerFingerprintBoard.en-US.ts'
+import configSyncTab from './configSyncTab.en-US.ts'
 
 import mobile from './mobile.en-US.ts'
 import iaCenters from './iaCenters.json' with { type: 'json' }
@@ -5078,71 +5079,7 @@ const messages: Messages = {
     deleteTarget: 'Webhook "{name}"',
     deleteConsequence: 'The webhook stops receiving events immediately; past logs remain.',
   },
-  configSyncTab: {
-    unknownOutcome:
-      'A configuration sync outcome is unconfirmed. Reconcile the original operation before starting another import.',
-    checkOriginal: 'Reconcile original sync',
-    retryOriginal: 'Retry original sync',
-    restoreOriginalInput:
-      'Restore the original environments, tenants and JSON. After 23 hours, reconcile the audit without retrying.',
-    recoveryUnavailable:
-      'The operation identity cannot be restored reliably. Import is paused; review the sync audit and browser session storage.',
-    originalConfirmed: 'The original configuration sync is confirmed',
-    originalReviewRequired:
-      'The original sync outcome is confirmed. Review failed targets in the sync audit before proceeding.',
-    checkOriginalFailed: 'Unable to reconcile the original sync. Try checking again later.',
-
-    hint: 'Export the current tenant config as JSON, or paste JSON to apply it to a target tenant. Switch the env field when crossing environments (e.g. dev→prod).',
-    sourceTitle: 'Source',
-    sourceTenantLabel: 'Current tenant',
-    sourceEnvLabel: 'Env',
-    sourceEnvPlaceholder: 'e.g. default / prod',
-    typesTitle: 'Scope',
-    typesDescAll: 'Leave unchecked to export everything',
-    btnExport: 'Download JSON',
-    btnCopyToTarget: 'Copy to target →',
-    targetTitle: 'Target',
-    targetCurrentTenant: 'Current tenant',
-    targetMultiTenants: '{first} + {n} tenants',
-    targetEnvLabel: 'Env',
-    targetEnvPlaceholder: 'e.g. default / staging',
-    targetTenantsLabel: 'Target tenants',
-    targetTenantsPlaceholder: 'Select tenants (default: current)',
-    payloadLabel: 'JSON',
-    payloadPlaceholder: 'Paste exported JSON, or click "Copy to target" on the left',
-    btnPreview: 'Preview diff',
-    btnImport: 'Apply to target',
-    flowArrow: '→',
-    resultTitle: 'Result',
-    resultExport: 'Export result',
-    resultPreview: 'Diff preview',
-    typeJob: 'Job',
-    typeWorkflow: 'Workflow',
-    typeFileChannel: 'File channel',
-    typeFileTemplate: 'File template',
-    typeResourceQueue: 'Resource queue',
-    typeBatchWindow: 'Batch window',
-    typeBusinessCalendar: 'Business calendar',
-    typeQuotaPolicy: 'Quota policy',
-    typeAlertRouting: 'Alert routing',
-    trackExport: 'config-sync-export',
-    trackPreview: 'config-sync-preview',
-    trackImport: 'config-sync-import',
-    toastExportDone: 'Exported',
-    toastCopiedToTarget: 'Copied to target JSON',
-    toastNeedPayload: 'Paste JSON on the target side first',
-    errInvalidJson: 'JSON is malformed',
-    errPreviewFailed: 'Preview failed',
-    errImportFailed: 'Apply failed',
-    errImportBusinessFailed:
-      'Configuration import did not fully succeed. Check and retry tenant(s): {tenants}',
-    toastImportDone: 'Applied to target',
-    importConsequence:
-      'This will overwrite matching config items on the target tenant, taking effect immediately. Run "Preview diff" first.',
-    importConfirmVerb: 'apply config',
-    importConfirmTarget: 'to {count} target tenant(s) ({sample})',
-    importConfirmButton: 'Confirm apply',
-  },
+  configSyncTab,
   configSecretsTab: {
     colSecret: 'Secret',
     colVersion: 'Version',

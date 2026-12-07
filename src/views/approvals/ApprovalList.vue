@@ -37,8 +37,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, watch } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
+  import { ref } from 'vue'
   import { useI18n } from 'vue-i18n'
 
   const { t } = useI18n({ useScope: 'global' })
@@ -49,21 +48,11 @@
   import { queryApprovalsPage, queryCatchUpApprovalsPage } from '@/api/approvals'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useRouteTab } from '@/composables/useRouteTab'
 
-  const route = useRoute()
-  const router = useRouter()
   const tenant = useTenantStore()
-  const VALID = new Set(['general', 'catch-up'])
-  const routeTabText = String(route.query.tab)
-  const routeTabIsValid = VALID.has(routeTabText)
-  const initialTab: 'general' | 'catch-up' = routeTabIsValid
-    ? (route.query.tab as 'general' | 'catch-up')
-    : 'general'
-  const activeTab = ref<'general' | 'catch-up'>(initialTab)
-
-  watch(activeTab, (tab) => {
-    void router.replace({ query: { ...route.query, tab } })
-  })
+  const TABS = ['general', 'catch-up'] as const
+  const activeTab = useRouteTab<(typeof TABS)[number]>({ tabs: TABS, defaultTab: 'general' })
 
   // tab 计数(dump 的 mono pill):通用 = 待审批数;补跑 = 待处理 catch-up 数。
   // 拉 pageSize=1 只取 total,失败时不显示计数(不编数字)。

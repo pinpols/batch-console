@@ -675,6 +675,26 @@
   watch(mode, (next) => {
     if (next !== 'all') activeTab.value = next
   })
+  watch(
+    () => route.query.tab,
+    (rawTab) => {
+      const pathMap: Record<string, string> = {
+        queues: '/governance/queues',
+        windows: '/governance/windows',
+        calendars: '/governance/calendars',
+      }
+      const key = typeof rawTab === 'string' ? rawTab : ''
+      const target = pathMap[key]
+      if (target && target !== route.path && mode.value !== 'all') {
+        const nextQuery = { ...route.query }
+        delete nextQuery.tab
+        void router.replace({ path: target, query: nextQuery })
+      } else if (key === 'queues' || key === 'windows' || key === 'calendars') {
+        activeTab.value = key
+      }
+    },
+    { immediate: true },
+  )
 
   // PageHeader 右上"新建"按钮按当前 tab 切换文案与动作
   const activeCreateLabel = computed(() => {
