@@ -11,7 +11,10 @@ const mocks = vi.hoisted(() => ({
   tenant: null as unknown as { tenantId: string },
   route: { query: {} as Record<string, string> },
 }))
-vi.mock('vue-router', () => ({ useRoute: () => mocks.route }))
+vi.mock('vue-router', () => ({
+  useRoute: () => mocks.route,
+  useRouter: () => ({ replace: vi.fn() }),
+}))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key }),
