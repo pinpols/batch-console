@@ -19,6 +19,29 @@
 
 **优先顺序。** 先验证节假日批量录入，再用实际参数样本试点行内编辑。大批量排障、分片泳道、凭证卡片和规则命中模拟需补充典型数据规模、任务频次或接口依据后再排期。运行实例、文件、审批等需要筛选和横向比较的台账可继续使用表格。
 
+### 2026-12-07 前三批前端实施记录
+
+| 批次 / 事项 | 状态 | 落地与核实摘要 |
+| --- | --- | --- |
+| 1. 节假日多日期批量录入 | 已实施 | `governanceApi.importCalendarHolidays`、`buildHolidayBatchPayload`、`QueueConfig.vue` 多选日期组件与标签预览；单测覆盖去重排序批量提交与空日期拦截。 |
+| 2. 系统参数单值行内编辑 | 已实施 | `SystemParameterList.vue` 参数值列支持行内就地编辑、多行自适应、长度校验与 `writesFrozen` 保护，保留弹窗编辑入口。 |
+| 3. 多批次窗口 24h 重叠对照 | 已实施 | `windowPreview.ts` 新增 `summarizeWindowOverlaps`，`WindowOverlapTimeline.vue` 接入 `QueueConfig.vue` 窗口页签，支持重叠/空档展示与点击轨道编辑。 |
+| 4. Worker 异常指纹定位实例 | 已实施 | `WorkerFingerprintBoard.vue` 版本卡片与漂移指标卡支持一键筛选定位对应活跃 Worker 实例并补齐客户端分页切片。 |
+| 5. 配置变更记录 Diff 可行性 | 已核实（保持现状） | 已核查配对后端 `ConsoleConfigChangeLogResponse`，仅包含 `changeSummaryJson` 等 12 个摘要字段，不含变更前后完整版本快照；按复核口径不伪造 Diff。 |
+| 6. 拆分 `DagCanvas.vue` | 已实施 | 抽离 `DagCanvasQuickMenu.vue` 与 `DagCanvas.css`，降至 851 行并清零基线登记。 |
+| 7. 拆分 `FilePipelineObservability.vue` 子表 | 已实施 | 抽离 `FilePipelineDispatchesTable.vue` 与 `FilePipelineErrorsTable.vue`，表格片段降至阈值内并清零基线登记。 |
+
+### 2026-12-07 第四批遗留项最终决策
+
+基于源码逐页复核，对原报告剩余 4 项做最终拍板：
+
+| 事项 | 涉及页面 | 源码核实 | 最终决策 |
+| --- | --- | --- | --- |
+| **A. 分片归属泳道视图** | [TenantPlacementList.vue](../../../src/views/ops/TenantPlacementList.vue) | 当前仅 4 个业务列（租户/分片/更新时间/更新人），多租户映射到少量分片时表格看不出热点分布。 | **已实施（轻量双视图）**：新增 `tenantPlacementGrouping.ts`、分片热点分布筛选条与「表格 / 分片泳道」双视图切换。 |
+| **B. API Key 过期倒计时提醒** | [ApiKeyList.vue](../../../src/views/system/ApiKeyList.vue) | 现有 7 列表格已经很紧凑，但 `expiresAt` 仅展示时间戳，看不出临期风险；无需推倒重做纯卡片。 | **已实施（轻改保留表格）**：新增 `apiKeyExpiry.ts`，过期时间列增加 ≤7 天临期/已过期倒计时徽章，并在工具栏提供临期汇总与一键筛选。 |
+| **C. 告警/通知自然语言规则条** | [AlertRoutingPanel.vue](../../../src/views/observability/AlertRoutingPanel.vue)、[NotificationRulesTab.vue](../../../src/views/system/components/NotificationRulesTab.vue) | `AlertRoutingPanel` 当前为后端预留关闭态（顶部挂 `reservedTitle` 提示）；`NotificationRulesTab` 仅 `eventTypes -> channelCode` 映射，已有路由预览能力，无复杂多条件逻辑。 | **不做（关闭）**：避免为预留页或简单映射过度设计规则引擎 UI。 |
+| **D. 排障补救 Command Action Sheet** | [SelfServiceRerunTab.vue](../../../src/views/system/components/SelfServiceRerunTab.vue)、[SelfServiceCompensationTab.vue](../../../src/views/system/components/SelfServiceCompensationTab.vue) | 源码已全部使用远程搜索下拉（`jobCode`）、日期选择器与联动实例下拉（带状态标签），并非初评所述的手填编码表单。 | **不做（关闭）**：现状交互已合理，无需重做。 |
+
 ---
 
 ## 一、总体判断

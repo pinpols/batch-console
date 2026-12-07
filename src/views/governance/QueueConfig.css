@@ -17,3 +17,15 @@
 .governance-tabs.single-mode :deep(.el-tabs__content) {
   padding-top: 0;
 }
+.holiday-batch-hint {
+  margin-top: var(--space-xs);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+.holiday-batch-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}

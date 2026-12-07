@@ -10,6 +10,7 @@ import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
 import { confirmDanger } from '@/composables/useDangerConfirm'
 import { toPageResult } from '@/api/adapters'
 import {
+  buildHolidayBatchPayload,
   buildHolidaySavePayload,
   createEmptyHolidayForm,
   holidayRowToForm,
@@ -117,6 +118,10 @@ export function useQueueConfigHolidays(options: UseQueueConfigHolidaysOptions) {
     }
   }
 
+  function removeSelectedHolidayDate(date: string) {
+    holidayForm.bizDates = holidayForm.bizDates.filter((item) => item !== date)
+  }
+
   async function saveHoliday() {
     const calendarId = currentCalendarId.value
     if (!canMutateConfig.value || !calendarId || !holidayDialogVisible.value || saving.value) return
@@ -131,14 +136,21 @@ export function useQueueConfigHolidays(options: UseQueueConfigHolidaysOptions) {
       canMutateConfig.value
     saving.value = true
     try {
-      const payload = buildHolidaySavePayload(holidayForm, tenant.tenantId, requireField)
       if (editingId == null) {
-        await governanceApi.createCalendarHoliday(calendarId, payload)
+        const batchPayload = buildHolidayBatchPayload(holidayForm, tenant.tenantId, requireField)
+        await governanceApi.importCalendarHolidays(calendarId, batchPayload)
+        if (!isCurrent()) return
+        ElMessage.success(
+          batchPayload.items.length > 1
+            ? t('queueConfig.holidayBatchSaveSuccess', { count: batchPayload.items.length })
+            : t('fileTemplateList.saveSuccess'),
+        )
       } else {
+        const payload = buildHolidaySavePayload(holidayForm, tenant.tenantId, requireField)
         await governanceApi.updateCalendarHoliday(calendarId, editingId, payload)
+        if (!isCurrent()) return
+        ElMessage.success(t('fileTemplateList.saveSuccess'))
       }
-      if (!isCurrent()) return
-      ElMessage.success(t('fileTemplateList.saveSuccess'))
       holidayDialogVisible.value = false
       await reloadCurrentHolidays()
     } catch (err) {
@@ -218,6 +230,7 @@ export function useQueueConfigHolidays(options: UseQueueConfigHolidaysOptions) {
     openHolidays,
     openHolidayCreate,
     openHolidayEdit,
+    removeSelectedHolidayDate,
     reloadCurrentHolidays,
     saveHoliday,
     deleteHoliday,

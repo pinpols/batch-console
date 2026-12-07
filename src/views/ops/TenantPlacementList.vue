@@ -42,33 +42,116 @@
               {{ t('tenantPlacementList.total', { n: rows.length }) }}
             </el-tag>
           </div>
-          <div v-if="embedded && !hubActionsTarget" class="tpl__actions">
-            <el-button
-              v-if="canManage"
+          <div class="tpl__header-right">
+            <el-segmented
+              v-model="viewMode"
               size="small"
-              type="primary"
-              :icon="Plus"
-              :disabled="writesFrozen"
-              @click="openCreate"
-            >
-              {{ t('common.create') }}
-            </el-button>
-            <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
-              {{ t('common.refresh') }}
-            </el-button>
+              :options="viewModeOptions"
+              :aria-label="t('tenantPlacementList.viewSwitchAria')"
+            />
+            <div v-if="embedded && !hubActionsTarget" class="tpl__actions">
+              <el-button
+                v-if="canManage"
+                size="small"
+                type="primary"
+                :icon="Plus"
+                :disabled="writesFrozen"
+                @click="openCreate"
+              >
+                {{ t('common.create') }}
+              </el-button>
+              <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
+                {{ t('common.refresh') }}
+              </el-button>
+            </div>
           </div>
         </div>
       </template>
 
+      <!-- 分片分布快览条：点击分片可快速筛选表格，再次点击清除 -->
+      <div v-if="shardGroups.length > 0 && viewMode === 'table'" class="tpl__shard-strip">
+        <button
+          type="button"
+          class="tpl__shard-pill"
+          :class="{ 'is-active': selectedShard === '' }"
+          @click="selectShard('')"
+        >
+          <span>{{ t('tenantPlacementList.shardFilterAll') }}</span>
+          <span class="tpl__shard-pill-meta">{{ rows.length }}</span>
+        </button>
+        <button
+          v-for="group in shardGroups"
+          :key="group.placementKey"
+          type="button"
+          class="tpl__shard-pill"
+          :class="{ 'is-active': selectedShard === group.placementKey }"
+          @click="selectShard(group.placementKey)"
+        >
+          <span>{{ group.placementKey }}</span>
+          <span class="tpl__shard-pill-meta">{{ group.count }} · {{ group.sharePct }}%</span>
+        </button>
+      </div>
+
+      <!-- 泳道卡片视图：按分片分组呈现归属租户与热点分布 -->
+      <div v-if="viewMode === 'swimlane'" class="tpl__swimlanes" v-loading="loading">
+        <EmptyState
+          v-if="!loading && shardGroups.length === 0"
+          :description="t('tenantPlacementList.swimlaneEmpty')"
+          :image-size="80"
+        />
+        <div v-else class="tpl__swimlane-grid">
+          <section v-for="group in shardGroups" :key="group.placementKey" class="tpl__lane">
+            <header class="tpl__lane-head">
+              <div class="tpl__lane-title">
+                <CopyableText :text="group.placementKey" />
+                <el-tag size="small" type="info" effect="plain">
+                  {{ t('tenantPlacementList.shardTenantCount', { n: group.count }) }}
+                </el-tag>
+              </div>
+              <span class="tpl__lane-pct">{{ group.sharePct }}%</span>
+            </header>
+            <el-progress :percentage="group.sharePct" :show-text="false" :stroke-width="6" />
+            <ul class="tpl__lane-tenants">
+              <li v-for="row in group.rows" :key="row.tenantId" class="tpl__lane-tenant">
+                <CopyableText :text="row.tenantId" />
+                <div v-if="canManage" class="tpl__lane-tenant-actions">
+                  <el-button
+                    link
+                    size="small"
+                    type="primary"
+                    :disabled="writesFrozen"
+                    @click="openEdit(row)"
+                  >
+                    {{ t('tenantPlacementList.actionReassign') }}
+                  </el-button>
+                  <el-button
+                    link
+                    size="small"
+                    type="danger"
+                    :disabled="writesFrozen"
+                    @click="confirmDelete(row)"
+                  >
+                    {{ t('tenantPlacementList.actionUnassign') }}
+                  </el-button>
+                </div>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+
       <!-- 说明搬进标题 HelpLabel 悬浮提示,去掉常驻大说明条(密度) -->
       <ProTable
-        :data="rows"
+        v-else
+        :data="pagedRows"
         :loading="loading"
-        :total="rows.length"
+        :total="filteredRows.length"
         v-model:page="page"
         v-model:page-size="pageSize"
+        :has-active-filters="!!selectedShard"
         :error="loadError"
         :on-retry="load"
+        @reset="selectShard('')"
       >
         <template #empty>
           <EmptyState :description="t('tenantPlacementList.empty')" :image-size="80" />
@@ -173,6 +256,8 @@
   import HelpLabel from '@/components/common/HelpLabel.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { fmtDatetime } from '@/utils/datetime'
+  import { toPageResult } from '@/api/adapters'
+  import { groupPlacementsByShard } from './tenantPlacementGrouping'
   import { useAuthStore } from '@/stores/auth'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import {
@@ -196,7 +281,28 @@
   const loadError = ref<unknown>(null)
   const page = ref(1)
   const pageSize = ref(15)
+  const viewMode = ref<'table' | 'swimlane'>('table')
+  const selectedShard = ref('')
   const placementKeyOptions = ref<string[]>([])
+
+  const viewModeOptions = computed(() => [
+    { label: t('tenantPlacementList.viewTable'), value: 'table' },
+    { label: t('tenantPlacementList.viewSwimlane'), value: 'swimlane' },
+  ])
+  const shardGroups = computed(() => groupPlacementsByShard(rows.value))
+  const filteredRows = computed(() =>
+    selectedShard.value
+      ? rows.value.filter((row) => row.placementKey === selectedShard.value)
+      : rows.value,
+  )
+  const pagedRows = computed(
+    () => toPageResult(filteredRows.value, page.value, pageSize.value).records,
+  )
+
+  function selectShard(key: string) {
+    selectedShard.value = selectedShard.value === key ? '' : key
+    page.value = 1
+  }
 
   const dialogVisible = ref(false)
   const editing = ref(false)
@@ -320,10 +426,110 @@
   }
 
   .tpl__title,
+  .tpl__header-right,
   .tpl__actions {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tpl__shard-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-sm);
+  }
+
+  .tpl__shard-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 999px;
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .tpl__shard-pill:hover,
+  .tpl__shard-pill.is-active {
+    border-color: var(--color-primary);
+    background: var(--el-color-primary-light-9);
+    color: var(--color-primary);
+  }
+
+  .tpl__shard-pill-meta {
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tpl__swimlane-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-md);
+  }
+
+  .tpl__lane {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+  }
+
+  .tpl__lane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+  }
+
+  .tpl__lane-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-weight: 600;
+  }
+
+  .tpl__lane-pct {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tpl__lane-tenants {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .tpl__lane-tenant {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    padding: 6px 8px;
+    border-radius: var(--radius-xs);
+    background: var(--color-bg-subtle);
+    font-size: var(--font-size-sm);
+  }
+
+  .tpl__lane-tenant-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
   }
 
   .tpl__intro {
