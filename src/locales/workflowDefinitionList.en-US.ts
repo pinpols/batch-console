@@ -35,6 +35,13 @@ export default {
     reconcile: 'Reconcile unknown outcomes',
     retryFailed: 'Retry confirmed failures only',
     confirm: 'Confirm {n} requests',
+    pickerLabel: 'Workflows',
+    pickerPlaceholder: 'Search and add enabled workflows (up to 50)',
+    emptyGuide: 'No workflows selected yet. Select rows in the table or add them above.',
+    removeRow: 'Remove',
+    footerReady: 'Ready to launch {n} workflow(s) for {date}',
+    footerNeedDate: 'Select a business date first',
+    footerNeedWorkflow: 'Select at least 1 enabled workflow',
     states: {
       PENDING: 'Pending',
       SENDING: 'Sending',

@@ -18,17 +18,20 @@
                 <el-icon><Search /></el-icon>
               </template>
             </el-input>
-            <el-button
-              type="primary"
-              :loading="loading"
-              :disabled="!traceIdInput.trim()"
-              @click="search"
-            >
-              {{ t('traceDiagnostic.search') }}
-            </el-button>
-            <el-button v-if="hasResult" :icon="Refresh" @click="reset">
-              {{ t('traceDiagnostic.reset') }}
-            </el-button>
+            <div class="trace-search__actions">
+              <el-button
+                type="primary"
+                :icon="Search"
+                :loading="loading"
+                :disabled="!traceIdInput.trim()"
+                @click="search"
+              >
+                {{ t('traceDiagnostic.search') }}
+              </el-button>
+              <el-button v-if="hasResult" :icon="Refresh" @click="reset">
+                {{ t('traceDiagnostic.reset') }}
+              </el-button>
+            </div>
           </div>
           <p class="trace-search__hint">
             {{ t('traceDiagnostic.hint') }}
@@ -691,13 +694,22 @@
   }
   .trace-search {
     display: flex;
-    gap: 8px;
+    gap: 12px;
     align-items: center;
+    flex-wrap: wrap;
+    width: 100%;
   }
   .trace-search__input {
-    flex: 1;
+    flex: 1 1 320px;
     min-width: 0;
     max-width: 560px;
+  }
+  .trace-search__actions {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
   }
   .trace-search :deep(.el-button + .el-button) {
     margin-left: 0;

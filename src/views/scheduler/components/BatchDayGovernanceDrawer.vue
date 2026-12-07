@@ -2,178 +2,264 @@
   <DetailDrawer
     v-model:visible="visible"
     :title="t('batchDayGovernance.title')"
-    size="min(960px, 100vw)"
+    size="min(920px, 100vw)"
   >
-    <el-alert
-      :title="t('batchDayGovernance.scope', { tenant: tenant.tenantId, calendar: calendarCode })"
-      type="info"
-      :closable="false"
-    />
-    <el-alert
-      v-if="loadError"
-      :title="t('batchDayGovernance.loadError')"
-      type="error"
-      :closable="false"
-    />
-    <el-button :loading="loading" @click="load">{{ t('common.refresh') }}</el-button>
-    <SectionCard>
-      <template #header>{{ t('batchDayGovernance.catchup') }}</template>
-      <DataState :loading="loading" :has-data="Boolean(preview)">
-        <template v-if="preview">
-          <el-descriptions :column="isMobile ? 1 : 2" border>
-            <el-descriptions-item :label="t('batchDayGovernance.currentDate')">{{
-              preview.currentBizDate
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('batchDayGovernance.cursor')"
-              >{{ preview.lastScannedBizDate }} ·
-              {{
-                t(`batchDayGovernance.cursorSources.${preview.cursorSource}`)
-              }}</el-descriptions-item
-            >
-            <el-descriptions-item :label="t('batchDayGovernance.remaining')">{{
-              preview.remainingRawDateCount
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('batchDayGovernance.nextDates')">{{
-              preview.nextScanRawBizDates.join(', ') || '—'
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('batchDayGovernance.catchupStatus')">{{
+    <div class="gov-drawer">
+      <!-- 顶部上下文栏：作用域信息与刷新操作合一，去掉孤立按钮与多余告警框 -->
+      <div class="gov-scope-bar">
+        <div class="gov-scope-bar__meta">
+          <CalendarDays :size="15" class="gov-scope-bar__icon" aria-hidden="true" />
+          <span class="gov-scope-bar__text">{{
+            t('batchDayGovernance.scope', { tenant: tenant.tenantId, calendar: calendarCode })
+          }}</span>
+          <el-tag
+            v-if="preview"
+            size="small"
+            effect="light"
+            :type="preview.catchupPaused ? 'warning' : 'success'"
+          >
+            {{
               t(preview.catchupPaused ? 'batchDayGovernance.paused' : 'batchDayGovernance.active')
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('batchDayGovernance.reason')">{{
-              preview.catchupPauseReason || '—'
-            }}</el-descriptions-item>
-          </el-descriptions>
-          <p>{{ t('batchDayGovernance.anchorHint') }}</p>
-          <el-button
-            v-if="canManageSystem"
-            :disabled="!canWrite || writing || Boolean(pending)"
-            @click="choose('catchup', preview.catchupPaused ? 'RESUME' : 'PAUSE')"
-            >{{
-              t(preview.catchupPaused ? 'batchDayGovernance.resume' : 'batchDayGovernance.pause')
-            }}</el-button
-          >
+            }}
+          </el-tag>
+        </div>
+        <el-button size="small" :icon="RefreshCw" :loading="loading" @click="load">
+          {{ t('common.refresh') }}
+        </el-button>
+      </div>
+
+      <!-- 全局错误与幂等恢复提示 -->
+      <div v-if="loadError || recoveryBlocked || pending" class="gov-alerts">
+        <el-alert
+          v-if="loadError"
+          :title="t('batchDayGovernance.loadError')"
+          type="error"
+          show-icon
+          :closable="false"
+        />
+        <el-alert
+          v-if="recoveryBlocked"
+          :title="t('batchDayGovernance.recoveryBlocked')"
+          type="error"
+          show-icon
+          :closable="false"
+        />
+        <el-alert
+          v-if="pending"
+          :title="t('batchDayGovernance.unknownOutcome')"
+          type="warning"
+          show-icon
+          :closable="false"
+        >
+          <template v-if="canManageSystem" #default>
+            <el-button
+              size="small"
+              type="warning"
+              plain
+              :loading="writing"
+              :disabled="!canWrite"
+              @click="execute(pending)"
+            >
+              {{ t('batchDayGovernance.retryOriginal') }}
+            </el-button>
+          </template>
+        </el-alert>
+      </div>
+
+      <!-- 1. 原始日期补扫预览 -->
+      <SectionCard class="gov-panel">
+        <template #header>
+          <div class="gov-panel__head">
+            <span class="gov-panel__title">{{ t('batchDayGovernance.catchup') }}</span>
+            <el-button
+              v-if="preview && canManageSystem"
+              size="small"
+              :type="preview.catchupPaused ? 'primary' : 'warning'"
+              plain
+              :disabled="!canWrite || writing || Boolean(pending)"
+              @click="choose('catchup', preview.catchupPaused ? 'RESUME' : 'PAUSE')"
+            >
+              {{
+                t(preview.catchupPaused ? 'batchDayGovernance.resume' : 'batchDayGovernance.pause')
+              }}
+            </el-button>
+          </div>
         </template>
-      </DataState>
-    </SectionCard>
-    <SectionCard>
-      <template #header>{{ t('batchDayGovernance.gaps') }}</template>
-      <el-form inline :label-position="isMobile ? 'top' : 'right'" class="batch-day-gap-form">
-        <el-form-item :label="t('batchDayGovernance.from')"
-          ><el-date-picker v-model="fromDate" type="date" value-format="YYYY-MM-DD"
-        /></el-form-item>
-        <el-form-item :label="t('batchDayGovernance.through')"
-          ><el-date-picker v-model="throughDate" type="date" value-format="YYYY-MM-DD"
-        /></el-form-item>
-        <el-form-item>
-          <el-button
-            :loading="gapsLoading"
-            :disabled="!preview || !validGapRange(fromDate, throughDate, preview.currentBizDate)"
-            @click="loadGaps"
-            >{{ t('batchDayGovernance.inspect') }}</el-button
-          >
-        </el-form-item>
-      </el-form>
-      <p>{{ t('batchDayGovernance.gapHint') }}</p>
-      <el-alert
-        v-if="gapsError"
-        :title="t('batchDayGovernance.loadError')"
-        type="error"
-        :closable="false"
-      />
-      <p v-if="gaps">
-        {{
-          t('batchDayGovernance.gapSummary', {
-            inspected: gaps.inspectedDateCount,
-            missing: gaps.missingRecordCandidates.length,
-          })
-        }}
-      </p>
-      <el-table
-        v-if="gaps"
-        :data="gaps.missingRecordCandidates.map((date) => ({ date }))"
-        :empty-text="t('common.noData')"
-      >
-        <el-table-column prop="date" :label="t('batchDayGovernance.date')" />
-        <el-table-column :label="t('common.actions')"
-          ><template #default="{ row }"
-            ><router-link
-              class="cell-link"
-              :to="{ path: `/scheduler/batch-days/${row.date}`, query: { calendarCode } }"
-              @click="visible = false"
-              >{{ t('batchDayGovernance.openWindow') }}</router-link
-            ></template
-          ></el-table-column
+        <div v-if="loadError && !preview && !loading" class="gov-panel__error-placeholder">
+          {{ t('batchDayGovernance.loadError') }}
+        </div>
+        <DataState v-else :loading="loading" :has-data="Boolean(preview)">
+          <template v-if="preview">
+            <el-descriptions :column="isMobile ? 1 : 2" border size="small" class="gov-desc">
+              <el-descriptions-item :label="t('batchDayGovernance.currentDate')">
+                <span class="gov-mono">{{ preview.currentBizDate }}</span>
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('batchDayGovernance.cursor')">
+                <span class="gov-mono">{{ preview.lastScannedBizDate }}</span>
+                <span class="gov-muted">
+                  · {{ t(`batchDayGovernance.cursorSources.${preview.cursorSource}`) }}
+                </span>
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('batchDayGovernance.remaining')">
+                <span class="gov-mono">{{ preview.remainingRawDateCount }}</span>
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('batchDayGovernance.nextDates')">
+                <span class="gov-mono">{{ preview.nextScanRawBizDates.join(', ') || '—' }}</span>
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('batchDayGovernance.catchupStatus')">
+                {{
+                  t(
+                    preview.catchupPaused
+                      ? 'batchDayGovernance.paused'
+                      : 'batchDayGovernance.active',
+                  )
+                }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('batchDayGovernance.reason')">
+                {{ preview.catchupPauseReason || '—' }}
+              </el-descriptions-item>
+            </el-descriptions>
+            <p class="gov-hint">{{ t('batchDayGovernance.anchorHint') }}</p>
+          </template>
+        </DataState>
+      </SectionCard>
+
+      <!-- 2. 单日治理 -->
+      <SectionCard class="gov-panel">
+        <template #header>
+          <div class="gov-panel__head">
+            <span class="gov-panel__title">{{ t('batchDayGovernance.day') }}</span>
+          </div>
+        </template>
+        <div class="gov-day-toolbar">
+          <div class="gov-day-toolbar__left">
+            <el-form inline class="gov-inline-form">
+              <el-form-item :label="t('batchDayGovernance.date')">
+                <el-date-picker
+                  v-model="selectedDate"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  :disabled="writing || Boolean(pending)"
+                />
+              </el-form-item>
+            </el-form>
+            <span v-if="day" class="gov-day-state">
+              {{
+                t('batchDayGovernance.dayState', {
+                  status: day.dayStatus
+                    ? t(`batchDayGovernance.dayStatuses.${day.dayStatus}`, day.dayStatus)
+                    : t('batchDayGovernance.unknown'),
+                  frozen:
+                    day.frozen == null
+                      ? t('batchDayGovernance.unknown')
+                      : t(day.frozen ? 'common.yes' : 'common.no'),
+                })
+              }}
+            </span>
+          </div>
+          <el-space v-if="day && canManageSystem" wrap class="gov-day-actions">
+            <el-button
+              v-for="action in actions"
+              :key="action"
+              size="small"
+              :type="actionButtonType(action)"
+              plain
+              :disabled="!canWrite || writing || Boolean(pending)"
+              @click="choose('day', action)"
+            >
+              {{ t(`batchDayGovernance.actions.${action}`) }}
+            </el-button>
+          </el-space>
+        </div>
+        <p v-if="day" class="gov-hint">{{ t('batchDayGovernance.operationHint') }}</p>
+        <el-alert
+          v-if="readbackRequired"
+          :title="t('batchDayGovernance.readbackRequired')"
+          type="warning"
+          show-icon
+          :closable="false"
+          class="gov-inline-alert"
+        />
+      </SectionCard>
+
+      <!-- 3. 历史缺口候选 -->
+      <SectionCard class="gov-panel">
+        <template #header>
+          <div class="gov-panel__head">
+            <span class="gov-panel__title">{{ t('batchDayGovernance.gaps') }}</span>
+            <span v-if="gaps" class="gov-gap-summary">
+              {{
+                t('batchDayGovernance.gapSummary', {
+                  inspected: gaps.inspectedDateCount,
+                  missing: gaps.missingRecordCandidates.length,
+                })
+              }}
+            </span>
+          </div>
+        </template>
+        <el-form
+          inline
+          :label-position="isMobile ? 'top' : 'right'"
+          class="gov-inline-form batch-day-gap-form"
         >
-      </el-table>
-    </SectionCard>
-    <SectionCard>
-      <template #header>{{ t('batchDayGovernance.day') }}</template>
-      <el-form inline
-        ><el-form-item :label="t('batchDayGovernance.date')"
-          ><el-date-picker
-            v-model="selectedDate"
-            type="date"
-            value-format="YYYY-MM-DD"
-            :disabled="writing || Boolean(pending)" /></el-form-item
-      ></el-form>
-      <template v-if="day">
-        <p>
-          {{
-            t('batchDayGovernance.dayState', {
-              status: day.dayStatus
-                ? t(`batchDayGovernance.dayStatuses.${day.dayStatus}`, day.dayStatus)
-                : t('batchDayGovernance.unknown'),
-              frozen:
-                day.frozen == null
-                  ? t('batchDayGovernance.unknown')
-                  : t(day.frozen ? 'common.yes' : 'common.no'),
-            })
-          }}
-        </p>
-        <p>{{ t('batchDayGovernance.operationHint') }}</p>
-        <el-space v-if="canManageSystem" wrap
-          ><el-button
-            v-for="action in actions"
-            :key="action"
-            :disabled="!canWrite || writing || Boolean(pending)"
-            @click="choose('day', action)"
-            >{{ t(`batchDayGovernance.actions.${action}`) }}</el-button
-          ></el-space
+          <el-form-item :label="t('batchDayGovernance.from')">
+            <el-date-picker v-model="fromDate" type="date" value-format="YYYY-MM-DD" />
+          </el-form-item>
+          <el-form-item :label="t('batchDayGovernance.through')">
+            <el-date-picker v-model="throughDate" type="date" value-format="YYYY-MM-DD" />
+          </el-form-item>
+          <el-form-item>
+            <el-button
+              type="primary"
+              :loading="gapsLoading"
+              :disabled="!preview || !validGapRange(fromDate, throughDate, preview.currentBizDate)"
+              @click="loadGaps"
+            >
+              {{ t('batchDayGovernance.inspect') }}
+            </el-button>
+          </el-form-item>
+        </el-form>
+        <p class="gov-hint">{{ t('batchDayGovernance.gapHint') }}</p>
+        <el-alert
+          v-if="gapsError"
+          :title="t('batchDayGovernance.loadError')"
+          type="error"
+          show-icon
+          :closable="false"
+          class="gov-inline-alert"
+        />
+        <el-table
+          v-if="gaps"
+          :data="gaps.missingRecordCandidates.map((date) => ({ date }))"
+          :empty-text="t('common.noData')"
+          size="small"
+          border
+          stripe
+          class="gov-gap-table"
         >
-      </template>
-      <el-alert
-        v-if="readbackRequired"
-        :title="t('batchDayGovernance.readbackRequired')"
-        type="warning"
-        :closable="false"
-      />
-    </SectionCard>
-    <el-alert
-      v-if="recoveryBlocked"
-      :title="t('batchDayGovernance.recoveryBlocked')"
-      type="error"
-      :closable="false"
-    />
-    <el-alert
-      v-if="pending"
-      :title="t('batchDayGovernance.unknownOutcome')"
-      type="warning"
-      :closable="false"
-    />
-    <el-button
-      v-if="pending && canManageSystem"
-      :loading="writing"
-      :disabled="!canWrite"
-      @click="execute(pending)"
-      >{{ t('batchDayGovernance.retryOriginal') }}</el-button
-    >
+          <el-table-column prop="date" :label="t('batchDayGovernance.date')" />
+          <el-table-column :label="t('common.actions')" width="140" align="right">
+            <template #default="{ row }">
+              <router-link
+                class="cell-link"
+                :to="{ path: `/scheduler/batch-days/${row.date}`, query: { calendarCode } }"
+                @click="visible = false"
+              >
+                {{ t('batchDayGovernance.openWindow') }}
+              </router-link>
+            </template>
+          </el-table-column>
+        </el-table>
+      </SectionCard>
+    </div>
+
     <el-dialog
       v-model="confirmation"
       :title="t('batchDayGovernance.confirmTitle')"
-      width="min(560px, calc(100% - 32px))"
+      width="min(520px, calc(100% - 32px))"
       append-to-body
     >
-      <p>
+      <div class="gov-confirm-scope">
         {{
           t('batchDayGovernance.confirmScope', {
             tenant: tenant.tenantId,
@@ -182,33 +268,38 @@
             action: choiceLabel,
           })
         }}
-      </p>
-      <el-form
-        ><el-form-item :label="t('batchDayGovernance.reason')" required
-          ><el-input
+      </div>
+      <el-form label-position="top">
+        <el-form-item :label="t('batchDayGovernance.reason')" required>
+          <el-input
             v-model="reason"
             type="textarea"
+            :rows="3"
             maxlength="1024"
             show-word-limit
-            :disabled="writing" /></el-form-item
-      ></el-form>
-      <template #footer
-        ><el-button :disabled="writing" @click="confirmation = false">{{
-          t('common.cancel')
-        }}</el-button
-        ><el-button
+            :disabled="writing"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button :disabled="writing" @click="confirmation = false">
+          {{ t('common.cancel') }}
+        </el-button>
+        <el-button
           type="primary"
           :loading="writing"
           :disabled="!reason.trim() || !canWrite"
           @click="submit"
-          >{{ t('common.confirm') }}</el-button
-        ></template
-      >
+        >
+          {{ t('common.confirm') }}
+        </el-button>
+      </template>
     </el-dialog>
   </DetailDrawer>
 </template>
 <script setup lang="ts">
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import { CalendarDays, RefreshCw } from '@lucide/vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onBeforeUnmount, ref, shallowReactive, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
@@ -275,6 +366,12 @@
   const writing = ref(false)
   const readbackRequired = ref(false)
   const actions = computed(() => availableBatchDayActions(day.value))
+  function actionButtonType(action: BatchDayAction): 'warning' | 'danger' | 'primary' | 'default' {
+    if (action === 'FREEZE') return 'warning'
+    if (action === 'SKIP') return 'danger'
+    if (action === 'RELEASE' || action === 'REOPEN') return 'primary'
+    return 'default'
+  }
   const scope = computed(() => `${actor.value}\0${tenant.tenantId}\0${props.calendarCode.trim()}`)
   type Choice =
     { kind: 'day'; action: BatchDayAction } | { kind: 'catchup'; action: 'PAUSE' | 'RESUME' }
@@ -479,16 +576,175 @@
 </script>
 
 <style scoped>
-  .batch-day-gap-form :deep(.el-form-item:last-child) {
-    margin-bottom: var(--space-md);
+  .gov-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .gov-scope-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+  }
+
+  .gov-scope-bar__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .gov-scope-bar__icon {
+    color: var(--color-primary);
+    flex-shrink: 0;
+  }
+
+  .gov-scope-bar__text {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+  }
+
+  .gov-alerts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .gov-panel {
+    margin-bottom: 0 !important;
+  }
+
+  .gov-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .gov-panel__title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .gov-panel__error-placeholder {
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    font-size: 13px;
+  }
+
+  .gov-desc {
+    margin-bottom: 0;
+  }
+
+  .gov-mono {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+  }
+
+  .gov-muted {
+    color: var(--color-text-secondary);
+    font-size: 12px;
+  }
+
+  .gov-day-state {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+
+  .gov-day-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .gov-day-toolbar__left {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .gov-inline-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .gov-inline-form :deep(.el-form-item) {
+    margin-bottom: 0;
+    margin-right: 0;
+  }
+
+  .gov-day-actions {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .gov-hint {
+    margin: 10px 0 0;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+
+  .gov-inline-alert {
+    margin-top: 10px;
+  }
+
+  .gov-gap-summary {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+
+  .gov-gap-table {
+    margin-top: 12px;
+  }
+
+  .gov-confirm-scope {
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-text-primary);
   }
 
   @media (max-width: 768px) {
+    .gov-scope-bar {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
     .batch-day-gap-form :deep(.el-form-item) {
       display: flex;
       flex-direction: column;
       width: 100%;
-      margin-right: 0;
     }
 
     .batch-day-gap-form :deep(.el-date-editor) {

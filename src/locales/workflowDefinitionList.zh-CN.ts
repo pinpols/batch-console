@@ -34,6 +34,13 @@ export default {
     reconcile: '核对未知结果',
     retryFailed: '仅重试明确失败项',
     confirm: '确认发起 {n} 项',
+    pickerLabel: '选择工作流',
+    pickerPlaceholder: '搜索并添加已启用的工作流（最多 50 个）',
+    emptyGuide: '尚未选择工作流，请先在列表勾选或在上方直接搜索添加',
+    removeRow: '移除',
+    footerReady: '将为 {n} 个工作流发起 {date} 的运行请求',
+    footerNeedDate: '请先选择业务日期',
+    footerNeedWorkflow: '请至少选择 1 个已启用的工作流',
     states: {
       PENDING: '待发起',
       SENDING: '发起中',
