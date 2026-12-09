@@ -297,16 +297,23 @@ test.describe('@business-flows D 档 P6 真实业务流程', () => {
     const row = page.locator('tbody tr.el-table__row').first()
     if (!(await isVisible(row, 2000))) test.skip(true, '无文件')
 
-    const more = row.getByRole('button', { name: /^更多/ }).first()
-    if (await isVisible(more, 1500)) {
-      await more.click({ force: true })
-      const audit = page.getByRole('menuitem', { name: '审计' }).first()
-      if (await isVisible(audit, 1500)) {
-        await audit.click({ force: true })
-        const panel = page.locator('.el-dialog:visible, .el-drawer:visible').first()
-        if (await isVisible(panel, 1500)) await page.keyboard.press('Escape')
-      } else {
-        await page.keyboard.press('Escape')
+    const inlineAudit = row.getByRole('button', { name: '审计' }).first()
+    if (await isVisible(inlineAudit, 1500)) {
+      await inlineAudit.click({ force: true })
+      const panel = page.locator('.el-dialog:visible, .el-drawer:visible').first()
+      if (await isVisible(panel, 1500)) await page.keyboard.press('Escape')
+    } else {
+      const more = row.getByRole('button', { name: /^更多/ }).first()
+      if (await isVisible(more, 1500)) {
+        await more.click({ force: true })
+        const audit = page.getByRole('menuitem', { name: '审计' }).first()
+        if (await isVisible(audit, 1500)) {
+          await audit.click({ force: true })
+          const panel = page.locator('.el-dialog:visible, .el-drawer:visible').first()
+          if (await isVisible(panel, 1500)) await page.keyboard.press('Escape')
+        } else {
+          await page.keyboard.press('Escape')
+        }
       }
     }
     network.assertClean('8. file ops')

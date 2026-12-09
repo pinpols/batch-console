@@ -114,7 +114,7 @@ test('run DAG uses frozen nodes, shows parallel progress, and consumes pushed sn
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/workflow/viewer/3?runId=7')
   const card = page.locator('.section-card').filter({ hasText: e2eText('workflowProgress.title') })
-  await expect(card.locator('svg .node')).toHaveCount(4, { timeout: 30_000 })
+  await expect(card.locator('.mini-dag__graph .node')).toHaveCount(4, { timeout: 30_000 })
   await expect(card).toContainText('Frozen import')
   await expect(card).toContainText('RESULT_NOT_EFFECTIVE')
   await expect(card).toContainText('4 / 4')
@@ -122,40 +122,30 @@ test('run DAG uses frozen nodes, shows parallel progress, and consumes pushed sn
     'href',
     '/monitor/job-instances/42',
   )
-  await expect(card.locator('.mini-dag__graph svg')).toContainText(
+  await expect(card.locator('.mini-dag__graph')).toContainText(
     e2eText('workflowProgress.states.WAITING_DEPENDENCY'),
   )
-  await expect(card.locator('.mini-dag__graph path.flowchart-link').first()).toHaveCSS(
+  await expect(card.locator('.mini-dag__graph .vue-flow__edge-path').first()).toHaveCSS(
     'fill',
     'none',
   )
-  const nodeFill = await card
-    .locator('.mini-dag__graph .node.success rect')
-    .first()
-    .evaluate((el) => getComputedStyle(el).fill)
-  expect(nodeFill).not.toBe('rgb(0, 0, 0)')
-  await expect(card.locator('.mini-dag__graph .node text').first()).toHaveCSS(
-    'text-anchor',
-    'middle',
-  )
-  const graph = card.locator('.mini-dag__graph svg')
-  const initialWidth = await graph.evaluate((el) => el.getBoundingClientRect().width)
+  await expect(card.locator('.mini-dag__graph .node.success').first()).toBeVisible()
+  const zoomTextBefore = await card.locator('.exec-dag__zoom-pct').textContent()
   await card
     .getByRole('button', { name: e2eText('workflowMermaidViewer.tipZoomIn'), exact: true })
     .click()
-  expect(await graph.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(
-    initialWidth,
-  )
+  await expect(card.locator('.exec-dag__zoom-pct')).not.toHaveText(zoomTextBefore ?? '')
   await card
     .getByRole('button', { name: e2eText('workflowMermaidViewer.tipReset'), exact: true })
     .click()
+  await expect(card.locator('.exec-dag__zoom-pct')).toHaveText('100%')
   expect(mutableDefinitionReads).toBe(0)
   await page.screenshot({
     path: 'test-results/workflow-execution-progress-desktop.png',
     fullPage: true,
   })
   await page.setViewportSize({ width: 768, height: 1000 })
-  await expect(card.locator('svg .node')).toHaveCount(4, { timeout: 30_000 })
+  await expect(card.locator('.mini-dag__graph .node')).toHaveCount(4, { timeout: 30_000 })
   await page.screenshot({
     path: 'test-results/workflow-execution-progress-narrow.png',
     fullPage: true,

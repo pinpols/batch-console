@@ -40,7 +40,7 @@ const PAGES: PageCheck[] = [
     title: '文件列表',
     drillFirstRow: true,
   },
-  { path: '/files/templates', title: '文件模板' },
+  { path: '/files/templates', title: '模板与渠道' },
   { path: '/files/arrival-groups', title: '到达组治理' },
   { path: '/files/pipeline-obs', title: '流水线观测' },
   // 定义
@@ -68,7 +68,7 @@ const PAGES: PageCheck[] = [
   { path: '/system/users', title: '权限自查' },
   { path: '/system/api-keys', title: 'API Key' },
   { path: '/system/parameters', title: '系统参数' },
-  { path: '/system/notifications', title: '通知与投递', tabs: [/规则/, /渠道/, /Webhook/, /投递/] },
+  { path: '/system/notifications', title: '通知投递', tabs: [/规则/, /渠道/, /Webhook/, /投递/] },
 ]
 
 test.describe('@cross-browser 全页面零 4xx/5xx 巡检', () => {

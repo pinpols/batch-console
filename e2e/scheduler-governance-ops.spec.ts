@@ -88,7 +88,7 @@ test.describe('批次日历日 — 筛选查询', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/scheduler/batch-days')
-    await expectPageTitle(page, '批次日与窗口')
+    await expectPageTitle(page, '批次日管理')
   })
 
   test('日历选择后查询', async ({ page }) => {
