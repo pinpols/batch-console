@@ -89,6 +89,9 @@ const batchDayReplay = {
   title: 'Batch-day replay',
   description:
     'Replay a business date by calendar. Choose all candidates, failed items, selected jobs, or output results. Auto approval starts it immediately; otherwise an administrator must approve it.',
+  tabSessions: 'Replay sessions',
+  tabOperations: 'Range replays',
+  tabVersions: 'Result versions',
   sessionsHeader: 'Sessions submitted by this tenant',
   operationsHeader: 'Date-range replay operations',
   operationRange: 'Business-date range',
