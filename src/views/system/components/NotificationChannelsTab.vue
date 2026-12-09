@@ -41,6 +41,7 @@
             <EnabledStatusFilter
               v-model="channelFilterDraft.enabled"
               :ariaLabel="t('notificationCommon.enabledLabel')"
+              @update:model-value="applyChannelFilter"
             />
           </el-form-item>
         </ListPageQueryBar>
@@ -55,7 +56,6 @@
         prop="channelName"
         :label="t('notificationChannelsTab.colName')"
         min-width="160"
-        show-overflow-tooltip
       >
         <template #default="{ row }">
           <CopyableText v-if="row.channelName" :text="String(row.channelName)" />
@@ -80,12 +80,12 @@
       <DatetimeColumn
         prop="createdAt"
         :label="t('notificationChannelsTab.colCreatedAt')"
-        width="160"
+        width="174"
       />
       <el-table-column :label="t('notificationCommon.colActions')" width="260" fixed="right">
         <template #default="{ row }">
           <div class="table-actions">
-            <RowActions :actions="channelRowActions(row)" :inline-limit="1" />
+            <RowActions :actions="channelRowActions(row)" />
           </div>
         </template>
       </el-table-column>

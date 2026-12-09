@@ -50,11 +50,13 @@
       </template>
     </PageHeader>
 
+    <TraceReturnBar />
+
     <WorkflowExecutionPanel :run-id="runId" @snapshot="onExecutionSnapshot" />
 
     <SectionCard v-if="run">
       <template #header>{{ t('monitor.runDetailMaster') }}</template>
-      <el-descriptions :column="isMobile ? 1 : 4" border size="small">
+      <el-descriptions :column="isMobile ? 1 : isCompact ? 2 : 4" border size="small">
         <el-descriptions-item :label="t('monitor.runDetailRunId')">
           {{ run.id }}
         </el-descriptions-item>
@@ -137,6 +139,7 @@
           :data="nodeRuns"
           stripe
           border
+          size="small"
           :empty-text="t('common.noData')"
           class="console-table"
           @expand-change="onNodeExpand"
@@ -164,7 +167,7 @@
                 </el-alert>
                 <template v-else-if="executionDetails[row.jobInstanceId]?.instance">
                   <div class="node-execution-detail__heading">
-                    <el-descriptions :column="isMobile ? 1 : 3" border size="small">
+                    <el-descriptions :column="isMobile ? 1 : isCompact ? 2 : 3" border size="small">
                       <el-descriptions-item :label="t('monitor.nodeExecutionJob')">
                         {{ executionDetails[row.jobInstanceId].instance?.jobCode }}
                       </el-descriptions-item>
@@ -336,8 +339,8 @@
           </el-table-column>
           <el-table-column prop="runSeq" :label="t('monitor.nodeColSeq')" width="70" />
           <el-table-column prop="retryCount" :label="t('monitor.nodeColRetry')" width="70" />
-          <DatetimeColumn prop="startedAt" :label="t('monitor.nodeColStarted')" width="160" />
-          <DatetimeColumn prop="finishedAt" :label="t('monitor.nodeColFinished')" width="160" />
+          <DatetimeColumn prop="startedAt" :label="t('monitor.nodeColStarted')" width="174" />
+          <DatetimeColumn prop="finishedAt" :label="t('monitor.nodeColFinished')" width="174" />
           <el-table-column :label="t('monitor.nodeColError')" min-width="200">
             <template #default="{ row }">
               <CopyableText
@@ -483,6 +486,7 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useAuthStore } from '@/stores/auth'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import PrintButton from '@/components/common/PrintButton.vue'
@@ -513,7 +517,7 @@
   const router = useRouter()
 
   const tenant = useTenantStore()
-  const { isMobile } = useResponsive()
+  const { isMobile, isCompact } = useResponsive()
   const auth = useAuthStore()
   const mainScope = useTenantRequestScope()
   const nodeScope = useTenantRequestScope()

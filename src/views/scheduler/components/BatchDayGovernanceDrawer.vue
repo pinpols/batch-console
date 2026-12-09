@@ -228,36 +228,35 @@
           :closable="false"
           class="gov-inline-alert"
         />
-        <el-table
-          v-if="gaps"
-          :data="gaps.missingRecordCandidates.map((date) => ({ date }))"
-          :empty-text="t('common.noData')"
-          size="small"
-          border
-          stripe
-          class="gov-gap-table"
-        >
-          <el-table-column prop="date" :label="t('batchDayGovernance.date')" />
-          <el-table-column :label="t('common.actions')" width="140" align="right">
-            <template #default="{ row }">
-              <router-link
-                class="cell-link"
-                :to="{ path: `/scheduler/batch-days/${row.date}`, query: { calendarCode } }"
-                @click="visible = false"
-              >
-                {{ t('batchDayGovernance.openWindow') }}
-              </router-link>
-            </template>
-          </el-table-column>
-        </el-table>
+        <div v-if="gaps" class="gov-gap-list">
+          <EmptyState
+            v-if="gaps.missingRecordCandidates.length === 0"
+            variant="empty"
+            :description="t('common.noData')"
+            :image-size="64"
+          />
+          <div v-for="date in gaps.missingRecordCandidates" :key="date" class="gov-gap-row">
+            <code class="gov-gap-row__date">{{ date }}</code>
+            <router-link
+              class="cell-link"
+              :to="{ path: `/scheduler/batch-days/${date}`, query: { calendarCode } }"
+              @click="visible = false"
+            >
+              {{ t('batchDayGovernance.openWindow') }}
+            </router-link>
+          </div>
+        </div>
       </SectionCard>
     </div>
 
-    <el-dialog
-      v-model="confirmation"
+    <FormDialog
+      v-model:visible="confirmation"
       :title="t('batchDayGovernance.confirmTitle')"
-      width="min(520px, calc(100% - 32px))"
-      append-to-body
+      size="sm"
+      :saving="writing"
+      :submit-disabled="!reason.trim() || !canWrite"
+      :submit-text="t('common.confirm')"
+      @submit="submit"
     >
       <div class="gov-confirm-scope">
         {{
@@ -281,24 +280,12 @@
           />
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button :disabled="writing" @click="confirmation = false">
-          {{ t('common.cancel') }}
-        </el-button>
-        <el-button
-          type="primary"
-          :loading="writing"
-          :disabled="!reason.trim() || !canWrite"
-          @click="submit"
-        >
-          {{ t('common.confirm') }}
-        </el-button>
-      </template>
-    </el-dialog>
+    </FormDialog>
   </DetailDrawer>
 </template>
 <script setup lang="ts">
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import { CalendarDays, RefreshCw } from '@lucide/vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onBeforeUnmount, ref, shallowReactive, watch } from 'vue'
@@ -720,8 +707,30 @@
     color: var(--color-text-secondary);
   }
 
-  .gov-gap-table {
+  .gov-gap-list {
+    display: flex;
+    flex-direction: column;
     margin-top: 12px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-card);
+  }
+
+  .gov-gap-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .gov-gap-row + .gov-gap-row {
+    border-top: 1px solid var(--color-border-light);
+  }
+
+  .gov-gap-row__date {
+    font-family: var(--font-mono);
+    color: var(--color-text-primary);
   }
 
   .gov-confirm-scope {

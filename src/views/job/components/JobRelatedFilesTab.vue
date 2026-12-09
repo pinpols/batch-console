@@ -45,13 +45,13 @@
     </el-table>
 
     <div v-if="total > pageSize" class="related-pagination">
-      <el-pagination
-        v-model:current-page="page"
+      <TablePagerBar
+        :page="page"
         :page-size="pageSize"
+        :page-sizes="[pageSize]"
         :total="total"
         layout="prev, pager, next, total"
-        small
-        @current-change="load"
+        @update:page="onPageChange"
       />
     </div>
   </div>
@@ -77,6 +77,7 @@
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import type { ConsoleFileRecordResponse } from '@/types/console-api'
 
   const props = defineProps<{
@@ -123,6 +124,11 @@
     } finally {
       if (sequence === requestSequence) loading.value = false
     }
+  }
+
+  function onPageChange(nextPage: number) {
+    page.value = nextPage
+    void load()
   }
 
   function reload() {

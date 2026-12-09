@@ -131,13 +131,13 @@
         :selectable="isPending"
         :reserve-selection="true"
       />
-      <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" min-width="200">
+      <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" min-width="156">
         <template #default="{ row }">
           <!-- dump:审批单号 mono + accent 蓝 -->
           <CopyableText class="ap-no" :text="row.approvalNo" @click.stop />
         </template>
       </el-table-column>
-      <el-table-column prop="approvalType" :label="t('approvals.colType')" width="110">
+      <el-table-column prop="approvalType" :label="t('approvals.colType')" width="102">
         <template #default="{ row }">
           <span class="wrap-cell">{{ resolveType(row.approvalType) }}</span>
           <!-- 自助补救等类型下再区分具体动作（重跑 / 补偿），与手机端“类型 · 动作”一致 -->
@@ -149,7 +149,7 @@
           </span>
         </template>
       </el-table-column>
-      <el-table-column :label="t('approvals.colTarget')" min-width="220">
+      <el-table-column :label="t('approvals.colTarget')" min-width="166">
         <template #default="{ row }">
           <div class="target-cell">
             <span class="target-cell__type">{{ resolveTargetType(row.targetType) || '—' }}</span>
@@ -165,31 +165,28 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="requesterId" :label="t('approvals.colRequester')" width="110">
+      <el-table-column prop="requesterId" :label="t('approvals.colRequester')" width="92">
         <template #default="{ row }">
           <CopyableText v-if="row.requesterId" :text="String(row.requesterId)" @click.stop />
           <span v-else>—</span>
         </template>
       </el-table-column>
       <!-- dump 列序:目标/申请人之后是「申请时间」,相对格式(今天 13:52 / 昨天 18:03) -->
-      <el-table-column prop="createdAt" :label="requestedAtLabel" width="130">
+      <el-table-column prop="createdAt" :label="requestedAtLabel" width="122">
         <template #default="{ row }">
           <span class="ap-mono ap-time" :title="String(row.createdAt ?? '')">
             {{ relativeDayTime(row.createdAt) }}
           </span>
         </template>
       </el-table-column>
-      <el-table-column prop="approvalStatus" :label="t('approvals.colStatus')" width="120">
+      <el-table-column prop="approvalStatus" :label="t('approvals.colStatus')" width="98">
         <template #default="{ row }">
           <StatusTag :value="String(row.approvalStatus ?? '')" category="approval" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('approvals.colActions')" width="176" fixed="right" align="center">
+      <el-table-column :label="t('approvals.colActions')" width="224" fixed="right" align="center">
         <template #default="{ row }">
-          <RowActions
-            :actions="approvalRowActions(row as ConsoleApprovalCommandResponse)"
-            :inline-limit="2"
-          />
+          <RowActions :actions="approvalRowActions(row as ConsoleApprovalCommandResponse)" />
         </template>
       </el-table-column>
     </ProTable>
@@ -439,6 +436,7 @@
     get: () => (approvalPrimaryStatuses.has(filters.status) ? '' : filters.status),
     set: (value: string | number | boolean | null | undefined) => {
       filters.status = typeof value === 'string' ? value : ''
+      void onSearch()
     },
   })
   const approvalAdvancedStatusOptions = computed(() =>
@@ -448,7 +446,10 @@
   )
 
   function onApprovalStatusSegmentChange(value: string) {
-    if (value !== 'CUSTOM') filters.status = value
+    if (value !== 'CUSTOM') {
+      filters.status = value
+      void onSearch()
+    }
   }
 
   const approvalTypeOptions = computed(() =>
@@ -917,19 +918,34 @@
   .target-cell {
     display: flex;
     min-width: 0;
-    flex-direction: column;
-    gap: var(--space-xs);
-    overflow-wrap: anywhere;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .target-cell > .cell-link,
+  .target-cell > .ap-mono {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .type-cell__action {
-    display: block;
+    display: inline;
+    margin-left: 4px;
+  }
+
+  .type-cell__action::before {
+    content: '· ';
   }
 
   .target-cell__type,
   .approval-detail__eyebrow {
+    flex-shrink: 0;
     color: var(--color-text-tertiary);
-    font-size: var(--font-size-sm);
+    font-size: var(--table-action-font-size, 12px);
   }
 
   .approval-detail {

@@ -1,5 +1,5 @@
 <template>
-  <PageContainer>
+  <component :is="inHub ? 'div' : PageContainer">
     <PageHeader compact>
       <template #actions>
         <el-tooltip
@@ -24,31 +24,31 @@
       </template>
     </PageHeader>
 
-    <SectionCard class="tag-card">
-      <div class="tag-subbar">
-        <el-tabs
-          v-model="activeTab"
-          class="sub-tabs-underline sub-tabs-underline--nav-only tag-subtabs"
+    <div :class="inHub ? 'tag-pane' : 'workspace-card'">
+      <div :class="{ 'workspace-card__body': !inHub }">
+        <TagResourceTab
+          v-if="activeTab === 'resource'"
+          ref="resourceTabRef"
+          @can-create-change="resourceCanCreate = $event"
         >
-          <el-tab-pane :label="t('tagManagement.tabResource')" name="resource" />
-          <el-tab-pane :label="t('tagManagement.tabSearch')" name="search" />
-        </el-tabs>
-        <span class="tag-tabs__desc">
-          {{
-            activeTab === 'resource'
-              ? t('tagManagement.descResource')
-              : t('tagManagement.descSearch')
-          }}
-        </span>
+          <template #mode>
+            <div class="tag-mode-leading">
+              <el-segmented v-model="activeTab" :options="modeOptions" class="tag-mode-seg" />
+              <span class="tag-mode-sep" aria-hidden="true" />
+            </div>
+          </template>
+        </TagResourceTab>
+        <TagSearchTab v-else>
+          <template #mode>
+            <div class="tag-mode-leading">
+              <el-segmented v-model="activeTab" :options="modeOptions" class="tag-mode-seg" />
+              <span class="tag-mode-sep" aria-hidden="true" />
+            </div>
+          </template>
+        </TagSearchTab>
       </div>
-      <TagResourceTab
-        v-if="activeTab === 'resource'"
-        ref="resourceTabRef"
-        @can-create-change="resourceCanCreate = $event"
-      />
-      <TagSearchTab v-else />
-    </SectionCard>
-  </PageContainer>
+    </div>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -60,7 +60,6 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
-  import SectionCard from '@/components/common/SectionCard.vue'
   import TagResourceTab from './components/TagResourceTab.vue'
   import TagSearchTab from './components/TagSearchTab.vue'
 
@@ -75,6 +74,10 @@
     defaultTab: 'resource',
     queryKey: queryTabKey,
   })
+  const modeOptions = computed(() => [
+    { label: t('tagManagement.tabResource'), value: 'resource' as const },
+    { label: t('tagManagement.tabSearch'), value: 'search' as const },
+  ])
   const resourceTabRef = ref<{
     openNewDialog: () => void
     canCreate: ComputedRef<boolean>
@@ -94,29 +97,24 @@
 </script>
 
 <style scoped>
-  .tag-subbar {
-    display: flex;
-    flex-wrap: wrap;
+  .tag-pane {
+    min-width: 0;
+  }
+
+  .tag-mode-leading {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-    margin-bottom: 12px;
-    border-bottom: 1px solid var(--color-border-light);
+    gap: 10px;
+    flex: 0 0 auto;
+    align-self: center;
   }
 
-  .tag-subtabs :deep(.el-tabs__header) {
-    margin-bottom: -1px;
-  }
-
-  .tag-subtabs :deep(.el-tabs__nav-wrap::after) {
-    display: none;
-  }
-
-  .tag-tabs__desc {
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--color-text-tertiary);
-    line-height: 1.5;
+  .tag-mode-sep {
+    display: inline-block;
+    width: 1px;
+    height: 18px;
+    background: var(--color-border-light);
+    flex-shrink: 0;
   }
 
   /* tooltip wrap:disabled button 不接收 pointer events,只能 wrap span 兜 hover */

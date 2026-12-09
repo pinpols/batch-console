@@ -32,7 +32,10 @@ it('退出登录后移除配置页内容，避免页面继续发起读取', asyn
       stubs: {
         PageContainer: { template: '<div><slot /></div>' },
         ElTabs: { template: '<div><slot /></div>' },
-        ElTabPane: { template: '<div><slot name="label" /><slot /></div>' },
+        ElTabPane: {
+          props: ['label'],
+          template: '<div>{{ label }}<slot name="label" /><slot /></div>',
+        },
       },
     },
   })
@@ -50,7 +53,10 @@ it('同页导航到同步深链时切换到同步面板', async () => {
       stubs: {
         PageContainer: { template: '<div><slot /></div>' },
         ElTabs: { template: '<div><slot /></div>' },
-        ElTabPane: { template: '<div><slot name="label" /><slot /></div>' },
+        ElTabPane: {
+          props: ['label'],
+          template: '<div>{{ label }}<slot name="label" /><slot /></div>',
+        },
       },
     },
   })

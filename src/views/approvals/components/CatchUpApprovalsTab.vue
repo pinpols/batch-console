@@ -93,7 +93,7 @@
           <StatusTag :value="String(row.requestStatus ?? '')" category="triggerRequest" />
         </template>
       </el-table-column>
-      <DatetimeColumn prop="createdAt" :label="t('approvals.catchUpColCreatedAt')" width="160" />
+      <DatetimeColumn prop="createdAt" :label="t('approvals.catchUpColCreatedAt')" width="174" />
       <el-table-column :label="t('approvals.colActions')" width="96" fixed="right" align="center">
         <template #default="{ row }">
           <el-button

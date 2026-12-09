@@ -5,9 +5,29 @@
       :refresh-busy="loadingLogs"
       :disabled="loadingLogs"
       @refresh="() => runRefresh(loadLogs)"
-      @search="() => runSearch(loadLogs)"
-      @reset="() => runReset(loadLogs)"
-    />
+      @search="onSearchLogs"
+      @reset="onResetLogs"
+    >
+      <el-form-item :label="t('configChangeLogsTab.colConfigKey')">
+        <el-input
+          v-model="keywordDraft"
+          class="query-w-220"
+          clearable
+          :placeholder="t('configChangeLogsTab.keywordPlaceholder')"
+        />
+      </el-form-item>
+      <el-form-item :label="t('configChangeLogsTab.colResult')">
+        <el-select
+          v-model="resultDraft"
+          class="query-w-140"
+          clearable
+          :placeholder="t('configChangeLogsTab.resultPlaceholder')"
+        >
+          <el-option :label="t('enum.operationResult.SUCCESS')" value="SUCCESS" />
+          <el-option :label="t('enum.operationResult.FAILED')" value="FAILED" />
+        </el-select>
+      </el-form-item>
+    </ListPageQueryBar>
     <DataState
       inline
       :loading="loadingLogs"
@@ -26,26 +46,25 @@
         <template #empty>
           <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column prop="id" :label="t('configChangeLogsTab.colId')" width="60" />
-        <el-table-column prop="configType" :label="t('configChangeLogsTab.colType')" width="84" />
+        <el-table-column prop="id" :label="t('configChangeLogsTab.colId')" width="50" />
+        <el-table-column prop="configType" :label="t('configChangeLogsTab.colType')" width="72" />
         <el-table-column
           prop="configKey"
           :label="t('configChangeLogsTab.colConfigKey')"
-          min-width="140"
-          show-overflow-tooltip
+          min-width="112"
         >
           <template #default="{ row }">
             <CopyableText v-if="row.configKey" :text="String(row.configKey)" />
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="versionNo" :label="t('configChangeLogsTab.colVersion')" width="60" />
+        <el-table-column prop="versionNo" :label="t('configChangeLogsTab.colVersion')" width="50" />
         <el-table-column
           prop="changeAction"
           :label="t('configChangeLogsTab.colAction')"
-          width="84"
+          width="72"
         />
-        <el-table-column prop="changeResult" :label="t('configChangeLogsTab.colResult')" width="78">
+        <el-table-column prop="changeResult" :label="t('configChangeLogsTab.colResult')" width="68">
           <template #default="{ row }">
             <StatusTag :value="String(row.changeResult ?? '')" category="operationResult" />
           </template>
@@ -53,32 +72,22 @@
         <el-table-column
           prop="operatorType"
           :label="t('configChangeLogsTab.colOperatorType')"
-          width="88"
+          width="74"
         />
-        <el-table-column
-          prop="operatorId"
-          :label="t('configChangeLogsTab.colOperator')"
-          width="104"
-          show-overflow-tooltip
-        >
+        <el-table-column prop="operatorId" :label="t('configChangeLogsTab.colOperator')" width="86">
           <template #default="{ row }">
             <CopyableText v-if="row.operatorId" :text="String(row.operatorId)" :copyable="false" />
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="traceId"
-          :label="t('configChangeLogsTab.colTrace')"
-          width="132"
-          show-overflow-tooltip
-        >
+        <el-table-column prop="traceId" :label="t('configChangeLogsTab.colTrace')" width="106">
           <template #default="{ row }">
             <CopyableText v-if="row.traceId" :text="String(row.traceId)" />
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <DatetimeColumn prop="createdAt" :label="t('configChangeLogsTab.colTime')" width="144" />
-        <el-table-column :label="t('configChangeLogsTab.colSummary')" min-width="136">
+        <DatetimeColumn prop="createdAt" :label="t('configChangeLogsTab.colTime')" />
+        <el-table-column :label="t('configChangeLogsTab.colSummary')" min-width="106">
           <template #default="{ row }">
             <JsonPreviewPopover
               v-if="row.changeSummaryJson"
@@ -131,9 +140,42 @@
   const { loading: loadingLogs, error: loadLogsError, run: runLoadLogs } = useListLoadState()
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingLogs)
   const logRows = ref<ConsoleConfigChangeLogResponse[]>([])
+  const keywordDraft = ref('')
+  const resultDraft = ref('')
+  const keywordApplied = ref('')
+  const resultApplied = ref('')
   const logPage = ref(1)
   const logPageSize = ref(15)
-  const pagedLogs = computed(() => toPageResult(logRows.value, logPage.value, logPageSize.value))
+  const filteredLogs = computed(() => {
+    const kw = keywordApplied.value.trim().toLowerCase()
+    const res = resultApplied.value.trim().toUpperCase()
+    return logRows.value.filter((row) => {
+      if (res && String(row.changeResult ?? '').toUpperCase() !== res) return false
+      if (!kw) return true
+      return [row.configKey, row.configType, row.changeAction, row.operatorId]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(kw))
+    })
+  })
+  const pagedLogs = computed(() =>
+    toPageResult(filteredLogs.value, logPage.value, logPageSize.value),
+  )
+
+  function onSearchLogs() {
+    keywordApplied.value = keywordDraft.value
+    resultApplied.value = resultDraft.value
+    logPage.value = 1
+    void runSearch(async () => {})
+  }
+
+  function onResetLogs() {
+    keywordDraft.value = ''
+    resultDraft.value = ''
+    keywordApplied.value = ''
+    resultApplied.value = ''
+    logPage.value = 1
+    void runReset(loadLogs)
+  }
 
   function decodeSummary(value: string): string {
     return decodeHtmlEntities(value)

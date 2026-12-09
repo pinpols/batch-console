@@ -10,32 +10,43 @@
             <CopyableText :text="String(row.queueCode ?? '')" :copyable="false">
               <el-tag size="small" effect="plain" type="success">{{ row.queueCode }}</el-tag>
             </CopyableText>
-            <CopyableText :text="String(row.fairShareGroup ?? '')" :copyable="false">
-              <el-tag size="small" effect="plain" :type="tagTypeForKey(row.fairShareGroup)">
-                {{ row.fairShareGroup }}
-              </el-tag>
+            <CopyableText
+              v-if="row.fairShareGroup"
+              :text="String(row.fairShareGroup)"
+              :copyable="false"
+            >
+              <span class="queue-group-chip">{{ row.fairShareGroup }}</span>
             </CopyableText>
           </div>
-          <div class="cell-sub">
-            {{ t('schedulerSnapshot.quotaResetPolicyLabel') }}:
-            <el-tag size="small" effect="plain" type="info">{{ row.quotaResetPolicy }}</el-tag>
+          <div
+            class="cell-sub"
+            :title="`${t('schedulerSnapshot.quotaResetPolicyLabel')}: ${row.quotaResetPolicy}`"
+          >
+            {{ row.quotaResetPolicy }}
           </div>
         </div>
       </template>
     </el-table-column>
-    <el-table-column prop="fairShareWeight" :label="t('schedulerSnapshot.colWeight')" width="58" />
-    <el-table-column prop="activeJobs" :label="t('schedulerSnapshot.colActiveJobs')" width="84" />
     <el-table-column
-      prop="maxRunningJobs"
-      :label="t('schedulerSnapshot.colMaxRunningJobs')"
-      width="80"
+      prop="fairShareWeight"
+      :label="t('schedulerSnapshot.colWeight')"
+      width="54"
+      align="right"
     />
     <el-table-column
-      prop="effectiveMaxRunningJobs"
-      :label="t('schedulerSnapshot.colEffectiveMaxRunningJobs')"
-      width="102"
+      prop="activeJobs"
+      :label="t('schedulerSnapshot.colActiveJobs')"
+      width="78"
+      align="right"
     />
-    <el-table-column :label="t('schedulerSnapshot.partitionCapacity')" min-width="116">
+    <el-table-column :label="t('schedulerSnapshot.colConcurrencyPair')" width="112" align="right">
+      <template #default="{ row }">
+        <span class="queue-num-pair">
+          {{ row.maxRunningJobs ?? '—' }} / {{ row.effectiveMaxRunningJobs ?? '—' }}
+        </span>
+      </template>
+    </el-table-column>
+    <el-table-column :label="t('schedulerSnapshot.partitionCapacity')" min-width="110">
       <template #default="{ row }">
         <template v-if="queuePartitionCapacity(row.activePartitions, row.maxRunningPartitions)">
           <span>{{ row.activePartitions }} / {{ row.maxRunningPartitions }}</span>
@@ -49,30 +60,35 @@
         <span v-else>{{ t('schedulerSnapshot.partitionCapacityUnknown') }}</span>
       </template>
     </el-table-column>
-    <el-table-column prop="burstLimit" :label="t('schedulerSnapshot.colBurstLimit')" width="78" />
-    <el-table-column
-      prop="quotaBurstRemaining"
-      :label="t('schedulerSnapshot.colQuotaBurstRemaining')"
-      width="78"
-    />
-    <el-table-column
-      prop="quotaBurstPeakBorrowed"
-      :label="t('schedulerSnapshot.colQuotaBurstPeakBorrowed')"
-      width="102"
-    />
+    <el-table-column :label="t('schedulerSnapshot.colBurstSummary')" width="146" align="right">
+      <template #default="{ row }">
+        <div class="cell-stack queue-num-stack">
+          <span class="queue-num-pair">{{ row.burstLimit ?? 0 }}</span>
+          <span class="cell-sub">
+            {{
+              t('schedulerSnapshot.burstSubDetail', {
+                remaining: row.quotaBurstRemaining ?? 0,
+                peak: row.quotaBurstPeakBorrowed ?? 0,
+              })
+            }}
+          </span>
+        </div>
+      </template>
+    </el-table-column>
     <el-table-column
       prop="groupSharedMaxRunningJobs"
       :label="t('schedulerSnapshot.colGroupSharedMax')"
-      width="92"
+      width="86"
+      align="right"
     />
     <DatetimeColumn
       prop="quotaResetWindowExpiresAt"
       :label="t('schedulerSnapshot.colQuotaWindow')"
-      width="124"
+      width="148"
     />
     <el-table-column
       :label="t('schedulerSnapshot.colActions')"
-      width="120"
+      width="92"
       :fixed="isMobile ? false : 'right'"
     >
       <template #default="{ row }">
@@ -83,7 +99,7 @@
           :icon="DocumentCopy"
           @click="copyCode(String(row.queueCode ?? ''))"
         >
-          {{ t('schedulerSnapshot.actionCopyCode') }}
+          {{ t('common.copy') }}
         </el-button>
       </template>
     </el-table-column>
@@ -105,7 +121,7 @@
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import type { ConsoleSchedulerQueueSnapshot } from '@/types/console-api'
-  import { queuePartitionCapacity, tagTypeForKey } from '../schedulerSnapshotPresentation'
+  import { queuePartitionCapacity } from '../schedulerSnapshotPresentation'
   import { useResponsive } from '@/composables/useResponsive'
   import { useCopy } from '@/composables/useCopy'
 
@@ -129,18 +145,46 @@
   .cell-stack {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-  }
-  .cell-main {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
+    gap: 2px;
     min-width: 0;
     max-width: 100%;
   }
-  .cell-sub {
+  .cell-main {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .queue-group-chip {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    padding: 0 5px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
+  }
+  .queue-num-stack {
+    align-items: flex-end;
+  }
+  .queue-num-pair {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 12px;
+    white-space: nowrap;
+  }
+  .cell-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
     color: var(--color-text-tertiary);
   }
 </style>

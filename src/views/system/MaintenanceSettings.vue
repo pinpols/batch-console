@@ -113,12 +113,12 @@
             <h3>{{ t('maintenanceSettings.sectionNotice') }}</h3>
             <p>{{ t('maintenanceSettings.sectionNoticeDesc') }}</p>
           </header>
-          <div class="mt-section__body">
+          <div class="mt-section__body mt-section__body--pair">
             <el-form-item :label="t('maintenanceSettings.messageLabel')">
               <el-input
                 v-model="form.message"
                 type="textarea"
-                :rows="3"
+                :rows="2"
                 maxlength="2048"
                 show-word-limit
                 :placeholder="t('maintenanceSettings.messagePlaceholder')"
@@ -374,13 +374,13 @@
     --mt-tone: var(--color-success);
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 6px 16px;
+    gap: 4px 14px;
     align-items: start;
     box-sizing: border-box;
     width: 100%;
     max-width: 100%;
-    margin-bottom: 16px;
-    padding: 16px 20px;
+    margin-bottom: clamp(8px, 1.2dvh, 14px);
+    padding: clamp(10px, 1.3dvh, 16px) clamp(14px, 1.6vw, 20px);
     border: 1px solid var(--color-border);
     border-left: 4px solid var(--mt-tone);
     border-radius: var(--radius-content);
@@ -508,9 +508,9 @@
 
   .mt-section {
     display: grid;
-    grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
-    gap: 16px 40px;
-    padding: 16px 20px;
+    grid-template-columns: minmax(180px, 250px) minmax(0, 1fr);
+    gap: 10px 28px;
+    padding: clamp(10px, 1.25dvh, 15px) clamp(14px, 1.6vw, 20px);
   }
 
   .mt-section + .mt-section {
@@ -518,16 +518,16 @@
   }
 
   .mt-section__head h3 {
-    margin: 0 0 6px;
-    font-size: var(--font-size-lg);
+    margin: 0 0 4px;
+    font-size: var(--font-size-md);
     font-weight: 600;
   }
 
   .mt-section__head p {
     margin: 0;
     color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    line-height: 1.55;
+    font-size: var(--font-size-xs);
+    line-height: 1.45;
   }
 
   .mt-section__body {
@@ -537,11 +537,15 @@
   .mt-section__body--pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 24px;
+    column-gap: 20px;
   }
 
   .mt-section__body :deep(.el-form-item) {
-    margin-bottom: 18px;
+    margin-bottom: clamp(8px, 1.1dvh, 14px);
+  }
+
+  .mt-section__body--pair :deep(.el-form-item) {
+    margin-bottom: 0;
   }
 
   .mt-section__body :deep(.el-form-item:last-child) {
@@ -577,7 +581,7 @@
     max-width: 100%;
     height: auto;
     margin: 0;
-    padding: 14px 16px;
+    padding: clamp(8px, 1dvh, 12px) 12px;
     align-items: flex-start;
     border-radius: var(--radius-content);
     white-space: normal;
@@ -626,10 +630,10 @@
 
   .mt-hint {
     flex-basis: 100%;
-    margin-top: 6px;
+    margin-top: 3px;
     color: var(--color-text-tertiary);
     font-size: var(--font-size-xs);
-    line-height: 1.55;
+    line-height: 1.4;
   }
 
   .mt-actions {
@@ -637,7 +641,7 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-sm);
-    padding: 14px 24px;
+    padding: clamp(8px, 1.1dvh, 13px) 20px;
     border-top: 1px solid var(--color-border-light);
     background: var(--color-bg-subtle);
     border-radius: 0 0 var(--radius-content) var(--radius-content);

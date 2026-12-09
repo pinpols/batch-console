@@ -45,12 +45,7 @@
             </el-form-item>
           </ListPageQueryBar>
         </template>
-        <el-table-column
-          prop="key"
-          :label="t('systemParameterList.colKey')"
-          min-width="200"
-          show-overflow-tooltip
-        >
+        <el-table-column prop="key" :label="t('systemParameterList.colKey')" min-width="200">
           <template #default="{ row }">
             <CopyableText v-if="row.key" :text="row.key" />
             <span v-else class="cell-empty">—</span>
@@ -116,7 +111,16 @@
             >
               <span
                 class="param-value-display__text"
+                :role="writesFrozen ? undefined : 'button'"
+                :tabindex="writesFrozen ? undefined : 0"
+                :aria-label="writesFrozen ? undefined : t('systemParameterList.actionInlineEdit')"
                 @click="!writesFrozen && startInlineEdit(row as { key: string; value: string })"
+                @keydown.enter.prevent="
+                  !writesFrozen && startInlineEdit(row as { key: string; value: string })
+                "
+                @keydown.space.prevent="
+                  !writesFrozen && startInlineEdit(row as { key: string; value: string })
+                "
               >
                 <CopyableText v-if="row.value" :text="String(row.value)" :copyable="false" />
                 <span v-else class="cell-empty">—</span>
@@ -135,10 +139,7 @@
         </el-table-column>
         <el-table-column :label="t('systemParameterList.colActions')" width="160" fixed="right">
           <template #default="{ row }">
-            <RowActions
-              :actions="parameterRowActions(row as { key: string; value: string })"
-              :inline-limit="1"
-            />
+            <RowActions :actions="parameterRowActions(row as { key: string; value: string })" />
           </template>
         </el-table-column>
       </ProTable>
@@ -433,8 +434,14 @@
     transition: background-color 0.15s ease;
   }
 
-  .param-value-display.is-editable .param-value-display__text:hover {
+  .param-value-display.is-editable .param-value-display__text:hover,
+  .param-value-display.is-editable .param-value-display__text:focus-visible {
     background: var(--color-bg-subtle);
+  }
+
+  .param-value-display.is-editable .param-value-display__text:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
   }
 
   .param-value-display__trigger {

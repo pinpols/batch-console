@@ -7,21 +7,24 @@
       @reset="() => runReset(resetTagFilter)"
       @refresh="() => runRefresh(loadTags)"
     >
+      <template #leading>
+        <slot name="mode" />
+      </template>
       <el-form-item :label="t('tagResourceTab.resourceTypeLabel')">
         <MetaSelect
           v-model="queryForm.resourceType"
           clearable
           :placeholder="t('tagResourceTab.resourceTypePlaceholder')"
-          class="tag-query__type"
+          class="query-w-140"
           :options="resourceTypeOptions"
         />
       </el-form-item>
-      <el-form-item :label="t('tagResourceTab.resourceCodeLabel')" class="query-size-medium">
+      <el-form-item :label="t('tagResourceTab.resourceCodeLabel')">
         <el-input
           v-model="queryForm.resourceCode"
           clearable
           :placeholder="t('tagResourceTab.resourceCodePlaceholder')"
-          class="tag-query__code"
+          class="query-w-220"
         />
       </el-form-item>
     </ListPageQueryBar>
@@ -48,12 +51,7 @@
             :image-size="80"
           />
         </template>
-        <el-table-column
-          prop="tagKey"
-          :label="t('tagResourceTab.colTagKey')"
-          min-width="220"
-          show-overflow-tooltip
-        >
+        <el-table-column prop="tagKey" :label="t('tagResourceTab.colTagKey')" min-width="220">
           <template #default="{ row }">
             <CopyableText v-if="row.tagKey" :text="String(row.tagKey)" />
             <span v-else class="cell-empty">—</span>
