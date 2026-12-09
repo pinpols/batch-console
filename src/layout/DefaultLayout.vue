@@ -129,6 +129,7 @@
   })
   onUnmounted(() => {
     if (onboardingTimer) clearTimeout(onboardingTimer)
+    void import('@/composables/useOnboardingTour').then(({ stopOnboarding }) => stopOnboarding())
     document.documentElement.classList.remove(LAYOUT_SHELL_LOCK_CLASS)
     window.removeEventListener('keydown', onGlobalKeydown)
   })
@@ -144,14 +145,28 @@
     ([profileLoaded, userId, mustChangePassword, tenantId, path]) => {
       const shouldSkipOnboardingSchedule =
         !profileLoaded || !userId || mustChangePassword || path !== '/ops/summary'
-      if (shouldSkipOnboardingSchedule) return
+      if (shouldSkipOnboardingSchedule) {
+        if (onboardingTimer) {
+          clearTimeout(onboardingTimer)
+          onboardingTimer = undefined
+        }
+        if (path !== '/ops/summary') {
+          void import('@/composables/useOnboardingTour').then(({ stopOnboarding }) =>
+            stopOnboarding(),
+          )
+        }
+        return
+      }
       const identityKey = `${userId}:${tenantId || 'no-tenant'}`
       if (scheduledIdentity === identityKey) return
       scheduledIdentity = identityKey
       if (onboardingTimer) clearTimeout(onboardingTimer)
       onboardingTimer = setTimeout(() => {
+        onboardingTimer = undefined
+        if (route.path !== '/ops/summary') return
         void import('@/composables/useOnboardingTour').then(
           ({ shouldShowOnboarding, startOnboarding }) => {
+            if (route.path !== '/ops/summary') return
             const identity = { userId, tenantId }
             if (shouldShowOnboarding(identity)) startOnboarding(identity)
           },
@@ -342,8 +357,10 @@
   }
 
   .layout-main__content {
-    flex: 1;
+    flex: 1 0 auto;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
     /**
      * 顶边单独收紧；左右与底边仍用 --page-scroll-edge-bleed。
@@ -357,19 +374,19 @@
   }
 
   .layout-main__body :deep(.page-container) {
-    flex: 1;
+    flex: 1 0 auto;
     min-height: 0;
   }
 
   @media (max-width: 720px) {
     .layout-root {
-      padding: 10px;
-      gap: 8px;
+      padding: 0;
+      gap: 0;
     }
     .layout-shell {
-      min-height: calc(100vh - 28px);
-      gap: var(--layout-header-main-gap);
-      --layout-main-gutter: 5px;
+      min-height: 100dvh;
+      gap: 0;
+      --layout-main-gutter: 0px;
       --layout-card-padding: 12px;
     }
   }

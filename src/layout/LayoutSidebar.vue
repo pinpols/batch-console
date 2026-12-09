@@ -6,7 +6,11 @@
     active = accent 文字 + accent-soft 底;收起态宽 58 图标轨。
     逻辑保留:permission.visibleGroups / vue-router / 折叠 / hover 预取 / i18n。
   -->
-  <el-aside class="layout-sidebar" :width="app.sidebarCollapsed ? '58px' : '224px'">
+  <el-aside
+    class="layout-sidebar"
+    :class="{ 'is-collapsed': app.sidebarCollapsed }"
+    :width="app.sidebarCollapsed ? 'var(--ui-sidebar-collapsed-w)' : 'var(--ui-sidebar-w)'"
+  >
     <div class="brand">
       <router-link to="/" class="brand__home" :aria-label="t('nav.appTitle')">
         <BatchMark class="brand__logo" :size="38" />
@@ -74,10 +78,8 @@
             <template v-for="item in section.items" :key="item.path">
               <el-popover
                 v-if="visibleSubEntries(item.path).length > 1"
+                :visible="openFlyoutPath === item.path"
                 placement="right-start"
-                trigger="hover"
-                :show-after="120"
-                :hide-after="140"
                 :offset="10"
                 width="auto"
                 popper-class="nav-subflyout-popper"
@@ -88,8 +90,14 @@
                     class="nav__item nav__item--hub"
                     :class="{ 'is-active': activeMenu === item.path }"
                     :title="resolveItemTitle(item)"
-                    @mouseenter="prefetchRouteComponent(item.path)"
-                    @focus="prefetchRouteComponent(item.path)"
+                    aria-haspopup="menu"
+                    :aria-expanded="openFlyoutPath === item.path"
+                    @mouseenter="onFlyoutAnchorEnter(item.path)"
+                    @mouseleave="scheduleCloseFlyout(item.path)"
+                    @focus="onFlyoutAnchorFocus(item.path)"
+                    @blur="scheduleCloseFlyout(item.path)"
+                    @keydown.arrow-right.prevent="openFlyout(item.path, 0)"
+                    @keydown.esc="closeFlyout()"
                   >
                     <el-icon v-if="item.icon" class="nav__icon">
                       <component :is="item.icon" />
@@ -102,16 +110,27 @@
                     </el-icon>
                   </RouterLink>
                 </template>
-                <div class="nav-subflyout">
+                <div
+                  class="nav-subflyout"
+                  role="menu"
+                  :aria-label="resolveItemTitle(item)"
+                  @mouseenter="openFlyout(item.path, 0)"
+                  @mouseleave="scheduleCloseFlyout(item.path)"
+                  @focusin="openFlyout(item.path, 0)"
+                  @focusout="scheduleCloseFlyout(item.path)"
+                  @keydown.esc="closeFlyout()"
+                >
                   <div class="nav-subflyout__head">{{ resolveItemTitle(item) }}</div>
                   <div class="nav-subflyout__list">
                     <RouterLink
                       v-for="(sub, subIdx) in visibleSubEntries(item.path)"
                       :key="sub.id"
                       :to="sub.to"
+                      role="menuitem"
                       class="nav-subflyout__item"
                       :class="{ 'is-active': isSubEntryActive(sub, subIdx) }"
                       @mouseenter="prefetchRouteComponent(sub.to.split('?')[0] || sub.parentPath)"
+                      @click="closeFlyout()"
                     >
                       <span class="nav-subflyout__dot" aria-hidden="true" />
                       <span class="nav-subflyout__label">{{ resolveSubEntryTitle(sub) }}</span>
@@ -181,7 +200,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
@@ -234,6 +253,9 @@
   }
 
   function resolveItemTitle(item: NavigationItem): string {
+    if (item.path === '/governance/calendars' && visibleSubEntries(item.path).length > 1) {
+      return te('nav.menuSchedulingRules') ? t('nav.menuSchedulingRules') : item.title
+    }
     const key = navigationItemTitleKey(item)
     return te(key) ? t(key) : item.title
   }
@@ -246,6 +268,57 @@
         ),
       ),
   )
+
+  const openFlyoutPath = ref<string | null>(null)
+  let flyoutTimer: ReturnType<typeof setTimeout> | null = null
+
+  function clearFlyoutTimer() {
+    if (flyoutTimer !== null) {
+      clearTimeout(flyoutTimer)
+      flyoutTimer = null
+    }
+  }
+
+  function openFlyout(path: string, delay = 0) {
+    clearFlyoutTimer()
+    if (delay > 0) {
+      flyoutTimer = setTimeout(() => {
+        openFlyoutPath.value = path
+        flyoutTimer = null
+      }, delay)
+      return
+    }
+    openFlyoutPath.value = path
+  }
+
+  function scheduleCloseFlyout(path: string) {
+    clearFlyoutTimer()
+    flyoutTimer = setTimeout(() => {
+      if (openFlyoutPath.value === path) openFlyoutPath.value = null
+      flyoutTimer = null
+    }, 140)
+  }
+
+  function closeFlyout() {
+    clearFlyoutTimer()
+    openFlyoutPath.value = null
+  }
+
+  function onFlyoutAnchorEnter(path: string) {
+    prefetchRouteComponent(path)
+    openFlyout(path, 120)
+  }
+
+  function onFlyoutAnchorFocus(path: string) {
+    prefetchRouteComponent(path)
+    openFlyout(path, 0)
+  }
+
+  watch(
+    () => route.fullPath,
+    () => closeFlyout(),
+  )
+  onBeforeUnmount(clearFlyoutTimer)
 
   function visibleSubEntries(path: string): CommandSubEntry[] {
     return subEntriesForSidebarPath(path).filter((entry) => {
@@ -384,16 +457,16 @@
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--ui-sidebar-brand-gap);
     flex-shrink: 0;
-    min-height: 66px;
-    padding: 14px 10px;
+    min-height: var(--ui-sidebar-brand-h);
+    padding: var(--ui-sidebar-brand-py) var(--ui-sidebar-brand-px);
   }
 
   .brand__home {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--ui-sidebar-brand-gap);
     flex: 1 1 auto;
     min-width: 0;
     color: inherit;
@@ -412,12 +485,16 @@
 
   .brand__logo {
     flex-shrink: 0;
+    width: var(--ui-sidebar-logo-size) !important;
+    height: var(--ui-sidebar-logo-size) !important;
   }
 
+  .layout-sidebar.is-collapsed .brand,
   .layout-sidebar[style*='58px'] .brand {
     justify-content: center;
   }
 
+  .layout-sidebar.is-collapsed .brand__home,
   .layout-sidebar[style*='58px'] .brand__home {
     flex: 0 0 auto;
     justify-content: center;
@@ -425,16 +502,16 @@
 
   .brand__title {
     color: var(--layout-sidebar-brand-text);
-    font-size: 14px;
+    font-size: var(--ui-sidebar-brand-title-size);
     font-weight: 600;
-    line-height: 1.3;
+    line-height: 1.25;
     white-space: nowrap;
   }
 
   .brand__subtitle {
     color: var(--layout-sidebar-text-muted);
-    font-size: 12px;
-    line-height: 1.3;
+    font-size: var(--ui-sidebar-brand-sub-size);
+    line-height: 1.25;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -444,7 +521,7 @@
   .nav {
     flex: 1;
     min-height: 0;
-    padding: 19px 10px 8px;
+    padding: var(--ui-sidebar-nav-pt) var(--ui-sidebar-nav-px) 6px;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: none;
@@ -492,16 +569,16 @@
   /* 组间距:收起组之间紧凑(8px,组头自带 32 高);展开组由 items 的 padding-bottom
      再补呼吸,展开内容到下一组头 ≈ 20px(设计节奏)。此前统一 24px 导致收起组间空隙过大。 */
   .nav__group + .nav__group {
-    margin-top: 8px;
+    margin-top: var(--ui-sidebar-group-gap);
   }
 
   .nav__items {
-    padding-bottom: 12px;
+    padding-bottom: var(--ui-sidebar-items-pb);
   }
 
   .nav__subgroup-divider {
     height: 1px;
-    margin: 6px 8px;
+    margin: var(--ui-sidebar-divider-my) 8px;
     background: var(--layout-sidebar-border);
     opacity: 0.7;
   }
@@ -512,7 +589,7 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    height: 32px;
+    height: var(--ui-sidebar-group-h);
     padding: 0 4px;
     border: none;
     background: transparent;
@@ -522,8 +599,8 @@
 
   .nav__group-hd.is-collapsed {
     justify-content: space-between;
-    width: 42px;
-    height: 36px;
+    width: 40px;
+    height: var(--ui-sidebar-item-h);
     margin: 0 auto;
     padding: 0 2px;
     border-radius: 7px;
@@ -562,17 +639,17 @@
     transform: rotate(90deg);
   }
 
-  /* 导航项(设计实测:32px / radius 7 / pad 0 8 / gap 9 / 字 13) */
+  /* 导航项随全局密度等比缩放 */
   .nav__item {
     display: flex;
     align-items: center;
-    gap: 9px;
-    height: 32px;
-    padding: 0 8px;
+    gap: var(--ui-sidebar-item-gap);
+    height: var(--ui-sidebar-item-h);
+    padding: 0 var(--ui-sidebar-item-px);
     margin-bottom: 1px;
     border-radius: 7px;
     color: var(--layout-sidebar-text);
-    font-size: 13px;
+    font-size: var(--ui-font-base);
     font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
@@ -606,7 +683,7 @@
   }
 
   .nav__icon {
-    font-size: 17px;
+    font-size: var(--ui-sidebar-icon-size);
     flex-shrink: 0;
     opacity: 0.9;
   }
@@ -621,11 +698,13 @@
     text-overflow: ellipsis;
   }
 
-  /* 收起态:58px 图标轨,项图标居中 */
+  /* 收起态:图标轨,项图标居中 */
+  .layout-sidebar.is-collapsed .nav,
   .layout-sidebar[style*='58px'] .nav {
-    padding: 4px 8px 8px;
+    padding: 4px 6px 8px;
   }
 
+  .layout-sidebar.is-collapsed .nav__item,
   .layout-sidebar[style*='58px'] .nav__item {
     justify-content: center;
     padding: 0;
@@ -643,12 +722,12 @@
     justify-content: space-between;
     gap: 8px;
     flex-shrink: 0;
-    height: 40px;
-    padding: 0 14px;
+    height: var(--ui-sidebar-foot-h);
+    padding: 0 var(--ui-sidebar-foot-px);
     border-top: 1px solid var(--layout-sidebar-border);
     background: transparent;
     color: var(--layout-sidebar-text-muted);
-    font-size: 12px;
+    font-size: var(--ui-sidebar-foot-size);
     transition: color 0.12s ease;
   }
 
@@ -730,6 +809,7 @@
     background: var(--layout-sidebar-active-bg);
   }
 
+  .layout-sidebar.is-collapsed .sidebar-foot,
   .layout-sidebar[style*='58px'] .sidebar-foot {
     justify-content: center;
     padding: 0;

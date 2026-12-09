@@ -3,7 +3,7 @@
     v-model="open"
     class="command-palette"
     :show-close="false"
-    width="min(640px, calc(100vw - 32px))"
+    width="var(--dialog-w-md)"
     append-to-body
     :close-on-click-modal="true"
     @closed="onClosed"
@@ -604,34 +604,34 @@
   }
 
   .cp-body {
-    max-height: 430px;
+    max-height: min(430px, 56dvh);
     overflow-y: auto;
-    padding: 4px 8px;
+    padding: var(--space-xs) var(--space-sm);
   }
 
   .cp-section {
-    padding: 10px 14px 4px;
+    padding: var(--space-sm) var(--space-md) var(--space-xs);
     color: var(--color-text-tertiary);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
   }
 
   .cp-empty {
-    padding: 44px 0;
+    padding: var(--space-xl) 0;
     text-align: center;
     color: var(--color-text-tertiary);
-    font-size: 13px;
+    font-size: var(--ui-font-base);
   }
 
   .cp-item {
     display: flex;
     align-items: center;
-    gap: 13px;
+    gap: var(--space-md);
     width: 100%;
-    min-height: 48px;
-    padding: 0 14px;
+    min-height: clamp(36px, 4.8dvh, 48px);
+    padding: 0 var(--space-md);
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     background: transparent;
     cursor: pointer;
     text-align: left;
@@ -694,9 +694,9 @@
 
 <style>
   .command-palette.el-dialog {
-    max-width: calc(100vw - 32px);
+    max-width: calc(100vw - 2 * var(--overlay-pad-x));
     padding: 0;
-    border-radius: 14px;
+    border-radius: var(--radius-content);
     overflow: hidden;
     background: var(--color-bg-card);
     border: 1px solid var(--color-border);
@@ -705,7 +705,8 @@
 
   .command-palette .el-dialog__header {
     margin: 0;
-    padding: 18px 20px 14px;
+    padding: var(--overlay-head-py) var(--overlay-pad-x);
+    background: var(--color-bg-card);
     border-bottom: 1px solid var(--color-border-light);
   }
 
@@ -714,13 +715,13 @@
   }
 
   .command-palette .el-dialog__body {
-    padding: 0 10px;
+    padding: 0 var(--space-sm);
     overflow: hidden;
   }
 
   .command-palette .el-dialog__footer {
     margin: 0;
-    padding: 12px 20px 14px;
+    padding: var(--overlay-foot-py) var(--overlay-pad-x);
     border-top: 1px solid var(--color-border-light);
   }
 </style>

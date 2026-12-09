@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 控制台首页与今日运行重构、链路诊断回跳、触发器预测与全站交互统一
+
+- 控制面板默认首页调整为「今日运行」（`/ops/summary?tab=daily`），主 Tab 收敛为 5 个高频运维视图；「快速开始」收敛为顶栏右侧带剩余数角标的图标入口与右侧抽屉，全部步骤完成后自动隐藏，并在 `<KeepAlive>` 离页与导航切换时同步销毁抽屉与新手导览遮罩。
+- 深度美化「今日运行 › 计划与执行」（5 阶段链路漏斗卡、轻量覆盖状态条、胶囊图例与圆角底轨分布图、可扫读明细表）与「今日运行 › 运行时间线」（运行概览、交互式状态筛选、整点参考线、Worker 泳道徽标与当前时刻呼吸标记）。
+- 触发器列表「下次触发」列新增悬停预览下三次触发日期时间（复用后端 Quartz `/api/console/system/cron-preview` 接口并带 30 秒缓存），展示中文/英文规则摘要、时区胶囊、01/02/03 纵向时间轴、星期徽标与未来倒计时，同时接入租户级一键暂停/恢复调度操作。
+- 统一运行态 DAG（`WorkflowExecutionFlowDag`）与设计器的节点/连线/图例视觉并支持画布折叠；美化链路诊断页面，补全来源可点击跳转与目标页顶部返回链路诊断横幅（`TraceReturnBar`）。
+- 全局表格行操作（`RowActions`）统一为 ≤ 3 项平铺展示、> 3 项再收入「更多」菜单；同步流体排版/弹窗/抽屉设计令牌、顶栏业务日与调度状态胶囊、侧栏与双语词条及端到端测试。
+
 ## 2026-12-07 Tab 切换修复、三级菜单补全与配置同步工作台重做
 
 - 修复 `PlatformSettingsHub`、`ObservabilityQueryTabs`、`ApprovalList`、`TagManagement`、`LineageEvidence`、`FileTemplateList`、`QueueConfig`、`ConfigManagement` 与 `useRouteTab` 在侧边栏三级菜单、⌘K 直达和页内切换时的 Tab 同步与回弹问题。

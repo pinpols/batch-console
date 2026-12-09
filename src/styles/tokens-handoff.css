@@ -12,21 +12,30 @@
   --el-font-family: var(--font-sans);
   --el-font-family-mono: var(--font-mono);
 
-  --font-size-xs: 12px;
-  --font-size-sm: 13px;
-  --font-size-md: 14px;
+  /* 全站排版阶梯双轴流体化（min(vw, dvh) 同时响应宽窄与高矮变化：笔记本/半屏分栏/缩放均等比收敛，大屏保持舒展） */
+  --font-size-xs: clamp(10.5px, min(0.76vw, 1.25dvh), 12px);
+  --font-size-sm: clamp(11.5px, min(0.84vw, 1.38dvh), 13px);
+  --font-size-md: clamp(12px, min(0.9vw, 1.48dvh), 14px);
   --font-size-base: var(--font-size-md);
-  --font-size-lg: 16px;
-  --font-size-xl: 20px;
-  --font-size-2xl: 26px;
+  --font-size-lg: clamp(13px, min(1.02vw, 1.65dvh), 16px);
+  --font-size-xl: clamp(15px, min(1.25vw, 2.05dvh), 20px);
+  --font-size-2xl: clamp(18px, min(1.55vw, 2.5dvh), 26px);
   --font-size-xxl: var(--font-size-2xl);
   --text-sm: var(--font-size-sm);
-  --el-font-size-extra-small: 12px;
-  --el-font-size-small: 13px;
-  --el-font-size-base: 14px;
-  --el-font-size-medium: 14px;
-  --el-font-size-large: 16px;
-  --el-font-size-extra-large: 20px;
+  --el-font-size-extra-small: var(--font-size-xs);
+  --el-font-size-small: var(--font-size-sm);
+  --el-font-size-base: var(--ui-font-base);
+  --el-font-size-medium: var(--font-size-md);
+  --el-font-size-large: var(--font-size-lg);
+  --el-font-size-extra-large: var(--font-size-xl);
+
+  /* 全站间距阶梯双轴流体化：消除小屏/半屏/缩放下固定 16/24/32px 叠加造成的挤压与多余滚动 */
+  --space-2xs: 2px;
+  --space-xs: clamp(2px, min(0.28vw, 0.45dvh), 4px);
+  --space-sm: clamp(4px, min(0.55vw, 0.85dvh), 8px);
+  --space-md: clamp(8px, min(0.95vw, 1.4dvh), 16px);
+  --space-lg: clamp(12px, min(1.4vw, 2dvh), 24px);
+  --space-xl: clamp(16px, min(1.8vw, 2.6dvh), 32px);
 
   --color-primary: #1f4fd1;
 
@@ -59,9 +68,12 @@
   --color-border-strong: #a9b4c0;
   /* 组件中引用但此前未定义的别名：由现有语义色推导，明暗主题随 --color-primary 等自动切换 */
   --color-text-placeholder: var(--color-text-tertiary);
+  --color-primary-soft: color-mix(in srgb, var(--color-primary) 11%, transparent);
+  --color-primary-light: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card));
   --color-primary-light-8: color-mix(in srgb, var(--color-primary) 20%, var(--color-bg-card));
   --color-primary-bg: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
   --color-primary-light-9: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-card));
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 12%, transparent);
   /* 状态浅底（横幅、提示块）：同样由语义色推导，深色主题下不再沿用浅色回退值 */
   --color-danger-light: color-mix(in srgb, var(--color-danger) 12%, var(--color-bg-card));
   --color-warning-light: color-mix(in srgb, var(--color-warning) 14%, var(--color-bg-card));
@@ -69,6 +81,8 @@
   /* 图标按钮、列表项悬停底色 */
   --color-bg-hover: var(--color-bg-subtle);
   --color-border-light: #e4e9ee;
+  --color-border-lighter: #edf1f5;
+  --color-border-base: var(--color-border);
 
   --shadow-card: 0 1px 2px rgba(19, 34, 50, 0.06);
   --shadow-sm: 0 1px 3px rgba(19, 34, 50, 0.08);
@@ -76,6 +90,7 @@
   --shadow-surface: 0 0 0 1px #d3dae2;
   --shadow-surface-hover: 0 0 0 1px #b9c3ce;
 
+  --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-control: 8px;
   --radius-md: var(--radius-control);
@@ -88,20 +103,160 @@
   --radius-surface: var(--radius-content);
   --layout-panel-radius: var(--radius-content);
 
-  --control-height-sm: 28px;
-  --control-height-md: 32px;
-  --control-height-lg: 36px;
-  --control-inline-gap: 8px;
+  --control-height-sm: clamp(21px, min(1.9vw, 2.85dvh), 28px);
+  --control-height-md: clamp(24px, min(2.2vw, 3.3dvh), 32px);
+  --control-height-lg: clamp(28px, min(2.55vw, 3.75dvh), 36px);
+  --control-inline-gap: clamp(4px, 0.5vw, 8px);
+  --button-px: clamp(7px, 0.72vw, 14px);
+  --button-sm-px: clamp(5px, 0.52vw, 10px);
+  --input-px: clamp(6px, 0.6vw, 11px);
+  --pill-tab-px: clamp(8px, 0.85vw, 15px);
+  --tag-height: clamp(18px, min(1.5vw, 2.4dvh), 24px);
+  --tag-height-sm: clamp(16px, min(1.3vw, 2.1dvh), 20px);
+  --tag-px: clamp(4px, 0.42vw, 8px);
+  --ui-font-base: clamp(11.5px, min(0.86vw, 1.42dvh), 13.5px);
 
-  --card-inner-padding: 20px;
-  --page-section-gap: 12px;
-  --page-block-gap: 12px;
-  /* 还原设计:内容四周留白 ≈ 24 顶 / 32 两侧(设计源实测 28/32/40) */
-  --page-scroll-edge-top: 22px;
-  --page-scroll-edge-bleed: 32px;
-  --layout-panel-gap: 14px;
-  --layout-header-main-gap: 10px;
-  --layout-panel-hover-safe: 14px;
+  /* 全局壳层双轴流体缩放（侧栏 / 顶栏 / 指标卡 / 工具栏 / 表格随视口宽与高同比例联动） */
+  --ui-sidebar-w: clamp(164px, 13.2vw, 220px);
+  --ui-sidebar-collapsed-w: clamp(46px, 3.8vw, 56px);
+  --ui-sidebar-brand-h: clamp(40px, min(3.8vw, 5.4dvh), 60px);
+  --ui-sidebar-brand-py: clamp(5px, min(0.6vw, 0.9dvh), 12px);
+  --ui-sidebar-brand-px: clamp(7px, 0.65vw, 10px);
+  --ui-sidebar-brand-gap: clamp(5px, 0.6vw, 10px);
+  --ui-sidebar-brand-title-size: clamp(11.5px, min(0.9vw, 1.45dvh), 14px);
+  --ui-sidebar-brand-sub-size: clamp(10px, min(0.75vw, 1.2dvh), 12px);
+  --ui-sidebar-logo-size: clamp(24px, min(2.3vw, 3.5dvh), 36px);
+  --ui-sidebar-nav-pt: clamp(5px, min(0.75vw, 1.1dvh), 14px);
+  --ui-sidebar-nav-px: clamp(5px, 0.6vw, 10px);
+  --ui-sidebar-group-gap: clamp(2px, min(0.4vw, 0.6dvh), 8px);
+  --ui-sidebar-items-pb: clamp(3px, min(0.55vw, 0.85dvh), 10px);
+  --ui-sidebar-divider-my: clamp(3px, min(0.35vw, 0.5dvh), 6px);
+  --ui-sidebar-item-h: clamp(24px, min(2.1vw, 3.2dvh), 32px);
+  --ui-sidebar-item-gap: clamp(5px, 0.55vw, 9px);
+  --ui-sidebar-item-px: clamp(5px, 0.55vw, 8px);
+  --ui-sidebar-icon-size: clamp(13px, min(1.15vw, 1.7dvh), 16px);
+  --ui-sidebar-group-h: clamp(22px, min(1.9vw, 2.9dvh), 30px);
+  --ui-sidebar-foot-h: clamp(28px, min(2.5vw, 3.8dvh), 38px);
+  --ui-sidebar-foot-px: clamp(7px, 0.8vw, 14px);
+  --ui-sidebar-foot-size: clamp(10.5px, min(0.78vw, 1.2dvh), 12px);
+  --ui-header-h: clamp(36px, min(3.2vw, 4.9dvh), 50px);
+  --ui-header-py: clamp(2px, min(0.35vw, 0.5dvh), 6px);
+  --ui-header-gap: clamp(5px, 0.65vw, 10px);
+  --ui-header-crumb-size: clamp(11.5px, min(0.9vw, 1.45dvh), 14px);
+  --ui-header-search-w: clamp(96px, 9.5vw, 148px);
+  --ui-header-tenant-w: clamp(84px, 8.2vw, 126px);
+  --ui-header-avatar-size: calc(var(--control-height-md) - 4px);
+  --ui-header-avatar-font: clamp(10.5px, min(0.8vw, 1.3dvh), 13px);
+  --ui-header-user-gap: clamp(5px, 0.5vw, 8px);
+  --ui-header-user-name-size: clamp(11px, min(0.82vw, 1.35dvh), 13px);
+  --ui-header-seg-h: calc(var(--control-height-md) - 6px);
+
+  --metric-card-min-h: clamp(48px, min(4.6vw, 6.8dvh), 82px);
+  --metric-card-py: clamp(6px, min(0.75vw, 1.05dvh), 13px);
+  --metric-card-px: clamp(9px, 1vw, 16px);
+  --metric-card-value-size: clamp(1.0625rem, min(1.5vw, 2.25dvh), 1.6875rem);
+  --metric-card-label-size: clamp(10.5px, min(0.78vw, 1.28dvh), 13px);
+
+  --card-inner-padding: clamp(10px, min(1.2vw, 1.8dvh), 18px);
+  --page-section-gap: clamp(5px, min(0.65vw, 0.95dvh), 12px);
+  --page-block-gap: clamp(3px, min(0.4vw, 0.55dvh), 6px);
+  /* 流体响应密度：随视口宽与高(min(vw, dvh))连续自适应，15 行默认分页在 13" 笔电～4K 屏均免上下滚动 */
+  --page-scroll-edge-top: clamp(3px, min(0.45vw, 0.7dvh), 8px);
+  --page-scroll-edge-bleed: clamp(6px, 0.8vw, 12px);
+  --workspace-bar-my-top: clamp(4px, min(0.55vw, 0.8dvh), 10px);
+  --workspace-bar-my-bottom: clamp(3px, min(0.35vw, 0.5dvh), 6px);
+  --workspace-body-py: clamp(4px, min(0.45vw, 0.7dvh), 8px);
+  --workspace-body-px: clamp(7px, 0.8vw, 12px);
+  --table-font-size: clamp(11.5px, min(0.86vw, 1.4dvh), 13.5px);
+  --table-header-font-size: clamp(11px, min(0.78vw, 1.28dvh), 12.5px);
+  --table-header-py: clamp(3.5px, min(0.48vw, 0.68dvh), 9px);
+  --table-cell-py: clamp(2.5px, min(0.4vw, calc(0.98dvh - 4px)), 8px);
+  --table-cell-px: clamp(6px, 0.75vw, 13px);
+  --table-action-h: clamp(20px, min(1.8vw, 2.65dvh), 26px);
+  --table-action-font-size: clamp(11px, min(0.78vw, 1.28dvh), 12.5px);
+
+  /* 筛选栏流体缩放（按查询条自身 inline-size 连续收缩，常规 1–5 项默认单行，仅超宽/窄屏折行） */
+  --query-font-size: clamp(11px, min(0.78vw, 1.28dvh), 12.5px);
+  --query-placeholder-size: clamp(10.5px, min(0.74vw, 1.22dvh), 12px);
+  --query-pad-y: clamp(4px, 0.55dvh, 6px);
+  --query-pad-x: clamp(6px, 0.65vw, 10px);
+  --query-gap-y: clamp(4px, 0.55dvh, 6px);
+  --query-gap-x: clamp(6px, 0.65vw, 10px);
+  --query-input-px: clamp(6px, 0.55cqi, 9px);
+  --query-btn-px: clamp(8px, 0.75cqi, 12px);
+  --query-actions-gap: clamp(4px, 0.45cqi, 6px);
+  --query-w-120: clamp(84px, 8.6cqi, 116px);
+  --query-w-140: clamp(94px, 9.6cqi, 132px);
+  --query-w-150: clamp(100px, 10.4cqi, 142px);
+  --query-w-160: clamp(106px, 11.2cqi, 152px);
+  --query-w-168: clamp(110px, 11.8cqi, 160px);
+  --query-w-180: clamp(116px, 12.6cqi, 172px);
+  --query-w-190: clamp(122px, 13.4cqi, 182px);
+  --query-w-200: clamp(126px, 14cqi, 192px);
+  --query-w-220: clamp(136px, 15.2cqi, 208px);
+  --query-w-240: clamp(144px, 16.5cqi, 224px);
+  --query-w-260: clamp(154px, 17.8cqi, 240px);
+  --query-w-280: clamp(164px, 19cqi, 258px);
+  --query-w-300: clamp(174px, 20.2cqi, 276px);
+  --query-w-320: clamp(184px, 21.5cqi, 294px);
+  --query-w-340: clamp(194px, 22.8cqi, 312px);
+  --query-w-360: clamp(204px, 24cqi, 330px);
+  --query-size-range-w: clamp(280px, 26cqi, 380px);
+  --query-dr-select-w: clamp(78px, 7.2cqi, 100px);
+  --query-dr-range-only-w: clamp(216px, 18.5cqi, 248px);
+  --query-dr-preset-w: clamp(296px, 26.5cqi, 348px);
+  --query-dr-datetime-w: clamp(360px, 33cqi, 460px);
+  --query-dr-viewport-min: clamp(192px, 16.5cqi, 224px);
+  --query-dr-datetime-viewport-min: clamp(276px, 25.5cqi, 344px);
+
+  /* 控制面板 / 报表中心 / 自助服务等非表格工作区流体收缩与铺屏 */
+  --ops-section-gap: clamp(8px, 1.15dvh, 14px);
+  --ops-card-py: clamp(9px, 1.3dvh, 16px);
+  --ops-card-px: clamp(11px, 1.15vw, 18px);
+  --ops-chart-h: clamp(164px, 23dvh, 250px);
+  --ops-dist-chart-h: clamp(148px, 20.5dvh, 224px);
+  --ops-gauge-h: clamp(156px, 21.5dvh, 226px);
+  --ops-daily-chart-h: clamp(114px, 15.5dvh, 168px);
+  --ops-metric-min-h: clamp(64px, 8.2dvh, 88px);
+  --ops-metric-val-size: clamp(1.1875rem, 2.2dvh, 1.5rem);
+  --ops-attention-row-py: clamp(7px, 0.95dvh, 11px);
+  --ops-timetable-lane-h: clamp(22px, 2.6dvh, 26px);
+  --ops-step-py: clamp(6px, 0.85dvh, 10px);
+  --ops-step-marker-size: clamp(22px, 2.65dvh, 28px);
+  --report-plot-min-h: clamp(220px, 38dvh, 460px);
+  --report-card-min-h: clamp(92px, 12.5dvh, 128px);
+  --service-card-min-h: clamp(128px, 18dvh, 186px);
+  --service-icon-size: clamp(28px, 3.4dvh, 34px);
+  --empty-state-py: clamp(12px, 1.8dvh, 20px);
+  --empty-state-inner-py: clamp(8px, 1.2dvh, 16px);
+  --wk-grid-gap: clamp(8px, 1dvh, 12px);
+  --wk-card-py: clamp(9px, 1.15dvh, 13px);
+  --wk-card-px: clamp(10px, 1vw, 14px);
+
+  /* 弹窗与抽屉双轴流体缩放（13" 笔电 / 半屏 / 缩放下宽高、内边距与表单间距平滑收敛，矮屏正文内部滚动） */
+  --dialog-vh-gap: clamp(14px, 3.6dvh, 44px);
+  --dialog-w-sm: min(clamp(300px, 34vw, 480px), calc(100vw - 24px));
+  --dialog-w-md: min(clamp(360px, 46vw, 640px), calc(100vw - 24px));
+  --dialog-w-lg: min(clamp(440px, 60vw, 860px), calc(100vw - 24px));
+  --dialog-w-xl: min(clamp(560px, 78vw, 1140px), calc(100vw - 24px));
+  --drawer-inset: clamp(6px, min(0.75vw, 1.1dvh), 12px);
+  --drawer-w-sm: min(clamp(300px, 34vw, 480px), calc(100vw - 2 * var(--drawer-inset)));
+  --drawer-w-md: min(clamp(360px, 45vw, 620px), calc(100vw - 2 * var(--drawer-inset)));
+  --drawer-w-lg: min(clamp(460px, 58vw, 840px), calc(100vw - 2 * var(--drawer-inset)));
+  --drawer-w-xl: min(clamp(560px, 74vw, 1080px), calc(100vw - 2 * var(--drawer-inset)));
+  --overlay-pad-x: clamp(12px, 1.35vw, 20px);
+  --overlay-pad-y: clamp(10px, min(1.15vw, 1.65dvh), 18px);
+  --overlay-head-py: clamp(9px, min(1vw, 1.45dvh), 15px);
+  --overlay-foot-py: clamp(8px, min(0.85vw, 1.25dvh), 13px);
+  --overlay-form-gap: clamp(9px, min(1vw, 1.45dvh), 16px);
+  --overlay-section-gap: clamp(12px, min(1.3vw, 1.9dvh), 20px);
+  --overlay-label-size: clamp(11px, min(0.8vw, 1.3dvh), 12.5px);
+  --overlay-label-gap: clamp(3px, 0.45dvh, 6px);
+  --overlay-close-size: clamp(24px, min(2vw, 3dvh), 30px);
+
+  --layout-panel-gap: clamp(6px, 0.8vw, 12px);
+  --layout-header-main-gap: clamp(5px, 0.75dvh, 10px);
+  --layout-panel-hover-safe: clamp(6px, 0.8vw, 12px);
   --layout-panel-inset-highlight: rgba(255, 255, 255, 0.48);
 
   /* 时刻表浅色：侧栏随主题变浅，白底 + 细边框，选中用主色浅底 */
@@ -169,6 +324,10 @@ html.dark {
   --color-border: #2f3a4a;
   --color-border-strong: #4a5869;
   --color-border-light: #283241;
+  --color-border-lighter: #242d3b;
+  --color-border-base: var(--color-border);
+  --color-primary-soft: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 18%, transparent);
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.34);
@@ -228,15 +387,9 @@ html.dark {
   --input-bg: #161c26;
 }
 
-/* 笔记本视口高度自适应紧凑档（1366×768 / 1440×900 / MacBook 14" 有效视口 <=900px）：
-   减少非数据区留白，让列表首屏与详情页一屏展示更多有效信息，大屏仍保持舒展呼吸感 */
+/* 页面主标题等大号字随视口高度平滑收敛，避免小屏/放大缩放时挤压正文 */
 @media (max-height: 900px) {
   :root {
-    --font-size-2xl: 20px;
-    --card-inner-padding: 14px;
-    --page-section-gap: 8px;
-    --page-block-gap: 8px;
-    --page-scroll-edge-top: 12px;
-    --page-scroll-edge-bleed: 20px;
+    --font-size-2xl: clamp(1.125rem, 2.2dvh, 1.375rem);
   }
 }

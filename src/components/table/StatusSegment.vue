@@ -60,19 +60,25 @@
     background: color-mix(in srgb, var(--color-bg-canvas) 68%, var(--color-bg-card) 32%);
   }
 
+  :global(.workspace-card__bar) .status-segment {
+    border-color: transparent;
+    background: transparent;
+    padding: 0;
+  }
+
   .status-segment__item {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    min-height: 24px;
-    padding: 0 10px;
+    gap: clamp(4px, 0.45vw, 6px);
+    min-height: calc(var(--control-height-md, 30px) - 6px);
+    padding: 0 clamp(7px, 0.75vw, 10px);
     border: 1px solid transparent;
     border-radius: calc(var(--radius-input) - 2px);
     background: transparent;
     color: var(--color-text-secondary);
     font: inherit;
-    font-size: var(--font-size-sm);
+    font-size: var(--table-action-font-size, 12.5px);
     line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;

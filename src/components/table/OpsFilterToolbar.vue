@@ -44,6 +44,7 @@
         >
           <span class="sr-only">{{ t('common.refresh') }}</span>
         </el-button>
+        <span ref="tailRef" class="ops-actions__tail" />
         <slot name="actions" />
       </div>
     </div>
@@ -56,8 +57,10 @@
 </template>
 
 <script setup lang="ts">
+  import { inject, onBeforeUnmount, onMounted, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh, Search } from '@lucide/vue'
+  import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
 
   withDefaults(
     defineProps<{
@@ -85,6 +88,17 @@
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
+
+  const tailRef = ref<HTMLElement | null>(null)
+  const proTableTail = inject(PRO_TABLE_QUERY_TAIL_KEY, null)
+  onMounted(() => {
+    if (proTableTail) proTableTail.value = tailRef.value
+  })
+  onBeforeUnmount(() => {
+    if (proTableTail && proTableTail.value === tailRef.value) {
+      proTableTail.value = null
+    }
+  })
 </script>
 
 <style scoped>
@@ -159,6 +173,15 @@
     margin: 0 2px;
     background: var(--color-border-light);
     flex-shrink: 0;
+  }
+
+  .ops-actions__tail {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .ops-actions__tail:empty {
+    display: none;
   }
 
   .ops-filter-toolbar__actions :deep(.el-button.ops-icon-btn) {

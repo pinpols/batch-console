@@ -62,6 +62,7 @@ export function useOnboardingChecklist() {
   const preferences = ref<OnboardingPreferences>({ ...EMPTY_PREFERENCES })
   const evidence = ref<OnboardingEvidence>(emptyEvidence(tenant.tenantId))
   const loading = ref(false)
+  const loaded = ref(false)
   let loadSequence = 0
 
   const checklist = computed(() =>
@@ -76,6 +77,20 @@ export function useOnboardingChecklist() {
     checklist.value.totalCount === 0
       ? 0
       : Math.round((checklist.value.completedCount / checklist.value.totalCount) * 100),
+  )
+
+  const remainingCount = computed(() =>
+    Math.max(0, checklist.value.totalCount - checklist.value.completedCount),
+  )
+
+  const hasBlockedStep = computed(() =>
+    checklist.value.steps.some(
+      (step) => step.status === 'blocked' || step.status === 'unavailable',
+    ),
+  )
+
+  const hasPendingWork = computed(
+    () => loaded.value && !checklist.value.activated && remainingCount.value > 0,
   )
 
   function savePreferences(next: OnboardingPreferences) {
@@ -116,6 +131,7 @@ export function useOnboardingChecklist() {
     const sequence = ++loadSequence
     if (!requestedTenantId) {
       evidence.value = emptyEvidence('')
+      loaded.value = true
       loading.value = false
       return
     }
@@ -124,6 +140,7 @@ export function useOnboardingChecklist() {
     // 其他步骤也不会在加载期间沿用上一个租户的结果
     if (evidence.value.tenantId !== requestedTenantId) {
       evidence.value = emptyEvidence(requestedTenantId)
+      loaded.value = false
     }
     loading.value = true
     try {
@@ -146,7 +163,10 @@ export function useOnboardingChecklist() {
         reason: error instanceof Error ? error.message : String(error),
       })
     } finally {
-      if (sequence === loadSequence) loading.value = false
+      if (sequence === loadSequence) {
+        loading.value = false
+        loaded.value = true
+      }
     }
   }
 
@@ -163,9 +183,17 @@ export function useOnboardingChecklist() {
   })
 
   watch(
-    () => route.fullPath,
-    () => {
-      if (route.path === '/ops/summary' && tenant.tenantId) void load()
+    () => route.path,
+    (nextPath, prevPath) => {
+      // 从其他业务页返回概览页时刷新接入进度；页签 query 切换不重复请求
+      if (
+        nextPath === '/ops/summary' &&
+        prevPath &&
+        prevPath !== '/ops/summary' &&
+        tenant.tenantId
+      ) {
+        void load()
+      }
     },
   )
 
@@ -184,6 +212,10 @@ export function useOnboardingChecklist() {
     evidence,
     checklist,
     loading,
+    loaded,
+    remainingCount,
+    hasBlockedStep,
+    hasPendingWork,
     collapsed: computed(() => preferences.value.collapsed),
     progressPercentage,
     load,
@@ -191,3 +223,5 @@ export function useOnboardingChecklist() {
     trackStepAction,
   }
 }
+
+export type OnboardingChecklistState = ReturnType<typeof useOnboardingChecklist>

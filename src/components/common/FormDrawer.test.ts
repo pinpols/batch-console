@@ -61,12 +61,16 @@ describe('FormDrawer', () => {
     expect(wrapper.find('.stub-header').text()).toContain('新增 Webhook')
     expect(wrapper.find('.stub-header').text()).toContain('回调地址需可从平台访问')
     expect(wrapper.find('.field').exists()).toBe(true)
-    expect(wrapper.find('.drawer-stub').attributes('data-size')).toBe('640px')
+    expect(wrapper.find('.drawer-stub').attributes('data-size')).toBe('var(--drawer-w-md)')
   })
 
-  it('宽度只接受三档', () => {
-    expect(mountDrawer({ size: 'sm' }).find('.drawer-stub').attributes('data-size')).toBe('480px')
-    expect(mountDrawer({ size: 'lg' }).find('.drawer-stub').attributes('data-size')).toBe('880px')
+  it('宽度只接受三档流体 token', () => {
+    expect(mountDrawer({ size: 'sm' }).find('.drawer-stub').attributes('data-size')).toBe(
+      'var(--drawer-w-sm)',
+    )
+    expect(mountDrawer({ size: 'lg' }).find('.drawer-stub').attributes('data-size')).toBe(
+      'var(--drawer-w-lg)',
+    )
   })
 
   it('取消在前、主操作在后；主操作默认不附加图标，点主操作发出 submit', async () => {

@@ -2,40 +2,17 @@
   <el-form
     inline
     class="query-form"
-    :class="[
-      `query-form--cols-${cols}`,
-      { 'is-collapsed': collapsible && collapsed, 'query-form--label-left': labelLeft },
-    ]"
+    :class="[`query-form--cols-${cols}`, { 'query-form--label-left': labelLeft }]"
     v-bind="attrs"
     @submit.prevent="emit('search')"
   >
+    <slot name="leading" />
     <slot />
-    <!-- 次要筛选：默认收在“更多筛选”后，有生效条件时自动展开，主筛选保持一行 -->
-    <slot v-if="$slots.advanced && advancedOpen" name="advanced" />
-    <el-form-item v-if="showTrailing || collapsible" class="query-actions">
+    <el-form-item v-if="showTrailing" class="query-actions">
       <!-- prepend(已保存筛选等辅助控件)与操作按钮同行,不再占字段格(label 上置布局下孤格突兀) -->
       <slot name="prepend" />
-      <span v-if="collapsible && collapsed" class="query-collapsed-hint" role="status">
-        {{ t('proTable.filtersHidden') }}
-      </span>
       <el-button
-        v-if="$slots.advanced && !(collapsible && collapsed)"
-        text
-        native-type="button"
-        class="query-advanced-toggle"
-        :aria-expanded="advancedOpen"
-        @click="advancedOpen = !advancedOpen"
-      >
-        {{
-          advancedOpen
-            ? t('proTable.lessFilters')
-            : advancedActive > 0
-              ? t('proTable.moreFiltersActive', { n: advancedActive })
-              : t('proTable.moreFilters')
-        }}
-      </el-button>
-      <el-button
-        v-if="showSearch && !(collapsible && collapsed)"
+        v-if="showSearch"
         type="primary"
         native-type="submit"
         :icon="Search"
@@ -73,34 +50,14 @@
       </el-button>
       <!-- ProTable 无独立 toolbar 时，把“列设置”图标按钮内联挂载于此，不另起一行 -->
       <span ref="tailRef" class="query-actions__tail" />
-      <!-- 收起/展开筛选：展开态收成紧凑图标按钮，避免与“更多筛选”并列文字冲突；收起态保留文字便于找回 -->
-      <el-button
-        v-if="collapsible"
-        :text="collapsed"
-        native-type="button"
-        class="query-collapse-toggle"
-        :class="{ 'query-icon-btn': !collapsed }"
-        :title="collapsed ? t('proTable.filterExpand') : t('proTable.filterCollapse')"
-        :aria-label="collapsed ? t('proTable.filterExpand') : t('proTable.filterCollapse')"
-        :aria-expanded="!collapsed"
-        @click="toggleCollapsed"
-      >
-        <span :class="{ 'sr-only': !collapsed }">
-          {{ collapsed ? t('proTable.filterExpand') : t('proTable.filterCollapse') }}
-        </span>
-        <el-icon class="query-collapse-toggle__chev" :class="{ 'is-collapsed': collapsed }">
-          <ChevronUp />
-        </el-icon>
-      </el-button>
     </el-form-item>
   </el-form>
 </template>
 
 <script setup lang="ts">
   import { computed, inject, onBeforeUnmount, onMounted, ref, useAttrs } from 'vue'
-  import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh, Search, ChevronUp } from '@lucide/vue'
+  import { RefreshCw as Refresh, Search } from '@lucide/vue'
   import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
   const { t } = useI18n({ useScope: 'global' })
 
@@ -118,14 +75,13 @@
       showRefresh?: boolean
       /** 网格列数 2/3/4 三档,默认 3。字段少用 2,字段多用 4 */
       cols?: 2 | 3 | 4
-      /** 是否提供「收起/展开筛选」开关(笔记本首屏省竖向空间),默认开 */
+      /** 保留 prop 兼容既有调用方；桌面筛选栏已统一为紧凑单行，不再渲染收缩开关 */
       collapsible?: boolean
       /**
-       * label 默认上置；需要紧凑布局时显式使用 'left'。'auto' 兼容为上置。
+       * 桌面端默认左置单行（'auto' / 'left'），大幅压缩首屏筛选高度；
+       * 仅在明确需要上下堆叠时传入 'top'，窄屏（<= 720px）自动回落上置。
        */
       labelPosition?: 'auto' | 'top' | 'left'
-      /** `advanced` 插槽内已生效的筛选数；大于 0 时默认展开并在按钮上提示数量 */
-      advancedActive?: number
     }>(),
     {
       filterBusy: false,
@@ -135,33 +91,10 @@
       showReset: true,
       showRefresh: true,
       cols: 3,
-      collapsible: true,
+      collapsible: false,
       labelPosition: 'auto',
-      advancedActive: 0,
     },
   )
-
-  const advancedOpen = ref(props.advancedActive > 0)
-
-  // 收起状态按路由持久化:同一页记住用户的收起/展开偏好。
-  const route = useRoute()
-  const collapseKey = computed(() => `bc:filter-collapsed:${route.path}`)
-  const collapsed = ref(readCollapsed())
-  function readCollapsed(): boolean {
-    try {
-      return localStorage.getItem(`bc:filter-collapsed:${route.path}`) === '1'
-    } catch {
-      return false
-    }
-  }
-  function toggleCollapsed() {
-    collapsed.value = !collapsed.value
-    try {
-      localStorage.setItem(collapseKey.value, collapsed.value ? '1' : '0')
-    } catch {
-      /* ignore quota / private-mode */
-    }
-  }
 
   const emit = defineEmits<{
     search: []
@@ -171,17 +104,15 @@
 
   const attrs = useAttrs()
 
-  const labelLeft = computed(() => props.labelPosition === 'left')
+  const labelLeft = computed(() => props.labelPosition !== 'top')
 
   const refreshLoading = computed(() =>
     props.refreshBusy === undefined ? props.filterBusy : props.refreshBusy,
   )
 
   const showTrailing = computed(() => props.showSearch || props.showReset || props.showRefresh)
-  const showQueryActions = computed(
-    () => (props.showSearch && !(props.collapsible && collapsed.value)) || props.showReset,
-  )
-  const showToolActions = computed(() => props.showRefresh || props.collapsible)
+  const showQueryActions = computed(() => props.showSearch || props.showReset)
+  const showToolActions = computed(() => props.showRefresh)
 
   const tailRef = ref<HTMLElement | null>(null)
   const proTableTail = inject(PRO_TABLE_QUERY_TAIL_KEY, null)
@@ -199,7 +130,7 @@
   /* 自管 margin-bottom:让裸用 ListPageQueryBar(不套 ProTable)的页面也跟下方表格
      有标准间距。ProTable 那边把 .pro-table__query 的 margin 清 0 避免叠加 */
   .query-form {
-    margin-bottom: 8px;
+    margin-bottom: var(--page-block-gap, 6px);
   }
 
   /* ──────────────────────────────────────────────
@@ -208,16 +139,34 @@
    * 字段仍是自适应网格,窄屏自动折行。
    * ────────────────────────────────────────────── */
   .query-form.el-form--inline {
+    /* 按筛选条自身可用宽度驱动流体缩放，侧栏展开/收起与浏览器缩放均连续自适应 */
+    container-type: inline-size;
+    container-name: query-bar;
     display: flex;
     flex-wrap: wrap;
     align-items: start;
-    gap: 6px 8px;
+    gap: var(--query-gap-y) var(--query-gap-x);
+    padding: var(--query-pad-y) var(--query-pad-x);
+    background: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
+    border: none;
+    border-radius: var(--radius-button);
+    box-shadow: none;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  /* 仅有刷新按钮、无任何筛选输入项时（如变更日志/Secrets），不渲染空浅灰条 */
+  .query-form.el-form--inline:not(:has(.el-form-item:not(.query-actions))) {
     padding: 0;
     background: transparent;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    width: 100%;
+  }
+
+  :global(html.dark) .query-form.el-form--inline {
+    background: color-mix(in srgb, var(--color-bg-card) 82%, #000 18%);
+  }
+
+  :global(html.dark) .query-form.el-form--inline:not(:has(.el-form-item:not(.query-actions))) {
+    background: transparent;
   }
 
   .query-form--cols-2.el-form--inline,
@@ -226,44 +175,75 @@
     width: 100%;
   }
 
-  /* 收起态:隐藏所有字段格,只留操作行(收起/展开 + 刷新);筛选栏 ~113px → ~40px */
-  .query-form.is-collapsed :deep(.el-form-item):not(.query-actions) {
-    display: none;
-  }
-  .query-collapse-toggle__chev {
-    margin-left: 2px;
-    transition: transform 0.15s ease;
-  }
-  .query-collapse-toggle__chev.is-collapsed {
-    transform: rotate(180deg);
-  }
-  .query-collapsed-hint {
-    color: var(--color-text-tertiary);
-    font-size: var(--font-size-sm);
-    white-space: nowrap;
-  }
-
   @media (max-width: 720px) {
     .query-form.el-form--inline {
-      padding: 0;
+      padding: 6px 8px;
     }
   }
 
-  /* 日期范围以及预设、时区组成的组合控件按整组宽度换行。 */
-  .query-form :deep(.el-form-item.query-span-2),
+  /* 筛选区采用紧凑字号与内边距：让常规 1–5 项筛选在笔电至 4K 屏均尽量单行呈现，仅超宽/窄屏折行 */
+  .query-form :deep(.el-input),
+  .query-form :deep(.el-select),
+  .query-form :deep(.el-date-editor),
+  .query-form :deep(.el-input__inner),
+  .query-form :deep(.el-select__selected-item),
+  .query-form :deep(.el-range-input),
+  .query-form :deep(.el-range-separator) {
+    font-size: var(--query-font-size);
+  }
+
+  .query-form :deep(.el-input__wrapper),
+  .query-form :deep(.el-select__wrapper),
+  .query-form :deep(.el-date-editor.el-input__wrapper) {
+    padding-inline: var(--query-input-px);
+  }
+
+  .query-form :deep(.el-input__prefix-inner > :last-child) {
+    margin-right: 4px;
+  }
+
+  .query-form :deep(.el-input__suffix-inner > :first-child) {
+    margin-left: 4px;
+  }
+
+  .query-form :deep(.el-date-editor .el-range-input) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .query-form :deep(.el-date-editor .el-range-separator) {
+    padding: 0 3px;
+    flex: 0 0 auto;
+  }
+
+  /* 单独日期 / 日期范围 / 预设组合控件按内容可读底线流体缩放。 */
+  .query-form :deep(.el-form-item:has(.el-date-editor--date)) {
+    --query-field-width: var(--query-w-140);
+  }
+
+  .query-form :deep(.el-form-item.query-span-2) {
+    --query-field-width: var(--query-w-320);
+  }
+
   .query-form :deep(.el-form-item:has(.el-date-editor--daterange)),
-  .query-form :deep(.el-form-item:has(.el-date-editor--datetimerange)),
   .query-form :deep(.el-form-item:has(.el-date-editor--monthrange)) {
-    --query-field-width: 360px;
+    --query-field-width: var(--query-dr-range-only-w);
+  }
+
+  .query-form :deep(.el-form-item:has(.el-date-editor--datetimerange)) {
+    --query-field-width: var(--query-dr-datetime-viewport-min);
   }
 
   .query-form :deep(.el-form-item.query-span-3),
   .query-form :deep(.el-form-item:has(.dr-preset)) {
-    --query-field-width: 440px;
+    --query-field-width: var(--query-dr-preset-w);
+  }
+
+  .query-form :deep(.el-form-item:has(.dr-preset--range-only)) {
+    --query-field-width: var(--query-dr-range-only-w);
   }
 
   .query-form :deep(.el-form-item:has(.dr-preset .el-date-editor--datetimerange)) {
-    --query-field-width: 560px;
+    --query-field-width: var(--query-dr-datetime-w);
   }
 
   /* placeholder 比 input value 略小,容纳更长提示文字(如 requestId / jobCode / traceId) */
@@ -271,111 +251,135 @@
   .query-form :deep(.el-textarea__inner::placeholder),
   .query-form :deep(.el-select__placeholder),
   .query-form :deep(.el-range-input::placeholder) {
-    font-size: 12px;
+    font-size: var(--query-placeholder-size);
     color: var(--color-text-tertiary);
   }
 
-  /* DateRangePresetPicker(preset + range 复合)给 range 控件留弹性收缩 */
+  /* DateRangePresetPicker(preset + range 复合)给 range 控件留弹性收缩并默认单行不折裂 */
   .query-form :deep(.dr-preset) {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 4px;
     width: 100%;
   }
 
   .query-form :deep(.dr-preset__select) {
-    flex: 0 0 130px;
+    flex: 0 0 var(--query-dr-select-w);
+    width: var(--query-dr-select-w);
   }
 
   .query-form :deep(.dr-preset__viewport) {
-    flex: 1 1 260px;
-    min-width: min(100%, 260px);
+    flex: 1 1 var(--query-dr-viewport-min);
+    min-width: min(100%, var(--query-dr-viewport-min));
   }
 
   .query-form :deep(.dr-preset__viewport:has(.el-date-editor--datetimerange)) {
-    flex-basis: 380px;
-    min-width: min(100%, 380px);
+    flex-basis: var(--query-dr-datetime-viewport-min);
+    min-width: min(100%, var(--query-dr-datetime-viewport-min));
   }
 
   .query-form :deep(.dr-preset .el-date-editor) {
-    flex: 1 0 100%;
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .query-form :deep(.dr-preset__timezone-hint) {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
   }
 
   @media (max-width: 720px) {
+    .query-form :deep(.dr-preset) {
+      flex-wrap: wrap;
+    }
+
     .query-form :deep(.dr-preset__select),
     .query-form :deep(.dr-preset__viewport) {
       flex: 1 1 100%;
     }
   }
 
-  /* 目标宽度决定字段的折行，而不是按字段数量压缩到统一上限。 */
+  /* 目标宽度随容器流体缩放决定字段折行，常规筛选优先同排，超宽组合自然折行。 */
   .query-form :deep(.el-form-item) {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     margin: 0;
-    flex: 0 1 var(--query-field-width, 220px);
-    min-width: min(100%, var(--query-field-width, 220px));
+    flex: 0 1 var(--query-field-width, var(--query-w-200));
+    min-width: min(100%, var(--query-field-width, var(--query-w-200)));
     max-width: 100%;
   }
 
   .query-form :deep(.el-form-item.query-size-short) {
-    --query-field-width: 136px;
+    --query-field-width: var(--query-w-140);
   }
   .query-form :deep(.el-form-item.query-size-medium) {
-    --query-field-width: 240px;
+    --query-field-width: var(--query-w-240);
   }
   .query-form :deep(.el-form-item.query-size-long) {
-    --query-field-width: 360px;
+    --query-field-width: var(--query-w-360);
   }
   .query-form :deep(.el-form-item.query-size-range) {
-    --query-field-width: 440px;
+    --query-field-width: var(--query-size-range-w);
   }
 
-  /* 显式语义尺寸优先；旧 query-w-* 作为兼容档位。 */
+  /* 下拉选择框未声明显式宽度时默认给流体短档，避免在左置 flex 布局下塌缩成仅剩箭头 */
+  .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.el-select))) {
+    --query-field-width: var(--query-w-140);
+  }
+
+  /* 显式语义尺寸优先；旧 query-w-* 全部映射为流体 token，按查询条宽度平滑伸缩。 */
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-120))) {
-    --query-field-width: 120px;
+    --query-field-width: var(--query-w-120);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-140))) {
-    --query-field-width: 140px;
+    --query-field-width: var(--query-w-140);
+  }
+  .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-150))) {
+    --query-field-width: var(--query-w-150);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-160))) {
-    --query-field-width: 160px;
+    --query-field-width: var(--query-w-160);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-168))) {
-    --query-field-width: 168px;
+    --query-field-width: var(--query-w-168);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-180))) {
-    --query-field-width: 180px;
+    --query-field-width: var(--query-w-180);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-190))) {
-    --query-field-width: 190px;
+    --query-field-width: var(--query-w-190);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-200))) {
-    --query-field-width: 200px;
+    --query-field-width: var(--query-w-200);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-220))) {
-    --query-field-width: 220px;
+    --query-field-width: var(--query-w-220);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-240))) {
-    --query-field-width: 240px;
+    --query-field-width: var(--query-w-240);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-260))) {
-    --query-field-width: 260px;
+    --query-field-width: var(--query-w-260);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-280))) {
-    --query-field-width: 280px;
+    --query-field-width: var(--query-w-280);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-300))) {
-    --query-field-width: 300px;
+    --query-field-width: var(--query-w-300);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-320))) {
-    --query-field-width: 320px;
+    --query-field-width: var(--query-w-320);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-340))) {
-    --query-field-width: 340px;
+    --query-field-width: var(--query-w-340);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-360))) {
-    --query-field-width: 360px;
+    --query-field-width: var(--query-w-360);
   }
   .query-form :deep(.el-form-item:has(> :where(.el-form-item__content) > :where(.query-w-full))) {
     --query-field-width: 100%;
@@ -386,7 +390,7 @@
     margin-bottom: 6px;
     padding: 0;
     color: var(--color-text-secondary);
-    font-size: 12px;
+    font-size: var(--query-font-size);
     line-height: 1.2;
     justify-content: flex-start;
     text-align: left;
@@ -408,12 +412,18 @@
   .query-form :deep(.el-form-item__content > .el-date-editor),
   .query-form :deep(.el-form-item__content > .el-cascader),
   .query-form :deep(.el-form-item__content > .el-input-number),
-  .query-form :deep(.el-form-item__content > .el-autocomplete) {
+  .query-form :deep(.el-form-item__content > .el-autocomplete),
+  .query-form :deep(.el-autocomplete .el-input) {
     width: 100% !important;
     max-width: none !important;
   }
 
-  /* 显式左置模式保留字段宽度，并在空间不足时允许收缩换行。 */
+  /* 桌面默认单行左置模式：标签与控件同行居中，高度与全局 --control-height-md 同步 */
+  .query-form--label-left.el-form--inline {
+    align-items: center;
+    gap: var(--query-gap-y) var(--query-gap-x);
+  }
+
   .query-form--label-left :deep(.el-form-item:not(.query-actions)) {
     flex-direction: row;
     align-items: center;
@@ -423,12 +433,85 @@
 
   .query-form--label-left :deep(.el-form-item:not(.query-actions) .el-form-item__label) {
     margin-bottom: 0;
-    margin-right: 8px;
+    margin-right: 4px;
+    font-size: var(--query-font-size);
+    line-height: var(--control-height-md);
+    color: var(--color-text-secondary);
+    flex-shrink: 0;
   }
 
   .query-form--label-left :deep(.el-form-item:not(.query-actions) .el-form-item__content) {
     flex: 0 1 auto;
-    width: min(100%, var(--query-field-width, 220px));
+    /* 避免在 auto 宽父级内写 min(..., 100%) 造成百分比循环，导致 el-select 塌缩成仅剩下拉箭头 */
+    width: calc(var(--query-field-width, var(--query-w-168)) * var(--query-w-scale, 1));
+    max-width: 100%;
+  }
+
+  /* TraceIdInput 内含前后图标（搜索 + 粘贴/清除），保底最小可用文本宽，避免小屏 placeholder 仅露两字 */
+  .query-form :deep(.el-form-item:has(.trace-id-input)) {
+    --query-field-width: clamp(184px, 17cqi, 228px);
+  }
+
+  /* 4 个及以上筛选字段且查询条偏窄时（如 1280–1440px 笔电或浏览器放大），常规文本/下拉微收一档保持单行；日期范围与 Trace 输入框保底不截断 */
+  @container query-bar (max-width: 1180px) {
+    .query-form--label-left:has(.el-form-item:not(.query-actions):nth-of-type(4))
+      :deep(.el-form-item:not(.query-actions)) {
+      --query-w-scale: 0.92;
+    }
+
+    .query-form--label-left:has(.el-form-item:not(.query-actions):nth-of-type(4))
+      :deep(
+        .el-form-item:not(.query-actions):has(
+            .dr-preset,
+            .trace-id-input,
+            .el-date-editor--daterange,
+            .el-date-editor--datetimerange,
+            .el-date-editor--monthrange
+          )
+      ) {
+      --query-w-scale: 1;
+    }
+  }
+
+  /* 分段选择器 / 状态分段 / 单选组 / 复选框 / 开关按内容自适应单行展开（含外包容器），绝不强行限宽造成空洞或折行 */
+  .query-form--label-left
+    :deep(
+      .el-form-item:not(.query-actions):has(
+          .status-segment,
+          .el-segmented,
+          .el-radio-group,
+          .el-checkbox,
+          .el-switch
+        )
+        .el-form-item__content
+    ) {
+    width: auto;
+  }
+
+  .query-form--label-left .query-actions {
+    align-self: center;
+  }
+
+  @media (max-width: 720px) {
+    .query-form--label-left :deep(.el-form-item:not(.query-actions)) {
+      flex-direction: column;
+      align-items: stretch;
+      flex: 1 1 100%;
+    }
+
+    .query-form--label-left :deep(.el-form-item:not(.query-actions) .el-form-item__label) {
+      margin-bottom: 4px;
+      margin-right: 0;
+      line-height: 1.25;
+    }
+
+    .query-form--label-left :deep(.el-form-item:not(.query-actions) .el-form-item__content) {
+      width: 100%;
+    }
+
+    .query-actions :deep(.el-form-item__content) {
+      flex-wrap: wrap;
+    }
   }
 
   /* 操作按钮组:尺寸自适应内容 + margin-left:auto 塞进当前行右侧空位;有空同行、
@@ -449,8 +532,13 @@
   .query-actions :deep(.el-form-item__content) {
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+    gap: var(--query-actions-gap);
+    flex-wrap: nowrap;
+  }
+
+  .query-actions :deep(.el-button:not(.query-icon-btn):not(.pro-table__col-trigger)) {
+    font-size: var(--query-font-size);
+    padding-inline: var(--query-btn-px);
   }
 
   .query-actions :deep(.el-button + .el-button) {
@@ -460,7 +548,7 @@
   .query-actions__sep {
     display: inline-block;
     width: 1px;
-    height: 18px;
+    height: 16px;
     margin: 0 2px;
     background: var(--color-border-light);
     flex-shrink: 0;
@@ -476,8 +564,9 @@
   }
 
   .query-icon-btn {
-    width: 32px;
-    min-width: 32px;
+    width: var(--control-height-md);
+    min-width: var(--control-height-md);
+    height: var(--control-height-md);
     padding: 0 !important;
     justify-content: center;
   }

@@ -15,6 +15,14 @@ import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { ONBOARDING_GUIDE_VERSION } from './onboardingModel'
 
 const STORAGE_KEY = STORAGE_KEYS.onboardingDone
+let activeDriver: ReturnType<typeof driver> | null = null
+
+export function stopOnboarding(): void {
+  if (!activeDriver) return
+  const current = activeDriver
+  activeDriver = null
+  current.destroy()
+}
 
 export interface OnboardingTourIdentity {
   userId: string
@@ -96,6 +104,7 @@ export function startOnboarding(
   }
 
   logRoute('onboarding:start', { kind: 'onboarding', stepCount: validSteps.length })
+  stopOnboarding()
   let completed = false
   const d = driver({
     showProgress: true,
@@ -118,11 +127,13 @@ export function startOnboarding(
       currentDriver.destroy()
     },
     onDestroyed: () => {
+      if (activeDriver === d) activeDriver = null
       logRoute(completed ? 'onboarding:done' : 'onboarding:dismissed', {
         kind: 'onboarding',
       })
     },
   })
+  activeDriver = d
   d.drive()
   return true
 }
