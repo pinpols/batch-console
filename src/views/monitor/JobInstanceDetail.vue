@@ -92,6 +92,8 @@
       </template>
     </PageHeader>
 
+    <TraceReturnBar />
+
     <!-- ADR-026 dry-run 实例:醒目 banner 提醒"未真正写状态/未投递",并展示 failureClass(若有) -->
     <el-alert
       v-if="row?.dryRun"
@@ -186,7 +188,7 @@
           <template #header>{{ t('monitor.detailTimeSection') }}</template>
           <el-descriptions
             class="detail-descriptions"
-            :column="isMobile ? 1 : 3"
+            :column="isMobile ? 1 : isCompact ? 2 : 3"
             border
             size="small"
           >
@@ -361,11 +363,7 @@
               <el-table-column :label="t('monitor.stepColFinished')" width="170">
                 <template #default="{ row: s }">{{ fmtDatetime(s.finishedAt) }}</template>
               </el-table-column>
-              <el-table-column
-                prop="errorMessage"
-                :label="t('monitor.stepColError')"
-                show-overflow-tooltip
-              >
+              <el-table-column prop="errorMessage" :label="t('monitor.stepColError')">
                 <template #default="{ row }">
                   <CopyableText
                     v-if="row.errorMessage"
@@ -528,6 +526,7 @@
   import { TERMINAL_INSTANCE_STATUSES } from './jobInstanceBulk'
   import { jobLineageEvidenceLink } from '@/views/observability/lineageLinks'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
@@ -549,7 +548,7 @@
   const lineageLink = computed(() => jobLineageEvidenceLink(row.value?.jobCode, row.value?.bizDate))
   const tenant = useTenantStore()
   const auth = useAuthStore()
-  const { isMobile } = useResponsive()
+  const { isMobile, isCompact } = useResponsive()
   const mainScope = useTenantRequestScope()
   const stepsScope = useTenantRequestScope()
   const recentScope = useTenantRequestScope()

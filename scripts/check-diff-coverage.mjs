@@ -87,7 +87,7 @@ export function main() {
   const diff = execFileSync(
     'git',
     ['diff', '--unified=0', `${options.base}...HEAD`, '--', 'src', 'e2e/fixtures'],
-    { cwd: root, encoding: 'utf8' },
+    { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   )
   const result = computeDiffCoverage(diff, coverage, options.threshold)
   for (const [file, stat] of Object.entries(result.files)) {

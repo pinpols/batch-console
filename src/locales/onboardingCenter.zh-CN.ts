@@ -5,7 +5,7 @@ const onboardingCenter = {
   progress: '已完成 {completed}/{total} 项',
   partialFailure: '部分状态暂时无法读取；已保留成功加载的进度，可稍后刷新。',
   completedTitle: '当前角色的基础接入已完成',
-  completedDescription: '引导中心会保留在这里，后续可随时回来复核配置和运行状态。',
+  completedDescription: '已完成基础接入，后续可随时返回本页复核配置与运行状态。',
   blockers: '{count} 项配置待处理',
   moreBlockers: '另有 {count} 项，请进入配置页查看完整清单。',
   importConfig: '导入配置包',

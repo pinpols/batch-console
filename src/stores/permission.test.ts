@@ -88,7 +88,7 @@ describe('permission navigation filtering', () => {
     expect(result[0].key).toBe('alerting')
     expect(result[0].title).toBe('告警投递')
     expect(result[0].children.map((c) => c.path)).toEqual(['/system/notifications'])
-    expect(result[0].children[0].title).toBe('通知与投递')
+    expect(result[0].children[0].title).toBe('通知投递')
   })
 
   it('keeps compatibility paths while consolidating sidebar ownership', () => {

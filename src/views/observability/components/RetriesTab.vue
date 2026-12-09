@@ -74,43 +74,43 @@
             />
             <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
           </template>
-          <el-table-column prop="id" label="ID" width="80" />
+          <el-table-column prop="id" label="ID" width="64" />
           <el-table-column
             prop="relatedType"
             :label="t('observability.retryColRelatedType')"
-            width="120"
+            width="100"
           />
           <el-table-column
             prop="relatedId"
             :label="t('observability.retryColRelatedId')"
-            width="100"
+            width="84"
           />
           <el-table-column
             prop="retryStatus"
             :label="t('observability.retryColStatus')"
-            width="120"
+            width="96"
           />
           <DatetimeColumn
             prop="nextRetryAt"
             :label="t('observability.retryColNextRetry')"
-            width="180"
+            width="148"
           />
           <el-table-column
             prop="retryCount"
             :label="t('observability.retryColRetryCount')"
-            width="90"
+            width="74"
           />
           <el-table-column
             prop="maxRetryCount"
             :label="t('observability.retryColMaxRetry')"
-            width="90"
+            width="74"
           />
           <DatetimeColumn
             prop="createdAt"
             :label="t('observability.retryColCreated')"
-            width="180"
+            width="148"
           />
-          <el-table-column :label="t('observability.retryColActions')" width="120" fixed="right">
+          <el-table-column :label="t('observability.retryColActions')" width="104" fixed="right">
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
                 <el-button

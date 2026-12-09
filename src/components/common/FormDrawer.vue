@@ -52,7 +52,11 @@
    */
   type DrawerSize = 'sm' | 'md' | 'lg'
 
-  const SIZE_PX: Record<DrawerSize, string> = { sm: '480px', md: '640px', lg: '880px' }
+  const SIZE_WIDTH: Record<DrawerSize, string> = {
+    sm: 'var(--drawer-w-sm)',
+    md: 'var(--drawer-w-md)',
+    lg: 'var(--drawer-w-lg)',
+  }
 
   const visible = defineModel<boolean>('visible', { required: true })
 
@@ -77,7 +81,7 @@
   const emit = defineEmits<{ submit: []; cancel: []; opened: []; closed: [] }>()
   const { t } = useI18n()
 
-  const drawerSize = computed(() => SIZE_PX[props.size])
+  const drawerSize = computed(() => SIZE_WIDTH[props.size])
 
   async function canClose(): Promise<boolean> {
     if (props.saving) return false

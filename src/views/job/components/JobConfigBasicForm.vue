@@ -192,8 +192,36 @@
     </div>
 
     <!-- 资源 / 队列 -->
-    <div v-if="showSection('resource')" class="config-group">
-      <div v-if="!singleSection" class="config-group__title">
+    <div
+      v-if="showSection('resource')"
+      class="config-group"
+      :class="{ 'is-collapsed': isSectionCollapsed('resource') }"
+    >
+      <button
+        v-if="collapsibleAdvanced && !singleSection"
+        type="button"
+        class="config-group__toggle"
+        :aria-expanded="!isSectionCollapsed('resource')"
+        @click="toggleAdvancedSection('resource')"
+      >
+        <ChevronRight
+          :size="14"
+          class="config-group__chevron"
+          :class="{ 'is-open': !isSectionCollapsed('resource') }"
+          aria-hidden="true"
+        />
+        <span class="config-group__toggle-title">
+          {{
+            t(
+              canConfigureRouting
+                ? 'jobConfigBasic.groupResource'
+                : 'jobConfigBasic.groupExecutionPolicy',
+            )
+          }}
+        </span>
+        <span class="config-group__summary">{{ resourceSummary }}</span>
+      </button>
+      <div v-else-if="!singleSection" class="config-group__title">
         {{
           t(
             canConfigureRouting
@@ -202,156 +230,202 @@
           )
         }}
       </div>
-      <el-form-item
-        v-if="canConfigureRouting"
-        :label="t('jobDefinitionList.queueLabel')"
-        prop="queueCode"
-      >
-        <MetaSelect
-          v-model="model.queueCode"
-          class="query-w-full"
-          clearable
-          filterable
-          :options="queueOptions"
-        />
-      </el-form-item>
-      <el-form-item
-        v-if="canConfigureRouting"
-        :label="t('jobDefinitionList.workerGroupLabel')"
-        prop="workerGroup"
-      >
-        <el-select
-          v-model="model.workerGroup"
-          class="query-w-full"
-          filterable
-          allow-create
-          clearable
+      <div v-show="!isSectionCollapsed('resource')" class="config-group__fields">
+        <el-form-item
+          v-if="canConfigureRouting"
+          :label="t('jobDefinitionList.queueLabel')"
+          prop="queueCode"
         >
-          <el-option
-            v-for="g in workerGroupOptions ?? []"
-            :key="g.value"
-            :label="g.label ?? g.value"
-            :value="g.value"
+          <MetaSelect
+            v-model="model.queueCode"
+            class="query-w-full"
+            clearable
+            filterable
+            :options="queueOptions"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="t('jobConfigBasic.fieldShardStrategy')" prop="shardStrategy">
-        <MetaSelect
-          v-model="model.shardStrategy"
-          class="query-w-full"
-          enum-key="shardStrategy"
-          clearable
-          :placeholder="t('jobConfigBasic.placeholderShardStrategy')"
-        />
-      </el-form-item>
-      <el-form-item :label="t('jobConfigBasic.fieldPriority')" prop="priority">
-        <el-input-number
-          v-model="model.priority"
-          :min="1"
-          :max="9"
-          controls-position="right"
-          class="query-w-full"
-        />
-      </el-form-item>
+        </el-form-item>
+        <el-form-item
+          v-if="canConfigureRouting"
+          :label="t('jobDefinitionList.workerGroupLabel')"
+          prop="workerGroup"
+        >
+          <el-select
+            v-model="model.workerGroup"
+            class="query-w-full"
+            filterable
+            allow-create
+            clearable
+          >
+            <el-option
+              v-for="g in workerGroupOptions ?? []"
+              :key="g.value"
+              :label="g.label ?? g.value"
+              :value="g.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="t('jobConfigBasic.fieldShardStrategy')" prop="shardStrategy">
+          <MetaSelect
+            v-model="model.shardStrategy"
+            class="query-w-full"
+            enum-key="shardStrategy"
+            clearable
+            :placeholder="t('jobConfigBasic.placeholderShardStrategy')"
+          />
+        </el-form-item>
+        <el-form-item :label="t('jobConfigBasic.fieldPriority')" prop="priority">
+          <el-input-number
+            v-model="model.priority"
+            :min="1"
+            :max="9"
+            controls-position="right"
+            class="query-w-full"
+          />
+        </el-form-item>
+      </div>
     </div>
 
     <!-- 重试与超时 -->
-    <div v-if="showSection('retry')" class="config-group">
-      <div v-if="!singleSection" class="config-group__title">
+    <div
+      v-if="showSection('retry')"
+      class="config-group"
+      :class="{ 'is-collapsed': isSectionCollapsed('retry') }"
+    >
+      <button
+        v-if="collapsibleAdvanced && !singleSection"
+        type="button"
+        class="config-group__toggle"
+        :aria-expanded="!isSectionCollapsed('retry')"
+        @click="toggleAdvancedSection('retry')"
+      >
+        <ChevronRight
+          :size="14"
+          class="config-group__chevron"
+          :class="{ 'is-open': !isSectionCollapsed('retry') }"
+          aria-hidden="true"
+        />
+        <span class="config-group__toggle-title">{{ t('jobConfigBasic.groupRetry') }}</span>
+        <span class="config-group__summary">{{ retrySummary }}</span>
+      </button>
+      <div v-else-if="!singleSection" class="config-group__title">
         {{ t('jobConfigBasic.groupRetry') }}
       </div>
-      <el-form-item :label="t('jobConfigBasic.fieldRetryPolicy')" prop="retryPolicy">
-        <MetaSelect
-          v-model="model.retryPolicy"
-          class="query-w-full"
-          enum-key="retryPolicy"
-          clearable
-          :placeholder="t('jobConfigBasic.placeholderRetryPolicy')"
-        />
-      </el-form-item>
-      <el-form-item :label="t('jobConfigBasic.fieldRetryMaxCount')" prop="retryMaxCount">
-        <el-input-number
-          v-model="model.retryMaxCount"
-          :min="0"
-          :max="100"
-          controls-position="right"
-          class="query-w-full"
-          :disabled="isNoRetry"
-        />
-        <span v-if="isNoRetry" class="field-hint">{{
-          t('jobConfigBasic.retryMaxCountDisabledHint')
-        }}</span>
-      </el-form-item>
-      <el-form-item :label="t('jobConfigBasic.fieldTimeoutSeconds')" prop="timeoutSeconds">
-        <el-input-number
-          v-model="model.timeoutSeconds"
-          :min="0"
-          :max="86400"
-          controls-position="right"
-          class="query-w-full"
-        />
-      </el-form-item>
-      <el-form-item :label="t('jobConfigBasic.fieldDagEnabled')" prop="dagEnabled">
-        <el-switch v-model="model.dagEnabled" />
-      </el-form-item>
+      <div v-show="!isSectionCollapsed('retry')" class="config-group__fields">
+        <el-form-item :label="t('jobConfigBasic.fieldRetryPolicy')" prop="retryPolicy">
+          <MetaSelect
+            v-model="model.retryPolicy"
+            class="query-w-full"
+            enum-key="retryPolicy"
+            clearable
+            :placeholder="t('jobConfigBasic.placeholderRetryPolicy')"
+          />
+        </el-form-item>
+        <el-form-item :label="t('jobConfigBasic.fieldRetryMaxCount')" prop="retryMaxCount">
+          <el-input-number
+            v-model="model.retryMaxCount"
+            :min="0"
+            :max="100"
+            controls-position="right"
+            class="query-w-full"
+            :disabled="isNoRetry"
+          />
+          <span v-if="isNoRetry" class="field-hint">{{
+            t('jobConfigBasic.retryMaxCountDisabledHint')
+          }}</span>
+        </el-form-item>
+        <el-form-item :label="t('jobConfigBasic.fieldTimeoutSeconds')" prop="timeoutSeconds">
+          <el-input-number
+            v-model="model.timeoutSeconds"
+            :min="0"
+            :max="86400"
+            controls-position="right"
+            class="query-w-full"
+          />
+        </el-form-item>
+        <el-form-item :label="t('jobConfigBasic.fieldDagEnabled')" prop="dagEnabled">
+          <el-switch v-model="model.dagEnabled" />
+        </el-form-item>
+      </div>
     </div>
 
     <!-- 业务参数 -->
-    <div v-if="showSection('params')" class="config-group">
-      <div v-if="!singleSection" class="config-group__title">
+    <div
+      v-if="showSection('params')"
+      class="config-group"
+      :class="{ 'is-collapsed': isSectionCollapsed('params') }"
+    >
+      <button
+        v-if="collapsibleAdvanced && !singleSection"
+        type="button"
+        class="config-group__toggle"
+        :aria-expanded="!isSectionCollapsed('params')"
+        @click="toggleAdvancedSection('params')"
+      >
+        <ChevronRight
+          :size="14"
+          class="config-group__chevron"
+          :class="{ 'is-open': !isSectionCollapsed('params') }"
+          aria-hidden="true"
+        />
+        <span class="config-group__toggle-title">{{ t('jobConfigBasic.groupParams') }}</span>
+        <span class="config-group__summary">{{ paramsSummary }}</span>
+      </button>
+      <div v-else-if="!singleSection" class="config-group__title">
         {{ t('jobConfigBasic.groupParams') }}
       </div>
-      <el-form-item :label="t('jobConfigBasic.fieldExecutionHandler')" prop="executionHandler">
-        <el-input
-          v-model="model.executionHandler"
-          :placeholder="t('jobConfigBasic.placeholderExecutionHandler')"
-        />
-      </el-form-item>
-      <el-form-item :label="t('jobConfigBasic.fieldBizType')" prop="bizType">
-        <el-select v-model="model.bizType" class="query-w-full" filterable clearable allow-create>
-          <el-option
-            v-for="b in bizTypeOptions ?? []"
-            :key="b.value"
-            :label="b.label ?? b.value"
-            :value="b.value"
+      <div v-show="!isSectionCollapsed('params')" class="config-group__fields">
+        <el-form-item :label="t('jobConfigBasic.fieldExecutionHandler')" prop="executionHandler">
+          <el-input
+            v-model="model.executionHandler"
+            :placeholder="t('jobConfigBasic.placeholderExecutionHandler')"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        class="config-full"
-        :label="t('jobConfigBasic.fieldParamSchema')"
-        prop="paramSchema"
-      >
-        <JsonTextareaInput
-          v-model="model.paramSchema"
-          :rows="3"
-          :placeholder="t('jobConfigBasic.placeholderJson')"
-        />
-      </el-form-item>
-      <el-form-item
-        class="config-full"
-        :label="t('jobConfigBasic.fieldDefaultParams')"
-        prop="defaultParams"
-      >
-        <JsonTextareaInput
-          v-model="model.defaultParams"
-          :rows="3"
-          :placeholder="t('jobConfigBasic.placeholderJson')"
-        />
-      </el-form-item>
-      <el-form-item
-        class="config-full"
-        :label="t('jobConfigBasic.fieldDescription')"
-        prop="description"
-      >
-        <el-input
-          v-model="model.description"
-          type="textarea"
-          :rows="2"
-          maxlength="1024"
-          show-word-limit
-        />
-      </el-form-item>
+        </el-form-item>
+        <el-form-item :label="t('jobConfigBasic.fieldBizType')" prop="bizType">
+          <el-select v-model="model.bizType" class="query-w-full" filterable clearable allow-create>
+            <el-option
+              v-for="b in bizTypeOptions ?? []"
+              :key="b.value"
+              :label="b.label ?? b.value"
+              :value="b.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          class="config-full"
+          :label="t('jobConfigBasic.fieldParamSchema')"
+          prop="paramSchema"
+        >
+          <JsonTextareaInput
+            v-model="model.paramSchema"
+            :rows="3"
+            :placeholder="t('jobConfigBasic.placeholderJson')"
+          />
+        </el-form-item>
+        <el-form-item
+          class="config-full"
+          :label="t('jobConfigBasic.fieldDefaultParams')"
+          prop="defaultParams"
+        >
+          <JsonTextareaInput
+            v-model="model.defaultParams"
+            :rows="3"
+            :placeholder="t('jobConfigBasic.placeholderJson')"
+          />
+        </el-form-item>
+        <el-form-item
+          class="config-full"
+          :label="t('jobConfigBasic.fieldDescription')"
+          prop="description"
+        >
+          <el-input
+            v-model="model.description"
+            type="textarea"
+            :rows="2"
+            maxlength="1024"
+            show-word-limit
+          />
+        </el-form-item>
+      </div>
     </div>
   </div>
 </template>
@@ -374,7 +448,7 @@
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { usePermission } from '@/composables/usePermission'
-  import { Plus } from '@lucide/vue'
+  import { ChevronRight, Plus } from '@lucide/vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import CodeNameBuilder from '@/components/common/CodeNameBuilder.vue'
   import { isTriggerModeCompatible } from '@/utils/scheduleTriggerModes'
@@ -409,8 +483,10 @@
        *  曾使 `!== false` 判定失效渲染出 CodeNameBuilder 并触发其 TDZ 崩溃 → 显式默认 true。 */
       readonlyIdentity?: boolean
       sections?: Array<'basic' | 'schedule' | 'resource' | 'retry' | 'params'>
+      /** 为 true 时，非核心高阶分组（资源/重试/业务参数）默认折叠，按需展开（渐进披露） */
+      collapsibleAdvanced?: boolean
     }>(),
-    { readonlyIdentity: true, canConfigureRouting: false },
+    { readonlyIdentity: true, canConfigureRouting: false, collapsibleAdvanced: false },
   )
   const { canWriteSystem } = usePermission()
   const model = props.model
@@ -446,6 +522,64 @@
 
   // wizard 单步展示时调用方已经有自己的步骤标题,组内重复一遍很冗余;按 sections 长度自动收
   const singleSection = computed(() => (props.sections?.length ?? 0) === 1)
+
+  type AdvancedSection = 'resource' | 'retry' | 'params'
+  const expandedAdvanced = ref<Set<AdvancedSection>>(new Set())
+
+  // 切换编辑的作业时重置折叠态，保持首屏聚焦核心字段
+  watch(
+    () => model.jobCode,
+    () => {
+      expandedAdvanced.value = new Set()
+    },
+  )
+
+  function isSectionCollapsed(section: AdvancedSection): boolean {
+    if (!props.collapsibleAdvanced || singleSection.value) return false
+    return !expandedAdvanced.value.has(section)
+  }
+
+  function toggleAdvancedSection(section: AdvancedSection) {
+    const next = new Set(expandedAdvanced.value)
+    if (next.has(section)) next.delete(section)
+    else next.add(section)
+    expandedAdvanced.value = next
+  }
+
+  const resourceSummary = computed(() => {
+    const parts: string[] = []
+    if (props.canConfigureRouting && model.queueCode) parts.push(model.queueCode)
+    if (props.canConfigureRouting && model.workerGroup) parts.push(model.workerGroup)
+    if (model.shardStrategy) parts.push(model.shardStrategy)
+    if (model.priority !== undefined && model.priority !== null && model.priority !== 5) {
+      parts.push(`P${model.priority}`)
+    }
+    return parts.length > 0 ? parts.join(' · ') : t('jobConfigBasic.advancedDefaultHint')
+  })
+
+  const retrySummary = computed(() => {
+    const parts: string[] = []
+    if (model.retryPolicy && model.retryPolicy !== 'NONE') {
+      parts.push(`${model.retryPolicy} ×${model.retryMaxCount ?? 0}`)
+    }
+    if (model.timeoutSeconds && model.timeoutSeconds > 0) {
+      parts.push(`${model.timeoutSeconds}s`)
+    }
+    if (model.dagEnabled) parts.push('DAG')
+    return parts.length > 0 ? parts.join(' · ') : t('jobConfigBasic.advancedDefaultHint')
+  })
+
+  const paramsSummary = computed(() => {
+    let count = 0
+    if (model.executionHandler?.trim()) count += 1
+    if (model.bizType?.trim()) count += 1
+    if (model.paramSchema?.trim()) count += 1
+    if (model.defaultParams?.trim()) count += 1
+    if (model.description?.trim()) count += 1
+    return count > 0
+      ? t('jobConfigBasic.advancedConfiguredCount', { n: count })
+      : t('jobConfigBasic.advancedDefaultHint')
+  })
 
   // 「现场建子实体」mini drawer 状态。Day 3 calendar,Day 4 window。queue 不开放(运维角色管控)。
   const calendarMiniVisible = ref(false)
@@ -533,8 +667,78 @@
   }
 
   .config-group > .config-full,
-  .config-group > :deep(.el-alert) {
+  .config-group > :deep(.el-alert),
+  .config-group__fields {
     grid-column: 1 / -1;
+  }
+
+  .config-group__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px 20px;
+  }
+
+  .config-group__fields > .config-full {
+    grid-column: 1 / -1;
+  }
+
+  .config-group.is-collapsed {
+    gap: 0;
+  }
+
+  .config-group__toggle {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 6px;
+    margin: -4px -6px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-text-primary);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .config-group__toggle:hover {
+    background: var(--color-bg-subtle);
+  }
+
+  .config-group__toggle:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+
+  .config-group__chevron {
+    color: var(--color-text-tertiary);
+    flex-shrink: 0;
+    transition: transform 0.18s ease;
+  }
+
+  .config-group__chevron.is-open {
+    transform: rotate(90deg);
+    color: var(--color-primary);
+  }
+
+  .config-group__toggle-title {
+    flex-shrink: 0;
+  }
+
+  .config-group__summary {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-xs);
+    font-weight: 400;
+    color: var(--color-text-tertiary);
   }
 
   /* 两列并排时，纯开关项与左侧输入框底边严格齐平 */
@@ -557,7 +761,8 @@
   }
 
   @media (max-width: 640px) {
-    .config-group {
+    .config-group,
+    .config-group__fields {
       grid-template-columns: minmax(0, 1fr);
     }
   }

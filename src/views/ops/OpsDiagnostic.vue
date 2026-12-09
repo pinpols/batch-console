@@ -1,272 +1,286 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <el-button :icon="Refresh" :loading="anyLoading" @click="runAll">
-          {{ t('opsDiagnostic.btnRunAll') }}
-        </el-button>
-      </template>
-    </PageHeader>
-
-    <!-- 还原设计:诊断卡片网格直铺底色,无外层卡片壳 -->
-    <div>
-      <div class="diag-catalog">
-        <article
-          v-for="card in diagCards"
-          :key="card.key"
-          class="diag-card"
-          :class="{ 'is-active': card.expanded, 'is-error': card.error }"
-        >
-          <header class="diag-card__head">
-            <span class="diag-card__icon">
-              <el-icon><component :is="card.icon" /></el-icon>
-            </span>
-            <div class="diag-card__title">
-              <h3>{{ card.title }}</h3>
-              <p>{{ card.desc }}</p>
-            </div>
-          </header>
-
-          <div class="diag-card__meta">
-            <el-tag v-if="card.loading" size="small" effect="plain" type="info">
-              {{ t('opsDiagnostic.statusRunning') }}
-            </el-tag>
-            <el-tag v-else-if="card.error" size="small" effect="plain" type="danger">
-              {{ t('opsDiagnostic.statusFailed') }}
-            </el-tag>
-            <el-tag v-else-if="card.hasData" size="small" effect="plain" type="success">
-              {{ t('opsDiagnostic.statusOk') }}
-            </el-tag>
-            <el-tag v-else size="small" effect="plain" type="info">
-              {{ t('opsDiagnostic.statusIdle') }}
-            </el-tag>
-            <span v-if="card.lastRunAt" class="diag-card__time">
-              {{ t('opsDiagnostic.lastRunAt', { time: card.lastRunAt }) }}
-            </span>
-          </div>
-
-          <footer class="diag-card__action">
-            <el-button
-              v-if="card.hasData"
-              type="primary"
-              plain
-              size="small"
-              :icon="card.expanded ? ArrowUp : ArrowDown"
-              @click="card.expanded = !card.expanded"
-            >
-              {{ card.expanded ? t('opsDiagnostic.btnCollapse') : t('opsDiagnostic.btnExpand') }}
-            </el-button>
-            <el-button
-              type="primary"
-              plain
-              size="small"
-              :icon="Refresh"
-              :loading="card.loading"
-              @click="card.run()"
-            >
-              {{ card.hasData ? t('opsDiagnostic.btnRerun') : t('opsDiagnostic.btnRun') }}
-            </el-button>
-          </footer>
-
-          <el-collapse-transition>
-            <div v-if="card.expanded && card.hasData" class="diag-card__result">
-              <component :is="card.resultRender" />
-            </div>
-          </el-collapse-transition>
-        </article>
-
-        <!-- 补救卡片:危险动作,独立一张,跟诊断卡片视觉区分 -->
-        <article class="diag-card diag-card--danger">
-          <header class="diag-card__head">
-            <span class="diag-card__icon diag-card__icon--danger">
-              <el-icon><Tools /></el-icon>
-            </span>
-            <div class="diag-card__title">
-              <h3>{{ t('opsDiagnostic.cardRemediation') }}</h3>
-              <p>{{ t('opsDiagnostic.descRemediation') }}</p>
-            </div>
-          </header>
-
-          <div class="diag-card__meta">
-            <el-tag size="small" effect="plain" type="danger">
-              {{ t('opsDiagnostic.badgeDanger') }}
-            </el-tag>
-          </div>
-
-          <div class="diag-card__hint">
-            <el-icon><InfoFilled /></el-icon>
-            <span>{{ t('opsDiagnostic.remediationPrereq') }}</span>
-          </div>
-          <footer class="diag-card__action diag-card__action--dual">
-            <el-tooltip
-              :content="cleanupDisableReason || t('opsDiagnostic.cleanupTip')"
-              placement="top"
-            >
-              <span class="diag-card__btn-wrap">
-                <el-button
-                  type="warning"
-                  plain
-                  size="small"
-                  :icon="Delete"
-                  :loading="cleaning"
-                  :disabled="!!cleanupDisableReason || writesFrozen"
-                  v-track-click="t('opsDiagnostic.trackCleanup')"
-                  @click="doCleanup"
-                >
-                  {{ t('opsDiagnostic.btnCleanup') }}
-                </el-button>
-              </span>
-            </el-tooltip>
-            <el-tooltip
-              :content="republishDisableReason || t('opsDiagnostic.republishTip')"
-              placement="top"
-            >
-              <span class="diag-card__btn-wrap">
-                <el-button
-                  type="primary"
-                  plain
-                  size="small"
-                  :icon="Promotion"
-                  :loading="republishing"
-                  :disabled="!!republishDisableReason || writesFrozen"
-                  v-track-click="t('opsDiagnostic.trackRepublish')"
-                  @click="doRepublish"
-                >
-                  {{ t('opsDiagnostic.btnRepublish') }}
-                </el-button>
-              </span>
-            </el-tooltip>
-          </footer>
-        </article>
-
-        <!-- 取证包导出卡片：融入诊断卡片网格，与补救卡片视觉统一 -->
-        <article
-          v-if="canExportForensics"
-          id="forensic-export-card"
-          class="diag-card diag-card--warning forensic-export"
-        >
-          <header class="diag-card__head">
-            <span class="diag-card__icon diag-card__icon--warning">
-              <el-icon><FileArchive /></el-icon>
-            </span>
-            <div class="diag-card__title">
-              <h3>{{ t('opsDiagnostic.forensicTitle') }}</h3>
-              <p>{{ t('opsDiagnostic.forensicDescription') }}</p>
-            </div>
-          </header>
-
-          <div class="diag-card__meta">
-            <el-tag size="small" effect="plain" type="warning">
-              {{ t('opsDiagnostic.forensicAdminOnly') }}
-            </el-tag>
-            <el-tag v-if="tenant.tenantId" size="small" effect="plain" type="info">
-              {{ t('opsDiagnostic.forensicTenant') }}: {{ tenant.tenantId }}
-            </el-tag>
-          </div>
-
-          <div class="diag-card__hint diag-card__hint--warning">
-            <el-icon><Warning /></el-icon>
-            <span>{{ t('opsDiagnostic.forensicSensitiveDataNotice') }}</span>
-          </div>
-
-          <el-form label-position="top" size="small" class="forensic-export__form" @submit.prevent>
-            <el-form-item :label="t('opsDiagnostic.forensicDateFrom')">
-              <el-date-picker
-                v-model="forensicDateFrom"
-                type="date"
-                value-format="YYYY-MM-DD"
-                :placeholder="t('opsDiagnostic.forensicDatePlaceholder')"
-                :disabled="forensicPending || forensicDownloading"
-              />
-            </el-form-item>
-            <el-form-item :label="t('opsDiagnostic.forensicDateTo')">
-              <el-date-picker
-                v-model="forensicDateTo"
-                type="date"
-                value-format="YYYY-MM-DD"
-                :placeholder="t('opsDiagnostic.forensicDatePlaceholder')"
-                :disabled="forensicPending || forensicDownloading"
-              />
-            </el-form-item>
-            <el-form-item
-              class="forensic-export__codes"
-              :label="t('opsDiagnostic.forensicJobCodes')"
-            >
-              <el-input
-                v-model="forensicJobCodeText"
-                type="textarea"
-                :rows="2"
-                :placeholder="t('opsDiagnostic.forensicJobCodesPlaceholder')"
-                :disabled="forensicPending || forensicDownloading"
-              />
-            </el-form-item>
-          </el-form>
-
-          <p v-if="forensicValidationKey" class="forensic-export__validation" role="alert">
-            {{ t(`opsDiagnostic.${forensicValidationKey}`) }}
-          </p>
-          <el-alert
-            v-if="forensicErrorKey"
-            class="forensic-export__error"
-            type="error"
-            :closable="false"
-            show-icon
-            :title="t(`opsDiagnostic.${forensicErrorKey}`)"
+    <div class="workspace-card workspace-card--flat-body">
+      <div class="workspace-card__bar">
+        <div class="workspace-card__bar-left">
+          <StatusSegment
+            :model-value="diagStatusFilter"
+            :items="diagStatusItems"
+            :aria-label="t('common.status')"
+            @update:model-value="onDiagStatusFilterChange"
           />
+        </div>
+        <div class="workspace-card__bar-right">
+          <el-button :icon="Refresh" :loading="anyLoading" @click="runAll">
+            {{ t('opsDiagnostic.btnRunAll') }}
+          </el-button>
+        </div>
+      </div>
 
-          <footer class="diag-card__action forensic-export__actions">
-            <el-button
-              type="warning"
-              plain
-              size="small"
-              :icon="FileArchive"
-              :loading="forensicPending"
-              :disabled="
-                writesFrozen || !tenant.tenantId || !!forensicValidationKey || forensicDownloading
-              "
-              @click="submitForensicExport"
-            >
-              {{ t('opsDiagnostic.forensicCreate') }}
-            </el-button>
-            <el-button
-              v-if="forensicExport"
-              type="primary"
-              plain
-              size="small"
-              :icon="Download"
-              :loading="forensicDownloading"
-              :disabled="forensicExport.status !== 'COMPLETED' || !forensicExport.sha256"
-              @click="downloadForensicBundle"
-            >
-              {{ t('opsDiagnostic.forensicDownload') }}
-            </el-button>
-          </footer>
+      <div class="workspace-card__body">
+        <div class="diag-catalog">
+          <article
+            v-for="card in visibleDiagCards"
+            :key="card.key"
+            class="diag-card"
+            :class="{ 'is-active': card.expanded, 'is-error': card.error }"
+          >
+            <header class="diag-card__head">
+              <span class="diag-card__icon">
+                <el-icon><component :is="card.icon" /></el-icon>
+              </span>
+              <div class="diag-card__title">
+                <h3>{{ card.title }}</h3>
+                <p>{{ card.desc }}</p>
+              </div>
+            </header>
 
-          <div v-if="forensicExport" class="diag-card__result forensic-export__result">
-            <table class="diag-mini-table">
-              <tbody>
-                <tr>
-                  <th>{{ t('opsDiagnostic.forensicExportId') }}</th>
-                  <td class="mono">{{ forensicExport.exportId }}</td>
-                </tr>
-                <tr>
-                  <th>{{ t('opsDiagnostic.forensicStatus') }}</th>
-                  <td>{{ forensicStatusLabel }}</td>
-                </tr>
-                <tr>
-                  <th>{{ t('opsDiagnostic.forensicFileSize') }}</th>
-                  <td class="num">{{ forensicSizeText }}</td>
-                </tr>
-                <tr>
-                  <th>{{ t('opsDiagnostic.forensicSha256') }}</th>
-                  <td>
-                    <code>{{ forensicExport.sha256 || '—' }}</code>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </article>
+            <div class="diag-card__meta">
+              <el-tag v-if="card.loading" size="small" effect="plain" type="info">
+                {{ t('opsDiagnostic.statusRunning') }}
+              </el-tag>
+              <el-tag v-else-if="card.error" size="small" effect="plain" type="danger">
+                {{ t('opsDiagnostic.statusFailed') }}
+              </el-tag>
+              <el-tag v-else-if="card.hasData" size="small" effect="plain" type="success">
+                {{ t('opsDiagnostic.statusOk') }}
+              </el-tag>
+              <el-tag v-else size="small" effect="plain" type="info">
+                {{ t('opsDiagnostic.statusIdle') }}
+              </el-tag>
+              <span v-if="card.lastRunAt" class="diag-card__time">
+                {{ t('opsDiagnostic.lastRunAt', { time: card.lastRunAt }) }}
+              </span>
+            </div>
+
+            <footer class="diag-card__action">
+              <el-button
+                v-if="card.hasData"
+                type="primary"
+                plain
+                size="small"
+                :icon="card.expanded ? ArrowUp : ArrowDown"
+                @click="card.expanded = !card.expanded"
+              >
+                {{ card.expanded ? t('opsDiagnostic.btnCollapse') : t('opsDiagnostic.btnExpand') }}
+              </el-button>
+              <el-button
+                type="primary"
+                plain
+                size="small"
+                :icon="Refresh"
+                :loading="card.loading"
+                @click="card.run()"
+              >
+                {{ card.hasData ? t('opsDiagnostic.btnRerun') : t('opsDiagnostic.btnRun') }}
+              </el-button>
+            </footer>
+
+            <el-collapse-transition>
+              <div v-if="card.expanded && card.hasData" class="diag-card__result">
+                <component :is="card.resultRender" />
+              </div>
+            </el-collapse-transition>
+          </article>
+
+          <!-- 补救卡片:危险动作,独立一张,跟诊断卡片视觉区分 -->
+          <article class="diag-card diag-card--danger">
+            <header class="diag-card__head">
+              <span class="diag-card__icon diag-card__icon--danger">
+                <el-icon><Tools /></el-icon>
+              </span>
+              <div class="diag-card__title">
+                <h3>{{ t('opsDiagnostic.cardRemediation') }}</h3>
+                <p>{{ t('opsDiagnostic.descRemediation') }}</p>
+              </div>
+            </header>
+
+            <div class="diag-card__meta">
+              <el-tag size="small" effect="plain" type="danger">
+                {{ t('opsDiagnostic.badgeDanger') }}
+              </el-tag>
+            </div>
+
+            <div class="diag-card__hint">
+              <el-icon><InfoFilled /></el-icon>
+              <span>{{ t('opsDiagnostic.remediationPrereq') }}</span>
+            </div>
+            <footer class="diag-card__action diag-card__action--dual">
+              <el-tooltip
+                :content="cleanupDisableReason || t('opsDiagnostic.cleanupTip')"
+                placement="top"
+              >
+                <span class="diag-card__btn-wrap">
+                  <el-button
+                    type="warning"
+                    plain
+                    size="small"
+                    :icon="Delete"
+                    :loading="cleaning"
+                    :disabled="!!cleanupDisableReason || writesFrozen"
+                    v-track-click="t('opsDiagnostic.trackCleanup')"
+                    @click="doCleanup"
+                  >
+                    {{ t('opsDiagnostic.btnCleanup') }}
+                  </el-button>
+                </span>
+              </el-tooltip>
+              <el-tooltip
+                :content="republishDisableReason || t('opsDiagnostic.republishTip')"
+                placement="top"
+              >
+                <span class="diag-card__btn-wrap">
+                  <el-button
+                    type="primary"
+                    plain
+                    size="small"
+                    :icon="Promotion"
+                    :loading="republishing"
+                    :disabled="!!republishDisableReason || writesFrozen"
+                    v-track-click="t('opsDiagnostic.trackRepublish')"
+                    @click="doRepublish"
+                  >
+                    {{ t('opsDiagnostic.btnRepublish') }}
+                  </el-button>
+                </span>
+              </el-tooltip>
+            </footer>
+          </article>
+
+          <!-- 取证包导出卡片：融入诊断卡片网格，与补救卡片视觉统一 -->
+          <article
+            v-if="canExportForensics"
+            id="forensic-export-card"
+            class="diag-card diag-card--warning forensic-export"
+          >
+            <header class="diag-card__head">
+              <span class="diag-card__icon diag-card__icon--warning">
+                <el-icon><FileArchive /></el-icon>
+              </span>
+              <div class="diag-card__title">
+                <h3>{{ t('opsDiagnostic.forensicTitle') }}</h3>
+                <p>{{ t('opsDiagnostic.forensicDescription') }}</p>
+              </div>
+            </header>
+
+            <div class="diag-card__meta">
+              <el-tag size="small" effect="plain" type="warning">
+                {{ t('opsDiagnostic.forensicAdminOnly') }}
+              </el-tag>
+              <el-tag v-if="tenant.tenantId" size="small" effect="plain" type="info">
+                {{ t('opsDiagnostic.forensicTenant') }}: {{ tenant.tenantId }}
+              </el-tag>
+            </div>
+
+            <div class="diag-card__hint diag-card__hint--warning">
+              <el-icon><Warning /></el-icon>
+              <span>{{ t('opsDiagnostic.forensicSensitiveDataNotice') }}</span>
+            </div>
+
+            <el-form
+              label-position="top"
+              size="small"
+              class="forensic-export__form"
+              @submit.prevent
+            >
+              <el-form-item :label="t('opsDiagnostic.forensicDateFrom')">
+                <el-date-picker
+                  v-model="forensicDateFrom"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  :placeholder="t('opsDiagnostic.forensicDatePlaceholder')"
+                  :disabled="forensicPending || forensicDownloading"
+                />
+              </el-form-item>
+              <el-form-item :label="t('opsDiagnostic.forensicDateTo')">
+                <el-date-picker
+                  v-model="forensicDateTo"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  :placeholder="t('opsDiagnostic.forensicDatePlaceholder')"
+                  :disabled="forensicPending || forensicDownloading"
+                />
+              </el-form-item>
+              <el-form-item
+                class="forensic-export__codes"
+                :label="t('opsDiagnostic.forensicJobCodes')"
+              >
+                <el-input
+                  v-model="forensicJobCodeText"
+                  type="textarea"
+                  :rows="1"
+                  :placeholder="t('opsDiagnostic.forensicJobCodesPlaceholder')"
+                  :disabled="forensicPending || forensicDownloading"
+                />
+              </el-form-item>
+            </el-form>
+
+            <p v-if="forensicValidationKey" class="forensic-export__validation" role="alert">
+              {{ t(`opsDiagnostic.${forensicValidationKey}`) }}
+            </p>
+            <el-alert
+              v-if="forensicErrorKey"
+              class="forensic-export__error"
+              type="error"
+              :closable="false"
+              show-icon
+              :title="t(`opsDiagnostic.${forensicErrorKey}`)"
+            />
+
+            <footer class="diag-card__action forensic-export__actions">
+              <el-button
+                type="warning"
+                plain
+                size="small"
+                :icon="FileArchive"
+                :loading="forensicPending"
+                :disabled="
+                  writesFrozen || !tenant.tenantId || !!forensicValidationKey || forensicDownloading
+                "
+                @click="submitForensicExport"
+              >
+                {{ t('opsDiagnostic.forensicCreate') }}
+              </el-button>
+              <el-button
+                v-if="forensicExport"
+                type="primary"
+                plain
+                size="small"
+                :icon="Download"
+                :loading="forensicDownloading"
+                :disabled="forensicExport.status !== 'COMPLETED' || !forensicExport.sha256"
+                @click="downloadForensicBundle"
+              >
+                {{ t('opsDiagnostic.forensicDownload') }}
+              </el-button>
+            </footer>
+
+            <div v-if="forensicExport" class="diag-card__result forensic-export__result">
+              <table class="diag-mini-table">
+                <tbody>
+                  <tr>
+                    <th>{{ t('opsDiagnostic.forensicExportId') }}</th>
+                    <td class="mono">{{ forensicExport.exportId }}</td>
+                  </tr>
+                  <tr>
+                    <th>{{ t('opsDiagnostic.forensicStatus') }}</th>
+                    <td>{{ forensicStatusLabel }}</td>
+                  </tr>
+                  <tr>
+                    <th>{{ t('opsDiagnostic.forensicFileSize') }}</th>
+                    <td class="num">{{ forensicSizeText }}</td>
+                  </tr>
+                  <tr>
+                    <th>{{ t('opsDiagnostic.forensicSha256') }}</th>
+                    <td>
+                      <code>{{ forensicExport.sha256 || '—' }}</code>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
       </div>
     </div>
   </PageContainer>
@@ -289,6 +303,7 @@
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { confirmDanger } from '@/composables/useDangerConfirm'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import {
     ChevronDown as ArrowDown,
     ChevronUp as ArrowUp,
@@ -327,7 +342,6 @@
     type ForensicExportResponse,
   } from '@/api/forensic'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import { fmtClockTime } from '@/utils/datetime'
   import { createOpsDiagnosticSummaries } from './opsDiagnosticPresentation'
@@ -618,7 +632,7 @@
     return rows.slice(0, KV_ROW_LIMIT)
   }
 
-  // 渲染助手:摘要 + 键值网格 + 可展开的原始 JSON(原始数据默认收起,避免卡片里铺满 JSON)
+  // 渲染助手:卡片直接露出核心摘要,字段键值明细与原始 JSON 收纳进折叠区,避免 7 张卡把首屏撑成超长滚动墙
   function renderJsonWithSummary(summarizer: (data: unknown) => string) {
     return (data: unknown) => {
       const safeSummary = purifyHtml(summarizer(data))
@@ -628,19 +642,21 @@
             'dl',
             { class: 'diag-kv' },
             rows.flatMap((row) => [
-              h('dt', { key: `k-${row.key}` }, row.key),
-              h('dd', { key: `v-${row.key}` }, row.value),
+              h('dt', { key: `k-${row.key}`, title: row.key }, row.key),
+              h('dd', { key: `v-${row.key}`, title: row.value }, row.value),
             ]),
           )
         : null
-      const raw = h('details', { class: 'diag-raw' }, [
-        h('summary', null, t('opsDiagnostic.rawData')),
-        h(JsonPreview, { data }),
-      ])
+      const summaryLabel = rows.length
+        ? `${t('opsDiagnostic.rawData')} (${rows.length})`
+        : t('opsDiagnostic.rawData')
+      const detailsChildren = [h('summary', null, summaryLabel)]
+      if (grid) detailsChildren.push(grid)
+      detailsChildren.push(h(JsonPreview, { data }))
+      const details = h('details', { class: 'diag-raw' }, detailsChildren)
       return h('div', { class: 'diag-structured' }, [
         h('p', { class: 'diag-summary', innerHTML: safeSummary }),
-        grid ?? h(JsonPreview, { data }),
-        grid ? raw : null,
+        details,
       ])
     }
   }
@@ -784,6 +800,40 @@
     cardTerminalChildren,
     cardShedLock,
   ])
+
+  type DiagStatusFilter = 'ALL' | 'OK' | 'FAILED' | 'IDLE'
+  const diagStatusFilter = ref<DiagStatusFilter>('ALL')
+  const diagStatusItems = computed<StatusSegmentItem[]>(() => {
+    const okCount = diagCards.value.filter((c) => !c.loading && !c.error && c.hasData).length
+    const failedCount = diagCards.value.filter((c) => !c.loading && Boolean(c.error)).length
+    const idleCount = diagCards.value.filter((c) => !c.loading && !c.error && !c.hasData).length
+    return [
+      { value: 'ALL', label: t('common.all'), count: diagCards.value.length, tone: 'neutral' },
+      { value: 'OK', label: t('opsDiagnostic.statusOk'), count: okCount, tone: 'success' },
+      {
+        value: 'FAILED',
+        label: t('opsDiagnostic.statusFailed'),
+        count: failedCount,
+        tone: 'danger',
+      },
+      { value: 'IDLE', label: t('opsDiagnostic.statusIdle'), count: idleCount, tone: 'muted' },
+    ]
+  })
+  const visibleDiagCards = computed(() => {
+    if (diagStatusFilter.value === 'OK') {
+      return diagCards.value.filter((c) => !c.loading && !c.error && c.hasData)
+    }
+    if (diagStatusFilter.value === 'FAILED') {
+      return diagCards.value.filter((c) => !c.loading && Boolean(c.error))
+    }
+    if (diagStatusFilter.value === 'IDLE') {
+      return diagCards.value.filter((c) => !c.loading && !c.error && !c.hasData)
+    }
+    return diagCards.value
+  })
+  function onDiagStatusFilterChange(next: string) {
+    diagStatusFilter.value = next as DiagStatusFilter
+  }
 
   let tenantRevision = 0
   watch(

@@ -1,16 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <el-button v-if="canMutateConfig" type="primary" :icon="Upload" @click="openUploadDialog">
-          {{ t('fileList.uploadAction') }}
-        </el-button>
-        <el-button @click="$router.push('/files/arrival-groups')">
-          {{ t('fileList.arrivalGroupsAction') }}
-        </el-button>
-      </template>
-    </PageHeader>
-
+    <TraceReturnBar />
     <FileSummaryCards
       :summary="summary"
       :active-summary-key="activeSummaryKey"
@@ -18,267 +8,224 @@
       @status="applyStatusFilter"
     />
 
-    <SectionCard>
-      <ProTable
-        :data="rows"
-        :loading="tableBlocking"
-        :total="total"
-        pagination-mode="cursor"
-        :has-more="fileHasMore"
-        :has-prev="fileCursorStack.length > 0"
-        column-config-id="file-list"
-        :column-defs="columnDefs"
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        @change="resetFileCursorAndLoad"
-        @cursor-next="nextFilePage"
-        @cursor-prev="prevFilePage"
-        :error="loadError"
-        :on-retry="load"
-      >
-        <template #query>
-          <ListPageQueryBar
-            :model="filters"
-            :filter-busy="filterBusy"
-            :refresh-busy="loading"
-            :advanced-active="advancedFilterCount"
-            @search="onSearch"
-            @reset="reset"
-            @refresh="() => runRefresh(load)"
-          >
-            <el-form-item :label="t('fileList.fileName')">
-              <el-input
-                class="query-w-220"
-                v-model="filters.fileName"
-                clearable
-                :placeholder="t('fileList.fileNamePlaceholder')"
-              />
-            </el-form-item>
-            <el-form-item :label="t('fileList.bizDate')">
-              <DateRangePresetPicker v-model="bizDateRange" type="daterange" default-preset="7d" />
-            </el-form-item>
-            <el-form-item :label="t('fileList.bizType')">
-              <MetaSelect
-                class="query-w-140"
-                v-model="filters.bizType"
-                clearable
-                filterable
-                :placeholder="t('fileList.bizTypePlaceholder')"
-                :options="bizTypeOptions"
-              />
-            </el-form-item>
-            <el-form-item :label="t('fileList.statusLabel')">
-              <MetaSelect
-                class="query-w-140"
-                v-model="filters.fileStatus"
-                clearable
-                filterable
-                enum-key="fileStatus"
-                :placeholder="t('fileList.statusPlaceholder')"
-                :options="fileStatusSelectOptions"
-              />
-            </el-form-item>
-            <!-- 精确 ID 类条件收入"更多筛选"，主筛选条保持单行；带 ?fileId= / ?traceId= 深链进入时自动展开 -->
-            <template #advanced>
-              <el-form-item :label="t('fileList.fileId')">
+    <SectionCard class="workspace-card">
+      <div class="workspace-card__bar">
+        <div class="workspace-card__bar-left">
+          <StatusSegment
+            :model-value="dateRangeSegmentValue"
+            :items="dateRangeSegmentItems"
+            :aria-label="t('fileList.bizDate')"
+            @update:model-value="onDateRangeSegmentChange"
+          />
+        </div>
+        <div class="workspace-card__bar-right">
+          <el-button @click="arrivalGroupsVisible = true">
+            {{ t('fileList.arrivalGroupsAction') }}
+          </el-button>
+          <el-button v-if="canMutateConfig" type="primary" :icon="Upload" @click="openUploadDialog">
+            {{ t('fileList.uploadAction') }}
+          </el-button>
+        </div>
+      </div>
+
+      <div class="workspace-card__body">
+        <ProTable
+          :data="rows"
+          :loading="tableBlocking"
+          :total="total"
+          pagination-mode="cursor"
+          :has-more="fileHasMore"
+          :has-prev="fileCursorStack.length > 0"
+          column-config-id="file-list"
+          :column-defs="columnDefs"
+          auto-fill-height
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          @change="resetFileCursorAndLoad"
+          @cursor-next="nextFilePage"
+          @cursor-prev="prevFilePage"
+          :error="loadError"
+          :on-retry="load"
+        >
+          <template #query>
+            <ListPageQueryBar
+              :model="filters"
+              :filter-busy="filterBusy"
+              :refresh-busy="loading"
+              @search="onSearch"
+              @reset="reset"
+              @refresh="() => runRefresh(load)"
+            >
+              <el-form-item :label="t('fileList.fileName')">
                 <el-input
-                  class="query-w-180"
-                  v-model="filters.fileId"
+                  class="query-w-140"
+                  v-model="filters.fileName"
                   clearable
-                  :placeholder="t('fileList.fileIdPlaceholder')"
+                  :placeholder="t('fileList.fileNamePlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('fileList.bizDate')">
+                <DateRangePresetPicker
+                  v-model="bizDateRange"
+                  type="daterange"
+                  default-preset="7d"
+                  hide-preset-select
+                />
+              </el-form-item>
+              <el-form-item :label="t('fileList.bizType')">
+                <MetaSelect
+                  class="query-w-140"
+                  v-model="filters.bizType"
+                  clearable
+                  filterable
+                  :placeholder="t('fileList.bizTypePlaceholder')"
+                  :options="bizTypeOptions"
+                />
+              </el-form-item>
+              <el-form-item :label="t('fileList.statusLabel')">
+                <MetaSelect
+                  class="query-w-120"
+                  v-model="filters.fileStatus"
+                  clearable
+                  filterable
+                  enum-key="fileStatus"
+                  :placeholder="t('fileList.statusPlaceholder')"
+                  :options="fileStatusSelectOptions"
                 />
               </el-form-item>
               <el-form-item :label="t('fileList.trace')">
                 <TraceIdInput
-                  class="query-w-320"
+                  class="query-w-140"
                   v-model="filters.traceId"
                   :go-to="false"
                   :placeholder="t('fileList.tracePlaceholder')"
                 />
               </el-form-item>
-            </template>
-          </ListPageQueryBar>
-        </template>
+            </ListPageQueryBar>
+          </template>
 
-        <template #empty>
-          <ListEmptyState
-            :filtered="hasListFilters"
-            @reset="reset"
-            :title="t('fileList.emptyTitle')"
-            :description="t('fileList.emptyDescription')"
-            :action-text="t('fileList.emptyGoTemplates')"
-            action-to="/files/templates"
-          />
-        </template>
+          <template #empty>
+            <ListEmptyState
+              :filtered="hasListFilters"
+              @reset="reset"
+              :title="t('fileList.emptyTitle')"
+              :description="t('fileList.emptyDescription')"
+              :action-text="t('fileList.emptyGoTemplates')"
+              action-to="/files/templates"
+            />
+          </template>
 
-        <template #default="{ isColVisible }">
-          <el-table-column v-if="isColVisible('id')" prop="id" label="ID" width="90" />
-          <!-- 照设计 dump 列序:文件名 / 渠道(→业务类型) / 大小(后端无,缺) / 状态 / 到达时间 / 操作 -->
-          <!-- 文件名 = mono 强调色可点(点击开详情抽屉,对应 dump scpn accent + cursor:pointer) -->
-          <el-table-column
-            v-if="isColVisible('fileName')"
-            prop="fileName"
-            :label="t('fileList.fileName')"
-            min-width="320"
-          >
-            <template #default="{ row }">
-              <span class="file-list-value">
-                <span
-                  class="cell-link file-name-link"
-                  role="link"
-                  tabindex="0"
-                  @click="openDetail(row as ConsoleFileRecordResponse)"
-                  @keydown.enter="openDetail(row as ConsoleFileRecordResponse)"
-                >
-                  {{ row.fileName }}
+          <template #default="{ isColVisible }">
+            <el-table-column v-if="isColVisible('id')" prop="id" label="ID" width="90" />
+            <!-- 照设计 dump 列序:文件名 / 渠道(→业务类型) / 大小(后端无,缺) / 状态 / 到达时间 / 操作 -->
+            <!-- 文件名 = mono 强调色可点(点击开详情抽屉,对应 dump scpn accent + cursor:pointer) -->
+            <el-table-column
+              v-if="isColVisible('fileName')"
+              prop="fileName"
+              :label="t('fileList.fileName')"
+              min-width="240"
+            >
+              <template #default="{ row }">
+                <span class="file-list-value">
+                  <span
+                    class="cell-link file-name-link"
+                    role="link"
+                    tabindex="0"
+                    @click="openDetail(row as ConsoleFileRecordResponse)"
+                    @keydown.enter="openDetail(row as ConsoleFileRecordResponse)"
+                  >
+                    {{ row.fileName }}
+                  </span>
+                  <CopyableText v-if="row.fileName" :text="row.fileName" icon-only />
                 </span>
-                <CopyableText v-if="row.fileName" :text="row.fileName" icon-only />
-              </span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('bizType')"
-            prop="bizType"
-            :label="t('fileList.bizType')"
-            width="140"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.bizType" :text="row.bizType" />
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('bizDate')"
-            prop="bizDate"
-            :label="t('fileList.bizDate')"
-            width="110"
-          >
-            <template #default="{ row }">
-              <span class="cell-mono">{{ row.bizDate }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="fileStatus" :label="t('fileList.statusLabel')" width="120">
-            <template #default="{ row }">
-              <StatusTag :value="String(row.fileStatus ?? '')" category="file" />
-            </template>
-          </el-table-column>
-          <!-- 到达时间(file_record.createdAt = 文件登记/到达时刻;dump 列名「到达时间」) -->
-          <DatetimeColumn
-            v-if="isColVisible('createdAt')"
-            prop="createdAt"
-            :label="t('fileList.colArrivedAt')"
-            width="160"
-          />
-          <el-table-column
-            v-if="isColVisible('traceId')"
-            prop="traceId"
-            :label="t('fileList.trace')"
-            width="200"
-          >
-            <template #default="{ row }">
-              <span v-if="row.traceId" class="file-list-value">
-                <router-link class="cell-link" :to="`/observability/trace?traceId=${row.traceId}`">
-                  {{ row.traceId }}
-                </router-link>
-                <CopyableText :text="row.traceId" icon-only />
-              </span>
-              <span v-else class="cell-empty">—</span>
-            </template>
-          </el-table-column>
-          <!-- 照设计 dump:行内仅 1 个主操作「下载」+「⋯」更多;详情走文件名链接,低频操作全收进更多 -->
-          <el-table-column
-            :label="t('fileList.colActions')"
-            width="170"
-            align="right"
-            fixed="right"
-          >
-            <template #default="{ row }">
-              <RowActions
-                :actions="rowActions(row as ConsoleFileRecordResponse)"
-                :inline-limit="1"
-              />
-            </template>
-          </el-table-column>
-        </template>
-      </ProTable>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('bizType')"
+              prop="bizType"
+              :label="t('fileList.bizType')"
+              min-width="180"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.bizType" :text="row.bizType" />
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('bizDate')"
+              prop="bizDate"
+              :label="t('fileList.bizDate')"
+              width="110"
+              align="center"
+            >
+              <template #default="{ row }">
+                <span class="cell-mono">{{ row.bizDate }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              prop="fileStatus"
+              :label="t('fileList.statusLabel')"
+              width="104"
+              align="center"
+            >
+              <template #default="{ row }">
+                <StatusTag :value="String(row.fileStatus ?? '')" category="file" />
+              </template>
+            </el-table-column>
+            <!-- 到达时间(file_record.createdAt = 文件登记/到达时刻;dump 列名「到达时间」) -->
+            <DatetimeColumn
+              v-if="isColVisible('createdAt')"
+              prop="createdAt"
+              :label="t('fileList.colArrivedAt')"
+              width="174"
+            />
+            <el-table-column
+              v-if="isColVisible('traceId')"
+              prop="traceId"
+              :label="t('fileList.trace')"
+              width="200"
+            >
+              <template #default="{ row }">
+                <span v-if="row.traceId" class="file-list-value">
+                  <router-link
+                    class="cell-link"
+                    :to="`/observability/trace?traceId=${row.traceId}`"
+                  >
+                    {{ row.traceId }}
+                  </router-link>
+                  <CopyableText :text="row.traceId" icon-only />
+                </span>
+                <span v-else class="cell-empty">—</span>
+              </template>
+            </el-table-column>
+            <!-- 统一遵循 RowActions 折叠规则：3 个及以下平铺，超过 3 个直显 2 项并折叠其余 -->
+            <el-table-column
+              :label="t('fileList.colActions')"
+              width="224"
+              align="right"
+              fixed="right"
+            >
+              <template #default="{ row }">
+                <RowActions :actions="rowActions(row as ConsoleFileRecordResponse)" />
+              </template>
+            </el-table-column>
+          </template>
+        </ProTable>
+      </div>
     </SectionCard>
 
     <FileDetailDrawer v-model:visible="detailVisible" :detail="detail" :is-mobile="isMobile" />
+    <ArrivalGroupDrawer v-model:visible="arrivalGroupsVisible" @changed="refreshListAndSummary" />
+    <FileAuditDialog v-model:visible="auditVisible" :rows="auditRows" :loading="loading" />
 
-    <el-dialog
-      v-model="auditVisible"
-      :title="t('fileList.auditTitle')"
-      width="min(800px, calc(100vw - 32px))"
-    >
-      <el-table
-        v-loading="loading"
-        :data="pagedAuditRows.records"
-        border
-        size="small"
-        height="420"
-        :empty-text="t('fileList.auditEmpty')"
-        highlight-current-row
-        class="console-table"
-      >
-        <DatetimeColumn prop="createdAt" :label="t('fileList.auditTime')" width="160" />
-        <el-table-column
-          prop="operationType"
-          :label="t('fileList.auditOperationType')"
-          width="120"
-        />
-        <el-table-column
-          prop="operationResult"
-          :label="t('fileList.auditOperationResult')"
-          width="120"
-        />
-        <el-table-column prop="operatorType" :label="t('fileList.auditOperatorType')" width="110" />
-        <el-table-column prop="operatorId" :label="t('fileList.auditOperatorId')" width="120">
-          <template #default="{ row }">
-            <CopyableText v-if="row.operatorId" :text="String(row.operatorId)" :copyable="false" />
-            <span v-else>{{ row.operatorId }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="traceId" :label="t('fileList.trace')" min-width="150">
-          <template #default="{ row }">
-            <span v-if="row.traceId" class="file-list-value">
-              <router-link class="cell-link" :to="`/observability/trace?traceId=${row.traceId}`">
-                {{ row.traceId }}
-              </router-link>
-              <CopyableText :text="row.traceId" icon-only />
-            </span>
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="evidenceRef" :label="t('fileList.auditEvidence')" width="140">
-          <template #default="{ row }">
-            <CopyableText v-if="row.evidenceRef" :text="row.evidenceRef" :copyable="false" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="detailSummary"
-          :label="t('fileList.auditDetailSummary')"
-          min-width="180"
-        >
-          <template #default="{ row }">
-            <JsonPreviewPopover :data="row.detailSummary" />
-          </template>
-        </el-table-column>
-      </el-table>
-      <TablePagerBar
-        :page="auditPage"
-        :page-size="auditPageSize"
-        :total="pagedAuditRows.total"
-        @update:page="setAuditPage"
-        @update:page-size="onAuditPageSize"
-      />
-    </el-dialog>
-
-    <el-dialog
-      v-model="uploadDialogVisible"
+    <FormDialog
+      v-model:visible="uploadDialogVisible"
       :title="t('fileList.uploadTitle')"
-      width="min(620px, calc(100vw - 32px))"
-      :close-on-click-modal="!uploading"
-      :close-on-press-escape="!uploading"
-      :show-close="!uploading"
+      size="md"
+      :saving="uploading"
+      :cancel-text="t('common.close')"
+      :submit-text="t('fileList.uploadSubmit')"
+      :submit-disabled="!canSubmitManualUpload"
+      @submit="submitManualUpload"
     >
       <el-alert
         :title="t('fileList.uploadScope', { tenant: uploadTenantId || tenant.tenantId })"
@@ -453,27 +400,16 @@
       <p v-else-if="uploadStageKey" class="file-upload-stage" role="status">
         {{ t(`fileList.${uploadStageKey}`) }}
       </p>
-      <template #footer>
-        <el-button :disabled="uploading" @click="uploadDialogVisible = false">
-          {{ t('common.close') }}
-        </el-button>
-        <el-button
-          type="primary"
-          :icon="Upload"
-          :loading="uploading"
-          :disabled="!canSubmitManualUpload"
-          @click="submitManualUpload"
-        >
-          {{ t('fileList.uploadSubmit') }}
-        </el-button>
-      </template>
-    </el-dialog>
+    </FormDialog>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
   import FileDetailDrawer from './components/FileDetailDrawer.vue'
-  import { computed, reactive, ref, watch } from 'vue'
+  import ArrivalGroupDrawer from './components/ArrivalGroupDrawer.vue'
+  import FileAuditDialog from './components/FileAuditDialog.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
+  import { computed, onActivated, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { FileText, Upload, X } from '@lucide/vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
@@ -482,7 +418,6 @@
   const { t } = useI18n({ useScope: 'global' })
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
-  import { toPageResult } from '@/api/adapters'
   import { fileApi } from '@/api/file'
   import { queryFileChannels } from '@/api/fileChannelsQuery'
   import { downloadBlob } from '@/utils/download'
@@ -494,20 +429,18 @@
 
   const route = useRoute()
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
-  import TablePagerBar from '@/components/table/TablePagerBar.vue'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import FileSummaryCards from './components/FileSummaryCards.vue'
   import { validateUploadSession } from './manualUploadSession'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
-  import JsonPreviewPopover from '@/components/common/JsonPreviewPopover.vue'
   import DateRangePresetPicker from '@/components/common/DateRangePresetPicker.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
@@ -809,10 +742,7 @@
       if (!persisted) throw new Error('uploaded file record was not visible after confirmation')
       uploadResult.value = persisted
       uploadStageKey.value = binding ? 'uploadStageGroupComplete' : 'uploadStageComplete'
-      if (tenantId === tenant.tenantId) {
-        void load().catch(() => undefined)
-        void loadSummary()
-      }
+      if (tenantId === tenant.tenantId) refreshListAndSummary()
     } catch {
       uploadStageKey.value = ''
       if (fileId == null) uploadErrorKey.value = 'uploadSessionUnknown'
@@ -847,11 +777,10 @@
   const fileCursorStack = ref<(string | null)[]>([])
   const fileHasMore = ref(false)
   const detailVisible = ref(false)
+  const arrivalGroupsVisible = ref(false)
   const auditVisible = ref(false)
   const detail = ref<ConsoleFileRecordDetailResponse | null>(null)
   const auditRows = ref<ConsoleAuditLogResponse[]>([])
-  const auditPage = ref(1)
-  const auditPageSize = ref(15)
   // 列表筛选默认锚到「近 7 天 + 全部状态」:文件 bizDate 多为 T-1 及更早,默认只看
   // "今天单日"(start==end)常空屏(当天尚无文件到达时尤甚)。近 7 天更贴合运维诉求;
   // 需精确单日用户自行收窄。
@@ -860,6 +789,36 @@
   }
   const initialBizRange = recentRange()
   const bizDateRange = ref<[string, string] | null>(initialBizRange)
+  const dateRangeSegmentValue = computed(() => {
+    const r = bizDateRange.value
+    if (!r || !r[0] || !r[1]) return 'all'
+    const today = todayBusinessDate()
+    if (r[0] === today && r[1] === today) return 'today'
+    const r7 = recentRange(7)
+    if (r[0] === r7[0] && r[1] === r7[1]) return '7d'
+    const r30 = recentRange(30)
+    if (r[0] === r30[0] && r[1] === r30[1]) return '30d'
+    return 'custom'
+  })
+  const dateRangeSegmentItems = computed<StatusSegmentItem[]>(() => [
+    { value: 'today', label: t('dateRangePicker.today'), tone: 'info' },
+    { value: '7d', label: t('dateRangePicker.last7d'), tone: 'neutral' },
+    { value: '30d', label: t('dateRangePicker.last30d'), tone: 'neutral' },
+    { value: 'all', label: t('common.all'), tone: 'muted' },
+  ])
+  function onDateRangeSegmentChange(next: string) {
+    if (next === 'today') {
+      const today = todayBusinessDate()
+      bizDateRange.value = [today, today]
+    } else if (next === '7d') {
+      bizDateRange.value = recentRange(7)
+    } else if (next === '30d') {
+      bizDateRange.value = recentRange(30)
+    } else {
+      bizDateRange.value = null
+    }
+    void onSearch()
+  }
   // 接受深链 ?fileId=xxx / ?traceId=xxx 跳入,自动套用筛选
   const initialFileId = (route.query.fileId as string) || ''
   const initialTraceId = (route.query.traceId as string) || ''
@@ -874,11 +833,7 @@
     endDate: initialBizRange[1],
     arrivalToday: false,
   })
-  const advancedFilterCount = computed(
-    () => (filters.fileId.trim() ? 1 : 0) + (filters.traceId.trim() ? 1 : 0),
-  )
-
-  // 行操作:1 主 + 4 次,折进"更多"避免一行 5 个 plain 按钮
+  // 行操作:可写角色 5 项按 RowActions 规则直显 2 项 + 3 项折进“更多”；只读角色 3 项直接平铺
   function rowActions(row: ConsoleFileRecordResponse): RowAction[] {
     const actions: RowAction[] = [
       {
@@ -989,19 +944,6 @@
     })
   }
 
-  const pagedAuditRows = computed(() =>
-    toPageResult(auditRows.value, auditPage.value, auditPageSize.value),
-  )
-
-  function setAuditPage(p: number) {
-    auditPage.value = p
-  }
-
-  function onAuditPageSize(s: number) {
-    auditPageSize.value = s
-    auditPage.value = 1
-  }
-
   async function load() {
     loading.value = true
     loadError.value = null
@@ -1106,17 +1048,15 @@
     detailVisible.value = true
   }
 
+  function refreshListAndSummary() {
+    void load().catch(() => undefined)
+    void loadSummary()
+  }
+
   async function openAudit(row: ConsoleFileRecordResponse) {
-    auditPage.value = 1
     auditRows.value = await fileApi.audit(row.id, row.tenantId ?? tenant.tenantId)
     auditVisible.value = true
   }
-
-  watch([auditRows, auditPageSize], () => {
-    const total = auditRows.value.length
-    const max = Math.max(1, Math.ceil(total / auditPageSize.value) || 1)
-    if (auditPage.value > max) auditPage.value = max
-  })
 
   async function downloadFile(row: ConsoleFileRecordResponse) {
     try {
@@ -1169,6 +1109,24 @@
     filters.startDate = value?.[0] ?? ''
     filters.endDate = value?.[1] ?? ''
   })
+
+  function syncTraceFromRoute() {
+    if (route.path && route.path !== '/files/list') return
+    const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
+    const nextFileId = typeof route.query.fileId === 'string' ? route.query.fileId.trim() : ''
+    if (!nextTrace && !nextFileId) return
+    if (nextTrace === filters.traceId && nextFileId === filters.fileId) return
+    filters.traceId = nextTrace
+    filters.fileId = nextFileId
+    filters.arrivalToday = false
+    filters.startDate = ''
+    filters.endDate = ''
+    bizDateRange.value = null
+    void resetFileCursorAndLoad()
+  }
+
+  onActivated(syncTraceFromRoute)
+  watch(() => [route.path, route.query.traceId, route.query.fileId], syncTraceFromRoute)
 
   useTenantReload(() => {
     page.value = 1

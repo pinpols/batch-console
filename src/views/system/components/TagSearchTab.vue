@@ -15,26 +15,22 @@
           :filter-busy="searchFilterBusy"
           :refresh-busy="searching"
           @search="() => runTagSearch(doSearch)"
-          @reset="
-            () =>
-              runTagSearchReset(() => {
-                searchForm.tagKey = ''
-                searchForm.tagValue = ''
-                searchFilters.resourceType = ''
-              })
-          "
+          @reset="onResetTagSearch"
           @refresh="() => runTagSearchRefresh(doSearch)"
         >
+          <template #leading>
+            <slot name="mode" />
+          </template>
           <el-form-item :label="t('tagSearchTab.resourceTypeLabel')">
             <MetaSelect
               v-model="searchFilters.resourceType"
               clearable
               :placeholder="t('tagSearchTab.resourceTypePlaceholder')"
-              class="tag-search__type"
+              class="query-w-140"
               :options="resourceTypeOptions"
             />
           </el-form-item>
-          <el-form-item :label="t('tagSearchTab.tagKeyLabel')" class="query-size-long">
+          <el-form-item :label="t('tagSearchTab.tagKeyLabel')">
             <!-- tagKey 改用 autocomplete:已注册 tagKey 作为下拉建议,省掉原"已注册 Key"独立面板。
                  BE 一开始就预拉了 tagKeys 列表,这里直接消费,0 额外请求。 -->
             <!-- el-autocomplete 的 #default 槽在 popper teleport 渲染,
@@ -45,17 +41,17 @@
               :fetch-suggestions="suggestTagKeys"
               :placeholder="t('tagSearchTab.tagKeyPlaceholder')"
               :trigger-on-focus="true"
-              class="tag-search__key"
+              class="query-w-220"
               clearable
               @keyup.enter="doSearch"
             />
           </el-form-item>
-          <el-form-item :label="t('tagSearchTab.tagValueLabel')" class="query-size-medium">
+          <el-form-item :label="t('tagSearchTab.tagValueLabel')">
             <el-input
               v-model="searchForm.tagValue"
               clearable
               :placeholder="t('tagSearchTab.tagValuePlaceholder')"
-              class="tag-search__value"
+              class="query-w-180"
             />
           </el-form-item>
         </ListPageQueryBar>
@@ -74,7 +70,11 @@
           :title="t('tagSearchTab.emptyNoMatchTitle')"
           :description="t('tagSearchTab.emptyNoMatchDesc')"
           :image-size="80"
-        />
+        >
+          <template #action>
+            <el-button plain @click="onResetTagSearch">{{ t('common.reset') }}</el-button>
+          </template>
+        </EmptyState>
       </template>
       <el-table-column prop="resourceType" :label="t('tagSearchTab.colResourceType')" width="140">
         <template #default="{ row }">
@@ -90,30 +90,19 @@
         prop="resourceCode"
         :label="t('tagSearchTab.colResourceCode')"
         min-width="200"
-        show-overflow-tooltip
       >
         <template #default="{ row }">
           <CopyableText v-if="row.resourceCode" :text="String(row.resourceCode)" />
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column
-        prop="tagKey"
-        :label="t('tagSearchTab.colTagKey')"
-        min-width="160"
-        show-overflow-tooltip
-      >
+      <el-table-column prop="tagKey" :label="t('tagSearchTab.colTagKey')" min-width="160">
         <template #default="{ row }">
           <CopyableText v-if="row.tagKey" :text="String(row.tagKey)" />
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column
-        prop="tagValue"
-        :label="t('tagSearchTab.colTagValue')"
-        min-width="200"
-        show-overflow-tooltip
-      >
+      <el-table-column prop="tagValue" :label="t('tagSearchTab.colTagValue')" min-width="200">
         <template #default="{ row }">
           <CopyableText v-if="row.tagValue" :text="String(row.tagValue)" :copyable="false" />
           <span v-else class="cell-empty">—</span>
@@ -176,6 +165,16 @@
     if (rt) rows = rows.filter((x) => String(x.resourceType ?? '') === rt)
     return rows
   })
+
+  function onResetTagSearch() {
+    void runTagSearchReset(() => {
+      searchForm.tagKey = ''
+      searchForm.tagValue = ''
+      searchFilters.resourceType = ''
+      searchResults.value = []
+      hasSearched.value = false
+    })
+  }
 
   // autocomplete 回调:按输入前缀模糊匹配已注册 tagKey
   function suggestTagKeys(queryString: string, cb: (items: { value: string }[]) => void) {

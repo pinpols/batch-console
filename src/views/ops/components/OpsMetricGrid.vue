@@ -1,5 +1,5 @@
 <template>
-  <section class="ops-panel" :class="{ 'ops-panel--active': active }" aria-hidden="false">
+  <section class="ops-panel" :class="{ 'ops-panel--active': active }" :aria-hidden="!active">
     <div class="metric-grid">
       <button
         type="button"
@@ -167,29 +167,29 @@
   .metric-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+    gap: var(--ops-section-gap);
   }
 
-  /* 首页页签密度:仅覆盖本页指标卡,不影响其他页面的 MetricCard */
+  /* 首页页签流体密度:指标卡随视口高度与缩放同比例收缩,保证常规屏幕完整可见 */
   .metric-hit :deep(.metric-card) {
-    min-height: 88px;
+    min-height: var(--ops-metric-min-h);
   }
 
   .metric-hit :deep(.metric-card .el-card__body) {
-    padding: 10px 12px;
+    padding: var(--metric-card-py) var(--metric-card-px);
   }
 
   .metric-hit :deep(.metric-card__label) {
-    margin-bottom: 4px;
-    font-size: var(--font-size-sm);
+    margin-bottom: 3px;
+    font-size: var(--metric-card-label-size);
   }
 
   .metric-hit :deep(.metric-card__value) {
-    font-size: 24px;
+    font-size: var(--ops-metric-val-size);
   }
 
   .metric-hit :deep(.metric-card__description) {
-    margin-top: 4px;
+    margin-top: 3px;
     font-size: var(--font-size-xs);
   }
 

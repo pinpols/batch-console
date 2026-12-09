@@ -1,6 +1,7 @@
 <template>
   <PageContainer>
     <PageHeader />
+    <TraceReturnBar />
     <el-alert
       v-if="progressUnavailable"
       class="pipeline-stage-error"
@@ -33,312 +34,313 @@
       <span v-if="!currentFile.fileName && !currentFile.fileId" class="muted">—</span>
     </div>
 
-    <el-tabs v-model="activeTab" class="pill-tabs" @tab-change="onTabChange">
-      <el-tab-pane :label="t('filePipelineObservability.tabPipelines')" name="pipelines">
-        <div class="pipeline-workspace" :class="{ 'pipeline-workspace--empty': !selectedPipeline }">
-          <ProTable
-            class="pipeline-workspace__master"
-            :data="pipelineRows"
-            :loading="tableBlocking"
-            :total="total"
-            v-model:page="page"
-            v-model:page-size="pageSize"
-            @change="onPageChange"
-            :error="loadError"
-            :on-retry="loadPipelines"
-            :has-active-filters="!!kwApplied.trim()"
-            @reset="onReset"
-            @row-click="selectPipeline"
-          >
-            <template #toolbar>
-              <OpsListToolbar
-                :status="live.status.value"
-                :last-refreshed-at="live.lastRefreshedAt.value"
-              />
-            </template>
-            <template #query>
-              <ListPageQueryBar
-                :filter-busy="queryActionBusy"
-                :refresh-busy="loading"
-                :disabled="loading"
-                @search="onSearch"
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <el-tabs v-model="activeTab" class="pill-tabs" @tab-change="onTabChange">
+          <el-tab-pane :label="t('filePipelineObservability.tabPipelines')" name="pipelines">
+            <div
+              class="pipeline-workspace"
+              :class="{ 'pipeline-workspace--empty': !selectedPipeline }"
+            >
+              <ProTable
+                class="pipeline-workspace__master"
+                :data="pipelineRows"
+                :loading="tableBlocking"
+                :total="total"
+                v-model:page="page"
+                v-model:page-size="pageSize"
+                auto-fill-height
+                @change="onPageChange"
+                :error="loadError"
+                :on-retry="loadPipelines"
+                :has-active-filters="!!kwApplied.trim()"
                 @reset="onReset"
-                @refresh="refreshTab"
+                @row-click="selectPipeline"
               >
-                <el-form-item :label="t('filePipelineObservability.keywordLabel')">
-                  <el-input
-                    class="query-w-280"
-                    v-model="kwDraft"
-                    clearable
-                    :placeholder="t('filePipelineObservability.pipelinesKw')"
-                  />
-                </el-form-item>
-              </ListPageQueryBar>
-            </template>
-            <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="88">
-              <template #default="{ row }">
-                <button
-                  type="button"
-                  class="pipeline-row-select cell-link"
-                  :aria-pressed="selectedPipeline?.id === row.id"
-                  :aria-label="t('filePipelineObservability.selectedRun', { id: row.id })"
-                  @click.stop="selectPipeline(row as ConsoleFilePipelineResponse)"
+                <template #query>
+                  <ListPageQueryBar
+                    :filter-busy="queryActionBusy"
+                    :refresh-busy="loading"
+                    :disabled="loading"
+                    @search="onSearch"
+                    @reset="onReset"
+                    @refresh="refreshTab"
+                  >
+                    <template #prepend>
+                      <OpsListToolbar
+                        :status="live.status.value"
+                        :last-refreshed-at="live.lastRefreshedAt.value"
+                      />
+                    </template>
+                    <el-form-item :label="t('filePipelineObservability.keywordLabel')">
+                      <el-input
+                        class="query-w-280"
+                        v-model="kwDraft"
+                        clearable
+                        :placeholder="t('filePipelineObservability.pipelinesKw')"
+                      />
+                    </el-form-item>
+                  </ListPageQueryBar>
+                </template>
+                <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="88">
+                  <template #default="{ row }">
+                    <button
+                      type="button"
+                      class="pipeline-row-select cell-link"
+                      :aria-pressed="selectedPipeline?.id === row.id"
+                      :aria-label="t('filePipelineObservability.selectedRun', { id: row.id })"
+                      @click.stop="selectPipeline(row as ConsoleFilePipelineResponse)"
+                    >
+                      #{{ row.id }}
+                    </button>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="jobCode"
+                  :label="t('filePipelineObservability.colJob')"
+                  min-width="180"
                 >
-                  #{{ row.id }}
-                </button>
-              </template>
-            </el-table-column>
-            <el-table-column
-              prop="jobCode"
-              :label="t('filePipelineObservability.colJob')"
-              min-width="180"
-            >
-              <template #default="{ row }"
-                ><CopyableText v-if="row.jobCode" :text="row.jobCode"
-              /></template>
-            </el-table-column>
-            <el-table-column
-              prop="pipelineType"
-              :label="t('filePipelineObservability.colType')"
-              width="110"
-            />
-            <el-table-column
-              prop="runStatus"
-              :label="t('filePipelineObservability.colStatus')"
-              width="120"
-            >
-              <template #default="{ row }">
-                <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
-              </template>
-            </el-table-column>
-            <el-table-column
-              prop="currentStage"
-              :label="t('filePipelineObservability.colCurrentStage')"
-              width="100"
-              show-overflow-tooltip
-            >
-              <template #default="{ row }">{{ stageLabel(row.currentStage) }}</template>
-            </el-table-column>
-            <DatetimeColumn
-              prop="startedAt"
-              :label="t('filePipelineObservability.colStart')"
-              width="160"
-            />
-          </ProTable>
-          <aside v-if="selectedPipeline" class="pipeline-workspace__detail">
-            <el-alert
-              v-if="selectedPipelineProgress && !selectedPipelineProgress.stageGraphAvailable"
-              :title="t('filePipelineObservability.stageVersionUnavailable')"
-              type="warning"
-              :closable="false"
-            />
-            <SelectedPipelinePanel
-              :pipeline="selectedPipelineDisplay!"
-              :stages="selectedStages"
-              :selected-code="selectedStageCode"
-              :loading="selectedStepsLoading"
-              :load-error="Boolean(selectedStepLoadError)"
-              @stage-click="focusStage"
-              @retry="reloadSelectedSteps"
-            />
-          </aside>
-          <div v-else-if="pipelineRows.length" class="pipeline-workspace__hint">
-            <EmptyState
-              :description="t('filePipelineObservability.selectRunHint')"
-              :image-size="64"
-            />
-          </div>
-        </div>
-      </el-tab-pane>
+                  <template #default="{ row }"
+                    ><CopyableText v-if="row.jobCode" :text="row.jobCode"
+                  /></template>
+                </el-table-column>
+                <el-table-column
+                  prop="pipelineType"
+                  :label="t('filePipelineObservability.colType')"
+                  width="110"
+                />
+                <el-table-column
+                  prop="runStatus"
+                  :label="t('filePipelineObservability.colStatus')"
+                  width="120"
+                >
+                  <template #default="{ row }">
+                    <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="currentStage"
+                  :label="t('filePipelineObservability.colCurrentStage')"
+                  width="100"
+                  show-overflow-tooltip
+                >
+                  <template #default="{ row }">{{ stageLabel(row.currentStage) }}</template>
+                </el-table-column>
+                <DatetimeColumn prop="startedAt" :label="t('filePipelineObservability.colStart')" />
+              </ProTable>
+              <aside v-if="selectedPipeline" class="pipeline-workspace__detail">
+                <el-alert
+                  v-if="selectedPipelineProgress && !selectedPipelineProgress.stageGraphAvailable"
+                  :title="t('filePipelineObservability.stageVersionUnavailable')"
+                  type="warning"
+                  :closable="false"
+                />
+                <SelectedPipelinePanel
+                  :pipeline="selectedPipelineDisplay!"
+                  :stages="selectedStages"
+                  :selected-code="selectedStageCode"
+                  :loading="selectedStepsLoading"
+                  :load-error="Boolean(selectedStepLoadError)"
+                  @stage-click="focusStage"
+                  @retry="reloadSelectedSteps"
+                />
+              </aside>
+              <div v-else-if="pipelineRows.length" class="pipeline-workspace__hint">
+                <EmptyState
+                  :description="t('filePipelineObservability.selectRunHint')"
+                  :image-size="64"
+                />
+              </div>
+            </div>
+          </el-tab-pane>
 
-      <el-tab-pane :label="t('filePipelineObservability.tabSteps')" name="steps">
-        <ProTable
-          :data="stepRows"
-          :loading="tableBlocking"
-          :error="stepLoadError"
-          :on-retry="loadSteps"
-          :has-active-filters="!!kwApplied.trim()"
-          @reset="onReset"
-          :total="total"
-          v-model:page="page"
-          v-model:page-size="pageSize"
-          @change="onPageChange"
-        >
-          <template #toolbar>
-            <OpsListToolbar
-              :status="live.status.value"
-              :last-refreshed-at="progressLastSucceededAt"
-            />
-          </template>
-          <template #query>
-            <ListPageQueryBar
-              :filter-busy="queryActionBusy"
+          <el-tab-pane :label="t('filePipelineObservability.tabSteps')" name="steps">
+            <ProTable
+              :data="stepRows"
+              :loading="tableBlocking"
+              :error="stepLoadError"
+              :on-retry="loadSteps"
+              :has-active-filters="!!kwApplied.trim()"
+              auto-fill-height
+              @reset="onReset"
+              :total="total"
+              v-model:page="page"
+              v-model:page-size="pageSize"
+              @change="onPageChange"
+            >
+              <template #toolbar>
+                <OpsListToolbar
+                  :status="live.status.value"
+                  :last-refreshed-at="progressLastSucceededAt"
+                />
+              </template>
+              <template #query>
+                <ListPageQueryBar
+                  :filter-busy="queryActionBusy"
+                  :refresh-busy="loading"
+                  :disabled="loading"
+                  @search="onSearch"
+                  @reset="onReset"
+                  @refresh="refreshTab"
+                >
+                  <el-form-item :label="t('filePipelineObservability.keywordLabel')">
+                    <el-input
+                      class="query-w-280"
+                      v-model="kwDraft"
+                      clearable
+                      :placeholder="t('filePipelineObservability.stepsKw')"
+                    />
+                  </el-form-item>
+                  <el-form-item :label="t('filePipelineObservability.colToggleHint')">
+                    <el-checkbox v-model="showProgressColumns">
+                      {{ t('filePipelineObservability.colRowsProcessed') }} /
+                      {{ t('filePipelineObservability.colTotalRowsEta') }}
+                    </el-checkbox>
+                  </el-form-item>
+                </ListPageQueryBar>
+              </template>
+              <el-table-column :label="t('filePipelineObservability.colIds')" width="102">
+                <template #default="{ row }">
+                  <div class="cell-stack">
+                    <span class="mono">#{{ row.id }}</span>
+                    <span v-if="row.pipelineInstanceId" class="cell-sub mono">
+                      P#{{ row.pipelineInstanceId }}
+                    </span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column :label="t('filePipelineObservability.colStepStage')" min-width="142">
+                <template #default="{ row }">
+                  <div class="cell-stack">
+                    <CopyableText v-if="row.stepCode" :text="row.stepCode" />
+                    <span v-else>—</span>
+                    <span v-if="row.stageCode" class="cell-sub" :title="String(row.stageCode)">
+                      {{ row.stageCode }}
+                    </span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="runSeq"
+                :label="t('filePipelineObservability.colSeq')"
+                width="54"
+                align="right"
+              />
+              <el-table-column
+                prop="stepStatus"
+                :label="t('filePipelineObservability.colStatus')"
+                width="92"
+              >
+                <template #default="{ row }">
+                  <StatusTag :value="String(row.stepStatus ?? '')" category="partition" />
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="retryCount"
+                :label="t('filePipelineObservability.colRetry')"
+                width="56"
+                align="right"
+              />
+              <el-table-column
+                v-if="showProgressColumns"
+                :label="t('filePipelineObservability.colRowsProcessed')"
+                width="86"
+                align="right"
+              >
+                <template #default="{ row }">
+                  {{ formatProcessed(row as ConsoleFilePipelineStepResponse) }}
+                </template>
+              </el-table-column>
+              <el-table-column
+                v-if="showProgressColumns"
+                :label="t('filePipelineObservability.colTotalRowsEta')"
+                width="124"
+              >
+                <template #default="{ row }">
+                  {{ formatTotalEta(row as ConsoleFilePipelineStepResponse) }}
+                  <StageProgressDetails
+                    :sample="progressByStepId.get(row.id)"
+                    :running="
+                      currentStep(row as ConsoleFilePipelineStepResponse).stepStatus === 'RUNNING'
+                    "
+                    :now="progressNow"
+                  />
+                </template>
+              </el-table-column>
+              <el-table-column :label="t('filePipelineObservability.colStepWindow')" width="146">
+                <template #default="{ row }">
+                  <div v-if="row.startedAt || row.finishedAt" class="cell-range">
+                    <span><DatetimeText :value="row.startedAt" /></span>
+                    <span class="cell-range__sub"><DatetimeText :value="row.finishedAt" /></span>
+                  </div>
+                  <span v-else class="cell-empty">—</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="t('filePipelineObservability.colError')"
+                min-width="126"
+                show-overflow-tooltip
+              >
+                <template #default="{ row }">
+                  <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="durationMs"
+                :label="t('filePipelineObservability.colDurationMs')"
+                width="76"
+                align="right"
+              />
+            </ProTable>
+          </el-tab-pane>
+
+          <el-tab-pane :label="t('filePipelineObservability.tabDispatches')" name="dispatches">
+            <FilePipelineDispatchesTable
+              :rows="dispatchRows"
+              :loading="tableBlocking"
               :refresh-busy="loading"
-              :disabled="loading"
+              :query-action-busy="queryActionBusy"
+              :error="dispatchLoadError"
+              :on-retry="loadDispatches"
+              :has-active-filters="!!kwApplied.trim()"
+              :total="total"
+              v-model:page="page"
+              v-model:page-size="pageSize"
+              v-model:keyword="kwDraft"
               @search="onSearch"
               @reset="onReset"
               @refresh="refreshTab"
-            >
-              <el-form-item :label="t('filePipelineObservability.keywordLabel')">
-                <el-input
-                  class="query-w-280"
-                  v-model="kwDraft"
-                  clearable
-                  :placeholder="t('filePipelineObservability.stepsKw')"
-                />
-              </el-form-item>
-              <el-form-item :label="t('filePipelineObservability.colToggleHint')">
-                <el-checkbox v-model="showProgressColumns">
-                  {{ t('filePipelineObservability.colRowsProcessed') }} /
-                  {{ t('filePipelineObservability.colTotalRowsEta') }}
-                </el-checkbox>
-              </el-form-item>
-            </ListPageQueryBar>
-          </template>
-          <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="88" />
-          <el-table-column
-            prop="pipelineInstanceId"
-            :label="t('filePipelineObservability.colPipelineInstance')"
-            width="120"
-          />
-          <el-table-column
-            prop="stepCode"
-            :label="t('filePipelineObservability.colStep')"
-            min-width="160"
-          >
-            <template #default="{ row }"
-              ><CopyableText v-if="row.stepCode" :text="row.stepCode"
-            /></template>
-          </el-table-column>
-          <el-table-column
-            prop="stageCode"
-            :label="t('filePipelineObservability.colStage')"
-            min-width="160"
-          >
-            <template #default="{ row }"
-              ><CopyableText v-if="row.stageCode" :text="row.stageCode"
-            /></template>
-          </el-table-column>
-          <el-table-column
-            prop="runSeq"
-            :label="t('filePipelineObservability.colSeq')"
-            width="70"
-            align="right"
-          />
-          <el-table-column
-            prop="stepStatus"
-            :label="t('filePipelineObservability.colStatus')"
-            width="120"
-          >
-            <template #default="{ row }">
-              <StatusTag :value="String(row.stepStatus ?? '')" category="partition" />
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="retryCount"
-            :label="t('filePipelineObservability.colRetry')"
-            width="72"
-            align="right"
-          />
-          <el-table-column
-            v-if="showProgressColumns"
-            :label="t('filePipelineObservability.colRowsProcessed')"
-            width="110"
-            align="right"
-          >
-            <template #default="{ row }">
-              {{ formatProcessed(row as ConsoleFilePipelineStepResponse) }}
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="showProgressColumns"
-            :label="t('filePipelineObservability.colTotalRowsEta')"
-            width="170"
-          >
-            <template #default="{ row }">
-              {{ formatTotalEta(row as ConsoleFilePipelineStepResponse) }}
-              <StageProgressDetails
-                :sample="progressByStepId.get(row.id)"
-                :running="
-                  currentStep(row as ConsoleFilePipelineStepResponse).stepStatus === 'RUNNING'
-                "
-                :now="progressNow"
-              />
-            </template>
-          </el-table-column>
-          <DatetimeColumn
-            prop="startedAt"
-            :label="t('filePipelineObservability.colStart')"
-            width="160"
-          />
-          <DatetimeColumn
-            prop="finishedAt"
-            :label="t('filePipelineObservability.colDone')"
-            width="160"
-          />
-          <el-table-column
-            :label="t('filePipelineObservability.colError')"
-            min-width="200"
-            show-overflow-tooltip
-          >
-            <template #default="{ row }">
-              <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="durationMs"
-            :label="t('filePipelineObservability.colDurationMs')"
-            width="100"
-            align="right"
-          />
-        </ProTable>
-      </el-tab-pane>
+              @change="onPageChange"
+            />
+          </el-tab-pane>
 
-      <el-tab-pane :label="t('filePipelineObservability.tabDispatches')" name="dispatches">
-        <FilePipelineDispatchesTable
-          :rows="dispatchRows"
-          :loading="tableBlocking"
-          :refresh-busy="loading"
-          :query-action-busy="queryActionBusy"
-          :error="dispatchLoadError"
-          :on-retry="loadDispatches"
-          :has-active-filters="!!kwApplied.trim()"
-          :total="total"
-          v-model:page="page"
-          v-model:page-size="pageSize"
-          v-model:keyword="kwDraft"
-          @search="onSearch"
-          @reset="onReset"
-          @refresh="refreshTab"
-          @change="onPageChange"
-        />
-      </el-tab-pane>
-
-      <el-tab-pane :label="t('filePipelineObservability.tabErrors')" name="errors">
-        <FilePipelineErrorsTable
-          :rows="errorRows"
-          :loading="tableBlocking"
-          :refresh-busy="loading"
-          :query-action-busy="queryActionBusy"
-          :error="errorLoadError"
-          :on-retry="loadErrors"
-          :has-active-filters="!!kwApplied.trim()"
-          :total="total"
-          v-model:page="page"
-          v-model:page-size="pageSize"
-          v-model:keyword="kwDraft"
-          @search="onSearch"
-          @reset="onReset"
-          @refresh="refreshTab"
-          @change="onPageChange"
-        />
-      </el-tab-pane>
-    </el-tabs>
+          <el-tab-pane :label="t('filePipelineObservability.tabErrors')" name="errors">
+            <FilePipelineErrorsTable
+              :rows="errorRows"
+              :loading="tableBlocking"
+              :refresh-busy="loading"
+              :query-action-busy="queryActionBusy"
+              :error="errorLoadError"
+              :on-retry="loadErrors"
+              :has-active-filters="!!kwApplied.trim()"
+              :total="total"
+              v-model:page="page"
+              v-model:page-size="pageSize"
+              v-model:keyword="kwDraft"
+              @search="onSearch"
+              @reset="onReset"
+              @refresh="refreshTab"
+              @change="onPageChange"
+            />
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+    </div>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch } from 'vue'
+  import { ref, computed, watch, onActivated } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { fetchAllPageItems } from '@/api/adapters'
@@ -354,12 +356,14 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import DatetimeText from '@/components/common/DatetimeText.vue'
   import ErrorDetailsText from '@/components/common/ErrorDetailsText.vue'
   import SelectedPipelinePanel from './components/SelectedPipelinePanel.vue'
   import FilePipelineDispatchesTable from './components/FilePipelineDispatchesTable.vue'
@@ -402,6 +406,7 @@
     },
   )
   watch(activeTab, (tab) => {
+    if (route.path && route.path !== '/files/pipeline-obs') return
     if (route.query.tab !== tab) {
       void router.replace({ query: { ...route.query, tab } })
     }
@@ -420,8 +425,10 @@
   const initialPipelineInstanceValue = route.query.pipelineInstanceId ?? ''
   const initialPipelineInstanceText = String(initialPipelineInstanceValue)
   const initialPipelineInstanceId = initialPipelineInstanceText.trim()
-  const kwDraft = ref(initialPipelineInstanceId)
-  const kwApplied = ref(initialPipelineInstanceId)
+  const initialTraceId = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
+  const initialKeyword = initialPipelineInstanceId || initialTraceId
+  const kwDraft = ref(initialKeyword)
+  const kwApplied = ref(initialKeyword)
 
   // 深链打开时从正式进度响应读取文件摘要，错误与真实空摘要分开展示。
   const currentFile = ref<{
@@ -935,6 +942,24 @@
     if (pipelineInstanceId) void loadCurrentFile(pipelineInstanceId)
     return runActive()
   })
+
+  function syncRouteFilter() {
+    if (route.path && route.path !== '/files/pipeline-obs') return
+    const nextPid =
+      typeof route.query.pipelineInstanceId === 'string'
+        ? route.query.pipelineInstanceId.trim()
+        : ''
+    const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
+    const nextKw = nextPid || nextTrace
+    if (!nextKw || nextKw === kwApplied.value) return
+    kwDraft.value = nextKw
+    kwApplied.value = nextKw
+    page.value = 1
+    if (nextPid) void loadCurrentFile(nextPid)
+    void runActive()
+  }
+  onActivated(syncRouteFilter)
+  watch(() => [route.path, route.query.pipelineInstanceId, route.query.traceId], syncRouteFilter)
 </script>
 
 <style scoped src="./FilePipelineObservability.css"></style>

@@ -27,7 +27,7 @@ export default {
   affectedServicesLabel: 'Affected service labels',
   affectedServicesPlaceholder: 'One service code per line, such as trigger',
   affectedServicesHint:
-    'Labels also scope planned downtime notifications: use console-api, trigger, orchestrator, or worker-import/export/process/dispatch/atomic, optionally prefixed with batch-. Empty means Console only; unknown labels are not muted. Requires deployed Alertmanager integration. Services and business routing are unchanged.',
+    'Scopes downtime announcements (e.g. console-api, trigger, orchestrator, worker-*; empty targets Console only). Does not stop services or alter routing.',
   affectedServicesTooMany: 'Enter no more than 50 affected services.',
   affectedServiceTooLong: 'Each service code must be 64 characters or fewer.',
   reload: 'Reload',

@@ -150,13 +150,18 @@ test.describe('租户管理 — 初始化配置（试运行）', () => {
   })
 
   test('初始化配置 → 选类型 → 试运行 → 结果展示', async ({ page }) => {
-    // 行操作"初始化配置"现在收纳在"更多"下拉菜单
-    const moreBtn = page.locator('.table-actions').getByRole('button', { name: /^更多/ }).first()
-    if (!(await isVisible(moreBtn))) return
-    await moreBtn.click()
-    const initItem = page.getByRole('menuitem', { name: '初始化配置' }).first()
-    if (!(await isVisible(initItem, 2000))) return
-    await initItem.click()
+    // 当前租户 3 个操作平铺（含“初始化配置”），非当前租户 4 个操作收纳在“更多”下拉
+    const inlineInit = page.locator('.table-actions').getByRole('button', { name: '初始化配置' }).first()
+    if (await isVisible(inlineInit, 1500)) {
+      await inlineInit.click()
+    } else {
+      const moreBtn = page.locator('.table-actions').getByRole('button', { name: /^更多/ }).first()
+      if (!(await isVisible(moreBtn))) return
+      await moreBtn.click()
+      const initItem = page.getByRole('menuitem', { name: '初始化配置' }).first()
+      if (!(await isVisible(initItem, 2000))) return
+      await initItem.click()
+    }
     await expect(page.getByText('初始化租户配置')).toBeVisible()
 
     // 选第一个配置类型 checkbox

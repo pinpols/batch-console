@@ -113,7 +113,7 @@ test.describe('event catalog (事件目录重定向)', () => {
   test('旧路径 /system/event-catalog 重定向至通知与投递事件目录页签', async ({ page }) => {
     await page.goto('/system/event-catalog')
     await expect(page).toHaveURL(/\/system\/notifications\?tab=eventCatalog/, { timeout: 10_000 })
-    await expectPageTitle(page, '通知与投递')
+    await expectPageTitle(page, '通知投递')
   })
 })
 

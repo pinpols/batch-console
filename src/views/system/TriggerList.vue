@@ -1,129 +1,177 @@
 <template>
   <PageContainer>
-    <PageHeader />
-
-    <div class="trigger-card">
-      <!-- 后端暂停与注销都会移除 Quartz 任务并关闭工作流调度，列表以“未启用调度”行展示，可重新注册 -->
-      <div class="trigger-paused-hint" role="note">
-        <Info :size="15" class="trigger-paused-hint__icon" aria-hidden="true" />
-        <span>{{ t('triggerList.pausedHint') }}</span>
-      </div>
-      <ProTable
-        :data="pagedRows"
-        :loading="tableBlocking"
-        :error="loadError"
-        :empty-text="triggerDegraded ? t('triggerList.degradedEmpty') : undefined"
-        :on-retry="load"
-        :total="filtered.length"
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :has-active-filters="!!keyword"
-        @reset="onReset"
-        @change="() => {}"
-      >
-        <template #query>
-          <ListPageQueryBar
-            :filter-busy="filterBusy"
-            :refresh-busy="loading"
-            @search="onSearch"
-            @reset="onReset"
-            @refresh="() => runRefresh(load)"
-          >
-            <el-form-item :label="t('triggerList.workflowCodeLabel')">
-              <el-input
-                class="query-w-220"
-                v-model="kwDraft"
-                clearable
-                :placeholder="t('triggerList.workflowCodePlaceholder')"
-              />
-            </el-form-item>
-          </ListPageQueryBar>
-        </template>
-        <el-table-column
-          prop="workflowCode"
-          :label="t('triggerList.colWorkflowCode')"
-          min-width="180"
-          show-overflow-tooltip
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <ProTable
+          :data="pagedRows"
+          :loading="tableBlocking"
+          :error="loadError"
+          :empty-text="triggerDegraded ? t('triggerList.degradedEmpty') : undefined"
+          :on-retry="load"
+          :total="filtered.length"
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          :has-active-filters="!!keyword"
+          @reset="onReset"
+          @change="() => {}"
         >
-          <template #default="{ row }">
-            <CopyableText :text="String(row.workflowCode ?? '')" />
-          </template>
-        </el-table-column>
-        <el-table-column prop="scheduleType" :label="t('triggerList.colType')" width="120">
-          <template #default="{ row }">
-            {{ resolveScheduleType(row.scheduleType) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="triggerStatus" :label="t('triggerList.colStatus')" width="120">
-          <template #default="{ row }">
-            <StatusTag
-              v-if="row.triggerStatus || row.status"
-              :value="String(row.triggerStatus ?? row.status ?? '')"
-              category="trigger"
-            />
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('triggerList.colCron')" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">
-            <CopyableText
-              v-if="row.scheduleExpression"
-              :text="String(row.scheduleExpression)"
-              :copyable="false"
+          <template #query>
+            <ListPageQueryBar
+              :filter-busy="filterBusy"
+              :refresh-busy="loading"
+              @search="onSearch"
+              @reset="onReset"
+              @refresh="() => runRefresh(load)"
             >
-              <code class="cell-code">{{ row.scheduleExpression }}</code>
-            </CopyableText>
-            <span v-else class="cell-empty">—</span>
+              <el-form-item :label="t('triggerList.workflowCodeLabel')">
+                <el-input
+                  class="query-w-220"
+                  v-model="kwDraft"
+                  clearable
+                  :placeholder="t('triggerList.workflowCodePlaceholder')"
+                />
+              </el-form-item>
+            </ListPageQueryBar>
           </template>
-        </el-table-column>
-        <DatetimeColumn prop="nextFireTime" :label="t('triggerList.colNextFire')" width="160" />
-        <el-table-column
-          :label="t('triggerList.colActions')"
-          width="260"
-          :fixed="isMobile ? false : 'right'"
-        >
-          <template #default="{ row }">
-            <div class="table-actions">
-              <el-button
-                v-if="isScheduleActive(row)"
-                size="small"
-                plain
-                type="warning"
-                :icon="Pause"
-                :disabled="!canOperateTriggers"
-                :title="canOperateTriggers ? undefined : t('common.permissionDenied')"
-                v-track-click="{ action: 'pause trigger', workflowCode: row.workflowCode }"
-                @click="doPauseSchedule(row)"
-              >
-                {{ t('triggerList.actionPauseSchedule') }}
-              </el-button>
-              <el-button
-                v-else
-                size="small"
-                plain
-                type="primary"
-                :icon="Play"
-                :disabled="!canOperateTriggers"
-                :title="canOperateTriggers ? undefined : t('common.permissionDenied')"
-                v-track-click="{ action: 'enable trigger', workflowCode: row.workflowCode }"
-                @click="doEnableSchedule(row)"
-              >
-                {{ t('triggerList.actionEnableSchedule') }}
-              </el-button>
-              <el-button
-                v-if="row.workflowCode"
-                size="small"
-                link
-                type="primary"
-                :icon="SlidersHorizontal"
-                @click="openWorkflowScheduleSettings(String(row.workflowCode))"
-              >
-                {{ t('triggerList.actionScheduleSettings') }}
-              </el-button>
+          <template #toolbar>
+            <div v-if="tenant.tenantId" class="trigger-tenant-bar">
+              <div class="trigger-tenant-bar__meta">
+                <span class="trigger-stat-pill is-running">
+                  <span class="trigger-stat-dot" aria-hidden="true" />
+                  {{ t('triggerList.activeCountLabel', { count: activeTenantCount }) }}
+                </span>
+                <span class="trigger-stat-pill is-paused">
+                  <span class="trigger-stat-dot" aria-hidden="true" />
+                  {{ t('triggerList.pausedCountLabel', { count: pausedTenantCount }) }}
+                </span>
+              </div>
+              <div class="trigger-tenant-bar__actions">
+                <el-button
+                  size="small"
+                  plain
+                  type="warning"
+                  :icon="Pause"
+                  :loading="tenantActionBusy"
+                  :disabled="!canManageTenantTriggers || activeTenantCount === 0"
+                  :title="canManageTenantTriggers ? undefined : t('common.permissionDenied')"
+                  @click="doPauseTenant"
+                >
+                  {{ t('triggerList.pauseTenantButton') }}
+                </el-button>
+                <el-button
+                  size="small"
+                  plain
+                  type="primary"
+                  :icon="Play"
+                  :loading="tenantActionBusy"
+                  :disabled="!canManageTenantTriggers || pausedTenantCount === 0"
+                  :title="canManageTenantTriggers ? undefined : t('common.permissionDenied')"
+                  @click="doResumeTenant"
+                >
+                  {{ t('triggerList.resumeTenantButton') }}
+                </el-button>
+              </div>
             </div>
           </template>
-        </el-table-column>
-      </ProTable>
+          <el-table-column
+            prop="workflowCode"
+            :label="t('triggerList.colWorkflowCode')"
+            min-width="180"
+          >
+            <template #default="{ row }">
+              <CopyableText :text="String(row.workflowCode ?? '')" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="scheduleType" :label="t('triggerList.colType')" width="120">
+            <template #default="{ row }">
+              {{ resolveScheduleType(row.scheduleType) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="triggerStatus" :label="t('triggerList.colStatus')" width="120">
+            <template #default="{ row }">
+              <StatusTag
+                v-if="row.triggerStatus || row.status"
+                :value="String(row.triggerStatus ?? row.status ?? '')"
+                category="trigger"
+              />
+              <span v-else class="cell-empty">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('triggerList.colCron')" min-width="160">
+            <template #default="{ row }">
+              <CopyableText
+                v-if="row.scheduleExpression"
+                :text="String(row.scheduleExpression)"
+                :copyable="false"
+              >
+                <code class="cell-code">{{ row.scheduleExpression }}</code>
+              </CopyableText>
+              <span v-else class="cell-empty">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="nextFireTime" :label="t('triggerList.colNextFire')" width="206">
+            <template #default="{ row }">
+              <TriggerNextFirePreview
+                :next-fire-time="row.nextFireTime"
+                :schedule-type="row.scheduleType"
+                :schedule-expression="row.scheduleExpression"
+                :active="isScheduleActive(row)"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column
+            :label="t('triggerList.colActions')"
+            width="260"
+            :fixed="isMobile ? false : 'right'"
+          >
+            <template #default="{ row }">
+              <div class="table-actions">
+                <el-button
+                  v-if="isScheduleActive(row)"
+                  size="small"
+                  plain
+                  type="warning"
+                  :icon="Pause"
+                  :disabled="!canOperateTriggers"
+                  :title="canOperateTriggers ? undefined : t('common.permissionDenied')"
+                  v-track-click="{ action: 'pause trigger', workflowCode: row.workflowCode }"
+                  @click="doPauseSchedule(row)"
+                >
+                  {{ t('triggerList.actionPauseSchedule') }}
+                </el-button>
+                <el-button
+                  v-else
+                  size="small"
+                  plain
+                  type="primary"
+                  :icon="Play"
+                  :disabled="!canOperateTriggers"
+                  :title="canOperateTriggers ? undefined : t('common.permissionDenied')"
+                  v-track-click="{ action: 'enable trigger', workflowCode: row.workflowCode }"
+                  @click="doEnableSchedule(row)"
+                >
+                  {{ t('triggerList.actionEnableSchedule') }}
+                </el-button>
+                <el-button
+                  v-if="row.workflowCode"
+                  size="small"
+                  link
+                  type="primary"
+                  :icon="SlidersHorizontal"
+                  @click="openWorkflowScheduleSettings(String(row.workflowCode))"
+                >
+                  {{ t('triggerList.actionScheduleSettings') }}
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </ProTable>
+        <!-- 后端暂停与注销都会移除 Quartz 任务并关闭工作流调度，保留低调脚注说明不抢主表视觉 -->
+        <div class="trigger-paused-hint" role="note">
+          <Info :size="14" class="trigger-paused-hint__icon" aria-hidden="true" />
+          <span>{{ t('triggerList.pausedHint') }}</span>
+        </div>
+      </div>
     </div>
   </PageContainer>
 </template>
@@ -142,9 +190,13 @@
   const { t, te } = useI18n({ useScope: 'global' })
   const router = useRouter()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
-  const { canManageSystem } = usePermission()
-  // 后端 /api/console/ops/triggers 的注册、注销、暂停、恢复仅平台管理员可用，其他角色只读
+  const { canManageSystem, canMutateConfig } = usePermission()
+  // 后端 /api/console/ops/triggers 单条工作流操作仅平台管理员可用
   const canOperateTriggers = computed(() => canManageSystem.value && !writesFrozen.value)
+  // 租户粒度一键启停（/api/console/scheduler/pause-tenant | resume-tenant）对平台管理员和租户管理员开放
+  const canManageTenantTriggers = computed(
+    () => Boolean(canMutateConfig?.value ?? canManageSystem.value) && !writesFrozen.value,
+  )
   const { isMobile } = useResponsive()
 
   function resolveScheduleType(value?: string | null): string {
@@ -178,16 +230,17 @@
     pauseTrigger,
     resumeTrigger,
   } from '@/api/triggers'
+  import { pauseTenantSchedulers, resumeTenantSchedulers } from '@/api/scheduler'
   import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
   import { useAppStore } from '@/stores/app'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import TriggerNextFirePreview from './components/TriggerNextFirePreview.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
 
   const tenant = useTenantStore()
@@ -208,6 +261,15 @@
     allRows.value.filter(
       (row) => !tenant.tenantId || !row.tenantId || row.tenantId === tenant.tenantId,
     ),
+  )
+  const tenantActionBusy = ref(false)
+  const activeTenantCount = computed(
+    () => tenantRows.value.filter((row) => isScheduleActive(row as Record<string, unknown>)).length,
+  )
+  const pausedTenantCount = computed(
+    () =>
+      tenantRows.value.filter((row) => triggerStatusOf(row as Record<string, unknown>) === 'PAUSED')
+        .length,
   )
 
   const filtered = computed(() => {
@@ -292,6 +354,50 @@
     }
   }
 
+  async function doPauseTenant() {
+    const tid = tenant.tenantId
+    if (!tid || !canManageTenantTriggers.value || !ensureWriteAvailable()) return
+    try {
+      await confirmDanger({
+        reversible: true,
+        verb: t('triggerList.pauseTenantConfirmVerb'),
+        target: t('triggerList.pauseTenantConfirmTarget', { tenantId: tid }),
+        consequence: t('triggerList.pauseTenantConfirmConsequence'),
+        confirmButtonText: t('triggerList.pauseTenantConfirmButton'),
+      })
+      tenantActionBusy.value = true
+      await pauseTenantSchedulers(tid)
+      ElMessage.success(t('triggerList.pauseTenantSuccess', { tenantId: tid }))
+      await load()
+    } catch {
+      /* cancel */
+    } finally {
+      tenantActionBusy.value = false
+    }
+  }
+
+  async function doResumeTenant() {
+    const tid = tenant.tenantId
+    if (!tid || !canManageTenantTriggers.value || !ensureWriteAvailable()) return
+    try {
+      await confirmDanger({
+        reversible: true,
+        verb: t('triggerList.resumeTenantConfirmVerb'),
+        target: t('triggerList.resumeTenantConfirmTarget', { tenantId: tid }),
+        consequence: t('triggerList.resumeTenantConfirmConsequence'),
+        confirmButtonText: t('triggerList.resumeTenantConfirmButton'),
+      })
+      tenantActionBusy.value = true
+      await resumeTenantSchedulers(tid)
+      ElMessage.success(t('triggerList.resumeTenantSuccess', { tenantId: tid }))
+      await load()
+    } catch {
+      /* cancel */
+    } finally {
+      tenantActionBusy.value = false
+    }
+  }
+
   useTenantReload(load)
 </script>
 
@@ -306,19 +412,88 @@
   .trigger-paused-hint {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 0 0 14px;
-    padding: 9px 12px;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-border-light));
-    border-radius: var(--radius-sm, 8px);
-    background: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-card));
-    color: var(--color-text-secondary);
-    font-size: 12.5px;
+    gap: 6px;
+    margin: 10px 0 0;
+    color: var(--color-text-tertiary);
+    font-size: 12px;
     line-height: 1.5;
   }
 
   .trigger-paused-hint__icon {
     flex-shrink: 0;
-    color: var(--color-primary);
+    color: var(--color-text-tertiary);
+  }
+
+  .trigger-tenant-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-subtle);
+    box-sizing: border-box;
+  }
+
+  .trigger-tenant-bar__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .trigger-stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .trigger-stat-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .trigger-stat-pill.is-running .trigger-stat-dot {
+    background: var(--color-success);
+  }
+
+  .trigger-stat-pill.is-running {
+    color: var(--color-success);
+    border-color: color-mix(in srgb, var(--color-success) 30%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-success) 7%, var(--color-bg-card));
+  }
+
+  .trigger-stat-pill.is-paused .trigger-stat-dot {
+    background: var(--color-warning);
+  }
+
+  .trigger-stat-pill.is-paused {
+    color: var(--color-warning);
+    border-color: color-mix(in srgb, var(--color-warning) 30%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-warning) 7%, var(--color-bg-card));
+  }
+
+  .trigger-tenant-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .trigger-tenant-bar__actions :deep(.el-button + .el-button) {
+    margin-left: 0;
   }
 </style>

@@ -1,5 +1,13 @@
 <template>
-  <SectionCard class="onboarding-center" data-onboarding="onboarding-center">
+  <component
+    :is="embedded ? 'div' : SectionCard"
+    class="onboarding-center"
+    :class="{
+      'is-collapsed': collapsed,
+      'onboarding-center--embedded': embedded,
+    }"
+    data-onboarding="onboarding-center"
+  >
     <div v-if="collapsed" class="onboarding-center__compact">
       <div class="onboarding-center__compact-copy">
         <span class="onboarding-center__eyebrow">{{ t('onboardingCenter.eyebrow') }}</span>
@@ -11,55 +19,58 @@
       </el-button>
     </div>
 
-    <template v-else>
-      <div class="onboarding-center__header">
-        <div class="onboarding-center__heading">
-          <span class="onboarding-center__eyebrow">{{ t('onboardingCenter.eyebrow') }}</span>
-          <h2>{{ title }}</h2>
-          <p>{{ description }}</p>
+    <div v-else class="onboarding-center__layout">
+      <section class="onboarding-center__hero">
+        <div class="onboarding-center__header">
+          <div class="onboarding-center__heading">
+            <span class="onboarding-center__eyebrow">{{ t('onboardingCenter.eyebrow') }}</span>
+            <h2>{{ title }}</h2>
+            <p>{{ description }}</p>
+          </div>
+          <div class="onboarding-center__header-actions">
+            <el-button size="small" plain @click="setCollapsed(true)">
+              {{ t('onboardingCenter.remindLater') }}
+            </el-button>
+          </div>
         </div>
-        <div class="onboarding-center__header-actions">
-          <el-button @click="setCollapsed(true)">
-            {{ t('onboardingCenter.remindLater') }}
-          </el-button>
-        </div>
-      </div>
 
-      <div class="onboarding-center__progress">
-        <div class="onboarding-center__progress-copy">
-          <span>
-            {{
-              t('onboardingCenter.progress', {
-                completed: checklist.completedCount,
-                total: checklist.totalCount,
-              })
-            }}
-          </span>
-          <strong>{{ progressPercentage }}%</strong>
+        <div class="onboarding-center__progress">
+          <div class="onboarding-center__progress-copy">
+            <span>
+              {{
+                t('onboardingCenter.progress', {
+                  completed: checklist.completedCount,
+                  total: checklist.totalCount,
+                })
+              }}
+            </span>
+            <strong>{{ progressPercentage }}%</strong>
+          </div>
+          <el-progress
+            :percentage="progressPercentage"
+            :stroke-width="8"
+            :show-text="false"
+            :status="checklist.activated ? 'success' : undefined"
+          />
         </div>
-        <el-progress
-          :percentage="progressPercentage"
-          :show-text="false"
-          :status="checklist.activated ? 'success' : undefined"
+
+        <el-alert
+          v-if="evidence.failedSources.length"
+          class="onboarding-center__partial"
+          type="warning"
+          :closable="false"
+          show-icon
+          :title="t('onboardingCenter.partialFailure')"
         />
-      </div>
 
-      <el-alert
-        v-if="evidence.failedSources.length"
-        class="onboarding-center__partial"
-        type="warning"
-        :closable="false"
-        show-icon
-        :title="t('onboardingCenter.partialFailure')"
-      />
-
-      <div v-if="checklist.activated" class="onboarding-center__success" role="status">
-        <el-icon aria-hidden="true"><CircleCheck /></el-icon>
-        <div>
-          <strong>{{ t('onboardingCenter.completedTitle') }}</strong>
-          <p>{{ t('onboardingCenter.completedDescription') }}</p>
+        <div v-if="checklist.activated" class="onboarding-center__success" role="status">
+          <el-icon aria-hidden="true"><CircleCheck /></el-icon>
+          <div>
+            <strong>{{ t('onboardingCenter.completedTitle') }}</strong>
+            <p>{{ t('onboardingCenter.completedDescription') }}</p>
+          </div>
         </div>
-      </div>
+      </section>
 
       <ol class="onboarding-center__steps">
         <li
@@ -111,21 +122,23 @@
             </div>
 
             <div class="onboarding-step__actions">
-              <el-button v-if="step.docKey" text @click="openDocs(step)">
+              <el-button v-if="step.docKey" size="small" plain @click="openDocs(step)">
                 <el-icon><BookOpen /></el-icon>
                 {{ t('onboardingCenter.viewGuide') }}
               </el-button>
               <el-button
                 v-if="step.secondaryRoute"
+                size="small"
+                plain
                 @click="go(step, step.secondaryRoute, 'secondary')"
               >
                 {{ t('onboardingCenter.importConfig') }}
               </el-button>
               <el-button
                 v-if="step.route && step.status !== 'pending'"
-                :type="
-                  step.status === 'current' || step.status === 'blocked' ? 'primary' : 'default'
-                "
+                size="small"
+                type="primary"
+                :plain="step.status !== 'current' && step.status !== 'blocked'"
                 @click="go(step, step.route, 'primary')"
               >
                 {{ stepAction(step) }}
@@ -135,15 +148,15 @@
           </div>
         </li>
       </ol>
-    </template>
-  </SectionCard>
+    </div>
+  </component>
 
   <DocsDrawer v-model="docsOpen" :doc-key="activeDocKey" />
 </template>
 
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
-  import { computed, ref } from 'vue'
+  import { computed, nextTick, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
@@ -157,9 +170,29 @@
   } from '@lucide/vue'
   import DocsDrawer from '@/components/common/DocsDrawer.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
-  import { useOnboardingChecklist } from '@/composables/useOnboardingChecklist'
+  import {
+    useOnboardingChecklist,
+    type OnboardingChecklistState,
+  } from '@/composables/useOnboardingChecklist'
   import type { OnboardingStep, OnboardingStepStatus } from '@/composables/onboardingModel'
   import type { TenantReadinessResult } from '@/api/tenants'
+
+  const props = withDefaults(
+    defineProps<{
+      /** 可由父级注入共享状态，避免按钮角标与抽屉内容重复拉取证据 */
+      state?: OnboardingChecklistState
+      /** 嵌入抽屉时去掉外层卡片边框并采用更适配窄宽的纵向步骤排版 */
+      embedded?: boolean
+    }>(),
+    {
+      state: undefined,
+      embedded: false,
+    },
+  )
+
+  const emit = defineEmits<{
+    navigate: []
+  }>()
 
   const { t } = useI18n({ useScope: 'global' })
   const router = useRouter()
@@ -173,7 +206,7 @@
     load,
     setCollapsed,
     trackStepAction,
-  } = useOnboardingChecklist()
+  } = props.state ?? useOnboardingChecklist()
   const docsOpen = ref(false)
   const activeDocKey = ref('first-tenant-config-quickstart')
   // 供首页顶部刷新按钮刷新当前页签
@@ -224,8 +257,10 @@
     return `${item.item}:${item.ref}:${item.reason}`
   }
 
-  function go(step: OnboardingStep, path: string, action: 'primary' | 'secondary') {
+  async function go(step: OnboardingStep, path: string, action: 'primary' | 'secondary') {
     trackStepAction(step, action)
+    emit('navigate')
+    await nextTick()
     void router.push(path)
   }
 
@@ -239,13 +274,40 @@
 
 <style scoped>
   .onboarding-center {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
     margin-bottom: 0;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 18%, var(--color-border-light));
   }
 
-  /* 首页页签密度:压缩留白,五步清单一屏可见 */
+  .onboarding-center.is-collapsed {
+    flex: 0 0 auto;
+  }
+
   .onboarding-center :deep(.el-card__body) {
-    padding: 12px 16px;
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .onboarding-center__layout {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.2dvh, 16px);
+  }
+
+  .onboarding-center__hero,
+  .onboarding-center__compact {
+    padding: clamp(11px, 1.5dvh, 18px) clamp(16px, 1.5vw, 24px);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 20%, var(--color-border-light));
+    border-radius: var(--radius-content);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-primary) 7%, var(--color-bg-card)) 0%,
+      var(--color-bg-card) 58%
+    );
   }
 
   .onboarding-center__header,
@@ -256,7 +318,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-md);
+    gap: var(--ops-section-gap);
   }
 
   .onboarding-center__heading {
@@ -265,8 +327,8 @@
 
   .onboarding-center__eyebrow {
     display: block;
-    margin-bottom: var(--space-xs);
-    color: var(--color-primary);
+    margin-bottom: 3px;
+    color: var(--color-primary-text);
     font-size: var(--font-size-xs);
     font-weight: 650;
     letter-spacing: 0.04em;
@@ -276,17 +338,18 @@
   .onboarding-center__heading h2 {
     margin: 0;
     color: var(--color-text-primary);
-    font-size: var(--font-size-lg);
+    font-size: clamp(16px, 1.85dvh, 20px);
+    font-weight: 700;
     line-height: var(--line-height-tight);
   }
 
   .onboarding-center__heading p,
   .onboarding-center__success p,
   .onboarding-step__copy p {
-    margin: var(--space-xs) 0 0;
+    margin: 4px 0 0;
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
-    line-height: var(--line-height-base);
+    line-height: 1.5;
   }
 
   .onboarding-center__header-actions,
@@ -294,18 +357,30 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: var(--space-xs);
+    gap: 8px;
     flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .onboarding-step__actions :deep(.el-button + .el-button) {
+    margin-left: 0;
   }
 
   .onboarding-center__progress {
-    margin-top: var(--space-sm);
+    margin-top: clamp(8px, 1.15dvh, 14px);
   }
 
   .onboarding-center__progress-copy {
-    margin-bottom: var(--space-xs);
+    margin-bottom: 6px;
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
+  }
+
+  .onboarding-center__progress-copy strong {
+    font-family: var(--font-mono);
+    font-size: clamp(14px, 1.65dvh, 17px);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
   }
 
   .onboarding-center__partial,
@@ -317,8 +392,9 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-sm);
-    padding: var(--space-sm);
-    border-radius: var(--radius-content);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-control);
+    border: 1px solid color-mix(in srgb, var(--color-success) 24%, var(--color-border-light));
     color: var(--color-success);
     background: color-mix(in srgb, var(--color-success) 8%, transparent);
   }
@@ -327,31 +403,72 @@
     color: var(--color-text-secondary);
   }
 
+  /* 五步清单卡片化并纵向均分铺满，宽屏与 13 寸桌面均可稳定平衡呈现 */
   .onboarding-center__steps {
-    display: grid;
-    gap: 0;
-    margin: var(--space-sm) 0 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(6px, 0.9dvh, 12px);
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .onboarding-step {
+    flex: 1 1 auto;
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: var(--space-md);
-    padding: var(--space-sm) 0;
-    border-top: 1px solid var(--color-border-light);
+    grid-template-columns: clamp(28px, 3.3dvh, 36px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(12px, 1.3vw, 18px);
+    min-height: clamp(54px, 7.2dvh, 96px);
+    padding: clamp(8px, 1.15dvh, 16px) clamp(14px, 1.4vw, 22px);
+    border: 1px solid var(--color-border-light);
+    border-left: 3px solid var(--color-border);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+    transition:
+      border-color 0.14s ease,
+      background-color 0.14s ease;
+  }
+
+  .onboarding-step:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+    background: color-mix(in srgb, var(--color-primary) 3%, var(--color-bg-card));
+  }
+
+  .onboarding-step.is-completed {
+    border-left-color: var(--color-success);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-success) 6%, var(--color-bg-card)) 0%,
+      var(--color-bg-card) 38%
+    );
+  }
+
+  .onboarding-step.is-current {
+    border-color: color-mix(in srgb, var(--color-primary) 34%, var(--color-border-light));
+    border-left-color: var(--color-primary);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card)) 0%,
+      var(--color-bg-card) 42%
+    );
+  }
+
+  .onboarding-step.is-blocked,
+  .onboarding-step.is-unavailable {
+    border-left-color: var(--color-warning);
   }
 
   .onboarding-step__marker {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: clamp(28px, 3.3dvh, 36px);
+    height: clamp(28px, 3.3dvh, 36px);
     border: 1px solid var(--color-border);
     border-radius: 50%;
     color: var(--color-text-secondary);
-    background: var(--color-bg-elevated);
+    background: var(--color-bg-subtle);
     font-size: var(--font-size-sm);
     font-weight: 650;
   }
@@ -368,13 +485,15 @@
     background: var(--color-primary);
   }
 
-  .onboarding-step.is-blocked .onboarding-step__marker {
+  .onboarding-step.is-blocked .onboarding-step__marker,
+  .onboarding-step.is-unavailable .onboarding-step__marker {
     border-color: var(--color-warning);
     color: var(--color-warning);
+    background: color-mix(in srgb, var(--color-warning) 10%, var(--color-bg-subtle));
   }
 
   .onboarding-step__body {
-    align-items: flex-start;
+    align-items: center;
     min-width: 0;
   }
 
@@ -391,12 +510,13 @@
   .onboarding-step__title-row h3 {
     margin: 0;
     color: var(--color-text-primary);
-    font-size: var(--font-size-md);
+    font-size: clamp(14px, 1.55dvh, 15.5px);
+    font-weight: 650;
   }
 
   .onboarding-step__blockers {
-    margin-top: var(--space-xs);
-    padding: var(--space-xs) var(--space-sm);
+    margin-top: 6px;
+    padding: 6px 10px;
     border-left: 3px solid var(--color-warning);
     border-radius: var(--radius-button);
     background: color-mix(in srgb, var(--color-warning) 7%, transparent);
@@ -406,8 +526,8 @@
 
   .onboarding-step__blockers ul {
     display: grid;
-    gap: var(--space-xs);
-    margin: var(--space-xs) 0 0;
+    gap: 2px;
+    margin: 4px 0 0;
     padding-left: var(--space-lg);
   }
 
@@ -438,7 +558,32 @@
     font-size: var(--font-size-sm);
   }
 
+  .onboarding-center--embedded .onboarding-center__layout {
+    gap: 12px;
+  }
+
+  .onboarding-center--embedded .onboarding-step {
+    flex: 0 0 auto;
+    align-items: flex-start;
+    min-height: 0;
+    padding: 14px 16px;
+  }
+
+  .onboarding-center--embedded .onboarding-step__body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .onboarding-center--embedded .onboarding-step__actions {
+    justify-content: flex-start;
+  }
+
   @media (max-width: 900px) {
+    .onboarding-step {
+      align-items: flex-start;
+    }
+
     .onboarding-center__header,
     .onboarding-center__compact,
     .onboarding-step__body {

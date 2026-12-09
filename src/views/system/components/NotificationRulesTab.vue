@@ -41,17 +41,13 @@
             <EnabledStatusFilter
               v-model="ruleFilterDraft.enabled"
               :ariaLabel="t('notificationCommon.enabledLabel')"
+              @update:model-value="applyRuleFilter"
             />
           </el-form-item>
         </ListPageQueryBar>
       </template>
       <el-table-column prop="ruleId" :label="t('notificationRulesTab.colId')" width="80" />
-      <el-table-column
-        prop="ruleName"
-        :label="t('notificationRulesTab.colName')"
-        min-width="160"
-        show-overflow-tooltip
-      >
+      <el-table-column prop="ruleName" :label="t('notificationRulesTab.colName')" min-width="160">
         <template #default="{ row }">
           <CopyableText v-if="row.ruleName" :text="String(row.ruleName)" />
           <span v-else class="cell-empty">—</span>
@@ -61,7 +57,6 @@
         prop="eventTypes"
         :label="t('notificationRulesTab.colEventTypes')"
         min-width="200"
-        show-overflow-tooltip
       >
         <template #default="{ row }">
           <CopyableText v-if="row.eventTypes" :text="String(row.eventTypes)" />
@@ -86,7 +81,7 @@
       <el-table-column :label="t('notificationCommon.colActions')" width="160" fixed="right">
         <template #default="{ row }">
           <div class="table-actions">
-            <RowActions :actions="ruleRowActions(row)" :inline-limit="1" />
+            <RowActions :actions="ruleRowActions(row)" />
           </div>
         </template>
       </el-table-column>

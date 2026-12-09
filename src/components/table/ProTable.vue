@@ -279,7 +279,7 @@
       border: true,
       hasActiveFilters: false,
       showPager: true,
-      hidePagerWhenSinglePage: true,
+      hidePagerWhenSinglePage: false,
       pageSizes: () => [...DEFAULT_PAGE_SIZES],
       paginationMode: 'page',
       hasMore: false,
@@ -287,7 +287,7 @@
       showColumnSettings: true,
       skeletonRows: 6,
       error: undefined,
-      persistPageSize: true,
+      persistPageSize: false,
       autoFillHeight: false,
     },
   )
@@ -517,6 +517,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
     width: 100%;
     min-width: 0;
     align-self: stretch;
@@ -573,9 +574,9 @@
   }
 
   .pro-table__col-trigger--inline {
-    width: 32px;
-    min-width: 32px;
-    height: 32px;
+    width: var(--control-height-md, 30px);
+    min-width: var(--control-height-md, 30px);
+    height: var(--control-height-md, 30px);
   }
 
   .pro-table__col-trigger :deep(> span) {
@@ -621,6 +622,14 @@
 
   .pro-table__body {
     position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .pro-table__body > :deep(.console-table) {
+    flex: 1 1 auto;
   }
 
   .pro-table__body.is-refreshing :deep(.el-table__body-wrapper) {

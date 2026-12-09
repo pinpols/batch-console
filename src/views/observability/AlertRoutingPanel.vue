@@ -47,7 +47,14 @@
         </el-form-item>
       </ListPageQueryBar>
 
-      <el-table v-loading="loading" :data="rows" class="routing-table">
+      <el-table
+        v-loading="loading"
+        :data="rows"
+        stripe
+        border
+        size="small"
+        class="console-table routing-table"
+      >
         <template #empty>
           <ListEmptyState
             v-if="kwApplied.trim() || enabledApplied !== undefined"
@@ -71,7 +78,7 @@
         <el-table-column
           prop="routeCode"
           :label="t('alertRoutingPanel.colRouteCode')"
-          min-width="180"
+          min-width="160"
         >
           <template #default="{ row }"
             ><CopyableText v-if="row.routeCode" :text="row.routeCode"
@@ -213,6 +220,14 @@
           >
             <el-input v-model="form.receiver" maxlength="256" />
           </el-form-item>
+        </FormSection>
+        <FormSection
+          :title="t('alertRoutingPanel.sectionGrouping')"
+          :columns="2"
+          collapsible
+          :default-open="false"
+          :summary="groupingSummary"
+        >
           <el-form-item
             class="form-block__full"
             :label="t('alertRoutingPanel.fieldGroupBy')"
@@ -259,7 +274,7 @@
 <script setup lang="ts">
   import FormSection from '@/components/common/FormSection.vue'
   import FormDrawer from '@/components/common/FormDrawer.vue'
-  import { reactive, ref } from 'vue'
+  import { computed, reactive, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Pencil as Edit, Plus } from '@lucide/vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
@@ -320,6 +335,14 @@
     repeatIntervalSeconds: 3600,
     enabled: true,
     description: '',
+  })
+  const groupingSummary = computed(() => {
+    const parts: string[] = []
+    if (form.groupBy?.trim()) parts.push(form.groupBy.trim())
+    parts.push(
+      `${form.groupWaitSeconds ?? 0}s / ${form.groupIntervalSeconds ?? 300}s / ${form.repeatIntervalSeconds ?? 3600}s`,
+    )
+    return parts.join(' · ')
   })
   function utf16MaxLength(max: number): FormItemRule {
     return {

@@ -41,17 +41,13 @@
             <EnabledStatusFilter
               v-model="webhookFilterDraft.enabled"
               :ariaLabel="t('notificationCommon.enabledLabel')"
+              @update:model-value="applyWebhookFilter"
             />
           </el-form-item>
         </ListPageQueryBar>
       </template>
       <el-table-column prop="id" :label="t('notificationWebhooksTab.colId')" width="80" />
-      <el-table-column
-        prop="name"
-        :label="t('notificationWebhooksTab.colName')"
-        min-width="140"
-        show-overflow-tooltip
-      >
+      <el-table-column prop="name" :label="t('notificationWebhooksTab.colName')" min-width="140">
         <template #default="{ row }">
           <CopyableText v-if="row.name" :text="String(row.name)" />
           <span v-else class="cell-empty">—</span>
@@ -61,7 +57,6 @@
         prop="callbackUrl"
         :label="t('notificationWebhooksTab.colUrl')"
         min-width="250"
-        show-overflow-tooltip
       >
         <template #default="{ row }">
           <CopyableText v-if="row.callbackUrl" :text="String(row.callbackUrl)" :copyable="false" />
@@ -72,7 +67,6 @@
         prop="eventTypes"
         :label="t('notificationWebhooksTab.colEventTypes')"
         min-width="160"
-        show-overflow-tooltip
       >
         <template #default="{ row }">
           <CopyableText v-if="row.eventTypes" :text="String(row.eventTypes)" />
@@ -84,13 +78,10 @@
           <StatusTag :value="String(row.enabled)" category="yn" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('notificationCommon.colActions')" width="220" fixed="right">
+      <el-table-column :label="t('notificationCommon.colActions')" width="204" fixed="right">
         <template #default="{ row }">
           <div class="table-actions">
-            <RowActions
-              :actions="webhookRowActions(row as WebhookSubscription)"
-              :inline-limit="1"
-            />
+            <RowActions :actions="webhookRowActions(row as WebhookSubscription)" />
           </div>
         </template>
       </el-table-column>
@@ -167,9 +158,12 @@
     <el-dialog
       v-model="webhookLogVisible"
       :title="t('notificationWebhooksTab.deliveryLogDialogTitle')"
-      width="min(800px, calc(100% - 32px))"
+      width="var(--dialog-w-lg)"
     >
       <el-table :data="webhookDeliveryLogs" border size="small" height="400" class="console-table">
+        <template #empty>
+          <EmptyState :description="t('common.noData')" :image-size="64" />
+        </template>
         <el-table-column prop="id" :label="t('notificationWebhooksTab.colId')" width="80" />
         <el-table-column
           prop="eventType"
@@ -190,7 +184,6 @@
           prop="responseBody"
           :label="t('notificationWebhooksTab.logColResponse')"
           min-width="200"
-          show-overflow-tooltip
         >
           <template #default="{ row }">
             <CopyableText
@@ -204,7 +197,7 @@
         <DatetimeColumn
           prop="createdAt"
           :label="t('notificationWebhooksTab.logColTime')"
-          width="160"
+          width="174"
         />
       </el-table>
     </el-dialog>

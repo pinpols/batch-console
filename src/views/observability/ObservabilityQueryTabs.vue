@@ -1,39 +1,44 @@
 <template>
   <PageContainer>
-    <PageHeader compact>
-      <!-- Trace 快搜收进页头右侧(用户反馈:原独占整行大条太浪费);hint 收进 tooltip -->
-      <template #actions>
-        <el-tooltip :content="t('observability.traceQuickHint')" placement="bottom">
-          <div class="obs-trace-quick">
-            <TraceIdInput
-              v-model="traceQuick"
-              :go-to="false"
-              :placeholder="t('observability.traceQuickPlaceholder')"
-              class="obs-trace-quick__input"
-              @keyup.enter="jumpTrace"
-            />
-            <el-button type="primary" :disabled="!traceQuick.trim()" @click="jumpTrace">
-              {{ t('observability.traceQuickGo') }}
-            </el-button>
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <TraceReturnBar />
+        <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
+          <!-- Trace 快搜直接融入 Tabs 右侧同一行，释放整行页头高度 -->
+          <div class="hub-tabs-shell__actions">
+            <el-tooltip :content="t('observability.traceQuickHint')" placement="bottom">
+              <div class="obs-trace-quick">
+                <TraceIdInput
+                  v-model="traceQuick"
+                  :go-to="false"
+                  :placeholder="t('observability.traceQuickPlaceholder')"
+                  class="obs-trace-quick__input"
+                  @keyup.enter="jumpTrace"
+                />
+                <el-button type="primary" :disabled="!traceQuick.trim()" @click="jumpTrace">
+                  {{ t('observability.traceQuickGo') }}
+                </el-button>
+              </div>
+            </el-tooltip>
           </div>
-        </el-tooltip>
-      </template>
-    </PageHeader>
 
-    <el-tabs v-model="activeTab" class="pill-tabs">
-      <el-tab-pane :label="t('observability.tabDeadLetters')" name="deadLetters">
-        <DeadLettersTab />
-      </el-tab-pane>
-      <el-tab-pane :label="t('observability.tabRetries')" name="retries" lazy>
-        <RetriesTab />
-      </el-tab-pane>
-      <el-tab-pane :label="t('observability.tabExecLogs')" name="executionLogs" lazy>
-        <ExecutionLogsTab />
-      </el-tab-pane>
-      <el-tab-pane :label="t('observability.tabChannelReceipts')" name="channelReceipts" lazy>
-        <ChannelReceiptsTab />
-      </el-tab-pane>
-    </el-tabs>
+          <el-tabs v-model="activeTab" class="pill-tabs obs-query-tabs">
+            <el-tab-pane :label="t('observability.tabExecLogs')" name="executionLogs">
+              <ExecutionLogsTab />
+            </el-tab-pane>
+            <el-tab-pane :label="t('observability.tabDeadLetters')" name="deadLetters" lazy>
+              <DeadLettersTab />
+            </el-tab-pane>
+            <el-tab-pane :label="t('observability.tabRetries')" name="retries" lazy>
+              <RetriesTab />
+            </el-tab-pane>
+            <el-tab-pane :label="t('observability.tabChannelReceipts')" name="channelReceipts" lazy>
+              <ChannelReceiptsTab />
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+      </div>
+    </div>
   </PageContainer>
 </template>
 
@@ -42,9 +47,28 @@
     display: flex;
     gap: 8px;
     align-items: center;
+    max-width: 100%;
   }
   .obs-trace-quick__input {
-    width: 320px;
+    width: clamp(168px, 20vw, 276px);
+    max-width: 100%;
+  }
+  .obs-query-tabs :deep(.el-tabs__header) {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--color-border-light);
+    margin-bottom: 12px;
+  }
+  .obs-query-tabs :deep(.el-tabs__content) {
+    padding-top: 2px;
+  }
+  @media (max-width: 900px) {
+    .obs-trace-quick {
+      width: 100%;
+    }
+    .obs-trace-quick__input {
+      flex: 1 1 180px;
+      width: auto;
+    }
   }
 </style>
 
@@ -56,8 +80,8 @@
 
   const { t } = useI18n({ useScope: 'global' })
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import DeadLettersTab from './components/DeadLettersTab.vue'
   import RetriesTab from './components/RetriesTab.vue'
   import ExecutionLogsTab from './components/ExecutionLogsTab.vue'

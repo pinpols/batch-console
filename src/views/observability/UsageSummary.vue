@@ -104,26 +104,48 @@
           <el-option v-for="version in versions" :key="version" :value="version" :label="version" />
         </el-select>
       </div>
-      <el-table v-loading="loading" :data="pagedRows" :row-key="rowKey" class="usage-table">
+      <el-table
+        v-loading="loading"
+        :data="pagedRows"
+        :row-key="rowKey"
+        stripe
+        border
+        size="small"
+        max-height="clamp(155px, calc(100dvh - 548px), 275px)"
+        class="console-table usage-table"
+      >
         <template #empty>
           <EmptyState :description="t('usageSummary.empty')" />
         </template>
-        <el-table-column prop="statDate" :label="t('usageSummary.date')" width="104" />
-        <el-table-column prop="source" :label="t('usageSummary.source')" width="130" />
-        <el-table-column :label="t('usageSummary.metric')" min-width="180">
+        <el-table-column
+          prop="statDate"
+          :label="t('usageSummary.date')"
+          width="98"
+          align="center"
+        />
+        <el-table-column prop="source" :label="t('usageSummary.source')" width="136" />
+        <el-table-column :label="t('usageSummary.metric')" min-width="230">
           <template #default="{ row }">
-            <div class="usage-metric">
-              <span>{{ usageMetricLabel(row.metricCode, t) }}</span>
-              <code>{{ row.metricCode }}</code>
+            <div
+              class="usage-metric"
+              :title="`${usageMetricLabel(row.metricCode, t)} (${row.metricCode})`"
+            >
+              <span class="usage-metric__label">{{ usageMetricLabel(row.metricCode, t) }}</span>
+              <code class="usage-metric__code">{{ row.metricCode }}</code>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="pageCode" :label="t('usageSummary.page')" min-width="136">
+        <el-table-column prop="pageCode" :label="t('usageSummary.page')" width="150" align="center">
           <template #default="{ row }"
             ><CopyableText v-if="row.pageCode" :text="row.pageCode"
           /></template>
         </el-table-column>
-        <el-table-column prop="appVersion" :label="t('usageSummary.version')" width="96">
+        <el-table-column
+          prop="appVersion"
+          :label="t('usageSummary.version')"
+          width="100"
+          align="center"
+        >
           <template #default="{ row }"
             ><CopyableText v-if="row.appVersion" :text="row.appVersion"
           /></template>
@@ -131,24 +153,23 @@
         <el-table-column
           prop="eventCount"
           :label="t('usageSummary.events')"
-          width="78"
+          width="84"
           align="right"
         />
         <el-table-column
           prop="successCount"
           :label="t('usageSummary.success')"
-          width="78"
+          width="96"
           align="right"
         />
         <el-table-column
           prop="failureCount"
           :label="t('usageSummary.failure')"
-          width="78"
+          width="96"
           align="right"
         />
       </el-table>
       <TablePagerBar
-        v-if="filteredRows.length > pageSize"
         v-model:page="page"
         v-model:page-size="pageSize"
         :total="filteredRows.length"
@@ -239,10 +260,10 @@
   const chartTheme = computed(() => (app.theme === 'dark' ? 'console-dark' : 'console-light'))
   const chartOption = computed(() => ({
     tooltip: { trigger: 'axis' },
-    legend: { data: [t('usageSummary.success'), t('usageSummary.failure')] },
-    grid: { left: 48, right: 20, top: 48, bottom: 36 },
+    legend: { top: 0, right: 12, data: [t('usageSummary.success'), t('usageSummary.failure')] },
+    grid: { left: 48, right: 20, top: 26, bottom: 24 },
     xAxis: { type: 'category', data: trend.value.map((item) => item.date) },
-    yAxis: { type: 'value', minInterval: 1 },
+    yAxis: { type: 'value', minInterval: 1, splitNumber: 3 },
     series: [
       {
         name: t('usageSummary.success'),
@@ -317,10 +338,10 @@
 
 <style scoped>
   .usage-filters {
-    margin-bottom: var(--space-md);
+    margin-bottom: 8px;
   }
   .usage-filters :deep(.el-form-item) {
-    margin-bottom: var(--space-sm);
+    margin-bottom: 4px;
     max-width: 100%;
   }
   .usage-filters :deep(.el-form-item__content) {
@@ -338,65 +359,81 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     border-block: 1px solid var(--color-border-light);
-    margin-bottom: var(--space-lg);
+    margin-bottom: 8px;
   }
   .usage-total {
-    display: grid;
-    gap: var(--space-xs);
-    padding: var(--space-md);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: 6px 14px;
   }
   .usage-total + .usage-total {
     border-left: 1px solid var(--color-border-light);
   }
   .usage-total span {
     color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
   }
   .usage-total strong {
     color: var(--color-text-primary);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-lg);
+    font-variant-numeric: tabular-nums;
   }
   .usage-chart {
-    margin-bottom: var(--space-lg);
+    margin-bottom: 8px;
   }
   .usage-chart__canvas {
-    height: 280px;
+    height: clamp(118px, 16.5dvh, 172px);
     width: 100%;
   }
   .usage-chart h2,
   .usage-table-head h2 {
-    font-size: var(--font-size-lg);
-    margin: 0 0 var(--space-sm);
+    font-size: var(--font-size-md);
+    margin: 0 0 4px;
   }
   .usage-table-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-md);
+    margin-bottom: 4px;
   }
   .usage-table-head :deep(.el-select) {
     width: 180px;
   }
-  .usage-metric {
-    display: grid;
-    gap: var(--space-xxs);
-    line-height: var(--line-height-tight);
-  }
   .usage-metric-select {
     width: 260px;
   }
-  .usage-metric code {
+  .usage-metric {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .usage-metric__label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .usage-metric__code {
+    flex: 0 1 55%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--color-text-tertiary);
-    font-size: var(--font-size-xs);
+    font-size: 11px;
   }
   .usage-pagination {
     justify-content: flex-end;
-    margin-top: var(--space-md);
+    margin-top: 6px;
   }
   .usage-note {
     color: var(--color-text-tertiary);
-    font-size: var(--font-size-sm);
-    margin-top: var(--space-md);
+    font-size: var(--font-size-xs);
+    margin: 4px 0 0;
   }
   @media (max-width: 640px) {
     .usage-totals {

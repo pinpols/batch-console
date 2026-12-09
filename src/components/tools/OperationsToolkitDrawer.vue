@@ -2,7 +2,7 @@
   <el-drawer
     v-model="open"
     direction="rtl"
-    size="min(47.5rem, 94vw)"
+    size="var(--drawer-w-lg)"
     append-to-body
     class="operations-toolkit-drawer"
     :title="t('operationsToolkit.title')"

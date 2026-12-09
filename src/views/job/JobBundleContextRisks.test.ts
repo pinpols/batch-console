@@ -140,6 +140,7 @@ const stubs = {
   PageHeader: pass,
   SectionCard: pass,
   ElTooltip: pass,
+  FormDialog: false,
   ElDialog: {
     name: 'ElDialog',
     props: ['modelValue'],

@@ -1,8 +1,55 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <div class="job-header-actions">
+    <JobBundleRecoveryPanel
+      v-if="canManageSystem && (recoveryCommands.length || recoveryStorageBlocked)"
+      :recovery-commands="recoveryCommands"
+      :recovery-storage-blocked="recoveryStorageBlocked"
+      :recovery-loading-key="recoveryLoadingKey"
+      :recovery-current="recoveryCurrent"
+      :recovery-kind-label="recoveryKindLabel"
+      :can-stop-recovery="canStopRecovery"
+      @check="checkRecovery"
+      @acknowledge="acknowledgeRecovery"
+      @stop="stopTrackingRecovery"
+    />
+
+    <SectionCard class="workspace-card">
+      <div class="workspace-card__bar">
+        <div class="workspace-card__bar-left">
+          <StatusSegment
+            :model-value="enabledSegmentValue"
+            :items="enabledSegmentItems"
+            :aria-label="t('jobDefinitionList.enabledLabel')"
+            @update:model-value="onEnabledSegmentChange"
+          />
+        </div>
+        <div class="workspace-card__bar-right job-header-actions">
+          <el-tooltip
+            :content="
+              canWriteSystem ? t('jobDefinitionList.headerBundleTip') : t('common.permissionDenied')
+            "
+            placement="bottom"
+          >
+            <span>
+              <el-button :icon="Upload" :disabled="!canWriteSystem" @click="openBundleImport">
+                {{ t('jobDefinitionList.headerBundle') }}
+              </el-button>
+            </span>
+          </el-tooltip>
+          <el-tooltip
+            :content="
+              canMutateConfig
+                ? t('jobDefinitionList.headerQuickCreateTip')
+                : t('common.permissionDenied')
+            "
+            placement="bottom"
+          >
+            <span>
+              <el-button :icon="Plus" :disabled="!canMutateConfig" @click="openCreate">
+                {{ t('jobDefinitionList.headerQuickCreate') }}
+              </el-button>
+            </span>
+          </el-tooltip>
           <!-- 两种新增面向不同任务：向导可一并创建关联对象，快速表单只建作业本身 -->
           <el-tooltip
             :content="
@@ -21,117 +68,59 @@
               </el-button>
             </span>
           </el-tooltip>
-          <el-tooltip
-            :content="
-              canMutateConfig
-                ? t('jobDefinitionList.headerQuickCreateTip')
-                : t('common.permissionDenied')
-            "
-            placement="bottom"
-          >
-            <span>
-              <el-button :icon="Plus" :disabled="!canMutateConfig" @click="openCreate">
-                {{ t('jobDefinitionList.headerQuickCreate') }}
-              </el-button>
-            </span>
-          </el-tooltip>
-          <el-tooltip
-            :content="
-              canWriteSystem ? t('jobDefinitionList.headerBundleTip') : t('common.permissionDenied')
-            "
-            placement="top"
-          >
-            <span>
-              <el-button :icon="Upload" :disabled="!canWriteSystem" @click="openBundleImport">
-                {{ t('jobDefinitionList.headerBundle') }}
-              </el-button>
-            </span>
-          </el-tooltip>
         </div>
-      </template>
-    </PageHeader>
+      </div>
 
-    <JobBundleRecoveryPanel
-      v-if="canManageSystem && (recoveryCommands.length || recoveryStorageBlocked)"
-      :recovery-commands="recoveryCommands"
-      :recovery-storage-blocked="recoveryStorageBlocked"
-      :recovery-loading-key="recoveryLoadingKey"
-      :recovery-current="recoveryCurrent"
-      :recovery-kind-label="recoveryKindLabel"
-      :can-stop-recovery="canStopRecovery"
-      @check="checkRecovery"
-      @acknowledge="acknowledgeRecovery"
-      @stop="stopTrackingRecovery"
-    />
-
-    <SectionCard>
-      <ProTable
-        class="job-definition-table"
-        :data="filtered"
-        :loading="tableBlocking"
-        :error="jobLoadError"
-        :on-retry="
-          () => {
-            void refetch()
-          }
-        "
-        :total="total"
-        column-config-id="job-definitions"
-        :column-defs="columnDefs"
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        @change="() => {}"
-        table-layout="fixed"
-      >
-        <template #query>
-          <ListPageQueryBar
-            :cols="4"
-            :model="filters"
-            :filter-busy="queryActionBusy"
-            :refresh-busy="isFetching"
-            :disabled="isPending"
-            :show-refresh="false"
-            :advanced-active="advancedFilterCount"
-            @search="onSearch"
-            @reset="reset"
-            @refresh="onRefreshDefinitions"
-          >
-            <el-form-item :label="t('jobDefinitionList.jobCodeLabel')">
-              <el-input
-                class="query-w-240"
-                v-model="filters.jobCode"
-                clearable
-                :placeholder="t('jobDefinitionList.jobCodePlaceholder')"
-              />
-            </el-form-item>
-            <el-form-item :label="t('jobDefinitionList.jobNameLabel')">
-              <el-input
-                class="query-w-240"
-                v-model="filters.jobName"
-                clearable
-                :placeholder="t('jobDefinitionList.jobNamePlaceholder')"
-              />
-            </el-form-item>
-            <el-form-item :label="t('jobDefinitionList.enabledLabel')">
-              <el-select
-                class="query-w-120"
-                v-model="filters.enabled"
-                clearable
-                :placeholder="t('jobDefinitionList.enabledPlaceholder')"
-              >
-                <el-option :label="t('jobDefinitionList.optEnabled')" :value="true" />
-                <el-option :label="t('jobDefinitionList.optDisabled')" :value="false" />
-              </el-select>
-            </el-form-item>
-            <template #advanced>
-              <el-form-item>
-                <template #label>
-                  <HelpLabel :tip="t('jobDefinitionList.workerGroupTip')">
-                    {{ t('jobDefinitionList.workerGroupLabel') }}
-                  </HelpLabel>
-                </template>
-                <el-select
+      <div class="workspace-card__body">
+        <ProTable
+          class="job-definition-table"
+          :data="filtered"
+          :loading="tableBlocking"
+          :error="jobLoadError"
+          :on-retry="
+            () => {
+              void refetch()
+            }
+          "
+          :total="total"
+          column-config-id="job-definitions"
+          :column-defs="columnDefs"
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          @change="() => {}"
+          table-layout="fixed"
+        >
+          <template #query>
+            <ListPageQueryBar
+              :cols="4"
+              :model="filters"
+              :filter-busy="queryActionBusy"
+              :refresh-busy="isFetching"
+              :disabled="isPending"
+              :show-refresh="false"
+              @search="onSearch"
+              @reset="reset"
+              @refresh="onRefreshDefinitions"
+            >
+              <el-form-item :label="t('jobDefinitionList.jobCodeLabel')">
+                <el-input
                   class="query-w-180"
+                  v-model="filters.jobCode"
+                  clearable
+                  :placeholder="t('jobDefinitionList.jobCodePlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('jobDefinitionList.jobNameLabel')">
+                <el-input
+                  class="query-w-180"
+                  v-model="filters.jobName"
+                  clearable
+                  :placeholder="t('jobDefinitionList.jobNamePlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('jobDefinitionList.workerGroupLabel')">
+                <el-select
+                  class="query-w-150"
                   v-model="filters.workerGroup"
                   clearable
                   filterable
@@ -145,14 +134,9 @@
                   />
                 </el-select>
               </el-form-item>
-              <el-form-item>
-                <template #label>
-                  <HelpLabel :tip="t('jobDefinitionList.queueTip')">
-                    {{ t('jobDefinitionList.queueLabel') }}
-                  </HelpLabel>
-                </template>
+              <el-form-item :label="t('jobDefinitionList.queueLabel')">
                 <MetaSelect
-                  class="query-w-160"
+                  class="query-w-140"
                   v-model="filters.queueCode"
                   clearable
                   filterable
@@ -160,174 +144,155 @@
                   :options="queueOptions"
                 />
               </el-form-item>
-              <el-form-item>
-                <template #label>
-                  <HelpLabel :tip="t('jobDefinitionList.scheduleTypeTip')">
-                    {{ t('jobDefinitionList.scheduleTypeLabel') }}
-                  </HelpLabel>
-                </template>
-                <MetaSelect
-                  class="query-w-160"
-                  v-model="filters.scheduleType"
-                  clearable
-                  enum-key="scheduleType"
-                  :placeholder="t('jobDefinitionList.scheduleTypePlaceholder')"
-                  :options="scheduleTypeOptions"
-                />
-              </el-form-item>
-            </template>
-          </ListPageQueryBar>
-        </template>
+            </ListPageQueryBar>
+          </template>
 
-        <template #empty>
-          <ListEmptyState
-            :filtered="hasDefinitionFilters"
-            @reset="reset"
-            :title="t('jobDefinitionList.emptyTitle')"
-            :description="t('jobDefinitionList.emptyDescription')"
-            :image-size="80"
-          >
-            <!-- 配置包导入页只对可写配置的角色开放，只读用户不显示该引导，避免点击后被路由权限送回首页 -->
-            <template v-if="canMutateConfig" #action>
-              <el-button
-                type="primary"
-                :icon="Upload"
-                @click="$router.push('/config/tenant-package')"
-              >
-                {{ t('jobDefinitionList.emptyGoImport') }}
-              </el-button>
-            </template>
-          </ListEmptyState>
-        </template>
-
-        <template #default="{ isColVisible }">
-          <!-- 列序照设计 proto-jobs_view:JOB CODE(250) 名称 类型 WORKER GROUP QUEUE 启用 操作 -->
-          <el-table-column prop="jobCode" :label="t('jobDefinitionList.colJobCode')" width="210">
-            <template #default="{ row }">
-              <span class="long-link-cell">
-                <router-link
-                  class="definition-link"
-                  :to="definitionDetailLocation(row as ConsoleJobDefinitionResponse)"
+          <template #empty>
+            <ListEmptyState
+              :filtered="hasDefinitionFilters"
+              @reset="reset"
+              :title="t('jobDefinitionList.emptyTitle')"
+              :description="t('jobDefinitionList.emptyDescription')"
+              :image-size="80"
+            >
+              <!-- 配置包导入页只对可写配置的角色开放，只读用户不显示该引导，避免点击后被路由权限送回首页 -->
+              <template v-if="canMutateConfig" #action>
+                <el-button
+                  type="primary"
+                  :icon="Upload"
+                  @click="$router.push('/config/tenant-package')"
                 >
-                  {{ row.jobCode }}
-                </router-link>
-                <CopyableText :text="row.jobCode" icon-only />
-              </span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('jobName')"
-            prop="jobName"
-            :label="t('jobDefinitionList.colJobName')"
-            min-width="190"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.jobName" :text="row.jobName" />
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('jobType')"
-            prop="jobType"
-            :label="t('jobDefinitionList.colJobType')"
-            width="148"
-          >
-            <template #default="{ row }">
-              <!-- 类型是分类而非状态：统一中性色胶囊，列宽保证 BUNDLE_DISPATCH 等长编码完整显示 -->
-              <span class="jd-type-pill">{{ row.jobType || 'GENERAL' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('tenantId')"
-            prop="tenantId"
-            :label="t('jobDefinitionList.colTenant')"
-            width="140"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.tenantId" :text="row.tenantId" />
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('workerGroup')"
-            prop="workerGroup"
-            :label="t('jobDefinitionList.colWorkerGroup')"
-            width="140"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.workerGroup" :text="row.workerGroup" />
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('queueCode')"
-            prop="queueCode"
-            :label="t('jobDefinitionList.colQueue')"
-            width="130"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.queueCode" :text="row.queueCode" />
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('scheduleType')"
-            prop="scheduleType"
-            :label="t('jobDefinitionList.colScheduleType')"
-            width="120"
-          >
-            <template #default="{ row }">
-              {{ resolveScheduleType(row.scheduleType) }}
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('executionMode')"
-            prop="executionMode"
-            :label="t('jobDefinitionList.colExecutionMode')"
-            width="110"
-          >
-            <template #default="{ row }">
-              <StatusTag :value="row.executionMode || 'FULL'" category="executionMode" />
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('enabled')"
-            prop="enabled"
-            :label="t('jobDefinitionList.colEnabled')"
-            width="70"
-          >
-            <template #default="{ row }">
-              <el-switch
-                :model-value="row.enabled"
-                size="small"
-                :disabled="!canMutateConfig"
-                :loading="actingJobCode === row.jobCode"
-                @change="() => toggleRow(row as ConsoleJobDefinitionResponse)"
-              />
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('scheduleExpr')"
-            prop="scheduleExpr"
-            :label="t('jobDefinitionList.colScheduleExpr')"
-            min-width="220"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.scheduleExpr" :text="row.scheduleExpr" />
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('jobDefinitionList.colActions')" width="228" fixed="right">
-            <template #default="{ row }">
-              <RowActions
-                :actions="rowActions(row as ConsoleJobDefinitionResponse)"
-                :inline-limit="2"
-                nowrap
-              />
-            </template>
-          </el-table-column>
-        </template>
-      </ProTable>
+                  {{ t('jobDefinitionList.emptyGoImport') }}
+                </el-button>
+              </template>
+            </ListEmptyState>
+          </template>
+
+          <template #default="{ isColVisible }">
+            <!-- 列序照设计 proto-jobs_view:JOB CODE(250) 名称 类型 WORKER GROUP QUEUE 启用 操作 -->
+            <el-table-column prop="jobCode" :label="t('jobDefinitionList.colJobCode')" width="182">
+              <template #default="{ row }">
+                <span class="long-link-cell">
+                  <router-link
+                    class="definition-link"
+                    :to="definitionDetailLocation(row as ConsoleJobDefinitionResponse)"
+                  >
+                    {{ row.jobCode }}
+                  </router-link>
+                  <CopyableText :text="row.jobCode" icon-only />
+                </span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('jobName')"
+              prop="jobName"
+              :label="t('jobDefinitionList.colJobName')"
+              min-width="156"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.jobName" :text="row.jobName" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('jobType')"
+              prop="jobType"
+              :label="t('jobDefinitionList.colJobType')"
+              width="136"
+            >
+              <template #default="{ row }">
+                <!-- 类型是分类而非状态：统一中性色胶囊，列宽保证 BUNDLE_DISPATCH 等长编码完整显示 -->
+                <span class="jd-type-pill">{{ row.jobType || 'GENERAL' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('tenantId')"
+              prop="tenantId"
+              :label="t('jobDefinitionList.colTenant')"
+              width="116"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.tenantId" :text="row.tenantId" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('workerGroup')"
+              prop="workerGroup"
+              :label="t('jobDefinitionList.colWorkerGroup')"
+              width="124"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.workerGroup" :text="row.workerGroup" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('queueCode')"
+              prop="queueCode"
+              :label="t('jobDefinitionList.colQueue')"
+              width="120"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.queueCode" :text="row.queueCode" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('scheduleType')"
+              prop="scheduleType"
+              :label="t('jobDefinitionList.colScheduleType')"
+              width="108"
+            >
+              <template #default="{ row }">
+                {{ resolveScheduleType(row.scheduleType) }}
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('executionMode')"
+              prop="executionMode"
+              :label="t('jobDefinitionList.colExecutionMode')"
+              width="98"
+            >
+              <template #default="{ row }">
+                <StatusTag :value="row.executionMode || 'FULL'" category="executionMode" />
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('enabled')"
+              prop="enabled"
+              :label="t('jobDefinitionList.colEnabled')"
+              width="64"
+            >
+              <template #default="{ row }">
+                <el-switch
+                  :model-value="row.enabled"
+                  size="small"
+                  :disabled="!canMutateConfig"
+                  :loading="actingJobCode === row.jobCode"
+                  @change="() => toggleRow(row as ConsoleJobDefinitionResponse)"
+                />
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('scheduleExpr')"
+              prop="scheduleExpr"
+              :label="t('jobDefinitionList.colScheduleExpr')"
+              min-width="180"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.scheduleExpr" :text="row.scheduleExpr" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('jobDefinitionList.colActions')" width="208" fixed="right">
+              <template #default="{ row }">
+                <RowActions :actions="rowActions(row as ConsoleJobDefinitionResponse)" nowrap />
+              </template>
+            </el-table-column>
+          </template>
+        </ProTable>
+      </div>
     </SectionCard>
 
     <!--
@@ -383,6 +348,7 @@
           :worker-group-options="workerGroupOptionsMeta"
           :can-configure-routing="canManageSystem"
           :sections="['basic', 'resource', 'retry', 'params']"
+          collapsible-advanced
         />
       </el-form>
 
@@ -515,11 +481,18 @@
       </el-form>
     </JobDefinitionDrawer>
 
-    <el-dialog
-      v-model="bundleImportVisible"
+    <FormDialog
+      v-model:visible="bundleImportVisible"
       :title="t('jobDefinitionList.bundleImportTitle')"
-      width="min(640px, calc(100% - 32px))"
-      :close-on-click-modal="false"
+      size="md"
+      :saving="bundleImportSaving"
+      :submit-disabled="!canWriteSystem"
+      :submit-text="
+        bundleImportDryRun
+          ? t('jobDefinitionList.bundleImportValidate')
+          : t('jobDefinitionList.bundleImportConfirm')
+      "
+      @submit="submitBundleImport"
     >
       <el-form label-position="top">
         <el-form-item :label="t('jobDefinitionList.bundleImportTargetLabel')">
@@ -558,22 +531,7 @@
           />
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="bundleImportVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button
-          type="primary"
-          :loading="bundleImportSaving"
-          :disabled="!canWriteSystem"
-          @click="submitBundleImport"
-        >
-          {{
-            bundleImportDryRun
-              ? t('jobDefinitionList.bundleImportValidate')
-              : t('jobDefinitionList.bundleImportConfirm')
-          }}
-        </el-button>
-      </template>
-    </el-dialog>
+    </FormDialog>
   </PageContainer>
 </template>
 
@@ -626,14 +584,15 @@
   import JobConfigBasicForm from './components/JobConfigBasicForm.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import JobDefinitionDrawer from './components/JobDefinitionDrawer.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import CronExprInput from '@/components/common/CronExprInput.vue'
   import { useJobDefinitionEditDrawer } from './useJobDefinitionEditDrawer'
   import MetaSelect from '@/components/common/MetaSelect.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import HelpLabel from '@/components/common/HelpLabel.vue'
@@ -660,9 +619,6 @@
     scheduleType: '',
   })
   // Worker 组、队列、调度类型收在“更多筛选”里，有值时按钮显示数量
-  const advancedFilterCount = computed(
-    () => [filters.workerGroup, filters.queueCode, filters.scheduleType].filter(Boolean).length,
-  )
   watch(
     () => route.query.jobCode,
     (jobCode) => {
@@ -736,6 +692,19 @@
   })
 
   const total = computed(() => data.value?.total ?? 0)
+
+  const enabledSegmentValue = computed(() =>
+    filters.enabled === true ? 'ENABLED' : filters.enabled === false ? 'DISABLED' : 'ALL',
+  )
+  const enabledSegmentItems = computed<StatusSegmentItem[]>(() => [
+    { value: 'ALL', label: t('common.all'), tone: 'neutral' },
+    { value: 'ENABLED', label: t('jobDefinitionList.optEnabled'), tone: 'success' },
+    { value: 'DISABLED', label: t('jobDefinitionList.optDisabled'), tone: 'muted' },
+  ])
+  function onEnabledSegmentChange(next: string) {
+    filters.enabled = next === 'ENABLED' ? true : next === 'DISABLED' ? false : undefined
+    void onSearch()
+  }
 
   function onSearch() {
     return runSearch(() => {

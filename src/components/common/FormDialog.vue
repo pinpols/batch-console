@@ -47,9 +47,9 @@
   type DialogSize = 'sm' | 'md' | 'lg'
 
   const SIZE_WIDTH: Record<DialogSize, string> = {
-    sm: 'min(480px, 92vw)',
-    md: 'min(640px, 92vw)',
-    lg: 'min(860px, 92vw)',
+    sm: 'var(--dialog-w-sm)',
+    md: 'var(--dialog-w-md)',
+    lg: 'var(--dialog-w-lg)',
   }
 
   const visible = defineModel<boolean>('visible', { required: true })

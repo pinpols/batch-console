@@ -36,26 +36,30 @@ test.describe('ops summary (运营概览)', () => {
     await enterDemoApp(page)
   })
 
-  test('运营概览展示指标卡片网格', async ({ page }) => {
+  test('运营概览展示双层待办与运行状态指标看板', async ({ page }) => {
     await page.goto('/ops/summary')
     await expectPageTitle(page, '控制面板')
-    await expect(page.locator('.metric-grid')).toBeVisible()
-    await expect(page.locator('.metric-hit')).toHaveCount(11)
+    await page.getByRole('tab', { name: /我的待办/ }).click()
+    await expect(page.locator('.ops-board')).toBeVisible()
+    await expect(page.locator('.attention__item, .baseline__item')).toHaveCount(11)
   })
 
-  test('运营概览展示趋势与分布标签页', async ({ page }) => {
+  test('运营概览展示收敛后的 6 个核心页签', async ({ page }) => {
     await page.goto('/ops/summary')
-    await expect(page.getByRole('tab', { name: '卡片指标' })).toBeVisible()
-    await expect(page.getByRole('tab', { name: '趋势' })).toBeVisible()
-    await expect(page.getByRole('tab', { name: '分布' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: /我的待办/ })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '今日运行' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '运行趋势' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '状态分布' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'SLA 与用量' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '快速开始' })).toBeVisible()
   })
 
   test('运营概览各标签可切换', async ({ page }) => {
     await page.goto('/ops/summary')
-    await page.getByRole('tab', { name: '趋势' }).click()
-    await expect(page.getByRole('tab', { name: '趋势' })).toHaveClass(/is-active/)
-    await page.getByRole('tab', { name: '分布' }).click()
-    await expect(page.getByRole('tab', { name: '分布' })).toHaveClass(/is-active/)
+    await page.getByRole('tab', { name: '运行趋势' }).click()
+    await expect(page.getByRole('tab', { name: '运行趋势' })).toHaveClass(/is-active/)
+    await page.getByRole('tab', { name: '状态分布' }).click()
+    await expect(page.getByRole('tab', { name: '状态分布' })).toHaveClass(/is-active/)
   })
 })
 

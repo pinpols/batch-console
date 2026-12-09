@@ -125,6 +125,10 @@ describe('IA 批次 2 合并页签中心与四角色可见性', () => {
       'usage',
       'capacity',
     ])
+    expect(auditorWrapper.findAll('.tab-pane').map((el) => el.text())).toEqual([
+      'usageAnalyticsCenter.tabUsage',
+      'page.opsCapacityProfile.title',
+    ])
 
     state.permissions = new Set(['ROLE_TENANT_USER'])
     state.minRoles = new Set(['VIEWER'])

@@ -8,7 +8,7 @@ test.describe('notification rule CRUD', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知与投递')
+    await expectPageTitle(page, '通知投递')
     await page.getByRole('tab', { name: '订阅规则' }).click()
   })
 
@@ -76,15 +76,13 @@ test.describe('notification rule CRUD', () => {
     const row = page.locator('tr.el-table__row', { hasText: name })
     await expect(row).toHaveCount(1)
 
-    await row.locator('.row-actions__more').click()
-    await page.getByRole('menuitem', { name: /删除/ }).click()
+    await row.getByRole('button', { name: /删除/ }).click()
     await page.locator('.el-message-box').getByRole('button', { name: /^(确定|确认.*)$/ }).click()
     await expect(row).toHaveCount(0)
 
     await page.getByRole('tab', { name: '通知渠道' }).click()
     const channelRow = page.locator('tr.el-table__row', { hasText: channelCode })
-    await channelRow.locator('.row-actions__more').click()
-    await page.getByRole('menuitem', { name: /删除/ }).click()
+    await channelRow.getByRole('button', { name: /删除/ }).click()
     await page.locator('.el-message-box').getByRole('button', { name: /^(确定|确认.*)$/ }).click()
     await expect(channelRow).toHaveCount(0)
   })

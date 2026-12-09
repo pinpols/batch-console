@@ -30,10 +30,60 @@
               {{ c.title }}
             </el-breadcrumb-item>
           </el-breadcrumb>
+          <el-tooltip
+            v-if="currentPageDescription"
+            :content="currentPageDescription"
+            placement="right"
+            :show-after="120"
+          >
+            <button type="button" class="page-meta__info" :aria-label="currentPageDescription">
+              <Info :size="14" aria-hidden="true" />
+            </button>
+          </el-tooltip>
         </div>
       </div>
 
       <div class="layout-header__right">
+        <el-tooltip
+          v-if="tenant.tenantId && headerBizDate"
+          :content="t('layoutHeader.bizDateTooltip', { timezone: headerBizTimezone })"
+          placement="bottom"
+        >
+          <button
+            type="button"
+            class="header-status-chip header-status-chip--biz"
+            :disabled="!canOpenBatchDays"
+            @click="goBatchDays"
+          >
+            <Calendar :size="13" aria-hidden="true" />
+            <span class="header-status-chip__label">{{ t('layoutHeader.bizDateLabel') }}</span>
+            <span class="header-status-chip__val">{{ headerBizDate }}</span>
+            <span v-if="headerBizTimezone" class="header-status-chip__tz">{{
+              headerBizTimezone
+            }}</span>
+          </button>
+        </el-tooltip>
+
+        <el-tooltip
+          v-if="tenant.tenantId && (canOpenTriggers || canOpenSnapshot)"
+          :content="schedulerTooltip"
+          placement="bottom"
+        >
+          <button
+            type="button"
+            class="header-status-chip header-status-chip--scheduler"
+            :class="`is-${schedulerState}`"
+            :disabled="!canOpenTriggers && !canOpenSnapshot"
+            @click="onSchedulerChipClick"
+          >
+            <span class="header-status-chip__label">{{ t('layoutHeader.schedulerLabel') }}</span>
+            <span class="header-status-chip__state">
+              <span class="header-status-chip__dot" aria-hidden="true" />
+              <span class="header-status-chip__text">{{ schedulerStateLabel }}</span>
+            </span>
+          </button>
+        </el-tooltip>
+
         <div
           v-if="canSwitchTenant"
           class="tenant-chip tenant-chip--switch"
@@ -105,30 +155,6 @@
           <el-icon><component :is="themeToolIcon" /></el-icon>
         </button>
 
-        <el-dropdown trigger="click" placement="bottom-end" @command="onUtilityCommand">
-          <button
-            type="button"
-            class="icon-button header-icon"
-            data-onboarding="docs"
-            :aria-label="t('nav.toolsMenu')"
-            :title="t('nav.toolsMenu')"
-          >
-            <el-icon><UtilityIcon /></el-icon>
-          </button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="operations-toolkit">
-                <el-icon><Wrench /></el-icon>
-                {{ t('nav.operationsToolkit') }}
-              </el-dropdown-item>
-              <el-dropdown-item command="docs">
-                <el-icon><Reading /></el-icon>
-                {{ t('nav.openDocs') }}
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-
         <div class="user-area">
           <el-dropdown
             trigger="click"
@@ -168,14 +194,22 @@
                 >
                   {{ t('nav.myApiKeys') }}
                 </el-dropdown-item>
+                <DisplayTimezoneMenu divided />
                 <el-dropdown-item
-                  command="onboarding-tour"
-                  :icon="Reading"
-                  :aria-label="t('nav.interfaceTour')"
+                  command="operations-toolkit"
+                  :icon="Wrench"
+                  :aria-label="t('nav.operationsToolkit')"
                 >
-                  {{ t('nav.interfaceTour') }}
+                  {{ t('nav.operationsToolkit') }}
                 </el-dropdown-item>
-                <DisplayTimezoneMenu />
+                <el-dropdown-item
+                  command="docs"
+                  :icon="BookOpen"
+                  :aria-label="t('nav.openDocs')"
+                  divided
+                >
+                  {{ t('nav.openDocs') }}
+                </el-dropdown-item>
                 <el-dropdown-item
                   command="logout"
                   :icon="SwitchButton"
@@ -202,12 +236,13 @@
     ChevronDown as ArrowDown,
     ArrowLeft,
     ArrowRight,
+    BookOpen,
+    Calendar,
+    Info,
     KeyRound as Key,
     Monitor,
     Moon,
-    CircleHelp as Reading,
     Search,
-    SlidersHorizontal as UtilityIcon,
     Sun as Sunny,
     LogOut as SwitchButton,
     UserRound,
@@ -217,12 +252,18 @@
   import DisplayTimezoneMenu from './DisplayTimezoneMenu.vue'
   import NotificationCenter from './NotificationCenter.vue'
   import { useHeaderLogic } from '@/layout/composables/useHeaderLogic'
-  import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from 'vue'
+  import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useLocale } from '@/composables/useLocale'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useMobileBadgesStore } from '@/stores/mobileBadges'
   import { useTenantStore } from '@/stores/tenant'
+  import { getSchedulerStatus } from '@/api/scheduler'
+  import { listTriggers, type TriggerStatusResponse } from '@/api/triggers'
+  import { governanceApi } from '@/api/governance'
+  import { queryBatchDays } from '@/api/batchDays'
+  import { displayTimezone } from '@/constants/timezone'
+  import { todayBusinessDate } from '@/utils/datetime'
   import { useAutoRefresh } from '@/composables/useAutoRefresh'
   import { authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
   import { getDocsBase } from '@/components/common/docsRegistry'
@@ -305,14 +346,21 @@
     void router.push('/docs-unavailable')
   }
 
-  function onUtilityCommand(command: string | number | object) {
-    if (command === 'operations-toolkit') {
-      toolkitMounted.value = true
-      toolkitVisible.value = true
-    } else if (command === 'docs') void openDocs()
-  }
-
   const router = useRouter()
+  const currentPageDescription = computed(() => {
+    const meta = router.currentRoute?.value?.meta
+    if (!meta) return ''
+    const pathKey = typeof meta.pathKey === 'string' ? meta.pathKey : ''
+    let desc = ''
+    if (pathKey) {
+      const key = `page.${pathKey}.description`
+      const translated = t(key)
+      if (translated && translated !== key) desc = translated
+    }
+    if (!desc && typeof meta.description === 'string') desc = meta.description.trim()
+    if (!desc || /^(GET|POST|PUT|DELETE|PATCH)\s/i.test(desc)) return ''
+    return desc
+  })
   const { canOpenPath } = useRouteAccess()
   const canOpenApiKeys = computed(() => canOpenPath('/system/api-keys'))
   const {
@@ -329,34 +377,160 @@
   // 通知中心:复用 mobileBadges store(getOpsSummary)的待办计数;桌面顶栏展开分类面板。
   const badges = useMobileBadgesStore()
   const tenant = useTenantStore()
-  onMounted(() => void badges.refresh())
+
+  const canOpenBatchDays = computed(() => canOpenPath('/scheduler/batch-days'))
+  const canOpenSnapshot = computed(() => canOpenPath('/scheduler/snapshot'))
+  const canOpenTriggers = computed(() => canOpenPath('/system/triggers'))
+
+  const schedulerRawStatus = ref('')
+  const tenantTriggerList = ref<TriggerStatusResponse[]>([])
+  const triggerStats = computed(() => {
+    const tid = tenant.tenantId
+    const scoped = tid ? tenantTriggerList.value.filter((item) => item.tenantId === tid) : []
+    const total = scoped.length
+    const active = scoped.filter((item) =>
+      ['NORMAL', 'REGISTERED'].includes(String(item.status ?? '').toUpperCase()),
+    ).length
+    const paused = scoped.filter(
+      (item) => String(item.status ?? '').toUpperCase() === 'PAUSED',
+    ).length
+    return { total, active, paused }
+  })
+  const schedulerState = computed<'running' | 'paused' | 'idle' | 'unknown'>(() => {
+    const engine = schedulerRawStatus.value.toUpperCase()
+    if (['ALL_PAUSED', 'PAUSED', 'STANDBY', 'SHUTDOWN'].includes(engine)) return 'paused'
+    const { total, active, paused } = triggerStats.value
+    if (total > 0) {
+      if (active > 0) return 'running'
+      if (paused > 0) return 'paused'
+      return 'idle'
+    }
+    if (['STARTED', 'RUNNING', 'ALL_RESUMED'].includes(engine)) return 'idle'
+    return 'unknown'
+  })
+  const schedulerStateLabel = computed(() =>
+    schedulerState.value === 'paused'
+      ? t('layoutHeader.schedulerPausedShort')
+      : schedulerState.value === 'running'
+        ? t('layoutHeader.schedulerRunningShort')
+        : schedulerState.value === 'idle'
+          ? t('layoutHeader.schedulerIdleShort')
+          : t('layoutHeader.schedulerUnknownShort'),
+  )
+  const schedulerTooltip = computed(() => {
+    if (schedulerState.value === 'running') {
+      return t('layoutHeader.schedulerTenantRunningTooltip', {
+        active: triggerStats.value.active,
+        total: triggerStats.value.total,
+      })
+    }
+    if (schedulerState.value === 'paused') return t('layoutHeader.schedulerTenantPausedTooltip')
+    if (schedulerState.value === 'idle') return t('layoutHeader.schedulerTenantIdleTooltip')
+    return t('layoutHeader.schedulerViewTooltip')
+  })
+
+  const headerBizDate = ref('')
+  const headerBizTimezone = ref('')
+
+  async function refreshSchedulerStatus() {
+    const [statusRes, triggersRes] = await Promise.allSettled([
+      getSchedulerStatus(true),
+      listTriggers(true),
+    ])
+    if (statusRes.status === 'fulfilled') {
+      schedulerRawStatus.value = String(statusRes.value?.status ?? '')
+    }
+    if (triggersRes.status === 'fulfilled' && Array.isArray(triggersRes.value)) {
+      tenantTriggerList.value = triggersRes.value
+    }
+  }
+
+  async function refreshHeaderBizDate() {
+    const tid = tenant.tenantId
+    if (!tid) {
+      headerBizDate.value = ''
+      headerBizTimezone.value = ''
+      return
+    }
+    let calCode = ''
+    let calTz = displayTimezone.value
+    try {
+      const cals = await governanceApi.listCalendars(tid)
+      const list = Array.isArray(cals) ? cals : []
+      const preferred = list.find((c) => c.enabled) ?? list[0]
+      if (preferred?.calendarCode) calCode = preferred.calendarCode
+      if (preferred?.timezone) calTz = preferred.timezone
+    } catch {
+      /* fallback below */
+    }
+    headerBizTimezone.value = calTz
+    if (calCode) {
+      try {
+        const res = await queryBatchDays({
+          tenantId: tid,
+          calendarCode: calCode,
+          pageNo: 1,
+          pageSize: 1,
+        })
+        const latest = res.items?.[0]?.bizDate
+        if (latest) {
+          headerBizDate.value = String(latest)
+          return
+        }
+      } catch {
+        /* fallback to todayBusinessDate */
+      }
+    }
+    headerBizDate.value = todayBusinessDate()
+  }
+
+  function goBatchDays() {
+    if (canOpenBatchDays.value) void router.push('/scheduler/batch-days')
+  }
+
+  function onSchedulerChipClick() {
+    if (canOpenTriggers.value && schedulerState.value !== 'unknown') {
+      void router.push('/system/triggers')
+      return
+    }
+    if (canOpenSnapshot.value) void router.push('/scheduler/snapshot')
+  }
+
+  onMounted(() => {
+    void badges.refresh()
+    void refreshSchedulerStatus()
+    void refreshHeaderBizDate()
+  })
   watch(
     () => tenant.tenantId,
-    () => void badges.refresh(),
+    () => {
+      void badges.refresh()
+      void refreshSchedulerStatus()
+      void refreshHeaderBizDate()
+    },
   )
   // 30s 轮询 — 与 mobile layout 同节奏;后台切到隐藏会自动停(useAutoRefresh 内置)
-  useAutoRefresh(() => badges.refresh(), 30_000)
+  useAutoRefresh(() => {
+    void badges.refresh()
+    void refreshSchedulerStatus()
+  }, 30_000)
 
   async function onUserCommand(command: string) {
+    if (command === 'operations-toolkit') {
+      toolkitMounted.value = true
+      toolkitVisible.value = true
+      return
+    }
+    if (command === 'docs') {
+      void openDocs()
+      return
+    }
     if (command === 'account') {
       void router.push('/system/me')
       return
     }
     if (command === 'api-keys') {
       void router.push('/system/api-keys')
-      return
-    }
-    if (command === 'onboarding-tour') {
-      // 等下拉菜单完成关闭后再启动,避免 popper 与引导层争夺焦点和定位。
-      const { resetOnboarding, startOnboarding } = await import('@/composables/useOnboardingTour')
-      const identity = {
-        userId: auth.userInfo?.userId ?? '',
-        tenantId: tenant.tenantId,
-      }
-      resetOnboarding(identity)
-      await router.push({ path: '/ops/summary', query: { onboarding: '1' } })
-      await nextTick()
-      window.requestAnimationFrame(() => startOnboarding(identity))
       return
     }
     if (command === 'logout') {
@@ -375,611 +549,4 @@
   }
 </script>
 
-<style scoped>
-  .layout-header {
-    --el-header-padding: 0;
-    --el-header-height: auto;
-    height: auto;
-    min-height: 52px;
-    /* 与 .layout-main 同宽：顶栏卡片与主内容卡片左右外缘对齐（未悬停时一致） */
-    padding-block: 0 !important;
-    padding-inline: var(--layout-main-gutter) !important;
-    background: transparent;
-  }
-
-  .layout-header__surface {
-    min-height: 52px;
-    height: auto;
-    width: 100%;
-    display: grid;
-    grid-template-columns: minmax(180px, auto) minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 10px;
-    /* 与正文文字起始线同垂线:页面标题实际起始 = main 边 + --page-scroll-edge-bleed(32px),
-       原 --layout-content-inset-inline(+card-padding=48px)多缩进 16px,用户反馈左侧距离过大 */
-    padding-inline: var(--page-scroll-edge-bleed);
-    padding-block: 6px;
-    box-sizing: border-box;
-    background: var(--layout-header-bg);
-    backdrop-filter: blur(14px);
-    position: relative;
-  }
-
-  .layout-header__left {
-    position: relative;
-    grid-column: 1;
-    justify-self: stretch;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    width: 100%;
-  }
-
-  /* 顶栏左侧 ← → 导航箭头(还原设计) */
-  .nav-arrows {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-
-  /* 设计实测:← → 28×28 / r7 / 0.08 边框 */
-  .nav-arrow {
-    display: inline-grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border: 1px solid var(--color-border);
-    border-radius: 7px;
-    background: transparent;
-    color: var(--color-text-secondary);
-    cursor: pointer;
-    transition:
-      color var(--motion-duration-sm) var(--motion-ease-standard),
-      border-color var(--motion-duration-sm) var(--motion-ease-standard),
-      background-color var(--motion-duration-sm) var(--motion-ease-standard),
-      transform 0.12s cubic-bezier(0.32, 0.72, 0, 1);
-  }
-
-  .nav-arrow:active {
-    transform: scale(0.93);
-  }
-
-  .nav-arrow:hover {
-    color: var(--color-text-primary);
-    border-color: var(--color-border-strong, var(--color-border));
-    background: var(--color-bg-hover);
-  }
-
-  .nav-arrow :deep(.el-icon) {
-    font-size: 15px;
-  }
-
-  .layout-header__center {
-    grid-column: 2;
-    justify-self: stretch;
-    min-width: 0;
-    max-width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-  }
-
-  .layout-header__right {
-    grid-column: 3;
-    justify-self: stretch;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-    min-width: 0;
-    width: 100%;
-  }
-
-  /* 用户区:role tag + 用户名下拉,常驻显示,不再悬浮收缩 */
-  .user-area {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    flex-shrink: 0;
-  }
-
-  /* 用户 chip:头像 + 名/角色叠(还原设计 Ⓐ admin / ADMIN) */
-  .user-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    width: auto;
-    max-width: 184px;
-    min-width: 0;
-    height: 32px;
-    padding: 2px 6px 2px 3px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-button);
-    box-sizing: border-box;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .user-chip__avatar {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--color-primary) 0%, #4c9dff 100%);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-
-  .user-chip__meta {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    flex: 1 1 auto;
-    line-height: 1.15;
-    min-width: 0;
-    max-width: 128px;
-  }
-
-  .user-chip__name {
-    width: 100%;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--color-text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .user-chip__role {
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: var(--color-text-tertiary);
-  }
-
-  /* 语言分段切换「中 EN」 */
-  .lang-toggle {
-    display: inline-flex;
-    align-items: center;
-    height: 30px;
-    padding: 2px;
-    gap: 2px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-button);
-    background: var(--color-bg-elevated);
-    cursor: pointer;
-  }
-
-  .lang-toggle__seg {
-    display: inline-grid;
-    place-items: center;
-    min-width: 22px;
-    height: 24px;
-    padding: 0 6px;
-    border-radius: calc(var(--radius-button) - 3px);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--color-text-tertiary);
-    transition:
-      color var(--motion-duration-sm) var(--motion-ease-standard),
-      background-color var(--motion-duration-sm) var(--motion-ease-standard);
-  }
-
-  .lang-toggle__seg.is-active {
-    color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 16%, transparent);
-  }
-
-  .page-meta {
-    min-width: 0;
-  }
-
-  .page-meta__title-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .page-meta__title-block {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .page-meta__crumb {
-    --el-text-color-regular: var(--color-text-secondary);
-    --el-text-color-primary: var(--color-text-primary);
-    line-height: 1.2;
-  }
-
-  .page-meta__crumb :deep(.el-breadcrumb__inner) {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--color-text-secondary);
-  }
-
-  .page-meta__crumb :deep(.el-breadcrumb__separator) {
-    color: var(--color-text-tertiary);
-    margin: 0 8px;
-  }
-
-  /* 末级(当前页)加重、主色文字 */
-  .page-meta__crumb :deep(.el-breadcrumb__item:last-child .el-breadcrumb__inner) {
-    color: var(--color-text-primary);
-    font-weight: 650;
-  }
-
-  /* 末级不渲染尾随分隔符(EP 默认规则被局部样式链路盖掉,显式兜底;用户反馈「综合查询›」) */
-  .page-meta__crumb :deep(.el-breadcrumb__item:last-child .el-breadcrumb__separator) {
-    display: none;
-  }
-
-  .page-meta__title {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1.2;
-  }
-
-  .page-meta__link {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-button);
-    background: transparent;
-    color: var(--color-text-tertiary);
-    cursor: pointer;
-  }
-
-  .page-meta__link:hover {
-    color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  }
-
-  .header-search {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    width: 150px;
-    height: 32px;
-    padding: 0 8px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-button);
-    background: var(--input-bg, var(--color-bg-subtle));
-    color: var(--color-text-tertiary);
-    font-size: 13px;
-    cursor: pointer;
-    outline: none;
-    transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease,
-      color 0.15s ease;
-  }
-
-  .header-search:hover,
-  .header-search:focus-visible {
-    color: var(--color-text-primary);
-    border-color: color-mix(in srgb, var(--color-primary) 48%, var(--color-border) 52%);
-    background: color-mix(in srgb, var(--color-primary) 9%, var(--color-bg-elevated) 91%);
-  }
-
-  .header-search span {
-    min-width: 0;
-    flex: 1;
-    text-align: left;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .header-search kbd {
-    flex-shrink: 0;
-    min-width: 31px;
-    padding: 1px 5px;
-    border: 1px solid var(--color-border-light);
-    border-radius: 5px;
-    background: color-mix(in srgb, var(--color-bg-card) 70%, transparent);
-    color: var(--color-text-tertiary);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 600;
-    line-height: 16px;
-    text-align: center;
-  }
-
-  .username {
-    flex-shrink: 0;
-    color: var(--color-text-secondary);
-    font-size: 13px;
-    white-space: nowrap;
-  }
-
-  .username--clickable {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    cursor: pointer;
-    outline: none;
-    transition:
-      border-color var(--motion-duration-sm) var(--motion-ease-standard),
-      background var(--motion-duration-sm) var(--motion-ease-standard),
-      box-shadow var(--motion-duration-sm) var(--motion-ease-standard);
-  }
-
-  .username--clickable:hover,
-  .username--clickable:focus-visible {
-    border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-border) 70%);
-    background: color-mix(in srgb, var(--color-primary) 7%, var(--color-bg-elevated) 93%);
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--color-primary) 10%, transparent);
-    color: var(--color-text-primary);
-  }
-
-  .username__caret {
-    flex-shrink: 0;
-    font-size: 12px;
-    color: var(--color-text-secondary);
-  }
-
-  /* 当前租户常驻 chip：醒目但不喧宾夺主 */
-  .tenant-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 32px;
-    padding: 0 10px;
-    border-radius: var(--radius-button);
-    border: 1px solid var(--color-border);
-    background: var(--input-bg, var(--color-bg-subtle));
-    min-width: 0;
-    flex-shrink: 0;
-  }
-
-  .tenant-chip--switch {
-    padding-right: 6px;
-  }
-
-  .tenant-chip--readonly {
-    max-width: min(320px, 40vw);
-  }
-
-  .tenant-chip--switch :deep(.tenant-chip__select) {
-    width: 128px;
-  }
-
-  .tenant-chip--switch :deep(.el-select__wrapper) {
-    min-height: 24px;
-    border-radius: calc(var(--radius-button) - 2px);
-    background: color-mix(in srgb, var(--color-bg-canvas) 72%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 20%, transparent);
-  }
-
-  .tenant-chip--switch :deep(.el-select__wrapper:hover),
-  .tenant-chip--switch :deep(.el-select__wrapper.is-focused) {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 45%, transparent);
-  }
-
-  .tenant-chip--switch :deep(.el-select__selected-item) {
-    font-size: 13px;
-    font-weight: 650;
-    color: var(--color-text-primary);
-  }
-
-  :global(.tenant-select-popper--header) {
-    min-width: min(300px, calc(100vw - 32px)) !important;
-  }
-
-  .tenant-chip__icon {
-    flex-shrink: 0;
-    color: var(--color-primary);
-    font-size: 15px;
-  }
-
-  .tenant-chip__label {
-    flex-shrink: 0;
-    color: var(--color-text-tertiary);
-    font-size: 12px;
-    font-weight: 650;
-    letter-spacing: 0;
-  }
-
-  .tenant-chip__value {
-    min-width: 0;
-    flex: 1;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--color-text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .tenant-chip__copy {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2px;
-    margin-left: 2px;
-    border-radius: var(--radius-button);
-    color: var(--color-text-tertiary);
-    cursor: pointer;
-    outline: none;
-    transition:
-      color 0.15s ease,
-      background 0.15s ease;
-  }
-
-  .tenant-chip__copy:hover {
-    color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 14%, transparent 86%);
-  }
-
-  @media (max-width: 960px) {
-    .tenant-chip--readonly {
-      max-width: 34vw;
-    }
-    .tenant-chip__label {
-      display: none;
-    }
-  }
-
-  @media (max-width: 1180px) {
-    .layout-header__surface {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    .layout-header__left {
-      grid-column: 1;
-    }
-
-    .layout-header__right {
-      grid-column: 2;
-    }
-
-    .header-search {
-      width: 126px;
-    }
-
-    .user-chip {
-      max-width: 156px;
-    }
-
-    .user-chip__meta {
-      max-width: 102px;
-    }
-  }
-
-  @media (max-width: 900px) {
-    .layout-header__surface {
-      grid-template-columns: 1fr;
-      row-gap: 6px;
-      padding-block: 8px;
-    }
-
-    .layout-header__left {
-      display: none;
-    }
-
-    .layout-header__right {
-      grid-column: 1;
-      justify-content: space-between;
-      flex-wrap: wrap;
-    }
-
-    .header-search {
-      display: none;
-    }
-
-    .user-chip {
-      max-width: 168px;
-    }
-
-    .user-chip__meta {
-      max-width: 114px;
-    }
-  }
-
-  @media (max-width: 720px) {
-    .layout-header__surface {
-      padding-inline: 12px;
-    }
-
-    .layout-header__right {
-      gap: 4px;
-    }
-
-    .tenant-chip {
-      gap: 4px;
-      padding-inline: 7px;
-    }
-
-    .tenant-chip--switch :deep(.tenant-chip__select) {
-      width: 86px;
-    }
-
-    .user-chip__meta {
-      display: none;
-    }
-
-    .user-area {
-      gap: 0;
-    }
-
-    .icon-button {
-      width: 30px;
-      min-width: 30px;
-      height: 30px;
-    }
-  }
-
-  .icon-button {
-    display: inline-grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-    padding: 0;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-button);
-    background: color-mix(in srgb, var(--color-bg-elevated) 74%, transparent);
-    color: var(--color-text-secondary);
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    outline: none;
-    transition:
-      background-color 0.15s ease,
-      border-color 0.15s ease,
-      color 0.15s ease;
-  }
-
-  .icon-button:hover,
-  .icon-button:focus-visible {
-    color: var(--color-primary);
-    border-color: color-mix(in srgb, var(--color-primary) 40%, var(--color-border) 60%);
-    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-elevated) 90%);
-  }
-
-  .header-icon :deep(.el-icon),
-  .header-icon .el-icon {
-    font-size: 15px;
-  }
-
-  .locale-chip {
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1;
-    min-width: 20px;
-    text-align: center;
-    color: var(--el-text-color-regular);
-  }
-
-  /* 工具菜单里语言项的「EN / 中」chip：占位与 el-dropdown-item 的 icon 等宽对齐，
-     避免和后面的文字粘在一起渲染成「ENSwitch to English」。 */
-  :deep(.el-dropdown-menu__item) .locale-chip-mini {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1em;
-    min-width: 1em;
-    height: 1em;
-    margin-right: 5px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0;
-    color: var(--color-text-secondary);
-  }
-</style>
+<style scoped src="./LayoutHeader.css" />

@@ -73,8 +73,8 @@ export default {
   errImportBusinessFailed: '配置导入未完整成功，请检查并重试租户：{tenants}',
   toastImportDone: '已应用到目标',
   // 危险操作确认
-  importConsequence: '将覆盖目标租户的对应配置项,立即生效。建议先"预览差异"确认无误。',
+  importConsequence: '将覆盖目标租户的对应配置项并立即生效，建议先「预览差异」确认。',
   importConfirmVerb: '应用配置',
-  importConfirmTarget: '到 {count} 个目标租户({sample})',
+  importConfirmTarget: '至 {count} 个目标租户（{sample}）',
   importConfirmButton: '确认应用',
 }

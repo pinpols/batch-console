@@ -94,17 +94,38 @@ describe('LayoutSidebar 调度资源分组小标题', () => {
     expect(hrefs).not.toContain('/governance/windows')
     expect(hrefs).not.toContain('/governance/queues')
     expect(hrefs).not.toContain('/governance/quota')
+    const govAnchor = wrapper.find('a.nav__item[href="/governance/calendars"]')
+    expect(govAnchor.text()).toContain('page.governanceCalendars.title')
   })
 
-  it('多子页 Hub 菜单项在侧栏悬浮浮层中提供二级直达链接', () => {
+  it('多子页 Hub 菜单项在侧栏悬浮浮层中提供二级直达链接，队列与日历按角色动态命名', () => {
     const wrapper = mountSidebar()
     const hrefs = wrapper.findAll('.nav-subflyout__item').map((a) => a.attributes('href'))
+    expect(hrefs).toContain('/ops/summary?tab=attention')
+    expect(hrefs).toContain('/reports?tab=exports')
+    expect(hrefs).toContain('/observability/outbox?tab=delivery')
     expect(hrefs).toContain('/scheduler/snapshot?tab=queues')
-    expect(hrefs).toContain('/scheduler/snapshot?tab=waits&waitTab=graph')
+    expect(hrefs).toContain('/scheduler/snapshot?tab=waits')
     expect(hrefs).toContain('/system/notifications?tab=webhooks')
     expect(hrefs).toContain('/system/settings?tab=general&section=tags')
     expect(hrefs).toContain('/governance/queues')
     expect(hrefs).toContain('/governance/windows')
     expect(hrefs).toContain('/governance/calendars')
+
+    const govAnchor = wrapper.find('a.nav__item[href="/governance/calendars"]')
+    expect(govAnchor.text()).toContain('nav.menuSchedulingRules')
+  })
+
+  it('键盘 focus 打开多子页 Hub 浮层，按 Escape 关闭', async () => {
+    const wrapper = mountSidebar()
+    const hubLink = wrapper.find('.nav__item--hub')
+    expect(hubLink.attributes('aria-haspopup')).toBe('menu')
+    expect(hubLink.attributes('aria-expanded')).toBe('false')
+
+    await hubLink.trigger('focus')
+    expect(hubLink.attributes('aria-expanded')).toBe('true')
+
+    await hubLink.trigger('keydown', { key: 'Escape' })
+    expect(hubLink.attributes('aria-expanded')).toBe('false')
   })
 })

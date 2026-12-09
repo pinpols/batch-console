@@ -117,7 +117,6 @@
             prop="workflowCode"
             :label="t('workflowDefinitionList.colCode')"
             min-width="200"
-            show-overflow-tooltip
           >
             <template #default="{ row }">
               <CopyableText v-if="row.workflowCode" :text="row.workflowCode" />

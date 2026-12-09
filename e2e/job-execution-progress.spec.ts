@@ -110,7 +110,7 @@ test('作业阶段消费完整推送并将暂停状态同步到详情操作', as
   const workflowPanel = page
     .locator('.section-card')
     .filter({ hasText: e2eText('workflowProgress.title') })
-  await expect(workflowPanel.locator('svg .node')).toHaveCount(2)
+  await expect(workflowPanel.locator('.mini-dag__graph .node')).toHaveCount(2)
   await expect(workflowPanel).toContainText('Frozen import')
   const graphBounds = await panel.locator('.mini-dag__graph').boundingBox()
   const lastBounds = await panel.locator('svg .node').last().boundingBox()

@@ -1,0 +1,133 @@
+.jr-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.jr-presets__label {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
+.jr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 13px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.jr-chip.is-active {
+  padding: 0 11px;
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.jr-chip__star,
+.jr-chip__plus {
+  line-height: 1;
+}
+
+.jr-chip--save {
+  gap: 4px;
+  padding: 0 11px;
+  border-style: dashed;
+  border-color: var(--color-border-strong, rgba(255, 255, 255, 0.16));
+  background: transparent;
+  color: var(--color-text-tertiary);
+}
+
+.jr-live__running {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+.jr-live__minidot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.jr-presets__menu :deep(.el-button) {
+  min-width: auto;
+}
+
+:deep(.pro-table__toolbar) {
+  min-height: 0;
+  margin: 0 0 6px;
+}
+
+@media (max-width: 720px) {
+  .jr-date,
+  .jr-jobcode,
+  .jr-trace {
+    width: 100%;
+    max-width: none;
+  }
+
+  .jr-sla {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+.job-instance-queue-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/* 设计操作列:蓝色文字链(详情/步骤),非描边按钮 */
+.jr-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jr-act {
+  color: var(--color-primary);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+
+.jr-act:hover {
+  text-decoration: underline;
+}
+
+/* TRACE 短码(灰 mono,hover 转主色) */
+.jr-trace-link {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  text-decoration: none;
+}
+
+.jr-trace-link:hover {
+  color: var(--color-primary);
+}
+.jr-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}

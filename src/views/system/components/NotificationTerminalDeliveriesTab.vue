@@ -16,9 +16,9 @@
         }}</el-button>
       </div>
     </template>
-    <el-table-column prop="source" :label="t('terminalNotifications.source')" width="100" />
-    <el-table-column prop="id" :label="t('terminalNotifications.id')" width="90" />
-    <el-table-column prop="eventType" :label="t('terminalNotifications.eventType')" width="180">
+    <el-table-column prop="source" :label="t('terminalNotifications.source')" width="74" />
+    <el-table-column prop="id" :label="t('terminalNotifications.id')" width="60" />
+    <el-table-column prop="eventType" :label="t('terminalNotifications.eventType')" min-width="116">
       <template #default="{ row }">
         <CopyableText v-if="row.eventType" :text="String(row.eventType)" />
         <span v-else>{{ row.eventType }}</span>
@@ -27,8 +27,7 @@
     <el-table-column
       prop="terminalEventKey"
       :label="t('terminalNotifications.eventKey')"
-      min-width="240"
-      show-overflow-tooltip
+      min-width="148"
     >
       <template #default="{ row }">
         <CopyableText
@@ -39,7 +38,7 @@
         <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
-    <el-table-column prop="deliveryStatus" :label="t('terminalNotifications.status')" width="180">
+    <el-table-column prop="deliveryStatus" :label="t('terminalNotifications.status')" width="106">
       <template #default="{ row }">
         <el-tag
           size="small"
@@ -51,20 +50,20 @@
         </el-tag>
       </template>
     </el-table-column>
-    <el-table-column prop="attempt" :label="t('terminalNotifications.attempt')" width="110" />
     <el-table-column
-      prop="errorMessage"
-      :label="t('terminalNotifications.error')"
-      min-width="220"
-      show-overflow-tooltip
-    >
+      prop="attempt"
+      :label="t('terminalNotifications.attempt')"
+      width="58"
+      align="right"
+    />
+    <el-table-column prop="errorMessage" :label="t('terminalNotifications.error')" min-width="136">
       <template #default="{ row }">
         <CopyableText v-if="row.errorMessage" :text="String(row.errorMessage)" :copyable="false" />
         <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
-    <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" width="160" />
-    <el-table-column :label="t('terminalNotifications.actions')" width="220" fixed="right">
+    <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" width="146" />
+    <el-table-column :label="t('terminalNotifications.actions')" width="144" fixed="right">
       <template #default="{ row }">
         <el-button
           v-if="canManage"

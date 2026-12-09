@@ -54,7 +54,7 @@ describe('WorkflowExecutionPanel 节点联动', () => {
         ],
         stubs: {
           SectionCard: { template: '<div><slot name="header" /><slot /></div>' },
-          WorkflowMiniDag: true,
+          WorkflowExecutionFlowDag: true,
           LiveStatusBadge: true,
           RouterLink: true,
           ElAlert: { props: ['title'], template: '<div>{{ title }}</div>' },
@@ -102,7 +102,7 @@ describe('WorkflowExecutionPanel 节点联动', () => {
         ],
         stubs: {
           SectionCard: { template: '<div><slot name="header" /><slot /></div>' },
-          WorkflowMiniDag: true,
+          WorkflowExecutionFlowDag: true,
           LiveStatusBadge: true,
           RouterLink: true,
           ElAlert: { props: ['title'], template: '<div>{{ title }}</div>' },
@@ -142,6 +142,8 @@ describe('WorkflowExecutionPanel 节点联动', () => {
                   selectedNode: '{node}',
                   clearSelection: 'all',
                   selectNode: '{node}',
+                  collapseDag: '收起画布',
+                  expandDag: '展开画布',
                 },
               },
             },
@@ -152,7 +154,7 @@ describe('WorkflowExecutionPanel 节点联动', () => {
         stubs: {
           SectionCard: { template: '<div><slot name="header" /><slot /></div>' },
           DataState: { template: '<div><slot /></div>' },
-          WorkflowMiniDag: {
+          WorkflowExecutionFlowDag: {
             template:
               '<button data-test="dag" @click="$emit(\'selectNode\', \'b\')">select</button>',
             emits: ['selectNode'],
@@ -184,6 +186,18 @@ describe('WorkflowExecutionPanel 节点联动', () => {
       .trigger('click')
     await wrapper.get('[data-test="dag"]').trigger('click')
     expect(wrapper.get('[data-test="nodes"]').text()).toBe('b')
+    // 收起画布后隐藏 DAG，保留明细表格，可再次展开
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '收起画布')!
+      .trigger('click')
+    expect(wrapper.find('[data-test="dag"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="nodes"]').text()).toBe('b')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '展开画布')!
+      .trigger('click')
+    expect(wrapper.find('[data-test="dag"]').exists()).toBe(true)
     scope.tenant.tenantId = 'tenant-b'
     await flushPromises()
     expect(wrapper.get('[data-test="nodes"]').text()).toBe('a,b')

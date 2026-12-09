@@ -14,6 +14,9 @@
       "tabJobMonitoring": "作业监控策略",
       "tabFreshness": "资产新鲜度策略"
     },
+    "usageAnalyticsCenter": {
+      "tabUsage": "使用统计"
+    },
     "shardManagementCenter": {
       "tabCatalog": "分片目录",
       "tabPlacements": "租户分片"
@@ -64,7 +67,33 @@
       "pauseConfirmConsequence": "暂停期间该触发器不再自动发起运行。",
       "pauseConfirmButton": "确认暂停",
       "pauseSuccess": "已暂停",
-      "resumeSuccess": "已恢复"
+      "resumeSuccess": "已恢复",
+      "tenantToolbarSummary": "租户 {tenantId}：运行中 {active} / 已暂停 {paused}",
+      "activeCountLabel": "运行中 {count}",
+      "pausedCountLabel": "已暂停 {count}",
+      "pauseTenantButton": "暂停当前租户",
+      "resumeTenantButton": "恢复当前租户",
+      "pauseTenantConfirmVerb": "暂停租户触发器",
+      "pauseTenantConfirmTarget": "租户「{tenantId}」全部触发器",
+      "pauseTenantConfirmConsequence": "暂停后该租户下所有定时工作流将不再自动触发，不影响其他租户。",
+      "pauseTenantConfirmButton": "确认暂停租户",
+      "pauseTenantSuccess": "已暂停租户「{tenantId}」全部触发器",
+      "resumeTenantConfirmVerb": "恢复租户触发器",
+      "resumeTenantConfirmTarget": "租户「{tenantId}」全部触发器",
+      "resumeTenantConfirmConsequence": "恢复后该租户下已暂停的定时工作流将恢复自动触发。",
+      "resumeTenantConfirmButton": "确认恢复租户",
+      "resumeTenantSuccess": "已恢复租户「{tenantId}」全部触发器",
+      "nextFirePreviewTitle": "下三次触发时间",
+      "nextFirePreviewPausedNote": "当前未启用调度，以下为启用后预计触发时间",
+      "nextFirePreviewLoading": "正在计算下三次触发时间…",
+      "nextFirePreviewError": "暂时无法计算后续触发时间",
+      "nextFirePreviewEmpty": "后续暂无符合表达式的触发时间",
+      "nextFireSoon": "即将触发",
+      "nextFireInMinutes": "{m} 分钟后",
+      "nextFireInHours": "{h} 小时后",
+      "nextFireInHoursMinutes": "{h} 小时 {m} 分后",
+      "nextFireInDays": "{d} 天后",
+      "nextFireInDaysHours": "{d} 天 {h} 小时后"
     }
   },
   "enUS": {
@@ -81,6 +110,9 @@
     "alertPolicyCenter": {
       "tabJobMonitoring": "Job monitoring policies",
       "tabFreshness": "Asset freshness policies"
+    },
+    "usageAnalyticsCenter": {
+      "tabUsage": "Usage"
     },
     "shardManagementCenter": {
       "tabCatalog": "Shard catalog",
@@ -132,7 +164,33 @@
       "pauseConfirmConsequence": "While paused, this trigger no longer starts runs automatically.",
       "pauseConfirmButton": "Confirm pause",
       "pauseSuccess": "Paused",
-      "resumeSuccess": "Resumed"
+      "resumeSuccess": "Resumed",
+      "tenantToolbarSummary": "Tenant {tenantId}: {active} active / {paused} paused",
+      "activeCountLabel": "{count} active",
+      "pausedCountLabel": "{count} paused",
+      "pauseTenantButton": "Pause tenant",
+      "resumeTenantButton": "Resume tenant",
+      "pauseTenantConfirmVerb": "Pause tenant triggers",
+      "pauseTenantConfirmTarget": "all triggers for tenant \"{tenantId}\"",
+      "pauseTenantConfirmConsequence": "Scheduled workflows for this tenant will stop firing automatically; other tenants are unaffected.",
+      "pauseTenantConfirmButton": "Confirm pause tenant",
+      "pauseTenantSuccess": "Paused all triggers for tenant \"{tenantId}\"",
+      "resumeTenantConfirmVerb": "Resume tenant triggers",
+      "resumeTenantConfirmTarget": "all triggers for tenant \"{tenantId}\"",
+      "resumeTenantConfirmConsequence": "Paused scheduled workflows for this tenant will resume firing automatically.",
+      "resumeTenantConfirmButton": "Confirm resume tenant",
+      "resumeTenantSuccess": "Resumed all triggers for tenant \"{tenantId}\"",
+      "nextFirePreviewTitle": "Next 3 triggers",
+      "nextFirePreviewPausedNote": "Scheduling is paused; times below reflect projected fires once enabled.",
+      "nextFirePreviewLoading": "Calculating next 3 triggers…",
+      "nextFirePreviewError": "Unable to preview upcoming triggers right now",
+      "nextFirePreviewEmpty": "No upcoming trigger times match this expression",
+      "nextFireSoon": "Soon",
+      "nextFireInMinutes": "in {m}m",
+      "nextFireInHours": "in {h}h",
+      "nextFireInHoursMinutes": "in {h}h {m}m",
+      "nextFireInDays": "in {d}d",
+      "nextFireInDaysHours": "in {d}d {h}h"
     }
   }
 }

@@ -5,12 +5,20 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import { i18n } from '@/locales'
 import BatchDayList from './BatchDayList.vue'
 
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+const mocks = vi.hoisted(() => ({
+  canAccess: vi.fn<(role: string) => boolean>(() => false),
+  queryBatchDays: vi.fn(),
+}))
+
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ path: '/scheduler/batch-days', query: {} }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}))
 vi.mock('@/composables/useRouteAccess', () => ({
   useRouteAccess: () => ({ canOpenPath: () => false }),
 }))
 vi.mock('@/composables/usePermission', () => ({
-  usePermission: () => ({ canAccess: () => false, hasPermission: () => false }),
+  usePermission: () => ({ canAccess: mocks.canAccess, hasPermission: () => false }),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => ({ tenantId: 'tenant-a' }) }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
@@ -20,28 +28,7 @@ vi.mock('@/composables/useTenantReload', () => ({
   useTenantReload: (load: () => Promise<void>) => onMounted(() => void load()),
 }))
 vi.mock('@/api/batchDays', () => ({
-  queryBatchDays: vi.fn().mockResolvedValue({
-    items: [
-      {
-        bizDate: '2026-11-02',
-        dayStatus: 'OPEN',
-        successJobCount: 3,
-        failedJobCount: 1,
-        inFlightJobCount: 2,
-        lateCount: 1,
-      },
-      {
-        bizDate: '2026-11-03',
-        dayStatus: 'FUTURE_STATUS',
-        successJobCount: 0,
-        failedJobCount: 0,
-        inFlightJobCount: 0,
-      },
-      { bizDate: '2026-11-05', dayStatus: 'CLOSED' },
-      { bizDate: '2026-11-06', dayStatus: null },
-      { bizDate: '2026-11-07', dayStatus: 'SETTLED' },
-    ],
-  }),
+  queryBatchDays: (...args: unknown[]) => mocks.queryBatchDays(...args),
 }))
 vi.mock('@/utils/datetime', async (original) => ({
   ...(await original<typeof import('@/utils/datetime')>()),
@@ -49,11 +36,37 @@ vi.mock('@/utils/datetime', async (original) => ({
 }))
 
 const originalLocale = i18n.global.locale.value
+const sampleBatchDaysResponse = {
+  items: [
+    {
+      bizDate: '2026-11-02',
+      dayStatus: 'OPEN',
+      successJobCount: 3,
+      failedJobCount: 1,
+      inFlightJobCount: 2,
+      lateCount: 1,
+    },
+    {
+      bizDate: '2026-11-03',
+      dayStatus: 'FUTURE_STATUS',
+      successJobCount: 0,
+      failedJobCount: 0,
+      inFlightJobCount: 0,
+    },
+    { bizDate: '2026-11-05', dayStatus: 'CLOSED' },
+    { bizDate: '2026-11-06', dayStatus: null },
+    { bizDate: '2026-11-07', dayStatus: 'SETTLED' },
+  ],
+}
+
 afterEach(() => {
   i18n.global.locale.value = originalLocale
+  mocks.canAccess.mockReset().mockReturnValue(false)
+  mocks.queryBatchDays.mockReset().mockResolvedValue(sampleBatchDaysResponse)
 })
 
 async function renderCalendar(locale: 'zh-CN' | 'en-US') {
+  mocks.queryBatchDays.mockResolvedValue(sampleBatchDaysResponse)
   i18n.global.locale.value = locale
   const wrapper = shallowMount(BatchDayList, {
     global: {
@@ -61,7 +74,9 @@ async function renderCalendar(locale: 'zh-CN' | 'en-US') {
       directives: { loading: {} },
       stubs: {
         PageContainer: { template: '<main><slot /></main>' },
-        ListPageQueryBar: { template: '<div><slot /></div>' },
+        ListPageQueryBar: { name: 'ListPageQueryBar', template: '<div><slot /></div>' },
+        ElTabs: { name: 'ElTabs', props: ['modelValue'], template: '<div><slot /></div>' },
+        ElTabPane: { name: 'ElTabPane', props: ['label', 'name'], template: '<div />' },
         RouterLink: true,
       },
     },
@@ -108,6 +123,25 @@ describe('批次日日历无障碍标签', () => {
     )
     expect(dateCell(wrapper, 'November 6, 2026').attributes('aria-label')).toContain('Unknown')
     expect(dateCell(wrapper, 'November 7, 2026').attributes('aria-label')).toContain('Settled')
+    wrapper.unmount()
+  })
+
+  it('有重放权限时提供历史重放页签并以内嵌模式渲染工作台', async () => {
+    mocks.canAccess.mockImplementation((role: string) => role === 'OPERATOR')
+    const wrapper = await renderCalendar('zh-CN')
+    const panes = wrapper.findAllComponents({ name: 'ElTabPane' })
+    expect(panes.map((pane) => pane.props('name'))).toEqual(['calendar', 'table', 'replay'])
+
+    mocks.queryBatchDays.mockClear()
+    wrapper.getComponent({ name: 'ElTabs' }).vm.$emit('update:modelValue', 'replay')
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'ListPageQueryBar' }).exists()).toBe(false)
+    const replay = wrapper.findComponent({ name: 'BatchDayReplay' })
+    expect(replay.exists()).toBe(true)
+    expect(replay.props('embedded')).toBe(true)
+    expect(replay.props('defaultCalendarCode')).toBe('DEFAULT')
+    expect(mocks.queryBatchDays).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

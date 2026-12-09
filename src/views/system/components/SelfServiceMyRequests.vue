@@ -6,6 +6,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useAuthStore } from '@/stores/auth'
   import StatusTag from '@/components/common/StatusTag.vue'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
 
   const { t } = useI18n()
@@ -38,7 +39,18 @@
 
 <template>
   <el-alert v-if="requests.isError.value" type="error" :title="t('selfServicePanel.listError')" />
-  <el-table v-else v-loading="requests.isFetching.value" :data="requests.data.value?.items ?? []">
+  <el-table
+    v-else
+    v-loading="requests.isFetching.value"
+    :data="requests.data.value?.items ?? []"
+    stripe
+    border
+    size="small"
+    class="console-table"
+  >
+    <template #empty>
+      <EmptyState :description="t('selfServicePanel.listEmpty')" :image-size="72" />
+    </template>
     <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" />
     <el-table-column :label="t('approvals.colStatus')">
       <template #default="{ row }"

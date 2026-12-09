@@ -5,7 +5,7 @@
     :model-value="modelValue"
     :title="resolvedTitle"
     direction="rtl"
-    size="640px"
+    size="var(--drawer-w-md)"
     @update:model-value="(v: boolean) => emit('update:modelValue', v)"
   >
     <template #header>

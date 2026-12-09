@@ -1,82 +1,87 @@
 <template>
   <PageContainer>
-    <PageHeader compact>
-      <template #actions>
-        <el-button
-          v-if="activeCreateAction"
-          type="primary"
-          :icon="Plus"
-          class="pretty-add-button"
-          @click="openCreate"
-        >
-          {{ activeCreateAction.label }}
-        </el-button>
-      </template>
-    </PageHeader>
-
-    <div>
-      <el-tabs v-model="activeTab" class="pill-tabs notification-tabs">
-        <el-tab-pane
-          v-if="canManageNotifications"
-          :label="t('notificationManagement.tabChannels')"
-          name="channels"
-        >
-          <NotificationChannelsTab ref="channelsTabRef" />
-        </el-tab-pane>
-        <el-tab-pane
-          v-if="canManageNotifications"
-          :label="t('notificationManagement.tabRules')"
-          name="rules"
-        >
-          <el-alert
-            class="notification-scope-alert"
-            :title="t('notificationCommon.slaAlertHint')"
-            type="info"
-            show-icon
-            :closable="false"
-          />
-          <NotificationRulesTab ref="rulesTabRef" />
-        </el-tab-pane>
-        <el-tab-pane
-          v-if="canManageNotifications"
-          :label="t('notificationManagement.tabWebhooks')"
-          name="webhooks"
-        >
-          <el-alert
-            class="notification-scope-alert"
-            :title="t('notificationCommon.slaAlertHint')"
-            type="info"
-            show-icon
-            :closable="false"
-          />
-          <NotificationWebhooksTab ref="webhooksTabRef" />
-        </el-tab-pane>
-        <el-tab-pane
-          v-if="canPreviewRoute"
-          :label="t('notificationManagement.tabRoutePreview')"
-          name="routePreview"
-          lazy
-        >
-          <NotificationRoutePreview />
-        </el-tab-pane>
-        <el-tab-pane
-          v-if="canManageNotifications"
-          :label="t('notificationManagement.tabDeliveryLogs')"
-          name="deliveryLogs"
-        >
-          <NotificationDeliveryLogsTab />
-        </el-tab-pane>
-        <el-tab-pane
-          v-if="canManageNotifications"
-          :label="t('notificationManagement.tabTerminalDeliveries')"
-          name="terminalDeliveries"
-        >
-          <NotificationTerminalDeliveriesTab />
-        </el-tab-pane>
-        <el-tab-pane :label="t('notificationManagement.tabEventCatalog')" name="eventCatalog" lazy>
-          <EventCatalog embedded />
-        </el-tab-pane>
-      </el-tabs>
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <div class="hub-tabs-shell">
+          <div class="hub-tabs-shell__actions">
+            <el-button
+              v-if="activeCreateAction"
+              type="primary"
+              :icon="Plus"
+              class="pretty-add-button"
+              @click="openCreate"
+            >
+              {{ activeCreateAction.label }}
+            </el-button>
+          </div>
+          <el-tabs v-model="activeTab" class="pill-tabs notification-tabs">
+            <el-tab-pane
+              v-if="canManageNotifications"
+              :label="t('notificationManagement.tabChannels')"
+              name="channels"
+            >
+              <NotificationChannelsTab ref="channelsTabRef" />
+            </el-tab-pane>
+            <el-tab-pane
+              v-if="canManageNotifications"
+              :label="t('notificationManagement.tabRules')"
+              name="rules"
+            >
+              <el-alert
+                class="notification-scope-alert"
+                :title="t('notificationCommon.slaAlertHint')"
+                type="info"
+                show-icon
+                :closable="false"
+              />
+              <NotificationRulesTab ref="rulesTabRef" />
+            </el-tab-pane>
+            <el-tab-pane
+              v-if="canManageNotifications"
+              :label="t('notificationManagement.tabWebhooks')"
+              name="webhooks"
+            >
+              <el-alert
+                class="notification-scope-alert"
+                :title="t('notificationCommon.slaAlertHint')"
+                type="info"
+                show-icon
+                :closable="false"
+              />
+              <NotificationWebhooksTab ref="webhooksTabRef" />
+            </el-tab-pane>
+            <el-tab-pane
+              v-if="canPreviewRoute"
+              :label="t('notificationManagement.tabRoutePreview')"
+              name="routePreview"
+              lazy
+            >
+              <NotificationRoutePreview />
+            </el-tab-pane>
+            <el-tab-pane
+              v-if="canManageNotifications"
+              :label="t('notificationManagement.tabDeliveryLogs')"
+              name="deliveryLogs"
+            >
+              <NotificationDeliveryLogsTab />
+            </el-tab-pane>
+            <el-tab-pane
+              v-if="canManageNotifications"
+              :label="t('notificationManagement.tabTerminalDeliveries')"
+              name="terminalDeliveries"
+            >
+              <NotificationTerminalDeliveriesTab />
+            </el-tab-pane>
+            <el-tab-pane
+              :label="t('notificationManagement.tabEventCatalog')"
+              name="eventCatalog"
+              lazy
+            >
+              <EventCatalog embedded />
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+      </div>
     </div>
   </PageContainer>
 </template>
@@ -88,7 +93,6 @@
   import { useI18n } from 'vue-i18n'
   import { Plus } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import NotificationChannelsTab from './components/NotificationChannelsTab.vue'
   import NotificationRulesTab from './components/NotificationRulesTab.vue'
   import NotificationWebhooksTab from './components/NotificationWebhooksTab.vue'
@@ -183,13 +187,19 @@
 <style scoped>
   .notification-tabs > :deep(.el-tabs__content) {
     overflow: visible;
-    padding: 16px;
+    padding: clamp(6px, 0.9dvh, 12px);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
   }
 
   .notification-scope-alert {
-    margin-bottom: 14px;
+    margin-bottom: 6px;
+    padding: 2px 10px;
+  }
+
+  .notification-scope-alert :deep(.el-alert__title) {
+    font-size: 12px;
+    line-height: 1.35;
   }
 </style>

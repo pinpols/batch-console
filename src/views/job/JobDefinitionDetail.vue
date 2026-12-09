@@ -9,7 +9,7 @@
         <el-button :icon="Refresh" :loading="loading" @click="load">
           {{ t('common.refresh') }}
         </el-button>
-        <el-button v-if="canActOnJob" :icon="Edit" @click="goEdit">
+        <el-button v-if="canActOnJob" :icon="Edit" @click="openEditDrawer">
           {{ t('common.edit') }}
         </el-button>
         <el-button v-if="canActOnJob" :icon="MagicStick" @click="dryRunVisible = true">
@@ -41,6 +41,13 @@
       :tenant-id="job.tenantId"
       :job-code="job.jobCode"
       :default-params="job.defaultParams"
+    />
+
+    <JobDefinitionEditDrawer
+      v-if="job && canActOnJob"
+      v-model:visible="editDrawerVisible"
+      :job="job"
+      @saved="onJobEdited"
     />
 
     <CalendarMiniCreateDrawer
@@ -100,7 +107,7 @@
                 :closable="false"
                 show-icon
               />
-              <el-descriptions :column="isMobile ? 1 : 3" border size="small">
+              <el-descriptions :column="isMobile ? 1 : isCompact ? 2 : 3" border size="small">
                 <el-descriptions-item :label="t('jobConfigBasic.fieldScheduleType')">
                   {{ job.scheduleType || '—' }}
                 </el-descriptions-item>
@@ -151,7 +158,7 @@
 
           <el-tab-pane :label="t('jobDefinitionDetail.tabResource')" name="resource">
             <div class="tab-panel">
-              <el-descriptions :column="isMobile ? 1 : 3" border size="small">
+              <el-descriptions :column="isMobile ? 1 : isCompact ? 2 : 3" border size="small">
                 <el-descriptions-item :label="t('jobConfigBasic.fieldQueueCode')">
                   {{ job.queueCode || '—' }}
                 </el-descriptions-item>
@@ -255,6 +262,12 @@
                 :empty-text="t('jobDefinitionDetail.emptyWorkflows')"
                 @row-click="goWorkflowDesigner"
               >
+                <template #empty>
+                  <EmptyState
+                    :description="t('jobDefinitionDetail.emptyWorkflows')"
+                    :image-size="64"
+                  />
+                </template>
                 <el-table-column
                   prop="workflowCode"
                   :label="t('jobDefinitionDetail.colWorkflowCode')"
@@ -353,6 +366,12 @@
                 stripe
                 :empty-text="t('jobDefinitionDetail.emptyAlerts')"
               >
+                <template #empty>
+                  <EmptyState
+                    :description="t('jobDefinitionDetail.emptyAlerts')"
+                    :image-size="64"
+                  />
+                </template>
                 <el-table-column
                   prop="routeCode"
                   :label="t('jobDefinitionDetail.colRouteCode')"
@@ -413,6 +432,9 @@
                 :empty-text="t('jobDefinitionDetail.emptyRuns')"
                 @row-click="goRunDetail"
               >
+                <template #empty>
+                  <EmptyState :description="t('jobDefinitionDetail.emptyRuns')" :image-size="64" />
+                </template>
                 <el-table-column
                   prop="instanceNo"
                   :label="t('jobDefinitionDetail.colInstanceNo')"
@@ -460,6 +482,9 @@
                 stripe
                 :empty-text="t('jobDefinitionDetail.emptyAudit')"
               >
+                <template #empty>
+                  <EmptyState :description="t('jobDefinitionDetail.emptyAudit')" :image-size="64" />
+                </template>
                 <el-table-column
                   prop="operationType"
                   :label="t('jobDefinitionDetail.colOperation')"
@@ -545,6 +570,7 @@
   import { fetchPipelineStages } from '@/api/pipelineMeta'
   import CalendarMiniCreateDrawer from './components/CalendarMiniCreateDrawer.vue'
   import WindowMiniCreateDrawer from './components/WindowMiniCreateDrawer.vue'
+  import JobDefinitionEditDrawer from './components/JobDefinitionEditDrawer.vue'
   import type {
     ConsoleAuditLogResponse,
     ConsoleJobDefinitionResponse,
@@ -589,7 +615,7 @@
         permissionStore.hasBackendMenuAccess('/governance/queues'))
     )
   }
-  const { isMobile } = useResponsive()
+  const { isMobile, isCompact } = useResponsive()
 
   type JobDefinitionDetailModel = ConsoleJobDefinitionResponse &
     Partial<{
@@ -611,6 +637,7 @@
   const loadError = ref(false)
   const triggering = ref(false)
   const dryRunVisible = ref(false)
+  const editDrawerVisible = ref(false)
   const job = ref<JobDefinitionDetailModel | null>(null)
 
   /** 监控规则只读摘要：0 或未设置表示已关闭 */
@@ -913,17 +940,13 @@
     })
   }
 
-  function goEdit() {
+  function openEditDrawer() {
     if (!job.value || !canMutateConfig.value || !isCurrentTenantForNavigation()) return
-    void router.push({
-      path: '/jobs/definitions',
-      query: {
-        action: 'edit',
-        editId: String(job.value.id),
-        jobCode: job.value.jobCode,
-        tenantId: job.value.tenantId,
-      },
-    })
+    editDrawerVisible.value = true
+  }
+
+  function onJobEdited() {
+    void load()
   }
 
   function goRunDetail(row: ConsoleJobInstanceResponse) {
@@ -969,6 +992,7 @@
       ++contextRevision
       triggerScope.begin()
       dryRunVisible.value = false
+      editDrawerVisible.value = false
       calendarMiniVisible.value = false
       windowMiniVisible.value = false
     },
@@ -979,6 +1003,7 @@
     () => {
       triggerScope.begin()
       dryRunVisible.value = false
+      editDrawerVisible.value = false
       calendarMiniVisible.value = false
       windowMiniVisible.value = false
     },

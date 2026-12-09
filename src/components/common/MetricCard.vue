@@ -64,20 +64,20 @@
 </script>
 
 <style scoped>
-  /* 严格对齐设计:bg #1b1d23 / radius 12px / padding 16 18 14 / shadow 0 1px 2px rgba(0,0,0,.25) */
+  /* 统一流体密度：随视口高度与缩放同比例收缩，不再固定 112px 大空盒 */
   .metric-card {
     border: 1px solid var(--color-border);
     border-radius: var(--radius-content);
     overflow: hidden;
     position: relative;
-    min-height: 112px;
+    min-height: var(--metric-card-min-h, 66px);
     background: var(--color-bg-card);
     box-shadow: var(--shadow-card);
     --metric-tone: var(--color-text-primary);
   }
 
   .metric-card :deep(.el-card__body) {
-    padding: 16px 18px 14px;
+    padding: var(--metric-card-py, 10px) var(--metric-card-px, 14px);
   }
 
   .metric-card::before {
@@ -127,16 +127,17 @@
   }
 
   .metric-card__label {
-    margin-bottom: 7px;
+    margin-bottom: clamp(3px, 0.45dvh, 6px);
     color: var(--color-text-secondary);
-    font-size: var(--font-size-md);
+    font-size: var(--metric-card-label-size, 12.5px);
     font-weight: 400;
+    line-height: 1.25;
   }
 
   .metric-card__value {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-size: 30px;
+    font-size: var(--metric-card-value-size, 24px);
     font-weight: 600;
     line-height: var(--line-height-tight);
     letter-spacing: 0;

@@ -1,134 +1,111 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <el-button
-          type="primary"
-          :icon="Plus"
-          class="pretty-add-button"
-          v-track-click="'create API key'"
-          :disabled="writesFrozen"
-          @click="openCreate"
-        >
-          {{ t('apiKeyList.headerCreate') }}
-        </el-button>
-      </template>
-    </PageHeader>
-
-    <SectionCard>
-      <ProTable
-        :data="pagedRows"
-        :loading="tableBlocking"
-        :error="loadError"
-        :on-retry="load"
-        :total="filtered.length"
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :has-active-filters="!!keyword || expiryOnly"
-        @reset="onReset"
-        @change="() => {}"
-      >
-        <template
-          v-if="expirySummary.expiredCount > 0 || expirySummary.expiringSoonCount > 0"
-          #toolbar
-        >
-          <div class="apikey-expiry-bar">
-            <el-tag v-if="expirySummary.expiredCount > 0" size="small" type="danger" effect="plain">
-              {{ t('apiKeyList.expirySummaryExpired', { n: expirySummary.expiredCount }) }}
-            </el-tag>
-            <el-tag
-              v-if="expirySummary.expiringSoonCount > 0"
-              size="small"
-              type="warning"
-              effect="plain"
-            >
-              {{ t('apiKeyList.expirySummarySoon', { n: expirySummary.expiringSoonCount }) }}
-            </el-tag>
-            <el-button link type="primary" size="small" @click="toggleExpiryOnly">
-              {{
-                expiryOnly ? t('apiKeyList.expiryFilterClear') : t('apiKeyList.expiryFilterOnly')
-              }}
-            </el-button>
-          </div>
-        </template>
-        <template #query>
-          <ListPageQueryBar
-            :filter-busy="filterBusy"
-            :refresh-busy="loading"
-            @search="onSearch"
-            @reset="onReset"
-            @refresh="() => runRefresh(load)"
+    <SectionCard class="workspace-card">
+      <div class="workspace-card__bar">
+        <div class="workspace-card__bar-left">
+          <StatusSegment
+            :model-value="statusFilter"
+            :items="statusSegmentItems"
+            :aria-label="t('common.status')"
+            @update:model-value="onStatusFilterChange"
+          />
+        </div>
+        <div class="workspace-card__bar-right">
+          <el-button
+            type="primary"
+            :icon="Plus"
+            class="pretty-add-button"
+            v-track-click="'create API key'"
+            :disabled="writesFrozen"
+            @click="openCreate"
           >
-            <el-form-item :label="t('apiKeyList.keywordLabel')">
-              <el-input
-                class="query-w-200"
-                v-model="kwDraft"
-                clearable
-                :placeholder="t('apiKeyList.keywordPlaceholder')"
-              />
-            </el-form-item>
-          </ListPageQueryBar>
-        </template>
-        <template #empty>
-          <EmptyState :description="t('apiKeyList.emptyDescription')" :image-size="80">
-            <template #action>
-              <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
-                {{ t('apiKeyList.headerCreate') }}
-              </el-button>
+            {{ t('apiKeyList.headerCreate') }}
+          </el-button>
+        </div>
+      </div>
+
+      <div class="workspace-card__body">
+        <ProTable
+          :data="pagedRows"
+          :loading="tableBlocking"
+          :error="loadError"
+          :on-retry="load"
+          :total="filtered.length"
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          :has-active-filters="!!keyword || statusFilter !== 'ALL'"
+          @reset="onReset"
+          @change="() => {}"
+        >
+          <template #query>
+            <ListPageQueryBar
+              :filter-busy="filterBusy"
+              :refresh-busy="loading"
+              @search="onSearch"
+              @reset="onReset"
+              @refresh="() => runRefresh(load)"
+            >
+              <el-form-item :label="t('apiKeyList.keywordLabel')">
+                <el-input
+                  class="query-w-200"
+                  v-model="kwDraft"
+                  clearable
+                  :placeholder="t('apiKeyList.keywordPlaceholder')"
+                />
+              </el-form-item>
+            </ListPageQueryBar>
+          </template>
+          <template #empty>
+            <EmptyState :description="t('apiKeyList.emptyDescription')" :image-size="80">
+              <template #action>
+                <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
+                  {{ t('apiKeyList.headerCreate') }}
+                </el-button>
+              </template>
+            </EmptyState>
+          </template>
+          <el-table-column prop="id" :label="t('apiKeyList.colId')" width="58" />
+          <el-table-column prop="keyName" :label="t('apiKeyList.colName')" min-width="128">
+            <template #default="{ row }">
+              <CopyableText v-if="row.keyName" :text="String(row.keyName)" />
+              <span v-else class="cell-empty">—</span>
             </template>
-          </EmptyState>
-        </template>
-        <el-table-column prop="id" :label="t('apiKeyList.colId')" width="80" />
-        <el-table-column
-          prop="keyName"
-          :label="t('apiKeyList.colName')"
-          min-width="160"
-          show-overflow-tooltip
-        >
-          <template #default="{ row }">
-            <CopyableText v-if="row.keyName" :text="String(row.keyName)" />
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="scopes"
-          :label="t('apiKeyList.colScopes')"
-          min-width="180"
-          show-overflow-tooltip
-        >
-          <template #default="{ row }">
-            <CopyableText v-if="row.scopes" :text="String(row.scopes)" />
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('apiKeyList.colStatus')" width="110">
-          <template #default="{ row }">
-            <StatusTag :value="apiKeyStatus(row)" category="apiKey" />
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('apiKeyList.colExpiresAt')" min-width="210">
-          <template #default="{ row }">
-            <div class="apikey-expiry-cell">
-              <DatetimeText :value="row.expiresAt" />
-              <el-tag
-                v-if="expiryBadge(row)"
-                size="small"
-                :type="expiryBadge(row)!.type"
-                effect="plain"
-              >
-                {{ expiryBadge(row)!.label }}
-              </el-tag>
-            </div>
-          </template>
-        </el-table-column>
-        <DatetimeColumn prop="revokedAt" :label="t('apiKeyList.colRevokedAt')" width="160" />
-        <DatetimeColumn prop="createdAt" :label="t('apiKeyList.colCreatedAt')" width="160" />
-        <el-table-column :label="t('apiKeyList.colActions')" width="180" fixed="right">
-          <template #default="{ row }">
-            <RowActions :actions="apiKeyRowActions(row)" :inline-limit="1" />
-          </template>
-        </el-table-column>
-      </ProTable>
+          </el-table-column>
+          <el-table-column prop="scopes" :label="t('apiKeyList.colScopes')" min-width="130">
+            <template #default="{ row }">
+              <CopyableText v-if="row.scopes" :text="String(row.scopes)" />
+              <span v-else class="cell-empty">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('apiKeyList.colStatus')" width="88">
+            <template #default="{ row }">
+              <StatusTag :value="apiKeyStatus(row)" category="apiKey" />
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('apiKeyList.colExpiresAt')" min-width="156">
+            <template #default="{ row }">
+              <div class="apikey-expiry-cell">
+                <DatetimeText :value="row.expiresAt" />
+                <el-tag
+                  v-if="expiryBadge(row)"
+                  size="small"
+                  :type="expiryBadge(row)!.type"
+                  effect="plain"
+                >
+                  {{ expiryBadge(row)!.label }}
+                </el-tag>
+              </div>
+            </template>
+          </el-table-column>
+          <DatetimeColumn prop="revokedAt" :label="t('apiKeyList.colRevokedAt')" width="146" />
+          <DatetimeColumn prop="createdAt" :label="t('apiKeyList.colCreatedAt')" width="146" />
+          <el-table-column :label="t('apiKeyList.colActions')" width="164" fixed="right">
+            <template #default="{ row }">
+              <RowActions :actions="apiKeyRowActions(row)" />
+            </template>
+          </el-table-column>
+        </ProTable>
+      </div>
     </SectionCard>
 
     <FormDialog
@@ -186,7 +163,7 @@
     <el-dialog
       v-model="rawKeyVisible"
       :title="t('apiKeyList.rawKeyTitle')"
-      width="min(640px, calc(100vw - 32px))"
+      width="var(--dialog-w-md)"
       :close-on-click-modal="false"
       :close-on-press-escape="false"
       :show-close="false"
@@ -280,10 +257,10 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
@@ -326,7 +303,8 @@
   const pageSize = ref(15)
   const kwDraft = ref('')
   const keyword = ref('')
-  const expiryOnly = ref(false)
+  type ApiKeySegment = 'ALL' | 'ENABLED' | 'EXPIRING' | 'REVOKED'
+  const statusFilter = ref<ApiKeySegment>('ALL')
 
   function isEnabled(row: Record<string, unknown>): boolean {
     const v = row.enabled
@@ -367,8 +345,26 @@
     return null
   }
 
-  function toggleExpiryOnly() {
-    expiryOnly.value = !expiryOnly.value
+  const statusSegmentItems = computed<StatusSegmentItem[]>(() => {
+    const enabledCount = allRows.value.filter((row) => apiKeyStatus(row) === 'ENABLED').length
+    const revokedCount = allRows.value.filter((row) => apiKeyStatus(row) === 'REVOKED').length
+    const expiringCount = expirySummary.value.expiredCount + expirySummary.value.expiringSoonCount
+    const items: StatusSegmentItem[] = [
+      { value: 'ALL', label: t('common.all'), count: allRows.value.length, tone: 'neutral' },
+      { value: 'ENABLED', label: t('enum.apiKey.ENABLED'), count: enabledCount, tone: 'success' },
+      {
+        value: 'EXPIRING',
+        label: t('apiKeyList.expiryFilterOnly'),
+        count: expiringCount,
+        tone: expirySummary.value.expiredCount > 0 ? 'danger' : 'warning',
+      },
+      { value: 'REVOKED', label: t('enum.apiKey.REVOKED'), count: revokedCount, tone: 'muted' },
+    ]
+    return items
+  })
+
+  function onStatusFilterChange(next: string) {
+    statusFilter.value = next as ApiKeySegment
     page.value = 1
   }
 
@@ -376,7 +372,9 @@
     const trimmedKeyword = keyword.value.trim()
     const k = trimmedKeyword.toLowerCase()
     return allRows.value.filter((row) => {
-      if (expiryOnly.value) {
+      if (statusFilter.value === 'ENABLED' && apiKeyStatus(row) !== 'ENABLED') return false
+      if (statusFilter.value === 'REVOKED' && apiKeyStatus(row) !== 'REVOKED') return false
+      if (statusFilter.value === 'EXPIRING') {
         const state = classifyApiKeyExpiry(row.expiresAt, isRevoked(row)).state
         if (state !== 'expired' && state !== 'expiringToday' && state !== 'expiringSoon') {
           return false
@@ -407,7 +405,7 @@
     return runReset(() => {
       kwDraft.value = ''
       keyword.value = ''
-      expiryOnly.value = false
+      statusFilter.value = 'ALL'
       page.value = 1
     })
   }

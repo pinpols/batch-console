@@ -18,7 +18,7 @@
     <el-dialog
       v-model="previewOpen"
       :title="t('aiChat.imagePreviewTitle')"
-      width="min(90vw, 42rem)"
+      width="var(--dialog-w-md)"
     >
       <img
         v-if="previewId && urls.get(previewId)"

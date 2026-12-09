@@ -4,6 +4,15 @@
       <span>{{ t('workflowProgress.title') }}</span>
       <div class="execution-progress__actions">
         <LiveStatusBadge :status="status" :last-refreshed-at="lastRefreshedAt" />
+        <el-button
+          v-if="progress?.snapshotAvailable"
+          text
+          :icon="dagCollapsed ? ChevronDown : ChevronUp"
+          :aria-expanded="!dagCollapsed"
+          @click="dagCollapsed = !dagCollapsed"
+        >
+          {{ dagCollapsed ? t('workflowProgress.expandDag') : t('workflowProgress.collapseDag') }}
+        </el-button>
         <el-button text :loading="loading" @click="refresh">{{ t('common.refresh') }}</el-button>
       </div>
     </template>
@@ -53,17 +62,17 @@
             :selected="selectedNode"
             @select="selectedNode = $event"
           />
-          <WorkflowMiniDag
-            interactive
-            auto-fit
-            :mermaid-text="graph"
-            :max-height="520"
-            :node-options="nodeOptions"
+          <WorkflowExecutionFlowDag
+            v-if="!dagCollapsed"
+            :nodes="progress.nodes"
+            :edges="progress.edges"
             :selected-node="selectedNode"
-            :edge-types="edgeTypes"
+            :status-text="statusText"
             @select-node="selectedNode = $event"
           />
-          <p class="execution-progress__hint">{{ t('workflowProgress.selectHint') }}</p>
+          <p v-if="!dagCollapsed" class="execution-progress__hint">
+            {{ t('workflowProgress.selectHint') }}
+          </p>
           <p class="execution-progress__hint">{{ t('workflowProgress.denominatorHint') }}</p>
           <div v-if="selectedNode" class="execution-progress__selection">
             <span>{{ t('workflowProgress.selectedNode', { node: selectedNode }) }}</span>
@@ -136,20 +145,16 @@
 <script setup lang="ts">
   import { computed, ref, watch, type DeepReadonly } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { ChevronDown, ChevronUp } from '@lucide/vue'
   import { useTenantStore } from '@/stores/tenant'
   import SectionCard from '@/components/common/SectionCard.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
   import DataState from '@/components/common/DataState.vue'
-  import WorkflowMiniDag from './WorkflowMiniDag.vue'
+  import WorkflowExecutionFlowDag from './WorkflowExecutionFlowDag.vue'
   import ExecutionAttentionLinks from './ExecutionAttentionLinks.vue'
   import { useWorkflowExecutionProgress } from '@/composables/useWorkflowExecutionProgress'
-  import {
-    executionEdgeTypes,
-    executionGraph,
-    executionNodeDisplayStatus,
-    executionTotals,
-  } from '@/utils/workflowExecutionGraph'
+  import { executionNodeDisplayStatus, executionTotals } from '@/utils/workflowExecutionGraph'
   import type { components } from '@/types/api.generated'
   type Node = components['schemas']['WorkflowExecutionNodeProgress']
   const props = defineProps<{ runId: number }>()
@@ -159,6 +164,7 @@
   const tenant = useTenantStore()
   const { t, te } = useI18n()
   const selectedNode = ref<string | null>(null)
+  const dagCollapsed = ref(false)
   const { progress, status, error, loading, lastRefreshedAt, refresh } =
     useWorkflowExecutionProgress(
       () => tenant.tenantId,
@@ -177,17 +183,7 @@
   watch([() => tenant.tenantId, () => props.runId], () => {
     selectedNode.value = null
   })
-  const edgeTypes = computed(() =>
-    executionEdgeTypes(progress.value?.nodes ?? [], progress.value?.edges ?? []),
-  )
   const totals = computed(() => executionTotals(progress.value?.nodes ?? []))
-
-  const nodeOptions = computed(() =>
-    (progress.value?.nodes ?? []).map((node) => ({
-      code: node.nodeCode,
-      label: t('workflowProgress.selectNode', { node: node.nodeName || node.nodeCode }),
-    })),
-  )
   const attentionNodes = computed(() =>
     (progress.value?.nodes ?? []).map((node) => {
       const state = executionNodeDisplayStatus(node)
@@ -212,34 +208,6 @@
       ? `${node.completedPartitions ?? 0} / ${node.expectedPartitions}`
       : t('workflowProgress.unknownTotal')
   }
-  const graph = computed(() =>
-    executionGraph(
-      progress.value?.nodes ?? [],
-      progress.value?.edges ?? [],
-      (node) => {
-        const details = [
-          node.nodeName || node.nodeCode,
-          statusText(executionNodeDisplayStatus(node)),
-        ]
-        if (node.expectedPartitions != null && node.expectedPartitions > 0)
-          details.push(
-            t('workflowProgress.partitionInline', {
-              done: node.completedPartitions ?? 0,
-              total: node.expectedPartitions,
-            }),
-          )
-        if (node.activeSteps.length)
-          details.push(t('workflowProgress.stepInline', { steps: node.activeSteps.join(', ') }))
-        return details.join(' | ')
-      },
-      (edge) =>
-        edge.edgeType
-          ? te(`workflowProgress.edges.${edge.edgeType}`)
-            ? t(`workflowProgress.edges.${edge.edgeType}`)
-            : edge.edgeType
-          : '',
-    ),
-  )
 </script>
 
 <style scoped>

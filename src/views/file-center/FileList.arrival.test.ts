@@ -104,4 +104,35 @@ describe('文件列表今日到达筛选', () => {
       }),
     )
   })
+
+  it('点击到达组治理在当前页打开抽屉，变更后刷新文件列表与汇总', async () => {
+    const wrapper = shallowMount(FileList, {
+      global: {
+        stubs: {
+          PageContainer: { template: '<div><slot /></div>' },
+          SectionCard: { template: '<div><slot /></div>' },
+          ElButton: { template: '<button><slot /></button>' },
+        },
+      },
+    })
+    await flushPromises()
+    mocks.list.mockClear()
+    mocks.summary.mockClear()
+
+    const drawer = wrapper.findComponent({ name: 'ArrivalGroupDrawer' })
+    expect(drawer.exists()).toBe(true)
+    expect(drawer.props('visible')).toBe(false)
+
+    const arrivalBtn = wrapper
+      .findAll('button')
+      .find((btn) => btn.text() === 'fileList.arrivalGroupsAction')
+    expect(arrivalBtn).toBeDefined()
+    await arrivalBtn!.trigger('click')
+    expect(drawer.props('visible')).toBe(true)
+
+    drawer.vm.$emit('changed')
+    await flushPromises()
+    expect(mocks.list).toHaveBeenCalledOnce()
+    expect(mocks.summary).toHaveBeenCalledOnce()
+  })
 })

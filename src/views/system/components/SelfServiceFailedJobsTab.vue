@@ -32,12 +32,7 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column
-        prop="jobCode"
-        :label="t('selfServicePanel.colJobCode')"
-        min-width="160"
-        show-overflow-tooltip
-      >
+      <el-table-column prop="jobCode" :label="t('selfServicePanel.colJobCode')" min-width="160">
         <template #default="{ row }">
           <CopyableText v-if="row.jobCode" :text="String(row.jobCode)" />
           <span v-else class="cell-empty">—</span>

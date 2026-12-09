@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   pause: vi.fn(),
   resume: vi.fn(),
   register: vi.fn(),
+  pauseTenant: vi.fn(),
+  resumeTenant: vi.fn(),
   push: vi.fn(),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => state.tenant }))
@@ -36,6 +38,10 @@ vi.mock('@/api/triggers', () => ({
   registerTrigger: state.register,
   unregisterTrigger: vi.fn(),
 }))
+vi.mock('@/api/scheduler', () => ({
+  pauseTenantSchedulers: state.pauseTenant,
+  resumeTenantSchedulers: state.resumeTenant,
+}))
 
 const rows = [
   {
@@ -60,10 +66,10 @@ const stubs = {
   ProTable: {
     props: ['data'],
     template:
-      '<table><tr v-for="row in data" :key="row.workflowCode" class="row"><slot :row="row" /></tr></table>',
+      '<div><slot name="toolbar" /><table><tr v-for="row in data" :key="row.workflowCode" class="row"><slot :row="row" /></tr></table></div>',
   },
   ElTableColumn: { template: '<td><slot :row="$parent.$props.data?.[0]" /></td>' },
-  DatetimeColumn: true,
+  TriggerNextFirePreview: true,
   StatusTag: true,
   CopyableText: { props: ['text'], template: '<span>{{ text }}</span>' },
 }
@@ -76,6 +82,8 @@ describe('触发器列表', () => {
     state.pause.mockReset().mockResolvedValue(undefined)
     state.resume.mockReset().mockResolvedValue(undefined)
     state.register.mockReset().mockResolvedValue(undefined)
+    state.pauseTenant.mockReset().mockResolvedValue(undefined)
+    state.resumeTenant.mockReset().mockResolvedValue(undefined)
     state.push.mockReset()
   })
 
@@ -136,5 +144,36 @@ describe('触发器列表', () => {
       .find((b) => b.text().trim() === 'triggerList.actionPauseSchedule')
     expect(pause?.attributes('disabled')).toBeDefined()
     expect(pause?.attributes('title')).toBe('common.permissionDenied')
+  })
+
+  it('支持按当前租户一键暂停与恢复全部触发器', async () => {
+    const wrapper = mount(TriggerList, { global: { stubs } })
+    await flushPromises()
+    const pauseTenantBtn = wrapper
+      .findAll('button')
+      .find((b) => b.text().trim() === 'triggerList.pauseTenantButton')!
+    expect(pauseTenantBtn).toBeDefined()
+    await pauseTenantBtn.trigger('click')
+    await flushPromises()
+    expect(state.pauseTenant).toHaveBeenCalledWith('ta')
+
+    state.list.mockResolvedValueOnce([
+      {
+        tenantId: 'ta',
+        workflowCode: 'TA_PAUSED',
+        scheduleType: 'CRON',
+        scheduleExpression: '0 0 8 * * ?',
+        status: 'PAUSED',
+      },
+    ])
+    const resumeWrapper = mount(TriggerList, { global: { stubs } })
+    await flushPromises()
+    const resumeTenantBtn = resumeWrapper
+      .findAll('button')
+      .find((b) => b.text().trim() === 'triggerList.resumeTenantButton')!
+    expect(resumeTenantBtn).toBeDefined()
+    await resumeTenantBtn.trigger('click')
+    await flushPromises()
+    expect(state.resumeTenant).toHaveBeenCalledWith('ta')
   })
 })

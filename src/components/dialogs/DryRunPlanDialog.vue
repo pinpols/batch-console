@@ -2,7 +2,7 @@
   <el-dialog
     v-model="visible"
     :title="t('dryRunDialog.title', { code: jobCode })"
-    width="min(640px, calc(100vw - 32px))"
+    width="var(--dialog-w-md)"
     :close-on-click-modal="false"
     @closed="onClosed"
   >

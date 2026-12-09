@@ -53,6 +53,8 @@ const messages: Messages = {
     clearSelection: 'Show all nodes',
     rootStatus: 'Run status: {status}',
     title: 'Run DAG and execution progress',
+    collapseDag: 'Collapse DAG',
+    expandDag: 'Expand DAG',
     unavailable:
       'Progress is unavailable. Showing the last snapshot while reconnecting; data may be stale.',
     empty: 'No execution progress',
@@ -115,6 +117,7 @@ const messages: Messages = {
     definitionNotFound: 'Workflow not found',
   },
   common: {
+    totalCount: '{n} items',
     selectTenantBeforeAction: 'Select a tenant at the top before doing this.',
     datetime: {
       today: 'Today',
@@ -748,6 +751,18 @@ const messages: Messages = {
     timezoneChanged: 'Display timezone changed to {timezone}',
     invalidTimezone: 'Invalid timezone',
     exitFullscreenTooltip: 'Exit fullscreen (Esc)',
+    bizDateLabel: 'Biz Date',
+    bizDateTooltip: 'Current tenant business date ({timezone}); click to view batch days',
+    schedulerLabel: 'Tenant Sched',
+    schedulerRunningShort: 'Running',
+    schedulerPausedShort: 'Paused',
+    schedulerIdleShort: 'No triggers',
+    schedulerUnknownShort: 'Unknown',
+    schedulerTenantRunningTooltip:
+      'Tenant triggers running ({active}/{total} active); click to manage triggers',
+    schedulerTenantPausedTooltip: 'Tenant scheduling paused; click to view triggers or snapshot',
+    schedulerTenantIdleTooltip: 'No registered scheduled triggers for this tenant; click to manage',
+    schedulerViewTooltip: 'Tenant scheduler status unavailable; click to view snapshot',
   },
   operationsToolkit: {
     title: 'Operations tools',
@@ -1012,8 +1027,9 @@ const messages: Messages = {
     operationsToolkit: 'Operations tools',
     menuJobMonitoring: 'Alert policies',
     menuNotificationDelivery: 'Notifications & delivery',
-    menuConfigurationImport: 'Configuration import',
+    menuConfigurationImport: 'Bulk config import',
     menuFreshnessPolicies: 'Asset freshness policies',
+    menuSchedulingRules: 'Queues & calendars',
     subGroup: {
       schedulingRuntime: 'Scheduling runtime',
       schedulingRules: 'Resource rules',
@@ -1145,7 +1161,8 @@ const messages: Messages = {
   page: {
     opsSummary: {
       title: 'Dashboard',
-      description: 'Tenant runtime overview, SLA trends and pending items.',
+      description:
+        'View tenant pending tasks, today runs, run trends, distributions and SLA usage.',
     },
     approvals: {
       title: 'Approvals',
@@ -1154,7 +1171,7 @@ const messages: Messages = {
     reports: {
       title: 'Reports',
       description:
-        'Export ops, scheduler and audit report files for offline retention and external filing.',
+        'View 7-day execution trends and SLA overview, and export config, scheduler, runtime and audit reports.',
     },
     selfService: {
       title: 'Self-service',
@@ -1165,9 +1182,8 @@ const messages: Messages = {
       description: 'Maintain job definitions, execution mode and scheduling rules.',
     },
     observabilityJobMonitoringPolicies: {
-      title: 'Job monitoring policies',
-      description:
-        'Set alert thresholds and severity for long runs, late starts and late completion.',
+      title: 'Alert policies',
+      description: 'Manage job monitoring threshold policies and asset freshness SLA policies.',
     },
     workflowDefinitions: {
       title: 'Workflow definitions',
@@ -1182,8 +1198,8 @@ const messages: Messages = {
       description: 'Edit workflow nodes, conditional edges and join semantics.',
     },
     workflowViewer: {
-      title: 'Workflow view',
-      description: 'Read-only mermaid view for workflows; edit through Excel package import.',
+      title: 'Workflow DAG view',
+      description: 'Read-only DAG view for workflows; edit in the Workflow designer.',
     },
     monitorJobInstances: {
       title: 'Job runs',
@@ -1203,12 +1219,18 @@ const messages: Messages = {
     },
     schedulerSnapshot: {
       title: 'Scheduler snapshot',
-      description: 'Live scheduler state, queue load and worker samples.',
+      description:
+        'View live scheduler quota policies, queue load, worker samples, snapshot history and dependency waits.',
     },
-    filesList: { title: 'Files', description: 'Search file records by status and business type.' },
+    filesList: {
+      title: 'Files',
+      description:
+        'Search file records by status and business type, with arrival-group governance and file upload.',
+    },
     filesTemplates: {
-      title: 'File templates',
-      description: 'Maintain file templates, formats and business categories.',
+      title: 'Templates & channels',
+      description:
+        'Maintain file templates, formats, and file ingress channels and trigger policies.',
     },
     filesChannels: {
       title: 'File channels',
@@ -1220,7 +1242,7 @@ const messages: Messages = {
     },
     filesPipelineObs: {
       title: 'Pipeline observability',
-      description: 'View file pipelines, steps, deliveries and error records.',
+      description: 'View file pipeline runs, stage details, dispatch records and error records.',
     },
     configReleases: {
       title: 'Releases',
@@ -1228,7 +1250,7 @@ const messages: Messages = {
     },
     configManagement: {
       title: 'Changes & sync',
-      description: 'View config change records, handle secrets and cross-env sync.',
+      description: 'View config change logs, manage secrets and run cross-environment sync.',
     },
     systemTags: {
       title: 'Tags',
@@ -1247,12 +1269,12 @@ const messages: Messages = {
       description: 'View reserved routing records; runtime alert delivery does not consume them.',
     },
     observabilityAudit: {
-      title: 'Audit',
+      title: 'Audit center',
       description: 'Search console operation audits and file operation audits in one place.',
     },
     observabilityAudits: {
       title: 'File audit',
-      description: 'Query platform key actions and trace user/API behavior.',
+      description: 'Query audit records for file import, export, dispatch and receipt operations.',
     },
     observabilityOperationAudits: {
       title: 'Operation audit',
@@ -1260,9 +1282,9 @@ const messages: Messages = {
         'Trail of all console user write actions (alerts / approvals / jobs / workers / outbox / API keys).',
     },
     observabilityUsage: {
-      title: 'Usage',
+      title: 'Usage & capacity',
       description:
-        'View daily platform usage and feature adoption for the current tenant, to understand how the tenant uses the platform.',
+        'View daily tenant usage trends and capacity profiles grouped by tenant, job or worker.',
     },
     observabilityOutbox: {
       title: 'Outbox',
@@ -1271,7 +1293,7 @@ const messages: Messages = {
     observabilityTrace: {
       title: 'Trace diagnostic',
       description:
-        'Stitch requests, API calls, Outbox dispatches and audits by traceId to diagnose cross-link issues.',
+        'Aggregate jobs, workflows, file pipelines, execution logs, alerts, Outbox, dead letters and audits by traceId.',
     },
     observabilityLineage: {
       title: 'Lineage evidence',
@@ -1279,12 +1301,13 @@ const messages: Messages = {
         'Query evidence chains by result_version or businessKey and verify asset partition readiness.',
     },
     systemNotifications: {
-      title: 'Notifications',
-      description: 'Configure notification channels and subscriptions, track delivery.',
+      title: 'Notifications & delivery',
+      description:
+        'Manage notification channels, subscriptions, webhooks and route previews; track delivery logs, terminal recovery and the event catalog.',
     },
     observabilityQueries: {
       title: 'Unified query',
-      description: 'Search dead-letter, retry, execution logs and channel receipts.',
+      description: 'Search execution logs, dead letters, retry records and channel receipts.',
     },
     systemEventCatalog: {
       title: 'Event catalog',
@@ -1292,24 +1315,24 @@ const messages: Messages = {
     },
     workersManagement: {
       title: 'Workers',
-      description: 'View worker availability and task load.',
+      description: 'Inspect worker status and load, version fingerprints, and custom task types.',
     },
     systemTriggers: {
       title: 'Triggers',
-      description: 'Register, pause and resume job triggers.',
+      description: 'Manage workflow schedule triggers: enable, pause and configure schedules.',
     },
     schedulerBatchDays: {
       title: 'Batch days',
-      description: 'Inspect batch-day runtime status by calendar and date.',
+      description:
+        'Inspect batch-day status in calendar or table view, and run governance or replay.',
     },
     governanceQueues: {
-      title: 'Queues & windows',
-      description: 'Maintain scheduler queues, batch windows and business calendars.',
+      title: 'Resource queues',
+      description: 'Maintain scheduler resource queues, concurrency limits and priorities.',
     },
     governanceQuota: {
       title: 'Quota policies',
-      description:
-        'Manage the quota policy catalog: create / edit / toggle. Tenant users should view their own usage from "Self-service → My quota usage".',
+      description: 'Manage tenant quota policies for concurrency, QPS and shard limits.',
     },
     governanceWindows: {
       title: 'Batch windows',
@@ -1321,7 +1344,7 @@ const messages: Messages = {
     },
     systemTenants: {
       title: 'Tenants',
-      description: 'SaaS isolation unit: tenantId, name, status, bulk creation, config copy, etc.',
+      description: 'Manage tenants: creation, status, bulk initialization and config copy.',
     },
     systemUserAccounts: {
       title: 'User accounts',
@@ -1335,7 +1358,7 @@ const messages: Messages = {
     systemSettings: {
       title: 'Platform settings',
       description:
-        'Access system parameters, tag management, atomic task types, maintenance settings, and shards.',
+        'Centralize general settings (system parameters, tags, shards), atomic task types and maintenance settings.',
     },
     systemParameters: {
       title: 'System parameters',
@@ -1356,7 +1379,8 @@ const messages: Messages = {
     },
     opsDiagnostic: {
       title: 'Ops diagnostics',
-      description: 'Diagnose Kafka, Outbox and cluster health.',
+      description:
+        'Diagnose Kafka, Outbox and cluster health, with remediation and forensic bundle export.',
     },
     opsShardCatalog: {
       title: 'Shards',
@@ -1403,7 +1427,7 @@ const messages: Messages = {
       description: 'Manage JOB asset freshness SLA policies for missing and stale alerts.',
     },
     systemAtomicTaskTypes: {
-      title: 'Atomic task type center',
+      title: 'Atomic task types',
       description:
         'View parameter schema and safety-gate state for the four built-in atomic node types (sql / shell / stored_proc / http).',
     },
@@ -2129,9 +2153,9 @@ const messages: Messages = {
     holidayTarget: 'Holiday {date}',
     holidayConsequence:
       'Removes the holiday entry; schedules using this calendar will treat that day as a working day.',
-    tabQueues: 'Queues',
+    tabQueues: 'Resource queues',
     tabWindows: 'Batch windows',
-    tabCalendars: 'Calendars',
+    tabCalendars: 'Business calendars',
     sectionQueues: 'Resource queues',
     sectionWindows: 'Batch windows',
     sectionCalendars: 'Business calendars',
@@ -2282,6 +2306,7 @@ const messages: Messages = {
     sectionDelivery: 'Receiver and grouping',
     sectionDeliveryDesc:
       'Alerts in the same group are combined before being sent to the receiver. Waits and intervals are in seconds.',
+    sectionGrouping: 'Grouping & throttling (advanced)',
     reservedTitle: 'Reserved configuration; not active',
     reservedDescription:
       'Existing records are read-only for audit. Runtime alerts currently use static Prometheus / Alertmanager templates and the escalation webhook path; this page is not consumed.',
@@ -2410,7 +2435,7 @@ const messages: Messages = {
     implOverrideLabel: 'Select implementation (advanced)',
   },
   batchDayList: {
-    replayAction: 'Replay batch day',
+    replayAction: 'Batch-day replay',
     viewCalendar: 'Calendar',
     viewTable: 'Detail table',
     calendarSummary: 'Monthly batch-day summary',
@@ -2776,6 +2801,25 @@ const messages: Messages = {
     colTargetTopic: 'Target Topic',
     colTaskType: 'Task Type',
     colReason: 'Reason',
+    colSourceType: 'Source Type',
+    colSourceId: 'Source ID',
+    colLogLevel: 'Level',
+    colLogType: 'Log Type',
+    colJobInstanceId: 'Job Instance ID',
+    colTitle: 'Title',
+    colWorkflowDefId: 'Definition ID',
+    colCurrentNode: 'Current Node',
+    summaryHits: '{n} records',
+    summaryDomains: '{n} domains',
+    summaryEvents: '{n} timeline events',
+    timelineJumpTooltip: 'Open {domain} filtered by this trace (with quick return)',
+    timelineLocateDetail: 'Locate details',
+    domainOpenPage: 'Open in page',
+    unmatchedDomainsTitle: 'No matches in {n} other domains',
+    returnBack: 'Back to Trace Diagnostic',
+    returnContextLabel: 'From Trace Diagnostic',
+    returnFilteredHint: 'Pre-filtered by this trace',
+    returnDismiss: 'Dismiss banner',
   },
   runsOverview: {
     loadFailed: 'Unable to load. Please retry.',
@@ -2790,12 +2834,15 @@ const messages: Messages = {
     traceQuickGo: 'Diagnose',
     traceQuickHint:
       'Paste the complete traceId copied from another page; diagnostics use exact matching',
-    tabDeadLetters: 'Dead Letters',
-    tabRetries: 'Retries',
+    dlqTracePlaceholder: 'Filter by Trace ID',
+    dlqColTrace: 'Trace ID',
+    dlqTraceFiltered: 'No dead-letter records match this trace',
+    tabDeadLetters: 'Dead letters',
+    tabRetries: 'Retry records',
     tabExecLogs: 'Execution logs',
     tabChannelReceipts: 'Channel receipts',
     eventCatalogTabEventTypes: 'Event types',
-    eventCatalogTabTopics: 'Kafka Topics',
+    eventCatalogTabTopics: 'Kafka topics',
     eventCatalogKeywordLabel: 'Keyword',
     eventCatalogEventTypesPlaceholder: 'Search event type',
     eventCatalogTopicsPlaceholder: 'Search Topic',
@@ -2825,8 +2872,8 @@ const messages: Messages = {
     eventCatalogSchemaMissingTitle: 'Schema not registered',
     eventCatalogSchemaMissingDescription:
       'This event type does not currently have a schema definition to display.',
-    outboxTabRetry: 'Retries',
-    outboxTabDelivery: 'Deliveries',
+    outboxTabRetry: 'Retry records',
+    outboxTabDelivery: 'Delivery records',
     outboxKeywordLabel: 'Keyword',
     outboxRetryKeywordPlaceholder: 'Event type or Key (fuzzy)',
     outboxDeliveryKeywordPlaceholder: 'Event type, Key or Topic (fuzzy)',
@@ -3838,6 +3885,8 @@ const messages: Messages = {
     groupRetry: 'Retry & Timeout',
     groupParams: 'Business Params',
     groupAudit: 'Audit',
+    advancedConfiguredCount: '{n} configured',
+    advancedDefaultHint: 'Defaults',
     fieldJobCode: 'Job code',
     fieldJobName: 'Job name',
     fieldJobType: 'Job type',
@@ -4102,16 +4151,23 @@ const messages: Messages = {
     quotaResetPolicyLabel: 'Quota reset policy',
     heartbeatLabel: 'Heartbeat',
     kpiAriaLabel: 'Snapshot category',
-    kpiPolicies: 'Policies',
-    kpiQueues: 'Queues',
+    kpiPolicies: 'Quota policies',
+    kpiQueues: 'Resource queues',
     kpiWorkers: 'Workers',
-    kpiHistory: 'History points',
-    panelPolicies: 'Policies',
-    panelQueues: 'Queues',
+    kpiHistory: 'Snapshot history',
+    panelPolicies: 'Quota policies',
+    panelQueues: 'Resource queues',
     panelWorkers: 'Workers (sample)',
-    panelHistory: 'History',
+    panelHistory: 'Snapshot history',
     countSuffix: '',
     colPolicy: 'Policy',
+    colActiveSummary: 'Active (Job/Part)',
+    colCapSummary: 'Tenant cap (eff/base)',
+    colPartitionCapShort: 'Part cap',
+    colBurstSummary: 'Burst (lim/rem/peak)',
+    colConcurrencyPair: 'Concurrency (max/eff)',
+    burstSubDetail: 'Rem {remaining} · Peak {peak}',
+    partitionCapSub: 'Part {cap}',
     colQueue: 'Queue',
     colWorker: 'Worker',
     colWeight: 'Weight',
@@ -5081,6 +5137,9 @@ const messages: Messages = {
   },
   configSyncTab,
   configSecretsTab: {
+    keywordPlaceholder: 'Search secret ref or name',
+    statusPlaceholder: 'All statuses',
+    optActive: 'Active',
     colSecret: 'Secret',
     colVersion: 'Version',
     colCurrent: 'Current',
@@ -5088,8 +5147,10 @@ const messages: Messages = {
     colStatus: 'Status',
     colEffectiveFrom: 'Effective from',
     colEffectiveTo: 'Effective to',
+    colEffectiveWindow: 'Effective window',
     colRotationStart: 'Rotation start',
     colRotationEnd: 'Rotation end',
+    colRotationWindow: 'Rotation window',
     colRotationReason: 'Rotation reason',
     colCreatedBy: 'Created by',
     colCreatedAt: 'Created at',
@@ -5308,7 +5369,7 @@ const messages: Messages = {
   },
   opsDistPanel: {
     title: 'Distribution',
-    subtitle: 'Spot the main exception type / impact surface',
+    subtitle: 'Current distribution by status, workload, and severity',
     triggerType: 'Trigger-type distribution',
     workerGroup: 'Worker group / status distribution',
     jobStatus: 'Job status distribution',
@@ -5347,7 +5408,7 @@ const messages: Messages = {
   },
   opsTrendPanel: {
     title: 'Trend',
-    subtitle: 'Tells you whether things are getting worse (supports 1h/6h/24h)',
+    subtitle: 'Monitor run, alert, and SLA trends across time windows',
     runFailTrend: 'Running / failed task trend',
     alertTrend: 'Alert trend (by status)',
     slaTrend: 'SLA met / breach trend',
@@ -5355,12 +5416,20 @@ const messages: Messages = {
   },
   opsSummary: {
     btnRefresh: 'Refresh',
-    tabDaily: 'Daily progress',
+    tabAttention: 'My tasks',
+    tabDaily: 'Today',
     tabOnboarding: 'Get started',
-    tabKpis: 'KPI cards',
-    tabTrend: 'Trend',
-    tabDist: 'Distribution',
-    tabExtra: 'Extra panels',
+    onboardingTooltip: 'Get started · {remaining} remaining ({completed}/{total} done)',
+    onboardingTooltipBlocked:
+      'Get started · blocked, {remaining} remaining ({completed}/{total} done)',
+    onboardingDrawerProgress: '{completed}/{total} done',
+    tabTrend: 'Run trends',
+    tabDist: 'Distributions',
+    tabExtra: 'SLA & usage',
+    attentionBadgeDanger: '{count} pending categories (includes critical issues)',
+    attentionBadgeWarning: '{count} pending categories (warnings)',
+    attentionSrDanger: 'includes critical issues',
+    attentionSrWarning: 'warnings',
     errorDesc: 'No data or request failed. Verify tenant, network, and gateway status.',
     // 图表图例和占位文案
     legendNow: 'Now',
@@ -5514,6 +5583,12 @@ const messages: Messages = {
     colExternalReqId: 'External request ID',
     colDispatchedAt: 'Dispatched at',
     colAckAt: 'Ack at',
+    colDispatchWindow: 'Dispatch / Ack',
+    colStepStage: 'Step / Stage',
+    colStepWindow: 'Start / Finish',
+    colChannelTarget: 'Channel / Target',
+    colReceiptSummary: 'Receipt status / code',
+    colIds: 'Record / Ref ID',
     colRecordNo: 'Row',
     colErrorCode: 'Code',
     colErrorMessage: 'Message',
@@ -5691,9 +5766,13 @@ const messages: Messages = {
   },
   configSyncLogsTab: {
     directionImport: 'Import',
+    directionExport: 'Export',
     statusRunning: 'In progress',
     statusSuccess: 'Succeeded',
     statusPartialFailed: 'Partially failed',
+    statusFailed: 'Failed',
+    typePlaceholder: 'All types',
+    statusPlaceholder: 'All statuses',
     colId: 'ID',
     colType: 'Type',
     colStatus: 'Status',
@@ -5773,8 +5852,7 @@ const messages: Messages = {
     sectionQuota: 'Current quota',
     sectionUsage: 'Current usage',
     summaryTitle: 'Review quota and usage for the current tenant',
-    summaryDesc:
-      'Refresh shows the latest update time; empty policy or metric responses are shown as an empty state instead of raw paging JSON.',
+    summaryDesc: 'Displays current tenant quota policies and live usage; click Refresh to update.',
     btnRefresh: 'Refresh',
     lastUpdated: 'Updated at {time}',
     refreshSuccess: 'Refreshed',
@@ -5785,6 +5863,8 @@ const messages: Messages = {
     adminLink: 'Go to quota policies',
   },
   configChangeLogsTab: {
+    keywordPlaceholder: 'Search config key, type, or operator',
+    resultPlaceholder: 'All results',
     colId: 'ID',
     colType: 'Type',
     colConfigKey: 'Config key',
@@ -5870,7 +5950,7 @@ const messages: Messages = {
     listEmpty: 'No records',
     listError: 'Failed to load',
     actionGoApprovals: 'View all approvals',
-    actionGoNotifications: 'Manage notifications',
+    actionGoNotifications: 'Manage notifications & delivery',
     actionGoApiKeys: 'API Key management',
     actionGoInstance: 'View detail',
     actionGoRerun: 'Submit rerun',

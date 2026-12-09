@@ -15,6 +15,8 @@
       </template>
     </PageHeader>
 
+    <TraceReturnBar v-if="!embedded" />
+
     <SectionCard>
       <ProTable
         :data="rows"
@@ -44,7 +46,6 @@
             :filter-busy="queryActionBusy"
             :refresh-busy="loading"
             :disabled="loading"
-            :advanced-active="advancedFilterCount"
             @search="search"
             @reset="reset"
             @refresh="() => runRefresh(load)"
@@ -59,7 +60,7 @@
             </el-form-item>
             <el-form-item :label="t('operationAuditList.aggregateTypeLabel')">
               <el-select
-                class="query-w-150"
+                class="query-w-140"
                 v-model="filters.aggregateType"
                 clearable
                 filterable
@@ -84,40 +85,35 @@
                 <el-option :label="t('enum.operationResult.FAILED')" value="FAILED" />
               </el-select>
             </el-form-item>
+            <el-form-item :label="t('operationAuditList.operatorLabel')">
+              <el-input
+                class="query-w-150"
+                v-model="filters.operatorId"
+                clearable
+                :placeholder="t('operationAuditList.operatorPlaceholder')"
+              />
+            </el-form-item>
+            <el-form-item :label="t('operationAuditList.traceLabel')">
+              <el-input
+                class="query-w-220"
+                v-model="filters.traceId"
+                clearable
+                :placeholder="t('operationAuditList.tracePlaceholder')"
+              />
+            </el-form-item>
             <el-form-item :label="t('operationAuditList.timeRangeLabel')">
               <DateRangePresetPicker v-model="timeRange" type="datetimerange" default-preset="7d" />
             </el-form-item>
-            <template #advanced>
-              <el-form-item :label="t('operationAuditList.aggregateIdLabel')">
-                <el-input
-                  class="query-w-220"
-                  v-model="filters.aggregateId"
-                  clearable
-                  :placeholder="t('operationAuditList.aggregateIdPlaceholder')"
-                />
-              </el-form-item>
-              <el-form-item :label="t('operationAuditList.operatorLabel')">
-                <el-input
-                  class="query-w-160"
-                  v-model="filters.operatorId"
-                  clearable
-                  :placeholder="t('operationAuditList.operatorPlaceholder')"
-                />
-              </el-form-item>
-              <el-form-item :label="t('operationAuditList.traceLabel')">
-                <el-input
-                  class="query-w-320"
-                  v-model="filters.traceId"
-                  clearable
-                  :placeholder="t('operationAuditList.tracePlaceholder')"
-                />
-              </el-form-item>
-            </template>
           </ListPageQueryBar>
         </template>
 
-        <DatetimeColumn prop="createdAt" :label="t('operationAuditList.colTime')" width="160" />
-        <el-table-column prop="action" :label="t('operationAuditList.colAction')" width="180">
+        <DatetimeColumn prop="createdAt" :label="t('operationAuditList.colTime')" width="146" />
+        <el-table-column
+          prop="action"
+          :label="t('operationAuditList.colAction')"
+          width="134"
+          show-overflow-tooltip
+        >
           <template #default="{ row }">
             <el-tag :type="row.result === 'FAILED' ? 'danger' : 'info'" size="small">
               {{ row.action }}
@@ -127,25 +123,37 @@
         <el-table-column
           prop="aggregateType"
           :label="t('operationAuditList.colAggregateType')"
-          width="120"
+          width="106"
+          show-overflow-tooltip
         />
         <el-table-column
           prop="aggregateId"
           :label="t('operationAuditList.colAggregateId')"
-          min-width="180"
+          min-width="104"
         >
           <template #default="{ row }">
             <CopyableText v-if="row.aggregateId" :text="String(row.aggregateId)" />
           </template>
         </el-table-column>
-        <el-table-column prop="operatorId" :label="t('operationAuditList.colOperator')" width="140">
+        <el-table-column
+          prop="operatorId"
+          :label="t('operationAuditList.colOperator')"
+          min-width="124"
+        >
           <template #default="{ row }">
-            <CopyableText v-if="row.operatorId" :text="String(row.operatorId)" :copyable="false" />
+            <span v-if="row.operatorId" class="operator-cell">
+              <CopyableText :text="String(row.operatorId)" :copyable="false" />
+              <span v-if="row.operatorRole" class="operator-role">· {{ row.operatorRole }}</span>
+            </span>
             <span v-else>—</span>
-            <span v-if="row.operatorRole" class="operator-role"> · {{ row.operatorRole }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="result" :label="t('operationAuditList.colResult')" width="100">
+        <el-table-column
+          prop="result"
+          :label="t('operationAuditList.colResult')"
+          width="70"
+          align="center"
+        >
           <template #default="{ row }">
             <el-tag :type="row.result === 'SUCCESS' ? 'success' : 'danger'" size="small">
               {{
@@ -156,7 +164,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="traceId" :label="t('operationAuditList.colTrace')" min-width="140">
+        <el-table-column prop="traceId" :label="t('operationAuditList.colTrace')" min-width="120">
           <template #default="{ row }">
             <span v-if="row.traceId" class="trace-value">
               <RouterLink
@@ -170,7 +178,12 @@
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="params" :label="t('operationAuditList.colParams')" min-width="220">
+        <el-table-column
+          prop="params"
+          :label="t('operationAuditList.colParams')"
+          width="74"
+          align="center"
+        >
           <template #default="{ row }">
             <JsonPreviewPopover v-if="row.params" :data="row.params" />
             <span v-else class="muted">—</span>
@@ -179,7 +192,7 @@
         <el-table-column
           prop="errorMessage"
           :label="t('operationAuditList.colError')"
-          min-width="160"
+          min-width="104"
         >
           <template #default="{ row }">
             <span v-if="row.errorCode || row.errorMessage" class="error-cell">
@@ -198,7 +211,7 @@
 
 <script setup lang="ts">
   defineProps<{ embedded?: boolean }>()
-  import { computed, reactive, ref, watch } from 'vue'
+  import { computed, onActivated, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { RouterLink, useRoute } from 'vue-router'
   import { ChartNoAxesCombined, FileClock } from '@lucide/vue'
@@ -207,6 +220,7 @@
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { queryOperationAudits, type OperationAuditResponse } from '@/api/operationAudits'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
@@ -231,12 +245,6 @@
 
   const rows = ref<OperationAuditResponse[]>([])
   const total = ref(0)
-  const advancedFilterCount = computed(
-    () =>
-      (filters.aggregateId.trim() ? 1 : 0) +
-      (filters.operatorId.trim() ? 1 : 0) +
-      (filters.traceId.trim() ? 1 : 0),
-  )
   const page = ref(1)
   const pageSize = ref(15)
   const timeRange = ref<[string, string] | null>(null)
@@ -258,13 +266,18 @@
   ]
 
   const route = useRoute()
+  function readAuditTraceId(): string {
+    const raw = route.query.traceId
+    if (Array.isArray(raw)) return String(raw[0] ?? '').trim()
+    return typeof raw === 'string' ? raw.trim() : ''
+  }
   const filters = reactive({
     action: '',
     aggregateType: typeof route.query.aggregateType === 'string' ? route.query.aggregateType : '',
     aggregateId: typeof route.query.aggregateId === 'string' ? route.query.aggregateId : '',
     operatorId: '',
     result: '',
-    traceId: '',
+    traceId: readAuditTraceId(),
     startTime: '',
     endTime: '',
   })
@@ -324,6 +337,18 @@
     filters.endTime = value?.[1] ?? ''
   })
 
+  function syncTraceFromRoute() {
+    if (route.path && route.path !== '/observability/audit') return
+    const nextTrace = readAuditTraceId()
+    if (!nextTrace || nextTrace === filters.traceId) return
+    filters.traceId = nextTrace
+    page.value = 1
+    void load()
+  }
+
+  onActivated(syncTraceFromRoute)
+  watch(() => [route.path, route.query.traceId], syncTraceFromRoute)
+
   useTenantReload(load)
 </script>
 
@@ -341,9 +366,22 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .operator-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .operator-cell > :deep(.copyable-text) {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
   .operator-role {
+    flex-shrink: 0;
     color: var(--color-text-tertiary);
     font-size: 12px;
+    white-space: nowrap;
   }
   .trace-link {
     color: var(--color-primary);

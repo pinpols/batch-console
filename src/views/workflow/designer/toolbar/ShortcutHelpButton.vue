@@ -13,7 +13,7 @@
   <el-dialog
     v-model="visible"
     :title="t('workflowDesignerShortcuts.title')"
-    width="420px"
+    width="var(--dialog-w-sm)"
     append-to-body
   >
     <ul class="shortcut-list">

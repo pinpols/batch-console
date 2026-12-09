@@ -135,24 +135,30 @@
 <style scoped>
   .notif-center__badge {
     position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .notif-center__badge:has(.el-badge__content) {
+    margin-right: 10px;
   }
 
   .notif-center__badge :deep(.el-badge__content) {
     z-index: 1;
     top: 1px;
-    right: 1px;
-    min-width: 16px;
-    height: 16px;
+    right: 0;
+    min-width: 15px;
+    height: 15px;
     padding: 0 4px;
     border: 0;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 9.5px;
     font-family: var(--font-mono);
     font-weight: 700;
-    line-height: 16px;
-    transform: translate(35%, -35%);
-    transform-origin: center;
-    box-shadow: 0 0 0 2px var(--layout-header-bg);
+    line-height: 15px;
+    transform: translate(36%, -22%);
+    transform-origin: top right;
+    box-shadow: 0 0 0 1.5px var(--layout-header-bg);
   }
 
   .notif-center__badge :deep(.el-badge__content--warning) {

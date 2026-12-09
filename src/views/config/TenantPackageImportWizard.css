@@ -18,8 +18,8 @@
 }
 
 .excel-wizard__steps-shell {
-  padding: 4px 0 12px;
-  margin-bottom: 10px;
+  padding: 2px 0 clamp(6px, 1dvh, 12px);
+  margin-bottom: clamp(6px, 1dvh, 10px);
   border-bottom: 1px solid var(--color-border-light);
 }
 
@@ -103,8 +103,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: stretch;
-  gap: 24px;
-  margin: 18px 0 0;
+  gap: clamp(14px, 1.8vw, 24px);
+  margin: clamp(8px, 1.4dvh, 18px) 0 0;
   padding-top: 0;
   max-width: 100%;
   width: 100%;
@@ -115,15 +115,15 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 12px;
-  padding: 0 0 0 24px;
+  gap: clamp(6px, 0.8dvh, 10px);
+  padding: 0 0 0 clamp(14px, 1.8vw, 24px);
   border: 0;
   border-left: 1px solid var(--color-border-light);
   border-radius: 0;
   background: transparent;
   color: var(--color-text-tertiary);
   min-width: 0;
-  min-height: 260px;
+  min-height: clamp(130px, 21dvh, 230px);
 }
 
 .upload-zone__toolbar-left :deep(.el-button.is-link) {
@@ -181,13 +181,13 @@
 .upload-zone__toolbar-right {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 220px auto auto;
+  grid-template-rows: auto clamp(96px, 15dvh, 185px) auto auto;
   align-content: start;
   align-items: stretch;
-  gap: 10px;
+  gap: clamp(5px, 0.8dvh, 9px);
   justify-content: stretch;
   min-width: 0;
-  min-height: 260px;
+  min-height: clamp(130px, 21dvh, 230px);
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -196,9 +196,9 @@
 
 /* drag 模式 dropzone */
 .upload-zone__dropzone :deep(.el-upload-dragger) {
-  min-height: 220px;
+  min-height: clamp(96px, 15dvh, 185px);
   height: 100%;
-  padding: 16px;
+  padding: clamp(8px, 1.1dvh, 14px);
   min-width: 0;
   border-radius: 8px;
   background: color-mix(in srgb, var(--color-primary) 3%, var(--color-bg-card));

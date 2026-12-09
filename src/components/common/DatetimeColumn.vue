@@ -44,6 +44,9 @@
   .dt-mono {
     font-family: var(--font-mono);
     font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
     color: var(--color-text-secondary);
   }
 </style>

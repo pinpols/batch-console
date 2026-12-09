@@ -27,7 +27,13 @@ beforeEach(() => {
 describe('ApprovalList', () => {
   it('普通页签计数排除补跑，补跑页签仍使用独立查询', async () => {
     const wrapper = shallowMount(ApprovalList, {
-      global: { stubs: { PageContainer: { template: '<div><slot /></div>' } } },
+      global: {
+        stubs: {
+          PageContainer: { template: '<div><slot /></div>' },
+          ElTabs: { template: '<div><slot /></div>' },
+          ElTabPane: { template: '<div><slot name="label" /><slot /></div>' },
+        },
+      },
     })
     await flushPromises()
     expect(mocks.general).toHaveBeenCalledWith('tenant-a', 1, 1, {

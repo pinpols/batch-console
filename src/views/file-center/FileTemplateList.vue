@@ -1,313 +1,340 @@
 <template>
   <PageContainer v-if="canReadFileConfig">
-    <PageHeader>
-      <template #actions>
-        <el-button
-          v-if="canMutateConfig"
-          type="primary"
-          :icon="Plus"
-          :disabled="!auth.profileLoaded"
-          @click="onCreateClick"
-        >
-          {{ activeCreateLabel }}
-        </el-button>
-      </template>
-    </PageHeader>
-
-    <el-tabs
-      v-model="activeTab"
-      class="pill-tabs file-config-tabs"
-      :class="{ 'single-mode': mode !== 'all' }"
-    >
-      <el-tab-pane :label="t('fileTemplateList.tabTemplates')" name="templates">
-        <ProTable
-          :data="rows"
-          :loading="tableBlocking"
-          :total="total"
-          v-model:page="page"
-          v-model:page-size="pageSize"
-          @change="load"
-          :error="loadError"
-          :on-retry="load"
-          :empty-text="t('fileTemplateList.emptyDescription')"
-          :has-active-filters="
-            !!(
-              keyword.trim() ||
-              trimmedText(templateType) ||
-              trimmedText(bizType) ||
-              enabled !== undefined
-            )
-          "
-          @reset="reset"
-        >
-          <template #query>
-            <ListPageQueryBar
-              :filter-busy="queryActionBusy"
-              :refresh-busy="loading"
-              :disabled="loading"
-              @search="onSearch"
-              @reset="reset"
-              @refresh="() => runRefresh(load)"
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <div class="hub-tabs-shell">
+          <div class="hub-tabs-shell__actions">
+            <el-button
+              v-if="canMutateConfig"
+              type="primary"
+              :icon="Plus"
+              :disabled="!auth.profileLoaded"
+              @click="onCreateClick"
             >
-              <el-form-item :label="t('fileTemplateList.codeLabel')">
-                <el-input
-                  v-model="keyword"
-                  class="query-w-220"
-                  clearable
-                  :placeholder="t('fileTemplateList.codePlaceholder')"
-                />
-              </el-form-item>
-              <el-form-item :label="t('fileTemplateList.typeLabel')">
-                <MetaSelect
-                  class="query-w-160"
-                  v-model="templateType"
-                  :options="templateTypeOptions"
-                  clearable
-                  filterable
-                  enum-key="fileTemplateType"
-                  :placeholder="t('fileTemplateList.typePlaceholder')"
-                />
-              </el-form-item>
-              <el-form-item :label="t('fileTemplateList.bizTypeLabel')">
-                <MetaSelect
-                  class="query-w-160"
-                  v-model="bizType"
-                  :options="bizTypeOptions"
-                  clearable
-                  filterable
-                  :placeholder="t('fileTemplateList.bizTypePlaceholder')"
-                />
-              </el-form-item>
-              <el-form-item :label="t('fileTemplateList.enabledLabel')">
-                <StatusSegment
-                  :model-value="templateEnabledSegment"
-                  :items="enabledStatusSegmentItems"
-                  :aria-label="t('fileTemplateList.enabledLabel')"
-                  @update:model-value="onTemplateEnabledSegmentChange"
-                />
-              </el-form-item>
-            </ListPageQueryBar>
-          </template>
-
-          <el-table-column
-            prop="templateCode"
-            :label="t('fileTemplateList.colCode')"
-            min-width="150"
+              {{ activeCreateLabel }}
+            </el-button>
+          </div>
+          <el-tabs
+            v-model="activeTab"
+            class="pill-tabs file-config-tabs"
+            :class="{ 'single-mode': mode !== 'all' }"
           >
-            <template #default="{ row }">
-              <CopyableText v-if="row.templateCode" :text="row.templateCode" />
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="templateName"
-            :label="t('fileTemplateList.colName')"
-            min-width="150"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.templateName" :text="row.templateName" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="templateType" :label="t('fileTemplateList.colType')" width="84">
-            <template #default="{ row }">
-              {{ resolveEnumLabel('fileTemplateType', row.templateType) }}
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="fileFormatType"
-            :label="t('fileTemplateList.colFormat')"
-            width="88"
-          >
-            <template #default="{ row }">
-              {{ resolveEnumLabel('fileTemplateFormat', row.fileFormatType) }}
-            </template>
-          </el-table-column>
-          <el-table-column prop="bizType" :label="t('fileTemplateList.colBizType')" min-width="110">
-            <template #default="{ row }">
-              <CopyableText v-if="row.bizType" :text="row.bizType" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="version" :label="t('fileTemplateList.colVersion')" width="68" />
-          <el-table-column :label="t('fileTemplateList.colEnabled')" width="76">
-            <template #default="{ row }">
-              <el-switch
-                :model-value="row.enabled"
-                inline-prompt
-                :active-text="t('fileTemplateList.switchOn')"
-                :inactive-text="t('fileTemplateList.switchOff')"
-                :loading="togglingTemplateIds.has(row.id)"
-                :disabled="!canMutateConfig"
-                @change="toggleTemplate(row as ConsoleFileTemplateResponse)"
-              />
-            </template>
-          </el-table-column>
-          <DatetimeColumn
-            prop="updatedAt"
-            :label="t('fileTemplateList.colUpdatedAt')"
-            width="148"
-          />
-          <el-table-column :label="t('fileTemplateList.colActions')" width="148" fixed="right">
-            <template #default="{ row }">
-              <RowActions
-                :actions="templateRowActions(row as ConsoleFileTemplateResponse)"
-                :inline-limit="2"
-              />
-            </template>
-          </el-table-column>
-        </ProTable>
-      </el-tab-pane>
-
-      <el-tab-pane :label="t('fileTemplateList.tabChannels')" name="channels">
-        <ListPageQueryBar
-          class="query"
-          :filter-busy="queryActionBusy"
-          :refresh-busy="loading"
-          :disabled="loading"
-          @search="onChannelSearch"
-          @reset="resetChannels"
-          @refresh="() => runRefresh(loadChannels)"
-        >
-          <el-form-item :label="t('fileTemplateList.channelKeywordLabel')">
-            <el-input
-              v-model="channelKeyword"
-              class="query__search query-w-220"
-              clearable
-              :placeholder="t('fileTemplateList.channelKeywordPlaceholder')"
-            />
-          </el-form-item>
-          <el-form-item :label="t('workerManagement.channelTypeLabel')">
-            <MetaSelect
-              v-model="channelType"
-              class="query-w-160"
-              clearable
-              filterable
-              enum-key="channelType"
-              :options="channelTypeOptions"
-              :placeholder="t('workerManagement.channelTypePlaceholder')"
-            />
-          </el-form-item>
-          <el-form-item :label="t('fileTemplateList.enabledLabel')">
-            <StatusSegment
-              :model-value="channelEnabledSegment"
-              :items="enabledStatusSegmentItems"
-              :aria-label="t('fileTemplateList.enabledLabel')"
-              @update:model-value="onChannelEnabledSegmentChange"
-            />
-          </el-form-item>
-        </ListPageQueryBar>
-        <el-table
-          v-loading="loading"
-          :data="pagedChannelRows"
-          stripe
-          border
-          size="small"
-          highlight-current-row
-          class="console-table"
-        >
-          <template #empty>
-            <ListEmptyState v-if="channelFiltered" filtered @reset="resetChannels" />
-            <EmptyState v-else :description="t('fileTemplateList.channelEmptyDescription')" />
-          </template>
-          <el-table-column
-            prop="channelCode"
-            :label="t('fileTemplateList.colChannelCode')"
-            min-width="136"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.channelCode" :text="row.channelCode" />
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="channelName"
-            :label="t('fileTemplateList.colChannelName')"
-            min-width="124"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.channelName" :text="row.channelName" />
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="channelType"
-            :label="t('fileTemplateList.colChannelType')"
-            width="84"
-          />
-          <el-table-column
-            prop="timeoutSeconds"
-            :label="t('workerManagement.channelColTimeout')"
-            width="72"
-          />
-          <el-table-column
-            prop="targetEndpoint"
-            :label="t('fileTemplateList.colTargetEndpoint')"
-            min-width="156"
-          >
-            <template #default="{ row }"
-              ><CopyableText v-if="row.targetEndpoint" :text="row.targetEndpoint" :copyable="false"
-            /></template>
-          </el-table-column>
-          <el-table-column prop="authType" :label="t('fileTemplateList.colAuthType')" width="88">
-            <template #default="{ row }">
-              {{ resolveEnumLabel('authType', row.authType) }}
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="receiptPolicy"
-            :label="t('fileTemplateList.colReceiptPolicy')"
-            width="96"
-          >
-            <template #default="{ row }">
-              {{ resolveEnumLabel('receiptPolicy', row.receiptPolicy) }}
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('fileTemplateList.colEnabled')" width="76">
-            <template #default="{ row }">
-              <el-switch
-                :model-value="row.enabled"
-                inline-prompt
-                :active-text="t('fileTemplateList.switchOn')"
-                :inactive-text="t('fileTemplateList.switchOff')"
-                :loading="row.id != null && togglingChannelIds.has(row.id)"
-                :disabled="!canMutateConfig"
-                @change="toggleChannel(row)"
-              />
-            </template>
-          </el-table-column>
-          <DatetimeColumn
-            prop="updatedAt"
-            :label="t('fileTemplateList.colUpdatedAt')"
-            width="148"
-          />
-          <el-table-column :label="t('fileTemplateList.colActions')" width="140" fixed="right">
-            <template #default="{ row }">
-              <el-button
-                size="small"
-                plain
-                type="primary"
-                :icon="View"
-                @click="openChannelDetail(row)"
+            <el-tab-pane :label="t('fileTemplateList.tabTemplates')" name="templates">
+              <ProTable
+                :data="rows"
+                :loading="tableBlocking"
+                :total="total"
+                v-model:page="page"
+                v-model:page-size="pageSize"
+                @change="load"
+                :error="loadError"
+                :on-retry="load"
+                :empty-text="t('fileTemplateList.emptyDescription')"
+                :has-active-filters="
+                  !!(
+                    keyword.trim() ||
+                    trimmedText(templateType) ||
+                    trimmedText(bizType) ||
+                    enabled !== undefined
+                  )
+                "
+                @reset="reset"
               >
-                {{ t('workerManagement.channelActionDetail') }}
-              </el-button>
-              <el-button
-                v-if="canMutateConfig"
-                type="primary"
-                plain
-                size="small"
-                :icon="Edit"
-                @click="openChannelEdit(row)"
+                <template #query>
+                  <ListPageQueryBar
+                    :filter-busy="queryActionBusy"
+                    :refresh-busy="loading"
+                    :disabled="loading"
+                    @search="onSearch"
+                    @reset="reset"
+                    @refresh="() => runRefresh(load)"
+                  >
+                    <el-form-item :label="t('fileTemplateList.codeLabel')">
+                      <el-input
+                        v-model="keyword"
+                        class="query-w-220"
+                        clearable
+                        :placeholder="t('fileTemplateList.codePlaceholder')"
+                      />
+                    </el-form-item>
+                    <el-form-item :label="t('fileTemplateList.typeLabel')">
+                      <MetaSelect
+                        class="query-w-160"
+                        v-model="templateType"
+                        :options="templateTypeOptions"
+                        clearable
+                        filterable
+                        enum-key="fileTemplateType"
+                        :placeholder="t('fileTemplateList.typePlaceholder')"
+                      />
+                    </el-form-item>
+                    <el-form-item :label="t('fileTemplateList.bizTypeLabel')">
+                      <MetaSelect
+                        class="query-w-160"
+                        v-model="bizType"
+                        :options="bizTypeOptions"
+                        clearable
+                        filterable
+                        :placeholder="t('fileTemplateList.bizTypePlaceholder')"
+                      />
+                    </el-form-item>
+                    <el-form-item :label="t('fileTemplateList.enabledLabel')">
+                      <StatusSegment
+                        :model-value="templateEnabledSegment"
+                        :items="enabledStatusSegmentItems"
+                        :aria-label="t('fileTemplateList.enabledLabel')"
+                        @update:model-value="onTemplateEnabledSegmentChange"
+                      />
+                    </el-form-item>
+                  </ListPageQueryBar>
+                </template>
+
+                <el-table-column
+                  prop="templateCode"
+                  :label="t('fileTemplateList.colCode')"
+                  min-width="150"
+                >
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.templateCode" :text="row.templateCode" />
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="templateName"
+                  :label="t('fileTemplateList.colName')"
+                  min-width="150"
+                >
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.templateName" :text="row.templateName" />
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="templateType"
+                  :label="t('fileTemplateList.colType')"
+                  width="84"
+                >
+                  <template #default="{ row }">
+                    {{ resolveEnumLabel('fileTemplateType', row.templateType) }}
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="fileFormatType"
+                  :label="t('fileTemplateList.colFormat')"
+                  width="88"
+                >
+                  <template #default="{ row }">
+                    {{ resolveEnumLabel('fileTemplateFormat', row.fileFormatType) }}
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="bizType"
+                  :label="t('fileTemplateList.colBizType')"
+                  min-width="110"
+                >
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.bizType" :text="row.bizType" />
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="version"
+                  :label="t('fileTemplateList.colVersion')"
+                  width="68"
+                />
+                <el-table-column :label="t('fileTemplateList.colEnabled')" width="76">
+                  <template #default="{ row }">
+                    <el-switch
+                      :model-value="row.enabled"
+                      inline-prompt
+                      :active-text="t('fileTemplateList.switchOn')"
+                      :inactive-text="t('fileTemplateList.switchOff')"
+                      :loading="togglingTemplateIds.has(row.id)"
+                      :disabled="!canMutateConfig"
+                      @change="toggleTemplate(row as ConsoleFileTemplateResponse)"
+                    />
+                  </template>
+                </el-table-column>
+                <DatetimeColumn
+                  prop="updatedAt"
+                  :label="t('fileTemplateList.colUpdatedAt')"
+                  width="148"
+                />
+                <el-table-column
+                  :label="t('fileTemplateList.colActions')"
+                  width="164"
+                  fixed="right"
+                >
+                  <template #default="{ row }">
+                    <RowActions :actions="templateRowActions(row as ConsoleFileTemplateResponse)" />
+                  </template>
+                </el-table-column>
+              </ProTable>
+            </el-tab-pane>
+
+            <el-tab-pane :label="t('fileTemplateList.tabChannels')" name="channels">
+              <ListPageQueryBar
+                class="query"
+                :filter-busy="queryActionBusy"
+                :refresh-busy="loading"
+                :disabled="loading"
+                @search="onChannelSearch"
+                @reset="resetChannels"
+                @refresh="() => runRefresh(loadChannels)"
               >
-                {{ t('common.edit') }}
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-        <TablePagerBar
-          v-model:page="channelPage"
-          v-model:page-size="channelPageSize"
-          :total="channelRows.length"
-          @update:page-size="channelPage = 1"
-        />
-      </el-tab-pane>
-    </el-tabs>
+                <el-form-item :label="t('fileTemplateList.channelKeywordLabel')">
+                  <el-input
+                    v-model="channelKeyword"
+                    class="query__search query-w-220"
+                    clearable
+                    :placeholder="t('fileTemplateList.channelKeywordPlaceholder')"
+                  />
+                </el-form-item>
+                <el-form-item :label="t('workerManagement.channelTypeLabel')">
+                  <MetaSelect
+                    v-model="channelType"
+                    class="query-w-160"
+                    clearable
+                    filterable
+                    enum-key="channelType"
+                    :options="channelTypeOptions"
+                    :placeholder="t('workerManagement.channelTypePlaceholder')"
+                  />
+                </el-form-item>
+                <el-form-item :label="t('fileTemplateList.enabledLabel')">
+                  <StatusSegment
+                    :model-value="channelEnabledSegment"
+                    :items="enabledStatusSegmentItems"
+                    :aria-label="t('fileTemplateList.enabledLabel')"
+                    @update:model-value="onChannelEnabledSegmentChange"
+                  />
+                </el-form-item>
+              </ListPageQueryBar>
+              <el-table
+                v-loading="loading"
+                :data="pagedChannelRows"
+                stripe
+                border
+                size="small"
+                highlight-current-row
+                class="console-table"
+              >
+                <template #empty>
+                  <ListEmptyState v-if="channelFiltered" filtered @reset="resetChannels" />
+                  <EmptyState v-else :description="t('fileTemplateList.channelEmptyDescription')" />
+                </template>
+                <el-table-column
+                  prop="channelCode"
+                  :label="t('fileTemplateList.colChannelCode')"
+                  min-width="116"
+                >
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.channelCode" :text="row.channelCode" />
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="channelName"
+                  :label="t('fileTemplateList.colChannelName')"
+                  min-width="108"
+                >
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.channelName" :text="row.channelName" />
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="channelType"
+                  :label="t('fileTemplateList.colChannelType')"
+                  width="76"
+                />
+                <el-table-column
+                  prop="timeoutSeconds"
+                  :label="t('workerManagement.channelColTimeout')"
+                  width="66"
+                />
+                <el-table-column
+                  prop="targetEndpoint"
+                  :label="t('fileTemplateList.colTargetEndpoint')"
+                  min-width="124"
+                >
+                  <template #default="{ row }"
+                    ><CopyableText
+                      v-if="row.targetEndpoint"
+                      :text="row.targetEndpoint"
+                      :copyable="false"
+                  /></template>
+                </el-table-column>
+                <el-table-column
+                  prop="authType"
+                  :label="t('fileTemplateList.colAuthType')"
+                  width="78"
+                >
+                  <template #default="{ row }">
+                    {{ resolveEnumLabel('authType', row.authType) }}
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="receiptPolicy"
+                  :label="t('fileTemplateList.colReceiptPolicy')"
+                  width="84"
+                >
+                  <template #default="{ row }">
+                    {{ resolveEnumLabel('receiptPolicy', row.receiptPolicy) }}
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('fileTemplateList.colEnabled')" width="70">
+                  <template #default="{ row }">
+                    <el-switch
+                      :model-value="row.enabled"
+                      inline-prompt
+                      :active-text="t('fileTemplateList.switchOn')"
+                      :inactive-text="t('fileTemplateList.switchOff')"
+                      :loading="row.id != null && togglingChannelIds.has(row.id)"
+                      :disabled="!canMutateConfig"
+                      @change="toggleChannel(row)"
+                    />
+                  </template>
+                </el-table-column>
+                <DatetimeColumn
+                  prop="updatedAt"
+                  :label="t('fileTemplateList.colUpdatedAt')"
+                  width="146"
+                />
+                <el-table-column
+                  :label="t('fileTemplateList.colActions')"
+                  width="128"
+                  fixed="right"
+                >
+                  <template #default="{ row }">
+                    <el-button
+                      size="small"
+                      plain
+                      type="primary"
+                      :icon="View"
+                      @click="openChannelDetail(row)"
+                    >
+                      {{ t('workerManagement.channelActionDetail') }}
+                    </el-button>
+                    <el-button
+                      v-if="canMutateConfig"
+                      type="primary"
+                      plain
+                      size="small"
+                      :icon="Edit"
+                      @click="openChannelEdit(row)"
+                    >
+                      {{ t('common.edit') }}
+                    </el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <TablePagerBar
+                v-model:page="channelPage"
+                v-model:page-size="channelPageSize"
+                :total="channelRows.length"
+                @update:page-size="channelPage = 1"
+              />
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+      </div>
+    </div>
 
     <FileTemplateDetailDrawer v-model="detailVisible" :detail="detail" />
 
@@ -451,7 +478,12 @@
   import { Pencil as Edit, Plus, Eye as View } from '@lucide/vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { createFileTemplateValidation, optionalText } from './fileTemplateValidation'
-  import { createFileTemplateForm } from './fileTemplateForm'
+  import {
+    createFileChannelForm,
+    createFileTemplateForm,
+    filterFileChannels,
+    filterFileTemplates,
+  } from './fileTemplateForm'
   import { createEditorScopeGuard, type EditorScope } from './editorScopeGuard'
 
   const { t, te } = useI18n({ useScope: 'global' })
@@ -497,7 +529,6 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
@@ -654,10 +685,12 @@
 
   function onChannelEnabledSegmentChange(value: string) {
     channelEnabled.value = value === 'ENABLED' ? true : value === 'DISABLED' ? false : undefined
+    void onChannelSearch()
   }
 
   function onTemplateEnabledSegmentChange(value: string) {
     enabled.value = value === 'ENABLED' ? true : value === 'DISABLED' ? false : undefined
+    void onSearch()
   }
 
   const templateForm = reactive(createFileTemplateForm())
@@ -683,17 +716,7 @@
   // 编码等高级项默认折叠(已给 UTF-8 合理默认),减少新建时的认知负担。
   const showFormatAdvanced = ref(false)
 
-  const channelForm = reactive({
-    channelCode: '',
-    channelName: '',
-    channelType: 'SFTP',
-    targetEndpoint: '',
-    authType: 'NONE',
-    configJson: '',
-    receiptPolicy: '',
-    timeoutSeconds: 30,
-    enabled: true,
-  })
+  const channelForm = reactive(createFileChannelForm())
 
   function handleValidationError(err: unknown) {
     if (err instanceof Error) ElMessage.warning(userErrorMessage(err))
@@ -726,28 +749,14 @@
     }
   }
 
-  const filtered = computed(() => {
-    const trimmedKeyword = keyword.value.trim()
-    const k = trimmedKeyword.toLowerCase()
-    const selectedTemplateType = trimmedText(templateType.value)
-    const selectedBizType = trimmedText(bizType.value)
-    return allRows.value.filter((row) => {
-      if (k) {
-        const searchableTemplateText =
-          `${row.templateCode} ${row.templateName} ${row.templateType}`.toLowerCase()
-        if (!searchableTemplateText.includes(k)) return false
-      }
-      if (selectedTemplateType && !row.templateType?.includes(selectedTemplateType)) {
-        return false
-      }
-      if (selectedBizType && !row.bizType?.includes(selectedBizType)) {
-        return false
-      }
-      if (enabled.value != null && row.enabled !== enabled.value) return false
-      return true
-    })
-    channelPage.value = 1
-  })
+  const filtered = computed(() =>
+    filterFileTemplates(allRows.value, {
+      keyword: keyword.value,
+      templateType: templateType.value,
+      bizType: bizType.value,
+      enabled: enabled.value,
+    }),
+  )
 
   function syncPage() {
     const start = (page.value - 1) * pageSize.value
@@ -779,18 +788,10 @@
   }
 
   function syncChannelRows() {
-    const trimmedChannelKeyword = channelKeyword.value.trim()
-    const k = trimmedChannelKeyword.toLowerCase()
-    channelRows.value = allChannelRows.value.filter((row) => {
-      if (k) {
-        const searchableChannelText =
-          `${row.channelCode ?? ''} ${row.channelName ?? ''} ${row.channelType ?? ''}`.toLowerCase()
-        if (!searchableChannelText.includes(k)) return false
-      }
-      if (channelEnabled.value != null && row.enabled !== channelEnabled.value) return false
-      if (channelType.value && !String(row.channelType ?? '').includes(channelType.value))
-        return false
-      return true
+    channelRows.value = filterFileChannels(allChannelRows.value, {
+      keyword: channelKeyword.value,
+      channelType: channelType.value,
+      enabled: channelEnabled.value,
     })
     channelPage.value = 1
   }
@@ -1183,14 +1184,14 @@
     { flush: 'sync' },
   )
   watch([page, pageSize], syncPage)
-  watch(activeTab, (tab) => {
-    if (tab === 'channels' && allChannelRows.value.length === 0) void loadChannels()
-  })
+  watch(
+    activeTab,
+    (tab) => tab === 'channels' && !allChannelRows.value.length && void loadChannels(),
+  )
   useTenantReload(() => {
     void load()
     void loadChannels()
     void loadBizTypes()
   })
 </script>
-
 <style scoped src="./FileTemplateList.css"></style>

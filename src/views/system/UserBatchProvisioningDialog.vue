@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="modelValue"
     :title="t('userBatch.title')"
-    :width="preview || result ? 'min(960px, 96vw)' : 'min(640px, 96vw)'"
+    :width="preview || result ? 'var(--dialog-w-lg)' : 'var(--dialog-w-md)'"
     :close-on-click-modal="false"
     :close-on-press-escape="!busy && !result"
     :before-close="beforeClose"
@@ -123,34 +123,19 @@
         row-key="rowNo"
       >
         <el-table-column prop="rowNo" :label="t('userBatch.row')" width="70" />
-        <el-table-column
-          prop="tenantId"
-          :label="t('userBatch.tenant')"
-          min-width="130"
-          show-overflow-tooltip
-        >
+        <el-table-column prop="tenantId" :label="t('userBatch.tenant')" min-width="130">
           <template #default="{ row }">
             <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" :copyable="false" />
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="username"
-          :label="t('userBatch.username')"
-          min-width="150"
-          show-overflow-tooltip
-        >
+        <el-table-column prop="username" :label="t('userBatch.username')" min-width="150">
           <template #default="{ row }">
             <CopyableText v-if="row.username" :text="String(row.username)" :copyable="false" />
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="displayName"
-          :label="t('userBatch.displayName')"
-          min-width="130"
-          show-overflow-tooltip
-        >
+        <el-table-column prop="displayName" :label="t('userBatch.displayName')" min-width="130">
           <template #default="{ row }">
             <CopyableText
               v-if="row.displayName"
@@ -219,11 +204,13 @@
     </template>
   </el-dialog>
 
-  <el-dialog
-    v-model="editVisible"
+  <FormDialog
+    v-model:visible="editVisible"
     :title="t('userBatch.editRow')"
-    width="min(520px, 96vw)"
-    append-to-body
+    size="sm"
+    :saving="busy"
+    :submit-text="t('common.save')"
+    @submit="saveRow"
   >
     <el-form v-if="draft" label-position="top">
       <el-form-item :label="t('userBatch.tenant')">
@@ -246,16 +233,13 @@
         </el-select>
       </el-form-item>
     </el-form>
-    <template #footer>
-      <el-button @click="editVisible = false">{{ t('common.cancel') }}</el-button>
-      <el-button type="primary" :loading="busy" @click="saveRow">{{ t('common.save') }}</el-button>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>
 
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
@@ -292,8 +276,9 @@
   const tenantCount = computed(() => new Set(preview.value?.rows.map((r) => r.tenantId)).size)
   const privilegedCount = computed(
     () =>
-      preview.value?.rows.filter((r) => r.role === AUTHORITY_ROLES.ADMIN || r.role === AUTHORITY_ROLES.TENANT_ADMIN)
-        .length ?? 0,
+      preview.value?.rows.filter(
+        (r) => r.role === AUTHORITY_ROLES.ADMIN || r.role === AUTHORITY_ROLES.TENANT_ADMIN,
+      ).length ?? 0,
   )
 
   function clearSensitiveResult() {

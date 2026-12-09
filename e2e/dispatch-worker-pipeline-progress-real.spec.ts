@@ -315,9 +315,8 @@ test('真实DISPATCH传输中断保留未知结果，经核实审批恢复并发
     await page.goto('/observability/queries?tab=deadLetters')
     const row = page.locator('.el-table__row').filter({ hasText: 'EXTERNAL_OUTCOME_UNKNOWN' })
     await expect(row).toHaveCount(1)
-    await row.getByRole('button', { name: e2eText('rowActions.more') }).click()
-    await page
-      .getByRole('menuitem', { name: e2eText('observability.dlqReplay'), exact: true })
+    await row
+      .getByRole('button', { name: e2eText('observability.dlqReplay'), exact: true })
       .click()
     await page
       .locator('.el-message-box')

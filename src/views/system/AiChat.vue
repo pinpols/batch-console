@@ -249,7 +249,7 @@
                 </el-form-item>
               </ListPageQueryBar>
             </template>
-            <DatetimeColumn prop="createdAt" :label="t('aiChat.colTime')" width="160" />
+            <DatetimeColumn prop="createdAt" :label="t('aiChat.colTime')" width="174" />
             <el-table-column prop="operatorId" :label="t('aiChat.colOperator')" width="120">
               <template #default="{ row }">
                 <CopyableText
@@ -1072,7 +1072,7 @@
   .composer :deep(.composer__editor .el-textarea__inner) {
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
-    background: color-mix(in srgb, var(--color-bg-canvas) 88%, #fff 12%);
+    background: color-mix(in srgb, var(--color-bg-canvas) 88%, var(--color-bg-card) 12%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%);
     transition:
       box-shadow var(--motion-duration-md) var(--motion-ease-standard),
