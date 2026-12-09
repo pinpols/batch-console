@@ -71,19 +71,19 @@
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('customTaskTypeList.colVersion')" width="140">
+        <el-table-column :label="t('customTaskTypeList.colVersion')" width="108">
           <template #default="{ row }">
             <CopyableText v-if="row.descriptorVersion" :text="row.descriptorVersion" />
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="source" :label="t('customTaskTypeList.colSource')" width="120">
+        <el-table-column prop="source" :label="t('customTaskTypeList.colSource')" width="112">
           <template #default="{ row }">
             <span v-if="row.source">{{ row.source }}</span>
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="declaredByWorkerCode" min-width="160">
+        <el-table-column prop="declaredByWorkerCode" min-width="150">
           <template #header>
             <HelpLabel :tip="t('customTaskTypeList.colWorkerTip')">
               {{ t('customTaskTypeList.colWorker') }}
@@ -94,7 +94,7 @@
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('customTaskTypeList.colStatus')" width="100">
+        <el-table-column :label="t('customTaskTypeList.colStatus')" width="96">
           <template #default="{ row }">
             <el-tag
               size="small"
@@ -105,7 +105,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('customTaskTypeList.colLastDeclared')" width="170">
+        <el-table-column :label="t('customTaskTypeList.colLastDeclared')" width="148">
           <template #default="{ row }">{{ fmtDatetime(row.lastDeclaredAt) }}</template>
         </el-table-column>
       </ProTable>

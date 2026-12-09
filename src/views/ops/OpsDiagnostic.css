@@ -1,21 +1,22 @@
   /* 结果区由 h() 渲染，节点不带 scoped 属性，统一挂在 .diag-card__result 下用 :deep */
   .diag-card__result :deep(.diag-structured) {
     display: grid;
-    gap: 10px;
+    gap: 6px;
   }
 
   .diag-card__result :deep(.diag-summary) {
     margin: 0;
     color: var(--color-text-primary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     font-weight: 600;
+    line-height: 1.4;
   }
 
   .diag-card__result :deep(.diag-kv) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 12px;
-    margin: 0;
+    gap: 3px 10px;
+    margin: 0 0 8px;
     font-size: var(--font-size-xs);
   }
 
@@ -47,16 +48,16 @@
 
   .diag-catalog {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(8px, 1.1dvh, 12px);
   }
 
   .diag-card {
     display: grid;
     grid-template-rows: auto auto auto auto;
     align-content: start;
-    gap: 10px;
-    padding: 13px;
+    gap: clamp(5px, 0.7dvh, 8px);
+    padding: clamp(8px, 1.1dvh, 12px) clamp(10px, 1.2vw, 14px);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
@@ -98,8 +99,8 @@
 
   .diag-card__icon {
     flex: 0 0 auto;
-    width: 34px;
-    height: 34px;
+    width: var(--service-icon-size);
+    height: var(--service-icon-size);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -140,10 +141,14 @@
   }
 
   .diag-card__title p {
-    margin: 4px 0 0;
-    font-size: 12px;
-    line-height: 1.5;
+    margin: 2px 0 0;
+    font-size: 11.5px;
+    line-height: 1.4;
     color: var(--color-text-secondary);
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .diag-card__meta {
@@ -174,10 +179,10 @@
     display: flex;
     align-items: flex-start;
     gap: 6px;
-    margin: 4px 0 10px;
-    padding: 8px 10px;
-    font-size: 12px;
-    line-height: 1.55;
+    margin: 2px 0 4px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    line-height: 1.4;
     color: var(--color-text-secondary);
     background: color-mix(in srgb, var(--color-primary) 5%, transparent);
     border-left: 2px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
@@ -196,8 +201,8 @@
   }
 
   .diag-card__result {
-    margin-top: 4px;
-    padding-top: 12px;
+    margin-top: 2px;
+    padding-top: 8px;
     border-top: 1px dashed var(--color-border-light);
     font-size: 12px;
   }
@@ -206,12 +211,12 @@
   .diag-card__result :deep(.diag-mini-table) {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12px;
+    font-size: 11.5px;
   }
 
   .diag-card__result :deep(.diag-mini-table th),
   .diag-card__result :deep(.diag-mini-table td) {
-    padding: 6px 8px;
+    padding: 4px 6px;
     border-bottom: 1px solid var(--color-border-light);
     text-align: left;
   }
@@ -298,6 +303,12 @@
     font-size: 11.5px;
   }
 
+  @media (max-width: 1080px) {
+    .diag-catalog {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
   @media (max-width: 640px) {
     .diag-catalog {
       grid-template-columns: 1fr;
@@ -307,3 +318,17 @@
       grid-template-columns: 1fr;
     }
   }
+
+.diag-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.diag-top-bar__summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

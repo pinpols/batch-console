@@ -87,9 +87,20 @@
         v-loading="loading"
         :data="versions"
         row-key="id"
+        stripe
+        border
+        size="small"
+        class="console-table"
         :empty-text="emptyText"
         :aria-label="t('batchDayReplay.resultGovernanceTitle')"
       >
+        <template #empty>
+          <EmptyState
+            :variant="queried ? 'filter-empty' : 'empty'"
+            :description="emptyText"
+            :image-size="72"
+          />
+        </template>
         <el-table-column
           prop="versionNo"
           :label="t('batchDayReplay.resultGovernanceColumns.version')"
@@ -230,6 +241,7 @@
   import { useI18n } from 'vue-i18n'
   import { RefreshCw, Search } from '@lucide/vue'
   import SectionCard from '@/components/common/SectionCard.vue'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import { batchDayReplayApi, type ResultVersion } from '@/api/batchDayReplay'
   import { usePermission } from '@/composables/usePermission'
   import { useResponsive } from '@/composables/useResponsive'

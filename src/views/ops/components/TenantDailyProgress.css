@@ -1,0 +1,664 @@
+.daily-progress-card {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.daily-progress-card :deep(.el-card__header) {
+  flex: 0 0 auto;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.daily-progress-card :deep(.el-card__body) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 2px 0 0;
+}
+
+.daily-progress-card :deep(.table-skeleton),
+.daily-progress-card :deep(.empty-state) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.daily-progress__header-right {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.daily-progress__toolbar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.daily-progress__toolbar :deep(.el-date-editor) {
+  width: 136px;
+}
+
+/* ── 1. 顶部 5 阶段执行漏斗概览卡 ── */
+.dp-funnel {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dp-stage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 11px;
+  text-align: left;
+  border-radius: var(--radius-content);
+  border: 1px solid var(--color-border-light);
+  background: var(--color-bg-card);
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.dp-stage-card:hover,
+.dp-stage-card.is-active {
+  border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border-light));
+  background: color-mix(in srgb, var(--color-primary) 4%, var(--color-bg-card));
+  transform: translateY(-1px);
+}
+
+.dp-stage-card.has-danger {
+  border-color: color-mix(in srgb, var(--el-color-danger) 30%, var(--color-border-light));
+}
+
+.dp-stage-card.is-empty {
+  background: color-mix(in srgb, var(--color-bg-card) 72%, var(--color-bg-canvas) 28%);
+}
+
+.dp-stage-card__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dp-stage-card__step {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-border-light) 55%, transparent);
+  color: var(--color-text-tertiary);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dp-stage-card__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.dp-stage-card__ratio {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dp-stage-card__ratio.is-complete {
+  color: var(--el-color-success);
+  background: color-mix(in srgb, var(--el-color-success) 13%, transparent);
+}
+
+.dp-stage-card__ratio.is-progress {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 13%, transparent);
+}
+
+.dp-stage-card__ratio.is-warning {
+  color: var(--el-color-warning);
+  background: color-mix(in srgb, var(--el-color-warning) 14%, transparent);
+}
+
+.dp-stage-card__ratio.is-muted {
+  color: var(--color-text-tertiary);
+  background: color-mix(in srgb, var(--color-border-light) 48%, transparent);
+}
+
+.dp-stage-card__metric {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dp-stage-card__total {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.dp-stage-card.is-empty .dp-stage-card__total {
+  color: var(--color-text-tertiary);
+  opacity: 0.55;
+}
+
+.dp-stage-card__sub {
+  font-size: 11.5px;
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dp-stage-card__chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-height: 20px;
+}
+
+.dp-stage-card__chips--empty {
+  color: var(--color-text-tertiary);
+  opacity: 0.45;
+  font-size: 11.5px;
+}
+
+.dp-mini-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--color-border-light) 44%, transparent);
+  color: var(--color-text-secondary);
+}
+
+.dp-mini-chip b {
+  font-weight: 600;
+}
+
+.dp-mini-chip--succeeded {
+  color: var(--el-color-success);
+  background: color-mix(in srgb, var(--el-color-success) 12%, transparent);
+}
+.dp-mini-chip--failed {
+  color: var(--el-color-danger);
+  background: color-mix(in srgb, var(--el-color-danger) 13%, transparent);
+}
+.dp-mini-chip--active {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 13%, transparent);
+}
+.dp-mini-chip--pending {
+  color: var(--el-color-warning);
+  background: color-mix(in srgb, var(--el-color-warning) 13%, transparent);
+}
+
+.dp-mini-chip .dp-dot {
+  background: currentColor;
+}
+
+.dp-stage-card__track {
+  display: flex;
+  gap: 1.5px;
+  height: 5px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-border-light) 54%, transparent);
+}
+
+.dp-stage-card__track.is-indeterminate {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--el-color-warning) 26%, transparent) 0 6px,
+    color-mix(in srgb, var(--el-color-warning) 9%, transparent) 6px 12px
+  );
+}
+
+.dp-stage-card__seg {
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.dp-seg--succeeded {
+  background: var(--el-color-success);
+}
+.dp-seg--failed {
+  background: var(--el-color-danger);
+}
+.dp-seg--active {
+  background: var(--color-primary);
+}
+.dp-seg--pending {
+  background: var(--el-color-warning);
+}
+.dp-seg--skipped {
+  background: var(--color-text-tertiary);
+}
+.dp-seg--other {
+  background: var(--color-info, #06b6d4);
+}
+
+/* ── 2. 计划覆盖状态细条 ── */
+.dp-coverage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: var(--radius-button);
+  border: 1px solid var(--color-border-light);
+  border-left-width: 3px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-card);
+}
+
+.dp-coverage--warning {
+  border-left-color: var(--el-color-warning);
+  border-color: color-mix(in srgb, var(--el-color-warning) 26%, var(--color-border-light));
+  border-left-color: var(--el-color-warning);
+  background: color-mix(in srgb, var(--el-color-warning) 7%, var(--color-bg-card));
+}
+
+.dp-coverage--success {
+  border-color: color-mix(in srgb, var(--el-color-success) 24%, var(--color-border-light));
+  border-left-color: var(--el-color-success);
+  background: color-mix(in srgb, var(--el-color-success) 6%, var(--color-bg-card));
+}
+
+.dp-coverage--info {
+  border-left-color: var(--color-primary);
+}
+
+.dp-coverage__icon {
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.dp-coverage--warning .dp-coverage__icon {
+  color: var(--el-color-warning);
+}
+
+.dp-coverage--success .dp-coverage__icon {
+  color: var(--el-color-success);
+}
+
+.dp-coverage--info .dp-coverage__icon {
+  color: var(--color-primary);
+}
+
+.dp-coverage__text {
+  flex: 1 1 260px;
+  min-width: 0;
+  color: var(--color-text-primary);
+}
+
+.dp-coverage__badge {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--color-bg-card) 85%, transparent);
+  border: 1px solid var(--color-border-light);
+  color: var(--color-text-secondary);
+}
+
+.dp-coverage--success .dp-coverage__badge {
+  color: var(--el-color-success);
+  border-color: color-mix(in srgb, var(--el-color-success) 30%, transparent);
+}
+
+.dp-coverage--warning .dp-coverage__badge {
+  color: var(--el-color-warning);
+  border-color: color-mix(in srgb, var(--el-color-warning) 30%, transparent);
+}
+
+/* ── 3 & 4. 统一内表面面板（图表 + 表格） ── */
+.dp-surface-panel {
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-content);
+  background: var(--color-bg-card);
+  padding: 14px 16px;
+}
+
+.dp-table-panel {
+  padding: 12px 16px 14px;
+}
+
+.dp-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.dp-panel-head--compact {
+  margin-bottom: 8px;
+}
+
+.dp-panel-head__left {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dp-panel-head__title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.dp-panel-head__sub {
+  font-size: 11.5px;
+  color: var(--color-text-tertiary);
+}
+
+.dp-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dp-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-light);
+  background: color-mix(in srgb, var(--color-bg-canvas) 65%, var(--color-bg-card) 35%);
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dp-legend__item b {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.dp-legend__item.is-zero {
+  opacity: 0.55;
+}
+
+.dp-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dp-dot--succeeded {
+  background: var(--el-color-success);
+}
+.dp-dot--failed {
+  background: var(--el-color-danger);
+}
+.dp-dot--active {
+  background: var(--color-primary);
+}
+.dp-dot--pending {
+  background: var(--el-color-warning);
+}
+.dp-dot--skipped {
+  background: var(--color-text-tertiary);
+}
+.dp-dot--other {
+  background: var(--color-info, #06b6d4);
+}
+
+/* 固定由视口推导图表舞台高度并隔离绝对定位 canvas，杜绝 ECharts autoresize 高度正反馈 */
+.daily-progress__chart-stage {
+  position: relative;
+  flex: 0 0 auto;
+  height: clamp(176px, calc(34dvh - 80px), 236px);
+  width: 100%;
+  overflow: hidden;
+}
+
+.daily-progress__chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── 表格美化 ── */
+.daily-progress__table-scroll {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.daily-progress__table {
+  width: 100%;
+  min-width: 0;
+}
+
+.daily-progress__table :deep(th.el-table__cell),
+.daily-progress__table :deep(td.el-table__cell) {
+  padding: 8px 0;
+}
+
+.daily-progress__table :deep(.el-table__row.dp-row--active > td) {
+  background: color-mix(in srgb, var(--color-primary) 9%, transparent) !important;
+}
+
+.daily-progress__table-scroll:focus-visible {
+  outline: 2px solid var(--button-focus-ring);
+  outline-offset: 2px;
+}
+
+.dp-scope-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dp-scope-cell__idx {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-border-light) 50%, transparent);
+  color: var(--color-text-tertiary);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.dp-scope-cell__label {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.dp-th-bucket {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.dp-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.dp-num--total {
+  font-weight: 700;
+}
+
+.dp-num.is-zero {
+  color: var(--color-text-tertiary);
+  opacity: 0.42;
+  font-weight: 400;
+}
+
+.dp-bucket-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dp-bucket-val.is-zero {
+  background: transparent !important;
+  color: var(--color-text-tertiary) !important;
+  opacity: 0.38;
+  font-weight: 400;
+  padding: 0;
+  min-width: 0;
+}
+
+.dp-bucket-val--succeeded {
+  color: var(--el-color-success);
+  background: color-mix(in srgb, var(--el-color-success) 13%, transparent);
+}
+.dp-bucket-val--failed {
+  color: var(--el-color-danger);
+  background: color-mix(in srgb, var(--el-color-danger) 15%, transparent);
+}
+.dp-bucket-val--active {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 13%, transparent);
+}
+.dp-bucket-val--pending {
+  color: var(--el-color-warning);
+  background: color-mix(in srgb, var(--el-color-warning) 14%, transparent);
+}
+.dp-bucket-val--skipped {
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-border-light) 55%, transparent);
+}
+.dp-bucket-val--other {
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-border-light) 55%, transparent);
+}
+
+.dp-pct-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dp-pct-cell__track {
+  width: 48px;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-border-light) 55%, transparent);
+}
+
+.dp-pct-cell__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+
+.dp-pct-cell__fill.is-complete {
+  background: var(--el-color-success);
+}
+
+.dp-pct-cell__text {
+  min-width: 34px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.dp-pct-cell__text.is-complete {
+  color: var(--el-color-success);
+}
+
+.dp-unknown-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--color-text-tertiary);
+  background: color-mix(in srgb, var(--color-border-light) 45%, transparent);
+}
+
+.dp-unknown-pill.is-warning {
+  color: var(--el-color-warning);
+  background: color-mix(in srgb, var(--el-color-warning) 13%, transparent);
+}
+
+.daily-progress__hint {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-xs);
+  margin: 0;
+}
+
+.daily-progress__hint-icon {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1180px) {
+  .dp-funnel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .dp-funnel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
