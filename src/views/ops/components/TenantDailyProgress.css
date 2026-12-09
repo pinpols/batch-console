@@ -475,7 +475,7 @@
 
 .daily-progress__table {
   width: 100%;
-  min-width: 0;
+  min-width: 1060px;
 }
 
 .daily-progress__table :deep(th.el-table__cell),

@@ -129,7 +129,9 @@ export async function enterDemoApp(page: Page, locale: E2eLocale = E2E_DEFAULT_L
 
   // URL 会在异步认证守卫完成前短暂命中；等页面主体渲染后再继续，避免后续 goto
   // 与守卫的 replace 导航互相取消。
-  await expect(page.locator('.page-header .title, .m-page__title').first()).toBeVisible({
+  await expect(
+    page.locator('.page-header .title, .m-page__title, .workspace-card__bar .ops-tabs, .page-meta__crumb').first(),
+  ).toBeVisible({
     timeout: 15_000,
   })
 
