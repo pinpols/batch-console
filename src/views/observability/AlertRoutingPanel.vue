@@ -274,7 +274,7 @@
 <script setup lang="ts">
   import FormSection from '@/components/common/FormSection.vue'
   import FormDrawer from '@/components/common/FormDrawer.vue'
-  import { reactive, ref } from 'vue'
+  import { computed, reactive, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Pencil as Edit, Plus } from '@lucide/vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
