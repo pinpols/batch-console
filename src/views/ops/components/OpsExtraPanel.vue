@@ -3,49 +3,56 @@
     <div class="extra-panels">
       <section class="extra-block extra-block--gauge">
         <h4 class="extra-title">{{ t('opsExtraPanel.slaGaugeTitle') }}</h4>
-        <VChart
-          class="chart chart--gauge"
-          :option="slaGaugeOption"
-          :theme="chartTheme"
-          autoresize
-        />
+        <div class="extra-chart-stage">
+          <VChart
+            class="chart chart--gauge"
+            :option="slaGaugeOption"
+            :theme="chartTheme"
+            autoresize
+          />
+        </div>
       </section>
 
       <section class="extra-block">
         <h4 class="extra-title">{{ t('opsExtraPanel.slaReport') }}</h4>
         <p class="extra-subtitle">{{ t('opsExtraPanel.slaReportSummary', { days: slaPeriod }) }}</p>
-        <VChart
-          v-if="attainmentRows.length"
-          class="chart"
-          :option="slaReportOption"
-          :theme="chartTheme"
-          autoresize
-        />
-        <div v-else-if="extraLoading" class="chart-loading" role="status">
-          {{ t('common.loading') }}
+        <div class="extra-chart-stage">
+          <VChart
+            v-if="attainmentRows.length"
+            class="chart"
+            :option="slaReportOption"
+            :theme="chartTheme"
+            autoresize
+          />
+          <div v-else-if="extraLoading" class="chart-loading" role="status">
+            {{ t('common.loading') }}
+          </div>
+          <EmptyState
+            v-else-if="props.slaReportError"
+            variant="error"
+            :description="t('opsSummary.extraLoadFailedMessage')"
+          >
+            <template #action>
+              <el-button type="primary" :loading="extraLoading" @click="emit('loadExtra')">
+                {{ t('common.retry') }}
+              </el-button>
+            </template>
+          </EmptyState>
+          <EmptyState v-else :description="t('opsExtraPanel.emptyData')" />
         </div>
-        <EmptyState
-          v-else-if="props.slaReportError"
-          variant="error"
-          :description="t('opsSummary.extraLoadFailedMessage')"
-        >
-          <template #action>
-            <el-button type="primary" :loading="extraLoading" @click="emit('loadExtra')">
-              {{ t('common.retry') }}
-            </el-button>
-          </template>
-        </EmptyState>
-        <EmptyState v-else :description="t('opsExtraPanel.emptyData')" />
       </section>
 
       <section class="extra-block">
-        <h4 class="extra-title">{{ t('opsExtraPanel.execProgress') }}</h4>
         <div class="recent-run-toolbar">
-          <p class="extra-subtitle">
-            {{ t('opsExtraPanel.recentRunsSummary', { count: recentRunLimit }) }}
-          </p>
+          <div>
+            <h4 class="extra-title">{{ t('opsExtraPanel.execProgress') }}</h4>
+            <p class="extra-subtitle">
+              {{ t('opsExtraPanel.recentRunsSummary', { count: recentRunLimit }) }}
+            </p>
+          </div>
           <el-select
             v-model="recentRunLimit"
+            size="small"
             class="recent-run-limit"
             :aria-label="t('opsExtraPanel.recentRunsLimit')"
           >
@@ -57,26 +64,28 @@
             />
           </el-select>
         </div>
-        <VChart
-          v-if="recentRunRows.length && !recentRunsLoading"
-          class="chart"
-          :option="recentRunsOption"
-          :theme="chartTheme"
-          autoresize
-        />
-        <EmptyState
-          v-else-if="recentRunsFailed && !recentRunsLoading"
-          variant="error"
-          :description="recentRunsMessage"
-        >
-          <template #action>
-            <el-button type="primary" :loading="recentRunsLoading" @click="loadRecentInstances">
-              {{ t('common.retry') }}
-            </el-button>
-          </template>
-        </EmptyState>
-        <EmptyState v-else-if="!recentRunsLoading" :description="recentRunsMessage" />
-        <div v-else class="chart-loading" role="status">{{ t('common.loading') }}</div>
+        <div class="extra-chart-stage">
+          <VChart
+            v-if="recentRunRows.length && !recentRunsLoading"
+            class="chart"
+            :option="recentRunsOption"
+            :theme="chartTheme"
+            autoresize
+          />
+          <EmptyState
+            v-else-if="recentRunsFailed && !recentRunsLoading"
+            variant="error"
+            :description="recentRunsMessage"
+          >
+            <template #action>
+              <el-button type="primary" :loading="recentRunsLoading" @click="loadRecentInstances">
+                {{ t('common.retry') }}
+              </el-button>
+            </template>
+          </EmptyState>
+          <EmptyState v-else-if="!recentRunsLoading" :description="recentRunsMessage" />
+          <div v-else class="chart-loading" role="status">{{ t('common.loading') }}</div>
+        </div>
         <div class="recent-run-footer">
           <el-button link type="primary" @click="goToInstances">
             {{ t('opsExtraPanel.linkJobInstances') }}
@@ -89,28 +98,30 @@
         <p class="extra-subtitle">
           {{ t('opsExtraPanel.tenantUsageSummary', { days: usagePeriod }) }}
         </p>
-        <VChart
-          v-if="usageValues.some((item) => item.value > 0)"
-          class="chart"
-          :option="tenantUsageOption"
-          :theme="chartTheme"
-          autoresize
-        />
-        <div v-else-if="extraLoading" class="chart-loading" role="status">
-          {{ t('common.loading') }}
+        <div class="extra-chart-stage">
+          <VChart
+            v-if="usageValues.some((item) => item.value > 0)"
+            class="chart"
+            :option="tenantUsageOption"
+            :theme="chartTheme"
+            autoresize
+          />
+          <div v-else-if="extraLoading" class="chart-loading" role="status">
+            {{ t('common.loading') }}
+          </div>
+          <EmptyState
+            v-else-if="props.tenantUsageError"
+            variant="error"
+            :description="t('opsSummary.extraLoadFailedMessage')"
+          >
+            <template #action>
+              <el-button type="primary" :loading="extraLoading" @click="emit('loadExtra')">
+                {{ t('common.retry') }}
+              </el-button>
+            </template>
+          </EmptyState>
+          <EmptyState v-else :description="t('opsExtraPanel.emptyData')" />
         </div>
-        <EmptyState
-          v-else-if="props.tenantUsageError"
-          variant="error"
-          :description="t('opsSummary.extraLoadFailedMessage')"
-        >
-          <template #action>
-            <el-button type="primary" :loading="extraLoading" @click="emit('loadExtra')">
-              {{ t('common.retry') }}
-            </el-button>
-          </template>
-        </EmptyState>
-        <EmptyState v-else :description="t('opsExtraPanel.emptyData')" />
       </section>
     </div>
   </SectionCard>
@@ -291,65 +302,106 @@
 </script>
 
 <style scoped>
+  .extra-panel-card {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+  }
+
   .extra-panel-card :deep(.el-card__body) {
-    padding: 12px 16px;
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
   }
 
   .extra-panels {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    /* 行高严格绑定视口高度，彻底切断 ECharts autoresize 引起的高度正反馈无限增长 */
+    grid-auto-rows: clamp(270px, calc(45dvh - 86px), 420px);
+    gap: clamp(12px, 1.5dvh, 18px);
   }
   .extra-block {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     min-width: 0;
+    min-height: 0;
+    overflow: hidden;
     background: var(--color-bg-card);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
-    padding: 16px 18px 12px;
+    padding: clamp(12px, 1.6dvh, 18px) clamp(14px, 1.35vw, 22px);
   }
   .extra-title {
+    flex: 0 0 auto;
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--ui-font-base);
     font-weight: 650;
     color: var(--color-text-primary);
   }
   .extra-subtitle {
+    flex: 0 0 auto;
     margin: 2px 0 0;
     color: var(--color-text-tertiary);
     font-size: var(--font-size-xs);
   }
-  /* 图表需保留轴、刻度和图例的可读高度 */
-  .chart {
+  /* 图表舞台脱离文档流承载 canvas，防止 ECharts ResizeObserver 反向撑高父容器 */
+  .extra-chart-stage {
+    position: relative;
+    flex: 1 1 0%;
+    min-height: 0;
     width: 100%;
-    height: 260px;
+    margin-top: 6px;
+    overflow: hidden;
   }
-  .chart--gauge {
-    height: 240px;
+  .extra-chart-stage > .chart,
+  .extra-chart-stage > .chart--gauge {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
-  .extra-block--gauge {
+  .extra-chart-stage :deep(.empty-state) {
+    position: absolute;
+    inset: 0;
     display: flex;
     flex-direction: column;
+    justify-content: center;
   }
-  .recent-run-toolbar,
+  .recent-run-toolbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-sm);
+  }
   .recent-run-footer {
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-sm);
+    padding-top: 6px;
   }
   .recent-run-limit {
-    width: 88px;
+    width: 80px;
     flex: 0 0 auto;
   }
   .chart-loading {
+    position: absolute;
+    inset: 0;
     display: grid;
-    min-height: 260px;
     place-items: center;
     color: var(--color-text-tertiary);
+    font-size: var(--font-size-sm);
   }
   @media (max-width: 900px) {
     .extra-panels {
       grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: 270px;
     }
   }
   @media (max-width: 560px) {

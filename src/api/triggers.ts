@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios'
 import { get, post } from '@/api/client'
 import type { components } from '@/types/api.generated'
 
@@ -5,7 +6,12 @@ export type TriggerStatusResponse = components['schemas']['ConsoleTriggerStatusR
 type TriggerActionResponse = components['schemas']['TriggerActionResponse']
 
 /** GET /api/console/ops/triggers，查询范围由登录身份的租户权限决定。 */
-export function listTriggers() {
+export function listTriggers(silent = false) {
+  if (silent) {
+    return get<TriggerStatusResponse[]>('/api/console/ops/triggers', undefined, {
+      _silent: true,
+    } as AxiosRequestConfig)
+  }
   return get<TriggerStatusResponse[]>('/api/console/ops/triggers')
 }
 

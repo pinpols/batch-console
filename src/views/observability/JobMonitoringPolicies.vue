@@ -67,15 +67,15 @@
           />
           <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column :label="t('jobMonitoringPolicy.jobName')" min-width="230">
+        <el-table-column :label="t('jobMonitoringPolicy.jobName')" min-width="206">
           <template #default="{ row }">
-            <div class="job-cell">
+            <div class="job-cell" :title="`${row.jobName} (${row.jobCode})`">
               <span class="job-cell__name">{{ row.jobName }}</span>
               <code class="job-cell__code">{{ row.jobCode }}</code>
             </div>
           </template>
         </el-table-column>
-        <el-table-column :label="t('jobMonitoringPolicy.scheduleType')" width="130">
+        <el-table-column :label="t('jobMonitoringPolicy.scheduleType')" width="86" align="center">
           <template #default="{ row }">
             <el-tag
               :type="hasStartDeadline(row as ConsoleJobDefinitionResponse) ? 'success' : 'info'"
@@ -85,24 +85,28 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('jobMonitoringPolicy.monitoringCategory')" width="140">
+        <el-table-column
+          :label="t('jobMonitoringPolicy.monitoringCategory')"
+          width="108"
+          align="center"
+        >
           <template #default="{ row }">
             <el-tag :type="categoryTagType(row as ConsoleJobDefinitionResponse)" effect="plain">
               {{ monitoringCategoryLabel(row as ConsoleJobDefinitionResponse) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('jobMonitoringPolicy.softRuntime')" min-width="190">
+        <el-table-column :label="t('jobMonitoringPolicy.softRuntime')" width="118">
           <template #default="{ row }">
             <PolicyValue :seconds="row.softRuntimeSeconds" :severity="row.softRuntimeSeverity" />
           </template>
         </el-table-column>
-        <el-table-column :label="t('jobMonitoringPolicy.scheduledDeadlines')" min-width="200">
+        <el-table-column :label="t('jobMonitoringPolicy.scheduledDeadlines')" min-width="290">
           <template #default="{ row }">
             <ScheduledPolicySummary :job="row as ConsoleJobDefinitionResponse" />
           </template>
         </el-table-column>
-        <el-table-column :label="t('jobMonitoringPolicy.jobStatus')" width="84">
+        <el-table-column :label="t('jobMonitoringPolicy.jobStatus')" width="84" align="center">
           <template #default="{ row }">
             <el-tag :type="row.enabled ? 'success' : 'info'" effect="plain">
               {{
@@ -113,7 +117,8 @@
         </el-table-column>
         <el-table-column
           :label="t('common.actions')"
-          width="76"
+          width="70"
+          align="center"
           :fixed="isMobile ? false : 'right'"
         >
           <template #default="{ row }">
@@ -486,7 +491,7 @@
   }
 
   .policy-table-wrap {
-    margin-top: var(--page-block-gap);
+    margin-top: 0;
   }
 
   .policy-pagination {
@@ -512,20 +517,29 @@
   }
 
   .job-cell {
-    display: grid;
-    gap: 3px;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
     min-width: 0;
-    white-space: normal;
+    white-space: nowrap;
   }
 
   .job-cell__name {
-    overflow-wrap: anywhere;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--el-text-color-primary);
+    font-weight: 500;
   }
 
   .job-cell__code {
-    overflow-wrap: anywhere;
+    flex: 0 1 42%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--el-text-color-secondary);
-    font-size: var(--el-font-size-extra-small);
+    font-size: 11px;
+    opacity: 0.85;
   }
 </style>

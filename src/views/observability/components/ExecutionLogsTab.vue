@@ -86,7 +86,7 @@
           <el-table-column
             prop="operationType"
             :label="t('observability.execColOperationType')"
-            width="136"
+            width="168"
           >
             <template #default="{ row }">
               {{ resolveEnumLabel('operationType', row.operationType) }}
@@ -96,6 +96,7 @@
             prop="operationResult"
             :label="t('observability.execColResult')"
             width="84"
+            align="center"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />
@@ -105,7 +106,6 @@
             prop="operatorId"
             :label="t('observability.execColOperator')"
             width="112"
-            show-overflow-tooltip
           >
             <template #default="{ row }">
               <CopyableText
@@ -125,25 +125,34 @@
           <el-table-column
             prop="traceId"
             :label="t('observability.execColTrace')"
-            width="156"
+            width="168"
             show-overflow-tooltip
           >
             <template #default="{ row }">
               <router-link
                 v-if="row.traceId"
                 class="cell-link"
-                :to="`/observability/trace?traceId=${row.traceId}`"
+                :to="{
+                  path: '/observability/trace',
+                  query: { traceId: String(row.traceId).trim() },
+                }"
+                @click.stop
               >
                 {{ row.traceId }}
               </router-link>
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
-          <DatetimeColumn prop="createdAt" :label="t('observability.execColTime')" width="180" />
-          <el-table-column :label="t('observability.execColActions')" width="180" fixed="right">
+          <DatetimeColumn prop="createdAt" :label="t('observability.execColTime')" width="174" />
+          <el-table-column
+            :label="t('observability.execColActions')"
+            width="184"
+            align="center"
+            fixed="right"
+          >
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
-                <RowActions :actions="executionLogRowActions(row)" :inline-limit="1" />
+                <RowActions :actions="executionLogRowActions(row)" />
               </div>
             </template>
           </el-table-column>
@@ -162,7 +171,7 @@
 
 <script setup lang="ts">
   import StatusTag from '@/components/common/StatusTag.vue'
-  import { ref, reactive, computed } from 'vue'
+  import { ref, reactive, computed, onActivated, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { queryExecutionLogs } from '@/api/observabilityQueries'
@@ -313,9 +322,30 @@
   }
 
   function goTrace(traceId: string) {
-    if (!traceId.trim()) return
-    router.push({ path: '/observability/trace', query: { traceId } })
+    const trimmed = traceId.trim()
+    if (!trimmed) return
+    void router.push({ path: '/observability/trace', query: { traceId: trimmed } })
   }
+
+  function readRouteTraceId(): string {
+    const raw = route.query.traceId
+    if (Array.isArray(raw)) return String(raw[0] ?? '').trim()
+    return typeof raw === 'string' ? raw.trim() : ''
+  }
+
+  function syncTraceFromRoute() {
+    if (route.path && route.path !== '/observability/queries') return
+    if (route.query.tab && route.query.tab !== 'executionLogs') return
+    const nextTrace = readRouteTraceId()
+    if (!nextTrace || nextTrace === execApplied.traceId) return
+    execDraft.traceId = nextTrace
+    execApplied.traceId = nextTrace
+    execPage.value = 1
+    void loadExecutionLogs()
+  }
+
+  onActivated(syncTraceFromRoute)
+  watch(() => [route.path, route.query.tab, route.query.traceId], syncTraceFromRoute)
 
   useTenantReload(() => {
     execPage.value = 1
@@ -328,5 +358,10 @@
 <style scoped>
   .exec-log-table :deep(.el-table__row) {
     cursor: pointer;
+  }
+
+  .exec-log-table :deep(.cell-link) {
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 12px;
   }
 </style>

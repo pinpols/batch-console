@@ -121,8 +121,9 @@ test.describe('审批中心 — 单条审批操作', () => {
   test('拒绝审批 → 填写原因 → 提交 → toast', async ({ page }) => {
     const approvalNo = await createPendingApproval(page, 'reject')
     const row = await openApprovalRow(page, approvalNo)
-    await row.getByRole('button', { name: '更多' }).click()
-    await page.getByRole('menuitem', { name: '拒绝' }).click()
+    const rejectBtn = row.getByRole('button', { name: '拒绝' })
+    await expect(rejectBtn).toBeEnabled()
+    await rejectBtn.click()
     await expect(page.locator('.el-message-box')).toBeVisible()
     // 填写拒绝原因
     const input = page.locator('.el-message-box').locator('input,textarea').first()

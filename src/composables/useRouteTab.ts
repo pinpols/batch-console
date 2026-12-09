@@ -30,10 +30,14 @@ export function useRouteTab<T extends string>(options: UseRouteTabOptions<T>): R
   }
 
   const activeTab = ref(resolveTab(route.query[queryKey])) as Ref<T>
+  // KeepAlive 缓存多页签页时记住宿主路径，离开该页后不再响应其他路由的 query 变化或改写其 URL
+  const ownerPath = typeof route.path === 'string' ? route.path : ''
+  const isOnOwnerRoute = () => !ownerPath || route.path === ownerPath
 
   watch(
-    () => route.query[queryKey],
-    (rawTab) => {
+    () => [route.path, route.query[queryKey]] as const,
+    ([, rawTab]) => {
+      if (!isOnOwnerRoute()) return
       const next = resolveTab(rawTab)
       if (next !== undefined && next !== activeTab.value) {
         activeTab.value = next
@@ -44,6 +48,7 @@ export function useRouteTab<T extends string>(options: UseRouteTabOptions<T>): R
   watch(
     () => toValue(options.tabs).join(','),
     () => {
+      if (!isOnOwnerRoute()) return
       const allowed = toValue(options.tabs)
       if (allowed.length > 0 && !allowed.includes(activeTab.value)) {
         activeTab.value = resolveTab(route.query[queryKey])
@@ -52,7 +57,7 @@ export function useRouteTab<T extends string>(options: UseRouteTabOptions<T>): R
   )
 
   watch(activeTab, (tab) => {
-    if (typeof router?.replace !== 'function') return
+    if (!isOnOwnerRoute() || typeof router?.replace !== 'function') return
     const current = route.query[queryKey]
     const fallback = options.defaultTab ? toValue(options.defaultTab) : toValue(options.tabs)[0]
     if (options.omitDefault && tab === fallback && !current) return

@@ -5,236 +5,299 @@
     <!-- 告警路由页为预留配置、当前不生效，不再从告警页提供入口（路由保留，供审计查看历史记录） -->
     <PageHeader :title="t('alertList.pageTitle')" :description="t('alertList.pageDescription')" />
 
-    <OpsFilterToolbar
-      :filter-busy="queryActionBusy"
-      :refresh-busy="loading"
-      :disabled="loading"
-      @search="search"
-      @reset="reset"
-      @refresh="() => runRefresh(load)"
-    >
-      <template #status>
-        <StatusSegment
-          v-model="groupSegmentValue"
-          :items="groupSegmentItems"
-          :aria-label="t('alertList.statusLabel')"
-        />
-      </template>
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <TraceReturnBar />
+        <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
+          <div class="hub-tabs-shell__actions">
+            <OpsListToolbar
+              :status="live.status.value"
+              :last-refreshed-at="live.lastRefreshedAt.value"
+            />
+            <SavedFiltersMenu
+              class="al-saved"
+              :sets="savedFilters.sets.value"
+              :on-save="savedFilters.save"
+              :on-apply="savedFilters.applySet"
+              :on-remove="savedFilters.remove"
+              :on-rename="savedFilters.rename"
+              :on-export="savedFilters.exportSets"
+              :on-import="savedFilters.importSets"
+            />
+          </div>
+          <el-tabs v-model="groupSegmentValue" class="pill-tabs pill-tabs--nav-only">
+            <el-tab-pane
+              v-for="item in groupTabs"
+              :key="item.key || 'ALL'"
+              :name="item.key || 'ALL'"
+            >
+              <template #label>
+                <span class="pill-tab-label">
+                  <span>{{ item.label }}</span>
+                  <span v-if="item.count !== null" class="pill-tab-count">{{ item.count }}</span>
+                </span>
+              </template>
+            </el-tab-pane>
+          </el-tabs>
+        </div>
 
-      <DateRangePresetPicker
-        class="al-range"
-        v-model="timeRange"
-        type="daterange"
-        @update:model-value="onTimeChange"
-      />
-      <MetaSelect
-        class="al-sel"
-        v-model="filters.severity"
-        :options="severityOptions"
-        clearable
-        enum-key="severity"
-        :placeholder="t('alertList.severityPlaceholder')"
-        @change="search"
-      />
-      <MetaSelect
-        class="al-sel"
-        v-model="filters.alertType"
-        :options="alertTypeOptions.map((v) => ({ value: v, label: v }))"
-        clearable
-        filterable
-        :placeholder="t('alertList.typePlaceholder')"
-        @change="search"
-      />
-      <TraceIdInput
-        class="al-trace"
-        v-model="filters.traceId"
-        :go-to="false"
-        :placeholder="t('alertList.tracePlaceholder')"
-        @keyup.enter="search"
-      />
-
-      <template #actions>
-        <SavedFiltersMenu
-          class="al-saved"
-          :sets="savedFilters.sets.value"
-          :on-save="savedFilters.save"
-          :on-apply="savedFilters.applySet"
-          :on-remove="savedFilters.remove"
-          :on-rename="savedFilters.rename"
-          :on-export="savedFilters.exportSets"
-          :on-import="savedFilters.importSets"
-        />
-      </template>
-
-      <template #monitor>
-        <LiveMonitorBar
-          :live="live.status.value === 'live'"
-          :title="t('jobInstanceList.liveTitle')"
-          :subtitle="t('jobInstanceList.liveEvery')"
-          :last-label="t('jobInstanceList.liveLast')"
-          :last-value="lastRefreshText"
-        />
-      </template>
-    </OpsFilterToolbar>
-
-    <el-alert
-      v-if="loadError"
-      :title="t('alertList.loadFailed')"
-      type="error"
-      :closable="false"
-      show-icon
-    />
-    <div v-loading="tableBlocking" class="al-list">
-      <!-- 同页内同类告警合并：只展示最新一条，其余可展开 -->
-      <template v-for="group in alertGroups" :key="group.key">
-        <article
-          v-for="row in visibleGroupRows(group)"
-          :key="row.id"
-          class="al-card"
-          :class="{ 'al-card--grouped': row !== group.rows[0] }"
-          :style="{ borderLeftColor: sevMeta(row.severity).color }"
-        >
-          <span
-            class="al-card__icon"
-            :style="{ background: sevMeta(row.severity).soft, color: sevMeta(row.severity).color }"
+        <div class="workspace-card__panel">
+          <ListPageQueryBar
+            :filter-busy="queryActionBusy"
+            :refresh-busy="loading"
+            :disabled="loading"
+            @search="search"
+            @reset="reset"
+            @refresh="() => runRefresh(load)"
           >
-            <el-icon><TriangleAlert /></el-icon>
-          </span>
-          <div class="al-card__main">
-            <div class="al-card__meta">
-              <span
-                class="al-card__sev"
-                :style="{
-                  background: sevMeta(row.severity).soft,
-                  color: sevMeta(row.severity).color,
+            <el-form-item :label="t('alertList.timeRangeLabel')">
+              <DateRangePresetPicker
+                v-model="timeRange"
+                type="daterange"
+                @update:model-value="onTimeChange"
+              />
+            </el-form-item>
+            <el-form-item :label="t('alertList.severityLabel')">
+              <MetaSelect
+                class="query-w-140"
+                v-model="filters.severity"
+                :options="severityOptions"
+                clearable
+                enum-key="severity"
+                :placeholder="t('alertList.severityPlaceholder')"
+                @change="search"
+              />
+            </el-form-item>
+            <el-form-item :label="t('alertList.typeLabel')">
+              <MetaSelect
+                class="query-w-160"
+                v-model="filters.alertType"
+                :options="alertTypeOptions.map((v) => ({ value: v, label: v }))"
+                clearable
+                filterable
+                :placeholder="t('alertList.typePlaceholder')"
+                @change="search"
+              />
+            </el-form-item>
+            <el-form-item :label="t('alertList.traceLabel')">
+              <TraceIdInput
+                class="query-w-200"
+                v-model="filters.traceId"
+                :go-to="false"
+                :placeholder="t('alertList.tracePlaceholder')"
+                @keyup.enter="search"
+              />
+            </el-form-item>
+          </ListPageQueryBar>
+
+          <el-alert
+            v-if="loadError"
+            :title="t('alertList.loadFailed')"
+            type="error"
+            :closable="false"
+            show-icon
+          />
+          <div v-loading="tableBlocking" class="al-list">
+            <!-- 同页内同类告警合并：叠层展示最新一条，展开后同组其余卡片直接并入网格并顺延后续卡片 -->
+            <template v-for="group in alertGroups" :key="group.key">
+              <article
+                v-for="(row, rowIdx) in expandedGroups.has(group.key)
+                  ? group.rows
+                  : group.rows.slice(0, 1)"
+                :key="row.id"
+                class="al-card"
+                :class="{
+                  'al-card--stacked':
+                    rowIdx === 0 && group.rows.length > 1 && !expandedGroups.has(group.key),
+                  'al-card--group-head':
+                    rowIdx === 0 && group.rows.length > 1 && expandedGroups.has(group.key),
+                  'al-card--grouped': rowIdx > 0,
                 }"
+                :style="{ '--al-sev-color': sevMeta(row.severity).color }"
               >
-                {{ sevLabel(row.severity) }}
-              </span>
-              <span class="al-card__time">{{ fmtTodayOrDatetime(row.lastSeenAt) }}</span>
-              <span v-if="(row.occurrenceCount ?? 0) > 1" class="al-card__time"
-                >x{{ row.occurrenceCount }}</span
-              >
-            </div>
-            <div class="al-card__title">{{ row.title }}</div>
-            <div class="al-card__chips">
-              <span class="al-card__chip">{{ row.serviceName }} · {{ row.alertType }}</span>
-              <router-link
-                v-if="alertResourceTargets.get(row.id)"
-                class="al-card__chip al-card__chip--link"
-                :to="alertResourceTargets.get(row.id)?.path ?? ''"
-              >
-                {{
-                  alertResourceTargets.get(row.id)?.type === 'workflowRun'
-                    ? t('alertList.viewWorkflowRun')
-                    : t('alertList.viewJobRun')
-                }}
-              </router-link>
-              <router-link
-                v-if="row.traceId"
-                class="al-card__chip al-card__chip--link"
-                :to="`/observability/trace?traceId=${row.traceId}`"
-              >
-                {{ row.traceId.slice(0, 16) }}…
-              </router-link>
-            </div>
-          </div>
-          <div class="al-card__ops">
-            <template v-if="row.status === 'OPEN'">
-              <button
-                type="button"
-                class="al-op al-op--ack"
-                :disabled="!canMutateConfig || actingId === row.id"
-                @click="doAck(row)"
-              >
-                <CircleCheck :size="14" aria-hidden="true" />
-                {{ t('alertList.actionAck') }}
-              </button>
-              <button
-                type="button"
-                class="al-op al-op--silence"
-                :disabled="!canMutateConfig || actingId === row.id"
-                @click="doSilence(row)"
-              >
-                <BellOff :size="14" aria-hidden="true" />
-                {{ t('alertList.actionSilence24') }}
-              </button>
-              <button
-                type="button"
-                class="al-op al-op--danger"
-                :disabled="!canMutateConfig || actingId === row.id"
-                @click="doClose(row)"
-              >
-                <CircleX :size="14" aria-hidden="true" />
-                {{ t('alertList.actionClose') }}
-              </button>
-            </template>
-            <template v-else-if="row.status === 'ACKED'">
-              <span class="al-acked">&#10003; {{ t('alertList.ackedBadge') }}</span>
-              <button
-                type="button"
-                class="al-op al-op--danger"
-                :disabled="!canMutateConfig || actingId === row.id"
-                @click="doClose(row)"
-              >
-                <CircleX :size="14" aria-hidden="true" />
-                {{ t('alertList.actionClose') }}
-              </button>
-            </template>
-            <StatusTag v-else :value="String(row.status ?? '')" category="alertStatus" />
-          </div>
-        </article>
-        <button
-          v-if="group.rows.length > 1"
-          type="button"
-          class="al-group-toggle"
-          :aria-expanded="expandedGroups.has(group.key)"
-          @click="toggleGroup(group.key)"
-        >
-          {{
-            expandedGroups.has(group.key)
-              ? t('alertList.groupCollapse')
-              : t('alertList.groupMore', { count: group.rows.length - 1 })
-          }}
-        </button>
-      </template>
+                <div class="al-card__head">
+                  <div class="al-card__title" :title="row.title">
+                    {{ row.title }}
+                  </div>
+                  <div class="al-card__head-right">
+                    <button
+                      v-if="rowIdx === 0 && group.rows.length > 1"
+                      type="button"
+                      class="al-group-toggle"
+                      :class="{ 'is-open': expandedGroups.has(group.key) }"
+                      :aria-expanded="expandedGroups.has(group.key)"
+                      @click="toggleGroup(group.key)"
+                    >
+                      <span>
+                        {{
+                          expandedGroups.has(group.key)
+                            ? t('alertList.groupCollapse')
+                            : t('alertList.groupMore', { count: group.rows.length - 1 })
+                        }}
+                      </span>
+                      <ChevronDown
+                        :size="13"
+                        class="al-group-toggle__chev"
+                        :class="{ 'is-open': expandedGroups.has(group.key) }"
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <span v-else-if="rowIdx > 0" class="al-group-index">
+                      {{ rowIdx + 1 }}/{{ group.rows.length }}
+                    </span>
+                    <span
+                      class="al-card__sev"
+                      :style="{
+                        background: sevMeta(row.severity).soft,
+                        color: sevMeta(row.severity).color,
+                      }"
+                    >
+                      {{ sevLabel(row.severity) }}
+                    </span>
+                  </div>
+                </div>
 
-      <EmptyState
-        v-if="!tableBlocking && !loadError && rows.length === 0"
-        :variant="hasAlertFilters ? 'filter-empty' : 'empty'"
-        :title="hasAlertFilters ? t('empty.filterTitle') : t('alertList.emptyGroup')"
-        :description="alertEmptyDescription"
-      >
-        <template v-if="hasAlertFilters" #action>
-          <el-button plain @click="reset">{{ t('common.reset') }}</el-button>
-        </template>
-      </EmptyState>
+                <div class="al-card__sub">
+                  {{ row.serviceName
+                  }}<template v-if="row.alertType"> · {{ row.alertType }}</template>
+                </div>
+
+                <div class="al-card__facts">
+                  <span class="al-card__fact">
+                    <span class="al-card__fact-key">{{ t('common.status') }}</span>
+                    <span class="al-card__fact-val">{{ statusLabel(row.status) }}</span>
+                  </span>
+                  <span class="al-card__fact-sep" aria-hidden="true" />
+                  <span class="al-card__fact">
+                    <span class="al-card__fact-key">{{ t('mobile.alerts.occurrences') }}</span>
+                    <span class="al-card__fact-val">{{ row.occurrenceCount ?? 1 }}</span>
+                  </span>
+                  <span class="al-card__fact-sep" aria-hidden="true" />
+                  <span class="al-card__fact">
+                    <span class="al-card__fact-key">{{ t('mobile.alerts.lastSeen') }}</span>
+                    <span class="al-card__fact-val">{{ fmtTodayOrDatetime(row.lastSeenAt) }}</span>
+                  </span>
+                </div>
+
+                <div
+                  v-if="
+                    alertResourceTargets.get(row.id) ||
+                    row.traceId ||
+                    row.status === 'OPEN' ||
+                    row.status === 'ACKED'
+                  "
+                  class="al-card__foot"
+                >
+                  <div class="al-card__links">
+                    <router-link
+                      v-if="alertResourceTargets.get(row.id)"
+                      class="al-card__pill-link"
+                      :to="alertResourceTargets.get(row.id)?.path ?? ''"
+                    >
+                      {{
+                        alertResourceTargets.get(row.id)?.type === 'workflowRun'
+                          ? t('alertList.viewWorkflowRun')
+                          : t('alertList.viewJobRun')
+                      }}
+                    </router-link>
+                    <router-link
+                      v-if="row.traceId"
+                      class="al-card__pill-link al-card__pill-link--mono"
+                      :to="`/observability/trace?traceId=${row.traceId}`"
+                    >
+                      {{ row.traceId.slice(0, 12) }}…
+                    </router-link>
+                  </div>
+
+                  <div
+                    v-if="row.status === 'OPEN' || row.status === 'ACKED'"
+                    class="al-card__actions"
+                  >
+                    <template v-if="row.status === 'OPEN'">
+                      <button
+                        type="button"
+                        class="al-op al-op--danger"
+                        :disabled="!canMutateConfig || actingId === row.id"
+                        @click="doClose(row)"
+                      >
+                        <CircleX :size="13" aria-hidden="true" />
+                        {{ t('alertList.actionClose') }}
+                      </button>
+                      <button
+                        type="button"
+                        class="al-op al-op--silence"
+                        :disabled="!canMutateConfig || actingId === row.id"
+                        @click="doSilence(row)"
+                      >
+                        <BellOff :size="13" aria-hidden="true" />
+                        {{ t('alertList.actionSilence24') }}
+                      </button>
+                      <button
+                        type="button"
+                        class="al-op al-op--ack"
+                        :disabled="!canMutateConfig || actingId === row.id"
+                        @click="doAck(row)"
+                      >
+                        <CircleCheck :size="13" aria-hidden="true" />
+                        {{ t('alertList.actionAck') }}
+                      </button>
+                    </template>
+                    <template v-else-if="row.status === 'ACKED'">
+                      <span class="al-acked">&#10003; {{ t('alertList.ackedBadge') }}</span>
+                      <button
+                        type="button"
+                        class="al-op al-op--danger"
+                        :disabled="!canMutateConfig || actingId === row.id"
+                        @click="doClose(row)"
+                      >
+                        <CircleX :size="13" aria-hidden="true" />
+                        {{ t('alertList.actionClose') }}
+                      </button>
+                    </template>
+                  </div>
+                </div>
+              </article>
+            </template>
+
+            <EmptyState
+              v-if="!tableBlocking && !loadError && rows.length === 0"
+              :variant="hasAlertFilters ? 'filter-empty' : 'empty'"
+              :title="hasAlertFilters ? t('empty.filterTitle') : t('alertList.emptyGroup')"
+              :description="alertEmptyDescription"
+            >
+              <template v-if="hasAlertFilters" #action>
+                <el-button plain @click="reset">{{ t('common.reset') }}</el-button>
+              </template>
+            </EmptyState>
+          </div>
+
+          <TablePagerBar
+            :page="page"
+            :page-size="pageSize"
+            :total="total"
+            @update:page="
+              (p) => {
+                page = p
+                void load()
+              }
+            "
+            @update:page-size="
+              (s) => {
+                pageSize = s
+                page = 1
+                void load()
+              }
+            "
+          />
+        </div>
+      </div>
     </div>
-
-    <TablePagerBar
-      :page="page"
-      :page-size="pageSize"
-      :total="total"
-      @update:page="
-        (p) => {
-          page = p
-          void load()
-        }
-      "
-      @update:page-size="
-        (s) => {
-          pageSize = s
-          page = 1
-          void load()
-        }
-      "
-    />
   </PageContainer>
 </template>
 
 <script setup lang="ts">
-  import { groupSimilarAlerts, type AlertGroup } from '@/utils/alertGrouping'
-  import { computed, reactive, ref, watch } from 'vue'
+  import { groupSimilarAlerts } from '@/utils/alertGrouping'
+  import { computed, onActivated, reactive, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
@@ -251,6 +314,7 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
   import { useSavedFilters } from '@/composables/useSavedFilters'
@@ -259,12 +323,11 @@
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import DateRangePresetPicker from '@/components/common/DateRangePresetPicker.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
-  import OpsFilterToolbar from '@/components/table/OpsFilterToolbar.vue'
-  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
-  import LiveMonitorBar from '@/components/table/LiveMonitorBar.vue'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
-  import { BellOff, CircleCheck, CircleX, TriangleAlert } from '@lucide/vue'
-  import { fmtClockTime, fmtTodayOrDatetime } from '@/utils/datetime'
+  import { BellOff, ChevronDown, CircleCheck, CircleX } from '@lucide/vue'
+  import { fmtTodayOrDatetime } from '@/utils/datetime'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import type { ConsoleAlertEventResponse } from '@/types/console-api'
@@ -296,9 +359,6 @@
   const rows = ref<ConsoleAlertEventResponse[]>([])
   const alertGroups = computed(() => groupSimilarAlerts(rows.value))
   const expandedGroups = ref(new Set<string>())
-  function visibleGroupRows(group: AlertGroup<ConsoleAlertEventResponse>) {
-    return expandedGroups.value.has(group.key) ? group.rows : group.rows.slice(0, 1)
-  }
   function toggleGroup(key: string) {
     const next = new Set(expandedGroups.value)
     if (next.has(key)) next.delete(key)
@@ -459,29 +519,17 @@
     })),
   )
 
+  // el-tabs 的 name 传空串会被 Element Plus 视为未命名，统一用 'ALL' 映射空状态
   const groupSegmentValue = computed({
-    get: () => filters.status,
-    set: (value: string) => pickGroup(value),
+    get: () => filters.status || 'ALL',
+    set: (value: string) => pickGroup(value === 'ALL' ? '' : value),
   })
-
-  const groupSegmentItems = computed<StatusSegmentItem[]>(() =>
-    groupTabs.value.map((tab) => ({
-      value: tab.key,
-      label: tab.label,
-      count: tab.count,
-      tone: tab.tone,
-    })),
-  )
 
   function pickGroup(key: string) {
     filters.status = key
     page.value = 1
     void load()
   }
-
-  const lastRefreshText = computed(() => {
-    return fmtClockTime(live.lastRefreshedAt.value)
-  })
 
   /** 严重度 → 设计卡片配色(左条/图标块/pill) */
   function sevMeta(sev: string | null | undefined) {
@@ -510,6 +558,14 @@
     const s = severityText.toUpperCase()
     if (!s) return ''
     const key = `enum.severity.${s}`
+    const v = t(key)
+    return v && v !== key ? v : s
+  }
+
+  function statusLabel(status: string | null | undefined): string {
+    const s = String(status ?? '').toUpperCase()
+    if (!s) return '—'
+    const key = `enum.alertStatus.${s}`
     const v = t(key)
     return v && v !== key ? v : s
   }
@@ -695,6 +751,7 @@
     const q = route.query
     if (q.severity) filters.severity = String(q.severity)
     if (q.status) filters.status = String(q.status)
+    else if (q.traceId) filters.status = ''
     if (q.traceId) filters.traceId = String(q.traceId)
     if (q.alertType) filters.alertType = String(q.alertType)
     if (q.page) {
@@ -709,6 +766,7 @@
 
   // URL state:筛选 + 分页 round-trip
   function syncFiltersToUrl() {
+    if (route.path && route.path !== '/observability/alerts') return
     const params: Record<string, string> = {}
     if (filters.severity) params.severity = filters.severity
     if (filters.status) params.status = filters.status
@@ -716,8 +774,22 @@
     if (filters.alertType) params.alertType = filters.alertType
     if (page.value > 1) params.page = String(page.value)
     if (pageSize.value !== 15) params.pageSize = String(pageSize.value)
+    if (typeof route.query.fromTrace === 'string' && route.query.fromTrace.trim()) {
+      params.fromTrace = route.query.fromTrace.trim()
+    }
     void router.replace({ query: params })
   }
+  function syncTraceFromRoute() {
+    if (route.path && route.path !== '/observability/alerts') return
+    const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
+    if (!nextTrace || nextTrace === filters.traceId) return
+    filters.traceId = nextTrace
+    if (!route.query.status) filters.status = ''
+    page.value = 1
+    void load()
+  }
+  onActivated(syncTraceFromRoute)
+  watch(() => [route.path, route.query.traceId], syncTraceFromRoute)
   watch(
     () => [
       filters.severity,
@@ -750,131 +822,204 @@
 </script>
 
 <style scoped>
-  .al-sel {
-    width: min(156px, 14vw);
-  }
-
-  /* 与作业运行一致：预设、日期区间与时区提示同排需约 530px */
-  .al-range {
-    width: min(530px, 100%);
-  }
-
-  .al-trace {
-    width: min(320px, 100%);
-  }
+  /* 筛选区宽度由 ListPageQueryBar 流体 token 统一管理 */
 
   .al-saved :deep(.el-button) {
     min-width: auto;
   }
 
-  /* 告警卡片流(14 16 / r12 / 左 3px 严重度条) */
+  /* 参考移动端 MAlerts 卡片规范：标题+徽章顶行、副标题、内嵌灰底 2×2 元信息格、底栏胶囊操作 */
   .al-list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr;
     gap: 10px;
+    padding: 4px 2px 8px;
     min-height: 120px;
+    align-items: stretch;
+    align-content: start;
+  }
+
+  @media (min-width: 720px) {
+    .al-list {
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 10px 12px;
+      max-height: clamp(260px, calc(100dvh - 252px), 680px);
+      overflow-y: auto;
+    }
+
+    .al-list > :deep(.empty-state) {
+      grid-column: 1 / -1;
+    }
   }
 
   .al-card {
+    position: relative;
+    z-index: 1;
     display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 14px 16px;
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 12px;
     background: var(--color-bg-card);
-    border: 1px solid var(--color-border);
-    border-left-width: 3px;
+    border: 1px solid var(--color-border-light);
+    border-left: 3px solid var(--al-sev-color, var(--color-border));
     border-radius: 12px;
+    box-shadow: var(--shadow-card);
+    min-width: 0;
     transition:
-      transform 140ms ease,
-      border-color 120ms ease,
-      box-shadow 120ms ease;
+      border-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+
+  .al-card--stacked {
+    box-shadow:
+      0 1px 2px rgb(15 23 42 / 5%),
+      0 5px 0 -2px var(--color-bg-card),
+      0 5px 0 -1px var(--color-border-light),
+      0 10px 0 -4px var(--color-bg-card),
+      0 10px 0 -3px var(--color-border-light);
   }
 
   .al-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--color-border-strong, rgba(255, 255, 255, 0.16));
-    box-shadow:
-      0 10px 22px rgb(15 23 42 / 10%),
-      var(--shadow-card);
+    border-color: color-mix(
+      in srgb,
+      var(--color-border-strong, var(--color-border)) 70%,
+      var(--color-primary) 30%
+    );
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .al-card {
-      transition: none;
-    }
-    .al-card:hover {
-      transform: none;
-    }
-  }
-
-  .al-card__icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
+  .al-card__head {
     display: flex;
     align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    font-size: 17px;
-  }
-
-  .al-card__main {
-    flex: 1;
+    justify-content: space-between;
+    gap: 10px;
     min-width: 0;
   }
 
-  .al-card__meta {
-    display: flex;
+  .al-card__head-right {
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-  }
-
-  .al-card__sev {
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    padding: 1px 7px;
-    border-radius: 5px;
-  }
-
-  .al-card__time {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-    font-family: var(--font-mono);
+    gap: 6px;
+    flex-shrink: 0;
   }
 
   .al-card__title {
+    flex: 1;
+    min-width: 0;
     font-size: 13.5px;
+    font-weight: 600;
     color: var(--color-text-primary);
-    margin-top: 6px;
-    line-height: 1.5;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .al-card__chips {
-    margin-top: 7px;
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-
-  .al-card__chip {
-    font-size: var(--font-size-xs);
-    padding: 1px 7px;
-    border-radius: 5px;
-    background: var(--color-bg-elevated);
-    color: var(--color-text-tertiary);
-    font-family: var(--font-mono);
-    text-decoration: none;
-  }
-
-  .al-card__chip--link {
-    color: var(--color-primary-text);
-  }
-
-  .al-card__ops {
+  .al-card__sev {
     flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    line-height: 1.35;
+  }
+
+  .al-card__sub {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: var(--color-text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .al-card__facts {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+
+  .al-card__fact {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .al-card__fact-key {
+    color: var(--color-text-tertiary);
+    white-space: nowrap;
+  }
+
+  .al-card__fact-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .al-card__fact-sep {
+    width: 1px;
+    height: 10px;
+    background: var(--color-border);
+    flex-shrink: 0;
+  }
+
+  .al-card__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: auto;
+    padding-top: 7px;
+    border-top: 1px solid color-mix(in srgb, var(--color-border-light) 75%, transparent);
+  }
+
+  .al-card__links {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
     gap: 6px;
+    min-width: 0;
+  }
+
+  .al-card__links:empty {
+    display: none;
+  }
+
+  .al-card__pill-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+    color: var(--color-primary-text);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .al-card__pill-link--mono {
+    font-family: var(--font-mono);
+  }
+
+  .al-card__pill-link:hover {
+    background: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  }
+
+  .al-card__actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
   }
 
   /* 告警操作：图标 + 语义色。确认=主色、静默=警告色、关闭=危险色，浅底描边同色，悬停加深 */
@@ -887,18 +1032,23 @@
     font-size: 12px;
     color: var(--al-op-tone);
     cursor: pointer;
-    padding: 5px 10px;
-    border-radius: 7px;
+    padding: 3px 8px;
+    border-radius: 6px;
     border: 1px solid color-mix(in srgb, var(--al-op-tone) 30%, transparent);
     background: color-mix(in srgb, var(--al-op-tone) 8%, transparent);
     transition:
       background-color var(--motion-duration-sm, 0.15s) ease,
-      border-color var(--motion-duration-sm, 0.15s) ease;
+      border-color var(--motion-duration-sm, 0.15s) ease,
+      transform 0.12s cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   .al-op:hover:not(:disabled) {
     background: color-mix(in srgb, var(--al-op-tone) 16%, transparent);
     border-color: color-mix(in srgb, var(--al-op-tone) 55%, transparent);
+  }
+
+  .al-op:active:not(:disabled) {
+    transform: scale(0.95);
   }
 
   .al-op:focus-visible {
@@ -926,9 +1076,9 @@
   .al-acked {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 3px 9px;
-    border-radius: 7px;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 6px;
     font-size: var(--font-size-xs);
     color: var(--color-success);
     background: color-mix(in srgb, var(--color-success) 10%, transparent);
@@ -948,45 +1098,97 @@
       max-width: none;
     }
 
-    .al-card {
-      display: grid;
-      grid-template-columns: 34px minmax(0, 1fr);
-      gap: 10px 14px;
-    }
-
-    .al-card__meta,
-    .al-card__ops {
+    .al-card__top {
       flex-wrap: wrap;
     }
 
     .al-card__ops {
-      grid-column: 2;
+      margin-left: 0;
     }
   }
 
-  /* 同类告警：展开后的其余条目稍缩进，折叠按钮贴在首条下方 */
+  /* 同类告警展开态：首卡与同组其余卡片统一高亮描边+浅蓝底+序号标注，跨行也能一眼识别归属 */
+  .al-card--group-head {
+    background: color-mix(in srgb, var(--color-primary) 5%, var(--color-bg-card));
+    border-color: color-mix(in srgb, var(--color-primary) 58%, var(--color-border-light));
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-primary) 12%, transparent),
+      var(--shadow-card);
+  }
+
   .al-card--grouped {
-    margin-left: 24px;
+    background: color-mix(in srgb, var(--color-primary) 4%, var(--color-bg-card));
+    border-style: dashed;
+    border-left-style: solid;
+    border-color: color-mix(in srgb, var(--color-primary) 48%, var(--color-border-light));
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-primary) 8%, transparent),
+      var(--shadow-card);
+  }
+
+  .al-group-index {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-primary-text);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    font-weight: 600;
   }
 
   .al-group-toggle {
-    align-self: flex-start;
-    margin: -4px 0 4px 24px;
-    padding: 2px 0;
-    border: 0;
-    background: transparent;
-    color: var(--color-primary);
-    font-size: var(--font-size-sm, 13px);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 26%, var(--color-border-light));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    color: var(--color-primary-text);
+    font-size: 11px;
+    font-weight: 600;
     cursor: pointer;
+    transition:
+      border-color 0.14s ease,
+      background-color 0.14s ease,
+      transform 0.12s ease;
+  }
+
+  .al-group-toggle.is-open {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
   }
 
   .al-group-toggle:hover {
-    text-decoration: underline;
+    border-color: color-mix(in srgb, var(--color-primary) 48%, var(--color-border));
+    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  }
+
+  .al-group-toggle.is-open:hover {
+    background: color-mix(in srgb, var(--color-primary) 88%, #000);
+    border-color: color-mix(in srgb, var(--color-primary) 88%, #000);
+  }
+
+  .al-group-toggle:active {
+    transform: scale(0.95);
+  }
+
+  .al-group-toggle__chev {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .al-group-toggle__chev.is-open {
+    transform: rotate(180deg);
   }
 
   .al-group-toggle:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
-    border-radius: 4px;
   }
 </style>

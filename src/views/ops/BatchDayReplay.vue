@@ -1,132 +1,153 @@
 <template>
-  <PageContainer>
-    <PageHeader :title="t('batchDayReplay.title')" :description="t('batchDayReplay.description')">
-      <template #actions>
-        <el-button :icon="Refresh" :loading="loadingDetail" @click="reloadCurrent">
-          {{ t('common.refresh') }}
-        </el-button>
-        <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openSubmitDrawer">
-          {{ t('batchDayReplay.submitBtn') }}
-        </el-button>
-        <el-button :disabled="writesFrozen" @click="openRangeDrawer">
-          {{ t('batchDayReplay.rangeSubmitBtn') }}
-        </el-button>
-      </template>
-    </PageHeader>
-
-    <!-- 统一单卡 Tab 工作台：合并单日重放会话、日期区间重放、结果版本治理，避免三张巨型卡片纵向堆叠 -->
-    <SectionCard class="replay-workbench">
-      <el-tabs v-model="activeTab" class="sub-tabs-underline replay-workbench__tabs">
-        <el-tab-pane name="sessions">
-          <template #label>
-            <span class="replay-tab-label">
-              <span>{{ t('batchDayReplay.sessionsHeader') }}</span>
-              <span class="replay-tab-count">{{ sessions.length }}</span>
-            </span>
-          </template>
-          <div v-if="historyUnavailable" class="replay-pane-notice">
-            <el-tag size="small" type="info" effect="plain">
-              {{ t('batchDayReplay.historyUnavailableTag') }}
-            </el-tag>
-          </div>
-          <el-alert
-            v-if="historyUnavailable"
-            type="info"
-            :closable="false"
-            show-icon
-            class="replay-compat-alert"
-          >
-            <template #title>{{ t('batchDayReplay.historyUnavailableTitle') }}</template>
-            <template #default>{{ t('batchDayReplay.historyUnavailableBody') }}</template>
-          </el-alert>
-          <BatchDayReplaySessionsTable
-            :sessions="sessions"
-            :loading="loadingSessions"
-            :history-unavailable="historyUnavailable"
-            :writes-frozen="writesFrozen"
-            :scope-label="replayScopeLabel"
-            :scope-tag-type="scopeTagType"
-            :status-tag-type="statusTagType"
-            :progress-pct="progressPct"
-            :progress-status="progressStatus"
-            @open-detail="openDetail"
-            @submit="openSubmitDrawer"
-          />
-        </el-tab-pane>
-
-        <el-tab-pane name="operations">
-          <template #label>
-            <span class="replay-tab-label">
-              <span>{{ t('batchDayReplay.operationsHeader') }}</span>
-              <span class="replay-tab-count">{{ operations.length }}</span>
-            </span>
-          </template>
-          <el-table
-            :data="operations"
-            v-loading="loadingOperations"
-            row-key="id"
-            table-layout="fixed"
-            border
-            stripe
-            size="small"
-          >
-            <el-table-column :label="t('batchDayReplay.colId')" prop="id" width="80" />
-            <el-table-column :label="t('batchDayReplay.operationRange')" min-width="210">
-              <template #default="{ row }">{{ row.fromDate }} – {{ row.throughDate }}</template>
-            </el-table-column>
-            <el-table-column :label="t('batchDayReplay.colScope')" width="112">
-              <template #default="{ row }">{{ replayScopeLabel(row.scope) }}</template>
-            </el-table-column>
-            <el-table-column :label="t('batchDayReplay.colStatus')" width="120">
-              <template #default="{ row }">
-                <el-tag :type="statusTagType(row.status)">{{
-                  te(`batchDayReplay.statusLabels.${row.status}`)
-                    ? t(`batchDayReplay.statusLabels.${row.status}`)
-                    : row.status
-                }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('batchDayReplay.colProgress')" width="160">
-              <template #default="{ row }">
-                <el-progress :percentage="operationProgressPct(row as ReplayOperation)" />
-                <span class="cell-mute">{{ row.succeededCount }} / {{ row.totalCount }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="t('batchDayReplay.colRequestedBy')"
-              prop="requestedBy"
-              min-width="96"
+  <component :is="embedded ? 'div' : PageContainer" :class="{ 'replay-embedded': embedded }">
+    <!-- 统一单卡 Tab 工作台：独立路由套 workspace-card，内嵌批次日页签时复用外层卡片容器 -->
+    <div
+      :class="
+        embedded ? 'replay-workbench replay-workbench--embedded' : 'workspace-card replay-workbench'
+      "
+    >
+      <div :class="embedded ? 'replay-workbench--embedded__body' : 'workspace-card__body'">
+        <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
+          <div class="hub-tabs-shell__actions">
+            <el-button :icon="Refresh" :loading="loadingDetail" @click="reloadCurrent">
+              {{ t('common.refresh') }}
+            </el-button>
+            <el-button :disabled="writesFrozen" @click="openRangeDrawer">
+              {{ t('batchDayReplay.rangeSubmitBtn') }}
+            </el-button>
+            <el-button
+              type="primary"
+              :icon="Plus"
+              :disabled="writesFrozen"
+              @click="openSubmitDrawer"
             >
-              <template #default="{ row }">
-                <CopyableText v-if="row.requestedBy" :text="row.requestedBy" />
-                <span v-else>—</span>
+              {{ t('batchDayReplay.submitBtn') }}
+            </el-button>
+          </div>
+          <el-tabs
+            v-model="activeTab"
+            :class="
+              embedded
+                ? 'replay-workbench__tabs replay-workbench__tabs--embedded'
+                : 'pill-tabs replay-workbench__tabs'
+            "
+          >
+            <el-tab-pane name="sessions">
+              <template #label>
+                <span class="pill-tab-label">
+                  <span>{{ t('batchDayReplay.tabSessions') }}</span>
+                  <span class="pill-tab-count">{{ sessions.length }}</span>
+                </span>
               </template>
-            </el-table-column>
-            <el-table-column
-              :label="t('batchDayReplay.colCreatedAt')"
-              prop="createdAt"
-              width="152"
-            />
-            <el-table-column :label="t('batchDayReplay.colActions')" width="84" fixed="right">
-              <template #default="{ row }">
-                <el-button link type="primary" @click="openOperation(row as ReplayOperation)">
-                  {{ t('common.detail') }}
-                </el-button>
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-tab-pane>
+              <div v-if="historyUnavailable" class="replay-pane-notice">
+                <el-tag size="small" type="info" effect="plain">
+                  {{ t('batchDayReplay.historyUnavailableTag') }}
+                </el-tag>
+              </div>
+              <el-alert
+                v-if="historyUnavailable"
+                type="info"
+                :closable="false"
+                show-icon
+                class="replay-compat-alert"
+              >
+                <template #title>{{ t('batchDayReplay.historyUnavailableTitle') }}</template>
+                <template #default>{{ t('batchDayReplay.historyUnavailableBody') }}</template>
+              </el-alert>
+              <BatchDayReplaySessionsTable
+                :sessions="sessions"
+                :loading="loadingSessions"
+                :history-unavailable="historyUnavailable"
+                :writes-frozen="writesFrozen"
+                :scope-label="replayScopeLabel"
+                :scope-tag-type="scopeTagType"
+                :status-tag-type="statusTagType"
+                :progress-pct="progressPct"
+                :progress-status="progressStatus"
+                @open-detail="openDetail"
+                @submit="openSubmitDrawer"
+              />
+            </el-tab-pane>
 
-        <el-tab-pane name="versions">
-          <template #label>
-            <span class="replay-tab-label">
-              <span>{{ t('batchDayReplay.resultGovernanceTitle') }}</span>
-            </span>
-          </template>
-          <ResultVersionGovernancePanel embedded />
-        </el-tab-pane>
-      </el-tabs>
-    </SectionCard>
+            <el-tab-pane name="operations">
+              <template #label>
+                <span class="pill-tab-label">
+                  <span>{{ t('batchDayReplay.tabOperations') }}</span>
+                  <span class="pill-tab-count">{{ operations.length }}</span>
+                </span>
+              </template>
+              <el-table
+                :data="operations"
+                v-loading="loadingOperations"
+                row-key="id"
+                table-layout="fixed"
+                border
+                stripe
+                size="small"
+                class="console-table"
+              >
+                <template #empty>
+                  <EmptyState :description="t('common.noData')" :image-size="72" />
+                </template>
+                <el-table-column :label="t('batchDayReplay.colId')" prop="id" width="80" />
+                <el-table-column :label="t('batchDayReplay.operationRange')" min-width="210">
+                  <template #default="{ row }">{{ row.fromDate }} – {{ row.throughDate }}</template>
+                </el-table-column>
+                <el-table-column :label="t('batchDayReplay.colScope')" width="112">
+                  <template #default="{ row }">{{ replayScopeLabel(row.scope) }}</template>
+                </el-table-column>
+                <el-table-column :label="t('batchDayReplay.colStatus')" width="120">
+                  <template #default="{ row }">
+                    <el-tag :type="statusTagType(row.status)">{{
+                      te(`batchDayReplay.statusLabels.${row.status}`)
+                        ? t(`batchDayReplay.statusLabels.${row.status}`)
+                        : row.status
+                    }}</el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('batchDayReplay.colProgress')" width="160">
+                  <template #default="{ row }">
+                    <el-progress :percentage="operationProgressPct(row as ReplayOperation)" />
+                    <span class="cell-mute">{{ row.succeededCount }} / {{ row.totalCount }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  :label="t('batchDayReplay.colRequestedBy')"
+                  prop="requestedBy"
+                  min-width="96"
+                >
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.requestedBy" :text="row.requestedBy" />
+                    <span v-else>—</span>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  :label="t('batchDayReplay.colCreatedAt')"
+                  prop="createdAt"
+                  width="174"
+                />
+                <el-table-column :label="t('batchDayReplay.colActions')" width="84" fixed="right">
+                  <template #default="{ row }">
+                    <el-button link type="primary" @click="openOperation(row as ReplayOperation)">
+                      {{ t('common.detail') }}
+                    </el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-tab-pane>
+
+            <el-tab-pane name="versions">
+              <template #label>
+                <span class="pill-tab-label">
+                  <span>{{ t('batchDayReplay.tabVersions') }}</span>
+                </span>
+              </template>
+              <ResultVersionGovernancePanel embedded />
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+      </div>
+    </div>
 
     <DetailDrawer
       v-model:visible="rangeDrawerOpen"
@@ -724,10 +745,11 @@
               width="130"
             />
           </el-table>
-          <el-pagination
+          <TablePagerBar
             v-if="preview.entries.length > previewPageSize"
-            v-model:current-page="previewPage"
+            v-model:page="previewPage"
             :page-size="previewPageSize"
+            :page-sizes="[previewPageSize]"
             :total="preview.entries.length"
             layout="total, prev, pager, next"
             class="replay-preview-pagination"
@@ -922,7 +944,7 @@
         </el-button>
       </template>
     </DetailDrawer>
-  </PageContainer>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -936,9 +958,9 @@
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
-  import SectionCard from '@/components/common/SectionCard.vue'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import StatusSegment from '@/components/table/StatusSegment.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import ResultVersionGovernancePanel from './components/ResultVersionGovernancePanel.vue'
   import BatchDayReplaySessionsTable from './components/BatchDayReplaySessionsTable.vue'
   import ReplayStatusSummary from './components/ReplayStatusSummary.vue'
@@ -949,6 +971,14 @@
     ReplayOperation,
   } from '@/api/batchDayReplay'
   import { useBatchDayReplay } from './composables/useBatchDayReplay'
+
+  const props = withDefaults(
+    defineProps<{
+      embedded?: boolean
+      defaultCalendarCode?: string
+    }>(),
+    { embedded: false, defaultCalendarCode: '' },
+  )
 
   const { te } = useI18n({ useScope: 'global' })
 
@@ -962,8 +992,11 @@
       ? (value as ReplayTab)
       : 'sessions'
   }
-  const activeTab = ref<ReplayTab>(resolveReplayTab(injectedRoute?.query.tab))
-  if (injectedRoute) {
+  const activeTab = ref<ReplayTab>(
+    props.embedded ? 'sessions' : resolveReplayTab(injectedRoute?.query.tab),
+  )
+  // 内嵌到批次日页签时不改写外层路由 query.tab，避免与主视图页签冲突
+  if (!props.embedded && injectedRoute) {
     watch(
       () => injectedRoute.query.tab,
       (raw) => {
@@ -1062,6 +1095,18 @@
     doApprove,
     doCancel,
   } = useBatchDayReplay()
+
+  // 内嵌批次日页面时，自动同步当前选中的业务日历到重放表单默认值
+  watch(
+    () => props.defaultCalendarCode,
+    (code) => {
+      const normalized = code?.trim()
+      if (!normalized) return
+      if (!rangeDrawerOpen.value) rangeForm.calendarCode = normalized
+      if (!submitDrawerOpen.value) submitForm.calendarCode = normalized
+    },
+    { immediate: true },
+  )
 
   // 提交按钮不可用时告诉用户还差哪一步（先预览 / 预览为空 / 维护中）
   const rangeSubmitHint = computed(() => {

@@ -1,126 +1,258 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <el-button
-          :icon="Refresh"
-          :loading="loading || refresh.loading.value || activeTabLoading"
-          @click="refreshCurrentTab"
-        >
-          {{ t('opsSummary.btnRefresh') }}
-        </el-button>
-        <PrintButton />
+    <div class="workspace-card workspace-card--flat-body">
+      <div class="workspace-card__bar">
+        <div class="workspace-card__bar-left">
+          <el-tabs
+            v-if="summary"
+            :model-value="opsTab"
+            class="pill-tabs pill-tabs--nav-only ops-tabs"
+            @update:model-value="onTabSelect"
+          >
+            <el-tab-pane :label="t('opsSummary.tabDaily')" name="daily" />
+            <el-tab-pane name="attention">
+              <template #label>
+                <span class="pill-tab-label">
+                  <span>{{ t('opsSummary.tabAttention') }}</span>
+                  <span
+                    v-if="attentionBadge.count > 0 && attentionBadge.tone"
+                    class="pill-tab-dot"
+                    :class="`pill-tab-dot--${attentionBadge.tone}`"
+                    :title="attentionBadgeTitle"
+                    aria-hidden="true"
+                  />
+                  <span v-if="attentionBadgeSrText" class="sr-only">
+                    {{ attentionBadgeSrText }}
+                  </span>
+                </span>
+              </template>
+            </el-tab-pane>
+            <el-tab-pane :label="t('opsSummary.tabTrend')" name="trend" />
+            <el-tab-pane :label="t('opsSummary.tabDist')" name="dist" />
+            <el-tab-pane :label="t('opsSummary.tabExtra')" name="extra" />
+          </el-tabs>
+        </div>
+        <div class="workspace-card__bar-right">
+          <RelatedPageLinks :paths="['/reports', '/observability/usage']" />
+          <el-tooltip v-if="showOnboardingTrigger" :content="onboardingTooltip" placement="bottom">
+            <button
+              type="button"
+              class="ops-onboarding-trigger"
+              :class="{
+                'is-blocked': onboarding.hasBlockedStep.value,
+                'is-active': onboardingDrawerOpen,
+              }"
+              :data-onboarding="onboardingDrawerOpen ? undefined : 'onboarding-center'"
+              :aria-label="onboardingTooltip"
+              :aria-expanded="onboardingDrawerOpen"
+              @click="openOnboardingDrawer"
+            >
+              <Rocket :size="15" aria-hidden="true" />
+              <span class="ops-onboarding-trigger__badge" aria-hidden="true">
+                {{ onboarding.remainingCount.value }}
+              </span>
+            </button>
+          </el-tooltip>
+          <el-button
+            :icon="Refresh"
+            :loading="loading || refresh.loading.value || activeTabLoading"
+            @click="refreshCurrentTab"
+          >
+            {{ t('opsSummary.btnRefresh') }}
+          </el-button>
+          <PrintButton />
+        </div>
+      </div>
+
+      <div class="workspace-card__body">
+        <div v-if="summary" class="ops-panels">
+          <AttentionQueue v-if="opsTab === 'attention'" :summary="summary" @open="openAttention" />
+
+          <div v-else-if="opsTab === 'daily'" class="ops-daily-stack">
+            <template v-if="tenant.tenantId">
+              <div class="ops-daily-subbar">
+                <el-tabs
+                  v-model="dailySubTab"
+                  class="sub-tabs-underline sub-tabs-underline--nav-only ops-daily-subtabs"
+                >
+                  <el-tab-pane :label="t('opsToday.tabProgress')" name="progress" />
+                  <el-tab-pane :label="t('opsToday.tabTimetable')" name="timetable" />
+                </el-tabs>
+                <div class="ops-daily-subbar__date">
+                  <LiveStatusBadge
+                    v-if="dailySubTab === 'progress' && dailyProgressLiveStatus"
+                    :status="dailyProgressLiveStatus"
+                    :last-refreshed-at="dailyProgressLastRefreshedAt"
+                    class="ops-daily-subbar__live"
+                  />
+                  <label class="sr-only" for="ops-daily-biz-date">{{
+                    t('dailyProgress.date')
+                  }}</label>
+                  <el-date-picker
+                    id="ops-daily-biz-date"
+                    v-model="dailyBizDate"
+                    type="date"
+                    size="small"
+                    value-format="YYYY-MM-DD"
+                    :clearable="false"
+                    :aria-label="t('dailyProgress.date')"
+                  />
+                  <el-button size="small" @click="dailyBizDate = todayBusinessDate()">
+                    {{ t('dailyProgress.today') }}
+                  </el-button>
+                </div>
+              </div>
+
+              <div class="ops-daily-panel">
+                <BusinessDayTimetable
+                  v-if="dailySubTab === 'timetable'"
+                  ref="timetableRef"
+                  v-model:biz-date="dailyBizDate"
+                />
+                <TenantDailyProgress
+                  v-else
+                  ref="dailyProgressRef"
+                  v-model:biz-date="dailyBizDate"
+                  hide-date-picker
+                />
+              </div>
+            </template>
+          </div>
+
+          <OpsTrendPanel
+            v-else-if="opsTab === 'trend'"
+            active
+            v-model:range-key="rangeKey"
+            :charts-loading="chartsLoading"
+            :chart-theme="chartTheme"
+            :jobs-trend-option="jobsTrendOption"
+            :alerts-trend-option="alertsTrendOption"
+            :sla-trend-option="slaTrendOption"
+            :fail-rate-trend-option="failRateTrendOption"
+          />
+
+          <OpsDistPanel
+            v-else-if="opsTab === 'dist'"
+            :active="true"
+            :charts-loading="chartsLoading"
+            :chart-theme="chartTheme"
+            :trigger-type-top-n-option="triggerTypeTopNOption"
+            :worker-load-top-n-option="workerLoadTopNOption"
+            :job-status-option="jobStatusOption"
+            :worker-status-option="workerStatusOption"
+            :alert-severity-option="alertSeverityOption"
+            :outbox-health-option="outboxHealthOption"
+          />
+
+          <OpsExtraPanel
+            v-else-if="opsTab === 'extra'"
+            :extra-loading="extraLoading"
+            :sla-report="slaReport"
+            :tenant-usage="tenantUsage"
+            :sla-report-error="slaReportError"
+            :tenant-usage-error="tenantUsageError"
+            :sla-gauge-option="slaGaugeOption"
+            :chart-theme="chartTheme"
+            @load-extra="loadExtraPanels"
+          />
+        </div>
+
+        <SectionCard v-else-if="loading">
+          <el-skeleton :rows="6" animated />
+        </SectionCard>
+
+        <SectionCard v-else>
+          <EmptyState :description="t('opsSummary.errorDesc')" />
+        </SectionCard>
+      </div>
+    </div>
+
+    <el-drawer
+      v-if="onboardingDrawerMounted"
+      v-model="onboardingDrawerOpen"
+      direction="rtl"
+      size="min(620px, 92vw)"
+      append-to-body
+      destroy-on-close
+      class="ops-onboarding-drawer"
+      @closed="onOnboardingDrawerClosed"
+    >
+      <template #header>
+        <div class="ops-onboarding-drawer__hd">
+          <span
+            class="ops-onboarding-drawer__icon"
+            :class="{
+              'is-done': onboarding.checklist.value.activated,
+              'is-blocked': onboarding.hasBlockedStep.value,
+            }"
+            aria-hidden="true"
+          >
+            <Rocket :size="15" />
+          </span>
+          <span class="ops-onboarding-drawer__title">{{ t('opsSummary.tabOnboarding') }}</span>
+          <span
+            class="ops-onboarding-drawer__progress"
+            :class="{ 'is-done': onboarding.checklist.value.activated }"
+          >
+            {{
+              t('opsSummary.onboardingDrawerProgress', {
+                completed: onboarding.checklist.value.completedCount,
+                total: onboarding.checklist.value.totalCount,
+              })
+            }}
+          </span>
+          <el-button
+            size="small"
+            text
+            :icon="Refresh"
+            :loading="onboarding.loading.value"
+            class="ops-onboarding-drawer__refresh"
+            @click="onboarding.load()"
+          >
+            {{ t('opsSummary.btnRefresh') }}
+          </el-button>
+        </div>
       </template>
-    </PageHeader>
-    <RelatedPageLinks :paths="['/reports', '/observability/usage']" />
-
-    <!-- 时刻表方向：先回答“今天跑到哪了、该处理什么”，指标与图表保留在下方页签 -->
-    <div v-if="tenant.tenantId" class="ops-today">
-      <BusinessDayTimetable ref="timetableRef" />
-      <AttentionQueue v-if="summary" :summary="summary" @open="openAttention" />
-    </div>
-
-    <div v-if="summary" class="ops-tabs-card">
-      <!-- 扩展面板的刷新钮上提到 tabs 同行右侧(用户反馈:原独占一行造成空带) -->
-      <div class="ops-tabs-row">
-        <el-tabs v-model="opsTab" class="pill-tabs ops-tabs">
-          <el-tab-pane :label="t('opsSummary.tabDaily')" name="daily" />
-          <el-tab-pane :label="t('opsSummary.tabOnboarding')" name="onboarding" />
-          <el-tab-pane :label="t('opsSummary.tabKpis')" name="kpis" />
-          <el-tab-pane :label="t('opsSummary.tabTrend')" name="trend" />
-          <el-tab-pane :label="t('opsSummary.tabDist')" name="dist" />
-          <el-tab-pane :label="t('opsSummary.tabExtra')" name="extra" />
-        </el-tabs>
-      </div>
-
-      <div v-show="opsTab !== 'extra'" class="ops-panels">
-        <TenantDailyProgress v-if="opsTab === 'daily'" ref="dailyProgressRef" />
-        <OnboardingCenter v-if="opsTab === 'onboarding'" ref="onboardingRef" />
-
-        <OpsMetricGrid
-          :summary="summary"
-          :active="opsTab === 'kpis'"
-          @go="go"
-          @go-failed-jobs="goFailedJobs"
-        />
-
-        <OpsTrendPanel
-          v-if="opsTab === 'trend'"
-          active
-          v-model:range-key="rangeKey"
-          :charts-loading="chartsLoading"
-          :chart-theme="chartTheme"
-          :jobs-trend-option="jobsTrendOption"
-          :alerts-trend-option="alertsTrendOption"
-          :sla-trend-option="slaTrendOption"
-          :fail-rate-trend-option="failRateTrendOption"
-        />
-
-        <OpsDistPanel
-          v-if="opsTab === 'dist'"
-          :active="true"
-          :charts-loading="chartsLoading"
-          :chart-theme="chartTheme"
-          :trigger-type-top-n-option="triggerTypeTopNOption"
-          :worker-load-top-n-option="workerLoadTopNOption"
-          :job-status-option="jobStatusOption"
-          :worker-status-option="workerStatusOption"
-          :alert-severity-option="alertSeverityOption"
-          :outbox-health-option="outboxHealthOption"
-        />
-      </div>
-    </div>
-
-    <OpsExtraPanel
-      v-if="opsTab === 'extra'"
-      :extra-loading="extraLoading"
-      :sla-report="slaReport"
-      :tenant-usage="tenantUsage"
-      :sla-report-error="slaReportError"
-      :tenant-usage-error="tenantUsageError"
-      :sla-gauge-option="slaGaugeOption"
-      :chart-theme="chartTheme"
-      @load-extra="loadExtraPanels"
-    />
-
-    <SectionCard v-else-if="!loading && !summary">
-      <EmptyState :description="t('opsSummary.errorDesc')" />
-    </SectionCard>
+      <OnboardingCenter :state="onboarding" embedded @navigate="onOnboardingNavigate" />
+    </el-drawer>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
-  import { computed, defineAsyncComponent, ref } from 'vue'
+  import { computed, defineAsyncComponent, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh } from '@lucide/vue'
+  import { RefreshCw as Refresh, Rocket } from '@lucide/vue'
   import { useRefreshAction } from '@/composables/useRefreshAction'
-
-  const refresh = useRefreshAction()
-
-  const { t } = useI18n({ useScope: 'global' })
+  import { useOnboardingChecklist } from '@/composables/useOnboardingChecklist'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import RelatedPageLinks from '@/components/common/RelatedPageLinks.vue'
   import PrintButton from '@/components/common/PrintButton.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
+  import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
   import TenantDailyProgress from './components/TenantDailyProgress.vue'
   import OnboardingCenter from '@/components/onboarding/OnboardingCenter.vue'
-  import OpsMetricGrid from './components/OpsMetricGrid.vue'
   import BusinessDayTimetable from './components/BusinessDayTimetable.vue'
   import AttentionQueue from './components/AttentionQueue.vue'
   import { useOpsSummary } from './composables/useOpsSummary'
   import { useTenantStore } from '@/stores/tenant'
-  import type { AttentionAction } from './attention'
+  import { todayBusinessDate } from '@/utils/datetime'
+  import { isOpsTab, type AttentionAction } from './attention'
 
   const OpsTrendPanel = defineAsyncComponent(() => import('./components/OpsTrendPanel.vue'))
   const OpsDistPanel = defineAsyncComponent(() => import('./components/OpsDistPanel.vue'))
   const OpsExtraPanel = defineAsyncComponent(() => import('./components/OpsExtraPanel.vue'))
 
+  const refresh = useRefreshAction()
+  const { t } = useI18n({ useScope: 'global' })
+  const onboarding = useOnboardingChecklist()
+
   const {
     loading,
     summary,
+    attentionBadge,
     opsTab,
+    onboardingDrawerOpen,
     rangeKey,
     chartsLoading,
     chartTheme,
@@ -142,22 +274,92 @@
     tenantUsageError,
     load,
     loadExtraPanels,
+    selectTab,
+    openOnboardingDrawer,
+    closeOnboardingDrawer,
+    clearOnboardingQuery,
     go,
     goFailedJobs,
   } = useOpsSummary()
 
   const tenant = useTenantStore()
+  const dailySubTab = ref<'timetable' | 'progress'>('progress')
+  const dailyBizDate = ref(todayBusinessDate())
   const timetableRef = ref<InstanceType<typeof BusinessDayTimetable> | null>(null)
   const dailyProgressRef = ref<InstanceType<typeof TenantDailyProgress> | null>(null)
-  const onboardingRef = ref<InstanceType<typeof OnboardingCenter> | null>(null)
 
-  // 顶部刷新按钮按当前页签分发,只刷新当前页签内容
+  const dailyProgressLiveStatus = computed(() => dailyProgressRef.value?.status ?? null)
+  const dailyProgressLastRefreshedAt = computed(
+    () => dailyProgressRef.value?.lastRefreshedAt ?? null,
+  )
+
+  // 惰性挂载抽屉并在离页(KeepAlive)或导航跳转前同步卸载，杜绝 append-to-body 遮罩残留
+  const onboardingDrawerMounted = ref(onboardingDrawerOpen.value)
+  watch(onboardingDrawerOpen, (open) => {
+    if (open) onboardingDrawerMounted.value = true
+  })
+
+  function onOnboardingDrawerClosed() {
+    onboardingDrawerMounted.value = false
+    clearOnboardingQuery()
+  }
+
+  function onOnboardingNavigate() {
+    closeOnboardingDrawer()
+    onboardingDrawerMounted.value = false
+  }
+
+  function forceUnmountOnboardingDrawer() {
+    onboardingDrawerOpen.value = false
+    onboardingDrawerMounted.value = false
+  }
+
+  onDeactivated(forceUnmountOnboardingDrawer)
+  onBeforeUnmount(forceUnmountOnboardingDrawer)
+
+  // 全部初始化步骤完成后自动隐藏入口图标，避免对成熟租户造成常驻视觉干扰
+  const showOnboardingTrigger = computed(() => onboarding.hasPendingWork.value)
+
+  const onboardingTooltip = computed(() => {
+    const params = {
+      remaining: onboarding.remainingCount.value,
+      completed: onboarding.checklist.value.completedCount,
+      total: onboarding.checklist.value.totalCount,
+    }
+    return onboarding.hasBlockedStep.value
+      ? t('opsSummary.onboardingTooltipBlocked', params)
+      : t('opsSummary.onboardingTooltip', params)
+  })
+
+  const attentionBadgeTitle = computed(() => {
+    const { count, tone } = attentionBadge.value
+    if (!count || !tone) return ''
+    return tone === 'danger'
+      ? t('opsSummary.attentionBadgeDanger', { count })
+      : t('opsSummary.attentionBadgeWarning', { count })
+  })
+
+  const attentionBadgeSrText = computed(() => {
+    const { count, tone } = attentionBadge.value
+    if (!count || !tone) return ''
+    return tone === 'danger'
+      ? t('opsSummary.attentionSrDanger')
+      : t('opsSummary.attentionSrWarning')
+  })
+
+  // 顶部刷新按钮按当前页签分发加载态
   const activeTabLoading = computed(() => {
-    if (opsTab.value === 'daily') return dailyProgressRef.value?.loading ?? false
-    if (opsTab.value === 'onboarding') return onboardingRef.value?.loading ?? false
+    if (opsTab.value === 'daily') {
+      return (dailyProgressRef.value?.loading ?? false) || (timetableRef.value?.loading ?? false)
+    }
     if (opsTab.value === 'extra') return extraLoading.value
+    if (opsTab.value === 'trend' || opsTab.value === 'dist') return chartsLoading.value
     return false
   })
+
+  function onTabSelect(name: string | number) {
+    if (isOpsTab(name)) selectTab(name)
+  }
 
   function openAttention(action: AttentionAction) {
     if (action.kind === 'failedJobs') goFailedJobs()
@@ -165,14 +367,14 @@
   }
 
   function refreshCurrentTab() {
-    // 时刻轨道常驻页签区之上，随顶部刷新一起刷新
-    void timetableRef.value?.refresh()
     if (opsTab.value === 'daily') {
-      dailyProgressRef.value?.refresh()
-      return
-    }
-    if (opsTab.value === 'onboarding') {
-      void onboardingRef.value?.load()
+      if (dailySubTab.value === 'timetable') {
+        void timetableRef.value?.refresh()
+      } else {
+        dailyProgressRef.value?.refresh()
+      }
+      // 同步刷新汇总，确保页签角标与待办状态保持最新
+      void load()
       return
     }
     if (opsTab.value === 'extra') {
@@ -184,39 +386,223 @@
 </script>
 
 <style scoped>
-  .ops-today {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    margin-bottom: 16px;
-  }
-
-  .ops-tabs-card {
-    margin-top: 8px;
-  }
-
-  .ops-tabs-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .ops-tabs-row__refresh {
-    flex: 0 0 auto;
-  }
-
   .ops-tabs {
     margin-top: 0;
   }
 
-  .ops-tabs :deep(.el-tabs__content) {
+  .ops-panels {
+    position: relative;
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    margin-top: 0;
+    /* 六页签自适应铺满主白卡，底部统一预留柔和呼吸空隙，避免内容顶死底边 */
+    padding-bottom: clamp(28px, 6.5dvh, 76px);
+    overflow: visible;
+  }
+
+  .ops-daily-stack {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(10px, 1.3dvh, 14px);
+    min-height: 0;
+  }
+
+  .ops-daily-subbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .ops-daily-subtabs {
+    min-width: 0;
+  }
+
+  .ops-daily-subtabs :deep(.el-tabs__header) {
+    margin-bottom: 0;
+  }
+
+  .ops-daily-subtabs :deep(.el-tabs__nav-wrap::after) {
     display: none;
   }
 
-  .ops-panels {
+  .ops-daily-subbar__date {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 4px;
+  }
+
+  .ops-daily-subbar__live {
+    margin-right: 4px;
+    font-size: var(--font-size-xs);
+  }
+
+  .ops-daily-subbar__date :deep(.el-date-editor) {
+    width: 136px;
+  }
+
+  .ops-daily-panel {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .pill-tab-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .pill-tab-dot--danger {
+    background: var(--color-danger);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-danger) 24%, transparent);
+  }
+
+  .pill-tab-dot--warning {
+    background: var(--color-warning);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-warning) 24%, transparent);
+  }
+
+  /* 快速开始收敛入口：紧凑图标按钮 + 未完成计数角标，全部完成后由 v-if 彻底隐藏 */
+  .ops-onboarding-trigger {
     position: relative;
-    margin-top: 8px;
-    overflow: visible;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
+    border-radius: var(--radius-button);
+    background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
+    color: var(--color-primary);
+    cursor: pointer;
+    transition:
+      border-color 0.16s ease,
+      background-color 0.16s ease,
+      box-shadow 0.16s ease,
+      transform 0.16s ease;
+  }
+
+  .ops-onboarding-trigger:hover,
+  .ops-onboarding-trigger.is-active {
+    border-color: color-mix(in srgb, var(--color-primary) 54%, var(--color-border));
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 14%, transparent);
+  }
+
+  .ops-onboarding-trigger:active {
+    transform: scale(0.96);
+  }
+
+  .ops-onboarding-trigger:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .ops-onboarding-trigger.is-blocked {
+    border-color: color-mix(in srgb, var(--color-warning) 36%, var(--color-border));
+    background: color-mix(in srgb, var(--color-warning) 9%, var(--color-bg-card));
+    color: var(--color-warning);
+  }
+
+  .ops-onboarding-trigger.is-blocked:hover,
+  .ops-onboarding-trigger.is-blocked.is-active {
+    border-color: color-mix(in srgb, var(--color-warning) 62%, var(--color-border));
+    background: color-mix(in srgb, var(--color-warning) 16%, var(--color-bg-card));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 16%, transparent);
+  }
+
+  .ops-onboarding-trigger__badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    border: 2px solid var(--color-bg-card);
+    background: var(--color-primary);
+    color: var(--button-primary-text);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  .ops-onboarding-trigger.is-blocked .ops-onboarding-trigger__badge {
+    background: var(--color-warning);
+  }
+
+  .ops-onboarding-drawer__hd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .ops-onboarding-drawer__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-button);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-primary);
+    flex-shrink: 0;
+  }
+
+  .ops-onboarding-drawer__icon.is-blocked {
+    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+    color: var(--color-warning);
+  }
+
+  .ops-onboarding-drawer__icon.is-done {
+    background: color-mix(in srgb, var(--color-success) 14%, transparent);
+    color: var(--color-success);
+  }
+
+  .ops-onboarding-drawer__title {
+    font-size: var(--font-size-md);
+    font-weight: 650;
+    color: var(--color-text-primary);
+  }
+
+  .ops-onboarding-drawer__progress {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ops-onboarding-drawer__progress.is-done {
+    border-color: color-mix(in srgb, var(--color-success) 32%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-success) 10%, transparent);
+    color: var(--color-success);
+  }
+
+  .ops-onboarding-drawer__refresh {
+    margin-left: auto;
   }
 </style>

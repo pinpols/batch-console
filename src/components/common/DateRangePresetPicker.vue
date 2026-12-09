@@ -1,6 +1,7 @@
 <template>
-  <div class="dr-preset">
+  <div class="dr-preset" :class="{ 'dr-preset--range-only': hidePresetSelect }">
     <el-select
+      v-if="!hidePresetSelect"
       :model-value="activePreset"
       :placeholder="t('dateRangePicker.custom')"
       class="dr-preset__select"
@@ -114,11 +115,14 @@
       type?: 'datetimerange' | 'daterange'
       /** 是否显示"全部"chip(不传时间区间) */
       includeAll?: boolean
+      /** 顶栏已有快捷日期分段时隐藏重复预设下拉，缩短筛选条宽度 */
+      hidePresetSelect?: boolean
     }>(),
     {
       defaultPreset: 'today',
       type: 'datetimerange',
       includeAll: true,
+      hidePresetSelect: false,
     },
   )
   watch(
@@ -219,19 +223,28 @@
   .dr-preset {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+    gap: 4px;
+    flex-wrap: nowrap;
+    width: 100%;
+    min-width: 0;
   }
 
   .dr-preset__select {
-    width: 130px;
+    flex: 0 0 var(--query-dr-select-w, 94px);
+    width: var(--query-dr-select-w, 94px);
   }
 
   .dr-preset__viewport {
     display: flex;
+    flex: 1 1 auto;
     min-width: 0;
     max-width: 100%;
     overflow-x: auto;
+  }
+
+  .dr-preset :deep(.dr-preset__picker.el-date-editor) {
+    width: 100%;
+    min-width: 0;
   }
 
   .dr-preset__viewport:focus-visible {
@@ -243,9 +256,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex: 0 0 24px;
-    width: 24px;
-    height: 24px;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     color: var(--color-text-tertiary);
     cursor: help;
@@ -259,6 +272,8 @@
   @media (max-width: 720px) {
     .dr-preset {
       width: 100%;
+      flex-wrap: wrap;
+      gap: 6px;
       align-items: stretch;
     }
 

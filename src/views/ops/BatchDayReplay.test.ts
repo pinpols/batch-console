@@ -585,4 +585,62 @@ describe('BatchDayReplay range interaction', () => {
     expect(detail.text()).not.toContain('801')
     expect(ElMessage.success).toHaveBeenCalledOnce()
   })
+
+  it('内嵌模式下不包裹外层页面容器，并将外部传入的日历编码同步到重放表单', async () => {
+    const page = mount(BatchDayReplay, {
+      props: { embedded: true, defaultCalendarCode: 'CN_TRADING' },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: 'zh-CN', messages: { 'zh-CN': zhCN } })],
+        directives: { loading: () => {} },
+        stubs: {
+          PageContainer: { name: 'PageContainer', template: '<main><slot /></main>' },
+          SectionCard: { name: 'SectionCard', template: '<section><slot /></section>' },
+          EmptyState: true,
+          DatetimeColumn: true,
+          StatusSegment: true,
+          ElDrawer: drawerStub,
+          ElDialog: drawerStub,
+          ElInput: inputStub,
+          ElDatePicker: datePickerStub,
+          ElButton: {
+            props: ['disabled', 'loading'],
+            template: '<button :disabled="disabled || loading"><slot /></button>',
+          },
+          ElAlert: { template: '<aside><slot name="title" /><slot /></aside>' },
+          ElTable: { props: ['data'], template: '<pre>{{ JSON.stringify(data) }}</pre>' },
+          ElTableColumn: true,
+          ElProgress: true,
+          ElPagination: true,
+          ElForm: { template: '<form><slot /></form>' },
+          ElFormItem: slotsStub,
+          ElDescriptions: slotsStub,
+          ElDescriptionsItem: slotsStub,
+          ElTag: slotsStub,
+          ElCollapse: slotsStub,
+          ElCollapseItem: slotsStub,
+          ElDivider: true,
+          ElSelect: true,
+          ElOption: true,
+          ElRadioGroup: slotsStub,
+          ElRadio: true,
+          ElSwitch: true,
+          ElInputNumber: true,
+          ElSegmented: segmentedStub,
+          ElTabs: slotsStub,
+          ElTabPane: slotsStub,
+          ResultVersionGovernancePanel: true,
+          RangeOutputVersionPicker: true,
+        },
+      },
+    })
+    await flushPromises()
+    expect(page.findComponent({ name: 'PageContainer' }).exists()).toBe(false)
+    expect(page.findComponent({ name: 'SectionCard' }).exists()).toBe(false)
+    expect(page.find('.replay-workbench--embedded').exists()).toBe(true)
+
+    await button(page, labels.rangeSubmitBtn).trigger('click')
+    await flushPromises()
+    const drawer = page.get(`section[data-title="${labels.rangeSubmitTitle}"]`)
+    expect((drawer.find('input').element as HTMLInputElement).value).toBe('CN_TRADING')
+  })
 })

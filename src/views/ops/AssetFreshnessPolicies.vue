@@ -47,7 +47,11 @@
           />
         </el-form-item>
         <el-form-item :label="t('assetFreshness.enabled')">
-          <EnabledStatusFilter v-model="query.enabled" :ariaLabel="t('assetFreshness.enabled')" />
+          <EnabledStatusFilter
+            v-model="query.enabled"
+            :ariaLabel="t('assetFreshness.enabled')"
+            @update:model-value="onSearch"
+          />
         </el-form-item>
       </ListPageQueryBar>
     </div>
@@ -78,7 +82,7 @@
           />
           <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column prop="assetCode" :label="t('assetFreshness.assetCode')" min-width="150">
+        <el-table-column prop="assetCode" :label="t('assetFreshness.assetCode')" min-width="220">
           <template #default="{ row }">
             <CopyableText v-if="row.assetCode" :text="row.assetCode" />
             <span v-else>—</span>
@@ -87,19 +91,35 @@
         <el-table-column
           prop="expectedByLocalTime"
           :label="t('assetFreshness.expectedBy')"
-          width="108"
+          min-width="116"
+          align="center"
         />
-        <el-table-column prop="timezone" :label="t('assetFreshness.timezone')" width="132">
+        <el-table-column
+          prop="timezone"
+          :label="t('assetFreshness.timezone')"
+          min-width="140"
+          align="center"
+        >
           <template #default="{ row }">
             <CopyableText v-if="row.timezone" :text="row.timezone" />
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('assetFreshness.staleAfter')" width="110" align="right">
+        <el-table-column :label="t('assetFreshness.staleAfter')" min-width="110" align="right">
           <template #default="{ row }">{{ formatSeconds(row.staleAfterSeconds) }}</template>
         </el-table-column>
-        <el-table-column prop="lookbackDays" :label="t('assetFreshness.lookbackDays')" width="88" />
-        <el-table-column prop="severity" :label="t('assetFreshness.severity')" width="90">
+        <el-table-column
+          prop="lookbackDays"
+          :label="t('assetFreshness.lookbackDays')"
+          width="96"
+          align="right"
+        />
+        <el-table-column
+          prop="severity"
+          :label="t('assetFreshness.severity')"
+          width="96"
+          align="center"
+        >
           <template #default="{ row }">
             <el-tag :type="severityTag(row.severity)" effect="plain">{{
               te(`enum.severity.${row.severity}`)
@@ -108,7 +128,12 @@
             }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="enabled" :label="t('assetFreshness.enabled')" width="76">
+        <el-table-column
+          prop="enabled"
+          :label="t('assetFreshness.enabled')"
+          width="80"
+          align="center"
+        >
           <template #default="{ row }">
             <el-switch
               :model-value="!!row.enabled"
@@ -118,7 +143,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.actions')" width="84" fixed="right">
+        <el-table-column :label="t('common.actions')" width="84" align="center" fixed="right">
           <template #default="{ row }">
             <el-tooltip :content="t('common.edit')" placement="top">
               <el-button

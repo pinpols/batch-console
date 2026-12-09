@@ -13,6 +13,7 @@
       :error="error"
       :on-retry="onRetry"
       :has-active-filters="hasActiveFilters"
+      auto-fill-height
       :total="total"
       :page="page"
       :page-size="pageSize"
@@ -41,69 +42,55 @@
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="88" />
-      <el-table-column prop="fileId" :label="t('filePipelineObservability.colFileId')" width="88" />
-      <el-table-column
-        prop="pipelineInstanceId"
-        :label="t('filePipelineObservability.colPipeline')"
-        width="100"
-      />
+      <el-table-column :label="t('filePipelineObservability.colIds')" width="108">
+        <template #default="{ row }">
+          <div class="cell-stack">
+            <span class="mono">#{{ row.id }}</span>
+            <span class="cell-sub mono">
+              F#{{ row.fileId ?? '—' }} · P#{{ row.pipelineInstanceId ?? '—' }}
+            </span>
+          </div>
+        </template>
+      </el-table-column>
       <el-table-column
         prop="dispatchStatus"
         :label="t('filePipelineObservability.colStatus')"
-        width="120"
+        width="94"
       >
         <template #default="{ row }">
           <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
         </template>
       </el-table-column>
-      <el-table-column
-        prop="channelCode"
-        :label="t('filePipelineObservability.colChannel')"
-        min-width="160"
-      >
+      <el-table-column :label="t('filePipelineObservability.colChannelTarget')" min-width="156">
         <template #default="{ row }">
-          <CopyableText v-if="row.channelCode" :text="row.channelCode" />
-        </template>
-      </el-table-column>
-      <el-table-column
-        prop="dispatchTarget"
-        :label="t('filePipelineObservability.colTarget')"
-        min-width="160"
-      >
-        <template #default="{ row }">
-          <CopyableText v-if="row.dispatchTarget" :text="row.dispatchTarget" :copyable="false" />
+          <div class="cell-stack">
+            <CopyableText v-if="row.channelCode" :text="row.channelCode" />
+            <span v-else>—</span>
+            <span v-if="row.dispatchTarget" class="cell-sub" :title="String(row.dispatchTarget)">
+              {{ row.dispatchTarget }}
+            </span>
+          </div>
         </template>
       </el-table-column>
       <el-table-column
         prop="dispatchAttempt"
         :label="t('filePipelineObservability.colAttempt')"
-        width="70"
+        width="56"
         align="right"
       />
-      <el-table-column
-        prop="receiptStatus"
-        :label="t('filePipelineObservability.colReceipt')"
-        width="120"
-      >
+      <el-table-column :label="t('filePipelineObservability.colReceiptSummary')" min-width="136">
         <template #default="{ row }">
-          <StatusTag v-if="row.receiptStatus" :value="row.receiptStatus" category="fileReceipt" />
-          <span v-else>—</span>
-        </template>
-      </el-table-column>
-      <el-table-column
-        prop="receiptCode"
-        :label="t('filePipelineObservability.colReceiptCode')"
-        min-width="160"
-      >
-        <template #default="{ row }">
-          <CopyableText v-if="row.receiptCode" :text="row.receiptCode" />
+          <div class="cell-stack">
+            <StatusTag v-if="row.receiptStatus" :value="row.receiptStatus" category="fileReceipt" />
+            <span v-else>—</span>
+            <CopyableText v-if="row.receiptCode" class="cell-sub" :text="row.receiptCode" />
+          </div>
         </template>
       </el-table-column>
       <el-table-column
         prop="externalRequestId"
         :label="t('filePipelineObservability.colExternalReqId')"
-        min-width="140"
+        min-width="116"
       >
         <template #default="{ row }">
           <CopyableText v-if="row.externalRequestId" :text="String(row.externalRequestId)" />
@@ -112,19 +99,22 @@
       </el-table-column>
       <el-table-column
         :label="t('filePipelineObservability.colError')"
-        min-width="200"
+        min-width="136"
         show-overflow-tooltip
       >
         <template #default="{ row }">
           <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
         </template>
       </el-table-column>
-      <DatetimeColumn
-        prop="dispatchedAt"
-        :label="t('filePipelineObservability.colDispatchedAt')"
-        width="160"
-      />
-      <DatetimeColumn prop="ackAt" :label="t('filePipelineObservability.colAckAt')" width="160" />
+      <el-table-column :label="t('filePipelineObservability.colDispatchWindow')" width="146">
+        <template #default="{ row }">
+          <div v-if="row.dispatchedAt || row.ackAt" class="cell-range">
+            <span><DatetimeText :value="row.dispatchedAt" /></span>
+            <span class="cell-range__sub"><DatetimeText :value="row.ackAt" /></span>
+          </div>
+          <span v-else class="cell-empty">—</span>
+        </template>
+      </el-table-column>
     </ProTable>
   </div>
 </template>
@@ -135,7 +125,7 @@
   import ProTable from '@/components/table/ProTable.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
+  import DatetimeText from '@/components/common/DatetimeText.vue'
   import ErrorDetailsText from '@/components/common/ErrorDetailsText.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
 

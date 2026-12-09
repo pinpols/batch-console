@@ -30,7 +30,6 @@
         prop="operationType"
         :label="t('selfServicePanel.colAction')"
         min-width="160"
-        show-overflow-tooltip
       >
         <template #default="{ row }">
           <CopyableText
@@ -41,12 +40,7 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column
-        prop="targetType"
-        :label="t('selfServicePanel.colTarget')"
-        min-width="140"
-        show-overflow-tooltip
-      >
+      <el-table-column prop="targetType" :label="t('selfServicePanel.colTarget')" min-width="140">
         <template #default="{ row }">
           <CopyableText
             :text="`${row.targetType ?? ''}/${row.targetId ?? '—'}`"

@@ -1,379 +1,410 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <el-button v-if="canMutateConfig" type="primary" :icon="Plus" @click="onCreateClick">
-          {{ activeCreateLabel }}
-        </el-button>
-      </template>
-    </PageHeader>
-
-    <div class="governance-workspace">
-      <el-segmented
-        class="pill-segmented"
-        :model-value="governancePath"
-        :options="governanceOptions"
-        :aria-label="t('queueConfig.workspaceLabel')"
-        @change="onWorkspaceChange"
-      />
-    </div>
-
-    <el-alert
-      v-if="loadError"
-      class="governance-load-error"
-      type="error"
-      show-icon
-      :closable="false"
-      :title="t('queueConfig.loadError')"
-    >
-      <template #default>
-        <el-button link type="primary" @click="loadActiveTab(true)">
-          {{ t('common.retry') }}
-        </el-button>
-      </template>
-    </el-alert>
-
-    <!-- 还原设计:tabs 与内容直铺底色,无外层卡片壳 -->
-    <div>
-      <el-tabs
-        v-model="activeTab"
-        class="pill-tabs governance-tabs"
-        :class="{ 'single-mode': mode !== 'all' }"
-      >
-        <!-- el-tab-pane 不能用 v-if(EP 2.9 unmount bug,panes.indexOf undefined);用 v-show 避免崩溃 -->
-        <el-tab-pane v-show="showQueuesTab" :label="t('queueConfig.tabQueues')" name="queues">
-          <GovernanceFilterBar
-            v-model:keyword="kwDraft"
-            v-model:enabled="enabledDraft"
-            :keyword-placeholder="keywordPlaceholder"
-            :filter-busy="filterBusy"
-            :refresh-busy="loading"
-            @search="onTabSearch"
-            @reset="onTabReset"
-            @refresh="() => runRefresh(load)"
-          />
-          <el-table
-            v-loading="loading"
-            :data="pagedQueues.records"
-            stripe
-            border
-            size="small"
-            highlight-current-row
-            class="console-table"
+    <SectionCard class="workspace-card">
+      <div class="workspace-card__body">
+        <div class="hub-tabs-shell">
+          <div class="hub-tabs-shell__actions">
+            <el-button v-if="canMutateConfig" type="primary" :icon="Plus" @click="onCreateClick">
+              {{ activeCreateLabel }}
+            </el-button>
+          </div>
+          <el-tabs
+            :model-value="governancePath"
+            class="pill-tabs pill-tabs--nav-only"
+            @tab-change="onWorkspaceChange"
           >
-            <template #empty>
-              <ListEmptyState v-if="listFilterActive" filtered @reset="onTabReset" />
-              <EmptyState
-                v-else
-                variant="empty"
-                :description="t('queueConfig.emptyQueues')"
-                :image-size="80"
-              />
-            </template>
-            <el-table-column
-              prop="queueCode"
-              :label="t('queueConfig.colQueueCode')"
-              min-width="140"
-            >
-              <template #default="{ row }"><CopyableText :text="row.queueCode" /></template>
-            </el-table-column>
-            <el-table-column
-              prop="queueName"
-              :label="t('queueConfig.colQueueName')"
-              min-width="130"
-            >
-              <template #default="{ row }">
-                <CopyableText v-if="row.queueName" :text="row.queueName" />
-                <span v-else>—</span>
-              </template>
-            </el-table-column>
-            <el-table-column prop="queueType" :label="t('queueConfig.colQueueType')" width="92">
-              <template #default="{ row }">
-                {{ row.queueType ? t(`enum.queueType.${row.queueType}`, row.queueType) : '—' }}
-              </template>
-            </el-table-column>
-            <el-table-column
-              prop="fairShareGroup"
-              :label="t('queueConfig.colFairShareGroup')"
-              min-width="110"
-            >
-              <template #default="{ row }">
-                <CopyableText v-if="row.fairShareGroup" :text="row.fairShareGroup" />
-                <span v-else>—</span>
-              </template>
-            </el-table-column>
-            <el-table-column
-              prop="concurrentCap"
-              :label="t('queueConfig.colConcurrentCap')"
-              width="86"
+            <el-tab-pane
+              v-for="opt in governanceOptions"
+              :key="opt.value"
+              :label="opt.label"
+              :name="opt.value"
             />
-            <el-table-column prop="burstLimit" :label="t('queueConfig.colBurstLimit')" width="86" />
-            <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" width="148" />
-            <el-table-column :label="t('queueConfig.colEnabled')" width="76">
-              <template #default="{ row }">
-                <el-switch
-                  :model-value="row.enabled"
-                  :loading="togglingKey === `queue-${row.id}`"
-                  :disabled="!canMutateConfig"
-                  inline-prompt
-                  :active-text="t('queueConfig.switchOn')"
-                  :inactive-text="t('queueConfig.switchOff')"
-                  @change="toggleQueue(row as GovernanceQueueRow)"
-                />
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('fileTemplateList.colActions')" width="98" fixed="right">
-              <template #default="{ row }">
-                <el-button
-                  v-if="canMutateConfig"
-                  type="primary"
-                  plain
-                  size="small"
-                  :icon="Edit"
-                  :disabled="!row?.queueCode"
-                  @click="openQueueEdit(row as GovernanceQueueRow)"
-                >
-                  {{ t('common.edit') }}
-                </el-button>
-              </template>
-            </el-table-column>
-          </el-table>
-          <TablePagerBar
-            :page="pageQueues"
-            :page-size="pageSize"
-            :total="pagedQueues.total"
-            @update:page="(p) => (pageQueues = p)"
-            @update:page-size="onAnyPageSize"
-          />
-        </el-tab-pane>
+          </el-tabs>
+        </div>
 
-        <el-tab-pane v-show="showWindowsTab" :label="t('queueConfig.tabWindows')" name="windows">
-          <GovernanceFilterBar
-            v-model:keyword="kwDraft"
-            v-model:enabled="enabledDraft"
-            :keyword-placeholder="keywordPlaceholder"
-            :filter-busy="filterBusy"
-            :refresh-busy="loading"
-            @search="onTabSearch"
-            @reset="onTabReset"
-            @refresh="() => runRefresh(load)"
-          />
-          <WindowOverlapTimeline
-            :windows="filteredWindows"
-            :can-edit="canMutateConfig"
-            @select="openWindowEdit"
-          />
-          <el-table
-            v-loading="loading"
-            :data="pagedWindows.records"
-            stripe
-            border
-            size="small"
-            highlight-current-row
-            class="console-table"
+        <div class="workspace-card__panel">
+          <el-alert
+            v-if="loadError"
+            class="governance-load-error"
+            type="error"
+            show-icon
+            :closable="false"
+            :title="t('queueConfig.loadError')"
           >
-            <template #empty>
-              <ListEmptyState v-if="listFilterActive" filtered @reset="onTabReset" />
-              <EmptyState
-                v-else
-                variant="empty"
-                :description="t('queueConfig.emptyWindows')"
-                :image-size="80"
-              />
+            <template #default>
+              <el-button link type="primary" @click="loadActiveTab(true)">
+                {{ t('common.retry') }}
+              </el-button>
             </template>
-            <el-table-column
-              prop="windowCode"
-              :label="t('queueConfig.colWindowCode')"
-              min-width="140"
-            >
-              <template #default="{ row }"><CopyableText :text="row.windowCode" /></template>
-            </el-table-column>
-            <el-table-column
-              prop="windowName"
-              :label="t('queueConfig.colWindowName')"
-              min-width="130"
-            >
-              <template #default="{ row }">
-                <CopyableText v-if="row.windowName" :text="row.windowName" />
-                <span v-else>—</span>
-              </template>
-            </el-table-column>
-            <el-table-column prop="startTime" :label="t('queueConfig.colStartTime')" width="86" />
-            <el-table-column prop="endTime" :label="t('queueConfig.colEndTime')" width="86" />
-            <el-table-column
-              prop="endStrategy"
-              :label="t('queueConfig.fieldEndStrategy')"
-              width="108"
-            >
-              <template #default="{ row }">
-                {{
-                  row.endStrategy ? t(`enum.endStrategy.${row.endStrategy}`, row.endStrategy) : '—'
-                }}
-              </template>
-            </el-table-column>
-            <el-table-column
-              prop="outOfWindowAction"
-              :label="t('queueConfig.colOutOfWindow')"
-              width="112"
-            >
-              <template #default="{ row }">
-                {{
-                  row.outOfWindowAction
-                    ? t(`enum.outOfWindowAction.${row.outOfWindowAction}`, row.outOfWindowAction)
-                    : '—'
-                }}
-              </template>
-            </el-table-column>
-            <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" width="148" />
-            <el-table-column :label="t('queueConfig.colEnabled')" width="76">
-              <template #default="{ row }">
-                <el-switch
-                  :model-value="row.enabled"
-                  :loading="togglingKey === `window-${row.id}`"
-                  :disabled="!canMutateConfig"
-                  inline-prompt
-                  :active-text="t('queueConfig.switchOn')"
-                  :inactive-text="t('queueConfig.switchOff')"
-                  @change="toggleWindow(row as GovernanceBatchWindowRow)"
-                />
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('fileTemplateList.colActions')" width="98" fixed="right">
-              <template #default="{ row }">
-                <el-button
-                  v-if="canMutateConfig"
-                  type="primary"
-                  plain
-                  size="small"
-                  :icon="Edit"
-                  :disabled="!row?.windowCode"
-                  @click="openWindowEdit(row as GovernanceBatchWindowRow)"
-                >
-                  {{ t('common.edit') }}
-                </el-button>
-              </template>
-            </el-table-column>
-          </el-table>
-          <TablePagerBar
-            :page="pageWindows"
-            :page-size="pageSize"
-            :total="pagedWindows.total"
-            @update:page="(p) => (pageWindows = p)"
-            @update:page-size="onAnyPageSize"
-          />
-        </el-tab-pane>
+          </el-alert>
 
-        <el-tab-pane
-          v-show="showCalendarsTab"
-          :label="t('queueConfig.tabCalendars')"
-          name="calendars"
-        >
-          <GovernanceFilterBar
-            v-model:keyword="kwDraft"
-            v-model:enabled="enabledDraft"
-            :keyword-placeholder="keywordPlaceholder"
-            :filter-busy="filterBusy"
-            :refresh-busy="loading"
-            @search="onTabSearch"
-            @reset="onTabReset"
-            @refresh="() => runRefresh(load)"
-          />
-          <el-table
-            v-loading="loading"
-            :data="pagedCalendars.records"
-            stripe
-            border
-            size="small"
-            highlight-current-row
-            class="console-table"
+          <el-tabs
+            v-model="activeTab"
+            class="pill-tabs governance-tabs"
+            :class="{ 'single-mode': mode !== 'all' }"
           >
-            <template #empty>
-              <ListEmptyState v-if="listFilterActive" filtered @reset="onTabReset" />
-              <EmptyState
-                v-else
-                variant="empty"
-                :description="t('queueConfig.emptyCalendars')"
-                :image-size="80"
+            <!-- el-tab-pane 不能用 v-if(EP 2.9 unmount bug,panes.indexOf undefined);用 v-show 避免崩溃 -->
+            <el-tab-pane v-show="showQueuesTab" :label="t('queueConfig.tabQueues')" name="queues">
+              <GovernanceFilterBar
+                v-model:keyword="kwDraft"
+                v-model:enabled="enabledDraft"
+                :keyword-placeholder="keywordPlaceholder"
+                :filter-busy="filterBusy"
+                :refresh-busy="loading"
+                @search="onTabSearch"
+                @reset="onTabReset"
+                @refresh="() => runRefresh(load)"
               />
-            </template>
-            <el-table-column
-              prop="calendarCode"
-              :label="t('queueConfig.colCalendarCode')"
-              width="220"
-            >
-              <template #default="{ row }"><CopyableText :text="row.calendarCode" /></template>
-            </el-table-column>
-            <el-table-column
-              prop="calendarName"
-              :label="t('queueConfig.colCalendarName')"
-              min-width="240"
-            >
-              <template #default="{ row }">
-                <CopyableText v-if="row.calendarName" :text="row.calendarName" />
-                <span v-else>—</span>
-              </template>
-            </el-table-column>
-            <el-table-column prop="timezone" :label="t('queueConfig.colTimezone')" width="160">
-              <template #default="{ row }">
-                <CopyableText v-if="row.timezone" :text="row.timezone" />
-                <span v-else>—</span>
-              </template>
-            </el-table-column>
-            <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" width="180" />
-            <el-table-column :label="t('queueConfig.colHolidays')" min-width="128">
-              <template #default="{ row }">
-                <div class="table-actions">
-                  <el-button
-                    size="small"
-                    plain
-                    type="primary"
-                    :icon="CalendarDays"
-                    @click="openHolidays(row as GovernanceCalendarRow)"
-                  >
-                    {{ t('queueConfig.viewHolidays') }}
-                  </el-button>
-                </div>
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('queueConfig.colEnabled')" width="110">
-              <template #default="{ row }">
-                <el-switch
-                  :model-value="row.enabled"
-                  :loading="togglingKey === `calendar-${row.id}`"
-                  :disabled="!canMutateConfig"
-                  inline-prompt
-                  :active-text="t('queueConfig.switchOn')"
-                  :inactive-text="t('queueConfig.switchOff')"
-                  @change="toggleCalendar(row as GovernanceCalendarRow)"
-                />
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('fileTemplateList.colActions')" width="120" fixed="right">
-              <template #default="{ row }">
-                <el-button
-                  v-if="canMutateConfig"
-                  type="primary"
-                  plain
-                  size="small"
-                  :icon="Edit"
-                  :disabled="!row?.calendarCode"
-                  @click="openCalendarEdit(row as GovernanceCalendarRow)"
+              <el-table
+                v-loading="loading"
+                :data="pagedQueues.records"
+                stripe
+                border
+                size="small"
+                highlight-current-row
+                class="console-table"
+              >
+                <template #empty>
+                  <ListEmptyState v-if="listFilterActive" filtered @reset="onTabReset" />
+                  <EmptyState
+                    v-else
+                    variant="empty"
+                    :description="t('queueConfig.emptyQueues')"
+                    :image-size="80"
+                  />
+                </template>
+                <el-table-column
+                  prop="queueCode"
+                  :label="t('queueConfig.colQueueCode')"
+                  min-width="140"
                 >
-                  {{ t('common.edit') }}
-                </el-button>
-              </template>
-            </el-table-column>
-          </el-table>
-          <TablePagerBar
-            :page="pageCalendars"
-            :page-size="pageSize"
-            :total="pagedCalendars.total"
-            @update:page="(p) => (pageCalendars = p)"
-            @update:page-size="onAnyPageSize"
-          />
-        </el-tab-pane>
-      </el-tabs>
-    </div>
+                  <template #default="{ row }"><CopyableText :text="row.queueCode" /></template>
+                </el-table-column>
+                <el-table-column
+                  prop="queueName"
+                  :label="t('queueConfig.colQueueName')"
+                  min-width="130"
+                >
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.queueName" :text="row.queueName" />
+                    <span v-else>—</span>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="queueType" :label="t('queueConfig.colQueueType')" width="92">
+                  <template #default="{ row }">
+                    {{ row.queueType ? t(`enum.queueType.${row.queueType}`, row.queueType) : '—' }}
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="fairShareGroup"
+                  :label="t('queueConfig.colFairShareGroup')"
+                  min-width="110"
+                >
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.fairShareGroup" :text="row.fairShareGroup" />
+                    <span v-else>—</span>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="concurrentCap"
+                  :label="t('queueConfig.colConcurrentCap')"
+                  width="86"
+                />
+                <el-table-column
+                  prop="burstLimit"
+                  :label="t('queueConfig.colBurstLimit')"
+                  width="86"
+                />
+                <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" />
+                <el-table-column :label="t('queueConfig.colEnabled')" width="76">
+                  <template #default="{ row }">
+                    <el-switch
+                      :model-value="row.enabled"
+                      :loading="togglingKey === `queue-${row.id}`"
+                      :disabled="!canMutateConfig"
+                      inline-prompt
+                      :active-text="t('queueConfig.switchOn')"
+                      :inactive-text="t('queueConfig.switchOff')"
+                      @change="toggleQueue(row as GovernanceQueueRow)"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('fileTemplateList.colActions')" width="98" fixed="right">
+                  <template #default="{ row }">
+                    <el-button
+                      v-if="canMutateConfig"
+                      type="primary"
+                      plain
+                      size="small"
+                      :icon="Edit"
+                      :disabled="!row?.queueCode"
+                      @click="openQueueEdit(row as GovernanceQueueRow)"
+                    >
+                      {{ t('common.edit') }}
+                    </el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <TablePagerBar
+                :page="pageQueues"
+                :page-size="pageSize"
+                :total="pagedQueues.total"
+                @update:page="(p) => (pageQueues = p)"
+                @update:page-size="onAnyPageSize"
+              />
+            </el-tab-pane>
+
+            <el-tab-pane
+              v-show="showWindowsTab"
+              :label="t('queueConfig.tabWindows')"
+              name="windows"
+            >
+              <GovernanceFilterBar
+                v-model:keyword="kwDraft"
+                v-model:enabled="enabledDraft"
+                :keyword-placeholder="keywordPlaceholder"
+                :filter-busy="filterBusy"
+                :refresh-busy="loading"
+                @search="onTabSearch"
+                @reset="onTabReset"
+                @refresh="() => runRefresh(load)"
+              />
+              <WindowOverlapTimeline
+                :windows="filteredWindows"
+                :can-edit="canMutateConfig"
+                @select="openWindowEdit"
+              />
+              <el-table
+                v-loading="loading"
+                :data="pagedWindows.records"
+                stripe
+                border
+                size="small"
+                highlight-current-row
+                max-height="clamp(160px, calc(100dvh - 380px), 440px)"
+                class="console-table"
+              >
+                <template #empty>
+                  <ListEmptyState v-if="listFilterActive" filtered @reset="onTabReset" />
+                  <EmptyState
+                    v-else
+                    variant="empty"
+                    :description="t('queueConfig.emptyWindows')"
+                    :image-size="80"
+                  />
+                </template>
+                <el-table-column
+                  prop="windowCode"
+                  :label="t('queueConfig.colWindowCode')"
+                  min-width="140"
+                >
+                  <template #default="{ row }"><CopyableText :text="row.windowCode" /></template>
+                </el-table-column>
+                <el-table-column
+                  prop="windowName"
+                  :label="t('queueConfig.colWindowName')"
+                  min-width="130"
+                >
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.windowName" :text="row.windowName" />
+                    <span v-else>—</span>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="startTime"
+                  :label="t('queueConfig.colStartTime')"
+                  width="86"
+                />
+                <el-table-column prop="endTime" :label="t('queueConfig.colEndTime')" width="86" />
+                <el-table-column
+                  prop="endStrategy"
+                  :label="t('queueConfig.fieldEndStrategy')"
+                  width="108"
+                >
+                  <template #default="{ row }">
+                    {{
+                      row.endStrategy
+                        ? t(`enum.endStrategy.${row.endStrategy}`, row.endStrategy)
+                        : '—'
+                    }}
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="outOfWindowAction"
+                  :label="t('queueConfig.colOutOfWindow')"
+                  width="112"
+                >
+                  <template #default="{ row }">
+                    {{
+                      row.outOfWindowAction
+                        ? t(
+                            `enum.outOfWindowAction.${row.outOfWindowAction}`,
+                            row.outOfWindowAction,
+                          )
+                        : '—'
+                    }}
+                  </template>
+                </el-table-column>
+                <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" />
+                <el-table-column :label="t('queueConfig.colEnabled')" width="76">
+                  <template #default="{ row }">
+                    <el-switch
+                      :model-value="row.enabled"
+                      :loading="togglingKey === `window-${row.id}`"
+                      :disabled="!canMutateConfig"
+                      inline-prompt
+                      :active-text="t('queueConfig.switchOn')"
+                      :inactive-text="t('queueConfig.switchOff')"
+                      @change="toggleWindow(row as GovernanceBatchWindowRow)"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('fileTemplateList.colActions')" width="98" fixed="right">
+                  <template #default="{ row }">
+                    <el-button
+                      v-if="canMutateConfig"
+                      type="primary"
+                      plain
+                      size="small"
+                      :icon="Edit"
+                      :disabled="!row?.windowCode"
+                      @click="openWindowEdit(row as GovernanceBatchWindowRow)"
+                    >
+                      {{ t('common.edit') }}
+                    </el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <TablePagerBar
+                :page="pageWindows"
+                :page-size="pageSize"
+                :total="pagedWindows.total"
+                @update:page="(p) => (pageWindows = p)"
+                @update:page-size="onAnyPageSize"
+              />
+            </el-tab-pane>
+
+            <el-tab-pane
+              v-show="showCalendarsTab"
+              :label="t('queueConfig.tabCalendars')"
+              name="calendars"
+            >
+              <GovernanceFilterBar
+                v-model:keyword="kwDraft"
+                v-model:enabled="enabledDraft"
+                :keyword-placeholder="keywordPlaceholder"
+                :filter-busy="filterBusy"
+                :refresh-busy="loading"
+                @search="onTabSearch"
+                @reset="onTabReset"
+                @refresh="() => runRefresh(load)"
+              />
+              <el-table
+                v-loading="loading"
+                :data="pagedCalendars.records"
+                stripe
+                border
+                size="small"
+                highlight-current-row
+                class="console-table"
+              >
+                <template #empty>
+                  <ListEmptyState v-if="listFilterActive" filtered @reset="onTabReset" />
+                  <EmptyState
+                    v-else
+                    variant="empty"
+                    :description="t('queueConfig.emptyCalendars')"
+                    :image-size="80"
+                  />
+                </template>
+                <el-table-column
+                  prop="calendarCode"
+                  :label="t('queueConfig.colCalendarCode')"
+                  width="168"
+                >
+                  <template #default="{ row }"><CopyableText :text="row.calendarCode" /></template>
+                </el-table-column>
+                <el-table-column
+                  prop="calendarName"
+                  :label="t('queueConfig.colCalendarName')"
+                  min-width="180"
+                >
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.calendarName" :text="row.calendarName" />
+                    <span v-else>—</span>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="timezone" :label="t('queueConfig.colTimezone')" width="132">
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.timezone" :text="row.timezone" />
+                    <span v-else>—</span>
+                  </template>
+                </el-table-column>
+                <DatetimeColumn
+                  prop="updatedAt"
+                  :label="t('queueConfig.colUpdatedAt')"
+                  width="148"
+                />
+                <el-table-column :label="t('queueConfig.colHolidays')" min-width="118">
+                  <template #default="{ row }">
+                    <div class="table-actions">
+                      <el-button
+                        size="small"
+                        plain
+                        type="primary"
+                        :icon="CalendarDays"
+                        @click="openHolidays(row as GovernanceCalendarRow)"
+                      >
+                        {{ t('queueConfig.viewHolidays') }}
+                      </el-button>
+                    </div>
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('queueConfig.colEnabled')" width="78">
+                  <template #default="{ row }">
+                    <el-switch
+                      :model-value="row.enabled"
+                      :loading="togglingKey === `calendar-${row.id}`"
+                      :disabled="!canMutateConfig"
+                      inline-prompt
+                      :active-text="t('queueConfig.switchOn')"
+                      :inactive-text="t('queueConfig.switchOff')"
+                      @change="toggleCalendar(row as GovernanceCalendarRow)"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  :label="t('fileTemplateList.colActions')"
+                  width="104"
+                  fixed="right"
+                >
+                  <template #default="{ row }">
+                    <el-button
+                      v-if="canMutateConfig"
+                      type="primary"
+                      plain
+                      size="small"
+                      :icon="Edit"
+                      :disabled="!row?.calendarCode"
+                      @click="openCalendarEdit(row as GovernanceCalendarRow)"
+                    >
+                      {{ t('common.edit') }}
+                    </el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <TablePagerBar
+                :page="pageCalendars"
+                :page-size="pageSize"
+                :total="pagedCalendars.total"
+                @update:page="(p) => (pageCalendars = p)"
+                @update:page-size="onAnyPageSize"
+              />
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+      </div>
+    </SectionCard>
 
     <DetailDrawer
       v-model:visible="holidayDrawerVisible"
@@ -479,6 +510,8 @@
         :page="holidayPage"
         :page-size="holidayPageSize"
         :total="pagedHolidays.total"
+        :page-sizes="[10, 15, 30]"
+        hide-when-single-page
         @update:page="(p) => (holidayPage = p)"
         @update:page-size="onHolidayPageSize"
       />
@@ -614,7 +647,7 @@
   import GovernanceQueueEditor from './GovernanceQueueEditor.vue'
   import GovernanceCalendarEditor from './GovernanceCalendarEditor.vue'
   import { usePermission } from '@/composables/usePermission'
-  import PageHeader from '@/components/common/PageHeader.vue'
+  import SectionCard from '@/components/common/SectionCard.vue'
   // 三类治理资源的写接口均为 ROLE_ADMIN;租户管理员仅可读取业务日历。
   const { canAccess, canWriteSystem: canMutateConfig } = usePermission()
   // 计数字段按后端 int32 上限约束，避免超界值在 Jackson 反序列化阶段返回 400。

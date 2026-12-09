@@ -34,6 +34,14 @@
           :placeholder="t('observability.dlqKeywordPlaceholder')"
         />
       </el-form-item>
+      <el-form-item :label="t('common.trace')">
+        <el-input
+          class="query-w-280"
+          v-model="dlDraft.traceId"
+          clearable
+          :placeholder="t('observability.dlqTracePlaceholder')"
+        />
+      </el-form-item>
     </ListPageQueryBar>
     <SplitDetailInspector
       v-model:visible="detailVisible"
@@ -72,6 +80,7 @@
           v-loading="loadingDL"
           :data="pagedDL.records"
           :row-key="(row: ConsoleDeadLetterTaskResponse) => String(row.id ?? '')"
+          :row-class-name="deadLetterRowClass"
           highlight-current-row
           stripe
           border
@@ -85,9 +94,13 @@
               v-if="
                 trimmedText(dlApplied.sourceType) ||
                 dlApplied.sourceId.trim() ||
-                dlApplied.keyword.trim()
+                dlApplied.keyword.trim() ||
+                dlApplied.traceId.trim()
               "
               filtered
+              :filtered-description="
+                dlApplied.traceId.trim() ? t('observability.dlqTraceFiltered') : undefined
+              "
               @reset="resetFilter"
             />
             <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
@@ -98,37 +111,66 @@
             width="44"
             :selectable="() => true"
           />
-          <el-table-column prop="id" label="ID" width="80" />
+          <el-table-column prop="id" label="ID" width="64" />
           <el-table-column
             prop="sourceType"
             :label="t('observability.dlqColSourceType')"
-            width="120"
+            width="124"
           />
-          <el-table-column prop="sourceId" :label="t('observability.dlqColSourceId')" width="100" />
+          <el-table-column prop="sourceId" :label="t('observability.dlqColSourceId')" width="84" />
           <el-table-column
             prop="deadLetterReason"
             :label="t('observability.dlqColReason')"
-            min-width="250"
+            min-width="180"
             show-overflow-tooltip
           />
-          <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" width="180" />
+          <el-table-column
+            prop="traceId"
+            :label="t('observability.dlqColTrace')"
+            width="168"
+            show-overflow-tooltip
+          >
+            <template #default="{ row }">
+              <router-link
+                v-if="row.traceId"
+                class="cell-link"
+                :to="{
+                  path: '/observability/trace',
+                  query: { traceId: String(row.traceId).trim() },
+                }"
+                @click.stop
+              >
+                {{ row.traceId }}
+              </router-link>
+              <span v-else class="cell-empty">—</span>
+            </template>
+          </el-table-column>
+          <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" width="152" />
           <el-table-column
             prop="replayCount"
             :label="t('observability.dlqColRetryCount')"
-            width="90"
+            width="74"
           />
           <el-table-column
             prop="replayStatus"
             :label="t('observability.dlqColStatus')"
-            width="100"
-          />
-          <el-table-column :label="t('observability.dlqColActions')" width="180" fixed="right">
+            width="108"
+            align="center"
+          >
+            <template #default="{ row }">
+              <span
+                class="dlq-status-pill"
+                :class="`dlq-status-pill--${resolveTimelineStatusTone(row.replayStatus)}`"
+              >
+                <span class="dlq-status-pill__dot" aria-hidden="true" />
+                {{ row.replayStatus || '—' }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('observability.dlqColActions')" width="164" fixed="right">
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
-                <RowActions
-                  :actions="deadLetterRowActions(row as ConsoleDeadLetterTaskResponse)"
-                  :inline-limit="1"
-                />
+                <RowActions :actions="deadLetterRowActions(row as ConsoleDeadLetterTaskResponse)" />
               </div>
             </template>
           </el-table-column>
@@ -182,7 +224,8 @@
 <script setup lang="ts">
   import FormDialog from '@/components/common/FormDialog.vue'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
-  import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
+  import { ref, reactive, computed, onMounted, onActivated, onUnmounted, watch } from 'vue'
+  import { useRoute } from 'vue-router'
   import { usePermission } from '@/composables/usePermission'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
@@ -205,8 +248,10 @@
   import type { ConsoleDeadLetterTaskResponse } from '@/types/console-api'
   import { uniqueDisplayFieldValues } from '@/utils/queryFormOptions'
   import { trimmedText } from '@/utils/trimmedText'
+  import { resolveTimelineStatusTone } from '../traceNavigation'
 
   const { t } = useI18n({ useScope: 'global' })
+  const route = useRoute()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const { canManageSystem, canWriteSystem } = usePermission()
 
@@ -219,8 +264,17 @@
   const dlRows = ref<ConsoleDeadLetterTaskResponse[]>([])
   const dlPage = ref(1)
   const dlPageSize = ref(15)
-  const dlDraft = reactive({ sourceType: '', sourceId: '', keyword: '' })
-  const dlApplied = reactive({ sourceType: '', sourceId: '', keyword: '' })
+
+  function readRouteQueryParam(key: string): string {
+    const raw = route.query[key]
+    if (Array.isArray(raw)) return String(raw[0] ?? '').trim()
+    return typeof raw === 'string' ? raw.trim() : ''
+  }
+
+  const initialTraceId = readRouteQueryParam('traceId')
+  const highlightedDeadLetterId = ref(readRouteQueryParam('deadLetterId'))
+  const dlDraft = reactive({ sourceType: '', sourceId: '', keyword: '', traceId: initialTraceId })
+  const dlApplied = reactive({ sourceType: '', sourceId: '', keyword: '', traceId: initialTraceId })
 
   const detailVisible = ref(false)
   const detailRow = ref<ConsoleDeadLetterTaskResponse | null>(null)
@@ -367,9 +421,18 @@
     const k = trimmedKeyword.toLowerCase()
     if (k) {
       rows = rows.filter((x) => {
-        const hay = `${x.deadLetterReason ?? ''} ${x.replayStatus ?? ''}`.toLowerCase()
+        const hay =
+          `${x.deadLetterReason ?? ''} ${x.replayStatus ?? ''} ${x.traceId ?? ''}`.toLowerCase()
         return hay.includes(k)
       })
+    }
+    const traceFilter = dlApplied.traceId.trim().toLowerCase()
+    if (traceFilter) {
+      rows = rows.filter((x) =>
+        String(x.traceId ?? '')
+          .toLowerCase()
+          .includes(traceFilter),
+      )
     }
     return rows
   })
@@ -384,8 +447,21 @@
       { label: t('observability.dlqMetaSourceId'), value: String(r.sourceId ?? '') },
       { label: t('observability.dlqColErrorClass'), value: r.errorClass ?? '' },
       { label: t('observability.dlqMetaStatus'), value: r.replayStatus ?? '' },
+      { label: t('observability.dlqColTrace'), value: r.traceId ?? '' },
     ]
   })
+
+  function deadLetterRowClass({ row }: { row: ConsoleDeadLetterTaskResponse }): string {
+    if (!highlightedDeadLetterId.value) return ''
+    return String(row.id) === highlightedDeadLetterId.value ? 'dlq-row--highlighted' : ''
+  }
+
+  function focusHighlightedDeadLetter() {
+    const targetId = highlightedDeadLetterId.value
+    if (!targetId) return
+    const matched = filteredDL.value.find((item) => String(item.id) === targetId)
+    if (matched) openDetail(matched)
+  }
 
   async function loadDeadLetters() {
     const tenantId = tenant.tenantId
@@ -396,7 +472,10 @@
     loadDLError.value = null
     try {
       const rows = await queryDeadLetters(tenantId)
-      if (isCurrent()) dlRows.value = rows
+      if (isCurrent()) {
+        dlRows.value = rows
+        focusHighlightedDeadLetter()
+      }
     } catch (error) {
       if (isCurrent()) {
         dlRows.value = []
@@ -412,6 +491,7 @@
       dlApplied.sourceType = trimmedText(dlDraft.sourceType)
       dlApplied.sourceId = dlDraft.sourceId.trim()
       dlApplied.keyword = dlDraft.keyword.trim()
+      dlApplied.traceId = dlDraft.traceId.trim()
       dlPage.value = 1
     })
   }
@@ -421,12 +501,37 @@
       dlDraft.sourceType = ''
       dlDraft.sourceId = ''
       dlDraft.keyword = ''
+      dlDraft.traceId = ''
       dlApplied.sourceType = ''
       dlApplied.sourceId = ''
       dlApplied.keyword = ''
+      dlApplied.traceId = ''
+      highlightedDeadLetterId.value = ''
       dlPage.value = 1
     })
   }
+
+  function syncRouteFilters() {
+    if (route.path && route.path !== '/observability/queries') return
+    if (route.query.tab && route.query.tab !== 'deadLetters') return
+    const nextTrace = readRouteQueryParam('traceId')
+    const nextDeadLetterId = readRouteQueryParam('deadLetterId')
+    if (nextTrace && nextTrace !== dlApplied.traceId) {
+      dlDraft.traceId = nextTrace
+      dlApplied.traceId = nextTrace
+      dlPage.value = 1
+    }
+    if (nextDeadLetterId && nextDeadLetterId !== highlightedDeadLetterId.value) {
+      highlightedDeadLetterId.value = nextDeadLetterId
+      focusHighlightedDeadLetter()
+    }
+  }
+
+  onActivated(syncRouteFilters)
+  watch(
+    () => [route.path, route.query.tab, route.query.traceId, route.query.deadLetterId],
+    syncRouteFilters,
+  )
 
   function onPageSizeChange(s: number) {
     dlPageSize.value = s
@@ -502,5 +607,53 @@
 <style scoped>
   .dlq-log-table :deep(.el-table__row) {
     cursor: pointer;
+  }
+
+  .dlq-log-table :deep(.cell-link) {
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 12px;
+  }
+
+  .dlq-log-table :deep(.el-table__row.dlq-row--highlighted > td) {
+    background: color-mix(in srgb, var(--color-primary) 11%, transparent) !important;
+  }
+
+  .dlq-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .dlq-status-pill__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .dlq-status-pill--success {
+    color: var(--el-color-success);
+    background: color-mix(in srgb, var(--el-color-success) 13%, transparent);
+  }
+
+  .dlq-status-pill--danger {
+    color: var(--el-color-danger);
+    background: color-mix(in srgb, var(--el-color-danger) 13%, transparent);
+  }
+
+  .dlq-status-pill--warning {
+    color: var(--el-color-warning);
+    background: color-mix(in srgb, var(--el-color-warning) 14%, transparent);
+  }
+
+  .dlq-status-pill--info {
+    color: var(--color-text-secondary);
+    background: color-mix(in srgb, var(--color-border-light) 60%, transparent);
   }
 </style>

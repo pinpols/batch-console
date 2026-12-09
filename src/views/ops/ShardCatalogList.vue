@@ -96,20 +96,20 @@
             ><span class="wrap-cell">{{ row.secretRef || '—' }}</span></template
           >
         </el-table-column>
-        <el-table-column :label="t('shardCatalogList.colPool')" width="100">
+        <el-table-column :label="t('shardCatalogList.colPool')" width="84">
           <template #default="{ row }">{{ row.poolMaxSize ?? '—' }}</template>
         </el-table-column>
-        <el-table-column :label="t('shardCatalogList.colEnabled')" width="100">
+        <el-table-column :label="t('shardCatalogList.colEnabled')" width="84">
           <template #default="{ row }">
             <el-tag size="small" :type="row.enabled ? 'success' : 'info'" effect="plain">
               {{ row.enabled ? t('common.enabled') : t('common.disabled') }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.updatedAt')" width="170">
+        <el-table-column :label="t('common.updatedAt')" width="150">
           <template #default="{ row }">{{ fmtDatetime(row.updatedAt) }}</template>
         </el-table-column>
-        <el-table-column v-if="canManage" :label="t('common.actions')" width="140" fixed="right">
+        <el-table-column v-if="canManage" :label="t('common.actions')" width="152" fixed="right">
           <template #default="{ row }">
             <RowActions :actions="rowActions(row as ShardCatalogRow)" />
           </template>

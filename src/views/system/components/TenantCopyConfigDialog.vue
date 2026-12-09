@@ -87,22 +87,26 @@
       </section>
       <section class="copy-section" :aria-label="t('tenantCopyConfigDialog.sectionOptions')">
         <h3>{{ t('tenantCopyConfigDialog.sectionOptions') }}</h3>
-        <el-form-item :label="t('tenantConfigShared.writeModeLabel')">
-          <el-radio-group v-model="form.mode">
-            <el-radio value="SKIP_EXISTING">{{
-              t('tenantConfigShared.modeSkipExisting')
-            }}</el-radio>
-            <el-radio value="UPSERT">{{ t('tenantConfigShared.modeUpsert') }}</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item :label="t('tenantCopyConfigDialog.previewOptions')">
-          <el-checkbox v-model="form.includeUnchanged">
-            {{ t('tenantCopyConfigDialog.includeUnchanged') }}
-          </el-checkbox>
-          <el-checkbox v-model="form.includeDeleteCandidates">
-            {{ t('tenantCopyConfigDialog.includeDeleteCandidates') }}
-          </el-checkbox>
-        </el-form-item>
+        <div class="tenant-fields">
+          <el-form-item :label="t('tenantConfigShared.writeModeLabel')">
+            <el-radio-group v-model="form.mode">
+              <el-radio value="SKIP_EXISTING">{{
+                t('tenantConfigShared.modeSkipExisting')
+              }}</el-radio>
+              <el-radio value="UPSERT">{{ t('tenantConfigShared.modeUpsert') }}</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item :label="t('tenantCopyConfigDialog.previewOptions')">
+            <div class="preview-options-row">
+              <el-checkbox v-model="form.includeUnchanged">
+                {{ t('tenantCopyConfigDialog.includeUnchanged') }}
+              </el-checkbox>
+              <el-checkbox v-model="form.includeDeleteCandidates">
+                {{ t('tenantCopyConfigDialog.includeDeleteCandidates') }}
+              </el-checkbox>
+            </div>
+          </el-form-item>
+        </div>
         <div
           class="comparison-tools"
           role="group"
@@ -232,7 +236,6 @@
               prop="tenantId"
               :label="t('tenantCopyConfigDialog.colTenant')"
               width="130"
-              show-overflow-tooltip
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" />
@@ -285,7 +288,6 @@
                   prop="tenantId"
                   :label="t('tenantCopyConfigDialog.colTenant')"
                   width="120"
-                  show-overflow-tooltip
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" />
@@ -310,7 +312,6 @@
                   prop="configKey"
                   :label="t('tenantCopyConfigDialog.colConfigKey')"
                   min-width="180"
-                  show-overflow-tooltip
                 >
                   <template #default="{ row }">
                     <CopyableText
@@ -340,7 +341,6 @@
                   prop="reason"
                   :label="t('tenantCopyConfigDialog.colReason')"
                   min-width="180"
-                  show-overflow-tooltip
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.reason" :text="String(row.reason)" :copyable="false" />
@@ -365,7 +365,6 @@
             prop="tenantId"
             :label="t('tenantCopyConfigDialog.colTenant')"
             width="120"
-            show-overflow-tooltip
           >
             <template #default="{ row }">
               <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" />
@@ -376,7 +375,6 @@
             prop="jobCode"
             :label="t('tenantCopyConfigDialog.colJobCode')"
             min-width="180"
-            show-overflow-tooltip
           >
             <template #default="{ row }">
               <CopyableText v-if="row.jobCode" :text="String(row.jobCode)" />
@@ -412,13 +410,11 @@
             prop="scheduleType"
             :label="t('tenantCopyConfigDialog.colSchedule')"
             width="120"
-            show-overflow-tooltip
           />
           <el-table-column
             prop="queueCode"
             :label="t('tenantCopyConfigDialog.colQueue')"
             width="130"
-            show-overflow-tooltip
           >
             <template #default="{ row }">
               <CopyableText v-if="row.queueCode" :text="String(row.queueCode)" />
@@ -1006,6 +1002,27 @@
     margin-bottom: 0;
   }
 
+  .config-type-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px 12px;
+    width: 100%;
+  }
+
+  .config-type-grid :deep(.el-checkbox) {
+    margin-right: 0;
+  }
+
+  .preview-options-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+
+  .preview-options-row :deep(.el-checkbox) {
+    margin-right: 0;
+  }
+
   .copy-section :deep(.el-form-item:last-child) {
     margin-bottom: 0;
   }
@@ -1035,13 +1052,10 @@
     .tenant-fields {
       grid-template-columns: minmax(0, 1fr);
     }
-  }
 
-  .config-type-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
-    width: 100%;
-    gap: var(--space-xs) var(--space-md);
+    .config-type-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .config-type-grid :deep(.el-checkbox) {

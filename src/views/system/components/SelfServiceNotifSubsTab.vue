@@ -27,12 +27,7 @@
         <EmptyState :description="t('selfServicePanel.listEmpty')" :image-size="72" />
       </template>
 
-      <el-table-column
-        prop="ruleName"
-        :label="t('notificationRulesTab.colName')"
-        min-width="160"
-        show-overflow-tooltip
-      >
+      <el-table-column prop="ruleName" :label="t('notificationRulesTab.colName')" min-width="160">
         <template #default="{ row }">
           <CopyableText v-if="row.ruleName" :text="String(row.ruleName)" />
           <span v-else class="cell-empty">—</span>
@@ -42,7 +37,6 @@
         prop="eventTypes"
         :label="t('selfServicePanel.colEventType')"
         min-width="160"
-        show-overflow-tooltip
       >
         <template #default="{ row }">
           <CopyableText v-if="row.eventTypes" :text="String(row.eventTypes)" />

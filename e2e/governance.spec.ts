@@ -47,7 +47,7 @@ test.describe('scheduler (调度)', () => {
 
   test('批次日历日列表可打开并展示查询控件', async ({ page }) => {
     await page.goto('/scheduler/batch-days')
-    await expectPageTitle(page, '批次日与窗口')
+    await expectPageTitle(page, '批次日管理')
     await expect(page.getByText('日历').first()).toBeVisible()
     await expect(page.getByRole('button', { name: '刷新' })).toBeVisible()
   })

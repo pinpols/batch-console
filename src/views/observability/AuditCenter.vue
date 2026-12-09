@@ -1,32 +1,41 @@
 <template>
   <PageContainer>
-    <PageHeader compact>
-      <template #actions>
-        <el-button
-          v-if="canOpenPath('/observability/queries')"
-          :icon="ScrollText"
-          @click="router.push({ path: '/observability/queries', query: { tab: 'executionLogs' } })"
-        >
-          {{ t('page.logs.title') }}
-        </el-button>
-        <el-button
-          v-if="canOpenPath('/observability/usage')"
-          :icon="ChartNoAxesCombined"
-          @click="router.push('/observability/usage')"
-        >
-          {{ t('page.observabilityUsage.title') }}
-        </el-button>
-      </template>
-    </PageHeader>
-
-    <el-tabs v-model="activeTab" class="pill-tabs">
-      <el-tab-pane :label="t('page.observabilityOperationAudits.title')" name="operation" lazy>
-        <OperationAuditList embedded />
-      </el-tab-pane>
-      <el-tab-pane :label="t('page.observabilityAudits.title')" name="file" lazy>
-        <AuditList embedded />
-      </el-tab-pane>
-    </el-tabs>
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
+          <div class="hub-tabs-shell__actions">
+            <el-button
+              v-if="canOpenPath('/observability/queries')"
+              :icon="ScrollText"
+              @click="
+                router.push({ path: '/observability/queries', query: { tab: 'executionLogs' } })
+              "
+            >
+              {{ t('page.logs.title') }}
+            </el-button>
+            <el-button
+              v-if="canOpenPath('/observability/usage')"
+              :icon="ChartNoAxesCombined"
+              @click="router.push('/observability/usage')"
+            >
+              {{ t('page.observabilityUsage.title') }}
+            </el-button>
+          </div>
+          <el-tabs v-model="activeTab" class="pill-tabs">
+            <el-tab-pane
+              :label="t('page.observabilityOperationAudits.title')"
+              name="operation"
+              lazy
+            >
+              <OperationAuditList embedded />
+            </el-tab-pane>
+            <el-tab-pane :label="t('page.observabilityAudits.title')" name="file" lazy>
+              <AuditList embedded />
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+      </div>
+    </div>
   </PageContainer>
 </template>
 
@@ -35,7 +44,6 @@
   import { useI18n } from 'vue-i18n'
   import { ChartNoAxesCombined, ScrollText } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import OperationAuditList from './OperationAuditList.vue'
   import AuditList from './AuditList.vue'
   import { useRouteAccess } from '@/composables/useRouteAccess'

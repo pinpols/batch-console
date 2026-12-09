@@ -1,11 +1,5 @@
 <template>
   <PageContainer v-if="canReadWorkers">
-    <PageHeader compact hub-host>
-      <template #actions>
-        <div ref="hubActionsTarget" class="worker-hub-actions" />
-      </template>
-    </PageHeader>
-
     <!-- 与文件列表一致的 MetricCard 状态摘要卡：点击联动状态筛选并切回 Workers tab -->
     <div v-if="hasWorkerStats" class="wk-stats">
       <div v-for="s in statCards" :key="s.status" class="wk-stat-cell">
@@ -21,401 +15,396 @@
       </div>
     </div>
 
-    <!-- 还原设计:tabs 与内容直铺底色,无外层卡片壳 -->
-    <div>
-      <el-tabs v-model="activeTab" class="pill-tabs">
-        <el-tab-pane :label="t('workerManagement.tabWorkers')" name="workers">
-          <ListPageQueryBar
-            :model="workerFilters"
-            :filter-busy="workerQueryBusy"
-            :refresh-busy="workerIsFetching"
-            :disabled="!tenant.tenantId || workerIsPending"
-            @search="onWorkerSearch"
-            @reset="resetWorkers"
-            @refresh="onRefreshWorkers"
-          >
-            <el-form-item :label="t('workerManagement.groupLabel')">
-              <MetaSelect
-                class="query-w-180"
-                v-model="workerFilters.workerGroup"
-                clearable
-                filterable
-                allow-create
-                default-first-option
-                :placeholder="t('workerManagement.groupPlaceholder')"
-                :options="workerGroupOptions"
-              />
-            </el-form-item>
-            <el-form-item class="query-size-range" :label="t('workerManagement.statusLabel')">
-              <StatusSegment
-                v-model="workerStatusSegmentValue"
-                class="worker-status-filter"
-                :items="workerStatusSegmentItems"
-                :aria-label="t('workerManagement.statusLabel')"
-              />
-            </el-form-item>
-            <el-form-item :label="t('workerManagement.keywordLabel')">
-              <el-input
-                class="query-w-240"
-                v-model="workerFilters.keyword"
-                clearable
-                :placeholder="t('workerManagement.keywordPlaceholder')"
-              />
-            </el-form-item>
-          </ListPageQueryBar>
-
-          <!-- 多状态深链回显(OpsSummary「离线 Worker」卡片传 OFFLINE,DECOMMISSIONED) -->
-          <ActiveFilterBar
-            v-if="workerMultiStatusLabel"
-            :items="[{ key: 'status', label: workerMultiStatusLabel, type: 'danger' }]"
-            @remove="clearWorkerMultiStatus"
-          />
-
-          <div
-            v-if="(hasWorkerStats && workerStats.offline > 0) || sharedFallbackTenants.length > 0"
-            class="wk-notices"
-          >
-            <el-alert
-              v-if="hasWorkerStats && workerStats.offline > 0"
-              class="wk-offline-notice"
-              type="warning"
-              :closable="false"
-              show-icon
-              :title="
-                t('workerManagement.offlineWorkersNotice', {
-                  count: workerStats.offline,
-                  workers: workerStats.offlineCodes,
-                })
-              "
-            />
-            <el-alert
-              v-if="sharedFallbackTenants.length > 0"
-              class="wk-offline-notice"
-              type="info"
-              :closable="false"
-              show-icon
-              :title="
-                t('workerManagement.sharedFallbackNotice', {
-                  tenants: sharedFallbackTenants.join(', '),
-                })
-              "
+    <!-- 统一单白卡：Tabs 与子页主操作同行右对齐，下方无缝衔接筛选与列表 -->
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <div class="hub-tabs-shell">
+          <div ref="hubActionsTarget" class="hub-tabs-shell__actions worker-hub-actions">
+            <OpsListToolbar
+              v-if="activeTab === 'workers' && tenant.tenantId"
+              :status="live.status.value"
+              :last-refreshed-at="live.lastRefreshedAt.value"
             />
           </div>
-
-          <OpsListToolbar
-            v-if="tenant.tenantId"
-            :status="live.status.value"
-            :last-refreshed-at="live.lastRefreshedAt.value"
-          />
-
-          <EmptyState
-            v-if="!tenant.tenantId"
-            :description="t('apiError.selectTenantFirst')"
-            :image-size="96"
-          />
-
-          <EmptyState
-            v-else-if="!workerTableBlocking && workerLoadError"
-            variant="error"
-            :title="t('workerManagement.loadFailed')"
-            :description="t('error.subtitle')"
-            :image-size="96"
-          >
-            <template #action>
-              <el-button
-                type="primary"
-                :icon="Refresh"
-                :loading="workerIsFetching"
-                @click="onRefreshWorkers"
+          <el-tabs v-model="activeTab" class="pill-tabs">
+            <el-tab-pane :label="t('workerManagement.tabWorkers')" name="workers">
+              <ListPageQueryBar
+                :model="workerFilters"
+                :filter-busy="workerQueryBusy"
+                :refresh-busy="workerIsFetching"
+                :disabled="!tenant.tenantId || workerIsPending"
+                @search="onWorkerSearch"
+                @reset="resetWorkers"
+                @refresh="onRefreshWorkers"
               >
-                {{ t('common.retry') }}
-              </el-button>
-            </template>
-          </EmptyState>
+                <el-form-item :label="t('workerManagement.groupLabel')">
+                  <MetaSelect
+                    class="query-w-180"
+                    v-model="workerFilters.workerGroup"
+                    clearable
+                    filterable
+                    allow-create
+                    default-first-option
+                    :placeholder="t('workerManagement.groupPlaceholder')"
+                    :options="workerGroupOptions"
+                  />
+                </el-form-item>
+                <el-form-item class="query-size-range" :label="t('workerManagement.statusLabel')">
+                  <StatusSegment
+                    v-model="workerStatusSegmentValue"
+                    class="worker-status-filter"
+                    :items="workerStatusSegmentItems"
+                    :aria-label="t('workerManagement.statusLabel')"
+                  />
+                </el-form-item>
+                <el-form-item :label="t('workerManagement.keywordLabel')">
+                  <el-input
+                    class="query-w-240"
+                    v-model="workerFilters.keyword"
+                    clearable
+                    :placeholder="t('workerManagement.keywordPlaceholder')"
+                  />
+                </el-form-item>
+              </ListPageQueryBar>
 
-          <EmptyState
-            v-else-if="!workerTableBlocking && workerTableRows.length === 0"
-            :variant="hasWorkerFilters ? 'filter-empty' : 'tenant-empty'"
-            :title="hasWorkerFilters ? t('empty.filterTitle') : t('workerManagement.emptyTitle')"
-            :description="hasWorkerFilters ? workerFilteredEmptyText : workerEmptyDescription"
-            :image-size="96"
-          >
-            <template #action>
-              <div class="worker-empty-actions">
-                <el-button
-                  type="primary"
-                  :icon="Refresh"
-                  :loading="workerIsFetching"
-                  @click="onRefreshWorkers"
+              <!-- 多状态深链回显(OpsSummary「离线 Worker」卡片传 OFFLINE,DECOMMISSIONED) -->
+              <ActiveFilterBar
+                v-if="workerMultiStatusLabel"
+                :items="[{ key: 'status', label: workerMultiStatusLabel, type: 'danger' }]"
+                @remove="clearWorkerMultiStatus"
+              />
+
+              <div
+                v-if="
+                  (hasWorkerStats && workerStats.offline > 0) || sharedFallbackTenants.length > 0
+                "
+                class="wk-notices"
+              >
+                <el-alert
+                  v-if="hasWorkerStats && workerStats.offline > 0"
+                  class="wk-offline-notice"
+                  type="warning"
+                  :closable="false"
+                  show-icon
+                  :title="
+                    t('workerManagement.offlineWorkersNotice', {
+                      count: workerStats.offline,
+                      workers: workerStats.offlineCodes,
+                    })
+                  "
+                />
+                <el-alert
+                  v-if="sharedFallbackTenants.length > 0"
+                  class="wk-offline-notice"
+                  type="info"
+                  :closable="false"
+                  show-icon
+                  :title="
+                    t('workerManagement.sharedFallbackNotice', {
+                      tenants: sharedFallbackTenants.join(', '),
+                    })
+                  "
+                />
+              </div>
+
+              <EmptyState
+                v-if="!tenant.tenantId"
+                :description="t('apiError.selectTenantFirst')"
+                :image-size="96"
+              />
+
+              <EmptyState
+                v-else-if="!workerTableBlocking && workerLoadError"
+                variant="error"
+                :title="t('workerManagement.loadFailed')"
+                :description="t('error.subtitle')"
+                :image-size="96"
+              >
+                <template #action>
+                  <el-button
+                    type="primary"
+                    :icon="Refresh"
+                    :loading="workerIsFetching"
+                    @click="onRefreshWorkers"
+                  >
+                    {{ t('common.retry') }}
+                  </el-button>
+                </template>
+              </EmptyState>
+
+              <EmptyState
+                v-else-if="!workerTableBlocking && workerTableRows.length === 0"
+                :variant="hasWorkerFilters ? 'filter-empty' : 'tenant-empty'"
+                :title="
+                  hasWorkerFilters ? t('empty.filterTitle') : t('workerManagement.emptyTitle')
+                "
+                :description="hasWorkerFilters ? workerFilteredEmptyText : workerEmptyDescription"
+                :image-size="96"
+              >
+                <template #action>
+                  <div class="worker-empty-actions">
+                    <el-button
+                      type="primary"
+                      :icon="Refresh"
+                      :loading="workerIsFetching"
+                      @click="onRefreshWorkers"
+                    >
+                      {{ t('common.refresh') }}
+                    </el-button>
+                    <el-button v-if="hasWorkerFilters" @click="resetWorkers">
+                      {{ t('workerManagement.clearFilters') }}
+                    </el-button>
+                  </div>
+                  <div class="worker-empty-meta">
+                    {{ t('workerManagement.emptyLastRefresh', { time: workerLastRefreshText }) }}
+                  </div>
+                </template>
+              </EmptyState>
+
+              <div
+                v-else
+                v-loading="workerTableBlocking"
+                class="wk-grid"
+                :class="{ 'wk-grid--loading': workerTableBlocking && workerTableRows.length === 0 }"
+              >
+                <div
+                  v-for="row in workerTableRows"
+                  :key="row.id"
+                  class="wk-card"
+                  :class="cardStateClass(row.status)"
                 >
-                  {{ t('common.refresh') }}
-                </el-button>
-                <el-button v-if="hasWorkerFilters" @click="resetWorkers">
-                  {{ t('workerManagement.clearFilters') }}
-                </el-button>
-              </div>
-              <div class="worker-empty-meta">
-                {{ t('workerManagement.emptyLastRefresh', { time: workerLastRefreshText }) }}
-              </div>
-            </template>
-          </EmptyState>
-
-          <div
-            v-else
-            v-loading="workerTableBlocking"
-            class="wk-grid"
-            :class="{ 'wk-grid--loading': workerTableBlocking && workerTableRows.length === 0 }"
-          >
-            <div
-              v-for="row in workerTableRows"
-              :key="row.id"
-              class="wk-card"
-              :class="cardStateClass(row.status)"
-            >
-              <div class="wk-card__head">
-                <div class="wk-card__id">
-                  <CopyableText class="wk-card__code" :text="row.workerCode" />
-                  <div class="wk-card__group">
-                    <CopyableText v-if="row.workerGroup" :text="row.workerGroup" />
+                  <div class="wk-card__head">
+                    <CopyableText class="wk-card__code" :text="row.workerCode" />
+                    <span v-if="row.workerGroup" class="wk-card__group" :title="row.workerGroup">
+                      {{ row.workerGroup }}
+                    </span>
                   </div>
                   <div v-if="row.taskCapabilities?.length" class="wk-card__capabilities">
-                    <div
+                    <span
                       v-for="capability in row.taskCapabilities"
                       :key="capability.taskType"
-                      class="wk-card__capability"
-                      :title="capability.resourceKinds.join(', ')"
+                      class="wk-card__cap-chip"
+                      :title="`${capability.resourceKinds.join(', ')} · ${capability.idempotent ? t('workerManagement.idempotent') : t('workerManagement.nonIdempotent')} · ${capability.cancellable ? t('workerManagement.cancellable') : t('workerManagement.notCancellable')} · ${recommendedTimeoutText(capability.recommendedTimeoutMillis)}`"
                     >
-                      <span class="wk-card__task-type">{{ capability.taskType }}</span>
-                      <span>{{ capability.resourceKinds.join(', ') }}</span>
-                      <span>{{
-                        capability.idempotent
-                          ? t('workerManagement.idempotent')
-                          : t('workerManagement.nonIdempotent')
-                      }}</span>
-                      <span>{{
-                        capability.cancellable
-                          ? t('workerManagement.cancellable')
-                          : t('workerManagement.notCancellable')
-                      }}</span>
-                      <span>{{ recommendedTimeoutText(capability.recommendedTimeoutMillis) }}</span>
+                      {{ capability.taskType }}
+                    </span>
+                  </div>
+                  <div class="wk-card__meta">
+                    <StatusTag :value="String(row.status ?? '')" category="worker" />
+                    <el-tag v-if="row.sharedFallback" size="small" type="info" effect="plain">
+                      {{ t('workerManagement.sharedFallbackBadge', { tenant: row.tenantId }) }}
+                    </el-tag>
+                    <span class="wk-card__spacer" />
+                    <span class="wk-card__hb" :title="String(row.heartbeatAt ?? '')">
+                      ♥ {{ relTime(row.heartbeatAt) }}
+                    </span>
+                  </div>
+                  <!-- 负载:后端仅有 currentLoad(无容量分母),显示真实数字;
+                   mini bar 为相对当前列表峰值的比例,title 注明口径,不编造 x/y 分母 -->
+                  <div class="wk-card__loadrow" :title="t('workerManagement.loadBarTitle')">
+                    <div class="wk-card__bar">
+                      <div class="wk-card__bar-fill" :style="{ width: loadBarWidth(row) }" />
+                    </div>
+                    <span class="wk-card__load">{{ row.currentLoad ?? 0 }}</span>
+                  </div>
+                  <div class="wk-card__actions">
+                    <!-- 查看类操作用链接样式靠左；改状态的操作成组靠右，危险操作放最后，换行时整组一起换 -->
+                    <el-button
+                      size="small"
+                      link
+                      type="primary"
+                      :icon="Eye"
+                      @click="openClaimedTasks(row)"
+                    >
+                      {{ t('workerManagement.actionClaimedTasks') }}
+                    </el-button>
+                    <div
+                      class="wk-card__ops"
+                      :title="
+                        row.sharedFallback && !canMutateWorker(row)
+                          ? t('workerManagement.sharedFallbackReadOnlyHint')
+                          : undefined
+                      "
+                    >
+                      <el-button
+                        v-if="canWorkerAction(row.status, 'drain')"
+                        size="small"
+                        :disabled="!canMutateWorker(row)"
+                        plain
+                        type="warning"
+                        :icon="CirclePause"
+                        @click="drain(row)"
+                      >
+                        {{ t('workerManagement.actionDrain') }}
+                      </el-button>
+                      <el-button
+                        v-if="canWorkerAction(row.status, 'takeover')"
+                        size="small"
+                        :disabled="!canMutateWorker(row)"
+                        plain
+                        type="warning"
+                        :icon="ArrowRightLeft"
+                        @click="takeover(row)"
+                      >
+                        {{ t('workerManagement.actionTakeover') }}
+                      </el-button>
+                      <el-button
+                        v-if="canWorkerAction(row.status, 'warmup')"
+                        size="small"
+                        :disabled="!canMutateWorker(row)"
+                        plain
+                        type="success"
+                        :icon="Flame"
+                        @click="warmup(row)"
+                      >
+                        {{ t('workerManagement.actionWarmup') }}
+                      </el-button>
+                      <el-button
+                        v-if="canWorkerAction(row.status, 'offline')"
+                        size="small"
+                        :disabled="!canMutateWorker(row)"
+                        plain
+                        type="danger"
+                        :icon="Power"
+                        @click="offline(row)"
+                      >
+                        {{ t('workerManagement.actionOffline') }}
+                      </el-button>
                     </div>
                   </div>
                 </div>
               </div>
-              <div class="wk-card__meta">
-                <StatusTag :value="String(row.status ?? '')" category="worker" />
-                <el-tag v-if="row.sharedFallback" size="small" type="info" effect="plain">
-                  {{ t('workerManagement.sharedFallbackBadge', { tenant: row.tenantId }) }}
-                </el-tag>
-                <span class="wk-card__spacer" />
-                <span class="wk-card__hb" :title="String(row.heartbeatAt ?? '')">
-                  ♥ {{ relTime(row.heartbeatAt) }}
-                </span>
-              </div>
-              <!-- 负载:后端仅有 currentLoad(无容量分母),显示真实数字;
-                   mini bar 为相对当前列表峰值的比例,title 注明口径,不编造 x/y 分母 -->
-              <div class="wk-card__loadrow" :title="t('workerManagement.loadBarTitle')">
-                <div class="wk-card__bar">
-                  <div class="wk-card__bar-fill" :style="{ width: loadBarWidth(row) }" />
-                </div>
-                <span class="wk-card__load">{{ row.currentLoad ?? 0 }}</span>
-              </div>
-              <div class="wk-card__actions">
-                <!-- 查看类操作用链接样式靠左；改状态的操作成组靠右，危险操作放最后，换行时整组一起换 -->
-                <el-button
-                  size="small"
-                  link
-                  type="primary"
-                  :icon="Eye"
-                  @click="openClaimedTasks(row)"
-                >
-                  {{ t('workerManagement.actionClaimedTasks') }}
-                </el-button>
-                <div
-                  class="wk-card__ops"
-                  :title="
-                    row.sharedFallback && !canMutateWorker(row)
-                      ? t('workerManagement.sharedFallbackReadOnlyHint')
-                      : undefined
-                  "
-                >
-                  <el-button
-                    v-if="canWorkerAction(row.status, 'drain')"
-                    size="small"
-                    :disabled="!canMutateWorker(row)"
-                    plain
-                    type="warning"
-                    :icon="CirclePause"
-                    @click="drain(row)"
-                  >
-                    {{ t('workerManagement.actionDrain') }}
-                  </el-button>
-                  <el-button
-                    v-if="canWorkerAction(row.status, 'takeover')"
-                    size="small"
-                    :disabled="!canMutateWorker(row)"
-                    plain
-                    type="warning"
-                    :icon="ArrowRightLeft"
-                    @click="takeover(row)"
-                  >
-                    {{ t('workerManagement.actionTakeover') }}
-                  </el-button>
-                  <el-button
-                    v-if="canWorkerAction(row.status, 'warmup')"
-                    size="small"
-                    :disabled="!canMutateWorker(row)"
-                    plain
-                    type="success"
-                    :icon="Flame"
-                    @click="warmup(row)"
-                  >
-                    {{ t('workerManagement.actionWarmup') }}
-                  </el-button>
-                  <el-button
-                    v-if="canWorkerAction(row.status, 'offline')"
-                    size="small"
-                    :disabled="!canMutateWorker(row)"
-                    plain
-                    type="danger"
-                    :icon="Power"
-                    @click="offline(row)"
-                  >
-                    {{ t('workerManagement.actionOffline') }}
-                  </el-button>
-                </div>
-              </div>
-            </div>
-          </div>
 
-          <TablePagerBar
-            v-if="tenant.tenantId"
-            :page="workerPage"
-            :page-size="workerPageSize"
-            :total="workerTotal"
-            @update:page="(p: number) => (workerPage = p)"
-            @update:page-size="
-              (s: number) => {
-                workerPageSize = s
-                workerPage = 1
-              }
-            "
-          />
-        </el-tab-pane>
+              <TablePagerBar
+                v-if="tenant.tenantId"
+                :page="workerPage"
+                :page-size="workerPageSize"
+                :total="workerTotal"
+                @update:page="(p: number) => (workerPage = p)"
+                @update:page-size="
+                  (s: number) => {
+                    workerPageSize = s
+                    workerPage = 1
+                  }
+                "
+              />
+            </el-tab-pane>
 
-        <el-tab-pane
-          v-if="canUseWorkerChannelFallback"
-          :label="t('workerManagement.tabChannels')"
-          name="channels"
-        >
-          <EmptyState
-            v-if="!tenant.tenantId"
-            :description="t('apiError.selectTenantFirst')"
-            :image-size="96"
-          />
-          <ProTable
-            v-else
-            :data="channelRows"
-            :loading="channelTableBlocking"
-            :error="channelLoadError"
-            :on-retry="loadChannels"
-            :total="channelTotal"
-            v-model:page="channelPage"
-            v-model:page-size="channelPageSize"
-            @change="sliceChannelPage"
-            :has-active-filters="
-              !!(channelFilters.channelCode.trim() || trimmedText(channelFilters.channelType))
-            "
-            @reset="resetChannels"
-          >
-            <template #query>
-              <ListPageQueryBar
-                :filter-busy="channelQueryBusy"
-                :refresh-busy="channelLoading"
-                :disabled="channelLoading"
-                @search="onChannelSearch"
+            <el-tab-pane
+              v-if="canUseWorkerChannelFallback"
+              :label="t('workerManagement.tabChannels')"
+              name="channels"
+            >
+              <EmptyState
+                v-if="!tenant.tenantId"
+                :description="t('apiError.selectTenantFirst')"
+                :image-size="96"
+              />
+              <ProTable
+                v-else
+                :data="channelRows"
+                :loading="channelTableBlocking"
+                :error="channelLoadError"
+                :on-retry="loadChannels"
+                :total="channelTotal"
+                v-model:page="channelPage"
+                v-model:page-size="channelPageSize"
+                @change="sliceChannelPage"
+                :has-active-filters="
+                  !!(channelFilters.channelCode.trim() || trimmedText(channelFilters.channelType))
+                "
                 @reset="resetChannels"
-                @refresh="() => runChannelRefresh(loadChannels)"
               >
-                <el-form-item :label="t('workerManagement.channelCodeLabel')">
-                  <el-input
-                    class="query-w-240"
-                    v-model="channelFilters.channelCode"
-                    clearable
-                    :placeholder="t('workerManagement.channelCodePlaceholder')"
-                  />
-                </el-form-item>
-                <el-form-item :label="t('workerManagement.channelTypeLabel')">
-                  <MetaSelect
-                    class="query-w-160"
-                    v-model="channelFilters.channelType"
-                    clearable
-                    filterable
-                    enum-key="channelType"
-                    :placeholder="t('workerManagement.channelTypePlaceholder')"
-                    :options="channelTypeOptions"
-                  />
-                </el-form-item>
-              </ListPageQueryBar>
-            </template>
-            <el-table-column
-              prop="channelCode"
-              :label="t('workerManagement.channelColCode')"
-              min-width="140"
-            >
-              <template #default="{ row }">
-                <CopyableText v-if="row.channelCode" :text="row.channelCode" />
-                <span v-else>—</span>
-              </template>
-            </el-table-column>
-            <el-table-column
-              prop="channelType"
-              :label="t('workerManagement.channelColType')"
-              width="120"
-            />
-            <el-table-column :label="t('workerManagement.channelColEnabled')" width="90">
-              <template #default="{ row }">
-                <StatusTag :value="String(row.enabled)" category="yn" />
-              </template>
-            </el-table-column>
-            <el-table-column
-              prop="timeoutSeconds"
-              :label="t('workerManagement.channelColTimeout')"
-              width="100"
-            />
-            <DatetimeColumn
-              prop="updatedAt"
-              :label="t('workerManagement.channelColUpdated')"
-              width="160"
-            />
-            <el-table-column
-              :label="t('workerManagement.channelColActions')"
-              width="100"
-              fixed="right"
-            >
-              <template #default="{ row }">
-                <div class="table-actions">
-                  <el-button
-                    size="small"
-                    plain
-                    type="primary"
-                    :icon="Eye"
-                    @click="openChannelDetail(row)"
+                <template #query>
+                  <ListPageQueryBar
+                    :filter-busy="channelQueryBusy"
+                    :refresh-busy="channelLoading"
+                    :disabled="channelLoading"
+                    @search="onChannelSearch"
+                    @reset="resetChannels"
+                    @refresh="() => runChannelRefresh(loadChannels)"
                   >
-                    {{ t('workerManagement.channelActionDetail') }}
-                  </el-button>
-                </div>
-              </template>
-            </el-table-column>
-          </ProTable>
-        </el-tab-pane>
-        <el-tab-pane :label="t('page.opsWorkerFingerprints.title')" name="fingerprints" lazy>
-          <WorkerFingerprintBoard v-if="activeTab === 'fingerprints'" embedded />
-        </el-tab-pane>
-        <el-tab-pane :label="t('page.opsCustomTaskTypes.title')" name="customTaskTypes" lazy>
-          <CustomTaskTypeList v-if="activeTab === 'customTaskTypes'" embedded />
-        </el-tab-pane>
-      </el-tabs>
+                    <el-form-item :label="t('workerManagement.channelCodeLabel')">
+                      <el-input
+                        class="query-w-240"
+                        v-model="channelFilters.channelCode"
+                        clearable
+                        :placeholder="t('workerManagement.channelCodePlaceholder')"
+                      />
+                    </el-form-item>
+                    <el-form-item :label="t('workerManagement.channelTypeLabel')">
+                      <MetaSelect
+                        class="query-w-160"
+                        v-model="channelFilters.channelType"
+                        clearable
+                        filterable
+                        enum-key="channelType"
+                        :placeholder="t('workerManagement.channelTypePlaceholder')"
+                        :options="channelTypeOptions"
+                      />
+                    </el-form-item>
+                  </ListPageQueryBar>
+                </template>
+                <el-table-column
+                  prop="channelCode"
+                  :label="t('workerManagement.channelColCode')"
+                  min-width="140"
+                >
+                  <template #default="{ row }">
+                    <CopyableText v-if="row.channelCode" :text="row.channelCode" />
+                    <span v-else>—</span>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="channelType"
+                  :label="t('workerManagement.channelColType')"
+                  width="120"
+                />
+                <el-table-column :label="t('workerManagement.channelColEnabled')" width="90">
+                  <template #default="{ row }">
+                    <StatusTag :value="String(row.enabled)" category="yn" />
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="timeoutSeconds"
+                  :label="t('workerManagement.channelColTimeout')"
+                  width="100"
+                />
+                <DatetimeColumn
+                  prop="updatedAt"
+                  :label="t('workerManagement.channelColUpdated')"
+                  width="174"
+                />
+                <el-table-column
+                  :label="t('workerManagement.channelColActions')"
+                  width="100"
+                  fixed="right"
+                >
+                  <template #default="{ row }">
+                    <div class="table-actions">
+                      <el-button
+                        size="small"
+                        plain
+                        type="primary"
+                        :icon="Eye"
+                        @click="openChannelDetail(row)"
+                      >
+                        {{ t('workerManagement.channelActionDetail') }}
+                      </el-button>
+                    </div>
+                  </template>
+                </el-table-column>
+              </ProTable>
+            </el-tab-pane>
+            <el-tab-pane :label="t('page.opsWorkerFingerprints.title')" name="fingerprints" lazy>
+              <WorkerFingerprintBoard v-if="activeTab === 'fingerprints'" embedded />
+            </el-tab-pane>
+            <el-tab-pane :label="t('page.opsCustomTaskTypes.title')" name="customTaskTypes" lazy>
+              <CustomTaskTypeList v-if="activeTab === 'customTaskTypes'" embedded />
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+      </div>
     </div>
 
     <DetailDrawer
@@ -567,7 +556,6 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
@@ -688,7 +676,7 @@
     get: () => workerFilters.status,
     set: (value: string) => {
       workerFilters.status = value
-      workerPage.value = 1
+      void onWorkerSearch()
     },
   })
 

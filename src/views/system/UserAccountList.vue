@@ -1,171 +1,170 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <el-button v-if="isPlatformAdmin" :icon="KeyRound" @click="oidcBindingsVisible = true">
-          {{ t('oidcIdentityBindings.open') }}
-        </el-button>
-        <el-button
-          v-if="canProvision"
-          :icon="Upload"
-          :disabled="writesFrozen"
-          @click="batchVisible = true"
+    <div class="workspace-card">
+      <div class="workspace-card__bar">
+        <div class="workspace-card__bar-left">
+          <StatusSegment
+            :model-value="accountStatus"
+            :items="accountStatusItems"
+            :aria-label="t('userAccountList.colStatus')"
+            @update:model-value="onAccountStatusChange"
+          />
+        </div>
+        <div class="workspace-card__bar-right">
+          <el-button v-if="isPlatformAdmin" :icon="KeyRound" @click="oidcBindingsVisible = true">
+            {{ t('oidcIdentityBindings.open') }}
+          </el-button>
+          <el-button
+            v-if="canProvision"
+            :icon="Upload"
+            :disabled="writesFrozen"
+            @click="batchVisible = true"
+          >
+            {{ t('userBatch.open') }}
+          </el-button>
+          <el-button
+            type="primary"
+            :icon="Plus"
+            class="pretty-add-button"
+            :disabled="writesFrozen"
+            @click="openCreate"
+          >
+            {{ t('userAccountList.headerCreate') }}
+          </el-button>
+        </div>
+      </div>
+
+      <div class="workspace-card__body">
+        <ListPageQueryBar
+          :filter-busy="filterBusy"
+          :refresh-busy="loading"
+          :disabled="loading"
+          @search="onSearch"
+          @reset="onReset"
+          @refresh="() => runRefresh(load)"
         >
-          {{ t('userBatch.open') }}
-        </el-button>
-        <el-button
-          type="primary"
-          :icon="Plus"
-          class="pretty-add-button"
-          :disabled="writesFrozen"
-          @click="openCreate"
-        >
-          {{ t('userAccountList.headerCreate') }}
-        </el-button>
-      </template>
-    </PageHeader>
-
-    <OpsFilterToolbar
-      :filter-busy="filterBusy"
-      :refresh-busy="loading"
-      :disabled="loading"
-      @search="onSearch"
-      @reset="onReset"
-      @refresh="() => runRefresh(load)"
-    >
-      <template #status>
-        <StatusSegment
-          :model-value="accountStatus"
-          :items="accountStatusItems"
-          :aria-label="t('userAccountList.colStatus')"
-          @update:model-value="onAccountStatusChange"
-        />
-      </template>
-
-      <el-input
-        class="account-keyword"
-        v-model="queryDraft.keyword"
-        clearable
-        :placeholder="t('userAccountList.keywordPlaceholder')"
-        @keyup.enter="onSearch"
-      />
-
-      <template #monitor>
-        <LiveMonitorBar
-          :live="!loadError"
-          :title="t('userAccountList.monitorTitle')"
-          :subtitle="t('userAccountList.monitorSubtitle')"
-          :last-label="t('jobInstanceList.liveLast')"
-          :last-value="lastRefreshText"
-        />
-      </template>
-    </OpsFilterToolbar>
-
-    <SectionCard>
-      <DataState
-        inline
-        :loading="loading"
-        :error="loadError"
-        :has-data="visibleItems.length > 0"
-        :on-retry="load"
-      >
-        <el-table v-loading="loading" :data="visibleItems" stripe border class="console-table">
-          <template #empty>
-            <ListEmptyState
-              :filtered="hasAccountFilters"
-              :title="t('userAccountList.emptyTitle')"
-              :description="t('userAccountList.emptyDescription')"
-              :filtered-description="t('userAccountList.emptyDescription')"
-              @reset="resetAccountFilters"
+          <el-form-item :label="t('userAccountList.keywordLabel')">
+            <el-input
+              class="query-w-220"
+              v-model="queryDraft.keyword"
+              clearable
+              :placeholder="t('userAccountList.keywordPlaceholder')"
             />
-          </template>
-          <el-table-column prop="id" :label="t('userAccountList.colId')" width="80" />
-          <el-table-column
-            prop="tenantId"
-            :label="t('userAccountList.colTenantId')"
-            min-width="160"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" />
-              <span v-else class="cell-empty">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="username"
-            :label="t('userAccountList.colUsername')"
-            min-width="160"
-            show-overflow-tooltip
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.username" :text="String(row.username)" :copyable="false" />
-              <span v-else class="cell-empty">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="displayName"
-            :label="t('userAccountList.colDisplayName')"
-            min-width="160"
-            show-overflow-tooltip
-          >
-            <template #default="{ row }">
-              <CopyableText
-                v-if="row.displayName"
-                :text="String(row.displayName)"
-                :copyable="false"
-              />
-              <span v-else class="cell-empty">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('userAccountList.colRoles')">
-            <template #default="{ row }">
-              <div class="role-tags">
-                <el-tag
-                  v-for="role in parseRoles(row.authoritiesCsv)"
-                  :key="role"
-                  size="small"
-                  effect="plain"
-                >
-                  {{ roleLabel(role) }}
-                </el-tag>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('userAccountList.colStatus')" width="100">
-            <template #default="{ row }">
-              <el-tag
-                v-if="row.enabled === true || row.enabled === false"
-                :type="row.enabled ? 'success' : 'info'"
-                size="small"
-                effect="light"
-              >
-                {{
-                  t(
-                    row.enabled
-                      ? 'userAccountList.metricEnabled'
-                      : 'userAccountList.metricDisabled',
-                  )
-                }}
-              </el-tag>
-              <span v-else class="cell-empty">—</span>
-            </template>
-          </el-table-column>
-          <DatetimeColumn prop="createdAt" :label="t('userAccountList.colCreatedAt')" width="160" />
-          <el-table-column :label="t('userAccountList.colActions')" width="190" fixed="right">
-            <template #default="{ row }">
-              <RowActions :actions="accountRowActions(row as UserAccount)" :inline-limit="1" />
-            </template>
-          </el-table-column>
-        </el-table>
-      </DataState>
+          </el-form-item>
+        </ListPageQueryBar>
 
-      <TablePagerBar
-        :page="queryApplied.pageNo"
-        :page-size="queryApplied.pageSize"
-        :total="page.total"
-        @update:page="onPage"
-        @update:page-size="onPageSize"
-      />
-    </SectionCard>
+        <DataState
+          inline
+          :loading="loading"
+          :error="loadError"
+          :has-data="visibleItems.length > 0"
+          :on-retry="load"
+        >
+          <el-table
+            v-loading="loading"
+            :data="visibleItems"
+            stripe
+            border
+            size="small"
+            max-height="calc(100dvh - 242px)"
+            class="console-table"
+          >
+            <template #empty>
+              <ListEmptyState
+                :filtered="hasAccountFilters"
+                :title="t('userAccountList.emptyTitle')"
+                :description="t('userAccountList.emptyDescription')"
+                :filtered-description="t('userAccountList.emptyDescription')"
+                @reset="resetAccountFilters"
+              />
+            </template>
+            <el-table-column prop="id" :label="t('userAccountList.colId')" width="52" />
+            <el-table-column prop="tenantId" :label="t('userAccountList.colTenantId')" width="102">
+              <template #default="{ row }">
+                <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" />
+                <span v-else class="cell-empty">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              prop="username"
+              :label="t('userAccountList.colUsername')"
+              min-width="132"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.username" :text="String(row.username)" :copyable="false" />
+                <span v-else class="cell-empty">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              prop="displayName"
+              :label="t('userAccountList.colDisplayName')"
+              min-width="82"
+            >
+              <template #default="{ row }">
+                <CopyableText
+                  v-if="row.displayName"
+                  :text="String(row.displayName)"
+                  :copyable="false"
+                />
+                <span v-else class="cell-empty">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('userAccountList.colRoles')" min-width="184">
+              <template #default="{ row }">
+                <div class="role-tags">
+                  <el-tag
+                    v-for="role in parseRoles(row.authoritiesCsv)"
+                    :key="role"
+                    size="small"
+                    effect="plain"
+                  >
+                    {{ roleLabel(role) }}
+                  </el-tag>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('userAccountList.colStatus')" width="72" align="center">
+              <template #default="{ row }">
+                <el-tag
+                  v-if="row.enabled === true || row.enabled === false"
+                  :type="row.enabled ? 'success' : 'info'"
+                  size="small"
+                  effect="light"
+                >
+                  {{
+                    t(
+                      row.enabled
+                        ? 'userAccountList.metricEnabled'
+                        : 'userAccountList.metricDisabled',
+                    )
+                  }}
+                </el-tag>
+                <span v-else class="cell-empty">—</span>
+              </template>
+            </el-table-column>
+            <DatetimeColumn prop="createdAt" :label="t('userAccountList.colCreatedAt')" />
+            <el-table-column
+              :label="t('userAccountList.colActions')"
+              width="188"
+              align="center"
+              fixed="right"
+            >
+              <template #default="{ row }">
+                <RowActions :actions="accountRowActions(row as UserAccount)" />
+              </template>
+            </el-table-column>
+          </el-table>
+        </DataState>
+
+        <TablePagerBar
+          :page="queryApplied.pageNo"
+          :page-size="queryApplied.pageSize"
+          :total="page.total"
+          @update:page="onPage"
+          @update:page-size="onPageSize"
+        />
+      </div>
+    </div>
 
     <UserBatchProvisioningDialog v-model="batchVisible" @applied="load" />
     <OidcIdentityBindingsDrawer
@@ -303,16 +302,27 @@
       </el-form>
     </FormDrawer>
 
-    <el-dialog
-      v-model="resetVisible"
+    <FormDialog
+      v-model:visible="resetVisible"
       :title="
         resetTarget
           ? t('userAccountList.resetTitle', { name: resetTarget.username })
           : t('userAccountList.resetTitleDefault')
       "
-      width="min(480px, calc(100% - 32px))"
+      size="sm"
+      :saving="resetting"
+      :submit-disabled="writesFrozen"
+      :cancel-text="t('userAccountList.resetCancel')"
+      :submit-text="t('userAccountList.resetSubmit')"
+      @submit="submitReset"
     >
-      <el-form ref="resetFormRef" :model="resetForm" :rules="resetFormRules" label-position="top">
+      <el-form
+        ref="resetFormRef"
+        :model="resetForm"
+        :rules="resetFormRules"
+        label-position="top"
+        @submit.prevent="submitReset"
+      >
         <el-form-item :label="t('userAccountList.fieldNewPassword')" prop="newPassword">
           <StrongPasswordInput
             v-model="resetForm.newPassword"
@@ -320,24 +330,14 @@
           />
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="resetVisible = false">{{ t('userAccountList.resetCancel') }}</el-button>
-        <el-button
-          type="primary"
-          :loading="resetting"
-          :disabled="writesFrozen"
-          @click="submitReset"
-        >
-          {{ t('userAccountList.resetSubmit') }}
-        </el-button>
-      </template>
-    </el-dialog>
+    </FormDialog>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
   import FormDrawer from '@/components/common/FormDrawer.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import FormSection from '@/components/common/FormSection.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { computed, onMounted, reactive, ref } from 'vue'
@@ -372,14 +372,10 @@
   import { useListLoadState } from '@/composables/useListLoadState'
   import DataState from '@/components/common/DataState.vue'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
-  import SectionCard from '@/components/common/SectionCard.vue'
   import StrongPasswordInput from '@/components/common/StrongPasswordInput.vue'
-  import { fmtClockTime } from '@/utils/datetime'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
-  import OpsFilterToolbar from '@/components/table/OpsFilterToolbar.vue'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
-  import LiveMonitorBar from '@/components/table/LiveMonitorBar.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import TenantSelect from '@/components/common/TenantSelect.vue'
   import { useTenantStore } from '@/stores/tenant'
@@ -451,10 +447,6 @@
   const visibleItems = computed(() => page.value.items)
 
   const hasAccountFilters = computed(() => !!(queryApplied.keyword.trim() || accountStatus.value))
-
-  const lastRefreshText = computed(() => {
-    return fmtClockTime(lastLoadedAt.value)
-  })
 
   function parseRoles(csv?: string): string[] {
     if (!csv) return []

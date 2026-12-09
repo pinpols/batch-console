@@ -672,14 +672,14 @@
   }
 
   .login-oidc-error {
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--space-md);
   }
 
   .login-sso-divider {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    margin: var(--space-4) 0 var(--space-3);
+    gap: var(--space-sm);
+    margin: var(--space-md) 0 var(--space-sm);
     color: var(--color-text-tertiary);
     font-size: 12px;
   }

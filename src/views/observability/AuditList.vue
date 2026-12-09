@@ -39,14 +39,13 @@
             :filter-busy="queryActionBusy"
             :refresh-busy="loading"
             :disabled="loading"
-            :advanced-active="advancedFilterCount"
             @search="search"
             @reset="reset"
             @refresh="() => runRefresh(load)"
           >
             <el-form-item :label="t('auditList.operationTypeLabel')">
               <MetaSelect
-                class="query-w-180"
+                class="query-w-160"
                 v-model="filters.operationType"
                 clearable
                 filterable
@@ -59,7 +58,7 @@
             </el-form-item>
             <el-form-item :label="t('auditList.resultLabel')">
               <MetaSelect
-                class="query-w-160"
+                class="query-w-140"
                 v-model="filters.operationResult"
                 clearable
                 filterable
@@ -68,40 +67,26 @@
                 :options="operationResultSelectOptions"
               />
             </el-form-item>
+            <el-form-item :label="t('auditList.fileIdLabel')">
+              <el-input
+                class="query-w-140"
+                v-model="filters.fileId"
+                clearable
+                :placeholder="t('auditList.fileIdPlaceholder')"
+              />
+            </el-form-item>
             <el-form-item :label="t('auditList.timeRangeLabel')">
               <DateRangePresetPicker v-model="timeRange" type="datetimerange" default-preset="7d" />
             </el-form-item>
-            <template #advanced>
-              <el-form-item :label="t('auditList.traceLabel')">
-                <el-input
-                  class="query-w-320"
-                  v-model="filters.traceId"
-                  clearable
-                  :placeholder="t('auditList.tracePlaceholder')"
-                />
-              </el-form-item>
-              <el-form-item :label="t('auditList.operatorLabel')">
-                <el-input
-                  class="query-w-160"
-                  v-model="filters.operatorId"
-                  clearable
-                  :placeholder="t('auditList.operatorPlaceholder')"
-                />
-              </el-form-item>
-              <el-form-item :label="t('auditList.fileIdLabel')">
-                <el-input
-                  class="query-w-160"
-                  v-model="filters.fileId"
-                  clearable
-                  :placeholder="t('auditList.fileIdPlaceholder')"
-                />
-              </el-form-item>
-            </template>
           </ListPageQueryBar>
         </template>
 
-        <DatetimeColumn prop="createdAt" :label="t('auditList.colTime')" width="160" />
-        <el-table-column prop="operationType" :label="t('auditList.colOperationType')" width="120">
+        <DatetimeColumn prop="createdAt" :label="t('auditList.colTime')" width="174" />
+        <el-table-column
+          prop="operationType"
+          :label="t('auditList.colOperationType')"
+          min-width="148"
+        >
           <template #default="{ row }">
             {{ resolveEnumLabel('operationType', row.operationType) }}
           </template>
@@ -109,26 +94,37 @@
         <el-table-column
           prop="operationResult"
           :label="t('auditList.colOperationResult')"
-          width="120"
+          width="72"
+          align="center"
         >
           <template #default="{ row }">
             <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />
           </template>
         </el-table-column>
-        <el-table-column prop="operatorType" :label="t('auditList.colOperatorType')" width="110" />
-        <el-table-column prop="operatorId" :label="t('auditList.colOperatorId')" width="120" />
-        <el-table-column prop="fileId" :label="t('auditList.colFileId')" width="100" />
-        <el-table-column prop="traceId" :label="t('auditList.colTrace')" min-width="180">
+        <el-table-column
+          prop="operatorType"
+          :label="t('auditList.colOperatorType')"
+          width="84"
+          align="center"
+        />
+        <el-table-column prop="operatorId" :label="t('auditList.colOperatorId')" width="112" />
+        <el-table-column prop="fileId" :label="t('auditList.colFileId')" width="74" align="right" />
+        <el-table-column prop="traceId" :label="t('auditList.colTrace')" min-width="148">
           <template #default="{ row }">
             <CopyableText v-if="row.traceId" :text="row.traceId" />
           </template>
         </el-table-column>
-        <el-table-column prop="evidenceRef" :label="t('auditList.colEvidence')" width="140">
+        <el-table-column prop="evidenceRef" :label="t('auditList.colEvidence')" min-width="144">
           <template #default="{ row }">
             <CopyableText v-if="row.evidenceRef" :text="row.evidenceRef" :copyable="false" />
           </template>
         </el-table-column>
-        <el-table-column prop="detailSummary" :label="t('auditList.colSummary')" min-width="220">
+        <el-table-column
+          prop="detailSummary"
+          :label="t('auditList.colSummary')"
+          width="72"
+          align="center"
+        >
           <template #default="{ row }">
             <JsonPreviewPopover :data="decodeSummary(row.detailSummary)" />
           </template>
@@ -196,12 +192,6 @@
     runRefresh,
   } = useListFilterFeedback(loading)
   const display = ref<ConsoleAuditLogResponse[]>([])
-  const advancedFilterCount = computed(
-    () =>
-      (filters.traceId.trim() ? 1 : 0) +
-      (filters.operatorId.trim() ? 1 : 0) +
-      (filters.fileId.trim() ? 1 : 0),
-  )
   const total = ref(0)
   const page = ref(1)
   const pageSize = ref(15)

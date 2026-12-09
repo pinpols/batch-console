@@ -5029,6 +5029,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/scheduler/pause-tenant': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Pause all Quartz triggers for a tenant */
+    post: operations['pauseTenantTriggers']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/scheduler/resume-tenant': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Resume all paused Quartz triggers for a tenant */
+    post: operations['resumeTenantTriggers']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/queries/file-channels/{channelCode}': {
     parameters: {
       query?: never
@@ -22125,6 +22159,54 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CommonResponseSchedulerCommand']
+        }
+      }
+    }
+  }
+  pauseTenantTriggers: {
+    parameters: {
+      query: {
+        tenantId: string
+      }
+      header: {
+        'Idempotency-Key': components['parameters']['IdempotencyKeyHeader']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseTriggerAction']
+        }
+      }
+    }
+  }
+  resumeTenantTriggers: {
+    parameters: {
+      query: {
+        tenantId: string
+      }
+      header: {
+        'Idempotency-Key': components['parameters']['IdempotencyKeyHeader']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseTriggerAction']
         }
       }
     }

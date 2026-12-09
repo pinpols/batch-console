@@ -164,15 +164,6 @@
                 :placeholder="t('dependencyWaits.fromDate')"
               />
             </el-form-item>
-            <el-form-item :label="t('dependencyWaits.toDate')">
-              <el-date-picker
-                v-model="persistentBizDateTo"
-                class="query-w-150"
-                type="date"
-                value-format="YYYY-MM-DD"
-                :placeholder="t('dependencyWaits.toDate')"
-              />
-            </el-form-item>
           </ListPageQueryBar>
           <el-alert
             v-if="persistentError"
@@ -637,6 +628,22 @@
   }
 
   .dependency-waits__hint {
-    margin-block: var(--space-sm) 0;
+    margin-block: var(--space-xs) 0;
+  }
+
+  .dependency-waits--embedded :deep(.el-tabs__header) {
+    margin-bottom: 6px;
+  }
+
+  .dependency-waits--embedded :deep(.list-query-bar) {
+    margin-bottom: 6px;
+  }
+
+  .dependency-waits--embedded :deep(.empty-state) {
+    padding: clamp(12px, 2dvh, 28px) 16px;
+  }
+
+  .dependency-waits--embedded :deep(.table-pager-bar) {
+    margin-top: 6px;
   }
 </style>

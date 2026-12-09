@@ -82,7 +82,7 @@ test.describe('@user-journey D 档真实用户端到端闭环', () => {
 
   test('D. 通知规则页 — 列表加载 + tab 切换', async ({ page, network }) => {
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知与投递')
+    await expectPageTitle(page, '通知投递')
     for (const t of [/规则/, /渠道/, /Webhook/, /投递/]) {
       const tab = page.getByRole('tab', { name: t }).first()
       if (await isVisible(tab, 1500)) {

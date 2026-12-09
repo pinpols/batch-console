@@ -3,7 +3,7 @@
     :append-to-body="true"
     v-model="visible"
     :title="title"
-    :size="size"
+    :size="resolvedSize"
     :destroy-on-close="destroyOnClose"
     v-bind="$attrs"
     @closed="emit('closed')"
@@ -25,6 +25,8 @@
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
+  import { resolveFluidDrawerSize } from '@/utils/fluidOverlaySize'
   import CopyableText from './CopyableText.vue'
   import JsonPreview from './JsonPreview.vue'
 
@@ -32,7 +34,7 @@
 
   const visible = defineModel<boolean>('visible', { required: true })
 
-  withDefaults(
+  const props = withDefaults(
     defineProps<{
       title: string
       size?: string | number
@@ -45,6 +47,8 @@
     { size: '720px', destroyOnClose: false },
   )
 
+  const resolvedSize = computed(() => resolveFluidDrawerSize(props.size))
+
   const emit = defineEmits<{ closed: [] }>()
 </script>
 
@@ -52,15 +56,15 @@
   .detail-drawer__meta {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-bottom: 12px;
+    gap: var(--space-sm);
+    margin-bottom: var(--overlay-form-gap);
   }
 
   .detail-drawer__meta-row {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 8px 12px;
+    gap: var(--space-md);
+    padding: var(--space-sm) var(--overlay-pad-x);
     background: color-mix(in srgb, var(--color-bg-card) 85%, var(--color-bg-canvas) 15%);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
@@ -68,13 +72,13 @@
 
   .detail-drawer__label {
     flex: 0 0 auto;
-    min-width: 64px;
+    min-width: 4rem;
     color: var(--color-text-secondary);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-weight: 500;
   }
 
   .detail-drawer__raw {
-    margin-top: 12px;
+    margin-top: var(--overlay-form-gap);
   }
 </style>

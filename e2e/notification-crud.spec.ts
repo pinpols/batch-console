@@ -8,7 +8,7 @@ test.describe('notification channel CRUD (通知渠道增删改)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知与投递')
+    await expectPageTitle(page, '通知投递')
   })
 
   test('新增渠道 → 表格出现 → 编辑 → 删除', async ({ page }) => {
@@ -47,8 +47,7 @@ test.describe('notification channel CRUD (通知渠道增删改)', () => {
     await expect(row.getByRole('cell', { name: 'E2E 渠道已修改' })).toBeVisible({ timeout: 5000 })
 
     // —— 删除 ——
-    await row.locator('.row-actions__more').click()
-    await page.getByRole('menuitem', { name: /删除/ }).click()
+    await row.getByRole('button', { name: /删除/ }).click()
     await page.locator('.el-message-box').getByRole('button', { name: '确定' }).click()
     await expect(page.getByRole('cell', { name: uniqueCode })).toBeHidden({ timeout: 5000 })
   })
@@ -65,7 +64,7 @@ test.describe('subscription rule CRUD (订阅规则增删改)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知与投递')
+    await expectPageTitle(page, '通知投递')
     await page.getByRole('tab', { name: '订阅规则' }).click()
   })
 
@@ -84,7 +83,7 @@ test.describe('webhook CRUD (Webhook 增删改)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知与投递')
+    await expectPageTitle(page, '通知投递')
     await page.getByRole('tab', { name: 'Webhook' }).click()
   })
 

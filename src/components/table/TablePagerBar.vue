@@ -32,7 +32,7 @@
     }>(),
     {
       pageSizes: () => [...DEFAULT_PAGE_SIZES],
-      hideWhenSinglePage: true,
+      hideWhenSinglePage: false,
       disabled: false,
       layout: 'total, sizes, prev, pager, next, jumper',
     },
@@ -43,12 +43,10 @@
     (e: 'update:pageSize', v: number): void
   }>()
 
-  // 老逻辑:total <= pageSize 就隐藏整个分页条 → 用户切到 50/100 后看不见 page-size 选择器,
-  // 切不回小档。修正:只在「数据本来就装不满最小档」时隐藏(true single-page);
-  // 用户主动把档调大后,即便只剩 1 页也要保留 sizes + total,方便切回来。
+  // 一级列表右下角分页条默认常驻展示（含 0 条与单页态），避免切页/筛选时分页栏忽隐忽现引起布局跳动
   const visible = computed(() => {
-    if (props.total <= 0) return false
     if (!props.hideWhenSinglePage) return true
+    if (props.total <= 0) return false
     const minSize = Math.min(...(props.pageSizes ?? [props.pageSize]))
     return props.total > minSize
   })

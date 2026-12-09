@@ -75,23 +75,33 @@
 
 <style scoped>
   .scheduled-policy {
-    display: grid;
-    gap: 7px;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
     min-width: 0;
+    font-size: 12px;
+    white-space: nowrap;
   }
 
   .scheduled-policy__row {
-    display: flex;
-    flex-wrap: wrap;
+    display: inline-flex;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .scheduled-policy__row + .scheduled-policy__row {
+    padding-left: 10px;
+    border-left: 1px solid var(--el-border-color-lighter);
   }
 
   .scheduled-policy__label {
     display: inline-flex;
-    flex: 0 0 82px;
+    flex: 0 0 auto;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     color: var(--el-text-color-secondary);
     white-space: nowrap;
   }
@@ -102,13 +112,15 @@
 
   .scheduled-policy__deadline {
     display: inline-flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+    white-space: nowrap;
   }
 
   .scheduled-policy__disabled,
   .scheduled-policy__manual {
     color: var(--el-text-color-secondary);
+    white-space: nowrap;
   }
 </style>

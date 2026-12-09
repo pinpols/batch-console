@@ -131,14 +131,14 @@
     opacity: 0;
   }
 
-  /* 抽屉容器：窄屏全高贴边，桌面宽屏（>= 960px）对齐全局悬浮圆角卡片基线 */
+  /* 抽屉容器：宽与间距随视口流体收缩，桌面宽屏对齐全局悬浮圆角卡片基线 */
   .jdd {
     position: fixed;
     top: 0;
     right: 0;
     bottom: 0;
     z-index: var(--z-popover);
-    width: 580px;
+    width: var(--drawer-w-md);
     max-width: 100vw;
     background: var(--color-bg-card);
     border-left: 1px solid var(--color-border);
@@ -151,11 +151,11 @@
 
   @media (min-width: 60rem) {
     .jdd {
-      top: 12px;
-      right: 12px;
-      bottom: 12px;
-      height: calc(100% - 24px);
-      max-width: calc(100vw - 24px);
+      top: var(--drawer-inset);
+      right: var(--drawer-inset);
+      bottom: var(--drawer-inset);
+      height: calc(100% - 2 * var(--drawer-inset));
+      max-width: calc(100vw - 2 * var(--drawer-inset));
       border: 1px solid var(--color-border);
       border-radius: var(--radius-content);
       box-shadow:
@@ -190,7 +190,7 @@
   /* 头部：浅底锚定 + 细分隔线，与全局 .el-drawer__header 一致 */
   .jdd__head {
     flex-shrink: 0;
-    padding: 16px 20px 14px;
+    padding: var(--overlay-head-py) var(--overlay-pad-x);
     background: var(--color-bg-subtle);
     border-bottom: 1px solid var(--color-border-light);
   }
@@ -198,7 +198,7 @@
   .jdd__head-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-sm);
   }
 
   .jdd__kind {
@@ -212,9 +212,9 @@
   .jdd__pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
-    border-radius: 6px;
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
     font-size: var(--font-size-xs);
     font-weight: 500;
     white-space: nowrap;
@@ -242,8 +242,8 @@
   }
 
   .jdd__close {
-    width: 30px;
-    height: 30px;
+    width: var(--overlay-close-size);
+    height: var(--overlay-close-size);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -252,7 +252,7 @@
     background: transparent;
     color: var(--color-text-secondary);
     cursor: pointer;
-    font-size: 16px;
+    font-size: var(--font-size-md);
     transition:
       background-color 0.15s ease,
       color 0.15s ease;
@@ -269,9 +269,9 @@
   }
 
   .jdd__title {
-    margin-top: 8px;
+    margin-top: var(--space-sm);
     font-family: var(--font-mono);
-    font-size: 17px;
+    font-size: var(--font-size-lg);
     font-weight: 600;
     color: var(--color-text-primary);
     word-break: break-all;
@@ -282,7 +282,7 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 20px;
+    padding: var(--overlay-pad-y) var(--overlay-pad-x);
   }
 
   /* 底部操作：浅底锚定 + border-top，与全局 .el-drawer__footer 一致 */
@@ -291,7 +291,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    padding: 12px 20px;
+    padding: var(--overlay-foot-py) var(--overlay-pad-x);
     background: var(--color-bg-subtle);
     border-top: 1px solid var(--color-border-light);
   }

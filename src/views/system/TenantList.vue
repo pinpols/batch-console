@@ -1,210 +1,204 @@
 <template>
   <PageContainer>
-    <PageHeader :description="t('tenantList.pageDescription')">
-      <template #actions>
-        <el-button
-          v-if="canManageTenants"
-          type="primary"
-          :icon="Plus"
-          class="pretty-add-button"
-          @click="openCreate"
-        >
-          {{ t('tenantList.headerCreate') }}
-        </el-button>
-        <!-- proto 头部只有一个主色按钮;批量/复制保留逻辑但降为次级形态 -->
-        <el-button v-if="canManageTenants" plain @click="batchVisible = true">
-          {{ t('tenantList.headerBatch') }}
-        </el-button>
-        <el-button v-if="canManageTenants" plain @click="copyVisible = true">
-          {{ t('tenantList.headerCopyConfig') }}
-        </el-button>
-      </template>
-    </PageHeader>
+    <SectionCard class="workspace-card">
+      <div class="workspace-card__bar">
+        <div class="workspace-card__bar-left">
+          <div class="tenant-status-filter">
+            <StatusSegment
+              :model-value="tenantStatusSegmentValue"
+              :items="tenantStatusSegmentItems"
+              :aria-label="t('tenantList.statusLabel')"
+              @update:model-value="onTenantStatusModeChange"
+            />
+            <MetaSelect
+              v-if="tenantAdvancedStatusOptions.length > 0"
+              class="tenant-status-filter__advanced"
+              v-model="tenantAdvancedStatus"
+              :options="tenantAdvancedStatusOptions"
+              :placeholder="t('tenantList.moreStatuses')"
+            />
+          </div>
+        </div>
+        <div v-if="canManageTenants" class="workspace-card__bar-right">
+          <!-- proto 头部只有一个主色按钮;批量/复制保留逻辑但降为次级形态 -->
+          <el-button plain @click="batchVisible = true">
+            {{ t('tenantList.headerBatch') }}
+          </el-button>
+          <el-button plain @click="copyVisible = true">
+            {{ t('tenantList.headerCopyConfig') }}
+          </el-button>
+          <el-button type="primary" :icon="Plus" class="pretty-add-button" @click="openCreate">
+            {{ t('tenantList.headerCreate') }}
+          </el-button>
+        </div>
+      </div>
 
-    <SectionCard>
-      <!--
+      <div class="workspace-card__body">
+        <!--
         proto 布局:筛选卡 + 表格卡,无统计卡、无区块标题、无刷新按钮;
         表格卡右上「☰ 列」= ProTable 列设置(proto 未展示的 描述/创建人/创建时间 收进列设置,默认隐藏)
       -->
-      <ProTable
-        :data="page.items"
-        :loading="loading"
-        :error="loadError"
-        :on-retry="load"
-        :total="page.total"
-        :page="queryApplied.pageNo"
-        :page-size="queryApplied.pageSize"
-        :has-active-filters="hasActiveFilters"
-        :filtered-empty-text="t('tenantList.emptyFiltered')"
-        @reset="onReset"
-        column-config-id="tenants"
-        :column-defs="columnDefs"
-        @update:page="onPage"
-        @update:page-size="onPageSize"
-      >
-        <template #query>
-          <ListPageQueryBar
-            :filter-busy="filterBusy"
-            :show-refresh="false"
-            @search="onSearch"
-            @reset="onReset"
-          >
-            <el-form-item :label="t('tenantList.keywordLabelProto')">
-              <el-input
-                class="query-w-220"
-                v-model="queryDraft.keyword"
-                clearable
-                :placeholder="t('common.search')"
-              />
-            </el-form-item>
-            <el-form-item :label="t('tenantList.statusLabel')">
-              <div class="tenant-status-filter">
-                <StatusSegment
-                  :model-value="tenantStatusSegmentValue"
-                  :items="tenantStatusSegmentItems"
-                  :aria-label="t('tenantList.statusLabel')"
-                  @update:model-value="onTenantStatusModeChange"
+        <ProTable
+          :data="page.items"
+          :loading="loading"
+          :error="loadError"
+          :on-retry="load"
+          :total="page.total"
+          :page="queryApplied.pageNo"
+          :page-size="queryApplied.pageSize"
+          :has-active-filters="hasActiveFilters"
+          :filtered-empty-text="t('tenantList.emptyFiltered')"
+          @reset="onReset"
+          column-config-id="tenants"
+          :column-defs="columnDefs"
+          @update:page="onPage"
+          @update:page-size="onPageSize"
+        >
+          <template #query>
+            <ListPageQueryBar
+              :filter-busy="filterBusy"
+              :show-refresh="false"
+              @search="onSearch"
+              @reset="onReset"
+            >
+              <el-form-item :label="t('tenantList.keywordLabelProto')">
+                <el-input
+                  class="query-w-220"
+                  v-model="queryDraft.keyword"
+                  clearable
+                  :placeholder="t('common.search')"
                 />
-                <MetaSelect
-                  v-if="tenantAdvancedStatusOptions.length > 0"
-                  class="tenant-status-filter__advanced"
-                  v-model="tenantAdvancedStatus"
-                  :options="tenantAdvancedStatusOptions"
-                  :placeholder="t('tenantList.moreStatuses')"
-                />
-              </div>
-            </el-form-item>
-          </ListPageQueryBar>
-        </template>
+              </el-form-item>
+            </ListPageQueryBar>
+          </template>
 
-        <!-- 引导式空状态:仅"无筛选 + 零数据"时显示 CTA(ProTable 已按 hasActiveFilters 门禁) -->
-        <template #empty>
-          <EmptyState :description="t('tenantList.emptyDescription')" :image-size="80">
-            <template v-if="canManageTenants" #action>
-              <el-button type="primary" :icon="Plus" @click="openCreate">
-                {{ t('tenantList.headerCreate') }}
-              </el-button>
-              <el-button plain @click="batchVisible = true">
-                {{ t('tenantList.headerBatch') }}
-              </el-button>
-            </template>
-          </EmptyState>
-        </template>
+          <!-- 引导式空状态:仅"无筛选 + 零数据"时显示 CTA(ProTable 已按 hasActiveFilters 门禁) -->
+          <template #empty>
+            <EmptyState :description="t('tenantList.emptyDescription')" :image-size="80">
+              <template v-if="canManageTenants" #action>
+                <el-button type="primary" :icon="Plus" @click="openCreate">
+                  {{ t('tenantList.headerCreate') }}
+                </el-button>
+                <el-button plain @click="batchVisible = true">
+                  {{ t('tenantList.headerBatch') }}
+                </el-button>
+              </template>
+            </EmptyState>
+          </template>
 
-        <!--
+          <!--
           列结构照设计 proto-nav-租户实例.html:勾选 → TENANT(mono 主色,点击即切换)→ 名称 →
           状态 pill → 操作(右对齐)。作业数/Worker/分片 三列 BE 未暴露统计,不编造;
           描述/创建人/创建时间 为实现侧多出的列,收进列设置且默认隐藏。
         -->
-        <template #default="{ isColVisible }">
-          <el-table-column type="selection" width="38" />
-          <el-table-column
-            prop="tenantId"
-            :label="t('common.tenantId')"
-            width="140"
-            show-overflow-tooltip
-          >
-            <template #default="{ row }">
-              <CopyableText :text="String(row.tenantId ?? '')" :copyable="false">
-                <span
-                  class="tl-code"
-                  :class="{ 'is-current': row.tenantId === tenant.tenantId }"
-                  @click="switchToTenant(row as Tenant)"
-                >
-                  {{ row.tenantId }}
-                </span>
-              </CopyableText>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('tenantName')"
-            prop="tenantName"
-            :label="t('tenantList.colName')"
-            min-width="180"
-            show-overflow-tooltip
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.tenantName" :text="String(row.tenantName)" />
-              <span v-else class="cell-empty">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('description')"
-            prop="description"
-            :label="t('tenantList.colDescription')"
-            min-width="240"
-            show-overflow-tooltip
-          >
-            <template #default="{ row }">
-              <CopyableText
-                v-if="row.description"
-                :text="String(row.description)"
-                :copyable="false"
-              />
-              <span v-else class="cell-empty">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('createdBy')"
-            prop="createdBy"
-            :label="t('tenantList.colCreatedBy')"
-            width="120"
-            show-overflow-tooltip
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.createdBy" :text="String(row.createdBy)" :copyable="false" />
-              <span v-else class="cell-empty">—</span>
-            </template>
-          </el-table-column>
-          <DatetimeColumn
-            v-if="isColVisible('createdAt')"
-            prop="createdAt"
-            :label="t('tenantList.colCreatedAt')"
-            width="180"
-          />
-          <el-table-column :label="t('tenantList.statusLabel')" width="100">
-            <template #default="{ row }">
-              <StatusTag :value="String(row.status ?? '')" category="tenant" />
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('allowSharedWorkerFallback')"
-            :label="t('tenantList.colSharedWorkerFallback')"
-            width="130"
-          >
-            <template #default="{ row }">
-              <el-tag
-                size="small"
-                effect="plain"
-                :type="row.allowSharedWorkerFallback === false ? 'warning' : 'info'"
-              >
-                {{
-                  row.allowSharedWorkerFallback === false
-                    ? t('tenantList.sharedWorkerFallbackOff')
-                    : t('tenantList.sharedWorkerFallbackOn')
-                }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('tenantList.colActions')" width="200" align="right">
-            <template #default="{ row }">
-              <div class="table-actions tenant-row-actions">
+          <template #default="{ isColVisible }">
+            <el-table-column type="selection" width="38" />
+            <el-table-column prop="tenantId" :label="t('common.tenantId')" min-width="190">
+              <template #default="{ row }">
+                <CopyableText :text="String(row.tenantId ?? '')" :copyable="false">
+                  <button
+                    type="button"
+                    class="tl-code"
+                    :class="{ 'is-current': row.tenantId === tenant.tenantId }"
+                    :disabled="row.tenantId === tenant.tenantId"
+                    @click="switchToTenant(row as Tenant)"
+                  >
+                    {{ row.tenantId }}
+                  </button>
+                </CopyableText>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('tenantName')"
+              prop="tenantName"
+              :label="t('tenantList.colName')"
+              min-width="180"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.tenantName" :text="String(row.tenantName)" />
+                <span v-else class="cell-empty">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('description')"
+              prop="description"
+              :label="t('tenantList.colDescription')"
+              min-width="240"
+            >
+              <template #default="{ row }">
+                <CopyableText
+                  v-if="row.description"
+                  :text="String(row.description)"
+                  :copyable="false"
+                />
+                <span v-else class="cell-empty">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('createdBy')"
+              prop="createdBy"
+              :label="t('tenantList.colCreatedBy')"
+              width="120"
+            >
+              <template #default="{ row }">
+                <CopyableText
+                  v-if="row.createdBy"
+                  :text="String(row.createdBy)"
+                  :copyable="false"
+                />
+                <span v-else class="cell-empty">—</span>
+              </template>
+            </el-table-column>
+            <DatetimeColumn
+              v-if="isColVisible('createdAt')"
+              prop="createdAt"
+              :label="t('tenantList.colCreatedAt')"
+              width="180"
+            />
+            <el-table-column :label="t('tenantList.statusLabel')" width="100">
+              <template #default="{ row }">
+                <StatusTag :value="String(row.status ?? '')" category="tenant" />
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('allowSharedWorkerFallback')"
+              :label="t('tenantList.colSharedWorkerFallback')"
+              width="130"
+            >
+              <template #default="{ row }">
                 <el-tag
-                  v-if="row.tenantId === tenant.tenantId"
-                  type="success"
                   size="small"
                   effect="plain"
-                  class="current-tag"
+                  :type="row.allowSharedWorkerFallback === false ? 'warning' : 'info'"
                 >
-                  {{ t('tenantList.currentTag') }}
+                  {{
+                    row.allowSharedWorkerFallback === false
+                      ? t('tenantList.sharedWorkerFallbackOff')
+                      : t('tenantList.sharedWorkerFallbackOn')
+                  }}
                 </el-tag>
-                <!-- 设计操作列:1 个外露文字操作 + ⋯ 收纳其余(proto: 配置 + ⋯) -->
-                <RowActions :actions="rowActions(row as Tenant)" :inline-limit="1" />
-              </div>
-            </template>
-          </el-table-column>
-        </template>
-      </ProTable>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('tenantList.colActions')" width="264" align="right">
+              <template #default="{ row }">
+                <div class="table-actions tenant-row-actions">
+                  <el-tag
+                    v-if="row.tenantId === tenant.tenantId"
+                    type="success"
+                    size="small"
+                    effect="plain"
+                    class="current-tag"
+                  >
+                    {{ t('tenantList.currentTag') }}
+                  </el-tag>
+                  <!-- 统一遵循 RowActions 折叠规则：当前租户 3 个操作平铺，非当前租户 4 个操作直显 2 项并折叠其余 -->
+                  <RowActions :actions="rowActions(row as Tenant)" />
+                </div>
+              </template>
+            </el-table-column>
+          </template>
+        </ProTable>
+      </div>
     </SectionCard>
 
     <TenantFormDialog v-model="formVisible" :initial="formInitial" @saved="onTenantSaved" />
@@ -224,7 +218,7 @@
     <el-dialog
       v-model="resultVisible"
       :title="t('tenantList.resultDialogTitle')"
-      width="min(640px, calc(100vw - 32px))"
+      width="var(--dialog-w-md)"
     >
       <JsonPreview class="result-json" :data="resultJson" />
       <template #footer>
@@ -261,7 +255,6 @@
   import { useListLoadState } from '@/composables/useListLoadState'
   import { canManageTenants as hasTenantAdminAccess } from '@/utils/tenantAccess'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
@@ -316,6 +309,7 @@
       queryDraft.status === 'ACTIVE' || queryDraft.status === 'SUSPENDED' ? '' : queryDraft.status,
     set: (value) => {
       queryDraft.status = typeof value === 'string' ? (value as TenantStatus) : ''
+      void onSearch()
     },
   })
   const tenantStatusSegmentItems = computed<StatusSegmentItem[]>(() => [
@@ -338,6 +332,7 @@
 
   function onTenantStatusModeChange(value: string) {
     queryDraft.status = value === 'ACTIVE' || value === 'SUSPENDED' ? value : ''
+    void onSearch()
   }
 
   const canManageTenants = computed(() => hasTenantAdminAccess(auth.userInfo?.permissions ?? []))
@@ -448,8 +443,7 @@
       acts.push({
         key: 'init',
         label: t('tenantList.actionInitConfig'),
-        // 加 divided 在"更多"菜单里和上面 edit 视觉分隔;init 是中风险动作,
-        // 不放外露,通过 inlineLimit=2 让它进 more
+        // 非当前租户（4 个操作）时归入“更多”菜单并与编辑分隔；当前租户（3 个操作）按全局规则平铺展示
         divided: true,
         onClick: () => openInitConfig(row),
       })
@@ -594,6 +588,12 @@
 
   /* TENANT 列:mono 主色可点(dump: 12px / accent / IBM Plex Mono / pointer);当前租户不可再切 */
   .tl-code {
+    display: inline-block;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
     font-size: 12px;
     color: var(--color-primary);
     font-family: var(--font-mono);
@@ -601,13 +601,20 @@
     overflow: hidden;
     text-overflow: ellipsis;
     cursor: pointer;
+    border-radius: var(--radius-xs);
   }
 
-  .tl-code:hover {
+  .tl-code:hover:not(:disabled) {
     text-decoration: underline;
   }
 
-  .tl-code.is-current {
+  .tl-code:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .tl-code.is-current,
+  .tl-code:disabled {
     cursor: default;
     text-decoration: none;
   }

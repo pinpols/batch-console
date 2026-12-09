@@ -200,7 +200,7 @@
           />
         </el-form-item>
       </ListPageQueryBar>
-      <el-table :data="filteredJobs" stripe border class="console-table">
+      <el-table :data="filteredJobs" stripe border size="small" class="console-table">
         <template #empty>
           <ListEmptyState
             v-if="jobKeyword.trim()"
@@ -326,7 +326,7 @@
           <template v-else> · {{ timelineLabel(event.kind) }}</template>
         </el-timeline-item>
       </el-timeline>
-      <el-table :data="filteredOccurrences" stripe border class="console-table">
+      <el-table :data="filteredOccurrences" stripe border size="small" class="console-table">
         <template #empty>
           <EmptyState
             variant="empty"
@@ -474,11 +474,14 @@
       </el-form>
     </FormDialog>
 
-    <el-dialog
-      v-model="occurrenceCatchUpVisible"
+    <FormDialog
+      v-model:visible="occurrenceCatchUpVisible"
       :title="t('batchDayWindow.occurrenceCatchUpTitle')"
-      width="min(520px, calc(100vw - 32px))"
-      :close-on-click-modal="false"
+      size="sm"
+      :saving="occurrenceCatchUpLoading"
+      :submit-disabled="writesFrozen || !occurrenceCatchUpReason.trim()"
+      :submit-text="t('batchDayWindow.occurrenceCatchUpConfirm')"
+      @submit="submitOccurrenceCatchUp"
     >
       <el-form label-position="top">
         <el-form-item :label="t('batchDayWindow.colWorkflow')">
@@ -500,18 +503,7 @@
           />
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="occurrenceCatchUpVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button
-          type="primary"
-          :loading="occurrenceCatchUpLoading"
-          :disabled="writesFrozen || !occurrenceCatchUpReason.trim()"
-          @click="submitOccurrenceCatchUp"
-        >
-          {{ t('batchDayWindow.occurrenceCatchUpConfirm') }}
-        </el-button>
-      </template>
-    </el-dialog>
+    </FormDialog>
     <BatchDayGovernanceDrawer
       v-if="canReadGovernance"
       v-model="governanceVisible"

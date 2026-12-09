@@ -31,22 +31,91 @@ export interface CommandSubEntry {
 }
 
 export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
-  // ── 调度快照 (/scheduler/snapshot) ──
+  // ── 控制面板 (/ops/summary) ──
   {
-    id: 'snapshot-queues',
-    parentPath: '/scheduler/snapshot',
-    to: '/scheduler/snapshot?tab=queues',
-    titleKey: 'schedulerSnapshot.kpiQueues',
-    breadcrumbKeys: ['page.schedulerSnapshot.title'],
-    keywords: ['queue', 'queues', '队列', '并发', '突发', 'burst'],
+    id: 'ops-summary-daily',
+    parentPath: '/ops/summary',
+    to: '/ops/summary?tab=daily',
+    titleKey: 'opsSummary.tabDaily',
+    breadcrumbKeys: ['page.opsSummary.title'],
+    keywords: ['today', 'daily', 'timeline', '今日运行', '计划与执行', '运行时间线'],
   },
+  {
+    id: 'ops-summary-attention',
+    parentPath: '/ops/summary',
+    to: '/ops/summary?tab=attention',
+    titleKey: 'opsSummary.tabAttention',
+    breadcrumbKeys: ['page.opsSummary.title'],
+    keywords: ['attention', 'todo', 'task', '我的待办', '待办', '异常提醒'],
+  },
+  {
+    id: 'ops-summary-trend',
+    parentPath: '/ops/summary',
+    to: '/ops/summary?tab=trend',
+    titleKey: 'opsSummary.tabTrend',
+    breadcrumbKeys: ['page.opsSummary.title'],
+    keywords: ['trend', 'chart', '运行趋势', '趋势'],
+  },
+  {
+    id: 'ops-summary-dist',
+    parentPath: '/ops/summary',
+    to: '/ops/summary?tab=dist',
+    titleKey: 'opsSummary.tabDist',
+    breadcrumbKeys: ['page.opsSummary.title'],
+    keywords: ['distribution', 'status', '状态分布', '分布'],
+  },
+  {
+    id: 'ops-summary-extra',
+    parentPath: '/ops/summary',
+    to: '/ops/summary?tab=extra',
+    titleKey: 'opsSummary.tabExtra',
+    breadcrumbKeys: ['page.opsSummary.title'],
+    keywords: ['sla', 'usage', 'SLA 与用量', '达标率'],
+  },
+  {
+    id: 'ops-summary-onboarding',
+    parentPath: '/ops/summary',
+    to: '/ops/summary?onboarding=1',
+    titleKey: 'opsSummary.tabOnboarding',
+    breadcrumbKeys: ['page.opsSummary.title'],
+    keywords: ['onboarding', 'guide', '快速开始', '引导'],
+    showInSidebar: false,
+  },
+
+  // ── 报表中心 (/reports) ──
+  {
+    id: 'reports-trend',
+    parentPath: '/reports',
+    to: '/reports?tab=trend',
+    titleKey: 'reportExportHub.tabTrend',
+    breadcrumbKeys: ['page.reports.title'],
+    keywords: ['report', 'trend', 'sla', '趋势分析', '近7日'],
+  },
+  {
+    id: 'reports-exports',
+    parentPath: '/reports',
+    to: '/reports?tab=exports',
+    titleKey: 'reportExportHub.tabExports',
+    breadcrumbKeys: ['page.reports.title'],
+    keywords: ['report', 'export', 'excel', 'xlsx', '导出中心', '报表导出'],
+  },
+
+  // ── 调度快照 (/scheduler/snapshot) ──
   {
     id: 'snapshot-policies',
     parentPath: '/scheduler/snapshot',
     to: '/scheduler/snapshot?tab=policies',
     titleKey: 'schedulerSnapshot.kpiPolicies',
     breadcrumbKeys: ['page.schedulerSnapshot.title'],
-    keywords: ['policy', 'policies', '策略', '配额', 'fairshare'],
+    keywords: ['policy', 'policies', '策略', '配额策略', 'fairshare'],
+  },
+  {
+    id: 'snapshot-queues',
+    parentPath: '/scheduler/snapshot',
+    to: '/scheduler/snapshot?tab=queues',
+    titleKey: 'schedulerSnapshot.kpiQueues',
+    breadcrumbKeys: ['page.schedulerSnapshot.title'],
+    keywords: ['queue', 'queues', '队列', '资源队列', '并发', '突发', 'burst'],
   },
   {
     id: 'snapshot-workers',
@@ -54,7 +123,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/scheduler/snapshot?tab=workers',
     titleKey: 'schedulerSnapshot.kpiWorkers',
     breadcrumbKeys: ['page.schedulerSnapshot.title'],
-    keywords: ['worker', 'workers', '节点', '执行器', '负载', '心跳'],
+    keywords: ['worker', 'workers', '节点', 'Worker 节点', '执行器', '负载', '心跳'],
   },
   {
     id: 'snapshot-history',
@@ -65,6 +134,15 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     keywords: ['history', '历史', '采样', '快照历史'],
   },
   {
+    id: 'snapshot-waits',
+    parentPath: '/scheduler/snapshot',
+    authorities: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN],
+    to: '/scheduler/snapshot?tab=waits',
+    titleKey: 'dependencyWaits.title',
+    breadcrumbKeys: ['page.schedulerSnapshot.title'],
+    keywords: ['wait', 'dependency', '依赖等待', '阻塞'],
+  },
+  {
     id: 'snapshot-waits-graph',
     parentPath: '/scheduler/snapshot',
     authorities: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN],
@@ -72,6 +150,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     titleKey: 'dependencyWaits.graph.title',
     breadcrumbKeys: ['page.schedulerSnapshot.title', 'dependencyWaits.title'],
     keywords: ['wait', 'dependency', 'graph', 'topology', '依赖等待', '等待关系图', '拓扑', '阻塞'],
+    showInSidebar: false,
   },
   {
     id: 'snapshot-waits-calendar',
@@ -104,7 +183,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     showInSidebar: false,
   },
 
-  // ── 通知与投递 (/system/notifications) ──
+  // ── 通知投递 (/system/notifications) ──
   {
     id: 'notify-channels',
     parentPath: '/system/notifications',
@@ -345,14 +424,14 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     keywords: ['freshness', 'stale', 'asset', '资产新鲜度', '新鲜度策略'],
   },
 
-  // ── 使用统计与容量画像 (/observability/usage) ──
+  // ── 用量与容量 (/observability/usage) ──
   {
     id: 'usage-summary-tab',
     parentPath: '/observability/usage',
     to: '/observability/usage?tab=usage',
-    titleKey: 'page.observabilityUsage.title',
+    titleKey: 'usageAnalyticsCenter.tabUsage',
     breadcrumbKeys: ['page.observabilityUsage.title'],
-    keywords: ['usage', 'analytics', '使用统计', '采用趋势'],
+    keywords: ['usage', 'analytics', '使用统计', '用量与容量', '采用趋势'],
   },
   {
     id: 'usage-capacity-tab',
@@ -364,20 +443,28 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     keywords: ['capacity', 'p95', 'throughput', '容量画像', '吞吐', '耗时'],
   },
 
-  // ── 批次日与窗口 (/scheduler/batch-days) ──
+  // ── 批次日管理 (/scheduler/batch-days) ──
   {
-    id: 'batch-days-overview',
+    id: 'batch-days-calendar',
     parentPath: '/scheduler/batch-days',
-    to: '/scheduler/batch-days',
-    titleKey: 'page.schedulerBatchDays.title',
-    breadcrumbKeys: ['nav.group.scheduling'],
-    keywords: ['batch', 'day', 'calendar', '批次日', '批次日与窗口', '日历视图'],
+    to: '/scheduler/batch-days?tab=calendar',
+    titleKey: 'batchDayList.viewCalendar',
+    breadcrumbKeys: ['page.schedulerBatchDays.title'],
+    keywords: ['batch', 'day', 'calendar', '批次日', '批次日管理', '日历视图'],
+  },
+  {
+    id: 'batch-days-table',
+    parentPath: '/scheduler/batch-days',
+    to: '/scheduler/batch-days?tab=table',
+    titleKey: 'batchDayList.viewTable',
+    breadcrumbKeys: ['page.schedulerBatchDays.title'],
+    keywords: ['batch', 'day', 'table', '批次日', '明细表格'],
   },
   {
     id: 'batch-days-replay',
     parentPath: '/scheduler/batch-days',
     accessPath: '/ops/batch-day-replay',
-    to: '/ops/batch-day-replay',
+    to: '/scheduler/batch-days?tab=replay',
     titleKey: 'batchDayList.replayAction',
     breadcrumbKeys: ['page.schedulerBatchDays.title'],
     keywords: ['replay', 'backfill', '重放', '历史批次重放', '批次日重放', '补跑'],
@@ -387,7 +474,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     parentPath: '/scheduler/batch-days',
     accessPath: '/ops/batch-day-replay',
     to: '/ops/batch-day-replay?tab=operations',
-    titleKey: 'batchDayReplay.operationsHeader',
+    titleKey: 'batchDayReplay.tabOperations',
     breadcrumbKeys: ['page.schedulerBatchDays.title', 'page.opsBatchDayReplay.title'],
     keywords: ['replay', 'range', '区间重放', '日期区间重放'],
     showInSidebar: false,
@@ -397,20 +484,20 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     parentPath: '/scheduler/batch-days',
     accessPath: '/ops/batch-day-replay',
     to: '/ops/batch-day-replay?tab=versions',
-    titleKey: 'batchDayReplay.resultGovernanceTitle',
+    titleKey: 'batchDayReplay.tabVersions',
     breadcrumbKeys: ['page.schedulerBatchDays.title', 'page.opsBatchDayReplay.title'],
     keywords: ['version', 'result', 'promote', '结果版本', '结果版本治理'],
     showInSidebar: false,
   },
 
-  // ── 业务日历 / 资源队列 / 批次窗口三联工作区（侧栏母入口为 /governance/calendars） ──
+  // ── 队列与日历三联工作区（侧栏母入口为 /governance/calendars） ──
   {
     id: 'governance-queues-tab',
     parentPath: '/governance/calendars',
     accessPath: '/governance/queues',
     to: '/governance/queues',
     titleKey: 'queueConfig.tabQueues',
-    breadcrumbKeys: ['page.governanceCalendars.title'],
+    breadcrumbKeys: ['nav.menuSchedulingRules'],
     keywords: ['queue', 'fairshare', '队列配置', '并发上限', '资源队列'],
   },
   {
@@ -419,7 +506,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     accessPath: '/governance/windows',
     to: '/governance/windows',
     titleKey: 'queueConfig.tabWindows',
-    breadcrumbKeys: ['page.governanceCalendars.title'],
+    breadcrumbKeys: ['nav.menuSchedulingRules'],
     keywords: ['window', 'time', '执行窗口', '批次窗口', '跨天'],
   },
   {
@@ -428,8 +515,26 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     accessPath: '/governance/calendars',
     to: '/governance/calendars',
     titleKey: 'queueConfig.tabCalendars',
-    breadcrumbKeys: ['page.governanceCalendars.title'],
+    breadcrumbKeys: ['nav.menuSchedulingRules'],
     keywords: ['calendar', 'holiday', '业务日历', '节假日'],
+  },
+
+  // ── Outbox (/observability/outbox) ──
+  {
+    id: 'outbox-retry-tab',
+    parentPath: '/observability/outbox',
+    to: '/observability/outbox?tab=retry',
+    titleKey: 'observability.outboxTabRetry',
+    breadcrumbKeys: ['page.observabilityOutbox.title'],
+    keywords: ['outbox', 'retry', 'republish', '重试记录', '重投'],
+  },
+  {
+    id: 'outbox-delivery-tab',
+    parentPath: '/observability/outbox',
+    to: '/observability/outbox?tab=delivery',
+    titleKey: 'observability.outboxTabDelivery',
+    breadcrumbKeys: ['page.observabilityOutbox.title'],
+    keywords: ['outbox', 'delivery', 'topic', '投递记录', '发送记录'],
   },
 
   // ── 审批中心 (/approvals) ──

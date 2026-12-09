@@ -12,7 +12,7 @@ test.describe('Webhook CRUD', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知与投递')
+    await expectPageTitle(page, '通知投递')
     await page.getByRole('tab', { name: 'Webhook' }).click()
     await expect(page.getByRole('tab', { name: 'Webhook' })).toHaveClass(/is-active/)
   })
@@ -43,8 +43,7 @@ test.describe('Webhook CRUD', () => {
     await expect(row).toHaveCount(1)
 
     // —— 删除清理 ——
-    await row.locator('.row-actions__more').click()
-    await page.getByRole('menuitem', { name: /删除/ }).click()
+    await row.getByRole('button', { name: /删除/ }).click()
     await expect(page.locator('.el-message-box')).toBeVisible()
     await page
       .locator('.el-message-box')

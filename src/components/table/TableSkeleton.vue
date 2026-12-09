@@ -38,6 +38,7 @@
 <style scoped>
   .table-skeleton {
     border: 1px solid var(--color-border-light);
+    min-height: clamp(360px, calc(100dvh - 235px), 475px);
     /* 120ms 防闪烁延迟：局域网/缓存接口直接出真实表格，慢接口再平滑显出骨架 */
     animation: table-skel-delay-in 0.16s ease 0.12s both;
   }

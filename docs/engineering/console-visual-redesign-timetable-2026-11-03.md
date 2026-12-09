@@ -237,6 +237,24 @@
 - 深色主题抽查：批次日回放提交、登录账户、资源队列、配额、作业编辑五个表单截图核对，分节标题、分隔线、两列对齐与浅色一致。
 - 验证：全量 Vitest 379 文件 / 2262 项、类型检查、i18n 通过。
 
+### 首页页签收敛与优先级落点调整（2026-12-10）
+
+- 背景：第一期将“业务日时刻轨道”与“需要你处理”直接常驻在原 6 页签上方，导致两块常驻区占去约半屏高度、压缩下方所有分析页签；同时时刻轨道与“今日进度”割裂、“需要你处理”与默认“卡片指标”同屏重复。
+- 调整：
+  1. **顶栏合一**：页签栏上提至 `.workspace-card__bar-left`，与右侧相关页面、刷新、打印同行呈现，消除页签上方的常驻占位区。
+  2. **6 页签按业务语义收敛并消除重复**：`我的待办`（合并原“需要你处理”与“卡片指标”，按「待办事项」3 列重点卡 + 「运行状态与正常项」安静基线卡严格互补展示全部 11 项实时指标，每项只出现一次；旧 URL `?tab=kpis` 兼容映射至此）、`今日运行`（`BusinessDayTimetable` + `TenantDailyProgress` 合并并共享同一业务日期选择器）、`趋势`、`分布`、`SLA 与用量`（原扩展面板，统一进面板区）、`快速开始`。
+  3. **异常类目角标**：`我的待办` 页签复用 `.pill-tab-count` 并新增语义修饰色（`--danger` / `--warning`），按异常类目数（`0–9`）计数避免被单类千条告警撑成 `99+`，全 0 时隐藏，并在全站 `app.css` 补齐 `.sr-only` 工具类以保留屏幕阅读器严重度说明。
+  4. **按优先级一次性自动落点**：首屏仅依既有 `getOpsSummary` 判定（零额外请求与二次闪跳）——P0 尊重显式 URL `?tab=`（及 `?onboarding=1` 进入快速开始）；P1 存在 `danger` 级异常或待审批时落 `我的待办`；P2 常规态（含仅有低优警示积压）落 `今日运行`；用户手动切页签后同步 `?tab=` 并锁定，刷新或后续数据变化只更新角标、不强行拉回；未手动锁定时切换租户按新租户状态重判。
+- 刷新对齐：`今日运行` 顶部刷新同步刷新时刻轨道、计划进度与待处理汇总，保证页签角标最新。
+
+### 运行 DAG 与设计器视觉统一（2026-12-10）
+
+- 现状：`WorkflowExecutionPanel` 原先使用 Mermaid 静态 SVG（`WorkflowMiniDag`），所有节点均呈扁平绿块，连线堆叠绿色文字框，与基于 Vue Flow 的工作流设计器（`DagCanvas`）视觉割裂。
+- 改造：
+  1. 抽取共享连线语义单源 [workflowDagVisual.ts](../../src/constants/workflowDagVisual.ts)，设计器 `edgePresentation.ts` 与运行图共用同一套 `SUCCESS / FAILURE / CONDITION / ALWAYS` 色板与虚实线型。
+  2. 新增基于 Vue Flow + dagre 的运行态画布 [WorkflowExecutionFlowDag.vue](../../src/components/workflow/WorkflowExecutionFlowDag.vue)（搭配 `ExecutionFlowNode.vue`、`ExecutionFlowEdge.vue`、`executionFlowLayout.ts`），复用设计器的 `START/END` 胶囊、`JOB` 圆角卡、`GATEWAY` 琥珀分叉卡、点阵背景、平滑折线与多线分槽、左下角可折叠图例（连线类型 + 节点状态）及右下角悬浮缩放/适配/LR↔TB 方向停靠条，且不在连线上堆叠文字框；保留 `.mini-dag__graph .node` 及状态类与键盘交互以兼容既有实测 E2E 选择器。
+  3. 仅在拓扑或方向变化时执行自动 `fitView`，SSE 实时状态更新不打断平移缩放；并在 `WorkflowExecutionPanel` 顶栏新增“收起画布 / 展开画布”开关。
+
 ### 需要用户确认的决定
 
 1. PR #361 是否先合并作为基线，后续批次再从 `main` 开新分支。

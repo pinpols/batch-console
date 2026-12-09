@@ -3,6 +3,10 @@
     v-loading="props.loading"
     :data="props.waits"
     row-key="requestId"
+    stripe
+    border
+    size="small"
+    class="console-table"
     :aria-label="t('dependencyWaits.jobTab')"
   >
     <template #empty>

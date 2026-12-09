@@ -7,13 +7,28 @@
     hideDuplicateTitle 模式下:全局顶栏已经显示标题,本组件只剩描述 / 操作按钮。
     去掉 .app-surface(卡片阴影)+ 缩小内边距,避免"卡片套卡片"的视觉层叠。
   -->
-  <section v-else-if="!teleportToHub" class="page-header">
-    <div class="page-header__left">
-      <div>
+  <section
+    v-else-if="shouldRenderHeader"
+    class="page-header"
+    :class="{
+      'page-header--compact': compact,
+      'page-header--actions-only': hideDuplicateTitle,
+    }"
+  >
+    <div class="page-header__left" :class="{ 'sr-only': hideDuplicateTitle }">
+      <div class="page-header__title-row">
         <h1 class="title">{{ displayTitle }}</h1>
-        <p v-if="shouldShowDescription" class="description" :title="displayDescription">
-          {{ displayDescription }}
-        </p>
+        <el-tooltip
+          v-if="shouldShowDescription && !hideDuplicateTitle"
+          :content="displayDescription"
+          placement="right"
+          :show-after="120"
+        >
+          <button type="button" class="page-header__info" :aria-label="displayDescription">
+            <Info :size="14" aria-hidden="true" />
+            <span class="sr-only">{{ displayDescription }}</span>
+          </button>
+        </el-tooltip>
       </div>
     </div>
     <div v-if="$slots.actions || showBackButton || showForwardButton" class="actions">
@@ -47,10 +62,10 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, inject, ref, watch } from 'vue'
+  import { computed, inject, ref, useSlots, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
-  import { ArrowLeft, ArrowRight } from '@lucide/vue'
+  import { ArrowLeft, ArrowRight, Info } from '@lucide/vue'
   import { pageTitleKey } from '@/constants/pageMeta'
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from './pageHeaderHubContext'
 
@@ -87,6 +102,7 @@
     },
   )
 
+  const slots = useSlots()
   const hubActionsTarget = inject(PAGE_HEADER_HUB_ACTIONS_KEY, null)
   const teleportToHub = computed(() => !props.hubHost && hubActionsTarget != null)
 
@@ -118,8 +134,13 @@
   const hideDuplicateTitle = computed(() => {
     if (props.showTitle != null) return !props.showTitle
     if (props.backTo) return false
+    const explicit = props.title?.trim()
     const routeTitle = typeof route.meta.title === 'string' ? route.meta.title.trim() : ''
-    return routeTitle !== '' && routeTitle === displayTitle.value.trim()
+    const i18nTitle = i18nByPathKey('title').trim()
+    if (!explicit) return routeTitle !== '' || i18nTitle !== ''
+    return (
+      (routeTitle !== '' && explicit === routeTitle) || (i18nTitle !== '' && explicit === i18nTitle)
+    )
   })
 
   const shouldShowDescription = computed(() => {
@@ -165,6 +186,14 @@
   )
   const forwardDisabled = computed(() => !historyForwardPath.value)
 
+  // 当全局顶栏已展示相同页面标题且本页无操作按钮与返回导航时，整行归零，消灭空白灰带
+  const shouldRenderHeader = computed(() => {
+    if (teleportToHub.value) return false
+    const hasActions = Boolean(slots.actions) || showBackButton.value || showForwardButton.value
+    if (!hasActions && hideDuplicateTitle.value) return false
+    return true
+  })
+
   function goBack() {
     if (props.backTo) {
       void router.push(props.backTo)
@@ -179,33 +208,78 @@
 </script>
 
 <style scoped>
-  /* 还原设计:页面以大标题 H1 领起 + 灰副标题,右侧操作;透明无卡片。 */
+  /* 方案 B：全桌面统一单行紧凑页头，页面说明收纳至标题旁 ⓘ 悬停提示，释放首屏纵向空间 */
   .page-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-md);
     min-width: 0;
-    padding: 10px 0 2px;
+    min-height: 32px;
+    padding: 0;
     margin-bottom: 0;
     background: transparent;
   }
 
-  .title {
-    margin: 0;
-    font-size: var(--font-size-2xl);
-    font-weight: 600;
-    line-height: var(--line-height-tight);
-    letter-spacing: -0.01em;
-    color: var(--color-text-primary);
+  .page-header--actions-only {
+    justify-content: flex-end;
   }
 
-  .description {
-    margin: 6px 0 0;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-md);
-    font-weight: 400;
-    line-height: 1.5;
+  .page-header__title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--color-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .page-header__info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .page-header__info:hover,
+  .page-header__info:focus-visible {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    outline: none;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .page-header__left {
@@ -214,10 +288,6 @@
     gap: 8px;
     min-width: 0;
     flex: 1 1 auto;
-  }
-
-  .page-header__left > div {
-    min-width: 0;
   }
 
   .nav-arrows {
@@ -294,36 +364,10 @@
     max-width: 100%;
   }
 
-  @media (min-width: 960px) and (max-height: 900px) {
-    .page-header {
-      align-items: center;
-      padding: 2px 0 0;
-    }
-
-    .page-header__left > div {
-      display: flex;
-      align-items: baseline;
-      gap: 12px;
-      max-width: 100%;
-    }
-
-    .title {
-      flex-shrink: 0;
-    }
-
-    .description {
-      margin: 0;
-      font-size: var(--font-size-xs);
-      color: var(--color-text-tertiary);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-  }
-
   @media (max-width: 720px) {
     .page-header {
       flex-direction: column;
+      align-items: flex-start;
       gap: 8px;
     }
 
@@ -333,12 +377,9 @@
     }
 
     .title {
-      font-size: 18px;
+      font-size: 17px;
+      white-space: normal;
       overflow-wrap: anywhere;
-    }
-
-    .description {
-      font-size: 13px;
     }
 
     .actions {

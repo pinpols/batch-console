@@ -1,296 +1,329 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <el-button :icon="Refresh" :loading="loadingEvidence || loadingReadiness" @click="reload">
-          {{ t('lineageEvidence.refresh') }}
-        </el-button>
-      </template>
-    </PageHeader>
-
-    <el-tabs v-model="activeTab" class="pill-tabs">
-      <el-tab-pane :label="t('lineageEvidence.tabEvidence')" name="evidence">
-        <ListPageQueryBar
-          :filter-busy="loadingEvidence"
-          :refresh-busy="loadingEvidence"
-          :disabled="loadingEvidence"
-          @search="loadEvidence"
-          @reset="resetEvidence"
-          @refresh="loadEvidence"
-        >
-          <el-form-item :label="t('lineageEvidence.queryMode')">
-            <el-segmented v-model="evidenceMode" :options="evidenceModeOptions" />
-          </el-form-item>
-          <el-form-item
-            v-if="evidenceMode === 'businessKey'"
-            :label="t('lineageEvidence.businessKeyLabel')"
-          >
-            <el-input
-              v-model="businessKey"
-              class="query-w-320"
-              clearable
-              :placeholder="t('lineageEvidence.businessKeyPlaceholder')"
-            />
-          </el-form-item>
-          <el-form-item v-else :label="t('lineageEvidence.resultVersionIdLabel')">
-            <el-input-number v-model="resultVersionId" :min="1" controls-position="right" />
-          </el-form-item>
-        </ListPageQueryBar>
-
-        <div v-if="evidence" class="evidence-grid">
-          <MetricCard
-            class="evidence-scope"
-            :label="t('lineageEvidence.metricScope')"
-            :value="coverageScopeLabel(evidence.coverage?.scope)"
-            :description="t('lineageEvidence.metricScopeDesc')"
-          />
-          <MetricCard
-            :label="t('lineageEvidence.metricPipelines')"
-            :value="String(evidence.coverage?.pipelineInstanceCount ?? 0)"
-            :description="t('lineageEvidence.metricPipelinesDesc')"
-          />
-          <MetricCard
-            :label="t('lineageEvidence.metricFiles')"
-            :value="String(evidence.coverage?.fileRecordCount ?? 0)"
-            :description="t('lineageEvidence.metricFilesDesc')"
-          />
-          <MetricCard
-            :label="t('lineageEvidence.metricDispatches')"
-            :value="String(evidence.coverage?.dispatchRecordCount ?? 0)"
-            :description="t('lineageEvidence.metricDispatchesDesc')"
-          />
-        </div>
-
-        <section v-if="evidence" class="lineage-section" aria-labelledby="lineage-summary-title">
-          <h2 id="lineage-summary-title" class="lineage-section__header">
-            {{ t('lineageEvidence.summaryTitle') }}
-          </h2>
-          <p class="lineage-summary__hint">{{ t('lineageEvidence.summaryHint') }}</p>
-          <div class="lineage-summary">
-            <article class="lineage-summary__card">
-              <h3>{{ t('lineageEvidence.resultVersionTitle') }}</h3>
-              <p>{{ t('lineageEvidence.recordId') }}: {{ evidence.resultVersion.id ?? '—' }}</p>
-              <p>
-                {{ t('lineageEvidence.businessKeyLabel') }}:
-                {{ evidence.resultVersion.businessKey || '—' }}
-              </p>
-              <p>
-                {{ t('lineageEvidence.versionNo') }}: {{ evidence.resultVersion.versionNo ?? '—' }}
-              </p>
-              <p>
-                {{ t('lineageEvidence.jobInstanceId') }}:
-                {{ evidence.resultVersion.jobInstanceId ?? '—' }}
-              </p>
-            </article>
-            <article class="lineage-summary__card">
-              <h3>{{ t('lineageEvidence.jobInstanceTitle') }}</h3>
-              <template v-if="evidence.jobInstance">
-                <p>{{ t('lineageEvidence.recordId') }}: {{ evidence.jobInstance.id ?? '—' }}</p>
-                <p>
-                  {{ t('lineageEvidence.jobCodeLabel') }}:
-                  {{ evidence.jobInstance.jobCode || '—' }}
-                </p>
-                <p>
-                  {{ t('lineageEvidence.recordStatus') }}:
-                  {{ evidence.jobInstance.instanceStatus || '—' }}
-                </p>
-                <p>
-                  {{ t('lineageEvidence.relatedFileId') }}:
-                  {{ evidence.jobInstance.relatedFileId ?? '—' }}
-                </p>
-              </template>
-              <p v-else>{{ t('lineageEvidence.recordUnavailable') }}</p>
-            </article>
+    <section class="workspace-card">
+      <div class="workspace-card__body">
+        <div class="hub-tabs-shell">
+          <div class="hub-tabs-shell__actions">
+            <el-button
+              :icon="Refresh"
+              :loading="loadingEvidence || loadingReadiness"
+              @click="reload"
+            >
+              {{ t('lineageEvidence.refresh') }}
+            </el-button>
           </div>
-          <div class="lineage-summary__groups">
-            <section>
-              <h3>{{ t('lineageEvidence.pipelineInstances') }}</h3>
-              <p v-if="!evidence.pipelineInstances?.length">{{ t('common.noData') }}</p>
-              <ul v-else>
-                <li
-                  v-for="(item, index) in evidence.pipelineInstances.slice(0, 3)"
-                  :key="item.id ?? index"
+          <el-tabs v-model="activeTab" class="pill-tabs">
+            <el-tab-pane :label="t('lineageEvidence.tabEvidence')" name="evidence">
+              <ListPageQueryBar
+                :filter-busy="loadingEvidence"
+                :refresh-busy="loadingEvidence"
+                :disabled="loadingEvidence"
+                @search="loadEvidence"
+                @reset="resetEvidence"
+                @refresh="loadEvidence"
+              >
+                <el-form-item :label="t('lineageEvidence.queryMode')">
+                  <el-segmented v-model="evidenceMode" :options="evidenceModeOptions" />
+                </el-form-item>
+                <el-form-item
+                  v-if="evidenceMode === 'businessKey'"
+                  :label="t('lineageEvidence.businessKeyLabel')"
                 >
-                  <strong>#{{ item.id ?? '—' }}</strong>
-                  <span>{{ t('lineageEvidence.recordStatus') }}: {{ item.runStatus || '—' }}</span>
-                  <span
-                    >{{ t('lineageEvidence.jobInstanceId') }}:
-                    {{ item.relatedJobInstanceId ?? '—' }}</span
-                  >
-                  <span>{{ t('lineageEvidence.relatedFileId') }}: {{ item.fileId ?? '—' }}</span>
-                </li>
-              </ul>
-              <p v-if="(evidence.pipelineInstances?.length ?? 0) > 3">
-                {{
-                  t('lineageEvidence.moreRecords', {
-                    count: (evidence.pipelineInstances?.length ?? 0) - 3,
-                  })
-                }}
-              </p>
-            </section>
-            <section>
-              <h3>{{ t('lineageEvidence.fileRecords') }}</h3>
-              <p v-if="!evidence.fileRecords?.length">{{ t('common.noData') }}</p>
-              <ul v-else>
-                <li
-                  v-for="(item, index) in evidence.fileRecords.slice(0, 3)"
-                  :key="item.id ?? index"
+                  <el-input
+                    v-model="businessKey"
+                    class="query-w-320"
+                    clearable
+                    :placeholder="t('lineageEvidence.businessKeyPlaceholder')"
+                  />
+                </el-form-item>
+                <el-form-item v-else :label="t('lineageEvidence.resultVersionIdLabel')">
+                  <el-input-number v-model="resultVersionId" :min="1" controls-position="right" />
+                </el-form-item>
+              </ListPageQueryBar>
+
+              <div v-if="evidence" class="evidence-grid">
+                <MetricCard
+                  class="evidence-scope"
+                  :label="t('lineageEvidence.metricScope')"
+                  :value="coverageScopeLabel(evidence.coverage?.scope)"
+                  :description="t('lineageEvidence.metricScopeDesc')"
+                />
+                <MetricCard
+                  :label="t('lineageEvidence.metricPipelines')"
+                  :value="String(evidence.coverage?.pipelineInstanceCount ?? 0)"
+                  :description="t('lineageEvidence.metricPipelinesDesc')"
+                />
+                <MetricCard
+                  :label="t('lineageEvidence.metricFiles')"
+                  :value="String(evidence.coverage?.fileRecordCount ?? 0)"
+                  :description="t('lineageEvidence.metricFilesDesc')"
+                />
+                <MetricCard
+                  :label="t('lineageEvidence.metricDispatches')"
+                  :value="String(evidence.coverage?.dispatchRecordCount ?? 0)"
+                  :description="t('lineageEvidence.metricDispatchesDesc')"
+                />
+              </div>
+
+              <section
+                v-if="evidence"
+                class="lineage-section"
+                aria-labelledby="lineage-summary-title"
+              >
+                <h2 id="lineage-summary-title" class="lineage-section__header">
+                  {{ t('lineageEvidence.summaryTitle') }}
+                </h2>
+                <p class="lineage-summary__hint">{{ t('lineageEvidence.summaryHint') }}</p>
+                <div class="lineage-summary">
+                  <article class="lineage-summary__card">
+                    <h3>{{ t('lineageEvidence.resultVersionTitle') }}</h3>
+                    <p>
+                      {{ t('lineageEvidence.recordId') }}: {{ evidence.resultVersion.id ?? '—' }}
+                    </p>
+                    <p>
+                      {{ t('lineageEvidence.businessKeyLabel') }}:
+                      {{ evidence.resultVersion.businessKey || '—' }}
+                    </p>
+                    <p>
+                      {{ t('lineageEvidence.versionNo') }}:
+                      {{ evidence.resultVersion.versionNo ?? '—' }}
+                    </p>
+                    <p>
+                      {{ t('lineageEvidence.jobInstanceId') }}:
+                      {{ evidence.resultVersion.jobInstanceId ?? '—' }}
+                    </p>
+                  </article>
+                  <article class="lineage-summary__card">
+                    <h3>{{ t('lineageEvidence.jobInstanceTitle') }}</h3>
+                    <template v-if="evidence.jobInstance">
+                      <p>
+                        {{ t('lineageEvidence.recordId') }}: {{ evidence.jobInstance.id ?? '—' }}
+                      </p>
+                      <p>
+                        {{ t('lineageEvidence.jobCodeLabel') }}:
+                        {{ evidence.jobInstance.jobCode || '—' }}
+                      </p>
+                      <p>
+                        {{ t('lineageEvidence.recordStatus') }}:
+                        {{ evidence.jobInstance.instanceStatus || '—' }}
+                      </p>
+                      <p>
+                        {{ t('lineageEvidence.relatedFileId') }}:
+                        {{ evidence.jobInstance.relatedFileId ?? '—' }}
+                      </p>
+                    </template>
+                    <p v-else>{{ t('lineageEvidence.recordUnavailable') }}</p>
+                  </article>
+                </div>
+                <div class="lineage-summary__groups">
+                  <section>
+                    <h3>{{ t('lineageEvidence.pipelineInstances') }}</h3>
+                    <p v-if="!evidence.pipelineInstances?.length">{{ t('common.noData') }}</p>
+                    <ul v-else>
+                      <li
+                        v-for="(item, index) in evidence.pipelineInstances.slice(0, 3)"
+                        :key="item.id ?? index"
+                      >
+                        <strong>#{{ item.id ?? '—' }}</strong>
+                        <span
+                          >{{ t('lineageEvidence.recordStatus') }}:
+                          {{ item.runStatus || '—' }}</span
+                        >
+                        <span
+                          >{{ t('lineageEvidence.jobInstanceId') }}:
+                          {{ item.relatedJobInstanceId ?? '—' }}</span
+                        >
+                        <span
+                          >{{ t('lineageEvidence.relatedFileId') }}: {{ item.fileId ?? '—' }}</span
+                        >
+                      </li>
+                    </ul>
+                    <p v-if="(evidence.pipelineInstances?.length ?? 0) > 3">
+                      {{
+                        t('lineageEvidence.moreRecords', {
+                          count: (evidence.pipelineInstances?.length ?? 0) - 3,
+                        })
+                      }}
+                    </p>
+                  </section>
+                  <section>
+                    <h3>{{ t('lineageEvidence.fileRecords') }}</h3>
+                    <p v-if="!evidence.fileRecords?.length">{{ t('common.noData') }}</p>
+                    <ul v-else>
+                      <li
+                        v-for="(item, index) in evidence.fileRecords.slice(0, 3)"
+                        :key="item.id ?? index"
+                      >
+                        <strong>#{{ item.id ?? '—' }}</strong>
+                        <span>{{ t('lineageEvidence.fileName') }}: {{ item.fileName || '—' }}</span>
+                        <span
+                          >{{ t('lineageEvidence.recordStatus') }}:
+                          {{ item.fileStatus || '—' }}</span
+                        >
+                      </li>
+                    </ul>
+                    <p v-if="(evidence.fileRecords?.length ?? 0) > 3">
+                      {{
+                        t('lineageEvidence.moreRecords', {
+                          count: (evidence.fileRecords?.length ?? 0) - 3,
+                        })
+                      }}
+                    </p>
+                  </section>
+                  <section>
+                    <h3>{{ t('lineageEvidence.dispatchRecords') }}</h3>
+                    <p v-if="!evidence.dispatchRecords?.length">{{ t('common.noData') }}</p>
+                    <ul v-else>
+                      <li
+                        v-for="(item, index) in evidence.dispatchRecords.slice(0, 3)"
+                        :key="item.id ?? index"
+                      >
+                        <strong>#{{ item.id ?? '—' }}</strong>
+                        <span
+                          >{{ t('lineageEvidence.recordStatus') }}:
+                          {{ item.dispatchStatus || '—' }}</span
+                        >
+                        <span
+                          >{{ t('lineageEvidence.relatedFileId') }}: {{ item.fileId ?? '—' }}</span
+                        >
+                        <span
+                          >{{ t('lineageEvidence.pipelineId') }}:
+                          {{ item.pipelineInstanceId ?? '—' }}</span
+                        >
+                      </li>
+                    </ul>
+                    <p v-if="(evidence.dispatchRecords?.length ?? 0) > 3">
+                      {{
+                        t('lineageEvidence.moreRecords', {
+                          count: (evidence.dispatchRecords?.length ?? 0) - 3,
+                        })
+                      }}
+                    </p>
+                  </section>
+                </div>
+                <el-alert
+                  v-if="evidence.coverage?.knownGaps?.length"
+                  type="warning"
+                  :closable="false"
+                  show-icon
                 >
-                  <strong>#{{ item.id ?? '—' }}</strong>
-                  <span>{{ t('lineageEvidence.fileName') }}: {{ item.fileName || '—' }}</span>
-                  <span>{{ t('lineageEvidence.recordStatus') }}: {{ item.fileStatus || '—' }}</span>
-                </li>
-              </ul>
-              <p v-if="(evidence.fileRecords?.length ?? 0) > 3">
-                {{
-                  t('lineageEvidence.moreRecords', {
-                    count: (evidence.fileRecords?.length ?? 0) - 3,
-                  })
-                }}
-              </p>
-            </section>
-            <section>
-              <h3>{{ t('lineageEvidence.dispatchRecords') }}</h3>
-              <p v-if="!evidence.dispatchRecords?.length">{{ t('common.noData') }}</p>
-              <ul v-else>
-                <li
-                  v-for="(item, index) in evidence.dispatchRecords.slice(0, 3)"
-                  :key="item.id ?? index"
-                >
-                  <strong>#{{ item.id ?? '—' }}</strong>
-                  <span
-                    >{{ t('lineageEvidence.recordStatus') }}: {{ item.dispatchStatus || '—' }}</span
-                  >
-                  <span>{{ t('lineageEvidence.relatedFileId') }}: {{ item.fileId ?? '—' }}</span>
-                  <span
-                    >{{ t('lineageEvidence.pipelineId') }}:
-                    {{ item.pipelineInstanceId ?? '—' }}</span
-                  >
-                </li>
-              </ul>
-              <p v-if="(evidence.dispatchRecords?.length ?? 0) > 3">
-                {{
-                  t('lineageEvidence.moreRecords', {
-                    count: (evidence.dispatchRecords?.length ?? 0) - 3,
-                  })
-                }}
-              </p>
-            </section>
-          </div>
-          <el-alert
-            v-if="evidence.coverage?.knownGaps?.length"
-            type="warning"
-            :closable="false"
-            show-icon
-          >
-            <template #title>{{ t('lineageEvidence.coverageGaps') }}</template>
-            <ul>
-              <li v-for="gap in evidence.coverage.knownGaps" :key="gap">
-                {{ coverageGapLabel(gap) }}
-              </li>
-            </ul>
-          </el-alert>
-        </section>
+                  <template #title>{{ t('lineageEvidence.coverageGaps') }}</template>
+                  <ul>
+                    <li v-for="gap in evidence.coverage.knownGaps" :key="gap">
+                      {{ coverageGapLabel(gap) }}
+                    </li>
+                  </ul>
+                </el-alert>
+              </section>
 
-        <LineageRelationExplorer v-if="evidence" :evidence="evidence" />
+              <LineageRelationExplorer v-if="evidence" :evidence="evidence" />
 
-        <el-collapse v-if="evidence" class="lineage-section">
-          <el-collapse-item :title="t('lineageEvidence.originalEvidence')" name="original">
-            <h3 class="lineage-section__header">{{ t('lineageEvidence.resultVersionTitle') }}</h3>
-            <JsonPreview :data="evidence.resultVersion || {}" />
-            <h3 class="lineage-section__header">{{ t('lineageEvidence.jobInstanceTitle') }}</h3>
-            <JsonPreview :data="evidence.jobInstance || {}" />
-            <h3 class="lineage-section__header">{{ t('lineageEvidence.coverageTitle') }}</h3>
-            <JsonPreview :data="evidence.coverage || {}" />
-          </el-collapse-item>
-        </el-collapse>
+              <el-collapse v-if="evidence" class="lineage-section">
+                <el-collapse-item :title="t('lineageEvidence.originalEvidence')" name="original">
+                  <h3 class="lineage-section__header">
+                    {{ t('lineageEvidence.resultVersionTitle') }}
+                  </h3>
+                  <JsonPreview :data="evidence.resultVersion || {}" />
+                  <h3 class="lineage-section__header">
+                    {{ t('lineageEvidence.jobInstanceTitle') }}
+                  </h3>
+                  <JsonPreview :data="evidence.jobInstance || {}" />
+                  <h3 class="lineage-section__header">{{ t('lineageEvidence.coverageTitle') }}</h3>
+                  <JsonPreview :data="evidence.coverage || {}" />
+                </el-collapse-item>
+              </el-collapse>
 
-        <section v-if="evidence" class="lineage-section">
-          <div class="lineage-section__header">{{ t('lineageEvidence.relatedRowsTitle') }}</div>
-          <el-tabs v-model="relatedTab">
-            <el-tab-pane :label="t('lineageEvidence.pipelineInstances')" name="pipelines">
-              <GenericRowsTable :rows="evidence.pipelineInstances || []" />
+              <section v-if="evidence" class="lineage-section">
+                <div class="lineage-section__header">
+                  {{ t('lineageEvidence.relatedRowsTitle') }}
+                </div>
+                <el-tabs v-model="relatedTab" class="sub-tabs-underline">
+                  <el-tab-pane :label="t('lineageEvidence.pipelineInstances')" name="pipelines">
+                    <GenericRowsTable :rows="evidence.pipelineInstances || []" />
+                  </el-tab-pane>
+                  <el-tab-pane :label="t('lineageEvidence.fileRecords')" name="files">
+                    <GenericRowsTable :rows="evidence.fileRecords || []" />
+                  </el-tab-pane>
+                  <el-tab-pane :label="t('lineageEvidence.dispatchRecords')" name="dispatches">
+                    <GenericRowsTable :rows="evidence.dispatchRecords || []" />
+                  </el-tab-pane>
+                </el-tabs>
+              </section>
             </el-tab-pane>
-            <el-tab-pane :label="t('lineageEvidence.fileRecords')" name="files">
-              <GenericRowsTable :rows="evidence.fileRecords || []" />
-            </el-tab-pane>
-            <el-tab-pane :label="t('lineageEvidence.dispatchRecords')" name="dispatches">
-              <GenericRowsTable :rows="evidence.dispatchRecords || []" />
+
+            <el-tab-pane :label="t('lineageEvidence.tabReadiness')" name="readiness">
+              <ListPageQueryBar
+                :filter-busy="loadingReadiness"
+                :refresh-busy="loadingReadiness"
+                :disabled="loadingReadiness"
+                @search="loadReadiness"
+                @reset="resetReadiness"
+                @refresh="loadReadiness"
+              >
+                <el-form-item :label="t('lineageEvidence.jobCodeLabel')">
+                  <el-input
+                    v-model="readinessQuery.jobCode"
+                    class="query-w-260"
+                    clearable
+                    :placeholder="t('lineageEvidence.jobCodePlaceholder')"
+                  />
+                </el-form-item>
+                <el-form-item :label="t('lineageEvidence.bizDateLabel')">
+                  <el-date-picker
+                    v-model="readinessQuery.bizDate"
+                    type="date"
+                    value-format="YYYY-MM-DD"
+                    :placeholder="t('lineageEvidence.bizDatePlaceholder')"
+                  />
+                </el-form-item>
+              </ListPageQueryBar>
+
+              <section v-if="readiness" class="lineage-section">
+                <div class="lineage-section__header readiness-header">
+                  <span>{{ t('lineageEvidence.readinessTitle') }}</span>
+                  <el-tag :type="readiness.ready ? 'success' : 'warning'" effect="plain">
+                    {{ readiness.ready ? t('common.yes') : t('common.no') }}
+                  </el-tag>
+                </div>
+                <el-descriptions :column="isMobile ? 1 : isCompact ? 2 : 3" border size="small">
+                  <el-descriptions-item :label="t('lineageEvidence.reason')">
+                    {{ readiness.reason || '—' }}
+                  </el-descriptions-item>
+                  <el-descriptions-item :label="t('lineageEvidence.assetCode')">
+                    {{ readiness.assetCode || '—' }}
+                  </el-descriptions-item>
+                  <el-descriptions-item :label="t('lineageEvidence.partitionKey')">
+                    {{ readiness.partitionKey || '—' }}
+                  </el-descriptions-item>
+                  <el-descriptions-item :label="t('lineageEvidence.businessKeyLabel')">
+                    {{ readiness.businessKey || '—' }}
+                  </el-descriptions-item>
+                  <el-descriptions-item :label="t('lineageEvidence.freshnessStatus')">
+                    {{ readiness.freshnessStatus || '—' }}
+                  </el-descriptions-item>
+                  <el-descriptions-item :label="t('lineageEvidence.versionNo')">
+                    {{ readiness.versionNo ?? '—' }}
+                  </el-descriptions-item>
+                  <el-descriptions-item :label="t('lineageEvidence.jobInstanceId')">
+                    <router-link
+                      v-if="readiness.jobInstanceId"
+                      class="cell-link"
+                      :to="`/monitor/job-instances/${readiness.jobInstanceId}`"
+                    >
+                      #{{ readiness.jobInstanceId }}
+                    </router-link>
+                    <span v-else>—</span>
+                  </el-descriptions-item>
+                  <el-descriptions-item :label="t('lineageEvidence.payloadRef')">
+                    {{ readiness.payloadRef || '—' }}
+                  </el-descriptions-item>
+                </el-descriptions>
+              </section>
             </el-tab-pane>
           </el-tabs>
-        </section>
-      </el-tab-pane>
-
-      <el-tab-pane :label="t('lineageEvidence.tabReadiness')" name="readiness">
-        <ListPageQueryBar
-          :filter-busy="loadingReadiness"
-          :refresh-busy="loadingReadiness"
-          :disabled="loadingReadiness"
-          @search="loadReadiness"
-          @reset="resetReadiness"
-          @refresh="loadReadiness"
-        >
-          <el-form-item :label="t('lineageEvidence.jobCodeLabel')">
-            <el-input
-              v-model="readinessQuery.jobCode"
-              class="query-w-260"
-              clearable
-              :placeholder="t('lineageEvidence.jobCodePlaceholder')"
-            />
-          </el-form-item>
-          <el-form-item :label="t('lineageEvidence.bizDateLabel')">
-            <el-date-picker
-              v-model="readinessQuery.bizDate"
-              type="date"
-              value-format="YYYY-MM-DD"
-              :placeholder="t('lineageEvidence.bizDatePlaceholder')"
-            />
-          </el-form-item>
-        </ListPageQueryBar>
-
-        <section v-if="readiness" class="lineage-section">
-          <div class="lineage-section__header readiness-header">
-            <span>{{ t('lineageEvidence.readinessTitle') }}</span>
-            <el-tag :type="readiness.ready ? 'success' : 'warning'" effect="plain">
-              {{ readiness.ready ? t('common.yes') : t('common.no') }}
-            </el-tag>
-          </div>
-          <el-descriptions :column="3" border size="small">
-            <el-descriptions-item :label="t('lineageEvidence.reason')">
-              {{ readiness.reason || '—' }}
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('lineageEvidence.assetCode')">
-              {{ readiness.assetCode || '—' }}
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('lineageEvidence.partitionKey')">
-              {{ readiness.partitionKey || '—' }}
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('lineageEvidence.businessKeyLabel')">
-              {{ readiness.businessKey || '—' }}
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('lineageEvidence.freshnessStatus')">
-              {{ readiness.freshnessStatus || '—' }}
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('lineageEvidence.versionNo')">
-              {{ readiness.versionNo ?? '—' }}
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('lineageEvidence.jobInstanceId')">
-              <router-link
-                v-if="readiness.jobInstanceId"
-                class="cell-link"
-                :to="`/monitor/job-instances/${readiness.jobInstanceId}`"
-              >
-                #{{ readiness.jobInstanceId }}
-              </router-link>
-              <span v-else>—</span>
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('lineageEvidence.payloadRef')">
-              {{ readiness.payloadRef || '—' }}
-            </el-descriptions-item>
-          </el-descriptions>
-        </section>
-      </el-tab-pane>
-    </el-tabs>
+        </div>
+      </div>
+    </section>
   </PageContainer>
 </template>
 
@@ -311,8 +344,8 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useRouteTab } from '@/composables/useRouteTab'
+  import { useResponsive } from '@/composables/useResponsive'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import MetricCard from '@/components/common/MetricCard.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
@@ -321,6 +354,7 @@
   import { todayBusinessDate } from '@/utils/datetime'
 
   const { t } = useI18n({ useScope: 'global' })
+  const { isMobile, isCompact } = useResponsive()
   const coverageScopes: Record<string, string> = {
     BFS_HOT_TABLES: 'lineageEvidence.scopeHot',
     BFS_HOT_AND_ARCHIVE: 'lineageEvidence.scopeHotAndArchive',

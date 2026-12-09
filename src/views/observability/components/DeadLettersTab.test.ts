@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   replay: vi.fn(),
   confirm: vi.fn(),
   state: null as unknown as { tenantId: string; admin: boolean; writesFrozen: boolean },
+  route: null as unknown as { path: string; query: Record<string, unknown> },
+}))
+vi.mock('vue-router', () => ({
+  useRoute: () => mocks.route,
 }))
 vi.mock('@/api/observabilityQueries', () => ({
   queryDeadLetters: mocks.query,
@@ -98,6 +102,7 @@ function render() {
         ElInput: true,
         ElCheckbox: true,
         ElButton: { template: '<button><slot /></button>' },
+        RouterLink: { template: '<a><slot /></a>' },
       },
     },
   })
@@ -118,6 +123,7 @@ describe('死信重放权限和确认范围', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.state = reactive({ tenantId: 'tenant-a', admin: true, writesFrozen: false })
+    mocks.route = reactive({ path: '/observability/queries', query: { tab: 'deadLetters' } })
     mocks.query.mockResolvedValue([row])
     mocks.replay.mockResolvedValue('approval-1')
     mocks.confirm.mockResolvedValue(undefined)
@@ -229,5 +235,20 @@ describe('死信重放权限和确认范围', () => {
     confirm()
     await flushPromises()
     expect(mocks.replay).not.toHaveBeenCalled()
+  })
+
+  it('路由带入 traceId 时自动过滤对应死信记录并响应 KeepAlive query 变更', async () => {
+    const traceRow = { ...row, id: 188, traceId: 'trace-obs-003' }
+    const otherRow = { ...row, id: 189, traceId: 'trace-other-999' }
+    mocks.query.mockResolvedValue([traceRow, otherRow])
+    mocks.route.query = { tab: 'deadLetters', traceId: 'trace-obs-003' }
+
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.findComponent(table).props('data')).toEqual([traceRow])
+
+    mocks.route.query = { tab: 'deadLetters', traceId: 'trace-other-999' }
+    await flushPromises()
+    expect(wrapper.findComponent(table).props('data')).toEqual([otherRow])
   })
 })
