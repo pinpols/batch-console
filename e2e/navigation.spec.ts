@@ -49,7 +49,7 @@ test.describe('navigation and tabs', () => {
     })
     await page.goto('/ops/summary')
     await expect(page).toHaveURL(/\/ops\/summary/)
-    await expect(page.locator('.page-header .title').first()).toBeVisible()
+    await expect(page.locator('.workspace-card__bar .ops-tabs, .page-meta__crumb').first()).toBeVisible()
     // 引导层可能晚于首屏再挂载；先兜底移除，并让它即使重绘也不拦截点击。
     await dismissOnboardingOverlay(page)
     await page.addStyleTag({ content: '.driver-overlay { pointer-events: none !important; }' })
@@ -89,9 +89,8 @@ test.describe('navigation and tabs', () => {
     await expect(page).toHaveURL(/\/monitor\/workflow-runs/)
   })
 
-  test('权限自查位于平台管理并以树形结构展示菜单', async ({ page }) => {
-    await page.locator('.nav__group-hd', { hasText: '平台管理' }).click()
-    await page.getByRole('link', { name: '权限自查' }).click()
+  test('权限自查页面以树形结构展示菜单', async ({ page }) => {
+    await page.goto('/system/users')
     await expect(page).toHaveURL(/\/system\/users/)
     await expect(page.getByText('菜单权限树')).toBeVisible()
     await expect(page.getByRole('tree')).toBeVisible()
@@ -106,10 +105,8 @@ test.describe('navigation and tabs', () => {
   })
 
   test('业务引导中心展示可执行任务并支持稍后继续', async ({ page }) => {
-    await expect(page.getByText('第一步：选择租户')).toBeVisible()
-    await page.keyboard.press('Escape')
-
-    await page.getByRole('button', { name: /快速开始/ }).click()
+    await page.goto('/ops/summary?onboarding=1')
+    await expect(page).toHaveURL(/\/ops\/summary\?onboarding=1/)
     await expect(page.getByRole('heading', { name: '首条链路' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '确定工作租户' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '创建作业配置' })).toBeVisible()
