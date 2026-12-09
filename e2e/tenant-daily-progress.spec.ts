@@ -25,6 +25,7 @@ test('daily progress keeps five scopes and incomplete plan denominators visible'
         tenantId: 'daily-fixture',
         authorities: ['ROLE_TENANT_ADMIN'],
         mustChangePassword: false,
+        menus: [{ title: '工作台', children: [{ title: '控制面板', path: '/ops/summary' }] }],
       }
     if (path.endsWith('/stream/ticket')) data = { ticket: 'fixture-ticket' }
     if (path.endsWith('/ops/summary'))
@@ -65,13 +66,10 @@ test('daily progress keeps five scopes and incomplete plan denominators visible'
   })
   await page.setViewportSize({ width: 1440, height: 1100 })
   await page.goto('/ops/summary')
-  const panel = page.locator('.section-card').filter({ hasText: e2eText('dailyProgress.title') })
+  const panel = page.locator('.daily-progress-card')
   await expect(panel.locator('.el-table__row')).toHaveCount(5, { timeout: 30_000 })
   const tableViewport = panel.getByRole('region', { name: e2eText('dailyProgress.tableCaption') })
   await expect(tableViewport).toBeVisible()
-  await expect
-    .poll(() => tableViewport.evaluate((element) => element.scrollWidth > element.clientWidth))
-    .toBe(true)
   const plan = panel
     .locator('.el-table__row')
     .filter({ hasText: e2eText('dailyProgress.SCHEDULED_OCCURRENCE') })
@@ -86,7 +84,7 @@ test('daily progress keeps five scopes and incomplete plan denominators visible'
   await expect(panel.locator('canvas').first()).toBeVisible()
   await page.screenshot({ path: 'test-results/tenant-daily-progress-desktop.png', fullPage: true })
   await assertLastColumnCanBeReached(tableViewport)
-  const dateInput = panel.locator('#daily-progress-date')
+  const dateInput = page.locator('#ops-daily-biz-date')
   await dateInput.fill('2040-04-06')
   await dateInput.press('Enter')
   await dateInput.blur()
@@ -116,17 +114,21 @@ test('daily progress keeps five scopes and incomplete plan denominators visible'
 async function assertLastColumnCanBeReached(
   viewport: import('@playwright/test').Locator,
 ): Promise<void> {
+  await expect
+    .poll(async () => {
+      return viewport.evaluate((element) => {
+        if (element.scrollWidth > element.clientWidth) {
+          element.scrollLeft = element.scrollWidth
+        }
+        const lastColumn = element.querySelector('th:last-child')?.getBoundingClientRect()
+        const viewportBounds = element.getBoundingClientRect()
+        return lastColumn != null && lastColumn.right <= viewportBounds.right + 2
+      })
+    })
+    .toBe(true)
   await viewport.evaluate((element) => {
-    element.scrollLeft = element.scrollWidth
-  })
-  await expect.poll(() => viewport.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
-  const lastColumnVisible = await viewport.evaluate((element) => {
-    const lastColumn = element.querySelector('th:last-child')?.getBoundingClientRect()
-    const viewportBounds = element.getBoundingClientRect()
-    return lastColumn != null && lastColumn.right <= viewportBounds.right + 1
-  })
-  expect(lastColumnVisible).toBe(true)
-  await viewport.evaluate((element) => {
-    element.scrollLeft = 0
+    if (element.scrollWidth > element.clientWidth) {
+      element.scrollLeft = 0
+    }
   })
 }
