@@ -7,27 +7,43 @@
     </PageHeader>
 
     <div class="catalog-toolbar">
-      <el-tabs
-        v-model="activeTab"
-        class="catalog-subtabs sub-tabs-underline sub-tabs-underline--nav-only"
-      >
-        <el-tab-pane name="eventTypes">
-          <template #label>
-            <span class="catalog-tab-label">
-              <span>{{ t('observability.eventCatalogTabEventTypes') }}</span>
-              <span class="catalog-tab-count">{{ filteredEventTypes.length }}</span>
-            </span>
-          </template>
-        </el-tab-pane>
-        <el-tab-pane name="topics">
-          <template #label>
-            <span class="catalog-tab-label">
-              <span>{{ t('observability.eventCatalogTabTopics') }}</span>
-              <span class="catalog-tab-count">{{ filteredTopics.length }}</span>
-            </span>
-          </template>
-        </el-tab-pane>
-      </el-tabs>
+      <div class="catalog-toolbar__tabs-group">
+        <el-tabs
+          v-model="activeTab"
+          class="catalog-subtabs sub-tabs-underline sub-tabs-underline--nav-only"
+        >
+          <el-tab-pane name="eventTypes">
+            <template #label>
+              <span class="catalog-tab-label">
+                <span>{{ t('observability.eventCatalogTabEventTypes') }}</span>
+                <span class="catalog-tab-count">{{ filteredEventTypes.length }}</span>
+              </span>
+            </template>
+          </el-tab-pane>
+          <el-tab-pane name="topics">
+            <template #label>
+              <span class="catalog-tab-label">
+                <span>{{ t('observability.eventCatalogTabTopics') }}</span>
+                <span class="catalog-tab-count">{{ filteredTopics.length }}</span>
+              </span>
+            </template>
+          </el-tab-pane>
+        </el-tabs>
+        <el-tooltip
+          v-if="activeTab === 'eventTypes'"
+          :content="t('notificationCommon.slaAlertHint')"
+          placement="right"
+          :show-after="120"
+        >
+          <button
+            type="button"
+            class="catalog-scope-info"
+            :aria-label="t('notificationCommon.slaAlertHint')"
+          >
+            <Info :size="14" aria-hidden="true" />
+          </button>
+        </el-tooltip>
+      </div>
 
       <div class="catalog-toolbar__controls">
         <el-input
@@ -51,15 +67,6 @@
         <el-segmented v-if="embedded" v-model="viewMode" size="small" :options="viewModeOptions" />
       </div>
     </div>
-
-    <el-alert
-      v-if="activeTab === 'eventTypes'"
-      class="catalog-scope-alert"
-      :title="t('notificationCommon.slaAlertHint')"
-      type="info"
-      show-icon
-      :closable="false"
-    />
 
     <section v-if="viewMode === 'explorer'" class="catalog-workbench">
       <aside class="catalog-list" :aria-label="activeTabLabel">
@@ -194,7 +201,6 @@
           prop="eventType"
           :label="t('observability.eventCatalogColEventType')"
           min-width="220"
-          show-overflow-tooltip
         >
           <template #default="{ row }">
             <CopyableText :text="String(row.eventType ?? '')" />
@@ -243,7 +249,6 @@
           prop="topic"
           :label="t('observability.eventCatalogColTopic')"
           min-width="280"
-          show-overflow-tooltip
         >
           <template #default="{ row }">
             <CopyableText :text="String(row.topic ?? row.name ?? '')" />
@@ -292,7 +297,7 @@
 
 <script setup lang="ts">
   defineProps<{ embedded?: boolean }>()
-  import { Eye, RefreshCw, Search } from '@lucide/vue'
+  import { Eye, Info, RefreshCw, Search } from '@lucide/vue'
   import { computed, inject, onMounted, ref, watch } from 'vue'
   import { routeLocationKey, routerKey } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -556,6 +561,36 @@
     border-bottom: 1px solid var(--color-border-light);
   }
 
+  .catalog-toolbar__tabs-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .catalog-scope-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .catalog-scope-info:hover,
+  .catalog-scope-info:focus-visible {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    outline: none;
+  }
+
   .catalog-subtabs {
     min-width: 0;
   }
@@ -633,7 +668,7 @@
   }
 
   .catalog-list__body {
-    max-height: 40rem;
+    max-height: clamp(18rem, calc(100dvh - 18rem), 38rem);
     padding: 8px;
     overflow: auto;
     display: flex;

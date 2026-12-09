@@ -50,7 +50,7 @@ describe('AlertList 加载失败', () => {
         stubs: {
           PageContainer: { template: '<main><slot /></main>' },
           PageHeader: true,
-          OpsFilterToolbar: { template: '<button @click="$emit(\'refresh\')">refresh</button>' },
+          ListPageQueryBar: { template: '<button @click="$emit(\'refresh\')">refresh</button>' },
         },
       },
     })

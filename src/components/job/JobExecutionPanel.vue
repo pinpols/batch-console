@@ -206,10 +206,10 @@
 </script>
 <style scoped>
   .job-progress__counts {
-    margin-block: var(--space-4);
+    margin-block: var(--space-md);
   }
   .job-progress__state {
-    margin-inline-end: var(--space-3, 12px);
+    margin-inline-end: var(--space-sm);
   }
   .job-progress__hint {
     color: var(--el-text-color-secondary);

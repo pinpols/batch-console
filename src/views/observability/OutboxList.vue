@@ -1,122 +1,98 @@
 <template>
   <PageContainer>
-    <!-- 照设计 #outbox:头部统计 pill + 彩点计数 tab 行 + 实时条(proto dump: docs/redesign/proto-outbox.html)。
-         dump 的「全部重试」批量钮无后端端点,不做(批量重投走表格多选 BulkActionBar)。 -->
-    <PageHeader>
-      <template #actions>
-        <div class="ob-stat">
-          <span class="ob-stat__dot" />
-          <span class="ob-stat__label">{{ t('observability.outboxStatSuccess') }}</span>
-          <span class="ob-stat__value">{{ fmtNumber(successCount) }}</span>
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <TraceReturnBar />
+        <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
+          <div class="hub-tabs-shell__actions">
+            <div class="ob-stat">
+              <span class="ob-stat__dot" />
+              <span class="ob-stat__label">{{ t('observability.outboxStatSuccess') }}</span>
+              <span class="ob-stat__value">{{ fmtNumber(successCount) }}</span>
+            </div>
+            <OpsListToolbar
+              :status="activeLive.status.value"
+              :last-refreshed-at="activeLive.lastRefreshedAt.value"
+            />
+          </div>
+          <el-tabs v-model="outboxSegmentValue" class="pill-tabs pill-tabs--nav-only">
+            <el-tab-pane v-for="item in obTabs" :key="item.key" :name="item.key">
+              <template #label>
+                <span class="pill-tab-label">
+                  <span>{{ item.label }}</span>
+                  <span v-if="item.count !== null" class="pill-tab-count">{{ item.count }}</span>
+                </span>
+              </template>
+            </el-tab-pane>
+          </el-tabs>
         </div>
-      </template>
-    </PageHeader>
 
-    <OpsFilterToolbar
-      :filter-busy="queryActionBusy"
-      :refresh-busy="loading"
-      :disabled="loading"
-      @search="onActiveSearch"
-      @reset="onActiveReset"
-      @refresh="() => runRefresh(loadTab)"
-    >
-      <template #status>
-        <StatusSegment
-          v-model="outboxSegmentValue"
-          :items="outboxSegmentItems"
-          :aria-label="t('observability.outboxStatusLabel')"
-        />
-      </template>
-
-      <template v-if="tab === 'retry'">
-        <el-input
-          class="ob-keyword"
-          v-model="retryKwDraft"
-          clearable
-          :placeholder="t('observability.outboxRetryKeywordPlaceholder')"
-          @keyup.enter="onRetrySearch"
-        />
-        <MetaSelect
-          class="ob-status"
-          v-model="retryStatusDraft"
-          clearable
-          filterable
-          allow-create
-          default-first-option
-          enum-key="outboxPublishStatus"
-          :placeholder="t('observability.outboxRetryStatusPlaceholder')"
-          :options="retryStatusSelectOptions"
-          @keyup.enter="onRetrySearch"
-        />
-      </template>
-      <template v-else>
-        <el-input
-          class="ob-keyword"
-          v-model="deliveryKwDraft"
-          clearable
-          :placeholder="t('observability.outboxDeliveryKeywordPlaceholder')"
-          @keyup.enter="onDeliverySearch"
-        />
-        <MetaSelect
-          class="ob-status"
-          v-model="deliveryStatusDraft"
-          clearable
-          filterable
-          allow-create
-          default-first-option
-          enum-key="outboxPublishStatus"
-          :placeholder="t('observability.outboxDeliveryStatusPlaceholder')"
-          :options="deliveryStatusSelectOptions"
-          @keyup.enter="onDeliverySearch"
-        />
-      </template>
-
-      <template #monitor>
-        <LiveMonitorBar
-          :live="activeLiveStatus"
-          :title="t('jobInstanceList.liveTitle')"
-          :subtitle="t('jobInstanceList.liveEvery')"
-          :last-label="t('jobInstanceList.liveLast')"
-          :last-value="lastRefreshText"
-        />
-      </template>
-    </OpsFilterToolbar>
-
-    <!-- 多状态深链回显(OpsSummary「Outbox 重试积压」卡片传 WAITING,RUNNING,FAILED) -->
-    <ActiveFilterBar
-      v-if="tab === 'retry' && retryMultiStatusLabel"
-      :items="[{ key: 'retryStatus', label: retryMultiStatusLabel, type: 'warning' }]"
-      @remove="clearRetryMultiStatus"
-    />
-
-    <div v-show="tab === 'retry'">
-      <ProTable
-        ref="retryTableRef"
-        :data="retryRows"
-        :loading="tableBlocking"
-        :total="retryTotal"
-        v-model:page="retryPage"
-        v-model:page-size="retryPageSize"
-        @change="onRetryPageChange"
-        @selection-change="bulk.onSelectionChange"
-        :error="loadError"
-        :on-retry="loadTab"
-      >
-        <template #empty>
-          <EmptyState
-            :variant="hasActiveOutboxFilters ? 'filter-empty' : 'empty'"
-            :title="t('observability.outboxEmptyTitle')"
-            :description="t('observability.outboxRetryEmptyDescription')"
+        <div class="workspace-card__panel">
+          <ListPageQueryBar
+            :filter-busy="queryActionBusy"
+            :refresh-busy="loading"
+            :disabled="loading"
+            @search="onActiveSearch"
+            @reset="onActiveReset"
+            @refresh="() => runRefresh(loadTab)"
           >
-            <template v-if="hasActiveOutboxFilters" #action>
-              <el-button plain @click="onRetryReset">{{ t('common.reset') }}</el-button>
+            <template v-if="tab === 'retry'">
+              <el-form-item :label="t('observability.outboxKeywordLabel')">
+                <el-input
+                  class="query-w-220"
+                  v-model="retryKwDraft"
+                  clearable
+                  :placeholder="t('observability.outboxRetryKeywordPlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('observability.outboxStatusLabel')">
+                <MetaSelect
+                  class="query-w-160"
+                  v-model="retryStatusDraft"
+                  clearable
+                  filterable
+                  allow-create
+                  default-first-option
+                  enum-key="outboxPublishStatus"
+                  :placeholder="t('observability.outboxRetryStatusPlaceholder')"
+                  :options="retryStatusSelectOptions"
+                />
+              </el-form-item>
             </template>
-          </EmptyState>
-        </template>
-        <template #toolbar>
-          <!-- 实时状态已上移到页级 ob-live 条(照 jr-live/al-live 模式),toolbar 只留批量栏 -->
+            <template v-else>
+              <el-form-item :label="t('observability.outboxKeywordLabel')">
+                <el-input
+                  class="query-w-220"
+                  v-model="deliveryKwDraft"
+                  clearable
+                  :placeholder="t('observability.outboxDeliveryKeywordPlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('observability.outboxStatusLabel')">
+                <MetaSelect
+                  class="query-w-160"
+                  v-model="deliveryStatusDraft"
+                  clearable
+                  filterable
+                  allow-create
+                  default-first-option
+                  enum-key="outboxPublishStatus"
+                  :placeholder="t('observability.outboxDeliveryStatusPlaceholder')"
+                  :options="deliveryStatusSelectOptions"
+                />
+              </el-form-item>
+            </template>
+          </ListPageQueryBar>
+
+          <!-- 多状态深链回显(OpsSummary「Outbox 重试积压」卡片传 WAITING,RUNNING,FAILED) -->
+          <ActiveFilterBar
+            v-if="tab === 'retry' && retryMultiStatusLabel"
+            :items="[{ key: 'retryStatus', label: retryMultiStatusLabel, type: 'warning' }]"
+            @remove="clearRetryMultiStatus"
+          />
+
           <BulkActionBar
-            v-if="canMutateConfig"
+            v-if="tab === 'retry' && canMutateConfig"
             :count="bulk.count.value"
             :running="bulk.running.value"
             @clear="bulk.clear"
@@ -133,168 +109,221 @@
               </el-button>
             </template>
           </BulkActionBar>
-        </template>
-        <el-table-column
-          v-if="canMutateConfig"
-          type="selection"
-          width="44"
-          :selectable="isRepublishable"
-        />
-        <el-table-column
-          prop="eventType"
-          :label="t('observability.outboxColEventType')"
-          width="140"
-        />
-        <el-table-column
-          prop="eventKey"
-          :label="t('observability.outboxColKey')"
-          min-width="160"
-          show-overflow-tooltip
-        >
-          <template #default="{ row }">
-            <CopyableText v-if="row.eventKey" :text="String(row.eventKey)" :copyable="false" />
-            <span v-else>{{ row.eventKey }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="retryStatus" :label="t('observability.outboxColStatus')" width="120">
-          <template #default="{ row }">
-            <StatusTag :value="String(row.retryStatus ?? '')" category="outboxPublishStatus" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="retryCount"
-          :label="t('observability.outboxColCount')"
-          width="70"
-          align="right"
-        />
-        <el-table-column
-          prop="retryPolicy"
-          :label="t('observability.outboxColPolicy')"
-          width="120"
-          show-overflow-tooltip
-        />
-        <DatetimeColumn
-          prop="nextRetryAt"
-          :label="t('observability.outboxColNextRetry')"
-          width="160"
-        />
-        <el-table-column :label="t('observability.outboxColActions')" width="120" fixed="right">
-          <template #default="{ row }">
-            <div class="table-actions">
-              <el-button
-                size="small"
-                link
-                type="primary"
-                :icon="Eye"
-                @click="openDetail('retry', row as ConsoleOutboxRetryLogResponse)"
+
+          <div v-show="tab === 'retry'">
+            <ProTable
+              ref="retryTableRef"
+              :data="retryRows"
+              :loading="tableBlocking"
+              :total="retryTotal"
+              v-model:page="retryPage"
+              v-model:page-size="retryPageSize"
+              @change="onRetryPageChange"
+              @selection-change="bulk.onSelectionChange"
+              :error="loadError"
+              :on-retry="loadTab"
+            >
+              <template #empty>
+                <EmptyState
+                  :variant="hasActiveOutboxFilters ? 'filter-empty' : 'empty'"
+                  :title="t('observability.outboxEmptyTitle')"
+                  :description="t('observability.outboxRetryEmptyDescription')"
+                >
+                  <template v-if="hasActiveOutboxFilters" #action>
+                    <el-button plain @click="onRetryReset">{{ t('common.reset') }}</el-button>
+                  </template>
+                </EmptyState>
+              </template>
+              <el-table-column
+                v-if="canMutateConfig"
+                type="selection"
+                width="44"
+                :selectable="isRepublishable"
+              />
+              <el-table-column
+                prop="eventType"
+                :label="t('observability.outboxColEventType')"
+                width="140"
+              />
+              <el-table-column
+                prop="eventKey"
+                :label="t('observability.outboxColKey')"
+                min-width="160"
               >
-                {{ t('observability.outboxActionDetail') }}
-              </el-button>
-            </div>
-          </template>
-        </el-table-column>
-      </ProTable>
-    </div>
-    <div v-show="tab === 'delivery'">
-      <ProTable
-        :data="deliveryRows"
-        :loading="tableBlocking"
-        :total="deliveryTotal"
-        v-model:page="deliveryPage"
-        v-model:page-size="deliveryPageSize"
-        @change="onDeliveryPageChange"
-        :error="loadError"
-        :on-retry="loadTab"
-      >
-        <template #empty>
-          <EmptyState
-            :variant="hasActiveOutboxFilters ? 'filter-empty' : 'empty'"
-            :title="t('observability.outboxEmptyTitle')"
-            :description="t('observability.outboxDeliveryEmptyDescription')"
-          >
-            <template v-if="hasActiveOutboxFilters" #action>
-              <el-button plain @click="onDeliveryReset">{{ t('common.reset') }}</el-button>
-            </template>
-          </EmptyState>
-        </template>
-        <el-table-column
-          prop="eventType"
-          :label="t('observability.outboxColEventType')"
-          width="140"
-        />
-        <el-table-column
-          prop="eventKey"
-          :label="t('observability.outboxColKey')"
-          min-width="160"
-          show-overflow-tooltip
-        >
-          <template #default="{ row }">
-            <CopyableText v-if="row.eventKey" :text="String(row.eventKey)" :copyable="false" />
-            <span v-else>{{ row.eventKey }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="deliveryStatus"
-          :label="t('observability.outboxColStatus')"
-          width="120"
-        >
-          <template #default="{ row }">
-            <StatusTag :value="String(row.deliveryStatus ?? '')" category="outboxPublishStatus" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="targetTopic"
-          :label="t('observability.outboxColTopic')"
-          min-width="140"
-          show-overflow-tooltip
-        >
-          <template #default="{ row }">
-            <CopyableText
-              v-if="row.targetTopic"
-              :text="String(row.targetTopic)"
-              :copyable="false"
-            />
-            <span v-else>{{ row.targetTopic }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="deliveryAttempt"
-          :label="t('observability.outboxColAttempt')"
-          width="70"
-          align="right"
-        />
-        <el-table-column
-          prop="errorMessage"
-          :label="t('observability.outboxColError')"
-          min-width="180"
-          show-overflow-tooltip
-        >
-          <template #default="{ row }">
-            <CopyableText
-              v-if="row.errorMessage"
-              :text="String(row.errorMessage)"
-              :copyable="false"
-            />
-            <span v-else>{{ row.errorMessage }}</span>
-          </template>
-        </el-table-column>
-        <DatetimeColumn prop="updatedAt" :label="t('observability.outboxColUpdated')" width="160" />
-        <el-table-column :label="t('observability.outboxColActions')" width="120" fixed="right">
-          <template #default="{ row }">
-            <div class="table-actions">
-              <el-button
-                size="small"
-                link
-                type="primary"
-                :icon="Eye"
-                @click="openDetail('delivery', row as ConsoleOutboxDeliveryLogResponse)"
+                <template #default="{ row }">
+                  <CopyableText
+                    v-if="row.eventKey"
+                    :text="String(row.eventKey)"
+                    :copyable="false"
+                  />
+                  <span v-else>{{ row.eventKey }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="retryStatus"
+                :label="t('observability.outboxColStatus')"
+                width="120"
               >
-                {{ t('observability.outboxActionDetail') }}
-              </el-button>
-            </div>
-          </template>
-        </el-table-column>
-      </ProTable>
+                <template #default="{ row }">
+                  <StatusTag
+                    :value="String(row.retryStatus ?? '')"
+                    category="outboxPublishStatus"
+                  />
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="retryCount"
+                :label="t('observability.outboxColCount')"
+                width="70"
+                align="right"
+              />
+              <el-table-column
+                prop="retryPolicy"
+                :label="t('observability.outboxColPolicy')"
+                width="120"
+                show-overflow-tooltip
+              />
+              <DatetimeColumn
+                prop="nextRetryAt"
+                :label="t('observability.outboxColNextRetry')"
+                width="174"
+              />
+              <el-table-column
+                :label="t('observability.outboxColActions')"
+                width="120"
+                fixed="right"
+              >
+                <template #default="{ row }">
+                  <div class="table-actions">
+                    <el-button
+                      size="small"
+                      link
+                      type="primary"
+                      :icon="Eye"
+                      @click="openDetail('retry', row as ConsoleOutboxRetryLogResponse)"
+                    >
+                      {{ t('observability.outboxActionDetail') }}
+                    </el-button>
+                  </div>
+                </template>
+              </el-table-column>
+            </ProTable>
+          </div>
+          <div v-show="tab === 'delivery'">
+            <ProTable
+              :data="deliveryRows"
+              :loading="tableBlocking"
+              :total="deliveryTotal"
+              v-model:page="deliveryPage"
+              v-model:page-size="deliveryPageSize"
+              @change="onDeliveryPageChange"
+              :error="loadError"
+              :on-retry="loadTab"
+            >
+              <template #empty>
+                <EmptyState
+                  :variant="hasActiveOutboxFilters ? 'filter-empty' : 'empty'"
+                  :title="t('observability.outboxEmptyTitle')"
+                  :description="t('observability.outboxDeliveryEmptyDescription')"
+                >
+                  <template v-if="hasActiveOutboxFilters" #action>
+                    <el-button plain @click="onDeliveryReset">{{ t('common.reset') }}</el-button>
+                  </template>
+                </EmptyState>
+              </template>
+              <el-table-column
+                prop="eventType"
+                :label="t('observability.outboxColEventType')"
+                width="140"
+              />
+              <el-table-column
+                prop="eventKey"
+                :label="t('observability.outboxColKey')"
+                min-width="160"
+              >
+                <template #default="{ row }">
+                  <CopyableText
+                    v-if="row.eventKey"
+                    :text="String(row.eventKey)"
+                    :copyable="false"
+                  />
+                  <span v-else>{{ row.eventKey }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="deliveryStatus"
+                :label="t('observability.outboxColStatus')"
+                width="120"
+              >
+                <template #default="{ row }">
+                  <StatusTag
+                    :value="String(row.deliveryStatus ?? '')"
+                    category="outboxPublishStatus"
+                  />
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="targetTopic"
+                :label="t('observability.outboxColTopic')"
+                min-width="140"
+              >
+                <template #default="{ row }">
+                  <CopyableText
+                    v-if="row.targetTopic"
+                    :text="String(row.targetTopic)"
+                    :copyable="false"
+                  />
+                  <span v-else>{{ row.targetTopic }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="deliveryAttempt"
+                :label="t('observability.outboxColAttempt')"
+                width="70"
+                align="right"
+              />
+              <el-table-column
+                prop="errorMessage"
+                :label="t('observability.outboxColError')"
+                min-width="180"
+              >
+                <template #default="{ row }">
+                  <CopyableText
+                    v-if="row.errorMessage"
+                    :text="String(row.errorMessage)"
+                    :copyable="false"
+                  />
+                  <span v-else>{{ row.errorMessage }}</span>
+                </template>
+              </el-table-column>
+              <DatetimeColumn
+                prop="updatedAt"
+                :label="t('observability.outboxColUpdated')"
+                width="174"
+              />
+              <el-table-column
+                :label="t('observability.outboxColActions')"
+                width="120"
+                fixed="right"
+              >
+                <template #default="{ row }">
+                  <div class="table-actions">
+                    <el-button
+                      size="small"
+                      link
+                      type="primary"
+                      :icon="Eye"
+                      @click="openDetail('delivery', row as ConsoleOutboxDeliveryLogResponse)"
+                    >
+                      {{ t('observability.outboxActionDetail') }}
+                    </el-button>
+                  </div>
+                </template>
+              </el-table-column>
+            </ProTable>
+          </div>
+        </div>
+      </div>
     </div>
 
     <DetailDrawer v-model:visible="detailVisible" :title="detailTitle" :raw="detailRow">
@@ -305,7 +334,7 @@
 
 <script setup lang="ts">
   import { Eye } from '@lucide/vue'
-  import { computed, ref, watch, onMounted } from 'vue'
+  import { computed, ref, watch, onMounted, onActivated } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
@@ -330,14 +359,13 @@
   import { toPageResult } from '@/api/adapters'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import ActiveFilterBar from '@/components/common/ActiveFilterBar.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import ProTable from '@/components/table/ProTable.vue'
-  import OpsFilterToolbar from '@/components/table/OpsFilterToolbar.vue'
-  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
-  import LiveMonitorBar from '@/components/table/LiveMonitorBar.vue'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
@@ -345,7 +373,6 @@
   import BulkActionBar from '@/components/table/BulkActionBar.vue'
   import { useBulkSelection } from '@/composables/useBulkSelection'
   import { fmtNumber } from '@/utils/number'
-  import { fmtClockTime } from '@/utils/datetime'
   import type {
     ConsoleOutboxDeliveryLogResponse,
     ConsoleOutboxRetryLogResponse,
@@ -400,10 +427,11 @@
   const retryTotal = ref(0)
   const retryPage = ref(1)
   const retryPageSize = ref(15)
+  const initialTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
   const initialRetryStatus = tab.value === 'retry' ? String(route.query.status ?? '').trim() : ''
-  const retryKwDraft = ref('')
+  const retryKwDraft = ref(tab.value === 'retry' ? initialTrace : '')
   const retryStatusDraft = ref(initialRetryStatus.includes(',') ? '' : initialRetryStatus)
-  const retryKwApplied = ref('')
+  const retryKwApplied = ref(tab.value === 'retry' ? initialTrace : '')
   const retryStatusApplied = ref(initialRetryStatus)
 
   const retryMultiStatusLabel = computed(() => {
@@ -477,9 +505,9 @@
   const deliveryTotal = ref(0)
   const deliveryPage = ref(1)
   const deliveryPageSize = ref(15)
-  const deliveryKwDraft = ref('')
+  const deliveryKwDraft = ref(tab.value === 'delivery' ? initialTrace : '')
   const deliveryStatusDraft = ref(tab.value === 'delivery' ? String(route.query.status ?? '') : '')
-  const deliveryKwApplied = ref('')
+  const deliveryKwApplied = ref(tab.value === 'delivery' ? initialTrace : '')
   const deliveryStatusApplied = ref(deliveryStatusDraft.value)
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
@@ -499,7 +527,11 @@
     if (k) {
       r = r.filter(
         (row) =>
-          row.eventType?.toLowerCase().includes(k) || row.eventKey?.toLowerCase().includes(k),
+          row.eventType?.toLowerCase().includes(k) ||
+          row.eventKey?.toLowerCase().includes(k) ||
+          String((row as { traceId?: string }).traceId ?? '')
+            .toLowerCase()
+            .includes(k),
       )
     }
     const s = trimmedText(retryStatusApplied.value)
@@ -525,6 +557,9 @@
         (row) =>
           row.eventType?.toLowerCase().includes(k) ||
           row.eventKey?.toLowerCase().includes(k) ||
+          String(row.traceId ?? '')
+            .toLowerCase()
+            .includes(k) ||
           String(row.targetTopic ?? '')
             .toLowerCase()
             .includes(k),
@@ -756,26 +791,14 @@
     },
   })
 
-  const outboxSegmentItems = computed<StatusSegmentItem[]>(() =>
-    obTabs.value.map((item) => ({
-      value: item.key,
-      label: item.label,
-      count: item.count,
-      tone: item.tone,
-    })),
-  )
-
   // 头部「投递成功」统计 pill:从当前 tab 已加载数据里数成功态(dump 的「今日成功」
   // 后端无独立汇总端点,取已加载集合口径)
   const OUTBOX_SUCCESS_STATUSES = ['PUBLISHED', 'SUCCEEDED', 'SUCCESS']
   const successCount = computed(() => deliveredTotal.value)
 
-  const lastRefreshText = computed(() => {
-    return fmtClockTime(activeLive.value.lastRefreshedAt.value)
-  })
-
   // URL state:tab + 当前活动 tab 的 status / page / pageSize round-trip
   function syncFiltersToUrl() {
+    if (route.path && route.path !== '/observability/outbox') return
     const params: Record<string, string> = { tab: tab.value }
     if (tab.value === 'retry') {
       if (retryStatusApplied.value) params.status = retryStatusApplied.value
@@ -786,8 +809,36 @@
       if (deliveryPage.value > 1) params.page = String(deliveryPage.value)
       if (deliveryPageSize.value !== 15) params.pageSize = String(deliveryPageSize.value)
     }
+    if (typeof route.query.traceId === 'string' && route.query.traceId.trim()) {
+      params.traceId = route.query.traceId.trim()
+    }
+    if (typeof route.query.fromTrace === 'string' && route.query.fromTrace.trim()) {
+      params.fromTrace = route.query.fromTrace.trim()
+    }
     void router.replace({ query: params })
   }
+
+  function syncRouteTrace() {
+    if (route.path && route.path !== '/observability/outbox') return
+    const nextTab =
+      route.query.tab === 'delivery' ? 'delivery' : route.query.tab === 'retry' ? 'retry' : null
+    if (nextTab && nextTab !== tab.value) tab.value = nextTab
+    const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
+    if (!nextTrace) return
+    if (tab.value === 'delivery') {
+      if (deliveryKwApplied.value !== nextTrace) {
+        deliveryKwDraft.value = nextTrace
+        deliveryKwApplied.value = nextTrace
+        deliveryPage.value = 1
+      }
+    } else if (retryKwApplied.value !== nextTrace) {
+      retryKwDraft.value = nextTrace
+      retryKwApplied.value = nextTrace
+      retryPage.value = 1
+    }
+  }
+  onActivated(syncRouteTrace)
+  watch(() => [route.path, route.query.tab, route.query.traceId], syncRouteTrace)
   onMounted(() => {
     const q = route.query
     if (q.page) {

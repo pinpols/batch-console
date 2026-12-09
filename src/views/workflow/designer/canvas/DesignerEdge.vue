@@ -196,8 +196,9 @@
         transform: `translate(-50%, -50%) translate(${pathInfo[1]}px, ${pathInfo[2]}px)`,
       }"
     >
-      <span
+      <button
         v-if="edgeDisabled"
+        type="button"
         class="wf-edge-disabled-badge"
         :data-edge-id="props.id"
         :title="t('common.disabled')"
@@ -205,7 +206,7 @@
         @click.stop="store.setSelection([props.id])"
       >
         <Ban :size="12" aria-hidden="true" />
-      </span>
+      </button>
       <span v-if="isSelected && store.editable" class="wf-edge-actions">
         <button
           type="button"
@@ -242,6 +243,7 @@
   .wf-edge-disabled-badge {
     width: 22px;
     height: 22px;
+    padding: 0;
     border-radius: 50%;
     border: 1.5px solid var(--color-border-strong);
     background: var(--color-bg-card);
@@ -258,6 +260,10 @@
   .wf-edge-disabled-badge:hover {
     border-color: var(--color-warning);
     color: var(--color-warning);
+  }
+  .wf-edge-disabled-badge:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
   .wf-edge-actions {
     display: inline-flex;

@@ -5,22 +5,38 @@
     :style="workflowRunVisualCssVars"
   >
     <div v-if="interactive" class="mini-dag__tools">
-      <el-button
-        size="small"
-        :aria-label="t('workflowMermaidViewer.tipZoomOut')"
-        @click="changeZoom(-0.2)"
-        >{{ t('workflowMermaidViewer.tipZoomOut') }}</el-button
-      >
-      <el-button
-        size="small"
-        :aria-label="t('workflowMermaidViewer.tipZoomIn')"
-        @click="changeZoom(0.2)"
-        >{{ t('workflowMermaidViewer.tipZoomIn') }}</el-button
-      >
-      <el-button size="small" @click="fitGraph">{{ t('workflowMermaidViewer.tipFit') }}</el-button>
-      <el-button size="small" @click="resetZoom">{{
-        t('workflowMermaidViewer.tipReset')
-      }}</el-button>
+      <el-tooltip :content="t('workflowMermaidViewer.tipZoomOut')" placement="top">
+        <el-button
+          size="small"
+          :icon="ZoomOut"
+          :aria-label="t('workflowMermaidViewer.tipZoomOut')"
+          @click="changeZoom(-0.2)"
+        />
+      </el-tooltip>
+      <el-tooltip :content="t('workflowMermaidViewer.tipZoomIn')" placement="top">
+        <el-button
+          size="small"
+          :icon="ZoomIn"
+          :aria-label="t('workflowMermaidViewer.tipZoomIn')"
+          @click="changeZoom(0.2)"
+        />
+      </el-tooltip>
+      <el-tooltip :content="t('workflowMermaidViewer.tipFit')" placement="top">
+        <el-button
+          size="small"
+          :icon="Maximize"
+          :aria-label="t('workflowMermaidViewer.tipFit')"
+          @click="fitGraph"
+        />
+      </el-tooltip>
+      <el-tooltip :content="t('workflowMermaidViewer.tipReset')" placement="top">
+        <el-button
+          size="small"
+          :icon="RotateCcw"
+          :aria-label="t('workflowMermaidViewer.tipReset')"
+          @click="resetZoom"
+        />
+      </el-tooltip>
     </div>
     <DataState
       :loading="loading"
@@ -45,6 +61,7 @@
 <script setup lang="ts">
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { Maximize, RotateCcw, ZoomIn, ZoomOut } from '@lucide/vue'
   import DataState from '@/components/common/DataState.vue'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { loadMermaid } from '@/utils/mermaid'
@@ -62,26 +79,31 @@
    * - 用于 WorkflowDefinitionList 抽屉的 "DAG 预览" Tab 和 WorkflowRunDetail 顶部
    * - 不挂 svg-pan-zoom,纯静态预览,要交互去 WorkflowMermaidViewer
    */
-  const props = defineProps<{
-    mermaidText: string
-    nodeRuns?: ConsoleWorkflowNodeRunResponse[]
-    /** 自定义最大高度;默认 280px,RunDetail 顶部用 200 */
-    interactive?: boolean
-    autoFit?: boolean
-    maxHeight?: number
-    loading?: boolean
-    errorMessage?: string
-    emptyText?: string
-    nodeOptions?: { code: string; label: string }[]
-    selectedNode?: string | null
-    /** 与 mermaidText 中连线顺序一致的 edgeType 列表，用于按类型给连线/标签着色 */
-    edgeTypes?: string[]
-  }>()
+  const props = withDefaults(
+    defineProps<{
+      mermaidText: string
+      nodeRuns?: ConsoleWorkflowNodeRunResponse[]
+      /** 自定义最大高度;默认 280px,RunDetail 顶部用 200 */
+      interactive?: boolean
+      autoFit?: boolean
+      maxHeight?: number
+      loading?: boolean
+      errorMessage?: string
+      emptyText?: string
+      nodeOptions?: { code: string; label: string }[]
+      selectedNode?: string | null
+      /** 与 mermaidText 中连线顺序一致的 edgeType 列表，用于按类型给连线/标签着色 */
+      edgeTypes?: string[]
+    }>(),
+    { autoFit: true },
+  )
   const emit = defineEmits<{ selectNode: [code: string] }>()
 
   const { t } = useI18n()
   const zoom = ref(1)
+  let manualZoom = false
   let intrinsicWidth = 0
+  let resizeObserver: ResizeObserver | null = null
   const graphRef = ref<HTMLDivElement | null>(null)
   let renderedOptions: { code: string; label: string }[] = []
   let renderedId = ''
@@ -186,18 +208,25 @@
   function applyZoom() {
     if (!props.interactive || !intrinsicWidth) return
     const svg = graphRef.value?.querySelector('svg')
-    if (svg) svg.style.width = `${Math.ceil(intrinsicWidth * zoom.value)}px`
+    if (svg) {
+      svg.style.width = `${Math.ceil(intrinsicWidth * zoom.value)}px`
+      svg.style.height = 'auto'
+    }
   }
   function changeZoom(delta: number) {
+    manualZoom = true
     zoom.value = Math.max(0.25, Math.min(3, zoom.value + delta))
     applyZoom()
   }
   function fitGraph() {
     if (!intrinsicWidth || !graphRef.value) return
-    zoom.value = Math.max(0.25, Math.min(3, (graphRef.value.clientWidth - 32) / intrinsicWidth))
+    manualZoom = false
+    const available = Math.max(120, graphRef.value.clientWidth - 24)
+    zoom.value = Math.max(0.25, Math.min(1, available / intrinsicWidth))
     applyZoom()
   }
   function resetZoom() {
+    manualZoom = true
     zoom.value = 1
     applyZoom()
   }
@@ -234,7 +263,17 @@
     }
   }
 
-  onMounted(render)
+  onMounted(() => {
+    void render()
+    if (typeof ResizeObserver !== 'undefined' && graphRef.value) {
+      resizeObserver = new ResizeObserver(() => {
+        if (props.interactive && props.autoFit && !manualZoom && intrinsicWidth) {
+          fitGraph()
+        }
+      })
+      resizeObserver.observe(graphRef.value)
+    }
+  })
   watch(
     () => [props.mermaidText, props.nodeRuns, props.nodeOptions, props.edgeTypes],
     () => void render(),
@@ -243,6 +282,8 @@
   watch(() => props.selectedNode, updateSelectableNodes)
   onBeforeUnmount(() => {
     renderSequence++
+    resizeObserver?.disconnect()
+    resizeObserver = null
     clearTrustedSvg(graphRef.value)
   })
 </script>

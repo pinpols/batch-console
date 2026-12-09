@@ -1,19 +1,5 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <el-button v-if="canTriggerWorkflows" :icon="Play" @click="bulkTriggerVisible = true">
-          {{ t('workflowDefinitionList.bulk.open') }}
-        </el-button>
-        <el-button v-if="canMutateConfig" type="primary" :icon="Plus" @click="goCreate">
-          {{ t('workflowDefinitionList.headerCreate') }}
-        </el-button>
-        <el-button v-if="canMutateConfig" :icon="Pencil" @click="goDesignerNew">
-          {{ t('workflowDefinitionList.headerDesigner') }}
-        </el-button>
-      </template>
-    </PageHeader>
-
     <BulkActionBar :count="bulkSelection.count.value" @clear="bulkSelection.clear()">
       <el-button
         type="primary"
@@ -32,236 +18,223 @@
       :available-workflows="rows"
     />
 
-    <SectionCard>
-      <ProTable
-        ref="bulkTable"
-        class="workflow-definition-table"
-        :data="rows"
-        :loading="tableBlocking"
-        :total="total"
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        @change="load"
-        :error="loadError"
-        :on-retry="load"
-        :has-active-filters="hasActiveFilters"
-        @reset="reset"
-        table-layout="fixed"
-        row-key="id"
-        column-config-id="workflow-definitions"
-        :column-defs="columnDefs"
-        @selection-change="bulkSelection.onSelectionChange"
-      >
-        <template #toolbar>
+    <SectionCard class="workspace-card">
+      <div class="workspace-card__bar">
+        <div class="workspace-card__bar-left">
+          <StatusSegment
+            :model-value="enabledSegmentValue"
+            :items="enabledSegmentItems"
+            :aria-label="t('workflowDefinitionList.enabledLabel')"
+            @update:model-value="onEnabledSegmentChange"
+          />
           <OpsListToolbar
             :status="live.status.value"
             :last-refreshed-at="live.lastRefreshedAt.value"
           />
-        </template>
-        <template v-if="!hasActiveFilters" #empty>
-          <EmptyState :description="t('workflowDefinitionList.emptyDescription')" :image-size="80">
-            <template #action>
-              <el-button v-if="canMutateConfig" type="primary" :icon="Plus" @click="goCreate">
-                {{ t('workflowDefinitionList.headerCreate') }}
-              </el-button>
-            </template>
-          </EmptyState>
-        </template>
-        <template #query>
-          <ListPageQueryBar
-            :model="filters"
-            :filter-busy="filterBusy"
-            :refresh-busy="loading"
-            :advanced-active="advancedFilterCount"
-            @search="onSearch"
-            @reset="reset"
-            @refresh="() => runRefresh(load)"
-          >
-            <el-form-item :label="t('workflowDefinitionList.codeLabel')">
-              <el-input
-                class="query-w-220"
-                v-model="filters.workflowCode"
-                clearable
-                :placeholder="t('workflowDefinitionList.codePlaceholder')"
-              />
-            </el-form-item>
-            <el-form-item :label="t('workflowDefinitionList.nameLabel')">
-              <el-input
-                class="query-w-200"
-                v-model="filters.workflowName"
-                clearable
-                :placeholder="t('workflowDefinitionList.namePlaceholder')"
-              />
-            </el-form-item>
-            <el-form-item :label="t('workflowDefinitionList.enabledLabel')">
-              <el-select
-                class="query-w-120"
-                v-model="filters.enabled"
-                clearable
-                :placeholder="t('workflowDefinitionList.enabledPlaceholder')"
-              >
-                <el-option :label="t('workflowDefinitionList.optEnabled')" :value="true" />
-                <el-option :label="t('workflowDefinitionList.optDisabled')" :value="false" />
-              </el-select>
-            </el-form-item>
-            <el-form-item :label="t('workflowDefinitionList.categoryLabel')">
-              <el-select
-                class="query-w-160"
-                v-model="filters.singleJobWorkflow"
-                clearable
-                :placeholder="t('workflowDefinitionList.categoryPlaceholder')"
-              >
-                <el-option :label="t('workflowDefinitionList.optSingleJob')" :value="true" />
-                <el-option :label="t('workflowDefinitionList.optComposed')" :value="false" />
-              </el-select>
-            </el-form-item>
-            <template #advanced>
-              <el-form-item :label="t('workflowDefinitionList.typeLabel')">
-                <MetaSelect
-                  class="query-w-160"
-                  v-model="filters.workflowType"
-                  :options="workflowTypeOptions"
-                  clearable
-                  filterable
-                  enum-key="workflowType"
-                  :placeholder="t('workflowDefinitionList.typePlaceholder')"
-                />
-              </el-form-item>
-              <el-form-item :label="t('workflowDefinitionList.versionLabel')">
-                <el-input-number
-                  class="query-w-140"
-                  v-model="filters.version"
-                  :min="1"
-                  :step="1"
-                  controls-position="right"
-                  :placeholder="t('workflowDefinitionList.versionPlaceholder')"
-                />
-              </el-form-item>
-            </template>
-          </ListPageQueryBar>
-        </template>
+        </div>
+        <div class="workspace-card__bar-right">
+          <el-button v-if="canTriggerWorkflows" :icon="Play" @click="bulkTriggerVisible = true">
+            {{ t('workflowDefinitionList.bulk.open') }}
+          </el-button>
+          <el-button v-if="canMutateConfig" :icon="Pencil" @click="goDesignerNew">
+            {{ t('workflowDefinitionList.headerDesigner') }}
+          </el-button>
+          <el-button v-if="canMutateConfig" type="primary" :icon="Plus" @click="goCreate">
+            {{ t('workflowDefinitionList.headerCreate') }}
+          </el-button>
+        </div>
+      </div>
 
-        <template #default="{ isColVisible }">
-          <el-table-column
-            v-if="canTriggerWorkflows"
-            type="selection"
-            width="48"
-            :selectable="
-              (row: ConsoleWorkflowDefinitionResponse) =>
-                row.enabled === true && row.tenantId === tenant.tenantId
-            "
-          />
-          <el-table-column
-            prop="workflowCode"
-            :label="t('workflowDefinitionList.colCode')"
-            width="150"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.workflowCode" :text="String(row.workflowCode)" />
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="workflowName"
-            :label="t('workflowDefinitionList.colName')"
-            min-width="200"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.workflowName" :text="String(row.workflowName)" />
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('workflowType')"
-            prop="workflowType"
-            :label="t('workflowDefinitionList.colType')"
-            width="90"
-          >
-            <template #default="{ row }">
-              {{ resolveEnumLabel('workflowType', row.workflowType) }}
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('relation')"
-            :label="t('workflowDefinitionList.colRelation')"
-            width="110"
-          >
-            <template #default="{ row }">
-              <el-tag size="small" :type="row.singleJobDefinitionId ? 'primary' : 'success'">
-                {{
-                  row.singleJobDefinitionId
-                    ? t('workflowDefinitionList.singleJobWorkflow')
-                    : t('workflowDefinitionList.composedWorkflow')
-                }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('version')"
-            prop="version"
-            :label="t('workflowDefinitionList.colVersion')"
-            width="64"
-            align="right"
-          />
-          <el-table-column
-            v-if="isColVisible('description')"
-            prop="description"
-            :label="t('workflowDefinitionList.colDescription')"
-            min-width="160"
-          >
-            <template #default="{ row }">
-              <CopyableText
-                v-if="row.description"
-                :text="decodeBasicEntities(row.description)"
-                :copyable="false"
-              />
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('enabled')"
-            prop="enabled"
-            :label="t('workflowDefinitionList.colEnabled')"
-            width="72"
-          >
-            <template #default="{ row }">
-              <StatusTag :value="String(row.enabled)" category="yn" />
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('schedule')"
-            :label="t('workflowDefinitionList.colSchedule')"
-            width="96"
-          >
-            <template #default="{ row }">
-              <StatusTag
-                v-if="isScheduled(row as ConsoleWorkflowDefinitionResponse)"
-                :value="String(row.scheduleEnabled !== false)"
-                category="yn"
-              />
-              <span v-else class="muted">—</span>
-            </template>
-          </el-table-column>
-          <DatetimeColumn
-            v-if="isColVisible('updatedAt')"
-            prop="updatedAt"
-            :label="t('workflowDefinitionList.colUpdatedAt')"
-            width="160"
-          />
-          <el-table-column
-            :label="t('workflowDefinitionList.colActions')"
-            width="240"
-            fixed="right"
-          >
-            <template #default="{ row }">
-              <RowActions
-                :actions="rowActions(row as ConsoleWorkflowDefinitionResponse)"
-                :inline-limit="2"
-              />
-            </template>
-          </el-table-column>
-        </template>
-      </ProTable>
+      <div class="workspace-card__body">
+        <ProTable
+          ref="bulkTable"
+          class="workflow-definition-table"
+          :data="rows"
+          :loading="tableBlocking"
+          :total="total"
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          @change="load"
+          :error="loadError"
+          :on-retry="load"
+          :has-active-filters="hasActiveFilters"
+          @reset="reset"
+          table-layout="fixed"
+          row-key="id"
+          column-config-id="workflow-definitions"
+          :column-defs="columnDefs"
+          @selection-change="bulkSelection.onSelectionChange"
+        >
+          <template v-if="!hasActiveFilters" #empty>
+            <EmptyState
+              :description="t('workflowDefinitionList.emptyDescription')"
+              :image-size="80"
+            >
+              <template #action>
+                <el-button v-if="canMutateConfig" type="primary" :icon="Plus" @click="goCreate">
+                  {{ t('workflowDefinitionList.headerCreate') }}
+                </el-button>
+              </template>
+            </EmptyState>
+          </template>
+          <template #query>
+            <ListPageQueryBar
+              :model="filters"
+              :filter-busy="filterBusy"
+              :refresh-busy="loading"
+              @search="onSearch"
+              @reset="reset"
+              @refresh="() => runRefresh(load)"
+            >
+              <el-form-item :label="t('workflowDefinitionList.codeLabel')">
+                <el-input
+                  class="query-w-220"
+                  v-model="filters.workflowCode"
+                  clearable
+                  :placeholder="t('workflowDefinitionList.codePlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('workflowDefinitionList.nameLabel')">
+                <el-input
+                  class="query-w-200"
+                  v-model="filters.workflowName"
+                  clearable
+                  :placeholder="t('workflowDefinitionList.namePlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('workflowDefinitionList.categoryLabel')">
+                <el-select
+                  class="query-w-160"
+                  v-model="filters.singleJobWorkflow"
+                  clearable
+                  :placeholder="t('workflowDefinitionList.categoryPlaceholder')"
+                >
+                  <el-option :label="t('workflowDefinitionList.optSingleJob')" :value="true" />
+                  <el-option :label="t('workflowDefinitionList.optComposed')" :value="false" />
+                </el-select>
+              </el-form-item>
+            </ListPageQueryBar>
+          </template>
+
+          <template #default="{ isColVisible }">
+            <el-table-column
+              v-if="canTriggerWorkflows"
+              type="selection"
+              width="48"
+              :selectable="
+                (row: ConsoleWorkflowDefinitionResponse) =>
+                  row.enabled === true && row.tenantId === tenant.tenantId
+              "
+            />
+            <el-table-column
+              prop="workflowCode"
+              :label="t('workflowDefinitionList.colCode')"
+              width="132"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.workflowCode" :text="String(row.workflowCode)" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              prop="workflowName"
+              :label="t('workflowDefinitionList.colName')"
+              min-width="156"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.workflowName" :text="String(row.workflowName)" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('workflowType')"
+              prop="workflowType"
+              :label="t('workflowDefinitionList.colType')"
+              width="84"
+            >
+              <template #default="{ row }">
+                {{ resolveEnumLabel('workflowType', row.workflowType) }}
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('relation')"
+              :label="t('workflowDefinitionList.colRelation')"
+              width="102"
+            >
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.singleJobDefinitionId ? 'primary' : 'success'">
+                  {{
+                    row.singleJobDefinitionId
+                      ? t('workflowDefinitionList.singleJobWorkflow')
+                      : t('workflowDefinitionList.composedWorkflow')
+                  }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('version')"
+              prop="version"
+              :label="t('workflowDefinitionList.colVersion')"
+              width="58"
+              align="right"
+            />
+            <el-table-column
+              v-if="isColVisible('description')"
+              prop="description"
+              :label="t('workflowDefinitionList.colDescription')"
+              min-width="130"
+            >
+              <template #default="{ row }">
+                <CopyableText
+                  v-if="row.description"
+                  :text="decodeBasicEntities(row.description)"
+                  :copyable="false"
+                />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('enabled')"
+              prop="enabled"
+              :label="t('workflowDefinitionList.colEnabled')"
+              width="68"
+            >
+              <template #default="{ row }">
+                <StatusTag :value="String(row.enabled)" category="yn" />
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('schedule')"
+              :label="t('workflowDefinitionList.colSchedule')"
+              width="88"
+            >
+              <template #default="{ row }">
+                <StatusTag
+                  v-if="isScheduled(row as ConsoleWorkflowDefinitionResponse)"
+                  :value="String(row.scheduleEnabled !== false)"
+                  category="yn"
+                />
+                <span v-else class="muted">—</span>
+              </template>
+            </el-table-column>
+            <DatetimeColumn
+              v-if="isColVisible('updatedAt')"
+              prop="updatedAt"
+              :label="t('workflowDefinitionList.colUpdatedAt')"
+              width="148"
+            />
+            <el-table-column
+              :label="t('workflowDefinitionList.colActions')"
+              width="210"
+              fixed="right"
+            >
+              <template #default="{ row }">
+                <RowActions :actions="rowActions(row as ConsoleWorkflowDefinitionResponse)" />
+              </template>
+            </el-table-column>
+          </template>
+        </ProTable>
+      </div>
     </SectionCard>
 
     <DetailDrawer
@@ -405,14 +378,18 @@
       @submit="submitTrigger"
     />
 
-    <el-dialog
-      v-model="activeRunLimitVisible"
+    <FormDialog
+      v-model:visible="activeRunLimitVisible"
       :title="
         t('workflowDefinitionList.activeRunLimitTitle', {
           code: activeRunLimitTarget?.workflowCode ?? '',
         })
       "
-      width="min(520px, calc(100% - 32px))"
+      size="sm"
+      :saving="activeRunLimitBusy"
+      :submit-disabled="!canMutateConfig"
+      :submit-text="t('common.confirm')"
+      @submit="submitActiveRunLimit"
     >
       <el-form label-position="top">
         <el-form-item :label="t('workflowDefinitionList.activeRunLimitLabel')">
@@ -432,23 +409,12 @@
         show-icon
         :closable="false"
       />
-      <template #footer>
-        <el-button @click="activeRunLimitVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button
-          type="primary"
-          :loading="activeRunLimitBusy"
-          :disabled="!canMutateConfig"
-          @click="submitActiveRunLimit"
-        >
-          {{ t('common.confirm') }}
-        </el-button>
-      </template>
-    </el-dialog>
+    </FormDialog>
 
     <el-dialog
       v-model="validateVisible"
       :title="t('workflowDefinitionList.validateTitle')"
-      width="min(760px, calc(100% - 32px))"
+      width="var(--dialog-w-lg)"
     >
       <div v-if="validateResult" class="validate-result">
         <el-alert
@@ -522,6 +488,7 @@
 
 <script setup lang="ts">
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import { isScheduled } from '@/utils/workflowScheduleValidation'
   import WorkflowTriggerDialog from './WorkflowTriggerDialog.vue'
   import { computed, reactive, ref, watch } from 'vue'
@@ -557,6 +524,7 @@
   import { decodeBasicEntities } from '@/utils/text'
   import { useSseAutoReload } from '@/composables/useSseAutoReload'
   import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useJobCodeOptions } from '@/composables/useJobCodeOptions'
@@ -564,7 +532,6 @@
   import BulkActionBar from '@/components/table/BulkActionBar.vue'
   import WorkflowBulkTriggerDialog from '@/components/workflow/WorkflowBulkTriggerDialog.vue'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
@@ -606,10 +573,6 @@
   const page = ref(1)
   const pageSize = ref(15)
   const actingIds = ref<Set<number>>(new Set())
-  const advancedFilterCount = computed(
-    () => (filters.workflowType ? 1 : 0) + (filters.version != null ? 1 : 0),
-  )
-
   function removeActingId(id: number) {
     actingIds.value = new Set([...actingIds.value].filter((actingId) => actingId !== id))
   }
@@ -972,6 +935,19 @@
       loading.value = false
       live.markRefreshed()
     }
+  }
+
+  const enabledSegmentValue = computed(() =>
+    filters.enabled === true ? 'ENABLED' : filters.enabled === false ? 'DISABLED' : 'ALL',
+  )
+  const enabledSegmentItems = computed<StatusSegmentItem[]>(() => [
+    { value: 'ALL', label: t('common.all'), tone: 'neutral' },
+    { value: 'ENABLED', label: t('workflowDefinitionList.optEnabled'), tone: 'success' },
+    { value: 'DISABLED', label: t('workflowDefinitionList.optDisabled'), tone: 'muted' },
+  ])
+  function onEnabledSegmentChange(next: string) {
+    filters.enabled = next === 'ENABLED' ? true : next === 'DISABLED' ? false : undefined
+    void onSearch()
   }
 
   function onSearch() {

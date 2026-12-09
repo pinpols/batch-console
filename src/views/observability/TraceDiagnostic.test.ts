@@ -6,18 +6,27 @@ import { computed, defineComponent, provide, reactive } from 'vue'
 import TraceDiagnostic from './TraceDiagnostic.vue'
 import CopyableText from '@/components/common/CopyableText.vue'
 
-const mocks = vi.hoisted(() => ({ load: vi.fn(), tenant: null as unknown as { tenantId: string } }))
+const mocks = vi.hoisted(() => ({
+  load: vi.fn(),
+  push: vi.fn(),
+  replace: vi.fn(),
+  tenant: null as unknown as { tenantId: string },
+  route: null as unknown as { path: string; query: Record<string, unknown> },
+}))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key }),
 }))
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ query: { traceId: 'trace-a' } }),
-  useRouter: () => ({ replace: vi.fn() }),
+  useRoute: () => mocks.route,
+  useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.tenant }))
 vi.mock('@/api/observabilityQueries', () => ({ queryTraceSnapshot: mocks.load }))
-const slot = { template: '<div><slot /><slot name="header" /><slot name="sub-title" /></div>' }
+const slot = {
+  template:
+    '<div><slot name="title" /><slot /><slot name="header" /><slot name="sub-title" /></div>',
+}
 
 function render() {
   return shallowMount(TraceDiagnostic, {
@@ -30,6 +39,7 @@ function render() {
         ElCollapse: slot,
         ElCollapseItem: slot,
         ElButton: slot,
+        ElTooltip: slot,
         ElAlert: slot,
         ElTable: slot,
         ElResult: slot,
@@ -40,7 +50,10 @@ function render() {
 
 beforeEach(() => {
   mocks.tenant = reactive({ tenantId: 'tenant-a' })
+  mocks.route = reactive({ path: '/observability/trace', query: { traceId: 'trace-a' } })
   mocks.load.mockReset()
+  mocks.push.mockReset()
+  mocks.replace.mockReset()
 })
 
 describe('TraceDiagnostic', () => {
@@ -193,6 +206,129 @@ describe('TraceDiagnostic', () => {
     await flushPromises()
     expect(wrapper.text()).not.toContain('OLD_TENANT')
     expect(wrapper.find('.trace-timeline').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('KeepAlive 复用后路由带入新 traceId 会自动回填并触发查询', async () => {
+    mocks.route.query = {}
+    mocks.load.mockResolvedValue({
+      jobInstances: [{ id: 10, instanceNo: 'INST-10' }],
+      timeline: [
+        { source: 'JOB_INSTANCE', eventType: 'STATUS', occurredAt: '2026-12-09T10:00:00Z' },
+      ],
+    })
+    const wrapper = render()
+    await flushPromises()
+    expect(mocks.load).not.toHaveBeenCalled()
+
+    // 模拟从执行日志页跳转带入 traceId（组件已在 KeepAlive 中，不会重新触发 onMounted）
+    mocks.route.query = { traceId: 'trace-from-exec-log' }
+    await flushPromises()
+    expect(mocks.load).toHaveBeenCalledTimes(1)
+    expect(mocks.load).toHaveBeenCalledWith('tenant-a', 'trace-from-exec-log')
+    expect(wrapper.find('.trace-search__input').attributes('modelvalue')).toBe(
+      'trace-from-exec-log',
+    )
+
+    // 再次跳入另一条 traceId 时应重新触发查询
+    mocks.route.query = { traceId: 'trace-second' }
+    await flushPromises()
+    expect(mocks.load).toHaveBeenCalledTimes(2)
+    expect(mocks.load).toHaveBeenLastCalledWith('tenant-a', 'trace-second')
+    wrapper.unmount()
+  })
+
+  it('KeepAlive 非激活路由切换租户时不改写其他页面的 URL query', async () => {
+    mocks.load.mockResolvedValue({
+      timeline: [
+        { source: 'JOB_INSTANCE', eventType: 'STATUS', occurredAt: '2026-12-09T10:00:00Z' },
+      ],
+    })
+    const wrapper = render()
+    await flushPromises()
+    mocks.replace.mockClear()
+
+    // 模拟用户离开链路诊断页后在其他页面切换租户
+    mocks.route.path = '/observability/queries'
+    mocks.route.query = { tab: 'executionLogs' }
+    mocks.tenant.tenantId = 'tenant-b'
+    await flushPromises()
+
+    expect(mocks.replace).not.toHaveBeenCalled()
+    expect(wrapper.find('.trace-timeline').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('点击时间线来源胶囊会携带 traceId 与 fromTrace 跳转到对应查询页面，且未命中领域收敛到底部', async () => {
+    mocks.route.query = { traceId: 'trace-obs-003' }
+    mocks.load.mockResolvedValue({
+      deadLetters: [
+        {
+          id: 188,
+          sourceType: 'FILE_DISPATCH',
+          sourceId: 901,
+          replayStatus: 'REPLAYING',
+          deadLetterReason: '503 Service Unavailable',
+          createdAt: '2026-12-09T15:45:00Z',
+        },
+      ],
+      auditLogs: [
+        {
+          id: 15749,
+          operationType: 'FILE_DISPATCH',
+          operatorId: 'dispatch-node-1',
+          operationResult: 'SUCCESS',
+          createdAt: '2026-12-09T15:49:00Z',
+        },
+      ],
+      timeline: [
+        {
+          source: 'DEAD_LETTER',
+          eventType: 'FILE_DISPATCH',
+          referenceId: 188,
+          status: 'REPLAYING',
+          message: '下游返回 503',
+          occurredAt: '2026-12-09T15:45:00Z',
+        },
+        {
+          source: 'FILE_AUDIT',
+          eventType: 'FILE_DISPATCH',
+          referenceId: 15749,
+          status: 'SUCCESS',
+          message: '{"channelCode":"ta_oss_export","receiptCode":"R-001"}',
+          occurredAt: '2026-12-09T15:49:00Z',
+        },
+      ],
+    })
+    const wrapper = render()
+    await flushPromises()
+
+    const chips = wrapper.findAll('.trace-source-chip')
+    expect(chips).toHaveLength(2)
+    await chips[0].trigger('click')
+    expect(mocks.push).toHaveBeenCalledWith({
+      path: '/observability/queries',
+      query: {
+        tab: 'deadLetters',
+        traceId: 'trace-obs-003',
+        deadLetterId: '188',
+        fromTrace: 'trace-obs-003',
+      },
+    })
+
+    await chips[1].trigger('click')
+    expect(mocks.push).toHaveBeenLastCalledWith({
+      path: '/observability/queries',
+      query: {
+        tab: 'executionLogs',
+        traceId: 'trace-obs-003',
+        fromTrace: 'trace-obs-003',
+      },
+    })
+
+    // 未命中领域收敛在底部提示条，不渲染大量空白折叠行
+    expect(wrapper.find('.trace-unmatched').exists()).toBe(true)
+    expect(wrapper.findAll('.trace-domain__jump')).toHaveLength(2)
     wrapper.unmount()
   })
 })

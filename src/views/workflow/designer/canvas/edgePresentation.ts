@@ -1,20 +1,16 @@
 import type { DesignerEdge } from '../types'
+import {
+  normalizeWorkflowEdgeType,
+  workflowEdgeLineStyle,
+  type WorkflowEdgeType,
+} from '@/constants/workflowDagVisual'
 
-export type DesignerEdgeType = 'SUCCESS' | 'FAILURE' | 'CONDITION' | 'ALWAYS'
-
-const KNOWN_EDGE_TYPES = new Set<DesignerEdgeType>(['SUCCESS', 'FAILURE', 'CONDITION', 'ALWAYS'])
-
-const EDGE_TONES: Record<DesignerEdgeType, string> = {
-  SUCCESS: 'var(--color-success, #16a34a)',
-  FAILURE: 'var(--color-danger, #dc2626)',
-  CONDITION: 'var(--color-warning, #d97706)',
-  ALWAYS: 'var(--color-primary, #1668e3)',
-}
+export type DesignerEdgeType = WorkflowEdgeType
 
 export function edgeTypeOf(edge: DesignerEdge): DesignerEdgeType {
-  const rawEdgeType = String(edge.attrs?.edgeType ?? 'SUCCESS')
-  const normalizedEdgeType = rawEdgeType.toUpperCase() as DesignerEdgeType
-  return KNOWN_EDGE_TYPES.has(normalizedEdgeType) ? normalizedEdgeType : 'SUCCESS'
+  return normalizeWorkflowEdgeType(
+    edge.attrs?.edgeType != null ? String(edge.attrs.edgeType) : 'SUCCESS',
+  )
 }
 
 export function isEdgeEnabled(edge: DesignerEdge): boolean {
@@ -29,32 +25,24 @@ export function edgeCanvasLabel(_edge: DesignerEdge): string {
 export function edgeCanvasAttrs(edge: DesignerEdge, hasError = false, selected = false) {
   const enabled = isEdgeEnabled(edge)
   const edgeType = edgeTypeOf(edge)
-  const tone = hasError
-    ? 'var(--color-danger, #dc2626)'
-    : enabled
-      ? EDGE_TONES[edgeTypeOf(edge)]
-      : 'var(--color-text-placeholder, #a8abb2)'
+  const baseLine = workflowEdgeLineStyle(edgeType, { enabled, hasError, selected })
 
   return {
     line: {
-      stroke: tone,
-      strokeWidth: hasError || selected ? 2.4 : 1.6,
-      strokeDasharray:
-        !enabled || edgeType === 'FAILURE' ? '6 4' : edgeType === 'CONDITION' ? '3 3' : '',
-      opacity: selected ? 1 : enabled ? 0.9 : 0.6,
+      ...baseLine,
       vectorEffect: 'non-scaling-stroke',
-      targetMarker: { name: 'block', size: 8, fill: tone, stroke: tone },
+      targetMarker: { name: 'block', size: 8, fill: baseLine.stroke, stroke: baseLine.stroke },
     },
     label: {
       text: {
         text: edgeCanvasLabel(edge),
-        fill: tone,
+        fill: baseLine.stroke,
         fontSize: 11,
         fontWeight: 600,
       },
       rect: {
         fill: 'var(--color-bg-card, #fff)',
-        stroke: tone,
+        stroke: baseLine.stroke,
         strokeWidth: 1,
         rx: 3,
         ry: 3,
