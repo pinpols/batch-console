@@ -211,15 +211,14 @@
 
   /** 主内容区画布内边距、页面内卡片纵向间距（紧凑） */
   --page-canvas-padding: 14px;
-  /** PageHeader 与 SectionCard 等竖向堆叠间距（PageContainer gap；原 header margin 已并入此量级） */
-  --page-section-gap: 14px;
-  /** 页内容器四边留白：hover 放大/阴影 + 与裁剪边距离（layout-main__content padding） */
-  /** 略大于 hover 阴影扩散，减少主滚动区内卡片/表格贴边被裁切 */
-  --page-scroll-edge-bleed: 18px;
-  /** 主内容区顶部留白（通常小于四边统一值，避免标题区离顶栏过远） */
+  /** PageHeader 与 SectionCard 等竖向堆叠间距（PageContainer gap；收紧释放首屏空间） */
+  --page-section-gap: 6px;
+  /** 页内容器四边留白：紧致留白让 15 条标准列表在各类屏幕一屏直出 */
+  --page-scroll-edge-bleed: 12px;
+  /** 主内容区顶部留白（贴近顶栏但不紧贴裁切边） */
   --page-scroll-edge-top: 8px;
   /** SectionCard 内：查询条 / 工具条 与 表格 的区块间距 */
-  --page-block-gap: 10px;
+  --page-block-gap: 6px;
 
   /** 三主卡片（侧栏 / 顶栏 / 主内容）：列间距、圆角、顶面内高光 */
   --layout-panel-gap: 10px;

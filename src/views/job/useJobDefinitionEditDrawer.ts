@@ -18,6 +18,12 @@ import {
   createEmptyJobEditForm,
   jobResponseToEditForm,
 } from './jobEditFormTypes'
+import {
+  buildJobEditUpdateRequest,
+  createJobEditFormRules,
+  createRequiredRule,
+  createWatermarkRule,
+} from './jobEditFormRules'
 
 export interface UseJobDefinitionEditDrawerOptions {
   route: RouteLocationNormalizedLoaded
@@ -38,13 +44,18 @@ export interface UseJobDefinitionEditDrawerOptions {
 // 不限制时用户可以输入含空格的字符串,后端可入库但 URL 解码 / 路由会出错。
 const JOB_CODE_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]{0,127}$/
 
-function rulesRequired(message: string): FormItemRule {
-  return { required: true, message, trigger: ['blur', 'change'] }
-}
-
 export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOptions) {
-  const { route, router, getTenantId, filters, page, canMutateConfig, canManageSystem, refetch, t } =
-    options
+  const {
+    route,
+    router,
+    getTenantId,
+    filters,
+    page,
+    canMutateConfig,
+    canManageSystem,
+    refetch,
+    t,
+  } = options
 
   // 查看统一到详情页（/jobs/definitions/:id），列表抽屉只负责新建与编辑
   const jdVisible = ref(false)
@@ -108,52 +119,7 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
     else if (jdMode.value === 'edit') void submitEdit()
   }
 
-  const watermarkRule: FormItemRule = {
-    validator: (_rule, value: unknown, callback) => {
-      if (editForm.executionMode !== 'INCREMENTAL') return callback()
-      const v = typeof value === 'string' ? value.trim() : ''
-      if (!v) {
-        const errorMessage = t('jobDefinitionList.ruleWatermarkRequired')
-        return callback(new Error(errorMessage))
-      }
-      if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(v)) {
-        const errorMessage = t('jobDefinitionList.ruleWatermarkPattern')
-        return callback(new Error(errorMessage))
-      }
-      return callback()
-    },
-    trigger: 'blur',
-  }
-
-  // paramSchema / defaultParams 是 JSON 字符串,非空时必须语法合法,否则 BE 报 500。
-  const jsonValidator = (
-    _rule: unknown,
-    value: string | undefined,
-    callback: (err?: Error) => void,
-  ) => {
-    if (!value || !value.trim()) return callback()
-    try {
-      JSON.parse(value)
-      callback()
-    } catch {
-      const errorMessage = t('jobConfigBasic.ruleInvalidJson')
-      callback(new Error(errorMessage))
-    }
-  }
-
-  const editFormRules: FormRules = {
-    jobName: [rulesRequired(t('jobDefinitionList.ruleJobNameRequired'))],
-    executionMode: [
-      {
-        required: true,
-        message: t('jobDefinitionList.ruleExecutionModeRequired'),
-        trigger: 'change',
-      },
-    ],
-    watermarkField: [watermarkRule],
-    paramSchema: [{ validator: jsonValidator, trigger: 'blur' }],
-    defaultParams: [{ validator: jsonValidator, trigger: 'blur' }],
-  }
+  const editFormRules: FormRules = createJobEditFormRules(editForm, t)
 
   const jobCodePatternRule: FormItemRule = {
     validator: (_r, v: unknown, cb) => {
@@ -167,9 +133,9 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
   }
 
   const createFormRules: FormRules = {
-    jobCode: [rulesRequired(t('jobDefinitionList.ruleJobCodeRequired')), jobCodePatternRule],
-    jobType: [rulesRequired(t('jobDefinitionList.ruleJobTypeRequired'))],
-    watermarkField: [watermarkRule],
+    jobCode: [createRequiredRule(t('jobDefinitionList.ruleJobCodeRequired')), jobCodePatternRule],
+    jobType: [createRequiredRule(t('jobDefinitionList.ruleJobTypeRequired'))],
+    watermarkField: [createWatermarkRule(() => createForm.executionMode, t)],
   }
 
   // 切到 FULL/CDC 时自动清空水位字段
@@ -320,32 +286,10 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
     if (!valid) return
     editSaving.value = true
     try {
-      await jobApi.updateDefinition(editingId.value, {
-        tenantId: editingTenantId.value,
-        jobName: editForm.jobName.trim() || undefined,
-        bizType: editForm.bizType.trim() || undefined,
-        ...(canManageSystem.value
-          ? {
-              workerGroup: editForm.workerGroup.trim() || undefined,
-              queueCode: editForm.queueCode || undefined,
-            }
-          : {}),
-        dagEnabled: editForm.dagEnabled,
-        shardStrategy: editForm.shardStrategy.trim() || undefined,
-        executionMode: editForm.executionMode,
-        // 仅 INCREMENTAL 时回写值;其它模式回写空串让后端清字段
-        watermarkField:
-          editForm.executionMode === 'INCREMENTAL' ? editForm.watermarkField.trim() : '',
-        retryPolicy: editForm.retryPolicy.trim() || undefined,
-        retryMaxCount: editForm.retryMaxCount,
-        timeoutSeconds: editForm.timeoutSeconds,
-        executionHandler: editForm.executionHandler.trim() || undefined,
-        paramSchema: editForm.paramSchema.trim() || undefined,
-        defaultParams: editForm.defaultParams.trim() || undefined,
-        priority: editForm.priority,
-        enabled: editForm.enabled,
-        description: editForm.description.trim() || undefined,
-      })
+      await jobApi.updateDefinition(
+        editingId.value,
+        buildJobEditUpdateRequest(editForm, editingTenantId.value, canManageSystem.value),
+      )
       ElMessage.success(t('jobDefinitionList.updateSuccess', { code: editingJobCode.value }))
       editDirty.markPristine()
       jdVisible.value = false

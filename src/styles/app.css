@@ -183,14 +183,479 @@ html.layout-shell-lock .layout-root > .layout-sidebar.el-aside {
   }
 }
 
+/* 统一单白卡片工作区（以 /files/templates 三段式为全站唯一模板）：
+ * 第 1 段：左 Tab 胶囊 / 统计状态 + 右操作按钮
+ * 第 2 段：单行筛选条（ListPageQueryBar）
+ * 第 3 段：表格本体（与第 2 段同在内层圆角面板中无缝衔接）
+ */
+.workspace-card {
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-content);
+  background: var(--color-bg-card);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* 列表/工作区主白卡自动铺满首屏剩余高度（兼容同级挂在后面的 Dialog/Drawer 节点），消除数据行数较少时底部大块灰底留白 */
+.page-container > .workspace-card,
+.page-container > .el-card.section-card:has(.pro-table) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace-card > .el-card__body,
+.page-container > .el-card.section-card:has(.pro-table) > .el-card__body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace-card > .el-card__body {
+  padding: 0 !important;
+}
+
+.workspace-card__bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(8px, 0.9vw, 12px);
+  min-height: clamp(32px, 4dvh, 38px);
+  margin: var(--workspace-bar-my-top, 8px) var(--workspace-body-px, 12px)
+    var(--workspace-bar-my-bottom, 5px);
+  padding: 2px 4px 2px 10px;
+  border-radius: var(--radius-button);
+  background: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
+  flex-wrap: wrap;
+}
+
+.workspace-card__bar:has(.pill-tabs),
+.workspace-card__bar:has(.status-segment) {
+  padding-left: 4px;
+}
+
+.workspace-card__bar .status-segment {
+  border-color: transparent;
+  background: transparent;
+  padding: 0;
+}
+
+.workspace-card__bar .related-pages,
+.ops-top-bar .related-pages {
+  margin: 0;
+  align-items: center;
+}
+
+.workspace-card__bar .pill-tabs--nav-only .el-tabs__header {
+  margin: 0;
+}
+
+.workspace-card__bar .pill-tabs--nav-only .el-tabs__nav-wrap {
+  background: transparent;
+  padding: 0;
+}
+
+html.dark .workspace-card__bar {
+  background: color-mix(in srgb, var(--color-bg-card) 78%, #000 22%);
+}
+
+.workspace-card__bar-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.workspace-card__bar-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1.3;
+}
+
+.workspace-card__bar-count {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.workspace-card__bar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.workspace-card__body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: var(--workspace-body-py, 6px) var(--workspace-body-px, 12px)
+    var(--workspace-body-px, 12px);
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 主列表工作卡内的表格与骨架自动吃满卡片剩余纵向空间，使右下角分页条稳稳贴齐卡片底边，
+   彻底消除数据不足或不同页面之间卡片底部留白不一致的问题 */
+.workspace-card__body > .console-table,
+.workspace-card__body > .table-skeleton {
+  flex: 1 1 auto;
+}
+
+.workspace-card__body :is(.console-table) {
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace-card__body :is(.console-table) > .el-table__inner-wrapper {
+  flex: 1 1 auto;
+}
+
+.workspace-card__body > .table-pager-bar,
+.workspace-card__body > .pro-pagination {
+  flex: 0 0 auto;
+}
+
+/* 有第 1 段顶栏时，第 2 段（筛选栏）+ 第 3 段（表格本体）统一放入柔和圆角内框（兼容 div 与 SectionCard） */
+.workspace-card:not(.workspace-card--flat-body) > .workspace-card__bar + .workspace-card__body,
+.workspace-card:not(.workspace-card--flat-body) > .el-card__body > .workspace-card__bar + .workspace-card__body {
+  margin: 0 var(--workspace-body-px, 12px) var(--workspace-body-px, 12px);
+  padding: var(--workspace-body-py, 6px) clamp(8px, 0.8vw, 10px) clamp(6px, 0.8dvh, 10px);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-content);
+  background: var(--color-bg-card);
+}
+
+.workspace-card--flat-body > .workspace-card__bar,
+.workspace-card--flat-body > .el-card__body > .workspace-card__bar {
+  margin-bottom: 8px;
+}
+
+.workspace-card--flat-body > .workspace-card__bar + .workspace-card__body,
+.workspace-card--flat-body > .el-card__body > .workspace-card__bar + .workspace-card__body {
+  padding: 0 12px 12px;
+}
+
+/* 多 Tab 中心页（hub-tabs-shell + pill-tabs 或卡片内顶层 pill-tabs）：第 1 段为 Tab+右操作，第 2+3 段为统一圆角内框 */
+.workspace-card:not(.workspace-card--flat-tabs) .hub-tabs-shell > .el-tabs.pill-tabs:not(.pill-tabs--nav-only) > .el-tabs__content,
+.workspace-card:not(.workspace-card--flat-tabs) > .workspace-card__body > .el-tabs.pill-tabs:not(.pill-tabs--nav-only) > .el-tabs__content,
+.workspace-card__panel {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-content);
+  background: var(--color-bg-card);
+}
+
+/* 撑高链：覆盖 ProTable、原生 el-table+TablePagerBar 与卡片分页页，纵向铺满剩余视口且分页条统一贴底；
+   每层显式约束 min-width: 0; max-width: 100%，确保宽表格启用自身横向滚动而不顶破 .workspace-card；
+   nav-only 顶栏、侧向 tabs 与 SplitDetailInspector 的 grid 分栏不参与 flex-column 覆写。 */
+.workspace-card .hub-tabs-shell:not(:has(> .pill-tabs--nav-only)),
+.workspace-card
+  .hub-tabs-shell:not(:has(> .pill-tabs--nav-only))
+  > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right),
+.workspace-card
+  > .workspace-card__body
+  > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right),
+.workspace-card__panel
+  > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right),
+.workspace-card__panel
+  > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right)
+  > .el-tabs__content,
+.workspace-card
+  .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right)
+  > .el-tabs__content
+  > .el-tab-pane:has(.pro-table, .el-table, .table-pager-bar, .wk-grid),
+.workspace-card
+  .el-tabs.pill-tabs
+  > .el-tabs__content
+  > .el-tab-pane
+  > :is(div, section):has(.pro-table, .el-table, .table-pager-bar, .wk-grid),
+.workspace-card__panel > :is(div, section):has(.pro-table, .el-table, .table-pager-bar),
+.workspace-card .embedded-tab-pane > .el-card.section-card:has(.pro-table),
+.workspace-card .embedded-tab-pane > .el-card.section-card:has(.pro-table) > .el-card__body,
+.workspace-card .policy-table-wrap,
+.workspace-card .split-inspector__main:has(.el-table),
+.workspace-card .pro-table,
+.page-container > .el-card.section-card:has(.pro-table) .pro-table {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workspace-card .split-inspector:has(.el-table) {
+  flex: 1 0 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workspace-card .pro-table__body,
+.page-container > .el-card.section-card:has(.pro-table) .pro-table__body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workspace-card .pro-table__body > .el-table,
+.workspace-card__body > .el-table,
+.workspace-card__panel > .el-table,
+.workspace-card .detail-pane > .el-table,
+.workspace-card .el-tab-pane > .el-table,
+.workspace-card .el-tab-pane > :is(div, section) > .el-table,
+.workspace-card .policy-table-wrap > .el-table,
+.workspace-card .split-inspector__main > .el-table,
+.page-container > .el-card.section-card:has(.pro-table) .pro-table__body > .el-table {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workspace-card .pro-table__body > .el-table > .el-table__inner-wrapper,
+.workspace-card__body > .el-table > .el-table__inner-wrapper,
+.workspace-card__panel > .el-table > .el-table__inner-wrapper,
+.workspace-card .detail-pane > .el-table > .el-table__inner-wrapper,
+.workspace-card .el-tab-pane > .el-table > .el-table__inner-wrapper,
+.workspace-card .el-tab-pane > :is(div, section) > .el-table > .el-table__inner-wrapper,
+.workspace-card .policy-table-wrap > .el-table > .el-table__inner-wrapper,
+.workspace-card .split-inspector__main > .el-table > .el-table__inner-wrapper,
+.page-container > .el-card.section-card:has(.pro-table) .pro-table__body > .el-table > .el-table__inner-wrapper {
+  flex: 1 0 auto;
+}
+
+.workspace-card .table-pager-bar {
+  margin-top: auto;
+  flex: 0 0 auto;
+}
+
+.pill-tabs--nav-only > .el-tabs__content {
+  display: none;
+}
+
+/* 全站屏幕阅读器专用隐藏工具类（保留可访问名称与播报，视觉不可见） */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 顶层 pill-tabs 内的统一数字徽标（审批、告警、发件箱、重放会话等共用） */
+.pill-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  color: var(--color-text-secondary);
+}
+
+.pill-tabs .el-tabs__item.is-active .pill-tab-count {
+  background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  color: var(--color-primary-text);
+}
+
+.pill-tab-count--danger {
+  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
+  color: var(--color-danger);
+}
+
+.pill-tab-count--warning {
+  background: color-mix(in srgb, var(--color-warning) 18%, transparent);
+  color: var(--color-warning);
+}
+
+.pill-tabs .el-tabs__item.is-active .pill-tab-count--danger {
+  background: var(--color-danger);
+  color: var(--color-on-status);
+}
+
+.pill-tabs .el-tabs__item.is-active .pill-tab-count--warning {
+  background: var(--color-warning);
+  color: var(--color-on-warning);
+}
+
+/* 统一单白卡内嵌规则：消除 Hub 子页嵌套双白卡、消除 OpsFilterToolbar 分离双卡；显式标注 .ops-surface-card 的工作台面板保留清晰卡片边界 */
+.workspace-card .el-card.section-card:not(.ops-surface-card) {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.workspace-card .el-card.section-card:not(.ops-surface-card) > .el-card__body {
+  padding: 0 !important;
+}
+
+.workspace-card .ops-filter-toolbar {
+  margin: 0 0 10px;
+  border: none;
+  border-bottom: 1px solid var(--color-border-lighter);
+  border-radius: 0;
+  background: transparent;
+}
+
+.workspace-card .ops-filter-toolbar .ops-filter-toolbar__main {
+  padding: 2px 0 8px;
+}
+
+.workspace-card .ops-filter-toolbar .ops-filter-toolbar__saved,
+.workspace-card .ops-filter-toolbar .ops-filter-toolbar__context,
+.workspace-card .ops-filter-toolbar .live-monitor-bar {
+  padding-inline: 0;
+}
+
+/* 嵌入 Tab 内的查询条去掉额外底部外边距，避免与容器 gap / 表格上边距叠加出大段空白 */
+.embedded-tab-pane > .query-form {
+  margin-bottom: 0;
+}
+
+/* 卡片顶栏内嵌按钮去掉 Element Plus 默认多余左距 */
+.workspace-card__bar-right .el-button + .el-button {
+  margin-left: 0;
+}
+
 /* 胶囊卡片式 Tabs（悬浮/选中浮起） */
 .pill-tabs .el-tabs__header {
-  margin: 0 0 10px;
+  margin: 0 0 6px;
 }
 
 .pill-tabs .el-tabs__content {
   overflow: visible;
-  padding-top: var(--space-sm);
+  padding-top: 2px;
+}
+
+/* 聚合中心页：将右侧主操作按钮直接融入 Pill Tabs 同一水平行，省去独立 PageHeader 占位 */
+.hub-tabs-shell {
+  position: relative;
+  min-width: 0;
+}
+
+.hub-tabs-shell__actions {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--control-height-md);
+}
+
+.hub-tabs-shell__actions:empty {
+  display: none;
+}
+
+.hub-tabs-shell:has(.hub-tabs-shell__actions > *) > .el-tabs > .el-tabs__header .el-tabs__nav-wrap {
+  padding-right: 180px;
+}
+
+.hub-tabs-shell--wide-actions:has(.hub-tabs-shell__actions > *)
+  > .el-tabs
+  > .el-tabs__header
+  .el-tabs__nav-wrap {
+  padding-right: 340px;
+}
+
+/* nav-only 顶层 pill-tabs（作业运行/调度快照/批次日/队列/告警/发件箱）：直接走 flex 横向浅灰底条，绝不纵向拉伸或与右侧按钮重叠 */
+.hub-tabs-shell:has(> .pill-tabs--nav-only) {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(8px, 0.9vw, 12px);
+  min-height: clamp(32px, 4dvh, 38px);
+  padding: 2px 4px;
+  margin-bottom: var(--workspace-bar-my-bottom, 5px);
+  border-radius: var(--radius-button);
+  background: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
+  flex-wrap: wrap;
+}
+
+html.dark .hub-tabs-shell:has(> .pill-tabs--nav-only) {
+  background: color-mix(in srgb, var(--color-bg-card) 78%, #000 22%);
+}
+
+.hub-tabs-shell:has(> .pill-tabs--nav-only) > .pill-tabs--nav-only {
+  flex: 0 1 auto;
+  order: 1;
+  min-width: 0;
+}
+
+.hub-tabs-shell:has(> .pill-tabs--nav-only) > .hub-tabs-shell__actions {
+  order: 2;
+  position: static;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.hub-tabs-shell:has(> .pill-tabs--nav-only) > .pill-tabs--nav-only > .el-tabs__header {
+  margin: 0;
+}
+
+.hub-tabs-shell:has(> .pill-tabs--nav-only) > .pill-tabs--nav-only > .el-tabs__header .el-tabs__nav-wrap {
+  background: transparent;
+  padding: 0;
+  padding-right: 0;
+}
+
+@media (max-width: 900px) {
+  .hub-tabs-shell:not(:has(> .pill-tabs--nav-only)) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .hub-tabs-shell:not(:has(> .pill-tabs--nav-only)) > .hub-tabs-shell__actions {
+    position: static;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .hub-tabs-shell:has(.hub-tabs-shell__actions > *) > .el-tabs > .el-tabs__header .el-tabs__nav-wrap {
+    padding-right: 4px;
+  }
 }
 
 /**
@@ -219,11 +684,11 @@ html.layout-shell-lock .layout-root > .layout-sidebar.el-aside {
   margin-top: var(--page-block-gap);
 }
 
-.pill-tabs .el-tabs__nav-wrap::after {
+.pill-tabs > .el-tabs__header .el-tabs__nav-wrap::after {
   display: none;
 }
 
-.pill-tabs .el-tabs__nav-wrap {
+.pill-tabs > .el-tabs__header .el-tabs__nav-wrap {
   /* 还原设计:简单 pill 组,无外框盒子/无阴影 */
   padding: 0;
   border-radius: 0;
@@ -232,26 +697,26 @@ html.layout-shell-lock .layout-root > .layout-sidebar.el-aside {
   box-shadow: none;
 }
 
-.pill-tabs .el-tabs__nav {
+.pill-tabs > .el-tabs__header .el-tabs__nav {
   border: none;
   gap: 4px;
 }
 
-.pill-tabs .el-tabs__active-bar {
+.pill-tabs > .el-tabs__header .el-tabs__active-bar {
   display: none;
 }
 
-.pill-tabs .el-tabs__item {
+.pill-tabs > .el-tabs__header .el-tabs__item {
   height: var(--control-height-sm);
   line-height: var(--control-height-sm);
-  padding: 0 16px;
+  padding: 0 var(--pill-tab-px);
   border-radius: var(--radius-button);
   overflow: hidden;
   border: 1px solid transparent;
   background: transparent;
   color: var(--color-text-secondary);
   font-weight: 600;
-  font-size: var(--font-size-md);
+  font-size: var(--ui-font-base);
   letter-spacing: 0;
   display: inline-flex;
   align-items: center;
@@ -264,27 +729,27 @@ html.layout-shell-lock .layout-root > .layout-sidebar.el-aside {
     color var(--motion-duration-sm) var(--motion-ease-standard);
 }
 
-.pill-tabs .el-tabs__item:hover {
+.pill-tabs > .el-tabs__header .el-tabs__item:hover {
   color: var(--color-text-primary);
   background-color: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
 }
 
-.pill-tabs .el-tabs__item.is-active {
+.pill-tabs > .el-tabs__header .el-tabs__item.is-active {
   color: var(--color-primary-text);
   background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
   border-radius: var(--radius-button);
   box-shadow: none;
 }
 
-/* Element Plus 会把首/尾 tab 的左右 padding 清零，导致“两边的字不居中”；这里统一回填 */
+/* Element Plus 会把首/尾 tab 的左右 padding 清零，导致“两边的字不居中”；这里统一按流体 token 回填 */
 .pill-tabs.el-tabs--top > .el-tabs__header .el-tabs__item:nth-child(2),
 .pill-tabs.el-tabs--bottom > .el-tabs__header .el-tabs__item:nth-child(2) {
-  padding-left: 16px !important;
+  padding-left: var(--pill-tab-px) !important;
 }
 
 .pill-tabs.el-tabs--top > .el-tabs__header .el-tabs__item:last-child,
 .pill-tabs.el-tabs--bottom > .el-tabs__header .el-tabs__item:last-child {
-  padding-right: 16px !important;
+  padding-right: var(--pill-tab-px) !important;
 }
 
 .pill-tabs.el-tabs--left > .el-tabs__header,
@@ -318,10 +783,10 @@ html.layout-shell-lock .layout-root > .layout-sidebar.el-aside {
 }
 
 /* 悬浮即选中时（v-hover-tab-activate）：给 active:hover 一点点“按下反馈”，不跳动 */
-.pill-tabs .el-tabs__item.is-active:hover {
+.pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   background-color: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg-card) 88%);
   border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border) 72%);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 12%, transparent);
+  box-shadow: none;
 }
 
 /* 统一“新增”按钮：浅蓝、轻渐变、微阴影（用于页面 actions / queryBar prepend） */
@@ -411,35 +876,33 @@ html.layout-shell-lock .layout-root > .layout-sidebar.el-aside {
     0 4px 10px color-mix(in srgb, var(--button-primary-bg) 14%, transparent);
 }
 
-.pill-tabs .el-tabs__item:focus-visible {
+.pill-tabs > .el-tabs__header .el-tabs__item:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--color-primary) 42%, transparent 58%);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
-/* 深色模式：底座更“黑里透灰”，选中块更干净 */
-html.dark .pill-tabs .el-tabs__nav-wrap {
+/* 深色模式：严格限定直接子 header，避免泄漏到内层 sub-tabs-underline 二级下划线页签 */
+html.dark .pill-tabs > .el-tabs__header .el-tabs__nav-wrap {
   background: color-mix(in srgb, var(--color-bg-card) 78%, #000 22%);
-  border-color: color-mix(in srgb, var(--color-border-light) 45%, #000 55%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 6%),
-    0 1px 2px rgb(0 0 0 / 45%);
+  border: none;
+  box-shadow: none;
 }
 
-html.dark .pill-tabs .el-tabs__item:hover {
+html.dark .pill-tabs > .el-tabs__header .el-tabs__item:hover {
   background-color: color-mix(in srgb, var(--color-bg-card) 86%, #ffffff 14%);
   border-color: color-mix(in srgb, var(--color-border) 86%, #ffffff 14%);
 }
 
-html.dark .pill-tabs .el-tabs__item.is-active {
+html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active {
   background-color: color-mix(in srgb, var(--color-primary) 16%, var(--color-bg-card) 84%);
   border-color: color-mix(in srgb, var(--color-primary) 34%, var(--color-border) 66%);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 6%);
+  box-shadow: none;
 }
 
-html.dark .pill-tabs .el-tabs__item.is-active:hover {
+html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   background-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-card) 82%);
   border-color: color-mix(in srgb, var(--color-primary) 38%, var(--color-border) 62%);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 7%);
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -697,8 +1160,8 @@ html.dark .cell-code {
 .el-drawer__body .form-section + .form-block,
 .el-dialog__body .form-block + .form-section,
 .el-dialog__body .form-section + .form-block {
-  margin-top: 20px;
-  padding-top: 20px;
+  margin-top: var(--overlay-section-gap);
+  padding-top: var(--overlay-section-gap);
   border-top: 1px solid var(--color-border-light);
 }
 
@@ -1239,10 +1702,12 @@ html.dark .data-panel {
 
 .query-form.el-form--inline :where(.el-input, .el-select, .el-date-editor) {
   width: var(--query-input-width);
+  max-width: 100%;
 }
 
 .query-form.el-form--inline :where(.el-select, .el-date-editor) {
   width: var(--query-select-width);
+  max-width: 100%;
 }
 
 .query-form.el-form--inline :where(.el-input__wrapper, .el-select__wrapper, .el-date-editor) {
@@ -1410,44 +1875,64 @@ html.dark .dr-preset .el-radio-group {
 .app-surface.layout-panel,
 .section-card.el-card,
 .metric-card.el-card {
-  box-shadow:
-    var(--shadow-surface),
-    inset 0 1px 0 var(--layout-panel-inset-highlight);
+  box-shadow: none;
 }
 
 .layout-main__surface.layout-panel:hover,
 .app-surface.layout-panel:hover,
 .section-card.el-card:hover,
 .metric-card.el-card:hover {
-  box-shadow:
-    var(--shadow-surface-hover),
-    inset 0 1px 0 var(--layout-panel-inset-highlight);
-}
-
-.pill-tabs .el-tabs__nav-wrap {
-  padding: 3px;
-  border-radius: var(--radius-button);
-  background: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
-  border-color: var(--color-border-light);
   box-shadow: none;
 }
 
-.pill-tabs .el-tabs__nav {
+/* 全站工作区搜索栏/顶栏统一纯平 1px 细边：去掉按钮和卡片投影与 hover 浮起 */
+.workspace-card .el-button:not(.is-link):not(.is-text),
+.query-form .el-button:not(.is-link):not(.is-text),
+.workspace-card .el-button:not(.is-link):not(.is-text):hover,
+.query-form .el-button:not(.is-link):not(.is-text):hover,
+.workspace-card .el-button:not(.is-link):not(.is-text):active,
+.query-form .el-button:not(.is-link):not(.is-text):active {
+  box-shadow: none;
+  background-image: none;
+  transform: none;
+}
+
+.layout-main__content .section-card.el-card:focus-within:has(:focus-visible),
+.layout-main__content .section-card.el-card:focus-within:has(:focus-visible):hover {
+  box-shadow: none;
+}
+
+.pill-tabs > .el-tabs__header .el-tabs__nav-wrap {
+  padding: 3px 4px;
+  border-radius: var(--radius-button);
+  background: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
+  border: none;
+  box-shadow: none;
+}
+
+html.dark .pill-tabs > .el-tabs__header .el-tabs__nav-wrap {
+  background: color-mix(in srgb, var(--color-bg-card) 78%, #000 22%);
+  border: none;
+  box-shadow: none;
+}
+
+.pill-tabs > .el-tabs__header .el-tabs__nav {
   gap: 2px;
 }
 
-.pill-tabs .el-tabs__item {
-  height: 32px;
-  line-height: 32px;
+.pill-tabs > .el-tabs__header .el-tabs__item {
+  height: var(--control-height-md);
+  line-height: var(--control-height-md);
+  font-size: var(--ui-font-base);
   border-radius: var(--radius-button);
   font-weight: 650;
   letter-spacing: 0;
 }
 
-.pill-tabs .el-tabs__item.is-active,
-.pill-tabs .el-tabs__item.is-active:hover,
-html.dark .pill-tabs .el-tabs__item.is-active,
-html.dark .pill-tabs .el-tabs__item.is-active:hover {
+.pill-tabs > .el-tabs__header .el-tabs__item.is-active,
+.pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover,
+html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active,
+html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   color: var(--color-primary-text);
   background: color-mix(in srgb, var(--color-primary) 13%, var(--color-bg-card) 87%);
   border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border) 72%);
@@ -1463,15 +1948,15 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
 }
 
 .el-button {
-  min-height: 32px;
-  /* 还原设计:按钮 13px;次级 400(主按钮 700 由 element-override 的 --primary 块覆盖) */
-  font-size: 13px;
+  min-height: var(--control-height-md);
+  /* 随全局流体字号连续缩放，次级 400（主按钮 700 由 element-override 覆盖） */
+  font-size: var(--ui-font-base);
   font-weight: 400;
   letter-spacing: 0;
 }
 
 .el-button--small {
-  min-height: 28px;
+  min-height: var(--control-height-sm);
 }
 
 .el-table .el-table__header-wrapper th.el-table__cell,
@@ -1638,7 +2123,7 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
 }
 
 .el-dialog {
-  border-radius: 14px;
+  border-radius: var(--radius-content);
   border: 1px solid var(--color-border-light);
   box-shadow: var(--shadow-pop);
 }
@@ -1888,4 +2373,45 @@ html.dark .pill-tabs .el-tabs__item.is-active:hover {
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-sm, 8px);
+}
+
+/* 表格单元格通用两行堆叠与双时间区间排版，避免未定义 scoped 样式时横向拼接遮挡 */
+.cell-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.35;
+}
+
+.cell-stack > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cell-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.cell-range {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.cell-range__sub {
+  color: var(--color-text-tertiary);
 }

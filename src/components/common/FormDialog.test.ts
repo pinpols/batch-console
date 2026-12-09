@@ -55,9 +55,15 @@ function mountDialog(props: Record<string, unknown> = {}, slots: Record<string, 
 }
 
 describe('FormDialog', () => {
-  it('默认 sm 宽度并展示说明与正文，取消在前、主操作在后且不附加图标', async () => {
+  it('默认 sm 流体宽度并展示说明与正文，取消在前、主操作在后且不附加图标', async () => {
     const wrapper = mountDialog({ description: '保存后立即生效', submitText: '保存' })
-    expect(wrapper.find('.dialog-stub').attributes('data-width')).toBe('min(480px, 92vw)')
+    expect(wrapper.find('.dialog-stub').attributes('data-width')).toBe('var(--dialog-w-sm)')
+    expect(mountDialog({ size: 'md' }).find('.dialog-stub').attributes('data-width')).toBe(
+      'var(--dialog-w-md)',
+    )
+    expect(mountDialog({ size: 'lg' }).find('.dialog-stub').attributes('data-width')).toBe(
+      'var(--dialog-w-lg)',
+    )
     expect(wrapper.find('.dialog-help').text()).toBe('保存后立即生效')
     const buttons = wrapper.findAll('.stub-footer button')
     expect(buttons.map((b) => b.text())).toEqual(['common.cancel', '保存'])

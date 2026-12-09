@@ -59,4 +59,28 @@ describe('JobConfigBasicForm dependency input', () => {
     ).toBe('64')
     wrapper.unmount()
   })
+
+  it('collapsibleAdvanced 模式下默认折叠高阶分组并支持按需展开', async () => {
+    const model = createEmptyJobEditForm()
+    const wrapper = shallowMount(JobConfigBasicForm, {
+      props: {
+        model,
+        sections: ['basic', 'resource', 'retry', 'params'],
+        collapsibleAdvanced: true,
+      },
+      global: {
+        stubs: {
+          ElFormItem: { template: '<div><slot /></div>' },
+        },
+      },
+    })
+    const toggles = wrapper.findAll('.config-group__toggle')
+    expect(toggles).toHaveLength(3)
+    expect(toggles.every((btn) => btn.attributes('aria-expanded') === 'false')).toBe(true)
+
+    await toggles[0].trigger('click')
+    expect(toggles[0].attributes('aria-expanded')).toBe('true')
+    expect(toggles[1].attributes('aria-expanded')).toBe('false')
+    wrapper.unmount()
+  })
 })

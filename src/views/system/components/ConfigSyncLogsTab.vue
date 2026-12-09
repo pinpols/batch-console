@@ -5,19 +5,44 @@
       :refresh-busy="loadingSyncLogs"
       :disabled="loadingSyncLogs || reconcilingId !== null"
       @refresh="() => runRefresh(loadSyncLogs)"
-      @search="() => runSearch(loadSyncLogs)"
-      @reset="() => runReset(loadSyncLogs)"
-    />
+      @search="onSearchSyncLogs"
+      @reset="onResetSyncLogs"
+    >
+      <el-form-item :label="t('configSyncLogsTab.colType')">
+        <el-select
+          v-model="directionDraft"
+          class="query-w-140"
+          clearable
+          :placeholder="t('configSyncLogsTab.typePlaceholder')"
+        >
+          <el-option :label="t('configSyncLogsTab.directionImport')" value="IMPORT" />
+          <el-option :label="t('configSyncLogsTab.directionExport')" value="EXPORT" />
+        </el-select>
+      </el-form-item>
+      <el-form-item :label="t('configSyncLogsTab.colStatus')">
+        <el-select
+          v-model="statusDraft"
+          class="query-w-140"
+          clearable
+          :placeholder="t('configSyncLogsTab.statusPlaceholder')"
+        >
+          <el-option :label="t('configSyncLogsTab.statusSuccess')" value="SUCCESS" />
+          <el-option :label="t('configSyncLogsTab.statusPartialFailed')" value="PARTIAL_FAILED" />
+          <el-option :label="t('configSyncLogsTab.statusFailed')" value="FAILED" />
+          <el-option :label="t('configSyncLogsTab.statusRunning')" value="RUNNING" />
+        </el-select>
+      </el-form-item>
+    </ListPageQueryBar>
     <DataState
       inline
       :loading="loadingSyncLogs"
       :error="loadSyncLogsError"
-      :has-data="total > 0"
+      :has-data="visibleSyncLogs.length > 0"
       :on-retry="loadSyncLogs"
     >
       <el-table
         v-loading="loadingSyncLogs"
-        :data="syncLogs"
+        :data="visibleSyncLogs"
         stripe
         border
         size="small"
@@ -71,7 +96,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSyncLogsTab.colOperator')" width="130">
+        <el-table-column :label="t('configSyncLogsTab.colOperator')" width="172">
           <template #default="{ row }">
             <CopyableText
               v-if="row.operatorId"
@@ -82,7 +107,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSyncLogsTab.colSummary')" min-width="260">
+        <el-table-column :label="t('configSyncLogsTab.colSummary')" min-width="240">
           <template #default="{ row }">
             <span v-if="row.syncStatus === 'RUNNING'" class="cell-empty">
               {{ t('configSyncLogsTab.metricTotal') }} {{ row.totalItems ?? '—' }} ·
@@ -100,11 +125,12 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <DatetimeColumn prop="createdAt" :label="t('configSyncLogsTab.colTime')" width="170" />
+        <DatetimeColumn prop="createdAt" :label="t('configSyncLogsTab.colTime')" width="174" />
         <el-table-column
           v-if="auth.hasPermission(AUTHORITY_ROLES.ADMIN)"
           :label="t('configSyncLogsTab.colActions')"
-          width="120"
+          width="96"
+          align="center"
         >
           <template #default="{ row }">
             <el-button
@@ -134,7 +160,7 @@
 
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
-  import { onBeforeUnmount, ref, watch } from 'vue'
+  import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   import { listConfigSyncLogs, reconcileConfigSyncLog } from '@/api/configReleases'
@@ -159,6 +185,36 @@
   const loadSyncLogsError = ref<unknown>(null)
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingSyncLogs)
   const syncLogs = ref<Record<string, unknown>[]>([])
+  const directionDraft = ref('')
+  const statusDraft = ref('')
+  const directionApplied = ref('')
+  const statusApplied = ref('')
+  const visibleSyncLogs = computed(() =>
+    syncLogs.value.filter((row) => {
+      if (
+        directionApplied.value &&
+        String(row.syncDirection ?? '').toUpperCase() !== directionApplied.value
+      )
+        return false
+      if (statusApplied.value && String(row.syncStatus ?? '').toUpperCase() !== statusApplied.value)
+        return false
+      return true
+    }),
+  )
+
+  function onSearchSyncLogs() {
+    directionApplied.value = directionDraft.value
+    statusApplied.value = statusDraft.value
+    void runSearch(async () => {})
+  }
+
+  function onResetSyncLogs() {
+    directionDraft.value = ''
+    statusDraft.value = ''
+    directionApplied.value = ''
+    statusApplied.value = ''
+    void runReset(loadSyncLogs)
+  }
   const pageNo = ref(1)
   const pageSize = ref(15)
   const total = ref(0)

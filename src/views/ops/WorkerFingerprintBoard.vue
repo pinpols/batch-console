@@ -137,7 +137,8 @@
       </div>
     </SectionCard>
 
-    <SectionCard>
+    <!-- 无活跃 Worker 且未加载失败时，上方已展示统一空态，不再叠加第二块空表格空态 -->
+    <SectionCard v-if="loading || loadError || rows.length > 0 || !!activeFilter">
       <template #header>
         <div class="wfb__header">
           <span>{{ t('workerFingerprintBoard.listTitle') }}</span>
@@ -424,10 +425,10 @@
   .wfb__card {
     display: flex;
     flex-direction: column;
-    gap: var(--space-xs, 8px);
-    padding: var(--space-md, 16px);
+    gap: var(--space-xs);
+    padding: var(--ops-card-py) var(--ops-card-px);
     border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content, 8px);
+    border-radius: var(--radius-content);
     background: var(--color-bg-subtle, var(--el-fill-color-light));
     width: 100%;
     text-align: left;

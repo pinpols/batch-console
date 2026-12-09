@@ -14,6 +14,7 @@
   import { useJobDefinitionDependencies } from '@/composables/useJobDefinitionDependencies'
   import { useMetaWindowsQuery } from '@/composables/queries/useConsoleMeta'
   import { edgeTypeOf } from '../canvas/edgePresentation'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import type { DesignerNode } from '../types'
   import { useInspectorTextDraft } from './useInspectorTextDraft'
 
@@ -443,15 +444,15 @@
                 {{ dependent.enabled ? t('common.enabled') : t('common.disabled') }}
               </el-tag>
             </div>
-            <el-pagination
+            <TablePagerBar
               v-if="jobDependencies.downstreamTotal.value > jobDependencies.pageSize"
-              small
               layout="prev, pager, next"
-              :current-page="jobDependencies.downstreamPage.value"
+              :page="jobDependencies.downstreamPage.value"
               :page-size="jobDependencies.pageSize"
+              :page-sizes="[jobDependencies.pageSize]"
               :total="jobDependencies.downstreamTotal.value"
               :disabled="jobDependencies.downstreamLoading.value"
-              @current-change="loadDependentPage"
+              @update:page="loadDependentPage"
             />
           </div>
           <span v-else-if="!jobDependencies.hasError.value" class="job-dependencies__empty">

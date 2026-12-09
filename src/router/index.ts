@@ -129,7 +129,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/',
     component: () => import('@/layout/DefaultLayout.vue'),
     meta: { requiresAuth: true },
-    redirect: '/ops/summary',
+    redirect: { path: '/ops/summary', query: { tab: 'daily' } },
     children: [
       {
         path: 'ops/summary',
@@ -220,8 +220,8 @@ export const routes: RouteRecordRaw[] = [
         name: 'atomic-task-types',
         component: () => import('@/views/system/AtomicTaskTypeCenter.vue'),
         meta: {
-          title: '原子节点配置中心',
-          description: '查看平台四类原子节点的参数结构与安全闸状态。',
+          title: '原子节点',
+          description: '查看内置 SQL / Shell / 存储过程 / HTTP 原子节点的参数结构与安全策略。',
           activeMenu: '/system/atomic-task-types',
           minRole: 'OPERATOR',
         },
@@ -243,7 +243,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'file-template-list',
         component: () => import('@/views/file-center/FileTemplateList.vue'),
         meta: {
-          title: '文件模板',
+          title: '模板与渠道',
           activeMenu: '/files/templates',
           minRole: 'VIEWER',
           permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_AUDITOR'],
@@ -330,7 +330,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'workflow-viewer',
         component: () => import('@/views/workflow/WorkflowMermaidViewer.vue'),
         meta: {
-          title: 'Workflow DAG 视图',
+          title: '工作流 DAG 视图',
           activeMenu: '/workflow/definitions',
           minRole: 'VIEWER',
         },
@@ -341,7 +341,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'workflow-designer',
         component: () => import('@/views/workflow/designer/WorkflowDesigner.vue'),
         meta: {
-          title: 'Workflow 设计器',
+          title: '编排设计器',
           activeMenu: '/workflow/designer',
           minRole: 'OPERATOR',
         },
@@ -353,7 +353,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'workflow-designer-diff',
         component: () => import('@/views/workflow/designer/diff/WorkflowDesignerDiff.vue'),
         meta: {
-          title: 'Workflow 版本对比',
+          title: '工作流版本对比',
           activeMenu: '/workflow/designer',
           minRole: 'VIEWER',
         },
@@ -461,7 +461,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-alerts',
         component: () => import('@/views/observability/AlertList.vue'),
         meta: {
-          title: '告警',
+          title: '告警事件',
           activeMenu: '/observability/alerts',
           minRole: 'VIEWER',
         },
@@ -471,7 +471,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-alert-routings',
         component: () => import('@/views/observability/AlertRoutingPanel.vue'),
         meta: {
-          title: '告警路由',
+          title: '告警路由（预留）',
           activeMenu: '/observability/alerts',
           minRole: 'OPERATOR',
         },
@@ -481,8 +481,9 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-trace',
         component: () => import('@/views/observability/TraceDiagnostic.vue'),
         meta: {
-          title: 'Trace 诊断',
-          description: '按 traceId 跨域聚合查询(作业/工作流/文件/审计/告警/Outbox 等)',
+          title: '链路诊断',
+          description:
+            '按链路 ID 跨域聚合查询作业、工作流、文件流水线、执行日志、告警、Outbox、死信与审计记录。',
           activeMenu: '/observability/trace',
           minRole: 'VIEWER',
         },
@@ -503,7 +504,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-audit',
         component: () => import('@/views/observability/AuditCenter.vue'),
         meta: {
-          title: '审计',
+          title: '审计中心',
           activeMenu: '/observability/audit',
           menuAccessFallbacks: ['/observability/audits', '/observability/operation-audits'],
           minRole: 'VIEWER',
@@ -529,7 +530,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-usage',
         component: () => import('@/views/observability/UsageAnalyticsCenter.vue'),
         meta: {
-          title: '使用统计',
+          title: '用量与容量',
           activeMenu: '/observability/usage',
           menuAccessFallbacks: ['/ops/capacity-profile'],
           minRole: 'VIEWER',
@@ -551,7 +552,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'worker-management',
         component: () => import('@/views/worker/WorkerManagement.vue'),
         meta: {
-          title: 'Worker',
+          title: 'Worker 管理',
           activeMenu: '/workers/management',
           minRole: 'OPERATOR',
         },
@@ -583,7 +584,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'batch-day-list',
         component: () => import('@/views/scheduler/BatchDayList.vue'),
         meta: {
-          title: '批次日与窗口',
+          title: '批次日管理',
           activeMenu: '/scheduler/batch-days',
           minRole: 'VIEWER',
         },
@@ -593,7 +594,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'batch-day-window',
         component: () => import('@/views/scheduler/BatchDayWindow.vue'),
         meta: {
-          title: '批次日窗口',
+          title: '批次日详情',
           activeMenu: '/scheduler/batch-days',
           minRole: 'VIEWER',
         },
@@ -616,7 +617,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'queue-config',
         component: () => import('@/views/governance/QueueConfig.vue'),
         meta: {
-          title: '队列',
+          title: '资源队列',
           activeMenu: '/governance/queues',
           minRole: 'ADMIN',
           mode: 'queues',
@@ -845,7 +846,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'notification-management',
         component: () => import('@/views/system/NotificationManagement.vue'),
         meta: {
-          title: '通知与投递',
+          title: '通知投递',
           activeMenu: '/system/notifications',
           menuAccessFallbacks: ['/system/event-catalog'],
           minRole: 'VIEWER',

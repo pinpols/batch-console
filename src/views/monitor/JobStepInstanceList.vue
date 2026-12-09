@@ -1,109 +1,109 @@
 <template>
   <PageContainer>
-    <PageHeader />
-
-    <div>
-      <ProTable
-        :data="rows"
-        :loading="loading"
-        :total="total"
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        @change="slicePage"
-        :error="loadError"
-        :on-retry="load"
-        :has-active-filters="!!(filterInstanceId.trim() || filterStepStatus)"
-        @reset="onQueryReset"
-      >
-        <template #query>
-          <ListPageQueryBar
-            :filter-busy="queryActionBusy"
-            :refresh-busy="loading"
-            @search="onQuerySearch"
-            @reset="onQueryReset"
-            @refresh="onQueryRefresh"
-          >
-            <el-form-item :label="t('monitor.stepInstanceIdLabel')">
-              <el-input
-                class="query-w-160"
-                v-model="filterInstanceId"
-                clearable
-                :placeholder="t('monitor.stepInstanceIdPlaceholder')"
-              />
-            </el-form-item>
-            <el-form-item :label="t('monitor.stepStatusLabel')">
-              <MetaSelect
-                class="query-w-200"
-                v-model="filterStepStatus"
-                clearable
-                filterable
-                enum-key="partitionStatus"
-                :placeholder="t('monitor.stepStatusPlaceholder')"
-                :options="stepStatusOptions"
-              />
-            </el-form-item>
-          </ListPageQueryBar>
-          <el-alert
-            v-if="validationError"
-            :title="validationError"
-            type="warning"
-            :closable="false"
-            show-icon
+    <section class="workspace-card">
+      <div class="workspace-card__body">
+        <ProTable
+          :data="rows"
+          :loading="loading"
+          :total="total"
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          @change="slicePage"
+          :error="loadError"
+          :on-retry="load"
+          :has-active-filters="!!(filterInstanceId.trim() || filterStepStatus)"
+          @reset="onQueryReset"
+        >
+          <template #query>
+            <ListPageQueryBar
+              :filter-busy="queryActionBusy"
+              :refresh-busy="loading"
+              @search="onQuerySearch"
+              @reset="onQueryReset"
+              @refresh="onQueryRefresh"
+            >
+              <el-form-item :label="t('monitor.stepInstanceIdLabel')">
+                <el-input
+                  class="query-w-160"
+                  v-model="filterInstanceId"
+                  clearable
+                  :placeholder="t('monitor.stepInstanceIdPlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('monitor.stepStatusLabel')">
+                <MetaSelect
+                  class="query-w-200"
+                  v-model="filterStepStatus"
+                  clearable
+                  filterable
+                  enum-key="partitionStatus"
+                  :placeholder="t('monitor.stepStatusPlaceholder')"
+                  :options="stepStatusOptions"
+                />
+              </el-form-item>
+            </ListPageQueryBar>
+            <el-alert
+              v-if="validationError"
+              :title="validationError"
+              type="warning"
+              :closable="false"
+              show-icon
+            />
+          </template>
+          <el-table-column prop="jobInstanceId" :label="t('monitor.stepColInstanceId')" width="100">
+            <template #default="{ row }">
+              <CopyableText :text="String(row.jobInstanceId)" :copyable="false">
+                <router-link class="cell-link" :to="`/monitor/job-instances/${row.jobInstanceId}`">
+                  {{ row.jobInstanceId }}
+                </router-link>
+              </CopyableText>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('monitor.stepColStep')" min-width="200">
+            <template #default="{ row }">
+              <div class="cell-stack">
+                <CopyableText v-if="row.stepCode" class="cell-main" :text="String(row.stepCode)" />
+                <span v-else class="cell-main">{{ row.stepCode }}</span>
+                <span v-if="row.stepType" class="cell-sub">{{ row.stepType }}</span>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="stepStatus" :label="t('monitor.stepColStatus')" width="120">
+            <template #default="{ row }">
+              <StatusTag :value="String(row.stepStatus ?? '')" category="partition" />
+            </template>
+          </el-table-column>
+          <el-table-column
+            prop="retryCount"
+            :label="t('monitor.stepColRetry')"
+            width="80"
+            align="right"
           />
-        </template>
-        <el-table-column prop="jobInstanceId" :label="t('monitor.stepColInstanceId')" width="100">
-          <template #default="{ row }">
-            <CopyableText :text="String(row.jobInstanceId)" :copyable="false">
-              <router-link class="cell-link" :to="`/monitor/job-instances/${row.jobInstanceId}`">
-                {{ row.jobInstanceId }}
-              </router-link>
-            </CopyableText>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('monitor.stepColStep')" width="180">
-          <template #default="{ row }">
-            <div class="cell-stack">
-              <CopyableText v-if="row.stepCode" class="cell-main" :text="String(row.stepCode)" />
-              <span v-else class="cell-main">{{ row.stepCode }}</span>
-              <span v-if="row.stepType" class="cell-sub">{{ row.stepType }}</span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column prop="stepStatus" :label="t('monitor.stepColStatus')" width="120">
-          <template #default="{ row }">
-            <StatusTag :value="String(row.stepStatus ?? '')" category="partition" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="retryCount"
-          :label="t('monitor.stepColRetry')"
-          width="80"
-          align="right"
-        />
-        <DatetimeColumn prop="startedAt" :label="t('monitor.stepColStarted')" width="160" />
-        <DatetimeColumn prop="finishedAt" :label="t('monitor.stepColFinished')" width="160" />
-        <el-table-column :label="t('monitor.stepColError')" min-width="200" show-overflow-tooltip>
-          <template #default="{ row }">
-            <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('monitor.stepColActions')" width="110" fixed="right">
-          <template #default="{ row }">
-            <div class="table-actions">
-              <el-button
-                size="small"
-                plain
-                type="primary"
-                :icon="Eye"
-                @click="goInstance(row.jobInstanceId)"
-              >
-                {{ t('monitor.stepActionInstance') }}
-              </el-button>
-            </div>
-          </template>
-        </el-table-column>
-      </ProTable>
-    </div>
+          <DatetimeColumn prop="startedAt" :label="t('monitor.stepColStarted')" width="174" />
+          <DatetimeColumn prop="finishedAt" :label="t('monitor.stepColFinished')" width="174" />
+          <el-table-column :label="t('monitor.stepColError')" min-width="200" show-overflow-tooltip>
+            <template #default="{ row }">
+              <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('monitor.stepColActions')" width="110" fixed="right">
+            <template #default="{ row }">
+              <div class="table-actions">
+                <el-button
+                  size="small"
+                  plain
+                  type="primary"
+                  :icon="Eye"
+                  @click="goInstance(row.jobInstanceId)"
+                >
+                  {{ t('monitor.stepActionInstance') }}
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </ProTable>
+      </div>
+    </section>
   </PageContainer>
 </template>
 
@@ -122,7 +122,6 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
@@ -236,13 +235,15 @@
 <style scoped>
   .cell-stack {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+    align-items: baseline;
+    gap: 6px;
     min-width: 0;
+    white-space: nowrap;
   }
 
   .cell-sub {
     color: var(--color-text-tertiary);
     font-size: 12px;
+    flex-shrink: 0;
   }
 </style>

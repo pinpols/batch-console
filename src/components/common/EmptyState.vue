@@ -128,11 +128,11 @@
 <style scoped>
   .empty-state {
     width: 100%;
-    padding: 20px 16px;
+    padding: var(--empty-state-py) 14px;
   }
 
   .empty-state :deep(.el-empty) {
-    padding: 16px 0;
+    padding: var(--empty-state-inner-py) 0;
   }
 
   /* 底板用中性表面，线条用次级文字色。主色浅洗在深色表格上会和底融成一块影子。 */

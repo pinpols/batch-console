@@ -74,4 +74,39 @@ describe('QuotaPanel', () => {
     expect(mocks.refreshSuccess).not.toHaveBeenCalled()
     wrapper.unmount()
   })
+
+  it('配额卡片直接平铺展示关键指标与更新时间，不再折叠隐藏明细', async () => {
+    mocks.list.mockResolvedValueOnce([
+      {
+        id: 1,
+        tenantId: 'tenant-a',
+        policyCode: 'ta-core-settlement',
+        maxRunningJobsPerTenant: 24,
+        maxPartitionsPerTenant: 64,
+        maxQpsPerTenant: 120,
+        fairShareWeight: 8,
+        enabled: true,
+        description: '核心清算配额',
+        updatedAt: '2026-12-09T18:37:00+08:00',
+      },
+    ])
+    const wrapper = shallowMount(QuotaPanel, {
+      global: {
+        stubs: {
+          ...stubs,
+          ElCard: slot,
+          CopyableText: { props: ['text'], template: '<span>{{ text }}</span>' },
+          DatetimeText: { props: ['value'], template: '<time>{{ value }}</time>' },
+        },
+      },
+    })
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'ElCollapse' }).exists()).toBe(false)
+    expect(wrapper.text()).toContain('ta-core-settlement')
+    expect(wrapper.text()).toContain('24')
+    expect(wrapper.text()).toContain('120')
+    expect(wrapper.text()).toContain('64')
+    expect(wrapper.text()).toContain('2026-12-09T18:37:00+08:00')
+    wrapper.unmount()
+  })
 })

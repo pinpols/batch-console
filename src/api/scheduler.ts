@@ -5,6 +5,9 @@ import type {
   ConsoleSchedulerSnapshotResponse,
   SchedulerCommandResponse,
 } from '@/types/console-api'
+import type { components } from '@/types/api.generated'
+
+type TriggerActionResponse = components['schemas']['TriggerActionResponse']
 
 export function getSchedulerSnapshot(tenantId: string, silent = false) {
   const config = silent ? ({ _silent: true } as AxiosRequestConfig) : undefined
@@ -41,4 +44,18 @@ export function pauseAllSchedulers() {
 /** POST /api/console/scheduler/resume-all */
 export function resumeAllSchedulers() {
   return post<SchedulerCommandResponse>('/api/console/scheduler/resume-all', undefined)
+}
+
+/** POST /api/console/scheduler/pause-tenant */
+export function pauseTenantSchedulers(tenantId: string) {
+  return post<TriggerActionResponse>('/api/console/scheduler/pause-tenant', undefined, {
+    params: { tenantId },
+  })
+}
+
+/** POST /api/console/scheduler/resume-tenant */
+export function resumeTenantSchedulers(tenantId: string) {
+  return post<TriggerActionResponse>('/api/console/scheduler/resume-tenant', undefined, {
+    params: { tenantId },
+  })
 }

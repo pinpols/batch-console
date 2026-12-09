@@ -17,7 +17,7 @@ const stubs = {
 }
 
 describe('列表筛选工具栏', () => {
-  it('字段数量变化不会改变默认标签布局，显式左侧标签仍可使用', async () => {
+  it('桌面默认左置单行且字段数量变化不抖动，显式上置标签仍可使用', async () => {
     const count = ref(1)
     const wrapper = mount(ListPageQueryBar, {
       props: { collapsible: false },
@@ -28,9 +28,11 @@ describe('列表筛选工具栏', () => {
       global: { stubs },
     })
 
-    expect(wrapper.classes()).not.toContain('query-form--label-left')
+    expect(wrapper.classes()).toContain('query-form--label-left')
     count.value = 4
     await nextTick()
+    expect(wrapper.classes()).toContain('query-form--label-left')
+    await wrapper.setProps({ labelPosition: 'top' })
     expect(wrapper.classes()).not.toContain('query-form--label-left')
     await wrapper.setProps({ labelPosition: 'left' })
     expect(wrapper.classes()).toContain('query-form--label-left')
@@ -58,25 +60,20 @@ describe('列表筛选工具栏', () => {
     expect(ops.emitted('search')).toHaveLength(1)
   })
 
-  it('次要筛选默认收起，有生效条件时默认展开并提示数量', async () => {
-    const mountBar = (advancedActive: number) =>
-      mount(ListPageQueryBar, {
-        props: { collapsible: false, showReset: false, showRefresh: false, advancedActive },
-        slots: { default: '<div class="primary">主</div>', advanced: '<div class="adv">次</div>' },
-        global: {
-          stubs: { ...stubs, ElButton: { template: '<button v-bind="$attrs"><slot /></button>' } },
-        },
-      })
+  it('默认不渲染收起/更多筛选按钮，支持前置模式插槽与全部必要筛选直接展示', () => {
+    const wrapper = mount(ListPageQueryBar, {
+      slots: {
+        leading: '<div class="mode-switch">模式</div>',
+        default: '<div class="primary">主筛选</div>',
+      },
+      global: {
+        stubs: { ...stubs, ElButton: { template: '<button v-bind="$attrs"><slot /></button>' } },
+      },
+    })
 
-    const idle = mountBar(0)
-    expect(idle.find('.adv').exists()).toBe(false)
-    const toggle = idle.find('.query-advanced-toggle')
-    expect(toggle.text()).toBe('proTable.moreFilters')
-    await toggle.trigger('click')
-    expect(idle.find('.adv').exists()).toBe(true)
-    expect(idle.find('.query-advanced-toggle').text()).toBe('proTable.lessFilters')
-
-    const active = mountBar(2)
-    expect(active.find('.adv').exists()).toBe(true)
+    expect(wrapper.find('.mode-switch').exists()).toBe(true)
+    expect(wrapper.find('.primary').exists()).toBe(true)
+    expect(wrapper.find('.query-collapse-toggle').exists()).toBe(false)
+    expect(wrapper.find('.query-advanced-toggle').exists()).toBe(false)
   })
 })

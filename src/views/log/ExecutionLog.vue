@@ -61,7 +61,7 @@
             </el-form-item>
           </ListPageQueryBar>
         </template>
-        <DatetimeColumn prop="createdAt" :label="t('executionLog.colTime')" width="160" />
+        <DatetimeColumn prop="createdAt" :label="t('executionLog.colTime')" width="174" />
         <el-table-column prop="operationType" :label="t('executionLog.colOpType')" width="120" />
         <el-table-column prop="operationResult" :label="t('executionLog.colOpResult')" width="110">
           <template #default="{ row }">

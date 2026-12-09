@@ -1,15 +1,5 @@
 <template>
   <div>
-    <div class="quota-summary">
-      <el-alert
-        type="info"
-        :closable="false"
-        show-icon
-        :title="t('selfServiceQuotaTab.summaryTitle')"
-        :description="t('selfServiceQuotaTab.summaryDesc')"
-      />
-    </div>
-
     <div class="data-panel quota-data-panel" v-loading="loadingQuota">
       <div class="section-toolbar">
         <div>

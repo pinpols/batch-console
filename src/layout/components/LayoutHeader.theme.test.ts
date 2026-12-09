@@ -108,7 +108,9 @@ describe('LayoutHeader theme control', () => {
 
     expect(wrapper.text()).not.toContain('nav.mobilePreview')
     expect(wrapper.text()).not.toContain('nav.onboardingCenter')
-    expect(wrapper.text()).toContain('nav.interfaceTour')
+    expect(wrapper.text()).not.toContain('nav.interfaceTour')
+    expect(wrapper.text()).toContain('nav.operationsToolkit')
+    expect(wrapper.text()).toContain('nav.openDocs')
     expect(wrapper.find('.timezone-trigger').exists()).toBe(false)
     expect(wrapper.get('.timezone-entry').text()).toContain('layoutHeader.timezoneLabel')
     const themeButton = () => wrapper.get('button[aria-label^="nav.themeControlLabel:"]')

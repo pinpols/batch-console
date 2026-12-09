@@ -6,13 +6,19 @@ import { useOpsSummary } from './useOpsSummary'
 
 const state = vi.hoisted(() => ({
   tenant: { tenantId: 'tenant-a' },
+  route: { query: {} as Record<string, unknown> },
+  routerPush: vi.fn(),
+  routerReplace: vi.fn(),
   summary: vi.fn(),
   bundle: vi.fn(),
   sla: vi.fn(),
   usage: vi.fn(),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => state.tenant }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('vue-router', () => ({
+  useRoute: () => state.route,
+  useRouter: () => ({ push: state.routerPush, replace: state.routerReplace }),
+}))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key }),
@@ -71,6 +77,11 @@ function render() {
 }
 beforeEach(() => {
   state.tenant = reactive({ tenantId: 'tenant-a' })
+  state.route = reactive({ query: {} as Record<string, unknown> })
+  state.routerPush.mockReset()
+  state.routerReplace.mockReset().mockImplementation((loc: { query?: Record<string, unknown> }) => {
+    if (loc?.query) state.route.query = { ...loc.query }
+  })
   state.summary.mockReset().mockResolvedValue(snapshot(1))
   state.bundle.mockReset().mockResolvedValue(bundle)
   state.sla.mockReset().mockResolvedValue({ label: 'report-a' })
@@ -184,6 +195,87 @@ describe('运维概览租户上下文', () => {
     old.resolve({ label: 'report-a' })
     await flushPromises()
     expect(vm.slaReport.value).toEqual({ label: 'report-b' })
+    wrapper.unmount()
+  })
+})
+
+describe('运维概览优先级页签落点与角标', () => {
+  it('首屏存在失败作业且无 URL tab 时仍默认停在今日运行，但我的待办角标呈红色高优提示', async () => {
+    state.summary.mockResolvedValue({ ...snapshot(1), failedJobs: 2, openAlerts: 50 })
+    const { vm, wrapper } = render()
+    await flushPromises()
+    expect(vm.opsTab.value).toBe('daily')
+    expect(vm.attentionBadge.value).toEqual({ count: 2, tone: 'danger', hasUrgent: true })
+    expect(state.routerReplace).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('首屏仅有低优告警时自动进入今日运行，但待处理角标仍亮警示数', async () => {
+    state.summary.mockResolvedValue({ ...snapshot(1), openAlerts: 120, outboxRetryBacklog: 2 })
+    const { vm, wrapper } = render()
+    await flushPromises()
+    expect(vm.opsTab.value).toBe('daily')
+    expect(vm.attentionBadge.value).toEqual({ count: 2, tone: 'warning', hasUrgent: false })
+    wrapper.unmount()
+  })
+
+  it('URL 指定 ?tab=trend 时保持在趋势页签，不被严重告警覆盖', async () => {
+    state.route.query = { tab: 'trend' }
+    state.summary.mockResolvedValue({ ...snapshot(0), criticalAlerts: 4 })
+    const { vm, wrapper } = render()
+    await flushPromises()
+    expect(vm.opsTab.value).toBe('trend')
+    expect(vm.attentionBadge.value).toEqual({ count: 1, tone: 'danger', hasUrgent: true })
+    wrapper.unmount()
+  })
+
+  it('URL 带 ?onboarding=1 或兼容旧 ?tab=onboarding 时保持默认今日运行并展开引导抽屉', async () => {
+    state.route.query = { onboarding: '1' }
+    state.summary.mockResolvedValue({ ...snapshot(0), failedJobs: 3 })
+    const { vm, wrapper } = render()
+    await flushPromises()
+    expect(vm.opsTab.value).toBe('daily')
+    expect(vm.onboardingDrawerOpen.value).toBe(true)
+
+    vm.closeOnboardingDrawer()
+    expect(vm.onboardingDrawerOpen.value).toBe(false)
+    expect(state.routerReplace).toHaveBeenCalledWith({ query: {} })
+    wrapper.unmount()
+  })
+
+  it('用户手动切页签后同步 URL，且后续刷新出现新异常也不会把用户强行拉回待处理', async () => {
+    state.summary
+      .mockResolvedValueOnce(snapshot(1))
+      .mockResolvedValueOnce({ ...snapshot(1), failedJobs: 5 })
+    const { vm, wrapper } = render()
+    await flushPromises()
+    expect(vm.opsTab.value).toBe('daily')
+
+    vm.selectTab('dist')
+    await flushPromises()
+    expect(vm.opsTab.value).toBe('dist')
+    expect(state.routerReplace).toHaveBeenCalledWith({ query: { tab: 'dist' } })
+
+    await vm.load()
+    await flushPromises()
+    expect(vm.opsTab.value).toBe('dist')
+    expect(vm.attentionBadge.value).toEqual({ count: 1, tone: 'danger', hasUrgent: true })
+    wrapper.unmount()
+  })
+
+  it('切换租户时保持默认停在今日运行，并按新租户实时更新待办角标', async () => {
+    state.summary.mockImplementation((tenant: string) =>
+      Promise.resolve(tenant === 'tenant-a' ? { ...snapshot(0), failedJobs: 3 } : snapshot(1)),
+    )
+    const { vm, wrapper } = render()
+    await flushPromises()
+    expect(vm.opsTab.value).toBe('daily')
+    expect(vm.attentionBadge.value).toEqual({ count: 1, tone: 'danger', hasUrgent: true })
+
+    state.tenant.tenantId = 'tenant-b'
+    await flushPromises()
+    expect(vm.opsTab.value).toBe('daily')
+    expect(vm.attentionBadge.value).toEqual({ count: 0, tone: null, hasUrgent: false })
     wrapper.unmount()
   })
 })

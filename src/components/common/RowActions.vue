@@ -1,6 +1,12 @@
 <template>
-  <div class="row-actions" :class="{ 'row-actions--nowrap': nowrap }">
-    <!-- 常用操作直显；超出 inlineLimit 的低频/危险操作再折进"更多" -->
+  <div
+    class="row-actions"
+    :class="{
+      'row-actions--nowrap': nowrap,
+      'row-actions--compact': inlineActions.length >= 3,
+    }"
+  >
+    <!-- 3 个及以下操作全部平铺；超过 3 个时直显常用操作，其余至少 2 项再折进"更多" -->
     <el-button
       v-for="a in inlineActions"
       :key="a.key"
@@ -73,8 +79,10 @@
   } from '@lucide/vue'
 
   /**
-   * 行操作的统一抽象。一个 primary 主按钮 + N 个次操作折进"更多"下拉。
-   * 解决"一行 6 个 plain 按钮挤一起、没主次"的体检痛点。
+   * 行操作的统一抽象。收敛表格操作列：
+   * - 总数 <= 3 个操作时全部平铺直显，不出现“更多”下拉
+   * - 总数 > 3 个时默认直显 2 个常用/主操作，其余收进“更多”下拉
+   * - “更多”下拉内始终至少保留 2 项；若剩余仅 1 项则直接平铺，避免单一项下拉
    *
    * 用法:
    *   <RowActions
@@ -86,11 +94,10 @@
    *     ]"
    *   />
    *
-   * 规则:
-   * - 标 primary: true 的会成为主按钮(直显);多个 primary 都直显
-   * - 没 primary 的:第一个非 danger / 非 disabled 的当主按钮
+   * 折叠规则（仅总数 > 3 时生效）:
+   * - 标 primary: true 的优先直显
+   * - 没 primary 的:第一个非 danger / 非 disabled 的当主按钮，再按顺序补足至 inlineLimit
    * - 其余进 dropdown,danger 项加红色 + 可加 divided 隔开
-   * - 全部 disabled 时不渲染主按钮(避免假可点)
    */
 
   export interface RowAction {
@@ -123,13 +130,15 @@
   const props = withDefaults(
     defineProps<{
       actions: RowAction[]
-      /** 最多直显几个行操作；危险操作默认排在折叠菜单里，除非数量足够少。 */
+      /** 超过 3 个操作需要折叠时，最多直显几个行操作（默认 2）；总数 <= 3 或剩余仅 1 项时直接平铺。 */
       inlineLimit?: number
       /** 单行展示直显操作；调用方需为操作列预留足够宽度。 */
       nowrap?: boolean
     }>(),
-    { inlineLimit: 3, nowrap: false },
+    { inlineLimit: 2, nowrap: false },
   )
+
+  const FLAT_ACTION_MAX = 3
 
   const visibleActions = computed(() => props.actions.filter(Boolean))
 
@@ -176,26 +185,29 @@
   }
 
   const inlineActions = computed(() => {
+    const actions = visibleActions.value
+    // 3 个及以下操作统一平铺展示，不渲染“更多”下拉
+    if (actions.length <= FLAT_ACTION_MAX) return actions
+
     const limit = Math.max(1, props.inlineLimit)
-    const explicit = visibleActions.value.filter((a) => a.primary)
+    // 避免“更多”菜单只剩 1 项：不足 2 项可折叠时直接平铺
+    if (actions.length <= limit + 1) return actions
+
+    const explicit = actions.filter((a) => a.primary)
     const picked = explicit.length ? [...explicit] : []
     if (!picked.length) {
-      const first = visibleActions.value.find((a) => !a.danger && !a.disabled)
+      const first = actions.find((a) => !a.danger && !a.disabled)
       if (first) picked.push(first)
     }
-    for (const action of visibleActions.value) {
+    for (const action of actions) {
       if (picked.length >= limit) break
       if (picked.some((a) => a.key === action.key)) continue
       if (action.danger || action.disabled) continue
       picked.push(action)
     }
-    if (picked.length < limit && visibleActions.value.length <= limit) {
-      for (const action of visibleActions.value) {
-        if (picked.some((a) => a.key === action.key)) continue
-        picked.push(action)
-      }
-    }
-    return picked.slice(0, limit)
+    const inline = picked.slice(0, limit)
+    if (actions.length - inline.length <= 1) return actions
+    return inline
   })
 
   const moreActions = computed(() => {
@@ -238,11 +250,36 @@
   .row-actions :deep(.el-button) {
     min-width: 0;
     max-width: 100%;
-    min-height: var(--control-height-sm);
-    padding-inline: 9px;
+    height: var(--table-action-h, 24px);
+    min-height: var(--table-action-h, 24px);
+    padding: 0 clamp(6px, 0.6vw, 9px);
+    font-size: var(--table-action-font-size, 12px);
     font-weight: 600;
     letter-spacing: 0;
     white-space: nowrap;
+  }
+
+  .row-actions__action-icon {
+    font-size: 13px;
+    margin-right: 3px;
+  }
+
+  /* 3 个及以上操作平铺时收紧尺寸，减少操作列横向占用 */
+  .row-actions--compact {
+    gap: 3px;
+  }
+
+  .row-actions--compact :deep(.el-button) {
+    height: 22px;
+    min-height: 22px;
+    padding: 0 5px;
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+
+  .row-actions--compact .row-actions__action-icon {
+    font-size: 12px;
+    margin-right: 2px;
   }
 
   .row-actions :deep(.el-button.is-plain:not(.is-disabled)) {

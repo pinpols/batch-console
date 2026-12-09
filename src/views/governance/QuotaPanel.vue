@@ -1,85 +1,74 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <el-button v-if="canMutateConfig" type="primary" :icon="Plus" @click="openCreate">
-          {{ t('quotaPanel.actionCreate') }}
-        </el-button>
-      </template>
-    </PageHeader>
-
-    <!-- 还原设计:内容直铺底色,无外层卡片壳 -->
-    <div>
-      <div class="panel-head">
-        <div class="panel-title">
-          <span class="dot dot--primary" />
-          {{ t('quotaPanel.sectionTitle') }}
+    <section class="workspace-card">
+      <div class="workspace-card__bar">
+        <div class="workspace-card__bar-left">
+          <StatusSegment
+            :model-value="enabledSegmentValue"
+            :items="enabledSegmentItems"
+            :aria-label="t('quotaPanel.enabledLabel')"
+            @update:model-value="onEnabledSegmentChange"
+          />
+        </div>
+        <div class="workspace-card__bar-right">
+          <el-button v-if="canMutateConfig" type="primary" :icon="Plus" @click="openCreate">
+            {{ t('quotaPanel.actionCreate') }}
+          </el-button>
         </div>
       </div>
 
-      <ListPageQueryBar
-        class="quota-query"
-        :filter-busy="filterBusy"
-        :refresh-busy="loading"
-        @search="onQuotaSearch"
-        @reset="onQuotaReset"
-        @refresh="onQuotaRefresh"
-      >
-        <el-form-item :label="t('quotaPanel.enabledLabel')">
-          <el-select
-            v-model="enabledDraft"
-            clearable
-            :placeholder="t('quotaPanel.enabledPlaceholder')"
-            class="quota-query__select"
-          >
-            <el-option :label="t('quotaPanel.optEnabled')" :value="true" />
-            <el-option :label="t('quotaPanel.optDisabled')" :value="false" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('quotaPanel.keywordLabel')">
-          <el-input
-            v-model="kwDraft"
-            :placeholder="t('quotaPanel.keywordPlaceholder')"
-            clearable
-            class="quota-query__search"
-          />
-        </el-form-item>
-      </ListPageQueryBar>
-
-      <el-alert
-        v-if="loadError"
-        type="error"
-        show-icon
-        :closable="false"
-        :title="t('quotaPanel.loadError')"
-      >
-        <template #default>
-          <el-button link type="primary" @click="reload">{{ t('common.retry') }}</el-button>
-        </template>
-      </el-alert>
-      <ListEmptyState
-        v-else-if="
-          !loading && filtered.length === 0 && (kwApplied.trim() || enabledApplied !== undefined)
-        "
-        filtered
-        @reset="onQuotaReset"
-      />
-      <EmptyState
-        v-else-if="!loading && filtered.length === 0"
-        :description="t('quotaPanel.empty')"
-      />
-
-      <div v-else class="grid">
-        <el-card
-          v-for="p in filtered"
-          :key="p.id || p.policyCode"
-          shadow="never"
-          class="quota-card"
-          :class="{ 'quota-card--disabled': !p.enabled }"
+      <div class="workspace-card__body">
+        <ListPageQueryBar
+          class="quota-query"
+          :filter-busy="filterBusy"
+          :refresh-busy="loading"
+          @search="onQuotaSearch"
+          @reset="onQuotaReset"
+          @refresh="onQuotaRefresh"
         >
-          <div class="quota-card__head">
-            <div class="quota-card__heading">
-              <div class="quota-card__heading-row">
+          <el-form-item :label="t('quotaPanel.keywordLabel')">
+            <el-input
+              v-model="kwDraft"
+              :placeholder="t('quotaPanel.keywordPlaceholder')"
+              clearable
+              class="query-w-240"
+            />
+          </el-form-item>
+        </ListPageQueryBar>
+
+        <el-alert
+          v-if="loadError"
+          type="error"
+          show-icon
+          :closable="false"
+          :title="t('quotaPanel.loadError')"
+        >
+          <template #default>
+            <el-button link type="primary" @click="reload">{{ t('common.retry') }}</el-button>
+          </template>
+        </el-alert>
+        <ListEmptyState
+          v-else-if="
+            !loading && filtered.length === 0 && (kwApplied.trim() || enabledApplied !== undefined)
+          "
+          filtered
+          @reset="onQuotaReset"
+        />
+        <EmptyState
+          v-else-if="!loading && filtered.length === 0"
+          :description="t('quotaPanel.empty')"
+        />
+
+        <div v-else class="grid">
+          <el-card
+            v-for="p in filtered"
+            :key="p.id || p.policyCode"
+            shadow="never"
+            class="quota-card"
+            :class="{ 'quota-card--disabled': !p.enabled }"
+          >
+            <div class="quota-card__head">
+              <div class="quota-card__heading">
                 <CopyableText class="quota-card__code" :text="p.policyCode" />
                 <el-tag
                   :type="p.enabled ? 'success' : 'info'"
@@ -91,7 +80,44 @@
                   {{ p.enabled ? t('quotaPanel.switchOn') : t('quotaPanel.switchOff') }}
                 </el-tag>
               </div>
-              <div v-if="p.description" class="quota-card__desc">{{ p.description }}</div>
+              <div class="quota-card__actions">
+                <el-switch
+                  :model-value="p.enabled"
+                  size="small"
+                  :loading="togglingId === p.id"
+                  @change="togglePolicy(p)"
+                />
+                <el-button
+                  size="small"
+                  :icon="Edit"
+                  :disabled="!p?.policyCode"
+                  @click="openEdit(p)"
+                >
+                  {{ t('quotaPanel.actionEdit') }}
+                </el-button>
+              </div>
+            </div>
+
+            <p class="quota-card__desc" :title="p.description || undefined">
+              {{ p.description || '—' }}
+            </p>
+
+            <div class="kpi-row">
+              <div class="kpi kpi--primary">
+                <span class="kpi__label">{{ t('quotaPanel.kpiConcurrent') }}</span>
+                <strong class="kpi__value">{{ num(p.maxRunningJobsPerTenant) }}</strong>
+              </div>
+              <div class="kpi">
+                <span class="kpi__label">{{ t('quotaPanel.kpiQps') }}</span>
+                <strong class="kpi__value">{{ num(p.maxQpsPerTenant) }}</strong>
+              </div>
+              <div class="kpi">
+                <span class="kpi__label">{{ t('quotaPanel.kpiPartitions') }}</span>
+                <strong class="kpi__value">{{ num(p.maxPartitionsPerTenant) }}</strong>
+              </div>
+            </div>
+
+            <footer class="quota-card__foot">
               <div class="quota-card__meta">
                 <span class="quota-card__chip">
                   <span class="quota-card__chip-label">{{ t('quotaPanel.chipWeight') }}</span>
@@ -102,58 +128,15 @@
                   <span class="quota-card__chip-value">{{ p.tenantId }}</span>
                 </span>
               </div>
-            </div>
-            <div class="quota-card__actions">
-              <el-switch
-                :model-value="p.enabled"
-                :loading="togglingId === p.id"
-                @change="togglePolicy(p)"
-              />
-              <el-button size="small" :icon="Edit" :disabled="!p?.policyCode" @click="openEdit(p)">
-                {{ t('quotaPanel.actionEdit') }}
-              </el-button>
-            </div>
-          </div>
-
-          <div class="kpi-row">
-            <div class="kpi kpi--primary">
-              <div class="kpi__label">{{ t('quotaPanel.kpiConcurrent') }}</div>
-              <div class="kpi__value">{{ num(p.maxRunningJobsPerTenant) }}</div>
-            </div>
-            <div class="kpi">
-              <div class="kpi__label">{{ t('quotaPanel.kpiQps') }}</div>
-              <div class="kpi__value">{{ num(p.maxQpsPerTenant) }}</div>
-            </div>
-            <div class="kpi">
-              <div class="kpi__label">{{ t('quotaPanel.kpiPartitions') }}</div>
-              <div class="kpi__value">{{ num(p.maxPartitionsPerTenant) }}</div>
-            </div>
-          </div>
-
-          <el-collapse class="details">
-            <el-collapse-item :title="t('quotaPanel.moreDetails')" name="more">
-              <el-descriptions :column="2" size="small" border>
-                <el-descriptions-item :label="t('quotaPanel.tenantId')">
-                  {{ p.tenantId || '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('quotaPanel.fieldFairShareWeight')">
-                  {{ num(p.fairShareWeight) }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('quotaPanel.fieldMaxPartitionsPerTenant')">
-                  {{ num(p.maxPartitionsPerTenant) }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('quotaPanel.descUpdatedAt')">
-                  <DatetimeText :value="p.updatedAt" />
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('quotaPanel.fieldEnabled')">
-                  {{ p.enabled ? t('quotaPanel.switchOn') : t('quotaPanel.switchOff') }}
-                </el-descriptions-item>
-              </el-descriptions>
-            </el-collapse-item>
-          </el-collapse>
-        </el-card>
+              <span class="quota-card__updated" :title="t('quotaPanel.descUpdatedAt')">
+                <Clock3 :size="12" aria-hidden="true" />
+                <DatetimeText :value="p.updatedAt" />
+              </span>
+            </footer>
+          </el-card>
+        </div>
       </div>
-    </div>
+    </section>
 
     <FormDrawer
       v-model:visible="dialogVisible"
@@ -240,7 +223,7 @@
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import { computed, reactive, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { Pencil as Edit, Plus } from '@lucide/vue'
+  import { Clock3, Pencil as Edit, Plus } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import type { FormInstance, FormRules } from 'element-plus'
 
@@ -253,12 +236,11 @@
   import { useAsyncAction } from '@/composables/useAsyncAction'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
-  import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
 
   const tenant = useTenantStore()
   const listRemote = ref(false)
@@ -275,6 +257,34 @@
   const enabledDraft = ref<boolean | undefined>(undefined)
   const kwApplied = ref('')
   const enabledApplied = ref<boolean | undefined>(undefined)
+
+  const enabledSegmentValue = computed(() =>
+    enabledApplied.value === undefined ? 'ALL' : enabledApplied.value ? 'ENABLED' : 'DISABLED',
+  )
+  const enabledSegmentItems = computed<StatusSegmentItem[]>(() => {
+    const enabledCount = policies.value.filter((p) => Boolean(p.enabled)).length
+    const disabledCount = policies.value.length - enabledCount
+    return [
+      { value: 'ALL', label: t('common.all'), count: policies.value.length, tone: 'neutral' },
+      {
+        value: 'ENABLED',
+        label: t('quotaPanel.optEnabled'),
+        count: enabledCount,
+        tone: 'success',
+      },
+      {
+        value: 'DISABLED',
+        label: t('quotaPanel.optDisabled'),
+        count: disabledCount,
+        tone: 'muted',
+      },
+    ]
+  })
+  function onEnabledSegmentChange(next: string) {
+    const val = next === 'ENABLED' ? true : next === 'DISABLED' ? false : undefined
+    enabledDraft.value = val
+    enabledApplied.value = val
+  }
 
   const dialogVisible = ref(false)
   const editingId = ref<number | null>(null)
@@ -452,50 +462,17 @@
 </script>
 
 <style scoped>
-  .panel-head {
-    margin-bottom: var(--space-sm);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-    flex-wrap: wrap;
-  }
-
-  .panel-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--font-size-md);
-    font-weight: 700;
-    color: var(--color-text-primary);
-    line-height: var(--line-height-tight);
-  }
-
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: var(--radius-content);
-  }
-  .dot--primary {
-    background: var(--color-primary);
-  }
-
   .quota-query {
     margin-bottom: var(--page-block-gap);
   }
 
-  .quota-query__search {
-    width: min(360px, 100%);
-  }
-
-  .quota-query__select {
-    width: 140px;
-  }
-
+  /* 桌面 3 列对称网格，内容紧凑贴合，不拉成通天空白卡片 */
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: var(--page-section-gap);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    align-content: start;
+    gap: var(--ops-section-gap);
   }
 
   .quota-card {
@@ -503,9 +480,19 @@
     border-radius: var(--radius-content);
     position: relative;
     overflow: hidden;
+    min-width: 0;
     transition:
-      border-color 0.15s ease,
-      box-shadow 0.15s ease;
+      border-color 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+
+  .quota-card :deep(.el-card__body) {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    padding: var(--ops-card-py) var(--ops-card-px) var(--ops-card-py)
+      calc(var(--ops-card-px) + var(--space-xs));
   }
 
   .quota-card::before {
@@ -518,73 +505,139 @@
 
   .quota-card--disabled::before {
     background: var(--color-text-tertiary);
-    opacity: 0.5;
+    opacity: 0.45;
   }
 
   .quota-card--disabled {
-    background: color-mix(in srgb, var(--color-bg-card) 88%, var(--color-bg-canvas) 12%);
+    background: color-mix(in srgb, var(--color-bg-card) 86%, var(--color-bg-canvas) 14%);
   }
 
   .quota-card:hover {
-    border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-border-light));
+    border-color: color-mix(in srgb, var(--color-primary) 34%, var(--color-border-light));
     box-shadow: 0 4px 14px color-mix(in srgb, var(--color-primary) 8%, transparent);
   }
 
   .quota-card__head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--space-md);
-    flex-wrap: wrap;
-    margin-bottom: 14px;
+    gap: var(--space-sm);
+    min-width: 0;
   }
 
   .quota-card__heading {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .quota-card__heading-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
+    gap: var(--space-sm);
+    min-width: 0;
+    flex: 1 1 auto;
   }
 
   .quota-card__code {
-    font-size: 16px;
-    font-weight: 750;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: var(--font-size-md);
+    font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--color-text-primary);
   }
 
   .quota-card__status {
-    margin-left: 2px;
+    flex-shrink: 0;
+  }
+
+  .quota-card__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    flex-shrink: 0;
   }
 
   .quota-card__desc {
+    margin: 0;
     color: var(--color-text-secondary);
-    font-size: 12.5px;
+    font-size: var(--font-size-xs);
     line-height: 1.5;
-    margin-bottom: 6px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 3em;
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-sm);
+  }
+
+  .kpi {
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-control);
+    padding: var(--metric-card-py) var(--metric-card-px);
+    background: color-mix(in srgb, var(--color-bg-card) 90%, var(--color-bg-canvas) 10%);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    min-width: 0;
+  }
+
+  .kpi--primary {
+    background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
+    border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border-light));
+  }
+
+  .kpi--primary .kpi__value {
+    color: var(--color-primary);
+  }
+
+  .kpi__label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kpi__value {
+    font-size: var(--metric-card-value-size);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
+  }
+
+  .quota-card__foot {
+    margin-top: auto;
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--color-border-light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
   }
 
   .quota-card__meta {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-sm);
     flex-wrap: wrap;
+    min-width: 0;
   }
 
   .quota-card__chip {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 1px 8px;
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-sm);
     background: var(--color-bg-subtle);
-    border-radius: 10px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
-    line-height: 18px;
+    line-height: 1.2;
   }
 
   .quota-card__chip-label {
@@ -595,90 +648,28 @@
     color: var(--color-text-primary);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
   }
 
-  .quota-card__actions {
+  .quota-card__updated {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-  }
-
-  .kpi-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin: 0 0 12px;
-  }
-
-  .kpi {
-    border: 1px solid var(--color-border-light);
-    border-radius: 8px;
-    padding: 10px 12px;
-    background: color-mix(in srgb, var(--color-bg-card) 92%, var(--color-bg-canvas) 8%);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .kpi--primary {
-    background: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-card));
-    border-color: color-mix(in srgb, var(--color-primary) 25%, var(--color-border-light));
-  }
-
-  .kpi--primary .kpi__value {
-    color: var(--color-primary);
-  }
-
-  .kpi__label {
+    gap: var(--space-xs);
+    color: var(--color-text-tertiary);
+    font-family: var(--font-mono);
     font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-    line-height: 1;
-    letter-spacing: 0.02em;
-  }
-
-  .kpi__value {
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
     font-variant-numeric: tabular-nums;
-    color: var(--color-text-primary);
+    white-space: nowrap;
   }
 
-  .muted {
-    color: var(--color-text-tertiary);
-  }
-
-  .details {
-    margin-top: 4px;
-    border-top: 1px solid var(--color-border-light);
-  }
-
-  .details :deep(.el-collapse-item__header) {
-    background: transparent;
-    color: var(--color-text-secondary);
-    font-size: 12.5px;
-    height: 36px;
-    line-height: 36px;
-    border-bottom: none;
-  }
-
-  .details :deep(.el-collapse-item__wrap) {
-    border-bottom: none;
-  }
-
-  .details :deep(.el-collapse-item__content) {
-    padding-bottom: 8px;
-  }
-
-  @media (max-width: 820px) {
+  @media (max-width: 1120px) {
     .grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .kpi-row {
-      grid-template-columns: 1fr;
+  }
+
+  @media (max-width: 720px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

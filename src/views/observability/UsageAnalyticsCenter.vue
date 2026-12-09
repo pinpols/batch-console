@@ -2,24 +2,28 @@
   <PageContainer>
     <PageHeader compact />
 
-    <el-tabs v-model="activeTab" class="pill-tabs">
-      <el-tab-pane
-        v-if="canViewUsage"
-        :label="t('page.observabilityUsage.title')"
-        name="usage"
-        lazy
-      >
-        <UsageSummary embedded />
-      </el-tab-pane>
-      <el-tab-pane
-        v-if="canViewCapacity"
-        :label="t('page.opsCapacityProfile.title')"
-        name="capacity"
-        lazy
-      >
-        <CapacityProfile embedded />
-      </el-tab-pane>
-    </el-tabs>
+    <div class="workspace-card workspace-card--flat-tabs">
+      <div class="workspace-card__body">
+        <el-tabs v-model="activeTab" class="pill-tabs">
+          <el-tab-pane
+            v-if="canViewUsage"
+            :label="t('usageAnalyticsCenter.tabUsage')"
+            name="usage"
+            lazy
+          >
+            <UsageSummary embedded />
+          </el-tab-pane>
+          <el-tab-pane
+            v-if="canViewCapacity"
+            :label="t('page.opsCapacityProfile.title')"
+            name="capacity"
+            lazy
+          >
+            <CapacityProfile embedded />
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+    </div>
   </PageContainer>
 </template>
 

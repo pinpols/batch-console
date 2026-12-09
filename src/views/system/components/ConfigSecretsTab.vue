@@ -5,9 +5,30 @@
       :refresh-busy="loadingSecrets"
       :disabled="loadingSecrets"
       @refresh="() => runRefresh(loadSecrets)"
-      @search="() => runSearch(loadSecrets)"
-      @reset="() => runReset(loadSecrets)"
-    />
+      @search="onSearchSecrets"
+      @reset="onResetSecrets"
+    >
+      <el-form-item :label="t('configSecretsTab.colSecret')">
+        <el-input
+          v-model="keywordDraft"
+          class="query-w-220"
+          clearable
+          :placeholder="t('configSecretsTab.keywordPlaceholder')"
+        />
+      </el-form-item>
+      <el-form-item :label="t('configSecretsTab.colStatus')">
+        <el-select
+          v-model="statusDraft"
+          class="query-w-140"
+          clearable
+          :placeholder="t('configSecretsTab.statusPlaceholder')"
+        >
+          <el-option :label="t('configSecretsTab.tagCurrent')" value="current" />
+          <el-option :label="t('configSecretsTab.optActive')" value="active" />
+          <el-option :label="t('configSecretsTab.tagRevoked')" value="revoked" />
+        </el-select>
+      </el-form-item>
+    </ListPageQueryBar>
     <DataState
       inline
       :loading="loadingSecrets"
@@ -26,26 +47,24 @@
         <template #empty>
           <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column prop="id" :label="t('configSecretsTab.fieldId')" width="80" />
-        <el-table-column
-          :label="t('configSecretsTab.colSecret')"
-          min-width="240"
-          show-overflow-tooltip
-        >
+        <el-table-column prop="id" :label="t('configSecretsTab.fieldId')" width="48" />
+        <el-table-column :label="t('configSecretsTab.colSecret')" min-width="154">
           <template #default="{ row }">
             <div class="cell-stack">
               <CopyableText :text="String(row.secretRef ?? '')" />
-              <span v-if="row.secretName" class="cell-sub">{{ row.secretName }}</span>
+              <span v-if="row.secretName" class="cell-sub" :title="String(row.secretName)">
+                {{ row.secretName }}
+              </span>
             </div>
           </template>
         </el-table-column>
         <el-table-column
           prop="versionNo"
           :label="t('configSecretsTab.colVersion')"
-          width="80"
+          width="50"
           align="right"
         />
-        <el-table-column :label="t('configSecretsTab.colCurrent')" width="80">
+        <el-table-column :label="t('configSecretsTab.colCurrent')" width="54" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.currentVersion" type="success" size="small" effect="plain">
               {{ t('configSecretsTab.tagCurrent') }}
@@ -53,7 +72,7 @@
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSecretsTab.colStatus')" width="110">
+        <el-table-column :label="t('configSecretsTab.colStatus')" width="70">
           <template #default="{ row }">
             <el-tag v-if="row.revokedAt" type="danger" size="small" effect="plain">
               {{ t('configSecretsTab.tagRevoked') }}
@@ -61,31 +80,28 @@
             <span v-else>{{ t(`enum.configStatus.${row.secretStatus}`, row.secretStatus) }}</span>
           </template>
         </el-table-column>
-        <DatetimeColumn
-          prop="effectiveFromAt"
-          :label="t('configSecretsTab.colEffectiveFrom')"
-          width="160"
-        />
-        <DatetimeColumn
-          prop="effectiveToAt"
-          :label="t('configSecretsTab.colEffectiveTo')"
-          width="160"
-        />
-        <DatetimeColumn
-          prop="rotationWindowStartAt"
-          :label="t('configSecretsTab.colRotationStart')"
-          width="160"
-        />
-        <DatetimeColumn
-          prop="rotationWindowEndAt"
-          :label="t('configSecretsTab.colRotationEnd')"
-          width="160"
-        />
+        <el-table-column :label="t('configSecretsTab.colEffectiveWindow')" width="136">
+          <template #default="{ row }">
+            <div v-if="row.effectiveFromAt || row.effectiveToAt" class="cell-range">
+              <span><DatetimeText :value="row.effectiveFromAt" /></span>
+              <span class="cell-range__sub"><DatetimeText :value="row.effectiveToAt" /></span>
+            </div>
+            <span v-else class="cell-empty">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('configSecretsTab.colRotationWindow')" width="136">
+          <template #default="{ row }">
+            <div v-if="row.rotationWindowStartAt || row.rotationWindowEndAt" class="cell-range">
+              <span><DatetimeText :value="row.rotationWindowStartAt" /></span>
+              <span class="cell-range__sub"><DatetimeText :value="row.rotationWindowEndAt" /></span>
+            </div>
+            <span v-else class="cell-empty">—</span>
+          </template>
+        </el-table-column>
         <el-table-column
           prop="rotationReason"
           :label="t('configSecretsTab.colRotationReason')"
-          min-width="160"
-          show-overflow-tooltip
+          min-width="90"
         >
           <template #default="{ row }">
             <CopyableText
@@ -96,25 +112,16 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="createdBy"
-          :label="t('configSecretsTab.colCreatedBy')"
-          width="120"
-          show-overflow-tooltip
-        >
+        <el-table-column prop="createdBy" :label="t('configSecretsTab.colCreatedBy')" width="74">
           <template #default="{ row }">
             <CopyableText v-if="row.createdBy" :text="String(row.createdBy)" :copyable="false" />
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <DatetimeColumn prop="createdAt" :label="t('configSecretsTab.colCreatedAt')" width="160" />
-        <el-table-column :label="t('configSecretsTab.colActions')" width="160" fixed="right">
+        <el-table-column :label="t('configSecretsTab.colActions')" width="184" fixed="right">
           <template #default="{ row }">
             <div class="table-actions">
-              <RowActions
-                :actions="secretRowActions(row as ConsoleSecretVersionResponse)"
-                :inline-limit="1"
-              />
+              <RowActions :actions="secretRowActions(row as ConsoleSecretVersionResponse)" />
             </div>
           </template>
         </el-table-column>
@@ -199,7 +206,7 @@
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
+  import DatetimeText from '@/components/common/DatetimeText.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useListLoadState } from '@/composables/useListLoadState'
@@ -218,11 +225,44 @@
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingSecrets)
   const secretDetailVisible = ref(false)
   const secretRows = ref<ConsoleSecretVersionResponse[]>([])
+  const keywordDraft = ref('')
+  const statusDraft = ref('')
+  const keywordApplied = ref('')
+  const statusApplied = ref('')
   const secretPage = ref(1)
   const secretPageSize = ref(15)
+  const filteredSecrets = computed(() => {
+    const kw = keywordApplied.value.trim().toLowerCase()
+    const st = statusApplied.value
+    return secretRows.value.filter((row) => {
+      if (st === 'current' && !row.currentVersion) return false
+      if (st === 'revoked' && !row.revokedAt) return false
+      if (st === 'active' && Boolean(row.revokedAt)) return false
+      if (!kw) return true
+      return [row.secretRef, row.secretName, row.createdBy]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(kw))
+    })
+  })
   const pagedSecrets = computed(() =>
-    toPageResult(secretRows.value, secretPage.value, secretPageSize.value),
+    toPageResult(filteredSecrets.value, secretPage.value, secretPageSize.value),
   )
+
+  function onSearchSecrets() {
+    keywordApplied.value = keywordDraft.value
+    statusApplied.value = statusDraft.value
+    secretPage.value = 1
+    void runSearch(async () => {})
+  }
+
+  function onResetSecrets() {
+    keywordDraft.value = ''
+    statusDraft.value = ''
+    keywordApplied.value = ''
+    statusApplied.value = ''
+    secretPage.value = 1
+    void runReset(loadSecrets)
+  }
   const secretDetail = ref<ConsoleSecretVersionResponse | null>(null)
 
   const listScope = useTenantRequestScope()

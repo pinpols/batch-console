@@ -1,6 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElNotification } from 'element-plus'
 import { getOpsSummary } from '@/api/ops'
 import { useTenantStore } from '@/stores/tenant'
@@ -9,6 +9,13 @@ import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
 import { getDashboardBundle, getDashboardSlaReport, getDashboardTenantUsage } from '@/api/dashboard'
 import { logError } from '@/utils/logger'
 import type { ConsoleOpsSummaryResponse } from '@/types/console-api'
+import {
+  isOnboardingDrawerRequested,
+  normalizeOpsTab,
+  resolveInitialOpsTab,
+  summarizeAttention,
+  type OpsTab,
+} from '../attention'
 import {
   buildLineOption,
   buildStackBarOption,
@@ -24,6 +31,7 @@ import {
 
 export function useOpsSummary() {
   const { t } = useI18n({ useScope: 'global' })
+  const route = useRoute()
   const router = useRouter()
   const tenant = useTenantStore()
   const summaryScope = useTenantRequestScope()
@@ -33,10 +41,71 @@ export function useOpsSummary() {
   // ---- 核心状态 ----
   const loading = ref(false)
   const summary = ref<ConsoleOpsSummaryResponse | null>(null)
+  const attentionBadge = computed(() => summarizeAttention(summary.value))
 
-  // ---- 页签与时间范围 ----
-  const opsTab = ref<'daily' | 'onboarding' | 'kpis' | 'trend' | 'dist' | 'extra'>('kpis')
+  // ---- 页签与时间范围（默认停留在今日运行，用户手动切换后锁定并同步 URL） ----
+  const readRouteTab = () => route?.query?.tab
+  const hasExplicitTab = normalizeOpsTab(readRouteTab()) !== null
+  const onboardingDrawerOpen = ref(isOnboardingDrawerRequested(route?.query))
+
+  const opsTab = ref<OpsTab>(
+    resolveInitialOpsTab({
+      routeTab: readRouteTab(),
+      summary: null,
+    }),
+  )
+  let autoTabResolved = hasExplicitTab
+  let userPinnedTab = hasExplicitTab
+  let applyingAutoTab = false
   const rangeKey = ref<'1h' | '6h' | '24h'>('6h')
+
+  function applyAutoTab(next: OpsTab) {
+    applyingAutoTab = true
+    opsTab.value = next
+    applyingAutoTab = false
+  }
+
+  function syncRouteTab(tab: OpsTab) {
+    if (typeof router?.replace !== 'function') return
+    if (route?.path && route.path !== '/ops/summary') return
+    if (route?.query?.tab === tab) return
+    void router.replace({
+      query: {
+        ...(route?.query ?? {}),
+        tab,
+      },
+    })
+  }
+
+  function selectTab(tab: OpsTab) {
+    userPinnedTab = true
+    autoTabResolved = true
+    if (opsTab.value !== tab) {
+      opsTab.value = tab
+    }
+    syncRouteTab(tab)
+  }
+
+  function openOnboardingDrawer() {
+    onboardingDrawerOpen.value = true
+  }
+
+  function clearOnboardingQuery() {
+    if (typeof router?.replace !== 'function') return
+    if (route?.path && route.path !== '/ops/summary') return
+    if (!isOnboardingDrawerRequested(route?.query)) return
+    const nextQuery = { ...(route?.query ?? {}) }
+    delete nextQuery.onboarding
+    if (nextQuery.tab === 'onboarding') {
+      nextQuery.tab = opsTab.value
+    }
+    void router.replace({ query: nextQuery })
+  }
+
+  function closeOnboardingDrawer() {
+    onboardingDrawerOpen.value = false
+    clearOnboardingQuery()
+  }
 
   // ---- 图表配置 ----
   const chartsLoading = ref(false)
@@ -304,6 +373,15 @@ export function useOpsSummary() {
     try {
       const nextSummary = await getOpsSummary(request.tenantId)
       if (!summaryScope.isCurrent(request)) return
+      if (!autoTabResolved) {
+        applyAutoTab(
+          resolveInitialOpsTab({
+            routeTab: readRouteTab(),
+            summary: nextSummary,
+          }),
+        )
+        autoTabResolved = true
+      }
       summary.value = nextSummary
       void loadCharts()
     } catch {
@@ -370,6 +448,46 @@ export function useOpsSummary() {
     })
   }
 
+  watch(
+    opsTab,
+    (next) => {
+      if (applyingAutoTab) return
+      userPinnedTab = true
+      autoTabResolved = true
+      syncRouteTab(next)
+    },
+    { flush: 'sync' },
+  )
+
+  watch(
+    () => [route?.query?.tab, route?.query?.onboarding] as const,
+    ([nextTab, nextOnboarding], [prevTab]) => {
+      if (route?.path && route.path !== '/ops/summary') return
+      if (isOnboardingDrawerRequested({ tab: nextTab, onboarding: nextOnboarding })) {
+        onboardingDrawerOpen.value = true
+      }
+      const normalizedTab = normalizeOpsTab(nextTab)
+      if (normalizedTab) {
+        userPinnedTab = true
+        autoTabResolved = true
+        if (opsTab.value !== normalizedTab) applyAutoTab(normalizedTab)
+        return
+      }
+      // 从 ?tab=xxx 返回干净首页路径时解除手动锁定，按当前汇总重新落点
+      if (!nextTab && prevTab) {
+        userPinnedTab = false
+        autoTabResolved = Boolean(summary.value)
+        if (summary.value) {
+          applyAutoTab(
+            resolveInitialOpsTab({
+              summary: summary.value,
+            }),
+          )
+        }
+      }
+    },
+  )
+
   watch(rangeKey, () => {
     void loadCharts()
   })
@@ -377,6 +495,9 @@ export function useOpsSummary() {
   watch(
     () => tenant.tenantId,
     (tenantId) => {
+      if (!userPinnedTab && normalizeOpsTab(readRouteTab()) === null) {
+        autoTabResolved = false
+      }
       summary.value = null
       loading.value = false
       chartsLoading.value = false
@@ -410,7 +531,9 @@ export function useOpsSummary() {
     // 状态
     loading,
     summary,
+    attentionBadge,
     opsTab,
+    onboardingDrawerOpen,
     rangeKey,
     chartsLoading,
     chartTheme,
@@ -434,6 +557,10 @@ export function useOpsSummary() {
     load,
     loadCharts,
     loadExtraPanels,
+    selectTab,
+    openOnboardingDrawer,
+    closeOnboardingDrawer,
+    clearOnboardingQuery,
     go,
     goFailedJobs,
   }

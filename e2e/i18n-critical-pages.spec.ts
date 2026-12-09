@@ -9,7 +9,7 @@ const CRITICAL_PAGES = [
   { path: '/system/tenants', title: localized('租户实例', /Tenant/i) },
   { path: '/config/management', title: localized('变更与同步', /Change|Sync/i) },
   { path: '/monitor/job-instances', title: localized('作业运行', /Job|Instance/i) },
-  { path: '/files/templates', title: localized('文件模板', /File|Template/i) },
+  { path: '/files/templates', title: localized('模板与渠道', /Template|Channel/i) },
 ]
 
 test.describe('@slow i18n-critical-pages · bilingual smoke', () => {

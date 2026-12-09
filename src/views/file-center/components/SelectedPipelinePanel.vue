@@ -116,10 +116,19 @@
     min-width: 0;
   }
 
+  .pipeline-focus :deep(.el-card__header) {
+    padding: 8px 12px;
+  }
+
+  .pipeline-focus :deep(.el-card__body) {
+    padding: 8px 12px;
+  }
+
   /* 长作业编码和链接在窄列内换行，避免溢出卡片右侧被截断 */
   .pipeline-focus__links {
-    margin-bottom: var(--space-md);
+    margin-bottom: 6px;
     color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
     overflow-wrap: anywhere;
   }
 
@@ -130,16 +139,16 @@
   .pipeline-stages {
     display: grid;
     grid-template-columns: 1fr;
-    gap: var(--space-sm);
+    gap: 0;
   }
 
   .pipeline-stage {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
+    gap: 6px;
     min-width: 0;
     width: 100%;
-    padding: var(--space-sm) var(--space-xs);
+    padding: 3.5px 4px;
     border: 0;
     border-bottom: 1px solid var(--color-border-light);
     border-radius: 0;
@@ -167,12 +176,13 @@
   .pipeline-stage__index {
     display: inline-grid;
     place-items: center;
-    width: var(--space-xl);
-    height: var(--space-xl);
+    width: 24px;
+    height: 24px;
     flex: 0 0 auto;
     border-radius: 50%;
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
   }
 
   .pipeline-stage__body {

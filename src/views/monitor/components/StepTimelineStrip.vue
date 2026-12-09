@@ -118,7 +118,7 @@
 
   /* 未结束的步骤右端做渐隐，表示仍在进行 */
   .step-strip__bar.is-open {
-    mask-image: linear-gradient(to right, #000 80%, transparent);
+    mask-image: linear-gradient(to right, black 80%, transparent);
   }
 
   .step-strip__duration {

@@ -1,8 +1,15 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <div class="header-actions">
+    <div class="workspace-card workspace-card--flat-body">
+      <div class="workspace-card__bar">
+        <div class="workspace-card__bar-left">
+          <el-tabs v-model="activeTab" class="pill-tabs pill-tabs--nav-only">
+            <el-tab-pane :label="t('reportExportHub.tabTrend')" name="trend" />
+            <el-tab-pane :label="t('reportExportHub.tabExports')" name="exports" />
+          </el-tabs>
+        </div>
+        <div class="workspace-card__bar-right">
+          <RelatedPageLinks :paths="['/observability/usage', '/ops/capacity-profile']" />
           <el-tag type="info" effect="plain">
             {{ t('reportExportHub.tenantTagPrefix', { id: tenant.tenantId }) }}
           </el-tag>
@@ -10,156 +17,145 @@
             {{ t('reportExportHub.btnCopy') }}
           </el-button>
         </div>
-      </template>
-    </PageHeader>
-    <RelatedPageLinks :paths="['/observability/usage', '/ops/capacity-profile']" />
-
-    <!-- 照设计 proto-reports dump:pill 双 tab(趋势分析/导出中心) -->
-    <div class="rp-tabs">
-      <button
-        type="button"
-        class="rp-tab"
-        :class="{ 'is-active': activeTab === 'trend' }"
-        :aria-pressed="activeTab === 'trend'"
-        @click="activeTab = 'trend'"
-      >
-        {{ t('reportExportHub.tabTrend') }}
-      </button>
-      <button
-        type="button"
-        class="rp-tab"
-        :class="{ 'is-active': activeTab === 'exports' }"
-        :aria-pressed="activeTab === 'exports'"
-        @click="activeTab = 'exports'"
-      >
-        {{ t('reportExportHub.tabExports') }}
-      </button>
-    </div>
-
-    <!-- 趋势分析 tab:KPI 行 + 近 7 日执行量堆叠柱(全部真实数据;dump 的环比 ±% 无数据源,不编造) -->
-    <div v-if="activeTab === 'trend'" v-loading="trendLoading">
-      <div class="rp-kpis">
-        <div v-for="k in kpis" :key="k.label" class="rp-kpi" :style="{ '--kpi-tone': k.tone }">
-          <div class="rp-kpi__label">{{ k.label }}</div>
-          <div class="rp-kpi__row">
-            <span class="rp-kpi__value">{{ k.value }}</span>
-          </div>
-        </div>
       </div>
 
-      <div class="rp-chart">
-        <div class="rp-chart__head">
-          <div class="rp-chart__title">{{ t('reportExportHub.trendTitle') }}</div>
-          <span class="rp-chart__spacer" />
-          <div class="rp-chart__legend">
-            <span class="rp-legend">
-              <span class="rp-legend__swatch rp-legend__swatch--success" />
-              {{ t('reportExportHub.legendSuccess') }}
-            </span>
-            <span class="rp-legend">
-              <span class="rp-legend__swatch rp-legend__swatch--failed" />
-              {{ t('reportExportHub.legendFailed') }}
-            </span>
-          </div>
-        </div>
-        <div v-if="!trendError" class="rp-plot">
-          <div class="rp-plot__y-axis" aria-hidden="true">
-            <span v-for="tick in trendYAxisTicks" :key="tick">{{ tick }}</span>
-          </div>
-          <div class="rp-plot__main">
-            <div class="rp-plot__grid" aria-hidden="true"><i /><i /><i /></div>
-            <div class="rp-bars">
-              <div
-                v-for="d in trendDays"
-                :key="d.day"
-                class="rp-bar"
-                role="img"
-                :aria-label="`${d.day} · ${t('reportExportHub.legendSuccess')} ${d.success} / ${t('reportExportHub.legendFailed')} ${d.failed}`"
-                :title="`${d.day} · ${t('reportExportHub.legendSuccess')} ${d.success} / ${t('reportExportHub.legendFailed')} ${d.failed}`"
-              >
-                <div class="rp-bar__plot">
-                  <div class="rp-bar__stack" :style="{ height: d.heightPct }">
-                    <div
-                      v-if="d.failed > 0"
-                      class="rp-bar__seg rp-bar__seg--failed"
-                      :style="{ height: d.failedPct }"
-                    />
-                    <div
-                      v-if="d.success > 0"
-                      class="rp-bar__seg rp-bar__seg--success"
-                      :style="{ height: d.successPct }"
-                    />
-                  </div>
-                </div>
-                <div class="rp-bar__label">{{ d.label }}</div>
+      <div class="workspace-card__body">
+        <!-- 趋势分析 tab:KPI 行 + 近 7 日执行量堆叠柱(全部真实数据;dump 的环比 ±% 无数据源,不编造) -->
+        <div v-if="activeTab === 'trend'" v-loading="trendLoading" class="rp-trend-view">
+          <div class="rp-kpis">
+            <div v-for="k in kpis" :key="k.label" class="rp-kpi" :style="{ '--kpi-tone': k.tone }">
+              <div class="rp-kpi__label">{{ k.label }}</div>
+              <div class="rp-kpi__row">
+                <span class="rp-kpi__value">{{ k.value }}</span>
               </div>
             </div>
           </div>
+
+          <div class="rp-chart">
+            <div class="rp-chart__head">
+              <div class="rp-chart__title">{{ t('reportExportHub.trendTitle') }}</div>
+              <span class="rp-chart__spacer" />
+              <div class="rp-chart__legend">
+                <span class="rp-legend">
+                  <span class="rp-legend__swatch rp-legend__swatch--success" />
+                  {{ t('reportExportHub.legendSuccess') }}
+                </span>
+                <span class="rp-legend">
+                  <span class="rp-legend__swatch rp-legend__swatch--failed" />
+                  {{ t('reportExportHub.legendFailed') }}
+                </span>
+              </div>
+            </div>
+            <div v-if="!trendError" class="rp-plot">
+              <div class="rp-plot__y-axis" aria-hidden="true">
+                <span v-for="tick in trendYAxisTicks" :key="tick">{{ tick }}</span>
+              </div>
+              <div class="rp-plot__main">
+                <div class="rp-plot__grid" aria-hidden="true"><i /><i /><i /></div>
+                <div class="rp-bars">
+                  <div
+                    v-for="d in trendDays"
+                    :key="d.day"
+                    class="rp-bar"
+                    role="img"
+                    :aria-label="`${d.day} · ${t('reportExportHub.legendSuccess')} ${d.success} / ${t('reportExportHub.legendFailed')} ${d.failed}`"
+                    :title="`${d.day} · ${t('reportExportHub.legendSuccess')} ${d.success} / ${t('reportExportHub.legendFailed')} ${d.failed}`"
+                  >
+                    <div class="rp-bar__plot">
+                      <div class="rp-bar__stack" :style="{ height: d.heightPct }">
+                        <div
+                          v-if="d.failed > 0"
+                          class="rp-bar__seg rp-bar__seg--failed"
+                          :style="{ height: d.failedPct }"
+                        />
+                        <div
+                          v-if="d.success > 0"
+                          class="rp-bar__seg rp-bar__seg--success"
+                          :style="{ height: d.successPct }"
+                        />
+                      </div>
+                    </div>
+                    <div class="rp-bar__label">{{ d.label }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <EmptyState
+              v-else-if="!trendLoading"
+              :title="t('reportExportHub.trendTitle')"
+              :description="t('reportExportHub.trendEmpty')"
+              :image-size="64"
+            />
+          </div>
         </div>
-        <EmptyState
-          v-else-if="!trendLoading"
-          :title="t('reportExportHub.trendTitle')"
-          :description="t('reportExportHub.trendEmpty')"
-          :image-size="64"
-        />
+
+        <!-- 导出中心 tab:原导出功能全保留，顶部搜索条与底部提示按工作区高度自然收口 -->
+        <div v-else class="export-hub">
+          <div class="export-hub__toolbar">
+            <div class="export-hub__heading">
+              <div class="export-hub__title-row">
+                <span class="card-title">{{ t('reportExportHub.cardTitle') }}</span>
+                <span class="export-hub__count"
+                  >{{ filteredReports.length }} / {{ reports.length }}</span
+                >
+              </div>
+              <span class="card-subtitle">{{ t('reportExportHub.cardSubtitle') }}</span>
+            </div>
+            <el-input
+              v-model="keyword"
+              :prefix-icon="Search"
+              :placeholder="t('reportExportHub.searchPlaceholder')"
+              :aria-label="t('reportExportHub.searchPlaceholder')"
+              clearable
+              class="search"
+            />
+          </div>
+
+          <div class="grid">
+            <article v-for="r in filteredReports" :key="r.key" class="report-card">
+              <span class="report-card__icon" aria-hidden="true">
+                <FileSpreadsheet :size="16" />
+              </span>
+              <div class="report-card__main">
+                <div class="report-card__title">
+                  <span>{{ r.label }}</span>
+                  <el-tag v-if="r.badge" size="small" effect="plain" :type="r.badgeType ?? 'info'">
+                    {{ r.badge }}
+                  </el-tag>
+                </div>
+                <div class="report-card__meta">{{ r.desc }}</div>
+              </div>
+              <div class="report-card__aside">
+                <el-button
+                  type="primary"
+                  plain
+                  size="small"
+                  :icon="Download"
+                  :aria-label="`${t('reportExportHub.btnDownload')} ${r.label}`"
+                  :loading="loadingKey === r.key"
+                  :disabled="loadingKey !== ''"
+                  @click="downloadOne(r)"
+                >
+                  {{ t('reportExportHub.btnDownload') }}
+                </el-button>
+                <div class="report-card__file">{{ r.file }}</div>
+              </div>
+            </article>
+          </div>
+
+          <EmptyState
+            v-if="filteredReports.length === 0"
+            :description="t('reportExportHub.emptyDesc')"
+            :image-size="72"
+          />
+
+          <p class="hint">
+            <Info :size="14" class="hint__icon" aria-hidden="true" />
+            <span>{{ t('reportExportHub.hintText') }}</span>
+          </p>
+        </div>
       </div>
     </div>
-
-    <!-- 导出中心 tab:原导出功能全保留 -->
-    <SectionCard v-else class="export-hub-card">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <div class="card-title">{{ t('reportExportHub.cardTitle') }}</div>
-            <div class="card-subtitle">{{ t('reportExportHub.cardSubtitle') }}</div>
-          </div>
-          <el-input
-            v-model="keyword"
-            :placeholder="t('reportExportHub.searchPlaceholder')"
-            :aria-label="t('reportExportHub.searchPlaceholder')"
-            clearable
-            class="search"
-          />
-        </div>
-      </template>
-
-      <div class="grid">
-        <article v-for="r in filteredReports" :key="r.key" class="report-card">
-          <div class="report-card__main">
-            <div class="report-card__title">
-              {{ r.label }}
-              <el-tag v-if="r.badge" size="small" effect="plain" :type="r.badgeType ?? 'info'">
-                {{ r.badge }}
-              </el-tag>
-            </div>
-            <div class="report-card__meta">{{ r.desc }}</div>
-          </div>
-          <div class="report-card__aside">
-            <el-button
-              type="primary"
-              plain
-              size="small"
-              :icon="Download"
-              :aria-label="`${t('reportExportHub.btnDownload')} ${r.label}`"
-              :loading="loadingKey === r.key"
-              :disabled="loadingKey !== ''"
-              @click="downloadOne(r)"
-            >
-              {{ t('reportExportHub.btnDownload') }}
-            </el-button>
-            <div class="report-card__file">{{ r.file }}</div>
-          </div>
-        </article>
-      </div>
-
-      <EmptyState
-        v-if="filteredReports.length === 0"
-        :description="t('reportExportHub.emptyDesc')"
-        :image-size="72"
-      />
-
-      <p class="hint">{{ t('reportExportHub.hintText') }}</p>
-    </SectionCard>
   </PageContainer>
 </template>
 
@@ -167,7 +163,7 @@
   import { ref, computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { Download } from '@lucide/vue'
+  import { Download, FileSpreadsheet, Info, Search } from '@lucide/vue'
 
   const { t } = useI18n({ useScope: 'global' })
   import { downloadReportExcel, type ReportExcelKey } from '@/api/reports'
@@ -175,10 +171,9 @@
   import { copyText } from '@/utils/clipboard'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useRouteTab } from '@/composables/useRouteTab'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import RelatedPageLinks from '@/components/common/RelatedPageLinks.vue'
-  import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { fmtNumber } from '@/utils/number'
 
@@ -186,7 +181,11 @@
   const loadingKey = ref<ReportExcelKey | ''>('')
 
   const keyword = ref('')
-  const activeTab = ref<'trend' | 'exports'>('trend')
+  const activeTab = useRouteTab<'trend' | 'exports'>({
+    tabs: ['trend', 'exports'],
+    defaultTab: 'trend',
+    omitDefault: true,
+  })
 
   // ═══════════════════════════════════════
   // 趋势分析(BE dashboard/job-stats + sla-compliance,近 7 日)
@@ -456,56 +455,33 @@
 </script>
 
 <style scoped>
-  /* ── 照 proto-reports dump 1:1(docs/redesign/proto-reports.html) ── */
-  .rp-tabs {
+  /* 趋势分析：KPI 紧凑流体缩放 + 图表卡自动撑满首屏剩余高度 */
+  .rp-trend-view {
+    flex: 1 0 auto;
     display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px;
-    margin-bottom: 18px;
-    background: var(--color-bg-card);
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-    width: fit-content;
+    flex-direction: column;
+    min-height: 0;
   }
 
-  .rp-tab {
-    height: 30px;
-    display: flex;
-    align-items: center;
-    padding: 0 16px;
-    border: none;
-    border-radius: 7px;
-    cursor: pointer;
-    font-size: 13px;
-    font-family: inherit;
-    color: var(--color-text-secondary);
-    background: transparent;
-    font-weight: 400;
-  }
-
-  .rp-tab.is-active {
-    color: var(--color-primary-text);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    font-weight: 600;
-  }
-
-  /* KPI 行:4 卡,label 12.5 / 值 mono 26 600 */
   .rp-kpis {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-    margin-bottom: 16px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--ops-section-gap);
+    margin-bottom: var(--ops-section-gap);
   }
 
   /* 与控制面板 MetricCard 统一:左强调条 + tone 值色 */
   .rp-kpi {
     position: relative;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--metric-card-min-h);
     background: var(--color-bg-card);
     border: 1px solid var(--color-border);
-    border-radius: 12px;
-    padding: 16px 18px;
+    border-radius: var(--radius-content);
+    padding: var(--metric-card-py) var(--metric-card-px);
     box-shadow: var(--shadow-card);
   }
   .rp-kpi::before {
@@ -518,42 +494,47 @@
 
   .rp-kpi__label {
     color: var(--color-text-secondary);
-    font-size: 12.5px;
+    font-size: var(--metric-card-label-size);
   }
 
   .rp-kpi__row {
     display: flex;
     align-items: baseline;
-    gap: 8px;
-    margin-top: 8px;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
   }
 
   .rp-kpi__value {
     font-family: var(--font-mono);
-    font-size: 26px;
+    font-size: var(--metric-card-value-size);
     font-weight: 600;
     white-space: nowrap;
     color: var(--kpi-tone, var(--color-text-primary));
   }
 
-  /* 近 7 日执行量:堆叠柱(成功 accent / 失败 danger),220px 高 */
+  /* 近 7 日执行量:堆叠柱自动铺满剩余视口高度 */
   .rp-chart {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     background: var(--color-bg-card);
     border: 1px solid var(--color-border);
-    border-radius: 12px;
+    border-radius: var(--radius-content);
     box-shadow: var(--shadow-card);
-    padding: 20px 22px;
+    padding: var(--ops-card-py) var(--ops-card-px);
   }
 
   .rp-chart__head {
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
-    gap: 16px;
-    margin-bottom: 16px;
+    gap: var(--space-md);
+    margin-bottom: var(--ops-section-gap);
   }
 
   .rp-chart__title {
-    font-size: 13px;
+    font-size: var(--ui-font-base);
     font-weight: 600;
     color: var(--color-text-primary);
   }
@@ -565,8 +546,8 @@
   .rp-chart__legend {
     display: flex;
     align-items: center;
-    gap: 14px;
-    font-size: 12px;
+    gap: var(--space-md);
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
   }
 
@@ -591,17 +572,18 @@
   }
 
   .rp-plot {
+    flex: 1 1 auto;
     display: flex;
-    height: 220px;
-    gap: 10px;
+    min-height: var(--report-plot-min-h);
+    gap: var(--space-sm);
   }
 
   .rp-plot__y-axis {
     display: flex;
-    flex: 0 0 30px;
+    flex: 0 0 32px;
     flex-direction: column;
     justify-content: space-between;
-    padding: 0 0 28px;
+    padding: 0 0 26px;
     color: var(--color-text-tertiary);
     font: 11px var(--font-mono);
     text-align: right;
@@ -615,14 +597,14 @@
 
   .rp-plot__main::before {
     position: absolute;
-    inset: 0 auto 28px 0;
+    inset: 0 auto 26px 0;
     border-left: 1px solid var(--color-border);
     content: '';
   }
 
   .rp-plot__grid {
     position: absolute;
-    inset: 0 0 28px;
+    inset: 0 0 26px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -636,8 +618,8 @@
   .rp-bars {
     position: relative;
     display: flex;
-    align-items: flex-end;
-    gap: 8px;
+    align-items: stretch;
+    gap: var(--space-sm);
     height: 100%;
   }
 
@@ -648,7 +630,7 @@
     flex-direction: column;
     align-items: center;
     min-width: 0;
-    justify-content: stretch;
+    height: 100%;
   }
 
   .rp-bar__plot {
@@ -662,12 +644,17 @@
 
   .rp-bar__stack {
     width: 100%;
-    max-width: 38px;
+    max-width: 44px;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     border-radius: 4px 4px 0 0;
     overflow: hidden;
+    transition: filter 140ms ease;
+  }
+
+  .rp-bar:hover .rp-bar__stack {
+    filter: brightness(1.08);
   }
 
   .rp-bar__seg--failed {
@@ -680,7 +667,7 @@
 
   .rp-bar__label {
     display: flex;
-    flex: 0 0 28px;
+    flex: 0 0 26px;
     align-items: center;
     justify-content: center;
     font-size: var(--font-size-xs);
@@ -688,94 +675,121 @@
     font-family: var(--font-mono);
   }
 
-  /* ── 导出中心(原样保留) ── */
-  .export-hub-card :deep(.el-card__header) {
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--color-border-light);
-  }
-
-  .header-actions {
+  /* ── 导出中心：顶部搜索条 + 3 列卡片网格 + 底部贴底提示 ── */
+  .export-hub {
+    flex: 1 0 auto;
     display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
+    flex-direction: column;
+    min-height: 0;
+    gap: var(--ops-section-gap);
   }
 
-  .card-header {
+  .export-hub__toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-md);
     flex-wrap: wrap;
-    width: 100%;
+    padding: var(--query-pad-y) var(--ops-card-px);
+    border-radius: var(--radius-button);
+    background: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
+  }
+
+  :global(html.dark) .export-hub__toolbar {
+    background: color-mix(in srgb, var(--color-bg-card) 82%, #000 18%);
+  }
+
+  .export-hub__heading {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
     min-width: 0;
   }
 
-  .card-header > div:first-child {
-    flex: 1 1 200px;
-    min-width: 0;
+  .export-hub__title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
   }
 
   .card-title {
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.4;
+    font-size: var(--ui-font-base);
+    font-weight: 650;
+    line-height: 1.35;
     color: var(--color-text-primary);
   }
 
+  .export-hub__count {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+    color: var(--color-primary-text);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
   .card-subtitle {
-    margin-top: 4px;
-    font-size: 12px;
-    line-height: 1.6;
+    font-size: var(--font-size-xs);
+    line-height: 1.4;
     color: var(--color-text-tertiary);
   }
 
   .search {
-    flex: 0 1 360px;
-    width: min(360px, 100%);
-    min-width: 200px;
+    flex: 0 1 300px;
+    width: min(300px, 100%);
+    min-width: 180px;
     margin-left: auto;
   }
 
   .grid {
-    margin-top: 2px;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--page-block-gap);
+    gap: var(--ops-section-gap);
     align-items: stretch;
   }
 
   .report-card {
     border: 1px solid var(--color-border-light);
-    background: color-mix(in srgb, var(--color-bg-card) 92%, var(--color-bg-canvas) 8%);
-    border-radius: var(--radius-card-lg);
-    padding: var(--card-inner-padding);
-    min-height: 108px;
-    box-shadow:
-      0 1px 0 rgb(0 0 0 / 2%),
-      0 8px 18px rgb(15 23 42 / 4%);
+    background: color-mix(in srgb, var(--color-bg-card) 94%, var(--color-bg-canvas) 6%);
+    border-radius: var(--radius-content);
+    padding: var(--ops-card-py) var(--ops-card-px);
+    min-height: var(--report-card-min-h);
+    box-shadow: var(--shadow-card);
     text-align: left;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-md);
+    gap: var(--space-sm);
     transition:
       transform 140ms ease,
       border-color 120ms ease,
       box-shadow 120ms ease,
       background 120ms ease;
-    will-change: transform;
   }
 
   .report-card:hover,
   .report-card:focus-within {
-    transform: translateY(-3px);
-    border-color: color-mix(in srgb, var(--color-border) 74%, var(--color-primary) 26%);
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--color-border) 70%, var(--color-primary) 30%);
     background: var(--color-bg-card);
-    box-shadow:
-      0 1px 0 rgb(0 0 0 / 2%),
-      0 14px 28px rgb(15 23 42 / 11%),
-      var(--surface-hover-edge-inset);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .report-card__icon {
+    flex: 0 0 auto;
+    width: var(--service-icon-size);
+    height: var(--service-icon-size);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
   }
 
   .report-card__main {
@@ -786,17 +800,18 @@
   .report-card__title {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-sm);
-    font-size: 15px;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    font-size: var(--ui-font-base);
     font-weight: 650;
     color: var(--color-text-primary);
-    line-height: 1.4;
+    line-height: 1.35;
   }
 
   .report-card__meta {
-    margin-top: 6px;
-    font-size: 12px;
-    line-height: 1.6;
+    margin-top: var(--space-xs);
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
     color: var(--color-text-secondary);
   }
 
@@ -804,26 +819,38 @@
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 10px;
+    justify-content: space-between;
+    align-self: stretch;
+    gap: var(--space-sm);
     flex-shrink: 0;
   }
 
   .report-card__file {
+    font-family: var(--font-mono);
     font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
-    max-width: 180px;
+    max-width: 170px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .hint {
-    margin-top: var(--page-section-gap);
-    padding-top: 14px;
+    margin: auto 0 0;
+    padding-top: var(--ops-section-gap);
     border-top: 1px solid var(--color-border-light);
-    font-size: 12px;
-    line-height: 1.55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
     color: var(--color-text-tertiary);
+  }
+
+  .hint__icon {
+    flex: 0 0 auto;
+    opacity: 0.78;
   }
 
   @media (max-width: 1100px) {

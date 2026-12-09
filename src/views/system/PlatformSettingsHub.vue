@@ -1,56 +1,61 @@
 <template>
   <PageContainer class="settings-hub">
-    <PageHeader compact hub-host>
-      <template #actions>
-        <div ref="hubActionsTarget" class="settings-hub-actions" />
-      </template>
-    </PageHeader>
-
-    <el-tabs v-if="visibleTabs.length > 0" v-model="activeTab" class="pill-tabs settings-hub-tabs">
-      <el-tab-pane
-        v-for="tab in visibleTabs"
-        :key="tab.name"
-        :label="t(tab.titleKey)"
-        :name="tab.name"
-        lazy
-      >
-        <!-- 基础配置：将系统参数、标签管理、分片目录、租户分片收纳为底部滑动条二级 Tab，全宽展示内容 -->
-        <div v-if="tab.name === 'general' && activeTab === 'general'" class="settings-general">
-          <el-tabs
-            v-if="visibleGeneralSections.length > 1"
-            :model-value="activeGeneralSection"
-            class="sub-tabs-underline sub-tabs-underline--nav-only settings-general__tabs"
-            @update:model-value="
-              (name: string | number) => selectGeneralSection(String(name) as GeneralSectionKey)
-            "
-          >
+    <div v-if="visibleTabs.length > 0" class="workspace-card">
+      <div class="workspace-card__body">
+        <div class="hub-tabs-shell">
+          <div ref="hubActionsTarget" class="hub-tabs-shell__actions settings-hub-actions" />
+          <el-tabs v-model="activeTab" class="pill-tabs settings-hub-tabs">
             <el-tab-pane
-              v-for="section in visibleGeneralSections"
-              :key="section.key"
-              :name="section.key"
+              v-for="tab in visibleTabs"
+              :key="tab.name"
+              :label="t(tab.titleKey)"
+              :name="tab.name"
+              lazy
             >
-              <template #label>
-                <span class="settings-general__tab-label">
-                  <component :is="section.icon" :size="14" aria-hidden="true" />
-                  <span>{{ t(section.titleKey) }}</span>
-                </span>
-              </template>
+              <!-- 基础配置：将系统参数、标签管理、分片目录、租户分片收纳为底部滑动条二级 Tab，全宽展示内容 -->
+              <div
+                v-if="tab.name === 'general' && activeTab === 'general'"
+                class="settings-general"
+              >
+                <el-tabs
+                  v-if="visibleGeneralSections.length > 1"
+                  :model-value="activeGeneralSection"
+                  class="sub-tabs-underline sub-tabs-underline--nav-only settings-general__tabs"
+                  @update:model-value="
+                    (name: string | number) =>
+                      selectGeneralSection(String(name) as GeneralSectionKey)
+                  "
+                >
+                  <el-tab-pane
+                    v-for="section in visibleGeneralSections"
+                    :key="section.key"
+                    :name="section.key"
+                  >
+                    <template #label>
+                      <span class="settings-general__tab-label">
+                        <component :is="section.icon" :size="14" aria-hidden="true" />
+                        <span>{{ t(section.titleKey) }}</span>
+                      </span>
+                    </template>
+                  </el-tab-pane>
+                </el-tabs>
+                <div class="settings-general__content settings-hub-pane">
+                  <component
+                    :is="currentGeneralSection.component"
+                    v-if="currentGeneralSection"
+                    :key="currentGeneralSection.key"
+                    v-bind="currentGeneralSection.props"
+                  />
+                </div>
+              </div>
+              <div v-else-if="activeTab === tab.name" class="settings-hub-pane">
+                <component :is="tab.component" />
+              </div>
             </el-tab-pane>
           </el-tabs>
-          <div class="settings-general__content settings-hub-pane">
-            <component
-              :is="currentGeneralSection.component"
-              v-if="currentGeneralSection"
-              :key="currentGeneralSection.key"
-              v-bind="currentGeneralSection.props"
-            />
-          </div>
         </div>
-        <div v-else-if="activeTab === tab.name" class="settings-hub-pane">
-          <component :is="tab.component" />
-        </div>
-      </el-tab-pane>
-    </el-tabs>
+      </div>
+    </div>
 
     <SectionCard v-else>
       <EmptyState :description="t('platformSettingsHub.emptyDescription')" />
@@ -64,7 +69,6 @@
   import { useI18n } from 'vue-i18n'
   import { Database, Layers, SlidersHorizontal, Tags } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'

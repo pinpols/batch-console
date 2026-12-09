@@ -45,6 +45,9 @@ export default {
   waitStartedAt: 'Wait started',
   scheduledFireTime: 'Scheduled fire time',
   deadline: 'Deadline / next retry',
+  workflowCalendar: 'Workflow / Calendar',
+  waitScheduleWindow: 'Started / Scheduled',
+  requestTraceId: 'Request / Trace ID',
   traceId: 'Trace ID',
   noPersistentWaits: 'No readiness or capacity admission waits match the current filters.',
   persistentSafeHint:

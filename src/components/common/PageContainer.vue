@@ -8,6 +8,7 @@
   .page-container {
     display: flex;
     flex-direction: column;
+    flex: 1 0 auto;
     gap: var(--page-section-gap);
     min-height: 100%;
   }

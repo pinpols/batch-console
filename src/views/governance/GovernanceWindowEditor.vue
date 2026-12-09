@@ -60,7 +60,13 @@
           />
         </el-form-item>
       </FormSection>
-      <FormSection :title="t('queueConfig.sectionWindowBehavior')" :columns="2">
+      <FormSection
+        :title="t('queueConfig.sectionWindowBehavior')"
+        :columns="2"
+        collapsible
+        :default-open="false"
+        :summary="behaviorSummary"
+      >
         <el-form-item :label="t('queueConfig.fieldEndStrategy')">
           <MetaSelect
             v-model="windowForm.endStrategy"
@@ -91,6 +97,7 @@
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
@@ -98,7 +105,7 @@
   import WindowSchedulePreview from './WindowSchedulePreview.vue'
 
   /** 批次窗口编辑抽屉：从 QueueConfig 拆出，按“基本信息 / 开放时间 / 窗口外行为”分节 */
-  defineProps<{
+  const props = defineProps<{
     windowForm: {
       windowCode: string
       windowName: string
@@ -117,4 +124,11 @@
   const visible = defineModel<boolean>({ required: true })
   const emit = defineEmits<{ save: [] }>()
   const { t } = useI18n({ useScope: 'global' })
+  const behaviorSummary = computed(() => {
+    const parts = [
+      props.windowForm.endStrategy?.trim(),
+      props.windowForm.outOfWindowAction?.trim(),
+    ].filter(Boolean)
+    return parts.length > 0 ? parts.join(' · ') : t('jobConfigBasic.advancedDefaultHint')
+  })
 </script>

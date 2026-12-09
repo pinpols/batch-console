@@ -37,7 +37,8 @@ export default {
   day: '单日治理',
   dayState: '状态：{status} · 冻结：{frozen}',
   unknown: '未知',
-  operationHint: '人工放行会置为 MANUAL_RELEASED；跳过不代表成功；空日结算需确认无活跃作业与等待。',
+  operationHint:
+    '人工放行将置为「人工放行」状态；跳过不视为成功；空日结算前须确认无活跃作业与等待。',
   readbackRequired: '尚未完成持久状态回读，请刷新后核对结果。',
   unknownOutcome: '请求结果未确认。先刷新核对；再次提交只重试原命令和原幂等键。',
   retryOriginal: '重试原命令',

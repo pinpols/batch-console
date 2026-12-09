@@ -110,7 +110,7 @@ test.describe('Usage, AI and degradation', () => {
 
   test('audit page links directly to the usage report', async ({ page }) => {
     await page.goto('/observability/audits')
-    await page.getByRole('button', { name: '使用统计' }).click()
+    await page.getByRole('button', { name: '用量与容量' }).click()
     await expect(page).toHaveURL(/\/observability\/usage$/)
     await expect(page.locator('.usage-total')).toHaveCount(3)
   })

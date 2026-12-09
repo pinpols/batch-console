@@ -1,311 +1,323 @@
 <template>
   <PageContainer>
-    <PageHeader>
-      <template #actions>
-        <div class="batch-day-header-actions">
-          <el-button
-            v-if="canReadGovernance"
-            :icon="SlidersHorizontal"
-            :disabled="!filters.calendarCode"
-            @click="governanceVisible = true"
-            >{{ t('batchDayGovernance.title') }}</el-button
-          >
-          <el-button
-            v-if="canReplay"
-            text
-            bg
-            class="batch-day-jump-btn"
-            @click="router.push('/ops/batch-day-replay')"
-          >
-            <span>{{ t('batchDayList.replayAction') }}</span>
-            <ArrowUpRight :size="14" class="batch-day-jump-btn__icon" aria-hidden="true" />
-          </el-button>
-          <el-button
-            v-if="canOpenPath('/governance/windows')"
-            text
-            bg
-            class="batch-day-jump-btn"
-            @click="router.push('/governance/windows')"
-          >
-            <span>{{ t('queueConfig.sectionWindows') }}</span>
-            <ArrowUpRight :size="14" class="batch-day-jump-btn__icon" aria-hidden="true" />
-          </el-button>
-          <span
-            v-if="canReadGovernance || canReplay || canOpenPath('/governance/windows')"
-            class="batch-day-header-divider"
-            aria-hidden="true"
-          />
-          <el-segmented v-model="viewMode" :options="viewModeOptions" />
-        </div>
-      </template>
-    </PageHeader>
-
-    <ListPageQueryBar
-      :model="filters"
-      :filter-busy="filterBusy"
-      :refresh-busy="loading"
-      @search="onSearch"
-      @reset="reset"
-      @refresh="() => runRefresh(load)"
-    >
-      <el-form-item :label="t('batchDayList.calendarLabel')" required>
-        <el-select
-          class="query-w-200"
-          v-model="filters.calendarCode"
-          filterable
-          allow-create
-          default-first-option
-          :placeholder="t('batchDayList.calendarPlaceholder')"
-        >
-          <el-option v-for="c in calendarCodeOptions" :key="c" :label="c" :value="c" />
-        </el-select>
-      </el-form-item>
-      <template v-if="viewMode === 'table'">
-        <el-form-item :label="t('batchDayList.startLabel')">
-          <el-date-picker
-            v-model="filters.from"
-            type="date"
-            value-format="YYYY-MM-DD"
-            :placeholder="t('batchDayList.startPlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item :label="t('batchDayList.endLabel')">
-          <el-date-picker
-            v-model="filters.to"
-            type="date"
-            value-format="YYYY-MM-DD"
-            :placeholder="t('batchDayList.endPlaceholder')"
-          />
-        </el-form-item>
-      </template>
-    </ListPageQueryBar>
-
-    <section
-      v-if="viewMode === 'calendar'"
-      :key="locale"
-      class="batch-calendar"
-      v-loading="loading"
-    >
-      <div class="batch-calendar__summary" :aria-label="t('batchDayList.calendarSummary')">
-        <div class="batch-calendar__metric">
-          <span>{{ t('batchDayList.metricDays') }}</span>
-          <strong>{{ calendarSummary.days }}</strong>
-        </div>
-        <div class="batch-calendar__metric">
-          <span>{{ t('batchDayList.metricJobs') }}</span>
-          <strong>{{ calendarSummary.totalJobs }}</strong>
-        </div>
-        <div class="batch-calendar__metric batch-calendar__metric--danger">
-          <span>{{ t('batchDayList.metricFailed') }}</span>
-          <strong>{{ calendarSummary.failed }}</strong>
-        </div>
-        <div class="batch-calendar__metric batch-calendar__metric--warning">
-          <span>{{ t('batchDayList.metricInFlightLate') }}</span>
-          <strong>{{ calendarSummary.inFlight }} / {{ calendarSummary.late }}</strong>
-        </div>
-      </div>
-
-      <el-alert
-        v-if="loadError"
-        type="error"
-        :closable="false"
-        show-icon
-        :title="t('batchDayList.loadFailed')"
-      />
-
-      <section class="batch-calendar__grid" :aria-label="t('batchDayList.calendarSummary')">
-        <header class="batch-calendar__toolbar">
-          <div class="batch-calendar__month-group">
-            <h2 class="batch-calendar__month">{{ calendarMonthLabel }}</h2>
-            <div v-if="showEmptyMonthHint" class="batch-calendar__empty-hint" role="status">
-              <el-tooltip :content="t('batchDayList.emptyMonthDescription')" placement="bottom">
-                <span class="batch-calendar__empty-message" tabindex="0">
-                  <el-icon aria-hidden="true"><Info /></el-icon>
-                  {{ t('batchDayList.emptyMonthTitle') }}
-                </span>
-              </el-tooltip>
-              <el-button text type="primary" size="small" @click="viewMode = 'table'">
-                {{ t('batchDayList.viewTable') }}
-              </el-button>
-            </div>
-          </div>
-          <div class="batch-calendar__navigation">
+    <section class="workspace-card">
+      <div class="workspace-card__body">
+        <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
+          <div class="hub-tabs-shell__actions batch-day-header-actions">
             <el-button
-              circle
-              plain
-              :icon="ChevronLeft"
-              :aria-label="t('batchDayList.previousMonth')"
-              :title="t('batchDayList.previousMonth')"
-              @click="changeMonth(-1)"
-            />
-            <el-button size="small" plain @click="goToToday">
-              {{ t('batchDayList.today') }}
+              v-if="canOpenPath('/governance/windows')"
+              text
+              bg
+              class="batch-day-jump-btn"
+              @click="router.push('/governance/windows')"
+            >
+              <span>{{ t('queueConfig.sectionWindows') }}</span>
+              <ArrowUpRight :size="14" class="batch-day-jump-btn__icon" aria-hidden="true" />
             </el-button>
             <el-button
-              circle
-              plain
-              :icon="ChevronRight"
-              :aria-label="t('batchDayList.nextMonth')"
-              :title="t('batchDayList.nextMonth')"
-              @click="changeMonth(1)"
-            />
-          </div>
-        </header>
-        <div class="batch-calendar__matrix">
-          <div class="batch-calendar__weekdays">
-            <span v-for="weekday in weekdayLabels" :key="weekday">{{ weekday }}</span>
-          </div>
-          <div
-            v-for="week in calendarWeeks"
-            :key="calendarDateKey(week[0])"
-            class="batch-calendar__week"
-          >
-            <button
-              v-for="date in week"
-              :key="calendarDateKey(date)"
-              type="button"
-              class="batch-calendar__day"
-              :class="{
-                'batch-calendar__day--outside': !isCurrentMonth(date),
-                'batch-calendar__day--today': isToday(date),
-                'batch-calendar__day--has-data': Boolean(calendarDayForDate(date)),
-              }"
-              :disabled="!calendarDayForDate(date)"
-              :aria-label="calendarAccessibleLabel(date)"
-              @click.stop="openCalendarDay(date)"
+              v-if="canReadGovernance"
+              :icon="SlidersHorizontal"
+              :disabled="!filters.calendarCode"
+              @click="governanceVisible = true"
+              >{{ t('batchDayGovernance.title') }}</el-button
             >
-              <template v-for="day in [calendarDayForDate(date)]" :key="calendarDateKey(date)">
-                <span class="batch-calendar__day-heading">
-                  <span class="batch-calendar__date">{{ date.getDate() }}</span>
-                  <StatusTag v-if="day" :value="String(day.dayStatus ?? '')" category="batchDay" />
-                  <span v-if="day?.lateCount" class="batch-calendar__late">
-                    {{ t('batchDayList.calendarCellLate', { n: day.lateCount }) }}
-                  </span>
-                </span>
-                <template v-if="day">
-                  <span class="batch-calendar__counts">
-                    <span
-                      class="batch-calendar__count batch-calendar__count--success"
-                      :title="t('batchDayList.calendarCellSuccess')"
-                    >
-                      <el-icon :size="12" aria-hidden="true"><Check /></el-icon>
-                      {{ day.successJobCount ?? 0 }}
-                    </span>
-                    <span
-                      class="batch-calendar__count batch-calendar__count--failed"
-                      :title="t('batchDayList.calendarCellFailed')"
-                    >
-                      <el-icon :size="12" aria-hidden="true"><X /></el-icon>
-                      {{ day.failedJobCount ?? 0 }}
-                    </span>
-                    <span
-                      class="batch-calendar__count batch-calendar__count--running"
-                      :title="t('batchDayList.calendarCellRunning')"
-                    >
-                      <el-icon :size="12" aria-hidden="true"><Clock3 /></el-icon>
-                      {{ day.inFlightJobCount ?? 0 }}
-                    </span>
-                  </span>
-                </template>
-              </template>
-            </button>
           </div>
+          <el-tabs v-model="viewMode" class="pill-tabs pill-tabs--nav-only">
+            <el-tab-pane
+              v-for="opt in viewModeOptions"
+              :key="opt.value"
+              :label="opt.label"
+              :name="opt.value"
+            />
+          </el-tabs>
         </div>
-      </section>
-    </section>
 
-    <div v-else>
-      <ProTable
-        :data="rows"
-        :loading="tableBlocking"
-        :error="loadError"
-        :on-retry="load"
-        :total="total"
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        @change="load"
-        :has-active-filters="!!(filters.from || filters.to)"
-        @reset="reset"
-      >
-        <el-table-column prop="bizDate" :label="t('batchDayList.colBizDate')" width="120">
-          <template #default="{ row }">
-            <router-link class="cell-link" :to="`/scheduler/batch-days/${row.bizDate}`">
-              {{ row.bizDate }}
-            </router-link>
-          </template>
-        </el-table-column>
-        <el-table-column prop="dayStatus" :label="t('batchDayList.colDayStatus')" width="120">
-          <template #default="{ row }">
-            <StatusTag :value="String(row.dayStatus ?? '')" category="batchDay" />
-          </template>
-        </el-table-column>
-        <el-table-column prop="slaStatus" :label="t('batchDayList.colSlaStatus')" width="110">
-          <template #default="{ row }">
-            <StatusTag :value="String(row.slaStatus ?? '')" category="sla" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="totalJobCount"
-          :label="t('batchDayList.colTotal')"
-          width="88"
-          align="right"
-        />
-        <el-table-column
-          prop="successJobCount"
-          :label="t('batchDayList.colSuccess')"
-          width="72"
-          align="right"
-        />
-        <el-table-column
-          prop="failedJobCount"
-          :label="t('batchDayList.colFailed')"
-          width="72"
-          align="right"
-        />
-        <el-table-column
-          prop="inFlightJobCount"
-          :label="t('batchDayList.colInFlight')"
-          width="88"
-          align="right"
-        />
-        <el-table-column
-          prop="lateCount"
-          :label="t('batchDayList.colLate')"
-          width="72"
-          align="right"
-        />
-        <el-table-column
-          prop="catchupCount"
-          :label="t('batchDayList.colCatchup')"
-          width="96"
-          align="right"
-        />
-        <DatetimeColumn prop="openAt" :label="t('batchDayList.colOpen')" width="160" />
-        <DatetimeColumn prop="cutoffAt" :label="t('batchDayList.colCutoff')" width="160" />
-        <DatetimeColumn prop="settledAt" :label="t('batchDayList.colSettled')" width="160" />
-        <DatetimeColumn prop="slaDeadlineAt" :label="t('batchDayList.colSla')" width="160" />
-        <el-table-column :label="t('batchDayList.colActions')" width="150" fixed="right">
-          <template #default="{ row }">
-            <div class="table-actions">
-              <el-button
-                size="small"
-                plain
-                type="primary"
-                :icon="CalendarDays"
-                @click="goWindow(row.bizDate)"
+        <div class="workspace-card__panel">
+          <ListPageQueryBar
+            v-if="viewMode !== 'replay'"
+            :model="filters"
+            :filter-busy="filterBusy"
+            :refresh-busy="loading"
+            @search="onSearch"
+            @reset="reset"
+            @refresh="() => runRefresh(load)"
+          >
+            <el-form-item :label="t('batchDayList.calendarLabel')" required>
+              <el-select
+                class="query-w-200"
+                v-model="filters.calendarCode"
+                filterable
+                allow-create
+                default-first-option
+                :placeholder="t('batchDayList.calendarPlaceholder')"
               >
-                {{ t('batchDayList.actionWindow') }}
-              </el-button>
+                <el-option v-for="c in calendarCodeOptions" :key="c" :label="c" :value="c" />
+              </el-select>
+            </el-form-item>
+            <template v-if="viewMode === 'table'">
+              <el-form-item :label="t('batchDayList.startLabel')">
+                <el-date-picker
+                  v-model="filters.from"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  :placeholder="t('batchDayList.startPlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('batchDayList.endLabel')">
+                <el-date-picker
+                  v-model="filters.to"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  :placeholder="t('batchDayList.endPlaceholder')"
+                />
+              </el-form-item>
+            </template>
+          </ListPageQueryBar>
+
+          <section
+            v-if="viewMode === 'calendar'"
+            :key="locale"
+            class="batch-calendar"
+            v-loading="loading"
+          >
+            <div class="batch-calendar__summary" :aria-label="t('batchDayList.calendarSummary')">
+              <div class="batch-calendar__metric">
+                <span>{{ t('batchDayList.metricDays') }}</span>
+                <strong>{{ calendarSummary.days }}</strong>
+              </div>
+              <div class="batch-calendar__metric">
+                <span>{{ t('batchDayList.metricJobs') }}</span>
+                <strong>{{ calendarSummary.totalJobs }}</strong>
+              </div>
+              <div class="batch-calendar__metric batch-calendar__metric--danger">
+                <span>{{ t('batchDayList.metricFailed') }}</span>
+                <strong>{{ calendarSummary.failed }}</strong>
+              </div>
+              <div class="batch-calendar__metric batch-calendar__metric--warning">
+                <span>{{ t('batchDayList.metricInFlightLate') }}</span>
+                <strong>{{ calendarSummary.inFlight }} / {{ calendarSummary.late }}</strong>
+              </div>
             </div>
-          </template>
-        </el-table-column>
-      </ProTable>
-    </div>
+
+            <el-alert
+              v-if="loadError"
+              type="error"
+              :closable="false"
+              show-icon
+              :title="t('batchDayList.loadFailed')"
+            />
+
+            <section class="batch-calendar__grid" :aria-label="t('batchDayList.calendarSummary')">
+              <header class="batch-calendar__toolbar">
+                <div class="batch-calendar__month-group">
+                  <h2 class="batch-calendar__month">{{ calendarMonthLabel }}</h2>
+                  <div v-if="showEmptyMonthHint" class="batch-calendar__empty-hint" role="status">
+                    <el-tooltip
+                      :content="t('batchDayList.emptyMonthDescription')"
+                      placement="bottom"
+                    >
+                      <span class="batch-calendar__empty-message" tabindex="0">
+                        <el-icon aria-hidden="true"><Info /></el-icon>
+                        {{ t('batchDayList.emptyMonthTitle') }}
+                      </span>
+                    </el-tooltip>
+                    <el-button text type="primary" size="small" @click="viewMode = 'table'">
+                      {{ t('batchDayList.viewTable') }}
+                    </el-button>
+                  </div>
+                </div>
+                <div class="batch-calendar__navigation">
+                  <el-button
+                    circle
+                    plain
+                    :icon="ChevronLeft"
+                    :aria-label="t('batchDayList.previousMonth')"
+                    :title="t('batchDayList.previousMonth')"
+                    @click="changeMonth(-1)"
+                  />
+                  <el-button size="small" plain @click="goToToday">
+                    {{ t('batchDayList.today') }}
+                  </el-button>
+                  <el-button
+                    circle
+                    plain
+                    :icon="ChevronRight"
+                    :aria-label="t('batchDayList.nextMonth')"
+                    :title="t('batchDayList.nextMonth')"
+                    @click="changeMonth(1)"
+                  />
+                </div>
+              </header>
+              <div class="batch-calendar__matrix">
+                <div class="batch-calendar__weekdays">
+                  <span v-for="weekday in weekdayLabels" :key="weekday">{{ weekday }}</span>
+                </div>
+                <div
+                  v-for="week in calendarWeeks"
+                  :key="calendarDateKey(week[0])"
+                  class="batch-calendar__week"
+                >
+                  <button
+                    v-for="date in week"
+                    :key="calendarDateKey(date)"
+                    type="button"
+                    class="batch-calendar__day"
+                    :class="{
+                      'batch-calendar__day--outside': !isCurrentMonth(date),
+                      'batch-calendar__day--today': isToday(date),
+                      'batch-calendar__day--has-data': Boolean(calendarDayForDate(date)),
+                    }"
+                    :disabled="!calendarDayForDate(date)"
+                    :aria-label="calendarAccessibleLabel(date)"
+                    @click.stop="openCalendarDay(date)"
+                  >
+                    <template
+                      v-for="day in [calendarDayForDate(date)]"
+                      :key="calendarDateKey(date)"
+                    >
+                      <span class="batch-calendar__day-heading">
+                        <span class="batch-calendar__date">{{ date.getDate() }}</span>
+                        <StatusTag
+                          v-if="day"
+                          :value="String(day.dayStatus ?? '')"
+                          category="batchDay"
+                        />
+                        <span v-if="day?.lateCount" class="batch-calendar__late">
+                          {{ t('batchDayList.calendarCellLate', { n: day.lateCount }) }}
+                        </span>
+                      </span>
+                      <template v-if="day">
+                        <span class="batch-calendar__counts">
+                          <span
+                            class="batch-calendar__count batch-calendar__count--success"
+                            :title="t('batchDayList.calendarCellSuccess')"
+                          >
+                            <el-icon :size="12" aria-hidden="true"><Check /></el-icon>
+                            {{ day.successJobCount ?? 0 }}
+                          </span>
+                          <span
+                            class="batch-calendar__count batch-calendar__count--failed"
+                            :title="t('batchDayList.calendarCellFailed')"
+                          >
+                            <el-icon :size="12" aria-hidden="true"><X /></el-icon>
+                            {{ day.failedJobCount ?? 0 }}
+                          </span>
+                          <span
+                            class="batch-calendar__count batch-calendar__count--running"
+                            :title="t('batchDayList.calendarCellRunning')"
+                          >
+                            <el-icon :size="12" aria-hidden="true"><Clock3 /></el-icon>
+                            {{ day.inFlightJobCount ?? 0 }}
+                          </span>
+                        </span>
+                      </template>
+                    </template>
+                  </button>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <div v-else-if="viewMode === 'table'">
+            <ProTable
+              :data="rows"
+              :loading="tableBlocking"
+              :error="loadError"
+              :on-retry="load"
+              :total="total"
+              v-model:page="page"
+              v-model:page-size="pageSize"
+              @change="load"
+              :has-active-filters="!!(filters.from || filters.to)"
+              @reset="reset"
+            >
+              <el-table-column prop="bizDate" :label="t('batchDayList.colBizDate')" width="120">
+                <template #default="{ row }">
+                  <router-link class="cell-link" :to="`/scheduler/batch-days/${row.bizDate}`">
+                    {{ row.bizDate }}
+                  </router-link>
+                </template>
+              </el-table-column>
+              <el-table-column prop="dayStatus" :label="t('batchDayList.colDayStatus')" width="120">
+                <template #default="{ row }">
+                  <StatusTag :value="String(row.dayStatus ?? '')" category="batchDay" />
+                </template>
+              </el-table-column>
+              <el-table-column prop="slaStatus" :label="t('batchDayList.colSlaStatus')" width="110">
+                <template #default="{ row }">
+                  <StatusTag :value="String(row.slaStatus ?? '')" category="sla" />
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="totalJobCount"
+                :label="t('batchDayList.colTotal')"
+                width="88"
+                align="right"
+              />
+              <el-table-column
+                prop="successJobCount"
+                :label="t('batchDayList.colSuccess')"
+                width="72"
+                align="right"
+              />
+              <el-table-column
+                prop="failedJobCount"
+                :label="t('batchDayList.colFailed')"
+                width="72"
+                align="right"
+              />
+              <el-table-column
+                prop="inFlightJobCount"
+                :label="t('batchDayList.colInFlight')"
+                width="88"
+                align="right"
+              />
+              <el-table-column
+                prop="lateCount"
+                :label="t('batchDayList.colLate')"
+                width="72"
+                align="right"
+              />
+              <el-table-column
+                prop="catchupCount"
+                :label="t('batchDayList.colCatchup')"
+                width="96"
+                align="right"
+              />
+              <DatetimeColumn prop="openAt" :label="t('batchDayList.colOpen')" width="174" />
+              <DatetimeColumn prop="cutoffAt" :label="t('batchDayList.colCutoff')" width="174" />
+              <DatetimeColumn prop="settledAt" :label="t('batchDayList.colSettled')" width="174" />
+              <DatetimeColumn prop="slaDeadlineAt" :label="t('batchDayList.colSla')" width="174" />
+              <el-table-column :label="t('batchDayList.colActions')" width="150" fixed="right">
+                <template #default="{ row }">
+                  <div class="table-actions">
+                    <el-button
+                      size="small"
+                      plain
+                      type="primary"
+                      :icon="CalendarDays"
+                      @click="goWindow(row.bizDate)"
+                    >
+                      {{ t('batchDayList.actionWindow') }}
+                    </el-button>
+                  </div>
+                </template>
+              </el-table-column>
+            </ProTable>
+          </div>
+          <BatchDayReplay
+            v-else-if="viewMode === 'replay' && canReplay"
+            embedded
+            :default-calendar-code="filters.calendarCode"
+          />
+        </div>
+      </div>
+    </section>
     <BatchDayGovernanceDrawer
       v-if="canReadGovernance"
       v-model="governanceVisible"
       :calendar-code="filters.calendarCode"
-      @changed="load"
+      @changed="onGovernanceChanged"
     />
   </PageContainer>
 </template>
@@ -313,6 +325,7 @@
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
   import BatchDayGovernanceDrawer from './components/BatchDayGovernanceDrawer.vue'
+  import BatchDayReplay from '@/views/ops/BatchDayReplay.vue'
   import { CalendarDays } from '@lucide/vue'
   import { ref, reactive, computed, watch } from 'vue'
   import { useRouter } from 'vue-router'
@@ -336,8 +349,8 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRouteAccess } from '@/composables/useRouteAccess'
+  import { useRouteTab } from '@/composables/useRouteTab'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
@@ -377,11 +390,20 @@
     from: '' as string,
     to: '' as string,
   })
-  const viewMode = ref<'calendar' | 'table'>('calendar')
+  type BatchDayViewMode = 'calendar' | 'table' | 'replay'
+  const availableViewModes = computed<BatchDayViewMode[]>(() =>
+    canReplay.value ? ['calendar', 'table', 'replay'] : ['calendar', 'table'],
+  )
+  const viewMode = useRouteTab<BatchDayViewMode>({
+    tabs: availableViewModes,
+    defaultTab: 'calendar',
+    omitDefault: true,
+  })
   const calendarDate = ref(businessCalendarDate())
   const viewModeOptions = computed(() => [
     { label: t('batchDayList.viewCalendar'), value: 'calendar' },
     { label: t('batchDayList.viewTable'), value: 'table' },
+    ...(canReplay.value ? [{ label: t('batchDayList.replayAction'), value: 'replay' }] : []),
   ])
   const calendarIndex = computed(() => indexBatchDays(calendarRows.value))
   const calendarSummary = computed(() => summarizeBatchDays(calendarRows.value))
@@ -485,7 +507,7 @@
       if (!codes.includes(filters.calendarCode)) {
         filters.calendarCode = codes[0]
         page.value = 1
-        void load()
+        if (viewMode.value !== 'replay') void load()
       }
     },
     { immediate: true },
@@ -554,16 +576,27 @@
     })
   }
 
-  watch(viewMode, () => {
+  function onGovernanceChanged() {
+    if (viewMode.value !== 'replay') void load()
+  }
+
+  watch(canReplay, (allowed) => {
+    if (!allowed && viewMode.value === 'replay') viewMode.value = 'calendar'
+  })
+
+  watch(viewMode, (mode) => {
     loadError.value = null
-    void load()
+    if (mode !== 'replay') void load()
   })
 
   watch(calendarMonthKey, (_value, previous) => {
     if (previous !== undefined && viewMode.value === 'calendar') void load()
   })
 
-  useTenantReload(load)
+  useTenantReload(() => {
+    if (viewMode.value !== 'replay') return load()
+    return Promise.resolve()
+  })
 </script>
 
 <style scoped>
@@ -718,11 +751,20 @@
   }
 
   .batch-calendar__day--outside {
-    background: var(--color-bg-subtle);
+    background: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-bg-subtle));
+    color: var(--color-text-tertiary);
   }
 
-  .batch-calendar__day--outside {
-    color: var(--color-text-tertiary);
+  .batch-calendar__day--outside .batch-calendar__date {
+    opacity: 0.62;
+  }
+
+  :global(html.dark) .batch-calendar__day--outside {
+    background: color-mix(in srgb, #000000 28%, var(--color-bg-card));
+  }
+
+  :global(html.dark) .batch-calendar__day--outside .batch-calendar__date {
+    opacity: 0.48;
   }
 
   .batch-calendar__day--today .batch-calendar__date {

@@ -98,6 +98,9 @@
           class="oidc-bindings__table"
           :empty-text="t('oidcIdentityBindings.empty')"
         >
+          <template #empty>
+            <EmptyState :description="t('oidcIdentityBindings.empty')" :image-size="64" />
+          </template>
           <el-table-column
             prop="username"
             :label="t('oidcIdentityBindings.username')"
@@ -112,19 +115,13 @@
             prop="subject"
             :label="t('oidcIdentityBindings.subject')"
             min-width="180"
-            show-overflow-tooltip
           >
             <template #default="{ row }">
               <CopyableText v-if="row.subject" :text="String(row.subject)" :copyable="false" />
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
-          <el-table-column
-            prop="issuer"
-            :label="t('oidcIdentityBindings.issuer')"
-            min-width="180"
-            show-overflow-tooltip
-          >
+          <el-table-column prop="issuer" :label="t('oidcIdentityBindings.issuer')" min-width="180">
             <template #default="{ row }">
               <CopyableText v-if="row.issuer" :text="String(row.issuer)" :copyable="false" />
               <span v-else class="cell-empty">—</span>
@@ -134,7 +131,6 @@
             prop="linkedBy"
             :label="t('oidcIdentityBindings.linkedBy')"
             min-width="120"
-            show-overflow-tooltip
           >
             <template #default="{ row }">
               <CopyableText v-if="row.linkedBy" :text="String(row.linkedBy)" :copyable="false" />
@@ -169,6 +165,7 @@
 <script setup lang="ts">
   import CopyableText from '@/components/common/CopyableText.vue'
   import FormDrawer from '@/components/common/FormDrawer.vue'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'

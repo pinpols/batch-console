@@ -1,6 +1,10 @@
 /* 选择器用 html:root 提高优先级：按需引入的 EP 组件样式会在运行时再注入 :root 默认变量，
    同优先级下后注入者胜出，会把派生色打回 EP 默认蓝。 */
 html:root {
+  --el-component-size: var(--control-height-md);
+  --el-component-size-small: var(--control-height-sm);
+  --el-component-size-large: var(--control-height-lg);
+  --el-font-size-base: var(--ui-font-base, 13.5px);
   --el-card-padding: var(--card-inner-padding);
   /** EP 默认 4px，大屏卡片会像直角；与全站内容圆角一致 */
   --el-card-border-radius: var(--radius-content);
@@ -87,18 +91,15 @@ html.dark {
 .el-card {
   border-radius: var(--radius-content);
   overflow: hidden;
-  box-shadow: var(--shadow-surface);
+  box-shadow: none;
   border: 1px solid var(--color-border-light);
-  transition:
-    transform var(--motion-duration-sm) var(--motion-ease-emphasized),
-    box-shadow var(--motion-duration-md) var(--motion-ease-standard),
-    border-color var(--motion-duration-sm) var(--motion-ease-standard);
+  transition: border-color var(--motion-duration-sm) var(--motion-ease-standard);
 }
 
 .el-card:hover {
-  transform: translateY(var(--ui-hover-translate-y)) scale(var(--ui-hover-scale));
-  box-shadow: var(--shadow-surface-hover);
-  border-color: color-mix(in srgb, var(--color-border) 70%, var(--color-primary) 30%);
+  transform: none;
+  box-shadow: none;
+  border-color: var(--color-border-light);
 }
 
 /** 与 app.css 中 .app-surface.surface-hover-lift-only 一致：页内区块卡片仅上浮、不放大 */
@@ -170,7 +171,7 @@ html.dark {
 
 .el-descriptions.is-bordered .el-descriptions__cell {
   border-color: var(--color-border-light);
-  padding: 10px 14px;
+  padding: clamp(6px, 0.9dvh, 10px) clamp(10px, 1vw, 14px);
 }
 
 .el-descriptions__body {
@@ -182,11 +183,49 @@ html.dark {
  * .console-table / .pro-table__table 为全站列表统一挂载类（对齐 /monitor/job-instances） */
 .el-table {
   --el-table-border-color: var(--color-border-light);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   overflow: hidden;
   width: 100%;
+  background-color: var(--color-bg-card);
+}
+
+/* 一级页面主列表统一稳定外框高度：无论 0 条、5 条还是 15 条数据，表格外框与右下角分页条位置保持一致，切页不跳跃；
+   无数据时表头保留、空白大框中央居中展示现有 EmptyState / ListEmptyState 图标 */
+.layout-main__content :is(
+  .pro-table .console-table,
+  .page-container > .console-table,
+  .workspace-card__body .console-table,
+  .el-tab-pane > .console-table,
+  .el-tab-pane > div > .console-table
+):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__inner-wrapper {
+  min-height: clamp(360px, calc(100dvh - 235px), 475px);
+  background-color: var(--color-bg-card);
+}
+
+.layout-main__content :is(
+  .pro-table .console-table,
+  .page-container > .console-table,
+  .workspace-card__body .console-table,
+  .el-tab-pane > .console-table,
+  .el-tab-pane > div > .console-table
+):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__body-wrapper {
+  flex: 1 1 auto;
+}
+
+.layout-main__content :is(
+  .pro-table .console-table,
+  .page-container > .console-table,
+  .workspace-card__body .console-table,
+  .el-tab-pane > .console-table,
+  .el-tab-pane > div > .console-table
+):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__empty-block {
+  min-height: clamp(320px, calc(100dvh - 275px), 435px) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
 }
 
 /* 去掉 border 表格的内部竖线与冗余外伪元素，仅保留清爽水平分割线 */
@@ -203,8 +242,9 @@ html.dark {
   border-right: none;
 }
 
+/* 保留最后一行底部分隔线，避免少于 15 条数据时末行悬空 */
 .el-table__body tr:last-child > td.el-table__cell {
-  border-bottom: none;
+  border-bottom: var(--el-table-border);
 }
 
 /* 去掉重斑马纹，保持统一清爽底色，把视觉焦点留给行 Hover 与选中态 */
@@ -243,19 +283,70 @@ html.dark {
   letter-spacing: 0.01em;
   color: var(--color-text-secondary);
   background-color: var(--table-header-bg);
+  padding: 5px 0;
   /* 不做大写转换：表头里的英文缩写保持原样，避免 “JOB CODE” 这种写法 */
 }
 
-.el-table .el-table__cell .cell {
-  padding-left: 14px;
-  padding-right: 14px;
-  line-height: 1.45;
-  padding-top: 3px;
-  padding-bottom: 3px;
+/* 表格体单元格紧致行高：统一 .console-table 密度，不依赖各页是否显式传 size="small"，
+   确保所有一级页面 15 条一页视觉高度与行距完全一致、免滚动直出 */
+.el-table.console-table {
+  font-size: var(--font-size-sm);
+}
+
+/* 固定列在横向滚动时保持不透明底色，防止下层文字透出重叠 */
+.el-table.console-table td.el-table-fixed-column--right,
+.el-table.console-table td.el-table-fixed-column--left {
+  background-color: var(--color-bg-card);
+}
+
+.el-table.console-table .el-table__row--striped td.el-table-fixed-column--right,
+.el-table.console-table .el-table__row--striped td.el-table-fixed-column--left {
+  background-color: var(--el-fill-color-lighter);
+}
+
+.el-table.console-table tr.hover-row > td.el-table-fixed-column--right,
+.el-table.console-table tr:hover > td.el-table-fixed-column--right,
+.el-table.console-table tr.hover-row > td.el-table-fixed-column--left,
+.el-table.console-table tr:hover > td.el-table-fixed-column--left {
+  background-color: var(--color-bg-subtle);
+}
+
+/* 表格内次要编码（如 jobCode / workflowCode / trace 片段）适度收缩字号，突出主名称 */
+.el-table.console-table code {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+/* 居中列同时兼容内部 flex/inline-flex 包装元素 */
+.el-table.console-table td.el-table__cell.is-center .cell,
+.el-table.console-table th.el-table__cell.is-center .cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.el-table td.el-table__cell,
+.el-table.console-table td.el-table__cell {
+  padding: 2px 0;
+}
+
+.el-table .el-table__cell .cell,
+.el-table.console-table .el-table__cell .cell {
+  padding-left: 10px;
+  padding-right: 10px;
+  line-height: 1.32;
+  padding-top: 1px;
+  padding-bottom: 1px;
   /* 大多数列表字段更适合单行收敛；需要多行展示的列请在列上显式处理 */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.el-table.console-table .el-tag--small {
+  height: 20px;
+  line-height: 18px;
+  padding: 0 7px;
 }
 
 .el-table .el-table__header-wrapper th.el-table__cell .cell {
@@ -263,17 +354,17 @@ html.dark {
   word-break: break-word;
   overflow: visible;
   text-overflow: clip;
-  line-height: 1.32;
+  line-height: 1.3;
   padding-left: 10px;
   padding-right: 10px;
 }
 
 .el-table .el-table__cell:first-child .cell {
-  padding-left: 16px;
+  padding-left: 12px;
 }
 
 .el-table .el-table__cell:last-child .cell {
-  padding-right: 16px;
+  padding-right: 12px;
 }
 
 .console-table {
@@ -300,53 +391,44 @@ html.dark {
   max-width: 100%;
 }
 
-/* 数据行适度呼吸感，表头纯色柔和底 + 上下 10px 内边距 */
-.console-table.el-table .el-table__cell {
-  padding-top: 11px;
-  padding-bottom: 11px;
+/* 表格流体密度：随视口高度(dvh)/宽度(vw)与页面缩放连续自适应，确保 15 行分页在各尺寸屏幕一屏完整呈现 */
+.console-table.el-table {
+  font-size: var(--table-font-size, 13px);
 }
 
-/* 笔记本视口高度下自动收紧表格、描述表与卡片头行高，一屏多展示 30%+ 数据行 */
-@media (max-height: 900px) {
-  .console-table.el-table .el-table__cell {
-    padding-top: 7px;
-    padding-bottom: 7px;
-  }
+.console-table.el-table td.el-table__cell {
+  padding-top: var(--table-cell-py, 5px);
+  padding-bottom: var(--table-cell-py, 5px);
+}
 
-  .section-card .el-table:not(.console-table) th.el-table__cell,
-  .section-card .el-table:not(.console-table) td.el-table__cell {
-    padding-top: 6px;
-    padding-bottom: 6px;
-  }
+.console-table.el-table td.el-table__cell .el-button--small {
+  height: var(--table-action-h, 24px);
+  min-height: var(--table-action-h, 24px);
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: var(--table-action-font-size, 12px);
+}
 
-  .el-descriptions.is-bordered .el-descriptions__cell {
-    padding: 7px 12px;
-  }
-
-  .el-card__header {
-    padding-top: 10px;
-    padding-bottom: 10px;
-  }
-
-  .pro-table__pager {
-    margin-top: 8px;
-  }
+.console-table.el-table td.el-table__cell .el-tag--small {
+  height: calc(var(--table-action-h, 24px) - 2px);
+  line-height: 1;
+  font-size: var(--table-action-font-size, 12px);
 }
 
 .console-table.el-table .el-table__cell .cell {
-  line-height: 1.45;
+  line-height: 1.35;
   padding-top: 0;
   padding-bottom: 0;
-  padding-left: 14px;
-  padding-right: 14px;
+  padding-left: var(--table-cell-px, 12px);
+  padding-right: var(--table-cell-px, 12px);
 }
 
 .console-table.el-table .el-table__cell:first-child .cell {
-  padding-left: 16px;
+  padding-left: calc(var(--table-cell-px, 12px) + 2px);
 }
 
 .console-table.el-table .el-table__cell:last-child .cell {
-  padding-right: 16px;
+  padding-right: calc(var(--table-cell-px, 12px) + 2px);
 }
 
 .console-table.el-table .el-table__header-wrapper .el-table-column--selection > .cell,
@@ -359,10 +441,45 @@ html.dark {
 }
 
 .console-table .el-table__header-wrapper th.el-table__cell {
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: var(--table-header-py, 7px);
+  padding-bottom: var(--table-header-py, 7px);
+  font-size: var(--table-header-font-size, 12px);
   background-color: var(--table-header-bg);
   background-image: none;
+}
+
+@media (max-height: 900px) {
+  .section-card .el-table:not(.console-table) th.el-table__cell,
+  .section-card .el-table:not(.console-table) td.el-table__cell {
+    padding-top: var(--table-cell-py, 5px);
+    padding-bottom: var(--table-cell-py, 5px);
+  }
+
+  .el-descriptions.is-bordered .el-descriptions__cell {
+    padding: 7px 12px;
+  }
+
+  .el-card__header {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}
+
+/* 笔记本矮屏（≤820px 视口高度）进一步收敛表格行距，确保 15 条/页免滚动直出 */
+@media (max-height: 820px) {
+  .el-table.console-table td.el-table__cell {
+    padding-top: 1px;
+    padding-bottom: 1px;
+  }
+
+  .el-table.console-table .el-table__cell .cell {
+    line-height: 1.24;
+  }
+
+  .el-table.console-table .el-table__header-wrapper th.el-table__cell {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
 }
 
 /* 序号列（type="index"）统一视觉：更紧凑、居中、等宽数字 */
@@ -445,9 +562,10 @@ html.dark {
  */
 .el-table .table-actions {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
 }
 
 .el-table .table-actions .el-button {
@@ -460,8 +578,9 @@ html.dark {
   font-weight: 600;
   letter-spacing: 0;
   border-radius: var(--radius-button);
-  padding: 0 9px;
-  min-height: var(--control-height-sm);
+  padding: 0 8px;
+  height: 24px;
+  min-height: 24px;
 }
 
 .el-table .table-actions .el-button.is-link,
@@ -471,7 +590,8 @@ html.dark {
   letter-spacing: 0;
   padding-left: 5px;
   padding-right: 5px;
-  min-height: var(--control-height-sm);
+  height: 24px;
+  min-height: 24px;
   border-radius: var(--radius-button);
 }
 
@@ -510,11 +630,7 @@ html.dark {
   font-weight: 700;
 }
 
-.el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell {
-  background-color: var(--table-stripe-bg) !important;
-}
-
-/* 线框表：网格线与外框统一用表格边框色 */
+/* 线框表：网格线与外框统一用表格边框色（斑马纹已在上方统一移除，避免深/浅色下产生噪点条纹） */
 .el-table--border .el-table__cell {
   border-color: var(--el-table-border-color);
 }
@@ -545,10 +661,12 @@ html.dark {
   --button-soft-border: var(--button-neutral-border);
   --button-soft-text: var(--button-neutral-text);
   border-radius: var(--radius-button);
+  height: var(--control-height-md);
   min-height: var(--control-height-md);
+  padding: 0 var(--button-px);
   line-height: 1.2;
-  /* 还原设计:按钮 13px;次级 400、主按钮 700(下方 primary 块覆盖) */
-  font-size: 13px;
+  /* 按钮随全局双轴流体字号与间距等比收敛，避免窄屏/笔电互相挤压 */
+  font-size: var(--ui-font-base);
   font-weight: 400;
   /* 2026-05-17 统一按钮过渡:单条 transition 用一致的 motion token,
      比原先 0.15s/0.16s/0.18s 混搭节奏更"自然"。color/border/bg/shadow 一致 220ms standard-ease,
@@ -563,14 +681,33 @@ html.dark {
     transform var(--motion-duration-sm) var(--motion-ease-emphasized);
 }
 
+.el-button.is-circle {
+  width: var(--control-height-md);
+  padding: 0;
+}
+
 .el-button--small {
+  height: var(--control-height-sm);
   min-height: var(--control-height-sm);
-  padding: 0 10px;
-  font-size: var(--font-size-sm);
+  padding: 0 var(--button-sm-px);
+  font-size: var(--font-size-xs);
+}
+
+.el-button--small.is-circle {
+  width: var(--control-height-sm);
+  padding: 0;
 }
 
 .el-button--large {
+  height: var(--control-height-lg);
   min-height: var(--control-height-lg);
+}
+
+.el-button.is-link,
+.el-button.is-text:not(.is-has-bg) {
+  height: auto;
+  min-height: 0;
+  padding: 2px 4px;
 }
 
 .el-button--primary,
@@ -791,10 +928,17 @@ html.dark .el-button--default:not(.is-link):not(.is-text):not(.is-plain):not(.is
 }
 
 .table-pager-bar .el-pagination {
+  --el-pagination-font-size: var(--font-size-xs);
+  --el-pagination-button-width: var(--control-height-sm);
+  --el-pagination-button-height: var(--control-height-sm);
   flex-wrap: wrap;
   justify-content: flex-end;
-  row-gap: 8px;
+  row-gap: var(--space-xs);
   margin-left: auto;
+}
+
+.table-pager-bar .el-pagination .el-select {
+  width: clamp(82px, 7.2vw, 108px);
 }
 
 .table-pager-bar .el-pagination.is-background .el-pager li {
@@ -825,6 +969,68 @@ html.dark .el-button--default:not(.is-link):not(.is-text):not(.is-plain):not(.is
      边框 --border,替代 EP 默认 fill/shadow 边。 */
   background-color: var(--input-bg, var(--color-bg-card));
   box-shadow: 0 0 0 1px var(--color-border) inset;
+}
+
+.el-input__wrapper,
+.el-date-editor.el-input__wrapper {
+  padding-inline: var(--input-px);
+}
+
+.el-input__inner {
+  font-size: var(--ui-font-base);
+}
+
+.el-select__wrapper {
+  padding: 2px var(--input-px);
+  font-size: var(--ui-font-base);
+  gap: var(--space-xs);
+}
+
+.el-select--small .el-select__wrapper {
+  min-height: var(--control-height-sm);
+  font-size: var(--font-size-xs);
+}
+
+.el-input--small .el-input__wrapper {
+  min-height: var(--control-height-sm);
+}
+
+.el-input--small .el-input__inner {
+  font-size: var(--font-size-xs);
+}
+
+.el-input--large .el-input__wrapper {
+  min-height: var(--control-height-lg);
+}
+
+.el-tag:not(.el-tag--large) {
+  height: var(--tag-height);
+  padding-inline: var(--tag-px);
+  font-size: var(--font-size-xs);
+}
+
+.el-tag--small {
+  height: var(--tag-height-sm);
+  padding-inline: var(--tag-px);
+  font-size: var(--font-size-xs);
+}
+
+.el-radio-button:not(.el-radio-button--large) .el-radio-button__inner {
+  height: var(--control-height-md);
+  line-height: calc(var(--control-height-md) - 2px);
+  padding: 0 var(--button-sm-px);
+  font-size: var(--font-size-xs);
+}
+
+.el-radio-button--small .el-radio-button__inner {
+  height: var(--control-height-sm);
+  line-height: calc(var(--control-height-sm) - 2px);
+  padding: 0 var(--button-sm-px);
+  font-size: var(--font-size-xs);
+}
+
+.el-form-item__label {
+  font-size: var(--font-size-sm);
 }
 
 .el-input__wrapper:hover,
@@ -944,11 +1150,29 @@ html.dark .el-overlay {
 }
 
 .el-dialog {
+  --el-dialog-bg-color: var(--color-bg-card);
+  --el-dialog-margin-top: var(--dialog-vh-gap);
+  --el-dialog-content-font-size: var(--ui-font-base);
+  --el-dialog-title-font-size: var(--font-size-lg);
+  --el-dialog-padding-primary: 0px;
   border-radius: var(--radius-content);
   overflow: hidden;
   box-shadow:
     0 20px 60px rgb(0 0 0 / 16%),
     0 0 0 1px rgb(15 23 42 / 6%);
+}
+
+/* 弹窗统一纵向弹性布局 + 视口最大高度约束：矮屏或缩放时标题与底栏始终可见，仅正文区滚动 */
+.el-dialog:not(.is-fullscreen) {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 2 * var(--overlay-pad-x));
+  max-height: calc(100dvh - 2 * var(--dialog-vh-gap));
+  padding: 0;
+}
+
+.el-dialog:not(.is-fullscreen):not(.is-align-center) {
+  margin: var(--el-dialog-margin-top, var(--dialog-vh-gap)) auto var(--dialog-vh-gap);
 }
 
 html.dark .el-dialog {
@@ -958,9 +1182,37 @@ html.dark .el-dialog {
 }
 
 .el-dialog__header {
-  padding: 18px 20px 14px;
+  flex: 0 0 auto;
+  padding: var(--overlay-head-py) var(--overlay-pad-x);
   margin-right: 0;
+  background: var(--color-bg-subtle);
   border-bottom: 1px solid var(--color-border-light);
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+.el-dialog__header.show-close {
+  padding-right: calc(var(--overlay-pad-x) + var(--overlay-close-size) + var(--space-sm));
+}
+
+.el-dialog__headerbtn {
+  top: calc(var(--overlay-head-py) - 2px);
+  right: calc(var(--overlay-pad-x) - 4px);
+  width: var(--overlay-close-size);
+  height: var(--overlay-close-size);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  color: var(--color-text-secondary);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.el-dialog__headerbtn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
 }
 
 .el-dialog__title {
@@ -970,7 +1222,10 @@ html.dark .el-dialog {
 }
 
 .el-dialog__body {
-  padding: 20px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--overlay-pad-y) var(--overlay-pad-x);
 }
 
 /**
@@ -982,12 +1237,12 @@ html.dark .el-dialog {
 .el-dialog__body .el-form,
 .el-drawer__body .el-form,
 .el-form--label-top:not(.el-form--inline) {
-  --el-form-label-font-size: 12.5px;
+  --el-form-label-font-size: var(--overlay-label-size);
 }
 
 .el-dialog__body .el-form .el-form-item,
 .el-drawer__body .el-form:not(.el-form--inline) .el-form-item {
-  margin-bottom: 16px;
+  margin-bottom: var(--overlay-form-gap);
 }
 
 .el-dialog__body .el-form .el-form-item:last-child,
@@ -1004,7 +1259,18 @@ html.dark .el-dialog {
 }
 
 .el-form--label-top:not(.el-form--inline) .el-form-item__label {
-  margin-bottom: 6px;
+  margin-bottom: var(--overlay-label-gap);
+}
+
+/* 日期范围双月历弹层：窄屏/分屏下限制最大宽度并允许横向微调，避免裁切溢出视口 */
+.el-picker-panel.el-date-range-picker {
+  max-width: calc(100vw - 16px);
+}
+
+@media (max-width: 720px) {
+  .el-picker-panel.el-date-range-picker {
+    overflow-x: auto;
+  }
 }
 
 .el-dialog__body .el-form:not(.el-form--inline) .el-select,
@@ -1035,54 +1301,35 @@ html.dark .el-dialog {
     0 0 0 3px var(--button-focus-ring);
 }
 
-.el-drawer__header {
-  padding: 16px 20px 14px;
-  margin-bottom: 0;
-  border-bottom: 1px solid var(--color-border-light);
-}
-
-.el-drawer__title {
-  font-weight: 700;
-  font-size: var(--font-size-lg);
-  color: var(--color-text-primary);
-  letter-spacing: -0.01em;
-}
-
-.el-drawer__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-  padding: 14px 20px 16px;
-  border-top: 1px solid var(--color-border-light);
-}
-
 /* 对话框正文中的提示块与说明文字：与下方表单拉开间距，避免贴在一起 */
 .el-dialog__body > .el-alert:not(:last-child),
 .el-dialog__body > .el-form > .el-alert:not(:last-child) {
-  margin-bottom: 16px;
+  margin-bottom: var(--overlay-form-gap);
 }
 
 .el-dialog__body .el-form > .el-alert:last-child {
-  margin-top: 4px;
+  margin-top: var(--space-xs);
 }
 
 .el-dialog__body .dialog-help {
-  margin: 0 0 14px;
+  margin: 0 0 var(--overlay-form-gap);
   font-size: var(--font-size-sm);
-  line-height: 1.6;
+  line-height: 1.55;
   color: var(--color-text-secondary);
 }
 
 .el-dialog__footer {
+  flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-sm);
-  padding: 14px 20px 18px;
+  padding: var(--overlay-foot-py) var(--overlay-pad-x);
+  background: var(--color-bg-subtle);
   border-top: 1px solid var(--color-border-light);
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
 }
 
 .el-dialog__footer .dialog-footer {
@@ -1099,13 +1346,10 @@ html.dark .el-dialog {
   margin-left: 0;
 }
 
-/* 抽屉与对话框是承载表单的浮层，用卡片底色而不是页面灰底（--el-bg-color 映射为页面色） */
+/* 抽屉是承载表单的浮层，用卡片底色而不是页面灰底（--el-bg-color 映射为页面色） */
 .el-drawer {
   --el-drawer-bg-color: var(--color-bg-card);
-}
-
-.el-dialog {
-  --el-dialog-bg-color: var(--color-bg-card);
+  --el-drawer-padding-primary: var(--overlay-pad-y);
 }
 
 .el-drawer.rtl {
@@ -1127,10 +1371,10 @@ html.dark .el-drawer {
 @media (min-width: 60rem) {
   .el-drawer.rtl,
   .el-drawer.ltr {
-    top: 12px;
-    bottom: 12px;
-    height: calc(100% - 24px);
-    max-width: calc(100vw - 24px);
+    top: var(--drawer-inset);
+    bottom: var(--drawer-inset);
+    height: calc(100% - 2 * var(--drawer-inset));
+    max-width: calc(100vw - 2 * var(--drawer-inset));
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border);
     box-shadow:
@@ -1140,11 +1384,11 @@ html.dark .el-drawer {
   }
 
   .el-drawer.rtl {
-    right: 12px;
+    right: var(--drawer-inset);
   }
 
   .el-drawer.ltr {
-    left: 12px;
+    left: var(--drawer-inset);
   }
 
   html.dark .el-drawer.rtl,
@@ -1157,8 +1401,9 @@ html.dark .el-drawer {
 }
 
 .el-drawer__header {
+  flex: 0 0 auto;
   align-items: flex-start;
-  padding: 16px 20px 14px;
+  padding: var(--overlay-head-py) var(--overlay-pad-x);
   margin-bottom: 0;
   background: var(--color-bg-subtle);
   border-bottom: 1px solid var(--color-border-light);
@@ -1166,14 +1411,21 @@ html.dark .el-drawer {
   border-top-right-radius: inherit;
 }
 
+.el-drawer__title {
+  font-weight: 700;
+  font-size: var(--font-size-lg);
+  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
+}
+
 .el-drawer__close-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: var(--overlay-close-size);
+  height: var(--overlay-close-size);
   padding: 0;
-  margin-left: 12px;
+  margin-left: var(--space-sm);
   border-radius: var(--radius-control);
   color: var(--color-text-secondary);
   transition:
@@ -1186,14 +1438,15 @@ html.dark .el-drawer {
   color: var(--color-text-primary);
 }
 
-/* 抽屉 footer 统一:浅底锚定 + border-top + 右对齐 + 8px 按钮间距 */
+/* 抽屉 footer 统一：浅底锚定 + border-top + 右对齐 + 流体间距 */
 .el-drawer__footer {
+  flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-sm);
-  padding: 12px 20px;
+  padding: var(--overlay-foot-py) var(--overlay-pad-x);
   margin: 0;
   background: var(--color-bg-subtle);
   border-top: 1px solid var(--color-border-light);
@@ -1226,9 +1479,9 @@ html.dark .el-drawer {
   }
 }
 
-/* form-item 间距统一,避免每页各自设 */
+/* form-item 间距统一，避免每页各自设 */
 .el-drawer__body .el-form-item {
-  margin-bottom: 16px;
+  margin-bottom: var(--overlay-form-gap);
 }
 
 /* 错误提示参与排版，避免与下一字段贴近或在窄屏换行时重叠。 */
@@ -1243,14 +1496,8 @@ html.dark .el-drawer {
   margin-bottom: 0;
 }
 
-.el-drawer__title {
-  font-weight: 700;
-  font-size: var(--font-size-lg);
-  letter-spacing: -0.01em;
-}
-
 .el-drawer__body {
-  padding: 20px;
+  padding: var(--overlay-pad-y) var(--overlay-pad-x);
 }
 
 /* ---------- 下拉/选择器浮层圆角：与内容区卡片/表格（--radius-content）一致 ---------- */
@@ -1586,13 +1833,13 @@ a:focus-visible,
  * Toast:底部居中胶囊 11 18 / r10 / bg-elev / border-strong / 彩点 8px / 文字 13 主色。
  * ──────────────────────────────────────────────────────────── */
 .el-message-box {
-  max-width: 360px;
+  max-width: min(clamp(300px, 28vw, 380px), calc(100vw - 2 * var(--overlay-pad-x)));
   width: 92vw;
-  border-radius: 14px;
+  border-radius: var(--radius-content);
   background: var(--color-bg-card);
   border: 1px solid var(--color-border-strong, rgba(255, 255, 255, 0.16));
   box-shadow: var(--shadow-pop, 0 8px 24px rgba(0, 0, 0, 0.45));
-  padding: 22px 24px;
+  padding: var(--overlay-pad-y) var(--overlay-pad-x);
 }
 
 .el-message-box__header {
@@ -1600,44 +1847,46 @@ a:focus-visible,
 }
 
 .el-message-box__title {
-  font-size: 15px;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   color: var(--color-text-primary);
 }
 
 .el-message-box__content {
-  margin-top: 10px;
+  margin-top: var(--space-sm);
   padding: 0;
-  font-size: 13px;
+  font-size: var(--ui-font-base);
   color: var(--color-text-secondary);
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
 .el-message-box__btns {
-  margin-top: 22px;
+  margin-top: var(--overlay-section-gap);
   padding: 0;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 
 .el-message-box__btns .el-button {
-  height: 32px;
-  padding: 0 16px;
-  border-radius: 8px;
-  font-size: 13px;
+  height: var(--control-height-md);
+  padding: 0 var(--button-px);
+  border-radius: var(--radius-button);
+  font-size: var(--ui-font-base);
 }
 
 .el-message-box__btns .el-button--primary {
-  padding: 0 18px;
+  padding: 0 var(--button-px);
   font-weight: 500;
 }
 
 /* 提示块：图标改为与 lucide 一致的线性图标（EP 自带为实心圆），只给图标上色，
  * 标题用正文色、说明用次级色，底色用随主题推导的状态浅底；明暗主题一致。 */
 .el-alert {
-  --el-alert-icon-size: 16px;
-  --el-alert-icon-large-size: 20px;
-  --el-alert-title-with-description-font-size: var(--font-size-base, 14px);
-  --el-alert-description-font-size: var(--font-size-sm, 13px);
+  --el-alert-padding: clamp(6px, 0.85dvh, 8px) clamp(10px, 1vw, 14px);
+  --el-alert-icon-size: 15px;
+  --el-alert-icon-large-size: 18px;
+  --el-alert-title-font-size: var(--font-size-sm);
+  --el-alert-title-with-description-font-size: var(--font-size-base);
+  --el-alert-description-font-size: var(--font-size-xs);
   --alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
   --alert-tone: var(--color-info);
   --alert-bg: var(--color-info-light);
@@ -2159,15 +2408,15 @@ html.dark {
   .el-form-item__error {
   position: static;
   width: 100%;
-  margin-top: 4px;
+  margin-top: var(--space-xs);
   padding-top: 0;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.4;
 }
 
 .el-drawer__body > .el-alert:not(:last-child),
 .el-drawer__body > .el-form > .el-alert:not(:last-child) {
-  margin-bottom: 16px;
+  margin-bottom: var(--overlay-form-gap);
 }
 
 .el-dialog__body .el-form:not(.el-form--inline) .el-radio-group,
@@ -2177,7 +2426,7 @@ html.dark {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 16px;
+  gap: var(--space-xs) var(--overlay-form-gap);
 }
 
 .el-dialog__body .el-form:not(.el-form--inline) .el-radio-group .el-radio,
@@ -2189,29 +2438,22 @@ html.dark {
 
 .el-form .field-hint,
 .el-form .form-hint {
-  margin-top: 5px;
-  font-size: 12px;
-  line-height: 1.5;
+  margin-top: var(--space-xs);
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
   color: var(--color-text-tertiary);
 }
 
 .el-dialog__body .el-form .el-divider--horizontal,
 .el-drawer__body .el-form .el-divider--horizontal {
-  margin: 20px 0 16px;
+  margin: var(--overlay-section-gap) 0 var(--overlay-form-gap);
   border-top-color: var(--color-border-light);
 }
 
 .el-dialog__body .el-form .el-divider__text,
 .el-drawer__body .el-form .el-divider__text {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--color-text-secondary);
   background: var(--color-bg-card);
-}
-
-.el-dialog__footer {
-  background: var(--color-bg-subtle);
-  border-top: 1px solid var(--color-border-light);
-  border-bottom-left-radius: inherit;
-  border-bottom-right-radius: inherit;
 }

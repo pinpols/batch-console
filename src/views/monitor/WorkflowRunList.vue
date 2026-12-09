@@ -1,192 +1,244 @@
 <template>
   <PageContainer>
-    <PageHeader />
-
-    <div>
-      <ProTable
-        :data="rows"
-        :loading="tableBlocking"
-        :error="loadError"
-        :on-retry="load"
-        :total="total"
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        @change="load"
-      >
-        <template #toolbar>
-          <OpsListToolbar
-            :status="live.status.value"
-            :last-refreshed-at="live.lastRefreshedAt.value"
-          />
-        </template>
-
-        <template #query>
-          <ListPageQueryBar
-            :filter-busy="filterBusy"
-            :refresh-busy="loading"
-            @search="search"
-            @reset="resetQueryBar"
-            @refresh="() => runRefresh(load)"
-          >
-            <template #prepend>
-              <SavedFiltersMenu
-                :sets="savedFilters.sets.value"
-                :on-save="savedFilters.save"
-                :on-apply="savedFilters.applySet"
-                :on-remove="savedFilters.remove"
-                :on-rename="savedFilters.rename"
-                :on-export="savedFilters.exportSets"
-                :on-import="savedFilters.importSets"
-              />
-            </template>
-            <el-form-item :label="t('monitor.runListWorkflowLabel')">
-              <el-select
-                class="query-w-200"
-                v-model="filterDraft.workflowCode"
-                clearable
-                filterable
-                allow-create
-                default-first-option
-                :placeholder="t('monitor.runListWorkflowPlaceholder')"
-              >
-                <el-option
-                  v-for="code in workflowCodeOptions"
-                  :key="code"
-                  :label="code"
-                  :value="code"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item :label="t('monitor.runListStatusLabel')">
-              <MetaSelect
-                class="query-w-200"
-                v-model="filterDraft.runStatus"
-                clearable
-                filterable
-                enum-key="workflowRunStatus"
-                :placeholder="t('monitor.runListStatusPlaceholder')"
-                :options="runStatusOptions"
-              />
-            </el-form-item>
-            <el-form-item :label="t('monitor.runListTraceIdLabel')">
-              <TraceIdInput
-                class="query-w-240"
-                v-model="filterDraft.traceId"
-                :go-to="false"
-                :placeholder="t('monitor.runListTraceIdPlaceholder')"
-              />
-            </el-form-item>
-          </ListPageQueryBar>
-        </template>
-
-        <template #empty>
-          <ListEmptyState
-            :filtered="hasRunFilters"
-            @reset="resetQueryBar"
-            :title="t('monitor.runListEmptyTitle')"
-            :description="t('monitor.runListEmptyDescription')"
-            :action-text="t('monitor.runListEmptyGoDefinitions')"
-            action-to="/workflow/definitions"
-          />
-        </template>
-
-        <el-table-column prop="id" :label="t('monitor.runColRunId')" width="90">
-          <template #default="{ row }">
-            <router-link class="cell-link" :to="`/monitor/workflow-runs/${row.id}`">
-              {{ row.id }}
-            </router-link>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="workflowDefinitionId"
-          :label="t('monitor.runColWorkflow')"
-          min-width="200"
+    <section class="workspace-card">
+      <div class="workspace-card__body">
+        <TraceReturnBar />
+        <ProTable
+          :data="rows"
+          :loading="tableBlocking"
+          :error="loadError"
+          :on-retry="load"
+          :total="total"
+          column-config-id="workflow-runs"
+          :column-defs="columnDefs"
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          @change="load"
         >
-          <template #default="{ row }">
-            <div class="wf-cell">
-              <span class="wf-cell__name">{{
-                definitionById.get(row.workflowDefinitionId)?.workflowName ??
-                `#${row.workflowDefinitionId}`
-              }}</span>
-              <span v-if="definitionById.get(row.workflowDefinitionId)" class="wf-cell__code"
-                >{{ definitionById.get(row.workflowDefinitionId)?.workflowCode }} · #{{
-                  row.workflowDefinitionId
-                }}</span
-              >
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column prop="runStatus" :label="t('monitor.runColStatus')" width="120">
-          <template #default="{ row }">
-            <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
-          </template>
-        </el-table-column>
-        <el-table-column prop="currentNodeCode" :label="t('monitor.runColCurrentNode')" width="140">
-          <template #default="{ row }">
-            <CopyableText v-if="row.currentNodeCode" :text="String(row.currentNodeCode)" />
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="bizDate" :label="t('monitor.runColBizDate')" width="110" />
-        <el-table-column prop="traceId" :label="t('monitor.runColTrace')" min-width="120">
-          <template #default="{ row }">
-            <span v-if="row.traceId" class="trace-cell">
-              <router-link
-                class="cell-link trace-cell__link"
-                :to="`/observability/trace?traceId=${row.traceId}`"
-              >
-                {{ row.traceId }}
-              </router-link>
-              <CopyableText :text="String(row.traceId)" icon-only />
-            </span>
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
-        <DatetimeColumn prop="startedAt" :label="t('monitor.runColStarted')" width="160" />
-        <DatetimeColumn prop="finishedAt" :label="t('monitor.runColFinished')" width="160" />
-        <el-table-column :label="t('monitor.runColDuration')" width="100">
-          <template #default="{ row }">{{
-            runDuration(row as ConsoleWorkflowRunResponse)
-          }}</template>
-        </el-table-column>
-        <el-table-column
-          prop="relatedJobInstanceId"
-          :label="t('monitor.runColRelated')"
-          width="100"
-        >
-          <template #default="{ row }">
-            <router-link
-              v-if="row.relatedJobInstanceId"
-              class="cell-link"
-              :to="`/monitor/job-instances/${row.relatedJobInstanceId}`"
-              >{{ row.relatedJobInstanceId }}</router-link
+          <template #query>
+            <ListPageQueryBar
+              :filter-busy="filterBusy"
+              :refresh-busy="loading"
+              @search="search"
+              @reset="resetQueryBar"
+              @refresh="() => runRefresh(load)"
             >
-            <span v-else class="muted">—</span>
+              <template #prepend>
+                <OpsListToolbar
+                  :status="live.status.value"
+                  :last-refreshed-at="live.lastRefreshedAt.value"
+                />
+                <SavedFiltersMenu
+                  :sets="savedFilters.sets.value"
+                  :on-save="savedFilters.save"
+                  :on-apply="savedFilters.applySet"
+                  :on-remove="savedFilters.remove"
+                  :on-rename="savedFilters.rename"
+                  :on-export="savedFilters.exportSets"
+                  :on-import="savedFilters.importSets"
+                />
+              </template>
+              <el-form-item :label="t('monitor.runListWorkflowLabel')">
+                <el-select
+                  class="query-w-200"
+                  v-model="filterDraft.workflowCode"
+                  clearable
+                  filterable
+                  allow-create
+                  default-first-option
+                  :placeholder="t('monitor.runListWorkflowPlaceholder')"
+                >
+                  <el-option
+                    v-for="code in workflowCodeOptions"
+                    :key="code"
+                    :label="code"
+                    :value="code"
+                  />
+                </el-select>
+              </el-form-item>
+              <el-form-item :label="t('monitor.runListStatusLabel')">
+                <MetaSelect
+                  class="query-w-200"
+                  v-model="filterDraft.runStatus"
+                  clearable
+                  filterable
+                  enum-key="workflowRunStatus"
+                  :placeholder="t('monitor.runListStatusPlaceholder')"
+                  :options="runStatusOptions"
+                />
+              </el-form-item>
+              <el-form-item :label="t('monitor.runListTraceIdLabel')">
+                <TraceIdInput
+                  class="query-w-240"
+                  v-model="filterDraft.traceId"
+                  :go-to="false"
+                  :placeholder="t('monitor.runListTraceIdPlaceholder')"
+                />
+              </el-form-item>
+            </ListPageQueryBar>
           </template>
-        </el-table-column>
-        <el-table-column :label="t('monitor.runColActions')" width="110" fixed="right">
-          <template #default="{ row }">
-            <div class="table-actions">
-              <el-button
-                size="small"
-                plain
-                type="primary"
-                :icon="Eye"
-                @click="goDetail(row as ConsoleWorkflowRunResponse)"
-              >
-                {{ t('monitor.runActionDetail') }}
-              </el-button>
-            </div>
+
+          <template #empty>
+            <ListEmptyState
+              :filtered="hasRunFilters"
+              @reset="resetQueryBar"
+              :title="t('monitor.runListEmptyTitle')"
+              :description="t('monitor.runListEmptyDescription')"
+              :action-text="t('monitor.runListEmptyGoDefinitions')"
+              action-to="/workflow/definitions"
+            />
           </template>
-        </el-table-column>
-      </ProTable>
-    </div>
+
+          <template #default="{ isColVisible }">
+            <el-table-column prop="id" :label="t('monitor.runColRunId')" width="78">
+              <template #default="{ row }">
+                <router-link class="cell-link" :to="`/monitor/workflow-runs/${row.id}`">
+                  {{ row.id }}
+                </router-link>
+              </template>
+            </el-table-column>
+            <el-table-column
+              prop="workflowDefinitionId"
+              :label="t('monitor.runColWorkflow')"
+              min-width="196"
+            >
+              <template #default="{ row }">
+                <div
+                  class="wf-cell"
+                  :title="
+                    definitionById.get(row.workflowDefinitionId)
+                      ? `${definitionById.get(row.workflowDefinitionId)?.workflowName} (${definitionById.get(row.workflowDefinitionId)?.workflowCode} · #${row.workflowDefinitionId})`
+                      : `#${row.workflowDefinitionId}`
+                  "
+                >
+                  <span class="wf-cell__name">{{
+                    definitionById.get(row.workflowDefinitionId)?.workflowName ??
+                    `#${row.workflowDefinitionId}`
+                  }}</span>
+                  <span v-if="definitionById.get(row.workflowDefinitionId)" class="wf-cell__code"
+                    >{{ definitionById.get(row.workflowDefinitionId)?.workflowCode }} · #{{
+                      row.workflowDefinitionId
+                    }}</span
+                  >
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column
+              prop="runStatus"
+              :label="t('monitor.runColStatus')"
+              width="96"
+              align="center"
+            >
+              <template #default="{ row }">
+                <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('currentNodeCode')"
+              prop="currentNodeCode"
+              :label="t('monitor.runColCurrentNode')"
+              width="116"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.currentNodeCode" :text="String(row.currentNodeCode)" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('bizDate')"
+              prop="bizDate"
+              :label="t('monitor.runColBizDate')"
+              width="96"
+              align="center"
+            />
+            <el-table-column
+              v-if="isColVisible('traceId')"
+              prop="traceId"
+              :label="t('monitor.runColTrace')"
+              min-width="110"
+            >
+              <template #default="{ row }">
+                <span v-if="row.traceId" class="trace-cell">
+                  <router-link
+                    class="cell-link trace-cell__link"
+                    :to="`/observability/trace?traceId=${row.traceId}`"
+                  >
+                    {{ row.traceId }}
+                  </router-link>
+                  <CopyableText :text="String(row.traceId)" icon-only />
+                </span>
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <DatetimeColumn
+              v-if="isColVisible('startedAt')"
+              prop="startedAt"
+              :label="t('monitor.runColStarted')"
+              width="148"
+            />
+            <DatetimeColumn
+              v-if="isColVisible('finishedAt')"
+              prop="finishedAt"
+              :label="t('monitor.runColFinished')"
+              width="148"
+            />
+            <el-table-column
+              v-if="isColVisible('duration')"
+              :label="t('monitor.runColDuration')"
+              width="78"
+              align="right"
+            >
+              <template #default="{ row }">{{
+                runDuration(row as ConsoleWorkflowRunResponse)
+              }}</template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('relatedJobInstanceId')"
+              prop="relatedJobInstanceId"
+              :label="t('monitor.runColRelated')"
+              width="88"
+              align="center"
+            >
+              <template #default="{ row }">
+                <router-link
+                  v-if="row.relatedJobInstanceId"
+                  class="cell-link"
+                  :to="`/monitor/job-instances/${row.relatedJobInstanceId}`"
+                  >{{ row.relatedJobInstanceId }}</router-link
+                >
+                <span v-else class="muted">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('monitor.runColActions')"
+              width="86"
+              align="center"
+              fixed="right"
+            >
+              <template #default="{ row }">
+                <div class="table-actions">
+                  <el-button
+                    size="small"
+                    plain
+                    type="primary"
+                    :icon="Eye"
+                    @click="goDetail(row as ConsoleWorkflowRunResponse)"
+                  >
+                    {{ t('monitor.runActionDetail') }}
+                  </el-button>
+                </div>
+              </template>
+            </el-table-column>
+          </template>
+        </ProTable>
+      </div>
+    </section>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
   import { Eye } from '@lucide/vue'
-  import { ref, reactive, computed, watch } from 'vue'
+  import { ref, reactive, computed, watch, onActivated } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
 
@@ -201,9 +253,9 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
@@ -223,6 +275,15 @@
   const listScope = useTenantRequestScope()
   const codesScope = useTenantRequestScope()
   const loading = ref(false)
+  const columnDefs = computed(() => [
+    { key: 'currentNodeCode', label: t('monitor.runColCurrentNode') },
+    { key: 'bizDate', label: t('monitor.runColBizDate') },
+    { key: 'traceId', label: t('monitor.runColTrace') },
+    { key: 'startedAt', label: t('monitor.runColStarted') },
+    { key: 'finishedAt', label: t('monitor.runColFinished'), defaultHidden: true },
+    { key: 'duration', label: t('monitor.runColDuration') },
+    { key: 'relatedJobInstanceId', label: t('monitor.runColRelated'), defaultHidden: true },
+  ])
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
   const rows = ref<ConsoleWorkflowRunResponse[]>([])
@@ -396,6 +457,7 @@
 
   // URL state:筛选 + 分页 round-trip,详情页 back 返回不丢上下文
   function syncFiltersToUrl() {
+    if (route.path && route.path !== '/monitor/workflow-runs') return
     const params: Record<string, string> = {}
     const { workflowCode, runStatus, traceId } = appliedFilters.value
     if (workflowCode) params.workflowCode = workflowCode
@@ -403,20 +465,38 @@
     if (traceId) params.traceId = traceId
     if (page.value > 1) params.page = String(page.value)
     if (pageSize.value !== 15) params.pageSize = String(pageSize.value)
+    if (typeof route.query.fromTrace === 'string' && route.query.fromTrace.trim()) {
+      params.fromTrace = route.query.fromTrace.trim()
+    }
     void router.replace({ query: params })
   }
   watch([appliedFilters, page, pageSize], syncFiltersToUrl)
+
+  function syncTraceFromRoute() {
+    if (route.path && route.path !== '/monitor/workflow-runs') return
+    const nextTrace = trimmedText(route.query.traceId)
+    if (!nextTrace || nextTrace === appliedFilters.value.traceId) return
+    filterDraft.traceId = nextTrace
+    appliedFilters.value = { ...filterDraft }
+    page.value = 1
+    void load()
+  }
+  onActivated(syncTraceFromRoute)
+  watch(() => [route.path, route.query.traceId], syncTraceFromRoute)
 </script>
 
 <style scoped>
   .wf-cell {
     display: flex;
-    flex-direction: column;
+    align-items: baseline;
+    gap: 6px;
     min-width: 0;
-    line-height: 1.35;
+    white-space: nowrap;
   }
 
   .wf-cell__name {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
     font-weight: 600;
     text-overflow: ellipsis;
@@ -424,6 +504,8 @@
   }
 
   .wf-cell__code {
+    flex: 0 1 45%;
+    min-width: 0;
     overflow: hidden;
     color: var(--color-text-tertiary);
     font-family: var(--font-mono);

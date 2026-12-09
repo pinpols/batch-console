@@ -1,346 +1,381 @@
 <template>
   <PageContainer>
-    <PageHeader />
-
-    <OpsFilterToolbar
-      :filter-busy="filterBusy"
-      :refresh-busy="loading"
-      :disabled="loading"
-      @search="searchInstances"
-      @reset="resetQuery"
-      @refresh="() => runRefresh(loadData)"
+    <TraceReturnBar />
+    <BulkActionBar
+      v-if="canManageSystem"
+      :count="bulk.count.value"
+      :running="bulk.running.value"
+      @clear="bulk.clear"
     >
-      <template #status>
-        <StatusSegment
-          v-model="statusSegmentValue"
-          :items="statusSegmentItems"
-          :aria-label="t('jobInstanceList.colStatus')"
-        />
-      </template>
-
-      <DateRangePresetPicker
-        class="jr-date"
-        :model-value="dateRange"
-        type="daterange"
-        default-preset="7d"
-        @update:model-value="onDateChange"
-      />
-      <el-select
-        class="jr-jobcode"
-        v-model="query.jobCode"
-        clearable
-        filterable
-        allow-create
-        default-first-option
-        :placeholder="t('jobInstanceList.jobCodePlaceholder')"
-        @change="onJobCodeChange"
-      >
-        <el-option v-for="code in jobCodeOptions" :key="code" :label="code" :value="code" />
-      </el-select>
-      <TraceIdInput
-        class="jr-trace"
-        v-model="traceDraft"
-        :go-to="false"
-        :placeholder="t('jobInstanceList.traceIdPlaceholder')"
-        @keyup.enter="searchInstances"
-      />
-      <label class="jr-sla">
-        <span>{{ t('jobInstanceList.slaBreachedLabel') }}</span>
-        <el-switch size="small" v-model="query.slaBreached" @change="reloadFromFirstPage" />
-      </label>
-
-      <template #actions>
-        <SavedFiltersMenu
-          class="jr-presets__menu"
-          :sets="savedFilters.sets.value"
-          :on-save="savedFilters.save"
-          :on-apply="savedFilters.applySet"
-          :on-remove="savedFilters.remove"
-          :on-rename="savedFilters.rename"
-          :on-export="savedFilters.exportSets"
-          :on-import="savedFilters.importSets"
-        />
-      </template>
-
-      <template #monitor>
-        <LiveMonitorBar
-          :live="live.status.value === 'live'"
-          :title="t('jobInstanceList.liveTitle')"
-          :subtitle="t('jobInstanceList.liveEvery')"
-          :last-label="t('jobInstanceList.liveLast')"
-          :last-value="lastRefreshText"
+      <template #default="{ running }">
+        <el-button
+          size="small"
+          type="warning"
+          plain
+          :icon="RotateCcw"
+          :loading="running"
+          :disabled="!canWriteSystem"
+          @click="onBulkRetry"
         >
-          <span v-if="statusCounts.RUNNING" class="jr-live__running">
-            <span class="jr-live__minidot" />
-            {{ t('jobInstanceList.liveRunning', { n: statusCounts.RUNNING }) }}
-          </span>
-          <template #actions>
-            <el-button link @click="livePaused = !livePaused">
+          {{ t('jobInstanceList.bulkRetry') }}
+        </el-button>
+        <el-button
+          size="small"
+          type="danger"
+          plain
+          :loading="running"
+          :disabled="!canWriteSystem"
+          @click="onBulkCancel"
+        >
+          {{ t('jobInstanceList.bulkCancel') }}
+        </el-button>
+      </template>
+    </BulkActionBar>
+
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
+          <div class="hub-tabs-shell__actions">
+            <OpsListToolbar
+              :status="live.status.value"
+              :last-refreshed-at="live.lastRefreshedAt.value"
+            />
+            <span v-if="statusCounts.RUNNING" class="jr-live__running">
+              <span class="jr-live__minidot" />
+              {{ t('jobInstanceList.liveRunning', { n: statusCounts.RUNNING }) }}
+            </span>
+            <el-button link size="small" @click="livePaused = !livePaused">
               {{ livePaused ? t('jobInstanceList.liveResume') : t('jobInstanceList.livePause') }}
             </el-button>
-          </template>
-        </LiveMonitorBar>
-      </template>
-    </OpsFilterToolbar>
+            <SavedFiltersMenu
+              class="jr-presets__menu"
+              :sets="savedFilters.sets.value"
+              :on-save="savedFilters.save"
+              :on-apply="savedFilters.applySet"
+              :on-remove="savedFilters.remove"
+              :on-rename="savedFilters.rename"
+              :on-export="savedFilters.exportSets"
+              :on-import="savedFilters.importSets"
+            />
+          </div>
+          <el-tabs v-model="statusSegmentValue" class="pill-tabs pill-tabs--nav-only">
+            <el-tab-pane
+              v-for="item in statusSegmentItems"
+              :key="item.value || 'ALL'"
+              :name="item.value || 'ALL'"
+            >
+              <template #label>
+                <span class="pill-tab-label">
+                  <span>{{ item.label }}</span>
+                  <span
+                    v-if="item.count !== null && item.count !== undefined"
+                    class="pill-tab-count"
+                    >{{ item.count }}</span
+                  >
+                </span>
+              </template>
+            </el-tab-pane>
+          </el-tabs>
+        </div>
 
-    <!-- 深链精确作业编码与多状态回显(OpsSummary 失败任务卡 FAILED,PARTIAL_FAILED) -->
-    <ActiveFilterBar
-      :items="[
-        ...(query.exactJobCode
-          ? [
-              {
-                key: 'exactJobCode',
-                label: t('jobInstanceList.exactJobCodeHint', { code: query.exactJobCode }),
-                type: 'info' as const,
-              },
-            ]
-          : []),
-        ...(query.instanceStatuses
-          ? [{ key: 'instanceStatuses', label: multiStatusLabel, type: 'danger' as const }]
-          : []),
-      ]"
-      @remove="(key) => (key === 'exactJobCode' ? clearExactJobCode() : onStatusChange())"
-    />
+        <div class="workspace-card__panel">
+          <ProTable
+            ref="proTableRef"
+            :data="rows"
+            :loading="tableBlocking"
+            :error="loadError"
+            :on-retry="loadData"
+            :total="total"
+            column-config-id="job-instances"
+            :column-defs="columnDefs"
+            v-model:page="query.page"
+            v-model:page-size="query.pageSize"
+            @change="loadData"
+            @selection-change="bulk.onSelectionChange"
+          >
+            <template #query>
+              <ListPageQueryBar
+                :filter-busy="filterBusy"
+                :refresh-busy="loading"
+                :disabled="loading"
+                @search="searchInstances"
+                @reset="resetQuery"
+                @refresh="() => runRefresh(loadData)"
+              >
+                <el-form-item :label="t('jobInstanceList.bizDateLabel')">
+                  <DateRangePresetPicker
+                    :model-value="dateRange"
+                    type="daterange"
+                    default-preset="7d"
+                    @update:model-value="onDateChange"
+                  />
+                </el-form-item>
+                <el-form-item :label="t('jobInstanceList.jobCodeLabel')">
+                  <el-select
+                    class="query-w-160"
+                    v-model="query.jobCode"
+                    clearable
+                    filterable
+                    allow-create
+                    default-first-option
+                    :placeholder="t('jobInstanceList.jobCodePlaceholder')"
+                    @change="onJobCodeChange"
+                  >
+                    <el-option
+                      v-for="code in jobCodeOptions"
+                      :key="code"
+                      :label="code"
+                      :value="code"
+                    />
+                  </el-select>
+                </el-form-item>
+                <el-form-item :label="t('jobInstanceList.traceIdLabel')">
+                  <TraceIdInput
+                    class="query-w-160"
+                    v-model="traceDraft"
+                    :go-to="false"
+                    :placeholder="t('jobInstanceList.traceIdPlaceholder')"
+                    @keyup.enter="searchInstances"
+                  />
+                </el-form-item>
+                <el-form-item :label="t('jobInstanceList.slaBreachedLabel')">
+                  <el-switch
+                    size="small"
+                    v-model="query.slaBreached"
+                    @change="reloadFromFirstPage"
+                  />
+                </el-form-item>
+              </ListPageQueryBar>
 
-    <div>
-      <ProTable
-        ref="proTableRef"
-        :data="rows"
-        :loading="tableBlocking"
-        :error="loadError"
-        :on-retry="loadData"
-        :total="total"
-        column-config-id="job-instances"
-        :column-defs="columnDefs"
-        v-model:page="query.page"
-        v-model:page-size="query.pageSize"
-        @change="loadData"
-        @selection-change="bulk.onSelectionChange"
-      >
-        <template #empty>
-          <ListEmptyState
-            :filtered="hasNarrowingFilters"
-            :title="t('jobInstanceList.emptyTitle')"
-            :description="t('jobInstanceList.emptyDescription')"
-            @reset="resetQuery"
-            :action-text="t('jobInstanceList.emptyGoDefinitions')"
-            action-to="/jobs/definitions"
-            :action-icon="List"
-          />
-        </template>
+              <!-- 深链精确作业编码与多状态回显(OpsSummary 失败任务卡 FAILED,PARTIAL_FAILED) -->
+              <ActiveFilterBar
+                :items="[
+                  ...(query.exactJobCode
+                    ? [
+                        {
+                          key: 'exactJobCode',
+                          label: t('jobInstanceList.exactJobCodeHint', {
+                            code: query.exactJobCode,
+                          }),
+                          type: 'info' as const,
+                        },
+                      ]
+                    : []),
+                  ...(query.instanceStatuses
+                    ? [
+                        {
+                          key: 'instanceStatuses',
+                          label: multiStatusLabel,
+                          type: 'danger' as const,
+                        },
+                      ]
+                    : []),
+                ]"
+                @remove="(key) => (key === 'exactJobCode' ? clearExactJobCode() : onStatusChange())"
+              />
+            </template>
 
-        <template #toolbar>
-          <BulkActionBar
-            v-if="canManageSystem"
-            :count="bulk.count.value"
-            :running="bulk.running.value"
-            @clear="bulk.clear"
-          >
-            <template #default="{ running }">
-              <el-button
-                size="small"
-                type="warning"
-                plain
-                :icon="RotateCcw"
-                :loading="running"
-                :disabled="!canWriteSystem"
-                @click="onBulkRetry"
-              >
-                {{ t('jobInstanceList.bulkRetry') }}
-              </el-button>
-              <el-button
-                size="small"
-                type="danger"
-                plain
-                :loading="running"
-                :disabled="!canWriteSystem"
-                @click="onBulkCancel"
-              >
-                {{ t('jobInstanceList.bulkCancel') }}
-              </el-button>
+            <template #empty>
+              <ListEmptyState
+                :filtered="hasNarrowingFilters"
+                :title="t('jobInstanceList.emptyTitle')"
+                :description="t('jobInstanceList.emptyDescription')"
+                @reset="resetQuery"
+                :action-text="t('jobInstanceList.emptyGoDefinitions')"
+                action-to="/jobs/definitions"
+                :action-icon="List"
+              />
             </template>
-          </BulkActionBar>
-        </template>
 
-        <template #default="{ isColVisible }">
-          <el-table-column
-            v-if="canManageSystem"
-            type="selection"
-            width="44"
-            :selectable="isBulkSelectable"
-          />
-          <!-- 列序照设计 #instances:JOB CODE 首列,状态第三,TRACE 短码,操作=文字链 -->
-          <el-table-column
-            v-if="isColVisible('jobCode')"
-            prop="jobCode"
-            :label="t('jobInstanceList.colJobCode')"
-            min-width="160"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.jobCode" :text="String(row.jobCode)" :copy-on-click="false">
-                <router-link class="cell-link" :to="`/jobs/definitions?jobCode=${row.jobCode}`">
-                  {{ row.jobCode }}
-                </router-link>
-              </CopyableText>
-              <span v-else>—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('bizDate')"
-            prop="bizDate"
-            :label="t('jobInstanceList.colBizDate')"
-            width="110"
-          />
-          <el-table-column :label="t('jobInstanceList.colStatus')" width="120">
-            <template #default="{ row }">
-              <StatusTag :value="row.instanceStatus" category="instance" />
-              <el-tag
-                v-if="row.dryRun"
-                size="small"
-                type="info"
-                effect="plain"
-                class="dry-run-badge"
+            <template #default="{ isColVisible }">
+              <el-table-column
+                v-if="canManageSystem"
+                type="selection"
+                width="44"
+                :selectable="isBulkSelectable"
+              />
+              <!-- 列序照设计 #instances:JOB CODE 首列,状态第三,TRACE 短码,操作=文字链 -->
+              <el-table-column
+                v-if="isColVisible('jobCode')"
+                prop="jobCode"
+                :label="t('jobInstanceList.colJobCode')"
+                min-width="160"
               >
-                {{ t('jobInstanceList.dryRunBadge') }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('triggerType')"
-            prop="triggerType"
-            :label="t('jobInstanceList.colTrigger')"
-            width="100"
-          >
-            <template #default="{ row }">
-              {{ resolveTriggerType(jobInstanceTriggerSource(row)) }}
-            </template>
-          </el-table-column>
-          <DatetimeColumn
-            v-if="isColVisible('startedAt')"
-            prop="startedAt"
-            :label="t('jobInstanceList.colStartedAt')"
-            width="170"
-          />
-          <el-table-column
-            v-if="isColVisible('duration')"
-            :label="t('jobInstanceList.colDuration')"
-            width="100"
-          >
-            <template #default="{ row }">
-              <span class="jr-mono">{{
-                formatJobInstanceDuration(row.startedAt, row.finishedAt)
-              }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('traceId')"
-            prop="traceId"
-            :label="t('jobInstanceList.colTrace')"
-            width="110"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.traceId" :text="String(row.traceId)" :copy-on-click="false">
-                <router-link
-                  class="jr-trace-link"
-                  :to="`/observability/trace?traceId=${row.traceId}`"
-                  :title="row.traceId"
-                >
-                  {{ row.traceId.slice(0, 6) }}
-                </router-link>
-              </CopyableText>
-              <span v-else class="muted">&#8212;</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('rerunRetry')"
-            :label="t('jobInstanceList.colRerunRetry')"
-            width="100"
-          >
-            <template #default="{ row }">
-              <el-tag v-if="row.rerunFlag" size="small" type="warning" effect="plain">
-                {{ t('jobInstanceList.tagRerun') }}
-              </el-tag>
-              <el-tag v-if="row.retryFlag" size="small" type="info" effect="plain">
-                {{ t('jobInstanceList.tagRetry') }}
-              </el-tag>
-              <span v-if="!row.rerunFlag && !row.retryFlag" class="muted">&#8212;</span>
-            </template>
-          </el-table-column>
-          <DatetimeColumn
-            v-if="isColVisible('finishedAt')"
-            prop="finishedAt"
-            :label="t('jobInstanceList.colFinishedAt')"
-            width="160"
-          />
-          <DatetimeColumn
-            v-if="isColVisible('slaAlertedAt')"
-            prop="slaAlertedAt"
-            :label="t('jobInstanceList.colSlaAlerted')"
-            width="160"
-          />
-          <el-table-column
-            v-if="isColVisible('instanceNo')"
-            prop="instanceNo"
-            :label="t('jobInstanceList.colInstanceNo')"
-            width="180"
-          >
-            <template #default="{ row }">
-              <router-link class="cell-link" :to="`/monitor/job-instances/${row.id}`">
-                {{ row.instanceNo }}
-              </router-link>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="isColVisible('queueGroup')"
-            :label="t('jobInstanceList.colQueueGroup')"
-            width="160"
-          >
-            <template #default="{ row }">
-              <div class="job-instance-queue-group">
-                <CopyableText
-                  v-if="row.queueCode"
-                  :text="String(row.queueCode)"
-                  :copyable="false"
-                />
-                <CopyableText
-                  v-if="row.workerGroup"
-                  :text="String(row.workerGroup)"
-                  :copyable="false"
-                />
-                <span v-if="!row.queueCode && !row.workerGroup" class="muted">&#8212;</span>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('jobInstanceList.colActions')" width="150" fixed="right">
-            <template #default="{ row }">
-              <el-button
-                size="small"
-                link
-                type="primary"
-                :icon="Eye"
-                @click.stop="router.push(`/monitor/job-instances/${row.id}`)"
+                <template #default="{ row }">
+                  <CopyableText
+                    v-if="row.jobCode"
+                    :text="String(row.jobCode)"
+                    :copy-on-click="false"
+                  >
+                    <router-link class="cell-link" :to="`/jobs/definitions?jobCode=${row.jobCode}`">
+                      {{ row.jobCode }}
+                    </router-link>
+                  </CopyableText>
+                  <span v-else>—</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                v-if="isColVisible('bizDate')"
+                prop="bizDate"
+                :label="t('jobInstanceList.colBizDate')"
+                width="98"
+              />
+              <el-table-column :label="t('jobInstanceList.colStatus')" width="106">
+                <template #default="{ row }">
+                  <StatusTag :value="row.instanceStatus" category="instance" />
+                  <el-tag
+                    v-if="row.dryRun"
+                    size="small"
+                    type="info"
+                    effect="plain"
+                    class="dry-run-badge"
+                  >
+                    {{ t('jobInstanceList.dryRunBadge') }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                v-if="isColVisible('triggerType')"
+                prop="triggerType"
+                :label="t('jobInstanceList.colTrigger')"
+                width="92"
               >
-                {{ t('jobInstanceList.actionDetail') }}
-              </el-button>
-              <el-button
-                size="small"
-                link
-                type="primary"
-                :icon="List"
-                @click.stop="router.push(`/monitor/job-steps?jobInstanceId=${row.id}`)"
+                <template #default="{ row }">
+                  {{ resolveTriggerType(jobInstanceTriggerSource(row)) }}
+                </template>
+              </el-table-column>
+              <DatetimeColumn
+                v-if="isColVisible('startedAt')"
+                prop="startedAt"
+                :label="t('jobInstanceList.colStartedAt')"
+                width="148"
+              />
+              <el-table-column
+                v-if="isColVisible('duration')"
+                :label="t('jobInstanceList.colDuration')"
+                width="86"
               >
-                {{ t('jobInstanceList.actionSteps') }}
-              </el-button>
+                <template #default="{ row }">
+                  <span class="jr-mono">{{
+                    formatJobInstanceDuration(row.startedAt, row.finishedAt)
+                  }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                v-if="isColVisible('traceId')"
+                prop="traceId"
+                :label="t('jobInstanceList.colTrace')"
+                width="98"
+              >
+                <template #default="{ row }">
+                  <CopyableText
+                    v-if="row.traceId"
+                    :text="String(row.traceId)"
+                    :copy-on-click="false"
+                  >
+                    <router-link
+                      class="jr-trace-link"
+                      :to="`/observability/trace?traceId=${row.traceId}`"
+                      :title="row.traceId"
+                    >
+                      {{ row.traceId.slice(0, 6) }}
+                    </router-link>
+                  </CopyableText>
+                  <span v-else class="muted">&#8212;</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                v-if="isColVisible('rerunRetry')"
+                :label="t('jobInstanceList.colRerunRetry')"
+                width="90"
+              >
+                <template #default="{ row }">
+                  <el-tag v-if="row.rerunFlag" size="small" type="warning" effect="plain">
+                    {{ t('jobInstanceList.tagRerun') }}
+                  </el-tag>
+                  <el-tag v-if="row.retryFlag" size="small" type="info" effect="plain">
+                    {{ t('jobInstanceList.tagRetry') }}
+                  </el-tag>
+                  <span v-if="!row.rerunFlag && !row.retryFlag" class="muted">&#8212;</span>
+                </template>
+              </el-table-column>
+              <DatetimeColumn
+                v-if="isColVisible('finishedAt')"
+                prop="finishedAt"
+                :label="t('jobInstanceList.colFinishedAt')"
+                width="148"
+              />
+              <DatetimeColumn
+                v-if="isColVisible('slaAlertedAt')"
+                prop="slaAlertedAt"
+                :label="t('jobInstanceList.colSlaAlerted')"
+                width="148"
+              />
+              <el-table-column
+                v-if="isColVisible('instanceNo')"
+                prop="instanceNo"
+                :label="t('jobInstanceList.colInstanceNo')"
+                width="180"
+              >
+                <template #default="{ row }">
+                  <router-link class="cell-link" :to="`/monitor/job-instances/${row.id}`">
+                    {{ row.instanceNo }}
+                  </router-link>
+                </template>
+              </el-table-column>
+              <el-table-column
+                v-if="isColVisible('queueGroup')"
+                :label="t('jobInstanceList.colQueueGroup')"
+                width="160"
+              >
+                <template #default="{ row }">
+                  <div class="job-instance-queue-group">
+                    <CopyableText
+                      v-if="row.queueCode"
+                      :text="String(row.queueCode)"
+                      :copyable="false"
+                    />
+                    <CopyableText
+                      v-if="row.workerGroup"
+                      :text="String(row.workerGroup)"
+                      :copyable="false"
+                    />
+                    <span v-if="!row.queueCode && !row.workerGroup" class="muted">&#8212;</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column :label="t('jobInstanceList.colActions')" width="150" fixed="right">
+                <template #default="{ row }">
+                  <el-button
+                    size="small"
+                    link
+                    type="primary"
+                    :icon="Eye"
+                    @click.stop="router.push(`/monitor/job-instances/${row.id}`)"
+                  >
+                    {{ t('jobInstanceList.actionDetail') }}
+                  </el-button>
+                  <el-button
+                    size="small"
+                    link
+                    type="primary"
+                    :icon="List"
+                    @click.stop="router.push(`/monitor/job-steps?jobInstanceId=${row.id}`)"
+                  >
+                    {{ t('jobInstanceList.actionSteps') }}
+                  </el-button>
+                </template>
+              </el-table-column>
             </template>
-          </el-table-column>
-        </template>
-      </ProTable>
+          </ProTable>
+        </div>
+      </div>
     </div>
 
     <el-dialog
       v-model="bulkResultVisible"
       :title="t('jobInstanceList.bulkResultTitle')"
-      width="min(760px, calc(100% - 32px))"
+      width="var(--dialog-w-lg)"
     >
       <el-alert
         :title="
@@ -397,7 +432,7 @@
 
 <script setup lang="ts">
   import { jobInstanceTriggerSource } from '@/utils/jobInstanceTrigger'
-  import { ref, reactive, computed, onMounted, watch } from 'vue'
+  import { ref, reactive, computed, onMounted, onActivated, watch } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -438,8 +473,8 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import { Eye, List, RotateCcw } from '@lucide/vue'
   import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
@@ -451,12 +486,12 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import ActiveFilterBar from '@/components/common/ActiveFilterBar.vue'
   import DateRangePresetPicker from '@/components/common/DateRangePresetPicker.vue'
-  import OpsFilterToolbar from '@/components/table/OpsFilterToolbar.vue'
-  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
-  import LiveMonitorBar from '@/components/table/LiveMonitorBar.vue'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import type { StatusSegmentItem } from '@/components/table/StatusSegment.vue'
+  import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
-  import { fmtClockTime, recentBusinessDateRange } from '@/utils/datetime'
+  import { recentBusinessDateRange } from '@/utils/datetime'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import type { ConsoleJobInstanceResponse } from '@/types/console-api'
   import BulkActionBar from '@/components/table/BulkActionBar.vue'
@@ -755,9 +790,11 @@
     })),
   )
 
+  // el-tabs 的 name 传空串会被 Element Plus 视为未命名而回落下标，统一用 'ALL' 映射空状态
   const statusSegmentValue = computed({
-    get: () => (query.instanceStatuses.includes('FAILED') ? 'FAILED' : query.instanceStatus || ''),
-    set: (value: string) => pickStatusTab(value),
+    get: () =>
+      query.instanceStatuses.includes('FAILED') ? 'FAILED' : query.instanceStatus || 'ALL',
+    set: (value: string) => pickStatusTab(value === 'ALL' ? '' : value),
   })
 
   const statusSegmentItems = computed<StatusSegmentItem[]>(() =>
@@ -771,14 +808,9 @@
 
   function pickStatusTab(key: string) {
     query.instanceStatuses = ''
-    query.instanceStatus = query.instanceStatus === key ? '' : key
+    query.instanceStatus = key
     void reloadFromFirstPage()
   }
-
-  const lastRefreshText = computed(() => {
-    const v = live.lastRefreshedAt.value
-    return fmtClockTime(v)
-  })
 
   async function loadJobCodes() {
     const scope = codeScope.begin()
@@ -878,6 +910,7 @@
   }
 
   function syncFiltersToUrl() {
+    if (route.path && route.path !== '/monitor/job-instances') return
     const params: Record<string, string> = {}
     if (query.exactJobCode) params.exactJobCode = query.exactJobCode
     else if (query.jobCode) params.jobCode = query.jobCode
@@ -889,8 +922,25 @@
     if (!query.startDate && !query.endDate) params.range = 'all'
     if (query.traceId) params.traceId = query.traceId
     if (query.slaBreached) params.slaBreached = '1'
+    if (typeof route.query.fromTrace === 'string' && route.query.fromTrace.trim()) {
+      params.fromTrace = route.query.fromTrace.trim()
+    }
     void router.replace({ query: params })
   }
+
+  function syncTraceFromRoute() {
+    if (route.path && route.path !== '/monitor/job-instances') return
+    const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
+    if (!nextTrace || nextTrace === query.traceId) return
+    traceDraft.value = nextTrace
+    query.traceId = nextTrace
+    query.startDate = ''
+    query.endDate = ''
+    query.page = 1
+    void loadData()
+  }
+  onActivated(syncTraceFromRoute)
+  watch(() => [route.path, route.query.traceId], syncTraceFromRoute)
 
   function onStatusChange() {
     // 用户手动选单值状态时,清掉 deeplink(失败任务卡片)带来的 instanceStatuses CSV——
@@ -1026,160 +1076,4 @@
   })
 </script>
 
-<style scoped>
-  .jr-presets {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    min-width: 0;
-    flex: 1 1 auto;
-  }
-
-  .jr-presets__label {
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    color: var(--color-text-tertiary);
-    flex-shrink: 0;
-  }
-
-  .jr-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 26px;
-    padding: 0 12px;
-    border-radius: 13px;
-    border: 1px solid var(--color-border);
-    background: var(--color-bg-card);
-    color: var(--color-text-secondary);
-    font-size: 12px;
-    cursor: pointer;
-  }
-
-  .jr-chip.is-active {
-    padding: 0 11px;
-    border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary);
-    font-weight: 500;
-  }
-
-  .jr-chip__star,
-  .jr-chip__plus {
-    line-height: 1;
-  }
-
-  .jr-chip--save {
-    gap: 4px;
-    padding: 0 11px;
-    border-style: dashed;
-    border-color: var(--color-border-strong, rgba(255, 255, 255, 0.16));
-    background: transparent;
-    color: var(--color-text-tertiary);
-  }
-
-  /* 预设、日期区间与时区提示同排需约 530px，过窄时预设会折到区间上方 */
-  .jr-date {
-    width: min(530px, 100%);
-  }
-
-  .jr-jobcode {
-    width: min(240px, 100%);
-  }
-
-  .jr-trace {
-    width: min(260px, 100%);
-  }
-
-  .jr-sla {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--color-text-tertiary);
-    white-space: nowrap;
-  }
-
-  .jr-live__running {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: var(--color-text-tertiary);
-  }
-
-  .jr-live__minidot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--color-primary);
-  }
-
-  .jr-presets__menu :deep(.el-button) {
-    min-width: auto;
-  }
-
-  :deep(.pro-table__toolbar) {
-    min-height: 0;
-    margin: 0 0 6px;
-  }
-
-  @media (max-width: 720px) {
-    .jr-date,
-    .jr-jobcode,
-    .jr-trace {
-      width: 100%;
-      max-width: none;
-    }
-
-    .jr-sla {
-      justify-content: space-between;
-      width: 100%;
-    }
-  }
-</style>
-
-<style scoped>
-  .job-instance-queue-group {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    min-width: 0;
-  }
-
-  /* 设计操作列:蓝色文字链(详情/步骤),非描边按钮 */
-  .jr-acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .jr-act {
-    color: var(--color-primary);
-    font-size: 12.5px;
-    text-decoration: none;
-  }
-
-  .jr-act:hover {
-    text-decoration: underline;
-  }
-
-  /* TRACE 短码(灰 mono,hover 转主色) */
-  .jr-trace-link {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--color-text-tertiary);
-    text-decoration: none;
-  }
-
-  .jr-trace-link:hover {
-    color: var(--color-primary);
-  }
-  .jr-mono {
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-</style>
+<style scoped src="./JobInstanceList.css" />

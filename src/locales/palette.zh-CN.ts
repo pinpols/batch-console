@@ -22,6 +22,6 @@ export default {
   jumpJobInstance: '作业实例 #{id}',
   jumpFile: '文件记录 #{id}',
   jumpDetail: '打开详情页',
-  jumpTrace: '诊断 trace {trace}',
-  jumpTraceSubtitle: '跨域聚合查询 traceId',
+  jumpTrace: '链路诊断 {trace}',
+  jumpTraceSubtitle: '按链路 ID 聚合查询',
 }

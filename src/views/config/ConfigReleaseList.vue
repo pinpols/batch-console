@@ -1,209 +1,219 @@
 <template>
   <PageContainer>
-    <!-- 照设计 proto-nav-发布管理 dump:页头 18/600 + 右侧新增发布 -->
-    <PageHeader>
-      <template #actions>
-        <el-button :icon="Settings2" @click="openGovernance">
-          {{ t('configReleaseList.governanceCatalog') }}
-        </el-button>
-        <el-button
-          v-if="canManageSystem"
-          type="primary"
-          :icon="Plus"
-          class="pretty-add-button"
-          :disabled="writesFrozen"
-          @click="openCreate"
-        >
-          {{ t('configReleaseList.headerCreate') }}
-        </el-button>
-      </template>
-    </PageHeader>
-
-    <ListPageQueryBar
-      class="cr-query"
-      :filter-busy="queryActionBusy"
-      :refresh-busy="loading"
-      :disabled="loading"
-      @search="onSearch"
-      @reset="reset"
-      @refresh="() => runRefresh(load)"
-    >
-      <el-form-item :label="t('configReleaseList.keyLabel')">
-        <el-input
-          class="query-w-240"
-          v-model="filters.key"
-          clearable
-          :placeholder="t('configReleaseList.keyPlaceholder')"
-        />
-      </el-form-item>
-      <el-form-item :label="t('configReleaseList.nameLabel')">
-        <el-input
-          class="query-w-220"
-          v-model="filters.name"
-          clearable
-          :placeholder="t('configReleaseList.namePlaceholder')"
-        />
-      </el-form-item>
-      <el-form-item :label="t('configReleaseList.statusLabel')">
-        <MetaSelect
-          class="query-w-200"
-          v-model="filters.status"
-          clearable
-          filterable
-          enum-key="configStatus"
-          :placeholder="t('configReleaseList.statusPlaceholder')"
-          :options="configReleaseStatusOptions"
-        />
-      </el-form-item>
-    </ListPageQueryBar>
-
-    <el-alert
-      v-if="loadError"
-      class="cr-load-error"
-      type="error"
-      :closable="false"
-      :title="t('configReleaseList.loadError')"
-    >
-      <el-button size="small" @click="load">{{ t('common.retry') }}</el-button>
-    </el-alert>
-
-    <!-- 主体:左时间线卡片流 + 右侧 sticky 详情面板(照 dump 双栏结构) -->
-    <div class="cr-layout" v-loading="tableBlocking">
-      <div class="cr-timeline">
-        <ListEmptyState
-          v-if="!tableBlocking && !loadError && rows.length === 0 && releaseFilterActive"
-          filtered
-          class="cr-empty"
-          @reset="reset"
-        />
-        <EmptyState
-          v-else-if="!tableBlocking && !loadError && rows.length === 0"
-          class="cr-empty"
-          :title="t('configReleaseList.listEmpty')"
-          :description="t('configReleaseList.listEmptyHint')"
-        >
-          <template v-if="canManageSystem" #action>
-            <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
-              {{ t('configReleaseList.headerCreate') }}
-            </el-button>
-          </template>
-        </EmptyState>
-        <div v-for="row in rows" :key="row.id" class="cr-item">
-          <div class="cr-rail">
-            <span
-              class="cr-rail__dot"
-              :class="`cr-tone-border--${configReleaseStatusTone(row.configStatus)}`"
-            />
-            <span class="cr-rail__line" />
-          </div>
-          <div
-            class="cr-card"
-            :class="{ 'is-active': selectedRow?.id === row.id }"
-            role="button"
-            tabindex="0"
-            @click="selectRelease(row)"
-            @keydown.enter="selectRelease(row)"
-          >
-            <div class="cr-card__head">
-              <span class="cr-card__key">{{ row.configKey }}</span>
-              <span
-                class="cr-pill"
-                :class="`cr-tone--${configReleaseStatusTone(row.configStatus)}`"
-              >
-                {{ statusLabel(row.configStatus) }}
-              </span>
-              <span class="cr-card__spacer" />
-              <span class="cr-card__time">{{ fmtDatetime(row.publishedAt ?? row.createdAt) }}</span>
-            </div>
-            <div class="cr-card__name">{{ row.configName || row.configKey }}</div>
-            <div class="cr-card__meta">
-              <span>
-                {{ t('configReleaseList.colVersion') }}
-                <span class="cr-card__meta-num">v{{ row.versionNo }}</span>
-              </span>
-              <span>
-                {{ t('configReleaseList.colType') }}
-                <span class="cr-card__meta-val">{{ row.configType || '—' }}</span>
-              </span>
-              <span>
-                {{ t('configReleaseList.colCreatedBy') }}
-                <span class="cr-card__meta-val">{{ row.createdBy || '—' }}</span>
-              </span>
-            </div>
-          </div>
+    <section class="workspace-card">
+      <div class="workspace-card__bar">
+        <div class="workspace-card__bar-left">
+          <StatusSegment
+            :model-value="statusSegmentValue"
+            :items="statusSegmentItems"
+            :aria-label="t('configReleaseList.statusLabel')"
+            @update:model-value="onStatusSegmentChange"
+          />
         </div>
-        <TablePagerBar
-          v-model:page="page"
-          v-model:page-size="pageSize"
-          class="cr-pagination"
-          :total="total"
-          @update:page="slicePage"
-          @update:page-size="onPageSizeChange"
-        />
+        <div class="workspace-card__bar-right">
+          <el-button :icon="Settings2" @click="openGovernance">
+            {{ t('configReleaseList.governanceCatalog') }}
+          </el-button>
+          <el-button
+            v-if="canManageSystem"
+            type="primary"
+            :icon="Plus"
+            class="pretty-add-button"
+            :disabled="writesFrozen"
+            @click="openCreate"
+          >
+            {{ t('configReleaseList.headerCreate') }}
+          </el-button>
+        </div>
       </div>
 
-      <aside v-if="selectedRow" class="cr-panel">
-        <div class="cr-panel__head">
-          <span class="cr-panel__key">{{ selectedRow.configKey }}</span>
-          <span
-            class="cr-pill"
-            :class="`cr-tone--${configReleaseStatusTone(selectedRow.configStatus)}`"
-          >
-            {{ statusLabel(selectedRow.configStatus) }}
-          </span>
-        </div>
-        <div class="cr-panel__name">{{ selectedRow.configName || selectedRow.configKey }}</div>
-        <div class="cr-panel__grid">
-          <div class="cr-panel__stat">
-            <div class="cr-panel__stat-label">{{ t('configReleaseList.colVersion') }}</div>
-            <div class="cr-panel__stat-num">v{{ selectedRow.versionNo }}</div>
+      <div class="workspace-card__body">
+        <ListPageQueryBar
+          class="cr-query"
+          :filter-busy="queryActionBusy"
+          :refresh-busy="loading"
+          :disabled="loading"
+          @search="onSearch"
+          @reset="reset"
+          @refresh="() => runRefresh(load)"
+        >
+          <el-form-item :label="t('configReleaseList.keyLabel')">
+            <el-input
+              class="query-w-240"
+              v-model="filters.key"
+              clearable
+              :placeholder="t('configReleaseList.keyPlaceholder')"
+            />
+          </el-form-item>
+          <el-form-item :label="t('configReleaseList.nameLabel')">
+            <el-input
+              class="query-w-220"
+              v-model="filters.name"
+              clearable
+              :placeholder="t('configReleaseList.namePlaceholder')"
+            />
+          </el-form-item>
+        </ListPageQueryBar>
+
+        <el-alert
+          v-if="loadError"
+          class="cr-load-error"
+          type="error"
+          :closable="false"
+          :title="t('configReleaseList.loadError')"
+        >
+          <el-button size="small" @click="load">{{ t('common.retry') }}</el-button>
+        </el-alert>
+
+        <!-- 主体:左时间线卡片流 + 右侧 sticky 详情面板(照 dump 双栏结构) -->
+        <div class="cr-layout" v-loading="tableBlocking">
+          <div class="cr-timeline">
+            <ListEmptyState
+              v-if="!tableBlocking && !loadError && rows.length === 0 && releaseFilterActive"
+              filtered
+              class="cr-empty"
+              @reset="reset"
+            />
+            <EmptyState
+              v-else-if="!tableBlocking && !loadError && rows.length === 0"
+              class="cr-empty"
+              :title="t('configReleaseList.listEmpty')"
+              :description="t('configReleaseList.listEmptyHint')"
+            >
+              <template v-if="canManageSystem" #action>
+                <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
+                  {{ t('configReleaseList.headerCreate') }}
+                </el-button>
+              </template>
+            </EmptyState>
+            <div v-if="rows.length > 0" class="cr-timeline__scroll">
+              <div v-for="row in rows" :key="row.id" class="cr-item">
+                <div class="cr-rail">
+                  <span
+                    class="cr-rail__dot"
+                    :class="`cr-tone-border--${configReleaseStatusTone(row.configStatus)}`"
+                  />
+                  <span class="cr-rail__line" />
+                </div>
+                <div
+                  class="cr-card"
+                  :class="{ 'is-active': selectedRow?.id === row.id }"
+                  role="button"
+                  tabindex="0"
+                  @click="selectRelease(row)"
+                  @keydown.enter="selectRelease(row)"
+                >
+                  <div class="cr-card__head">
+                    <span class="cr-card__key">{{ row.configKey }}</span>
+                    <span
+                      class="cr-pill"
+                      :class="`cr-tone--${configReleaseStatusTone(row.configStatus)}`"
+                    >
+                      {{ statusLabel(row.configStatus) }}
+                    </span>
+                    <span class="cr-card__spacer" />
+                    <span class="cr-card__time">{{
+                      fmtDatetime(row.publishedAt ?? row.createdAt)
+                    }}</span>
+                  </div>
+                  <div class="cr-card__name">{{ row.configName || row.configKey }}</div>
+                  <div class="cr-card__meta">
+                    <span>
+                      {{ t('configReleaseList.colVersion') }}
+                      <span class="cr-card__meta-num">v{{ row.versionNo }}</span>
+                    </span>
+                    <span>
+                      {{ t('configReleaseList.colType') }}
+                      <span class="cr-card__meta-val">{{ row.configType || '—' }}</span>
+                    </span>
+                    <span>
+                      {{ t('configReleaseList.colCreatedBy') }}
+                      <span class="cr-card__meta-val">{{ row.createdBy || '—' }}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <TablePagerBar
+              v-model:page="page"
+              v-model:page-size="pageSize"
+              class="cr-pagination"
+              :total="total"
+              @update:page="slicePage"
+              @update:page-size="onPageSizeChange"
+            />
           </div>
-          <div class="cr-panel__stat">
-            <div class="cr-panel__stat-label">{{ t('configReleaseList.colCreatedBy') }}</div>
-            <div class="cr-panel__stat-text">{{ selectedRow.createdBy || '—' }}</div>
-          </div>
+
+          <aside v-if="selectedRow" class="cr-panel">
+            <div class="cr-panel__head">
+              <span class="cr-panel__key">{{ selectedRow.configKey }}</span>
+              <span
+                class="cr-pill"
+                :class="`cr-tone--${configReleaseStatusTone(selectedRow.configStatus)}`"
+              >
+                {{ statusLabel(selectedRow.configStatus) }}
+              </span>
+            </div>
+            <div class="cr-panel__name">{{ selectedRow.configName || selectedRow.configKey }}</div>
+            <div class="cr-panel__summary">
+              <div class="cr-panel__summary-item">
+                <span class="cr-panel__stat-label">{{ t('configReleaseList.colVersion') }}</span>
+                <span class="cr-panel__stat-num">v{{ selectedRow.versionNo }}</span>
+              </div>
+              <span class="cr-panel__summary-sep" aria-hidden="true" />
+              <div class="cr-panel__summary-item">
+                <span class="cr-panel__stat-label">{{ t('configReleaseList.colCreatedBy') }}</span>
+                <span class="cr-panel__stat-text">{{ selectedRow.createdBy || '—' }}</span>
+              </div>
+            </div>
+            <div class="cr-panel__section">{{ t('configReleaseList.panelInfoTitle') }}</div>
+            <dl class="cr-panel__kv">
+              <template v-for="item in panelInfoItems" :key="item.label">
+                <dt>{{ item.label }}</dt>
+                <dd>{{ item.value }}</dd>
+              </template>
+            </dl>
+            <div class="cr-panel__actions">
+              <el-button
+                v-if="canManageSystem && selectedRow.configStatus === 'DRAFT'"
+                size="small"
+                type="primary"
+                :disabled="writesFrozen"
+                @click="doSubmitApproval(selectedRow)"
+              >
+                {{ t('configReleaseList.actionSubmit') }}
+              </el-button>
+              <el-button
+                size="small"
+                :type="
+                  canManageSystem && selectedRow.configStatus === 'DRAFT' ? 'default' : 'primary'
+                "
+                plain
+                @click="viewDetail(selectedRow)"
+              >
+                {{ t('configReleaseList.actionDetail') }}
+              </el-button>
+              <el-button size="small" plain @click="openDiff(selectedRow)">
+                {{ t('configReleaseList.actionDiff') }}
+              </el-button>
+              <el-button size="small" plain @click="doDeps(selectedRow)">
+                {{ t('configReleaseList.actionDeps') }}
+              </el-button>
+              <el-button
+                v-if="canManageSystem && ['PUBLISHED', 'GRAY'].includes(selectedRow.configStatus)"
+                size="small"
+                plain
+                type="danger"
+                :disabled="writesFrozen"
+                @click="doRollback(selectedRow)"
+              >
+                {{ t('configReleaseList.actionRollback') }}
+              </el-button>
+            </div>
+          </aside>
         </div>
-        <div class="cr-panel__section">{{ t('configReleaseList.panelInfoTitle') }}</div>
-        <dl class="cr-panel__kv">
-          <template v-for="item in panelInfoItems" :key="item.label">
-            <dt>{{ item.label }}</dt>
-            <dd>{{ item.value }}</dd>
-          </template>
-        </dl>
-        <div class="cr-panel__actions">
-          <el-button
-            v-if="canManageSystem && selectedRow.configStatus === 'DRAFT'"
-            type="primary"
-            class="cr-panel__btn"
-            :disabled="writesFrozen"
-            @click="doSubmitApproval(selectedRow)"
-          >
-            {{ t('configReleaseList.actionSubmit') }}
-          </el-button>
-          <el-button class="cr-panel__btn" @click="viewDetail(selectedRow)">
-            {{ t('configReleaseList.actionDetail') }}
-          </el-button>
-        </div>
-        <div class="cr-panel__actions cr-panel__actions--secondary">
-          <el-button size="small" plain @click="openDiff(selectedRow)">
-            {{ t('configReleaseList.actionDiff') }}
-          </el-button>
-          <el-button size="small" plain @click="doDeps(selectedRow)">
-            {{ t('configReleaseList.actionDeps') }}
-          </el-button>
-          <el-button
-            v-if="canManageSystem && ['PUBLISHED', 'GRAY'].includes(selectedRow.configStatus)"
-            size="small"
-            plain
-            type="danger"
-            :disabled="writesFrozen"
-            @click="doRollback(selectedRow)"
-          >
-            {{ t('configReleaseList.actionRollback') }}
-          </el-button>
-        </div>
-      </aside>
-    </div>
+      </div>
+    </section>
 
     <DetailDrawer
       v-model:visible="governanceVisible"
@@ -355,7 +365,7 @@
     <el-dialog
       v-model="diffVisible"
       :title="t('configReleaseList.diffTitle')"
-      width="min(800px, calc(100vw - 32px))"
+      width="var(--dialog-w-lg)"
     >
       <el-form label-position="top" class="diff-form" @submit.prevent>
         <el-form-item :label="t('configReleaseList.diffVersionA')">
@@ -517,8 +527,7 @@
     createConfigReleaseStatusLabel,
   } from './configReleasePresentation'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import MetaSelect from '@/components/common/MetaSelect.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
@@ -622,6 +631,42 @@
   const configReleaseStatusOptions = computed(() =>
     pickMetaEnumGroup(metaEnums.value, 'configStatus'),
   )
+
+  const statusSegmentValue = computed(() => trimmedText(filters.status) || 'ALL')
+  const statusSegmentItems = computed<StatusSegmentItem[]>(() => {
+    const counts = new Map<string, number>()
+    for (const row of allRows.value) {
+      const code = String(row.configStatus ?? '').trim()
+      if (code) counts.set(code, (counts.get(code) ?? 0) + 1)
+    }
+    const coreCodes = ['PUBLISHED', 'GRAY', 'DRAFT', 'ROLLED_BACK']
+    const optionCodes = configReleaseStatusOptions.value.map((o) => String(o.value))
+    const visibleCodes = [...new Set([...coreCodes, ...optionCodes])].filter(
+      (code) => coreCodes.includes(code) || (counts.get(code) ?? 0) > 0,
+    )
+    const toneMap: Record<string, StatusSegmentItem['tone']> = {
+      PUBLISHED: 'success',
+      GRAY: 'warning',
+      DRAFT: 'info',
+      PENDING_APPROVAL: 'warning',
+      ROLLED_BACK: 'muted',
+      DEPRECATED: 'muted',
+      ROLLING_BACK: 'danger',
+    }
+    return [
+      { value: 'ALL', label: t('common.all'), count: allRows.value.length, tone: 'neutral' },
+      ...visibleCodes.map((code) => ({
+        value: code,
+        label: statusLabel(code),
+        count: counts.get(code) ?? 0,
+        tone: toneMap[code] ?? 'neutral',
+      })),
+    ]
+  })
+  function onStatusSegmentChange(next: string) {
+    filters.status = next === 'ALL' ? '' : next
+    void onSearch()
+  }
 
   async function openGovernance() {
     governanceVisible.value = true

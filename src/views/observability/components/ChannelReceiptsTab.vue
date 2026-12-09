@@ -71,12 +71,11 @@
             />
             <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
           </template>
-          <el-table-column prop="id" label="ID" width="80" />
+          <el-table-column prop="id" label="ID" width="64" />
           <el-table-column
             prop="channelCode"
             :label="t('observability.chanColChannel')"
-            min-width="160"
-            show-overflow-tooltip
+            min-width="132"
           >
             <template #default="{ row }">
               <CopyableText
@@ -87,7 +86,7 @@
               <span v-else>{{ row.channelCode }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="fileId" :label="t('observability.chanColFileId')" width="100">
+          <el-table-column prop="fileId" :label="t('observability.chanColFileId')" width="84">
             <template #default="{ row }">
               <router-link
                 v-if="row.fileId"
@@ -102,7 +101,7 @@
           <el-table-column
             prop="dispatchStatus"
             :label="t('observability.chanColDispatchStatus')"
-            width="110"
+            width="96"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
@@ -111,7 +110,7 @@
           <el-table-column
             prop="receiptStatus"
             :label="t('observability.chanColReceiptStatus')"
-            width="110"
+            width="96"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.receiptStatus ?? '')" category="fileReceipt" />
@@ -120,8 +119,7 @@
           <el-table-column
             prop="errorMessage"
             :label="t('observability.chanColError')"
-            min-width="250"
-            show-overflow-tooltip
+            min-width="190"
           >
             <template #default="{ row }">
               <CopyableText
@@ -135,9 +133,9 @@
           <DatetimeColumn
             prop="dispatchedAt"
             :label="t('observability.chanColDispatchedAt')"
-            width="180"
+            width="148"
           />
-          <el-table-column :label="t('observability.chanColActions')" width="120" fixed="right">
+          <el-table-column :label="t('observability.chanColActions')" width="104" fixed="right">
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
                 <el-button size="small" plain type="primary" :icon="Eye" @click="openDetail(row)">

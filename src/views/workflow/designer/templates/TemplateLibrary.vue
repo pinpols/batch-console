@@ -83,7 +83,7 @@
   <el-dialog
     :model-value="props.visible"
     :title="t('workflowDesignerPolish.templateLibraryTitle')"
-    width="640px"
+    width="var(--dialog-w-md)"
     @update:model-value="(v: boolean) => emit('update:visible', v)"
     @close="close"
   >

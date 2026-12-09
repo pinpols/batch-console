@@ -4,7 +4,7 @@
     :append-to-body="true"
     :title="title"
     :width="width"
-    top="5vh"
+    top="var(--dialog-vh-gap)"
     class="workspace-dialog"
     :close-on-click-modal="!preventClose"
     :close-on-press-escape="!preventClose"
@@ -50,7 +50,7 @@
       preventClose?: boolean
       beforeClose?: (done: () => void) => void
     }>(),
-    { subtitle: '', width: 'min(1160px, 94vw)', preventClose: false, beforeClose: undefined },
+    { subtitle: '', width: 'var(--dialog-w-xl)', preventClose: false, beforeClose: undefined },
   )
 
   const emit = defineEmits<{ opened: []; closed: [] }>()
@@ -60,12 +60,12 @@
   .workspace-dialog__header {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding-right: 28px;
+    gap: var(--space-xs);
+    padding-right: var(--overlay-close-size);
   }
 
   .workspace-dialog__title {
-    font-size: 16px;
+    font-size: var(--font-size-lg);
     font-weight: 600;
     line-height: 1.35;
     color: var(--color-text-primary);
@@ -73,16 +73,16 @@
 
   .workspace-dialog__subtitle {
     margin: 0;
-    font-size: 12.5px;
-    line-height: 1.5;
+    font-size: var(--font-size-xs);
+    line-height: 1.45;
     color: var(--color-text-secondary);
     font-weight: 400;
   }
 
   .workspace-dialog__grid {
     display: grid;
-    grid-template-columns: minmax(360px, 0.95fr) minmax(0, 1.15fr);
-    gap: 24px;
+    grid-template-columns: minmax(clamp(260px, 28vw, 360px), 0.95fr) minmax(0, 1.15fr);
+    gap: var(--overlay-pad-x);
     align-items: stretch;
   }
 
@@ -96,7 +96,7 @@
   @media (max-width: 960px) {
     .workspace-dialog__grid {
       grid-template-columns: minmax(0, 1fr);
-      gap: 16px;
+      gap: var(--overlay-form-gap);
     }
   }
 </style>

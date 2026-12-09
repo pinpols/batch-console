@@ -8,7 +8,7 @@ test.describe('notification management (通知与投递)', () => {
 
   test('通知与投递页面可打开并展示 4 个标签页', async ({ page }) => {
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知与投递')
+    await expectPageTitle(page, '通知投递')
     await expect(page.getByRole('tab', { name: '通知渠道' })).toBeVisible()
     await expect(page.getByRole('tab', { name: '订阅规则' })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Webhook' })).toBeVisible()

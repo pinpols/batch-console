@@ -1,37 +1,32 @@
 <template>
   <PageContainer>
-    <PageHeader compact />
-
-    <!-- 照设计 proto-approvals dump:pill 双 tab(通用/补跑)+ mono 计数;
-         搜索/筛选保留在各 tab 内的查询条(功能比 dump 顶部单搜索框更全) -->
-    <div class="ap-tabs">
-      <div class="ap-tabs__group">
-        <button
-          type="button"
-          class="ap-tab"
-          :class="{ 'is-active': activeTab === 'general' }"
-          @click="activeTab = 'general'"
-        >
-          {{ t('approvals.tabGeneral') }}
-          <span v-if="generalCount !== null" class="ap-tab__count">{{ generalCount }}</span>
-        </button>
-        <button
-          type="button"
-          class="ap-tab"
-          :class="{ 'is-active': activeTab === 'catch-up' }"
-          @click="activeTab = 'catch-up'"
-        >
-          {{ t('approvals.tabCatchUp') }}
-          <span v-if="catchUpCount !== null" class="ap-tab__count">{{ catchUpCount }}</span>
-        </button>
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <el-tabs v-model="activeTab" class="pill-tabs">
+          <el-tab-pane name="general">
+            <template #label>
+              <span class="pill-tab-label">
+                <span>{{ t('approvals.tabGeneral') }}</span>
+                <span v-if="generalCount !== null" class="pill-tab-count ap-tab__count">{{
+                  generalCount
+                }}</span>
+              </span>
+            </template>
+            <GeneralApprovalsTab />
+          </el-tab-pane>
+          <el-tab-pane name="catch-up">
+            <template #label>
+              <span class="pill-tab-label">
+                <span>{{ t('approvals.tabCatchUp') }}</span>
+                <span v-if="catchUpCount !== null" class="pill-tab-count ap-tab__count">{{
+                  catchUpCount
+                }}</span>
+              </span>
+            </template>
+            <CatchUpApprovalsTab />
+          </el-tab-pane>
+        </el-tabs>
       </div>
-    </div>
-
-    <div v-show="activeTab === 'general'">
-      <GeneralApprovalsTab />
-    </div>
-    <div v-show="activeTab === 'catch-up'">
-      <CatchUpApprovalsTab />
     </div>
   </PageContainer>
 </template>
@@ -42,7 +37,6 @@
 
   const { t } = useI18n({ useScope: 'global' })
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import GeneralApprovalsTab from './components/GeneralApprovalsTab.vue'
   import CatchUpApprovalsTab from './components/CatchUpApprovalsTab.vue'
   import { queryApprovalsPage, queryCatchUpApprovalsPage } from '@/api/approvals'

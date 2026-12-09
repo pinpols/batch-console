@@ -153,14 +153,14 @@
 
 <style scoped>
   .window-overlap {
-    margin-bottom: var(--space-md);
-    padding: var(--space-md);
+    margin-bottom: 8px;
+    padding: 8px 12px;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
     display: flex;
     flex-direction: column;
-    gap: var(--space-sm);
+    gap: 5px;
   }
 
   .window-overlap__header {
@@ -191,15 +191,15 @@
 
   .window-overlap__row {
     display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: 230px minmax(0, 1fr);
     align-items: center;
-    gap: var(--space-md);
+    gap: 10px;
     width: 100%;
     text-align: left;
   }
 
   .window-overlap__row--item {
-    padding: 4px 6px;
+    padding: 2px 6px;
     margin: 0 -6px;
     border: none;
     border-radius: var(--radius-xs);
@@ -220,12 +220,13 @@
 
   .window-overlap__label {
     display: flex;
-    flex-direction: column;
+    align-items: baseline;
+    gap: 6px;
     min-width: 0;
   }
 
   .window-overlap__code {
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     font-weight: 500;
     color: var(--color-text-primary);
     overflow: hidden;
@@ -234,7 +235,8 @@
   }
 
   .window-overlap__meta {
-    font-size: var(--font-size-xs);
+    flex-shrink: 0;
+    font-size: 11px;
     color: var(--color-text-secondary);
     font-variant-numeric: tabular-nums;
   }
@@ -288,8 +290,8 @@
   .window-overlap__list {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    max-height: 180px;
+    gap: 2px;
+    max-height: clamp(74px, 12.5dvh, 130px);
     overflow-y: auto;
   }
 

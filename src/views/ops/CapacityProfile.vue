@@ -210,12 +210,14 @@
             />
           </el-table>
         </el-collapse-item>
+        <el-collapse-item
+          v-if="report?.coverage"
+          name="coverage"
+          :title="t('capacityProfile.coverageTitle')"
+        >
+          <JsonPreview :data="report.coverage" />
+        </el-collapse-item>
       </el-collapse>
-    </SectionCard>
-
-    <SectionCard v-if="report?.coverage" class="mt">
-      <template #header>{{ t('capacityProfile.coverageTitle') }}</template>
-      <JsonPreview :data="report.coverage" />
     </SectionCard>
   </component>
 </template>
@@ -464,24 +466,21 @@
   .profile-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-md);
-    margin-top: var(--page-block-gap);
+    gap: clamp(8px, 1vw, 12px);
+    margin-top: clamp(8px, 1.1dvh, 12px);
   }
 
+  /* 桌面宽屏三图同排对照，避免两层大图表把明细表推至两屏外 */
   .capacity-charts {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-md);
-    margin-top: var(--page-block-gap);
-  }
-
-  .capacity-charts__trend {
-    grid-column: 1 / -1;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: clamp(8px, 1vw, 12px);
+    margin-top: clamp(8px, 1.1dvh, 12px);
   }
 
   .capacity-chart {
     width: 100%;
-    height: 18rem;
+    height: clamp(160px, 23dvh, 224px);
   }
 
   :deep(.capacity-window-picker) {
@@ -527,7 +526,17 @@
   }
 
   .mt {
-    margin-top: var(--page-block-gap);
+    margin-top: clamp(8px, 1.1dvh, 12px);
+  }
+
+  @media (max-width: 1180px) {
+    .capacity-charts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .capacity-charts__trend {
+      grid-column: 1 / -1;
+    }
   }
 
   @media (max-width: 1080px) {

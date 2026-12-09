@@ -376,12 +376,10 @@ test('整轮Workflow审批重放固定原图，EXPORT产物独立且GENERATE中�
       .locator('.el-table__row')
       .filter({ hasText: pending.approvals[0].number })
     await expect(approvalRow).toBeVisible()
-    await approvalRow.getByRole('button', { name: e2eText('rowActions.more') }).click()
     await expect(
-      approvalPage.getByRole('menuitem', { name: e2eText('approvals.actionReject'), exact: true }),
+      approvalRow.getByRole('button', { name: e2eText('approvals.actionReject'), exact: true }),
     ).toBeVisible()
     await expect(approvalPage.locator('.el-drawer:visible')).toHaveCount(0)
-    await approvalPage.keyboard.press('Escape')
     const approve = approvalRow.getByRole('button', {
       name: e2eText('approvals.actionApprove'),
       exact: true,

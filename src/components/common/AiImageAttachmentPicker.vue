@@ -47,7 +47,7 @@
     <el-dialog
       v-model="previewOpen"
       :title="t('aiChat.imagePreviewTitle')"
-      width="min(90vw, 42rem)"
+      width="var(--dialog-w-md)"
     >
       <img
         v-if="previewUrl"
@@ -93,8 +93,7 @@
       (item) => item.kind === 'file' && item.type.startsWith('image/'),
     )
     const convertedFiles = imageItems.map((item) => item.getAsFile())
-    const files = convertedFiles
-      .filter((file): file is File => file != null)
+    const files = convertedFiles.filter((file): file is File => file != null)
     if (!files.length) return
     event.preventDefault()
     void props.chat.addImages(files)

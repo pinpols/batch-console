@@ -1,29 +1,30 @@
 <template>
   <PageContainer>
-    <PageHeader compact hub-host>
-      <template #actions>
-        <div ref="hubActionsTarget" class="alert-policy-hub-actions" />
-      </template>
-    </PageHeader>
-
-    <el-tabs v-model="activeTab" class="pill-tabs alert-policy-tabs">
-      <el-tab-pane
-        v-if="canViewJobMonitoring"
-        :label="t('alertPolicyCenter.tabJobMonitoring')"
-        name="job-monitoring"
-        lazy
-      >
-        <JobMonitoringPolicies v-if="activeTab === 'job-monitoring'" embedded />
-      </el-tab-pane>
-      <el-tab-pane
-        v-if="canViewFreshness"
-        :label="t('alertPolicyCenter.tabFreshness')"
-        name="freshness"
-        lazy
-      >
-        <AssetFreshnessPolicies v-if="activeTab === 'freshness'" embedded />
-      </el-tab-pane>
-    </el-tabs>
+    <div class="workspace-card">
+      <div class="workspace-card__body">
+        <div class="hub-tabs-shell">
+          <div ref="hubActionsTarget" class="hub-tabs-shell__actions alert-policy-hub-actions" />
+          <el-tabs v-model="activeTab" class="pill-tabs alert-policy-tabs">
+            <el-tab-pane
+              v-if="canViewJobMonitoring"
+              :label="t('alertPolicyCenter.tabJobMonitoring')"
+              name="job-monitoring"
+              lazy
+            >
+              <JobMonitoringPolicies v-if="activeTab === 'job-monitoring'" embedded />
+            </el-tab-pane>
+            <el-tab-pane
+              v-if="canViewFreshness"
+              :label="t('alertPolicyCenter.tabFreshness')"
+              name="freshness"
+              lazy
+            >
+              <AssetFreshnessPolicies v-if="activeTab === 'freshness'" embedded />
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+      </div>
+    </div>
   </PageContainer>
 </template>
 
@@ -32,7 +33,6 @@
   import { computed, provide, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
   import { useRouteTab } from '@/composables/useRouteTab'
   import JobMonitoringPolicies from './JobMonitoringPolicies.vue'

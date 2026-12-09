@@ -95,7 +95,6 @@
       prop="errorMessage"
       :label="t('notificationDeliveryLogsTab.colError')"
       min-width="200"
-      show-overflow-tooltip
     >
       <template #default="{ row }">
         <CopyableText v-if="row.errorMessage" :text="String(row.errorMessage)" :copyable="false" />
@@ -105,7 +104,7 @@
     <DatetimeColumn
       prop="createdAt"
       :label="t('notificationDeliveryLogsTab.colTime')"
-      width="160"
+      width="174"
     />
   </ProTable>
 </template>

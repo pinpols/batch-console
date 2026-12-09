@@ -67,8 +67,8 @@
   .file-summary {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-md);
-    margin-bottom: var(--space-md);
+    gap: clamp(8px, 0.85vw, 12px);
+    margin-bottom: 0;
   }
 
   .file-summary__cell {
@@ -79,8 +79,8 @@
   /* 照设计 dump:卡片标签行右端「›」(11px / text-3),提示卡片可点联动筛选 */
   .file-summary__arrow {
     position: absolute;
-    top: 16px;
-    right: 18px;
+    top: var(--metric-card-py, 10px);
+    right: var(--metric-card-px, 14px);
     font-size: var(--font-size-xs);
     line-height: 1;
     color: var(--color-text-tertiary);

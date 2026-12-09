@@ -10,9 +10,15 @@ export default {
   complete:
     'Plan projection for currently enabled schedules covers this business day’s batch cutoff.',
   scopeHint:
-    'Hot runtime records only; archived history is excluded. Five separate scopes; do not add their counts. Superseded plans and dry runs are excluded. Created tasks exclude future tasks; plans without a resolved business date are outside this query.',
+    'Live runtime records only (excluding archived history and dry runs); scopes are counted independently.',
   tableCaption: 'Ended, successful, failed and waiting counts by business scope',
+  tableTitle: 'Execution breakdown by scope',
   chartLabel: 'State distribution within each scope, based on its registered records',
+  chartSub: '0–100% status share of registered records per scope',
+  coverageCovered: 'Covered {covered}/{total}',
+  coveragePending: 'Pending {missing}/{total}',
+  endedInline: '{n} ended',
+  noRecordsShort: 'No records',
   denominator: 'Registered total',
   ended: 'Ended',
   percentage: 'Ended ratio',

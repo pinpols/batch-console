@@ -72,6 +72,7 @@ const table = defineComponent({
   setup(props, { emit, slots }) {
     return () =>
       h('section', [
+        slots.query?.(),
         h(
           'button',
           { class: 'select-rows', onClick: () => emit('selection-change', props.data) },
@@ -95,7 +96,19 @@ function render(extraStubs: Record<string, Component | boolean> = {}) {
     global: {
       stubs: {
         PageContainer: { template: '<main><slot /></main>' },
-        OpsFilterToolbar: { template: '<section><slot /><slot name="status" /></section>' },
+        ElTabs: {
+          name: 'ElTabs',
+          props: ['modelValue'],
+          emits: ['update:modelValue'],
+          template: '<div><slot /></div>',
+        },
+        ElTabPane: {
+          name: 'ElTabPane',
+          props: ['name'],
+          template: '<span><slot name="label" /><slot /></span>',
+        },
+        ListPageQueryBar: { template: '<section><slot /></section>' },
+        ElFormItem: { template: '<div><slot /></div>' },
         ActiveFilterBar: false,
         ElSelect: { name: 'ElSelect', template: '<div><slot /></div>' },
         ElOption: { name: 'ElOption', props: ['label'], template: '<span />' },
@@ -175,7 +188,7 @@ describe('作业实例列表的读取与批量操作上下文', () => {
     await flushPromises()
     mocks.page.mockClear()
     wrapper.getComponent(TraceIdInput).vm.$emit('update:modelValue', 'draft-trace')
-    wrapper.getComponent({ name: 'StatusSegment' }).vm.$emit('update:modelValue', 'FAILED')
+    wrapper.getComponent({ name: 'ElTabs' }).vm.$emit('update:modelValue', 'FAILED')
     await flushPromises()
     expect(mocks.page).toHaveBeenCalledWith(
       expect.objectContaining({ instanceStatus: 'FAILED', traceId: 'applied-trace', pageSize: 15 }),
@@ -357,10 +370,8 @@ describe('作业实例列表的读取与批量操作上下文', () => {
     await flushPromises()
     for (const resolve of oldCounts) resolve({ records: [], total: 9 })
     await flushPromises()
-    const items = wrapper.findComponent({ name: 'StatusSegment' }).props('items') as Array<{
-      count: number
-    }>
-    expect(items.map((item) => item.count)).toEqual([2, 2, 2, 2, 2])
+    const counts = wrapper.findAll('.pill-tab-count').map((node) => Number(node.text()))
+    expect(counts).toEqual([2, 2, 2, 2, 2])
   })
 
   it('旧租户作业提示晚到不能覆盖新租户选项', async () => {

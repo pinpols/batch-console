@@ -1,7 +1,5 @@
 <template>
-  <PageContainer>
-    <PageHeader />
-
+  <component :is="embedded ? 'div' : PageContainer" :class="{ 'arrival-group-embedded': embedded }">
     <div class="arrival-summary">
       <MetricCard
         :label="t('arrivalGroupList.metricRecords')"
@@ -36,141 +34,165 @@
       />
     </div>
 
-    <SectionCard>
-      <ProTable
-        :data="rows"
-        :loading="tableBlocking"
-        :total="total"
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        @change="slicePage"
-        :error="loadError"
-        :on-retry="load"
-        :has-active-filters="!!kwApplied.trim()"
-        @reset="onReset"
-      >
-        <template #query>
-          <ListPageQueryBar
-            :filter-busy="queryActionBusy"
-            :refresh-busy="loading"
-            :disabled="loading"
-            @search="onSearch"
-            @reset="onReset"
-            @refresh="() => runRefresh(load)"
-          >
-            <el-form-item :label="t('arrivalGroupList.groupCodeLabel')">
-              <el-input
-                class="query-w-260"
-                v-model="kwDraft"
-                clearable
-                :placeholder="t('arrivalGroupList.groupCodePlaceholder')"
-              />
-            </el-form-item>
-            <el-form-item :label="t('arrivalGroupList.stateLabel')">
-              <el-input
-                class="query-w-160"
-                v-model="stateDraft"
-                clearable
-                :placeholder="t('arrivalGroupList.statePlaceholder')"
-              />
-            </el-form-item>
-          </ListPageQueryBar>
-        </template>
-        <el-table-column
-          prop="fileGroupCode"
-          :label="t('arrivalGroupList.colGroupCode')"
-          min-width="180"
+    <div :class="embedded ? 'arrival-group-embedded__table' : 'workspace-card'">
+      <div :class="embedded ? 'arrival-group-embedded__body' : 'workspace-card__body'">
+        <ProTable
+          :data="rows"
+          :loading="tableBlocking"
+          :total="total"
+          column-config-id="arrival-groups"
+          :column-defs="columnDefs"
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          @change="slicePage"
+          :error="loadError"
+          :on-retry="load"
+          :has-active-filters="!!kwApplied.trim()"
+          @reset="onReset"
         >
-          <template #default="{ row }">
-            <CopyableText v-if="row.fileGroupCode" :text="row.fileGroupCode" />
+          <template #query>
+            <ListPageQueryBar
+              :filter-busy="queryActionBusy"
+              :refresh-busy="loading"
+              :disabled="loading"
+              @search="onSearch"
+              @reset="onReset"
+              @refresh="() => runRefresh(load)"
+            >
+              <el-form-item :label="t('arrivalGroupList.groupCodeLabel')">
+                <el-input
+                  class="query-w-260"
+                  v-model="kwDraft"
+                  clearable
+                  :placeholder="t('arrivalGroupList.groupCodePlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('arrivalGroupList.stateLabel')">
+                <el-input
+                  class="query-w-160"
+                  v-model="stateDraft"
+                  clearable
+                  :placeholder="t('arrivalGroupList.statePlaceholder')"
+                />
+              </el-form-item>
+            </ListPageQueryBar>
           </template>
-        </el-table-column>
-        <el-table-column prop="arrivalState" :label="t('arrivalGroupList.colState')" width="180">
-          <template #default="{ row }">
-            <StatusTag :value="String(row.arrivalState ?? '')" category="arrival" />
+          <template #default="{ isColVisible }">
+            <el-table-column
+              prop="fileGroupCode"
+              :label="t('arrivalGroupList.colGroupCode')"
+              min-width="148"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.fileGroupCode" :text="row.fileGroupCode" />
+              </template>
+            </el-table-column>
+            <el-table-column
+              prop="arrivalState"
+              :label="t('arrivalGroupList.colState')"
+              width="102"
+              align="center"
+            >
+              <template #default="{ row }">
+                <StatusTag :value="String(row.arrivalState ?? '')" category="arrival" />
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('waitFileGroupMode')"
+              prop="waitFileGroupMode"
+              :label="t('arrivalGroupList.colWaitMode')"
+              width="96"
+              align="center"
+            />
+            <el-table-column
+              v-if="isColVisible('requiredFileSet')"
+              prop="requiredFileSet"
+              :label="t('arrivalGroupList.colRequired')"
+              min-width="156"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.requiredFileSet" :text="row.requiredFileSet" />
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-if="isColVisible('arrivalTimeoutAction')"
+              prop="arrivalTimeoutAction"
+              :label="t('arrivalGroupList.colTimeoutAction')"
+              width="98"
+              align="center"
+            />
+            <el-table-column
+              v-if="isColVisible('arrivedCount')"
+              prop="arrivedCount"
+              :label="t('arrivalGroupList.colArrived')"
+              width="74"
+              align="right"
+            />
+            <el-table-column
+              v-if="isColVisible('waitingCount')"
+              prop="waitingCount"
+              :label="t('arrivalGroupList.colWaiting')"
+              width="66"
+              align="right"
+            />
+            <el-table-column
+              v-if="isColVisible('timeoutCount')"
+              prop="timeoutCount"
+              :label="t('arrivalGroupList.colTimeout')"
+              width="60"
+              align="right"
+            />
+            <el-table-column
+              v-if="isColVisible('triggeredCount')"
+              prop="triggeredCount"
+              :label="t('arrivalGroupList.colTriggered')"
+              width="66"
+              align="right"
+            />
+            <DatetimeColumn
+              v-if="isColVisible('expectedArrivalTime')"
+              prop="expectedArrivalTime"
+              :label="t('arrivalGroupList.colExpected')"
+              width="148"
+            />
+            <DatetimeColumn
+              v-if="isColVisible('latestTolerableTime')"
+              prop="latestTolerableTime"
+              :label="t('arrivalGroupList.colTolerable')"
+              width="148"
+            />
+            <DatetimeColumn
+              v-if="isColVisible('lastUpdatedAt')"
+              prop="lastUpdatedAt"
+              :label="t('arrivalGroupList.colUpdated')"
+              width="148"
+            />
+            <el-table-column
+              v-if="canMutateConfig"
+              :label="t('arrivalGroupList.colActions')"
+              width="102"
+              align="center"
+              fixed="right"
+            >
+              <template #default="{ row }">
+                <div class="table-actions">
+                  <el-button
+                    size="small"
+                    plain
+                    type="primary"
+                    :icon="CircleCheck"
+                    @click="confirm(row as ConsoleFileArrivalGroupResponse)"
+                  >
+                    {{ t('arrivalGroupList.actionConfirm') }}
+                  </el-button>
+                </div>
+              </template>
+            </el-table-column>
           </template>
-        </el-table-column>
-        <el-table-column
-          prop="waitFileGroupMode"
-          :label="t('arrivalGroupList.colWaitMode')"
-          width="110"
-        />
-        <el-table-column
-          prop="requiredFileSet"
-          :label="t('arrivalGroupList.colRequired')"
-          min-width="160"
-        >
-          <template #default="{ row }">
-            <CopyableText v-if="row.requiredFileSet" :text="row.requiredFileSet" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="arrivalTimeoutAction"
-          :label="t('arrivalGroupList.colTimeoutAction')"
-          width="110"
-        />
-        <el-table-column
-          prop="arrivedCount"
-          :label="t('arrivalGroupList.colArrived')"
-          width="120"
-          align="right"
-        />
-        <el-table-column
-          prop="waitingCount"
-          :label="t('arrivalGroupList.colWaiting')"
-          width="80"
-          align="right"
-        />
-        <el-table-column
-          prop="timeoutCount"
-          :label="t('arrivalGroupList.colTimeout')"
-          width="70"
-          align="right"
-        />
-        <el-table-column
-          prop="triggeredCount"
-          :label="t('arrivalGroupList.colTriggered')"
-          width="80"
-          align="right"
-        />
-        <DatetimeColumn
-          prop="expectedArrivalTime"
-          :label="t('arrivalGroupList.colExpected')"
-          width="160"
-        />
-        <DatetimeColumn
-          prop="latestTolerableTime"
-          :label="t('arrivalGroupList.colTolerable')"
-          width="160"
-        />
-        <DatetimeColumn
-          prop="lastUpdatedAt"
-          :label="t('arrivalGroupList.colUpdated')"
-          width="160"
-        />
-        <el-table-column
-          v-if="canMutateConfig"
-          :label="t('arrivalGroupList.colActions')"
-          width="130"
-          fixed="right"
-        >
-          <template #default="{ row }">
-            <div class="table-actions">
-              <el-button
-                size="small"
-                plain
-                type="primary"
-                :icon="CircleCheck"
-                @click="confirm(row as ConsoleFileArrivalGroupResponse)"
-              >
-                {{ t('arrivalGroupList.actionConfirm') }}
-              </el-button>
-            </div>
-          </template>
-        </el-table-column>
-      </ProTable>
-    </SectionCard>
-  </PageContainer>
+        </ProTable>
+      </div>
+    </div>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -180,6 +202,22 @@
   import { ElMessageBox } from 'element-plus'
 
   const { t, te } = useI18n({ useScope: 'global' })
+  const columnDefs = computed(() => [
+    { key: 'waitFileGroupMode', label: t('arrivalGroupList.colWaitMode'), defaultHidden: true },
+    { key: 'requiredFileSet', label: t('arrivalGroupList.colRequired') },
+    {
+      key: 'arrivalTimeoutAction',
+      label: t('arrivalGroupList.colTimeoutAction'),
+      defaultHidden: true,
+    },
+    { key: 'arrivedCount', label: t('arrivalGroupList.colArrived') },
+    { key: 'waitingCount', label: t('arrivalGroupList.colWaiting') },
+    { key: 'timeoutCount', label: t('arrivalGroupList.colTimeout') },
+    { key: 'triggeredCount', label: t('arrivalGroupList.colTriggered') },
+    { key: 'expectedArrivalTime', label: t('arrivalGroupList.colExpected') },
+    { key: 'latestTolerableTime', label: t('arrivalGroupList.colTolerable'), defaultHidden: true },
+    { key: 'lastUpdatedAt', label: t('arrivalGroupList.colUpdated'), defaultHidden: true },
+  ])
   import { toPageResult } from '@/api/adapters'
   import { fileApi } from '@/api/file'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
@@ -188,14 +226,15 @@
   import { usePermission } from '@/composables/usePermission'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
-  import SectionCard from '@/components/common/SectionCard.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import MetricCard from '@/components/common/MetricCard.vue'
   import type { ConsoleFileArrivalGroupResponse } from '@/types/console-api'
   import { summarizeArrivalGroups } from './arrivalGroupPresentation'
+
+  withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+  const emit = defineEmits<{ changed: [] }>()
 
   const tenant = useTenantStore()
   const { canMutateConfig } = usePermission()
@@ -300,6 +339,7 @@
       )
       await fileApi.confirmArrival(row.fileGroupCode, tenant.tenantId)
       await load()
+      emit('changed')
     } catch {
       /* cancel */
     }
@@ -309,11 +349,29 @@
 </script>
 
 <style scoped>
+  .arrival-group-embedded {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  .arrival-group-embedded .arrival-summary {
+    gap: var(--space-sm);
+    margin-bottom: var(--space-md);
+  }
+
+  .arrival-group-embedded__table,
+  .arrival-group-embedded__body {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
   .arrival-summary {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-md);
-    margin-bottom: var(--page-block-gap);
+    gap: clamp(8px, 1vw, 12px);
+    margin-bottom: clamp(8px, 1dvh, 14px);
   }
 
   @media (max-width: 1080px) {

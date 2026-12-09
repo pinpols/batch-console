@@ -41,6 +41,9 @@
             class="console-table"
             :aria-label="t('atomicRuntime.title')"
           >
+            <template #empty>
+              <EmptyState :description="t('common.noData')" :image-size="64" />
+            </template>
             <el-table-column :label="t('atomicRuntime.executor')" min-width="140"
               ><template #default="{ row }">{{
                 executorLabel(row?.executor)
@@ -90,6 +93,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { atomicRuntimeRows, type RuntimeDetail } from '../atomicRuntimeModel'
   import SectionCard from '@/components/common/SectionCard.vue'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import DataState from '@/components/common/DataState.vue'
   import DatetimeText from '@/components/common/DatetimeText.vue'
   const { t } = useI18n()
@@ -99,7 +103,9 @@
       : t('atomicRuntime.unknown')
   }
   const { hasPermission } = usePermission()
-  const canRead = computed(() => hasPermission(AUTHORITY_ROLES.ADMIN) || hasPermission(AUTHORITY_ROLES.TENANT_ADMIN))
+  const canRead = computed(
+    () => hasPermission(AUTHORITY_ROLES.ADMIN) || hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
+  )
   const loading = ref(false)
   const loadError = ref(false)
   const runtime = ref<AtomicRuntimeStatus | null>(null)
@@ -157,30 +163,32 @@
 
 <style scoped>
   .atomic-runtime__scope {
-    margin: 0 0 10px;
+    margin: 0 0 6px;
     color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
   }
 
   .atomic-runtime__meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 24px;
-    margin-bottom: 12px;
+    gap: 2px 18px;
+    margin-bottom: 6px;
     color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
   }
 
   .atomic-runtime__gates {
-    display: grid;
-    gap: 2px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
     margin: 0;
     padding: 0;
     list-style: none;
+    font-size: var(--font-size-xs);
   }
 
   .atomic-runtime__gate-key {
-    margin-right: 8px;
+    margin-right: 4px;
     color: var(--color-text-secondary);
   }
 </style>

@@ -165,6 +165,25 @@ describe('作业详情上下文', () => {
       query: { exactJobCode: 'JOB_A', range: 'all' },
     })
   })
+  it('点击编辑在详情页原地打开抽屉，保存后自动刷新详情而非跳回列表页', async () => {
+    const wrapper = render()
+    await flushPromises()
+    mocks.getDefinition.mockClear()
+
+    const drawer = wrapper.findComponent({ name: 'JobDefinitionEditDrawer' })
+    expect(drawer.exists()).toBe(true)
+    expect(drawer.props('visible')).toBe(false)
+
+    await button(wrapper, 'common.edit').trigger('click')
+    expect(mocks.push).not.toHaveBeenCalled()
+    expect(drawer.props('visible')).toBe(true)
+    expect(drawer.props('job')).toEqual(expect.objectContaining({ id: 7, jobCode: 'JOB_A' }))
+
+    drawer.vm.$emit('saved')
+    await flushPromises()
+    expect(mocks.getDefinition).toHaveBeenCalledWith(7, 'tenant-a')
+  })
+
   it('当前租户不一致时禁止编辑和查看运行详情', async () => {
     const wrapper = render()
     await flushPromises()

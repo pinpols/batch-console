@@ -2,20 +2,46 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
-import { ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import zhCN from '@/locales/zh-CN'
+import { summarizeAttention, type OpsTab } from './attention'
 import OpsSummary from './OpsSummary.vue'
 
 const tenantState = vi.hoisted(() => ({ tenantId: 'tenant-a' as string | null }))
-const tabState = vi.hoisted(() => ({ tab: 'kpis' }))
-const summaryState = vi.hoisted(() => ({ value: {} as Record<string, number> }))
+const tabState = vi.hoisted(() => ({ tab: 'daily' as OpsTab }))
+const summaryState = vi.hoisted(() => ({
+  value: {
+    runningJobs: 0,
+    failedJobs: 0,
+    slaBreaches: 0,
+    onlineWorkers: 0,
+    drainingWorkers: 0,
+    offlineWorkers: 0,
+    openAlerts: 0,
+    criticalAlerts: 0,
+    outboxRetryBacklog: 0,
+    outboxDeliveryFailures: 0,
+    pendingApprovals: 0,
+  } as Record<string, number>,
+}))
+const onboardingState = vi.hoisted(() => ({
+  loaded: true,
+  activated: false,
+  completedCount: 1,
+  totalCount: 5,
+  hasBlockedStep: false,
+  drawerOpen: false,
+}))
 const refreshSpies = vi.hoisted(() => ({
   daily: vi.fn(),
   onboarding: vi.fn(),
   summary: vi.fn(),
   timetable: vi.fn(),
+  extra: vi.fn(),
   failedJobs: vi.fn(),
   go: vi.fn(),
+  selectTab: vi.fn(),
+  clearOnboardingQuery: vi.fn(),
 }))
 vi.mock('@/stores/tenant', () => ({
   useTenantStore: () => ({
@@ -35,65 +61,146 @@ vi.mock('@/composables/useDailyProgress', () => ({
   }),
 }))
 vi.mock('@/composables/useOnboardingChecklist', () => ({
-  useOnboardingChecklist: () => ({
-    role: ref('ROLE_ADMIN'),
-    evidence: ref({ failedSources: [] }),
-    checklist: ref({ activated: false, completedCount: 1, totalCount: 5, steps: [] }),
-    loading: ref(false),
-    collapsed: ref(false),
-    progressPercentage: ref(20),
-    load: refreshSpies.onboarding,
-    setCollapsed: vi.fn(),
-    trackStepAction: vi.fn(),
-  }),
+  useOnboardingChecklist: () => {
+    const checklist = ref({
+      activated: onboardingState.activated,
+      completedCount: onboardingState.completedCount,
+      totalCount: onboardingState.totalCount,
+      steps: onboardingState.hasBlockedStep
+        ? [{ id: 'configuration-readiness', status: 'blocked', route: '/config/tenant-package' }]
+        : [],
+    })
+    const loaded = ref(onboardingState.loaded)
+    const remainingCount = computed(() =>
+      Math.max(0, checklist.value.totalCount - checklist.value.completedCount),
+    )
+    const hasBlockedStep = computed(() => onboardingState.hasBlockedStep)
+    const hasPendingWork = computed(
+      () => loaded.value && !checklist.value.activated && remainingCount.value > 0,
+    )
+    return {
+      role: ref('ROLE_ADMIN'),
+      evidence: ref({ failedSources: [] }),
+      checklist,
+      loading: ref(false),
+      loaded,
+      remainingCount,
+      hasBlockedStep,
+      hasPendingWork,
+      collapsed: ref(false),
+      progressPercentage: computed(() =>
+        checklist.value.totalCount === 0
+          ? 0
+          : Math.round((checklist.value.completedCount / checklist.value.totalCount) * 100),
+      ),
+      load: refreshSpies.onboarding,
+      setCollapsed: vi.fn(),
+      trackStepAction: vi.fn(),
+    }
+  },
 }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('./composables/useOpsSummary', () => ({
-  useOpsSummary: () => ({
-    loading: ref(false),
-    summary: ref(summaryState.value),
-    opsTab: ref(tabState.tab),
-    rangeKey: ref('7d'),
-    chartsLoading: ref(false),
-    chartTheme: ref('console-light'),
-    jobsTrendOption: ref({}),
-    alertsTrendOption: ref({}),
-    slaTrendOption: ref({}),
-    failRateTrendOption: ref({}),
-    triggerTypeTopNOption: ref({}),
-    workerLoadTopNOption: ref({}),
-    jobStatusOption: ref({}),
-    workerStatusOption: ref({}),
-    alertSeverityOption: ref({}),
-    outboxHealthOption: ref({}),
-    slaGaugeOption: ref({}),
-    extraLoading: ref(false),
-    slaReport: ref(null),
-    tenantUsage: ref(null),
-    slaReportError: ref(null),
-    tenantUsageError: ref(null),
-    load: refreshSpies.summary,
-    loadCharts: vi.fn(),
-    loadExtraPanels: vi.fn(),
-    go: refreshSpies.go,
-    goFailedJobs: refreshSpies.failedJobs,
-  }),
+  useOpsSummary: () => {
+    const opsTab = ref<OpsTab>(tabState.tab)
+    const onboardingDrawerOpen = ref(onboardingState.drawerOpen)
+    const summary = ref(summaryState.value)
+    return {
+      loading: ref(false),
+      summary,
+      opsTab,
+      onboardingDrawerOpen,
+      attentionBadge: computed(() => summarizeAttention(summary.value as never)),
+      rangeKey: ref('7d'),
+      chartsLoading: ref(false),
+      chartTheme: ref('console-light'),
+      jobsTrendOption: ref({}),
+      alertsTrendOption: ref({}),
+      slaTrendOption: ref({}),
+      failRateTrendOption: ref({}),
+      triggerTypeTopNOption: ref({}),
+      workerLoadTopNOption: ref({}),
+      jobStatusOption: ref({}),
+      workerStatusOption: ref({}),
+      alertSeverityOption: ref({}),
+      outboxHealthOption: ref({}),
+      slaGaugeOption: ref({}),
+      extraLoading: ref(false),
+      slaReport: ref(null),
+      tenantUsage: ref(null),
+      slaReportError: ref(null),
+      tenantUsageError: ref(null),
+      load: refreshSpies.summary,
+      loadCharts: vi.fn(),
+      loadExtraPanels: refreshSpies.extra,
+      selectTab: (next: OpsTab) => {
+        opsTab.value = next
+        refreshSpies.selectTab(next)
+      },
+      openOnboardingDrawer: () => {
+        onboardingDrawerOpen.value = true
+      },
+      closeOnboardingDrawer: () => {
+        onboardingDrawerOpen.value = false
+        refreshSpies.clearOnboardingQuery()
+      },
+      clearOnboardingQuery: refreshSpies.clearOnboardingQuery,
+      go: refreshSpies.go,
+      goFailedJobs: refreshSpies.failedJobs,
+    }
+  },
 }))
 
 enableAutoUnmount(afterEach)
 afterEach(() => {
   tenantState.tenantId = 'tenant-a'
-  tabState.tab = 'kpis'
-  summaryState.value = {}
+  tabState.tab = 'daily'
+  onboardingState.loaded = true
+  onboardingState.activated = false
+  onboardingState.completedCount = 1
+  onboardingState.totalCount = 5
+  onboardingState.hasBlockedStep = false
+  onboardingState.drawerOpen = false
+  summaryState.value = {
+    runningJobs: 0,
+    failedJobs: 0,
+    slaBreaches: 0,
+    onlineWorkers: 0,
+    drainingWorkers: 0,
+    offlineWorkers: 0,
+    openAlerts: 0,
+    criticalAlerts: 0,
+    outboxRetryBacklog: 0,
+    outboxDeliveryFailures: 0,
+    pendingApprovals: 0,
+  }
   vi.clearAllMocks()
 })
 
 const slotStub = { template: '<div><slot /></div>' }
+const elTabsStub = {
+  props: ['modelValue'],
+  emits: ['update:modelValue'],
+  template: '<div class="el-tabs-stub"><slot /></div>',
+}
+const elTabPaneStub = {
+  props: ['label', 'name'],
+  template:
+    '<div class="el-tab-pane-stub" :data-name="name"><slot name="label">{{ label }}</slot></div>',
+}
+const elDrawerStub = {
+  props: ['modelValue'],
+  emits: ['update:modelValue', 'closed'],
+  template:
+    '<div v-if="modelValue" class="el-drawer-stub"><div class="el-drawer-stub__hd"><slot name="header" /></div><div class="el-drawer-stub__body"><slot /></div></div>',
+}
 const timetableStub = {
+  props: ['bizDate'],
+  emits: ['update:bizDate'],
   setup(_: unknown, { expose }: { expose: (exposed: Record<string, unknown>) => void }) {
     expose({ refresh: refreshSpies.timetable, loading: false })
   },
-  template: '<div class="timetable-stub" />',
+  template: '<div class="timetable-stub" :data-biz-date="bizDate" />',
 }
 
 function mountHome() {
@@ -103,9 +210,7 @@ function mountHome() {
       stubs: {
         RelatedPageLinks: true,
         PageContainer: slotStub,
-        PageHeader: { template: '<div><slot name="actions" /><slot /></div>' },
         PrintButton: true,
-        OpsMetricGrid: true,
         BusinessDayTimetable: timetableStub,
         DocsDrawer: true,
         LiveStatusBadge: true,
@@ -115,104 +220,171 @@ function mountHome() {
             '<div class="el-card"><div v-if="$slots.header" class="el-card__header"><slot name="header" /></div><div class="el-card__body"><slot /></div></div>',
         },
         ElButton: { template: '<button><slot /></button>' },
+        ElTooltip: slotStub,
+        ElDrawer: elDrawerStub,
         ElDatePicker: true,
         ElAlert: true,
         ElProgress: true,
         ElTag: true,
+        ElSkeleton: true,
         ElIcon: slotStub,
-        ElTabs: slotStub,
-        ElTabPane: true,
+        ElTabs: elTabsStub,
+        ElTabPane: elTabPaneStub,
       },
     },
   })
 }
 
-describe('首页今日进度与快速开始页签', () => {
-  it('默认卡片指标页签下不渲染今日进度与快速开始', () => {
+describe('首页收敛 5 页签结构与角标提示', () => {
+  it('页签栏位于顶栏左侧且只保留 5 个运维视图，切到趋势时不常驻时刻轨道与待办', () => {
+    tabState.tab = 'trend'
     const wrapper = mountHome()
-    const panels = wrapper.get('.ops-panels')
-    expect(panels.text()).not.toContain('租户今日计划与执行')
-    expect(panels.find('[data-onboarding="onboarding-center"]').exists()).toBe(false)
+    expect(wrapper.find('.workspace-card__bar-left .ops-tabs').exists()).toBe(true)
+    const tabNames = wrapper
+      .findAll('.el-tab-pane-stub')
+      .map((node) => node.attributes('data-name'))
+    expect(tabNames).toEqual(['daily', 'attention', 'trend', 'dist', 'extra'])
+    expect(wrapper.find('.timetable-stub').exists()).toBe(false)
+    expect(wrapper.find('.ops-board').exists()).toBe(false)
   })
 
-  it('今日进度页签只渲染租户今日计划与执行卡片', () => {
+  it('我的待办页签展示异常圆点提示与严重度样式，全 0 时隐藏圆点', () => {
+    summaryState.value = { ...summaryState.value, failedJobs: 7, openAlerts: 2198 }
+    const dangerWrapper = mountHome()
+    const dangerDot = dangerWrapper.get('[data-name="attention"] .pill-tab-dot')
+    expect(dangerDot.classes()).toContain('pill-tab-dot--danger')
+    dangerWrapper.unmount()
+
+    summaryState.value = { ...summaryState.value, failedJobs: 0, openAlerts: 120 }
+    const warningWrapper = mountHome()
+    const warningDot = warningWrapper.get('[data-name="attention"] .pill-tab-dot')
+    expect(warningDot.classes()).toContain('pill-tab-dot--warning')
+    warningWrapper.unmount()
+
+    summaryState.value = { ...summaryState.value, failedJobs: 0, openAlerts: 0 }
+    const quietWrapper = mountHome()
+    expect(quietWrapper.find('[data-name="attention"] .pill-tab-dot').exists()).toBe(false)
+    quietWrapper.unmount()
+  })
+
+  it('今日运行页签拆分为计划进度与时刻轨道两个子页签，且共享业务日期', async () => {
     tabState.tab = 'daily'
     const wrapper = mountHome()
     const panels = wrapper.get('.ops-panels')
-    expect(panels.get('.el-card__header').text()).toContain('租户今日计划与执行')
-    expect(panels.find('[data-onboarding="onboarding-center"]').exists()).toBe(false)
+    const subTabs = panels.findAll('.ops-daily-subtabs .el-tab-pane-stub')
+    expect(subTabs.map((node) => node.attributes('data-name'))).toEqual(['progress', 'timetable'])
+    expect(panels.find('.timetable-stub').exists()).toBe(false)
+    expect(panels.find('.daily-progress-card').exists()).toBe(true)
+    expect(panels.find('.el-card__header').exists()).toBe(false)
+    await nextTick()
+    expect(panels.find('.ops-daily-subbar__date .ops-daily-subbar__live').exists()).toBe(true)
+
+    await panels.findComponent(elTabsStub).vm.$emit('update:modelValue', 'timetable')
+    expect(panels.find('.timetable-stub').exists()).toBe(true)
+    expect(panels.find('.ops-daily-subbar__date .ops-daily-subbar__live').exists()).toBe(false)
+    expect(panels.get('.ops-daily-panel').find('.el-card__header').exists()).toBe(false)
+
+    await panels.findComponent(timetableStub).vm.$emit('update:bizDate', '2026-12-09')
+    expect(panels.get('.timetable-stub').attributes('data-biz-date')).toBe('2026-12-09')
   })
 
-  it('快速开始页签只渲染引导中心卡片', () => {
-    tabState.tab = 'onboarding'
+  it('快速开始存在未完成项时在顶栏右侧展示带剩余数角标的图标，点击展开抽屉，全部完成后隐藏图标', async () => {
+    onboardingState.completedCount = 2
+    onboardingState.totalCount = 5
+    onboardingState.hasBlockedStep = true
     const wrapper = mountHome()
-    const panels = wrapper.get('.ops-panels')
-    const onboarding = panels.get('[data-onboarding="onboarding-center"]')
-    expect(onboarding.get('h2').text()).toBe('首条链路')
-    expect(panels.text()).not.toContain('租户今日计划与执行')
-  })
 
-  it('无租户时今日进度不渲染', () => {
-    tabState.tab = 'daily'
-    tenantState.tenantId = null
-    const wrapper = mountHome()
-    expect(wrapper.get('.ops-panels').text()).not.toContain('租户今日计划与执行')
-  })
+    const trigger = wrapper.get('.ops-onboarding-trigger')
+    expect(trigger.classes()).toContain('is-blocked')
+    expect(trigger.get('.ops-onboarding-trigger__badge').text()).toBe('3')
+    expect(wrapper.find('.el-drawer-stub').exists()).toBe(false)
 
-  it('顶部刷新按钮在今日进度页签只刷新进度', async () => {
-    tabState.tab = 'daily'
-    const wrapper = mountHome()
-    const topRefresh = wrapper.findAll('button').find((button) => button.text() === '刷新')
-    await topRefresh!.trigger('click')
-    expect(refreshSpies.daily).toHaveBeenCalledTimes(1)
-    expect(refreshSpies.summary).not.toHaveBeenCalled()
-  })
-
-  it('顶部刷新按钮在快速开始页签只重载引导', async () => {
-    tabState.tab = 'onboarding'
-    const wrapper = mountHome()
-    const topRefresh = wrapper.findAll('button').find((button) => button.text() === '刷新')
-    await topRefresh!.trigger('click')
+    await trigger.trigger('click')
+    const drawer = wrapper.get('.el-drawer-stub')
+    expect(drawer.get('[data-onboarding="onboarding-center"] h2').text()).toBe('首条链路')
+    await drawer.get('.ops-onboarding-drawer__refresh').trigger('click')
     expect(refreshSpies.onboarding).toHaveBeenCalledTimes(1)
-    expect(refreshSpies.summary).not.toHaveBeenCalled()
-  })
-})
+    wrapper.unmount()
 
-describe('首页业务日时刻轨道与待处理清单', () => {
-  it('选定租户时在页签区之前显示时刻轨道和待处理清单', () => {
-    const wrapper = mountHome()
-    expect(wrapper.find('.timetable-stub').exists()).toBe(true)
-    expect(wrapper.text()).toContain('需要你处理')
-    expect(wrapper.text()).toContain('没有需要处理的事项')
+    onboardingState.activated = true
+    onboardingState.completedCount = 5
+    onboardingState.totalCount = 5
+    onboardingState.hasBlockedStep = false
+    const completedWrapper = mountHome()
+    expect(completedWrapper.find('.ops-onboarding-trigger').exists()).toBe(false)
+    completedWrapper.unmount()
   })
 
-  it('无租户时不显示时刻轨道和待处理清单', () => {
+  it('无租户时今日运行不渲染时刻轨道与计划进度', () => {
+    tabState.tab = 'daily'
     tenantState.tenantId = null
     const wrapper = mountHome()
     expect(wrapper.find('.timetable-stub').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('需要你处理')
+    expect(wrapper.get('.ops-panels').text()).not.toContain('租户今日计划与执行')
+  })
+})
+
+describe('首页我的待办双层看板与顶部刷新分发', () => {
+  it('待办事项与运行状态严格互补覆盖 11 项，点击待办与基线卡片分别跳转', async () => {
+    tabState.tab = 'attention'
+    summaryState.value = {
+      ...summaryState.value,
+      failedJobs: 2,
+      pendingApprovals: 1,
+      runningJobs: 4,
+      onlineWorkers: 6,
+    }
+    const wrapper = mountHome()
+    const attentionItems = wrapper.findAll('.attention__item')
+    const baselineItems = wrapper.findAll('.baseline__item')
+    expect(attentionItems).toHaveLength(2)
+    expect(baselineItems).toHaveLength(9)
+    expect(attentionItems.map((item) => item.get('.attention__title').text())).toEqual([
+      '作业运行失败',
+      '待审批',
+    ])
+
+    await attentionItems[0].trigger('click')
+    expect(refreshSpies.failedJobs).toHaveBeenCalledTimes(1)
+    await attentionItems[1].trigger('click')
+    expect(refreshSpies.go).toHaveBeenCalledWith('/approvals?status=PENDING')
+    await baselineItems[0].trigger('click')
+    expect(refreshSpies.go).toHaveBeenCalledWith('/monitor/job-instances?status=RUNNING&range=all')
   })
 
-  it('顶部刷新同时刷新时刻轨道，页签分发不变', async () => {
+  it('全部为 0 时展示清空状态并平铺 11 项安静基线卡片', () => {
+    tabState.tab = 'attention'
+    const wrapper = mountHome()
+    expect(wrapper.text()).toContain('当前暂无待办')
+    expect(wrapper.findAll('.attention__item')).toHaveLength(0)
+    expect(wrapper.findAll('.baseline__item')).toHaveLength(11)
+    expect(wrapper.findAll('.baseline__dot.is-idle')).toHaveLength(11)
+  })
+
+  it('顶部刷新在今日运行页签按当前子页签分发刷新并同步刷新待办汇总', async () => {
     tabState.tab = 'daily'
     const wrapper = mountHome()
     const topRefresh = wrapper.findAll('button').find((button) => button.text() === '刷新')
     await topRefresh!.trigger('click')
-    expect(refreshSpies.timetable).toHaveBeenCalledTimes(1)
     expect(refreshSpies.daily).toHaveBeenCalledTimes(1)
+    expect(refreshSpies.timetable).not.toHaveBeenCalled()
+    expect(refreshSpies.summary).toHaveBeenCalledTimes(1)
+
+    await wrapper
+      .get('.ops-panels')
+      .findComponent(elTabsStub)
+      .vm.$emit('update:modelValue', 'timetable')
+    await topRefresh!.trigger('click')
+    expect(refreshSpies.timetable).toHaveBeenCalledTimes(1)
+    expect(refreshSpies.summary).toHaveBeenCalledTimes(2)
   })
 
-  it('待处理项按影响排序，点击失败运行与路由项分别跳转', async () => {
-    summaryState.value = { failedJobs: 2, pendingApprovals: 1 }
+  it('顶部刷新在我的待办页签刷新汇总', async () => {
+    tabState.tab = 'attention'
     const wrapper = mountHome()
-    const items = wrapper.findAll('.attention__item')
-    expect(items.map((item) => item.text())).toEqual([
-      '2 个作业运行失败查看失败运行',
-      '1 项待审批去审批',
-    ])
-    await items[0].trigger('click')
-    expect(refreshSpies.failedJobs).toHaveBeenCalledTimes(1)
-    await items[1].trigger('click')
-    expect(refreshSpies.go).toHaveBeenCalledWith('/approvals?status=PENDING')
+    const topRefresh = wrapper.findAll('button').find((button) => button.text() === '刷新')
+    await topRefresh!.trigger('click')
+    expect(refreshSpies.summary).toHaveBeenCalledTimes(1)
+    expect(refreshSpies.timetable).not.toHaveBeenCalled()
   })
 })

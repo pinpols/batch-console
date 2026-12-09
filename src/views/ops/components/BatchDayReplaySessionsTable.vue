@@ -1,10 +1,13 @@
 <template>
   <el-table
-    class="replay-sessions-table"
+    class="console-table replay-sessions-table"
     :data="props.sessions"
     v-loading="props.loading"
     :empty-text="t('batchDayReplay.noSessions')"
     row-key="id"
+    stripe
+    border
+    size="small"
     @row-click="emit('open-detail', $event as BatchDayReplaySession)"
     table-layout="fixed"
   >
@@ -30,9 +33,9 @@
         </template>
       </EmptyState>
     </template>
-    <el-table-column :label="t('batchDayReplay.colId')" prop="id" width="80" />
-    <el-table-column :label="t('batchDayReplay.colBizDate')" prop="bizDate" width="120" />
-    <el-table-column :label="t('batchDayReplay.colMode')" width="110">
+    <el-table-column :label="t('batchDayReplay.colId')" prop="id" width="64" />
+    <el-table-column :label="t('batchDayReplay.colBizDate')" prop="bizDate" width="102" />
+    <el-table-column :label="t('batchDayReplay.colMode')" width="92">
       <template #default="{ row }">
         <el-tag size="small" :type="row.executionMode === 'DRY_RUN' ? 'warning' : 'info'">
           {{
@@ -43,14 +46,14 @@
         </el-tag>
       </template>
     </el-table-column>
-    <el-table-column :label="t('batchDayReplay.colScope')" width="160">
+    <el-table-column :label="t('batchDayReplay.colScope')" width="132">
       <template #default="{ row }">
         <el-tag size="small" :type="props.scopeTagType(row.scope)" effect="plain">
           {{ props.scopeLabel(row.scope) }}
         </el-tag>
       </template>
     </el-table-column>
-    <el-table-column :label="t('batchDayReplay.colStatus')" width="160">
+    <el-table-column :label="t('batchDayReplay.colStatus')" width="124">
       <template #default="{ row }">
         <el-tag :type="props.statusTagType(row.status)">{{
           te(`batchDayReplay.statusLabels.${row.status}`)
@@ -59,7 +62,7 @@
         }}</el-tag>
       </template>
     </el-table-column>
-    <el-table-column :label="t('batchDayReplay.colProgress')" width="200">
+    <el-table-column :label="t('batchDayReplay.colProgress')" min-width="160">
       <template #default="{ row }">
         <el-progress
           :percentage="props.progressPct(row as BatchDayReplaySession)"
@@ -68,13 +71,13 @@
         <span class="cell-mute"> {{ row.succeededCount ?? 0 }} / {{ row.totalCount ?? 0 }} </span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('batchDayReplay.colRequestedBy')" prop="requestedBy">
+    <el-table-column :label="t('batchDayReplay.colRequestedBy')" prop="requestedBy" width="108">
       <template #default="{ row }">
         <CopyableText v-if="row.requestedBy" :text="row.requestedBy" @click.stop />
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <DatetimeColumn :label="t('batchDayReplay.colCreatedAt')" prop="createdAt" width="180" />
+    <DatetimeColumn :label="t('batchDayReplay.colCreatedAt')" prop="createdAt" width="148" />
   </el-table>
 </template>
 

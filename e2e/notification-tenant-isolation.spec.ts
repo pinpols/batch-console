@@ -45,7 +45,7 @@ test('same-code notification channels remain isolated across tenant switch', asy
 
     await enterDemoApp(page)
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知与投递')
+    await expectPageTitle(page, '通知投递')
     await page.getByRole('combobox', { name: '切换租户' }).fill('tb')
     await page.getByRole('option', { name: /tb/ }).click()
 

@@ -20,7 +20,7 @@
       append-to-body
       direction="rtl"
       :modal="false"
-      :size="mobile ? '100%' : 'min(440px, 100vw)'"
+      :size="mobile ? '100%' : 'var(--drawer-w-sm)'"
       :title="t('aiPanel.title')"
       class="ai-assistant-drawer"
       @opened="input?.focus()"

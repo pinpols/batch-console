@@ -24,8 +24,7 @@ export default {
   confirmBody:
     '将原子创建 {count} 个账户，涉及 {tenants} 个租户，其中高权限账户 {privileged} 个。继续？',
   created: '已创建 {count} 个账户',
-  oneTimeWarning:
-    '初始密码只在此显示一次。请通过安全渠道交付；关闭后无法恢复，遗失时需由管理员重置。首次登录会提示改密，但目前不强制。',
+  oneTimeWarning: '初始密码仅展示一次，关闭后无法找回；请通过安全渠道交付，遗失后需由管理员重置。',
   closeWarning: '关闭弹窗会立即清除这些初始密码，请确认已经安全保存或交付。',
   closeConfirmTitle: '关闭并清除初始密码？',
   closeConfirmBody:

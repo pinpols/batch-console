@@ -75,7 +75,13 @@
           />
         </el-form-item>
       </FormSection>
-      <FormSection :title="t('queueConfig.sectionRouting')" :columns="2">
+      <FormSection
+        :title="t('queueConfig.sectionRouting')"
+        :columns="2"
+        collapsible
+        :default-open="false"
+        :summary="routingSummary"
+      >
         <el-form-item :label="t('queueConfig.fieldWorkerGroup')">
           <el-input v-model="queueForm.workerGroup" maxlength="128" />
         </el-form-item>
@@ -96,12 +102,13 @@
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
   import FormSection from '@/components/common/FormSection.vue'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import { useI18n } from 'vue-i18n'
   import MetaSelect from '@/components/common/MetaSelect.vue'
 
-  defineProps<{
+  const props = defineProps<{
     queueForm: {
       queueCode: string
       queueName: string
@@ -124,6 +131,12 @@
   const emit = defineEmits<{ save: [] }>()
   const { t } = useI18n({ useScope: 'global' })
   const INT32_MAX = 2147483647
+  const routingSummary = computed(() => {
+    const parts = [props.queueForm.workerGroup?.trim(), props.queueForm.resourceTag?.trim()].filter(
+      Boolean,
+    )
+    return parts.length > 0 ? parts.join(' · ') : t('jobConfigBasic.advancedDefaultHint')
+  })
 </script>
 
 <style scoped>

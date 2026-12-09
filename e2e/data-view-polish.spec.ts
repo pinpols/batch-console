@@ -174,7 +174,7 @@ test.describe('data-heavy pages use the intended primary views', () => {
 
   test('batch days defaults to calendar and keeps a detail table mode', async ({ page }) => {
     await page.goto('/scheduler/batch-days')
-    await expectPageTitle(page, '批次日与窗口')
+    await expectPageTitle(page, '批次日管理')
     await expect(page.getByText('日历视图', { exact: true })).toBeVisible()
     await expect(page.locator('.batch-calendar__grid')).toBeVisible()
     const dayCell = page.locator('.batch-calendar__day--has-data').first()

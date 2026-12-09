@@ -84,7 +84,7 @@
       <DatetimeColumn
         prop="createdAt"
         :label="t('filePipelineObservability.colTime')"
-        width="160"
+        width="174"
       />
     </ProTable>
   </div>

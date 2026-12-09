@@ -1,4 +1,5 @@
 <template>
+  <li v-if="divided" class="el-dropdown-menu__item--divided" role="separator" />
   <li class="el-dropdown-menu__item timezone-entry" @click.stop>
     <el-dropdown trigger="click" placement="left-start" @command="changeDisplayTimezone">
       <button
@@ -48,6 +49,7 @@
     writeDisplayTimezone,
   } from '@/constants/timezone'
 
+  defineProps<{ divided?: boolean }>()
   const { t } = useI18n({ useScope: 'global' })
   const currentTimezone = displayTimezone
   const timezoneOptions = computed(() => getDisplayTimezoneOptions(currentTimezone.value))
@@ -80,7 +82,7 @@
   .timezone-entry__hit {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 0;
     width: 100%;
     margin: 0;
     padding: 5px 16px;
@@ -99,6 +101,7 @@
 
   .timezone-entry__offset {
     flex: 0 0 auto;
+    margin-left: 12px;
     color: var(--color-text-tertiary);
     font-size: 12px;
   }

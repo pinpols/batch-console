@@ -114,7 +114,7 @@
       estimatedRowHeight: 48,
       defaultHeight: 480,
       showPager: true,
-      hidePagerWhenSinglePage: true,
+      hidePagerWhenSinglePage: false,
       pageSizes: () => [50, 100, 200, 500],
       skeletonRows: 8,
       error: undefined,
