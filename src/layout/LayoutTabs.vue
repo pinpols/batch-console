@@ -304,59 +304,46 @@
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
-    color: var(--color-text-secondary, #606266);
+    color: var(--color-text-secondary);
     font-size: 12px;
     cursor: default;
     white-space: nowrap;
-    box-shadow:
-      0 1px 2px rgb(15 23 42 / 5%),
-      0 2px 6px rgb(15 23 42 / 6%),
-      0 0 0 1px rgb(15 23 42 / 3%);
+    box-shadow: var(--shadow-card);
     transition:
-      background 0.15s,
-      border-color 0.15s,
-      color 0.15s,
-      box-shadow 0.18s ease;
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .page-tab:hover {
-    border-color: var(--el-color-primary-light-5);
-    color: var(--el-color-primary);
-    box-shadow:
-      0 2px 6px rgb(15 23 42 / 7%),
-      0 4px 12px rgb(22 119 255 / 12%),
-      0 0 0 1px rgb(22 119 255 / 10%);
+    border-color: var(--color-border);
+    color: var(--color-text-primary);
+    background: var(--color-bg-subtle);
+    box-shadow: var(--shadow-sm);
   }
 
   .page-tab--active {
-    border-color: var(--el-color-primary);
-    background: var(--el-color-primary-light-9);
-    color: var(--el-color-primary);
+    border-color: color-mix(in srgb, var(--color-primary) 38%, var(--color-border));
+    background: var(--color-primary-light-9);
+    color: var(--color-primary-text);
     font-weight: 600;
-    box-shadow:
-      0 2px 8px rgb(22 119 255 / 14%),
-      0 4px 16px rgb(22 119 255 / 10%),
-      0 0 0 1px rgb(22 119 255 / 18%);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
   }
 
-  :global(html.dark) .page-tab {
-    box-shadow:
-      0 2px 8px rgb(0 0 0 / 42%),
-      0 0 0 1px rgb(255 255 255 / 7%);
+  html.dark .page-tab {
+    box-shadow: var(--shadow-card);
   }
 
-  :global(html.dark) .page-tab:hover {
-    box-shadow:
-      0 2px 10px rgb(0 0 0 / 48%),
-      0 4px 14px rgb(22 119 255 / 18%),
-      0 0 0 1px rgb(22 119 255 / 22%);
+  html.dark .page-tab:hover {
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow-sm);
   }
 
-  :global(html.dark) .page-tab--active {
-    box-shadow:
-      0 2px 12px rgb(0 0 0 / 55%),
-      0 4px 18px rgb(22 119 255 / 22%),
-      0 0 0 1px rgb(22 119 255 / 28%);
+  html.dark .page-tab--active {
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card));
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--color-primary) 18%, transparent);
   }
 
   .page-tab__title {
@@ -379,20 +366,23 @@
     place-items: center;
     width: 18px;
     height: 18px;
-    border-radius: var(--radius-content);
+    border-radius: var(--radius-xs);
     font-size: 12px;
     color: var(--color-text-tertiary);
     cursor: pointer;
     outline: none;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .page-tab__kebab:hover {
-    background: rgb(0 0 0 / 8%);
-    color: var(--el-color-primary);
+    background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+    color: var(--color-primary-text);
   }
 
   .page-tab--active .page-tab__kebab {
-    color: var(--el-color-primary);
+    color: var(--color-primary-text);
   }
 
   .page-tab__close {
@@ -400,16 +390,18 @@
     place-items: center;
     width: 16px;
     height: 16px;
-    border-radius: var(--radius-content);
+    border-radius: var(--radius-xs);
     font-size: 13px;
     line-height: 1;
     color: var(--color-text-tertiary);
-    transition: background 0.12s;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .page-tab__close:hover {
-    background: rgb(0 0 0 / 8%);
-    color: var(--el-color-danger);
+    background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+    color: var(--color-danger-text);
   }
 
   .page-tab--overflow {
@@ -424,7 +416,7 @@
   }
 
   .page-tab--overflow.page-tab--active .page-tab__overflow-caret {
-    color: var(--el-color-primary);
+    color: var(--color-primary-text);
   }
 
   .page-tabs-overflow {

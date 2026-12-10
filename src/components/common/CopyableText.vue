@@ -292,7 +292,7 @@
 
   .copyable-text__inspect:hover,
   .copyable-text__inspect:focus-visible {
-    color: var(--el-color-primary);
+    color: var(--color-primary-text);
   }
 
   /* 表格内每行都常驻眼睛图标会形成噪点：桌面指针设备上仅在行悬停、自身获得焦点或浮层打开时显示，
@@ -332,7 +332,7 @@
     overflow-wrap: anywhere;
     word-break: break-word;
     white-space: pre-wrap;
-    max-height: 40vh;
+    max-height: 40dvh;
     padding-right: 1.75rem;
     overflow-y: auto;
     user-select: text;
@@ -354,19 +354,31 @@
     background: transparent;
     cursor: pointer;
     transition:
-      color 0.16s ease,
-      background-color 0.16s ease,
-      transform 0.14s ease;
+      color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      transform var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .copyable-text__copy:hover,
   .copyable-text__copy:focus-visible {
-    color: var(--el-color-primary);
+    color: var(--color-primary-text);
     background: color-mix(in srgb, var(--color-primary) 8%, transparent);
   }
 
   .copyable-text__copy.is-copied {
-    color: var(--color-success);
+    color: var(--color-success-text);
     transform: scale(1.08);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .copyable-text__value--copyable,
+    .copyable-text__inspect,
+    .copyable-text__copy {
+      transition: none;
+    }
+
+    .copyable-text__copy.is-copied {
+      transform: none;
+    }
   }
 </style>

@@ -249,9 +249,8 @@
     color: var(--color-info);
   }
 
-  .hb-panel__details {
+  .hb-panel__details :deep(.json-preview) {
     max-height: 360px;
-    overflow: auto;
   }
 
   .muted {

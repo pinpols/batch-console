@@ -4,6 +4,7 @@
       :model-value="modelValue"
       :placeholder="inputPlaceholder"
       :disabled="disabled"
+      class="cron-expr-input__field"
       @update:model-value="onInput"
     />
 
@@ -35,8 +36,8 @@
           <span>{{ desc }}</span>
         </div>
 
-        <div v-if="previewError" class="cron-error">
-          <el-icon><Warning /></el-icon>
+        <div v-if="previewError" class="cron-error" role="alert">
+          <el-icon aria-hidden="true"><Warning /></el-icon>
           {{ previewError }}
         </div>
         <div v-else-if="previewLoading" class="cron-next">
@@ -69,7 +70,7 @@
    *
    * 公开 props/emits 与 el-input 类似,可直接 v-model 双向绑定。
    */
-  import { computed, ref, watch } from 'vue'
+  import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Check, TriangleAlert as Warning } from '@lucide/vue'
   import cronstrue from 'cronstrue/i18n'
@@ -169,6 +170,11 @@
     },
     { immediate: true },
   )
+
+  onBeforeUnmount(() => {
+    if (previewTimer) clearTimeout(previewTimer)
+    previewSeq += 1
+  })
 </script>
 
 <style scoped>
@@ -179,8 +185,13 @@
     width: 100%;
   }
 
+  .cron-expr-input__field :deep(.el-input__inner) {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
   .cron-help {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
     display: flex;
     flex-direction: column;
@@ -202,24 +213,24 @@
     line-height: 1.5;
   }
   .cron-empty-hint code {
-    background: var(--color-bg-page);
+    background: var(--color-bg-subtle);
     padding: 0 4px;
-    border-radius: 3px;
-    font-family: 'SF Mono', Monaco, monospace;
+    border-radius: var(--radius-badge);
+    font-family: var(--font-mono);
   }
 
   .cron-error {
     display: flex;
     align-items: center;
     gap: 6px;
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
 
   .cron-desc {
     display: flex;
     align-items: center;
     gap: 6px;
-    color: var(--color-success);
+    color: var(--color-success-text);
   }
   .cron-next {
     display: flex;
@@ -237,10 +248,11 @@
     min-width: 0;
   }
   .cron-next__time {
-    background: var(--color-bg-page);
+    background: var(--color-bg-subtle);
     padding: 0 6px;
-    border-radius: 3px;
-    font-family: 'SF Mono', Monaco, monospace;
+    border-radius: var(--radius-badge);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 </style>

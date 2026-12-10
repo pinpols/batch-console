@@ -52,14 +52,12 @@
     {
       inline: false,
       exemptPaths: () => [],
-    }
+    },
   )
 
   const { t } = useI18n({ useScope: 'global' })
 
-  const hits = computed(() =>
-    detectSensitiveKeys(props.value, { exemptPaths: props.exemptPaths })
-  )
+  const hits = computed(() => detectSensitiveKeys(props.value, { exemptPaths: props.exemptPaths }))
 </script>
 
 <style scoped>
@@ -90,9 +88,10 @@
 
   .sensitive-field-alert__list code {
     font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     padding: 1px 6px;
-    background: rgb(255 255 255 / 60%);
-    border-radius: 4px;
+    background: color-mix(in srgb, var(--color-bg-card) 68%, transparent);
+    color: var(--color-text-primary);
+    border-radius: var(--radius-badge);
   }
 </style>

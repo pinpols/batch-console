@@ -33,7 +33,7 @@
       <div class="cnb-preview" :class="{ 'cnb-preview--err': !ok && biz }">
         <span class="cnb-preview__label">{{ t('codeNameBuilder.previewLabel') }}:</span>
         <code>{{ finalCode || '—' }}</code>
-        <span v-if="!ok && biz" class="cnb-preview__err">{{ errMsg }}</span>
+        <span v-if="!ok && biz" class="cnb-preview__err" role="alert">{{ errMsg }}</span>
       </div>
       <div v-if="similar.length > 0" class="cnb-similar">
         <span>{{ t('codeNameBuilder.existingPrefix', { list: similarCodeSummary }) }}</span>
@@ -148,6 +148,8 @@
   .code-name-builder {
     width: 100%;
     min-width: 0;
+    container-type: inline-size;
+    container-name: code-name-builder;
   }
   .cnb-row {
     display: flex;
@@ -177,7 +179,7 @@
     user-select: none;
   }
 
-  @media (max-width: 600px) {
+  @container code-name-builder (max-width: 440px) {
     .cnb-row {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -207,7 +209,7 @@
     margin-top: 6px;
   }
   .cnb-preview {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -216,20 +218,19 @@
     color: var(--color-text-tertiary);
   }
   .cnb-preview code {
-    font-family:
-      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
-    color: var(--el-color-primary);
+    font-family: var(--font-mono);
+    color: var(--color-primary-text);
     font-weight: 600;
   }
   .cnb-preview--err code {
-    color: var(--el-color-danger);
+    color: var(--color-danger-text);
   }
   .cnb-preview__err {
-    color: var(--el-color-danger);
+    color: var(--color-danger-text);
   }
   .cnb-hint,
   .cnb-similar {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
   }
 </style>

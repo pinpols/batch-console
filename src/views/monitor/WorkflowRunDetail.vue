@@ -313,18 +313,23 @@
               />
             </template>
           </el-table-column>
-          <el-table-column prop="nodeCode" :label="t('monitor.nodeColCode')" width="140">
+          <el-table-column prop="nodeCode" :label="t('monitor.nodeColCode')" min-width="168">
             <template #default="{ row }">
-              <CopyableText v-if="row.nodeCode" :text="String(row.nodeCode)" />
-              <span v-else>—</span>
+              <div class="cell-stack">
+                <CopyableText v-if="row.nodeCode" :text="String(row.nodeCode)" />
+                <span v-else>—</span>
+                <span v-if="row.nodeType" class="cell-sub mono"
+                  >{{ row.nodeType
+                  }}<template v-if="row.runSeq"> · #{{ row.runSeq }}</template></span
+                >
+              </div>
             </template>
           </el-table-column>
-          <el-table-column prop="nodeType" :label="t('monitor.nodeColType')" width="100" />
-          <el-table-column :label="t('monitor.nodeColJobInstance')" width="150">
+          <el-table-column :label="t('monitor.nodeColJobInstance')" width="104">
             <template #default="{ row }">
               <router-link
                 v-if="row.jobInstanceId"
-                class="cell-link"
+                class="cell-link mono"
                 :to="`/monitor/job-instances/${row.jobInstanceId}`"
               >
                 {{ row.jobInstanceId }}
@@ -332,16 +337,30 @@
               <span v-else class="muted">—</span>
             </template>
           </el-table-column>
-          <el-table-column prop="nodeStatus" :label="t('monitor.nodeColStatus')" width="120">
+          <el-table-column prop="nodeStatus" :label="t('monitor.nodeColStatus')" width="126">
             <template #default="{ row }">
-              <StatusTag :value="String(row.nodeStatus ?? '')" category="partition" />
+              <div class="cell-stack">
+                <StatusTag :value="String(row.nodeStatus ?? '')" category="partition" />
+                <span v-if="row.retryCount" class="cell-sub"
+                  >{{ t('monitor.nodeColRetry') }} {{ row.retryCount }}</span
+                >
+              </div>
             </template>
           </el-table-column>
-          <el-table-column prop="runSeq" :label="t('monitor.nodeColSeq')" width="70" />
-          <el-table-column prop="retryCount" :label="t('monitor.nodeColRetry')" width="70" />
-          <DatetimeColumn prop="startedAt" :label="t('monitor.nodeColStarted')" width="174" />
-          <DatetimeColumn prop="finishedAt" :label="t('monitor.nodeColFinished')" width="174" />
-          <el-table-column :label="t('monitor.nodeColError')" min-width="200">
+          <el-table-column
+            :label="`${t('monitor.nodeColStarted')} / ${t('monitor.nodeColDuration')}`"
+            width="172"
+          >
+            <template #default="{ row }">
+              <div class="cell-stack">
+                <DatetimeText :value="row.startedAt" />
+                <span v-if="row.durationMs != null" class="cell-sub mono">
+                  {{ fmtDuration(row.durationMs) }}
+                </span>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('monitor.nodeColError')" min-width="180">
             <template #default="{ row }">
               <CopyableText
                 v-if="
@@ -369,13 +388,7 @@
               <span v-else class="muted">—</span>
             </template>
           </el-table-column>
-          <el-table-column
-            prop="durationMs"
-            :label="t('monitor.nodeColDuration')"
-            width="100"
-            align="right"
-          />
-          <el-table-column :label="t('monitor.nodeColActions')" width="190" fixed="right">
+          <el-table-column :label="t('monitor.nodeColActions')" width="148" fixed="right">
             <template #default="{ row }">
               <div class="table-actions">
                 <el-button
@@ -496,6 +509,7 @@
   import StatusTag from '@/components/common/StatusTag.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import DatetimeText from '@/components/common/DatetimeText.vue'
+  import { fmtDuration } from '@/utils/datetime'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'

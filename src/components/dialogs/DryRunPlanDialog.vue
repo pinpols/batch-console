@@ -1,9 +1,12 @@
 <template>
   <el-dialog
     v-model="visible"
+    append-to-body
     :title="t('dryRunDialog.title', { code: jobCode })"
     width="var(--dialog-w-md)"
     :close-on-click-modal="false"
+    :close-on-press-escape="!running"
+    :show-close="!running"
     @closed="onClosed"
   >
     <el-form label-position="top">
@@ -33,9 +36,10 @@
           v-model="paramsText"
           type="textarea"
           :rows="5"
+          class="dry-run-params"
           :placeholder="t('dryRunDialog.paramsPlaceholder')"
         />
-        <div v-if="paramsError" class="params-error">{{ paramsError }}</div>
+        <div v-if="paramsError" class="params-error" role="alert">{{ paramsError }}</div>
       </el-form-item>
     </el-form>
 
@@ -86,8 +90,8 @@
     </div>
 
     <template #footer>
-      <el-button @click="visible = false">{{ t('common.close') }}</el-button>
-      <el-button type="primary" :icon="Play" :loading="running" @click="runDryRun">
+      <el-button :disabled="running" @click="visible = false">{{ t('common.close') }}</el-button>
+      <el-button type="primary" :loading="running" @click="runDryRun">
         {{ t('dryRunDialog.submit') }}
       </el-button>
     </template>
@@ -98,7 +102,6 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import { ref, computed, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { Play } from '@lucide/vue'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { ElMessage } from 'element-plus'
   import { todayBusinessDate } from '@/utils/datetime'
@@ -218,15 +221,20 @@
 </script>
 
 <style scoped>
+  .dry-run-params :deep(.el-textarea__inner) {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+    line-height: 1.55;
+  }
   .level-hint {
     margin-top: 6px;
     color: var(--color-text-secondary);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     line-height: 1.5;
   }
   .params-error {
-    color: var(--color-danger);
-    font-size: 12px;
+    color: var(--color-danger-text);
+    font-size: var(--font-size-xs);
     margin-top: 4px;
   }
   .dry-run-result {

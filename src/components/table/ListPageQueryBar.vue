@@ -24,8 +24,7 @@
       <el-button
         v-if="showReset"
         native-type="button"
-        :loading="filterBusy"
-        :disabled="disabled"
+        :disabled="disabled || filterBusy"
         @click="emit('reset')"
       >
         {{ t('common.reset') }}
@@ -55,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, inject, onBeforeUnmount, onMounted, ref, useAttrs } from 'vue'
+  import { computed, inject, onBeforeUnmount, onMounted, ref, useAttrs, useSlots } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh, Search } from '@lucide/vue'
   import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
@@ -103,6 +102,7 @@
   }>()
 
   const attrs = useAttrs()
+  const slots = useSlots()
 
   const labelLeft = computed(() => props.labelPosition !== 'top')
 
@@ -110,12 +110,18 @@
     props.refreshBusy === undefined ? props.filterBusy : props.refreshBusy,
   )
 
-  const showTrailing = computed(() => props.showSearch || props.showReset || props.showRefresh)
-  const showQueryActions = computed(() => props.showSearch || props.showReset)
-  const showToolActions = computed(() => props.showRefresh)
-
   const tailRef = ref<HTMLElement | null>(null)
   const proTableTail = inject(PRO_TABLE_QUERY_TAIL_KEY, null)
+  const showTrailing = computed(
+    () =>
+      props.showSearch ||
+      props.showReset ||
+      props.showRefresh ||
+      Boolean(slots.prepend) ||
+      Boolean(proTableTail),
+  )
+  const showQueryActions = computed(() => props.showSearch || props.showReset)
+  const showToolActions = computed(() => props.showRefresh)
   onMounted(() => {
     if (proTableTail) proTableTail.value = tailRef.value
   })
@@ -147,8 +153,8 @@
     align-items: start;
     gap: var(--query-gap-y) var(--query-gap-x);
     padding: var(--query-pad-y) var(--query-pad-x);
-    background: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
-    border: none;
+    background: var(--surface-recessed);
+    border: 1px solid var(--color-border-light);
     border-radius: var(--radius-button);
     box-shadow: none;
     box-sizing: border-box;
@@ -159,20 +165,35 @@
   .query-form.el-form--inline:not(:has(.el-form-item:not(.query-actions))) {
     padding: 0;
     background: transparent;
-  }
-
-  :global(html.dark) .query-form.el-form--inline {
-    background: color-mix(in srgb, var(--color-bg-card) 82%, #000 18%);
-  }
-
-  :global(html.dark) .query-form.el-form--inline:not(:has(.el-form-item:not(.query-actions))) {
-    background: transparent;
+    border-color: transparent;
   }
 
   .query-form--cols-2.el-form--inline,
   .query-form--cols-3.el-form--inline,
   .query-form--cols-4.el-form--inline {
     width: 100%;
+  }
+
+  @container query-bar (max-width: 640px) {
+    .query-form--label-left :deep(.el-form-item:not(.query-actions)) {
+      flex-direction: column;
+      align-items: stretch;
+      flex: 1 1 100%;
+    }
+
+    .query-form--label-left :deep(.el-form-item:not(.query-actions) .el-form-item__label) {
+      margin-bottom: 4px;
+      margin-right: 0;
+      line-height: 1.25;
+    }
+
+    .query-form--label-left :deep(.el-form-item:not(.query-actions) .el-form-item__content) {
+      width: 100%;
+    }
+
+    .query-actions :deep(.el-form-item__content) {
+      flex-wrap: wrap;
+    }
   }
 
   @media (max-width: 720px) {
@@ -290,6 +311,28 @@
     flex: 0 0 18px;
     width: 18px;
     height: 18px;
+  }
+
+  @container query-bar (max-width: 640px) {
+    .query-form--label-left :deep(.el-form-item:not(.query-actions)) {
+      flex-direction: column;
+      align-items: stretch;
+      flex: 1 1 100%;
+    }
+
+    .query-form--label-left :deep(.el-form-item:not(.query-actions) .el-form-item__label) {
+      margin-bottom: 4px;
+      margin-right: 0;
+      line-height: 1.25;
+    }
+
+    .query-form--label-left :deep(.el-form-item:not(.query-actions) .el-form-item__content) {
+      width: 100%;
+    }
+
+    .query-actions :deep(.el-form-item__content) {
+      flex-wrap: wrap;
+    }
   }
 
   @media (max-width: 720px) {
@@ -490,6 +533,28 @@
 
   .query-form--label-left .query-actions {
     align-self: center;
+  }
+
+  @container query-bar (max-width: 640px) {
+    .query-form--label-left :deep(.el-form-item:not(.query-actions)) {
+      flex-direction: column;
+      align-items: stretch;
+      flex: 1 1 100%;
+    }
+
+    .query-form--label-left :deep(.el-form-item:not(.query-actions) .el-form-item__label) {
+      margin-bottom: 4px;
+      margin-right: 0;
+      line-height: 1.25;
+    }
+
+    .query-form--label-left :deep(.el-form-item:not(.query-actions) .el-form-item__content) {
+      width: 100%;
+    }
+
+    .query-actions :deep(.el-form-item__content) {
+      flex-wrap: wrap;
+    }
   }
 
   @media (max-width: 720px) {

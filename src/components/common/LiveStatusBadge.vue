@@ -60,8 +60,11 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--color-text-placeholder, #c0c4cc);
+    background: var(--color-text-placeholder);
     flex-shrink: 0;
+    transition:
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .live-status-badge__label {
@@ -74,22 +77,22 @@
   }
 
   .live-status-badge--live .live-status-badge__dot {
-    background: var(--color-success, #67c23a);
+    background: var(--color-success);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success) 18%, transparent);
   }
 
   .live-status-badge--connecting .live-status-badge__dot {
-    background: var(--color-primary, #409eff);
+    background: var(--color-primary);
     animation: live-status-pulse 1.4s ease-in-out infinite;
   }
 
   .live-status-badge--reconnecting .live-status-badge__dot {
-    background: var(--color-warning, #e6a23c);
+    background: var(--color-warning);
     animation: live-status-pulse 1s ease-in-out infinite;
   }
 
   .live-status-badge--polling .live-status-badge__dot {
-    background: var(--color-info, #909399);
+    background: var(--color-text-tertiary);
   }
 
   @keyframes live-status-pulse {

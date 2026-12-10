@@ -692,7 +692,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    width: 100%;
+    width: calc(100% + 12px);
     padding: 4px 6px;
     margin: -4px -6px;
     border: 0;
@@ -703,7 +703,7 @@
     font-weight: 600;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .config-group__toggle:hover {
@@ -718,12 +718,14 @@
   .config-group__chevron {
     color: var(--color-text-tertiary);
     flex-shrink: 0;
-    transition: transform 0.18s ease;
+    transition:
+      transform var(--motion-duration-sm) var(--motion-ease-standard),
+      color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .config-group__chevron.is-open {
     transform: rotate(90deg);
-    color: var(--color-primary);
+    color: var(--color-primary-text);
   }
 
   .config-group__toggle-title {

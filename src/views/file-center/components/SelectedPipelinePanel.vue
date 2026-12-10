@@ -157,6 +157,7 @@
     font: inherit;
     cursor: pointer;
     text-align: left;
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .pipeline-stage:last-child {
@@ -199,14 +200,14 @@
   .pipeline-stage__error {
     display: -webkit-box;
     overflow: hidden;
-    color: var(--color-danger);
+    color: var(--color-danger-text);
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
 
   .pipeline-stage--success .pipeline-stage__index,
   .pipeline-stage--success .pipeline-stage__status {
-    color: var(--color-success);
+    color: var(--color-success-text);
   }
 
   .pipeline-stage--success .pipeline-stage__index {
@@ -215,7 +216,7 @@
 
   .pipeline-stage--active .pipeline-stage__index,
   .pipeline-stage--active .pipeline-stage__status {
-    color: var(--color-primary);
+    color: var(--color-primary-text);
   }
 
   .pipeline-stage--active .pipeline-stage__index {
@@ -224,7 +225,7 @@
 
   .pipeline-stage--danger .pipeline-stage__index,
   .pipeline-stage--danger .pipeline-stage__status {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
 
   .pipeline-stage--danger .pipeline-stage__index {

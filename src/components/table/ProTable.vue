@@ -123,7 +123,7 @@
       </template>
     </EmptyState>
     <template v-else>
-      <div class="pro-table__body" :class="{ 'is-refreshing': loading }">
+      <div class="pro-table__body" :class="{ 'is-refreshing': loading }" :aria-busy="loading">
         <div v-if="loading" class="pro-table__progress" aria-hidden="true" />
         <el-table
           ref="tableRef"
@@ -565,9 +565,9 @@
   }
 
   .pro-table__col-trigger {
-    width: 28px;
-    min-width: 28px;
-    height: 28px;
+    width: var(--control-height-sm);
+    min-width: var(--control-height-sm);
+    height: var(--control-height-sm);
     padding: 0 !important;
     justify-content: center;
     color: var(--color-text-secondary);
@@ -663,6 +663,18 @@
     }
     100% {
       transform: translateX(380%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pro-table__body.is-refreshing :deep(.el-table__body-wrapper) {
+      transition: none;
+    }
+
+    .pro-table__progress::after {
+      animation: none;
+      width: 100%;
+      opacity: 0.65;
     }
   }
 

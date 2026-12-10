@@ -53,6 +53,12 @@ describe('危险确认的可恢复性说明', () => {
     await confirmDanger({ verb: '吊销', target: '密钥', irreversible: true })
     expect(vnodeText(mocks.confirm.mock.calls[0]![0])).toContain('dangerConfirm.irreversibleNote')
   })
+  it('英文动词与目标之间自动补空格，中文动词保持紧邻', async () => {
+    await confirmDanger({ verb: 'Delete', target: 'Job A' })
+    expect(mocks.confirm.mock.calls[0]![1]).toBe('Delete Job A')
+    await confirmDanger({ verb: '删除', target: '作业 A' })
+    expect(mocks.confirm.mock.calls[1]![1]).toBe('删除作业 A')
+  })
 })
 
 describe('危险确认附带说明', () => {

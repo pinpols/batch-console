@@ -135,6 +135,16 @@ describe('QuickPalette', () => {
     expect(wrapper.emitted('update:visible')?.[0]).toEqual([false])
   })
 
+  it('输入框按一次 ArrowDown 仅下移一项，不会因冒泡双倍步进', async () => {
+    const { wrapper } = factory(true)
+    await nextTick()
+    const input = wrapper.find('.quick-palette__input')
+    expect(wrapper.findAll('.quick-palette__item')[0].classes()).toContain('is-active')
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    await nextTick()
+    expect(wrapper.findAll('.quick-palette__item')[1].classes()).toContain('is-active')
+  })
+
   it('Esc 关闭 → emit("update:visible", false)', async () => {
     const { wrapper } = factory(true)
     await nextTick()

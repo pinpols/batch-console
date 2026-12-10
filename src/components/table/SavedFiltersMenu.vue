@@ -24,15 +24,24 @@
               <span class="saved-filters__name">{{ s.name }}</span>
             </button>
             <span class="saved-filters__actions">
-              <el-icon :title="t('savedFilters.rename')" @click.stop="promptRename(s)"
-                ><EditPen
-              /></el-icon>
-              <el-icon
+              <button
+                type="button"
+                class="saved-filters__icon-btn"
+                :title="t('savedFilters.rename')"
+                :aria-label="t('savedFilters.rename')"
+                @click.stop="promptRename(s)"
+              >
+                <el-icon aria-hidden="true"><EditPen /></el-icon>
+              </button>
+              <button
+                type="button"
+                class="saved-filters__icon-btn saved-filters__del"
                 :title="t('savedFilters.delete')"
-                class="saved-filters__del"
+                :aria-label="t('savedFilters.delete')"
                 @click.stop="confirmRemove(s)"
-                ><Delete
-              /></el-icon>
+              >
+                <el-icon aria-hidden="true"><Delete /></el-icon>
+              </button>
             </span>
           </div>
         </el-dropdown-item>
@@ -137,9 +146,15 @@
       navigator.clipboard
         .writeText(json)
         .then(() => ElMessage.success(t('savedFilters.exportCopied')))
-        .catch(() => ElMessage.warning(json))
+        .catch(() => {
+          void ElMessageBox.alert(json, t('savedFilters.export'), {
+            confirmButtonText: t('common.close'),
+          })
+        })
     } else {
-      ElMessage.info(json)
+      void ElMessageBox.alert(json, t('savedFilters.export'), {
+        confirmButtonText: t('common.close'),
+      })
     }
   }
 
@@ -209,15 +224,41 @@
     color: var(--color-text-tertiary);
   }
 
-  .saved-filters__actions .el-icon {
+  .saved-filters__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-button);
+    background: transparent;
+    color: inherit;
     cursor: pointer;
+    transition:
+      color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
-  .saved-filters__actions .el-icon:hover {
-    color: var(--color-primary);
+  .saved-filters__icon-btn:hover {
+    color: var(--color-primary-text);
+    background: var(--color-primary-soft);
+  }
+
+  .saved-filters__icon-btn:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
   }
 
   .saved-filters__del:hover {
-    color: var(--color-danger) !important;
+    color: var(--color-danger-text);
+    background: var(--color-danger-light);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .saved-filters__icon-btn {
+      transition: none;
+    }
   }
 </style>

@@ -490,10 +490,10 @@
 </script>
 
 <style scoped>
-  /* 9 张自助服务卡采用 3 列均衡网格 + 流体卡片高度，避免宽屏 5+4 堆叠在顶部留下大块空区 */
+  /* 自助服务卡流体多列网格：笔电 2~3 列，2K/4K 宽屏平滑扩展至 4 列，避免卡片过宽空洞 */
   .service-catalog {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(clamp(280px, 24vw, 380px), 1fr));
     gap: var(--ops-section-gap);
   }
 
@@ -509,17 +509,15 @@
     box-shadow: var(--shadow-card);
     cursor: pointer;
     transition:
-      transform var(--motion-duration-sm) var(--motion-ease-emphasized),
-      border-color var(--motion-duration-md) var(--motion-ease-standard),
-      box-shadow var(--motion-duration-md) var(--motion-ease-standard),
-      background var(--motion-duration-md) var(--motion-ease-standard);
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-sm) var(--motion-ease-standard),
+      background var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .service-card:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--color-border) 72%, var(--color-primary) 28%);
+    border-color: color-mix(in srgb, var(--color-border) 68%, var(--color-primary) 32%);
     background: var(--color-bg-card);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-surface-hover);
   }
 
   .service-card.is-active {
@@ -600,7 +598,7 @@
     border-top: 1px solid var(--color-border-light);
     font-size: var(--font-size-xs);
     font-weight: 500;
-    color: var(--color-primary);
+    color: var(--color-primary-text);
   }
 
   .service-catalog__inline {
@@ -618,6 +616,11 @@
   @media (max-width: 640px) {
     .service-catalog {
       grid-template-columns: 1fr;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .service-card {
+      transition: none;
     }
   }
 </style>

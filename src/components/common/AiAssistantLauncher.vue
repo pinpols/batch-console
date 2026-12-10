@@ -89,6 +89,8 @@
             :rows="4"
             :placeholder="t('aiChat.inputPlaceholder')"
             :aria-label="t('aiChat.promptLabel')"
+            @keydown.ctrl.enter.prevent="onShortcutSend"
+            @keydown.meta.enter.prevent="onShortcutSend"
           />
           <AiTextAttachmentPicker
             v-model="chat.attachment.value"
@@ -97,18 +99,24 @@
           />
           <AiImageAttachmentPicker ref="imagePicker" :chat="chat" :disabled="chat.sending.value" />
           <div class="ai-panel__actions">
-            <el-button
-              v-if="chat.sending.value"
-              :icon="Square"
-              :aria-label="t('aiChat.btnStop')"
-              @click="chat.stop()"
-            />
-            <el-button
-              :icon="Plus"
-              :aria-label="t('aiChat.btnNewSession')"
-              :disabled="chat.sending.value"
-              @click="chat.reset()"
-            />
+            <div class="ai-panel__actions-left">
+              <el-tooltip
+                v-if="chat.sending.value"
+                :content="t('aiChat.btnStop')"
+                :trigger-keys="[]"
+                placement="top"
+              >
+                <el-button :icon="Square" :aria-label="t('aiChat.btnStop')" @click="chat.stop()" />
+              </el-tooltip>
+              <el-tooltip :content="t('aiChat.btnNewSession')" :trigger-keys="[]" placement="top">
+                <el-button
+                  :icon="Plus"
+                  :aria-label="t('aiChat.btnNewSession')"
+                  :disabled="chat.sending.value"
+                  @click="chat.reset()"
+                />
+              </el-tooltip>
+            </div>
             <el-button
               type="primary"
               :icon="Send"
@@ -119,9 +127,13 @@
               {{ t('aiChat.btnSend') }}
             </el-button>
           </div>
-          <RouterLink v-if="!mobile" to="/system/ai-chat" @click="open = false">{{
-            t('aiPanel.fullPage')
-          }}</RouterLink>
+          <RouterLink
+            v-if="!mobile"
+            to="/system/ai-chat"
+            class="ai-panel__full-link"
+            @click="open = false"
+            >{{ t('aiPanel.fullPage') }}</RouterLink
+          >
         </div>
       </div>
     </el-drawer>
@@ -215,6 +227,11 @@
     )
   }
 
+  function onShortcutSend() {
+    if (chat.sending.value || !chat.prompt.value.trim() || chat.pendingTurnId.value) return
+    void send()
+  }
+
   useTenantReload(() => {
     chat.reset(true)
     open.value = false
@@ -227,7 +244,7 @@
     position: fixed;
     right: var(--space-lg);
     bottom: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
-    z-index: var(--z-fab);
+    z-index: var(--z-ai-fab);
   }
 
   .ai-launcher__button {
@@ -237,14 +254,14 @@
     height: 46px;
     border: 1px solid var(--color-primary);
     border-radius: 50%;
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     background: var(--color-bg-card);
     box-shadow: var(--shadow-surface-hover);
     cursor: pointer;
     transition:
-      color 0.18s ease,
-      background-color 0.18s ease,
-      transform 0.18s ease;
+      color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      border-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
   .ai-launcher--open .ai-launcher__button {
     visibility: hidden;
@@ -258,9 +275,12 @@
     pointer-events: auto;
   }
   .ai-launcher__button:hover {
-    color: var(--color-bg-card);
+    color: var(--button-primary-text);
     background: var(--color-primary);
-    transform: translateY(-2px);
+  }
+  .ai-launcher__button:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
   }
 
   @media (max-width: 860px) {
@@ -336,10 +356,35 @@
   }
   .ai-panel__actions {
     display: flex;
+    align-items: center;
     justify-content: space-between;
+    gap: var(--space-sm);
+  }
+  .ai-panel__actions-left {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+  .ai-panel__actions-left :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
+  .ai-panel__full-link {
+    justify-self: end;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    color: var(--color-primary-text);
+    text-decoration: none;
+  }
+  .ai-panel__full-link:hover {
+    text-decoration: underline;
   }
   .ai-panel__error {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
     font-size: var(--font-size-sm);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ai-launcher__button {
+      transition: none;
+    }
   }
 </style>

@@ -81,11 +81,11 @@
           </ListPageQueryBar>
         </template>
 
-        <DatetimeColumn prop="createdAt" :label="t('auditList.colTime')" width="174" />
+        <DatetimeColumn prop="createdAt" :label="t('auditList.colTime')" width="164" />
         <el-table-column
           prop="operationType"
           :label="t('auditList.colOperationType')"
-          min-width="148"
+          min-width="156"
         >
           <template #default="{ row }">
             {{ resolveEnumLabel('operationType', row.operationType) }}
@@ -94,39 +94,36 @@
         <el-table-column
           prop="operationResult"
           :label="t('auditList.colOperationResult')"
-          width="72"
+          width="96"
           align="center"
         >
           <template #default="{ row }">
             <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />
           </template>
         </el-table-column>
-        <el-table-column
-          prop="operatorType"
-          :label="t('auditList.colOperatorType')"
-          width="84"
-          align="center"
-        />
-        <el-table-column prop="operatorId" :label="t('auditList.colOperatorId')" width="112" />
-        <el-table-column prop="fileId" :label="t('auditList.colFileId')" width="74" align="right" />
-        <el-table-column prop="traceId" :label="t('auditList.colTrace')" min-width="148">
+        <el-table-column prop="operatorId" :label="t('auditList.colOperatorId')" width="148">
           <template #default="{ row }">
-            <CopyableText v-if="row.traceId" :text="row.traceId" />
+            <div class="cell-stack">
+              <span>{{ row.operatorId || '—' }}</span>
+              <span v-if="row.operatorType" class="cell-sub">{{ row.operatorType }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="evidenceRef" :label="t('auditList.colEvidence')" min-width="144">
+        <el-table-column prop="traceId" :label="t('auditList.colTrace')" min-width="164">
           <template #default="{ row }">
-            <CopyableText v-if="row.evidenceRef" :text="row.evidenceRef" :copyable="false" />
+            <CopyableText v-if="row.traceId" :text="row.traceId" />
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column
           prop="detailSummary"
           :label="t('auditList.colSummary')"
-          width="72"
+          width="80"
           align="center"
         >
           <template #default="{ row }">
-            <JsonPreviewPopover :data="decodeSummary(row.detailSummary)" />
+            <JsonPreviewPopover v-if="row.detailSummary" :data="decodeSummary(row.detailSummary)" />
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
       </ProTable>

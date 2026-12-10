@@ -70,16 +70,19 @@
   background: var(--color-bg-card);
   cursor: pointer;
   transition:
-    border-color 0.16s ease,
-    background-color 0.16s ease,
-    transform 0.16s ease;
+    border-color var(--motion-duration-sm) var(--motion-ease-standard),
+    background-color var(--motion-duration-sm) var(--motion-ease-standard);
 }
 
 .dp-stage-card:hover,
 .dp-stage-card.is-active {
-  border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border-light));
-  background: color-mix(in srgb, var(--color-primary) 4%, var(--color-bg-card));
-  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-primary) 46%, var(--color-border));
+  background: color-mix(in srgb, var(--color-primary) 5%, var(--color-bg-card));
+}
+
+.dp-stage-card:focus-visible {
+  outline: 2px solid var(--button-focus-ring);
+  outline-offset: 2px;
 }
 
 .dp-stage-card.has-danger {
@@ -130,18 +133,18 @@
 }
 
 .dp-stage-card__ratio.is-complete {
-  color: var(--el-color-success);
-  background: color-mix(in srgb, var(--el-color-success) 13%, transparent);
+  color: var(--color-success-text);
+  background: color-mix(in srgb, var(--color-success) 13%, transparent);
 }
 
 .dp-stage-card__ratio.is-progress {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   background: color-mix(in srgb, var(--color-primary) 13%, transparent);
 }
 
 .dp-stage-card__ratio.is-warning {
-  color: var(--el-color-warning);
-  background: color-mix(in srgb, var(--el-color-warning) 14%, transparent);
+  color: var(--color-warning-text);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
 }
 
 .dp-stage-card__ratio.is-muted {
@@ -208,20 +211,20 @@
 }
 
 .dp-mini-chip--succeeded {
-  color: var(--el-color-success);
-  background: color-mix(in srgb, var(--el-color-success) 12%, transparent);
+  color: var(--color-success-text);
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
 }
 .dp-mini-chip--failed {
-  color: var(--el-color-danger);
-  background: color-mix(in srgb, var(--el-color-danger) 13%, transparent);
+  color: var(--color-danger-text);
+  background: color-mix(in srgb, var(--color-danger) 13%, transparent);
 }
 .dp-mini-chip--active {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   background: color-mix(in srgb, var(--color-primary) 13%, transparent);
 }
 .dp-mini-chip--pending {
-  color: var(--el-color-warning);
-  background: color-mix(in srgb, var(--el-color-warning) 13%, transparent);
+  color: var(--color-warning-text);
+  background: color-mix(in srgb, var(--color-warning) 13%, transparent);
 }
 
 .dp-mini-chip .dp-dot {
@@ -241,8 +244,8 @@
 .dp-stage-card__track.is-indeterminate {
   background: repeating-linear-gradient(
     -45deg,
-    color-mix(in srgb, var(--el-color-warning) 26%, transparent) 0 6px,
-    color-mix(in srgb, var(--el-color-warning) 9%, transparent) 6px 12px
+    color-mix(in srgb, var(--el-color-warning) 18%, transparent) 0 6px,
+    color-mix(in srgb, var(--el-color-warning) 6%, transparent) 6px 12px
   );
 }
 
@@ -267,7 +270,7 @@
   background: var(--color-text-tertiary);
 }
 .dp-seg--other {
-  background: var(--color-info, #06b6d4);
+  background: var(--wf-node-file-step);
 }
 
 /* ── 2. 计划覆盖状态细条 ── */
@@ -447,7 +450,7 @@
   background: var(--color-text-tertiary);
 }
 .dp-dot--other {
-  background: var(--color-info, #06b6d4);
+  background: var(--wf-node-file-step);
 }
 
 /* 固定由视口推导图表舞台高度并隔离绝对定位 canvas，杜绝 ECharts autoresize 高度正反馈 */
@@ -475,7 +478,7 @@
 
 .daily-progress__table {
   width: 100%;
-  min-width: 1060px;
+  min-width: 880px;
 }
 
 .daily-progress__table :deep(th.el-table__cell),
@@ -558,20 +561,20 @@
 }
 
 .dp-bucket-val--succeeded {
-  color: var(--el-color-success);
-  background: color-mix(in srgb, var(--el-color-success) 13%, transparent);
+  color: var(--color-success-text);
+  background: color-mix(in srgb, var(--color-success) 13%, transparent);
 }
 .dp-bucket-val--failed {
-  color: var(--el-color-danger);
-  background: color-mix(in srgb, var(--el-color-danger) 15%, transparent);
+  color: var(--color-danger-text);
+  background: color-mix(in srgb, var(--color-danger) 15%, transparent);
 }
 .dp-bucket-val--active {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   background: color-mix(in srgb, var(--color-primary) 13%, transparent);
 }
 .dp-bucket-val--pending {
-  color: var(--el-color-warning);
-  background: color-mix(in srgb, var(--el-color-warning) 14%, transparent);
+  color: var(--color-warning-text);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
 }
 .dp-bucket-val--skipped {
   color: var(--color-text-secondary);
@@ -651,7 +654,8 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 1180px) {
+/* 1280px 笔记本保持 5 阶段单行展示，避免出现 3+2 落单卡片 */
+@media (max-width: 1140px) {
   .dp-funnel {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -660,5 +664,12 @@
 @media (max-width: 760px) {
   .dp-funnel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-stage-card,
+  .dp-stage-card__seg {
+    transition: none;
   }
 }

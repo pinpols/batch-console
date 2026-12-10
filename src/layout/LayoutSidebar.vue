@@ -33,7 +33,15 @@
       </button>
     </div>
 
-    <nav class="nav">
+    <nav
+      ref="navRef"
+      class="nav"
+      :class="{
+        'has-scroll-top': canScrollTop,
+        'has-scroll-bottom': canScrollBottom,
+      }"
+      @scroll.passive="updateScrollCue"
+    >
       <div v-if="app.sidebarCollapsed" class="nav__collapsed-groups-toggle">
         <button
           type="button"
@@ -51,7 +59,10 @@
         <button
           type="button"
           class="nav__group-hd"
-          :class="{ 'is-collapsed': app.sidebarCollapsed }"
+          :class="{
+            'is-collapsed': app.sidebarCollapsed,
+            'is-active-group': !isOpen(group.key) && activeGroupKey === group.key,
+          }"
           :aria-label="resolveGroupTitle(group)"
           :aria-expanded="isOpen(group.key)"
           :title="app.sidebarCollapsed ? resolveGroupTitle(group) : undefined"
@@ -81,6 +92,8 @@
                 :visible="openFlyoutPath === item.path"
                 placement="right-start"
                 :offset="10"
+                :show-after="0"
+                :hide-after="0"
                 width="auto"
                 popper-class="nav-subflyout-popper"
               >
@@ -92,6 +105,8 @@
                     :title="resolveItemTitle(item)"
                     aria-haspopup="menu"
                     :aria-expanded="openFlyoutPath === item.path"
+                    @pointerdown="onFlyoutPointerDown"
+                    @click="closeFlyout()"
                     @mouseenter="onFlyoutAnchorEnter(item.path)"
                     @mouseleave="scheduleCloseFlyout(item.path)"
                     @focus="onFlyoutAnchorFocus(item.path)"
@@ -200,7 +215,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onBeforeUnmount, ref, watch } from 'vue'
+  import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
@@ -309,8 +324,20 @@
     openFlyout(path, 120)
   }
 
+  let pointerDownOnHub = false
+
+  function onFlyoutPointerDown() {
+    pointerDownOnHub = true
+    closeFlyout()
+    setTimeout(() => {
+      pointerDownOnHub = false
+    }, 0)
+  }
+
   function onFlyoutAnchorFocus(path: string) {
     prefetchRouteComponent(path)
+    // 鼠标点击触发的 focus 不弹出子菜单，避免点击导航时残留半透明浮层
+    if (pointerDownOnHub) return
     openFlyout(path, 0)
   }
 
@@ -392,7 +419,38 @@
     ),
   )
 
-  // 还原设计默认态:只展开「当前路由所在组」,其余收起(›);用户可手动开合任意组。
+  // 默认仅展开当前活动大菜单；点击分组仅原地开关当前分组，不改变其他组高度或位置，杜绝菜单跳跃。
+  const navRef = ref<HTMLElement | null>(null)
+  const canScrollTop = ref(false)
+  const canScrollBottom = ref(false)
+  let navResizeObserver: ResizeObserver | null = null
+
+  function updateScrollCue() {
+    const el = navRef.value
+    if (!el) {
+      canScrollTop.value = false
+      canScrollBottom.value = false
+      return
+    }
+    canScrollTop.value = el.scrollTop > 2
+    canScrollBottom.value = el.scrollTop + el.clientHeight < el.scrollHeight - 2
+  }
+
+  onMounted(() => {
+    updateScrollCue()
+    if (typeof ResizeObserver !== 'undefined' && navRef.value) {
+      navResizeObserver = new ResizeObserver(() => {
+        updateScrollCue()
+      })
+      navResizeObserver.observe(navRef.value)
+    }
+  })
+
+  onBeforeUnmount(() => {
+    navResizeObserver?.disconnect()
+    navResizeObserver = null
+  })
+
   const manualOpen = ref<Record<string, boolean>>({})
   const activeGroupKey = computed(
     () =>
@@ -405,7 +463,10 @@
   function isOpen(key: string): boolean {
     return manualOpen.value[key] ?? key === activeGroupKey.value
   }
-  const hasOpenGroups = computed(() => visibleGroups.value.some((group) => isOpen(group.key)))
+  const openGroupCount = computed(
+    () => visibleGroups.value.filter((group) => isOpen(group.key)).length,
+  )
+  const hasOpenGroups = computed(() => openGroupCount.value > 0)
   function toggleGroup(key: string) {
     manualOpen.value[key] = !isOpen(key)
   }
@@ -416,6 +477,9 @@
   // 路由切到别的组时,让新活动组自然展开(清掉对它的手动收起标记)
   watch(activeGroupKey, (k) => {
     if (k && manualOpen.value[k] === false) delete manualOpen.value[k]
+  })
+  watch([() => visibleGroups.value.length, () => app.sidebarCollapsed, openGroupCount], () => {
+    void nextTick(updateScrollCue)
   })
 
   const appVersion = __APP_VERSION__
@@ -453,7 +517,7 @@
       background 0.2s ease;
   }
 
-  /* ── brand(设计:无底部分隔线) ── */
+  /* ── brand(保持原版无底部分隔线设计) ── */
   .brand {
     display: flex;
     align-items: center;
@@ -521,14 +585,48 @@
   .nav {
     flex: 1;
     min-height: 0;
-    padding: var(--ui-sidebar-nav-pt) var(--ui-sidebar-nav-px) 6px;
+    padding: var(--ui-sidebar-nav-pt) var(--ui-sidebar-nav-px) var(--ui-sidebar-nav-pb);
     overflow-y: auto;
     overflow-x: hidden;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .nav:hover {
+    scrollbar-color: color-mix(in srgb, var(--layout-sidebar-text-muted) 36%, transparent)
+      transparent;
   }
 
   .nav::-webkit-scrollbar {
-    display: none;
+    width: 5px;
+  }
+
+  .nav::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: transparent;
+  }
+
+  .nav:hover::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--layout-sidebar-text-muted) 34%, transparent);
+  }
+
+  /* 展开全部导致超出视口高度时，用边缘轻渐变提示可纵向滚动 */
+  .nav.has-scroll-bottom:not(.has-scroll-top) {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%);
+  }
+
+  .nav.has-scroll-top:not(.has-scroll-bottom) {
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 18px);
+  }
+
+  .nav.has-scroll-top.has-scroll-bottom {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 18px,
+      #000 calc(100% - 22px),
+      transparent 100%
+    );
   }
 
   .brand__groups-toggle {
@@ -566,8 +664,7 @@
     margin: 0 auto 4px;
   }
 
-  /* 组间距:收起组之间紧凑(8px,组头自带 32 高);展开组由 items 的 padding-bottom
-     再补呼吸,展开内容到下一组头 ≈ 20px(设计节奏)。此前统一 24px 导致收起组间空隙过大。 */
+  /* 组间距随视口高度平滑拉伸，行高固定不随开合跳变 */
   .nav__group + .nav__group {
     margin-top: var(--ui-sidebar-group-gap);
   }
@@ -583,18 +680,32 @@
     opacity: 0.7;
   }
 
-  /* 组标题行:11.5px #9aa1ae + 右侧 chevron(收起 › / 展开 ⌄) */
+  /* 组标题行：保持原版清爽纯文字样式，字号与行高随屏幕尺寸平滑放大 */
   .nav__group-hd {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     width: 100%;
     height: var(--ui-sidebar-group-h);
-    padding: 0 4px;
+    padding: 0 6px;
     border: none;
+    border-radius: 7px;
     background: transparent;
     color: var(--layout-sidebar-text-muted);
     cursor: pointer;
+    transition:
+      color 0.12s ease,
+      background-color 0.12s ease;
+  }
+
+  .nav__group-hd:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  .nav__group-hd:focus-visible {
+    outline: 2px solid var(--layout-sidebar-active-marker);
+    outline-offset: -2px;
   }
 
   .nav__group-hd.is-collapsed {
@@ -610,12 +721,18 @@
     color: var(--layout-sidebar-hover-text);
   }
 
+  /* 当前页面所在分组被收起时保留轻高亮，便于定位 */
+  .nav__group-hd.is-active-group {
+    color: var(--layout-sidebar-active-text);
+    background: var(--layout-sidebar-active-bg);
+  }
+
   /* 展开/收起宽度过渡期间不换行，避免组标题被挤成逐字竖排 */
   .nav__group-title {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-size: 11.5px;
+    font-size: var(--ui-sidebar-group-font);
     font-weight: 600;
     letter-spacing: 0.02em;
   }
@@ -623,6 +740,7 @@
   .nav__chevron {
     font-size: 13px;
     opacity: 0.7;
+    flex-shrink: 0;
     transform: rotate(0deg);
     transition: transform 0.15s ease;
   }
@@ -639,7 +757,7 @@
     transform: rotate(90deg);
   }
 
-  /* 导航项随全局密度等比缩放 */
+  /* 导航项随全局密度等比缩放，保持与组标题左缘齐平的原版展开样式 */
   .nav__item {
     display: flex;
     align-items: center;
@@ -674,7 +792,7 @@
   .nav__item.is-active::before {
     content: '';
     position: absolute;
-    left: -10px;
+    left: calc(var(--ui-sidebar-nav-px) * -1);
     top: 7px;
     bottom: 7px;
     width: 3px;
@@ -701,13 +819,17 @@
   /* 收起态:图标轨,项图标居中 */
   .layout-sidebar.is-collapsed .nav,
   .layout-sidebar[style*='58px'] .nav {
-    padding: 4px 6px 8px;
+    padding: 8px 6px 10px;
   }
 
   .layout-sidebar.is-collapsed .nav__item,
   .layout-sidebar[style*='58px'] .nav__item {
     justify-content: center;
     padding: 0;
+  }
+
+  .layout-sidebar.is-collapsed .nav__item.is-active::before {
+    left: -6px;
   }
 
   .nav__group-hd.is-collapsed[aria-expanded='true'] {
@@ -739,8 +861,9 @@
   .sidebar-foot__status {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 4px 2px 4px 4px;
+    gap: 6px;
+    min-width: 0;
+    padding: 4px 2px 4px 2px;
     overflow: hidden;
     white-space: nowrap;
   }
@@ -802,6 +925,9 @@
     background: transparent;
     color: inherit;
     cursor: pointer;
+    transition:
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .sidebar-foot__toggle:hover {
@@ -832,6 +958,19 @@
     color: var(--layout-sidebar-active-text);
     transform: translateX(1px);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .layout-sidebar,
+    .brand__home,
+    .brand__groups-toggle,
+    .nav__group-hd,
+    .nav__chevron,
+    .nav__item,
+    .sidebar-foot,
+    .nav__hub-caret {
+      transition: none;
+    }
+  }
 </style>
 
 <style>
@@ -846,9 +985,14 @@
     box-shadow: var(--shadow-pop);
   }
 
+  .el-popover.nav-subflyout-popper.el-fade-in-linear-leave-active {
+    pointer-events: none;
+    transition-duration: 0.08s !important;
+  }
+
   .nav-subflyout__head {
     padding: 5px 10px 7px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--color-text-tertiary);
     letter-spacing: 0.03em;
@@ -884,7 +1028,7 @@
 
   .nav-subflyout__item.is-active {
     background: var(--color-primary-soft);
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     font-weight: 600;
   }
 
@@ -918,6 +1062,17 @@
 
   .nav-subflyout__check {
     flex-shrink: 0;
-    color: var(--color-primary);
+    color: var(--color-primary-text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-subflyout__item,
+    .nav-subflyout__dot {
+      transition: none;
+    }
+
+    .nav-subflyout__item.is-active .nav-subflyout__dot {
+      transform: none;
+    }
   }
 </style>

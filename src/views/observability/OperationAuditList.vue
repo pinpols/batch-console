@@ -107,13 +107,8 @@
           </ListPageQueryBar>
         </template>
 
-        <DatetimeColumn prop="createdAt" :label="t('operationAuditList.colTime')" width="146" />
-        <el-table-column
-          prop="action"
-          :label="t('operationAuditList.colAction')"
-          width="134"
-          show-overflow-tooltip
-        >
+        <DatetimeColumn prop="createdAt" :label="t('operationAuditList.colTime')" width="164" />
+        <el-table-column prop="action" :label="t('operationAuditList.colAction')" min-width="156">
           <template #default="{ row }">
             <el-tag :type="row.result === 'FAILED' ? 'danger' : 'info'" size="small">
               {{ row.action }}
@@ -121,24 +116,22 @@
           </template>
         </el-table-column>
         <el-table-column
-          prop="aggregateType"
-          :label="t('operationAuditList.colAggregateType')"
-          width="106"
-          show-overflow-tooltip
-        />
-        <el-table-column
           prop="aggregateId"
           :label="t('operationAuditList.colAggregateId')"
-          min-width="104"
+          min-width="160"
         >
           <template #default="{ row }">
-            <CopyableText v-if="row.aggregateId" :text="String(row.aggregateId)" />
+            <div class="cell-stack">
+              <CopyableText v-if="row.aggregateId" :text="String(row.aggregateId)" />
+              <span v-else>—</span>
+              <span v-if="row.aggregateType" class="cell-sub">{{ row.aggregateType }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column
           prop="operatorId"
           :label="t('operationAuditList.colOperator')"
-          min-width="124"
+          min-width="136"
         >
           <template #default="{ row }">
             <span v-if="row.operatorId" class="operator-cell">
@@ -151,7 +144,7 @@
         <el-table-column
           prop="result"
           :label="t('operationAuditList.colResult')"
-          width="70"
+          width="92"
           align="center"
         >
           <template #default="{ row }">
@@ -384,15 +377,15 @@
     white-space: nowrap;
   }
   .trace-link {
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     text-decoration: none;
+    transition: color var(--motion-duration-fast) var(--motion-ease-standard);
   }
   .trace-link:hover {
     text-decoration: underline;
   }
   .params-cell {
-    font-family:
-      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 12px;
     color: var(--color-text-secondary);
     white-space: nowrap;
@@ -402,7 +395,7 @@
     max-width: 100%;
   }
   .error-cell {
-    color: var(--el-color-danger);
+    color: var(--color-danger-text);
     font-size: 12px;
   }
   .muted {

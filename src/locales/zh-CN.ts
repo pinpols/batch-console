@@ -1,4 +1,6 @@
 import palette from './palette.zh-CN.ts'
+import jsonTools from './jsonTools.zh-CN.ts'
+import opsCharts from './opsCharts.zh-CN.ts'
 import monitor from './monitor.zh-CN.ts'
 import fileTemplateList from './fileTemplateList.zh-CN.ts'
 import atomicRuntime from './atomicRuntime.zh-CN.ts'
@@ -687,8 +689,7 @@ export default {
     colRowNo: '行',
     colMessages: '原因',
     applyTitle: '确认应用',
-    applyDesc:
-      '确认将当前预览结果写入目标租户配置？执行前请核对预览数据。',
+    applyDesc: '确认将当前预览结果写入目标租户配置？执行前请核对预览数据。',
     btnApply: '确认应用变更',
     btnPrev: '上一步',
     btnNext: '下一步',
@@ -901,7 +902,8 @@ export default {
     schedulerPausedShort: '已暂停',
     schedulerIdleShort: '无定时',
     schedulerUnknownShort: '未知',
-    schedulerTenantRunningTooltip: '当前租户触发器运行中（活跃 {active}/{total}），点击进入触发器管理',
+    schedulerTenantRunningTooltip:
+      '当前租户触发器运行中（活跃 {active}/{total}），点击进入触发器管理',
     schedulerTenantPausedTooltip: '当前租户调度已暂停，点击查看触发器或调度快照',
     schedulerTenantIdleTooltip: '当前租户暂无已注册定时触发器，点击进入触发器管理',
     schedulerViewTooltip: '租户调度状态暂不可用，点击查看调度快照',
@@ -1035,8 +1037,7 @@ export default {
     createdAt: '创建时间',
     actions: '操作',
     reconcileRetry: '核对后重投',
-    reconcileHint:
-      '重投前请先在接收端核实未处理；重投将沿用原事件与目标，并记录操作审计。',
+    reconcileHint: '重投前请先在接收端核实未处理；重投将沿用原事件与目标，并记录操作审计。',
     reason: '重投原因',
     reference: '接收端核对凭证 / 工单',
     confirmed: '我已核对接收端，确认尚未处理本通知',
@@ -1101,7 +1102,8 @@ export default {
     step2Title: '命令面板',
     step2Desc: '按 ⌘/Ctrl + K 搜索菜单、跳转页面或切换租户。',
     step3Title: '业务引导中心',
-    step3Desc: '按当前角色展示接入步骤，并根据实际配置、执行器与运行结果自动更新进度。',
+    step3Desc:
+      '点击这里展开业务引导中心，按当前角色查看接入步骤，并根据实际配置、执行器与运行结果自动更新进度。',
   },
   onboardingCenter,
   dateRangePicker: {
@@ -1352,7 +1354,10 @@ export default {
       title: '流水线观测',
       description: '查看文件流水线运行列表、阶段明细、投递记录与错误记录。',
     },
-    configReleases: { title: '发布管理', description: '跟踪配置发布单状态，处理发布、审批和回滚。' },
+    configReleases: {
+      title: '发布管理',
+      description: '跟踪配置发布单状态，处理发布、审批和回滚。',
+    },
     configManagement: {
       title: '变更与同步',
       description: '查看配置变更记录，管理密钥版本与跨环境配置同步。',
@@ -3154,23 +3159,8 @@ export default {
     errBizLength: '业务名长度 3-30',
     existingPrefix: '· 已有：{list}',
   },
-  jsonTextareaInput: {
-    dropOrPasteHint: '或拖入 / ⌘V 粘贴文件',
-    chooseFile: '选择 JSON 文件',
-    validPrefix: 'JSON 合法',
-    parseError: 'JSON 格式无效：{detail}',
-    placeholder: '拖拽、选择 .json 文件，或直接粘贴 JSON 内容',
-    expectArray: '期望根是 JSON 数组',
-    expectObject: '期望根是 JSON 对象',
-    summaryArray: '数组 {n} 项',
-    summaryObject: '对象 {n} 字段',
-    summaryValue: '{type} 值',
-    onlyJsonFile: '仅支持 .json 文件，当前：{name}',
-    unknownFile: '未知',
-    fileTooLarge: '文件超过 {mb} MB，请精简后再导入',
-    loaded: '已加载 {name}',
-    readFailed: '文件读取失败：{message}',
-  },
+  ...jsonTools,
+  ...opsCharts,
   auditList: {
     traceLabel: '链路 ID',
     tracePlaceholder: '输入完整链路 ID',
@@ -3337,8 +3327,7 @@ export default {
     nameRequired: '名称必填',
     rawKeyTitle: 'API Key 已创建',
     rawKeyAlertTitle: '这是密钥的唯一一次完整显示',
-    rawKeyAlertDescription:
-      '关闭窗口后将无法再次查看，请立即复制并保存至密码管理器或 KMS。',
+    rawKeyAlertDescription: '关闭窗口后将无法再次查看，请立即复制并保存至密码管理器或 KMS。',
     rawKeyLabel: '名称：{name}',
     rawKeyCopied: '已复制',
     rawKeyCopy: '复制密钥',
@@ -3645,8 +3634,7 @@ export default {
     colSummary: '摘要',
     colCreatedAt: '时间',
     emptyJob: '作业定义不存在或当前租户无权访问',
-    filesNotApplicable:
-      '当前作业类型不涉及文件管道（仅导入与导出作业关联文件渠道及模板）',
+    filesNotApplicable: '当前作业类型不涉及文件管道（仅导入与导出作业关联文件渠道及模板）',
     workflowToolbarHint: '查看默认单作业工作流及引用该作业的组合工作流',
     workflowRelation: '关联类型',
     defaultSingleJobWorkflow: '默认单作业',
@@ -3664,8 +3652,7 @@ export default {
     jdDrawerKindLabel: '作业定义',
     jdDrawerCreateTitle: '新建 · 作业定义',
     emptyTitle: '当前租户还没有任何作业定义',
-    emptyDescription:
-      '暂无作业定义，可通过配置包批量导入或手工新建。',
+    emptyDescription: '暂无作业定义，可通过配置包批量导入或手工新建。',
     emptyGoImport: '去批量导入配置包',
     headerNew: '新建作业',
     headerNewTip: '按步骤配置基础信息、调度与执行策略，可一并创建关联资源。',
@@ -3788,7 +3775,8 @@ export default {
     queueEmptyPlaceholder: '暂无可用队列',
     queueGoCreate: '+ 新建队列',
     fileTabNotApplicable: '当前作业类型不涉及文件管道（仅导入与导出作业适用）',
-    jobCodeRule: '字母开头，仅含字母/数字/下划线/连字符，长度 ≤ 128（不允许空格 / 中文 / 特殊符号）',
+    jobCodeRule:
+      '字母开头，仅含字母/数字/下划线/连字符，长度 ≤ 128（不允许空格 / 中文 / 特殊符号）',
   },
   jobDefinitionWizard: {
     reviewSelected: '已选择：{names}',
@@ -3926,12 +3914,9 @@ export default {
     softRuntimeHint: '自实例启动计时，超过阈值触发告警；0 或留空表示关闭。',
     startGraceHint:
       '自满足执行条件起算启动宽限（定时按计划时刻，依赖/子作业按上游就绪时刻）；手工运行不判定迟到，0 为关闭。',
-    completionDeadlineHint:
-      '按本地时区（{timezone}）设定最晚完成时刻；留空表示关闭。',
-    dependencyCompletionHint:
-      '自满足执行条件起算最长完成时限；手工运行不判定迟到，0 为关闭。',
-    manualScheduleHint:
-      '仅当运行具备计划或上游依赖依据时判定迟到，独立手工运行不触发迟到告警。',
+    completionDeadlineHint: '按本地时区（{timezone}）设定最晚完成时刻；留空表示关闭。',
+    dependencyCompletionHint: '自满足执行条件起算最长完成时限；手工运行不判定迟到，0 为关闭。',
+    manualScheduleHint: '仅当运行具备计划或上游依赖依据时判定迟到，独立手工运行不触发迟到告警。',
     alertOnlyHint: '这些阈值只产生告警，不会暂停、取消或改变作业状态。',
     secondsValue: '{seconds} 秒',
     minutesValue: '{minutes} 分钟',
@@ -4285,8 +4270,7 @@ export default {
     liveResume: '继续',
     dryRunBadge: '演练',
     emptyTitle: '当前租户还没有任何作业实例',
-    emptyDescription:
-      '暂无作业实例，创建作业并触发运行后将在此展示。',
+    emptyDescription: '暂无作业实例，创建作业并触发运行后将在此展示。',
     emptyGoDefinitions: '去定义作业',
     jobCodeTip: '唯一作业标识，用于调度触发和实例关联',
     jobCodeLabel: '作业编码',
@@ -4380,8 +4364,7 @@ export default {
     l1: '配置校验',
     l2: '调度计划',
     l3: '执行计划',
-    l1Hint:
-      'L1 仅校验当前作业定义与必填参数，不校验工作流日程或 DAG，也不生成分区计划。',
+    l1Hint: 'L1 仅校验当前作业定义与必填参数，不校验工作流日程或 DAG，也不生成分区计划。',
     l2Hint: 'L2 生成分区与 Worker 路由计划，不做外部探测；适合验证调度策略。',
     l3Hint: 'L3 增加 SQL 静态检查、对象存储和 HTTP 探测；SQL 计划执行已停用。',
     sqlPlanUnavailable: 'SQL 已完成静态检查，数据库执行计划已停用，以避免计划阶段产生副作用。',
@@ -4557,8 +4540,7 @@ export default {
   },
   customTaskTypeList: {
     sectionTitle: '已注册任务类型',
-    taskTypeTermTip:
-      'Worker 启动时声明的任务处理标识，编排器据此匹配并派发任务。',
+    taskTypeTermTip: 'Worker 启动时声明的任务处理标识，编排器据此匹配并派发任务。',
     colWorkerTip: '声明支持该任务类型的执行器实例。',
     totalActive: '共 {n} 项',
     introTitle: 'SDK 自定义任务类型',
@@ -4590,8 +4572,7 @@ export default {
     warnDefaultDisabledTitle: '{type} 类节点默认禁用',
     warnDefaultDisabledBody: '该执行器需由平台运维启用，并配置白名单后才能被工作流引用。',
     sectionParameters: '参数清单',
-    atomicTermTip:
-      '平台内置的最小执行单元，可由工作流直接引用；下方展示参数结构与安全策略。',
+    atomicTermTip: '平台内置的最小执行单元，可由工作流直接引用；下方展示参数结构与安全策略。',
     parametersEmpty: '该类型暂未声明参数',
     colParamName: '字段',
     colParamType: '类型',
@@ -4809,8 +4790,7 @@ export default {
     switchedToast: '当前租户已切换为 {id}',
     resultDialogTitle: '执行结果',
     createdCardTitle: '租户已创建',
-    createdCardMessage:
-      '租户「{id}」已创建，建议立即初始化基础配置（队列、参数、告警）。',
+    createdCardMessage: '租户「{id}」已创建，建议立即初始化基础配置（队列、参数、告警）。',
     createdCardPrimary: '去初始化',
     createdCardSecondary: '留在列表',
   },
@@ -4853,8 +4833,7 @@ export default {
     sharedWorkerFallbackHint: '无专属在线 Worker 时自动回退至平台共享池；强隔离租户请关闭。',
     sectionTenant: '租户信息',
     sectionAdmin: '首位管理员账号',
-    adminAlert:
-      '同时为新租户创建首位管理员账户，后续可在「登录账户」页继续添加。',
+    adminAlert: '同时为新租户创建首位管理员账户，后续可在「登录账户」页继续添加。',
     fieldUsername: '账号名',
     usernamePlaceholder: '例：admin、op-acme（字母 / 数字 / . _ -）',
     fieldPassword: '初始密码',
@@ -5407,7 +5386,8 @@ export default {
     tabDaily: '今日运行',
     tabOnboarding: '快速开始',
     onboardingTooltip: '快速开始 · 待完成 {remaining} 项（已完成 {completed}/{total}）',
-    onboardingTooltipBlocked: '快速开始 · 含阻塞项，待完成 {remaining} 项（已完成 {completed}/{total}）',
+    onboardingTooltipBlocked:
+      '快速开始 · 含阻塞项，待完成 {remaining} 项（已完成 {completed}/{total}）',
     onboardingDrawerProgress: '{completed}/{total} 已完成',
     tabTrend: '运行趋势',
     tabDist: '状态分布',
@@ -5826,8 +5806,7 @@ export default {
     sectionQuota: '当前配额',
     sectionUsage: '当前用量',
     summaryTitle: '查看当前租户的配额和用量',
-    summaryDesc:
-      '展示当前租户的配额策略与实时用量，点击刷新可更新数据。',
+    summaryDesc: '展示当前租户的配额策略与实时用量，点击刷新可更新数据。',
     btnRefresh: '刷新',
     lastUpdated: '更新于 {time}',
     refreshSuccess: '已刷新',
@@ -5864,8 +5843,7 @@ export default {
     colTagKey: '标签键',
     colTagValue: '标签值',
     emptyInitialTitle: '输入标签键查询',
-    emptyInitialDesc:
-      '请输入标签键（必填）及可选标签值后查询，聚焦输入框可选择已注册标签。',
+    emptyInitialDesc: '请输入标签键（必填）及可选标签值后查询，聚焦输入框可选择已注册标签。',
     emptyNoMatchTitle: '无匹配标签',
     emptyNoMatchDesc: '未找到匹配该标签的资源，请调整标签键或清空标签值后重试。',
     tagKeyRequired: '请输入标签键',

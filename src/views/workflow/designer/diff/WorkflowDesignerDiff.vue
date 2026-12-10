@@ -163,6 +163,26 @@
     void router.push({ path: `/workflow/designer/${workflowId}` })
   }
 
+  const changedEdges = computed(() =>
+    diff.value.edges.filter((edge) => edge.status !== 'unchanged'),
+  )
+
+  function formatNodeSnapshot(node: WorkflowDefinitionJson['nodes'][number] | undefined): string {
+    if (!node) return '-'
+    const parts = [node.nodeType]
+    if (node.nodeName && node.nodeName !== node.nodeCode) parts.push(node.nodeName)
+    if ('jobCode' in node && node.jobCode) parts.push(`job:${String(node.jobCode)}`)
+    if ('pipelineCode' in node && node.pipelineCode) parts.push(`pipe:${String(node.pipelineCode)}`)
+    return parts.join(' · ')
+  }
+
+  function formatEdgeSnapshot(edge: WorkflowDefinitionJson['edges'][number] | undefined): string {
+    if (!edge) return '-'
+    const label = 'label' in edge && edge.label ? String(edge.label) : ''
+    const cond = 'conditionExpr' in edge && edge.conditionExpr ? String(edge.conditionExpr) : ''
+    return [label, cond].filter(Boolean).join(' · ') || '→'
+  }
+
   function nodeBoxClass(status: DiffStatus): string {
     return `diff-node--${status}`
   }
@@ -301,8 +321,22 @@
                   {{ t(`workflowDesignerPolish.diffStatus_${entry.status}`) }}
                 </span>
               </td>
-              <td>{{ entry.fromNode?.nodeType ?? '-' }}</td>
-              <td>{{ entry.toNode?.nodeType ?? '-' }}</td>
+              <td>{{ formatNodeSnapshot(entry.fromNode) }}</td>
+              <td>{{ formatNodeSnapshot(entry.toNode) }}</td>
+            </tr>
+            <tr
+              v-for="edge in changedEdges"
+              :key="`edge:${edge.edgeKey}`"
+              class="diff-table__edge-row"
+            >
+              <td class="diff-table__code">{{ edge.edgeKey }}</td>
+              <td>
+                <span class="diff-badge" :class="`diff-badge--${edge.status}`">
+                  {{ t(`workflowDesignerPolish.diffStatus_${edge.status}`) }}
+                </span>
+              </td>
+              <td>{{ formatEdgeSnapshot(edge.fromEdge) }}</td>
+              <td>{{ formatEdgeSnapshot(edge.toEdge) }}</td>
             </tr>
           </tbody>
         </table>
@@ -332,7 +366,7 @@
     font-weight: 600;
   }
   .diff-page__versions {
-    font-family: monospace;
+    font-family: var(--font-mono);
     color: var(--color-text-secondary);
   }
 
@@ -341,7 +375,7 @@
   }
   .diff-page__notice {
     font-size: 12px;
-    color: var(--color-warning);
+    color: var(--color-warning-text);
   }
   .diff-page__summary {
     display: flex;
@@ -351,20 +385,20 @@
   }
   .diff-summary {
     padding: 4px 12px;
-    border-radius: 4px;
-    background: var(--color-bg-base);
+    border-radius: var(--radius-badge);
+    background: var(--color-bg-subtle);
   }
   .diff-summary--added {
-    background: var(--el-color-success-light-9);
-    color: var(--color-success);
+    background: var(--color-success-soft);
+    color: var(--color-success-text);
   }
   .diff-summary--removed {
-    background: var(--el-color-info-light-9);
-    color: var(--color-text-secondary);
+    background: var(--color-danger-soft);
+    color: var(--color-danger-text);
   }
   .diff-summary--modified {
-    background: var(--el-color-warning-light-9);
-    color: var(--el-color-warning-dark-2);
+    background: var(--color-warning-soft);
+    color: var(--color-warning-text);
   }
   .diff-page__canvases {
     display: grid;
@@ -374,10 +408,10 @@
   }
   .diff-canvas {
     min-width: 0;
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-control);
     padding: 12px;
-    background: var(--color-bg-overlay);
+    background: var(--color-bg-card);
   }
   .diff-canvas__title {
     font-size: 13px;
@@ -410,7 +444,7 @@
   }
   .diff-node__type {
     font-size: 11.5px;
-    font-family: monospace;
+    font-family: var(--font-mono);
     color: var(--color-text-secondary);
   }
   .diff-node__code {
@@ -421,16 +455,15 @@
   }
   .diff-node--added {
     border-color: var(--color-success);
-    background: var(--el-color-success-light-9);
+    background: var(--color-success-light);
   }
   .diff-node--removed {
-    border-color: var(--color-text-secondary);
-    background: var(--el-color-info-light-9);
-    opacity: 0.7;
+    border-color: var(--color-danger);
+    background: var(--color-danger-light);
   }
   .diff-node--modified {
     border-color: var(--color-warning);
-    background: var(--el-color-warning-light-9);
+    background: var(--color-warning-light);
   }
   .diff-page__details {
     margin-top: 8px;
@@ -452,24 +485,24 @@
     width: 40%;
   }
   .diff-table__code {
-    font-family: monospace;
+    font-family: var(--font-mono);
   }
   .diff-badge {
     padding: 2px 8px;
-    border-radius: 3px;
+    border-radius: var(--radius-badge);
     font-size: var(--font-size-xs);
   }
   .diff-badge--added {
-    background: var(--el-color-success-light-9);
-    color: var(--color-success);
+    background: var(--color-success-soft);
+    color: var(--color-success-text);
   }
   .diff-badge--removed {
-    background: var(--el-color-info-light-9);
-    color: var(--color-text-secondary);
+    background: var(--color-danger-soft);
+    color: var(--color-danger-text);
   }
   .diff-badge--modified {
-    background: var(--el-color-warning-light-9);
-    color: var(--el-color-warning-dark-2);
+    background: var(--color-warning-soft);
+    color: var(--color-warning-text);
   }
   @media (max-width: 720px) {
     .diff-page__version-select {

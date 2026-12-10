@@ -65,9 +65,9 @@
     align-items: center;
     gap: var(--space-md);
     padding: var(--space-sm) var(--overlay-pad-x);
-    background: color-mix(in srgb, var(--color-bg-card) 85%, var(--color-bg-canvas) 15%);
+    background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
+    border-radius: var(--radius-control);
   }
 
   .detail-drawer__label {

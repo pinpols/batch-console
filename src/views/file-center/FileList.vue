@@ -123,7 +123,7 @@
               v-if="isColVisible('fileName')"
               prop="fileName"
               :label="t('fileList.fileName')"
-              min-width="240"
+              min-width="200"
             >
               <template #default="{ row }">
                 <span class="file-list-value">
@@ -144,7 +144,7 @@
               v-if="isColVisible('bizType')"
               prop="bizType"
               :label="t('fileList.bizType')"
-              min-width="180"
+              min-width="144"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.bizType" :text="row.bizType" />
@@ -176,7 +176,7 @@
               v-if="isColVisible('createdAt')"
               prop="createdAt"
               :label="t('fileList.colArrivedAt')"
-              width="174"
+              width="164"
             />
             <el-table-column
               v-if="isColVisible('traceId')"
@@ -200,7 +200,7 @@
             <!-- 统一遵循 RowActions 折叠规则：3 个及以下平铺，超过 3 个直显 2 项并折叠其余 -->
             <el-table-column
               :label="t('fileList.colActions')"
-              width="224"
+              width="196"
               align="right"
               fixed="right"
             >

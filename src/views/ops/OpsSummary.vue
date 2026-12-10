@@ -70,6 +70,18 @@
 
           <div v-else-if="opsTab === 'daily'" class="ops-daily-stack">
             <template v-if="tenant.tenantId">
+              <!-- A1 + C2 + C3: 首屏紧凑运行脉搏条（复用首页已拉取数据，零额外首屏请求） -->
+              <OpsDailyPulseBar
+                :summary="summary"
+                :job-total="dailyJobTotal"
+                :sla-on-time="slaSummary?.onTime"
+                :sla-total="slaSummary?.totalWithSla"
+                :worker-capacity-summary="workerCapacitySummary"
+                :period-comparison="dailyComparison"
+                @navigate="go"
+                @failed-jobs="goFailedJobs"
+              />
+
               <div class="ops-daily-subbar">
                 <el-tabs
                   v-model="dailySubTab"
@@ -109,14 +121,21 @@
                   ref="timetableRef"
                   v-model:biz-date="dailyBizDate"
                 />
-                <TenantDailyProgress
-                  v-else
-                  ref="dailyProgressRef"
-                  v-model:biz-date="dailyBizDate"
-                  hide-date-picker
-                />
+                <template v-else>
+                  <TenantDailyProgress
+                    ref="dailyProgressRef"
+                    v-model:biz-date="dailyBizDate"
+                    hide-date-picker
+                  />
+                  <!-- A3 + B3 + C2: 近 7 天作业量/失败率迷你趋势 & 今日文件到达概览 -->
+                  <OpsDailyInsights
+                    :weekly-jobs-trend="weeklyJobsTrend"
+                    :weekly-comparison="dailyComparison"
+                  />
+                </template>
               </div>
             </template>
+            <EmptyState v-else :description="t('common.selectTenantFirst')" />
           </div>
 
           <OpsTrendPanel
@@ -129,6 +148,9 @@
             :alerts-trend-option="alertsTrendOption"
             :sla-trend-option="slaTrendOption"
             :fail-rate-trend-option="failRateTrendOption"
+            :scheduler-history-option="schedulerHistoryOption"
+            :scheduler-history-loading="schedulerHistoryLoading"
+            :trend-comparison="trendComparison"
           />
 
           <OpsDistPanel
@@ -138,10 +160,17 @@
             :chart-theme="chartTheme"
             :trigger-type-top-n-option="triggerTypeTopNOption"
             :worker-load-top-n-option="workerLoadTopNOption"
+            :hot-workers-option="hotWorkersOption"
+            :worker-capacity-option="workerCapacityOption"
+            :worker-capacity-summary="workerCapacitySummary"
             :job-status-option="jobStatusOption"
             :worker-status-option="workerStatusOption"
             :alert-severity-option="alertSeverityOption"
             :outbox-health-option="outboxHealthOption"
+            :scheduler-snapshot="schedulerSnapshot"
+            :scheduler-snapshot-loading="schedulerSnapshotLoading"
+            :scheduler-snapshot-failed="schedulerSnapshotFailed"
+            @retry-scheduler="loadSchedulerInsights"
           />
 
           <OpsExtraPanel
@@ -152,6 +181,8 @@
             :sla-report-error="slaReportError"
             :tenant-usage-error="tenantUsageError"
             :sla-gauge-option="slaGaugeOption"
+            :sla-summary="slaSummary"
+            :period-comparison="dailyComparison"
             :chart-theme="chartTheme"
             @load-extra="loadExtraPanels"
           />
@@ -171,7 +202,7 @@
       v-if="onboardingDrawerMounted"
       v-model="onboardingDrawerOpen"
       direction="rtl"
-      size="min(620px, 92vw)"
+      size="var(--drawer-w-md)"
       append-to-body
       destroy-on-close
       class="ops-onboarding-drawer"
@@ -213,7 +244,12 @@
           </el-button>
         </div>
       </template>
-      <OnboardingCenter :state="onboarding" embedded @navigate="onOnboardingNavigate" />
+      <OnboardingCenter
+        :state="onboarding"
+        embedded
+        @navigate="onOnboardingNavigate"
+        @dismiss="closeOnboardingDrawer"
+      />
     </el-drawer>
   </PageContainer>
 </template>
@@ -231,6 +267,7 @@
   import EmptyState from '@/components/common/EmptyState.vue'
   import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
   import TenantDailyProgress from './components/TenantDailyProgress.vue'
+  import OpsDailyPulseBar from './components/OpsDailyPulseBar.vue'
   import OnboardingCenter from '@/components/onboarding/OnboardingCenter.vue'
   import BusinessDayTimetable from './components/BusinessDayTimetable.vue'
   import AttentionQueue from './components/AttentionQueue.vue'
@@ -239,6 +276,7 @@
   import { todayBusinessDate } from '@/utils/datetime'
   import { isOpsTab, type AttentionAction } from './attention'
 
+  const OpsDailyInsights = defineAsyncComponent(() => import('./components/OpsDailyInsights.vue'))
   const OpsTrendPanel = defineAsyncComponent(() => import('./components/OpsTrendPanel.vue'))
   const OpsDistPanel = defineAsyncComponent(() => import('./components/OpsDistPanel.vue'))
   const OpsExtraPanel = defineAsyncComponent(() => import('./components/OpsExtraPanel.vue'))
@@ -260,13 +298,25 @@
     alertsTrendOption,
     slaTrendOption,
     failRateTrendOption,
+    schedulerHistoryOption,
+    schedulerHistoryLoading,
     triggerTypeTopNOption,
     workerLoadTopNOption,
+    hotWorkersOption,
+    workerCapacityOption,
+    workerCapacitySummary,
     jobStatusOption,
     workerStatusOption,
     alertSeverityOption,
     outboxHealthOption,
     slaGaugeOption,
+    slaSummary,
+    weeklyJobsTrend,
+    dailyComparison,
+    trendComparison,
+    schedulerSnapshot,
+    schedulerSnapshotLoading,
+    schedulerSnapshotFailed,
     extraLoading,
     slaReport,
     tenantUsage,
@@ -274,6 +324,7 @@
     tenantUsageError,
     load,
     loadExtraPanels,
+    loadSchedulerInsights,
     selectTab,
     openOnboardingDrawer,
     closeOnboardingDrawer,
@@ -281,6 +332,13 @@
     go,
     goFailedJobs,
   } = useOpsSummary()
+
+  const dailyJobTotal = computed(() => {
+    const weekly = weeklyJobsTrend?.value
+    if (!weekly?.labels.length) return 0
+    const lastIdx = weekly.labels.length - 1
+    return (weekly.series.running[lastIdx] ?? 0) + (weekly.series.failed[lastIdx] ?? 0)
+  })
 
   const tenant = useTenantStore()
   const dailySubTab = ref<'timetable' | 'progress'>('progress')
@@ -452,6 +510,7 @@
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
+    gap: clamp(10px, 1.3dvh, 14px);
     min-height: 0;
   }
 
@@ -478,19 +537,19 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: var(--control-height-md);
+    height: var(--control-height-md);
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
     border-radius: var(--radius-button);
     background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     cursor: pointer;
     transition:
-      border-color 0.16s ease,
-      background-color 0.16s ease,
-      box-shadow 0.16s ease,
-      transform 0.16s ease;
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-sm) var(--motion-ease-standard),
+      transform var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .ops-onboarding-trigger:hover,
@@ -512,7 +571,7 @@
   .ops-onboarding-trigger.is-blocked {
     border-color: color-mix(in srgb, var(--color-warning) 36%, var(--color-border));
     background: color-mix(in srgb, var(--color-warning) 9%, var(--color-bg-card));
-    color: var(--color-warning);
+    color: var(--color-warning-text);
   }
 
   .ops-onboarding-trigger.is-blocked:hover,
@@ -535,7 +594,7 @@
     border-radius: 999px;
     border: 2px solid var(--color-bg-card);
     background: var(--color-primary);
-    color: var(--button-primary-text);
+    color: var(--color-on-primary);
     font-size: 10px;
     font-weight: 700;
     line-height: 1;
@@ -545,6 +604,7 @@
 
   .ops-onboarding-trigger.is-blocked .ops-onboarding-trigger__badge {
     background: var(--color-warning);
+    color: var(--color-on-warning);
   }
 
   .ops-onboarding-drawer__hd {
@@ -563,18 +623,18 @@
     height: 28px;
     border-radius: var(--radius-button);
     background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     flex-shrink: 0;
   }
 
   .ops-onboarding-drawer__icon.is-blocked {
     background: color-mix(in srgb, var(--color-warning) 14%, transparent);
-    color: var(--color-warning);
+    color: var(--color-warning-text);
   }
 
   .ops-onboarding-drawer__icon.is-done {
     background: color-mix(in srgb, var(--color-success) 14%, transparent);
-    color: var(--color-success);
+    color: var(--color-success-text);
   }
 
   .ops-onboarding-drawer__title {
@@ -599,10 +659,20 @@
   .ops-onboarding-drawer__progress.is-done {
     border-color: color-mix(in srgb, var(--color-success) 32%, var(--color-border-light));
     background: color-mix(in srgb, var(--color-success) 10%, transparent);
-    color: var(--color-success);
+    color: var(--color-success-text);
   }
 
   .ops-onboarding-drawer__refresh {
     margin-left: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ops-onboarding-trigger {
+      transition: none;
+    }
+
+    .ops-onboarding-trigger:active {
+      transform: none;
+    }
   }
 </style>

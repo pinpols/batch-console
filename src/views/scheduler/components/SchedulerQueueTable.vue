@@ -84,7 +84,7 @@
     <DatetimeColumn
       prop="quotaResetWindowExpiresAt"
       :label="t('schedulerSnapshot.colQuotaWindow')"
-      width="148"
+      width="164"
     />
     <el-table-column
       :label="t('schedulerSnapshot.colActions')"

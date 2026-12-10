@@ -5,12 +5,8 @@
   margin-bottom: 14px;
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
-  background: color-mix(in srgb, var(--color-bg-card) 78%, var(--color-bg-canvas) 22%);
+  background: var(--surface-recessed);
   box-sizing: border-box;
-}
-
-html.dark .trace-search-header {
-  background: color-mix(in srgb, var(--color-bg-card) 86%, #000 14%);
 }
 
 .trace-search {
@@ -135,7 +131,7 @@ html.dark .trace-search-header {
 }
 
 .trace-kpi-pill--primary {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   border-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
   background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
@@ -178,8 +174,16 @@ html.dark .trace-search-header {
 
 .trace-quick-domain:hover {
   border-color: var(--color-primary);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
+}
+
+.trace-quick-domain:focus-visible,
+.trace-source-chip:focus-visible,
+.trace-event-card__locate:focus-visible,
+.trace-domain__jump:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .trace-quick-domain__count {
@@ -187,7 +191,7 @@ html.dark .trace-search-header {
   border-radius: 999px;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
@@ -242,7 +246,7 @@ html.dark .trace-search-header {
 }
 
 .trace-timeline__list {
-  max-height: 420px;
+  max-height: clamp(320px, 48dvh, 620px);
   overflow: auto;
   padding: 4px 4px 0;
 }
@@ -282,21 +286,19 @@ html.dark .trace-search-header {
   border-radius: 6px;
   border: 1px solid color-mix(in srgb, var(--color-primary) 38%, transparent);
   background: color-mix(in srgb, var(--color-primary) 13%, transparent);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.5;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    transform 0.15s ease;
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out);
 }
 
 .trace-source-chip:hover {
   background: color-mix(in srgb, var(--color-primary) 22%, transparent);
   border-color: var(--color-primary);
-  transform: translateY(-1px);
 }
 
 .trace-source-chip__arrow {
@@ -344,7 +346,7 @@ html.dark .trace-search-header {
 }
 
 .trace-event-card__locate:hover {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   background: color-mix(in srgb, var(--color-primary) 8%, transparent);
   border-color: color-mix(in srgb, var(--color-primary) 24%, transparent);
 }
@@ -382,18 +384,18 @@ html.dark .trace-search-header {
 }
 
 .trace-status-pill--success {
-  color: var(--el-color-success);
-  background: color-mix(in srgb, var(--el-color-success) 13%, transparent);
+  color: var(--color-success-text);
+  background: color-mix(in srgb, var(--color-success) 13%, transparent);
 }
 
 .trace-status-pill--danger {
-  color: var(--el-color-danger);
-  background: color-mix(in srgb, var(--el-color-danger) 13%, transparent);
+  color: var(--color-danger-text);
+  background: color-mix(in srgb, var(--color-danger) 13%, transparent);
 }
 
 .trace-status-pill--warning {
-  color: var(--el-color-warning);
-  background: color-mix(in srgb, var(--el-color-warning) 14%, transparent);
+  color: var(--color-warning-text);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
 }
 
 .trace-status-pill--info {
@@ -456,7 +458,7 @@ html.dark .trace-search-header {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--el-color-danger);
+  color: var(--color-danger-text);
   font-size: 12px;
 }
 
@@ -469,7 +471,7 @@ html.dark .trace-search-header {
   border-radius: 6px;
   border: 1px solid color-mix(in srgb, var(--color-primary) 34%, transparent);
   background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.4;
@@ -541,5 +543,21 @@ html.dark .trace-search-header {
   .trace-search__input {
     flex-basis: 100%;
     max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trace-quick-domain,
+  .trace-event-card,
+  .trace-source-chip,
+  .trace-source-chip__arrow,
+  .trace-event-card__locate,
+  .trace-domains :deep(.el-collapse-item),
+  .trace-domain__jump {
+    transition: none;
+  }
+
+  .trace-source-chip:hover .trace-source-chip__arrow {
+    transform: none;
   }
 }

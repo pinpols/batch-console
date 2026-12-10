@@ -693,11 +693,16 @@
       border-color 0.14s ease;
   }
 
-  .catalog-list__item:hover,
-  .catalog-list__item:focus-visible {
+  .catalog-list__item:hover {
     background: var(--color-bg-card);
     border-color: var(--color-border-light);
-    outline: none;
+  }
+
+  .catalog-list__item:focus-visible {
+    background: var(--color-bg-card);
+    border-color: var(--color-primary);
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
   }
 
   .catalog-list__item--active {
@@ -869,6 +874,12 @@
 
     .catalog-search {
       width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .catalog-list__item {
+      transition: none;
     }
   }
 </style>

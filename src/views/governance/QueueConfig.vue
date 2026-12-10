@@ -343,7 +343,7 @@
                 <DatetimeColumn
                   prop="updatedAt"
                   :label="t('queueConfig.colUpdatedAt')"
-                  width="148"
+                  width="164"
                 />
                 <el-table-column :label="t('queueConfig.colHolidays')" min-width="118">
                   <template #default="{ row }">
@@ -510,7 +510,7 @@
         :page="holidayPage"
         :page-size="holidayPageSize"
         :total="pagedHolidays.total"
-        :page-sizes="[10, 15, 30]"
+        :page-sizes="[15, 30, 50, 100]"
         hide-when-single-page
         @update:page="(p) => (holidayPage = p)"
         @update:page-size="onHolidayPageSize"

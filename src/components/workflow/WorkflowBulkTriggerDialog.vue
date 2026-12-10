@@ -490,30 +490,29 @@
   .bulk-stat-pill--primary {
     border-color: var(--el-color-primary-light-7);
     background: var(--color-primary-soft);
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     font-weight: 600;
   }
 
   .bulk-stat-pill--success {
     border-color: var(--el-color-success-light-7);
-    background: var(--el-color-success-light-9);
-    color: var(--el-color-success-dark-2);
+    background: var(--color-success-soft);
+    color: var(--color-success-text);
   }
 
   .bulk-stat-pill--danger {
     border-color: var(--el-color-danger-light-7);
-    background: var(--el-color-danger-light-9);
-    color: var(--el-color-danger-dark-2);
+    background: var(--color-danger-soft);
+    color: var(--color-danger-text);
   }
 
   .bulk-stat-pill--warning {
     border-color: var(--el-color-warning-light-7);
-    background: var(--el-color-warning-light-9);
-    color: var(--el-color-warning-dark-2);
+    background: var(--color-warning-soft);
+    color: var(--color-warning-text);
   }
 
   .bulk-trigger__table-wrap {
-    border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     overflow: hidden;
   }

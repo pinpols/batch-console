@@ -1,59 +1,71 @@
 <template>
-  <div
-    class="strong-password-input"
-    :class="{ 'strong-password-input--actions-outside': actionsOutside }"
-  >
-    <el-input
-      v-model="model"
-      type="password"
-      show-password
-      :placeholder="placeholder || t('common.passwordHint')"
-      :maxlength="maxlength"
-      @input="onChange"
+  <div class="strong-password-root">
+    <div
+      class="strong-password-input"
+      :class="{ 'strong-password-input--actions-outside': actionsOutside }"
     >
-      <template v-if="!actionsOutside" #append>
-        <el-tooltip :content="t('common.passwordGenerate')" placement="top">
+      <el-input
+        v-model="model"
+        type="password"
+        show-password
+        :placeholder="placeholder || t('common.passwordHint')"
+        :maxlength="maxlength"
+        @input="onChange"
+      >
+        <template v-if="!actionsOutside" #append>
+          <el-tooltip :content="t('common.passwordGenerate')" :trigger-keys="[]" placement="top">
+            <el-button
+              :icon="MagicStick"
+              :aria-label="t('common.passwordGenerate')"
+              @click="onGenerate"
+            />
+          </el-tooltip>
+          <el-tooltip :content="t('common.passwordCopy')" :trigger-keys="[]" placement="top">
+            <el-button
+              :icon="DocumentCopy"
+              :disabled="!model"
+              :aria-label="t('common.passwordCopy')"
+              @click="onCopy"
+            />
+          </el-tooltip>
+        </template>
+      </el-input>
+      <div v-if="actionsOutside" class="pwd-actions">
+        <el-tooltip :content="t('common.passwordGenerate')" :trigger-keys="[]" placement="top">
           <el-button
+            circle
             :icon="MagicStick"
             :aria-label="t('common.passwordGenerate')"
             @click="onGenerate"
           />
         </el-tooltip>
-        <el-tooltip :content="t('common.passwordCopy')" placement="top">
+        <el-tooltip :content="t('common.passwordCopy')" :trigger-keys="[]" placement="top">
           <el-button
+            circle
             :icon="DocumentCopy"
             :disabled="!model"
             :aria-label="t('common.passwordCopy')"
             @click="onCopy"
           />
         </el-tooltip>
-      </template>
-    </el-input>
-    <div v-if="actionsOutside" class="pwd-actions">
-      <el-tooltip :content="t('common.passwordGenerate')" placement="top">
-        <el-button
-          circle
-          :icon="MagicStick"
-          :aria-label="t('common.passwordGenerate')"
-          @click="onGenerate"
-        />
-      </el-tooltip>
-      <el-tooltip :content="t('common.passwordCopy')" placement="top">
-        <el-button
-          circle
-          :icon="DocumentCopy"
-          :disabled="!model"
-          :aria-label="t('common.passwordCopy')"
-          @click="onCopy"
-        />
-      </el-tooltip>
+      </div>
     </div>
-  </div>
-  <div v-if="model && showStrength" class="pwd-meta">
-    <div class="pwd-strength" :class="`pwd-strength--${strength.level}`">
-      <span class="pwd-strength__bar" :style="{ width: strength.score * 25 + '%' }" />
+    <div v-if="model && showStrength" class="pwd-meta">
+      <div
+        class="pwd-strength"
+        :class="`pwd-strength--${strength.level}`"
+        role="progressbar"
+        :aria-valuenow="strength.score"
+        aria-valuemin="0"
+        aria-valuemax="4"
+        :aria-valuetext="t(`common.pwdStrength.${strength.level}`)"
+      >
+        <span class="pwd-strength__bar" :style="{ transform: `scaleX(${strength.score / 4})` }" />
+      </div>
+      <span class="pwd-strength__label" aria-live="polite">{{
+        t(`common.pwdStrength.${strength.level}`)
+      }}</span>
     </div>
-    <span class="pwd-strength__label">{{ t(`common.pwdStrength.${strength.level}`) }}</span>
   </div>
 </template>
 
@@ -138,15 +150,20 @@
 </script>
 
 <style scoped>
+  .strong-password-root {
+    width: 100%;
+    min-width: 0;
+  }
+
   .strong-password-input {
     display: flex;
     width: 100%;
   }
 
   .strong-password-input--actions-outside {
-    width: calc(100% + 2 * var(--control-height-lg) + 2 * var(--control-inline-gap));
-    flex: 0 0 auto;
-    align-items: flex-start;
+    width: 100%;
+    max-width: 100%;
+    align-items: center;
     gap: var(--control-inline-gap);
   }
 
@@ -196,14 +213,18 @@
   .pwd-strength {
     flex: 1;
     height: 4px;
-    background: var(--el-fill-color-light);
+    background: var(--surface-recessed);
     border-radius: 2px;
     overflow: hidden;
   }
   .pwd-strength__bar {
     display: block;
+    width: 100%;
     height: 100%;
-    transition: width 0.18s ease;
+    transform-origin: left center;
+    transition:
+      transform var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
   .pwd-strength--weak .pwd-strength__bar {
     background: var(--el-color-danger);
@@ -218,9 +239,14 @@
     background: var(--el-color-success);
   }
   .pwd-strength__label {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     white-space: nowrap;
     min-width: 36px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pwd-strength__bar {
+      transition: none;
+    }
   }
 </style>

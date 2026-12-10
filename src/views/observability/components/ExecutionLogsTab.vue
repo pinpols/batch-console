@@ -82,11 +82,10 @@
               :image-size="80"
             />
           </template>
-          <el-table-column prop="id" label="ID" width="68" />
           <el-table-column
             prop="operationType"
             :label="t('observability.execColOperationType')"
-            width="168"
+            min-width="164"
           >
             <template #default="{ row }">
               {{ resolveEnumLabel('operationType', row.operationType) }}
@@ -95,7 +94,7 @@
           <el-table-column
             prop="operationResult"
             :label="t('observability.execColResult')"
-            width="84"
+            width="98"
             align="center"
           >
             <template #default="{ row }">
@@ -105,7 +104,7 @@
           <el-table-column
             prop="operatorId"
             :label="t('observability.execColOperator')"
-            width="112"
+            width="124"
           >
             <template #default="{ row }">
               <CopyableText
@@ -117,36 +116,18 @@
             </template>
           </el-table-column>
           <el-table-column
-            prop="displaySummary"
             :label="t('observability.execColSummary')"
-            min-width="200"
-            show-overflow-tooltip
-          />
-          <el-table-column
-            prop="traceId"
-            :label="t('observability.execColTrace')"
-            width="168"
+            min-width="210"
             show-overflow-tooltip
           >
             <template #default="{ row }">
-              <router-link
-                v-if="row.traceId"
-                class="cell-link"
-                :to="{
-                  path: '/observability/trace',
-                  query: { traceId: String(row.traceId).trim() },
-                }"
-                @click.stop
-              >
-                {{ row.traceId }}
-              </router-link>
-              <span v-else class="cell-empty">—</span>
+              {{ structuredSummary(row.detailSummary) }}
             </template>
           </el-table-column>
-          <DatetimeColumn prop="createdAt" :label="t('observability.execColTime')" width="174" />
+          <DatetimeColumn prop="createdAt" :label="t('observability.execColTime')" width="164" />
           <el-table-column
             :label="t('observability.execColActions')"
-            width="184"
+            width="148"
             align="center"
             fixed="right"
           >
@@ -259,10 +240,7 @@
         operationType: trimmedText(execApplied.operationType) || undefined,
         operationResult: trimmedText(execApplied.result) || undefined,
       })) as Record<string, unknown>[]
-      execRows.value = rows.map((row) => ({
-        ...row,
-        displaySummary: structuredSummary(row.detailSummary),
-      }))
+      execRows.value = rows
     }).catch(() => {
       execRows.value = []
     })

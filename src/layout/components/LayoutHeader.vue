@@ -107,7 +107,11 @@
           <span class="tenant-chip__value" :title="tenantIdInput">{{ tenantIdInput }}</span>
         </div>
 
-        <el-tooltip :content="`${t('nav.commandPalette')}(⌘/Ctrl + K)`" placement="bottom">
+        <el-tooltip
+          :content="`${t('nav.commandPalette')} (${commandPaletteShortcutLabel})`"
+          :trigger-keys="[]"
+          placement="bottom"
+        >
           <button
             type="button"
             class="header-search"
@@ -128,7 +132,7 @@
           :critical-alerts="badges.criticalAlerts"
           :failed-jobs="badges.failedJobs"
         />
-        <el-tooltip :content="localeToggleTooltip" placement="bottom">
+        <el-tooltip :content="localeToggleTooltip" :trigger-keys="[]" placement="bottom">
           <button
             type="button"
             class="lang-toggle"
@@ -145,15 +149,17 @@
           </button>
         </el-tooltip>
 
-        <button
-          type="button"
-          class="icon-button header-icon"
-          :aria-label="themeToggleLabel"
-          :title="themeToggleLabel"
-          @click="toggleTheme"
-        >
-          <el-icon><component :is="themeToolIcon" /></el-icon>
-        </button>
+        <el-tooltip :content="themeToggleLabel" :trigger-keys="[]" placement="bottom">
+          <button
+            type="button"
+            class="icon-button header-icon"
+            :aria-label="themeToggleLabel"
+            :title="themeToggleLabel"
+            @click="toggleTheme"
+          >
+            <el-icon><component :is="themeToolIcon" /></el-icon>
+          </button>
+        </el-tooltip>
 
         <div class="user-area">
           <el-dropdown

@@ -41,7 +41,10 @@ function parseDetails(detailJson: string): Record<string, unknown> | null {
   return null
 }
 
-export function getAlertResourceTarget(detailJson: string): AlertResourceTarget | null {
+export function getAlertResourceTarget(
+  detailJson: string | null | undefined,
+): AlertResourceTarget | null {
+  if (!detailJson || typeof detailJson !== 'string') return null
   const details = parseDetails(detailJson)
   if (!details) return null
 

@@ -840,21 +840,21 @@
 
 <style scoped>
   .approval-status-field {
-    --query-field-width: 520px;
+    --query-field-width: auto;
   }
 
   .approval-status-filter {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     flex-wrap: wrap;
     gap: var(--space-xs);
     min-width: 0;
-    width: 100%;
+    width: auto;
     max-width: 100%;
   }
 
   .approval-status-filter :deep(.status-segment) {
-    flex: 1 1 260px;
+    flex: 0 1 auto;
   }
 
   .approval-status-filter__advanced {
@@ -894,7 +894,7 @@
   .ap-no {
     font-family: var(--font-mono);
     font-size: 12px;
-    color: var(--color-primary);
+    color: var(--color-primary-text);
   }
 
   .ap-mono {

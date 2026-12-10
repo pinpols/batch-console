@@ -148,7 +148,7 @@
               v-if="isColVisible('bizDate')"
               prop="bizDate"
               :label="t('monitor.runColBizDate')"
-              width="96"
+              width="106"
               align="center"
             />
             <el-table-column
@@ -174,13 +174,13 @@
               v-if="isColVisible('startedAt')"
               prop="startedAt"
               :label="t('monitor.runColStarted')"
-              width="148"
+              width="164"
             />
             <DatetimeColumn
               v-if="isColVisible('finishedAt')"
               prop="finishedAt"
               :label="t('monitor.runColFinished')"
-              width="148"
+              width="164"
             />
             <el-table-column
               v-if="isColVisible('duration')"
@@ -278,7 +278,7 @@
   const columnDefs = computed(() => [
     { key: 'currentNodeCode', label: t('monitor.runColCurrentNode') },
     { key: 'bizDate', label: t('monitor.runColBizDate') },
-    { key: 'traceId', label: t('monitor.runColTrace') },
+    { key: 'traceId', label: t('monitor.runColTrace'), defaultHidden: true },
     { key: 'startedAt', label: t('monitor.runColStarted') },
     { key: 'finishedAt', label: t('monitor.runColFinished'), defaultHidden: true },
     { key: 'duration', label: t('monitor.runColDuration') },

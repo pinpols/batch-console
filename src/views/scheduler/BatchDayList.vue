@@ -231,64 +231,69 @@
               :has-active-filters="!!(filters.from || filters.to)"
               @reset="reset"
             >
-              <el-table-column prop="bizDate" :label="t('batchDayList.colBizDate')" width="120">
+              <el-table-column prop="bizDate" :label="t('batchDayList.colBizDate')" width="112">
                 <template #default="{ row }">
-                  <router-link class="cell-link" :to="`/scheduler/batch-days/${row.bizDate}`">
+                  <router-link class="cell-link mono" :to="`/scheduler/batch-days/${row.bizDate}`">
                     {{ row.bizDate }}
                   </router-link>
                 </template>
               </el-table-column>
-              <el-table-column prop="dayStatus" :label="t('batchDayList.colDayStatus')" width="120">
+              <el-table-column prop="dayStatus" :label="t('batchDayList.colDayStatus')" width="112">
                 <template #default="{ row }">
                   <StatusTag :value="String(row.dayStatus ?? '')" category="batchDay" />
                 </template>
               </el-table-column>
-              <el-table-column prop="slaStatus" :label="t('batchDayList.colSlaStatus')" width="110">
+              <el-table-column prop="slaStatus" :label="t('batchDayList.colSlaStatus')" width="106">
                 <template #default="{ row }">
                   <StatusTag :value="String(row.slaStatus ?? '')" category="sla" />
                 </template>
               </el-table-column>
+              <el-table-column :label="t('batchDayList.colTotal')" min-width="196">
+                <template #default="{ row }">
+                  <div class="bd-counts">
+                    <span class="bd-counts__main mono"
+                      >{{ row.successJobCount ?? 0 }} / {{ row.totalJobCount ?? 0 }}</span
+                    >
+                    <el-tag
+                      v-if="(row.failedJobCount ?? 0) > 0"
+                      size="small"
+                      type="danger"
+                      effect="light"
+                    >
+                      {{ t('batchDayList.colFailed') }} {{ row.failedJobCount }}
+                    </el-tag>
+                    <el-tag
+                      v-if="(row.inFlightJobCount ?? 0) > 0"
+                      size="small"
+                      type="primary"
+                      effect="light"
+                    >
+                      {{ t('batchDayList.colInFlight') }} {{ row.inFlightJobCount }}
+                    </el-tag>
+                  </div>
+                </template>
+              </el-table-column>
               <el-table-column
-                prop="totalJobCount"
-                :label="t('batchDayList.colTotal')"
-                width="88"
+                :label="`${t('batchDayList.colLate')} / ${t('batchDayList.colCatchup')}`"
+                width="116"
                 align="right"
-              />
+              >
+                <template #default="{ row }">
+                  <span class="mono">{{ row.lateCount ?? 0 }} / {{ row.catchupCount ?? 0 }}</span>
+                </template>
+              </el-table-column>
               <el-table-column
-                prop="successJobCount"
-                :label="t('batchDayList.colSuccess')"
-                width="72"
-                align="right"
-              />
-              <el-table-column
-                prop="failedJobCount"
-                :label="t('batchDayList.colFailed')"
-                width="72"
-                align="right"
-              />
-              <el-table-column
-                prop="inFlightJobCount"
-                :label="t('batchDayList.colInFlight')"
-                width="88"
-                align="right"
-              />
-              <el-table-column
-                prop="lateCount"
-                :label="t('batchDayList.colLate')"
-                width="72"
-                align="right"
-              />
-              <el-table-column
-                prop="catchupCount"
-                :label="t('batchDayList.colCatchup')"
-                width="96"
-                align="right"
-              />
-              <DatetimeColumn prop="openAt" :label="t('batchDayList.colOpen')" width="174" />
-              <DatetimeColumn prop="cutoffAt" :label="t('batchDayList.colCutoff')" width="174" />
-              <DatetimeColumn prop="settledAt" :label="t('batchDayList.colSettled')" width="174" />
-              <DatetimeColumn prop="slaDeadlineAt" :label="t('batchDayList.colSla')" width="174" />
-              <el-table-column :label="t('batchDayList.colActions')" width="150" fixed="right">
+                :label="`${t('batchDayList.colOpen')} / ${t('batchDayList.colCutoff')}`"
+                width="172"
+              >
+                <template #default="{ row }">
+                  <div class="cell-stack">
+                    <DatetimeText :value="row.openAt" />
+                    <DatetimeText v-if="row.cutoffAt" class="cell-sub" :value="row.cutoffAt" />
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column :label="t('batchDayList.colActions')" width="116" fixed="right">
                 <template #default="{ row }">
                   <div class="table-actions">
                     <el-button
@@ -354,6 +359,7 @@
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
+  import DatetimeText from '@/components/common/DatetimeText.vue'
   import { resolveStatusMeta } from '@/components/common/statusTagResolve'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { businessCalendarDate } from '@/utils/datetime'
@@ -737,13 +743,20 @@
     border-bottom: 1px solid var(--color-border-light);
     background: var(--color-bg-card);
     cursor: pointer;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  .batch-calendar__day:not(:disabled):hover,
+  .batch-calendar__day:not(:disabled):hover {
+    background: var(--color-bg-subtle);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 34%, transparent);
+  }
+
   .batch-calendar__day:not(:disabled):focus-visible {
     background: var(--color-bg-subtle);
-    box-shadow: inset 0 0 0 1px var(--el-color-primary-light-5);
-    outline: 0;
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: -2px;
   }
 
   .batch-calendar__day:disabled {
@@ -751,7 +764,7 @@
   }
 
   .batch-calendar__day--outside {
-    background: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-bg-subtle));
+    background: var(--surface-recessed);
     color: var(--color-text-tertiary);
   }
 
@@ -759,11 +772,7 @@
     opacity: 0.62;
   }
 
-  :global(html.dark) .batch-calendar__day--outside {
-    background: color-mix(in srgb, #000000 28%, var(--color-bg-card));
-  }
-
-  :global(html.dark) .batch-calendar__day--outside .batch-calendar__date {
+  html.dark .batch-calendar__day--outside .batch-calendar__date {
     opacity: 0.48;
   }
 
@@ -774,8 +783,8 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: var(--el-color-primary);
-    color: var(--el-color-white);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
   }
 
   .batch-calendar__day--has-data {
@@ -816,15 +825,15 @@
   }
 
   .batch-calendar__count--success {
-    color: var(--el-color-success);
+    color: var(--color-success-text);
   }
 
   .batch-calendar__count--failed {
-    color: var(--el-color-danger);
+    color: var(--color-danger-text);
   }
 
   .batch-calendar__count--running {
-    color: var(--el-color-primary);
+    color: var(--color-primary-text);
   }
 
   .batch-day-header-actions {
@@ -856,7 +865,7 @@
   }
 
   .batch-calendar__late {
-    color: var(--el-color-warning);
+    color: var(--color-warning-text);
     font-size: var(--font-size-xs);
   }
 
@@ -872,6 +881,19 @@
     .batch-calendar__counts {
       gap: 2px 5px;
     }
+  }
+
+  .bd-counts {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .bd-counts__main {
+    font-weight: 600;
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
   }
 
   @media (max-width: 640px) {

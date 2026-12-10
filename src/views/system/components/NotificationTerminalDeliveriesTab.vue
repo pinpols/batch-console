@@ -16,18 +16,19 @@
         }}</el-button>
       </div>
     </template>
-    <el-table-column prop="source" :label="t('terminalNotifications.source')" width="74" />
-    <el-table-column prop="id" :label="t('terminalNotifications.id')" width="60" />
-    <el-table-column prop="eventType" :label="t('terminalNotifications.eventType')" min-width="116">
+    <el-table-column prop="eventType" :label="t('terminalNotifications.eventType')" min-width="156">
       <template #default="{ row }">
-        <CopyableText v-if="row.eventType" :text="String(row.eventType)" />
-        <span v-else>{{ row.eventType }}</span>
+        <div class="cell-stack">
+          <CopyableText v-if="row.eventType" :text="String(row.eventType)" />
+          <span v-else>{{ row.eventType }}</span>
+          <span v-if="row.source" class="cell-sub">{{ row.source }}</span>
+        </div>
       </template>
     </el-table-column>
     <el-table-column
       prop="terminalEventKey"
       :label="t('terminalNotifications.eventKey')"
-      min-width="148"
+      min-width="156"
     >
       <template #default="{ row }">
         <CopyableText
@@ -38,53 +39,52 @@
         <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
-    <el-table-column prop="deliveryStatus" :label="t('terminalNotifications.status')" width="106">
+    <el-table-column prop="deliveryStatus" :label="t('terminalNotifications.status')" width="124">
       <template #default="{ row }">
-        <el-tag
-          size="small"
-          :type="terminalDeliveryTone(row as TerminalDelivery)"
-          effect="light"
-          disable-transitions
-        >
-          {{ displayStatus(row as TerminalDelivery) }}
-        </el-tag>
+        <div class="cell-stack">
+          <el-tag
+            size="small"
+            :type="terminalDeliveryTone(row as TerminalDelivery)"
+            effect="light"
+            disable-transitions
+          >
+            {{ displayStatus(row as TerminalDelivery) }}
+          </el-tag>
+          <span v-if="row.attempt" class="cell-sub mono">×{{ row.attempt }}</span>
+        </div>
       </template>
     </el-table-column>
-    <el-table-column
-      prop="attempt"
-      :label="t('terminalNotifications.attempt')"
-      width="58"
-      align="right"
-    />
-    <el-table-column prop="errorMessage" :label="t('terminalNotifications.error')" min-width="136">
+    <el-table-column prop="errorMessage" :label="t('terminalNotifications.error')" min-width="148">
       <template #default="{ row }">
         <CopyableText v-if="row.errorMessage" :text="String(row.errorMessage)" :copyable="false" />
         <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
-    <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" width="146" />
-    <el-table-column :label="t('terminalNotifications.actions')" width="144" fixed="right">
+    <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" width="164" />
+    <el-table-column :label="t('terminalNotifications.actions')" width="152" fixed="right">
       <template #default="{ row }">
-        <el-button
-          v-if="canManage"
-          link
-          type="primary"
-          :disabled="!canRetryTerminalDelivery(row as TerminalDelivery)"
-          @click="open(row as TerminalDelivery)"
-        >
-          {{ t('terminalNotifications.reconcileRetry') }}
-        </el-button>
-        <RouterLink
-          :to="{
-            path: '/observability/operation-audits',
-            query: {
-              aggregateType: 'NOTIFICATION_DELIVERY',
-              aggregateId: `${row.source}:${row.id}`,
-            },
-          }"
-        >
-          {{ t('terminalNotifications.audit') }}
-        </RouterLink>
+        <div class="table-actions">
+          <el-button
+            v-if="canManage"
+            link
+            type="primary"
+            :disabled="!canRetryTerminalDelivery(row as TerminalDelivery)"
+            @click="open(row as TerminalDelivery)"
+          >
+            {{ t('terminalNotifications.reconcileRetry') }}
+          </el-button>
+          <RouterLink
+            :to="{
+              path: '/observability/operation-audits',
+              query: {
+                aggregateType: 'NOTIFICATION_DELIVERY',
+                aggregateId: `${row.source}:${row.id}`,
+              },
+            }"
+          >
+            {{ t('terminalNotifications.audit') }}
+          </RouterLink>
+        </div>
       </template>
     </el-table-column>
   </ProTable>

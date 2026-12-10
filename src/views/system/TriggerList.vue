@@ -82,12 +82,7 @@
               <CopyableText :text="String(row.workflowCode ?? '')" />
             </template>
           </el-table-column>
-          <el-table-column prop="scheduleType" :label="t('triggerList.colType')" width="120">
-            <template #default="{ row }">
-              {{ resolveScheduleType(row.scheduleType) }}
-            </template>
-          </el-table-column>
-          <el-table-column prop="triggerStatus" :label="t('triggerList.colStatus')" width="120">
+          <el-table-column prop="triggerStatus" :label="t('triggerList.colStatus')" width="112">
             <template #default="{ row }">
               <StatusTag
                 v-if="row.triggerStatus || row.status"
@@ -97,16 +92,21 @@
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('triggerList.colCron')" min-width="160">
+          <el-table-column :label="t('triggerList.colCron')" min-width="196">
             <template #default="{ row }">
-              <CopyableText
-                v-if="row.scheduleExpression"
-                :text="String(row.scheduleExpression)"
-                :copyable="false"
-              >
-                <code class="cell-code">{{ row.scheduleExpression }}</code>
-              </CopyableText>
-              <span v-else class="cell-empty">—</span>
+              <div class="cell-stack">
+                <CopyableText
+                  v-if="row.scheduleExpression"
+                  :text="String(row.scheduleExpression)"
+                  :copyable="false"
+                >
+                  <code class="cell-code">{{ row.scheduleExpression }}</code>
+                </CopyableText>
+                <span v-else class="cell-empty">—</span>
+                <span v-if="row.scheduleType" class="cell-sub">{{
+                  resolveScheduleType(row.scheduleType)
+                }}</span>
+              </div>
             </template>
           </el-table-column>
           <el-table-column prop="nextFireTime" :label="t('triggerList.colNextFire')" width="206">
@@ -121,7 +121,7 @@
           </el-table-column>
           <el-table-column
             :label="t('triggerList.colActions')"
-            width="260"
+            width="212"
             :fixed="isMobile ? false : 'right'"
           >
             <template #default="{ row }">
@@ -472,7 +472,7 @@
   }
 
   .trigger-stat-pill.is-running {
-    color: var(--color-success);
+    color: var(--color-success-text);
     border-color: color-mix(in srgb, var(--color-success) 30%, var(--color-border-light));
     background: color-mix(in srgb, var(--color-success) 7%, var(--color-bg-card));
   }
@@ -482,7 +482,7 @@
   }
 
   .trigger-stat-pill.is-paused {
-    color: var(--color-warning);
+    color: var(--color-warning-text);
     border-color: color-mix(in srgb, var(--color-warning) 30%, var(--color-border-light));
     background: color-mix(in srgb, var(--color-warning) 7%, var(--color-bg-card));
   }

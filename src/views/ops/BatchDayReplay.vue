@@ -89,14 +89,13 @@
                 <template #empty>
                   <EmptyState :description="t('common.noData')" :image-size="72" />
                 </template>
-                <el-table-column :label="t('batchDayReplay.colId')" prop="id" width="80" />
-                <el-table-column :label="t('batchDayReplay.operationRange')" min-width="210">
+                <el-table-column :label="t('batchDayReplay.operationRange')" min-width="196">
                   <template #default="{ row }">{{ row.fromDate }} – {{ row.throughDate }}</template>
                 </el-table-column>
                 <el-table-column :label="t('batchDayReplay.colScope')" width="112">
                   <template #default="{ row }">{{ replayScopeLabel(row.scope) }}</template>
                 </el-table-column>
-                <el-table-column :label="t('batchDayReplay.colStatus')" width="120">
+                <el-table-column :label="t('batchDayReplay.colStatus')" width="118">
                   <template #default="{ row }">
                     <el-tag :type="statusTagType(row.status)">{{
                       te(`batchDayReplay.statusLabels.${row.status}`)
@@ -105,7 +104,7 @@
                     }}</el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('batchDayReplay.colProgress')" width="160">
+                <el-table-column :label="t('batchDayReplay.colProgress')" width="156">
                   <template #default="{ row }">
                     <el-progress :percentage="operationProgressPct(row as ReplayOperation)" />
                     <span class="cell-mute">{{ row.succeededCount }} / {{ row.totalCount }}</span>
@@ -114,17 +113,17 @@
                 <el-table-column
                   :label="t('batchDayReplay.colRequestedBy')"
                   prop="requestedBy"
-                  min-width="96"
+                  min-width="104"
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.requestedBy" :text="row.requestedBy" />
                     <span v-else>—</span>
                   </template>
                 </el-table-column>
-                <el-table-column
+                <DatetimeColumn
                   :label="t('batchDayReplay.colCreatedAt')"
                   prop="createdAt"
-                  width="174"
+                  width="164"
                 />
                 <el-table-column :label="t('batchDayReplay.colActions')" width="84" fixed="right">
                   <template #default="{ row }">

@@ -46,48 +46,54 @@
         <template #empty>
           <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column prop="id" :label="t('configChangeLogsTab.colId')" width="50" />
-        <el-table-column prop="configType" :label="t('configChangeLogsTab.colType')" width="72" />
+        <el-table-column prop="configType" :label="t('configChangeLogsTab.colType')" width="116" />
         <el-table-column
           prop="configKey"
           :label="t('configChangeLogsTab.colConfigKey')"
-          min-width="112"
+          min-width="180"
         >
           <template #default="{ row }">
-            <CopyableText v-if="row.configKey" :text="String(row.configKey)" />
-            <span v-else class="cell-empty">—</span>
+            <div class="cell-stack">
+              <CopyableText v-if="row.configKey" :text="String(row.configKey)" />
+              <span v-else class="cell-empty">—</span>
+              <span v-if="row.versionNo != null" class="cell-sub mono">v{{ row.versionNo }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="versionNo" :label="t('configChangeLogsTab.colVersion')" width="50" />
         <el-table-column
           prop="changeAction"
           :label="t('configChangeLogsTab.colAction')"
-          width="72"
+          width="104"
         />
-        <el-table-column prop="changeResult" :label="t('configChangeLogsTab.colResult')" width="68">
+        <el-table-column
+          prop="changeResult"
+          :label="t('configChangeLogsTab.colResult')"
+          width="92"
+          align="center"
+        >
           <template #default="{ row }">
             <StatusTag :value="String(row.changeResult ?? '')" category="operationResult" />
           </template>
         </el-table-column>
         <el-table-column
-          prop="operatorType"
-          :label="t('configChangeLogsTab.colOperatorType')"
-          width="74"
-        />
-        <el-table-column prop="operatorId" :label="t('configChangeLogsTab.colOperator')" width="86">
+          prop="operatorId"
+          :label="t('configChangeLogsTab.colOperator')"
+          width="144"
+        >
           <template #default="{ row }">
-            <CopyableText v-if="row.operatorId" :text="String(row.operatorId)" :copyable="false" />
-            <span v-else class="cell-empty">—</span>
+            <div class="cell-stack">
+              <CopyableText
+                v-if="row.operatorId"
+                :text="String(row.operatorId)"
+                :copyable="false"
+              />
+              <span v-else class="cell-empty">—</span>
+              <span v-if="row.operatorType" class="cell-sub">{{ row.operatorType }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="traceId" :label="t('configChangeLogsTab.colTrace')" width="106">
-          <template #default="{ row }">
-            <CopyableText v-if="row.traceId" :text="String(row.traceId)" />
-            <span v-else class="muted">—</span>
-          </template>
-        </el-table-column>
-        <DatetimeColumn prop="createdAt" :label="t('configChangeLogsTab.colTime')" />
-        <el-table-column :label="t('configChangeLogsTab.colSummary')" min-width="106">
+        <DatetimeColumn prop="createdAt" :label="t('configChangeLogsTab.colTime')" width="164" />
+        <el-table-column :label="t('configChangeLogsTab.colSummary')" width="80" align="center">
           <template #default="{ row }">
             <JsonPreviewPopover
               v-if="row.changeSummaryJson"

@@ -426,24 +426,23 @@
         :title="t('workerManagement.claimedTasksLoadFailed')"
       />
       <el-table v-else v-loading="claimedTasksLoading" :data="claimedTaskRows" size="small" stripe>
-        <el-table-column prop="id" :label="t('workerManagement.claimedTaskId')" width="100" />
-        <el-table-column
-          prop="jobInstanceId"
-          :label="t('workerManagement.claimedTaskJob')"
-          width="120"
-        />
-        <el-table-column
-          prop="jobPartitionId"
-          :label="t('workerManagement.claimedTaskPartition')"
-          width="120"
-        />
-        <el-table-column :label="t('workerManagement.claimedTaskTypeSeq')" width="160">
+        <el-table-column :label="t('workerManagement.claimedTaskId')" width="144">
+          <template #default="{ row }">
+            <div class="cell-stack mono">
+              <span>#{{ row.id }}</span>
+              <span class="cell-sub"
+                >J:{{ row.jobInstanceId ?? '—' }} · P:{{ row.jobPartitionId ?? '—' }}</span
+              >
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('workerManagement.claimedTaskTypeSeq')" min-width="144">
           <template #default="{ row }">{{ row.taskType }} / {{ row.taskSeq }}</template>
         </el-table-column>
         <el-table-column
           prop="taskStatus"
           :label="t('workerManagement.claimedTaskStatus')"
-          width="130"
+          width="118"
         >
           <template #default="{ row }">
             <StatusTag :value="String(row.taskStatus ?? '')" category="task" />
@@ -452,7 +451,7 @@
         <el-table-column
           prop="errorCode"
           :label="t('workerManagement.claimedTaskErrorCode')"
-          min-width="140"
+          min-width="148"
         >
           <template #default="{ row }"
             ><CopyableText v-if="row.errorCode" :text="row.errorCode" /><span v-else
@@ -460,11 +459,8 @@
             ></template
           >
         </el-table-column>
-        <el-table-column :label="t('workerManagement.claimedTaskStarted')" min-width="170">
+        <el-table-column :label="t('workerManagement.claimedTaskStarted')" width="164">
           <template #default="{ row }">{{ fmtDatetime(row.startedAt) }}</template>
-        </el-table-column>
-        <el-table-column :label="t('workerManagement.claimedTaskUpdated')" min-width="170">
-          <template #default="{ row }">{{ fmtDatetime(row.updatedAt) }}</template>
         </el-table-column>
         <template #empty>
           {{ t('workerManagement.claimedTasksEmpty') }}

@@ -76,29 +76,23 @@
           <el-table-column
             prop="retryCount"
             :label="t('monitor.stepColRetry')"
-            width="80"
+            width="76"
             align="right"
           />
-          <DatetimeColumn prop="startedAt" :label="t('monitor.stepColStarted')" width="174" />
-          <DatetimeColumn prop="finishedAt" :label="t('monitor.stepColFinished')" width="174" />
+          <el-table-column
+            :label="`${t('monitor.stepColStarted')} / ${t('monitor.stepColFinished')}`"
+            width="172"
+          >
+            <template #default="{ row }">
+              <div class="cell-stack">
+                <DatetimeText :value="row.startedAt" />
+                <DatetimeText v-if="row.finishedAt" class="cell-sub" :value="row.finishedAt" />
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column :label="t('monitor.stepColError')" min-width="200" show-overflow-tooltip>
             <template #default="{ row }">
               <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('monitor.stepColActions')" width="110" fixed="right">
-            <template #default="{ row }">
-              <div class="table-actions">
-                <el-button
-                  size="small"
-                  plain
-                  type="primary"
-                  :icon="Eye"
-                  @click="goInstance(row.jobInstanceId)"
-                >
-                  {{ t('monitor.stepActionInstance') }}
-                </el-button>
-              </div>
             </template>
           </el-table-column>
         </ProTable>
@@ -110,9 +104,8 @@
 <script setup lang="ts">
   import CopyableText from '@/components/common/CopyableText.vue'
   import ErrorDetailsText from '@/components/common/ErrorDetailsText.vue'
-  import { Eye } from '@lucide/vue'
   import { computed, ref } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
+  import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
 
   const { t } = useI18n({ useScope: 'global' })
@@ -125,14 +118,13 @@
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
-  import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
+  import DatetimeText from '@/components/common/DatetimeText.vue'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import type { ConsoleJobStepInstanceResponse } from '@/types/console-api'
   import { trimmedText } from '@/utils/trimmedText'
 
   const route = useRoute()
-  const router = useRouter()
   const tenant = useTenantStore()
   const loading = ref(false)
   const loadError = ref<unknown>(null)
@@ -217,10 +209,6 @@
     } finally {
       loading.value = false
     }
-  }
-
-  function goInstance(jobInstanceId: number) {
-    router.push(`/monitor/job-instances/${jobInstanceId}`)
   }
 
   {

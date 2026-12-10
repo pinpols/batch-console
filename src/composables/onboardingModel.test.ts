@@ -43,7 +43,9 @@ describe('buildOnboardingChecklist', () => {
     })
     const jobConfig = tenantAdmin.steps.find((step) => step.id === 'job-config')
     expect(jobConfig?.route).toBe('/config/tenant-package')
+    expect(jobConfig?.actionKey).toBe('onboardingCenter.importConfig')
     expect(jobConfig?.secondaryRoute).toBe('/jobs/definitions')
+    expect(jobConfig?.secondaryActionKey).toBe('onboardingCenter.viewJobs')
     expect(tenantAdmin.steps.find((step) => step.id === 'first-success')?.route).toBe(
       '/config/tenant-package',
     )
