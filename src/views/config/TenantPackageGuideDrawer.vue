@@ -402,10 +402,13 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .guide__sheet:hover {
-    background: var(--el-fill-color-light);
+    background: var(--color-bg-subtle);
   }
 
   .guide__sheet:focus-visible {
@@ -415,7 +418,7 @@
 
   .guide__sheet--active {
     background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary);
+    color: var(--color-primary-text);
   }
 
   .guide__sheet--empty {

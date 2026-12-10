@@ -4,11 +4,12 @@
     :class="{
       'json-textarea-input--dragover': dragover,
       'json-textarea-input--loaded': hasNonBlankValue(modelValue),
+      'json-textarea-input--error': parseStatus.kind === 'error',
     }"
     @dragover.prevent="!effectiveDisabled && (dragover = true)"
     @dragenter.prevent="!effectiveDisabled && (dragover = true)"
-    @dragleave.prevent="dragover = false"
-    @drop.prevent="onDropFile"
+    @dragleave.prevent="onDragLeave"
+    @drop.prevent.stop="onDropFile"
     @paste="onPasteFile"
   >
     <el-input
@@ -18,6 +19,7 @@
       :placeholder="effectivePlaceholder"
       :spellcheck="false"
       :disabled="effectiveDisabled"
+      :aria-invalid="parseStatus.kind === 'error' ? 'true' : undefined"
       class="json-textarea-input__textarea"
       @update:model-value="onTextInput"
     />
@@ -43,16 +45,37 @@
         </span>
       </div>
       <div class="json-textarea-input__right">
-        <span v-if="parseStatus.kind === 'error'" class="json-textarea-input__parse-err">
-          <el-icon><Warning /></el-icon>
+        <span
+          v-if="parseStatus.kind === 'error'"
+          class="json-textarea-input__parse-err"
+          role="alert"
+        >
+          <el-icon aria-hidden="true"><Warning /></el-icon>
           {{ parseStatus.message }}
         </span>
         <span v-else-if="parseStatus.kind === 'ok'" class="json-textarea-input__parse-ok">
           <el-icon><Check /></el-icon>
           {{ t('jsonTextareaInput.validPrefix') }} · {{ parseStatus.summary }}
         </span>
+        <template v-if="parseStatus.kind === 'ok'">
+          <el-button
+            link
+            type="primary"
+            size="small"
+            :disabled="effectiveDisabled"
+            @click="onFormat"
+          >
+            {{ t('jsonTextareaInput.format') }}
+          </el-button>
+          <el-button link type="info" size="small" :disabled="effectiveDisabled" @click="onMinify">
+            {{ t('jsonTextareaInput.minify') }}
+          </el-button>
+          <el-button link type="info" size="small" @click="onCopy">
+            {{ copied ? t('jsonTextareaInput.copied') : t('jsonTextareaInput.copy') }}
+          </el-button>
+        </template>
         <el-button
-          v-if="hasNonBlankValue(modelValue)"
+          v-if="showClearButton"
           link
           type="info"
           size="small"
@@ -102,6 +125,8 @@
   } from '@lucide/vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
+  import { copyText } from '@/utils/clipboard'
+  import { safeParseJson } from '@/utils/safeJson'
 
   const { t } = useI18n({ useScope: 'global' })
 
@@ -170,12 +195,22 @@
     { flush: 'sync' },
   )
   watch(() => props.modelValue, invalidateFileRead, { flush: 'sync' })
-  onBeforeUnmount(invalidateFileRead)
+  onBeforeUnmount(() => {
+    invalidateFileRead()
+    if (copyTimer) clearTimeout(copyTimer)
+  })
   const fileInputEl = ref<HTMLInputElement>()
   const fileName = ref('')
   const fileSize = ref(0)
+  const copied = ref(false)
+  let copyTimer: ReturnType<typeof setTimeout> | undefined
 
   const defaultSeed = computed(() => (props.expect === 'array' ? '[]' : '{}'))
+  const showClearButton = computed(() => {
+    if (!hasNonBlankValue(props.modelValue)) return false
+    if (props.initializeDefault && props.modelValue?.trim() === defaultSeed.value) return false
+    return true
+  })
 
   function hasNonBlankValue(value?: string): boolean {
     const valueText = value?.toString()
@@ -241,7 +276,45 @@
   function onTextInput(value: string) {
     if (effectiveDisabled.value) return
     invalidateFileRead()
+    fileName.value = ''
+    fileSize.value = 0
     emit('update:modelValue', value)
+  }
+
+  function onDragLeave(ev: DragEvent) {
+    const current = ev.currentTarget as HTMLElement | null
+    const related = ev.relatedTarget as Node | null
+    if (current && related && current.contains(related)) return
+    dragover.value = false
+  }
+
+  function formatCurrent(pretty: boolean) {
+    if (effectiveDisabled.value || parseStatus.value.kind !== 'ok') return
+    const raw = props.modelValue?.trim() ?? ''
+    if (!raw) return
+    const parsed = safeParseJson(raw)
+    if (parsed === raw && typeof parsed === 'string') return
+    emit('update:modelValue', pretty ? JSON.stringify(parsed, null, 2) : JSON.stringify(parsed))
+  }
+
+  function onFormat() {
+    formatCurrent(true)
+  }
+
+  function onMinify() {
+    formatCurrent(false)
+  }
+
+  async function onCopy() {
+    if (!hasNonBlankValue(props.modelValue)) return
+    if (await copyText(props.modelValue ?? '')) {
+      copied.value = true
+      if (copyTimer) clearTimeout(copyTimer)
+      copyTimer = setTimeout(() => {
+        copied.value = false
+        copyTimer = undefined
+      }, 1500)
+    }
   }
 
   async function loadFile(file: File) {
@@ -326,12 +399,8 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    border: 1px dashed var(--color-border-light);
-    border-radius: 8px;
-    padding: 4px 4px 0;
-    transition:
-      border-color 0.18s,
-      background 0.18s;
+    border-radius: var(--radius-control);
+    transition: background-color var(--motion-duration-sm) var(--motion-ease-standard);
     width: 100%;
   }
 
@@ -343,18 +412,20 @@
   .json-textarea-input__textarea :deep(.el-textarea) {
     height: 100%;
   }
-  .json-textarea-input--dragover {
-    border-color: var(--color-primary);
-    background: var(--color-primary-light-9);
+  .json-textarea-input--error :deep(.el-textarea__inner) {
+    box-shadow: inset 0 0 0 1px var(--color-danger);
   }
-  .json-textarea-input--loaded {
-    border-style: solid;
-    border-color: var(--color-border-light);
+
+  .json-textarea-input--dragover :deep(.el-textarea__inner) {
+    box-shadow:
+      inset 0 0 0 1.5px var(--color-primary),
+      0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
+    background-color: var(--color-primary-light-9);
   }
 
   .json-textarea-input__textarea :deep(.el-textarea__inner) {
-    font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
-    font-size: 12px;
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
     line-height: 1.55;
   }
 
@@ -363,9 +434,8 @@
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    padding: 6px 6px;
-    border-top: 1px solid var(--color-border-light);
-    margin-top: 4px;
+    padding: 6px 2px 0;
+    margin-top: 2px;
     flex-wrap: wrap;
   }
 
@@ -399,8 +469,8 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--color-success);
-    font-family: 'SF Mono', Monaco, monospace;
+    color: var(--color-success-text);
+    font-family: var(--font-mono);
   }
   .json-textarea-input__size {
     color: var(--color-text-tertiary);
@@ -416,12 +486,17 @@
     min-width: 0;
     line-height: 1.4;
     overflow-wrap: anywhere;
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
   .json-textarea-input__parse-ok {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--color-success);
+    color: var(--color-success-text);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .json-textarea-input {
+      transition: none;
+    }
   }
 </style>

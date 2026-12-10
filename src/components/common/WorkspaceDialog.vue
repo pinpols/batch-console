@@ -14,7 +14,7 @@
   >
     <template v-if="subtitle" #header="{ titleId, titleClass }">
       <div class="workspace-dialog__header">
-        <div :id="titleId" :class="['workspace-dialog__title', titleClass]">{{ title }}</div>
+        <h2 :id="titleId" :class="['workspace-dialog__title', titleClass]">{{ title }}</h2>
         <p class="workspace-dialog__subtitle">{{ subtitle }}</p>
       </div>
     </template>
@@ -65,6 +65,7 @@
   }
 
   .workspace-dialog__title {
+    margin: 0;
     font-size: var(--font-size-lg);
     font-weight: 600;
     line-height: 1.35;

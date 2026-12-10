@@ -1,14 +1,16 @@
 <template>
-  <div class="status-segment" role="radiogroup" :aria-label="ariaLabel">
+  <div ref="groupRef" class="status-segment" role="radiogroup" :aria-label="ariaLabel">
     <button
-      v-for="item in items"
+      v-for="(item, idx) in items"
       :key="item.value"
       type="button"
       class="status-segment__item"
       :class="[`is-${item.tone ?? 'neutral'}`, { 'is-active': modelValue === item.value }]"
       role="radio"
       :aria-checked="modelValue === item.value"
+      :tabindex="isFocusable(idx) ? 0 : -1"
       @click="emit('update:modelValue', item.value)"
+      @keydown="onKeydown($event, idx)"
     >
       <span
         v-if="item.tone && item.tone !== 'neutral'"
@@ -24,6 +26,8 @@
 </template>
 
 <script setup lang="ts">
+  import { nextTick, ref } from 'vue'
+
   export interface StatusSegmentItem {
     value: string
     label: string
@@ -33,7 +37,7 @@
 
   export type StatusSegmentTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'muted'
 
-  defineProps<{
+  const props = defineProps<{
     modelValue: string
     items: readonly StatusSegmentItem[]
     ariaLabel?: string
@@ -42,6 +46,37 @@
   const emit = defineEmits<{
     (event: 'update:modelValue', value: string): void
   }>()
+
+  const groupRef = ref<HTMLElement | null>(null)
+
+  function isFocusable(index: number): boolean {
+    const activeIndex = props.items.findIndex((item) => item.value === props.modelValue)
+    return activeIndex >= 0 ? index === activeIndex : index === 0
+  }
+
+  function onKeydown(event: KeyboardEvent, index: number) {
+    const total = props.items.length
+    if (!total) return
+    let nextIndex = -1
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % total
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + total) % total
+    } else if (event.key === 'Home') {
+      nextIndex = 0
+    } else if (event.key === 'End') {
+      nextIndex = total - 1
+    }
+    if (nextIndex < 0) return
+    event.preventDefault()
+    const target = props.items[nextIndex]
+    if (!target) return
+    emit('update:modelValue', target.value)
+    void nextTick(() => {
+      const buttons = groupRef.value?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+      buttons?.[nextIndex]?.focus()
+    })
+  }
 </script>
 
 <style scoped>
@@ -60,7 +95,7 @@
     background: color-mix(in srgb, var(--color-bg-canvas) 68%, var(--color-bg-card) 32%);
   }
 
-  :global(.workspace-card__bar) .status-segment {
+  .workspace-card__bar .status-segment {
     border-color: transparent;
     background: transparent;
     padding: 0;
@@ -83,10 +118,15 @@
     white-space: nowrap;
     cursor: pointer;
     transition:
-      border-color 120ms ease,
-      background-color 120ms ease,
-      color 120ms ease,
-      transform 0.12s cubic-bezier(0.32, 0.72, 0, 1);
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      color var(--motion-duration-sm) var(--motion-ease-standard),
+      transform var(--motion-duration-sm) var(--motion-ease-standard);
+  }
+
+  .status-segment__item:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
   }
 
   .status-segment__item:active {
@@ -117,29 +157,34 @@
       var(--status-segment-color, var(--color-bg-card)) 12%,
       var(--color-bg-card)
     );
-    color: var(--status-segment-color, var(--color-text-primary));
+    color: var(--status-segment-text, var(--color-text-primary));
     box-shadow: var(--shadow-card);
     font-weight: 600;
   }
 
   .status-segment__item.is-info {
     --status-segment-color: var(--color-primary);
+    --status-segment-text: var(--color-primary-text);
   }
 
   .status-segment__item.is-success {
     --status-segment-color: var(--color-success);
+    --status-segment-text: var(--color-success-text);
   }
 
   .status-segment__item.is-warning {
     --status-segment-color: var(--color-warning);
+    --status-segment-text: var(--color-warning-text);
   }
 
   .status-segment__item.is-danger {
     --status-segment-color: var(--color-danger);
+    --status-segment-text: var(--color-danger-text);
   }
 
   .status-segment__item.is-muted {
     --status-segment-color: var(--color-text-tertiary);
+    --status-segment-text: var(--color-text-secondary);
   }
 
   .status-segment__dot {

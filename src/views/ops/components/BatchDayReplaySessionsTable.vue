@@ -33,8 +33,7 @@
         </template>
       </EmptyState>
     </template>
-    <el-table-column :label="t('batchDayReplay.colId')" prop="id" width="64" />
-    <el-table-column :label="t('batchDayReplay.colBizDate')" prop="bizDate" width="102" />
+    <el-table-column :label="t('batchDayReplay.colBizDate')" prop="bizDate" width="108" />
     <el-table-column :label="t('batchDayReplay.colMode')" width="92">
       <template #default="{ row }">
         <el-tag size="small" :type="row.executionMode === 'DRY_RUN' ? 'warning' : 'info'">
@@ -77,7 +76,7 @@
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <DatetimeColumn :label="t('batchDayReplay.colCreatedAt')" prop="createdAt" width="148" />
+    <DatetimeColumn :label="t('batchDayReplay.colCreatedAt')" prop="createdAt" width="164" />
   </el-table>
 </template>
 

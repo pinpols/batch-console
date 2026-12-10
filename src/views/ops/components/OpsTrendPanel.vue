@@ -3,16 +3,22 @@
     <div class="charts-header">
       <div>
         <div class="charts-title">{{ t('opsTrendPanel.title') }}</div>
-        <div class="charts-subtitle">{{ t('opsTrendPanel.subtitle') }}</div>
+        <div class="charts-subtitle">{{ dynamicSubtitle }}</div>
       </div>
       <div class="charts-actions">
         <el-radio-group :model-value="rangeKey" size="small" @update:model-value="onRangeChange">
-          <el-radio-button value="1h">1h</el-radio-button>
-          <el-radio-button value="6h">6h</el-radio-button>
-          <el-radio-button value="24h">24h</el-radio-button>
+          <el-radio-button value="1h">{{ t('opsTrendExtra.range1h') }}</el-radio-button>
+          <el-radio-button value="6h">{{ t('opsTrendExtra.range6h') }}</el-radio-button>
+          <el-radio-button value="24h">{{ t('opsTrendExtra.range24h') }}</el-radio-button>
+          <el-radio-button value="7d">{{ t('opsTrendExtra.range7d') }}</el-radio-button>
+          <el-radio-button value="14d">{{ t('opsTrendExtra.range14d') }}</el-radio-button>
+          <el-radio-button value="30d">{{ t('opsTrendExtra.range30d') }}</el-radio-button>
         </el-radio-group>
       </div>
     </div>
+
+    <!-- C2: 周期同比增减摘要条 -->
+    <OpsPeriodComparisonStrip :comparison="trendComparison ?? null" />
 
     <div class="charts-grid">
       <div class="chart-panel">
@@ -27,6 +33,7 @@
             :theme="chartTheme"
             autoresize
             :loading="chartsLoading"
+            :loading-options="chartLoadingOptions"
           />
         </div>
       </div>
@@ -43,6 +50,7 @@
             :theme="chartTheme"
             autoresize
             :loading="chartsLoading"
+            :loading-options="chartLoadingOptions"
           />
         </div>
       </div>
@@ -59,6 +67,7 @@
             :theme="chartTheme"
             autoresize
             :loading="chartsLoading"
+            :loading-options="chartLoadingOptions"
           />
         </div>
       </div>
@@ -75,6 +84,25 @@
             :theme="chartTheme"
             autoresize
             :loading="chartsLoading"
+            :loading-options="chartLoadingOptions"
+          />
+        </div>
+      </div>
+
+      <!-- B2: 亚日级调度并发 vs 有效上限曲线 -->
+      <div class="chart-panel chart-panel--wide">
+        <div class="panel-title">
+          <span class="dot dot--teal" />
+          {{ t('opsTrendExtra.schedulerHistoryTitle') }}
+        </div>
+        <div class="chart-stage">
+          <VChart
+            class="chart"
+            :option="schedulerHistoryOption ?? {}"
+            :theme="chartTheme"
+            autoresize
+            :loading="Boolean(schedulerHistoryLoading)"
+            :loading-options="chartLoadingOptions"
           />
         </div>
       </div>
@@ -84,29 +112,51 @@
 
 <script setup lang="ts">
   import '@/charts/echarts'
+  import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import VChart from 'vue-echarts'
+  import type { ConsolePeriodComparisonResponse } from '@/api/dashboard'
+  import { useChartTheme } from '@/composables/useChartTheme'
+  import { resolveTrendRangeSpec, type OpsTrendRangeKey } from '../composables/opsSummaryCharts'
+  import OpsPeriodComparisonStrip from './OpsPeriodComparisonStrip.vue'
 
   const { t } = useI18n({ useScope: 'global' })
+  const { chartLoadingOptions } = useChartTheme()
 
-  defineProps<{
+  const props = defineProps<{
     active: boolean
-    rangeKey: '1h' | '6h' | '24h'
+    rangeKey: OpsTrendRangeKey
     chartsLoading: boolean
     chartTheme: string | undefined
     jobsTrendOption: Record<string, unknown>
     alertsTrendOption: Record<string, unknown>
     slaTrendOption: Record<string, unknown>
     failRateTrendOption: Record<string, unknown>
+    schedulerHistoryOption?: Record<string, unknown>
+    schedulerHistoryLoading?: boolean
+    trendComparison?: ConsolePeriodComparisonResponse | null
   }>()
 
   const emit = defineEmits<{
-    'update:rangeKey': [value: '1h' | '6h' | '24h']
+    'update:rangeKey': [value: OpsTrendRangeKey]
   }>()
 
+  const VALID_RANGES: readonly OpsTrendRangeKey[] = ['1h', '6h', '24h', '7d', '14d', '30d']
+
+  const dynamicSubtitle = computed(() => {
+    const spec = resolveTrendRangeSpec(props.rangeKey)
+    return spec.mode === 'realtime'
+      ? t('opsTrendExtra.realtimeSubtitle', {
+          hours: spec.windowHours,
+          minutes: spec.bucketMinutes,
+        })
+      : t('opsTrendExtra.dailySubtitle', { days: spec.bundleDays })
+  })
+
   function onRangeChange(v: string | number | boolean | undefined) {
-    // el-radio-group 的 modelValue 是 union;限定到三档 enum 再 emit。
-    if (v === '1h' || v === '6h' || v === '24h') emit('update:rangeKey', v)
+    if (typeof v === 'string' && VALID_RANGES.includes(v as OpsTrendRangeKey)) {
+      emit('update:rangeKey', v as OpsTrendRangeKey)
+    }
   }
 </script>
 
@@ -138,7 +188,7 @@
     gap: var(--ops-section-gap);
     flex-wrap: wrap;
     padding: 2px 2px 0;
-    margin-bottom: clamp(10px, 1.4dvh, 16px);
+    margin-bottom: clamp(10px, 1.4dvh, 14px);
   }
 
   .charts-title {
@@ -166,7 +216,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     /* 行高严格由视口计算，避免 ECharts autoresize 反向撑开造成高度循环放大 */
-    grid-auto-rows: clamp(248px, calc(43dvh - 104px), 392px);
+    grid-auto-rows: clamp(238px, calc(41dvh - 104px), 368px);
     gap: clamp(12px, 1.5dvh, 18px);
     padding: 0;
   }
@@ -181,6 +231,10 @@
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-card);
+  }
+
+  .chart-panel--wide {
+    grid-column: 1 / -1;
   }
 
   .panel-title {
@@ -211,6 +265,9 @@
   .dot--danger {
     background: var(--color-danger);
   }
+  .dot--teal {
+    background: var(--color-info, #0891b2);
+  }
 
   .chart-stage {
     position: relative;
@@ -230,7 +287,7 @@
   @media (max-width: 1100px) {
     .charts-grid {
       grid-template-columns: 1fr;
-      grid-auto-rows: 260px;
+      grid-auto-rows: 256px;
     }
   }
 </style>

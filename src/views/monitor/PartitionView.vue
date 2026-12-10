@@ -87,12 +87,17 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="partitionStatus" :label="t('monitor.partColStatus')" width="92">
+        <el-table-column prop="partitionStatus" :label="t('monitor.partColStatus')" width="112">
           <template #default="{ row }">
-            <StatusTag :value="String(row.partitionStatus ?? '')" category="partition" />
+            <div class="cell-stack">
+              <StatusTag :value="String(row.partitionStatus ?? '')" category="partition" />
+              <span v-if="row.retryCount" class="cell-sub"
+                >{{ t('monitor.partColRetry') }} {{ row.retryCount }}</span
+              >
+            </div>
           </template>
         </el-table-column>
-        <el-table-column :label="t('monitor.partColWorkerPair')" width="124">
+        <el-table-column :label="t('monitor.partColWorkerPair')" width="132">
           <template #default="{ row }">
             <div class="cell-stack">
               <CopyableText
@@ -114,13 +119,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="retryCount"
-          :label="t('monitor.partColRetry')"
-          width="54"
-          align="right"
-        />
-        <el-table-column :label="t('monitor.partColError')" min-width="116">
+        <el-table-column :label="t('monitor.partColError')" min-width="148">
           <template #default="{ row }">
             <CopyableText
               v-if="row.errorCode || row.errorMessage"
@@ -133,8 +132,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <DatetimeColumn prop="leaseExpireAt" :label="t('monitor.partColLeaseExpire')" width="146" />
-        <el-table-column :label="t('monitor.partColTimeRange')" width="146">
+        <el-table-column :label="t('monitor.partColTimeRange')" width="168">
           <template #default="{ row }">
             <div v-if="row.startedAt || row.finishedAt" class="cell-range">
               <span><DatetimeText :value="row.startedAt" /></span>

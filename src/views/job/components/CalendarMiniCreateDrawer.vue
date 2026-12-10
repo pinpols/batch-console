@@ -195,29 +195,8 @@
 </script>
 
 <style scoped>
-  .mini-create-dialog :deep(.el-dialog__header) {
-    padding: 18px 22px 12px;
-    margin-right: 0;
-    border-bottom: 1px solid var(--color-border-light);
-  }
-
-  .mini-create-dialog :deep(.el-dialog__title) {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-
-  .mini-create-dialog :deep(.el-dialog__body) {
-    padding: 18px 22px 4px;
-  }
-
-  .mini-create-dialog :deep(.el-dialog__footer) {
-    padding: 12px 22px 18px;
-    border-top: 1px solid var(--color-border-light);
-  }
-
   .mini-create-form :deep(.el-form-item) {
-    margin-bottom: 16px;
+    margin-bottom: var(--space-md);
   }
 
   .mini-create-form :deep(.el-form-item__error) {
@@ -226,6 +205,6 @@
   }
 
   .mini-create-form :deep(.el-form-item:last-of-type) {
-    margin-bottom: 4px;
+    margin-bottom: var(--space-2xs);
   }
 </style>

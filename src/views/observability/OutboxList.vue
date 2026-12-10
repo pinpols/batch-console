@@ -143,12 +143,12 @@
               <el-table-column
                 prop="eventType"
                 :label="t('observability.outboxColEventType')"
-                width="140"
+                width="148"
               />
               <el-table-column
                 prop="eventKey"
                 :label="t('observability.outboxColKey')"
-                min-width="160"
+                min-width="180"
               >
                 <template #default="{ row }">
                   <CopyableText
@@ -162,35 +162,26 @@
               <el-table-column
                 prop="retryStatus"
                 :label="t('observability.outboxColStatus')"
-                width="120"
+                width="136"
               >
                 <template #default="{ row }">
-                  <StatusTag
-                    :value="String(row.retryStatus ?? '')"
-                    category="outboxPublishStatus"
-                  />
+                  <div class="cell-stack">
+                    <StatusTag
+                      :value="String(row.retryStatus ?? '')"
+                      category="outboxPublishStatus"
+                    />
+                    <span v-if="row.retryCount" class="cell-sub mono">×{{ row.retryCount }}</span>
+                  </div>
                 </template>
               </el-table-column>
-              <el-table-column
-                prop="retryCount"
-                :label="t('observability.outboxColCount')"
-                width="70"
-                align="right"
-              />
-              <el-table-column
-                prop="retryPolicy"
-                :label="t('observability.outboxColPolicy')"
-                width="120"
-                show-overflow-tooltip
-              />
               <DatetimeColumn
                 prop="nextRetryAt"
                 :label="t('observability.outboxColNextRetry')"
-                width="174"
+                width="164"
               />
               <el-table-column
                 :label="t('observability.outboxColActions')"
-                width="120"
+                width="84"
                 fixed="right"
               >
                 <template #default="{ row }">
@@ -234,12 +225,12 @@
               <el-table-column
                 prop="eventType"
                 :label="t('observability.outboxColEventType')"
-                width="140"
+                width="148"
               />
               <el-table-column
                 prop="eventKey"
                 :label="t('observability.outboxColKey')"
-                min-width="160"
+                min-width="176"
               >
                 <template #default="{ row }">
                   <CopyableText
@@ -253,35 +244,20 @@
               <el-table-column
                 prop="deliveryStatus"
                 :label="t('observability.outboxColStatus')"
-                width="120"
+                width="136"
               >
                 <template #default="{ row }">
-                  <StatusTag
-                    :value="String(row.deliveryStatus ?? '')"
-                    category="outboxPublishStatus"
-                  />
+                  <div class="cell-stack">
+                    <StatusTag
+                      :value="String(row.deliveryStatus ?? '')"
+                      category="outboxPublishStatus"
+                    />
+                    <span v-if="row.deliveryAttempt" class="cell-sub mono"
+                      >×{{ row.deliveryAttempt }}</span
+                    >
+                  </div>
                 </template>
               </el-table-column>
-              <el-table-column
-                prop="targetTopic"
-                :label="t('observability.outboxColTopic')"
-                min-width="140"
-              >
-                <template #default="{ row }">
-                  <CopyableText
-                    v-if="row.targetTopic"
-                    :text="String(row.targetTopic)"
-                    :copyable="false"
-                  />
-                  <span v-else>{{ row.targetTopic }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column
-                prop="deliveryAttempt"
-                :label="t('observability.outboxColAttempt')"
-                width="70"
-                align="right"
-              />
               <el-table-column
                 prop="errorMessage"
                 :label="t('observability.outboxColError')"
@@ -299,11 +275,11 @@
               <DatetimeColumn
                 prop="updatedAt"
                 :label="t('observability.outboxColUpdated')"
-                width="174"
+                width="164"
               />
               <el-table-column
                 :label="t('observability.outboxColActions')"
-                width="120"
+                width="84"
                 fixed="right"
               >
                 <template #default="{ row }">

@@ -44,7 +44,7 @@ export function useFormValidate() {
         const root = (inst as unknown as { $el?: HTMLElement }).$el
         const errItem = root?.querySelector<HTMLElement>('.el-form-item.is-error')
         const focusable = errItem?.querySelector<HTMLElement>(
-          'input:not([type="hidden"]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly]), .el-input__inner:not([disabled]):not([readonly])',
+          'input:not([type="hidden"]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly]), .el-select__wrapper[tabindex]:not(.is-disabled), .el-select__input:not([disabled]), .el-input__inner:not([disabled]):not([readonly])',
         )
         focusable?.focus()
       } catch {
@@ -109,39 +109,51 @@ function tr(messageOrKey: string | undefined, fallback?: string): string {
 export const rules = {
   required: (message?: string, trigger: 'blur' | 'change' = 'blur'): FormItemRule => ({
     required: true,
-    message: tr(message, i18n.global.t('form.checkRequired')),
+    get message() {
+      return tr(message, i18n.global.t('form.checkRequired'))
+    },
     trigger,
   }),
 
   minLength: (n: number, trigger: 'blur' | 'change' = 'blur'): FormItemRule => ({
     min: n,
-    message: i18n.global.t('form.minLength', { min: n }),
+    get message() {
+      return i18n.global.t('form.minLength', { min: n })
+    },
     trigger,
   }),
 
   maxLength: (n: number, trigger: 'blur' | 'change' = 'blur'): FormItemRule => ({
     max: n,
-    message: i18n.global.t('form.maxLength', { max: n }),
+    get message() {
+      return i18n.global.t('form.maxLength', { max: n })
+    },
     trigger,
   }),
 
   pattern: (re: RegExp, message: string, trigger: 'blur' | 'change' = 'blur'): FormItemRule => ({
     pattern: re,
-    message: tr(message),
+    get message() {
+      return tr(message)
+    },
     trigger,
   }),
 
   /** code 类字段:大小写字母 + 数字 + 下划线 + 连字符,字母开头 */
   code: (message?: string): FormItemRule => ({
     pattern: /^[a-zA-Z][\w-]*$/,
-    message: tr(message, i18n.global.t('form.codePattern')),
+    get message() {
+      return tr(message, i18n.global.t('form.codePattern'))
+    },
     trigger: 'blur',
   }),
 
   /** tenantId 风格:大小写字母 / 数字 / 连字符,3-64 长度 */
   tenantId: (): FormItemRule => ({
     pattern: /^[a-z0-9][a-z0-9-]{2,63}$/i,
-    message: i18n.global.t('form.tenantIdPattern'),
+    get message() {
+      return i18n.global.t('form.tenantIdPattern')
+    },
     trigger: 'blur',
   }),
 }

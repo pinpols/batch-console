@@ -1,15 +1,15 @@
 <template>
   <Transition name="sw-fade">
-    <div v-if="needRefresh" class="sw-prompt" role="alert" aria-live="polite">
+    <div v-if="needRefresh" class="sw-prompt" role="status" aria-live="polite">
       <div class="sw-prompt__icon">
-        <el-icon><Refresh /></el-icon>
+        <el-icon aria-hidden="true"><Refresh /></el-icon>
       </div>
       <div class="sw-prompt__content">
         <div class="sw-prompt__title">{{ t('pwa.updateReady') }}</div>
       </div>
       <div class="sw-prompt__actions">
-        <el-button type="primary" size="small" @click="reload">{{ t('pwa.updateNow') }}</el-button>
         <el-button size="small" text @click="dismiss">{{ t('pwa.updateLater') }}</el-button>
+        <el-button type="primary" size="small" @click="reload">{{ t('pwa.updateNow') }}</el-button>
       </div>
     </div>
   </Transition>
@@ -72,19 +72,25 @@
 <style scoped>
   .sw-prompt {
     position: fixed;
-    bottom: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
     display: flex;
     align-items: center;
     gap: 12px;
     padding: 12px 16px;
-    border-radius: 10px;
+    border-radius: var(--radius-content);
     background: var(--color-bg-card);
-    box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
+    box-shadow: var(--shadow-pop);
     border: 1px solid var(--color-border-light);
     max-width: calc(100vw - 32px);
     z-index: var(--z-sw-update);
+  }
+
+  @media (max-width: 860px) {
+    .sw-prompt {
+      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    }
   }
 
   .sw-prompt__icon {
@@ -94,8 +100,8 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: var(--el-color-primary-light-9);
-    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    color: var(--color-primary-text);
     font-size: 18px;
     flex-shrink: 0;
   }
@@ -106,7 +112,7 @@
   }
 
   .sw-prompt__title {
-    font-size: 14px;
+    font-size: var(--font-size-md);
     font-weight: 600;
     color: var(--color-text-primary);
     line-height: 1.5;
@@ -121,13 +127,20 @@
   .sw-fade-enter-active,
   .sw-fade-leave-active {
     transition:
-      opacity 0.2s ease,
-      transform 0.2s ease;
+      opacity var(--motion-duration-md) var(--motion-ease-standard),
+      transform var(--motion-duration-md) var(--motion-ease-standard);
   }
 
   .sw-fade-enter-from,
   .sw-fade-leave-to {
     opacity: 0;
     transform: translate(-50%, 12px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sw-fade-enter-active,
+    .sw-fade-leave-active {
+      transition: none;
+    }
   }
 </style>

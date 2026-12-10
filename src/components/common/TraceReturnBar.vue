@@ -125,6 +125,9 @@
     flex-shrink: 0;
     padding: 4px;
     color: var(--color-text-tertiary);
+    transition:
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .trace-return-bar__dismiss:hover {

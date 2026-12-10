@@ -55,9 +55,9 @@
     background: linear-gradient(
       90deg,
       var(--color-primary),
-      color-mix(in srgb, var(--color-primary) 70%, #ffffff 30%)
+      color-mix(in srgb, var(--color-primary) 75%, var(--color-primary-text) 25%)
     );
-    box-shadow: 0 0 10px color-mix(in srgb, var(--color-primary) 40%, transparent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--color-primary) 34%, transparent);
     animation: route-progress-sweep 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 

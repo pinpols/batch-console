@@ -6,9 +6,24 @@ import { getOpsSummary } from '@/api/ops'
 import { useTenantStore } from '@/stores/tenant'
 import { useTenantReload } from '@/composables/useTenantReload'
 import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
-import { getDashboardBundle, getDashboardSlaReport, getDashboardTenantUsage } from '@/api/dashboard'
+import {
+  getDashboardBundle,
+  getDashboardPeriodComparison,
+  getDashboardRealtimeTrends,
+  getDashboardSlaReport,
+  getDashboardTenantUsage,
+  type ConsolePeriodComparisonResponse,
+  type ConsoleRealtimeTrendResponse,
+  type DashboardBundle,
+} from '@/api/dashboard'
+import { getSchedulerSnapshot, getSchedulerSnapshotHistory } from '@/api/scheduler'
+import { useChartTheme } from '@/composables/useChartTheme'
 import { logError } from '@/utils/logger'
-import type { ConsoleOpsSummaryResponse } from '@/types/console-api'
+import type {
+  ConsoleOpsSummaryResponse,
+  ConsoleSchedulerSnapshotHistoryResponse,
+  ConsoleSchedulerSnapshotResponse,
+} from '@/types/console-api'
 import {
   isOnboardingDrawerRequested,
   normalizeOpsTab,
@@ -16,18 +31,16 @@ import {
   summarizeAttention,
   type OpsTab,
 } from '../attention'
+import { emptyOption } from './useChartOptions'
 import {
-  buildLineOption,
-  buildStackBarOption,
-  buildHorizontalTopNOption,
-  buildHorizontalStackedStatusOption,
-  buildStatusBarOption,
-  buildStatusColumnOption,
-  buildPieOption,
-  buildGaugeOption,
-  emptyOption,
-  OPS_CHART_COLORS,
-} from './useChartOptions'
+  buildDistributionAndGaugeOptions,
+  buildSchedulerHistoryChartOption,
+  buildTrendChartOptions,
+  resolveTrendRangeSpec,
+  type OpsTrendRangeKey,
+} from './opsSummaryCharts'
+
+export type { OpsTrendRangeKey }
 
 export function useOpsSummary() {
   const { t } = useI18n({ useScope: 'global' })
@@ -37,6 +50,7 @@ export function useOpsSummary() {
   const summaryScope = useTenantRequestScope()
   const chartScope = useTenantRequestScope()
   const extraScope = useTenantRequestScope()
+  const schedulerScope = useTenantRequestScope()
 
   // ---- 核心状态 ----
   const loading = ref(false)
@@ -57,7 +71,7 @@ export function useOpsSummary() {
   let autoTabResolved = hasExplicitTab
   let userPinnedTab = hasExplicitTab
   let applyingAutoTab = false
-  const rangeKey = ref<'1h' | '6h' | '24h'>('6h')
+  const rangeKey = ref<OpsTrendRangeKey>('6h')
 
   function applyAutoTab(next: OpsTab) {
     applyingAutoTab = true
@@ -107,258 +121,203 @@ export function useOpsSummary() {
     clearOnboardingQuery()
   }
 
-  // ---- 图表配置 ----
+  // ---- 图表与增强数据状态 ----
   const chartsLoading = ref(false)
-  // 趋势(trend): 折线/堆叠柱,看时间序列上的变化
   const jobsTrendOption = ref<Record<string, unknown>>({})
   const alertsTrendOption = ref<Record<string, unknown>>({})
-  // 历史命名遗留(变量名 outbox 实际显示 SLA),保留为兼容 prop 名;新代码用 slaTrendOption。
   const slaTrendOption = ref<Record<string, unknown>>({})
   const failRateTrendOption = ref<Record<string, unknown>>({})
-  // 分布(distribution):按类别使用横条、堆叠条、对比柱和圆环表达
+  const schedulerHistoryOption = ref<Record<string, unknown>>(emptyOption(t('common.loading')))
   const triggerTypeTopNOption = ref<Record<string, unknown>>({})
   const workerLoadTopNOption = ref<Record<string, unknown>>({})
+  const hotWorkersOption = ref<Record<string, unknown>>({})
+  const workerCapacityOption = ref<Record<string, unknown>>({})
   const jobStatusOption = ref<Record<string, unknown>>({})
   const workerStatusOption = ref<Record<string, unknown>>({})
   const alertSeverityOption = ref<Record<string, unknown>>({})
   const outboxHealthOption = ref<Record<string, unknown>>({})
-  // 扩展(extra): gauge / 单值
-  // 初始 emptyOption('加载中…'),避免 loadCharts 还没跑完时 VChart 拿到 {} 渲染空白卡
-  const initialSlaGaugeOption = emptyOption(t('common.loading'), { axes: false })
-  const slaGaugeOption = ref<Record<string, unknown>>(initialSlaGaugeOption)
-
-  // 用品牌主题(echarts.ts 里 registerTheme 注册),不再用 echarts 内置 'dark'。
-  // 跟 tokens.css 的 --color-primary / 网格灰阶 / SectionCard 暗底配色都对得上。
-  const chartTheme = computed(() =>
-    document.documentElement.classList.contains('dark') ? 'console-dark' : 'console-light',
+  const slaGaugeOption = ref<Record<string, unknown>>(
+    emptyOption(t('common.loading'), { axes: false }),
   )
 
+  const { isDark, chartTheme } = useChartTheme()
+  const latestBundle = ref<DashboardBundle | null>(null)
+  const latestRealtime = ref<ConsoleRealtimeTrendResponse | null>(null)
+  const dailyComparison = ref<ConsolePeriodComparisonResponse | null>(null)
+  const trendComparison = ref<ConsolePeriodComparisonResponse | null>(null)
+  const schedulerSnapshot = ref<ConsoleSchedulerSnapshotResponse | null>(null)
+  const schedulerSnapshotLoading = ref(false)
+  const schedulerSnapshotFailed = ref(false)
+  const schedulerHistory = ref<ConsoleSchedulerSnapshotHistoryResponse[]>([])
+  const schedulerHistoryLoading = ref(false)
+  const schedulerHistoryFailed = ref(false)
+
+  const workerCapacitySummary = computed(() => latestBundle.value?.workerCapacitySummary ?? null)
+  const weeklyJobsTrend = computed(() => latestBundle.value?.jobs ?? null)
+  const slaSummary = computed(() => {
+    const sla = latestBundle.value?.sla
+    if (!sla) return null
+    const onTime = sla.onTimeTotal ?? sla.series.onTime.reduce((a, b) => a + b, 0)
+    const breached = sla.breachedTotal ?? sla.series.violation.reduce((a, b) => a + b, 0)
+    return {
+      onTime,
+      breached,
+      totalWithSla: sla.totalWithSla,
+      avgDurationSeconds: sla.avgDurationSeconds ?? null,
+    }
+  })
+
   // ---- 扩展面板 ----
-  // 注:执行进度(execution-progress)接口要求 jobCode + bizDate 都必填,
-  // 本页是租户级概览没法填,曾在这里调用时一直报"参数缺失 (jobCode)"。
-  // 已撤掉调用,UI 改成提示用户去 Job 实例详情查看。
   const extraLoading = ref(false)
   const slaReport = ref<unknown>(null)
   const tenantUsage = ref<unknown>(null)
-  // 错误态:dashboard 接口失败时上抛,UI 区块据此渲染重试态而不是悄悄渲染 0(误导 oncall)
   const slaReportError = ref<unknown>(null)
   const tenantUsageError = ref<unknown>(null)
 
-  // ---- 操作 ----
+  function applyChartOptions(dark: boolean) {
+    if (!latestBundle.value) return
+    const trends = buildTrendChartOptions({
+      bundle: latestBundle.value,
+      realtime: latestRealtime.value,
+      summary: summary.value,
+      dark,
+      t,
+    })
+    jobsTrendOption.value = trends.jobsTrendOption
+    alertsTrendOption.value = trends.alertsTrendOption
+    slaTrendOption.value = trends.slaTrendOption
+    failRateTrendOption.value = trends.failRateTrendOption
+
+    const dist = buildDistributionAndGaugeOptions({
+      bundle: latestBundle.value,
+      summary: summary.value,
+      dark,
+      t,
+    })
+    triggerTypeTopNOption.value = dist.triggerTypeTopNOption
+    workerLoadTopNOption.value = dist.workerLoadTopNOption
+    hotWorkersOption.value = dist.hotWorkersOption
+    workerCapacityOption.value = dist.workerCapacityOption
+    jobStatusOption.value = dist.jobStatusOption
+    workerStatusOption.value = dist.workerStatusOption
+    alertSeverityOption.value = dist.alertSeverityOption
+    outboxHealthOption.value = dist.outboxHealthOption
+    slaGaugeOption.value = dist.slaGaugeOption
+
+    schedulerHistoryOption.value = schedulerHistoryFailed.value
+      ? emptyOption(t('opsTrendExtra.schedulerHistoryFailed'))
+      : buildSchedulerHistoryChartOption({ history: schedulerHistory.value, dark, t })
+  }
+
+  async function loadSchedulerInsights() {
+    const request = schedulerScope.begin()
+    if (!request.tenantId) return
+    const needSnapshot = opsTab.value === 'dist'
+    const needHistory = opsTab.value === 'trend'
+    if (!needSnapshot && !needHistory) return
+
+    if (needSnapshot) {
+      schedulerSnapshotLoading.value = true
+      schedulerSnapshotFailed.value = false
+    }
+    if (needHistory) {
+      schedulerHistoryLoading.value = true
+      schedulerHistoryFailed.value = false
+    }
+
+    const [snapRes, histRes] = await Promise.allSettled([
+      needSnapshot && typeof getSchedulerSnapshot === 'function'
+        ? getSchedulerSnapshot(request.tenantId, true)
+        : Promise.resolve(null),
+      needHistory && typeof getSchedulerSnapshotHistory === 'function'
+        ? getSchedulerSnapshotHistory(request.tenantId, 48, true)
+        : Promise.resolve(null),
+    ])
+    if (!schedulerScope.isCurrent(request)) return
+
+    if (needSnapshot) {
+      schedulerSnapshotLoading.value = false
+      if (snapRes.status === 'fulfilled') {
+        schedulerSnapshot.value = snapRes.value
+      } else {
+        schedulerSnapshot.value = null
+        schedulerSnapshotFailed.value = true
+      }
+    }
+    if (needHistory) {
+      schedulerHistoryLoading.value = false
+      if (histRes.status === 'fulfilled' && Array.isArray(histRes.value)) {
+        schedulerHistory.value = histRes.value
+        schedulerHistoryOption.value = buildSchedulerHistoryChartOption({
+          history: histRes.value,
+          dark: isDark.value,
+          t,
+        })
+      } else if (histRes.status === 'rejected') {
+        schedulerHistory.value = []
+        schedulerHistoryFailed.value = true
+        schedulerHistoryOption.value = emptyOption(t('opsTrendExtra.schedulerHistoryFailed'))
+      }
+    }
+  }
 
   async function loadCharts() {
     if (!summary.value) return
     const request = chartScope.begin()
     if (!request.tenantId) return
     const requestedRange = rangeKey.value
+    const spec = resolveTrendRangeSpec(requestedRange)
     chartsLoading.value = true
     try {
-      const days = requestedRange === '1h' ? 1 : requestedRange === '6h' ? 1 : 7
-      const bundle = await getDashboardBundle(request.tenantId, days)
+      const realtimePromise =
+        spec.mode === 'realtime' && typeof getDashboardRealtimeTrends === 'function'
+          ? getDashboardRealtimeTrends(
+              request.tenantId,
+              spec.windowHours,
+              spec.bucketMinutes,
+            ).catch(() => null)
+          : Promise.resolve(null)
+      const cmpPromise =
+        typeof getDashboardPeriodComparison === 'function'
+          ? getDashboardPeriodComparison(request.tenantId, spec.comparisonDays).catch(() => null)
+          : Promise.resolve(null)
+      const dailyCmpPromise =
+        spec.comparisonDays === 1
+          ? cmpPromise
+          : typeof getDashboardPeriodComparison === 'function'
+            ? getDashboardPeriodComparison(request.tenantId, 1).catch(() => null)
+            : Promise.resolve(null)
+
+      const [bundle, realtime, trendCmp, dayCmp] = await Promise.all([
+        getDashboardBundle(request.tenantId, spec.bundleDays),
+        realtimePromise,
+        cmpPromise,
+        dailyCmpPromise,
+      ])
       if (!chartScope.isCurrent(request) || rangeKey.value !== requestedRange) return
-      jobsTrendOption.value = buildLineOption({
-        x: bundle.jobs.labels.length ? bundle.jobs.labels : [t('opsSummary.legendNow')],
-        series: [
-          {
-            name: t('opsSummary.legendRunning'),
-            data: bundle.jobs.series.running.length
-              ? bundle.jobs.series.running
-              : [Number(summary.value?.runningJobs ?? 0)],
-            color: OPS_CHART_COLORS.primary,
-            area: true,
-          },
-          {
-            name: t('opsSummary.legendFailed'),
-            data: bundle.jobs.series.failed.length
-              ? bundle.jobs.series.failed
-              : [Number(summary.value?.failedJobs ?? 0)],
-            color: OPS_CHART_COLORS.danger,
-          },
-        ],
-      })
-
-      alertsTrendOption.value = buildStackBarOption({
-        x: bundle.alerts.labels,
-        series: [
-          { name: 'OPEN', data: bundle.alerts.series.open, color: OPS_CHART_COLORS.danger },
-          { name: 'ACKED', data: bundle.alerts.series.acked, color: OPS_CHART_COLORS.primary },
-          { name: 'CLOSED', data: bundle.alerts.series.closed, color: OPS_CHART_COLORS.neutral },
-        ],
-      })
-
-      slaTrendOption.value = buildLineOption({
-        x: bundle.sla.labels,
-        series: [
-          {
-            name: t('opsSummary.legendSlaOnTime'),
-            data: bundle.sla.series.onTime,
-            color: OPS_CHART_COLORS.success,
-            area: true,
-          },
-          {
-            name: t('opsSummary.legendSlaViolation'),
-            data: bundle.sla.series.violation,
-            color: OPS_CHART_COLORS.danger,
-          },
-        ],
-      })
-
-      // 失败率趋势:failed / (failed + running),用 % 表示;数据全 0 时显示空
-      const failRateSeries = bundle.jobs.labels.map((_, i) => {
-        const r = bundle.jobs.series.running[i] ?? 0
-        const f = bundle.jobs.series.failed[i] ?? 0
-        const total = r + f
-        return total > 0 ? Math.round((f / total) * 10000) / 100 : 0
-      })
-      failRateTrendOption.value =
-        bundle.jobs.labels.length === 0
-          ? emptyOption(t('common.noData'))
-          : buildLineOption({
-              x: bundle.jobs.labels,
-              series: [
-                {
-                  name: t('opsSummary.legendFailRate'),
-                  data: failRateSeries,
-                  color: OPS_CHART_COLORS.orange,
-                  area: true,
-                },
-              ],
-              yAxisName: '%',
-            })
-
-      triggerTypeTopNOption.value =
-        bundle.triggerTypes.items.length === 0
-          ? emptyOption(t('common.noData'))
-          : buildHorizontalTopNOption(bundle.triggerTypes.items, OPS_CHART_COLORS.primary)
-      workerLoadTopNOption.value =
-        bundle.workerLoads.items.length === 0
-          ? emptyOption(t('common.noData'))
-          : buildHorizontalTopNOption(bundle.workerLoads.items, OPS_CHART_COLORS.success)
-
-      // 状态分布(数据来源:summary KPI 实时快照)
-      const s = summary.value
-      const running = Number(s?.runningJobs ?? 0)
-      const failed = Number(s?.failedJobs ?? 0)
-      const slaBreach = Number(s?.slaBreaches ?? 0)
-      jobStatusOption.value =
-        running + failed + slaBreach === 0
-          ? emptyOption(t('common.noData'))
-          : buildHorizontalStackedStatusOption([
-              {
-                name: t('opsSummary.legendRunning'),
-                value: running,
-                color: OPS_CHART_COLORS.primary,
-              },
-              {
-                name: t('opsSummary.legendFailed'),
-                value: failed,
-                color: OPS_CHART_COLORS.danger,
-              },
-              {
-                name: t('opsSummary.legendSlaViolation'),
-                value: slaBreach,
-                color: OPS_CHART_COLORS.orange,
-              },
-            ])
-
-      const online = Number(s?.onlineWorkers ?? 0)
-      const draining = Number(s?.drainingWorkers ?? 0)
-      const offline = Number(s?.offlineWorkers ?? 0)
-      workerStatusOption.value =
-        online + draining + offline === 0
-          ? emptyOption(t('common.noData'))
-          : buildStatusColumnOption([
-              {
-                name: t('opsSummary.legendOnline'),
-                value: online,
-                color: OPS_CHART_COLORS.success,
-              },
-              {
-                name: t('opsSummary.legendDraining'),
-                value: draining,
-                color: OPS_CHART_COLORS.warning,
-              },
-              {
-                name: t('opsSummary.legendOffline'),
-                value: offline,
-                color: OPS_CHART_COLORS.neutral,
-              },
-            ])
-
-      const openAlerts = Number(s?.openAlerts ?? 0)
-      const critical = Number(s?.criticalAlerts ?? 0)
-      const otherOpen = Math.max(openAlerts - critical, 0)
-      alertSeverityOption.value =
-        openAlerts === 0
-          ? emptyOption(t('opsSummary.noActiveAlerts'))
-          : buildStatusBarOption([
-              {
-                name: t('opsSummary.legendCritical'),
-                value: critical,
-                color: OPS_CHART_COLORS.danger,
-              },
-              {
-                name: t('opsSummary.legendOtherOpen'),
-                value: otherOpen,
-                color: OPS_CHART_COLORS.warning,
-              },
-            ])
-
-      const retry = Number(s?.outboxRetryBacklog ?? 0)
-      const delivFail = Number(s?.outboxDeliveryFailures ?? 0)
-      outboxHealthOption.value =
-        retry + delivFail === 0
-          ? emptyOption(t('opsSummary.outboxHealthy'), { axes: false })
-          : buildPieOption({
-              items: [
-                {
-                  name: t('opsSummary.legendRetryBacklog'),
-                  value: retry,
-                  color: OPS_CHART_COLORS.warning,
-                },
-                {
-                  name: t('opsSummary.legendDeliveryFail'),
-                  value: delivFail,
-                  color: OPS_CHART_COLORS.danger,
-                },
-              ],
-              innerRadius: '40%',
-            })
-
-      // SLA 仪表盘:按时数 / 有 SLA 的正式终态数,百分比
-      const onTimeTotal = bundle.sla.series.onTime.reduce((a, b) => a + b, 0)
-      const totalWithSla = bundle.sla.totalWithSla
-      if (totalWithSla === 0) {
-        slaGaugeOption.value = emptyOption(t('opsExtraPanel.noSlaSamples'), { axes: false })
-      } else {
-        const slaPct = Math.round((onTimeTotal / totalWithSla) * 1000) / 10
-        slaGaugeOption.value = buildGaugeOption({
-          value: slaPct,
-          max: 100,
-          unit: '%',
-          color:
-            slaPct >= 99
-              ? OPS_CHART_COLORS.success
-              : slaPct >= 95
-                ? OPS_CHART_COLORS.warning
-                : OPS_CHART_COLORS.danger,
-        })
-      }
+      latestBundle.value = bundle
+      latestRealtime.value = realtime
+      trendComparison.value = trendCmp
+      dailyComparison.value = dayCmp
+      applyChartOptions(isDark.value)
     } catch (e) {
       if (!chartScope.isCurrent(request) || rangeKey.value !== requestedRange) return
       logError('opsSummary.charts.load_failed', {
         reason: e instanceof Error ? e.message : String(e),
       })
       ElMessage.error(t('opsSummary.chartsLoadFailed'))
-      jobsTrendOption.value = emptyOption(t('opsSummary.loadFailed'))
-      alertsTrendOption.value = emptyOption(t('opsSummary.loadFailed'))
-      slaTrendOption.value = emptyOption(t('opsSummary.loadFailed'))
-      failRateTrendOption.value = emptyOption(t('opsSummary.loadFailed'))
-      triggerTypeTopNOption.value = emptyOption(t('opsSummary.loadFailed'))
-      workerLoadTopNOption.value = emptyOption(t('opsSummary.loadFailed'))
-      jobStatusOption.value = emptyOption(t('opsSummary.loadFailed'))
-      workerStatusOption.value = emptyOption(t('opsSummary.loadFailed'))
-      alertSeverityOption.value = emptyOption(t('opsSummary.loadFailed'))
+      const failOpt = emptyOption(t('opsSummary.loadFailed'))
+      jobsTrendOption.value = failOpt
+      alertsTrendOption.value = failOpt
+      slaTrendOption.value = failOpt
+      failRateTrendOption.value = failOpt
+      triggerTypeTopNOption.value = failOpt
+      workerLoadTopNOption.value = failOpt
+      hotWorkersOption.value = failOpt
+      workerCapacityOption.value = failOpt
+      jobStatusOption.value = failOpt
+      workerStatusOption.value = failOpt
+      alertSeverityOption.value = failOpt
       outboxHealthOption.value = emptyOption(t('opsSummary.loadFailed'), { axes: false })
       slaGaugeOption.value = emptyOption(t('opsSummary.loadFailed'), { axes: false })
     } finally {
@@ -384,6 +343,7 @@ export function useOpsSummary() {
       }
       summary.value = nextSummary
       void loadCharts()
+      void loadSchedulerInsights()
     } catch {
       if (!summaryScope.isCurrent(request)) return
       summary.value = null
@@ -397,10 +357,6 @@ export function useOpsSummary() {
     const request = extraScope.begin()
     if (!request.tenantId) return
     extraLoading.value = true
-    // SLA 达标率 gauge 依赖 dashboard bundle,与 SLA 报告 / 租户用量 一起刷,
-    // 避免「点了 extra 刷新但 gauge 不动」的不一致体验
-    // 注:dashboard 子接口的错误必须保留(以前用 .catch(()=>null) 静默吞,会让 OpsSummary 渲染全 0,
-    //     oncall 工程师误判为"昨晚没事"),改为捕获到 *Error ref 让 UI 显式展示加载失败态。
     slaReportError.value = null
     tenantUsageError.value = null
     try {
@@ -409,7 +365,6 @@ export function useOpsSummary() {
         getDashboardTenantUsage(request.tenantId),
       ])
       if (!extraScope.isCurrent(request)) return
-      // 图表刷新失败 loadCharts 内部已有 ElMessage.error + emptyOption(t('opsSummary.loadFailed')) 兜底,这里 fire-and-forget
       void loadCharts()
       if (slaResult.status === 'fulfilled') {
         slaReport.value = slaResult.value
@@ -440,8 +395,6 @@ export function useOpsSummary() {
   }
 
   function goFailedJobs() {
-    // 卡片统计是全量(不限 bizDate)且同时计入 FAILED + PARTIAL_FAILED,
-    // 列表必须用 statuses CSV 才能匹配同一计数语义。range=all 清今日锚定。
     router.push({
       path: '/monitor/job-instances',
       query: { statuses: 'FAILED,PARTIAL_FAILED', range: 'all' },
@@ -451,10 +404,14 @@ export function useOpsSummary() {
   watch(
     opsTab,
     (next) => {
-      if (applyingAutoTab) return
-      userPinnedTab = true
-      autoTabResolved = true
-      syncRouteTab(next)
+      if (!applyingAutoTab) {
+        userPinnedTab = true
+        autoTabResolved = true
+        syncRouteTab(next)
+      }
+      if (next === 'dist' || next === 'trend') {
+        void loadSchedulerInsights()
+      }
     },
     { flush: 'sync' },
   )
@@ -473,20 +430,19 @@ export function useOpsSummary() {
         if (opsTab.value !== normalizedTab) applyAutoTab(normalizedTab)
         return
       }
-      // 从 ?tab=xxx 返回干净首页路径时解除手动锁定，按当前汇总重新落点
       if (!nextTab && prevTab) {
         userPinnedTab = false
         autoTabResolved = Boolean(summary.value)
         if (summary.value) {
-          applyAutoTab(
-            resolveInitialOpsTab({
-              summary: summary.value,
-            }),
-          )
+          applyAutoTab(resolveInitialOpsTab({ summary: summary.value }))
         }
       }
     },
   )
+
+  watch(isDark, (dark) => {
+    applyChartOptions(dark)
+  })
 
   watch(rangeKey, () => {
     void loadCharts()
@@ -499,6 +455,14 @@ export function useOpsSummary() {
         autoTabResolved = false
       }
       summary.value = null
+      latestBundle.value = null
+      latestRealtime.value = null
+      dailyComparison.value = null
+      trendComparison.value = null
+      schedulerSnapshot.value = null
+      schedulerHistory.value = []
+      schedulerSnapshotFailed.value = false
+      schedulerHistoryFailed.value = false
       loading.value = false
       chartsLoading.value = false
       extraLoading.value = false
@@ -512,14 +476,18 @@ export function useOpsSummary() {
         alertsTrendOption,
         slaTrendOption,
         failRateTrendOption,
+        schedulerHistoryOption,
         triggerTypeTopNOption,
         workerLoadTopNOption,
+        hotWorkersOption,
+        workerCapacityOption,
         jobStatusOption,
         workerStatusOption,
         alertSeverityOption,
         outboxHealthOption,
-      ])
+      ]) {
         option.value = loadingOption
+      }
       slaGaugeOption.value = emptyOption(t('common.loading'), { axes: false })
       if (tenantId && opsTab.value === 'extra') void loadExtraPanels()
     },
@@ -528,7 +496,6 @@ export function useOpsSummary() {
   useTenantReload(load)
 
   return {
-    // 状态
     loading,
     summary,
     attentionBadge,
@@ -541,22 +508,34 @@ export function useOpsSummary() {
     alertsTrendOption,
     slaTrendOption,
     failRateTrendOption,
+    schedulerHistoryOption,
+    schedulerHistoryLoading,
     triggerTypeTopNOption,
     workerLoadTopNOption,
+    hotWorkersOption,
+    workerCapacityOption,
+    workerCapacitySummary,
     jobStatusOption,
     workerStatusOption,
     alertSeverityOption,
     outboxHealthOption,
     slaGaugeOption,
+    slaSummary,
+    weeklyJobsTrend,
+    dailyComparison,
+    trendComparison,
+    schedulerSnapshot,
+    schedulerSnapshotLoading,
+    schedulerSnapshotFailed,
     extraLoading,
     slaReport,
     tenantUsage,
     slaReportError,
     tenantUsageError,
-    // 操作
     load,
     loadCharts,
     loadExtraPanels,
+    loadSchedulerInsights,
     selectTab,
     openOnboardingDrawer,
     closeOnboardingDrawer,

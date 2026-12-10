@@ -22,7 +22,7 @@
 }
 
 .cr-timeline__scroll {
-  max-height: clamp(280px, calc(100dvh - 246px), 660px);
+  max-height: clamp(300px, calc(100dvh - 246px), 920px);
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -45,7 +45,7 @@
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  background: var(--color-bg-page, var(--color-bg-card));
+  background: var(--color-bg-card);
   border: 3px solid var(--color-border);
   margin-top: 6px;
   z-index: 1;
@@ -76,15 +76,24 @@
   min-width: 0;
   margin-bottom: 10px;
   background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-content);
   box-shadow: var(--shadow-card);
   padding: 10px 14px;
   cursor: pointer;
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-sm) var(--motion-ease-standard);
+}
+
+.cr-card:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-subtle);
 }
 
 .cr-card.is-active {
-  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
   border-color: var(--color-primary);
 }
 
@@ -100,8 +109,8 @@
   overflow-wrap: anywhere;
   font-size: 13px;
   font-weight: 600;
-  font-family: var(--font-mono, monospace);
-  color: var(--color-primary);
+  font-family: var(--font-mono);
+  color: var(--color-primary-text);
 }
 
 .cr-card__spacer {
@@ -148,18 +157,18 @@
 }
 
 .cr-tone--success {
-  color: var(--color-success);
+  color: var(--color-success-text);
   background: color-mix(in srgb, var(--color-success) 14%, transparent);
 }
 
 .cr-tone--warning {
-  color: var(--color-warning);
+  color: var(--color-warning-text);
   background: color-mix(in srgb, var(--color-warning) 14%, transparent);
 }
 
 .cr-tone--muted {
-  color: var(--color-text-tertiary);
-  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-subtle);
 }
 
 .cr-pagination {
@@ -176,15 +185,31 @@
 
 /* 右侧 sticky 详情面板(352px / r14 / p20) */
 .cr-panel {
-  width: 352px;
+  width: clamp(320px, 28vw, 400px);
   flex-shrink: 0;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-content);
   box-shadow: var(--shadow-card);
   padding: 16px;
   position: sticky;
   top: 12px;
+}
+
+@media (max-width: 1120px) {
+  .cr-layout {
+    flex-direction: column;
+  }
+
+  .cr-timeline {
+    width: 100%;
+    padding-left: 0;
+  }
+
+  .cr-panel {
+    position: static;
+    width: 100%;
+  }
 }
 
 .cr-panel__head {
@@ -199,8 +224,8 @@
   overflow-wrap: anywhere;
   font-size: 14px;
   font-weight: 600;
-  font-family: var(--font-mono, monospace);
-  color: var(--color-primary);
+  font-family: var(--font-mono);
+  color: var(--color-primary-text);
 }
 
 .cr-panel__name {
@@ -303,17 +328,7 @@
 
 .release-json {
   margin: 0;
-  padding: var(--card-inner-padding);
-  max-height: 400px;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: var(--font-family-mono, monospace);
-  font-size: 12px;
-  line-height: 1.5;
-  border-radius: var(--radius-input, 4px);
-  background: var(--el-fill-color-light);
-  border: 1px solid var(--color-border-light);
+  max-height: clamp(320px, 50dvh, 680px);
 }
 
 /* 对比：两个版本并排选择，按钮与选择框底部对齐；窄屏逐行堆叠 */
@@ -374,8 +389,8 @@
 }
 
 .cr-payload-input :deep(textarea) {
-  font-family: var(--font-family-mono, ui-monospace, monospace);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
   line-height: 1.6;
 }
 

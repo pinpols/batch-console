@@ -1,31 +1,36 @@
 <template>
-  <div v-if="visible" class="no-tenant-banner" role="status">
-    <Building2 :size="17" aria-hidden="true" class="no-tenant-banner__icon" />
+  <div v-if="visible && !autoSelecting" class="no-tenant-banner" role="status">
+    <span class="no-tenant-banner__badge" aria-hidden="true">
+      <Building2 :size="13" />
+    </span>
     <div class="no-tenant-banner__copy">
       <strong>{{ title }}</strong>
       <span>{{ description }}</span>
     </div>
-    <!-- 只保留顶栏一个租户搜索框：横幅按钮直接展开顶栏切换器，仍是一步到位 -->
-    <el-button
-      v-if="canSwitch && !autoSelecting"
-      type="warning"
-      size="small"
-      :disabled="tenant.tenantSwitchPending"
-      class="no-tenant-banner__select"
-      @click="openHeaderTenantPicker"
-    >
-      {{ t('noTenantBanner.actionSelect') }}
-    </el-button>
-    <el-button
-      v-if="canCreate"
-      link
-      type="warning"
-      :icon="ArrowRight"
-      class="no-tenant-banner__action"
-      @click="goCreate"
-    >
-      {{ t('noTenantBanner.actionCreate') }}
-    </el-button>
+    <div class="no-tenant-banner__actions">
+      <!-- 只保留顶栏一个租户搜索框：按钮直接展开顶栏切换器，紧凑一致 -->
+      <el-button
+        v-if="canSwitch"
+        type="warning"
+        plain
+        size="small"
+        :disabled="tenant.tenantSwitchPending"
+        class="no-tenant-banner__select"
+        @click="openHeaderTenantPicker"
+      >
+        {{ t('noTenantBanner.actionSelect') }}
+      </el-button>
+      <el-button
+        v-if="canCreate"
+        size="small"
+        text
+        :icon="ArrowRight"
+        class="no-tenant-banner__action"
+        @click="goCreate"
+      >
+        {{ t('noTenantBanner.actionCreate') }}
+      </el-button>
+    </div>
   </div>
 </template>
 
@@ -86,9 +91,13 @@
   /** 展开顶栏租户切换器（LayoutHeader 中 data-onboarding="tenant" 的选择框） */
   function openHeaderTenantPicker() {
     const trigger = document.querySelector<HTMLElement>(
-      '[data-onboarding="tenant"] .el-select__wrapper',
+      '[data-onboarding="tenant"] .el-select__wrapper, .mobile-appbar__tenant',
     )
-    trigger?.click()
+    if (trigger) {
+      trigger.click()
+      return
+    }
+    if (canCreate.value) goCreate()
   }
 
   // 冷启动自愈:仅一个可选租户时自动选中,用户无需任何操作即可进入业务页,
@@ -106,7 +115,7 @@
         if (applied) ElMessage.success(`${t('nav.switchTenant')}: ${usable[0].tenantId}`)
       }
     } catch {
-      // 拉取失败不阻断:用户仍可用横幅内嵌选择器手动选
+      // 拉取失败不阻断:用户仍可用横幅按钮打开顶栏选择器手动选
     } finally {
       autoSelecting.value = false
     }
@@ -122,17 +131,25 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 38px;
-    padding: 6px 12px 6px 16px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-warning) 24%, var(--color-border));
-    color: color-mix(in srgb, var(--color-warning) 78%, var(--color-text-primary) 22%);
-    background: color-mix(in srgb, var(--color-warning) 9%, var(--color-bg-card) 91%);
-    font-size: 12px;
+    min-height: 36px;
+    padding: 5px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+    border-left: 3px solid var(--color-warning);
+    background: var(--color-bg-subtle);
+    font-size: var(--font-size-xs);
     line-height: 1.45;
   }
 
-  .no-tenant-banner__icon {
+  .no-tenant-banner__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-button);
     flex: none;
+    color: var(--color-warning-text);
+    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
   }
 
   .no-tenant-banner__copy {
@@ -145,7 +162,8 @@
 
   .no-tenant-banner__copy strong {
     flex: none;
-    font-weight: 650;
+    font-weight: 600;
+    color: var(--color-text-primary);
   }
 
   .no-tenant-banner__copy span {
@@ -153,21 +171,31 @@
     color: var(--color-text-secondary);
   }
 
-  .no-tenant-banner__action {
-    padding: 0;
-    height: auto;
+  .no-tenant-banner__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     flex: none;
   }
 
-  .no-tenant-banner__select {
-    flex: 0 0 200px;
+  .no-tenant-banner__actions :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
+
+  .no-tenant-banner__action {
+    color: var(--color-text-secondary);
+    transition: color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .no-tenant-banner__action:hover {
+    color: var(--color-text-primary);
   }
 
   @media (max-width: 720px) {
     .no-tenant-banner {
       align-items: flex-start;
       flex-wrap: wrap;
-      padding: 8px 10px;
+      padding: 8px 12px;
     }
 
     .no-tenant-banner__copy {
@@ -175,9 +203,9 @@
       gap: 2px;
     }
 
-    .no-tenant-banner__select {
-      flex: 1 1 180px;
-      margin-left: 27px;
+    .no-tenant-banner__actions {
+      width: 100%;
+      padding-left: 32px;
     }
   }
 </style>

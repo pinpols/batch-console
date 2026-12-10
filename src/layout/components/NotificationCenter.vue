@@ -206,6 +206,7 @@
     color: var(--color-text-primary);
     font-size: var(--font-size-sm, 13px);
     text-align: left;
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .notif-center__row :deep(.el-tag) {

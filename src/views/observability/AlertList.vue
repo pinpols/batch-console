@@ -85,7 +85,6 @@
                 v-model="filters.traceId"
                 :go-to="false"
                 :placeholder="t('alertList.tracePlaceholder')"
-                @keyup.enter="search"
               />
             </el-form-item>
           </ListPageQueryBar>
@@ -545,10 +544,10 @@
         color: 'var(--color-warning)',
         soft: 'color-mix(in srgb, var(--color-warning) 12%, transparent)',
       }
-    // INFO/未知级别:设计原型是中性灰(icon/pill 灰字 + bg-elev 底),不是主色蓝
+    // INFO/未知级别：中性灰标签使用微凹浅底，在浅/深白卡片上均保持清晰轮廓
     return {
       color: 'var(--color-text-secondary)',
-      soft: 'var(--color-bg-elevated)',
+      soft: 'var(--color-bg-subtle)',
     }
   }
 
@@ -858,21 +857,31 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
-    padding: 9px 12px;
+    padding: 9px 12px 9px 14px;
     background: var(--color-bg-card);
     border: 1px solid var(--color-border-light);
-    border-left: 3px solid var(--al-sev-color, var(--color-border));
-    border-radius: 12px;
+    border-radius: var(--radius-content);
     box-shadow: var(--shadow-card);
     min-width: 0;
     transition:
-      border-color 140ms ease,
-      box-shadow 140ms ease;
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .al-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--al-sev-color, var(--color-border));
   }
 
   .al-card--stacked {
     box-shadow:
-      0 1px 2px rgb(15 23 42 / 5%),
+      var(--shadow-card),
       0 5px 0 -2px var(--color-bg-card),
       0 5px 0 -1px var(--color-border-light),
       0 10px 0 -4px var(--color-bg-card),
@@ -1003,6 +1012,9 @@
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .al-card__pill-link--mono {
@@ -1066,11 +1078,11 @@
   }
 
   .al-op--silence {
-    --al-op-tone: var(--color-warning);
+    --al-op-tone: var(--color-warning-text);
   }
 
   .al-op--danger {
-    --al-op-tone: var(--color-danger);
+    --al-op-tone: var(--color-danger-text);
   }
 
   .al-acked {
@@ -1080,7 +1092,7 @@
     padding: 2px 8px;
     border-radius: 6px;
     font-size: var(--font-size-xs);
-    color: var(--color-success);
+    color: var(--color-success-text);
     background: color-mix(in srgb, var(--color-success) 10%, transparent);
   }
 
@@ -1088,23 +1100,6 @@
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
-  }
-
-  @media (max-width: 640px) {
-    .al-range,
-    .al-sel,
-    .al-trace {
-      width: 100%;
-      max-width: none;
-    }
-
-    .al-card__top {
-      flex-wrap: wrap;
-    }
-
-    .al-card__ops {
-      margin-left: 0;
-    }
   }
 
   /* 同类告警展开态：首卡与同组其余卡片统一高亮描边+浅蓝底+序号标注，跨行也能一眼识别归属 */
@@ -1162,33 +1157,40 @@
   .al-group-toggle.is-open {
     background: var(--color-primary);
     border-color: var(--color-primary);
-    color: #fff;
+    color: var(--color-on-primary);
   }
-
   .al-group-toggle:hover {
     border-color: color-mix(in srgb, var(--color-primary) 48%, var(--color-border));
     background: color-mix(in srgb, var(--color-primary) 14%, transparent);
   }
-
   .al-group-toggle.is-open:hover {
-    background: color-mix(in srgb, var(--color-primary) 88%, #000);
-    border-color: color-mix(in srgb, var(--color-primary) 88%, #000);
+    background: var(--button-primary-bg-hover);
+    border-color: var(--button-primary-bg-hover);
   }
-
   .al-group-toggle:active {
     transform: scale(0.95);
   }
-
   .al-group-toggle__chev {
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform var(--motion-duration-md) var(--motion-ease-standard);
   }
-
   .al-group-toggle__chev.is-open {
     transform: rotate(180deg);
   }
-
   .al-group-toggle:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .al-card,
+    .al-card__pill-link,
+    .al-op,
+    .al-group-toggle,
+    .al-group-toggle__chev {
+      transition: none;
+    }
+    .al-op:active:not(:disabled),
+    .al-group-toggle:active {
+      transform: none;
+    }
   }
 </style>

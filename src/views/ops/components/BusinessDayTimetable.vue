@@ -28,6 +28,13 @@
         <span class="timetable__kpi">
           {{ t('opsToday.laneCount', { count: table.lanes.length }) }}
         </span>
+        <span v-if="table.peakConcurrency > 0" class="timetable__kpi">
+          {{ t('opsTimetableExtra.concurrencyPeak', { peak: table.peakConcurrency }) }}
+        </span>
+        <span v-if="table.slaMarkedCount > 0" class="timetable__sla-legend">
+          <i class="timetable__sla-legend-tick" aria-hidden="true" />
+          {{ t('opsTimetableExtra.slaLegendMarker') }}
+        </span>
         <span class="timetable__hint">{{ t('opsToday.clickBarHint') }}</span>
       </div>
 
@@ -75,6 +82,44 @@
           />
         </div>
 
+        <!-- A2: 24 小时并发密度迷你柱条，与下方泳道时间轴 1:1 像素对齐 -->
+        <div v-if="table.peakConcurrency > 0" class="timetable__density">
+          <div class="timetable__density-meta">
+            <span class="timetable__density-label">{{
+              t('opsTimetableExtra.concurrencyLabel')
+            }}</span>
+            <span class="timetable__density-peak">{{ table.peakConcurrency }}</span>
+          </div>
+          <div class="timetable__density-track">
+            <el-tooltip
+              v-for="bucket in table.hourlyConcurrency"
+              :key="bucket.hour"
+              placement="top"
+              :show-after="80"
+              :content="
+                t('opsTimetableExtra.concurrencyTooltip', {
+                  range: bucket.rangeLabel,
+                  active: bucket.activeCount,
+                  started: bucket.startedCount,
+                  failed: bucket.failedCount,
+                })
+              "
+            >
+              <div
+                class="timetable__density-col"
+                :style="{ left: `${bucket.leftPercent}%`, width: `${bucket.widthPercent}%` }"
+              >
+                <span
+                  v-if="bucket.activeCount > 0"
+                  class="timetable__density-bar"
+                  :class="{ 'has-danger': bucket.failedCount > 0 }"
+                  :style="{ height: `${densityBarHeight(bucket.activeCount)}%` }"
+                />
+              </div>
+            </el-tooltip>
+          </div>
+        </div>
+
         <div v-for="lane in table.lanes" :key="lane.key" class="timetable__lane">
           <div class="timetable__lane-meta">
             <span class="timetable__lane-badge" :title="laneLabel(lane.key)">
@@ -115,6 +160,25 @@
                   <div v-if="segmentDurationText(segment)" class="tt-tip__dur">
                     {{ t('opsToday.duration', { duration: segmentDurationText(segment) }) }}
                   </div>
+                  <div v-if="segment.deadlineAt" class="tt-tip__sla">
+                    <span>
+                      {{
+                        t('opsTimetableExtra.slaDeadlineLabel', {
+                          time: fmtClockTime(segment.deadlineAt),
+                        })
+                      }}
+                    </span>
+                    <span
+                      class="tt-tip__sla-badge"
+                      :class="segment.slaBreached ? 'is-breached' : 'is-ontime'"
+                    >
+                      {{
+                        segment.slaBreached
+                          ? t('opsTimetableExtra.slaBreachedTag')
+                          : t('opsTimetableExtra.slaOnTimeTag')
+                      }}
+                    </span>
+                  </div>
                 </div>
               </template>
               <button
@@ -136,6 +200,23 @@
                 </span>
               </button>
             </el-tooltip>
+            <template v-for="segment in lane.segments" :key="`sla-${segment.id}`">
+              <span
+                v-if="segment.deadlinePercent != null"
+                class="timetable__sla-marker"
+                :class="{
+                  'is-breached': segment.slaBreached,
+                  'is-dimmed': selectedTone !== null && selectedTone !== segment.tone,
+                }"
+                :style="{ left: `${segment.deadlinePercent}%` }"
+                :title="
+                  t('opsTimetableExtra.slaDeadlineLabel', {
+                    time: fmtClockTime(segment.deadlineAt),
+                  })
+                "
+                aria-hidden="true"
+              />
+            </template>
           </div>
         </div>
 
@@ -346,6 +427,12 @@
 
   function openInstance(id: number) {
     void router.push(`/monitor/job-instances/${id}`)
+  }
+
+  function densityBarHeight(activeCount: number) {
+    const peak = table.value.peakConcurrency
+    if (peak <= 0 || activeCount <= 0) return 0
+    return Math.max(14, Math.round((activeCount / peak) * 100))
   }
 </script>
 

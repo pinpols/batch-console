@@ -121,7 +121,7 @@
     min-height: 100vh;
     min-height: 100dvh;
     padding: 24px;
-    background: var(--color-bg-page);
+    background: var(--color-bg-canvas);
   }
   .maintenance-page__inner {
     width: min(100%, 480px);
@@ -129,8 +129,9 @@
     text-align: center;
     padding: 40px 32px;
     background: var(--color-bg-card);
-    border-radius: 16px;
-    box-shadow: 0 4px 24px rgb(0 0 0 / 6%);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    box-shadow: var(--shadow-card);
   }
   .maintenance-page__icon {
     font-size: 48px;
@@ -150,19 +151,21 @@
   }
   .maintenance-page__eta {
     margin: 6px 0;
-    font-size: 14px;
-    color: var(--color-warning);
+    font-size: var(--font-size-md);
+    color: var(--color-warning-text);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
   .maintenance-page__services {
     margin: 16px 0 8px;
     padding: 12px;
-    background: var(--color-bg-page);
-    border-radius: 8px;
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-control);
     text-align: left;
   }
   .maintenance-page__services-title {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--color-text-secondary);
     margin-bottom: 6px;
@@ -177,10 +180,10 @@
     max-width: 100%;
     overflow-wrap: anywhere;
     padding: 2px 10px;
-    border-radius: 12px;
+    border-radius: var(--radius-pill);
     background: var(--color-danger-light);
-    color: var(--color-danger);
-    font-size: 12px;
+    color: var(--color-danger-text);
+    font-size: var(--font-size-xs);
     font-weight: 600;
   }
   .maintenance-page__hint,

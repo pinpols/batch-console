@@ -11,6 +11,7 @@
     ]"
     shadow="never"
     :role="clickable ? 'button' : undefined"
+    :aria-pressed="clickable ? active : undefined"
     :tabindex="clickable ? 0 : undefined"
     @click="clickable && emit('click')"
     @keydown.enter.prevent="clickable && emit('click')"
@@ -74,6 +75,7 @@
     background: var(--color-bg-card);
     box-shadow: var(--shadow-card);
     --metric-tone: var(--color-text-primary);
+    --metric-text: var(--color-text-primary);
   }
 
   .metric-card :deep(.el-card__body) {
@@ -87,11 +89,12 @@
     width: 3px;
     background: var(--metric-tone);
     opacity: 0;
-    transition: opacity 0.15s ease;
+    transition: opacity var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .metric-card--neutral {
     --metric-tone: var(--color-text-secondary);
+    --metric-text: var(--color-text-primary);
   }
   .metric-card--muted {
     background: color-mix(in srgb, var(--color-bg-card) 86%, var(--color-bg-subtle));
@@ -106,16 +109,20 @@
     opacity: 0.78;
   }
   .metric-card--info {
-    --metric-tone: var(--el-color-primary);
+    --metric-tone: var(--color-primary);
+    --metric-text: var(--color-primary-text);
   }
   .metric-card--success {
-    --metric-tone: var(--el-color-success);
+    --metric-tone: var(--color-success);
+    --metric-text: var(--color-success-text);
   }
   .metric-card--warning {
-    --metric-tone: var(--el-color-warning);
+    --metric-tone: var(--color-warning);
+    --metric-text: var(--color-warning-text);
   }
   .metric-card--danger {
-    --metric-tone: var(--el-color-danger);
+    --metric-tone: var(--color-danger);
+    --metric-text: var(--color-danger-text);
   }
 
   .metric-card:not(.metric-card--neutral)::before {
@@ -123,7 +130,7 @@
   }
 
   .metric-card:not(.metric-card--neutral) .metric-card__value {
-    color: var(--metric-tone);
+    color: var(--metric-text);
   }
 
   .metric-card__label {
@@ -155,8 +162,7 @@
   .metric-card__value--long {
     font-size: var(--font-size-xl);
     line-height: 1.2;
-    font-family:
-      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    font-family: var(--font-mono);
     word-break: break-word;
   }
 
@@ -170,20 +176,19 @@
   .metric-card--clickable {
     cursor: pointer;
     transition:
-      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 0.18s ease,
-      box-shadow 0.18s ease,
-      background-color 0.18s ease;
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .metric-card--clickable:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--metric-tone) 60%, var(--color-border-light));
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--metric-tone) 14%, transparent);
+    border-color: color-mix(in srgb, var(--metric-tone) 56%, var(--color-border));
+    background: color-mix(in srgb, var(--metric-tone) 4%, var(--color-bg-card));
+    box-shadow: var(--shadow-surface-hover);
   }
 
   .metric-card--clickable:active {
-    transform: translateY(0) scale(0.99);
+    background: color-mix(in srgb, var(--metric-tone) 8%, var(--color-bg-card));
   }
 
   .metric-card--clickable::before {
@@ -197,9 +202,7 @@
   .metric-card--clickable.metric-card--active {
     border-color: var(--metric-tone);
     background: color-mix(in srgb, var(--metric-tone) 7%, var(--color-bg-card));
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--metric-tone) 24%, transparent),
-      0 4px 14px color-mix(in srgb, var(--metric-tone) 12%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--metric-tone) 24%, transparent);
   }
 
   .metric-card--clickable.metric-card--active::before {
@@ -213,11 +216,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .metric-card--clickable,
-    .metric-card--clickable:hover,
-    .metric-card--clickable:active {
+    .metric-card::before,
+    .metric-card--clickable {
       transition: none;
-      transform: none;
     }
   }
 </style>

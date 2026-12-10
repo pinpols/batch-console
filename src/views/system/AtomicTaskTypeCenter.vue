@@ -744,8 +744,9 @@
     flex-direction: column;
     gap: 8px;
     padding: 10px 12px;
+    background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content, 8px);
+    border-radius: var(--radius-content);
   }
 
   .atc__saved-config-hint {
@@ -800,9 +801,13 @@
     color: var(--color-text-tertiary);
   }
 
-  @media (max-width: 1080px) {
+  @media (max-width: 1240px) {
     .atc__workbench {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .atc__form {
+      max-width: var(--form-readable-max-w);
     }
   }
 

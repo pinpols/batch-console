@@ -372,19 +372,30 @@
   /* 状态头：语义色左缘 + 指示灯，正常态保持安静 */
   .mt-status {
     --mt-tone: var(--color-success);
+    position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 4px 14px;
     align-items: start;
     box-sizing: border-box;
     width: 100%;
-    max-width: 100%;
-    margin-bottom: clamp(8px, 1.2dvh, 14px);
+    max-width: var(--form-readable-max-w);
+    margin: 0 auto clamp(8px, 1.2dvh, 14px);
     padding: clamp(10px, 1.3dvh, 16px) clamp(14px, 1.6vw, 20px);
-    border: 1px solid var(--color-border);
-    border-left: 4px solid var(--mt-tone);
+    border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
+  }
+
+  .mt-status::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--mt-tone);
   }
 
   .mt-status.is-scheduled {
@@ -427,7 +438,7 @@
     padding: 1px 8px;
     border-radius: 999px;
     background: color-mix(in srgb, var(--color-warning) 14%, transparent);
-    color: var(--color-warning);
+    color: var(--color-warning-text);
     font-size: var(--font-size-xs);
     font-weight: 600;
   }
@@ -501,7 +512,12 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* 表单按主题分节：左侧说明、右侧字段 */
+  /* 表单按主题分节：左侧说明、右侧字段；超宽屏居中并限制阅读行宽保持可读比例 */
+  .mt-card {
+    max-width: var(--form-readable-max-w);
+    margin-inline: auto;
+  }
+
   .mt-card :deep(.el-card__body) {
     padding: 0;
   }
@@ -564,7 +580,7 @@
   }
 
   .mt-switch .is-on {
-    color: var(--color-warning);
+    color: var(--color-warning-text);
     font-weight: 600;
   }
 

@@ -54,9 +54,12 @@ export async function confirmDanger(opts: DangerConfirmOptions): Promise<string 
     note,
   } = opts
 
+  // 英文动词与英文/引号目标拼接时自动补空格，避免出现 "DeleteJob" / "Archive\"foo\""
+  const needsGap = /[A-Za-z0-9]$/.test(verb) && /^[\w"'«「『([]/.test(target)
+  const actionTarget = needsGap ? `${verb} ${target}` : `${verb}${target}`
   const title = irreversible
-    ? `${verb}${target}${t('dangerConfirm.irreversibleSuffix')}`
-    : `${verb}${target}`
+    ? `${actionTarget}${t('dangerConfirm.irreversibleSuffix')}`
+    : actionTarget
   const reversibility = irreversible
     ? t('dangerConfirm.irreversibleNote')
     : reversible
@@ -76,9 +79,7 @@ export async function confirmDanger(opts: DangerConfirmOptions): Promise<string 
             style: {
               fontSize: '13px',
               fontWeight: irreversible ? 600 : 400,
-              color: irreversible
-                ? 'var(--el-color-danger, #f56c6c)'
-                : 'var(--color-text-tertiary, #909399)',
+              color: irreversible ? 'var(--color-danger-text)' : 'var(--color-text-tertiary)',
             },
           },
           reversibility,

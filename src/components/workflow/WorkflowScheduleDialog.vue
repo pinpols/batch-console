@@ -7,7 +7,12 @@
     :submit-disabled="!canEdit || loading || expressionMissing"
     @submit="save"
   >
-    <el-form v-loading="loading" label-position="top" @submit.prevent>
+    <el-form
+      v-loading="loading"
+      :disabled="!canEdit || saving"
+      label-position="top"
+      @submit.prevent
+    >
       <!-- 存量数据可能是“Cron + 手动”这类调度器不会注册的组合，打开时改为兼容值并说明 -->
       <el-alert
         v-if="normalizedTriggerMode"
@@ -22,7 +27,7 @@
       />
       <FormSection :columns="2">
         <el-form-item :label="t('workflowDefinitionList.scheduleType')" required>
-          <el-select v-model="form.scheduleType" class="w-full" @change="onScheduleTypeChange">
+          <el-select v-model="form.scheduleType" class="u-w-full" @change="onScheduleTypeChange">
             <el-option :label="t('workflowDefinitionList.scheduleManual')" value="MANUAL" />
             <el-option :label="t('workflowDefinitionList.scheduleCron')" value="CRON" />
             <el-option :label="t('workflowDefinitionList.scheduleFixedRate')" value="FIXED_RATE" />
@@ -30,7 +35,7 @@
           </el-select>
         </el-form-item>
         <el-form-item :label="t('workflowDefinitionList.scheduleTriggerMode')">
-          <el-select v-model="form.triggerMode" class="w-full">
+          <el-select v-model="form.triggerMode" class="u-w-full">
             <el-option
               v-for="mode in triggerModeOptions"
               :key="mode"
@@ -44,7 +49,12 @@
           :label="t('workflowDefinitionList.scheduleExpression')"
           required
         >
-          <el-input v-model="form.scheduleExpr" maxlength="256" :placeholder="exprPlaceholder" />
+          <el-input
+            v-model="form.scheduleExpr"
+            class="mono"
+            maxlength="256"
+            :placeholder="exprPlaceholder"
+          />
         </el-form-item>
         <el-form-item :label="t('workflowDefinitionList.scheduleTimezone')">
           <el-input v-model="form.timezone" maxlength="64" placeholder="UTC" />
@@ -55,7 +65,7 @@
         <el-form-item :label="t('workflowDefinitionList.scheduleDependency')">
           <el-select
             v-model="form.dependsOnJobCode"
-            class="w-full"
+            class="u-w-full"
             filterable
             allow-create
             clearable

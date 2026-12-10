@@ -267,7 +267,7 @@
               <DatetimeColumn
                 prop="quotaResetWindowExpiresAt"
                 :label="t('schedulerSnapshot.colQuotaWindow')"
-                width="148"
+                width="164"
               />
               <el-table-column
                 :label="t('schedulerSnapshot.colActions')"
@@ -413,7 +413,7 @@
                 v-if="!isMobile"
                 prop="snapshotAt"
                 :label="t('schedulerSnapshot.colTime')"
-                width="148"
+                width="164"
               />
               <el-table-column
                 :label="t('schedulerSnapshot.colPolicyGroup')"
@@ -448,7 +448,7 @@
                 v-if="isMobile"
                 prop="snapshotAt"
                 :label="t('schedulerSnapshot.colTime')"
-                width="148"
+                width="164"
               />
               <el-table-column
                 prop="activeJobs"
@@ -983,13 +983,9 @@
     flex-wrap: wrap;
     margin-bottom: var(--page-block-gap, 6px);
     padding: 5px 10px;
-    border: none;
+    border: 1px solid var(--color-border-light);
     border-radius: var(--radius-button);
-    background: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
-  }
-
-  :global(html.dark) .snapshot-inline-meta {
-    background: color-mix(in srgb, var(--color-bg-card) 82%, #000 18%);
+    background: var(--surface-recessed);
   }
 
   .snapshot-primary-tabs :deep(.el-tabs__content) {

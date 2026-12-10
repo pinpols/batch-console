@@ -16,24 +16,29 @@
         :image-size="80"
       />
     </template>
-    <el-table-column prop="calendarCode" :label="t('dependencyWaits.calendarCode')" min-width="96">
+    <el-table-column prop="calendarCode" :label="t('dependencyWaits.calendarCode')" min-width="124">
       <template #default="{ row }">
         <CopyableText v-if="row.calendarCode" :text="String(row.calendarCode)" />
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" width="88" />
-    <el-table-column :label="t('dependencyWaits.status')" width="80">
+    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" width="106" />
+    <el-table-column :label="t('dependencyWaits.status')" width="112">
       <template #default="{ row }">
-        <el-tag size="small" :type="waitStatusTone(row.waitStatus)">
-          {{ t(`dependencyWaits.states.${row.waitStatus}`) }}
-        </el-tag>
+        <div class="cell-stack">
+          <el-tag size="small" :type="waitStatusTone(row.waitStatus)">
+            {{ t(`dependencyWaits.states.${row.waitStatus}`) }}
+          </el-tag>
+          <span v-if="row.attemptCount" class="cell-sub"
+            >{{ t('dependencyWaits.attempts') }} {{ row.attemptCount }}</span
+          >
+        </div>
       </template>
     </el-table-column>
     <el-table-column
       prop="blockedReason"
       :label="t('dependencyWaits.blockedReason')"
-      min-width="98"
+      min-width="136"
     >
       <template #default="{ row }">
         <CopyableText
@@ -44,7 +49,7 @@
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.dependencies')" min-width="98">
+    <el-table-column :label="t('dependencyWaits.dependencies')" min-width="136">
       <template #default="{ row }">
         <CopyableText
           v-if="dependencySnapshotText(row.dependencySnapshot) !== '—'"
@@ -54,22 +59,17 @@
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.lastCheckedAt')" width="122">
-      <template #default="{ row }">{{ fmtDatetime(row.lastCheckedAt) }}</template>
+    <el-table-column :label="t('dependencyWaits.slaDeadlineAt')" width="168">
+      <template #default="{ row }">
+        <div class="cell-stack">
+          <span>{{ fmtDatetime(row.slaDeadlineAt) }}</span>
+          <span v-if="row.lastCheckedAt" class="cell-sub">{{
+            fmtDatetime(row.lastCheckedAt)
+          }}</span>
+        </div>
+      </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.slaDeadlineAt')" width="122">
-      <template #default="{ row }">{{ fmtDatetime(row.slaDeadlineAt) }}</template>
-    </el-table-column>
-    <el-table-column :label="t('dependencyWaits.timeoutAlertedAt')" width="118">
-      <template #default="{ row }">{{ fmtDatetime(row.timeoutAlertedAt) }}</template>
-    </el-table-column>
-    <el-table-column
-      prop="attemptCount"
-      :label="t('dependencyWaits.attempts')"
-      width="74"
-      align="right"
-    />
-    <el-table-column :label="t('dependencyWaits.manualDecision')" min-width="92">
+    <el-table-column :label="t('dependencyWaits.manualDecision')" width="152">
       <template #default="{ row }">
         <div v-if="row.manualAction" class="dependency-waits__decision">
           <el-tag type="warning">{{

@@ -243,7 +243,6 @@
                     allow-create
                     default-first-option
                     :placeholder="t('aiChat.categoryPlaceholder')"
-                    @keyup.enter="onAuditSearch"
                     :options="auditCategoryOptions"
                   />
                 </el-form-item>
@@ -977,7 +976,7 @@
     margin-bottom: 16px;
     min-height: 280px;
     max-height: min(520px, calc(100vh - 420px));
-    max-height: min(520px, calc(100dvh - 420px));
+    max-height: clamp(320px, calc(100dvh - 380px), 780px);
     overflow: auto;
     padding: var(--space-sm) 0;
   }
@@ -1042,7 +1041,7 @@
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
-    color: color-mix(in srgb, var(--color-warning) 78%, var(--color-text-primary) 22%);
+    color: var(--color-warning-text);
     background: color-mix(in srgb, var(--color-warning) 16%, var(--color-bg-card) 84%);
     border: 1px solid color-mix(in srgb, var(--color-warning) 30%, var(--color-border) 70%);
   }
@@ -1071,19 +1070,18 @@
 
   .composer :deep(.composer__editor .el-textarea__inner) {
     border-radius: var(--radius-content);
-    border: 1px solid var(--color-border-light);
-    background: color-mix(in srgb, var(--color-bg-canvas) 88%, var(--color-bg-card) 12%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%);
+    border: none;
+    background: var(--input-bg);
+    box-shadow: 0 0 0 1px var(--color-border-light) inset;
     transition:
-      box-shadow var(--motion-duration-md) var(--motion-ease-standard),
-      border-color var(--motion-duration-sm) var(--motion-ease-standard);
+      box-shadow var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .composer :deep(.composer__editor .el-textarea__inner:focus) {
-    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border) 58%);
     box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--color-primary) 14%, transparent 86%),
-      inset 0 1px 0 rgb(255 255 255 / 55%);
+      inset 0 0 0 1.5px var(--color-primary),
+      0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
   }
 
   .composer__actions {

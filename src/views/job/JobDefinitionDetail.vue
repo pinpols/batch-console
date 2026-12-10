@@ -510,10 +510,12 @@
                 <el-table-column
                   prop="detailSummary"
                   :label="t('jobDefinitionDetail.colSummary')"
-                  min-width="260"
+                  width="88"
+                  align="center"
                 >
                   <template #default="{ row }">
-                    <JsonPreviewPopover :data="row.detailSummary" />
+                    <JsonPreviewPopover v-if="row.detailSummary" :data="row.detailSummary" />
+                    <span v-else class="cell-empty">—</span>
                   </template>
                 </el-table-column>
                 <el-table-column :label="t('jobDefinitionDetail.colCreatedAt')" width="180">

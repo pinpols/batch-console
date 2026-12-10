@@ -9,6 +9,7 @@
         type="button"
         class="form-block__toggle"
         :aria-expanded="isOpen"
+        :aria-controls="bodyId"
         @click="isOpen = !isOpen"
       >
         <ChevronRight
@@ -27,6 +28,7 @@
       <p v-if="collapsible && !$slots.header && description && isOpen">{{ description }}</p>
     </header>
     <div
+      :id="collapsible ? bodyId : undefined"
       v-show="!collapsible || isOpen"
       class="form-block__body"
       :class="{
@@ -42,6 +44,9 @@
 <script setup lang="ts">
   import { ref, watch } from 'vue'
   import { ChevronRight } from '@lucide/vue'
+
+  let formSectionSeq = 0
+  const bodyId = `form-block-body-${++formSectionSeq}`
 
   /**
    * 表单分节：标题 + 一句说明 + 字段区。
@@ -136,7 +141,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    width: 100%;
+    width: calc(100% + 2 * var(--space-sm));
     padding: var(--space-xs) var(--space-sm);
     margin: calc(var(--space-xs) * -1) calc(var(--space-sm) * -1);
     border: 0;
@@ -148,7 +153,7 @@
     letter-spacing: -0.005em;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    transition: background-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .form-block__toggle:hover {
@@ -163,12 +168,14 @@
   .form-block__chevron {
     color: var(--color-text-tertiary);
     flex-shrink: 0;
-    transition: transform 0.18s ease;
+    transition:
+      transform var(--motion-duration-sm) var(--motion-ease-standard),
+      color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .form-block__chevron.is-open {
     transform: rotate(90deg);
-    color: var(--color-primary);
+    color: var(--color-primary-text);
   }
 
   .form-block__toggle-title {
@@ -190,6 +197,7 @@
     display: grid;
     grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
     gap: 16px 40px;
+    max-width: var(--form-readable-max-w);
   }
 
   .form-block--side .form-block__head h3 {
@@ -267,10 +275,17 @@
     }
   }
 
-  @container form-block (max-width: 400px) {
+  @container form-block (max-width: 480px) {
     .form-block__body--pair,
     .form-block__body--triple {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .form-block__toggle,
+    .form-block__chevron {
+      transition: none;
     }
   }
 

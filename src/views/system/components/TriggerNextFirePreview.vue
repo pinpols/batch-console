@@ -459,7 +459,7 @@
   .next-fire-row.is-next .next-fire-row__step {
     border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
     background: var(--color-primary);
-    color: var(--button-primary-text);
+    color: var(--color-on-primary);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
   }
 
@@ -514,8 +514,14 @@
   }
 
   .next-fire-row.is-next .next-fire-row__countdown {
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .next-fire-row {
+      transition: none;
+    }
   }
 
   .next-fire-skeleton {

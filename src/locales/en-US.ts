@@ -1,4 +1,6 @@
 import palette from './palette.en-US.ts'
+import jsonTools from './jsonTools.en-US.ts'
+import opsCharts from './opsCharts.en-US.ts'
 import monitor from './monitor.en-US.ts'
 import fileTemplateList from './fileTemplateList.en-US.ts'
 import atomicRuntime from './atomicRuntime.en-US.ts'
@@ -969,7 +971,7 @@ const messages: Messages = {
     step2Desc: 'Press ⌘/Ctrl + K anytime to search menus, jump to pages, or switch tenants.',
     step3Title: 'Activation center',
     step3Desc:
-      'This area shows the next task for your role and updates from real configuration, worker, and run evidence.',
+      'Open the activation center here to see the next task for your role, updated from real configuration, worker, and run evidence.',
   },
   onboardingCenter,
   dateRangePicker: {
@@ -3119,23 +3121,8 @@ const messages: Messages = {
     errBizLength: 'Length must be 3-30',
     existingPrefix: '· Existing: {list}',
   },
-  jsonTextareaInput: {
-    dropOrPasteHint: 'Or drop / ⌘V paste a file',
-    chooseFile: 'Choose JSON file',
-    validPrefix: 'Valid JSON',
-    parseError: 'Invalid JSON: {detail}',
-    placeholder: 'Drop a .json file / click "Choose file" / ⌘V paste / type directly',
-    expectArray: 'Root JSON must be an array',
-    expectObject: 'Root JSON must be an object',
-    summaryArray: '{n} array item(s)',
-    summaryObject: '{n} object field(s)',
-    summaryValue: '{type} value',
-    onlyJsonFile: 'Only .json files are supported. Current: {name}',
-    unknownFile: 'unknown',
-    fileTooLarge: 'File exceeds {mb} MB. Reduce it before importing.',
-    loaded: 'Loaded {name}',
-    readFailed: 'Failed to read file: {message}',
-  },
+  ...jsonTools,
+  ...opsCharts,
   auditList: {
     traceLabel: 'Trace ID',
     tracePlaceholder: 'Complete Trace ID (exact match)',

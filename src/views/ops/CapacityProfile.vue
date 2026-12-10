@@ -19,15 +19,14 @@
         <el-form-item :label="t('capacityProfile.limitLabel')">
           <el-input-number
             v-model="query.limit"
-            class="capacity-limit-input"
+            class="query-w-120"
             :min="1"
             :max="200"
             controls-position="right"
           />
         </el-form-item>
-        <el-form-item :label="t('capacityProfile.windowLabel')">
+        <el-form-item class="query-size-range" :label="t('capacityProfile.windowLabel')">
           <InstantRangePicker
-            class="capacity-window-picker"
             v-model="range"
             unlink-panels
             :start-placeholder="t('capacityProfile.fromPlaceholder')"
@@ -83,33 +82,42 @@
           :closable="false"
           show-icon
         />
-        <VChart
-          class="capacity-chart"
-          :option="trendOption"
-          :theme="chartTheme"
-          autoresize
-          :loading="loading"
-        />
+        <div class="capacity-chart-stage">
+          <VChart
+            class="capacity-chart"
+            :option="trendOption"
+            :theme="chartTheme"
+            autoresize
+            :loading="loading"
+            :loading-options="chartLoadingOptions"
+          />
+        </div>
       </SectionCard>
       <SectionCard>
         <template #header>{{ t('capacityProfile.rankingTitle') }}</template>
-        <VChart
-          class="capacity-chart"
-          :option="rankingOption"
-          :theme="chartTheme"
-          autoresize
-          :loading="loading"
-        />
+        <div class="capacity-chart-stage">
+          <VChart
+            class="capacity-chart"
+            :option="rankingOption"
+            :theme="chartTheme"
+            autoresize
+            :loading="loading"
+            :loading-options="chartLoadingOptions"
+          />
+        </div>
       </SectionCard>
       <SectionCard>
         <template #header>{{ t('capacityProfile.p95Title') }}</template>
-        <VChart
-          class="capacity-chart"
-          :option="latencyOption"
-          :theme="chartTheme"
-          autoresize
-          :loading="loading"
-        />
+        <div class="capacity-chart-stage">
+          <VChart
+            class="capacity-chart"
+            :option="latencyOption"
+            :theme="chartTheme"
+            autoresize
+            :loading="loading"
+            :loading-options="chartLoadingOptions"
+          />
+        </div>
       </SectionCard>
     </div>
 
@@ -237,7 +245,6 @@
     type CapacityProfileRow,
   } from '@/api/capacityProfile'
   import { useTenantStore } from '@/stores/tenant'
-  import { useAppStore } from '@/stores/app'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
@@ -253,12 +260,12 @@
   import { displayTimezone } from '@/constants/timezone'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import { useChartTheme } from '@/composables/useChartTheme'
   import {
     buildGroupedBarOption,
     buildHorizontalTopNOption,
     buildLineOption,
     emptyOption,
-    OPS_CHART_COLORS,
   } from './composables/useChartOptions'
   import {
     buildCapacityBuckets,
@@ -271,7 +278,6 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
-  const app = useAppStore()
   const loading = ref(false)
   const loadError = ref('')
   const report = ref<CapacityProfileReport | null>(null)
@@ -299,8 +305,9 @@
     { label: t('capacityProfile.groupByJob'), value: 'JOB' },
     { label: t('capacityProfile.groupByWorker'), value: 'WORKER' },
   ])
-  const chartTheme = computed(() => (app.theme === 'dark' ? 'console-dark' : 'console-light'))
+  const { chartTheme, chartPalette, chartLoadingOptions } = useChartTheme()
   const trendOption = computed(() => {
+    const palette = chartPalette.value
     const points = buildCapacityTrend(trendBuckets.value, trendReports.value, displayTimezone.value)
     if (
       !points.length ||
@@ -317,17 +324,18 @@
     return buildLineOption({
       x: pointLabels,
       xAxisLabelFormatter,
+      minInterval: 1,
       series: [
         {
           name: instanceName,
           data: instanceCounts,
-          color: OPS_CHART_COLORS.primary,
+          color: palette.primary,
           area: true,
         },
         {
           name: taskName,
           data: taskCounts,
-          color: OPS_CHART_COLORS.teal,
+          color: palette.teal,
         },
       ],
     })
@@ -337,12 +345,13 @@
     return items.length
       ? buildHorizontalTopNOption(
           items,
-          OPS_CHART_COLORS.success,
+          chartPalette.value.success,
           t('capacityProfile.recordsPerSecondUnit'),
         )
       : emptyOption(t('common.noData'))
   })
   const latencyOption = computed(() => {
+    const palette = chartPalette.value
     const latency = buildLatencyComparison(report.value?.rows ?? [], query.groupBy, tenant.tenantId)
     return latency.labels.length
       ? buildGroupedBarOption({
@@ -352,12 +361,12 @@
             {
               name: t('capacityProfile.colAvg'),
               data: latency.average,
-              color: OPS_CHART_COLORS.primarySoft,
+              color: palette.primarySoft,
             },
             {
               name: t('capacityProfile.colP95'),
               data: latency.p95,
-              color: OPS_CHART_COLORS.orange,
+              color: palette.orange,
             },
           ],
         })
@@ -478,19 +487,18 @@
     margin-top: clamp(8px, 1.1dvh, 12px);
   }
 
-  .capacity-chart {
+  .capacity-chart-stage {
+    position: relative;
     width: 100%;
-    height: clamp(160px, 23dvh, 224px);
+    height: clamp(180px, 25dvh, 272px);
+    overflow: hidden;
   }
 
-  :deep(.capacity-window-picker) {
-    flex: 0 0 27rem;
-    width: 27rem !important;
-    max-width: min(27rem, calc(100vw - 3rem));
-  }
-
-  :deep(.capacity-limit-input) {
-    width: 7.5rem;
+  .capacity-chart {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
 
   .profile-header {
@@ -529,7 +537,7 @@
     margin-top: clamp(8px, 1.1dvh, 12px);
   }
 
-  @media (max-width: 1180px) {
+  @media (max-width: 1360px) {
     .capacity-charts {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -558,7 +566,7 @@
       grid-template-columns: 1fr;
     }
 
-    .capacity-chart {
+    .capacity-chart-stage {
       height: 16rem;
     }
 

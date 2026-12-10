@@ -549,10 +549,10 @@
 
   // ── 结果展示 ─────────────────────────────────────────
   const resultVisible = ref(false)
-  const resultJson = ref('')
+  const resultJson = ref<unknown>(null)
 
   function showResult(data: unknown) {
-    resultJson.value = JSON.stringify(data, null, 2)
+    resultJson.value = data
     resultVisible.value = true
   }
 
@@ -573,17 +573,7 @@
 
   .result-json {
     margin: 0;
-    padding: 12px;
     max-height: 400px;
-    overflow: auto;
-    white-space: pre-wrap;
-    word-break: break-word;
-    font-family: var(--font-family-mono, monospace);
-    font-size: 12px;
-    line-height: 1.5;
-    border-radius: var(--radius-input, 4px);
-    background: var(--el-fill-color-light);
-    border: 1px solid var(--color-border-light);
   }
 
   /* TENANT 列:mono 主色可点(dump: 12px / accent / IBM Plex Mono / pointer);当前租户不可再切 */
@@ -595,13 +585,14 @@
     background: transparent;
     text-align: left;
     font-size: 12px;
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     font-family: var(--font-mono);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     cursor: pointer;
     border-radius: var(--radius-xs);
+    transition: color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .tl-code:hover:not(:disabled) {

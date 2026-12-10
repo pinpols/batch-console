@@ -35,13 +35,13 @@
         detail.lineSeparator || '—'
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('fileTemplateList.descQueryParamSchema')" :span="2">
-        <JsonPreview :data="detail.queryParamSchema || '—'" />
+        <JsonPreview :data="detail.queryParamSchema" />
       </el-descriptions-item>
       <el-descriptions-item :label="t('fileTemplateList.descFieldMappings')" :span="2">
-        <JsonPreview :data="detail.fieldMappings || '—'" />
+        <JsonPreview :data="detail.fieldMappings" />
       </el-descriptions-item>
       <el-descriptions-item :label="t('fileTemplateList.descDescription')" :span="2">
-        <JsonPreview :data="detail.description || '—'" />
+        {{ detail.description || '—' }}
       </el-descriptions-item>
     </el-descriptions>
   </DetailDrawer>

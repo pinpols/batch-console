@@ -3,7 +3,7 @@
     <!-- offset 模式:el-pagination 跳页 + 总数 -->
     <el-pagination
       v-if="mode === 'page'"
-      small
+      size="small"
       background
       layout="total, prev, pager, next, sizes"
       :total="total ?? 0"
@@ -25,6 +25,7 @@
       <el-select
         :model-value="pageSize"
         size="small"
+        :aria-label="t('proPagination.pageSizeLabel', { n: pageSize })"
         class="pro-pagination__size"
         @change="$emit('size-change', $event)"
       >

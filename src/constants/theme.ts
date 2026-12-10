@@ -46,6 +46,12 @@ function prefersReducedMotion(): boolean {
 export function applyThemeToDocument(mode: ThemeMode, options?: ApplyThemeOptions): void {
   const apply = () => {
     document.documentElement.classList.toggle('dark', mode === 'dark')
+    // 手动切换明暗主题时同步浏览器状态栏 theme-color，避免 PWA/移动端状态栏滞留系统色
+    const color = mode === 'dark' ? '#161c26' : '#e9edf1'
+    const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+    metas.forEach((meta) => {
+      meta.content = color
+    })
   }
 
   const useVt = options?.viewTransition === true && !prefersReducedMotion()

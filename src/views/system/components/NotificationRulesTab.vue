@@ -446,9 +446,9 @@
   .rule-preview {
     margin-top: var(--space-md);
     padding: var(--space-md);
-    border: 1px solid var(--el-border-color-light);
-    border-radius: var(--el-border-radius-base);
-    background: var(--el-fill-color-lighter);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-subtle);
   }
   .rule-preview p {
     margin: var(--space-sm) 0 0;

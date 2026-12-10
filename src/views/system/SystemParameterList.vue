@@ -447,6 +447,7 @@
   .param-value-display__trigger {
     flex: 0 0 auto;
     opacity: 0.7;
+    transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .param-value-display:hover .param-value-display__trigger,
@@ -474,7 +475,7 @@
   }
 
   .param-inline-editor__error {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
     font-size: var(--font-size-xs);
     line-height: 1.4;
   }

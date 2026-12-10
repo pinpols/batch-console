@@ -101,7 +101,7 @@
           <el-table-column
             prop="dispatchStatus"
             :label="t('observability.chanColDispatchStatus')"
-            width="96"
+            width="104"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
@@ -110,7 +110,7 @@
           <el-table-column
             prop="receiptStatus"
             :label="t('observability.chanColReceiptStatus')"
-            width="96"
+            width="104"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.receiptStatus ?? '')" category="fileReceipt" />
@@ -119,7 +119,7 @@
           <el-table-column
             prop="errorMessage"
             :label="t('observability.chanColError')"
-            min-width="190"
+            min-width="180"
           >
             <template #default="{ row }">
               <CopyableText
@@ -133,9 +133,9 @@
           <DatetimeColumn
             prop="dispatchedAt"
             :label="t('observability.chanColDispatchedAt')"
-            width="148"
+            width="164"
           />
-          <el-table-column :label="t('observability.chanColActions')" width="104" fixed="right">
+          <el-table-column :label="t('observability.chanColActions')" width="96" fixed="right">
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
                 <el-button size="small" plain type="primary" :icon="Eye" @click="openDetail(row)">

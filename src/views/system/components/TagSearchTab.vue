@@ -43,7 +43,6 @@
               :trigger-on-focus="true"
               class="query-w-220"
               clearable
-              @keyup.enter="doSearch"
             />
           </el-form-item>
           <el-form-item :label="t('tagSearchTab.tagValueLabel')">

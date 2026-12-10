@@ -63,10 +63,10 @@
     line-height: 1.5;
   }
   .prefill-hint code {
-    background: var(--color-bg-page);
+    background: var(--color-bg-subtle);
     padding: 0 4px;
     border-radius: 3px;
-    font-family: 'SF Mono', Monaco, monospace;
+    font-family: var(--font-mono);
     font-size: 12px;
   }
   .prefill-hint__sub {

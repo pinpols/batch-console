@@ -96,8 +96,15 @@ export function startOnboarding(
     logRoute('onboarding:skip', { kind: 'onboarding', reason: 'modal open' })
     return false
   }
-  // 校验 DOM 节点存在,否则跳过该步;driver.js 找不到 element 会直接报错挂掉
-  const validSteps = steps.filter((s) => document.querySelector(s.element))
+  // 校验 DOM 节点存在且实际可见，避免窄屏/折叠态隐藏的锚点导致导览指向空区域
+  const validSteps = steps.filter((s) => {
+    const el = document.querySelector(s.element)
+    if (!el) return false
+    if (typeof el.getClientRects === 'function') {
+      return el.getClientRects().length > 0
+    }
+    return true
+  })
   if (validSteps.length === 0) {
     logRoute('onboarding:skip', { kind: 'onboarding', reason: 'no DOM anchors' })
     return false
@@ -105,15 +112,20 @@ export function startOnboarding(
 
   logRoute('onboarding:start', { kind: 'onboarding', stepCount: validSteps.length })
   stopOnboarding()
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
   let completed = false
   const d = driver({
     showProgress: true,
+    animate: !reducedMotion,
     nextBtnText: i18n.global.t('onboarding.nextBtn'),
     prevBtnText: i18n.global.t('onboarding.prevBtn'),
     doneBtnText: i18n.global.t('onboarding.doneBtn'),
     progressText: '{{current}} / {{total}}',
     overlayOpacity: 0.55,
-    smoothScroll: true,
+    smoothScroll: !reducedMotion,
     steps: validSteps.map((s) => ({
       element: s.element,
       popover: { title: s.title, description: s.description, side: 'bottom' },

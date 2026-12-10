@@ -36,6 +36,7 @@
       <div v-if="showBackButton || showForwardButton" class="nav-arrows">
         <button
           v-if="showBackButton"
+          type="button"
           class="nav-arrow-btn"
           :title="t('pageHeader.backTooltip')"
           :aria-label="t('pageHeader.backTooltip')"
@@ -47,6 +48,7 @@
         </button>
         <button
           v-if="showForwardButton"
+          type="button"
           class="nav-arrow-btn"
           :class="{ 'is-disabled': forwardDisabled }"
           :title="t('pageHeader.forwardTooltip')"
@@ -259,15 +261,20 @@
     color: var(--color-text-tertiary);
     cursor: pointer;
     transition:
-      color 0.15s ease,
-      background-color 0.15s ease;
+      color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
-  .page-header__info:hover,
-  .page-header__info:focus-visible {
-    color: var(--color-primary);
+  .page-header__info:hover {
+    color: var(--color-primary-text);
     background: var(--color-primary-soft);
-    outline: none;
+  }
+
+  .page-header__info:focus-visible {
+    color: var(--color-primary-text);
+    background: var(--color-primary-soft);
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
   }
 
   .sr-only {
@@ -301,23 +308,23 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: var(--control-height-sm);
+    height: var(--control-height-sm);
     flex-shrink: 0;
     border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-sm, 6px);
+    border-radius: var(--radius-button);
     background: transparent;
     color: var(--color-text-secondary);
     cursor: pointer;
     transition:
-      color 0.16s ease,
-      border-color 0.16s ease,
-      background-color 0.16s ease,
-      transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+      color var(--motion-duration-sm) var(--motion-ease-standard),
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      transform var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .nav-arrow-btn .el-icon {
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .nav-arrow-btn:not(:disabled):hover .el-icon {
@@ -328,17 +335,22 @@
     transform: scale(0.96);
   }
 
+  .nav-arrow-btn:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
+  }
+
   .nav-arrow-btn:has(.nav-arrow-btn__label) {
     width: auto;
     gap: 4px;
     padding: 0 10px 0 8px;
-    font-size: var(--font-size-sm, 13px);
+    font-size: var(--font-size-sm);
   }
 
   .nav-arrow-btn:hover {
-    color: var(--el-color-primary);
-    border-color: var(--el-color-primary);
-    background: var(--el-color-primary-light-9);
+    color: var(--color-primary-text);
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
   }
 
   .nav-arrow-btn.is-disabled,
@@ -384,6 +396,18 @@
 
     .actions {
       justify-content: flex-start;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .page-header__info,
+    .nav-arrow-btn,
+    .nav-arrow-btn .el-icon {
+      transition: none;
+    }
+
+    .nav-arrow-btn:not(:disabled):hover .el-icon,
+    .nav-arrow-btn:not(:disabled):active {
+      transform: none;
     }
   }
 </style>

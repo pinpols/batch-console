@@ -55,10 +55,10 @@
 
   /**
    * 高频只读列表的响应式主从分栏壳：
-   * - 桌面宽屏（>= 1100px）在列表右侧展开无遮罩检查器，支持连续切行与 Esc 关闭；
-   * - 窄屏自动回落为 DetailDrawer，避免挤压列表列宽。
+   * - 桌面宽屏（>= 1280px）在列表右侧展开无遮罩检查器，支持连续切行与 Esc 关闭；
+   * - 窄屏与小笔记本（< 1280px）自动回落为 DetailDrawer，避免分栏挤压多列表格列宽。
    */
-  const WIDE_VIEWPORT_QUERY = '(min-width: 1100px)'
+  const WIDE_VIEWPORT_QUERY = '(min-width: 1280px)'
 
   const visible = defineModel<boolean>('visible', { required: true })
 
@@ -118,7 +118,7 @@
   }
 
   .split-inspector--open {
-    grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.9fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(clamp(320px, 28vw, 440px), 0.9fr);
   }
 
   .split-inspector__main {
@@ -126,9 +126,11 @@
   }
 
   .split-inspector__panel {
+    position: sticky;
+    top: var(--space-sm);
     display: flex;
     flex-direction: column;
-    max-height: min(72vh, 680px);
+    max-height: calc(100dvh - 140px);
     background: var(--color-bg-card);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
@@ -141,7 +143,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 16px;
+    padding: var(--overlay-head-py) var(--overlay-pad-x);
     background: var(--color-bg-subtle);
     border-bottom: 1px solid var(--color-border-light);
   }
@@ -154,14 +156,14 @@
   }
 
   .split-inspector__close {
-    width: 28px;
-    height: 28px;
+    width: var(--overlay-close-size);
+    height: var(--overlay-close-size);
     padding: 0;
     color: var(--color-text-secondary);
   }
 
   .split-inspector__body {
-    padding: 14px 16px;
+    padding: var(--overlay-pad-y) var(--overlay-pad-x);
     overflow: auto;
   }
 
@@ -177,9 +179,9 @@
     align-items: center;
     gap: 12px;
     padding: 8px 12px;
-    background: color-mix(in srgb, var(--color-bg-card) 85%, var(--color-bg-canvas) 15%);
+    background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
+    border-radius: var(--radius-control);
   }
 
   .split-inspector__label {

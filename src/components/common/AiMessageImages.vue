@@ -17,6 +17,7 @@
     </button>
     <el-dialog
       v-model="previewOpen"
+      append-to-body
       :title="t('aiChat.imagePreviewTitle')"
       width="var(--dialog-w-md)"
     >
@@ -129,10 +130,14 @@
     height: 100%;
     object-fit: cover;
   }
+  .ai-message-images__item:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
+  }
   .ai-message-images__large {
     display: block;
     max-width: 100%;
-    max-height: 70vh;
+    max-height: 70dvh;
     margin: auto;
     object-fit: contain;
   }

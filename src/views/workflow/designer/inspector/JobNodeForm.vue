@@ -468,8 +468,8 @@
   .job-inspector__section {
     margin-bottom: 14px;
     border: 1px solid var(--color-border-light);
-    border-radius: 10px;
-    background: var(--color-bg-subtle);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--color-bg-subtle) 72%, transparent);
     overflow: hidden;
   }
   .job-inspector__section-toggle {
@@ -485,7 +485,7 @@
     align-items: center;
     justify-content: space-between;
     cursor: pointer;
-    transition: background-color 0.14s ease;
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
   .job-inspector__section-toggle:hover {
     background: var(--color-bg-hover);
@@ -504,7 +504,7 @@
   .job-inspector__section-body {
     padding: 10px 12px 12px;
     border-top: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
+    background: color-mix(in srgb, var(--color-bg-card) 86%, transparent);
   }
   .job-inspector__two-col {
     display: grid;
