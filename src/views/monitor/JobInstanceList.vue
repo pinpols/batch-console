@@ -57,6 +57,11 @@
               :on-export="savedFilters.exportSets"
               :on-import="savedFilters.importSets"
             />
+            <ExportCenterLink
+              report="job-instances"
+              :start-date="dateRange?.[0]"
+              :end-date="dateRange?.[1]"
+            />
           </div>
           <el-tabs v-model="statusSegmentValue" class="pill-tabs pill-tabs--nav-only">
             <el-tab-pane
@@ -219,9 +224,9 @@
                 v-if="isColVisible('bizDate')"
                 prop="bizDate"
                 :label="t('jobInstanceList.colBizDate')"
-                width="106"
+                width="100"
               />
-              <el-table-column :label="t('jobInstanceList.colStatus')" width="118">
+              <el-table-column :label="t('jobInstanceList.colStatus')" width="102">
                 <template #default="{ row }">
                   <StatusTag :value="row.instanceStatus" category="instance" />
                   <el-tag
@@ -249,12 +254,12 @@
                 v-if="isColVisible('startedAt')"
                 prop="startedAt"
                 :label="t('jobInstanceList.colStartedAt')"
-                width="164"
+                width="156"
               />
               <el-table-column
                 v-if="isColVisible('duration')"
                 :label="t('jobInstanceList.colDuration')"
-                width="86"
+                width="78"
               >
                 <template #default="{ row }">
                   <span class="jr-mono">{{
@@ -345,7 +350,7 @@
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('jobInstanceList.colActions')" width="150" fixed="right">
+              <el-table-column :label="t('jobInstanceList.colActions')" width="152" fixed="right">
                 <template #default="{ row }">
                   <el-button
                     size="small"
@@ -474,6 +479,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'

@@ -54,20 +54,26 @@
     </el-table-column>
     <el-table-column :label="t('batchDayReplay.colStatus')" width="124">
       <template #default="{ row }">
-        <el-tag :type="props.statusTagType(row.status)">{{
+        <el-tag size="small" :type="props.statusTagType(row.status)">{{
           te(`batchDayReplay.statusLabels.${row.status}`)
             ? t(`batchDayReplay.statusLabels.${row.status}`)
             : row.status
         }}</el-tag>
       </template>
     </el-table-column>
-    <el-table-column :label="t('batchDayReplay.colProgress')" min-width="160">
+    <el-table-column :label="t('batchDayReplay.colProgress')" min-width="176">
       <template #default="{ row }">
-        <el-progress
-          :percentage="props.progressPct(row as BatchDayReplaySession)"
-          :status="props.progressStatus(row as BatchDayReplaySession)"
-        />
-        <span class="cell-mute"> {{ row.succeededCount ?? 0 }} / {{ row.totalCount ?? 0 }} </span>
+        <div class="cell-inline-pair" style="width: 100%">
+          <el-progress
+            style="flex: 1 1 88px; min-width: 72px"
+            :percentage="props.progressPct(row as BatchDayReplaySession)"
+            :status="props.progressStatus(row as BatchDayReplaySession)"
+            :stroke-width="6"
+          />
+          <span class="cell-inline-pair__sub mono"
+            >{{ row.succeededCount ?? 0 }} / {{ row.totalCount ?? 0 }}</span
+          >
+        </div>
       </template>
     </el-table-column>
     <el-table-column :label="t('batchDayReplay.colRequestedBy')" prop="requestedBy" width="108">

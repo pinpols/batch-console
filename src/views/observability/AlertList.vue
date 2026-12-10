@@ -24,6 +24,11 @@
               :on-export="savedFilters.exportSets"
               :on-import="savedFilters.importSets"
             />
+            <ExportCenterLink
+              report="alerts"
+              :start-date="timeRange?.[0]"
+              :end-date="timeRange?.[1]"
+            />
           </div>
           <el-tabs v-model="groupSegmentValue" class="pill-tabs pill-tabs--nav-only">
             <el-tab-pane
@@ -313,6 +318,8 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
+  import { alertSeverityMeta as sevMeta } from './alertSeverity'
   import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
@@ -531,26 +538,6 @@
   }
 
   /** 严重度 → 设计卡片配色(左条/图标块/pill) */
-  function sevMeta(sev: string | null | undefined) {
-    const severityText = String(sev ?? '')
-    const s = severityText.toUpperCase()
-    if (s === 'CRITICAL' || s === 'ERROR' || s === 'P0')
-      return {
-        color: 'var(--color-danger)',
-        soft: 'color-mix(in srgb, var(--color-danger) 12%, transparent)',
-      }
-    if (s === 'WARN' || s === 'WARNING' || s === 'P1')
-      return {
-        color: 'var(--color-warning)',
-        soft: 'color-mix(in srgb, var(--color-warning) 12%, transparent)',
-      }
-    // INFO/未知级别：中性灰标签使用微凹浅底，在浅/深白卡片上均保持清晰轮廓
-    return {
-      color: 'var(--color-text-secondary)',
-      soft: 'var(--color-bg-subtle)',
-    }
-  }
-
   /** severity pill 文案:复用 enum.severity.* 字典(严重/警告/错误/提示),缺字典回退原值 */
   function sevLabel(sev: string | null | undefined): string {
     const severityText = String(sev ?? '')

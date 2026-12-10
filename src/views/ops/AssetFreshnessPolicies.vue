@@ -121,7 +121,7 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="severityTag(row.severity)" effect="plain">{{
+            <el-tag size="small" :type="severityTag(row.severity)" effect="plain">{{
               te(`enum.severity.${row.severity}`)
                 ? t(`enum.severity.${row.severity}`)
                 : row.severity
@@ -136,6 +136,7 @@
         >
           <template #default="{ row }">
             <el-switch
+              size="small"
               :model-value="!!row.enabled"
               :loading="togglingId === row.id"
               :disabled="writesFrozen"
@@ -147,6 +148,7 @@
           <template #default="{ row }">
             <el-tooltip :content="t('common.edit')" placement="top">
               <el-button
+                size="small"
                 :icon="Edit"
                 text
                 type="primary"

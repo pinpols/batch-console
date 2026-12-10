@@ -38,7 +38,6 @@
           :has-prev="fileCursorStack.length > 0"
           column-config-id="file-list"
           :column-defs="columnDefs"
-          auto-fill-height
           v-model:page="page"
           v-model:page-size="pageSize"
           @change="resetFileCursorAndLoad"
@@ -58,7 +57,7 @@
             >
               <el-form-item :label="t('fileList.fileName')">
                 <el-input
-                  class="query-w-140"
+                  class="query-w-120"
                   v-model="filters.fileName"
                   clearable
                   :placeholder="t('fileList.fileNamePlaceholder')"
@@ -74,7 +73,7 @@
               </el-form-item>
               <el-form-item :label="t('fileList.bizType')">
                 <MetaSelect
-                  class="query-w-140"
+                  class="query-w-120"
                   v-model="filters.bizType"
                   clearable
                   filterable
@@ -95,7 +94,7 @@
               </el-form-item>
               <el-form-item :label="t('fileList.trace')">
                 <TraceIdInput
-                  class="query-w-140"
+                  class="query-w-120"
                   v-model="filters.traceId"
                   :go-to="false"
                   :placeholder="t('fileList.tracePlaceholder')"
@@ -123,7 +122,7 @@
               v-if="isColVisible('fileName')"
               prop="fileName"
               :label="t('fileList.fileName')"
-              min-width="200"
+              min-width="240"
             >
               <template #default="{ row }">
                 <span class="file-list-value">
@@ -144,7 +143,7 @@
               v-if="isColVisible('bizType')"
               prop="bizType"
               :label="t('fileList.bizType')"
-              min-width="144"
+              min-width="118"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.bizType" :text="row.bizType" />
@@ -154,7 +153,7 @@
               v-if="isColVisible('bizDate')"
               prop="bizDate"
               :label="t('fileList.bizDate')"
-              width="110"
+              width="100"
               align="center"
             >
               <template #default="{ row }">
@@ -164,7 +163,7 @@
             <el-table-column
               prop="fileStatus"
               :label="t('fileList.statusLabel')"
-              width="104"
+              width="92"
               align="center"
             >
               <template #default="{ row }">
@@ -176,7 +175,7 @@
               v-if="isColVisible('createdAt')"
               prop="createdAt"
               :label="t('fileList.colArrivedAt')"
-              width="164"
+              width="156"
             />
             <el-table-column
               v-if="isColVisible('traceId')"
@@ -200,7 +199,7 @@
             <!-- 统一遵循 RowActions 折叠规则：3 个及以下平铺，超过 3 个直显 2 项并折叠其余 -->
             <el-table-column
               :label="t('fileList.colActions')"
-              width="196"
+              width="216"
               align="right"
               fixed="right"
             >

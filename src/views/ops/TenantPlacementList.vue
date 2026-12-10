@@ -98,7 +98,13 @@
           v-if="!loading && shardGroups.length === 0"
           :description="t('tenantPlacementList.swimlaneEmpty')"
           :image-size="80"
-        />
+        >
+          <template v-if="canManage" #action>
+            <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
+              {{ t('tenantPlacementList.btnCreate') }}
+            </el-button>
+          </template>
+        </EmptyState>
         <div v-else class="tpl__swimlane-grid">
           <section v-for="group in shardGroups" :key="group.placementKey" class="tpl__lane">
             <header class="tpl__lane-head">
@@ -154,7 +160,13 @@
         @reset="selectShard('')"
       >
         <template #empty>
-          <EmptyState :description="t('tenantPlacementList.empty')" :image-size="80" />
+          <EmptyState :description="t('tenantPlacementList.empty')" :image-size="80">
+            <template v-if="canManage" #action>
+              <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
+                {{ t('tenantPlacementList.btnCreate') }}
+              </el-button>
+            </template>
+          </EmptyState>
         </template>
 
         <el-table-column
@@ -173,20 +185,20 @@
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.updatedAt')" width="170">
+        <el-table-column :label="t('common.updatedAt')" width="156">
           <template #default="{ row }">{{ fmtDatetime(row.updatedAt) }}</template>
         </el-table-column>
         <el-table-column
           prop="updatedBy"
           :label="t('tenantPlacementList.colUpdatedBy')"
-          width="140"
+          width="116"
         >
           <template #default="{ row }">
             <CopyableText v-if="row.updatedBy" :text="String(row.updatedBy)" />
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column v-if="canManage" :label="t('common.actions')" width="160" fixed="right">
+        <el-table-column v-if="canManage" :label="t('common.actions')" width="212" fixed="right">
           <template #default="{ row }">
             <RowActions :actions="rowActions(row as TenantPlacementRow)" />
           </template>

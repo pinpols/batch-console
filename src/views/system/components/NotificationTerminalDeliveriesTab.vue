@@ -16,13 +16,13 @@
         }}</el-button>
       </div>
     </template>
-    <el-table-column prop="eventType" :label="t('terminalNotifications.eventType')" min-width="156">
+    <el-table-column prop="eventType" :label="t('terminalNotifications.eventType')" min-width="196">
       <template #default="{ row }">
-        <div class="cell-stack">
+        <span class="cell-inline-pair">
           <CopyableText v-if="row.eventType" :text="String(row.eventType)" />
           <span v-else>{{ row.eventType }}</span>
-          <span v-if="row.source" class="cell-sub">{{ row.source }}</span>
-        </div>
+          <span v-if="row.source" class="cell-inline-pair__sub">· {{ row.source }}</span>
+        </span>
       </template>
     </el-table-column>
     <el-table-column
@@ -39,9 +39,9 @@
         <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
-    <el-table-column prop="deliveryStatus" :label="t('terminalNotifications.status')" width="124">
+    <el-table-column prop="deliveryStatus" :label="t('terminalNotifications.status')" width="136">
       <template #default="{ row }">
-        <div class="cell-stack">
+        <span class="cell-inline-pair">
           <el-tag
             size="small"
             :type="terminalDeliveryTone(row as TerminalDelivery)"
@@ -50,8 +50,8 @@
           >
             {{ displayStatus(row as TerminalDelivery) }}
           </el-tag>
-          <span v-if="row.attempt" class="cell-sub mono">×{{ row.attempt }}</span>
-        </div>
+          <span v-if="row.attempt" class="cell-inline-pair__sub mono">×{{ row.attempt }}</span>
+        </span>
       </template>
     </el-table-column>
     <el-table-column prop="errorMessage" :label="t('terminalNotifications.error')" min-width="148">
@@ -60,8 +60,8 @@
         <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
-    <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" width="164" />
-    <el-table-column :label="t('terminalNotifications.actions')" width="152" fixed="right">
+    <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" width="156" />
+    <el-table-column :label="t('terminalNotifications.actions')" width="168" fixed="right">
       <template #default="{ row }">
         <div class="table-actions">
           <el-button

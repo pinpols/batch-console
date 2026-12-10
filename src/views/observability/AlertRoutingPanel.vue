@@ -78,16 +78,20 @@
         <el-table-column
           prop="routeCode"
           :label="t('alertRoutingPanel.colRouteName')"
-          min-width="196"
+          min-width="220"
         >
           <template #default="{ row }">
-            <div class="cell-stack">
+            <span class="cell-inline-pair">
               <CopyableText
                 v-if="row.routeName || row.routeCode"
                 :text="String(row.routeName || row.routeCode)"
               />
-              <span v-if="row.routeCode" class="cell-sub mono">{{ row.routeCode }}</span>
-            </div>
+              <span
+                v-if="row.routeName && row.routeCode && row.routeName !== row.routeCode"
+                class="cell-inline-pair__sub mono"
+                >· {{ row.routeCode }}</span
+              >
+            </span>
           </template>
         </el-table-column>
         <el-table-column prop="team" :label="t('alertRoutingPanel.fieldTeam')" min-width="104">
@@ -108,6 +112,7 @@
         <el-table-column :label="t('alertRoutingPanel.fieldEnabled')" width="84" align="center">
           <template #default="{ row }">
             <el-switch
+              size="small"
               :model-value="row.enabled"
               inline-prompt
               :active-text="t('alertRoutingPanel.switchOn')"

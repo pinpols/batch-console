@@ -15,7 +15,7 @@
       </template>
     </PageHeader>
 
-    <TraceReturnBar v-if="!embedded" />
+    <TraceReturnBar />
 
     <SectionCard>
       <ProTable
@@ -50,17 +50,18 @@
             @reset="reset"
             @refresh="() => runRefresh(load)"
           >
-            <el-form-item :label="t('operationAuditList.actionLabel')">
+            <el-form-item class="op-audit-action-item" :label="t('operationAuditList.actionLabel')">
               <el-input
-                class="query-w-180"
                 v-model="filters.action"
                 clearable
                 :placeholder="t('operationAuditList.actionPlaceholder')"
               />
             </el-form-item>
-            <el-form-item :label="t('operationAuditList.aggregateTypeLabel')">
+            <el-form-item
+              class="op-audit-compact-item"
+              :label="t('operationAuditList.aggregateTypeLabel')"
+            >
               <el-select
-                class="query-w-140"
                 v-model="filters.aggregateType"
                 clearable
                 filterable
@@ -69,14 +70,13 @@
                 <el-option
                   v-for="opt in aggregateTypeOptions"
                   :key="opt"
-                  :label="opt"
+                  :label="formatAggregateType(opt)"
                   :value="opt"
                 />
               </el-select>
             </el-form-item>
-            <el-form-item :label="t('operationAuditList.resultLabel')">
+            <el-form-item class="op-audit-result-item" :label="t('operationAuditList.resultLabel')">
               <el-select
-                class="query-w-120"
                 v-model="filters.result"
                 clearable
                 :placeholder="t('operationAuditList.resultPlaceholder')"
@@ -85,58 +85,96 @@
                 <el-option :label="t('enum.operationResult.FAILED')" value="FAILED" />
               </el-select>
             </el-form-item>
-            <el-form-item :label="t('operationAuditList.operatorLabel')">
+            <el-form-item
+              class="op-audit-compact-item"
+              :label="t('operationAuditList.operatorLabel')"
+            >
               <el-input
-                class="query-w-150"
                 v-model="filters.operatorId"
                 clearable
                 :placeholder="t('operationAuditList.operatorPlaceholder')"
               />
             </el-form-item>
-            <el-form-item :label="t('operationAuditList.traceLabel')">
+            <el-form-item class="op-audit-compact-item" :label="t('operationAuditList.traceLabel')">
               <el-input
-                class="query-w-220"
                 v-model="filters.traceId"
                 clearable
                 :placeholder="t('operationAuditList.tracePlaceholder')"
               />
             </el-form-item>
-            <el-form-item :label="t('operationAuditList.timeRangeLabel')">
-              <DateRangePresetPicker v-model="timeRange" type="datetimerange" default-preset="7d" />
+            <el-form-item
+              class="op-audit-time-item"
+              :label="t('operationAuditList.timeRangeLabel')"
+            >
+              <DateRangePresetPicker
+                v-model="timeRange"
+                type="datetimerange"
+                default-preset="7d"
+                hide-preset-select
+              />
             </el-form-item>
           </ListPageQueryBar>
         </template>
 
-        <DatetimeColumn prop="createdAt" :label="t('operationAuditList.colTime')" width="164" />
-        <el-table-column prop="action" :label="t('operationAuditList.colAction')" min-width="156">
+        <DatetimeColumn prop="createdAt" :label="t('operationAuditList.colTime')" width="152" />
+        <el-table-column prop="action" :label="t('operationAuditList.colAction')" width="124">
           <template #default="{ row }">
-            <el-tag :type="row.result === 'FAILED' ? 'danger' : 'info'" size="small">
-              {{ row.action }}
-            </el-tag>
+            <el-tooltip
+              v-if="row.action"
+              :content="String(row.action)"
+              placement="top"
+              :show-after="200"
+            >
+              <el-tag
+                :type="actionTagType(row as OperationAuditResponse)"
+                size="small"
+                effect="plain"
+                class="op-audit-action-tag"
+              >
+                {{ formatAuditAction(row.action) }}
+              </el-tag>
+            </el-tooltip>
+            <span v-else class="muted">—</span>
           </template>
         </el-table-column>
         <el-table-column
           prop="aggregateId"
           :label="t('operationAuditList.colAggregateId')"
-          min-width="160"
+          min-width="124"
         >
           <template #default="{ row }">
-            <div class="cell-stack">
-              <CopyableText v-if="row.aggregateId" :text="String(row.aggregateId)" />
+            <span class="cell-inline-pair">
+              <CopyableText
+                v-if="row.aggregateId && row.aggregateId !== '-'"
+                :text="String(row.aggregateId)"
+              />
+              <span v-else-if="row.aggregateType" class="cell-inline-pair__sub">{{
+                formatAggregateType(row.aggregateType)
+              }}</span>
               <span v-else>—</span>
-              <span v-if="row.aggregateType" class="cell-sub">{{ row.aggregateType }}</span>
-            </div>
+              <span
+                v-if="row.aggregateId && row.aggregateId !== '-' && row.aggregateType"
+                class="cell-inline-pair__sub"
+                :title="String(row.aggregateType)"
+                >· {{ formatAggregateType(row.aggregateType) }}</span
+              >
+            </span>
           </template>
         </el-table-column>
         <el-table-column
           prop="operatorId"
           :label="t('operationAuditList.colOperator')"
-          min-width="136"
+          min-width="160"
         >
           <template #default="{ row }">
-            <span v-if="row.operatorId" class="operator-cell">
+            <span v-if="row.operatorId" class="cell-inline-pair">
               <CopyableText :text="String(row.operatorId)" :copyable="false" />
-              <span v-if="row.operatorRole" class="operator-role">· {{ row.operatorRole }}</span>
+              <span
+                v-if="row.operatorRole"
+                class="cell-inline-pair__sub"
+                :title="String(row.operatorRole)"
+                >· {{ formatOperatorRole(row.operatorRole) }}</span
+              >
             </span>
             <span v-else>—</span>
           </template>
@@ -144,7 +182,7 @@
         <el-table-column
           prop="result"
           :label="t('operationAuditList.colResult')"
-          width="92"
+          width="74"
           align="center"
         >
           <template #default="{ row }">
@@ -157,7 +195,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="traceId" :label="t('operationAuditList.colTrace')" min-width="120">
+        <el-table-column prop="traceId" :label="t('operationAuditList.colTrace')" min-width="180">
           <template #default="{ row }">
             <span v-if="row.traceId" class="trace-value">
               <RouterLink
@@ -174,7 +212,7 @@
         <el-table-column
           prop="params"
           :label="t('operationAuditList.colParams')"
-          width="74"
+          width="68"
           align="center"
         >
           <template #default="{ row }">
@@ -185,7 +223,7 @@
         <el-table-column
           prop="errorMessage"
           :label="t('operationAuditList.colError')"
-          min-width="104"
+          min-width="96"
         >
           <template #default="{ row }">
             <span v-if="row.errorCode || row.errorMessage" class="error-cell">
@@ -222,11 +260,60 @@
   import ProTable from '@/components/table/ProTable.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import JsonPreviewPopover from '@/components/common/JsonPreviewPopover.vue'
+  import { authorityRoleLabelKeyMap, type AuthorityRole } from '@/constants/role'
+  import { usageMetricLabel } from './usageMetricCatalog'
 
   const { t, te } = useI18n({ useScope: 'global' })
 
+  const AGGREGATE_DOMAIN_KEY_MAP: Record<string, string> = {
+    alert: 'usageSummary.metricDomains.alert',
+    approval: 'usageSummary.metricDomains.approval',
+    job_instance: 'usageSummary.metricDomains.instance',
+    job_partition: 'usageSummary.metricDomains.partition',
+    outbox: 'usageSummary.metricDomains.outbox',
+    auth: 'usageSummary.metricDomains.auth',
+    api_key: 'usageSummary.metricDomains.apiKey',
+    alert_routing: 'usageSummary.metricDomains.alertRouting',
+    tenant: 'usageSummary.metricDomains.tenant',
+    scheduler: 'usageSummary.metricDomains.scheduler',
+    user: 'usageSummary.metricDomains.user',
+    workflow_run: 'usageSummary.metricDomains.workflowRun',
+    worker: 'nav.workersManagement',
+    config_release: 'page.configReleases.title',
+    NOTIFICATION_DELIVERY: 'notificationManagement.tabDeliveryLogs',
+  }
+
+  function formatAuditAction(raw?: string | null): string {
+    const code = String(raw ?? '').trim()
+    if (!code) return '—'
+    const normalized = `operation.${code.toLowerCase()}`
+    const translated = usageMetricLabel(normalized, t)
+    return translated !== normalized ? translated : code
+  }
+
+  function actionTagType(row: OperationAuditResponse): 'danger' | 'warning' | 'primary' | 'info' {
+    if (row.result === 'FAILED') return 'danger'
+    const lower = String(row.action ?? '').toLowerCase()
+    if (/(delete|suspend|terminate|pause|reject|revoke|disable)/.test(lower)) return 'warning'
+    if (/(create|approve|activate|enable|resume|submit|retry|clone)/.test(lower)) return 'primary'
+    return 'info'
+  }
+
+  function formatAggregateType(raw?: string | null): string {
+    const code = String(raw ?? '').trim()
+    if (!code) return '—'
+    const key = AGGREGATE_DOMAIN_KEY_MAP[code] ?? AGGREGATE_DOMAIN_KEY_MAP[code.toLowerCase()]
+    return key && te(key) ? t(key) : code
+  }
+
+  function formatOperatorRole(raw?: string | null): string {
+    const role = String(raw ?? '').trim() as AuthorityRole
+    const key = authorityRoleLabelKeyMap[role]
+    return key && te(key) ? t(key) : String(raw ?? '')
+  }
+
   const tenant = useTenantStore()
-  const loading = ref(false)
+  const loading = ref(Boolean(tenant.tenantId))
   const loadError = ref<unknown>(null)
   const {
     filterBusy: queryActionBusy,
@@ -400,5 +487,23 @@
   }
   .muted {
     color: var(--color-text-tertiary);
+  }
+  .op-audit-action-tag {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* 6 项筛选在 1440px 笔记本屏保持单行，不把搜索/重置挤到第二行 */
+  .op-audit-action-item {
+    --query-field-width: clamp(98px, 8cqi, 126px);
+  }
+  .op-audit-compact-item {
+    --query-field-width: clamp(78px, 6.8cqi, 108px);
+  }
+  .op-audit-result-item {
+    --query-field-width: clamp(68px, 5.6cqi, 88px);
+  }
+  .op-audit-time-item {
+    --query-dr-datetime-viewport-min: clamp(192px, 16.5cqi, 256px);
   }
 </style>

@@ -1,25 +1,37 @@
 <template>
-  <PageContainer>
-    <PageHeader compact />
-
+  <PageContainer class="atc-page">
     <AtomicRuntimePanel />
 
-    <SectionCard>
-      <template #header>
-        <div class="atc__card-head">
-          <span class="atc__card-title">{{ t('atomicTaskTypeCenter.introTitle') }}</span>
-          <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
-            {{ t('common.refresh') }}
-          </el-button>
+    <section class="atc-panel">
+      <div class="atc__card-head">
+        <div class="atc__card-title-group">
+          <h3 class="atc__card-title">{{ t('atomicTaskTypeCenter.introTitle') }}</h3>
+          <el-tooltip
+            :content="t('atomicTaskTypeCenter.introBody')"
+            placement="right"
+            :show-after="120"
+            :trigger-keys="[]"
+          >
+            <button
+              type="button"
+              class="atc__info-btn"
+              :aria-label="t('atomicTaskTypeCenter.introBody')"
+            >
+              <Info :size="14" aria-hidden="true" />
+            </button>
+          </el-tooltip>
         </div>
-      </template>
-      <el-alert
-        type="info"
-        :closable="false"
-        show-icon
-        class="atc__intro"
-        :title="t('atomicTaskTypeCenter.introBody')"
-      />
+        <el-tooltip :content="t('common.refresh')" placement="top" :trigger-keys="[]">
+          <el-button
+            size="small"
+            class="query-icon-btn"
+            :icon="Refresh"
+            :loading="loading"
+            :aria-label="t('common.refresh')"
+            @click="load"
+          />
+        </el-tooltip>
+      </div>
 
       <div v-if="loadError" class="atc__error">
         <el-alert
@@ -42,7 +54,7 @@
         :image-size="80"
       />
 
-      <el-tabs v-else v-model="activeType" class="atc__tabs">
+      <el-tabs v-else v-model="activeType" class="atc__tabs sub-tabs-underline">
         <el-tab-pane v-for="schema in schemas" :key="schema.taskType" :name="schema.taskType">
           <template #label>
             <div class="atc__tab-label">
@@ -77,23 +89,25 @@
 
             <div class="atc__workbench">
               <div class="atc__col">
-                <h3 class="atc__section-title">
-                  <HelpLabel :tip="t('atomicTaskTypeCenter.atomicTermTip')">
-                    {{ t('atomicTaskTypeCenter.sectionParameters') }}
-                  </HelpLabel>
-                </h3>
+                <div class="atc__section-head">
+                  <h4 class="atc__section-title">
+                    <HelpLabel :tip="t('atomicTaskTypeCenter.atomicTermTip')">
+                      {{ t('atomicTaskTypeCenter.sectionParameters') }}
+                    </HelpLabel>
+                  </h4>
+                </div>
                 <el-table
                   :data="schema.parameters"
                   border
                   stripe
                   size="small"
                   :empty-text="t('atomicTaskTypeCenter.parametersEmpty')"
-                  class="atc__table"
+                  class="atc__table console-table detail-table"
                 >
                   <el-table-column
                     prop="name"
                     :label="t('atomicTaskTypeCenter.colParamName')"
-                    width="154"
+                    width="196"
                   >
                     <template #default="{ row }">
                       <CopyableText v-if="row.name" :text="String(row.name)" />
@@ -104,6 +118,7 @@
                     prop="type"
                     :label="t('atomicTaskTypeCenter.colParamType')"
                     width="82"
+                    align="center"
                   >
                     <template #default="{ row }">
                       <el-tag size="small" effect="plain">{{ row.type }}</el-tag>
@@ -140,19 +155,23 @@
                   </el-table-column>
                 </el-table>
 
-                <h3 class="atc__section-title">{{ t('atomicTaskTypeCenter.sectionSecurity') }}</h3>
+                <div class="atc__section-head atc__section-head--spaced">
+                  <h4 class="atc__section-title">
+                    {{ t('atomicTaskTypeCenter.sectionSecurity') }}
+                  </h4>
+                </div>
                 <el-table
                   :data="schema.securityGates"
                   border
                   stripe
                   size="small"
                   :empty-text="t('atomicTaskTypeCenter.securityEmpty')"
-                  class="atc__table"
+                  class="atc__table console-table detail-table"
                 >
                   <el-table-column
                     prop="field"
                     :label="t('atomicTaskTypeCenter.colSecurityField')"
-                    width="176"
+                    width="196"
                   >
                     <template #default="{ row }">
                       <code>{{ row.field }}</code>
@@ -179,20 +198,30 @@
               </div>
 
               <div class="atc__col">
-                <h3 class="atc__section-title">
-                  {{ t('atomicTaskTypeCenter.sectionTryForm') }}
-                </h3>
-                <el-alert
-                  type="info"
-                  :closable="false"
-                  show-icon
-                  class="atc__pane-alert"
-                  :title="t('atomicTaskTypeCenter.tryFormHintTitle')"
-                >
-                  <template #default>
-                    {{ t('atomicTaskTypeCenter.tryFormHintBody') }}
-                  </template>
-                </el-alert>
+                <div class="atc__section-head">
+                  <div>
+                    <h4 class="atc__section-title">
+                      {{ t('atomicTaskTypeCenter.sectionTryForm') }}
+                    </h4>
+                    <p class="atc__section-hint">
+                      {{ t('atomicTaskTypeCenter.tryFormHintBody') }}
+                    </p>
+                  </div>
+                  <div class="atc__form-actions">
+                    <el-button
+                      size="small"
+                      plain
+                      :icon="DocumentCopy"
+                      :disabled="preparedDraft(schema).invalidFields.length > 0"
+                      @click="copyJson(schema)"
+                    >
+                      {{ t('atomicTaskTypeCenter.btnCopyJson') }}
+                    </el-button>
+                    <el-button size="small" @click="resetDraft(schema.taskType)">
+                      {{ t('common.reset') }}
+                    </el-button>
+                  </div>
+                </div>
                 <SensitiveFieldAlert
                   :value="getDraftDebounced(schema.taskType)"
                   :exempt-paths="schema.taskType === 'http' ? ['auth'] : []"
@@ -255,19 +284,6 @@
                     </div>
                   </el-form-item>
                 </el-form>
-                <div class="atc__form-actions">
-                  <el-button
-                    size="small"
-                    :icon="DocumentCopy"
-                    :disabled="preparedDraft(schema).invalidFields.length > 0"
-                    @click="copyJson(schema)"
-                  >
-                    {{ t('atomicTaskTypeCenter.btnCopyJson') }}
-                  </el-button>
-                  <el-button size="small" @click="resetDraft(schema.taskType)">
-                    {{ t('common.reset') }}
-                  </el-button>
-                </div>
                 <el-alert
                   v-if="preparedDraft(schema).invalidFields.length > 0"
                   type="warning"
@@ -282,9 +298,11 @@
                 <JsonPreview v-else :data="preparedDraft(schema).parameters" />
 
                 <section v-if="canManageSavedConfigs" class="atc__saved-config">
-                  <h3 class="atc__section-title">
-                    {{ t('atomicTaskTypeCenter.sectionSavedConfigs') }}
-                  </h3>
+                  <div class="atc__section-head">
+                    <h4 class="atc__section-title">
+                      {{ t('atomicTaskTypeCenter.sectionSavedConfigs') }}
+                    </h4>
+                  </div>
                   <p class="atc__saved-config-hint">
                     {{ t('atomicTaskTypeCenter.savedConfigHint') }}
                   </p>
@@ -327,26 +345,28 @@
                       </el-select>
                       <el-button
                         size="small"
+                        plain
                         :disabled="!selectedSavedConfigId"
                         @click="applySavedConfig(schema.taskType)"
                       >
                         {{ t('atomicTaskTypeCenter.savedConfigApply') }}
                       </el-button>
                     </div>
-                    <el-form label-position="top" size="small" class="atc__saved-config-form">
-                      <el-form-item :label="t('atomicTaskTypeCenter.savedConfigName')">
-                        <el-input
-                          v-model="savedConfigName"
-                          maxlength="128"
-                          show-word-limit
-                          :placeholder="t('atomicTaskTypeCenter.savedConfigNamePlaceholder')"
-                        />
-                      </el-form-item>
-                    </el-form>
-                    <div>
+                    <div class="atc__saved-config-save-row">
+                      <el-form label-position="top" size="small" class="atc__saved-config-form">
+                        <el-form-item :label="t('atomicTaskTypeCenter.savedConfigName')">
+                          <el-input
+                            v-model="savedConfigName"
+                            maxlength="128"
+                            show-word-limit
+                            :placeholder="t('atomicTaskTypeCenter.savedConfigNamePlaceholder')"
+                          />
+                        </el-form-item>
+                      </el-form>
                       <el-button
                         size="small"
                         type="primary"
+                        class="atc__saved-config-save-btn"
                         :loading="savedConfigSaving"
                         :disabled="!canSaveCurrentConfig"
                         @click="saveCurrentConfig(schema.taskType)"
@@ -361,7 +381,7 @@
           </div>
         </el-tab-pane>
       </el-tabs>
-    </SectionCard>
+    </section>
   </PageContainer>
 </template>
 
@@ -373,10 +393,8 @@
   import { useI18n } from 'vue-i18n'
   import { copyText } from '@/utils/clipboard'
   import { ElMessage } from 'element-plus'
-  import { RefreshCw as Refresh, Copy as DocumentCopy } from '@lucide/vue'
+  import { Info, RefreshCw as Refresh, Copy as DocumentCopy } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
-  import SectionCard from '@/components/common/SectionCard.vue'
   import HelpLabel from '@/components/common/HelpLabel.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
@@ -658,9 +676,60 @@
 </script>
 
 <style scoped>
-  .atc__intro {
-    margin-bottom: 8px;
-    padding: 6px 10px;
+  .atc-panel {
+    padding: 14px 16px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+  }
+
+  .atc__card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 6px;
+  }
+
+  .atc__card-title-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .atc__card-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .atc__info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .atc__info-btn:hover {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+  }
+
+  .atc__info-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--button-focus-ring);
   }
 
   .atc__error {
@@ -668,7 +737,11 @@
   }
 
   .atc__tabs {
-    margin-top: 4px;
+    margin-top: 0;
+  }
+
+  .atc__tabs :deep(.el-tabs__header) {
+    margin-bottom: 12px;
   }
 
   .atc__tab-label {
@@ -678,28 +751,27 @@
   }
 
   .atc__tab-tag {
-    margin-left: 4px;
+    margin-left: 2px;
   }
 
   .atc__pane {
-    padding-top: 2px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
 
   /* 桌面端采用双栏工作台：左侧参数与安全门禁表，右侧实时试用表单与已存配置，避免单列拉出千像素长滚动 */
   .atc__workbench {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 14px;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 16px;
     align-items: start;
   }
 
   .atc__col {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
   }
 
@@ -708,11 +780,29 @@
     padding: 6px 10px;
   }
 
+  .atc__section-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .atc__section-head--spaced {
+    margin-top: 6px;
+  }
+
   .atc__section-title {
     font-size: 13px;
     font-weight: 600;
     color: var(--color-text-primary);
-    margin: 4px 0 0;
+    margin: 0;
+  }
+
+  .atc__section-hint {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+    line-height: 1.4;
   }
 
   .atc__table {
@@ -722,11 +812,11 @@
   .atc__form {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 12px;
+    gap: 8px 12px;
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content, 8px);
-    padding: 10px 12px;
+    padding: 12px 14px;
   }
 
   .atc__form :deep(.el-form-item) {
@@ -735,15 +825,21 @@
   }
 
   .atc__form-actions {
-    display: flex;
-    gap: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .atc__form-actions :deep(.el-button + .el-button) {
+    margin-left: 0;
   }
 
   .atc__saved-config {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 12px 14px;
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
@@ -766,9 +862,23 @@
     min-width: 0;
   }
 
+  .atc__saved-config-save-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
   .atc__saved-config-form {
-    max-width: 100%;
-    margin-bottom: -14px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .atc__saved-config-form :deep(.el-form-item) {
+    margin-bottom: 0;
+  }
+
+  .atc__saved-config-save-btn {
+    flex-shrink: 0;
   }
 
   .atc__field-hint {
@@ -781,20 +891,6 @@
 
   .atc__num {
     width: 100%;
-  }
-
-  .atc__card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-  }
-
-  .atc__card-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--color-text-primary);
   }
 
   .muted {
@@ -814,6 +910,11 @@
   @media (max-width: 640px) {
     .atc__form {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .atc__saved-config-save-row {
+      flex-direction: column;
+      align-items: stretch;
     }
 
     .atc__form :deep(.el-form-item),

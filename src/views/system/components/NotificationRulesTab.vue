@@ -46,7 +46,7 @@
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column prop="ruleId" :label="t('notificationRulesTab.colId')" width="80" />
+      <el-table-column prop="ruleId" :label="t('notificationRulesTab.colId')" width="64" />
       <el-table-column prop="ruleName" :label="t('notificationRulesTab.colName')" min-width="160">
         <template #default="{ row }">
           <CopyableText v-if="row.ruleName" :text="String(row.ruleName)" />
@@ -73,12 +73,12 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="enabled" :label="t('notificationCommon.colEnabled')" width="80">
+      <el-table-column prop="enabled" :label="t('notificationCommon.colEnabled')" width="72">
         <template #default="{ row }">
           <StatusTag :value="String(row.enabled)" category="yn" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('notificationCommon.colActions')" width="160" fixed="right">
+      <el-table-column :label="t('notificationCommon.colActions')" width="164" fixed="right">
         <template #default="{ row }">
           <div class="table-actions">
             <RowActions :actions="ruleRowActions(row)" />

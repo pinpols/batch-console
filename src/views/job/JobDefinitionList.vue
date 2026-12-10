@@ -170,7 +170,11 @@
 
           <template #default="{ isColVisible }">
             <!-- 列序照设计 proto-jobs_view:JOB CODE(250) 名称 类型 WORKER GROUP QUEUE 启用 操作 -->
-            <el-table-column prop="jobCode" :label="t('jobDefinitionList.colJobCode')" width="182">
+            <el-table-column
+              prop="jobCode"
+              :label="t('jobDefinitionList.colJobCode')"
+              min-width="180"
+            >
               <template #default="{ row }">
                 <span class="long-link-cell">
                   <router-link
@@ -187,7 +191,7 @@
               v-if="isColVisible('jobName')"
               prop="jobName"
               :label="t('jobDefinitionList.colJobName')"
-              min-width="156"
+              min-width="200"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.jobName" :text="row.jobName" />
@@ -198,7 +202,7 @@
               v-if="isColVisible('jobType')"
               prop="jobType"
               :label="t('jobDefinitionList.colJobType')"
-              width="136"
+              width="116"
             >
               <template #default="{ row }">
                 <!-- 类型是分类而非状态：统一中性色胶囊，列宽保证 BUNDLE_DISPATCH 等长编码完整显示 -->
@@ -220,7 +224,7 @@
               v-if="isColVisible('workerGroup')"
               prop="workerGroup"
               :label="t('jobDefinitionList.colWorkerGroup')"
-              width="124"
+              width="108"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.workerGroup" :text="row.workerGroup" />
@@ -231,7 +235,7 @@
               v-if="isColVisible('queueCode')"
               prop="queueCode"
               :label="t('jobDefinitionList.colQueue')"
-              width="120"
+              width="104"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.queueCode" :text="row.queueCode" />
@@ -285,7 +289,7 @@
                 <span v-else>—</span>
               </template>
             </el-table-column>
-            <el-table-column :label="t('jobDefinitionList.colActions')" width="208" fixed="right">
+            <el-table-column :label="t('jobDefinitionList.colActions')" width="224" fixed="right">
               <template #default="{ row }">
                 <RowActions :actions="rowActions(row as ConsoleJobDefinitionResponse)" nowrap />
               </template>

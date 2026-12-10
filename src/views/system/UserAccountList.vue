@@ -66,7 +66,6 @@
             stripe
             border
             size="small"
-            max-height="calc(100dvh - 242px)"
             class="console-table"
           >
             <template #empty>
@@ -78,7 +77,7 @@
                 @reset="resetAccountFilters"
               />
             </template>
-            <el-table-column prop="tenantId" :label="t('userAccountList.colTenantId')" width="108">
+            <el-table-column prop="tenantId" :label="t('userAccountList.colTenantId')" width="112">
               <template #default="{ row }">
                 <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" />
                 <span v-else class="cell-empty">—</span>
@@ -90,20 +89,27 @@
               min-width="180"
             >
               <template #default="{ row }">
-                <div class="cell-stack">
+                <div class="cell-inline-pair">
                   <CopyableText
-                    v-if="row.displayName || row.username"
-                    :text="String(row.displayName || row.username)"
+                    v-if="row.displayName?.trim() || row.username"
+                    :text="String(row.displayName?.trim() || row.username)"
                     :copyable="false"
                   />
                   <span v-else class="cell-empty">—</span>
-                  <span v-if="row.displayName && row.username" class="cell-sub mono">{{
-                    row.username
-                  }}</span>
+                  <span
+                    v-if="
+                      row.displayName?.trim() &&
+                      row.username &&
+                      row.displayName.trim() !== row.username
+                    "
+                    class="cell-inline-pair__sub mono"
+                    :title="String(row.username)"
+                    >· {{ row.username }}</span
+                  >
                 </div>
               </template>
             </el-table-column>
-            <el-table-column :label="t('userAccountList.colRoles')" min-width="188">
+            <el-table-column :label="t('userAccountList.colRoles')" min-width="160">
               <template #default="{ row }">
                 <div class="role-tags">
                   <el-tag
@@ -117,7 +123,7 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column :label="t('userAccountList.colStatus')" width="88" align="center">
+            <el-table-column :label="t('userAccountList.colStatus')" width="80" align="center">
               <template #default="{ row }">
                 <el-tag
                   v-if="row.enabled === true || row.enabled === false"
@@ -136,10 +142,14 @@
                 <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
-            <DatetimeColumn prop="createdAt" :label="t('userAccountList.colCreatedAt')" />
+            <DatetimeColumn
+              prop="createdAt"
+              :label="t('userAccountList.colCreatedAt')"
+              width="156"
+            />
             <el-table-column
               :label="t('userAccountList.colActions')"
-              width="188"
+              width="226"
               align="center"
               fixed="right"
             >

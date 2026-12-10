@@ -37,6 +37,7 @@ const stubs = {
   ElAlert: { props: ['title'], template: '<div role="alert">{{ title }}<slot /></div>' },
   ElButton: { template: '<button type="button"><slot /></button>' },
   EmptyState: { props: ['description'], template: '<div>{{ description }}</div>' },
+  ElSkeleton: { template: '<div data-skeleton="true" />' },
   ListPageQueryBar: {
     template: '<button type="button" @click="$emit(\'refresh\')">refresh</button>',
   },
@@ -46,6 +47,14 @@ describe('QuotaPanel', () => {
   beforeEach(() => {
     mocks.list.mockReset()
     mocks.refreshSuccess.mockReset()
+  })
+
+  it('首帧加载中展示骨架屏而不提前闪空态', () => {
+    mocks.list.mockReturnValue(new Promise(() => {}))
+    const wrapper = shallowMount(QuotaPanel, { global: { stubs } })
+    expect(wrapper.find('[data-skeleton="true"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('quotaPanel.empty')
+    wrapper.unmount()
   })
 
   it('加载失败展示错误并可重试，不显示空数据', async () => {

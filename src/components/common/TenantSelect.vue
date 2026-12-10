@@ -5,6 +5,7 @@
     remote
     reserve-keyword
     :popper-class="resolvedPopperClass"
+    :fit-input-width="fitInputWidth"
     clearable
     :remote-method="search"
     :loading="searching"
@@ -17,6 +18,9 @@
     @update:model-value="$emit('update:modelValue', $event)"
     @clear="onClear"
   >
+    <template v-if="$slots.prefix" #prefix>
+      <slot name="prefix" />
+    </template>
     <el-option
       v-for="tenant in options"
       :key="tenant.tenantId"
@@ -58,6 +62,8 @@
       selectClass?: string
       /** 应用于下拉浮层的类名 */
       popperClass?: string
+      /** 下拉浮层与输入框严格等宽 */
+      fitInputWidth?: boolean
     }>(),
     {
       modelValue: '',
@@ -68,6 +74,7 @@
       selectStyle: 'width: 200px',
       selectClass: '',
       popperClass: '',
+      fitInputWidth: false,
     },
   )
 
@@ -197,13 +204,30 @@
   }
 
   :global(.tenant-select-popper) {
-    min-width: min(320px, calc(100vw - 32px)) !important;
+    min-width: min(240px, calc(100vw - 32px)) !important;
+    max-width: min(300px, calc(100vw - 32px));
+  }
+
+  :global(.tenant-select-popper .el-select-dropdown__list) {
+    padding: 5px;
   }
 
   :global(.tenant-select-popper .el-select-dropdown__item) {
-    min-height: 36px;
-    height: auto;
-    padding-block: 6px;
-    padding-inline: 12px;
+    display: flex;
+    align-items: center;
+    height: 32px;
+    min-height: 32px;
+    line-height: 1.25;
+    padding: 0 10px;
+    margin: 1px 0;
+    border-radius: var(--radius-sm);
+  }
+
+  :global(.tenant-select-popper .el-select-dropdown__item.is-selected) {
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  }
+
+  :global(.tenant-select-popper .el-select-dropdown__item.is-selected .tenant-option__id) {
+    color: var(--color-primary-text);
   }
 </style>

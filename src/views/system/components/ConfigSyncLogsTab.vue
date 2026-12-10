@@ -129,7 +129,7 @@
         <el-table-column
           v-if="auth.hasPermission(AUTHORITY_ROLES.ADMIN)"
           :label="t('configSyncLogsTab.colActions')"
-          width="96"
+          width="120"
           align="center"
         >
           <template #default="{ row }">

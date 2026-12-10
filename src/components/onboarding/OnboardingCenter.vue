@@ -23,11 +23,13 @@
       <section class="onboarding-center__hero">
         <div class="onboarding-center__header">
           <div class="onboarding-center__heading">
-            <span class="onboarding-center__eyebrow">{{ t('onboardingCenter.eyebrow') }}</span>
+            <span v-if="!embedded" class="onboarding-center__eyebrow">{{
+              t('onboardingCenter.eyebrow')
+            }}</span>
             <h2>{{ title }}</h2>
             <p>{{ description }}</p>
           </div>
-          <div class="onboarding-center__header-actions">
+          <div v-if="!embedded" class="onboarding-center__header-actions">
             <el-button size="small" plain @click="onRemindLater">
               {{ t('onboardingCenter.remindLater') }}
             </el-button>
@@ -123,7 +125,7 @@
 
             <div class="onboarding-step__actions">
               <el-button v-if="step.docKey" size="small" plain @click="openDocs(step)">
-                <el-icon><BookOpen /></el-icon>
+                <el-icon class="el-icon--left"><BookOpen /></el-icon>
                 {{ t('onboardingCenter.viewGuide') }}
               </el-button>
               <el-button
@@ -374,6 +376,11 @@
     flex-shrink: 0;
   }
 
+  .onboarding-step__actions :deep(.el-button) {
+    min-width: 112px;
+    justify-content: center;
+  }
+
   .onboarding-step__actions :deep(.el-button + .el-button) {
     margin-left: 0;
   }
@@ -576,24 +583,48 @@
   }
 
   .onboarding-center--embedded .onboarding-center__layout {
-    gap: 12px;
+    gap: 10px;
+  }
+
+  .onboarding-center--embedded .onboarding-center__hero {
+    padding: 12px 14px;
+    background: var(--surface-recessed);
+    border-color: var(--color-border-light);
+  }
+
+  .onboarding-center--embedded .onboarding-center__heading h2 {
+    font-size: 15px;
+  }
+
+  .onboarding-center--embedded .onboarding-center__progress {
+    margin-top: 10px;
   }
 
   .onboarding-center--embedded .onboarding-step {
     flex: 0 0 auto;
     align-items: flex-start;
     min-height: 0;
-    padding: 14px 16px;
+    padding: 12px 14px;
+  }
+
+  .onboarding-center--embedded .onboarding-step.is-completed {
+    opacity: 0.72;
+    padding: 10px 14px;
   }
 
   .onboarding-center--embedded .onboarding-step__body {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
   }
 
   .onboarding-center--embedded .onboarding-step__actions {
     justify-content: flex-start;
+  }
+
+  .onboarding-center--embedded .onboarding-step__actions :deep(.el-button) {
+    min-width: auto;
+    padding-inline: 10px;
   }
 
   @media (max-width: 900px) {

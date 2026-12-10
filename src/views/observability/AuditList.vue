@@ -81,11 +81,11 @@
           </ListPageQueryBar>
         </template>
 
-        <DatetimeColumn prop="createdAt" :label="t('auditList.colTime')" width="164" />
+        <DatetimeColumn prop="createdAt" :label="t('auditList.colTime')" width="156" />
         <el-table-column
           prop="operationType"
           :label="t('auditList.colOperationType')"
-          min-width="156"
+          min-width="196"
         >
           <template #default="{ row }">
             {{ resolveEnumLabel('operationType', row.operationType) }}
@@ -94,19 +94,26 @@
         <el-table-column
           prop="operationResult"
           :label="t('auditList.colOperationResult')"
-          width="96"
+          width="84"
           align="center"
         >
           <template #default="{ row }">
             <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />
           </template>
         </el-table-column>
-        <el-table-column prop="operatorId" :label="t('auditList.colOperatorId')" width="148">
+        <el-table-column prop="operatorId" :label="t('auditList.colOperatorId')" min-width="156">
           <template #default="{ row }">
-            <div class="cell-stack">
-              <span>{{ row.operatorId || '—' }}</span>
-              <span v-if="row.operatorType" class="cell-sub">{{ row.operatorType }}</span>
-            </div>
+            <span class="cell-inline-pair">
+              <CopyableText
+                v-if="row.operatorId"
+                :text="String(row.operatorId)"
+                :copyable="false"
+              />
+              <span v-else>—</span>
+              <span v-if="row.operatorType" class="cell-inline-pair__sub"
+                >· {{ row.operatorType }}</span
+              >
+            </span>
           </template>
         </el-table-column>
         <el-table-column prop="traceId" :label="t('auditList.colTrace')" min-width="164">
@@ -118,7 +125,7 @@
         <el-table-column
           prop="detailSummary"
           :label="t('auditList.colSummary')"
-          width="80"
+          width="72"
           align="center"
         >
           <template #default="{ row }">
@@ -179,7 +186,7 @@
   import { trimmedText } from '@/utils/trimmedText'
 
   const tenant = useTenantStore()
-  const loading = ref(false)
+  const loading = ref(Boolean(tenant.tenantId))
   const loadError = ref<unknown>(null)
   const {
     filterBusy: queryActionBusy,

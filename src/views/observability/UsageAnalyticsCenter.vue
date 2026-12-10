@@ -1,5 +1,6 @@
 <template>
   <PageContainer>
+    <TraceReturnBar />
     <PageHeader compact />
 
     <div class="workspace-card workspace-card--flat-tabs">
@@ -9,7 +10,7 @@
             v-if="canViewUsage"
             :label="t('usageAnalyticsCenter.tabUsage')"
             name="usage"
-            lazy
+            :lazy="activeTab !== 'usage'"
           >
             <UsageSummary embedded />
           </el-tab-pane>
@@ -17,7 +18,7 @@
             v-if="canViewCapacity"
             :label="t('page.opsCapacityProfile.title')"
             name="capacity"
-            lazy
+            :lazy="activeTab !== 'capacity'"
           >
             <CapacityProfile embedded />
           </el-tab-pane>
@@ -32,6 +33,7 @@
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import { useRouteTab } from '@/composables/useRouteTab'
   import UsageSummary from './UsageSummary.vue'

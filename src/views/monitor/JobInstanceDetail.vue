@@ -129,11 +129,27 @@
         :value="compactIdentifier(row.jobCode, 18, 8)"
         :copy-value="row.jobCode"
         :description="t('jobInstanceDetail.metricJobCodeDescription')"
+        :clickable="Boolean(row.jobCode && canOpenPath('/jobs/definitions'))"
+        @click="
+          row.jobCode &&
+          router.push({
+            path: '/jobs/definitions',
+            query: { jobCode: row.jobCode, fromPath: route.fullPath },
+          })
+        "
       />
       <MetricCard
         :label="t('monitor.detailMetricBizDate')"
         :value="row.bizDate"
         :description="t('jobInstanceDetail.metricBizDateDescription')"
+        :clickable="Boolean(row.bizDate && canOpenPath('/scheduler/batch-days'))"
+        @click="
+          row.bizDate &&
+          router.push({
+            path: `/scheduler/batch-days/${row.bizDate}`,
+            query: { fromPath: route.fullPath },
+          })
+        "
       />
       <MetricCard
         :label="t('monitor.detailMetricTrace')"
@@ -474,6 +490,10 @@
       </el-tab-pane>
     </el-tabs>
 
+    <SectionCard v-else-if="loading">
+      <el-skeleton :rows="8" animated />
+    </SectionCard>
+
     <SectionCard v-else-if="!loading">
       <EmptyState :description="t('monitor.detailEmpty')" />
     </SectionCard>
@@ -498,6 +518,7 @@
 
   const { t, te } = useI18n({ useScope: 'global' })
   import { useRoute, useRouter } from 'vue-router'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
   import { ElMessage } from 'element-plus'
   import { ChevronDown, GitBranch, List, RefreshCw as Refresh } from '@lucide/vue'
   import { useRefreshAction } from '@/composables/useRefreshAction'
@@ -545,6 +566,7 @@
 
   const route = useRoute()
   const router = useRouter()
+  const { canOpenPath } = useRouteAccess()
   const lineageLink = computed(() => jobLineageEvidenceLink(row.value?.jobCode, row.value?.bizDate))
   const tenant = useTenantStore()
   const auth = useAuthStore()

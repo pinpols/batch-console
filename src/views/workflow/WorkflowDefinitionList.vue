@@ -129,17 +129,17 @@
             <el-table-column
               prop="workflowName"
               :label="t('workflowDefinitionList.colName')"
-              min-width="210"
+              min-width="220"
             >
               <template #default="{ row }">
-                <div class="cell-stack">
+                <div class="cell-inline-pair">
                   <CopyableText
                     v-if="row.workflowName || row.workflowCode"
                     :text="String(row.workflowName || row.workflowCode)"
                   />
                   <span v-else>—</span>
-                  <span v-if="row.workflowCode" class="cell-sub mono"
-                    >{{ row.workflowCode
+                  <span v-if="row.workflowCode" class="cell-inline-pair__sub mono"
+                    >· {{ row.workflowCode
                     }}<template v-if="row.version != null"> · v{{ row.version }}</template></span
                   >
                 </div>
@@ -158,7 +158,7 @@
             <el-table-column
               v-if="isColVisible('relation')"
               :label="t('workflowDefinitionList.colRelation')"
-              width="102"
+              width="112"
             >
               <template #default="{ row }">
                 <el-tag size="small" :type="row.singleJobDefinitionId ? 'primary' : 'success'">
@@ -196,7 +196,7 @@
               v-if="isColVisible('enabled')"
               prop="enabled"
               :label="t('workflowDefinitionList.colEnabled')"
-              width="78"
+              width="68"
             >
               <template #default="{ row }">
                 <StatusTag :value="String(row.enabled)" category="yn" />
@@ -205,7 +205,7 @@
             <el-table-column
               v-if="isColVisible('schedule')"
               :label="t('workflowDefinitionList.colSchedule')"
-              width="92"
+              width="84"
             >
               <template #default="{ row }">
                 <StatusTag
@@ -220,11 +220,11 @@
               v-if="isColVisible('updatedAt')"
               prop="updatedAt"
               :label="t('workflowDefinitionList.colUpdatedAt')"
-              width="164"
+              width="156"
             />
             <el-table-column
               :label="t('workflowDefinitionList.colActions')"
-              width="210"
+              width="240"
               fixed="right"
             >
               <template #default="{ row }">

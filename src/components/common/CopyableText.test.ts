@@ -476,4 +476,56 @@ describe('CopyableText', () => {
     expect(document.activeElement).not.toBe(after)
     host.remove()
   })
+
+  it('stops oscillating when a flex sibling changes host width across eye mount/unmount', async () => {
+    const outer = document.createElement('div')
+    Object.defineProperty(outer, 'clientWidth', { configurable: true, get: () => 220 })
+    document.body.appendChild(outer)
+    const wrapper = render('very-long-account-name')
+    outer.appendChild(wrapper.element)
+    const root = wrapper.element as HTMLElement
+    const display = wrapper.get('.copyable-text__value').element as HTMLElement
+    Object.defineProperty(display, 'scrollWidth', { configurable: true, get: () => 140 })
+    Object.defineProperty(display, 'clientWidth', { configurable: true, get: () => 120 })
+    // 模拟 flex 兄弟项收缩导致的死区：有眼睛时 host 略宽（145 >= 140），无眼睛时 host 变窄（120 < 140）
+    Object.defineProperty(root, 'clientWidth', {
+      configurable: true,
+      get: () => (wrapper.find('.copyable-text__inspect').exists() ? 145 : 120),
+    })
+
+    await wrapper.setProps({ text: 'very-long-account-name!' })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.copyable-text__inspect').exists()).toBe(true)
+    wrapper.unmount()
+    outer.remove()
+  })
+
+  it('does not trigger recursive updates when outer wrapper width also shifts by eye button width', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const outer = document.createElement('div')
+    document.body.appendChild(outer)
+    const wrapper = render('api-key-scope-read-write')
+    outer.appendChild(wrapper.element)
+    const root = wrapper.element as HTMLElement
+    const display = wrapper.get('.copyable-text__value').element as HTMLElement
+    Object.defineProperty(display, 'scrollWidth', { configurable: true, get: () => 140 })
+    Object.defineProperty(display, 'clientWidth', { configurable: true, get: () => 120 })
+    // 模拟 shrink-to-fit 外层容器和自身同时随眼睛显隐变化 22px 的场景（曾触发 Maximum recursive updates exceeded）
+    Object.defineProperty(outer, 'clientWidth', {
+      configurable: true,
+      get: () => (wrapper.find('.copyable-text__inspect').exists() ? 145 : 123),
+    })
+    Object.defineProperty(root, 'clientWidth', {
+      configurable: true,
+      get: () => (wrapper.find('.copyable-text__inspect').exists() ? 145 : 123),
+    })
+
+    await wrapper.setProps({ text: 'api-key-scope-read-write-2' })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.copyable-text__inspect').exists()).toBe(true)
+    expect(warnSpy.mock.calls.flat().join(' ')).not.toContain('Maximum recursive updates')
+    warnSpy.mockRestore()
+    wrapper.unmount()
+    outer.remove()
+  })
 })

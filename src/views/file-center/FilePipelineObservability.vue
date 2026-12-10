@@ -40,7 +40,7 @@
           <el-tab-pane :label="t('filePipelineObservability.tabPipelines')" name="pipelines">
             <div
               class="pipeline-workspace"
-              :class="{ 'pipeline-workspace--empty': !selectedPipeline }"
+              :class="{ 'pipeline-workspace--empty': !selectedPipeline && !pipelineRows.length }"
             >
               <ProTable
                 class="pipeline-workspace__master"
@@ -49,7 +49,6 @@
                 :total="total"
                 v-model:page="page"
                 v-model:page-size="pageSize"
-                auto-fill-height
                 @change="onPageChange"
                 :error="loadError"
                 :on-retry="loadPipelines"
@@ -82,7 +81,7 @@
                     </el-form-item>
                   </ListPageQueryBar>
                 </template>
-                <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="88">
+                <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="68">
                   <template #default="{ row }">
                     <button
                       type="button"
@@ -98,7 +97,7 @@
                 <el-table-column
                   prop="jobCode"
                   :label="t('filePipelineObservability.colJob')"
-                  min-width="180"
+                  min-width="136"
                 >
                   <template #default="{ row }"
                     ><CopyableText v-if="row.jobCode" :text="row.jobCode"
@@ -107,12 +106,12 @@
                 <el-table-column
                   prop="pipelineType"
                   :label="t('filePipelineObservability.colType')"
-                  width="110"
+                  width="88"
                 />
                 <el-table-column
                   prop="runStatus"
                   :label="t('filePipelineObservability.colStatus')"
-                  width="120"
+                  width="84"
                 >
                   <template #default="{ row }">
                     <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
@@ -121,12 +120,16 @@
                 <el-table-column
                   prop="currentStage"
                   :label="t('filePipelineObservability.colCurrentStage')"
-                  width="100"
+                  width="76"
                   show-overflow-tooltip
                 >
                   <template #default="{ row }">{{ stageLabel(row.currentStage) }}</template>
                 </el-table-column>
-                <DatetimeColumn prop="startedAt" :label="t('filePipelineObservability.colStart')" />
+                <DatetimeColumn
+                  prop="startedAt"
+                  :label="t('filePipelineObservability.colStart')"
+                  width="152"
+                />
               </ProTable>
               <aside v-if="selectedPipeline" class="pipeline-workspace__detail">
                 <el-alert
@@ -161,7 +164,6 @@
               :error="stepLoadError"
               :on-retry="loadSteps"
               :has-active-filters="!!kwApplied.trim()"
-              auto-fill-height
               @reset="onReset"
               :total="total"
               v-model:page="page"
@@ -199,25 +201,29 @@
                   </el-form-item>
                 </ListPageQueryBar>
               </template>
-              <el-table-column :label="t('filePipelineObservability.colIds')" width="102">
+              <el-table-column :label="t('filePipelineObservability.colIds')" width="136">
                 <template #default="{ row }">
-                  <div class="cell-stack">
-                    <span class="mono">#{{ row.id }}</span>
-                    <span v-if="row.pipelineInstanceId" class="cell-sub mono">
-                      P#{{ row.pipelineInstanceId }}
+                  <span class="cell-inline-pair mono">
+                    <span>#{{ row.id }}</span>
+                    <span v-if="row.pipelineInstanceId" class="cell-inline-pair__sub">
+                      · P#{{ row.pipelineInstanceId }}
                     </span>
-                  </div>
+                  </span>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('filePipelineObservability.colStepStage')" min-width="142">
+              <el-table-column :label="t('filePipelineObservability.colStepStage')" min-width="180">
                 <template #default="{ row }">
-                  <div class="cell-stack">
+                  <span class="cell-inline-pair">
                     <CopyableText v-if="row.stepCode" :text="row.stepCode" />
                     <span v-else>—</span>
-                    <span v-if="row.stageCode" class="cell-sub" :title="String(row.stageCode)">
-                      {{ row.stageCode }}
+                    <span
+                      v-if="row.stageCode"
+                      class="cell-inline-pair__sub"
+                      :title="String(row.stageCode)"
+                    >
+                      · {{ row.stageCode }}
                     </span>
-                  </div>
+                  </span>
                 </template>
               </el-table-column>
               <el-table-column
@@ -267,12 +273,16 @@
                   />
                 </template>
               </el-table-column>
-              <el-table-column :label="t('filePipelineObservability.colStepWindow')" width="168">
+              <el-table-column :label="t('filePipelineObservability.colStepWindow')" width="216">
                 <template #default="{ row }">
-                  <div v-if="row.startedAt || row.finishedAt" class="cell-range">
-                    <span><DatetimeText :value="row.startedAt" /></span>
-                    <span class="cell-range__sub"><DatetimeText :value="row.finishedAt" /></span>
-                  </div>
+                  <span v-if="row.startedAt || row.finishedAt" class="cell-inline-pair">
+                    <span class="cell-inline-pair__main"
+                      ><DatetimeText :value="row.startedAt"
+                    /></span>
+                    <span v-if="row.finishedAt" class="cell-inline-pair__sub"
+                      >~ <DatetimeText :value="row.finishedAt"
+                    /></span>
+                  </span>
                   <span v-else class="cell-empty">—</span>
                 </template>
               </el-table-column>

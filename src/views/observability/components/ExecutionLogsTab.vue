@@ -85,7 +85,7 @@
           <el-table-column
             prop="operationType"
             :label="t('observability.execColOperationType')"
-            min-width="164"
+            min-width="200"
           >
             <template #default="{ row }">
               {{ resolveEnumLabel('operationType', row.operationType) }}
@@ -94,7 +94,7 @@
           <el-table-column
             prop="operationResult"
             :label="t('observability.execColResult')"
-            width="98"
+            width="84"
             align="center"
           >
             <template #default="{ row }">
@@ -124,10 +124,10 @@
               {{ structuredSummary(row.detailSummary) }}
             </template>
           </el-table-column>
-          <DatetimeColumn prop="createdAt" :label="t('observability.execColTime')" width="164" />
+          <DatetimeColumn prop="createdAt" :label="t('observability.execColTime')" width="156" />
           <el-table-column
             :label="t('observability.execColActions')"
-            width="148"
+            width="192"
             align="center"
             fixed="right"
           >

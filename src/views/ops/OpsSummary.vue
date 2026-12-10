@@ -47,7 +47,8 @@
               :aria-expanded="onboardingDrawerOpen"
               @click="openOnboardingDrawer"
             >
-              <Rocket :size="15" aria-hidden="true" />
+              <span class="ops-onboarding-trigger__dot" aria-hidden="true" />
+              <span class="ops-onboarding-trigger__label">{{ t('opsSummary.tabOnboarding') }}</span>
               <span class="ops-onboarding-trigger__badge" aria-hidden="true">
                 {{ onboarding.remainingCount.value }}
               </span>
@@ -192,8 +193,12 @@
           <el-skeleton :rows="6" animated />
         </SectionCard>
 
-        <SectionCard v-else>
-          <EmptyState :description="t('opsSummary.errorDesc')" />
+        <SectionCard v-else-if="!tenant.tenantId">
+          <EmptyState :description="t('common.selectTenantFirst')" />
+        </SectionCard>
+
+        <SectionCard v-else-if="loadError">
+          <EmptyState variant="error" :description="t('opsSummary.errorDesc')" />
         </SectionCard>
       </div>
     </div>
@@ -218,7 +223,7 @@
             }"
             aria-hidden="true"
           >
-            <Rocket :size="15" />
+            <ListChecks :size="15" />
           </span>
           <span class="ops-onboarding-drawer__title">{{ t('opsSummary.tabOnboarding') }}</span>
           <span
@@ -257,7 +262,7 @@
 <script setup lang="ts">
   import { computed, defineAsyncComponent, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh, Rocket } from '@lucide/vue'
+  import { ListChecks, RefreshCw as Refresh } from '@lucide/vue'
   import { useRefreshAction } from '@/composables/useRefreshAction'
   import { useOnboardingChecklist } from '@/composables/useOnboardingChecklist'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -287,6 +292,7 @@
 
   const {
     loading,
+    loadError,
     summary,
     attentionBadge,
     opsTab,
@@ -531,36 +537,33 @@
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-warning) 24%, transparent);
   }
 
-  /* 快速开始收敛入口：紧凑图标按钮 + 未完成计数角标，全部完成后由 v-if 彻底隐藏 */
+  /* 接入清单轻量胶囊入口：中性卡片底 + 语义圆点 + 内嵌计数，全部就绪后由 v-if 自动隐藏 */
   .ops-onboarding-trigger {
-    position: relative;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: var(--control-height-md);
+    gap: 6px;
     height: var(--control-height-md);
-    padding: 0;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
+    padding: 0 9px 0 10px;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-button);
-    background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
-    color: var(--color-primary-text);
+    background: var(--color-bg-card);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
     transition:
       border-color var(--motion-duration-sm) var(--motion-ease-standard),
       background-color var(--motion-duration-sm) var(--motion-ease-standard),
-      box-shadow var(--motion-duration-sm) var(--motion-ease-standard),
-      transform var(--motion-duration-sm) var(--motion-ease-standard);
+      color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .ops-onboarding-trigger:hover,
   .ops-onboarding-trigger.is-active {
-    border-color: color-mix(in srgb, var(--color-primary) 54%, var(--color-border));
-    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card));
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 14%, transparent);
-  }
-
-  .ops-onboarding-trigger:active {
-    transform: scale(0.96);
+    border-color: var(--color-border-strong);
+    background: var(--color-bg-hover);
+    color: var(--color-text-primary);
   }
 
   .ops-onboarding-trigger:focus-visible {
@@ -568,43 +571,41 @@
     outline-offset: 2px;
   }
 
-  .ops-onboarding-trigger.is-blocked {
-    border-color: color-mix(in srgb, var(--color-warning) 36%, var(--color-border));
-    background: color-mix(in srgb, var(--color-warning) 9%, var(--color-bg-card));
-    color: var(--color-warning-text);
+  .ops-onboarding-trigger__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    flex-shrink: 0;
   }
 
-  .ops-onboarding-trigger.is-blocked:hover,
-  .ops-onboarding-trigger.is-blocked.is-active {
-    border-color: color-mix(in srgb, var(--color-warning) 62%, var(--color-border));
-    background: color-mix(in srgb, var(--color-warning) 16%, var(--color-bg-card));
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 16%, transparent);
+  .ops-onboarding-trigger.is-blocked .ops-onboarding-trigger__dot {
+    background: var(--color-warning);
+  }
+
+  .ops-onboarding-trigger__label {
+    font-weight: 500;
   }
 
   .ops-onboarding-trigger__badge {
-    position: absolute;
-    top: -5px;
-    right: -5px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
     border-radius: 999px;
-    border: 2px solid var(--color-bg-card);
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    font-size: 10px;
-    font-weight: 700;
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-primary-text);
+    font-size: 11px;
+    font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    pointer-events: none;
   }
 
   .ops-onboarding-trigger.is-blocked .ops-onboarding-trigger__badge {
-    background: var(--color-warning);
-    color: var(--color-on-warning);
+    background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+    color: var(--color-warning-text);
   }
 
   .ops-onboarding-drawer__hd {
