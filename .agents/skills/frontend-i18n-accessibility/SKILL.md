@@ -8,15 +8,17 @@ description: 修改或审查前端用户文案、国际化词条、表单提示�
 ## 国际化
 
 - 所有用户可见文本走 `t('namespace.key')`，不要在 `.vue` 或业务 `.ts` 中硬编码中文/英文。
-- zh-CN 和 en-US key 必须一一对齐；新增页面优先用页面级 namespace，公共动作和状态放 `common.*`。
-- 后端枚举、状态、错误码和配置说明要通过统一映射展示，不在多个页面重复写文案。
+- zh-CN 和 en-US key 必须一一对齐；新增页面优先用页面级 namespace，公共动作和状态放 `common.*`。中文文案避免混排裸技术标识或括号英译（如 `tenantId`、`策略(policies)`），筛选 placeholder 保持精炼以防窄输入框裁切；动态拼接动词与目标（如危险确认标题）须按语言处理英文词间空格。
+- 表单校验规则与后端枚举、状态、错误码文案必须动态响应当前 locale（共享规则的 `message` 用 getter 求值而非构造时静态缓存旧语言），不在多个页面重复写文案。
 
 ## 可访问性与交互
 
-- 表单字段要有 label、placeholder、帮助说明、必填/默认值/限制提示和可操作错误。
-- 图标按钮要提供可理解名称或 tooltip；不要只靠颜色表达状态。
-- 弹窗、抽屉、下拉、表格、分页和上传优先使用 Element Plus 组件，保持键盘焦点和 ARIA 行为。
-- 移动端独有交互遵守既有 iOS 风格边界，但业务逻辑尽量复用桌面 API、store 和 composable。
+- 表单字段要有 label、placeholder、帮助说明、必填/默认值/限制提示和可操作错误；长表单折叠的高阶分节使用 `v-show` 保留 DOM 挂载，避免校验遗漏；首字段与首个报错项自动聚焦须覆盖 Element Plus 2.7+ 的 `.el-select__wrapper[tabindex]:not(.is-disabled)` 与 `.el-select__input:not([disabled])`。
+- 图标按钮要提供可理解名称或 tooltip；不要只靠颜色表达状态。`<el-tooltip>` 包裹按钮时传 `:trigger-keys="[]"`，避免劫持按钮原生的 `Enter`/`Space` 键盘激活。
+- 可点击的交互触发器（行内编辑、快捷切换编码、画布操作徽章、按需预测触发器等）必须使用原生 `<button type="button">`，或补齐 `role="button"`、`tabindex="0"` 与 `Enter`/`Space` 键盘触发；禁止用无替代样式的 `outline: none` 抹除 `:focus-visible` 焦点环。
+- 悬停类子菜单与预览浮层（如侧栏三级浮层、触发器下次执行预览）不得仅支持 `hover`：须支持键盘 `focus` / `ArrowRight` 展开、`blur` / `Escape` 收起，并按角色补齐 `aria-haspopup="menu"`、`aria-expanded`、`role="menu"` / `role="menuitem"` 或 `role="region"`。
+- 弹窗、抽屉、下拉、表格、分页和上传优先使用 Element Plus 组件及共享封装，保持键盘焦点和 ARIA 行为；窄屏横向滚动表容器需带 `role="region" tabindex="0"` 以支持键盘滚动。
+- 移动端 `/m/*` 遵守 [移动端开发范式](../../../docs/engineering/mobile-ui-paradigm.md)：词条维护在 `src/locales/mobile.zh-CN.ts` / `mobile.en-US.ts`，枚举经 `useEnumLabel` 展示不裸露大写英文码；抽屉/节点弹层/`MActionSheet` 统一走 `useMobileDialogFocus` 管理焦点进入、Esc 与关闭归还；`useWalletStack` 折叠正文必须绑定 `:aria-hidden` 与 `:inert` 避免隐藏按钮截获焦点；3D 翻开动效遵循 `prefers-reduced-motion` 降级。
 
 ## 与UI专项的衔接
 

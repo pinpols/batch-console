@@ -7,7 +7,7 @@ description: 修改或审查 Vue/Pinia/TanStack Query、租户切换、分页、
 
 ## 数据来源
 
-- API 调用集中在 `src/api`，页面通过 API 封装、store 或 composable 使用，不在组件里散落请求细节。
+- API 调用集中在 `src/api`，页面通过 API 封装、store 或 composable 使用，不在组件里散落请求细节。聚合/看板适配层（如 `dashboardApi`）须以后端 OpenAPI 实际结构（如长表透视聚合）为准并补契约回归单测，避免宽表字段假设错配导致图表长期全零；图表主题跟随响应式主题 Hook，不在挂载时一次性读取 DOM `.dark`。
 - 依赖租户的视图使用 `useTenantReload(loadFn)`；TanStack Query 场景把 `tenant.tenantId` 放入 `queryKey`。
 - `src/stores` 保存跨页面状态，页面局部 UI 状态留在组件或 composable 中，避免把临时表单状态提升为全局状态。
 
@@ -16,6 +16,7 @@ description: 修改或审查 Vue/Pinia/TanStack Query、租户切换、分页、
 - 列表默认分页为 15，`pageSizes` 包含 `[15, 30, 50, 100]`。
 - 服务端分页、cursor、过滤条件、排序和导出条件要保持同源，不用前端聚合掩盖后端分页问题。
 - 轮询、SSE 和手动刷新要有停止条件、错误退避和租户切换清理，避免后台页面持续打接口。
+- `<KeepAlive>` 缓存页持有的瞬时浮层（抽屉、新手导览、遮罩）须在 `onDeactivated` 与路由切换时同步关闭清理；表单编辑切换目标对象时须重置折叠节等局部 UI 状态；按需预测等短 TTL 客户端缓存（如 Cron 下三次预览）须按完整输入键（表达式 + 时区）隔离，避免跨项串值。
 
 ## Pipeline 与实时进度
 
@@ -41,3 +42,9 @@ description: 修改或审查 Vue/Pinia/TanStack Query、租户切换、分页、
 
 - 处理行数或总量未知时不估算ETA，不能把null计数当成0；已有采样历史不改变这个边界。深链指定Pipeline必须走精确ID过滤并在标签切换时保留范围，不能靠模糊keyword关联历史实例。
 - Console中的步骤/尝试身份匹配与Orchestrator源缓存的任务认领/租约隔离是不同证据；后者需要检查实际过滤和真实Worker场景，不能以前者通过替代。
+
+## 移动端刷新、叠卡与推送状态
+
+- `/m/*` 页面数据刷新遵循 [移动端数据刷新策略](../../../docs/engineering/mobile-refresh-strategy.md)：统一使用 `useTenantReload`、外层 `MPullRefresh` 和 `refreshIntervals.ts` 的 `HOT(10s)` / `WARM(20s)` / `COLD(30s)` 档位；列表页按策略不自动轮询，运行中详情页使用 `useAutoRefresh` 并由 `computed` 终态守门。
+- 切换筛选、搜索、下拉刷新或切租户时保留旧列表避免骨架闪烁，并调用 `useWalletStack().collapseAll()` 重置叠卡展开态；断连后保留快照并提供手动刷新。
+- 移动端 Web Push（`useWebPush.ts`）按租户 + 账号记忆设备绑定，取消订阅仅解除当前租户绑定，不直接抹除设备级 `PushSubscription`。

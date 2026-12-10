@@ -90,6 +90,7 @@
 - [ ] 选择了 7 个一级域之一,理由是 **\_**
 - [ ] URL `/<一级域>/<...>` 与 `src/views/<一级域>/` 目录一致
 - [ ] `navigation.ts` 按明确的领域→导航 key 映射登记入口，没有凭空新增平行分组
+- [ ] 若为 Hub 页面的二级/三级子页签，已在 `src/constants/commandSubEntries.ts` 登记直达索引并配合 `useRouteTab` 同步 URL query，保证 `⌘K` 全局搜索与侧栏浮层同源且权限一致
 - [ ] `pageMeta.ts` 加了 title/description 中文兜底
 - [ ] `locales/zh-CN.ts` + `en-US.ts` 加了双语 `page.<pathKey>.title/description`
 - [ ] 路由 `meta.pathKey` 由 `applyPageMetaToRoutes` 自动派生(无需手填)
@@ -121,7 +122,7 @@ flowchart TB
 
 - **是否需要中间页**(group landing) — 由产品决定
 - **图标 / 排序** — `navigation.ts` 内部决定,不影响本约定
-- **mobile /m/ 路由** — 移动端独立做,参考 `src/layout-mobile/MobileTabBar.vue` 顶部注释(5 主 Tab + 5 应急深链)
+- **mobile /m/ 路由** — 移动端独立做,遵循 [移动端 UI、信息架构与交互开发范式](./mobile-ui-paradigm.md)（4 主 Tab 底部 Dock 与概览承接的二级入口，参考 `src/layout-mobile/MobileTabBar.vue`）
 
 ---
 

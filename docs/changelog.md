@@ -6,6 +6,18 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-10
+
+- **桌面与移动端 UI、交互、流体 Token 与审查 Skill 全链路补强（基于 PR #442–#443、#447–#452）**：
+  - `AGENTS.md`「样式与组件」并列接入桌面 [控制台交互约定](engineering/ui-interaction-conventions.md) 入口，与设计 Token 和移动端范式保持对等。
+  - [控制台交互约定](engineering/ui-interaction-conventions.md)新增「页面工作区、页头与多视口滚动」「三级导航直达与链路回跳」并扩充「字段与列宽」「浮层、抽屉与详情承载范式」「图表与数据空态」「JSON 与结构化内容」「操作前置条件」及共享入口：固化 `.workspace-card` 三段式与撑高链 `min-width: 0`（不覆写 `SplitDetailInspector`）、单行紧凑 `PageHeader` 与 `pageHeaderHubContext`、半屏顶栏保底与 `<= 1024px` 详情降列、`1280×720` 默认约 1020px 列预算/分页入屏/防双重纵滚与窄屏刻意横滚容器（`role="region" tabindex="0"` + `min-width`）、`:has(.row-actions)` 免裁切、`<KeepAlive>` 离页遮罩清理、`commandSubEntries.ts` 三级直达与键盘可访问侧栏浮层、`TraceReturnBar` 诊断回跳、`FormSection` `collapsible`/`v-show` 长表单渐进披露、批量多日录入/行内编辑/24h 重叠轨道/双视图/临期倒计时/悬停聚焦预测预览等范式选型、响应式图表主题与量级分轴/真实分母约束、`JsonPreview` 大整数 `safeParseJson`/深层展开/单框 click 弹层/`JsonTextareaInput` 拖放防穿透、Diff 节点+边完整性、EP 2.7+ `el-select` 聚焦、校验文案动态 getter、按钮 Tooltip `:trigger-keys="[]"` 及禁止 `show-overflow-tooltip` 与 `CopyableText` 叠用。
+  - [设计 Token 治理](engineering/design-tokens.md)补充双轴流体排版/间距/浮层/表距令牌（`clamp(..., min(vw, dvh), ...)`）与 2K/超宽屏 `--form-readable-max-w` 行宽上限、四级文字对比度与 `--surface-recessed`/`--syntax-*` 表面层次、单向 280ms View Transition 动效、圆角 `::before` 强调条、表格 `td` 悬停不透明固定列底色、`color-mix` 派生软色令牌、深色 `.pill-tabs > .el-tabs__header` 直接子级作用域约束与 `:focus-visible` 焦点环完整性。
+  - [页面命名与导航归属约定](engineering/page-naming-convention.md)的 PR 自检清单补入 Hub 子页签登记 `commandSubEntries.ts` 与 `useRouteTab` 同步项，并修正移动端 4 主 Tab 口径漂移；[UI/UX 审计索引](audits/ui-ux/README.md)补登 `form-table-paradigm-review-2026-12-07.md`。
+  - 全面补强 [UI 审查 Skill](../.agents/skills/frontend-ui-ia-review/SKILL.md)（补齐桌面命名/时间契约/枚举元数据/浏览器支持/AI 与维护降级路由、移动端范式与刷新策略入口，以及桌面/移动新建与改造落地顺序）、[UI 常见问题检查表](../.agents/skills/frontend-ui-ia-review/references/common-ui-checks.md)（新增 `UI-19` 移动端 `/m/*` 范式与 Apple Wallet 叠放检查）、[i18n 与可访问性 Skill](../.agents/skills/frontend-i18n-accessibility/SKILL.md)（补齐移动端 `mobile.*` 词条、`useEnumLabel`、`useMobileDialogFocus`、`inert`/`aria-hidden` 与减动效）、[状态与数据流 Skill](../.agents/skills/frontend-state-data-flow/SKILL.md)（补齐看板长表契约与响应式图表主题、移动端 `HOT/WARM/COLD` 刷新、`MPullRefresh`、`collapseAll()` 与按租户 Web Push 解绑）及[测试与 CI Skill](../.agents/skills/frontend-testing-ci/SKILL.md)（补齐异步子模块单测卸载竞态、笔记本至 2K 多视口证据边界与移动端定向单测/无障碍 E2E 入口）。
+  - **防腐化 UI 门禁与无后端不变量巡检 Harness 落地**：
+    - 新增静态门禁 `npm run check:css-tokens` / `test:css-tokens`（全量校验未定义项目 Token、深色 `.pill-tabs` 后代泄漏与 `--el-fill-color-light` 表面塌陷；增量拦截新增裸 `#hex` 与无替代焦点环 `outline: none`）与 `npm run check:ui-antipatterns` / `test:ui-antipatterns`（全量拦截 `show-overflow-tooltip` + `CopyableText` 叠用、业务裸 `<el-pagination>`、移动端原生 `<select>` / 桌面 DAG 嵌入 / 叠卡缺失 `:inert` 与 `:aria-hidden`；增量拦截 `<el-tooltip>` 按钮漏 `:trigger-keys` 与业务视图原生 `JSON.parse`），均已接入 `scripts/local/preflight-changed.mjs` 与 `scripts/verify-governance.sh`。
+    - 新增无后端多视口 DOM 几何、主题与无障碍巡检 Harness（`playwright.ui-harness.config.cjs`、`e2e/support/ui-harness-mocks.ts`、`e2e/ui-invariant-harness.spec.ts`，入口 `npm run check:ui-harness` / `check:ui-harness:full`，支持 `UI_HARNESS_ROUTES` 增量过滤并输出 `playwright-report/ui-invariant-summary.json`），同步更新 `docs/engineering/script-skill-routing.md`、`docs/engineering/convention-drift-review.md`、`docs/runbook/ci.md` 与 UI/工程/测试 Skill 的执行入口。
+
 ### 2026-12-06
 
 - **移动端开发范式**：新增长期规范 [移动端 UI、信息架构与交互开发范式](engineering/mobile-ui-paradigm.md)，并在 `AGENTS.md`、`docs/README.md`、`docs/engineering/README.md` 登记权威入口；沉淀 4-Tab 壳层与徽章语义、卡片密度与底部紧凑胶囊操作栏、Apple Wallet 方案 A 物理叠放抽文件（`useWalletStack` + 3D 翻开过渡）、顶栏折叠搜索/磨砂通知/Web Push 绑定、JSON 折叠预览及移动端无障碍自查清单。

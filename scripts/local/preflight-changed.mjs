@@ -140,6 +140,11 @@ const architectureChanged = hasAny(files, [
   (f) => /^src\/.+\.(vue|ts|tsx)$/.test(f),
   (f) => /^scripts\/check-architecture\.mjs$/.test(f),
 ])
+const uiGuardChanged = hasAny(files, [
+  (f) => /^src\/.+\.(vue|css)$/.test(f),
+  (f) => /^scripts\/(?:check-(?:css-tokens|ui-antipatterns)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(f),
+  (f) => /^scripts\/tests\/(?:css-tokens|ui-antipatterns)\.test\.mjs$/.test(f),
+])
 const testFixtureSourceChanged = hasAny(files, [
   (f) => /^src\/.+\.(vue|ts|tsx)$/.test(f),
   (f) => /^e2e\/.+\.(spec\.ts|cjs|mjs|json)$/.test(f),
@@ -216,6 +221,11 @@ if (apiChanged) {
 if (architectureChanged) {
   runNpm('FE_ARCHITECTURE', 'quality', '架构边界', 'check:architecture')
   runNpm('FE_MAINTAINABILITY', 'quality', '可维护性限制', 'check:maintainability')
+}
+
+if (uiGuardChanged) {
+  runNpm('FE_CSS_TOKENS', 'quality', 'CSS 设计 Token 与深色作用域', 'check:css-tokens')
+  runNpm('FE_UI_ANTIPATTERNS', 'quality', '桌面与移动 UI 交互反模式', 'check:ui-antipatterns')
 }
 
 if (testFixtureSourceChanged) {

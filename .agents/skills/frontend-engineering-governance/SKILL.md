@@ -23,7 +23,7 @@ description: 修改或审查前端架构、完整代码规约与可维护性、�
 
 | 改动 | 必查项 |
 |---|---|
-| `src/**` | `check:comments`、`check:architecture`、`check:maintainability` |
+| `src/**` | `check:comments`、`check:architecture`、`check:maintainability`、`check:css-tokens`、`check:ui-antipatterns` |
 | `.env*`、Docker、Compose、workflow | `check:env` |
 | `.github/workflows/**` | `check:workflows`，可用时再跑 `actionlint` |
 | `package.json`、`package-lock.json` | `check:version`、`compliance:check` |
