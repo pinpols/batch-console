@@ -3,7 +3,12 @@
     <div class="atomic-runtime__head">
       <div class="atomic-runtime__title-group">
         <h3 class="atomic-runtime__title">{{ t('atomicRuntime.title') }}</h3>
-        <el-tooltip :content="t('atomicRuntime.scope')" placement="right" :show-after="120">
+        <el-tooltip
+          :content="t('atomicRuntime.scope')"
+          placement="right"
+          :show-after="120"
+          :trigger-keys="[]"
+        >
           <button
             type="button"
             class="atomic-runtime__info-btn"
@@ -25,7 +30,7 @@
         <span v-if="readAt" class="atomic-runtime__meta-time">
           {{ t('atomicRuntime.readAt') }} <DatetimeText :value="readAt" />
         </span>
-        <el-tooltip :content="t('common.refresh')" placement="top">
+        <el-tooltip :content="t('common.refresh')" placement="top" :trigger-keys="[]">
           <el-button
             size="small"
             class="query-icon-btn"
@@ -229,11 +234,14 @@
       background-color 0.15s ease;
   }
 
-  .atomic-runtime__info-btn:hover,
-  .atomic-runtime__info-btn:focus-visible {
+  .atomic-runtime__info-btn:hover {
     color: var(--color-primary);
     background: var(--color-primary-soft);
+  }
+
+  .atomic-runtime__info-btn:focus-visible {
     outline: none;
+    box-shadow: 0 0 0 2px var(--button-focus-ring);
   }
 
   .atomic-runtime__head-right {

@@ -93,7 +93,7 @@
     line-height: 22px;
     text-align: left;
     cursor: pointer;
-    outline: none;
+    outline: none; /* focus-ring-override: 下一条 .timezone-entry__hit:focus-visible 提供替代焦点环 */
   }
 
   .timezone-entry__hit:focus-visible {

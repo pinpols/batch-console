@@ -428,11 +428,14 @@
       background-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  .trigger-paused-hint-trigger:hover,
-  .trigger-paused-hint-trigger:focus-visible {
+  .trigger-paused-hint-trigger:hover {
     color: var(--color-text-secondary);
     background: var(--color-bg-hover);
+  }
+
+  .trigger-paused-hint-trigger:focus-visible {
     outline: none;
+    box-shadow: 0 0 0 2px var(--button-focus-ring);
   }
 
   .trigger-tenant-bar {

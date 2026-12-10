@@ -10,6 +10,7 @@
             :content="t('atomicTaskTypeCenter.introBody')"
             placement="right"
             :show-after="120"
+            :trigger-keys="[]"
           >
             <button
               type="button"
@@ -20,7 +21,7 @@
             </button>
           </el-tooltip>
         </div>
-        <el-tooltip :content="t('common.refresh')" placement="top">
+        <el-tooltip :content="t('common.refresh')" placement="top" :trigger-keys="[]">
           <el-button
             size="small"
             class="query-icon-btn"
@@ -721,11 +722,14 @@
       background-color 0.15s ease;
   }
 
-  .atc__info-btn:hover,
-  .atc__info-btn:focus-visible {
+  .atc__info-btn:hover {
     color: var(--color-primary);
     background: var(--color-primary-soft);
+  }
+
+  .atc__info-btn:focus-visible {
     outline: none;
+    box-shadow: 0 0 0 2px var(--button-focus-ring);
   }
 
   .atc__error {

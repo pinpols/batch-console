@@ -9,12 +9,20 @@ description: 审查或优化控制台UI、交互、美观与视觉一致性、�
 
 批量调度控制台以任务清楚、信息可扫描、操作可追踪为目标。桌面承载主要操作，移动端保留轻量查看/应急场景；根据现有产品定位评估层级、密度、留白与视觉一致性。
 
-- 设计与交互以 [design token](../../../docs/engineering/design-tokens.md)、[交互约定](../../../docs/engineering/ui-interaction-conventions.md)、现有 Element Plus/共享组件及页面任务为准。运行时 token 来源是 `src/styles/tokens-handoff.css`，`design/` 历史交付稿不自动成为当前规范。
-- 完整常见问题及反例见[UI与交互检查表](references/common-ui-checks.md)。按页面和改动选择适用项；全站任务先固定页面/流程分母，不能用少量截图宣称全站完成。
-- 本技能维护UI/交互/视觉的具体检查；代码级Bug或跨领域审查使用 `frontend-quality-review`，纯代码规约/门禁使用 `frontend-engineering-governance`，文案/语义可访问性使用 `frontend-i18n-accessibility`，异步与契约按需进入各专项。共享证据，不重复跑同一页面。
+- 桌面端设计与交互以 [design token](../../../docs/engineering/design-tokens.md)、[交互约定](../../../docs/engineering/ui-interaction-conventions.md)、[页面命名与导航归属](../../../docs/engineering/page-naming-convention.md)、[日期时间契约](../../../docs/engineering/datetime-contract.md)、[枚举元数据覆盖](../../../docs/engineering/meta-enum-coverage.md)、[浏览器支持策略](../../../docs/engineering/browser-support.md)、现有 Element Plus/共享组件及页面任务为准。运行时 token 来源是 `src/styles/tokens-handoff.css`，`design/` 历史交付稿不自动成为当前规范。
+- 移动端 `/m/*` 设计与交互以 [移动端开发范式](../../../docs/engineering/mobile-ui-paradigm.md)、[移动端数据刷新策略](../../../docs/engineering/mobile-refresh-strategy.md) 及 `src/layout-mobile/styles/mobile-tokens.css`、`mobile-common.css` 为准；禁止在 `/m/*` 中直接套壳桌面重型 DAG 画布或宽表。
+- 涉及专项界面时按需读取对应权威文档：AI 助手界面读 [AI 助手前端设计](../../../docs/engineering/ai-assistant-frontend.md)、[AI 流式交互](../../../docs/engineering/ai-chat-streaming.md) 与 [AI 图片对话](../../../docs/engineering/ai-image-conversation.md)；维护模式与写冻结态读 [Console 维护与降级](../../../docs/engineering/maintenance-degradation.md)。
+- 完整常见问题及反例见[UI与交互检查表](references/common-ui-checks.md)（含桌面 `UI-01`–`UI-18` 与移动端 `UI-19`）。按页面和改动选择适用项；全站任务先固定页面/流程分母，不能用少量截图宣称全站完成。
+- 本技能维护UI/交互/视觉的具体检查与落地口径；代码级Bug或跨领域审查使用 `frontend-quality-review`，纯代码规约/门禁使用 `frontend-engineering-governance`，文案/语义可访问性使用 `frontend-i18n-accessibility`，异步与契约按需进入各专项。共享证据，不重复跑同一页面。
+
+## 新建与改造页面落地顺序
+
+- **桌面端页面**：先按 `page-naming-convention.md` 选一级域、路由与 `commandSubEntries.ts` 三级直达 → 选标准承载壳（`.workspace-card` 三段式、`FormDrawer`、`FormDialog`、`WorkspaceDialog`、`DetailDrawer`、`SplitDetailInspector`）→ 复用共享控件与范式（`PageHeader`、`ListPageQueryBar`、`ProTable`、`TablePagerBar`、`RowActions`、`FormSection`、`DatetimeColumn`、`JsonPreview`、`useChartTheme`）→ 按 `design-tokens.md` 核对双轴流体令牌、明暗对比度、键盘焦点环及笔记本/大屏/窄屏滚动边界。
+- **移动端 `/m/*` 页面**：遵循 `mobile-ui-paradigm.md` 4-Tab 底部 Dock（不增第 5 主 Tab）→ 复用沉浸式顶栏、`useRegisterMobileTopSearch`、`MPickerSheet`、4 层卡片与右对齐紧凑胶囊 → 含安静态健康记录的列表接入 `useWalletStack` 3D 物理叠放与 `inert`/`aria-hidden` → 接入 `MPullRefresh`、`useMobileDialogFocus`、`useTenantReload` 与 `mobile.zh-CN/en-US.ts`。
 
 ## 审查步骤
 
+0. **先跑机器防腐化 Harness（替代逐页盲翻）**：动手看页面前优先运行 `npm run check:css-tokens`、`npm run check:ui-antipatterns` 与无后端几何/主题/无障碍巡检 `npm run check:ui-harness`（改动单页可用 `UI_HARNESS_ROUTES=/path1,/path2`，全站回归用 `npm run check:ui-harness:full`），直接读取 `playwright-report/ui-invariant-summary.json` 定位溢出、碰撞、表头折行、暗黑泄漏、空胶囊、移动叠卡与 axe 问题，把人工与 AI 精力集中在信息架构、交互心智与真实后端业务闭环上。
 1. 明确页面任务、用户角色、租户/对象、路由与深链、关键操作及运行版本；从路由/导航、布局、共享组件追到实际页面。保留现有数据和编辑状态，造数/删除/发送等动作依用户授权。
 2. 使用检查表核对正常、加载、空、错、权限、提交中和部分结果等实际适用状态；选择影响最大的主题、语言、密度和视口组合，不机械执行所有组合。
 3. 视觉和交互结论优先来自实际页面：保留必要截图/局部图、DOM及computed style、键盘/操作步骤，记录 viewport、缩放、主题、Locale、角色、数据来源和服务/构建身份。仅源码/静态资料评审时标明“待浏览器复核”。
