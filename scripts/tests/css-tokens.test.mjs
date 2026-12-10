@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { collectDeclaredCssVars, inspectCssTokensInFile } from '../lib/css-tokens-guard.mjs'
+
+const baseGlobalVars = new Set(['--color-primary', '--color-bg-card', '--space-sm'])
+
+test('拦截未定义且无回退的项目 CSS Token，放行已声明或带回退值的 Token', () => {
+  const blocked = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.vue',
+    text: `<template><div /></template>\n<style scoped>\n.demo { color: var(--color-nonexistent); }\n</style>`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(blocked.length, 1)
+  assert.equal(blocked[0].rule, 'undefined-project-token')
+
+  const allowed = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.vue',
+    text: `<template><div /></template>\n<style scoped>\n.demo { --color-local: #fff; color: var(--color-primary); background: var(--color-local); border-color: var(--color-future, #ccc); }\n</style>`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(allowed.length, 0)
+})
+
+test('拦截深色 .pill-tabs 后代选择器泄漏，放行直接子级限定', () => {
+  const blocked = inspectCssTokensInFile({
+    file: 'src/styles/app.css',
+    text: `html.dark .pill-tabs .el-tabs__nav-wrap { background: var(--color-bg-card); }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(blocked.some((f) => f.rule === 'dark-pill-tabs-descendant'), true)
+
+  const allowed = inspectCssTokensInFile({
+    file: 'src/styles/app.css',
+    text: `html.dark .pill-tabs > .el-tabs__header > .el-tabs__nav-wrap { background: var(--color-bg-card); }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(allowed.length, 0)
+})
+
+test('拦截 --el-fill-color-light 塌陷为卡片纯白，放行带层次混合值', () => {
+  const blocked = inspectCssTokensInFile({
+    file: 'src/styles/element-override.css',
+    text: `:root { --el-fill-color-light: var(--color-bg-card); }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(blocked.some((f) => f.rule === 'fill-light-card-collapse'), true)
+
+  const allowed = inspectCssTokensInFile({
+    file: 'src/styles/element-override.css',
+    text: `:root { --el-fill-color-light: color-mix(in srgb, var(--color-bg-card) 80%, transparent); }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(allowed.length, 0)
+})
+
+test('增量拦截业务样式新增裸 #hex，放行 Token 文件与显式豁免注释', () => {
+  const blocked = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.vue',
+    text: `<template><div /></template>\n<style scoped>\n.demo { color: #1677ff; }\n</style>`,
+    globalDeclaredVars: baseGlobalVars,
+    changedLineRanges: [[3, 3]],
+  })
+  assert.equal(blocked.some((f) => f.rule === 'raw-hex-color'), true)
+
+  const exempt = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.vue',
+    text: `<template><div /></template>\n<style scoped>\n/* hex-exempt: 品牌导图固定印刷色 */\n.demo { color: #1677ff; }\n</style>`,
+    globalDeclaredVars: baseGlobalVars,
+    changedLineRanges: [[4, 4]],
+  })
+  assert.equal(exempt.length, 0)
+
+  const tokenFile = inspectCssTokensInFile({
+    file: 'src/styles/tokens-handoff.css',
+    text: `:root { --color-primary: #1f4fd1; }`,
+    globalDeclaredVars: baseGlobalVars,
+    changedLineRanges: [[1, 1]],
+  })
+  assert.equal(tokenFile.length, 0)
+})
+
+test('增量拦截无替代焦点环的 outline: none，放行同块提供 box-shadow 或显式豁免', () => {
+  const blocked = inspectCssTokensInFile({
+    file: 'src/layout/components/Demo.css',
+    text: `.btn:focus-visible {\n  outline: none;\n}`,
+    globalDeclaredVars: baseGlobalVars,
+    changedLineRanges: [[2, 2]],
+  })
+  assert.equal(blocked.some((f) => f.rule === 'outline-none-without-ring'), true)
+
+  const allowedWithShadow = inspectCssTokensInFile({
+    file: 'src/layout/components/Demo.css',
+    text: `.btn:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 2px var(--color-primary);\n}`,
+    globalDeclaredVars: baseGlobalVars,
+    changedLineRanges: [[2, 3]],
+  })
+  assert.equal(allowedWithShadow.length, 0)
+})
+
+test('collectDeclaredCssVars 同时识别 CSS 声明与 JS setProperty', () => {
+  const vars = collectDeclaredCssVars(`
+    :root { --color-primary: #1f4fd1; }
+    el.style.setProperty('--layout-main-gutter', '16px')
+  `)
+  assert.equal(vars.has('--color-primary'), true)
+  assert.equal(vars.has('--layout-main-gutter'), true)
+})

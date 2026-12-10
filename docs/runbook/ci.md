@@ -41,7 +41,7 @@ flowchart LR
 `check:docs`、`check:go-live-readiness`、`check:changelog` 三项文档治理，这些脚本只依赖
 Node 内置模块，因此跳过 `npm ci` 和构建。非 PR 事件或任何未识别路径回退完整门禁。
 
-静态阶段还包括 architecture、env、maintainability、workflow、shell、docs 和 SBOM 治理；对应入口为 `check:version`、`lint:check`、`gen:api:check`、`typecheck`、`check:i18n`。后续阶段使用 `test:unit -- --coverage`、`build:fast`、`size` 和 `npm audit --omit=dev --audit-level=high`。
+静态阶段还包括 architecture、env、maintainability、CSS Token（`check:css-tokens`）、UI 反模式（`check:ui-antipatterns`）、workflow、shell、docs 和 SBOM 治理；对应入口为 `check:version`、`lint:check`、`gen:api:check`、`typecheck`、`check:i18n`。本地及按需回归可运行无后端多视口 DOM 几何与 axe 巡检 `npm run check:ui-harness`（全站路由用 `npm run check:ui-harness:full`）。后续阶段使用 `test:unit -- --coverage`、`build:fast`、`size` 和 `npm audit --omit=dev --audit-level=high`。
 
 类型检查覆盖 TS/Vue 应用源码及 Vite 配置。
 

@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { inspectUiAntipatternsInFile } from '../lib/ui-antipatterns-guard.mjs'
+
+test('拦截静态 show-overflow-tooltip 列内嵌 CopyableText，放行动态互斥与自闭合前序列', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/ops/Demo.vue',
+    text: `<template>
+  <el-table-column prop="code" show-overflow-tooltip>
+    <template #default="{ row }"><CopyableText :text="row.code" /></template>
+  </el-table-column>
+</template>`,
+  })
+  assert.equal(blocked.length, 1)
+  assert.equal(blocked[0].rule, 'copyable-inside-overflow-tooltip')
+
+  const allowedSelfClosingAndDynamic = inspectUiAntipatternsInFile({
+    file: 'src/views/ops/Demo.vue',
+    text: `<template>
+  <el-table-column prop="name" show-overflow-tooltip />
+  <el-table-column prop="code">
+    <template #default="{ row }"><CopyableText :text="row.code" /></template>
+  </el-table-column>
+  <el-table-column :show-overflow-tooltip="!col.inspect">
+    <template #default="{ row }"><CopyableText v-if="col.inspect" :text="row.id" /></template>
+  </el-table-column>
+</template>`,
+  })
+  assert.equal(allowedSelfClosingAndDynamic.length, 0)
+})
+
+test('拦截业务视图裸 el-pagination，放行共享 TablePagerBar 与公共组件目录', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/system/DemoList.vue',
+    text: `<template><el-pagination :total="10" /></template>`,
+  })
+  assert.equal(blocked.some((f) => f.rule === 'bare-el-pagination'), true)
+
+  const allowedCommon = inspectUiAntipatternsInFile({
+    file: 'src/components/table/TablePagerBar.vue',
+    text: `<template><el-pagination :total="10" /></template>`,
+  })
+  assert.equal(allowedCommon.length, 0)
+})
+
+test('拦截移动端原生 select、桌面 DAG 嵌入与缺失 inert 的叠卡折叠体，放行合规实现', () => {
+  const blockedSelect = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MJobs.vue',
+    text: `<template><select><option>A</option></select></template>`,
+  })
+  assert.equal(blockedSelect.some((f) => f.rule === 'mobile-native-select'), true)
+
+  const blockedDag = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MWorkflow.vue',
+    text: `<script setup>\nimport DagCanvas from '@/views/workflow/designer/canvas/DagCanvas.vue'\n</script>`,
+  })
+  assert.equal(blockedDag.some((f) => f.rule === 'mobile-desktop-dag-embed'), true)
+
+  const blockedWallet = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MJobs.vue',
+    text: `<template><div class="m-wallet-card__collapse"><div /></div></template>`,
+  })
+  assert.equal(blockedWallet.some((f) => f.rule === 'mobile-wallet-missing-inert'), true)
+
+  const allowedWallet = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MJobs.vue',
+    text: `<template><div class="m-wallet-card__collapse" :aria-hidden="!open" :inert="!open"><div class="m-wallet-card__collapse-inner" /></div></template>`,
+  })
+  assert.equal(allowedWallet.length, 0)
+})
+
+test('增量拦截 el-tooltip 包裹按钮漏 trigger-keys，放行已配置 :trigger-keys="[]"', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/ops/Demo.vue',
+    text: `<template>\n  <el-tooltip content="刷新">\n    <el-button>刷新</el-button>\n  </el-tooltip>\n</template>`,
+    changedLineRanges: [[2, 4]],
+  })
+  assert.equal(blocked.some((f) => f.rule === 'tooltip-button-missing-trigger-keys'), true)
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views/ops/Demo.vue',
+    text: `<template>\n  <el-tooltip content="刷新" :trigger-keys="[]">\n    <el-button>刷新</el-button>\n  </el-tooltip>\n</template>`,
+    changedLineRanges: [[2, 4]],
+  })
+  assert.equal(allowed.length, 0)
+})
+
+test('增量拦截业务视图新增原生 JSON.parse，放行显式豁免注释', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/system/Demo.vue',
+    text: `<template><div /></template>\n<script setup lang="ts">\nconst obj = JSON.parse(raw)\n</script>`,
+    changedLineRanges: [[3, 3]],
+  })
+  assert.equal(blocked.some((f) => f.rule === 'raw-json-parse-in-view'), true)
+
+  const exempt = inspectUiAntipatternsInFile({
+    file: 'src/views/system/Demo.vue',
+    text: `<template><div /></template>\n<script setup lang="ts">\n/* json-parse-safe: 仅解析本地布局布尔配置，不含长整型 ID */\nconst obj = JSON.parse(raw)\n</script>`,
+    changedLineRanges: [[4, 4]],
+  })
+  assert.equal(exempt.length, 0)
+})
