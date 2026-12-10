@@ -113,7 +113,12 @@ function pending<T>() {
   return { promise, resolve }
 }
 function render() {
-  return shallowMount(ConfigReleaseList, { global: { stubs, directives: { loading: () => {} } } })
+  return shallowMount(ConfigReleaseList, {
+    global: {
+      stubs: { ...stubs, ConfigReleaseStackItem: false },
+      directives: { loading: () => {} },
+    },
+  })
 }
 async function click(wrapper: ReturnType<typeof render>, key: string) {
   const button = wrapper.findAll('button').find((element) => element.text() === key)

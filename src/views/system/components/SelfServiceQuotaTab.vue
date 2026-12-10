@@ -19,7 +19,11 @@
         </el-button>
       </div>
       <JsonPreview v-if="hasQuotaData" :data="quota" />
-      <EmptyState v-else :description="t('selfServiceQuotaTab.emptyQuota')" :image-size="72" />
+      <EmptyState
+        v-else-if="!loadingQuota"
+        :description="t('selfServiceQuotaTab.emptyQuota')"
+        :image-size="72"
+      />
     </div>
 
     <div class="data-panel quota-data-panel" v-loading="loadingUsage">
@@ -41,7 +45,11 @@
         </el-button>
       </div>
       <JsonPreview v-if="hasUsageData" :data="usage" />
-      <EmptyState v-else :description="t('selfServiceQuotaTab.emptyUsage')" :image-size="72" />
+      <EmptyState
+        v-else-if="!loadingUsage"
+        :description="t('selfServiceQuotaTab.emptyUsage')"
+        :image-size="72"
+      />
     </div>
 
     <!-- admin / operator 角色才看得到「去配额策略」入口,tenant 用户看不到避免误导 -->
@@ -86,8 +94,8 @@
     void router.push({ path: '/governance/quota' })
   }
 
-  const loadingQuota = ref(false)
-  const loadingUsage = ref(false)
+  const loadingQuota = ref(Boolean(tenant.tenantId))
+  const loadingUsage = ref(Boolean(tenant.tenantId))
   const quota = ref<unknown>(null)
   const usage = ref<unknown>(null)
   const quotaLoadedAt = ref('')
@@ -160,13 +168,13 @@
 
   watch(
     () => tenant.tenantId,
-    () => {
+    (tenantId) => {
       quota.value = null
       usage.value = null
       quotaLoadedAt.value = ''
       usageLoadedAt.value = ''
-      loadingQuota.value = false
-      loadingUsage.value = false
+      loadingQuota.value = Boolean(tenantId)
+      loadingUsage.value = Boolean(tenantId)
     },
     { flush: 'sync' },
   )

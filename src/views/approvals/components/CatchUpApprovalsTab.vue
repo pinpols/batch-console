@@ -69,8 +69,19 @@
         min-width="140"
       >
         <template #default="{ row }">
+          <router-link
+            v-if="row.workflowCode && canOpenPath('/monitor/workflow-runs')"
+            class="cell-link cu-mono"
+            :to="{
+              path: '/monitor/workflow-runs',
+              query: { workflowCode: row.workflowCode, fromPath: '/approvals' },
+            }"
+            @click.stop
+          >
+            {{ row.workflowCode }}
+          </router-link>
           <CopyableText
-            v-if="row.workflowCode"
+            v-else-if="row.workflowCode"
             class="cu-mono"
             :text="row.workflowCode"
             @click.stop
@@ -80,7 +91,18 @@
       </el-table-column>
       <el-table-column prop="bizDate" :label="t('approvals.catchUpColBizDate')" width="120">
         <template #default="{ row }">
-          <span class="cu-mono">{{ row.bizDate }}</span>
+          <router-link
+            v-if="row.bizDate && canOpenPath('/scheduler/batch-days')"
+            class="cell-link cu-mono"
+            :to="{
+              path: `/scheduler/batch-days/${row.bizDate}`,
+              query: { fromPath: '/approvals' },
+            }"
+            @click.stop
+          >
+            {{ row.bizDate }}
+          </router-link>
+          <span v-else class="cu-mono">{{ row.bizDate }}</span>
         </template>
       </el-table-column>
       <el-table-column
@@ -177,6 +199,9 @@
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import { fmtDatetime } from '@/utils/datetime'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
+
+  const { canOpenPath } = useRouteAccess()
 
   const tenant = useTenantStore()
   const listScope = useTenantRequestScope()

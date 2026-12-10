@@ -184,6 +184,7 @@
   import {
     computed,
     nextTick,
+    onActivated,
     onBeforeUnmount,
     onMounted,
     provide,
@@ -465,11 +466,17 @@
       fillMaxHeight.value = undefined
       return
     }
-    const tableEl = rootRef.value?.querySelector('.pro-table__table') as HTMLElement | null
-    if (!tableEl) return
-    const top = tableEl.getBoundingClientRect().top
+    // 首屏骨架期间表体尚未挂载，先借 .table-skeleton 的顶边预算出准确高度，避免表格初挂时先无上限撑开再缩回闪烁
+    const anchorEl = rootRef.value?.querySelector(
+      '.pro-table__table, .table-skeleton',
+    ) as HTMLElement | null
+    if (!anchorEl) return
+    const rect = anchorEl.getBoundingClientRect()
+    // KeepAlive 离页或非活动 Tab 隐藏时宽高为 0，不能用 top=0 污染 fillMaxHeight 导致切回时跳闪
+    if (rect.width === 0 && rect.height === 0) return
+    const top = rect.top
     const pagerEl = rootRef.value?.querySelector('.pro-table__pager') as HTMLElement | null
-    const pagerH = pagerEl ? pagerEl.getBoundingClientRect().height + 8 : 0
+    const pagerH = pagerEl ? pagerEl.getBoundingClientRect().height + 8 : props.showPager ? 44 : 0
     const bottomGap = 16
     const avail = Math.round(window.innerHeight - top - pagerH - bottomGap)
     // 低于阈值不强撑(太矮的表格反而难看);高于才启用内部滚动
@@ -486,6 +493,7 @@
     }
     window.addEventListener('resize', recomputeFillHeight)
   })
+  onActivated(scheduleRecompute)
   onBeforeUnmount(() => {
     ro?.disconnect()
     window.removeEventListener('resize', recomputeFillHeight)

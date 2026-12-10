@@ -185,7 +185,7 @@
     text-shadow: 0 1px 0 rgb(255 255 255 / 72%);
   }
 
-  :global(html.dark) .m-daily__heading h2 {
+  html.dark .m-daily__heading h2 {
     color: color-mix(in srgb, var(--ios-label-primary, var(--color-text-primary)) 96%, #ffffff 4%);
     text-shadow: 0 1px 2px rgb(0 0 0 / 42%);
   }

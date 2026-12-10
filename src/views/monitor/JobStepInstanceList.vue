@@ -50,7 +50,7 @@
               show-icon
             />
           </template>
-          <el-table-column prop="jobInstanceId" :label="t('monitor.stepColInstanceId')" width="100">
+          <el-table-column prop="jobInstanceId" :label="t('monitor.stepColInstanceId')" width="92">
             <template #default="{ row }">
               <CopyableText :text="String(row.jobInstanceId)" :copyable="false">
                 <router-link class="cell-link" :to="`/monitor/job-instances/${row.jobInstanceId}`">
@@ -59,16 +59,20 @@
               </CopyableText>
             </template>
           </el-table-column>
-          <el-table-column :label="t('monitor.stepColStep')" min-width="200">
+          <el-table-column :label="t('monitor.stepColStep')" min-width="148">
             <template #default="{ row }">
-              <div class="cell-stack">
-                <CopyableText v-if="row.stepCode" class="cell-main" :text="String(row.stepCode)" />
-                <span v-else class="cell-main">{{ row.stepCode }}</span>
-                <span v-if="row.stepType" class="cell-sub">{{ row.stepType }}</span>
-              </div>
+              <span class="cell-inline-pair">
+                <CopyableText
+                  v-if="row.stepCode"
+                  class="cell-inline-pair__main"
+                  :text="String(row.stepCode)"
+                />
+                <span v-else class="cell-inline-pair__main">{{ row.stepCode }}</span>
+                <span v-if="row.stepType" class="cell-inline-pair__sub">· {{ row.stepType }}</span>
+              </span>
             </template>
           </el-table-column>
-          <el-table-column prop="stepStatus" :label="t('monitor.stepColStatus')" width="120">
+          <el-table-column prop="stepStatus" :label="t('monitor.stepColStatus')" width="96">
             <template #default="{ row }">
               <StatusTag :value="String(row.stepStatus ?? '')" category="partition" />
             </template>
@@ -76,21 +80,23 @@
           <el-table-column
             prop="retryCount"
             :label="t('monitor.stepColRetry')"
-            width="76"
+            width="64"
             align="right"
           />
           <el-table-column
             :label="`${t('monitor.stepColStarted')} / ${t('monitor.stepColFinished')}`"
-            width="172"
+            width="236"
           >
             <template #default="{ row }">
-              <div class="cell-stack">
-                <DatetimeText :value="row.startedAt" />
-                <DatetimeText v-if="row.finishedAt" class="cell-sub" :value="row.finishedAt" />
-              </div>
+              <span class="cell-inline-pair">
+                <span class="cell-inline-pair__main"><DatetimeText :value="row.startedAt" /></span>
+                <span v-if="row.finishedAt" class="cell-inline-pair__sub"
+                  >~ <DatetimeText :value="row.finishedAt"
+                /></span>
+              </span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('monitor.stepColError')" min-width="200" show-overflow-tooltip>
+          <el-table-column :label="t('monitor.stepColError')" min-width="280" show-overflow-tooltip>
             <template #default="{ row }">
               <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
             </template>

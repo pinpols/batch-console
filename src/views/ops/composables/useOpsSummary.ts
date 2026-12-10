@@ -53,7 +53,8 @@ export function useOpsSummary() {
   const schedulerScope = useTenantRequestScope()
 
   // ---- 核心状态 ----
-  const loading = ref(false)
+  const loading = ref(Boolean(tenant.tenantId))
+  const loadError = ref(false)
   const summary = ref<ConsoleOpsSummaryResponse | null>(null)
   const attentionBadge = computed(() => summarizeAttention(summary.value))
 
@@ -329,6 +330,7 @@ export function useOpsSummary() {
     const request = summaryScope.begin()
     if (!request.tenantId) return
     loading.value = true
+    loadError.value = false
     try {
       const nextSummary = await getOpsSummary(request.tenantId)
       if (!summaryScope.isCurrent(request)) return
@@ -341,12 +343,21 @@ export function useOpsSummary() {
         )
         autoTabResolved = true
       }
+      if (
+        opsTab.value === 'extra' &&
+        !slaReport.value &&
+        !tenantUsage.value &&
+        !extraLoading.value
+      ) {
+        void loadExtraPanels()
+      }
       summary.value = nextSummary
       void loadCharts()
       void loadSchedulerInsights()
     } catch {
       if (!summaryScope.isCurrent(request)) return
       summary.value = null
+      loadError.value = true
       ElMessage.error(t('opsSummary.summaryLoadFailed'))
     } finally {
       if (summaryScope.isCurrent(request)) loading.value = false
@@ -412,6 +423,9 @@ export function useOpsSummary() {
       if (next === 'dist' || next === 'trend') {
         void loadSchedulerInsights()
       }
+      if (next === 'extra' && !slaReport.value && !tenantUsage.value && !extraLoading.value) {
+        void loadExtraPanels()
+      }
     },
     { flush: 'sync' },
   )
@@ -463,7 +477,8 @@ export function useOpsSummary() {
       schedulerHistory.value = []
       schedulerSnapshotFailed.value = false
       schedulerHistoryFailed.value = false
-      loading.value = false
+      loading.value = Boolean(tenantId)
+      loadError.value = false
       chartsLoading.value = false
       extraLoading.value = false
       slaReport.value = null
@@ -497,6 +512,7 @@ export function useOpsSummary() {
 
   return {
     loading,
+    loadError,
     summary,
     attentionBadge,
     opsTab,

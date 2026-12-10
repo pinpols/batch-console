@@ -191,8 +191,9 @@ html.dark {
   background-color: var(--color-bg-card);
 }
 
-/* 一级页面主列表统一稳定外框高度：无论 0 条、5 条还是 15 条数据，表格外框与右下角分页条位置保持一致，切页不跳跃；
-   无数据时表头保留、空白大框中央居中展示现有 EmptyState / ListEmptyState 图标 */
+/* 一级页面主列表统一稳定外框：由外层 workspace-card → pro-table 的 flex 链自然吃满剩余视口高度，
+   不再写死 calc(100dvh - 235px) 魔法数，彻底消除 1440×900 下连 0/1 行表也溢出的右侧滚动条；
+   无数据时表头保留、空白大框中央居中展示 EmptyState / ListEmptyState */
 .layout-main__content :is(
   .pro-table .console-table,
   .page-container > .console-table,
@@ -200,7 +201,7 @@ html.dark {
   .el-tab-pane > .console-table,
   .el-tab-pane > div > .console-table
 ):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__inner-wrapper {
-  min-height: clamp(340px, calc(100dvh - 235px), 680px);
+  min-height: 200px;
   background-color: var(--color-bg-card);
 }
 
@@ -212,6 +213,34 @@ html.dark {
   .el-tab-pane > div > .console-table
 ):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__body-wrapper {
   flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.layout-main__content :is(
+  .pro-table .console-table,
+  .page-container > .console-table,
+  .workspace-card__body .console-table,
+  .el-tab-pane > .console-table,
+  .el-tab-pane > div > .console-table
+):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__body-wrapper > .el-scrollbar,
+.layout-main__content :is(
+  .pro-table .console-table,
+  .page-container > .console-table,
+  .workspace-card__body .console-table,
+  .el-tab-pane > .console-table,
+  .el-tab-pane > div > .console-table
+):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__body-wrapper > .el-scrollbar > .el-scrollbar__wrap,
+.layout-main__content :is(
+  .pro-table .console-table,
+  .page-container > .console-table,
+  .workspace-card__body .console-table,
+  .el-tab-pane > .console-table,
+  .el-tab-pane > div > .console-table
+):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__body-wrapper > .el-scrollbar > .el-scrollbar__wrap > .el-scrollbar__view:has(> .el-table__empty-block) {
+  flex: 1 1 auto;
+  display: flex !important;
+  flex-direction: column;
 }
 
 .layout-main__content :is(
@@ -221,7 +250,8 @@ html.dark {
   .el-tab-pane > .console-table,
   .el-tab-pane > div > .console-table
 ):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__empty-block {
-  min-height: clamp(300px, calc(100dvh - 275px), 620px) !important;
+  flex: 1 1 auto;
+  min-height: 180px !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -401,7 +431,8 @@ html.dark {
   padding-bottom: var(--table-cell-py, 5px);
 }
 
-.console-table.el-table td.el-table__cell .el-button--small {
+.console-table.el-table td.el-table__cell .el-button--small,
+.console-table.el-table td.el-table__cell .el-button {
   height: var(--table-action-h, 24px);
   min-height: var(--table-action-h, 24px);
   padding-top: 0;
@@ -409,10 +440,20 @@ html.dark {
   font-size: var(--table-action-font-size, 12px);
 }
 
-.console-table.el-table td.el-table__cell .el-tag--small {
+.console-table.el-table td.el-table__cell .el-tag--small,
+.console-table.el-table td.el-table__cell .el-tag {
   height: calc(var(--table-action-h, 24px) - 2px);
   line-height: 1;
   font-size: var(--table-action-font-size, 12px);
+}
+
+.console-table.el-table td.el-table__cell .el-switch {
+  height: var(--table-action-h, 24px);
+}
+
+.console-table.el-table td.el-table__cell .json-preview-popover__trigger {
+  width: var(--table-action-h, 24px);
+  height: var(--table-action-h, 24px);
 }
 
 .console-table.el-table .el-table__cell .cell {
@@ -1574,6 +1615,25 @@ html.dark .el-popper.is-dark {
 html.dark .el-popper.is-dark .el-popper__arrow::before {
   background: var(--color-bg-elevated);
   border-color: var(--color-border);
+}
+
+/* 顶栏页面说明气泡：轻盈浅色浮层卡片，右侧紧凑两行排版，贴合顶栏高度且不遮挡下方页签 */
+.el-popper.is-light.page-meta-tooltip {
+  max-width: 260px;
+  padding: 5px 11px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+  text-wrap: pretty;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-pop);
+}
+.el-popper.is-light.page-meta-tooltip .el-popper__arrow::before {
+  background: var(--color-bg-elevated);
+  border-color: var(--color-border-light);
 }
 
 /* ---------- Select / 同类下拉的滚动条：隐藏轨道与条，仍可用滚轮、触控板滚动 ---------- */

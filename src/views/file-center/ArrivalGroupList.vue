@@ -50,6 +50,31 @@
           :has-active-filters="!!kwApplied.trim()"
           @reset="onReset"
         >
+          <template #toolbar>
+            <el-button
+              v-if="canOpenPath('/files/list')"
+              size="small"
+              plain
+              @click="
+                router.push({ path: '/files/list', query: { fromPath: '/files/arrival-groups' } })
+              "
+            >
+              {{ t('arrivalGroupList.goFiles') }}
+            </el-button>
+            <el-button
+              v-if="canOpenPath('/files/pipeline-obs')"
+              size="small"
+              plain
+              @click="
+                router.push({
+                  path: '/files/pipeline-obs',
+                  query: { fromPath: '/files/arrival-groups' },
+                })
+              "
+            >
+              {{ t('arrivalGroupList.goPipelineObs') }}
+            </el-button>
+          </template>
           <template #query>
             <ListPageQueryBar
               :filter-busy="queryActionBusy"
@@ -90,7 +115,7 @@
             <el-table-column
               prop="arrivalState"
               :label="t('arrivalGroupList.colState')"
-              width="102"
+              width="116"
               align="center"
             >
               <template #default="{ row }">
@@ -108,7 +133,7 @@
               v-if="isColVisible('requiredFileSet')"
               prop="requiredFileSet"
               :label="t('arrivalGroupList.colRequired')"
-              min-width="156"
+              min-width="148"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.requiredFileSet" :text="row.requiredFileSet" />
@@ -125,52 +150,52 @@
               v-if="isColVisible('arrivedCount')"
               prop="arrivedCount"
               :label="t('arrivalGroupList.colArrived')"
-              width="74"
+              width="68"
               align="right"
             />
             <el-table-column
               v-if="isColVisible('waitingCount')"
               prop="waitingCount"
               :label="t('arrivalGroupList.colWaiting')"
-              width="66"
+              width="62"
               align="right"
             />
             <el-table-column
               v-if="isColVisible('timeoutCount')"
               prop="timeoutCount"
               :label="t('arrivalGroupList.colTimeout')"
-              width="60"
+              width="56"
               align="right"
             />
             <el-table-column
               v-if="isColVisible('triggeredCount')"
               prop="triggeredCount"
               :label="t('arrivalGroupList.colTriggered')"
-              width="66"
+              width="62"
               align="right"
             />
             <DatetimeColumn
               v-if="isColVisible('expectedArrivalTime')"
               prop="expectedArrivalTime"
               :label="t('arrivalGroupList.colExpected')"
-              width="164"
+              width="156"
             />
             <DatetimeColumn
               v-if="isColVisible('latestTolerableTime')"
               prop="latestTolerableTime"
               :label="t('arrivalGroupList.colTolerable')"
-              width="164"
+              width="156"
             />
             <DatetimeColumn
               v-if="isColVisible('lastUpdatedAt')"
               prop="lastUpdatedAt"
               :label="t('arrivalGroupList.colUpdated')"
-              width="164"
+              width="156"
             />
             <el-table-column
               v-if="canMutateConfig"
               :label="t('arrivalGroupList.colActions')"
-              width="102"
+              width="120"
               align="center"
               fixed="right"
             >
@@ -198,7 +223,9 @@
 <script setup lang="ts">
   import { CircleCheck } from '@lucide/vue'
   import { computed, ref } from 'vue'
+  import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
   import { ElMessageBox } from 'element-plus'
 
   const { t, te } = useI18n({ useScope: 'global' })
@@ -237,6 +264,8 @@
   const emit = defineEmits<{ changed: [] }>()
 
   const tenant = useTenantStore()
+  const router = useRouter()
+  const { canOpenPath } = useRouteAccess()
   const { canMutateConfig } = usePermission()
   const loading = ref(false)
   const loadError = ref<unknown>(null)

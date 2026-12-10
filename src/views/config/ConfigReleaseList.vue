@@ -1,5 +1,6 @@
 <template>
   <PageContainer>
+    <TraceReturnBar />
     <section class="workspace-card">
       <div class="workspace-card__bar">
         <div class="workspace-card__bar-left">
@@ -11,6 +12,7 @@
           />
         </div>
         <div class="workspace-card__bar-right">
+          <ExportCenterLink report="config-releases" size="default" :plain="false" />
           <el-button :icon="Settings2" @click="openGovernance">
             {{ t('configReleaseList.governanceCatalog') }}
           </el-button>
@@ -87,52 +89,16 @@
               </template>
             </EmptyState>
             <div v-if="rows.length > 0" class="cr-timeline__scroll">
-              <div v-for="row in rows" :key="row.id" class="cr-item">
-                <div class="cr-rail">
-                  <span
-                    class="cr-rail__dot"
-                    :class="`cr-tone-border--${configReleaseStatusTone(row.configStatus)}`"
-                  />
-                  <span class="cr-rail__line" />
-                </div>
-                <div
-                  class="cr-card"
-                  :class="{ 'is-active': selectedRow?.id === row.id }"
-                  role="button"
-                  tabindex="0"
-                  @click="selectRelease(row)"
-                  @keydown.enter="selectRelease(row)"
-                >
-                  <div class="cr-card__head">
-                    <span class="cr-card__key">{{ row.configKey }}</span>
-                    <span
-                      class="cr-pill"
-                      :class="`cr-tone--${configReleaseStatusTone(row.configStatus)}`"
-                    >
-                      {{ statusLabel(row.configStatus) }}
-                    </span>
-                    <span class="cr-card__spacer" />
-                    <span class="cr-card__time">{{
-                      fmtDatetime(row.publishedAt ?? row.createdAt)
-                    }}</span>
-                  </div>
-                  <div class="cr-card__name">{{ row.configName || row.configKey }}</div>
-                  <div class="cr-card__meta">
-                    <span>
-                      {{ t('configReleaseList.colVersion') }}
-                      <span class="cr-card__meta-num">v{{ row.versionNo }}</span>
-                    </span>
-                    <span>
-                      {{ t('configReleaseList.colType') }}
-                      <span class="cr-card__meta-val">{{ row.configType || '—' }}</span>
-                    </span>
-                    <span>
-                      {{ t('configReleaseList.colCreatedBy') }}
-                      <span class="cr-card__meta-val">{{ row.createdBy || '—' }}</span>
-                    </span>
-                  </div>
-                </div>
-              </div>
+              <ConfigReleaseStackItem
+                v-for="group in releaseStacks"
+                :key="group.key"
+                :group="group"
+                :selected-id="selectedRow?.id ?? null"
+                :expanded="isStackExpanded(group)"
+                :status-label="statusLabel"
+                @select="selectRelease"
+                @toggle="toggleStack"
+              />
             </div>
             <TablePagerBar
               v-model:page="page"
@@ -193,11 +159,42 @@
               >
                 {{ t('configReleaseList.actionDetail') }}
               </el-button>
+              <el-button
+                v-if="selectedRow.configStatus === 'PENDING_APPROVAL' && canOpenPath('/approvals')"
+                size="small"
+                type="primary"
+                plain
+                @click="
+                  router.push({
+                    path: '/approvals',
+                    query: { status: 'PENDING', fromPath: '/config/releases' },
+                  })
+                "
+              >
+                {{ t('configReleaseList.actionGoApprovals') }}
+              </el-button>
               <el-button size="small" plain @click="openDiff(selectedRow)">
                 {{ t('configReleaseList.actionDiff') }}
               </el-button>
               <el-button size="small" plain @click="doDeps(selectedRow)">
                 {{ t('configReleaseList.actionDeps') }}
+              </el-button>
+              <el-button
+                v-if="canOpenPath('/observability/audit')"
+                size="small"
+                plain
+                @click="
+                  router.push({
+                    path: '/observability/audit',
+                    query: {
+                      aggregateType: 'config_release',
+                      aggregateId: String(selectedRow.id),
+                      fromPath: '/config/releases',
+                    },
+                  })
+                "
+              >
+                {{ t('configReleaseList.actionGoAudit') }}
               </el-button>
               <el-button
                 v-if="canManageSystem && ['PUBLISHED', 'GRAY'].includes(selectedRow.configStatus)"
@@ -526,7 +523,13 @@
     configReleaseStatusTone,
     createConfigReleaseStatusLabel,
   } from './configReleasePresentation'
+  import { groupReleaseStacks, type ConfigReleaseStackGroup } from './configReleaseStack'
+  import ConfigReleaseStackItem from './components/ConfigReleaseStackItem.vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
@@ -544,6 +547,9 @@
   import { trimmedText } from '@/utils/trimmedText'
 
   const { t, te } = useI18n({ useScope: 'global' })
+  const route = useRoute()
+  const router = useRouter()
+  const { canOpenPath } = useRouteAccess()
   const statusLabel = createConfigReleaseStatusLabel(t, te)
   const { canManageSystem } = usePermission()
   const { isMobile } = useResponsive()
@@ -569,12 +575,21 @@
   } = useListFilterFeedback(loading)
   const allRows = ref<ConsoleConfigReleaseResponse[]>([])
   const rows = ref<ConsoleConfigReleaseResponse[]>([])
+  const releaseStacks = computed(() => groupReleaseStacks(rows.value))
+  const expandedStacks = ref<Record<string, boolean>>({})
+  function isStackExpanded(group: ConfigReleaseStackGroup) {
+    if (expandedStacks.value[group.key]) return true
+    return group.history.some((row) => row.id === selectedRow.value?.id)
+  }
+  function toggleStack(key: string) {
+    expandedStacks.value = { ...expandedStacks.value, [key]: !expandedStacks.value[key] }
+  }
   const total = ref(0)
   const page = ref(1)
   const pageSize = ref(15)
 
   const filters = reactive({
-    key: '',
+    key: typeof route?.query?.key === 'string' ? route.query.key.trim() : '',
     name: '',
     status: '',
   })
@@ -711,7 +726,10 @@
   }
 
   // ── 照 dump 双栏结构:左侧时间线卡片选中项驱动右侧 sticky 面板 ────────────
-  const selectedId = ref<number | null>(null)
+  const initialQueryId = Number(route?.query?.id)
+  const selectedId = ref<number | null>(
+    Number.isInteger(initialQueryId) && initialQueryId > 0 ? initialQueryId : null,
+  )
   const selectedRow = computed<ConsoleConfigReleaseResponse | null>(
     () => rows.value.find((r) => r.id === selectedId.value) ?? rows.value[0] ?? null,
   )
@@ -1034,6 +1052,7 @@
       createScope.begin()
       allRows.value = []
       rows.value = []
+      expandedStacks.value = {}
       total.value = 0
       page.value = 1
       selectedId.value = null

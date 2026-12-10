@@ -1,27 +1,30 @@
 <template>
   <div
-    v-if="fromTrace"
+    v-if="fromTrace || fromPath"
     class="trace-return-bar"
     role="region"
-    :aria-label="t('traceDiagnostic.returnContextLabel')"
+    :aria-label="
+      fromTrace ? t('traceDiagnostic.returnContextLabel') : t('traceDiagnostic.returnToSource')
+    "
   >
-    <el-button
-      size="small"
-      type="primary"
-      plain
-      class="trace-return-bar__back"
-      @click="goBackToTrace"
-    >
+    <el-button size="small" type="primary" plain class="trace-return-bar__back" @click="goBack">
       <el-icon class="trace-return-bar__icon"><ArrowLeft /></el-icon>
-      {{ t('traceDiagnostic.returnBack') }}
+      {{
+        fromTrace
+          ? t('traceDiagnostic.returnBack')
+          : fromLabel || t('traceDiagnostic.returnToSource')
+      }}
     </el-button>
 
-    <div class="trace-return-bar__meta">
+    <div v-if="fromTrace" class="trace-return-bar__meta">
       <span class="trace-return-bar__label">{{ t('traceDiagnostic.returnContextLabel') }}</span>
       <span class="trace-return-bar__trace">
         <CopyableText :text="fromTrace" />
       </span>
       <span class="trace-return-bar__hint">{{ t('traceDiagnostic.returnFilteredHint') }}</span>
+    </div>
+    <div v-else class="trace-return-bar__meta">
+      <span class="trace-return-bar__hint">{{ t('traceDiagnostic.returnFromHint') }}</span>
     </div>
 
     <el-button
@@ -47,19 +50,37 @@
   const route = useRoute()
   const router = useRouter()
 
-  const fromTrace = computed(() => {
-    const raw = route.query.fromTrace
+  function readQueryString(raw: unknown): string {
     if (Array.isArray(raw)) return String(raw[0] ?? '').trim()
     return typeof raw === 'string' ? raw.trim() : ''
-  })
+  }
 
-  function goBackToTrace() {
-    if (!fromTrace.value) return
-    void router.push({ path: '/observability/trace', query: { traceId: fromTrace.value } })
+  const fromTrace = computed(() => readQueryString(route.query.fromTrace))
+  const fromPath = computed(() => {
+    const raw = readQueryString(route.query.fromPath)
+    // 仅允许站内绝对路径，避免外部重定向
+    if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('://')) return ''
+    return raw
+  })
+  const fromLabel = computed(() => readQueryString(route.query.fromLabel))
+
+  function goBack() {
+    if (fromTrace.value) {
+      void router.push({ path: '/observability/trace', query: { traceId: fromTrace.value } })
+      return
+    }
+    if (fromPath.value) void router.push(fromPath.value)
   }
 
   function dismiss() {
-    void router.replace({ query: { ...route.query, fromTrace: undefined } })
+    void router.replace({
+      query: {
+        ...route.query,
+        fromTrace: undefined,
+        fromPath: undefined,
+        fromLabel: undefined,
+      },
+    })
   }
 </script>
 

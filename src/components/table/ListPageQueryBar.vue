@@ -263,8 +263,15 @@
     --query-field-width: var(--query-dr-range-only-w);
   }
 
-  .query-form :deep(.el-form-item:has(.dr-preset .el-date-editor--datetimerange)) {
+  .query-form
+    :deep(
+      .el-form-item:has(.dr-preset:not(.dr-preset--range-only) .el-date-editor--datetimerange)
+    ) {
     --query-field-width: var(--query-dr-datetime-w);
+  }
+
+  .query-form :deep(.el-form-item:has(.dr-preset--range-only .el-date-editor--datetimerange)) {
+    --query-field-width: var(--query-dr-datetime-viewport-min);
   }
 
   /* placeholder 比 input value 略小,容纳更长提示文字(如 requestId / jobCode / traceId) */

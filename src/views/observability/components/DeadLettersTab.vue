@@ -114,13 +114,15 @@
           <el-table-column
             prop="sourceType"
             :label="t('observability.dlqColSourceType')"
-            min-width="156"
+            min-width="188"
           >
             <template #default="{ row }">
-              <div class="cell-stack">
-                <span>{{ row.sourceType || '—' }}</span>
-                <span v-if="row.sourceId != null" class="cell-sub mono">#{{ row.sourceId }}</span>
-              </div>
+              <span class="cell-inline-pair">
+                <span class="cell-inline-pair__main">{{ row.sourceType || '—' }}</span>
+                <span v-if="row.sourceId != null" class="cell-inline-pair__sub mono"
+                  >· #{{ row.sourceId }}</span
+                >
+              </span>
             </template>
           </el-table-column>
           <el-table-column
@@ -129,11 +131,11 @@
             min-width="200"
             show-overflow-tooltip
           />
-          <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" width="164" />
+          <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" width="156" />
           <el-table-column
             prop="replayStatus"
             :label="t('observability.dlqColStatus')"
-            width="124"
+            width="132"
             align="center"
           >
             <template #default="{ row }">
@@ -147,7 +149,7 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('observability.dlqColActions')" width="160" fixed="right">
+          <el-table-column :label="t('observability.dlqColActions')" width="166" fixed="right">
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
                 <RowActions :actions="deadLetterRowActions(row as ConsoleDeadLetterTaskResponse)" />

@@ -20,11 +20,20 @@
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
           <div ref="hubActionsTarget" class="hub-tabs-shell__actions worker-hub-actions">
+            <el-button
+              v-for="link in relatedLinks"
+              :key="link.path"
+              size="small"
+              plain
+              @click="router.push({ path: link.path, query: link.query })"
+              >{{ t(link.labelKey) }}</el-button
+            >
             <OpsListToolbar
               v-if="activeTab === 'workers' && tenant.tenantId"
               :status="live.status.value"
               :last-refreshed-at="live.lastRefreshedAt.value"
             />
+            <ExportCenterLink v-if="activeTab === 'workers'" report="workers" />
           </div>
           <el-tabs v-model="activeTab" class="pill-tabs">
             <el-tab-pane :label="t('workerManagement.tabWorkers')" name="workers">
@@ -550,6 +559,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useAuthStore } from '@/stores/auth'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
@@ -580,8 +590,11 @@
   import type { ConsoleFileChannelResponse } from '@/types/console-api'
   import { fmtDatetime, fmtDuration } from '@/utils/datetime'
   import { trimmedText } from '@/utils/trimmedText'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
+  import { visibleWorkerLinks } from './workerRelatedLinks'
 
   const tenant = useTenantStore()
+  const { canOpenPath } = useRouteAccess()
   const { ensureWriteAvailable } = useWriteAvailability()
   const { canMutateConfig, canWriteSystem } = usePermission()
   const auth = useAuthStore()
@@ -597,6 +610,7 @@
     return (WORKER_TABS as readonly string[]).includes(String(value)) ? String(value) : 'workers'
   }
   const activeTab = ref('workers')
+  const relatedLinks = computed(() => visibleWorkerLinks(activeTab.value, canOpenPath))
   const canReadWorkers = computed(
     () =>
       auth.isLoggedIn &&

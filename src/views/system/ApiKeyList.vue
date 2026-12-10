@@ -76,15 +76,19 @@
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('apiKeyList.colStatus')" width="118">
+          <el-table-column :label="t('apiKeyList.colStatus')" width="168">
             <template #default="{ row }">
-              <div class="cell-stack">
+              <span class="cell-inline-pair">
                 <StatusTag :value="apiKeyStatus(row)" category="apiKey" />
-                <DatetimeText v-if="row.revokedAt" class="cell-sub" :value="row.revokedAt" />
-              </div>
+                <DatetimeText
+                  v-if="row.revokedAt"
+                  class="cell-inline-pair__sub"
+                  :value="row.revokedAt"
+                />
+              </span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('apiKeyList.colExpiresAt')" width="186">
+          <el-table-column :label="t('apiKeyList.colExpiresAt')" width="170">
             <template #default="{ row }">
               <div class="apikey-expiry-cell">
                 <DatetimeText :value="row.expiresAt" />
@@ -99,8 +103,8 @@
               </div>
             </template>
           </el-table-column>
-          <DatetimeColumn prop="createdAt" :label="t('apiKeyList.colCreatedAt')" width="164" />
-          <el-table-column :label="t('apiKeyList.colActions')" width="164" fixed="right">
+          <DatetimeColumn prop="createdAt" :label="t('apiKeyList.colCreatedAt')" width="156" />
+          <el-table-column :label="t('apiKeyList.colActions')" width="176" fixed="right">
             <template #default="{ row }">
               <RowActions :actions="apiKeyRowActions(row)" />
             </template>

@@ -41,12 +41,12 @@
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="88" />
-      <el-table-column prop="fileId" :label="t('filePipelineObservability.colFileId')" width="88" />
+      <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="72" />
+      <el-table-column prop="fileId" :label="t('filePipelineObservability.colFileId')" width="72" />
       <el-table-column
         prop="recordNo"
         :label="t('filePipelineObservability.colRecordNo')"
-        width="80"
+        width="68"
         align="right"
       />
       <el-table-column
@@ -72,7 +72,7 @@
           <CopyableText v-if="row.errorMessage" :text="row.errorMessage" :copyable="false" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('filePipelineObservability.colSkipped')" width="100">
+      <el-table-column :label="t('filePipelineObservability.colSkipped')" width="156">
         <template #default="{ row }">
           <el-tag v-if="row.skipped" size="small" type="warning" effect="plain">
             {{ t('filePipelineObservability.tagSkipped')
@@ -84,7 +84,7 @@
       <DatetimeColumn
         prop="createdAt"
         :label="t('filePipelineObservability.colTime')"
-        width="174"
+        width="158"
       />
     </ProTable>
   </div>

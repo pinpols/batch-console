@@ -3,10 +3,18 @@
     <div class="workspace-card">
       <div class="workspace-card__body">
         <el-tabs v-model="activeTab" class="pill-tabs">
-          <el-tab-pane :label="t('shardManagementCenter.tabCatalog')" name="catalog" lazy>
+          <el-tab-pane
+            :label="t('shardManagementCenter.tabCatalog')"
+            name="catalog"
+            :lazy="activeTab !== 'catalog'"
+          >
             <ShardCatalogList v-if="activeTab === 'catalog'" embedded />
           </el-tab-pane>
-          <el-tab-pane :label="t('shardManagementCenter.tabPlacements')" name="placements" lazy>
+          <el-tab-pane
+            :label="t('shardManagementCenter.tabPlacements')"
+            name="placements"
+            :lazy="activeTab !== 'placements'"
+          >
             <TenantPlacementList v-if="activeTab === 'placements'" embedded />
           </el-tab-pane>
         </el-tabs>

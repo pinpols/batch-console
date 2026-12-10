@@ -386,8 +386,16 @@ html.dark .workspace-card__bar {
   .el-tabs.pill-tabs
   > .el-tabs__content
   > .el-tab-pane
-  > :is(div, section):has(.pro-table, .el-table, .table-pager-bar, .wk-grid),
+  > :is(div, section):not(.pipeline-workspace):has(.pro-table, .el-table, .table-pager-bar, .wk-grid),
 .workspace-card__panel > :is(div, section):has(.pro-table, .el-table, .table-pager-bar),
+.workspace-card .settings-general__content:has(.pro-table, .el-table),
+.workspace-card .settings-hub-pane > :is(div, section):has(.pro-table, .el-table),
+.workspace-card .settings-hub-pane .tag-pane,
+.workspace-card .settings-hub-pane .tag-pane > div,
+.workspace-card .settings-hub-pane > .page-container:has(.pro-table, .el-table),
+.workspace-card .settings-hub-pane > .page-container > .el-card.section-card:has(.pro-table),
+.workspace-card .settings-hub-pane > .page-container > .el-card.section-card:has(.pro-table) > .el-card__body,
+.workspace-card .embedded-tab-pane:has(.pro-table, .el-table),
 .workspace-card .embedded-tab-pane > .el-card.section-card:has(.pro-table),
 .workspace-card .embedded-tab-pane > .el-card.section-card:has(.pro-table) > .el-card__body,
 .workspace-card .policy-table-wrap,
@@ -432,6 +440,36 @@ html.dark .workspace-card__bar {
   max-width: 100%;
 }
 
+/* 表格单行「主值 · 副标签」组合：替代两行 .cell-stack，确保 15 行分页一屏紧凑呈现；
+   副标签允许在极窄列下优先收缩省略，避免挤没主值（例如超长 UUID 用户名） */
+.cell-inline-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.cell-inline-pair > .copyable-text,
+.cell-inline-pair__main {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-inline-pair__sub {
+  flex: 0 3 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .workspace-card .pro-table__body > .el-table > .el-table__inner-wrapper,
 .workspace-card__body > .el-table > .el-table__inner-wrapper,
 .workspace-card__panel > .el-table > .el-table__inner-wrapper,
@@ -444,9 +482,22 @@ html.dark .workspace-card__bar {
   flex: 1 0 auto;
 }
 
-.workspace-card .table-pager-bar {
+/* 含分页条的卡片透传粘性滚动上下文（避免 el-card 默认 overflow:hidden 阻断 sticky） */
+.workspace-card .el-card.section-card:not(.ops-surface-card),
+.section-card.el-card:has(.table-pager-bar) {
+  overflow: visible;
+}
+
+/* 全站分页条吸底：非 ProTable 页面切到 30/50/100 条滚动时，底部分页条始终停驻可视区底部 */
+.workspace-card .table-pager-bar,
+.section-card .table-pager-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
   margin-top: auto;
   flex: 0 0 auto;
+  padding-bottom: 4px;
+  background: var(--color-bg-card);
 }
 
 .pill-tabs--nav-only > .el-tabs__content {
@@ -2244,105 +2295,6 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   transition:
     border-color var(--motion-duration-md) var(--motion-ease-emphasized),
     background-color var(--motion-duration-md) var(--motion-ease-emphasized);
-}
-
-/* 新手导览 driver.js 主题皮肤：统一时刻表卡片层次并完整支持深浅色 */
-.driver-popover {
-  background-color: var(--color-bg-card);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-content);
-  box-shadow: var(--shadow-pop);
-  padding: var(--overlay-pad-y) var(--overlay-pad-x);
-  font-family: var(--font-sans);
-  max-width: min(360px, calc(100vw - 24px));
-}
-
-.driver-popover .driver-popover-title {
-  font-family: var(--font-sans);
-  font-size: var(--font-size-md);
-  font-weight: 600;
-  color: var(--color-text-primary);
-  line-height: 1.4;
-}
-
-.driver-popover .driver-popover-description {
-  font-family: var(--font-sans);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  line-height: 1.55;
-  margin-top: var(--space-xs);
-}
-
-.driver-popover .driver-popover-progress-text {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-tertiary);
-}
-
-.driver-popover .driver-popover-close-btn {
-  color: var(--color-text-tertiary);
-  border-radius: var(--radius-sm);
-  transition:
-    color var(--motion-duration-fast) var(--motion-ease-standard),
-    background-color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.driver-popover .driver-popover-close-btn:hover,
-.driver-popover .driver-popover-close-btn:focus-visible {
-  color: var(--color-text-primary);
-  background: var(--color-bg-hover);
-}
-
-.driver-popover .driver-popover-navigation-btns button {
-  border-radius: var(--radius-button);
-  border: 1px solid var(--button-neutral-border);
-  background: var(--button-neutral-bg);
-  color: var(--button-neutral-text);
-  text-shadow: none;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  padding: 5px 12px;
-  min-height: var(--control-height-sm);
-  transition:
-    background-color var(--motion-duration-fast) var(--motion-ease-standard),
-    border-color var(--motion-duration-fast) var(--motion-ease-standard),
-    color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.driver-popover .driver-popover-navigation-btns button:hover {
-  background: var(--button-neutral-bg-hover);
-  border-color: var(--button-neutral-border-hover);
-}
-
-.driver-popover .driver-popover-navigation-btns .driver-popover-next-btn {
-  background: var(--button-primary-bg);
-  border-color: var(--button-primary-border);
-  color: var(--button-primary-text);
-  font-weight: 600;
-}
-
-.driver-popover .driver-popover-navigation-btns .driver-popover-next-btn:hover {
-  background: var(--button-primary-bg-hover);
-  border-color: var(--button-primary-bg-hover);
-}
-
-.driver-popover .driver-popover-arrow-side-left {
-  border-left-color: var(--color-bg-card);
-}
-
-.driver-popover .driver-popover-arrow-side-right {
-  border-right-color: var(--color-bg-card);
-}
-
-.driver-popover .driver-popover-arrow-side-top {
-  border-top-color: var(--color-bg-card);
-}
-
-.driver-popover .driver-popover-arrow-side-bottom {
-  border-bottom-color: var(--color-bg-card);
 }
 
 @media (prefers-reduced-motion: reduce) {

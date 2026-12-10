@@ -10,7 +10,7 @@
               :key="tab.name"
               :label="t(tab.titleKey)"
               :name="tab.name"
-              lazy
+              :lazy="activeTab !== tab.name"
             >
               <!-- 基础配置：将系统参数、标签管理、分片目录、租户分片收纳为底部滑动条二级 Tab，全宽展示内容 -->
               <div

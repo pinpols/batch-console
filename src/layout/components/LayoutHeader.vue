@@ -33,8 +33,11 @@
           <el-tooltip
             v-if="currentPageDescription"
             :content="currentPageDescription"
+            effect="light"
             placement="right"
+            :offset="8"
             :show-after="120"
+            popper-class="page-meta-tooltip"
           >
             <button type="button" class="page-meta__info" :aria-label="currentPageDescription">
               <Info :size="14" aria-hidden="true" />
@@ -91,16 +94,20 @@
           role="group"
           :aria-label="t('nav.tenantSwitcherAria')"
         >
-          <span class="tenant-chip__label">{{ t('nav.tenantLabel') }}</span>
           <TenantSelect
             :model-value="tenantIdInput"
             :disabled="tenant.tenantSwitchPending"
             size="small"
             select-class="tenant-chip__select"
             popper-class="tenant-select-popper--header"
+            fit-input-width
             :placeholder="t('nav.switchTenantPlaceholder')"
             @update:model-value="handleTenantSwitch"
-          />
+          >
+            <template #prefix>
+              <span class="tenant-chip__label">{{ t('nav.tenantLabel') }}</span>
+            </template>
+          </TenantSelect>
         </div>
         <div v-else class="tenant-chip tenant-chip--readonly" data-onboarding="tenant">
           <span class="tenant-chip__label">{{ t('nav.tenantLabel') }}</span>
@@ -165,6 +172,7 @@
           <el-dropdown
             trigger="click"
             placement="bottom-end"
+            popper-class="user-menu-popper"
             :hide-on-click="true"
             @command="onUserCommand"
           >
@@ -176,15 +184,33 @@
               :title="userChipTitle"
               :aria-label="userChipTitle"
             >
-              <span class="user-chip__avatar">{{ userInitial }}</span>
-              <span class="user-chip__meta">
-                <span class="user-chip__name">{{ userDisplayNameCompact }}</span>
-                <span v-if="userRoleLabel" class="user-chip__role">{{ userRoleLabel }}</span>
-              </span>
+              <span class="user-chip__avatar" :class="`is-${userAvatarTone}`">{{
+                userInitial
+              }}</span>
+              <span class="user-chip__name">{{ userDisplayName }}</span>
               <el-icon class="username__caret"><ArrowDown /></el-icon>
             </button>
             <template #dropdown>
               <el-dropdown-menu>
+                <div class="user-menu__identity">
+                  <span class="user-menu__avatar" :class="`is-${userAvatarTone}`">{{
+                    userInitial
+                  }}</span>
+                  <div class="user-menu__info">
+                    <span class="user-menu__name">{{ userDisplayName }}</span>
+                    <div v-if="userRoleLabel || tenant.tenantId" class="user-menu__badges">
+                      <span
+                        v-if="userRoleLabel"
+                        class="user-menu__role"
+                        :class="`is-${userAvatarTone}`"
+                        >{{ userRoleLabel }}</span
+                      >
+                      <span v-if="tenant.tenantId" class="user-menu__tenant">{{
+                        tenant.tenantId
+                      }}</span>
+                    </div>
+                  </div>
+                </div>
                 <el-dropdown-item
                   command="account"
                   :icon="UserRound"
@@ -271,10 +297,10 @@
   import { displayTimezone } from '@/constants/timezone'
   import { todayBusinessDate } from '@/utils/datetime'
   import { useAutoRefresh } from '@/composables/useAutoRefresh'
-  import { authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
+  import { AUTHORITY_ROLES, authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
   import { getDocsBase } from '@/components/common/docsRegistry'
   import { checkDocsAvailability } from '@/utils/serviceAvailability'
-  import { formatUserInitials, truncateDisplayText } from '@/utils/text'
+  import { formatUserInitials } from '@/utils/text'
   import { currentAuthSession } from '@/api/authSession'
 
   const { t } = useI18n({ useScope: 'global' })
@@ -291,9 +317,14 @@
   )
   const userInitial = computed(() => formatUserInitials(auth.userInfo?.username))
   const userDisplayName = computed(() => auth.userInfo?.username ?? t('nav.notLoggedIn'))
-  // 只收敛顶栏可用空间，完整用户名仍通过 title/aria-label 保留并可访问。
-  const userDisplayNameCompact = computed(() => truncateDisplayText(userDisplayName.value, 16))
   const userAuthorityRole = computed(() => resolveAuthorityRole(auth.userInfo?.permissions ?? []))
+  const userAvatarTone = computed<'admin' | 'tenant-admin' | 'auditor' | 'user'>(() => {
+    const role = userAuthorityRole.value
+    if (role === AUTHORITY_ROLES.ADMIN) return 'admin'
+    if (role === AUTHORITY_ROLES.TENANT_ADMIN) return 'tenant-admin'
+    if (role === AUTHORITY_ROLES.AUDITOR) return 'auditor'
+    return 'user'
+  })
   const userRoleLabel = computed(() => {
     const role = userAuthorityRole.value
     return role ? t(authorityRoleLabelKeyMap[role]) : ''
@@ -556,3 +587,131 @@
 </script>
 
 <style scoped src="./LayoutHeader.css" />
+
+<style>
+  /* 顶栏用户下拉身份头卡（el-dropdown 挂载到 body，需非 scoped 样式） */
+  .el-popper.user-menu-popper .el-dropdown-menu {
+    min-width: 184px;
+    max-width: 224px;
+    padding-top: 0;
+  }
+
+  .user-menu-popper .el-dropdown-menu__item:not(.timezone-entry) {
+    padding: 7px 12px;
+  }
+
+  .user-menu-popper .el-dropdown-menu__item.timezone-entry {
+    padding: 0;
+  }
+
+  .user-menu-popper .user-menu__identity {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--color-bg-subtle) 55%, var(--color-bg-card));
+    border-radius: var(--radius-content) var(--radius-content) 0 0;
+  }
+
+  .user-menu-popper .user-menu__avatar {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+  }
+
+  .user-menu-popper .user-menu__avatar.is-admin {
+    background: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-card));
+    color: var(--color-primary-text);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 34%, transparent);
+  }
+
+  .user-menu-popper .user-menu__avatar.is-tenant-admin {
+    background: color-mix(in srgb, var(--color-success) 16%, var(--color-bg-card));
+    color: var(--color-success-text);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-success) 32%, transparent);
+  }
+
+  .user-menu-popper .user-menu__avatar.is-auditor {
+    background: color-mix(in srgb, var(--color-warning) 18%, var(--color-bg-card));
+    color: var(--color-warning-text);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-warning) 34%, transparent);
+  }
+
+  .user-menu-popper .user-menu__avatar.is-user {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+
+  .user-menu-popper .user-menu__info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .user-menu-popper .user-menu__name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    line-height: 1.3;
+    word-break: break-all;
+    user-select: text;
+  }
+
+  .user-menu-popper .user-menu__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .user-menu-popper .user-menu__role,
+  .user-menu-popper .user-menu__tenant {
+    display: inline-flex;
+    align-items: center;
+    height: 19px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .user-menu-popper .user-menu__role.is-admin {
+    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+    color: var(--color-primary-text);
+  }
+
+  .user-menu-popper .user-menu__role.is-tenant-admin {
+    background: color-mix(in srgb, var(--color-success) 14%, transparent);
+    color: var(--color-success-text);
+  }
+
+  .user-menu-popper .user-menu__role.is-auditor {
+    background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+    color: var(--color-warning-text);
+  }
+
+  .user-menu-popper .user-menu__role.is-user {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+  }
+
+  .user-menu-popper .user-menu__tenant {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border-light);
+  }
+</style>

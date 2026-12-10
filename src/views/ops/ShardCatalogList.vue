@@ -73,16 +73,22 @@
         :on-retry="load"
       >
         <template #empty>
-          <EmptyState :description="t('shardCatalogList.empty')" :image-size="80" />
+          <EmptyState :description="t('shardCatalogList.empty')" :image-size="80">
+            <template v-if="canManage" #action>
+              <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
+                {{ t('shardCatalogList.btnCreate') }}
+              </el-button>
+            </template>
+          </EmptyState>
         </template>
 
-        <el-table-column prop="placementKey" :label="t('shardCatalogList.colKey')" min-width="160">
+        <el-table-column prop="placementKey" :label="t('shardCatalogList.colKey')" min-width="132">
           <template #default="{ row }">
             <CopyableText v-if="row.placementKey" :text="row.placementKey" />
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('shardCatalogList.colEndpoint')" min-width="220">
+        <el-table-column :label="t('shardCatalogList.colEndpoint')" min-width="200">
           <template #default="{ row }"
             ><CopyableText :text="`${row.host}:${row.port}/${row.dbName}`"
           /></template>
@@ -90,26 +96,27 @@
         <el-table-column
           prop="secretRef"
           :label="t('shardCatalogList.colSecretRef')"
-          min-width="140"
+          min-width="160"
         >
-          <template #default="{ row }"
-            ><span class="wrap-cell">{{ row.secretRef || '—' }}</span></template
-          >
+          <template #default="{ row }">
+            <CopyableText v-if="row.secretRef" :text="String(row.secretRef)" />
+            <span v-else>—</span>
+          </template>
         </el-table-column>
-        <el-table-column :label="t('shardCatalogList.colPool')" width="84">
+        <el-table-column :label="t('shardCatalogList.colPool')" width="76">
           <template #default="{ row }">{{ row.poolMaxSize ?? '—' }}</template>
         </el-table-column>
-        <el-table-column :label="t('shardCatalogList.colEnabled')" width="84">
+        <el-table-column :label="t('shardCatalogList.colEnabled')" width="76">
           <template #default="{ row }">
             <el-tag size="small" :type="row.enabled ? 'success' : 'info'" effect="plain">
               {{ row.enabled ? t('common.enabled') : t('common.disabled') }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.updatedAt')" width="150">
+        <el-table-column :label="t('common.updatedAt')" width="146">
           <template #default="{ row }">{{ fmtDatetime(row.updatedAt) }}</template>
         </el-table-column>
-        <el-table-column v-if="canManage" :label="t('common.actions')" width="152" fixed="right">
+        <el-table-column v-if="canManage" :label="t('common.actions')" width="164" fixed="right">
           <template #default="{ row }">
             <RowActions :actions="rowActions(row as ShardCatalogRow)" />
           </template>

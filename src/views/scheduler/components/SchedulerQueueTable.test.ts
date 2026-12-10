@@ -91,7 +91,7 @@ describe('调度快照队列表', () => {
       },
       global: { stubs: { ...stubs, CopyableText: false, ElPopover: popover } },
     })
-    const groupCell = wrapper.get('.cell-main')
+    const groupCell = wrapper.get('.cell-inline-pair')
     expect(groupCell.text()).toContain(group)
     const buttons = groupCell.findAll('button[aria-label="common.viewFullValue"]')
     expect(buttons).toHaveLength(2)
@@ -129,7 +129,7 @@ describe('调度快照队列表', () => {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
       const desktop = makeTable()
       await nextTick()
-      expect(findColumn(desktop, 'schedulerSnapshot.colQueue').props('minWidth')).toBe(168)
+      expect(findColumn(desktop, 'schedulerSnapshot.colQueue').props('minWidth')).toBe(210)
       expect(findColumn(desktop, 'schedulerSnapshot.colActions').props('fixed')).toBe('right')
       desktop.unmount()
     } finally {

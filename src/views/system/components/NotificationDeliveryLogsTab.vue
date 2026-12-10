@@ -44,13 +44,13 @@
         </el-form-item>
       </ListPageQueryBar>
     </template>
-    <el-table-column prop="id" :label="t('notificationDeliveryLogsTab.colId')" width="80">
+    <el-table-column prop="id" :label="t('notificationDeliveryLogsTab.colId')" width="64">
       <template #default="{ row }">{{ row.id ?? '—' }}</template>
     </el-table-column>
     <el-table-column
       prop="channelCode"
       :label="t('notificationDeliveryLogsTab.colChannelCode')"
-      width="140"
+      width="128"
     >
       <template #default="{ row }">
         <CopyableText
@@ -73,7 +73,7 @@
     <el-table-column
       prop="deliveryStatus"
       :label="t('notificationDeliveryLogsTab.colStatus')"
-      width="100"
+      width="88"
     >
       <template #default="{ row }">
         <StatusTag
@@ -87,7 +87,7 @@
     <el-table-column
       prop="attempt"
       :label="t('notificationDeliveryLogsTab.colAttempts')"
-      width="100"
+      width="84"
     >
       <template #default="{ row }">{{ row.attempt ?? '—' }}</template>
     </el-table-column>

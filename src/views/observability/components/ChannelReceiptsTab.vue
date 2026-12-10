@@ -86,7 +86,7 @@
               <span v-else>{{ row.channelCode }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="fileId" :label="t('observability.chanColFileId')" width="84">
+          <el-table-column prop="fileId" :label="t('observability.chanColFileId')" width="76">
             <template #default="{ row }">
               <router-link
                 v-if="row.fileId"
@@ -101,7 +101,7 @@
           <el-table-column
             prop="dispatchStatus"
             :label="t('observability.chanColDispatchStatus')"
-            width="104"
+            width="92"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
@@ -110,7 +110,7 @@
           <el-table-column
             prop="receiptStatus"
             :label="t('observability.chanColReceiptStatus')"
-            width="104"
+            width="92"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.receiptStatus ?? '')" category="fileReceipt" />
@@ -133,9 +133,9 @@
           <DatetimeColumn
             prop="dispatchedAt"
             :label="t('observability.chanColDispatchedAt')"
-            width="164"
+            width="156"
           />
-          <el-table-column :label="t('observability.chanColActions')" width="96" fixed="right">
+          <el-table-column :label="t('observability.chanColActions')" width="100" fixed="right">
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
                 <el-button size="small" plain type="primary" :icon="Eye" @click="openDetail(row)">

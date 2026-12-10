@@ -686,7 +686,7 @@
     pointer-events: none;
   }
 
-  :global(html.dark) .m-card--stacked::after {
+  html.dark .m-card--stacked::after {
     background: color-mix(in srgb, var(--ios-bg-elevated) 82%, #000 18%);
     border-color: rgb(255 255 255 / 13%);
     box-shadow:
@@ -721,7 +721,7 @@
       transform 0.1s ease;
   }
 
-  :global(html.dark) .m-group-toggle {
+  html.dark .m-group-toggle {
     border-color: rgb(255 255 255 / 8%);
     background: color-mix(in srgb, var(--ios-bg-elevated) 76%, transparent);
   }

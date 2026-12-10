@@ -3,7 +3,7 @@
     class="row-actions"
     :class="{
       'row-actions--nowrap': nowrap,
-      'row-actions--compact': inlineActions.length >= 3,
+      'row-actions--compact': visibleControlCount >= 3,
     }"
   >
     <!-- 3 个及以下操作全部平铺；超过 3 个时直显常用操作，其余至少 2 项再折进"更多" -->
@@ -135,10 +135,10 @@
       actions: RowAction[]
       /** 超过 3 个操作需要折叠时，最多直显几个行操作（默认 2）；总数 <= 3 或剩余仅 1 项时直接平铺。 */
       inlineLimit?: number
-      /** 单行展示直显操作；调用方需为操作列预留足够宽度。 */
+      /** 默认单行不折行，避免表格操作列折成两行撑高全表；调用方预留足够操作列宽即可。 */
       nowrap?: boolean
     }>(),
-    { inlineLimit: 2, nowrap: false },
+    { inlineLimit: 2, nowrap: true },
   )
 
   const FLAT_ACTION_MAX = 3
@@ -218,6 +218,11 @@
     return visibleActions.value.filter((a) => !primaryKeys.has(a.key))
   })
 
+  // 包含“更多”按钮在内达到 3 枚及以上控件时统一启用紧凑尺寸，避免 2 直显 + 更多撑爆操作列
+  const visibleControlCount = computed(
+    () => inlineActions.value.length + (moreActions.value.length ? 1 : 0),
+  )
+
   function trigger(a: RowAction) {
     if (a.disabled) return
     void a.onClick()
@@ -245,9 +250,11 @@
   }
 
   .row-actions--nowrap {
+    display: inline-flex;
     flex-wrap: nowrap;
     width: max-content;
     max-width: none;
+    vertical-align: middle;
   }
 
   .row-actions :deep(.el-button) {
