@@ -10,14 +10,14 @@ description: 规划、执行或修复前端 lint、typecheck、i18n、Vitest、P
 - `npm run lint:check` 检查代码风格；`npm run typecheck` 检查类型；`npm run check:i18n` 检查多语言 key；`npm run gen:api:check` 检查 OpenAPI 漂移。
 - 测试持久化键和平台服务地址由 `npm run check:test-fixture-sources` 守护，覆盖 Vitest、Playwright 和 storage-state 脚本；场景输入和独立契约预期不机械抽成全局常量。
 - `npm run test:unit` 覆盖 util、API、store 和 composable；SFC 测试只在收益明确时使用。
-- Playwright 主要覆盖桌面关键用户路径；移动端默认不写自动化，除非新增独立业务逻辑或修复移动端独有回归。
-- `npm run test:e2e` 是排除 `@slow` 的常规套件；`npm run test:e2e:all` 才是包含慢场景的发布验收全量套件；视觉基线单独运行 `npm run test:e2e:visual`。
+- Playwright 主要覆盖桌面关键用户路径；移动端默认不写自动化，除非新增独立业务逻辑或修复移动端独有回归。触及移动端逻辑或回归时，运行 `npx vitest run src/layout-mobile/ src/views-mobile/`、`e2e/mobile-accessibility.spec.ts` 与 `e2e/mobile-smoke.spec.ts`；多中心页路由加载用例按页独立断言，避免串行超时。
+- `npm run test:e2e` 是排除 `@slow` 的常规套件；`npm run test:e2e:all` 才是包含慢场景的发布验收全量套件；视觉基线单独运行 `npm run test:e2e:visual`；无后端桌面/移动多视口 DOM 几何、暗黑与 axe 巡检运行 `npm run check:ui-harness`（全站路由用 `npm run check:ui-harness:full`，定向路由传 `UI_HARNESS_ROUTES=/a,/b`），结果输出至 `playwright-report/ui-invariant-summary.json`（仅代表 Mock 巡检，不替代真实后端联调）。
 - `npm run build` 是类型、i18n 和 Vite 构建的组合验证，不等于真实后端联调。
 
 ## 写测试
 
 - 行为变更先明确用户可观察结果和关键失败路径，优先写目标测试并在可行时确认其先失败，再实现；纯逻辑用单测，组件状态/交互用适当的组件或浏览器路径，真实后端契约和关键业务流用 Playwright/真实环境。不要把 mock 结果写成真实联调证据；文档、格式和机械变更不强制测试先行。
-- Vitest 文件与被测文件同目录，命名 `xxx.test.ts`；`describe` 用被测对象短名，`it` 描述行为，不用 `should` 前缀。
+- Vitest 文件与被测文件同目录，命名 `xxx.test.ts`；`describe` 用被测对象短名，`it` 描述行为，不用 `should` 前缀。挂载含 `defineAsyncComponent` 或动态 `import()` 子模块的页面测试时，须先等待异步模块解析完毕再卸载销毁测试环境，避免 teardown 竞态报错。
 - mock 使用 `vi.mock` + `vi.mocked`，每个用例前 `mockReset()`；不要引入 jest/chai/sinon。
 - Playwright 要使用稳定选择器和业务结果断言，不依赖脆弱延时或截图偶然一致。
 - 普通 E2E 的语言来自 `e2e/test-config.json` 的 `defaultLocale`；用户可见文案优先用 `i18nKey()` / `e2eText()` 按生产 locale key 断言，不写中英文二选一表达式。双语覆盖放在 i18n 专项中；API 契约、枚举 code 和外部兼容值保留独立预期。
@@ -41,6 +41,8 @@ description: 规划、执行或修复前端 lint、typecheck、i18n、Vitest、P
 ## UI与交互审查的验证
 
 按 `frontend-ui-ia-review` 选择受影响页面/共享组件及正常、加载、空、错、提交/权限状态，覆盖实际相关视口、主题与语言。复用已有视觉/交互套件，不为文档或技能调整启动真实环境；视觉/页面实现修改按现行规范执行相应验证。
+
+重构共享壳层、工作区顶栏、引导抽屉或表单控件后，须同步更新 `e2e/support/app.ts` 与受影响 E2E 的稳定语义/ID/role 选择器；多视口回归应覆盖笔记本（`1280×720` / `1366×768`）、标准桌面（`1440×900`）与大屏（`1920×1080` / `2560×1440`）× 明/暗主题的文字裁切、双重纵滚、行宽与分页入屏、半屏（`<= 900px`）顶栏可访问性，以及窄屏（`768px`）下 `role="region" tabindex="0"` 横滚表末列可达性。基于隔离预览与模拟响应的多视口/axe 复检必须明确标注证据边界，不冒充真实后端联调或四角色发布验收。
 
 截图对比固定构建、角色、数据和视口；不盲目更新视觉基线接受退化。布局截图、axe、手工键盘、浏览器console/network及最终业务结果分别报告；组件存在或点击成功不能代替提交/下载/状态推进成功。条件不可用、样本ID无效或用例跳过不能记为该交互通过。
 

@@ -41,7 +41,18 @@
 
 描述列表标签与表格表头不做 `text-transform: uppercase`（2026-11-05 移除）。界面以中文为主，大写转换只会把混排的英文变成“WORKER 分组”“JOB CODE”这类写法；英文缩写按词条原样展示。
 
-## 深色主题的文字对比度
+## 深色主题的文字对比度、表面层次与样式作用域
 
-- `--color-primary-text`：主色浅底上的主色文字（激活页签、主色浅标签、步骤号、卡片内链接）。浅色等于 `--color-primary`；深色为 `#86a9ff`，在常见深色浅底上 ≥ 5.5:1。主色实底按钮仍用 `--button-primary-bg`。
+- `--color-primary-text` / `--color-success-text` / `--color-warning-text` / `--color-danger-text`：语义浅底（激活页签、浅底标签、横幅、确认提示）上的前景文字，明暗双主题均须保证 WCAG AA ≥ 4.5:1 对比度；禁止在组件或 composable 中回退硬编码 `#f56c6c`、`#909399`、`#1677ff` 等历史裸色。主色实底按钮与深色头像统一走 `--button-primary-bg` / `--button-primary-text`。
 - `--color-on-status`：状态色实底（成功/失败/运行中/等待/取消）上的文字。浅色为白字；深色状态色较亮，白字仅 1.9–3.2:1，改为 `#111827`。Mermaid 节点文字读取该 token 的实际值。
+- **四级文字阶梯与凹陷表面层次**：禁止将 `--el-fill-color-light` 映射为与卡片相同的纯白，避免表头、次级面板与卡片表面融成一片。查询条、选项卡槽、顶栏状态胶囊与代码预览等凹陷区域统一使用 `--surface-recessed`，代码/JSON 语法高亮使用 `--syntax-*` 令牌；`--color-text-tertiary` 与 `--color-text-placeholder`（同时供 Element Plus 未完成步骤标题 `.el-step__title.is-wait` 使用）须在白卡、凹陷底与暗卡上均达 ≥ 4.5:1。
+- **派生软色与浅底令牌**：`--color-primary-soft`、`--color-primary-light`、`--color-danger-soft`、`--color-danger-light`、`--color-warning-light`、`--color-info-light`、`--color-border-lighter` 等别名统一在 `tokens-handoff.css` 中由语义色经 `color-mix(in srgb, ...)` 推导，并在 `html.dark` 中按对比度显式校准；禁止在组件样式中引用未定义 token 或回退硬编码 `#hex`。
+- **动效、质感与边框细节**：统一使用 `--motion-duration-*` 与缓出曲线 `cubic-bezier(0.22, 1, 0.36, 1)`；明暗主题 View Transition 采用“旧视图静止 + 新视图单向 280ms 淡入”，避免交叉淡入中段亮度塌陷。控件保持扁平现代质感（剥离塑料渐变与 `.el-input-group` 双像素接缝，浅底 `.el-tag` 补微描边）；圆角卡片的左侧强调条统一用圆角 `::before` 竖条而非 `border-left`（防止挤压圆角）；表格行悬停过渡挂在 `td.el-table__cell` 并配不透明固定列底色（`--table-row-hover-bg-opaque`），消除固定列透明接缝；顶栏胶囊避免外框套内框（内层 Select 去边框，聚焦环由外层承载）。
+- **深色嵌套页签与表格选择器边界**：为顶层胶囊页签（`.pill-tabs`）编写深色覆盖时，必须限定直接子级（如 `html.dark .pill-tabs > .el-tabs__header > .el-tabs__nav-wrap`），禁止使用宽泛后代选择器污染内部嵌套的二级下划线页签；深色表格避免相互冲突的 `!important` 斑马纹覆盖。
+- **焦点环完整性**：交互控件（顶栏按钮、搜索入口、用户名菜单、图标按钮、行内编辑触发器等）不得使用无替代方案的 `outline: none` 抹除全局 `:focus-visible` 焦点环；定制焦点态时须提供与当前背景具备清晰对比度的焦点描边。
+
+## 双轴流体排版、间距与表格密度令牌
+
+- `tokens-handoff.css` 的字号阶梯（`--font-size-xs` 至 `--font-size-2xl`）、间距阶梯（`--space-xs` 至 `--space-xl`）、浮层内边距/节距（`--overlay-*`）及表格表头/单元格纵距（`--table-header-py`、`--table-cell-py`）采用 `clamp(min, min(vw, dvh), max)` 双轴流体策略，同时响应视口宽度与高度变化：笔记本（`1280×720` / `1366×768`）保持清晰可读下限、`1440×900` 达标准字号、`1920+` / 2K / 4K 大屏舒展不膨胀。
+- 整页表单与设置页在 2K / 超宽屏下应通过 `--form-readable-max-w`（如 `1120px`）限制阅读行宽并合理居中，避免输入框被拉宽至整屏造成扫读疲劳。
+- 新增页面与公共组件优先消费上述流体令牌与 `src/styles/app.css` 中的 `.workspace-card`、`.cell-stack` / `.cell-range` 工具类，避免用固定大号 `px` 或写死 `max-height: 40rem` 破坏 `1280×720` 首屏容量。

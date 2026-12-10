@@ -30,6 +30,10 @@ BATCH_GATE_GROUP=testing gate_run FE_TEST_FIXTURE_SOURCES "测试 fixture 事实
 BATCH_GATE_GROUP=testing gate_run FE_TYPECHECK_SCOPE_TEST "类型检查源码范围正反例" npm run test:typecheck
 BATCH_GATE_GROUP=testing gate_run FE_TEST_REPORT_SUMMARY_TEST "测试报告汇总正反例" node --test scripts/tests/test-report-summary.test.mjs
 gate_run FE_UI_COMPLEXITY "UI 复杂度预算" npm run check:ui-complexity
+gate_run FE_CSS_TOKENS "CSS 设计 Token 与深色作用域" npm run check:css-tokens
+BATCH_GATE_GROUP=testing gate_run FE_CSS_TOKENS_TEST "CSS Token 门禁正反例" npm run test:css-tokens
+gate_run FE_UI_ANTIPATTERNS "桌面与移动 UI 交互反模式" npm run check:ui-antipatterns
+BATCH_GATE_GROUP=testing gate_run FE_UI_ANTIPATTERNS_TEST "UI 反模式门禁正反例" npm run test:ui-antipatterns
 gate_run FE_WORKFLOWS "Workflow 治理" npm run check:workflows
 gate_run FE_SHELL "Shell 治理" npm run check:shell
 gate_run FE_SHELL_PORTABILITY "Shell 跨平台兼容性" npm run check:shell:portability

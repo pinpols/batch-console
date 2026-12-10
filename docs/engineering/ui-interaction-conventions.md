@@ -26,8 +26,31 @@
 
 - `ListPageQueryBar` 默认使用上置标签，按字段用途安排宽度：短值、一般名称、长标识和日期范围分别可在 `el-form-item` 上使用 `query-size-short`、`query-size-medium`、`query-size-long`、`query-size-range`。现有 `query-w-*` 继续兼容；日期范围和带预设的组合控件应保留完整编辑空间，窄屏自动换行。确需左置标签的页面显式指定 `label-position="left"`。
 - 输入上限以对应后端契约为准；控件显示宽度不代表允许输入长度。短格式字段可使用 `form-control--short`，长路径和说明按实际操作选择较宽控件或多行编辑，不把密码、密钥等敏感值默认展开。
-- 名称、编码、文件名和请求标识可能超出列宽时，保留可用键盘和触屏查看完整值的入口；允许复制的值可复用 `CopyableText`，已有导航链接应继续可操作。敏感字段按权限和脱敏要求处理，不因统一样式暴露原文。详情内容允许长标识自然换行；错误和结构化内容使用现有详情组件。
+- 名称、编码、文件名和请求标识可能超出列宽时，保留可用键盘和触屏查看完整值的入口；允许复制的值可复用 `CopyableText`，已有导航链接应继续可操作。**禁止**在同一表格列同时使用 `<el-table-column show-overflow-tooltip>` 与 `<CopyableText>`，否则会产生双重省略号并裁切查看/复制图标；复合文本加后缀标签（如操作人 + 角色）须使用 `min-width: 0` 弹性容器分离主文本与标签，避免双重 `...`。
+- 时间戳列统一复用 `DatetimeColumn`（安全列宽 `160–168px`、`tabular-nums` 等宽不换行），确保 `YYYY-MM-DD HH:mm:ss` 秒级完整展示不被截断，禁止直接渲染未格式化的原始 ISO 时间戳；短日期（`>= 106px`）、状态/枚举列（`92–118px`）应保留安全最小宽度并移除不必要的 `show-overflow-tooltip`。多对关联时间或指标（如生效起/止、轮换起/止、配额/突发）优先合并为双行堆叠列，并复用 `src/styles/app.css` 全局 `.cell-stack` / `.cell-sub` / `.cell-range` / `.cell-range__sub` 类，避免组件漏写局部样式导致双行文字粘连。可选标签胶囊必须使用 `v-if` 判空，禁止渲染空胶囊。
+- 默认列表列设计应以笔记本 `1280×720`（约 `1020px` 可用表宽）无非必要横向滚动条为目标：内部主键或已在详情抽屉完整呈现的低频列默认不平铺入主表；操作列所在单元格须免裁切（`:has(.row-actions)`），避免右侧按钮被静默截断。
+- `ListPageQueryBar` 筛选输入须为带前后图标的控件（如 `TraceIdInput`）和“全部…”下拉保留防裁切最小宽度，常见多条件筛选栏在 `1280px` 宽度下优先保持单行不折行；过长筛选占位文案应精简，不在 `zh-CN` 中混排 `策略(policies)`、`tenantId` 等裸技术标识。
+- 敏感字段按权限和脱敏要求处理，不因统一样式暴露原文。详情内容允许长标识自然换行；错误和结构化内容使用现有详情组件。
 - 搜索框在共享表单内使用原生提交语义；同一个查询不再同时绑定输入框的 Enter 回调，避免一次按键重复请求。其他工具栏按其自身提交语义处理。
+
+## 页面工作区、页头与多视口滚动
+
+- **统一单白卡片三段式工作区（`.workspace-card`）**：桌面列表与 Hub 中心页采用三段结构——第 1 段（`.workspace-card__bar`）左置 Tab 胶囊 / `StatusSegment` / 计数、右置关联入口与操作按钮；第 2 段（单行 `ListPageQueryBar`）与第 3 段（表格或内容区）合并在同一个圆角内框（`.workspace-card__body` / `.workspace-card__panel`）中无缝衔接。
+- **撑高链与防溢出边界**：工作区主卡通过纵向弹性撑高链将 `TablePagerBar` / 分页条贴齐卡片底边，消除少数据时的底部大块留白；撑高链每一层必须显式设置 `min-width: 0; max-width: 100%`，确保宽表在自身内部横向滚动而不撑破外卡。通用表格撑高选择器不得覆写 `SplitDetailInspector` 的 CSS Grid 并排分栏或 `pill-tabs--nav-only` / 侧向页签布局。
+- **紧凑单行页头与重复标题归零**：桌面 `PageHeader` 保持紧凑单行，将页面说明收纳至标题旁可键盘聚焦的 `ⓘ` 悬停提示按钮，释放首屏纵向空间；当全局顶栏已显示相同标题且当前页无操作按钮与返回导航时，页头整行归零，不留空白灰带。Hub 宿主页通过 `pageHeaderHubContext` 开放右上角操作挂载点，子页操作统一 Teleport 汇入。
+- **桌面窄屏保底与降列**：半屏桌面（`<= 900px`）不得整块 `display: none` 隐藏顶栏面包屑、当前页标题或 `⌘K` 命令面板入口，应改为单行省略并保留可访问入口；通知角标（含 `99+`）须与相邻语言切换按钮保持安全间距，不发生重叠。3–4 列详情描述表在 `<= 1024px` 时须结合 `useResponsive().isCompact` 阶梯降列。
+- **多视口滚动与分页入屏**：
+  - 标准列表页在笔记本（`1280×720`）与标准桌面（`1440×900`）视口下应优先避免无必要表格横滚与外层纵滚，并让分页条常驻首屏可见（使用 `ProTable` `auto-fill-height` 或按视口余高计算流体 `max-height: clamp(..., calc(100dvh - ...), ...)`）。
+  - **禁止双重纵向滚动条**：内嵌滚动列表/卡片流/时间线不得写死固定像素或 `rem` 高度导致与 `.layout-main__body` 同时出现两根纵向滚动条。多区块只读诊断页可将大段原始键值或 JSON 明细默认折叠至 `<details>`，保持首屏摘要可扫读。
+  - **窄屏刻意横滚容器**：当宽指标表在窄桌面/平板（如 `768px`）确需保留列可读性时，应包裹在可键盘访问的横向滚动容器（`role="region" tabindex="0"`、`overflow-x: auto`）内，并**保留表格显式 `min-width`**，确保末列可通过横滚触达而非被压扁裁切。
+  - 全站分页统一使用 `TablePagerBar`（或 `ProTable` 内置分页），不再手写裸 `<el-pagination>`。
+- **`<KeepAlive>` 离页清理与轻量引导**：被 `<KeepAlive>` 缓存的页面若持有抽屉、新手导览或遮罩层，必须在 `onDeactivated` 及路由切换时同步关闭清理，避免状态串页。新手指引/快速开始等阶段性任务应收敛为顶栏带剩余数角标的图标按钮 + 抽屉，全部完成后自动隐藏，不长期占据默认首页首屏。
+
+## 三级导航直达与链路回跳
+
+- **Hub 子功能单一事实源**：所有 Hub 页面的二级/三级子功能统一在 `src/constants/commandSubEntries.ts` 登记（含 `parentPath`、`accessPath`、`authorities`、`to`、`titleKey`、`breadcrumbKeys`、`keywords`、`showInSidebar`），同时驱动 `CommandPalette`（`⌘K` 全局直达）与 `LayoutSidebar` 悬停/键盘浮层，并配合 `useRouteTab` 保持 URL query 与激活页签同步、权限判断与主菜单同源。
+- **侧栏三级浮层键盘可访问性**：侧栏子菜单浮层不得仅支持 `trigger="hover"`；必须使用受控 `:visible`（保留悬浮展开与移出宽限），支持键盘 `focus` / `ArrowRight` 展开、`blur` / `Escape` 收起，并补齐 `aria-haspopup="menu"`、`aria-expanded`、`role="menu"` 与 `role="menuitem"`。
+- **诊断跨页跳转与顶部回跳**：从链路诊断（Trace Diagnostic）等排查中心带上下文跳转至列表或详情页时，通过 `?fromTrace=<traceId>` 传递来源并在目标页顶部挂载 `TraceReturnBar`（`role="region"`），展示可复制的 Trace ID、已过滤说明、一键返回原链路诊断入口及清除 `fromTrace` 参数的关闭按钮。
 
 ## 状态分段筛选
 
@@ -59,7 +82,8 @@
 - 依赖租户的数据加载仍使用 `useTenantReload`，无租户时不发请求，不弹提示。
 - 回归由 `e2e/admin-no-tenant-crash-guard.spec.ts` 的“新增入口有可见反馈”用例守护：无租户时点击新增，至少要打开表单、跳转或出现提示之一。
 
-- 危险确认需要附带审计说明或原因时，用 `confirmDanger` 的 `note` 在同一个确认框里输入，不在确认后再弹第二个框。
+- 危险确认需要附带审计说明或原因时，用 `confirmDanger` 的 `note` 在同一个确认框里输入，不在确认后再弹第二个框；动态拼接确认标题（动词 + 目标）须按语言自动处理英文词间空格，提示色走语义 token（`--color-danger-text` / `--color-text-tertiary`）。
+- 表单校验、聚焦与按钮提示：共享表单聚焦与错误跳转（`useFormFocus` / `useFormValidate`）须兼容 Element Plus 2.7+ `el-select` 焦点宿主（`.el-select__wrapper[tabindex]:not(.is-disabled)` 与 `.el-select__input:not([disabled])`）；共享校验规则文案使用动态 getter 在切换语言后即时更新，不在规则创建时静态缓存旧语言；`<el-tooltip>` 包裹按钮时传 `:trigger-keys="[]"`，避免拦截按钮原生的 `Enter`/`Space` 激活。
 
 ## 浮层、抽屉与详情承载范式
 
@@ -79,7 +103,16 @@
 - **禁止抽屉叠抽屉**：在抽屉内触发次级新增/编辑或确认时，子操作必须使用居中 `FormDialog` / `el-dialog`。
 - **统一外壳与防误关**：`FormDrawer` 与 `FormDialog` API 对称，均内置“取消在前、主操作在后、主保存按钮不附加图标”及“保存中禁止关闭与重复提交”约束；次要动作（预览、测试连接）放 `footer-extra` 插槽；页面仅在需要额外校验时传 `before-close`（返回 `false` 阻止关闭），不再手写 `done()` 包装。
 - **视觉层次与响应式回落**：桌面宽屏（`>= 960px`）下左右抽屉采用四周 `12px` 边距的悬浮圆角卡片，头尾使用 `--color-bg-subtle` 锚定边界、正文保持 `--color-bg-card` 纯白底（不在正文内再套灰底白卡片）；`< 960px` 自动回落贴边，移动端继续全屏。具体视觉变量见 [设计 Token 治理](./design-tokens.md#浮层与抽屉视觉基线)。
-- **表单排版与分节**：抽屉和对话框内一律上置标签（全局样式已强制，`form-preserve-label-position` 仅留给确需左置的高密度只读区）。字段多于约 6 个或存在明显分组时用 `FormSection.vue` 分节：标题 + 一句说明 + 字段；浮层内默认 `stacked`，整页设置表单用 `layout="side"`，`columns="2"` 时整行字段加 `.form-block__full`。
+- **表单排版与分节**：抽屉和对话框内一律上置标签（全局样式已强制，`form-preserve-label-position` 仅留给确需左置的高密度只读区）。字段多于约 6 个或存在明显分组时用 `FormSection.vue` 分节：标题 + 一句说明 + 字段；浮层内默认 `stacked`，整页设置表单用 `layout="side"`，`columns="2"` 时整行字段加 `.form-block__full`。提交型表单弹窗统一使用 `FormDialog`，不再手写裸提交型 `<el-dialog>`。
+- **长表单渐进披露**：当配置表单同时包含高频核心字段与低频高阶选项（如资源/重试/队列路由/窗口高级策略/告警节流）时，高阶分节使用 `FormSection` 的 `collapsible`、`:default-open="false"` 与 `summary`（折叠头展示当前关键配置摘要）；折叠内容通过 `v-show` 保留 DOM 挂载以保证表单校验完整覆盖隐藏字段；切换编辑对象时重置折叠态；多步向导单步页保持平铺不二次折叠。
+- **信息表达与编辑范式选型（避免纯 Table/Form 惯性）**：
+  - 高基数二维台账与 2–5 字段独立短录入继续坚持 Table 与 `FormDialog`，不为了形式多样过度设计。
+  - **多日期批量录入**：全年节假日等同类多日期配置采用多选日期选择器 + 已选标签预览 + 批量提交接口（去重排序、拦截空提交），替代反复开关单条弹窗。
+  - **单值行内就地编辑**：键值对参数等极简列优先支持点击/键盘行内编辑（原生 `<button type="button">` 或 `role="button"` + `tabindex="0"` + `Enter`/`Space` + `:focus-visible`），内置多行自适应、长度校验与 `writesFrozen` 维护期保护，同时保留弹窗编辑兜底。
+  - **24h 时间带、双视图分布与临期提示**：时间窗列表上方提供 24h 重叠对照时间线（暴露重叠、空档、多时区提示并支持点击轨道编辑）；拓扑/归属与版本漂移等视图在保留表格的同时，可叠加轻量「表格 / 泳道」双视图切换或异常版本卡片一键筛选；凭证/密钥过期列提供临期倒计时徽章与工具栏一键筛选。
+  - **按需悬停/聚焦预测预览**：触发器下次执行时间等需后端推算的扩展信息，采用按钮触发的轻量 `el-popover`（悬停与键盘 `@focus` 均触发加载、短 TTL 客户端缓存，覆盖骨架/错误/空态/暂停提示），不在主表内平铺冗长预测列。
+  - **运行态与设计态视觉统一**：运行态 DAG（`WorkflowExecutionFlowDag`）对齐设计器节点/连线/图例风格（画布连线不堆叠冗长条件文字，条件表达式留在检查器）并支持按需折叠。
+  - **不伪造后端缺失能力**：后端列表契约仅返回摘要而不含前后两份完整快照时，不编造 Before/After Diff；预留关闭态或简单一对一映射不做复杂规则引擎 UI。
 - **一个对象一个编辑入口**：有独立详情页的对象，列表不再另开查看抽屉；工作流的调度与时限告警只在设计器（单作业工作流在查看页）的“工作流设置”中编辑，列表只保留启停类开关。
 - **先预览、再提交**：批次日重放、区间重放、租户配置初始化 / 复制等流程底部统一用 `StepActionFooter.vue`：取消、预览（浅底 + 预览图标）、提交；提交按影响选主色或危险色（正式写入配置用危险色）；提交不可用时用 `hint` 说明原因。
 
@@ -93,7 +126,9 @@
 
 ## 图表与数据空态
 
-- 图表形式由问题和数据决定，不把所有分布都画成同一种环图。时间序列优先折线/柱状，类别比较使用条形/柱状，构成比例才使用堆叠或环图；指标卡仅表达单值，不替代趋势或分布。
+- 图表形式由问题和数据决定，不把所有分布都画成同一种环图。时间序列优先折线/柱状，类别比较使用条形/柱状，构成比例才使用堆叠或环图；指标卡仅表达单值，不替代趋势或分布。量级相差悬殊的数据（如个位数配置资产与万级运行量）禁止共用同一线性 Y 轴导致小值被压扁，应拆分为顶部指标卡与独立条形图。
+- **响应式明暗主题与语义色统一**：图表颜色与暗色透明 `loadingOptions` 统一由基础层 `src/charts/echarts.ts` 与响应式主题 Hook（如 `useChartTheme`）驱动，禁止仅在挂载时一次性读取 DOM `.dark` 或在页面硬编码浅色色板；成功/失败/告警等业务状态系列必须显式绑定语义色，避免默认调色盘将“失败”渲染为绿色。
+- **图表视觉质感与克制边界**：Tooltip 统一启用 `confine: true` 与等宽数字防止溢出画布；堆叠柱仅对最顶非零段施加顶圆角，避免中间出现圆角凹口；环图采用细环（如 `['56%', '78%']` + `padAngle`）配中心合计，面积图使用柔和纵向线性渐变。容量/水位类图表严格采用后端真实分母（如 Worker 并发槽位 `current_load / max_concurrent`），不伪造宿主 CPU/内存指标；值班处置流（如「我的待办」）保持纯处置列表不塞入大图表；全站不引入 3D 或雷达图等高噪声装饰图表。
 - 有数值轴和时间轴语义的图表应显示可读的轴、刻度/网格、单位和图例。空数据时保留图表标题及必要的轴/图表框架，并在绘图区显示明确空态；不编造零值、日期或刻度来伪装真实数据。环图等无笛卡尔坐标轴的图表不强加横纵轴。
 - 空、单点、全零、极端长类别名和大量类别均需有合理表现；避免只有孤立色块而无法判断数据含义。工具提示、图例和颜色语义应一致，颜色不作唯一信息通道。
 - 多张图表应根据分析任务选择不同且合适的表达，不以“形式多样”为由牺牲可比较性或可读性。
@@ -112,10 +147,10 @@
 
 ## JSON 与结构化内容
 
-- 面向阅读的 JSON 默认格式化为纵向缩进结构，保留语法高亮/等宽字体、合理换行和滚动；不要把长 JSON 压成单行并依赖 tooltip 查看。
-- 提供复制原始 JSON 的明确入口；大对象可折叠/展开，并在窄容器中限制高度、允许内部滚动，避免撑坏表格或页面布局。
-- 非法或缺失 JSON 应按状态显示原始文本或空态，不能静默改写成看似有效的数据。
-- Workflow 设计器保存前应提交当前检查器和 JSON 草稿；输入法组合期间或 JSON 不合法时提示并阻止保存。JSON 草稿与画布都已改变时保留两份内容，由用户选择保留画布或确认覆盖。应用 JSON 清除原有画布撤销历史，但不得将未保存的图标记为已保存。
+- 面向阅读的 JSON 统一复用 `JsonPreview` / `JsonNode`，默认格式化为纵向缩进结构，使用 `--syntax-*` 语法高亮与等宽字体：键名与子容器折叠触发器同行渲染、空 `{}`/`[]` 单行直显、超长字符串（如 > 240 字符）支持局部折叠、全局「全部展开/收起」须逐层透传覆盖 ≥ 3 层深嵌套；顶部使用轻量吸顶工具栏（类型/数量徽标、体积、树形/原文切换、一键展开收起与复制，含键盘焦点与无障碍播报），不得用全局样式覆盖导致浮动按钮遮挡正文。
+- **大整数保真与非法 JSON 兜底**：解析 JSON 必须走 `safeParseJson`（保留超出 `2^53` 的 `int64` / 雪花 ID 精度并正确处理转义字符与 HTML 实体），不得直接用原生 `JSON.parse` 静默截断长 ID；非法或缺失 JSON 应明确标识原始文本或空态，不能静默改写成看似有效的数据。
+- **弹层与编辑输入框**：`JsonPreviewPopover` 统一使用 `trigger="click"`（避免悬停与点击冲突）、单层清晰边框与视口高度上限（如 `65dvh`）；`JsonTextareaInput` 提供格式化/压缩/复制、错误描边、`@drop.prevent.stop`（防止外层容器重复读文件并绕过校验）、子节点 `dragleave` 防抖与清理过期文件名。
+- **Workflow 设计器与 Diff**：保存前应提交当前检查器和 JSON 草稿；输入法组合期间或 JSON 不合法时提示并阻止保存。JSON 草稿与画布都已改变时保留两份内容，由用户选择保留画布或确认覆盖。应用 JSON 清除原有画布撤销历史，但不得将未保存的图标记为已保存。版本 Diff 视图必须完整呈现节点修改关键字段快照与边差异行，删除项使用危险语义色。
 
 ## 全局提示与侧栏
 
@@ -136,7 +171,10 @@
 - 编辑抽屉、居中表单弹窗、两栏工作台与表单分节：`src/components/common/FormDrawer.vue`、`src/components/common/FormDialog.vue`、`src/components/common/WorkspaceDialog.vue`、`src/components/common/FormSection.vue`
 - 只读详情与高频主从检查器：`src/components/common/DetailDrawer.vue`、`src/components/common/SplitDetailInspector.vue`
 - 先预览再提交的抽屉底部：`src/components/common/StepActionFooter.vue`
-- 列表空态（表体内图标说明；筛选无结果 / 还没有数据）：`src/components/common/ListEmptyState.vue`、`src/components/common/EmptyState.vue`；表格壳为 `src/components/table/ProTable.vue`
+- 页头与 Hub 操作挂载：`src/components/common/PageHeader.vue`、`src/components/common/pageHeaderHubContext.ts`
+- Hub 子功能直达与链路回跳：`src/constants/commandSubEntries.ts`、`src/components/common/CommandPalette.vue`、`src/components/common/TraceReturnBar.vue`
+- 列表表格、分页、时间戳与堆叠单元格：`src/components/table/ProTable.vue`、`src/components/table/TablePagerBar.vue`、`src/components/common/DatetimeColumn.vue`、全局 `.cell-stack` / `.cell-range`（`src/styles/app.css`）
+- 列表空态（表体内图标说明；筛选无结果 / 还没有数据）：`src/components/common/ListEmptyState.vue`、`src/components/common/EmptyState.vue`
 - 列表筛选工具栏：`src/components/table/OpsFilterToolbar.vue`（若页面采用）
 - 次要筛选：`ListPageQueryBar` 的 `advanced` 插槽，配合 `advanced-active` 传入已生效数；主筛选超过一行时使用
 - 设计变量：`src/styles/tokens-handoff.css`，规则见 `docs/engineering/design-tokens.md`

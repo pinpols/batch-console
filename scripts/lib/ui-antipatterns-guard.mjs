@@ -1,0 +1,206 @@
+/**
+ * Vue 模板与桌面/移动端交互反模式静态守卫纯逻辑。
+ *
+ * 规则分层：
+ * - 全量强制阻断（当前主干零存量）：
+ *   1. copyable-inside-overflow-tooltip：静态 show-overflow-tooltip 列内嵌 <CopyableText>
+ *   2. bare-el-pagination：业务视图直接使用裸 <el-pagination>（应使用 TablePagerBar / ProTable）
+ *   3. mobile-native-select：移动端视图使用原生 <select>（应使用 MPickerSheet）
+ *   4. mobile-desktop-dag-embed：移动端视图直接嵌入桌面重型 DAG 画布
+ *   5. mobile-wallet-missing-inert：移动端叠卡折叠容器缺少 :inert 或 :aria-hidden
+ * - 增量变更阻断（新增/修改行）：
+ *   6. tooltip-button-missing-trigger-keys：<el-tooltip> 包裹按钮时缺少 :trigger-keys="[]"
+ *   7. raw-json-parse-in-view：桌面/移动业务视图直接使用原生 JSON.parse（应优先 safeParseJson）
+ */
+
+function stripHtmlCommentsPreserveLines(html) {
+  return html.replace(/<!--[\s\S]*?-->/g, (match) => match.replace(/[^\n]/g, ' '))
+}
+
+function lineNumberAt(text, index, baseLine = 1) {
+  return baseLine + text.slice(0, index).split('\n').length - 1
+}
+
+function isLineInRanges(line, ranges) {
+  if (!ranges || ranges.length === 0) return false
+  return ranges.some(([start, end]) => line >= start && line <= end)
+}
+
+function hasExemptionComment(lines, lineIndex, tag) {
+  const current = lines[lineIndex] ?? ''
+  const previous = lineIndex > 0 ? (lines[lineIndex - 1] ?? '') : ''
+  return current.includes(tag) || previous.includes(tag)
+}
+
+function extractTagBlock(source, tagName) {
+  const openPattern = new RegExp(`<${tagName}\\b([^>]*)>`, 'g')
+  const closeToken = `</${tagName}>`
+  const openToken = `<${tagName}`
+  const results = []
+
+  for (const match of source.matchAll(openPattern)) {
+    const attrs = match[1] ?? ''
+    const openEnd = match.index + match[0].length
+    // 跳过自闭合标签，避免跨标签误匹配到下一个同类标签
+    if (/\/\s*$/.test(attrs)) continue
+
+    // 简单深度计数定位配对闭合标签
+    let depth = 1
+    let cursor = openEnd
+    while (depth > 0 && cursor < source.length) {
+      const nextOpen = source.indexOf(openToken, cursor)
+      const nextClose = source.indexOf(closeToken, cursor)
+      if (nextClose === -1) break
+      if (nextOpen !== -1 && nextOpen < nextClose) {
+        const gt = source.indexOf('>', nextOpen)
+        if (gt === -1) break
+        const isSelfClosing = source[gt - 1] === '/'
+        if (!isSelfClosing) depth += 1
+        cursor = gt + 1
+      } else {
+        depth -= 1
+        if (depth === 0) {
+          results.push({
+            attrs,
+            body: source.slice(openEnd, nextClose),
+            startIndex: match.index,
+            bodyStartIndex: openEnd,
+          })
+          break
+        }
+        cursor = nextClose + closeToken.length
+      }
+    }
+  }
+  return results
+}
+
+function extractSfcSection(text, tag) {
+  const blocks = extractTagBlock(text, tag)
+  if (blocks.length === 0) return null
+  const first = blocks[0]
+  const startLine = text.slice(0, first.bodyStartIndex).split('\n').length
+  return { content: first.body, startLine }
+}
+
+/**
+ * 检查单个 .vue 文件的 UI 与可访问性反模式。
+ */
+export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = null }) {
+  const findings = []
+  const allLines = text.split('\n')
+  const templateSection = extractSfcSection(text, 'template')
+  const scriptSection = extractSfcSection(text, 'script')
+  const isMobileView = file.startsWith('src/views-mobile/') || file.startsWith('src/layout-mobile/')
+  const isDesktopView = file.startsWith('src/views/')
+
+  if (templateSection) {
+    const tpl = stripHtmlCommentsPreserveLines(templateSection.content)
+
+    // 1. 全量：禁止静态 show-overflow-tooltip 表格列内嵌 <CopyableText>
+    for (const col of extractTagBlock(tpl, 'el-table-column')) {
+      // 动态 :show-overflow-tooltip="..."（如与 v-if 互斥）不误拦；静态属性或 :show-overflow-tooltip="true" 必拦
+      const hasStaticOverflowTooltip =
+        /(?:^|\s)show-overflow-tooltip(?:\s|$|=true|="true")/.test(col.attrs) ||
+        /:show-overflow-tooltip="true"/.test(col.attrs)
+      if (hasStaticOverflowTooltip && /<CopyableText\b/.test(col.body)) {
+        findings.push({
+          rule: 'copyable-inside-overflow-tooltip',
+          file,
+          line: lineNumberAt(tpl, col.startIndex, templateSection.startLine),
+          detail:
+            '<el-table-column show-overflow-tooltip> 不得与 <CopyableText> 叠用，会导致双重省略号并裁切查看/复制图标',
+        })
+      }
+    }
+
+    // 2. 全量：业务视图禁止使用裸 <el-pagination>
+    if (isDesktopView) {
+      for (const match of tpl.matchAll(/<el-pagination\b/g)) {
+        findings.push({
+          rule: 'bare-el-pagination',
+          file,
+          line: lineNumberAt(tpl, match.index, templateSection.startLine),
+          detail: '业务页面禁止手写裸 <el-pagination>，请统一复用 TablePagerBar 或 ProTable 内置分页',
+        })
+      }
+    }
+
+    // 3. 全量：移动端禁止原生 <select>
+    if (isMobileView) {
+      for (const match of tpl.matchAll(/<select\b/g)) {
+        findings.push({
+          rule: 'mobile-native-select',
+          file,
+          line: lineNumberAt(tpl, match.index, templateSection.startLine),
+          detail: '移动端禁止使用原生 <select>，请统一使用 MPickerSheet 底部选择器',
+        })
+      }
+
+      // 4. 全量：移动端叠卡折叠体必须绑定 :inert 与 :aria-hidden（排除 -inner / --open 子类）
+      for (const match of tpl.matchAll(/<div\b[^>]*m-wallet-card__collapse(?![\w-])[^>]*>/g)) {
+        const tagText = match[0]
+        if (!/:inert=/.test(tagText) || !/:aria-hidden=/.test(tagText)) {
+          findings.push({
+            rule: 'mobile-wallet-missing-inert',
+            file,
+            line: lineNumberAt(tpl, match.index, templateSection.startLine),
+            detail: '移动端 .m-wallet-card__collapse 必须同时绑定 :inert 与 :aria-hidden 防止隐藏按钮截获键盘焦点',
+          })
+        }
+      }
+    }
+
+    // 5. 增量：<el-tooltip> 包裹按钮须声明 :trigger-keys="[]" 避免劫持 Enter/Space
+    if (changedLineRanges && changedLineRanges.length > 0) {
+      for (const tip of extractTagBlock(tpl, 'el-tooltip')) {
+        const line = lineNumberAt(tpl, tip.startIndex, templateSection.startLine)
+        if (!isLineInRanges(line, changedLineRanges)) continue
+        if (/<(?:el-button|button)\b/.test(tip.body) && !/trigger-keys/.test(tip.attrs)) {
+          findings.push({
+            rule: 'tooltip-button-missing-trigger-keys',
+            file,
+            line,
+            detail:
+              '<el-tooltip> 包裹按钮时须传 :trigger-keys="[]" 防止拦截按钮原生 Enter/Space 键盘激活',
+          })
+        }
+      }
+    }
+  }
+
+  // 6. 全量：移动端禁止直接嵌入桌面重型 DAG 画布
+  if (file.startsWith('src/views-mobile/')) {
+    for (const match of text.matchAll(/(?:@vue-flow\/|DagCanvas|WorkflowDesigner)/g)) {
+      findings.push({
+        rule: 'mobile-desktop-dag-embed',
+        file,
+        line: lineNumberAt(text, match.index, 1),
+        detail: '移动端 /m/* 页面禁止直接嵌入桌面重型 DAG 画布，应使用原生移动时间线与节点弹层',
+      })
+    }
+  }
+
+  // 7. 增量：业务视图新增 JSON.parse 须改用 safeParseJson 保留 >2^53 大整数精度
+  if (
+    (isDesktopView || isMobileView) &&
+    scriptSection &&
+    changedLineRanges &&
+    changedLineRanges.length > 0
+  ) {
+    for (const match of scriptSection.content.matchAll(/\bJSON\.parse\s*\(/g)) {
+      const line = lineNumberAt(scriptSection.content, match.index, scriptSection.startLine)
+      if (!isLineInRanges(line, changedLineRanges)) continue
+      if (hasExemptionComment(allLines, line - 1, 'json-parse-safe:')) continue
+      findings.push({
+        rule: 'raw-json-parse-in-view',
+        file,
+        line,
+        detail:
+          '业务视图新增 JSON.parse 可能静默截断 >2^53 雪花 ID；请优先复用 safeParseJson / JsonPreview（确认无大整数请加 /* json-parse-safe: 原因 */）',
+      })
+    }
+  }
+
+  return findings
+}
