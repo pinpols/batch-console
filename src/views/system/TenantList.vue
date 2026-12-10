@@ -112,7 +112,7 @@
               v-if="isColVisible('tenantName')"
               prop="tenantName"
               :label="t('tenantList.colName')"
-              min-width="180"
+              min-width="150"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.tenantName" :text="String(row.tenantName)" />
@@ -123,7 +123,7 @@
               v-if="isColVisible('description')"
               prop="description"
               :label="t('tenantList.colDescription')"
-              min-width="240"
+              min-width="180"
             >
               <template #default="{ row }">
                 <CopyableText
@@ -138,7 +138,7 @@
               v-if="isColVisible('createdBy')"
               prop="createdBy"
               :label="t('tenantList.colCreatedBy')"
-              width="120"
+              width="108"
             >
               <template #default="{ row }">
                 <CopyableText
@@ -153,9 +153,9 @@
               v-if="isColVisible('createdAt')"
               prop="createdAt"
               :label="t('tenantList.colCreatedAt')"
-              width="180"
+              width="156"
             />
-            <el-table-column :label="t('tenantList.statusLabel')" width="100">
+            <el-table-column :label="t('tenantList.statusLabel')" width="84">
               <template #default="{ row }">
                 <StatusTag :value="String(row.status ?? '')" category="tenant" />
               </template>
@@ -163,7 +163,7 @@
             <el-table-column
               v-if="isColVisible('allowSharedWorkerFallback')"
               :label="t('tenantList.colSharedWorkerFallback')"
-              width="130"
+              width="116"
             >
               <template #default="{ row }">
                 <el-tag
@@ -179,7 +179,7 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column :label="t('tenantList.colActions')" width="264" align="right">
+            <el-table-column :label="t('tenantList.colActions')" width="248" align="right">
               <template #default="{ row }">
                 <div class="table-actions tenant-row-actions">
                   <el-tag

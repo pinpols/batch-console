@@ -46,7 +46,7 @@
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column prop="id" :label="t('notificationWebhooksTab.colId')" width="80" />
+      <el-table-column prop="id" :label="t('notificationWebhooksTab.colId')" width="64" />
       <el-table-column prop="name" :label="t('notificationWebhooksTab.colName')" min-width="140">
         <template #default="{ row }">
           <CopyableText v-if="row.name" :text="String(row.name)" />
@@ -56,7 +56,7 @@
       <el-table-column
         prop="callbackUrl"
         :label="t('notificationWebhooksTab.colUrl')"
-        min-width="250"
+        min-width="220"
       >
         <template #default="{ row }">
           <CopyableText v-if="row.callbackUrl" :text="String(row.callbackUrl)" :copyable="false" />
@@ -73,12 +73,12 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="enabled" :label="t('notificationCommon.colEnabled')" width="80">
+      <el-table-column prop="enabled" :label="t('notificationCommon.colEnabled')" width="72">
         <template #default="{ row }">
           <StatusTag :value="String(row.enabled)" category="yn" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('notificationCommon.colActions')" width="204" fixed="right">
+      <el-table-column :label="t('notificationCommon.colActions')" width="232" fixed="right">
         <template #default="{ row }">
           <div class="table-actions">
             <RowActions :actions="webhookRowActions(row as WebhookSubscription)" />
@@ -164,7 +164,7 @@
         <template #empty>
           <EmptyState :description="t('common.noData')" :image-size="64" />
         </template>
-        <el-table-column prop="id" :label="t('notificationWebhooksTab.colId')" width="80" />
+        <el-table-column prop="id" :label="t('notificationWebhooksTab.colId')" width="64" />
         <el-table-column
           prop="eventType"
           :label="t('notificationWebhooksTab.logColEvent')"

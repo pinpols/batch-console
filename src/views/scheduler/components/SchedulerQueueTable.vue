@@ -3,27 +3,26 @@
     <template #empty>
       <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
     </template>
-    <el-table-column :label="t('schedulerSnapshot.colQueue')" :min-width="isMobile ? 160 : 168">
+    <el-table-column :label="t('schedulerSnapshot.colQueue')" :min-width="isMobile ? 160 : 210">
       <template #default="{ row }">
-        <div class="cell-stack">
-          <div class="cell-main">
-            <CopyableText :text="String(row.queueCode ?? '')" :copyable="false">
-              <el-tag size="small" effect="plain" type="success">{{ row.queueCode }}</el-tag>
-            </CopyableText>
-            <CopyableText
-              v-if="row.fairShareGroup"
-              :text="String(row.fairShareGroup)"
-              :copyable="false"
-            >
-              <span class="queue-group-chip">{{ row.fairShareGroup }}</span>
-            </CopyableText>
-          </div>
-          <div
-            class="cell-sub"
+        <div class="cell-inline-pair">
+          <CopyableText :text="String(row.queueCode ?? '')" :copyable="false">
+            <el-tag size="small" effect="plain" type="success">{{ row.queueCode }}</el-tag>
+          </CopyableText>
+          <CopyableText
+            v-if="row.fairShareGroup"
+            :text="String(row.fairShareGroup)"
+            :copyable="false"
+          >
+            <span class="queue-group-chip">{{ row.fairShareGroup }}</span>
+          </CopyableText>
+          <span
+            v-if="row.quotaResetPolicy && row.quotaResetPolicy !== 'NONE'"
+            class="cell-inline-pair__sub"
             :title="`${t('schedulerSnapshot.quotaResetPolicyLabel')}: ${row.quotaResetPolicy}`"
           >
-            {{ row.quotaResetPolicy }}
-          </div>
+            · {{ row.quotaResetPolicy }}
+          </span>
         </div>
       </template>
     </el-table-column>
@@ -36,10 +35,10 @@
     <el-table-column
       prop="activeJobs"
       :label="t('schedulerSnapshot.colActiveJobs')"
-      width="78"
+      width="68"
       align="right"
     />
-    <el-table-column :label="t('schedulerSnapshot.colConcurrencyPair')" width="112" align="right">
+    <el-table-column :label="t('schedulerSnapshot.colConcurrencyPair')" width="96" align="right">
       <template #default="{ row }">
         <span class="queue-num-pair">
           {{ row.maxRunningJobs ?? '—' }} / {{ row.effectiveMaxRunningJobs ?? '—' }}
@@ -60,11 +59,12 @@
         <span v-else>{{ t('schedulerSnapshot.partitionCapacityUnknown') }}</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('schedulerSnapshot.colBurstSummary')" width="146" align="right">
+    <el-table-column :label="t('schedulerSnapshot.colBurstSummary')" width="136" align="right">
       <template #default="{ row }">
-        <div class="cell-stack queue-num-stack">
+        <span class="cell-inline-pair">
           <span class="queue-num-pair">{{ row.burstLimit ?? 0 }}</span>
-          <span class="cell-sub">
+          <span class="cell-inline-pair__sub">
+            ·
             {{
               t('schedulerSnapshot.burstSubDetail', {
                 remaining: row.quotaBurstRemaining ?? 0,
@@ -72,19 +72,19 @@
               })
             }}
           </span>
-        </div>
+        </span>
       </template>
     </el-table-column>
     <el-table-column
       prop="groupSharedMaxRunningJobs"
       :label="t('schedulerSnapshot.colGroupSharedMax')"
-      width="86"
+      width="76"
       align="right"
     />
     <DatetimeColumn
       prop="quotaResetWindowExpiresAt"
       :label="t('schedulerSnapshot.colQuotaWindow')"
-      width="164"
+      width="154"
     />
     <el-table-column
       :label="t('schedulerSnapshot.colActions')"

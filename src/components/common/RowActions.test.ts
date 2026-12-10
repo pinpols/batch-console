@@ -111,6 +111,7 @@ describe('RowActions', () => {
     )
     const buttons = wrapper.findAll('button').map((btn) => btn.text().trim())
     expect(buttons.slice(0, 2)).toEqual(['查看详情', '审计'])
+    expect(wrapper.find('.row-actions').classes()).toContain('row-actions--compact')
     await wrapper.get('.row-actions__more').trigger('click')
     expect(openRow).not.toHaveBeenCalled()
     const items = Array.from(document.body.querySelectorAll<HTMLElement>('[role="menuitem"]'))

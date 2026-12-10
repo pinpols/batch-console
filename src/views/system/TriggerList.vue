@@ -44,6 +44,16 @@
                   <span class="trigger-stat-dot" aria-hidden="true" />
                   {{ t('triggerList.pausedCountLabel', { count: pausedTenantCount }) }}
                 </span>
+                <el-tooltip :content="t('triggerList.pausedHint')" placement="top">
+                  <span
+                    class="trigger-paused-hint-trigger"
+                    role="note"
+                    tabindex="0"
+                    :aria-label="t('triggerList.pausedHint')"
+                  >
+                    <Info :size="14" aria-hidden="true" />
+                  </span>
+                </el-tooltip>
               </div>
               <div class="trigger-tenant-bar__actions">
                 <el-button
@@ -92,9 +102,9 @@
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('triggerList.colCron')" min-width="196">
+          <el-table-column :label="t('triggerList.colCron')" min-width="210">
             <template #default="{ row }">
-              <div class="cell-stack">
+              <div class="cell-inline-pair">
                 <CopyableText
                   v-if="row.scheduleExpression"
                   :text="String(row.scheduleExpression)"
@@ -103,13 +113,13 @@
                   <code class="cell-code">{{ row.scheduleExpression }}</code>
                 </CopyableText>
                 <span v-else class="cell-empty">—</span>
-                <span v-if="row.scheduleType" class="cell-sub">{{
-                  resolveScheduleType(row.scheduleType)
-                }}</span>
+                <span v-if="row.scheduleType" class="cell-inline-pair__sub"
+                  >· {{ resolveScheduleType(row.scheduleType) }}</span
+                >
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="nextFireTime" :label="t('triggerList.colNextFire')" width="206">
+          <el-table-column prop="nextFireTime" :label="t('triggerList.colNextFire')" width="176">
             <template #default="{ row }">
               <TriggerNextFirePreview
                 :next-fire-time="row.nextFireTime"
@@ -121,7 +131,7 @@
           </el-table-column>
           <el-table-column
             :label="t('triggerList.colActions')"
-            width="212"
+            width="204"
             :fixed="isMobile ? false : 'right'"
           >
             <template #default="{ row }">
@@ -166,11 +176,6 @@
             </template>
           </el-table-column>
         </ProTable>
-        <!-- 后端暂停与注销都会移除 Quartz 任务并关闭工作流调度，保留低调脚注说明不抢主表视觉 -->
-        <div class="trigger-paused-hint" role="note">
-          <Info :size="14" class="trigger-paused-hint__icon" aria-hidden="true" />
-          <span>{{ t('triggerList.pausedHint') }}</span>
-        </div>
       </div>
     </div>
   </PageContainer>
@@ -409,19 +414,25 @@
     background: var(--color-bg-card);
   }
 
-  .trigger-paused-hint {
-    display: flex;
+  .trigger-paused-hint-trigger {
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    margin: 10px 0 0;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
     color: var(--color-text-tertiary);
-    font-size: 12px;
-    line-height: 1.5;
+    cursor: help;
+    transition:
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  .trigger-paused-hint__icon {
-    flex-shrink: 0;
-    color: var(--color-text-tertiary);
+  .trigger-paused-hint-trigger:hover,
+  .trigger-paused-hint-trigger:focus-visible {
+    color: var(--color-text-secondary);
+    background: var(--color-bg-hover);
+    outline: none;
   }
 
   .trigger-tenant-bar {

@@ -231,19 +231,19 @@
               :has-active-filters="!!(filters.from || filters.to)"
               @reset="reset"
             >
-              <el-table-column prop="bizDate" :label="t('batchDayList.colBizDate')" width="112">
+              <el-table-column prop="bizDate" :label="t('batchDayList.colBizDate')" width="104">
                 <template #default="{ row }">
                   <router-link class="cell-link mono" :to="`/scheduler/batch-days/${row.bizDate}`">
                     {{ row.bizDate }}
                   </router-link>
                 </template>
               </el-table-column>
-              <el-table-column prop="dayStatus" :label="t('batchDayList.colDayStatus')" width="112">
+              <el-table-column prop="dayStatus" :label="t('batchDayList.colDayStatus')" width="100">
                 <template #default="{ row }">
                   <StatusTag :value="String(row.dayStatus ?? '')" category="batchDay" />
                 </template>
               </el-table-column>
-              <el-table-column prop="slaStatus" :label="t('batchDayList.colSlaStatus')" width="106">
+              <el-table-column prop="slaStatus" :label="t('batchDayList.colSlaStatus')" width="112">
                 <template #default="{ row }">
                   <StatusTag :value="String(row.slaStatus ?? '')" category="sla" />
                 </template>
@@ -275,7 +275,7 @@
               </el-table-column>
               <el-table-column
                 :label="`${t('batchDayList.colLate')} / ${t('batchDayList.colCatchup')}`"
-                width="116"
+                width="100"
                 align="right"
               >
                 <template #default="{ row }">
@@ -284,16 +284,18 @@
               </el-table-column>
               <el-table-column
                 :label="`${t('batchDayList.colOpen')} / ${t('batchDayList.colCutoff')}`"
-                width="172"
+                width="208"
               >
                 <template #default="{ row }">
-                  <div class="cell-stack">
-                    <DatetimeText :value="row.openAt" />
-                    <DatetimeText v-if="row.cutoffAt" class="cell-sub" :value="row.cutoffAt" />
-                  </div>
+                  <span class="cell-inline-pair">
+                    <span class="cell-inline-pair__main"><DatetimeText :value="row.openAt" /></span>
+                    <span v-if="row.cutoffAt" class="cell-inline-pair__sub"
+                      >~ <DatetimeText :value="row.cutoffAt"
+                    /></span>
+                  </span>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('batchDayList.colActions')" width="116" fixed="right">
+              <el-table-column :label="t('batchDayList.colActions')" width="136" fixed="right">
                 <template #default="{ row }">
                   <div class="table-actions">
                     <el-button

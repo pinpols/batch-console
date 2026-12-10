@@ -1,12 +1,43 @@
 <template>
-  <SectionCard v-if="canRead" data-testid="atomic-runtime-panel">
-    <template #header
-      ><span>{{ t('atomicRuntime.title') }}</span
-      ><el-button size="small" :loading="loading" @click="load">{{
-        t('common.refresh')
-      }}</el-button></template
-    >
-    <p class="atomic-runtime__scope">{{ t('atomicRuntime.scope') }}</p>
+  <section v-if="canRead" class="atomic-runtime" data-testid="atomic-runtime-panel">
+    <div class="atomic-runtime__head">
+      <div class="atomic-runtime__title-group">
+        <h3 class="atomic-runtime__title">{{ t('atomicRuntime.title') }}</h3>
+        <el-tooltip :content="t('atomicRuntime.scope')" placement="right" :show-after="120">
+          <button
+            type="button"
+            class="atomic-runtime__info-btn"
+            :aria-label="t('atomicRuntime.scope')"
+          >
+            <Info :size="14" aria-hidden="true" />
+          </button>
+        </el-tooltip>
+      </div>
+      <div class="atomic-runtime__head-right">
+        <span v-if="runtime?.available" class="atomic-runtime__meta-pill">
+          {{
+            t('atomicRuntime.worker', {
+              code: runtime.workerCode || t('atomicRuntime.unknown'),
+              type: runtime.workerType || t('atomicRuntime.unknown'),
+            })
+          }}
+        </span>
+        <span v-if="readAt" class="atomic-runtime__meta-time">
+          {{ t('atomicRuntime.readAt') }} <DatetimeText :value="readAt" />
+        </span>
+        <el-tooltip :content="t('common.refresh')" placement="top">
+          <el-button
+            size="small"
+            class="query-icon-btn"
+            :icon="RefreshCw"
+            :loading="loading"
+            :aria-label="t('common.refresh')"
+            @click="load"
+          />
+        </el-tooltip>
+      </div>
+    </div>
+
     <DataState
       :loading="loading"
       :error="loadError"
@@ -15,84 +46,70 @@
       :on-retry="load"
     >
       <template v-if="runtime">
-        <div class="atomic-runtime__meta">
-          <span v-if="readAt"
-            >{{ t('atomicRuntime.readAt') }} <DatetimeText :value="readAt"
-          /></span>
-          <span v-if="runtime.available">
-            {{
-              t('atomicRuntime.worker', {
-                code: runtime.workerCode || t('atomicRuntime.unknown'),
-                type: runtime.workerType || t('atomicRuntime.unknown'),
-              })
-            }}
-          </span>
-        </div>
         <el-alert
           v-if="!runtime.available"
           :title="unavailableText"
           type="warning"
+          show-icon
           :closable="false"
         />
-        <template v-else>
-          <el-table
-            :data="rows"
-            size="small"
-            class="console-table"
-            :aria-label="t('atomicRuntime.title')"
+        <div
+          v-else-if="rows.length > 0"
+          class="atomic-runtime__grid"
+          :aria-label="t('atomicRuntime.title')"
+        >
+          <article
+            v-for="row in rows"
+            :key="row.executor"
+            class="atomic-runtime__tile"
+            :class="{
+              'is-on': row.enabled === true,
+              'is-off': row.enabled === false,
+            }"
           >
-            <template #empty>
-              <EmptyState :description="t('common.noData')" :image-size="64" />
-            </template>
-            <el-table-column :label="t('atomicRuntime.executor')" min-width="140"
-              ><template #default="{ row }">{{
-                executorLabel(row?.executor)
-              }}</template></el-table-column
-            >
-            <el-table-column :label="t('atomicRuntime.enabled')" min-width="110"
-              ><template #default="{ row }"
-                ><el-tag
-                  :type="
-                    row.enabled === true ? 'success' : row.enabled === false ? 'info' : 'warning'
-                  "
-                  >{{
-                    t(
-                      row.enabled === true
-                        ? 'atomicRuntime.on'
-                        : row.enabled === false
-                          ? 'atomicRuntime.off'
-                          : 'atomicRuntime.unknown',
-                    )
-                  }}</el-tag
-                ></template
-              ></el-table-column
-            >
-            <el-table-column :label="t('atomicRuntime.gates')" min-width="300"
-              ><template #default="{ row }"
-                ><ul class="atomic-runtime__gates">
-                  <li v-for="detail in row.details" :key="detail.key">
-                    <span class="atomic-runtime__gate-key">{{
-                      t(`atomicRuntime.fields.${detail.key}`)
-                    }}</span>
-                    <span>{{ detailText(detail) }}</span>
-                  </li>
-                </ul></template
-              ></el-table-column
-            >
-          </el-table>
-        </template>
+            <div class="atomic-runtime__tile-head">
+              <span class="atomic-runtime__executor">{{ executorLabel(row.executor) }}</span>
+              <span
+                class="atomic-runtime__status"
+                :class="
+                  row.enabled === true ? 'is-on' : row.enabled === false ? 'is-off' : 'is-unknown'
+                "
+              >
+                <span class="atomic-runtime__status-dot" aria-hidden="true" />
+                {{
+                  t(
+                    row.enabled === true
+                      ? 'atomicRuntime.on'
+                      : row.enabled === false
+                        ? 'atomicRuntime.off'
+                        : 'atomicRuntime.unknown',
+                  )
+                }}
+              </span>
+            </div>
+            <ul class="atomic-runtime__gates">
+              <li v-for="detail in row.details" :key="detail.key" class="atomic-runtime__gate-item">
+                <span class="atomic-runtime__gate-key">{{
+                  t(`atomicRuntime.fields.${detail.key}`)
+                }}</span>
+                <span class="atomic-runtime__gate-val">{{ detailText(detail) }}</span>
+              </li>
+            </ul>
+          </article>
+        </div>
+        <EmptyState v-else :description="t('common.noData')" :image-size="56" />
       </template>
     </DataState>
-  </SectionCard>
+  </section>
 </template>
 <script setup lang="ts">
+  import { Info, RefreshCw } from '@lucide/vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { getAtomicRuntimeStatus, type AtomicRuntimeStatus } from '@/api/atomicRuntime'
   import { usePermission } from '@/composables/usePermission'
   import { atomicRuntimeRows, type RuntimeDetail } from '../atomicRuntimeModel'
-  import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import DataState from '@/components/common/DataState.vue'
   import DatetimeText from '@/components/common/DatetimeText.vue'
@@ -135,10 +152,10 @@
   let sequence = 0
   async function load() {
     const version = ++sequence
-    runtime.value = null
-    readAt.value = null
     loadError.value = false
     if (!canRead.value) {
+      runtime.value = null
+      readAt.value = null
       loading.value = false
       return
     }
@@ -150,7 +167,10 @@
         readAt.value = new Date().toISOString()
       }
     } catch {
-      if (version === sequence) loadError.value = true
+      if (version === sequence) {
+        runtime.value = null
+        loadError.value = true
+      }
     } finally {
       if (version === sequence) loading.value = false
     }
@@ -162,33 +182,204 @@
 </script>
 
 <style scoped>
-  .atomic-runtime__scope {
-    margin: 0 0 6px;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
+  .atomic-runtime {
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-subtle);
   }
 
-  .atomic-runtime__meta {
+  .atomic-runtime__head {
     display: flex;
     flex-wrap: wrap;
-    gap: 2px 18px;
-    margin-bottom: 6px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 10px;
+  }
+
+  .atomic-runtime__title-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .atomic-runtime__title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .atomic-runtime__info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .atomic-runtime__info-btn:hover,
+  .atomic-runtime__info-btn:focus-visible {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    outline: none;
+  }
+
+  .atomic-runtime__head-right {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .atomic-runtime__meta-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
     color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
+  }
+
+  .atomic-runtime__meta-time {
+    font-size: 11.5px;
+    color: var(--color-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .atomic-runtime__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .atomic-runtime__tile {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-card);
+    min-width: 0;
+  }
+
+  .atomic-runtime__tile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .atomic-runtime__executor {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .atomic-runtime__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .atomic-runtime__status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .atomic-runtime__status.is-on {
+    color: var(--color-success);
+    background: color-mix(in srgb, var(--color-success) 10%, transparent);
+  }
+
+  .atomic-runtime__status.is-on .atomic-runtime__status-dot {
+    background: var(--color-success);
+  }
+
+  .atomic-runtime__status.is-off {
+    color: var(--color-text-tertiary);
+    background: var(--color-bg-subtle);
+  }
+
+  .atomic-runtime__status.is-off .atomic-runtime__status-dot {
+    background: var(--color-text-tertiary);
+  }
+
+  .atomic-runtime__status.is-unknown {
+    color: var(--color-warning);
+    background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+  }
+
+  .atomic-runtime__status.is-unknown .atomic-runtime__status-dot {
+    background: var(--color-warning);
   }
 
   .atomic-runtime__gates {
     display: flex;
-    flex-wrap: wrap;
-    gap: 2px 12px;
+    flex-direction: column;
+    gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--font-size-xs);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .atomic-runtime__gate-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
   }
 
   .atomic-runtime__gate-key {
-    margin-right: 4px;
+    color: var(--color-text-tertiary);
+    flex-shrink: 0;
+  }
+
+  .atomic-runtime__gate-val {
     color: var(--color-text-secondary);
+    font-weight: 500;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 1100px) {
+    .atomic-runtime__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .atomic-runtime__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

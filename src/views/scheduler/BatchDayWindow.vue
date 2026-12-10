@@ -1,5 +1,6 @@
 <template>
   <PageContainer>
+    <TraceReturnBar />
     <PageHeader
       :title="title"
       :description="t('batchDayWindow.description')"
@@ -337,7 +338,7 @@
         <el-table-column
           prop="workflowCode"
           :label="t('batchDayWindow.colWorkflow')"
-          min-width="140"
+          min-width="128"
         >
           <template #default="{ row }">
             <CopyableText v-if="row.workflowCode" :text="String(row.workflowCode)" />
@@ -347,18 +348,18 @@
         <el-table-column
           prop="scheduleVersion"
           :label="t('batchDayWindow.colScheduleVersion')"
-          width="72"
+          width="64"
         />
         <el-table-column
           prop="scheduledFireTime"
           :label="t('batchDayWindow.colScheduledFire')"
-          min-width="148"
+          min-width="136"
         >
           <template #default="{ row }">
             <DatetimeText :value="row.scheduledFireTime" />
           </template>
         </el-table-column>
-        <el-table-column :label="t('batchDayWindow.colActualFire')" min-width="156">
+        <el-table-column :label="t('batchDayWindow.colActualFire')" min-width="140">
           <template #default="{ row }">
             <template v-if="row.actualFires?.length">
               <div
@@ -375,7 +376,7 @@
         <el-table-column
           prop="occurrenceStatus"
           :label="t('batchDayWindow.colOccurrenceStatus')"
-          min-width="120"
+          min-width="108"
         >
           <template #default="{ row }">
             <el-tag :type="row.occurrenceStatus === 'CLOSED_DAY_REJECTED' ? 'danger' : 'info'">
@@ -383,7 +384,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="requestId" :label="t('batchDayWindow.colRequestId')" min-width="132">
+        <el-table-column prop="requestId" :label="t('batchDayWindow.colRequestId')" min-width="120">
           <template #default="{ row }">
             <CopyableText v-if="row.requestId" :text="String(row.requestId)" />
             <span v-else>—</span>
@@ -392,7 +393,7 @@
         <el-table-column
           prop="lastRejectionReason"
           :label="t('batchDayWindow.colRejectionReason')"
-          min-width="160"
+          min-width="140"
         >
           <template #default="{ row }">
             <CopyableText
@@ -403,7 +404,7 @@
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('batchDayWindow.occurrenceAction')" width="112" fixed="right">
+        <el-table-column :label="t('batchDayWindow.occurrenceAction')" width="116" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="
@@ -430,11 +431,26 @@
       </el-table>
     </SectionCard>
 
+    <SectionCard v-else-if="loading">
+      <el-skeleton :rows="6" animated />
+    </SectionCard>
+
     <SectionCard v-else-if="!loading && !calendarCode">
       <EmptyState
         :title="t('batchDayWindow.selectCalendarTitle')"
         :description="t('batchDayWindow.selectCalendarDescription')"
-      />
+      >
+        <template v-if="canOpenPath('/governance/calendars')" #action>
+          <el-button
+            type="primary"
+            plain
+            @click="
+              router.push({ path: '/governance/calendars', query: { fromPath: route.fullPath } })
+            "
+            >{{ t('batchDayWindow.goCalendars') }}</el-button
+          >
+        </template>
+      </EmptyState>
     </SectionCard>
 
     <SectionCard v-else-if="!loading">
@@ -551,6 +567,8 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
@@ -568,6 +586,7 @@
 
   const route = useRoute()
   const router = useRouter()
+  const { canOpenPath } = useRouteAccess()
 
   const tenant = useTenantStore()
   const auth = useAuthStore()

@@ -80,6 +80,15 @@ function renderCatalog() {
 }
 
 describe('事件目录错误状态', () => {
+  it('首帧请求未完成时不提前闪出空态', () => {
+    mocks.types.mockReset().mockReturnValue(new Promise(() => {}))
+    mocks.topics.mockReset().mockReturnValue(new Promise(() => {}))
+    const wrapper = renderCatalog()
+    expect(wrapper.find('[data-empty]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('observability.eventCatalogEmptyTitle')
+    wrapper.unmount()
+  })
+
   it('默认视图显示请求失败并可重试，成功后恢复目录', async () => {
     mocks.message.mockReset()
     mocks.types

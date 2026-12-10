@@ -107,17 +107,63 @@
     return sibling instanceof HTMLElement ? sibling : null
   }
 
+  // 记录外层容器宽度与回弹状态：在 flex 兄弟项或包裹层随眼睛显隐伸缩时，阻断 onUpdated / ResizeObserver 递归振荡。
+  const EYE_WIDTH_TOLERANCE = 36
+  let lastOuterWidth = -1
+  let lockedTruncated = false
+  let flipsSinceReset = 0
+  let resizeRafId: number | null = null
+
+  function applyTruncated(next: boolean, outerWidth: number) {
+    // 只有外层宽度发生大于眼睛按钮宽度的真实布局变化时，才解除防振荡锁
+    if (lastOuterWidth < 0 || Math.abs(outerWidth - lastOuterWidth) > EYE_WIDTH_TOLERANCE) {
+      lastOuterWidth = outerWidth
+      lockedTruncated = false
+      flipsSinceReset = 0
+    }
+    if (next && !truncated.value) {
+      lockedTruncated = true
+      flipsSinceReset += 1
+      truncated.value = true
+      return
+    }
+    if (!next && truncated.value && lockedTruncated) return
+    if (truncated.value !== next) {
+      if (flipsSinceReset >= 2) {
+        lockedTruncated = true
+        return
+      }
+      flipsSinceReset += 1
+      truncated.value = next
+    }
+  }
+
   function measureTruncation() {
     const textElement = visibleTextElement()
     if (!textElement || textElement.clientWidth <= 0) return
     if (props.iconOnly) {
-      truncated.value = overflows(textElement) || overflows(textElement.firstElementChild)
+      const outerWidth = rootRef.value?.parentElement?.clientWidth ?? textElement.clientWidth
+      const next = overflows(textElement) || overflows(textElement.firstElementChild)
+      applyTruncated(next, outerWidth)
       return
     }
     const host = textElement.parentElement
+    const outerWidth = host?.parentElement?.clientWidth ?? 0
     const available = host && host.clientWidth > 0 ? host.clientWidth : textElement.clientWidth
-    truncated.value =
-      textElement.scrollWidth > available + 1 || overflows(textElement.firstElementChild)
+    const next = textElement.scrollWidth > available + 1 || overflows(textElement.firstElementChild)
+    applyTruncated(next, outerWidth)
+  }
+
+  function scheduleMeasureFromResize() {
+    if (typeof requestAnimationFrame === 'undefined') {
+      measureTruncation()
+      return
+    }
+    if (resizeRafId !== null) cancelAnimationFrame(resizeRafId)
+    resizeRafId = requestAnimationFrame(() => {
+      resizeRafId = null
+      measureTruncation()
+    })
   }
 
   function observeDisplay() {
@@ -126,7 +172,7 @@
     const textElement = visibleTextElement()
     const host = rootRef.value?.parentElement
     if (!textElement && !host) return
-    resizeObserver = new ResizeObserver(() => measureTruncation())
+    resizeObserver = new ResizeObserver(scheduleMeasureFromResize)
     if (textElement) resizeObserver.observe(textElement)
     if (host && host !== textElement) resizeObserver.observe(host)
   }
@@ -213,6 +259,9 @@
   watch(
     () => [props.text, props.iconOnly] as const,
     () => {
+      lastOuterWidth = -1
+      lockedTruncated = false
+      flipsSinceReset = 0
       void nextTick(() => {
         measureTruncation()
         observeDisplay()
@@ -220,6 +269,10 @@
     },
   )
   onBeforeUnmount(() => {
+    if (resizeRafId !== null && typeof cancelAnimationFrame !== 'undefined') {
+      cancelAnimationFrame(resizeRafId)
+      resizeRafId = null
+    }
     resizeObserver?.disconnect()
     if (copiedTimer) clearTimeout(copiedTimer)
   })

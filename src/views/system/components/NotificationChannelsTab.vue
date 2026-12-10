@@ -46,7 +46,11 @@
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column prop="channelCode" :label="t('notificationChannelsTab.colCode')" width="160">
+      <el-table-column
+        prop="channelCode"
+        :label="t('notificationChannelsTab.colCode')"
+        min-width="132"
+      >
         <template #default="{ row }">
           <CopyableText v-if="row.channelCode" :text="String(row.channelCode)" />
           <span v-else class="cell-empty">—</span>
@@ -62,7 +66,7 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="channelType" :label="t('notificationChannelsTab.colType')" width="120">
+      <el-table-column prop="channelType" :label="t('notificationChannelsTab.colType')" width="104">
         <template #default="{ row }">
           <StatusTag
             v-if="row.channelType"
@@ -72,7 +76,7 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="enabled" :label="t('notificationCommon.colEnabled')" width="80">
+      <el-table-column prop="enabled" :label="t('notificationCommon.colEnabled')" width="72">
         <template #default="{ row }">
           <StatusTag :value="String(row.enabled)" category="yn" />
         </template>
@@ -80,9 +84,9 @@
       <DatetimeColumn
         prop="createdAt"
         :label="t('notificationChannelsTab.colCreatedAt')"
-        width="174"
+        width="156"
       />
-      <el-table-column :label="t('notificationCommon.colActions')" width="260" fixed="right">
+      <el-table-column :label="t('notificationCommon.colActions')" width="220" fixed="right">
         <template #default="{ row }">
           <div class="table-actions">
             <RowActions :actions="channelRowActions(row)" />

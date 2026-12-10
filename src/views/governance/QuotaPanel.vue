@@ -47,6 +47,9 @@
             <el-button link type="primary" @click="reload">{{ t('common.retry') }}</el-button>
           </template>
         </el-alert>
+        <div v-else-if="loading && policies.length === 0" class="quota-loading">
+          <el-skeleton :rows="5" animated />
+        </div>
         <ListEmptyState
           v-else-if="
             !loading && filtered.length === 0 && (kwApplied.trim() || enabledApplied !== undefined)
@@ -57,7 +60,13 @@
         <EmptyState
           v-else-if="!loading && filtered.length === 0"
           :description="t('quotaPanel.empty')"
-        />
+        >
+          <template v-if="canMutateConfig" #action>
+            <el-button type="primary" :icon="Plus" @click="openCreate">
+              {{ t('quotaPanel.actionCreate') }}
+            </el-button>
+          </template>
+        </EmptyState>
 
         <div v-else class="grid">
           <el-card
@@ -249,7 +258,7 @@
 
   const { canMutateConfig } = usePermission()
   const INT32_MAX = 2147483647
-  const loading = ref(false)
+  const loading = ref(Boolean(tenant.tenantId))
   const loadError = ref(false)
   const togglingId = ref<number | null>(null)
   const policies = ref<GovernanceQuotaPolicyRow[]>([])

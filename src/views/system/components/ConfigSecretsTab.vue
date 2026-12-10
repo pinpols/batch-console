@@ -47,17 +47,21 @@
         <template #empty>
           <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column :label="t('configSecretsTab.colSecret')" min-width="180">
+        <el-table-column :label="t('configSecretsTab.colSecret')" min-width="210">
           <template #default="{ row }">
-            <div class="cell-stack">
+            <span class="cell-inline-pair">
               <CopyableText :text="String(row.secretRef ?? '')" />
-              <span v-if="row.secretName" class="cell-sub" :title="String(row.secretName)">
-                {{ row.secretName }}
+              <span
+                v-if="row.secretName"
+                class="cell-inline-pair__sub"
+                :title="String(row.secretName)"
+              >
+                · {{ row.secretName }}
               </span>
-            </div>
+            </span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSecretsTab.colVersion')" width="108">
+        <el-table-column :label="t('configSecretsTab.colVersion')" width="98">
           <template #default="{ row }">
             <span class="mono">v{{ row.versionNo ?? '—' }}</span>
             <el-tag
@@ -71,7 +75,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSecretsTab.colStatus')" width="96">
+        <el-table-column :label="t('configSecretsTab.colStatus')" width="84">
           <template #default="{ row }">
             <el-tag v-if="row.revokedAt" type="danger" size="small" effect="plain">
               {{ t('configSecretsTab.tagRevoked') }}
@@ -79,12 +83,16 @@
             <span v-else>{{ t(`enum.configStatus.${row.secretStatus}`, row.secretStatus) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSecretsTab.colEffectiveWindow')" width="168">
+        <el-table-column :label="t('configSecretsTab.colEffectiveWindow')" width="236">
           <template #default="{ row }">
-            <div v-if="row.effectiveFromAt || row.effectiveToAt" class="cell-range">
-              <span><DatetimeText :value="row.effectiveFromAt" /></span>
-              <span class="cell-range__sub"><DatetimeText :value="row.effectiveToAt" /></span>
-            </div>
+            <span v-if="row.effectiveFromAt || row.effectiveToAt" class="cell-inline-pair">
+              <span class="cell-inline-pair__main"
+                ><DatetimeText :value="row.effectiveFromAt"
+              /></span>
+              <span v-if="row.effectiveToAt" class="cell-inline-pair__sub"
+                >~ <DatetimeText :value="row.effectiveToAt"
+              /></span>
+            </span>
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
@@ -102,7 +110,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSecretsTab.colActions')" width="184" fixed="right">
+        <el-table-column :label="t('configSecretsTab.colActions')" width="244" fixed="right">
           <template #default="{ row }">
             <div class="table-actions">
               <RowActions :actions="secretRowActions(row as ConsoleSecretVersionResponse)" />

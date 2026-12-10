@@ -19,16 +19,16 @@
       </template>
     </el-table-column>
     <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" width="106" />
-    <el-table-column :label="t('dependencyWaits.status')" width="116">
+    <el-table-column :label="t('dependencyWaits.status')" width="144">
       <template #default="{ row }">
-        <div class="cell-stack">
+        <span class="cell-inline-pair">
           <el-tag size="small" :type="waitStatusTone(row.waitStatus)">
             {{ t(`dependencyWaits.states.${row.waitStatus}`) }}
           </el-tag>
-          <span v-if="row.attemptCount" class="cell-sub"
-            >{{ t('dependencyWaits.attempts') }} {{ row.attemptCount }}</span
+          <span v-if="row.attemptCount" class="cell-inline-pair__sub"
+            >· {{ t('dependencyWaits.attempts') }} {{ row.attemptCount }}</span
           >
-        </div>
+        </span>
       </template>
     </el-table-column>
     <el-table-column :label="t('dependencyWaits.dependencies')" min-width="156">

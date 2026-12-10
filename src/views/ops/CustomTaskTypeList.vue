@@ -71,13 +71,13 @@
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('customTaskTypeList.colVersion')" width="108">
+        <el-table-column :label="t('customTaskTypeList.colVersion')" width="88">
           <template #default="{ row }">
             <CopyableText v-if="row.descriptorVersion" :text="row.descriptorVersion" />
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="source" :label="t('customTaskTypeList.colSource')" width="112">
+        <el-table-column prop="source" :label="t('customTaskTypeList.colSource')" width="128">
           <template #default="{ row }">
             <span v-if="row.source">{{ row.source }}</span>
             <span v-else class="muted">—</span>

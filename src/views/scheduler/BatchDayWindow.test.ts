@@ -96,6 +96,7 @@ vi.mock('element-plus', () => ({
   ElInput: { name: 'ElInput' },
   ElDrawer: { name: 'ElDrawer' },
   ElDialog: { name: 'ElDialog' },
+  ElSkeleton: { name: 'ElSkeleton', template: '<div data-skeleton="true" />' },
 }))
 
 import { ElMessage } from 'element-plus'

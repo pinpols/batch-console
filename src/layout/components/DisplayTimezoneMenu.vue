@@ -85,7 +85,7 @@
     gap: 0;
     width: 100%;
     margin: 0;
-    padding: 5px 16px;
+    padding: 7px 12px;
     border: 0;
     background: transparent;
     color: inherit;
@@ -93,6 +93,13 @@
     line-height: 22px;
     text-align: left;
     cursor: pointer;
+    outline: none;
+  }
+
+  .timezone-entry__hit:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: -2px;
+    border-radius: var(--radius-sm);
   }
 
   .timezone-entry__label {
@@ -101,9 +108,15 @@
 
   .timezone-entry__offset {
     flex: 0 0 auto;
-    margin-left: 12px;
-    color: var(--color-text-tertiary);
-    font-size: 12px;
+    margin-left: 8px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
   }
 
   .timezone-menu__label,

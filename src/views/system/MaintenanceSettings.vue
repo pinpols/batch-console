@@ -379,9 +379,8 @@
     align-items: start;
     box-sizing: border-box;
     width: 100%;
-    max-width: var(--form-readable-max-w);
-    margin: 0 auto clamp(8px, 1.2dvh, 14px);
-    padding: clamp(10px, 1.3dvh, 16px) clamp(14px, 1.6vw, 20px);
+    margin: 0 0 clamp(10px, 1.35dvh, 16px);
+    padding: clamp(12px, 1.45dvh, 18px) clamp(16px, 1.8vw, 24px);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
@@ -512,10 +511,10 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* 表单按主题分节：左侧说明、右侧字段；超宽屏居中并限制阅读行宽保持可读比例 */
+  /* 表单按主题分节：与状态卡同宽对齐，消除嵌套在设置大卡片内左右大片空洞 */
   .mt-card {
-    max-width: var(--form-readable-max-w);
-    margin-inline: auto;
+    width: 100%;
+    border: 1px solid var(--color-border-light);
   }
 
   .mt-card :deep(.el-card__body) {
@@ -524,9 +523,9 @@
 
   .mt-section {
     display: grid;
-    grid-template-columns: minmax(180px, 250px) minmax(0, 1fr);
-    gap: 10px 28px;
-    padding: clamp(10px, 1.25dvh, 15px) clamp(14px, 1.6vw, 20px);
+    grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+    gap: 12px 32px;
+    padding: clamp(14px, 1.7dvh, 20px) clamp(16px, 1.8vw, 24px);
   }
 
   .mt-section + .mt-section {
@@ -625,11 +624,13 @@
   }
 
   .mt-modes :deep(.mt-mode.is-disabled) {
-    background: var(--color-bg-subtle);
+    opacity: 0.72;
+    border-color: var(--color-border-light);
+    background: color-mix(in srgb, var(--color-bg-subtle) 72%, var(--color-bg-card));
   }
 
   .mt-modes :deep(.mt-mode.is-disabled.is-checked) {
-    border-color: var(--color-text-tertiary);
+    border-color: color-mix(in srgb, var(--color-border-strong) 62%, var(--color-border-light));
   }
 
   .mt-mode__title {

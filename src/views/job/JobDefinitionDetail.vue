@@ -367,10 +367,22 @@
                 :empty-text="t('jobDefinitionDetail.emptyAlerts')"
               >
                 <template #empty>
-                  <EmptyState
-                    :description="t('jobDefinitionDetail.emptyAlerts')"
-                    :image-size="64"
-                  />
+                  <EmptyState :description="t('jobDefinitionDetail.emptyAlerts')" :image-size="64">
+                    <template v-if="canOpenPath('/observability/job-monitoring-policies')" #action>
+                      <el-button
+                        type="primary"
+                        plain
+                        size="small"
+                        @click="
+                          router.push({
+                            path: '/observability/job-monitoring-policies',
+                            query: { fromPath: route.fullPath },
+                          })
+                        "
+                        >{{ t('jobDefinitionDetail.goMonitoringPolicy') }}</el-button
+                      >
+                    </template>
+                  </EmptyState>
                 </template>
                 <el-table-column
                   prop="routeCode"
@@ -433,7 +445,19 @@
                 @row-click="goRunDetail"
               >
                 <template #empty>
-                  <EmptyState :description="t('jobDefinitionDetail.emptyRuns')" :image-size="64" />
+                  <EmptyState :description="t('jobDefinitionDetail.emptyRuns')" :image-size="64">
+                    <template v-if="canActOnJob && canWriteSystem" #action>
+                      <el-button
+                        type="primary"
+                        plain
+                        size="small"
+                        :icon="Play"
+                        :loading="triggering"
+                        @click="triggerJob"
+                        >{{ t('jobDefinitionDetail.btnTrigger') }}</el-button
+                      >
+                    </template>
+                  </EmptyState>
                 </template>
                 <el-table-column
                   prop="instanceNo"
@@ -488,17 +512,17 @@
                 <el-table-column
                   prop="operationType"
                   :label="t('jobDefinitionDetail.colOperation')"
-                  width="180"
+                  min-width="180"
                 />
                 <el-table-column
                   prop="operationResult"
                   :label="t('jobDefinitionDetail.colResult')"
-                  width="110"
+                  width="100"
                 />
                 <el-table-column
                   prop="operatorId"
                   :label="t('jobDefinitionDetail.colOperator')"
-                  width="160"
+                  min-width="140"
                 >
                   <template #default="{ row }"
                     ><CopyableText v-if="row.operatorId" :text="String(row.operatorId)" /><span
@@ -534,6 +558,7 @@
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import {
     Pencil as Edit,
@@ -604,6 +629,7 @@
 
   const route = useRoute()
   const router = useRouter()
+  const { canOpenPath } = useRouteAccess()
   const tenant = useTenantStore()
   const { t } = useI18n({ useScope: 'global' })
   const { data: metaEnumsData } = useConsoleMetaEnumsQuery()

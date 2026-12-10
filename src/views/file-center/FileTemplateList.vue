@@ -92,16 +92,16 @@
                 <el-table-column
                   prop="templateCode"
                   :label="t('fileTemplateList.colName')"
-                  min-width="210"
+                  min-width="240"
                 >
                   <template #default="{ row }">
-                    <div class="cell-stack">
+                    <div class="cell-inline-pair">
                       <CopyableText
                         v-if="row.templateName || row.templateCode"
                         :text="String(row.templateName || row.templateCode)"
                       />
-                      <span class="cell-sub mono"
-                        >{{ row.templateCode
+                      <span class="cell-inline-pair__sub mono"
+                        >· {{ row.templateCode
                         }}<template v-if="row.version != null">
                           · v{{ row.version }}</template
                         ></span
@@ -111,21 +111,23 @@
                 </el-table-column>
                 <el-table-column
                   :label="`${t('fileTemplateList.colType')} / ${t('fileTemplateList.colFormat')}`"
-                  width="148"
+                  width="116"
                 >
                   <template #default="{ row }">
-                    <div class="cell-stack">
-                      <span>{{ resolveEnumLabel('fileTemplateType', row.templateType) }}</span>
-                      <span v-if="row.fileFormatType" class="cell-sub">{{
-                        resolveEnumLabel('fileTemplateFormat', row.fileFormatType)
+                    <div class="cell-inline-pair">
+                      <span class="cell-inline-pair__main">{{
+                        resolveEnumLabel('fileTemplateType', row.templateType)
                       }}</span>
+                      <span v-if="row.fileFormatType" class="cell-inline-pair__sub"
+                        >· {{ resolveEnumLabel('fileTemplateFormat', row.fileFormatType) }}</span
+                      >
                     </div>
                   </template>
                 </el-table-column>
                 <el-table-column
                   prop="bizType"
                   :label="t('fileTemplateList.colBizType')"
-                  min-width="124"
+                  min-width="110"
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.bizType" :text="row.bizType" />
@@ -133,11 +135,12 @@
                 </el-table-column>
                 <el-table-column
                   :label="t('fileTemplateList.colEnabled')"
-                  width="84"
+                  width="72"
                   align="center"
                 >
                   <template #default="{ row }">
                     <el-switch
+                      size="small"
                       :model-value="row.enabled"
                       inline-prompt
                       :active-text="t('fileTemplateList.switchOn')"
@@ -151,11 +154,11 @@
                 <DatetimeColumn
                   prop="updatedAt"
                   :label="t('fileTemplateList.colUpdatedAt')"
-                  width="164"
+                  width="156"
                 />
                 <el-table-column
                   :label="t('fileTemplateList.colActions')"
-                  width="164"
+                  width="166"
                   fixed="right"
                 >
                   <template #default="{ row }">
@@ -214,29 +217,35 @@
               >
                 <template #empty>
                   <ListEmptyState v-if="channelFiltered" filtered @reset="resetChannels" />
-                  <EmptyState v-else :description="t('fileTemplateList.channelEmptyDescription')" />
+                  <EmptyState v-else :description="t('fileTemplateList.channelEmptyDescription')">
+                    <template v-if="canMutateConfig" #action>
+                      <el-button type="primary" :icon="Plus" @click="openChannelCreate">{{
+                        t('fileTemplateList.actionCreateChannel')
+                      }}</el-button>
+                    </template>
+                  </EmptyState>
                 </template>
                 <el-table-column
                   prop="channelCode"
                   :label="t('fileTemplateList.colChannelName')"
-                  min-width="200"
+                  min-width="230"
                 >
                   <template #default="{ row }">
-                    <div class="cell-stack">
+                    <div class="cell-inline-pair">
                       <CopyableText
                         v-if="row.channelName || row.channelCode"
                         :text="String(row.channelName || row.channelCode)"
                       />
-                      <span v-if="row.channelCode" class="cell-sub mono">{{
-                        row.channelCode
-                      }}</span>
+                      <span v-if="row.channelCode" class="cell-inline-pair__sub mono"
+                        >· {{ row.channelCode }}</span
+                      >
                     </div>
                   </template>
                 </el-table-column>
                 <el-table-column
                   prop="channelType"
                   :label="t('fileTemplateList.colChannelType')"
-                  width="108"
+                  width="92"
                 />
                 <el-table-column
                   prop="targetEndpoint"
@@ -252,11 +261,12 @@
                 </el-table-column>
                 <el-table-column
                   :label="t('fileTemplateList.colEnabled')"
-                  width="84"
+                  width="72"
                   align="center"
                 >
                   <template #default="{ row }">
                     <el-switch
+                      size="small"
                       :model-value="row.enabled"
                       inline-prompt
                       :active-text="t('fileTemplateList.switchOn')"
@@ -270,11 +280,11 @@
                 <DatetimeColumn
                   prop="updatedAt"
                   :label="t('fileTemplateList.colUpdatedAt')"
-                  width="164"
+                  width="156"
                 />
                 <el-table-column
                   :label="t('fileTemplateList.colActions')"
-                  width="156"
+                  width="168"
                   fixed="right"
                 >
                   <template #default="{ row }">

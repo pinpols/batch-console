@@ -60,6 +60,7 @@ function renderPage() {
         ElCollapseItem: slotStub,
         ElTable: true,
         ElTag: true,
+        ElSkeleton: { template: '<div data-skeleton="true" />' },
       },
     },
   })
@@ -72,6 +73,15 @@ beforeEach(() => {
 })
 
 describe('容量画像趋势加载', () => {
+  it('首帧加载期间展示骨架屏而不空白塌陷或闪空态', () => {
+    vi.mocked(getCapacityProfile)
+      .mockReset()
+      .mockReturnValue(new Promise(() => {}))
+    const page = renderPage()
+    expect(page.find('[data-skeleton="true"]').exists()).toBe(true)
+    expect(page.findComponent({ name: 'EmptyState' }).exists()).toBe(false)
+  })
+
   it('部分时间段失败时保留总览并提示趋势不完整', async () => {
     vi.mocked(getCapacityProfile)
       .mockResolvedValueOnce(report)

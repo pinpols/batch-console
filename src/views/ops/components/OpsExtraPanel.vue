@@ -488,7 +488,15 @@
   })
 
   onMounted(() => {
-    if (!props.slaReport && !props.tenantUsage) emit('loadExtra')
+    if (
+      !props.slaReport &&
+      !props.tenantUsage &&
+      !props.extraLoading &&
+      !props.slaReportError &&
+      !props.tenantUsageError
+    ) {
+      emit('loadExtra')
+    }
   })
 </script>
 

@@ -1,5 +1,6 @@
 <template>
   <PageContainer>
+    <TraceReturnBar />
     <SectionCard class="workspace-card">
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
@@ -71,7 +72,13 @@
                     variant="empty"
                     :description="t('queueConfig.emptyQueues')"
                     :image-size="80"
-                  />
+                  >
+                    <template v-if="canMutateConfig" #action>
+                      <el-button type="primary" :icon="Plus" @click="openQueueCreate">{{
+                        activeCreateLabel
+                      }}</el-button>
+                    </template>
+                  </EmptyState>
                 </template>
                 <el-table-column
                   prop="queueCode"
@@ -181,7 +188,6 @@
                 border
                 size="small"
                 highlight-current-row
-                max-height="clamp(160px, calc(100dvh - 380px), 440px)"
                 class="console-table"
               >
                 <template #empty>
@@ -191,19 +197,25 @@
                     variant="empty"
                     :description="t('queueConfig.emptyWindows')"
                     :image-size="80"
-                  />
+                  >
+                    <template v-if="canMutateConfig" #action>
+                      <el-button type="primary" :icon="Plus" @click="openWindowCreate">{{
+                        activeCreateLabel
+                      }}</el-button>
+                    </template>
+                  </EmptyState>
                 </template>
                 <el-table-column
                   prop="windowCode"
                   :label="t('queueConfig.colWindowCode')"
-                  min-width="140"
+                  min-width="128"
                 >
                   <template #default="{ row }"><CopyableText :text="row.windowCode" /></template>
                 </el-table-column>
                 <el-table-column
                   prop="windowName"
                   :label="t('queueConfig.colWindowName')"
-                  min-width="130"
+                  min-width="120"
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.windowName" :text="row.windowName" />
@@ -213,13 +225,13 @@
                 <el-table-column
                   prop="startTime"
                   :label="t('queueConfig.colStartTime')"
-                  width="86"
+                  width="80"
                 />
-                <el-table-column prop="endTime" :label="t('queueConfig.colEndTime')" width="86" />
+                <el-table-column prop="endTime" :label="t('queueConfig.colEndTime')" width="80" />
                 <el-table-column
                   prop="endStrategy"
                   :label="t('queueConfig.fieldEndStrategy')"
-                  width="108"
+                  width="148"
                 >
                   <template #default="{ row }">
                     {{
@@ -245,8 +257,12 @@
                     }}
                   </template>
                 </el-table-column>
-                <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" />
-                <el-table-column :label="t('queueConfig.colEnabled')" width="76">
+                <DatetimeColumn
+                  prop="updatedAt"
+                  :label="t('queueConfig.colUpdatedAt')"
+                  width="154"
+                />
+                <el-table-column :label="t('queueConfig.colEnabled')" width="72">
                   <template #default="{ row }">
                     <el-switch
                       :model-value="row.enabled"
@@ -259,7 +275,7 @@
                     />
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('fileTemplateList.colActions')" width="98" fixed="right">
+                <el-table-column :label="t('fileTemplateList.colActions')" width="92" fixed="right">
                   <template #default="{ row }">
                     <el-button
                       v-if="canMutateConfig"
@@ -315,26 +331,32 @@
                     variant="empty"
                     :description="t('queueConfig.emptyCalendars')"
                     :image-size="80"
-                  />
+                  >
+                    <template v-if="canMutateConfig" #action>
+                      <el-button type="primary" :icon="Plus" @click="openCalendarCreate">{{
+                        activeCreateLabel
+                      }}</el-button>
+                    </template>
+                  </EmptyState>
                 </template>
                 <el-table-column
                   prop="calendarCode"
                   :label="t('queueConfig.colCalendarCode')"
-                  width="168"
+                  min-width="132"
                 >
                   <template #default="{ row }"><CopyableText :text="row.calendarCode" /></template>
                 </el-table-column>
                 <el-table-column
                   prop="calendarName"
                   :label="t('queueConfig.colCalendarName')"
-                  min-width="180"
+                  min-width="160"
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.calendarName" :text="row.calendarName" />
                     <span v-else>—</span>
                   </template>
                 </el-table-column>
-                <el-table-column prop="timezone" :label="t('queueConfig.colTimezone')" width="132">
+                <el-table-column prop="timezone" :label="t('queueConfig.colTimezone')" width="120">
                   <template #default="{ row }">
                     <CopyableText v-if="row.timezone" :text="row.timezone" />
                     <span v-else>—</span>
@@ -343,9 +365,9 @@
                 <DatetimeColumn
                   prop="updatedAt"
                   :label="t('queueConfig.colUpdatedAt')"
-                  width="164"
+                  width="156"
                 />
-                <el-table-column :label="t('queueConfig.colHolidays')" min-width="118">
+                <el-table-column :label="t('queueConfig.colHolidays')" width="136">
                   <template #default="{ row }">
                     <div class="table-actions">
                       <el-button
@@ -360,7 +382,7 @@
                     </div>
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('queueConfig.colEnabled')" width="78">
+                <el-table-column :label="t('queueConfig.colEnabled')" width="72">
                   <template #default="{ row }">
                     <el-switch
                       :model-value="row.enabled"
@@ -373,11 +395,7 @@
                     />
                   </template>
                 </el-table-column>
-                <el-table-column
-                  :label="t('fileTemplateList.colActions')"
-                  width="104"
-                  fixed="right"
-                >
+                <el-table-column :label="t('fileTemplateList.colActions')" width="96" fixed="right">
                   <template #default="{ row }">
                     <el-button
                       v-if="canMutateConfig"
@@ -640,6 +658,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import CopyableText from '@/components/common/CopyableText.vue'

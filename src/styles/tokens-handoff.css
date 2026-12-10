@@ -211,10 +211,11 @@
   --workspace-body-px: clamp(8px, 0.9vw, 14px);
   --table-font-size: clamp(12.5px, min(0.9vw, 1.62dvh), 13.5px);
   --table-header-font-size: clamp(12px, min(0.84vw, 1.52dvh), 13px);
-  --table-header-py: clamp(5px, min(0.58vw, 0.9dvh), 9px);
-  --table-cell-py: clamp(4px, min(0.48vw, 0.78dvh), 8px);
+  /* 15 行分页一屏直出：在 1440×900/笔记本屏下将单行收敛到 ~34-36px，1920+ 舒展至 ~38-40px，避免外层挤出纵向滚动条 */
+  --table-header-py: clamp(4px, min(0.5vw, 0.72dvh), 8px);
+  --table-cell-py: clamp(3px, min(0.4vw, 0.56dvh), 7px);
   --table-cell-px: clamp(8px, 0.82vw, 13px);
-  --table-action-h: clamp(24px, min(1.9vw, 2.95dvh), 26px);
+  --table-action-h: clamp(22px, min(1.68vw, 2.55dvh), 25px);
   --table-action-font-size: clamp(11.5px, min(0.84vw, 1.48dvh), 12.5px);
 
   /* 筛选栏流体缩放（按查询条自身 inline-size 连续收缩，常规 1–5 项默认单行，仅超宽/窄屏折行） */

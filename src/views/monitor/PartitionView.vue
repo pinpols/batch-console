@@ -143,7 +143,7 @@
         </el-table-column>
         <el-table-column
           :label="t('monitor.partColActions')"
-          width="160"
+          width="176"
           :fixed="isMobile ? false : 'right'"
         >
           <template #default="{ row }">

@@ -22,23 +22,23 @@
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" width="106" />
-    <el-table-column :label="t('dependencyWaits.status')" width="112">
+    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" width="100" />
+    <el-table-column :label="t('dependencyWaits.status')" width="124">
       <template #default="{ row }">
-        <div class="cell-stack">
+        <span class="cell-inline-pair">
           <el-tag size="small" :type="waitStatusTone(row.waitStatus)">
             {{ t(`dependencyWaits.states.${row.waitStatus}`) }}
           </el-tag>
-          <span v-if="row.attemptCount" class="cell-sub"
-            >{{ t('dependencyWaits.attempts') }} {{ row.attemptCount }}</span
+          <span v-if="row.attemptCount" class="cell-inline-pair__sub"
+            >· {{ t('dependencyWaits.attempts') }} {{ row.attemptCount }}</span
           >
-        </div>
+        </span>
       </template>
     </el-table-column>
     <el-table-column
       prop="blockedReason"
       :label="t('dependencyWaits.blockedReason')"
-      min-width="136"
+      min-width="120"
     >
       <template #default="{ row }">
         <CopyableText
@@ -49,7 +49,7 @@
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.dependencies')" min-width="136">
+    <el-table-column :label="t('dependencyWaits.dependencies')" min-width="120">
       <template #default="{ row }">
         <CopyableText
           v-if="dependencySnapshotText(row.dependencySnapshot) !== '—'"
@@ -59,20 +59,20 @@
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.slaDeadlineAt')" width="168">
+    <el-table-column :label="t('dependencyWaits.slaDeadlineAt')" width="192">
       <template #default="{ row }">
-        <div class="cell-stack">
-          <span>{{ fmtDatetime(row.slaDeadlineAt) }}</span>
-          <span v-if="row.lastCheckedAt" class="cell-sub">{{
-            fmtDatetime(row.lastCheckedAt)
-          }}</span>
-        </div>
+        <span class="cell-inline-pair">
+          <span class="cell-inline-pair__main">{{ fmtDatetime(row.slaDeadlineAt) }}</span>
+          <span v-if="row.lastCheckedAt" class="cell-inline-pair__sub"
+            >· {{ fmtDatetime(row.lastCheckedAt) }}</span
+          >
+        </span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.manualDecision')" width="152">
+    <el-table-column :label="t('dependencyWaits.manualDecision')" width="156">
       <template #default="{ row }">
         <div v-if="row.manualAction" class="dependency-waits__decision">
-          <el-tag type="warning">{{
+          <el-tag size="small" type="warning">{{
             t('dependencyWaits.actionPending', {
               action: t(`dependencyWaits.actions.${row.manualAction}`),
             })
