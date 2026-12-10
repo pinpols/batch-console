@@ -127,29 +127,31 @@
 
       <el-table-column
         type="selection"
-        width="48"
+        width="44"
         :selectable="isPending"
         :reserve-selection="true"
       />
-      <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" min-width="156">
+      <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" min-width="164">
         <template #default="{ row }">
           <!-- dump:审批单号 mono + accent 蓝 -->
           <CopyableText class="ap-no" :text="row.approvalNo" @click.stop />
         </template>
       </el-table-column>
-      <el-table-column prop="approvalType" :label="t('approvals.colType')" width="102">
+      <el-table-column prop="approvalType" :label="t('approvals.colType')" min-width="116">
         <template #default="{ row }">
-          <span class="wrap-cell">{{ resolveType(row.approvalType) }}</span>
-          <!-- 自助补救等类型下再区分具体动作（重跑 / 补偿），与手机端“类型 · 动作”一致 -->
-          <span
-            v-if="row.actionType && row.actionType !== row.approvalType"
-            class="wrap-cell target-cell__type type-cell__action"
-          >
-            {{ resolveAction(row.actionType) }}
+          <span class="cell-inline-pair">
+            <span class="cell-inline-pair__main">{{ resolveType(row.approvalType) }}</span>
+            <!-- 自助补救等类型下再区分具体动作（重跑 / 补偿），单行紧排与手机端“类型 · 动作”一致 -->
+            <span
+              v-if="row.actionType && row.actionType !== row.approvalType"
+              class="cell-inline-pair__sub"
+            >
+              · {{ resolveAction(row.actionType) }}
+            </span>
           </span>
         </template>
       </el-table-column>
-      <el-table-column :label="t('approvals.colTarget')" min-width="166">
+      <el-table-column :label="t('approvals.colTarget')" min-width="164">
         <template #default="{ row }">
           <div class="target-cell">
             <span class="target-cell__type">{{ resolveTargetType(row.targetType) || '—' }}</span>
@@ -165,26 +167,26 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="requesterId" :label="t('approvals.colRequester')" width="92">
+      <el-table-column prop="requesterId" :label="t('approvals.colRequester')" width="84">
         <template #default="{ row }">
           <CopyableText v-if="row.requesterId" :text="String(row.requesterId)" @click.stop />
           <span v-else>—</span>
         </template>
       </el-table-column>
       <!-- dump 列序:目标/申请人之后是「申请时间」,相对格式(今天 13:52 / 昨天 18:03) -->
-      <el-table-column prop="createdAt" :label="requestedAtLabel" width="122">
+      <el-table-column prop="createdAt" :label="requestedAtLabel" width="112">
         <template #default="{ row }">
           <span class="ap-mono ap-time" :title="String(row.createdAt ?? '')">
             {{ relativeDayTime(row.createdAt) }}
           </span>
         </template>
       </el-table-column>
-      <el-table-column prop="approvalStatus" :label="t('approvals.colStatus')" width="98">
+      <el-table-column prop="approvalStatus" :label="t('approvals.colStatus')" width="86">
         <template #default="{ row }">
           <StatusTag :value="String(row.approvalStatus ?? '')" category="approval" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('approvals.colActions')" width="224" fixed="right" align="center">
+      <el-table-column :label="t('approvals.colActions')" width="200" fixed="right" align="center">
         <template #default="{ row }">
           <RowActions :actions="approvalRowActions(row as ConsoleApprovalCommandResponse)" />
         </template>

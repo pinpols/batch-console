@@ -79,8 +79,6 @@
   import { useHeaderLogic } from '@/layout/composables/useHeaderLogic'
   import { useNetworkStatus } from '@/composables/useNetworkStatus'
   import { useMaintenancePolling } from '@/composables/useMaintenancePolling'
-  import { useAuthStore } from '@/stores/auth'
-  import { useTenantStore } from '@/stores/tenant'
 
   const SHARED_ROUTE_COMPONENT_KEYS: Record<string, string> = {
     'workflow-designer': 'workflow-designer',
@@ -98,11 +96,7 @@
 
   const route = useRoute()
   const mainBodyRef = ref<HTMLElement | null>(null)
-  const auth = useAuthStore()
-  const tenant = useTenantStore()
   const { app, tabsStore, paletteOpen, visibleGroups } = useHeaderLogic()
-  let onboardingTimer: ReturnType<typeof setTimeout> | undefined
-  let scheduledIdentity = ''
   // 全局网络状态监听:断网/恢复弹消息(配合 axios retry,短抖用户无感)
   useNetworkStatus()
   // 维护模式探活:30s 轮询 /system/maintenance,自动同步 banner / 写按钮 / 降级页
@@ -128,53 +122,9 @@
     window.addEventListener('keydown', onGlobalKeydown)
   })
   onUnmounted(() => {
-    if (onboardingTimer) clearTimeout(onboardingTimer)
-    void import('@/composables/useOnboardingTour').then(({ stopOnboarding }) => stopOnboarding())
     document.documentElement.classList.remove(LAYOUT_SHELL_LOCK_CLASS)
     window.removeEventListener('keydown', onGlobalKeydown)
   })
-
-  watch(
-    [
-      () => auth.profileLoaded,
-      () => auth.userInfo?.userId,
-      () => auth.userInfo?.mustChangePassword,
-      () => tenant.tenantId,
-      () => route.path,
-    ],
-    ([profileLoaded, userId, mustChangePassword, tenantId, path]) => {
-      const shouldSkipOnboardingSchedule =
-        !profileLoaded || !userId || mustChangePassword || path !== '/ops/summary'
-      if (shouldSkipOnboardingSchedule) {
-        if (onboardingTimer) {
-          clearTimeout(onboardingTimer)
-          onboardingTimer = undefined
-        }
-        if (path !== '/ops/summary') {
-          void import('@/composables/useOnboardingTour').then(({ stopOnboarding }) =>
-            stopOnboarding(),
-          )
-        }
-        return
-      }
-      const identityKey = `${userId}:${tenantId || 'no-tenant'}`
-      if (scheduledIdentity === identityKey) return
-      scheduledIdentity = identityKey
-      if (onboardingTimer) clearTimeout(onboardingTimer)
-      onboardingTimer = setTimeout(() => {
-        onboardingTimer = undefined
-        if (route.path !== '/ops/summary') return
-        void import('@/composables/useOnboardingTour').then(
-          ({ shouldShowOnboarding, startOnboarding }) => {
-            if (route.path !== '/ops/summary') return
-            const identity = { userId, tenantId }
-            if (shouldShowOnboarding(identity)) startOnboarding(identity)
-          },
-        )
-      }, 800)
-    },
-    { immediate: true },
-  )
 
   watch(
     () => route.path,

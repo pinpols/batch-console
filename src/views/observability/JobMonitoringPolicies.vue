@@ -78,6 +78,7 @@
         <el-table-column :label="t('jobMonitoringPolicy.scheduleType')" width="86" align="center">
           <template #default="{ row }">
             <el-tag
+              size="small"
               :type="hasStartDeadline(row as ConsoleJobDefinitionResponse) ? 'success' : 'info'"
               effect="plain"
             >
@@ -91,7 +92,11 @@
           align="center"
         >
           <template #default="{ row }">
-            <el-tag :type="categoryTagType(row as ConsoleJobDefinitionResponse)" effect="plain">
+            <el-tag
+              size="small"
+              :type="categoryTagType(row as ConsoleJobDefinitionResponse)"
+              effect="plain"
+            >
               {{ monitoringCategoryLabel(row as ConsoleJobDefinitionResponse) }}
             </el-tag>
           </template>
@@ -108,7 +113,7 @@
         </el-table-column>
         <el-table-column :label="t('jobMonitoringPolicy.jobStatus')" width="84" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.enabled ? 'success' : 'info'" effect="plain">
+            <el-tag size="small" :type="row.enabled ? 'success' : 'info'" effect="plain">
               {{
                 row.enabled ? t('jobMonitoringPolicy.enabled') : t('jobMonitoringPolicy.disabled')
               }}
@@ -124,6 +129,7 @@
           <template #default="{ row }">
             <el-tooltip :content="t('common.edit')" placement="top">
               <el-button
+                size="small"
                 :icon="Edit"
                 :aria-label="t('jobMonitoringPolicy.editTitle', { jobCode: row.jobCode })"
                 text

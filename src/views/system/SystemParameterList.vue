@@ -446,13 +446,14 @@
 
   .param-value-display__trigger {
     flex: 0 0 auto;
-    opacity: 0.7;
+    opacity: 0;
     transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .param-value-display:hover .param-value-display__trigger,
+  .param-value-display:focus-within .param-value-display__trigger,
   .param-value-display__trigger:focus-visible {
-    opacity: 1;
+    opacity: 0.9;
   }
 
   .param-inline-editor {

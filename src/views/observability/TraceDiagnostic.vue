@@ -42,6 +42,37 @@
             <template #image>
               <el-icon size="104" color="var(--color-text-tertiary)"><DataLine /></el-icon>
             </template>
+            <template #action>
+              <el-button
+                v-if="canOpenPath('/monitor/job-instances')"
+                type="primary"
+                plain
+                @click="
+                  router.push({
+                    path: '/monitor/job-instances',
+                    query: {
+                      statuses: 'FAILED,PARTIAL_FAILED',
+                      range: 'all',
+                      fromPath: '/observability/trace',
+                    },
+                  })
+                "
+              >
+                {{ t('traceDiagnostic.quickFailedJobs') }}
+              </el-button>
+              <el-button
+                v-if="canOpenPath('/observability/alerts')"
+                plain
+                @click="
+                  router.push({
+                    path: '/observability/alerts',
+                    query: { status: 'OPEN', fromPath: '/observability/trace' },
+                  })
+                "
+              >
+                {{ t('traceDiagnostic.quickOpenAlerts') }}
+              </el-button>
+            </template>
           </EmptyState>
         </div>
 
@@ -346,6 +377,7 @@
   import { ref, computed, onMounted, onActivated, nextTick, watch } from 'vue'
   import type { TableInstance } from 'element-plus'
   import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useI18n } from 'vue-i18n'
   import {
     Search,
@@ -377,6 +409,7 @@
   const { t } = useI18n({ useScope: 'global' })
   const route = useRoute()
   const router = useRouter()
+  const { canOpenPath } = useRouteAccess()
   const tenant = useTenantStore()
   const requestScope = useTenantRequestScope()
 

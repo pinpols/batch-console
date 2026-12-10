@@ -1,5 +1,6 @@
 <template>
   <PageContainer>
+    <TraceReturnBar />
     <div class="workspace-card">
       <div class="workspace-card__body">
         <el-tabs v-model="activeTab" class="pill-tabs">
@@ -37,6 +38,7 @@
 
   const { t } = useI18n({ useScope: 'global' })
   import PageContainer from '@/components/common/PageContainer.vue'
+  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import GeneralApprovalsTab from './components/GeneralApprovalsTab.vue'
   import CatchUpApprovalsTab from './components/CatchUpApprovalsTab.vue'
   import { queryApprovalsPage, queryCatchUpApprovalsPage } from '@/api/approvals'

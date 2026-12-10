@@ -46,29 +46,31 @@
         <template #empty>
           <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column prop="configType" :label="t('configChangeLogsTab.colType')" width="116" />
+        <el-table-column prop="configType" :label="t('configChangeLogsTab.colType')" width="128" />
         <el-table-column
           prop="configKey"
           :label="t('configChangeLogsTab.colConfigKey')"
           min-width="180"
         >
           <template #default="{ row }">
-            <div class="cell-stack">
+            <div class="cell-inline-pair">
               <CopyableText v-if="row.configKey" :text="String(row.configKey)" />
               <span v-else class="cell-empty">—</span>
-              <span v-if="row.versionNo != null" class="cell-sub mono">v{{ row.versionNo }}</span>
+              <span v-if="row.versionNo != null" class="cell-inline-pair__sub mono"
+                >· v{{ row.versionNo }}</span
+              >
             </div>
           </template>
         </el-table-column>
         <el-table-column
           prop="changeAction"
           :label="t('configChangeLogsTab.colAction')"
-          width="104"
+          width="136"
         />
         <el-table-column
           prop="changeResult"
           :label="t('configChangeLogsTab.colResult')"
-          width="92"
+          width="84"
           align="center"
         >
           <template #default="{ row }">
@@ -78,22 +80,24 @@
         <el-table-column
           prop="operatorId"
           :label="t('configChangeLogsTab.colOperator')"
-          width="144"
+          min-width="140"
         >
           <template #default="{ row }">
-            <div class="cell-stack">
+            <div class="cell-inline-pair">
               <CopyableText
                 v-if="row.operatorId"
                 :text="String(row.operatorId)"
                 :copyable="false"
               />
               <span v-else class="cell-empty">—</span>
-              <span v-if="row.operatorType" class="cell-sub">{{ row.operatorType }}</span>
+              <span v-if="row.operatorType" class="cell-inline-pair__sub"
+                >· {{ row.operatorType }}</span
+              >
             </div>
           </template>
         </el-table-column>
-        <DatetimeColumn prop="createdAt" :label="t('configChangeLogsTab.colTime')" width="164" />
-        <el-table-column :label="t('configChangeLogsTab.colSummary')" width="80" align="center">
+        <DatetimeColumn prop="createdAt" :label="t('configChangeLogsTab.colTime')" width="156" />
+        <el-table-column :label="t('configChangeLogsTab.colSummary')" width="74" align="center">
           <template #default="{ row }">
             <JsonPreviewPopover
               v-if="row.changeSummaryJson"

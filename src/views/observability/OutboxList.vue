@@ -14,6 +14,7 @@
               :status="activeLive.status.value"
               :last-refreshed-at="activeLive.lastRefreshedAt.value"
             />
+            <ExportCenterLink :report="tab === 'retry' ? 'outbox-retries' : 'outbox-deliveries'" />
           </div>
           <el-tabs v-model="outboxSegmentValue" class="pill-tabs pill-tabs--nav-only">
             <el-tab-pane v-for="item in obTabs" :key="item.key" :name="item.key">
@@ -143,7 +144,7 @@
               <el-table-column
                 prop="eventType"
                 :label="t('observability.outboxColEventType')"
-                width="148"
+                width="168"
               />
               <el-table-column
                 prop="eventKey"
@@ -165,13 +166,15 @@
                 width="136"
               >
                 <template #default="{ row }">
-                  <div class="cell-stack">
+                  <span class="cell-inline-pair">
                     <StatusTag
                       :value="String(row.retryStatus ?? '')"
                       category="outboxPublishStatus"
                     />
-                    <span v-if="row.retryCount" class="cell-sub mono">×{{ row.retryCount }}</span>
-                  </div>
+                    <span v-if="row.retryCount" class="cell-inline-pair__sub mono"
+                      >×{{ row.retryCount }}</span
+                    >
+                  </span>
                 </template>
               </el-table-column>
               <DatetimeColumn
@@ -225,7 +228,7 @@
               <el-table-column
                 prop="eventType"
                 :label="t('observability.outboxColEventType')"
-                width="148"
+                width="168"
               />
               <el-table-column
                 prop="eventKey"
@@ -247,15 +250,15 @@
                 width="136"
               >
                 <template #default="{ row }">
-                  <div class="cell-stack">
+                  <span class="cell-inline-pair">
                     <StatusTag
                       :value="String(row.deliveryStatus ?? '')"
                       category="outboxPublishStatus"
                     />
-                    <span v-if="row.deliveryAttempt" class="cell-sub mono"
+                    <span v-if="row.deliveryAttempt" class="cell-inline-pair__sub mono"
                       >×{{ row.deliveryAttempt }}</span
                     >
-                  </div>
+                  </span>
                 </template>
               </el-table-column>
               <el-table-column
@@ -335,6 +338,7 @@
   import { toPageResult } from '@/api/adapters'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import ActiveFilterBar from '@/components/common/ActiveFilterBar.vue'

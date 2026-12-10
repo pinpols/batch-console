@@ -6,17 +6,15 @@
     popper-class="notif-center__popper"
   >
     <template #reference>
-      <el-badge
-        :value="total"
-        :hidden="total === 0"
-        :max="99"
-        class="notif-center__badge"
-        :type="severity"
+      <button
+        type="button"
+        class="notif-center__trigger"
+        :class="{ 'has-count': total > 0, [`is-${severity}`]: total > 0 }"
+        :aria-label="bellAria"
       >
-        <el-button text class="icon-button" :aria-label="bellAria">
-          <el-icon><Bell /></el-icon>
-        </el-button>
-      </el-badge>
+        <el-icon class="notif-center__bell"><Bell /></el-icon>
+        <span v-if="total > 0" class="notif-center__count">{{ badgeText }}</span>
+      </button>
     </template>
 
     <div class="notif-center" role="region" :aria-label="t('notificationCenter.title')">
@@ -113,6 +111,7 @@
 
   // 失败任务是运维摘要中的历史计数，不能与待审批/未关闭告警相加后伪装成待办数量。
   const total = computed(() => props.pendingApprovals + props.openAlerts)
+  const badgeText = computed(() => (total.value > 99 ? '99+' : String(total.value)))
   const hasItems = computed(() => total.value > 0 || props.failedJobs > 0)
 
   const severity = computed<'danger' | 'warning' | 'info'>(() => {
@@ -133,38 +132,86 @@
 </script>
 
 <style scoped>
-  .notif-center__badge {
-    position: relative;
+  /* 顶栏通知触发器：与相邻「中 EN」和主题切换按钮统一高度/边框；有待办时以水平胶囊展示铃铛+计数，不再用角标遮挡铃铛 */
+  .notif-center__trigger {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: var(--control-height-md);
+    height: var(--control-height-md);
+    padding: 0;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-button);
+    background: var(--surface-recessed);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      border-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  .notif-center__badge:has(.el-badge__content) {
-    margin-right: 10px;
+  .notif-center__trigger.has-count {
+    gap: 6px;
+    padding: 0 7px 0 9px;
   }
 
-  .notif-center__badge :deep(.el-badge__content) {
-    z-index: 1;
-    top: 1px;
-    right: 0;
-    min-width: 15px;
-    height: 15px;
-    padding: 0 4px;
-    border: 0;
+  .notif-center__trigger:hover {
+    color: var(--color-text-primary);
+    border-color: var(--color-border);
+    background: var(--color-bg-card);
+  }
+
+  .notif-center__trigger:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .notif-center__bell {
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+
+  .notif-center__trigger.is-danger .notif-center__bell {
+    color: var(--color-danger-text);
+  }
+
+  .notif-center__trigger.is-warning .notif-center__bell {
+    color: var(--color-warning-text);
+  }
+
+  .notif-center__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 6px;
     border-radius: 999px;
-    font-size: 9.5px;
+    font-size: 11px;
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-weight: 700;
-    line-height: 15px;
-    transform: translate(36%, -22%);
-    transform-origin: top right;
-    box-shadow: 0 0 0 1.5px var(--layout-header-bg);
+    line-height: 1;
   }
 
-  .notif-center__badge :deep(.el-badge__content--warning) {
-    /* 角标只用 10px 粗体，必须显式压深底色才满足 4.5:1 */
-    background-color: var(--el-color-warning-dark-2);
-    color: var(--color-on-warning);
+  .notif-center__trigger.is-danger .notif-center__count {
+    background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+    color: var(--color-danger-text);
+  }
+
+  .notif-center__trigger.is-warning .notif-center__count {
+    background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+    color: var(--color-warning-text);
+  }
+
+  .notif-center__trigger.is-danger:hover {
+    border-color: color-mix(in srgb, var(--color-danger) 32%, var(--color-border));
+  }
+
+  .notif-center__trigger.is-warning:hover {
+    border-color: color-mix(in srgb, var(--color-warning) 36%, var(--color-border));
   }
 
   .notif-center__head {

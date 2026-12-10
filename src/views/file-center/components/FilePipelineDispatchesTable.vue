@@ -13,7 +13,6 @@
       :error="error"
       :on-retry="onRetry"
       :has-active-filters="hasActiveFilters"
-      auto-fill-height
       :total="total"
       :page="page"
       :page-size="pageSize"
@@ -42,20 +41,20 @@
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column :label="t('filePipelineObservability.colIds')" width="108">
+      <el-table-column :label="t('filePipelineObservability.colIds')" width="144">
         <template #default="{ row }">
-          <div class="cell-stack">
-            <span class="mono">#{{ row.id }}</span>
-            <span class="cell-sub mono">
-              F#{{ row.fileId ?? '—' }} · P#{{ row.pipelineInstanceId ?? '—' }}
+          <span class="cell-inline-pair mono">
+            <span>#{{ row.id }}</span>
+            <span class="cell-inline-pair__sub">
+              · F#{{ row.fileId ?? '—' }} · P#{{ row.pipelineInstanceId ?? '—' }}
             </span>
-          </div>
+          </span>
         </template>
       </el-table-column>
       <el-table-column
         prop="dispatchStatus"
         :label="t('filePipelineObservability.colStatus')"
-        width="94"
+        width="84"
       >
         <template #default="{ row }">
           <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
@@ -63,34 +62,42 @@
       </el-table-column>
       <el-table-column :label="t('filePipelineObservability.colChannelTarget')" min-width="156">
         <template #default="{ row }">
-          <div class="cell-stack">
+          <span class="cell-inline-pair">
             <CopyableText v-if="row.channelCode" :text="row.channelCode" />
             <span v-else>—</span>
-            <span v-if="row.dispatchTarget" class="cell-sub" :title="String(row.dispatchTarget)">
-              {{ row.dispatchTarget }}
+            <span
+              v-if="row.dispatchTarget"
+              class="cell-inline-pair__sub"
+              :title="String(row.dispatchTarget)"
+            >
+              · {{ row.dispatchTarget }}
             </span>
-          </div>
+          </span>
         </template>
       </el-table-column>
       <el-table-column
         prop="dispatchAttempt"
         :label="t('filePipelineObservability.colAttempt')"
-        width="56"
+        width="52"
         align="right"
       />
       <el-table-column :label="t('filePipelineObservability.colReceiptSummary')" min-width="136">
         <template #default="{ row }">
-          <div class="cell-stack">
+          <span class="cell-inline-pair">
             <StatusTag v-if="row.receiptStatus" :value="row.receiptStatus" category="fileReceipt" />
             <span v-else>—</span>
-            <CopyableText v-if="row.receiptCode" class="cell-sub" :text="row.receiptCode" />
-          </div>
+            <CopyableText
+              v-if="row.receiptCode"
+              class="cell-inline-pair__sub"
+              :text="row.receiptCode"
+            />
+          </span>
         </template>
       </el-table-column>
       <el-table-column
         prop="externalRequestId"
         :label="t('filePipelineObservability.colExternalReqId')"
-        min-width="116"
+        min-width="108"
       >
         <template #default="{ row }">
           <CopyableText v-if="row.externalRequestId" :text="String(row.externalRequestId)" />
@@ -99,19 +106,21 @@
       </el-table-column>
       <el-table-column
         :label="t('filePipelineObservability.colError')"
-        min-width="136"
+        min-width="120"
         show-overflow-tooltip
       >
         <template #default="{ row }">
           <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('filePipelineObservability.colDispatchWindow')" width="146">
+      <el-table-column :label="t('filePipelineObservability.colDispatchWindow')" width="186">
         <template #default="{ row }">
-          <div v-if="row.dispatchedAt || row.ackAt" class="cell-range">
-            <span><DatetimeText :value="row.dispatchedAt" /></span>
-            <span class="cell-range__sub"><DatetimeText :value="row.ackAt" /></span>
-          </div>
+          <span v-if="row.dispatchedAt || row.ackAt" class="cell-inline-pair">
+            <span class="cell-inline-pair__main"><DatetimeText :value="row.dispatchedAt" /></span>
+            <span v-if="row.ackAt" class="cell-inline-pair__sub"
+              >~ <DatetimeText :value="row.ackAt"
+            /></span>
+          </span>
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>

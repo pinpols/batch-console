@@ -89,30 +89,56 @@
           </div>
         </div>
 
-        <!-- 导出中心 tab:原导出功能全保留，顶部搜索条与底部提示按工作区高度自然收口 -->
+        <!-- 导出中心 tab:分类筛选 + 共享日期范围 + 关键词搜索 + 卡片网格 -->
         <div v-else class="export-hub">
           <div class="export-hub__toolbar">
-            <div class="export-hub__heading">
-              <div class="export-hub__title-row">
-                <span class="card-title">{{ t('reportExportHub.cardTitle') }}</span>
-                <span class="export-hub__count"
-                  >{{ filteredReports.length }} / {{ reports.length }}</span
-                >
-              </div>
-              <span class="card-subtitle">{{ t('reportExportHub.cardSubtitle') }}</span>
+            <div
+              class="export-hub__categories"
+              role="tablist"
+              :aria-label="t('reportExportHub.cardTitle')"
+            >
+              <button
+                v-for="cat in categoryTabs"
+                :key="cat.key"
+                type="button"
+                role="tab"
+                class="export-cat-pill"
+                :class="{ 'is-active': activeCategory === cat.key }"
+                :aria-selected="activeCategory === cat.key"
+                @click="activeCategory = cat.key"
+              >
+                <span>{{ cat.label }}</span>
+                <span class="export-cat-pill__count">{{ cat.count }}</span>
+              </button>
             </div>
-            <el-input
-              v-model="keyword"
-              :prefix-icon="Search"
-              :placeholder="t('reportExportHub.searchPlaceholder')"
-              :aria-label="t('reportExportHub.searchPlaceholder')"
-              clearable
-              class="search"
-            />
+            <div class="export-hub__controls">
+              <div class="export-hub__date">
+                <DateRangePresetPicker
+                  v-model="exportDateRange"
+                  type="daterange"
+                  default-preset="all"
+                  :include-all="true"
+                />
+              </div>
+              <el-input
+                v-model="keyword"
+                :prefix-icon="Search"
+                :placeholder="t('reportExportHub.searchPlaceholder')"
+                :aria-label="t('reportExportHub.searchPlaceholder')"
+                clearable
+                class="search"
+              />
+            </div>
           </div>
 
           <div class="grid">
-            <article v-for="r in filteredReports" :key="r.key" class="report-card">
+            <article
+              v-for="r in filteredReports"
+              :key="r.key"
+              :data-report-key="r.key"
+              class="report-card"
+              :class="{ 'report-card--focused': focusedReportKey === r.key }"
+            >
               <span class="report-card__icon" aria-hidden="true">
                 <FileSpreadsheet :size="16" />
               </span>
@@ -122,8 +148,35 @@
                   <el-tag v-if="r.badge" size="small" effect="plain" :type="r.badgeType ?? 'info'">
                     {{ r.badge }}
                   </el-tag>
+                  <span v-if="r.dateRangeMode && exportDateRange" class="report-card__date-pill">
+                    {{ t('reportExportHub.dateRangeAppliedTag') }}
+                  </span>
                 </div>
                 <div class="report-card__meta">{{ r.desc }}</div>
+                <div class="report-card__footer">
+                  <router-link
+                    v-if="r.sourcePath && canOpenPath(r.sourcePath)"
+                    :to="r.sourceTo ?? r.sourcePath"
+                    class="report-card__link"
+                  >
+                    <span>{{ t('reportExportHub.viewListLink') }}</span>
+                    <ArrowUpRight :size="12" aria-hidden="true" />
+                  </router-link>
+                  <el-select
+                    v-if="r.key === 'scheduler-history'"
+                    v-model="historyLimit"
+                    size="small"
+                    class="report-card__limit"
+                    :aria-label="t('reportExportHub.historyLimitLabel')"
+                  >
+                    <el-option
+                      v-for="n in HISTORY_LIMIT_OPTIONS"
+                      :key="n"
+                      :label="t('reportExportHub.historyLimitOption', { count: n })"
+                      :value="n"
+                    />
+                  </el-select>
+                </div>
               </div>
               <div class="report-card__aside">
                 <el-button
@@ -160,27 +213,49 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed } from 'vue'
+  import { computed, nextTick, ref, watch } from 'vue'
+  import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { Download, FileSpreadsheet, Info, Search } from '@lucide/vue'
-
-  const { t } = useI18n({ useScope: 'global' })
-  import { downloadReportExcel, type ReportExcelKey } from '@/api/reports'
+  import { ArrowUpRight, Download, FileSpreadsheet, Info, Search } from '@lucide/vue'
+  import {
+    downloadReportExcel,
+    triggerExcelBlobDownload,
+    type ReportExcelKey,
+    type ReportHubItemKey,
+  } from '@/api/reports'
+  import { tenantPackageExport } from '@/api/tenantPackageExcel'
   import { getDashboardJobStats, getDashboardSlaCompliance } from '@/api/dashboard'
+  import { hasAnyAuthorityRole, PRIVILEGED_READ_ROLES } from '@/constants/role'
   import { copyText } from '@/utils/clipboard'
+  import { readBusinessTimezone, wallTimeToApiInstant } from '@/utils/datetime'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRouteTab } from '@/composables/useRouteTab'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
+  import { usePermission } from '@/composables/usePermission'
   import PageContainer from '@/components/common/PageContainer.vue'
   import RelatedPageLinks from '@/components/common/RelatedPageLinks.vue'
+  import DateRangePresetPicker from '@/components/common/DateRangePresetPicker.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { fmtNumber } from '@/utils/number'
+  import { buildReportCards, type ReportCard, type ReportCategory } from './reportCatalog'
 
+  const { t } = useI18n({ useScope: 'global' })
+  const route = useRoute()
   const tenant = useTenantStore()
-  const loadingKey = ref<ReportExcelKey | ''>('')
+  const { canOpenPath } = useRouteAccess()
+  const { hasPermission } = usePermission()
 
+  const loadingKey = ref<ReportHubItemKey | ''>('')
   const keyword = ref('')
+  const exportDateRange = ref<[string, string] | null>(null)
+  const historyLimit = ref(20)
+  const HISTORY_LIMIT_OPTIONS = [20, 50, 100, 200] as const
+
+  const activeCategory = ref<ReportCategory>('all')
+  const focusedReportKey = ref<ReportHubItemKey | ''>('')
+
   const activeTab = useRouteTab<'trend' | 'exports'>({
     tabs: ['trend', 'exports'],
     defaultTab: 'trend',
@@ -349,96 +424,125 @@
   useTenantReload(loadTrend)
 
   // ═══════════════════════════════════════
-  // 导出中心(原功能全保留)
+  // 导出中心：统一收敛业务报表、日期筛选与源页面双向联动
   // ═══════════════════════════════════════
-  type ReportCard = {
-    key: ReportExcelKey
-    label: string
-    desc: string
-    file: string
-    badge?: string
-    badgeType?: 'success' | 'warning' | 'danger' | 'info'
-  }
+  const canReadPrivilegedReports = computed(() =>
+    hasAnyAuthorityRole(hasPermission, PRIVILEGED_READ_ROLES),
+  )
 
-  const reports = computed<ReportCard[]>(() => [
-    {
-      key: 'config-releases',
-      label: t('reportExportHub.labelConfigReleases'),
-      desc: t('reportExportHub.descConfigReleases'),
-      file: 'config-releases.xlsx',
-      badge: t('reportExportHub.badgeConfig'),
-    },
-    {
-      key: 'secrets',
-      label: t('reportExportHub.labelSecrets'),
-      desc: t('reportExportHub.descSecrets'),
-      file: 'secrets.xlsx',
-      badge: t('reportExportHub.badgeConfig'),
-    },
-    {
-      key: 'change-logs',
-      label: t('reportExportHub.labelChangeLogs'),
-      desc: t('reportExportHub.descChangeLogs'),
-      file: 'change-logs.xlsx',
-    },
-    {
-      key: 'audits',
-      label: t('reportExportHub.labelAudits'),
-      desc: t('reportExportHub.descAudits'),
-      file: 'audits.xlsx',
-      badge: t('reportExportHub.badgeAudit'),
-    },
-    {
-      key: 'scheduler-snapshot',
-      label: t('reportExportHub.labelSchedulerSnapshot'),
-      desc: t('reportExportHub.descSchedulerSnapshot'),
-      file: 'scheduler-snapshot.xlsx',
-      badge: t('reportExportHub.badgeSchedule'),
-    },
-    {
-      key: 'scheduler-history',
-      label: t('reportExportHub.labelSchedulerHistory'),
-      desc: t('reportExportHub.descSchedulerHistory'),
-      file: 'scheduler-history.xlsx',
-      badge: t('reportExportHub.badgeSchedule'),
-    },
-    {
-      key: 'workers',
-      label: t('reportExportHub.labelWorkers'),
-      desc: t('reportExportHub.descWorkers'),
-      file: 'workers.xlsx',
-      badge: t('reportExportHub.badgeRuntime'),
-    },
-    {
-      key: 'outbox-retries',
-      label: t('reportExportHub.labelOutboxRetries'),
-      desc: t('reportExportHub.descOutboxRetries'),
-      file: 'outbox-retries.xlsx',
-      badge: t('reportExportHub.badgeObservability'),
-    },
-    {
-      key: 'outbox-deliveries',
-      label: t('reportExportHub.labelOutboxDeliveries'),
-      desc: t('reportExportHub.descOutboxDeliveries'),
-      file: 'outbox-deliveries.xlsx',
-      badge: t('reportExportHub.badgeObservability'),
-    },
-  ])
+  const allReports = computed(() => buildReportCards(t))
+
+  const reports = computed<ReportCard[]>(() =>
+    allReports.value.filter((r) => !r.privileged || canReadPrivilegedReports.value),
+  )
+
+  const categoryTabs = computed(() => {
+    const items = reports.value
+    const countOf = (cat: Exclude<ReportCategory, 'all'>) =>
+      items.filter((r) => r.category === cat).length
+    return [
+      { key: 'all' as const, label: t('reportExportHub.categoryAll'), count: items.length },
+      {
+        key: 'runtime' as const,
+        label: t('reportExportHub.categoryRuntime'),
+        count: countOf('runtime'),
+      },
+      { key: 'audit' as const, label: t('reportExportHub.categoryAudit'), count: countOf('audit') },
+      {
+        key: 'config' as const,
+        label: t('reportExportHub.categoryConfig'),
+        count: countOf('config'),
+      },
+    ]
+  })
 
   const filteredReports = computed(() => {
-    const trimmedKeyword = keyword.value.trim()
-    const k = trimmedKeyword.toLowerCase()
-    if (!k) return reports.value
+    const trimmedKeyword = keyword.value.trim().toLowerCase()
     return reports.value.filter((r) => {
-      const hay = `${r.label} ${r.desc} ${r.file} ${r.badge ?? ''}`.toLowerCase()
-      return hay.includes(k)
+      if (activeCategory.value !== 'all' && r.category !== activeCategory.value) return false
+      if (!trimmedKeyword) return true
+      const hay = `${r.label} ${r.desc} ${r.file} ${r.badge}`.toLowerCase()
+      return hay.includes(trimmedKeyword)
     })
   })
 
-  async function downloadOne(r: { key: ReportExcelKey; file: string }) {
+  const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+  /** 响应源页面跳转来的 ?report=<key>&startDate=...&endDate=... 深链 */
+  function syncDeepLink() {
+    const rawReport = typeof route.query.report === 'string' ? route.query.report : ''
+    if (!rawReport) {
+      focusedReportKey.value = ''
+      return
+    }
+    const matched = reports.value.find((r) => r.key === rawReport)
+    if (!matched) {
+      focusedReportKey.value = ''
+      return
+    }
+    activeTab.value = 'exports'
+    activeCategory.value = 'all'
+    keyword.value = ''
+    focusedReportKey.value = matched.key
+
+    const rawStart = typeof route.query.startDate === 'string' ? route.query.startDate : ''
+    const rawEnd = typeof route.query.endDate === 'string' ? route.query.endDate : ''
+    if (ISO_DATE_RE.test(rawStart) && ISO_DATE_RE.test(rawEnd)) {
+      exportDateRange.value = [rawStart, rawEnd]
+    }
+
+    void nextTick(() => {
+      const card = document.querySelector<HTMLElement>(
+        `[data-report-key="${CSS.escape(matched.key)}"]`,
+      )
+      card?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    })
+  }
+
+  watch(
+    () => [route.path, route.query.report, route.query.startDate, route.query.endDate] as const,
+    ([path]) => {
+      if (path === '/reports') syncDeepLink()
+    },
+    { immediate: true },
+  )
+
+  function buildExportParams(r: ReportCard): Record<string, string> {
+    const params: Record<string, string> = { tenantId: tenant.tenantId }
+    if (r.paginated) {
+      params.pageSize = '500'
+    }
+    if (r.key === 'scheduler-history') {
+      params.limit = String(historyLimit.value)
+    }
+    const range = exportDateRange.value
+    if (range?.[0] && range[1] && r.dateRangeMode) {
+      if (r.dateRangeMode === 'date') {
+        params.startDate = range[0]
+        params.endDate = range[1]
+      } else {
+        const zone = readBusinessTimezone()
+        const startInstant =
+          wallTimeToApiInstant(`${range[0]} 00:00:00`, zone) ?? `${range[0]}T00:00:00Z`
+        const endInstant =
+          wallTimeToApiInstant(`${range[1]} 23:59:59`, zone) ?? `${range[1]}T23:59:59Z`
+        params.startTime = startInstant
+        params.endTime = endInstant
+      }
+    }
+    return params
+  }
+
+  async function downloadOne(r: ReportCard) {
     loadingKey.value = r.key
     try {
-      await downloadReportExcel(r.key, { tenantId: tenant.tenantId }, r.file)
+      if (r.key === 'tenant-config-package') {
+        const blob = await tenantPackageExport()
+        const filename = tenant.tenantId ? `tenant-config-package-${tenant.tenantId}.xlsx` : r.file
+        triggerExcelBlobDownload(blob, filename)
+      } else {
+        await downloadReportExcel(r.key as ReportExcelKey, buildExportParams(r), r.file)
+      }
       ElMessage.success(t('reportExportHub.downloadStartedToast'))
     } catch {
       ElMessage.error(t('reportExportHub.downloadFailedToast'))
@@ -692,59 +796,81 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-md);
-    flex-wrap: wrap;
+    gap: var(--space-sm);
+    flex-wrap: nowrap;
     padding: var(--query-pad-y) var(--ops-card-px);
     border-radius: var(--radius-button);
     background: var(--surface-recessed);
     border: 1px solid var(--color-border-light);
   }
 
-  .export-hub__heading {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-
-  .export-hub__title-row {
+  .export-hub__categories {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-xs);
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 6px;
   }
 
-  .card-title {
-    font-size: var(--ui-font-base);
-    font-weight: 650;
-    line-height: 1.35;
+  .export-cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .export-cat-pill:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 36%, var(--color-border) 64%);
     color: var(--color-text-primary);
   }
 
-  .export-hub__count {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 7px;
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  .export-cat-pill.is-active {
+    border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg-card) 88%);
     color: var(--color-primary-text);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-xs);
     font-weight: 600;
+  }
+
+  .export-cat-pill__count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    opacity: 0.78;
     font-variant-numeric: tabular-nums;
   }
 
-  .card-subtitle {
-    font-size: var(--font-size-xs);
-    line-height: 1.4;
-    color: var(--color-text-tertiary);
+  .export-hub__controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: var(--space-xs);
+    margin-left: auto;
+    min-width: 0;
+  }
+
+  .export-hub__date {
+    width: 300px;
+    max-width: 100%;
+    flex: 0 1 300px;
+    --query-dr-select-w: 78px;
   }
 
   .search {
-    flex: 0 1 300px;
-    width: min(300px, 100%);
-    min-width: 180px;
-    margin-left: auto;
+    flex: 0 1 180px;
+    width: 180px;
+    min-width: 140px;
   }
 
   .grid {
@@ -777,6 +903,53 @@
     border-color: color-mix(in srgb, var(--color-border) 68%, var(--color-primary) 32%);
     background: var(--color-bg-card);
     box-shadow: var(--shadow-surface-hover);
+  }
+
+  .report-card--focused {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 5%, var(--color-bg-card) 95%);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 18%, transparent);
+  }
+
+  .report-card__date-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 6px;
+    height: 18px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-primary-text);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .report-card__footer {
+    margin-top: var(--space-xs);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+
+  .report-card__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    color: var(--color-primary-text);
+    text-decoration: none;
+    transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .report-card__link:hover,
+  .report-card__link:focus-visible {
+    text-decoration: underline;
+    opacity: 0.88;
+  }
+
+  .report-card__limit {
+    width: 96px;
   }
 
   .report-card__icon {
@@ -850,6 +1023,17 @@
   .hint__icon {
     flex: 0 0 auto;
     opacity: 0.78;
+  }
+
+  @media (max-width: 1240px) {
+    .export-hub__toolbar {
+      flex-wrap: wrap;
+    }
+
+    .export-hub__controls {
+      flex-wrap: wrap;
+      margin-left: 0;
+    }
   }
 
   @media (max-width: 1100px) {

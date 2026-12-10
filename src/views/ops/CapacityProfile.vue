@@ -36,7 +36,11 @@
       </ListPageQueryBar>
     </div>
 
-    <SectionCard v-if="!report && !loading" class="mt">
+    <SectionCard v-if="!report && loading" class="mt">
+      <el-skeleton :rows="6" animated />
+    </SectionCard>
+
+    <SectionCard v-else-if="!report && !loading" class="mt">
       <EmptyState
         :variant="loadError ? 'error' : 'empty'"
         :description="loadError || t('capacityProfile.emptyHint')"
@@ -153,67 +157,70 @@
             <template #empty>
               <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
             </template>
-            <el-table-column :label="dimensionLabel" min-width="156">
+            <el-table-column :label="dimensionLabel" min-width="170">
               <template #default="{ row }">
-                <div class="cell-stack">
-                  <div class="cell-main">
-                    <CopyableText :text="dimensionValue(row as CapacityProfileRow)" />
-                  </div>
-                  <div class="cell-sub">
-                    <CopyableText :text="secondaryDimensionValue(row as CapacityProfileRow)" />
-                  </div>
-                </div>
+                <span class="cell-inline-pair">
+                  <CopyableText :text="dimensionValue(row as CapacityProfileRow)" />
+                  <span
+                    v-if="
+                      secondaryDimensionValue(row as CapacityProfileRow) &&
+                      secondaryDimensionValue(row as CapacityProfileRow) !== '—'
+                    "
+                    class="cell-inline-pair__sub"
+                    >· {{ secondaryDimensionValue(row as CapacityProfileRow) }}</span
+                  >
+                </span>
               </template>
             </el-table-column>
             <el-table-column
               prop="instanceCount"
               :label="t('capacityProfile.colInstances')"
-              width="74"
+              width="68"
               align="right"
             />
             <el-table-column
               prop="taskCount"
               :label="t('capacityProfile.colTasks')"
-              width="74"
+              width="68"
               align="right"
             />
             <el-table-column
               prop="successCount"
               :label="t('capacityProfile.colSuccess')"
-              width="74"
+              width="68"
               align="right"
             />
             <el-table-column
               prop="failureCount"
               :label="t('capacityProfile.colFailure')"
-              width="74"
+              width="68"
               align="right"
             />
-            <el-table-column :label="t('capacityProfile.colAvg')" width="88" align="right">
+            <el-table-column :label="t('capacityProfile.colAvg')" width="82" align="right">
               <template #default="{ row }">{{ formatDuration(row.avgDurationMs) }}</template>
             </el-table-column>
-            <el-table-column :label="t('capacityProfile.colP95')" width="88" align="right">
+            <el-table-column :label="t('capacityProfile.colP95')" width="82" align="right">
               <template #default="{ row }">{{ formatDuration(row.p95DurationMs) }}</template>
             </el-table-column>
-            <el-table-column :label="t('capacityProfile.colBytes')" width="96" align="right">
+            <el-table-column :label="t('capacityProfile.colBytes')" width="88" align="right">
               <template #default="{ row }">{{ formatBytes(row.totalFileBytes) }}</template>
             </el-table-column>
             <el-table-column
               prop="processedRecords"
               :label="t('capacityProfile.colRecords')"
-              width="96"
+              width="88"
               align="right"
             />
             <el-table-column
               prop="recordsPerSecond"
               :label="t('capacityProfile.colRecordsRate')"
-              width="96"
+              width="88"
               align="right"
             />
             <el-table-column
               prop="mbPerSecond"
               :label="t('capacityProfile.colMbRate')"
-              width="86"
+              width="82"
               align="right"
             />
           </el-table>
@@ -278,7 +285,7 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
-  const loading = ref(false)
+  const loading = ref(Boolean(tenant.tenantId))
   const loadError = ref('')
   const report = ref<CapacityProfileReport | null>(null)
   const trendBuckets = ref<CapacityBucket[]>([])

@@ -37,6 +37,7 @@
                   :on-export="savedFilters.exportSets"
                   :on-import="savedFilters.importSets"
                 />
+                <ExportCenterLink report="workflow-runs" />
               </template>
               <el-form-item :label="t('monitor.runListWorkflowLabel')">
                 <el-select
@@ -148,7 +149,7 @@
               v-if="isColVisible('bizDate')"
               prop="bizDate"
               :label="t('monitor.runColBizDate')"
-              width="106"
+              width="102"
               align="center"
             />
             <el-table-column
@@ -174,18 +175,18 @@
               v-if="isColVisible('startedAt')"
               prop="startedAt"
               :label="t('monitor.runColStarted')"
-              width="164"
+              width="156"
             />
             <DatetimeColumn
               v-if="isColVisible('finishedAt')"
               prop="finishedAt"
               :label="t('monitor.runColFinished')"
-              width="164"
+              width="156"
             />
             <el-table-column
               v-if="isColVisible('duration')"
               :label="t('monitor.runColDuration')"
-              width="78"
+              width="74"
               align="right"
             >
               <template #default="{ row }">{{
@@ -211,7 +212,7 @@
             </el-table-column>
             <el-table-column
               :label="t('monitor.runColActions')"
-              width="86"
+              width="98"
               align="center"
               fixed="right"
             >
@@ -253,6 +254,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'

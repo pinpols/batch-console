@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios'
 import { get } from '@/api/client'
 import type { components } from '@/types/api.generated'
 
@@ -119,21 +120,29 @@ export function getDashboardSlaCompliance(tenantId: string, days?: number) {
   return get<DashboardPayload>('/api/console/dashboard/sla-compliance', { tenantId, days })
 }
 
-/** GET /api/console/dashboard/realtime-trends */
+/** GET /api/console/dashboard/realtime-trends（可选实时增强接口，失败时由上层静默降级不弹全局报错） */
 export function getDashboardRealtimeTrends(tenantId: string, windowHours = 24, bucketMinutes = 60) {
-  return get<ConsoleRealtimeTrendResponse>('/api/console/dashboard/realtime-trends', {
-    tenantId,
-    windowHours,
-    bucketMinutes,
-  })
+  return get<ConsoleRealtimeTrendResponse>(
+    '/api/console/dashboard/realtime-trends',
+    {
+      tenantId,
+      windowHours,
+      bucketMinutes,
+    },
+    { _silent: true } as AxiosRequestConfig,
+  )
 }
 
-/** GET /api/console/dashboard/period-comparison */
+/** GET /api/console/dashboard/period-comparison（可选环比增强接口，失败时由上层静默降级不弹全局报错） */
 export function getDashboardPeriodComparison(tenantId: string, days = 1) {
-  return get<ConsolePeriodComparisonResponse>('/api/console/dashboard/period-comparison', {
-    tenantId,
-    days,
-  })
+  return get<ConsolePeriodComparisonResponse>(
+    '/api/console/dashboard/period-comparison',
+    {
+      tenantId,
+      days,
+    },
+    { _silent: true } as AxiosRequestConfig,
+  )
 }
 
 function normalizeJobTrend(rows: Record<string, unknown>[]): DashboardLineMetric {

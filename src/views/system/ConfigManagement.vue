@@ -2,22 +2,30 @@
   <PageContainer>
     <div v-if="auth.isLoggedIn" class="workspace-card">
       <div class="workspace-card__body">
-        <el-tabs v-model="activeTab" class="pill-tabs">
-          <el-tab-pane
-            v-for="item in navItems"
-            :key="item.key"
-            :label="item.title"
-            :name="item.key"
-          >
-            <!-- 仅在该 tab 激活时才挂载子组件,避免一进页面拉 4 套接口 -->
-            <template v-if="activeTab === item.key">
-              <ConfigChangeLogsTab v-if="item.key === 'logs'" />
-              <ConfigSecretsTab v-else-if="item.key === 'secrets'" />
-              <ConfigSyncTab v-else-if="item.key === 'sync'" />
-              <ConfigSyncLogsTab v-else-if="item.key === 'syncLogs'" />
-            </template>
-          </el-tab-pane>
-        </el-tabs>
+        <div class="hub-tabs-shell">
+          <div class="hub-tabs-shell__actions">
+            <ExportCenterLink
+              v-if="activeTab === 'logs' || activeTab === 'secrets'"
+              :report="activeTab === 'secrets' ? 'secrets' : 'change-logs'"
+            />
+          </div>
+          <el-tabs v-model="activeTab" class="pill-tabs">
+            <el-tab-pane
+              v-for="item in navItems"
+              :key="item.key"
+              :label="item.title"
+              :name="item.key"
+            >
+              <!-- 仅在该 tab 激活时才挂载子组件,避免一进页面拉 4 套接口 -->
+              <template v-if="activeTab === item.key">
+                <ConfigChangeLogsTab v-if="item.key === 'logs'" />
+                <ConfigSecretsTab v-else-if="item.key === 'secrets'" />
+                <ConfigSyncTab v-else-if="item.key === 'sync'" />
+                <ConfigSyncLogsTab v-else-if="item.key === 'syncLogs'" />
+              </template>
+            </el-tab-pane>
+          </el-tabs>
+        </div>
       </div>
     </div>
   </PageContainer>
@@ -30,6 +38,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useAuthStore } from '@/stores/auth'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import ConfigChangeLogsTab from './components/ConfigChangeLogsTab.vue'
   import ConfigSecretsTab from './components/ConfigSecretsTab.vue'
   import ConfigSyncTab from './components/ConfigSyncTab.vue'

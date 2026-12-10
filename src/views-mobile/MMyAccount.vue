@@ -466,7 +466,7 @@
     text-shadow: 0 1px 0 rgb(255 255 255 / 72%);
   }
 
-  :global(html.dark) .m-account__section-head h2 {
+  html.dark .m-account__section-head h2 {
     color: color-mix(in srgb, var(--ios-label-primary) 96%, #ffffff 4%);
     text-shadow: 0 1px 2px rgb(0 0 0 / 42%);
   }
@@ -524,7 +524,7 @@
     box-sizing: border-box;
   }
 
-  :global(html.dark) .m-pw-box {
+  html.dark .m-pw-box {
     background: color-mix(in srgb, #141923 84%, transparent);
     border-color: rgb(255 255 255 / 12%);
   }

@@ -77,13 +77,15 @@
           <el-table-column
             prop="relatedType"
             :label="t('observability.retryColRelatedType')"
-            min-width="148"
+            min-width="180"
           >
             <template #default="{ row }">
-              <div class="cell-stack">
-                <span>{{ row.relatedType || '—' }}</span>
-                <span v-if="row.relatedId != null" class="cell-sub mono">#{{ row.relatedId }}</span>
-              </div>
+              <span class="cell-inline-pair">
+                <span class="cell-inline-pair__main">{{ row.relatedType || '—' }}</span>
+                <span v-if="row.relatedId != null" class="cell-inline-pair__sub mono"
+                  >· #{{ row.relatedId }}</span
+                >
+              </span>
             </template>
           </el-table-column>
           <el-table-column
@@ -103,9 +105,9 @@
           <DatetimeColumn
             prop="nextRetryAt"
             :label="t('observability.retryColNextRetry')"
-            width="164"
+            width="156"
           />
-          <el-table-column :label="t('observability.retryColActions')" width="96" fixed="right">
+          <el-table-column :label="t('observability.retryColActions')" width="100" fixed="right">
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
                 <el-button
