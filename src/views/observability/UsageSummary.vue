@@ -23,7 +23,7 @@
         <el-form-item :label="t('usageSummary.metric')">
           <el-select
             v-model="metricCode"
-            class="usage-metric-select"
+            class="query-w-260"
             clearable
             filterable
             allow-create
@@ -90,7 +90,14 @@
 
       <div v-if="rows.length && trend.length" class="usage-chart">
         <h2>{{ t('usageSummary.trend') }}</h2>
-        <VChart class="usage-chart__canvas" :option="chartOption" :theme="chartTheme" autoresize />
+        <div class="usage-chart__stage">
+          <VChart
+            class="usage-chart__canvas"
+            :option="chartOption"
+            :theme="chartTheme"
+            autoresize
+          />
+        </div>
       </div>
 
       <div class="usage-table-head">
@@ -111,7 +118,7 @@
         stripe
         border
         size="small"
-        max-height="clamp(155px, calc(100dvh - 548px), 275px)"
+        max-height="clamp(200px, calc(100dvh - 510px), 560px)"
         class="console-table usage-table"
       >
         <template #empty>
@@ -120,7 +127,7 @@
         <el-table-column
           prop="statDate"
           :label="t('usageSummary.date')"
-          width="98"
+          width="106"
           align="center"
         />
         <el-table-column prop="source" :label="t('usageSummary.source')" width="136" />
@@ -197,7 +204,8 @@
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useAppStore } from '@/stores/app'
+  import { useChartTheme } from '@/composables/useChartTheme'
+  import { buildLineOption } from '@/views/ops/composables/useChartOptions'
   import { useTenantStore } from '@/stores/tenant'
   import { presetDateRange, readBusinessTimezone } from '@/utils/datetime'
   import { usageDailyTrend, usageTotals } from './usageSummary'
@@ -206,7 +214,7 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
-  const app = useAppStore()
+  const { chartTheme, chartPalette } = useChartTheme()
   const loading = ref(false)
   const loadError = ref(false)
   let requestSequence = 0
@@ -257,26 +265,26 @@
   )
   const totals = computed(() => usageTotals(filteredRows.value))
   const trend = computed(() => usageDailyTrend(filteredRows.value))
-  const chartTheme = computed(() => (app.theme === 'dark' ? 'console-dark' : 'console-light'))
-  const chartOption = computed(() => ({
-    tooltip: { trigger: 'axis' },
-    legend: { top: 0, right: 12, data: [t('usageSummary.success'), t('usageSummary.failure')] },
-    grid: { left: 48, right: 20, top: 26, bottom: 24 },
-    xAxis: { type: 'category', data: trend.value.map((item) => item.date) },
-    yAxis: { type: 'value', minInterval: 1, splitNumber: 3 },
-    series: [
-      {
-        name: t('usageSummary.success'),
-        type: 'line',
-        data: trend.value.map((item) => item.success),
-      },
-      {
-        name: t('usageSummary.failure'),
-        type: 'line',
-        data: trend.value.map((item) => item.failure),
-      },
-    ],
-  }))
+  const chartOption = computed(() => {
+    const palette = chartPalette.value
+    return buildLineOption({
+      x: trend.value.map((item) => item.date),
+      minInterval: 1,
+      series: [
+        {
+          name: t('usageSummary.success'),
+          data: trend.value.map((item) => item.success),
+          color: palette.success,
+          area: true,
+        },
+        {
+          name: t('usageSummary.failure'),
+          data: trend.value.map((item) => item.failure),
+          color: palette.danger,
+        },
+      ],
+    })
+  })
 
   function rowKey(row: UsageSummaryRow) {
     return [
@@ -352,7 +360,7 @@
     max-width: 100%;
   }
   .usage-error {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
     font-size: var(--font-size-sm);
   }
   .usage-totals {
@@ -383,8 +391,16 @@
   .usage-chart {
     margin-bottom: 8px;
   }
+  .usage-chart__stage {
+    position: relative;
+    height: clamp(132px, 18dvh, 188px);
+    width: 100%;
+    overflow: hidden;
+  }
   .usage-chart__canvas {
-    height: clamp(118px, 16.5dvh, 172px);
+    position: absolute;
+    inset: 0;
+    height: 100%;
     width: 100%;
   }
   .usage-chart h2,
@@ -401,9 +417,6 @@
   }
   .usage-table-head :deep(.el-select) {
     width: 180px;
-  }
-  .usage-metric-select {
-    width: 260px;
   }
   .usage-metric {
     display: flex;

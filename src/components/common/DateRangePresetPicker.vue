@@ -4,6 +4,7 @@
       v-if="!hidePresetSelect"
       :model-value="activePreset"
       :placeholder="t('dateRangePicker.custom')"
+      :aria-label="t('dateRangePicker.custom')"
       class="dr-preset__select"
       @change="onPresetChange"
     >
@@ -227,6 +228,8 @@
     flex-wrap: nowrap;
     width: 100%;
     min-width: 0;
+    container-type: inline-size;
+    container-name: dr-preset;
   }
 
   .dr-preset__select {
@@ -267,6 +270,21 @@
   .dr-preset__timezone-hint:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+
+  @container dr-preset (max-width: 380px) {
+    .dr-preset {
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .dr-preset__select,
+    .dr-preset__viewport,
+    .dr-preset__picker {
+      width: 100% !important;
+      min-width: 0;
+    }
   }
 
   @media (max-width: 720px) {

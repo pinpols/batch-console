@@ -149,6 +149,13 @@
     background: var(--color-bg-card);
     color: var(--color-text-primary);
     cursor: pointer;
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+  .holiday-month__day:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-bg-subtle);
   }
   .holiday-month__day.is-selected {
     border-color: var(--color-primary);

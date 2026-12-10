@@ -12,7 +12,7 @@
         :model-value="keyword"
         clearable
         :placeholder="keywordPlaceholder"
-        class="governance-query__search"
+        class="query-w-320"
         @update:model-value="(v: string) => emit('update:keyword', v)"
       />
     </el-form-item>
@@ -21,7 +21,7 @@
         :model-value="enabled"
         clearable
         :placeholder="t('governanceFilter.allPlaceholder')"
-        class="governance-query__select"
+        class="query-w-160"
         @update:model-value="(v: unknown) => emit('update:enabled', v as boolean | undefined)"
       >
         <el-option :label="t('governanceFilter.optEnabled')" :value="true" />
@@ -57,19 +57,5 @@
 <style scoped>
   .governance-query {
     margin-bottom: 12px;
-  }
-
-  .governance-query__search {
-    width: 320px;
-  }
-
-  .governance-query__select {
-    width: 160px;
-  }
-
-  @media (max-width: 900px) {
-    .governance-query__search {
-      width: min(320px, 100%);
-    }
   }
 </style>

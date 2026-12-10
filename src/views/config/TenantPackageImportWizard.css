@@ -430,12 +430,7 @@
   text-align: center;
   border-radius: var(--radius-card-lg);
   border: 1px solid var(--color-border-light);
-  background: linear-gradient(
-    165deg,
-    var(--el-color-warning-light-9, rgb(250 173 20 / 8%)) 0%,
-    var(--color-bg-card) 48%
-  );
-  box-shadow: var(--shadow-card);
+  background: var(--color-bg-subtle);
 }
 
 .apply-zone__icon {
@@ -499,19 +494,15 @@
 }
 
 .wizard-nav:not(:disabled):hover {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   border-color: color-mix(in srgb, var(--color-primary) 44%, var(--color-border) 56%);
   background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card) 90%);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgb(15 23 42 / 10%);
-}
-
-.wizard-nav:not(:disabled):active {
-  transform: translateY(0);
+  box-shadow: var(--shadow-surface-hover);
 }
 
 .wizard-nav:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 28%, transparent 72%);
+  outline: 2px solid var(--button-focus-ring);
+  outline-offset: 2px;
 }
 
 .wizard-nav:disabled {
@@ -520,14 +511,15 @@
 }
 
 .wizard-nav--next:not(:disabled) {
-  color: #fff;
+  color: var(--color-on-primary);
   background: var(--color-primary);
   border-color: var(--color-primary);
 }
 
 .wizard-nav--next:not(:disabled):hover {
-  background: color-mix(in srgb, var(--color-primary) 86%, #000 14%);
-  color: #fff;
+  background: var(--button-primary-bg-hover);
+  border-color: var(--button-primary-bg-hover);
+  color: var(--color-on-primary);
 }
 
 .wizard-nav__progress {
@@ -542,22 +534,22 @@
 
 /* I1-I4 校验态视觉:数字色阶 + columnName 高亮 + apply 闸门 + 依赖警示 */
 .count-success {
-  color: var(--color-success, #16a34a);
+  color: var(--color-success-text);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .count-danger {
-  color: var(--color-danger, #ef4444);
+  color: var(--color-danger-text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .cell-col-code {
   padding: 1px 6px;
-  font-size: 11px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--color-danger, #ef4444) 10%, transparent);
-  color: var(--color-danger, #ef4444);
-  font-family: var(--el-font-family-mono, ui-monospace, monospace);
+  font-size: var(--font-size-xs);
+  border-radius: var(--radius-badge);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  color: var(--color-danger-text);
+  font-family: var(--font-mono);
 }
 .cell-mute {
   color: var(--color-text-tertiary);
@@ -600,12 +592,12 @@
 .apply-fail-err {
   margin: 0;
   padding: 8px;
-  background: color-mix(in srgb, var(--color-danger, #ef4444) 8%, transparent);
-  border-radius: 6px;
-  font-family: var(--el-font-family-mono, monospace);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.55;
-  color: var(--color-danger, #b91c1c);
+  color: var(--color-danger-text);
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 200px;

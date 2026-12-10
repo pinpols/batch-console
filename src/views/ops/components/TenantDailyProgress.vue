@@ -176,7 +176,7 @@
               <template #empty>
                 <EmptyState :description="t('common.noData')" :image-size="64" />
               </template>
-              <el-table-column :label="t('dailyProgress.scope')" min-width="148">
+              <el-table-column :label="t('dailyProgress.scope')" min-width="140">
                 <template #default="{ row, $index }">
                   <div class="dp-scope-cell">
                     <span class="dp-scope-cell__idx">{{
@@ -189,7 +189,7 @@
               <el-table-column
                 prop="total"
                 :label="t('dailyProgress.denominator')"
-                min-width="100"
+                min-width="84"
                 align="right"
               >
                 <template #default="{ row }">
@@ -201,7 +201,7 @@
               <el-table-column
                 prop="ended"
                 :label="t('dailyProgress.ended')"
-                min-width="88"
+                min-width="76"
                 align="right"
               >
                 <template #default="{ row }">
@@ -214,7 +214,7 @@
                 v-for="bucket in buckets"
                 :key="bucket"
                 :prop="bucket"
-                min-width="98"
+                min-width="74"
                 align="right"
               >
                 <template #header>
@@ -231,7 +231,7 @@
                   >
                 </template>
               </el-table-column>
-              <el-table-column :label="t('dailyProgress.percentage')" min-width="136" align="right">
+              <el-table-column :label="t('dailyProgress.percentage')" min-width="124" align="right">
                 <template #default="{ row }">
                   <div v-if="row.percentage != null" class="dp-pct-cell">
                     <span class="dp-pct-cell__track" aria-hidden="true">
@@ -277,6 +277,7 @@
   import { useI18n } from 'vue-i18n'
   import { CircleCheck, Info, TriangleAlert } from '@lucide/vue'
   import { useTenantStore } from '@/stores/tenant'
+  import { useChartTheme } from '@/composables/useChartTheme'
   import { useDailyProgress } from '@/composables/useDailyProgress'
   import { todayBusinessDate } from '@/utils/datetime'
   import {
@@ -284,7 +285,6 @@
     DAILY_PROGRESS_BUCKETS,
     type DailyProgressBucket,
   } from '@/utils/dailyProgress'
-  import { OPS_CHART_COLORS } from '../composables/useChartOptions'
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
@@ -325,8 +325,7 @@
   const rows = computed(() => (progress.value ? dailyProgressRows(progress.value) : []))
   const buckets = DAILY_PROGRESS_BUCKETS
 
-  const isDarkTheme = computed(() => document.documentElement.classList.contains('dark'))
-  const chartTheme = computed(() => (isDarkTheme.value ? 'console-dark' : 'console-light'))
+  const { isDark: isDarkTheme, chartTheme, chartPalette } = useChartTheme()
 
   const coverageTone = computed<'warning' | 'success' | 'info'>(() => {
     const cov = progress.value?.coverage
@@ -418,14 +417,10 @@
     return activeScope.value === row.scope ? 'dp-row--active' : ''
   }
 
-  const colors = [
-    OPS_CHART_COLORS.success,
-    OPS_CHART_COLORS.danger,
-    OPS_CHART_COLORS.primary,
-    OPS_CHART_COLORS.warning,
-    OPS_CHART_COLORS.neutral,
-    OPS_CHART_COLORS.teal,
-  ]
+  const colors = computed(() => {
+    const p = chartPalette.value
+    return [p.success, p.danger, p.primary, p.warning, p.neutral, p.teal]
+  })
 
   function bucketBarRadius(rowIndex: number, bucketIndex: number): number[] {
     const row = rows.value[rowIndex]
@@ -441,16 +436,48 @@
     return [left, right, right, left]
   }
 
+  function escapeTooltipText(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+  }
+
   const chartOption = computed(() => {
-    const trackBg = isDarkTheme.value ? 'rgba(148, 163, 184, 0.09)' : 'rgba(15, 23, 42, 0.05)'
+    const trackBg = isDarkTheme.value ? 'rgba(148, 163, 184, 0.10)' : 'rgba(15, 23, 42, 0.05)'
     const splitColor = isDarkTheme.value ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)'
+    const paletteColors = colors.value
     return {
       animation: false,
       grid: { left: 10, right: 20, top: 8, bottom: 8, containLabel: true },
       tooltip: {
         trigger: 'axis',
+        confine: true,
         axisPointer: { type: 'shadow' },
-        renderMode: 'richText',
+        formatter: (params: unknown) => {
+          const list = Array.isArray(params) ? params : []
+          const first = list[0] as { dataIndex?: number } | undefined
+          const row = first?.dataIndex != null ? rows.value[first.dataIndex] : undefined
+          if (!row) return ''
+          const title = escapeTooltipText(t(`dailyProgress.${row.scope}`))
+          const header = `<div style="font-weight:600;margin-bottom:6px;">${title} <span style="opacity:.7;font-weight:500;">(${row.total.toLocaleString()})</span></div>`
+          const lines = buckets
+            .map((bucket, idx) => {
+              const count = row[bucket]
+              if (count <= 0) return ''
+              const pct = row.total > 0 ? Math.round((1000 * count) / row.total) / 10 : 0
+              const swatch = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${paletteColors[idx]};margin-right:6px;"></span>`
+              const label = escapeTooltipText(t(`dailyProgress.${bucket}`))
+              return `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;line-height:1.6;"><span>${swatch}${label}</span><b>${count.toLocaleString()} (${pct}%)</b></div>`
+            })
+            .filter(Boolean)
+            .join('')
+          return (
+            header +
+            (lines || `<div style="opacity:.7;">${escapeTooltipText(t('common.noData'))}</div>`)
+          )
+        },
       },
       legend: { show: false },
       xAxis: {
@@ -481,7 +508,7 @@
           color: trackBg,
           borderRadius: 6,
         },
-        itemStyle: { color: colors[index] },
+        itemStyle: { color: paletteColors[index] },
         data: rows.value.map((row, rowIndex) => {
           const undetermined = isUndeterminedPlan(row.scope)
           const pct = undetermined

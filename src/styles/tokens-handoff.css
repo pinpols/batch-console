@@ -12,14 +12,14 @@
   --el-font-family: var(--font-sans);
   --el-font-family-mono: var(--font-mono);
 
-  /* 全站排版阶梯双轴流体化（min(vw, dvh) 同时响应宽窄与高矮变化：笔记本/半屏分栏/缩放均等比收敛，大屏保持舒展） */
-  --font-size-xs: clamp(10.5px, min(0.76vw, 1.25dvh), 12px);
-  --font-size-sm: clamp(11.5px, min(0.84vw, 1.38dvh), 13px);
-  --font-size-md: clamp(12px, min(0.9vw, 1.48dvh), 14px);
+  /* 全站排版阶梯双轴流体化：在 1280×720 笔记本保持清晰可读下限，1440×900 达标准 14px，1920+/2K 大屏舒展不膨胀 */
+  --font-size-xs: clamp(11.5px, min(0.85vw, 1.55dvh), 12.5px);
+  --font-size-sm: clamp(12.5px, min(0.92vw, 1.65dvh), 13.5px);
+  --font-size-md: clamp(13px, min(0.98vw, 1.78dvh), 14.5px);
   --font-size-base: var(--font-size-md);
-  --font-size-lg: clamp(13px, min(1.02vw, 1.65dvh), 16px);
-  --font-size-xl: clamp(15px, min(1.25vw, 2.05dvh), 20px);
-  --font-size-2xl: clamp(18px, min(1.55vw, 2.5dvh), 26px);
+  --font-size-lg: clamp(14.5px, min(1.12vw, 2dvh), 16.5px);
+  --font-size-xl: clamp(16.5px, min(1.32vw, 2.35dvh), 20px);
+  --font-size-2xl: clamp(19px, min(1.65vw, 2.85dvh), 26px);
   --font-size-xxl: var(--font-size-2xl);
   --text-sm: var(--font-size-sm);
   --el-font-size-extra-small: var(--font-size-xs);
@@ -29,13 +29,15 @@
   --el-font-size-large: var(--font-size-lg);
   --el-font-size-extra-large: var(--font-size-xl);
 
-  /* 全站间距阶梯双轴流体化：消除小屏/半屏/缩放下固定 16/24/32px 叠加造成的挤压与多余滚动 */
+  /* 全站间距阶梯双轴流体化：笔记本紧致不拥挤，2K/4K 大屏保持呼吸节奏 */
   --space-2xs: 2px;
-  --space-xs: clamp(2px, min(0.28vw, 0.45dvh), 4px);
-  --space-sm: clamp(4px, min(0.55vw, 0.85dvh), 8px);
-  --space-md: clamp(8px, min(0.95vw, 1.4dvh), 16px);
-  --space-lg: clamp(12px, min(1.4vw, 2dvh), 24px);
-  --space-xl: clamp(16px, min(1.8vw, 2.6dvh), 32px);
+  --space-xs: clamp(3px, min(0.32vw, 0.52dvh), 4px);
+  --space-sm: clamp(6px, min(0.6vw, 0.95dvh), 8px);
+  --space-md: clamp(10px, min(1.05vw, 1.65dvh), 16px);
+  --space-lg: clamp(14px, min(1.5vw, 2.25dvh), 24px);
+  --space-xl: clamp(20px, min(2vw, 3dvh), 32px);
+  /* 整页表单与设置页在 2K/超宽屏下的舒适阅读上限，避免输入框拉满 2400px */
+  --form-readable-max-w: 1120px;
 
   --color-primary: #1f4fd1;
 
@@ -49,40 +51,76 @@
   --color-on-warning: #ffffff;
   /* 状态色（成功/失败/运行中等）实底上的文字 */
   --color-on-status: #ffffff;
-  /* 主色文字：用于主色浅底上的文字（激活页签、主色标签等），深色主题提亮以保证对比度 */
+  --color-on-primary: var(--color-on-status);
+  /* 语义色前景文字：在浅底胶囊/标签/横幅上保证 WCAG AA ≥ 4.5:1 对比度 */
   --color-primary-text: var(--color-primary);
+  --color-success-text: #166840;
+  --color-warning-text: #8a5005;
+  --color-danger-text: #b42318;
 
   --color-text-primary: #132232;
-  --color-text-secondary: #4a5a6b;
-  --color-text-tertiary: #596878;
+  --color-text-secondary: #3f4f60;
+  /* 在微凹灰底（--surface-recessed）与白卡上均保持 ≥ 5.1:1 对比度，同时清晰弱于次级正文 */
+  --color-text-tertiary: #566577;
 
   --color-bg-page: #e9edf1;
-  --color-bg-canvas: #e1e6eb;
+  --color-bg-canvas: #e5eaf0;
   --color-bg-card: #ffffff;
-  --color-bg-subtle: #f5f7f9;
-  --color-bg-base: #f5f7f9;
+  --color-bg-subtle: #f5f7fa;
+  --color-bg-base: #f5f7fa;
   --color-bg-elevated: #ffffff;
+  /* 统一凹陷面板底色（查询条/选项卡槽/代码预览），避免各页各自写死 color-mix(#000) */
+  --surface-recessed: #f1f4f8;
 
-  --color-border: #d3dae2;
+  --color-border: #ced7e2;
   /* 悬停等需要比常规边框更醒目的描边；此前未定义，回落值在浅色下近乎透明 */
-  --color-border-strong: #a9b4c0;
-  /* 组件中引用但此前未定义的别名：由现有语义色推导，明暗主题随 --color-primary 等自动切换 */
-  --color-text-placeholder: var(--color-text-tertiary);
+  --color-border-strong: #95a4b8;
+  /* 占位文本与 Element Plus 未完成步骤标题（.el-step__title.is-wait）共用此 token，需保证 ≥ 4.5:1 */
+  --color-text-placeholder: #657487;
   --color-primary-soft: color-mix(in srgb, var(--color-primary) 11%, transparent);
   --color-primary-light: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card));
   --color-primary-light-8: color-mix(in srgb, var(--color-primary) 20%, var(--color-bg-card));
   --color-primary-bg: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
   --color-primary-light-9: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-card));
+  --color-success-soft: color-mix(in srgb, var(--color-success) 12%, transparent);
+  --color-warning-soft: color-mix(in srgb, var(--color-warning) 14%, transparent);
   --color-danger-soft: color-mix(in srgb, var(--color-danger) 12%, transparent);
   /* 状态浅底（横幅、提示块）：同样由语义色推导，深色主题下不再沿用浅色回退值 */
+  --color-success-light: color-mix(in srgb, var(--color-success) 12%, var(--color-bg-card));
   --color-danger-light: color-mix(in srgb, var(--color-danger) 12%, var(--color-bg-card));
   --color-warning-light: color-mix(in srgb, var(--color-warning) 14%, var(--color-bg-card));
   --color-info-light: color-mix(in srgb, var(--color-info) 10%, var(--color-bg-card));
   /* 图标按钮、列表项悬停底色 */
   --color-bg-hover: var(--color-bg-subtle);
-  --color-border-light: #e4e9ee;
-  --color-border-lighter: #edf1f5;
+  --color-border-light: #e5ebf1;
+  --color-border-lighter: #eef2f6;
   --color-border-base: var(--color-border);
+  /* 全站动效阶梯与丝滑缓出曲线（统一替换散落各处的 raw 0.12s/0.15s ease） */
+  --motion-duration-fast: 140ms;
+  --motion-duration-sm: 180ms;
+  --motion-duration-md: 240ms;
+  --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  /* JSON 语法高亮语义色（明暗双主题各自平衡对比度，避免刺眼荧光色） */
+  --syntax-key: #1b44b0;
+  --syntax-string: #166840;
+  --syntax-number: #9a5200;
+  --syntax-boolean: #6d40c7;
+  --syntax-null: var(--color-text-tertiary);
+  /* 登录页背景同步时刻表冷灰蓝体系，覆盖 tokens.css 旧蓝绿残留 */
+  --login-page-bg:
+    radial-gradient(
+      circle at 12% 10%,
+      color-mix(in srgb, var(--color-primary) 9%, transparent),
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 86% 88%,
+      color-mix(in srgb, var(--color-success) 7%, transparent),
+      transparent 36%
+    ),
+    linear-gradient(180deg, #f7f9fc 0%, #edf1f6 100%);
 
   --shadow-card: 0 1px 2px rgba(19, 34, 50, 0.06);
   --shadow-sm: 0 1px 3px rgba(19, 34, 50, 0.08);
@@ -92,6 +130,7 @@
 
   --radius-xs: 4px;
   --radius-sm: 6px;
+  --radius-badge: 6px;
   --radius-control: 8px;
   --radius-md: var(--radius-control);
   --radius-pill: 999px;
@@ -103,81 +142,84 @@
   --radius-surface: var(--radius-content);
   --layout-panel-radius: var(--radius-content);
 
-  --control-height-sm: clamp(21px, min(1.9vw, 2.85dvh), 28px);
-  --control-height-md: clamp(24px, min(2.2vw, 3.3dvh), 32px);
-  --control-height-lg: clamp(28px, min(2.55vw, 3.75dvh), 36px);
-  --control-inline-gap: clamp(4px, 0.5vw, 8px);
-  --button-px: clamp(7px, 0.72vw, 14px);
-  --button-sm-px: clamp(5px, 0.52vw, 10px);
-  --input-px: clamp(6px, 0.6vw, 11px);
-  --pill-tab-px: clamp(8px, 0.85vw, 15px);
-  --tag-height: clamp(18px, min(1.5vw, 2.4dvh), 24px);
-  --tag-height-sm: clamp(16px, min(1.3vw, 2.1dvh), 20px);
-  --tag-px: clamp(4px, 0.42vw, 8px);
-  --ui-font-base: clamp(11.5px, min(0.86vw, 1.42dvh), 13.5px);
+  --control-height-sm: clamp(24px, min(2.05vw, 3.25dvh), 28px);
+  --control-height-md: clamp(28px, min(2.35vw, 3.75dvh), 34px);
+  --control-height-lg: clamp(32px, min(2.7vw, 4.2dvh), 38px);
+  --control-height: var(--control-height-md);
+  --control-inline-gap: clamp(5px, 0.55vw, 8px);
+  --button-px: clamp(9px, 0.8vw, 14px);
+  --button-sm-px: clamp(7px, 0.6vw, 10px);
+  --input-px: clamp(8px, 0.68vw, 11px);
+  --pill-tab-px: clamp(9px, 0.88vw, 15px);
+  --tag-height: clamp(20px, min(1.65vw, 2.65dvh), 24px);
+  --tag-height-sm: clamp(19px, min(1.5vw, 2.4dvh), 22px);
+  --tag-px: clamp(5px, 0.48vw, 8px);
+  --ui-font-base: clamp(12.5px, min(0.92vw, 1.68dvh), 14px);
 
   /* 全局壳层双轴流体缩放（侧栏 / 顶栏 / 指标卡 / 工具栏 / 表格随视口宽与高同比例联动） */
-  --ui-sidebar-w: clamp(164px, 13.2vw, 220px);
-  --ui-sidebar-collapsed-w: clamp(46px, 3.8vw, 56px);
-  --ui-sidebar-brand-h: clamp(40px, min(3.8vw, 5.4dvh), 60px);
-  --ui-sidebar-brand-py: clamp(5px, min(0.6vw, 0.9dvh), 12px);
-  --ui-sidebar-brand-px: clamp(7px, 0.65vw, 10px);
-  --ui-sidebar-brand-gap: clamp(5px, 0.6vw, 10px);
-  --ui-sidebar-brand-title-size: clamp(11.5px, min(0.9vw, 1.45dvh), 14px);
-  --ui-sidebar-brand-sub-size: clamp(10px, min(0.75vw, 1.2dvh), 12px);
-  --ui-sidebar-logo-size: clamp(24px, min(2.3vw, 3.5dvh), 36px);
-  --ui-sidebar-nav-pt: clamp(5px, min(0.75vw, 1.1dvh), 14px);
-  --ui-sidebar-nav-px: clamp(5px, 0.6vw, 10px);
-  --ui-sidebar-group-gap: clamp(2px, min(0.4vw, 0.6dvh), 8px);
-  --ui-sidebar-items-pb: clamp(3px, min(0.55vw, 0.85dvh), 10px);
-  --ui-sidebar-divider-my: clamp(3px, min(0.35vw, 0.5dvh), 6px);
-  --ui-sidebar-item-h: clamp(24px, min(2.1vw, 3.2dvh), 32px);
-  --ui-sidebar-item-gap: clamp(5px, 0.55vw, 9px);
-  --ui-sidebar-item-px: clamp(5px, 0.55vw, 8px);
-  --ui-sidebar-icon-size: clamp(13px, min(1.15vw, 1.7dvh), 16px);
-  --ui-sidebar-group-h: clamp(22px, min(1.9vw, 2.9dvh), 30px);
-  --ui-sidebar-foot-h: clamp(28px, min(2.5vw, 3.8dvh), 38px);
-  --ui-sidebar-foot-px: clamp(7px, 0.8vw, 14px);
-  --ui-sidebar-foot-size: clamp(10.5px, min(0.78vw, 1.2dvh), 12px);
-  --ui-header-h: clamp(36px, min(3.2vw, 4.9dvh), 50px);
-  --ui-header-py: clamp(2px, min(0.35vw, 0.5dvh), 6px);
-  --ui-header-gap: clamp(5px, 0.65vw, 10px);
-  --ui-header-crumb-size: clamp(11.5px, min(0.9vw, 1.45dvh), 14px);
-  --ui-header-search-w: clamp(96px, 9.5vw, 148px);
-  --ui-header-tenant-w: clamp(84px, 8.2vw, 126px);
+  --ui-sidebar-w: clamp(188px, 13.5vw, 236px);
+  --ui-sidebar-collapsed-w: clamp(48px, 3.8vw, 56px);
+  --ui-sidebar-brand-h: clamp(48px, min(4vw, 5.8dvh), 64px);
+  --ui-sidebar-brand-py: clamp(8px, min(0.75vw, 1.1dvh), 14px);
+  --ui-sidebar-brand-px: clamp(10px, 0.8vw, 14px);
+  --ui-sidebar-brand-gap: clamp(8px, 0.65vw, 10px);
+  --ui-sidebar-brand-title-size: clamp(12.5px, min(0.92vw, 1.45dvh), 14.5px);
+  --ui-sidebar-brand-sub-size: clamp(10.5px, min(0.75vw, 1.2dvh), 12px);
+  --ui-sidebar-logo-size: clamp(28px, min(2.3vw, 3.4dvh), 36px);
+  --ui-sidebar-nav-pt: clamp(14px, 2.2dvh, 28px);
+  --ui-sidebar-nav-pb: clamp(12px, 1.6dvh, 22px);
+  --ui-sidebar-nav-px: clamp(9px, 0.75vw, 12px);
+  --ui-sidebar-group-gap: clamp(8px, 1.35dvh, 18px);
+  --ui-sidebar-items-pb: clamp(6px, 1.05dvh, 14px);
+  --ui-sidebar-divider-my: clamp(5px, 0.65dvh, 8px);
+  --ui-sidebar-item-h: clamp(30px, 3.35dvh, 38px);
+  --ui-sidebar-item-gap: clamp(8px, 0.65vw, 10px);
+  --ui-sidebar-item-px: clamp(8px, 0.7vw, 10px);
+  --ui-sidebar-icon-size: clamp(14.5px, min(1.18vw, 1.65dvh), 17px);
+  --ui-sidebar-group-h: clamp(30px, 3.5dvh, 40px);
+  --ui-sidebar-group-font: clamp(12px, min(0.84vw, 1.28dvh), 13px);
+  --ui-sidebar-foot-h: clamp(34px, min(2.8vw, 4.1dvh), 42px);
+  --ui-sidebar-foot-px: clamp(10px, 0.9vw, 14px);
+  --ui-sidebar-foot-size: clamp(11px, min(0.82vw, 1.38dvh), 12px);
+  --ui-header-h: clamp(42px, min(3.4vw, 5.4dvh), 52px);
+  --ui-header-py: clamp(3px, min(0.4vw, 0.58dvh), 6px);
+  --ui-header-gap: clamp(6px, 0.7vw, 12px);
+  --ui-header-crumb-size: clamp(12.5px, min(0.95vw, 1.65dvh), 14px);
+  --ui-header-search-w: clamp(108px, 9.8vw, 168px);
+  --ui-header-tenant-w: clamp(104px, 8.8vw, 148px);
   --ui-header-avatar-size: calc(var(--control-height-md) - 4px);
-  --ui-header-avatar-font: clamp(10.5px, min(0.8vw, 1.3dvh), 13px);
-  --ui-header-user-gap: clamp(5px, 0.5vw, 8px);
-  --ui-header-user-name-size: clamp(11px, min(0.82vw, 1.35dvh), 13px);
+  --ui-header-avatar-font: clamp(11px, min(0.82vw, 1.4dvh), 13px);
+  --ui-header-user-gap: clamp(5px, 0.55vw, 8px);
+  --ui-header-user-name-size: clamp(12px, min(0.86vw, 1.48dvh), 13px);
   --ui-header-seg-h: calc(var(--control-height-md) - 6px);
 
-  --metric-card-min-h: clamp(48px, min(4.6vw, 6.8dvh), 82px);
-  --metric-card-py: clamp(6px, min(0.75vw, 1.05dvh), 13px);
-  --metric-card-px: clamp(9px, 1vw, 16px);
-  --metric-card-value-size: clamp(1.0625rem, min(1.5vw, 2.25dvh), 1.6875rem);
-  --metric-card-label-size: clamp(10.5px, min(0.78vw, 1.28dvh), 13px);
+  --metric-card-min-h: clamp(56px, min(4.9vw, 7.4dvh), 84px);
+  --metric-card-py: clamp(8px, min(0.85vw, 1.25dvh), 14px);
+  --metric-card-px: clamp(11px, 1.05vw, 16px);
+  --metric-card-value-size: clamp(1.125rem, min(1.55vw, 2.4dvh), 1.6875rem);
+  --metric-card-label-size: clamp(11.5px, min(0.84vw, 1.45dvh), 13px);
 
-  --card-inner-padding: clamp(10px, min(1.2vw, 1.8dvh), 18px);
-  --page-section-gap: clamp(5px, min(0.65vw, 0.95dvh), 12px);
-  --page-block-gap: clamp(3px, min(0.4vw, 0.55dvh), 6px);
-  /* 流体响应密度：随视口宽与高(min(vw, dvh))连续自适应，15 行默认分页在 13" 笔电～4K 屏均免上下滚动 */
-  --page-scroll-edge-top: clamp(3px, min(0.45vw, 0.7dvh), 8px);
-  --page-scroll-edge-bleed: clamp(6px, 0.8vw, 12px);
-  --workspace-bar-my-top: clamp(4px, min(0.55vw, 0.8dvh), 10px);
-  --workspace-bar-my-bottom: clamp(3px, min(0.35vw, 0.5dvh), 6px);
-  --workspace-body-py: clamp(4px, min(0.45vw, 0.7dvh), 8px);
-  --workspace-body-px: clamp(7px, 0.8vw, 12px);
-  --table-font-size: clamp(11.5px, min(0.86vw, 1.4dvh), 13.5px);
-  --table-header-font-size: clamp(11px, min(0.78vw, 1.28dvh), 12.5px);
-  --table-header-py: clamp(3.5px, min(0.48vw, 0.68dvh), 9px);
-  --table-cell-py: clamp(2.5px, min(0.4vw, calc(0.98dvh - 4px)), 8px);
-  --table-cell-px: clamp(6px, 0.75vw, 13px);
-  --table-action-h: clamp(20px, min(1.8vw, 2.65dvh), 26px);
-  --table-action-font-size: clamp(11px, min(0.78vw, 1.28dvh), 12.5px);
+  --card-inner-padding: clamp(12px, min(1.25vw, 1.9dvh), 18px);
+  --page-section-gap: clamp(6px, min(0.7vw, 1.05dvh), 12px);
+  --page-block-gap: clamp(4px, min(0.48vw, 0.7dvh), 8px);
+  /* 流体响应密度：在 1280×720 笔记本保证行高与点击目标舒适，1440–4K 保持舒展直出 */
+  --page-scroll-edge-top: clamp(5px, min(0.55vw, 0.85dvh), 10px);
+  --page-scroll-edge-bleed: clamp(8px, 0.9vw, 14px);
+  --workspace-bar-my-top: clamp(6px, min(0.6vw, 0.9dvh), 10px);
+  --workspace-bar-my-bottom: clamp(4px, min(0.4vw, 0.6dvh), 6px);
+  --workspace-body-py: clamp(5px, min(0.52vw, 0.8dvh), 8px);
+  --workspace-body-px: clamp(8px, 0.9vw, 14px);
+  --table-font-size: clamp(12.5px, min(0.9vw, 1.62dvh), 13.5px);
+  --table-header-font-size: clamp(12px, min(0.84vw, 1.52dvh), 13px);
+  --table-header-py: clamp(5px, min(0.58vw, 0.9dvh), 9px);
+  --table-cell-py: clamp(4px, min(0.48vw, 0.78dvh), 8px);
+  --table-cell-px: clamp(8px, 0.82vw, 13px);
+  --table-action-h: clamp(24px, min(1.9vw, 2.95dvh), 26px);
+  --table-action-font-size: clamp(11.5px, min(0.84vw, 1.48dvh), 12.5px);
 
   /* 筛选栏流体缩放（按查询条自身 inline-size 连续收缩，常规 1–5 项默认单行，仅超宽/窄屏折行） */
-  --query-font-size: clamp(11px, min(0.78vw, 1.28dvh), 12.5px);
-  --query-placeholder-size: clamp(10.5px, min(0.74vw, 1.22dvh), 12px);
+  --query-font-size: clamp(12px, min(0.84vw, 1.5dvh), 13px);
+  --query-placeholder-size: clamp(11.5px, min(0.8vw, 1.42dvh), 12.5px);
   --query-pad-y: clamp(4px, 0.55dvh, 6px);
   --query-pad-x: clamp(6px, 0.65vw, 10px);
   --query-gap-y: clamp(4px, 0.55dvh, 6px);
@@ -202,7 +244,7 @@
   --query-w-340: clamp(194px, 22.8cqi, 312px);
   --query-w-360: clamp(204px, 24cqi, 330px);
   --query-size-range-w: clamp(280px, 26cqi, 380px);
-  --query-dr-select-w: clamp(78px, 7.2cqi, 100px);
+  --query-dr-select-w: clamp(92px, 7.8cqi, 116px);
   --query-dr-range-only-w: clamp(216px, 18.5cqi, 248px);
   --query-dr-preset-w: clamp(296px, 26.5cqi, 348px);
   --query-dr-datetime-w: clamp(360px, 33cqi, 460px);
@@ -233,26 +275,26 @@
   --wk-card-py: clamp(9px, 1.15dvh, 13px);
   --wk-card-px: clamp(10px, 1vw, 14px);
 
-  /* 弹窗与抽屉双轴流体缩放（13" 笔电 / 半屏 / 缩放下宽高、内边距与表单间距平滑收敛，矮屏正文内部滚动） */
-  --dialog-vh-gap: clamp(14px, 3.6dvh, 44px);
-  --dialog-w-sm: min(clamp(300px, 34vw, 480px), calc(100vw - 24px));
-  --dialog-w-md: min(clamp(360px, 46vw, 640px), calc(100vw - 24px));
-  --dialog-w-lg: min(clamp(440px, 60vw, 860px), calc(100vw - 24px));
-  --dialog-w-xl: min(clamp(560px, 78vw, 1140px), calc(100vw - 24px));
-  --drawer-inset: clamp(6px, min(0.75vw, 1.1dvh), 12px);
-  --drawer-w-sm: min(clamp(300px, 34vw, 480px), calc(100vw - 2 * var(--drawer-inset)));
-  --drawer-w-md: min(clamp(360px, 45vw, 620px), calc(100vw - 2 * var(--drawer-inset)));
-  --drawer-w-lg: min(clamp(460px, 58vw, 840px), calc(100vw - 2 * var(--drawer-inset)));
-  --drawer-w-xl: min(clamp(560px, 74vw, 1080px), calc(100vw - 2 * var(--drawer-inset)));
-  --overlay-pad-x: clamp(12px, 1.35vw, 20px);
-  --overlay-pad-y: clamp(10px, min(1.15vw, 1.65dvh), 18px);
-  --overlay-head-py: clamp(9px, min(1vw, 1.45dvh), 15px);
-  --overlay-foot-py: clamp(8px, min(0.85vw, 1.25dvh), 13px);
-  --overlay-form-gap: clamp(9px, min(1vw, 1.45dvh), 16px);
-  --overlay-section-gap: clamp(12px, min(1.3vw, 1.9dvh), 20px);
-  --overlay-label-size: clamp(11px, min(0.8vw, 1.3dvh), 12.5px);
-  --overlay-label-gap: clamp(3px, 0.45dvh, 6px);
-  --overlay-close-size: clamp(24px, min(2vw, 3dvh), 30px);
+  /* 弹窗与抽屉双轴流体缩放（13" 笔电不挤压表单列宽，2K/4K 大屏适度舒展，矮屏正文内部滚动） */
+  --dialog-vh-gap: clamp(16px, 3.8dvh, 48px);
+  --dialog-w-sm: min(clamp(340px, 34vw, 480px), calc(100vw - 24px));
+  --dialog-w-md: min(clamp(440px, 46vw, 660px), calc(100vw - 24px));
+  --dialog-w-lg: min(clamp(560px, 60vw, 880px), calc(100vw - 24px));
+  --dialog-w-xl: min(clamp(720px, 78vw, 1180px), calc(100vw - 24px));
+  --drawer-inset: clamp(8px, min(0.8vw, 1.15dvh), 12px);
+  --drawer-w-sm: min(clamp(360px, 35vw, 480px), calc(100vw - 2 * var(--drawer-inset)));
+  --drawer-w-md: min(clamp(460px, 46vw, 640px), calc(100vw - 2 * var(--drawer-inset)));
+  --drawer-w-lg: min(clamp(600px, 60vw, 880px), calc(100vw - 2 * var(--drawer-inset)));
+  --drawer-w-xl: min(clamp(720px, 75vw, 1120px), calc(100vw - 2 * var(--drawer-inset)));
+  --overlay-pad-x: clamp(14px, 1.4vw, 22px);
+  --overlay-pad-y: clamp(12px, min(1.2vw, 1.75dvh), 18px);
+  --overlay-head-py: clamp(10px, min(1.05vw, 1.55dvh), 16px);
+  --overlay-foot-py: clamp(9px, min(0.9vw, 1.35dvh), 14px);
+  --overlay-form-gap: clamp(11px, min(1.1vw, 1.55dvh), 16px);
+  --overlay-section-gap: clamp(14px, min(1.35vw, 2dvh), 22px);
+  --overlay-label-size: clamp(12px, min(0.86vw, 1.45dvh), 13px);
+  --overlay-label-gap: clamp(4px, 0.5dvh, 6px);
+  --overlay-close-size: clamp(28px, min(2.1vw, 3.2dvh), 30px);
 
   --layout-panel-gap: clamp(6px, 0.8vw, 12px);
   --layout-header-main-gap: clamp(5px, 0.75dvh, 10px);
@@ -277,28 +319,99 @@
   --layout-menu-popup-bg: #ffffff;
 
   /* 校正 tokens.css 里 #1677ff 旧蓝残留 → 统一到设计主色系(color-mix 跟随 --color-primary) */
-  --table-row-hover-bg: color-mix(in srgb, var(--color-primary) 7%, transparent);
-  --table-current-row-bg: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  --table-header-bg: var(--color-bg-subtle);
+  --table-stripe-bg: color-mix(in srgb, var(--color-bg-subtle) 55%, var(--color-bg-card));
+  --table-row-hover-bg: color-mix(in srgb, var(--color-primary) 6%, transparent);
+  /* 固定列需要不透明底色防透字，同时与普通列 hover 色调完全一致消除接缝 */
+  --table-row-hover-bg-opaque: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-card));
+  --table-current-row-bg: color-mix(in srgb, var(--color-primary) 11%, transparent);
   --layout-menu-popup-active-bg: color-mix(in srgb, var(--color-primary) 12%, transparent);
-  --layout-menu-popup-active-text: var(--color-primary);
+  --layout-menu-popup-active-text: var(--color-primary-text);
+  --layout-menu-popup-hover-bg: var(--color-bg-subtle);
   --color-bg-info: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
   --color-bg-overlay: var(--color-bg-card);
   --color-fill-light: var(--color-bg-subtle);
   --color-bg-hero: var(--color-bg-card);
   --input-bg: #ffffff;
 
-  /* 主按钮对齐设计 light:accent-strong #1668e3 */
+  /* 浅色中性/禁用按钮同步时刻表冷灰蓝阶梯，覆盖 tokens.css 旧 slate 残留 */
+  --button-neutral-bg: #ffffff;
+  --button-neutral-bg-hover: #f5f7fa;
+  --button-neutral-bg-active: #ebf0f5;
+  --button-neutral-border: var(--color-border);
+  --button-neutral-border-hover: var(--color-border-strong);
+  --button-neutral-text: var(--color-text-secondary);
+  --button-neutral-text-hover: var(--color-text-primary);
+  --button-disabled-bg: #f1f4f8;
+  --button-disabled-border: #e5ebf1;
+  --button-disabled-text: #8c9aad;
+
+  /* 全站语义按钮对齐时刻表色板并满足 WCAG AA ≥ 4.5:1 对比度 */
   --button-primary-bg: #1f4fd1;
-  --button-primary-bg-hover: #3461dc;
-  --button-primary-bg-active: #183fa8;
+  --button-primary-bg-hover: #1943b6;
+  --button-primary-bg-active: #143696;
   --button-primary-border: #1f4fd1;
+  --button-primary-text: #ffffff;
+  --button-primary-soft-bg: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
+  --button-primary-soft-bg-hover: color-mix(in srgb, var(--color-primary) 16%, var(--color-bg-card));
+  --button-primary-soft-border: color-mix(in srgb, var(--color-primary) 34%, var(--color-border));
+  --button-primary-soft-text: var(--color-primary-text);
+
+  --button-success-bg: #1a6f47;
+  --button-success-bg-hover: #155c3b;
+  --button-success-bg-active: #10492e;
+  --button-success-border: #1a6f47;
+  --button-success-text: #ffffff;
+  --button-success-soft-bg: color-mix(in srgb, var(--color-success) 10%, var(--color-bg-card));
+  --button-success-soft-bg-hover: color-mix(in srgb, var(--color-success) 16%, var(--color-bg-card));
+  --button-success-soft-border: color-mix(in srgb, var(--color-success) 34%, var(--color-border));
+  --button-success-soft-text: var(--color-success-text);
+
+  --button-warning-bg: #9a5a06;
+  --button-warning-bg-hover: #7f4904;
+  --button-warning-bg-active: #693c03;
+  --button-warning-border: #9a5a06;
+  --button-warning-text: #ffffff;
+  --button-warning-soft-bg: color-mix(in srgb, var(--color-warning) 11%, var(--color-bg-card));
+  --button-warning-soft-bg-hover: color-mix(in srgb, var(--color-warning) 18%, var(--color-bg-card));
+  --button-warning-soft-border: color-mix(in srgb, var(--color-warning) 36%, var(--color-border));
+  --button-warning-soft-text: var(--color-warning-text);
+
+  --button-danger-bg: #be2b24;
+  --button-danger-bg-hover: #a1221c;
+  --button-danger-bg-active: #861a15;
+  --button-danger-border: #be2b24;
+  --button-danger-text: #ffffff;
+  --button-danger-soft-bg: color-mix(in srgb, var(--color-danger) 10%, var(--color-bg-card));
+  --button-danger-soft-bg-hover: color-mix(in srgb, var(--color-danger) 16%, var(--color-bg-card));
+  --button-danger-soft-border: color-mix(in srgb, var(--color-danger) 34%, var(--color-border));
+  --button-danger-soft-text: var(--color-danger-text);
+
+  /* Workflow DAG 节点色板同步时刻表语义色 */
+  --wf-node-start: var(--color-success);
+  --wf-node-start-light: color-mix(in srgb, var(--color-success) 11%, var(--color-bg-card));
+  --wf-node-end: var(--color-danger);
+  --wf-node-end-light: color-mix(in srgb, var(--color-danger) 11%, var(--color-bg-card));
+  --wf-node-job: var(--color-primary);
+  --wf-node-job-light: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
+  --wf-node-gateway: var(--color-warning);
+  --wf-node-gateway-light: color-mix(in srgb, var(--color-warning) 12%, var(--color-bg-card));
+  --wf-node-file-step: #0e7c86;
+  --wf-node-file-step-light: color-mix(in srgb, #0e7c86 11%, var(--color-bg-card));
+  --wf-node-selected: var(--color-primary);
+  --wf-node-error: var(--color-danger);
+  --wf-node-error-light: color-mix(in srgb, var(--color-danger) 11%, var(--color-bg-card));
 }
 
 html.dark {
   /* 深色主题状态色较亮，白字对比度不足（1.9–3.2），改用深色字 */
   --color-on-status: #111827;
+  --color-on-primary: var(--color-on-status);
   /* #5b8cff 在主色浅底上仅约 4.0:1，提亮到 #86a9ff（≥5.5:1） */
   --color-primary-text: #86a9ff;
+  --color-success-text: #5cd49b;
+  --color-warning-text: #f5be5b;
+  --color-danger-text: #ff867e;
   --color-primary: #5b8cff;
   --color-brand-mark-bg: #3a68e0;
   --brand-mark-fill: linear-gradient(var(--color-brand-mark-bg), var(--color-brand-mark-bg));
@@ -311,85 +424,176 @@ html.dark {
   --color-info: #5b8cff;
 
   --color-text-primary: #e6ebf2;
-  --color-text-secondary: #a9b4c3;
-  --color-text-tertiary: #93a0b1;
+  --color-text-secondary: #b6c1d0;
+  --color-text-tertiary: #93a2b5;
+  /* 在卡片底 #1d2531 与输入框底 #161c26 上均达 ≥ 4.7:1，确保选择框占位符与向导步骤标题清晰可读 */
+  --color-text-placeholder: #8494aa;
 
   --color-bg-page: #161c26;
   --color-bg-canvas: #121821;
-  --color-bg-card: #1e2632;
+  --color-bg-card: #1d2531;
   --color-bg-subtle: #232c3a;
   --color-bg-base: #161c26;
-  --color-bg-elevated: #283241;
+  --color-bg-elevated: #283242;
+  --surface-recessed: #18202c;
 
-  --color-border: #2f3a4a;
-  --color-border-strong: #4a5869;
-  --color-border-light: #283241;
-  --color-border-lighter: #242d3b;
+  --color-border: #323f52;
+  --color-border-strong: #4d5f78;
+  --color-border-light: #273242;
+  --color-border-lighter: #212b39;
   --color-border-base: var(--color-border);
+  --syntax-key: #91b4ff;
+  --syntax-string: #6dd49e;
+  --syntax-number: #f0b05e;
+  --syntax-boolean: #c09eff;
+  --syntax-null: var(--color-text-tertiary);
+  --login-page-bg:
+    radial-gradient(
+      circle at 12% 10%,
+      color-mix(in srgb, var(--color-primary) 14%, transparent),
+      transparent 44%
+    ),
+    radial-gradient(
+      circle at 88% 86%,
+      color-mix(in srgb, var(--color-success) 9%, transparent),
+      transparent 38%
+    ),
+    linear-gradient(180deg, #161d28 0%, #11161f 100%);
   --color-primary-soft: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  --color-success-soft: color-mix(in srgb, var(--color-success) 18%, transparent);
+  --color-warning-soft: color-mix(in srgb, var(--color-warning) 18%, transparent);
   --color-danger-soft: color-mix(in srgb, var(--color-danger) 18%, transparent);
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.34);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.52);
-  --shadow-surface: 0 0 0 1px #2f3a4a;
-  --shadow-surface-hover: 0 0 0 1px #3d4a5d;
+  --shadow-surface: 0 0 0 1px #364355;
+  --shadow-surface-hover: 0 0 0 1px #47576e;
   --surface-hover-edge-inset: inset 0 0 0 1px
     color-mix(in srgb, var(--color-primary) 34%, transparent);
 
   --layout-panel-inset-highlight: rgba(255, 255, 255, 0.075);
 
   --layout-sidebar-bg: #11161e;
-  --layout-sidebar-text: #a9b4c3;
-  --layout-sidebar-text-muted: #7d8a9c;
+  --layout-sidebar-text: #b4bfce;
+  --layout-sidebar-text-muted: #8896a8;
   --layout-sidebar-brand-divider: rgba(255, 255, 255, 0.08);
   --layout-sidebar-subnav-bg: transparent;
-  --layout-sidebar-hover-bg: rgba(255, 255, 255, 0.05);
+  --layout-sidebar-hover-bg: rgba(255, 255, 255, 0.06);
   --layout-sidebar-hover-text: #ffffff;
-  --layout-sidebar-active-bg: #1e2632;
+  --layout-sidebar-active-bg: #1d2531;
   --layout-sidebar-active-text: #ffffff;
   --layout-sidebar-active-hover-bg: #243041;
   /* 深色侧栏比页面底更沉，选中指示用信号蓝 */
   --layout-sidebar-active-marker: #5b8cff;
-  --layout-sidebar-border: rgba(255, 255, 255, 0.08);
+  --layout-sidebar-border: rgba(255, 255, 255, 0.09);
   --layout-sidebar-brand-text: #ffffff;
-  --layout-header-bg: #1e2632;
-  --layout-menu-popup-bg: #1e2632;
+  --layout-header-bg: #1d2531;
+  --layout-menu-popup-bg: #1d2531;
+  --layout-menu-popup-border: var(--color-border);
+  --layout-menu-popup-hover-bg: rgba(255, 255, 255, 0.06);
 
-  /* 校正 tokens.css 深色里蓝味残留(表头 #1c222c / 行 #1677ff / 弹层 active #1d4ed8 /
-     hero·info·fill 蓝渐变)→ 统一到设计中性表面 + 设计主色系。 */
+  /* 校正 tokens.css 深色里蓝味残留→ 统一到设计中性表面 + 设计主色系。 */
   --table-header-bg: var(--color-bg-subtle);
-  --table-row-hover-bg: color-mix(in srgb, var(--color-primary) 12%, transparent);
-  --table-current-row-bg: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  --table-row-hover-bg: color-mix(in srgb, var(--color-primary) 11%, transparent);
+  --table-row-hover-bg-opaque: color-mix(in srgb, var(--color-primary) 11%, var(--color-bg-card));
+  --table-current-row-bg: color-mix(in srgb, var(--color-primary) 17%, transparent);
   --table-stripe-bg: color-mix(in srgb, var(--color-bg-card) 94%, #ffffff 3%);
-  --layout-menu-popup-active-bg: color-mix(in srgb, var(--color-primary) 20%, transparent);
-  --layout-menu-popup-active-text: var(--color-primary);
+  --layout-menu-popup-active-bg: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  --layout-menu-popup-active-text: var(--color-primary-text);
   --color-bg-info: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
   --color-bg-overlay: var(--color-bg-card);
   --color-fill-light: var(--color-bg-elevated);
   --color-bg-hero: var(--color-bg-card);
 
   /* 次级按钮对齐设计(刷新/打印等):透明底 + --border 边框,非蓝灰实底 */
-  --button-neutral-bg: transparent;
-  --button-neutral-bg-hover: rgba(255, 255, 255, 0.06);
-  --button-neutral-bg-active: rgba(255, 255, 255, 0.1);
-  --button-neutral-border: rgba(255, 255, 255, 0.08);
-  --button-neutral-border-hover: rgba(255, 255, 255, 0.16);
+  --button-neutral-bg: color-mix(in srgb, var(--color-bg-elevated) 55%, transparent);
+  --button-neutral-bg-hover: rgba(255, 255, 255, 0.08);
+  --button-neutral-bg-active: rgba(255, 255, 255, 0.13);
+  --button-neutral-border: var(--color-border);
+  --button-neutral-border-hover: var(--color-border-strong);
   --button-neutral-text: var(--color-text-primary);
+  --button-neutral-text-hover: #f8fafc;
+  --button-disabled-bg: #1b222e;
+  --button-disabled-border: #273242;
+  --button-disabled-text: #64748b;
 
-  /* 主按钮对齐设计:accent-strong #3d87ff(比 --color-primary 更饱和一档) */
-  --button-primary-bg: #5b8cff;
-  --button-primary-bg-hover: #7aa2ff;
-  --button-primary-bg-active: #3a68e0;
-  --button-primary-border: #5b8cff;
+  /* 深色语义实心按钮：沉稳宝石调深底 + 柔白字，克制不刺眼且全部满足 WCAG AA ≥ 4.5:1 */
+  --button-primary-bg: #2b5bd4;
+  --button-primary-bg-hover: #3668e3;
+  --button-primary-bg-active: #234cb8;
+  --button-primary-border: #3668e3;
+  --button-primary-text: #f8fafc;
+  --button-primary-soft-bg: color-mix(in srgb, var(--color-primary) 15%, transparent);
+  --button-primary-soft-bg-hover: color-mix(in srgb, var(--color-primary) 23%, transparent);
+  --button-primary-soft-border: color-mix(in srgb, var(--color-primary) 38%, transparent);
+  --button-primary-soft-text: var(--color-primary-text);
 
-  /* 输入类控件底色(设计 --input-bg #15161b,比卡片更沉) */
+  --button-success-bg: #1b6f47;
+  --button-success-bg-hover: #218455;
+  --button-success-bg-active: #155b3a;
+  --button-success-border: #218455;
+  --button-success-text: #f8fafc;
+  --button-success-soft-bg: color-mix(in srgb, var(--color-success) 15%, transparent);
+  --button-success-soft-bg-hover: color-mix(in srgb, var(--color-success) 23%, transparent);
+  --button-success-soft-border: color-mix(in srgb, var(--color-success) 38%, transparent);
+  --button-success-soft-text: var(--color-success-text);
+
+  --button-warning-bg: #9a5a0a;
+  --button-warning-bg-hover: #b36b10;
+  --button-warning-bg-active: #814b08;
+  --button-warning-border: #b36b10;
+  --button-warning-text: #f8fafc;
+  --button-warning-soft-bg: color-mix(in srgb, var(--color-warning) 15%, transparent);
+  --button-warning-soft-bg-hover: color-mix(in srgb, var(--color-warning) 23%, transparent);
+  --button-warning-soft-border: color-mix(in srgb, var(--color-warning) 38%, transparent);
+  --button-warning-soft-text: var(--color-warning-text);
+
+  --button-danger-bg: #b8322b;
+  --button-danger-bg-hover: #cf3c34;
+  --button-danger-bg-active: #9a2923;
+  --button-danger-border: #cf3c34;
+  --button-danger-text: #f8fafc;
+  --button-danger-soft-bg: color-mix(in srgb, var(--color-danger) 15%, transparent);
+  --button-danger-soft-bg-hover: color-mix(in srgb, var(--color-danger) 23%, transparent);
+  --button-danger-soft-border: color-mix(in srgb, var(--color-danger) 38%, transparent);
+  --button-danger-soft-text: var(--color-danger-text);
+
+  /* 深色 Workflow DAG 节点色板：高亮前景 + 柔和深色底 */
+  --wf-node-start: var(--color-success);
+  --wf-node-start-light: color-mix(in srgb, var(--color-success) 16%, var(--color-bg-card));
+  --wf-node-end: var(--color-danger);
+  --wf-node-end-light: color-mix(in srgb, var(--color-danger) 16%, var(--color-bg-card));
+  --wf-node-job: var(--color-primary-text);
+  --wf-node-job-light: color-mix(in srgb, var(--color-primary) 16%, var(--color-bg-card));
+  --wf-node-gateway: var(--color-warning);
+  --wf-node-gateway-light: color-mix(in srgb, var(--color-warning) 16%, var(--color-bg-card));
+  --wf-node-file-step: #38bdf8;
+  --wf-node-file-step-light: color-mix(in srgb, #38bdf8 16%, var(--color-bg-card));
+  --wf-node-selected: var(--color-primary);
+  --wf-node-error: var(--color-danger);
+  --wf-node-error-light: color-mix(in srgb, var(--color-danger) 16%, var(--color-bg-card));
+
+  /* 输入类控件底色(比卡片更沉) */
   --input-bg: #161c26;
 }
 
-/* 页面主标题等大号字随视口高度平滑收敛，避免小屏/放大缩放时挤压正文 */
-@media (max-height: 900px) {
+/* 紧凑密度覆盖：真正比常规流体态更紧致，不再出现比常规更松的倒挂 */
+html[data-density='compact'] {
+  --page-canvas-padding: 10px;
+  --page-section-gap: clamp(4px, min(0.5vw, 0.75dvh), 8px);
+  --page-scroll-edge-bleed: clamp(6px, 0.7vw, 10px);
+  --page-scroll-edge-top: clamp(4px, min(0.4vw, 0.6dvh), 6px);
+  --page-block-gap: clamp(3px, min(0.35vw, 0.5dvh), 5px);
+  --card-inner-padding: clamp(8px, min(0.95vw, 1.4dvh), 12px);
+  --table-cell-py: clamp(2.5px, min(0.32vw, 0.5dvh), 5px);
+  --table-header-py: clamp(3.5px, min(0.42vw, 0.65dvh), 6px);
+  --radius-content: 10px;
+}
+
+/* 矮屏笔记本（≤820px 视口高度）收敛大标题尺寸，避免挤压正文 */
+@media (max-height: 820px) {
   :root {
-    --font-size-2xl: clamp(1.125rem, 2.2dvh, 1.375rem);
+    --font-size-2xl: clamp(1.125rem, 2.5dvh, 1.375rem);
   }
 }

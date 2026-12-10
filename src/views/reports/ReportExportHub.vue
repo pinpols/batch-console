@@ -564,7 +564,7 @@
   }
 
   .rp-legend__swatch--success {
-    background: var(--color-primary);
+    background: var(--color-success);
   }
 
   .rp-legend__swatch--failed {
@@ -580,12 +580,14 @@
 
   .rp-plot__y-axis {
     display: flex;
-    flex: 0 0 32px;
+    flex: 0 0 auto;
+    min-width: 36px;
     flex-direction: column;
     justify-content: space-between;
-    padding: 0 0 26px;
+    padding: 0 2px 26px 0;
     color: var(--color-text-tertiary);
     font: 11px var(--font-mono);
+    font-variant-numeric: tabular-nums;
     text-align: right;
   }
 
@@ -644,17 +646,19 @@
 
   .rp-bar__stack {
     width: 100%;
-    max-width: 44px;
+    max-width: clamp(32px, 3.2vw, 68px);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    border-radius: 4px 4px 0 0;
+    border-radius: 5px 5px 0 0;
     overflow: hidden;
-    transition: filter 140ms ease;
+    transition:
+      filter var(--motion-duration-fast) var(--motion-ease-standard),
+      transform var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .rp-bar:hover .rp-bar__stack {
-    filter: brightness(1.08);
+    filter: brightness(1.06);
   }
 
   .rp-bar__seg--failed {
@@ -662,7 +666,7 @@
   }
 
   .rp-bar__seg--success {
-    background: var(--color-primary);
+    background: var(--color-success);
   }
 
   .rp-bar__label {
@@ -692,11 +696,8 @@
     flex-wrap: wrap;
     padding: var(--query-pad-y) var(--ops-card-px);
     border-radius: var(--radius-button);
-    background: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
-  }
-
-  :global(html.dark) .export-hub__toolbar {
-    background: color-mix(in srgb, var(--color-bg-card) 82%, #000 18%);
+    background: var(--surface-recessed);
+    border: 1px solid var(--color-border-light);
   }
 
   .export-hub__heading {
@@ -748,7 +749,7 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(clamp(300px, 24vw, 380px), 1fr));
     gap: var(--ops-section-gap);
     align-items: stretch;
   }
@@ -766,18 +767,16 @@
     justify-content: space-between;
     gap: var(--space-sm);
     transition:
-      transform 140ms ease,
-      border-color 120ms ease,
-      box-shadow 120ms ease,
-      background 120ms ease;
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-sm) var(--motion-ease-standard),
+      background var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .report-card:hover,
   .report-card:focus-within {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--color-border) 70%, var(--color-primary) 30%);
+    border-color: color-mix(in srgb, var(--color-border) 68%, var(--color-primary) 32%);
     background: var(--color-bg-card);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-surface-hover);
   }
 
   .report-card__icon {
@@ -788,7 +787,7 @@
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-control);
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     background: color-mix(in srgb, var(--color-primary) 10%, transparent);
   }
 
@@ -874,6 +873,12 @@
 
     .rp-kpis {
       grid-template-columns: 1fr;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rp-bar__stack,
+    .report-card {
+      transition: none;
     }
   }
 </style>

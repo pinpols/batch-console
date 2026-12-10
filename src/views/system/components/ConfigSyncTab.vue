@@ -219,14 +219,8 @@
               </el-form-item>
             </div>
 
-            <!-- 一体化代码载荷壳（支持拖拽上传 .json + 结构化摘要） -->
-            <div
-              class="sync__code-shell"
-              :class="{ 'is-dragging': draggingFile }"
-              @dragover.prevent="draggingFile = true"
-              @dragleave.prevent="draggingFile = false"
-              @drop.prevent="onJsonFileDrop"
-            >
+            <!-- 一体化代码载荷壳（拖拽与校验统一由 JsonTextareaInput 处理，避免双重读取） -->
+            <div class="sync__code-shell">
               <div class="sync__code-bar">
                 <span class="sync__code-title">
                   <FileJson :size="14" class="sync__code-icon" aria-hidden="true" />
@@ -423,7 +417,6 @@
   const exportResult = ref<ConfigSyncExportResponse | null>(null)
   const previewResult = ref<unknown>(null)
   const importPayload = ref('')
-  const draggingFile = ref(false)
 
   const payloadBundleStats = computed(() => summarizeConfigBundle(importPayload.value))
   const workflowSteps = computed(() => {
@@ -468,23 +461,6 @@
 
   function clearExportTypes() {
     selectedExportTypes.value = []
-  }
-
-  async function readJsonFile(file: File) {
-    try {
-      const content = await file.text()
-      importPayload.value = content
-      ElMessage.success(t('configSyncTab.toastFileLoaded', { name: file.name }))
-    } catch {
-      ElMessage.error(t('configSyncTab.errFileReadFailed'))
-    }
-  }
-
-  async function onJsonFileDrop(event: DragEvent) {
-    draggingFile.value = false
-    const file = event.dataTransfer?.files?.[0]
-    if (!file) return
-    await readJsonFile(file)
   }
 
   /** 同环境跨租户一键路径：拉取源配置 → 自动载入目标侧 → 自动预检差异（无需手动下载再粘贴）。 */

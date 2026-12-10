@@ -135,6 +135,7 @@
                     v-model="traceDraft"
                     :go-to="false"
                     :placeholder="t('jobInstanceList.traceIdPlaceholder')"
+                    @keydown.enter.prevent
                     @keyup.enter="searchInstances"
                   />
                 </el-form-item>
@@ -218,9 +219,9 @@
                 v-if="isColVisible('bizDate')"
                 prop="bizDate"
                 :label="t('jobInstanceList.colBizDate')"
-                width="98"
+                width="106"
               />
-              <el-table-column :label="t('jobInstanceList.colStatus')" width="106">
+              <el-table-column :label="t('jobInstanceList.colStatus')" width="118">
                 <template #default="{ row }">
                   <StatusTag :value="row.instanceStatus" category="instance" />
                   <el-tag
@@ -238,7 +239,7 @@
                 v-if="isColVisible('triggerType')"
                 prop="triggerType"
                 :label="t('jobInstanceList.colTrigger')"
-                width="92"
+                width="96"
               >
                 <template #default="{ row }">
                   {{ resolveTriggerType(jobInstanceTriggerSource(row)) }}
@@ -248,7 +249,7 @@
                 v-if="isColVisible('startedAt')"
                 prop="startedAt"
                 :label="t('jobInstanceList.colStartedAt')"
-                width="148"
+                width="164"
               />
               <el-table-column
                 v-if="isColVisible('duration')"
@@ -303,13 +304,13 @@
                 v-if="isColVisible('finishedAt')"
                 prop="finishedAt"
                 :label="t('jobInstanceList.colFinishedAt')"
-                width="148"
+                width="164"
               />
               <DatetimeColumn
                 v-if="isColVisible('slaAlertedAt')"
                 prop="slaAlertedAt"
                 :label="t('jobInstanceList.colSlaAlerted')"
-                width="148"
+                width="164"
               />
               <el-table-column
                 v-if="isColVisible('instanceNo')"
@@ -459,7 +460,7 @@
     { key: 'triggerType', label: t('jobInstanceList.colTrigger') },
     { key: 'startedAt', label: t('jobInstanceList.colStartedAt') },
     { key: 'duration', label: t('jobInstanceList.colDuration') },
-    { key: 'traceId', label: t('jobInstanceList.colTrace') },
+    { key: 'traceId', label: t('jobInstanceList.colTrace'), defaultHidden: true },
     { key: 'rerunRetry', label: t('jobInstanceList.colRerunRetry'), defaultHidden: true },
     { key: 'finishedAt', label: t('jobInstanceList.colFinishedAt'), defaultHidden: true },
     { key: 'slaAlertedAt', label: t('jobInstanceList.colSlaAlerted'), defaultHidden: true },

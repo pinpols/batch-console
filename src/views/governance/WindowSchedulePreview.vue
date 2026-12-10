@@ -86,6 +86,6 @@
     margin: var(--space-xs) 0 0;
   }
   .window-preview__warning {
-    color: var(--color-warning);
+    color: var(--color-warning-text);
   }
 </style>

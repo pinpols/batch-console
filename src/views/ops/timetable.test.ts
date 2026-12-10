@@ -88,4 +88,38 @@ describe('buildTimetable', () => {
     expect(table.lanes.map((lane) => lane.key)).toEqual([''])
     expect(table.lanes[0].segments).toHaveLength(1)
   })
+
+  it('按小时汇总 24h 并发密度与峰值，并在泳道段上标注 SLA 截止位置与违约态', () => {
+    const table = buildTimetable(
+      [
+        instance({
+          id: 1,
+          startedAt: new Date(DAY_START + 8 * HOUR).toISOString(),
+          finishedAt: new Date(DAY_START + 10 * HOUR).toISOString(),
+          deadlineAt: new Date(DAY_START + 9 * HOUR).toISOString(),
+        }),
+        instance({
+          id: 2,
+          instanceStatus: 'FAILED',
+          startedAt: new Date(DAY_START + 8 * HOUR + 10 * 60_000).toISOString(),
+          finishedAt: new Date(DAY_START + 8.5 * HOUR).toISOString(),
+          deadlineAt: new Date(DAY_START + 9 * HOUR).toISOString(),
+        }),
+      ],
+      { dayStartMs: DAY_START, nowMs: DAY_START + 12 * HOUR },
+    )
+
+    expect(table.hourlyConcurrency).toHaveLength(24)
+    expect(table.peakConcurrency).toBe(2)
+    expect(table.hourlyConcurrency[8].activeCount).toBe(2)
+    expect(table.hourlyConcurrency[8].startedCount).toBe(2)
+    expect(table.hourlyConcurrency[8].failedCount).toBe(1)
+    expect(table.hourlyConcurrency[9].activeCount).toBe(1)
+    expect(table.slaMarkedCount).toBe(2)
+    const seg1 = table.lanes[0].segments.find((s) => s.id === 1)
+    const seg2 = table.lanes[0].segments.find((s) => s.id === 2)
+    expect(seg1?.deadlinePercent).toBeCloseTo((9 / 24) * 100)
+    expect(seg1?.slaBreached).toBe(true)
+    expect(seg2?.slaBreached).toBe(false)
+  })
 })

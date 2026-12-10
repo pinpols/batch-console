@@ -582,7 +582,6 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
   import JobConfigBasicForm from './components/JobConfigBasicForm.vue'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
   import JobDefinitionDrawer from './components/JobDefinitionDrawer.vue'
   import FormDialog from '@/components/common/FormDialog.vue'
   import CronExprInput from '@/components/common/CronExprInput.vue'

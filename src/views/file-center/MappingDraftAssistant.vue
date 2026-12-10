@@ -52,10 +52,10 @@
           show-icon
         />
         <el-form-item :label="t('fileTemplateList.fieldFieldMappingsJson')">
-          <el-input :model-value="draft.fieldMappingsJson" type="textarea" :rows="4" readonly />
+          <JsonPreview :data="draft.fieldMappingsJson" class="mapping-draft__json" />
         </el-form-item>
         <el-form-item :label="t('fileTemplateList.fieldQueryParamSchemaJson')">
-          <el-input :model-value="draft.queryParamSchemaJson" type="textarea" :rows="4" readonly />
+          <JsonPreview :data="draft.queryParamSchemaJson" class="mapping-draft__json" />
         </el-form-item>
         <el-form-item v-if="draft.defaultQuerySql" :label="t('fileTemplateList.mappingSqlHint')">
           <el-input :model-value="draft.defaultQuerySql" type="textarea" :rows="3" readonly />
@@ -72,6 +72,7 @@
   import { onScopeDispose, ref, watch } from 'vue'
   import { ElMessage } from 'element-plus'
   import { useI18n } from 'vue-i18n'
+  import JsonPreview from '@/components/common/JsonPreview.vue'
   import { draftFileTemplateMapping, type FileTemplateMappingDraftResponse } from '@/api/system'
 
   const props = defineProps<{

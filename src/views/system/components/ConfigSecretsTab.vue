@@ -47,8 +47,7 @@
         <template #empty>
           <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column prop="id" :label="t('configSecretsTab.fieldId')" width="48" />
-        <el-table-column :label="t('configSecretsTab.colSecret')" min-width="154">
+        <el-table-column :label="t('configSecretsTab.colSecret')" min-width="180">
           <template #default="{ row }">
             <div class="cell-stack">
               <CopyableText :text="String(row.secretRef ?? '')" />
@@ -58,21 +57,21 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="versionNo"
-          :label="t('configSecretsTab.colVersion')"
-          width="50"
-          align="right"
-        />
-        <el-table-column :label="t('configSecretsTab.colCurrent')" width="54" align="center">
+        <el-table-column :label="t('configSecretsTab.colVersion')" width="108">
           <template #default="{ row }">
-            <el-tag v-if="row.currentVersion" type="success" size="small" effect="plain">
+            <span class="mono">v{{ row.versionNo ?? '—' }}</span>
+            <el-tag
+              v-if="row.currentVersion"
+              type="success"
+              size="small"
+              effect="plain"
+              style="margin-left: 6px"
+            >
               {{ t('configSecretsTab.tagCurrent') }}
             </el-tag>
-            <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSecretsTab.colStatus')" width="70">
+        <el-table-column :label="t('configSecretsTab.colStatus')" width="96">
           <template #default="{ row }">
             <el-tag v-if="row.revokedAt" type="danger" size="small" effect="plain">
               {{ t('configSecretsTab.tagRevoked') }}
@@ -80,7 +79,7 @@
             <span v-else>{{ t(`enum.configStatus.${row.secretStatus}`, row.secretStatus) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSecretsTab.colEffectiveWindow')" width="136">
+        <el-table-column :label="t('configSecretsTab.colEffectiveWindow')" width="168">
           <template #default="{ row }">
             <div v-if="row.effectiveFromAt || row.effectiveToAt" class="cell-range">
               <span><DatetimeText :value="row.effectiveFromAt" /></span>
@@ -89,19 +88,10 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSecretsTab.colRotationWindow')" width="136">
-          <template #default="{ row }">
-            <div v-if="row.rotationWindowStartAt || row.rotationWindowEndAt" class="cell-range">
-              <span><DatetimeText :value="row.rotationWindowStartAt" /></span>
-              <span class="cell-range__sub"><DatetimeText :value="row.rotationWindowEndAt" /></span>
-            </div>
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
         <el-table-column
           prop="rotationReason"
           :label="t('configSecretsTab.colRotationReason')"
-          min-width="90"
+          min-width="136"
         >
           <template #default="{ row }">
             <CopyableText
@@ -109,12 +99,6 @@
               :text="String(row.rotationReason)"
               :copyable="false"
             />
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="createdBy" :label="t('configSecretsTab.colCreatedBy')" width="74">
-          <template #default="{ row }">
-            <CopyableText v-if="row.createdBy" :text="String(row.createdBy)" :copyable="false" />
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>

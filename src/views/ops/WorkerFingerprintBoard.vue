@@ -438,10 +438,14 @@
       box-shadow 0.15s ease;
   }
 
-  .wfb__card:hover,
+  .wfb__card:hover {
+    border-color: var(--color-primary);
+  }
+
   .wfb__card:focus-visible {
     border-color: var(--color-primary);
-    outline: none;
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
   }
 
   .wfb__card--dominant {
@@ -515,6 +519,11 @@
 
     .wfb__metrics {
       grid-template-columns: 1fr;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wfb__card {
+      transition: none;
     }
   }
 </style>

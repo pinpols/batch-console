@@ -31,7 +31,7 @@
           class="tenant-option__status"
           :data-status="tenant.status"
         >
-          {{ tenant.status }}
+          {{ resolveEnumLabel('tenantStatus', tenant.status) }}
         </span>
       </div>
     </el-option>
@@ -40,8 +40,9 @@
 
 <script setup lang="ts">
   import { rankTenantsByKeyword } from './tenantSearchRank'
-  import { computed, ref, onMounted } from 'vue'
+  import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { useEnumLabel } from '@/composables/useEnumLabel'
   import { listTenants, type Tenant } from '@/api/tenants'
 
   const props = withDefaults(
@@ -71,6 +72,7 @@
   )
 
   const { t } = useI18n({ useScope: 'global' })
+  const { resolveEnumLabel } = useEnumLabel()
 
   defineEmits<{
     'update:modelValue': [value: string]
@@ -97,32 +99,49 @@
   // 后端列表接口若未过滤,前端兜底再过一遍(防御性双层)
   const HIDDEN_TENANTS = new Set(['default', 'default-tenant', 'system'])
 
+  let searchTimer: ReturnType<typeof setTimeout> | null = null
+  let fetchSeq = 0
+
   async function fetchTenants(keyword?: string) {
+    const seq = ++fetchSeq
     searching.value = true
     try {
       const res = await listTenants({ keyword, pageNo: 1, pageSize: 50 })
+      if (seq !== fetchSeq) return
       const visible = res.items.filter((t) => !HIDDEN_TENANTS.has(t.tenantId))
       options.value = rankTenantsByKeyword(visible, keyword)
     } catch {
-      options.value = []
+      if (seq === fetchSeq) options.value = []
     } finally {
-      searching.value = false
+      if (seq === fetchSeq) searching.value = false
     }
   }
 
   function search(query: string) {
-    fetchTenants(query || undefined)
+    if (searchTimer) clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => {
+      searchTimer = null
+      void fetchTenants(query || undefined)
+    }, 180)
   }
 
   function onClear() {
-    fetchTenants()
+    if (searchTimer) {
+      clearTimeout(searchTimer)
+      searchTimer = null
+    }
+    void fetchTenants()
   }
 
   function optionLabel(tenant: Tenant) {
     return tenant.tenantName ? `${tenant.tenantId} ${tenant.tenantName}` : tenant.tenantId
   }
 
-  onMounted(() => fetchTenants())
+  onMounted(() => void fetchTenants())
+  onBeforeUnmount(() => {
+    if (searchTimer) clearTimeout(searchTimer)
+    fetchSeq += 1
+  })
 </script>
 
 <style scoped>
@@ -137,12 +156,13 @@
 
   .tenant-option__id {
     flex: 0 0 auto;
-    max-width: 104px;
+    max-width: 160px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--color-text-primary, #303133);
-    font-size: 13px;
+    color: var(--color-text-primary);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
     font-weight: 650;
   }
 
@@ -152,19 +172,19 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--color-text-tertiary, #909399);
-    font-size: 12px;
+    color: var(--color-text-tertiary);
+    font-size: var(--font-size-xs);
   }
 
   .tenant-option__status {
     flex: 0 0 auto;
     padding: 1px 6px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--color-warning, #e6a23c) 14%, transparent);
-    color: var(--color-warning, #b88230);
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 16px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+    color: var(--color-warning-text);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: 1.35;
   }
 
   :deep(.el-select__selected-item .tenant-option__name),
@@ -181,7 +201,9 @@
   }
 
   :global(.tenant-select-popper .el-select-dropdown__item) {
-    height: 36px;
+    min-height: 36px;
+    height: auto;
+    padding-block: 6px;
     padding-inline: 12px;
   }
 </style>

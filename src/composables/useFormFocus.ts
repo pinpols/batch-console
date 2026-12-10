@@ -22,7 +22,10 @@ const DEFAULT_SELECTOR = [
   'input:not([type="hidden"]):not([disabled]):not([readonly])',
   'textarea:not([disabled]):not([readonly])',
   '[contenteditable="true"]',
-  // EP el-select / el-date-picker 内部把焦点放在 .el-input__inner 上
+  // EP 2.7+ el-select 使用 .el-select__wrapper / .el-select__input 承载焦点
+  '.el-select__wrapper[tabindex]:not(.is-disabled)',
+  '.el-select__input:not([disabled])',
+  // EP el-input / el-date-picker 内部把焦点放在 .el-input__inner 上
   '.el-input__inner:not([disabled]):not([readonly])',
 ].join(', ')
 

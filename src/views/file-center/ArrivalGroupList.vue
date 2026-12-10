@@ -153,19 +153,19 @@
               v-if="isColVisible('expectedArrivalTime')"
               prop="expectedArrivalTime"
               :label="t('arrivalGroupList.colExpected')"
-              width="148"
+              width="164"
             />
             <DatetimeColumn
               v-if="isColVisible('latestTolerableTime')"
               prop="latestTolerableTime"
               :label="t('arrivalGroupList.colTolerable')"
-              width="148"
+              width="164"
             />
             <DatetimeColumn
               v-if="isColVisible('lastUpdatedAt')"
               prop="lastUpdatedAt"
               :label="t('arrivalGroupList.colUpdated')"
-              width="148"
+              width="164"
             />
             <el-table-column
               v-if="canMutateConfig"

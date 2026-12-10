@@ -7,6 +7,7 @@
     class="form-dialog"
     :close-on-click-modal="!saving"
     :close-on-press-escape="!saving"
+    :show-close="!saving"
     :before-close="handleBeforeClose"
     @opened="emit('opened')"
     @closed="emit('closed')"
@@ -27,7 +28,14 @@
           <el-button :disabled="saving" @click="cancel">
             {{ cancelText || t('common.cancel') }}
           </el-button>
-          <el-button type="primary" :loading="saving" :disabled="submitDisabled" @click="submit">
+          <el-button
+            type="primary"
+            :loading="saving"
+            :disabled="submitDisabled"
+            :native-type="submitForm ? 'submit' : 'button'"
+            :form="submitForm || undefined"
+            @click="!submitForm && submit()"
+          >
             {{ submitText || t('common.save') }}
           </el-button>
         </template>
@@ -66,10 +74,18 @@
       submitText?: string
       cancelText?: string
       submitDisabled?: boolean
+      /** 关联原生表单 id 时，主按钮走表单 submit（支持回车提交） */
+      submitForm?: string
       /** 页面需要在关闭前做额外判断时传入；返回 false 阻止关闭 */
       beforeClose?: () => boolean | Promise<boolean>
     }>(),
-    { size: 'sm', description: undefined, submitText: undefined, cancelText: undefined },
+    {
+      size: 'sm',
+      description: undefined,
+      submitText: undefined,
+      cancelText: undefined,
+      submitForm: undefined,
+    },
   )
 
   const emit = defineEmits<{ submit: []; cancel: []; opened: []; closed: [] }>()

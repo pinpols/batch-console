@@ -4,7 +4,11 @@
       <slot name="saved" />
     </div>
 
-    <div class="ops-filter-toolbar__main">
+    <form
+      class="ops-filter-toolbar__main"
+      @submit.prevent="emit('search')"
+      @keydown.enter="onFormEnter"
+    >
       <div v-if="$slots.status" class="ops-filter-toolbar__status">
         <slot name="status" />
       </div>
@@ -16,6 +20,7 @@
         <el-button
           v-if="showSearch"
           type="primary"
+          native-type="button"
           :icon="Search"
           :loading="filterBusy"
           :disabled="disabled"
@@ -23,7 +28,13 @@
         >
           {{ t('common.search') }}
         </el-button>
-        <el-button v-if="showReset" plain :disabled="disabled || filterBusy" @click="emit('reset')">
+        <el-button
+          v-if="showReset"
+          plain
+          native-type="button"
+          :disabled="disabled || filterBusy"
+          @click="emit('reset')"
+        >
           {{ t('common.reset') }}
         </el-button>
         <span
@@ -34,6 +45,7 @@
         <el-button
           v-if="showRefresh"
           plain
+          native-type="button"
           class="ops-icon-btn"
           :icon="Refresh"
           :title="t('common.refresh')"
@@ -47,7 +59,7 @@
         <span ref="tailRef" class="ops-actions__tail" />
         <slot name="actions" />
       </div>
-    </div>
+    </form>
 
     <div v-if="$slots.context" class="ops-filter-toolbar__context">
       <slot name="context" />
@@ -88,6 +100,16 @@
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
+
+  function onFormEnter(event: KeyboardEvent) {
+    if (event.isComposing) return
+    const target = event.target as HTMLElement | null
+    if (!target || target.tagName !== 'INPUT') return
+    // 下拉检索框内回车用于选中候选项，不触发整栏查询
+    if (target.closest('.el-select, .el-autocomplete, .el-cascader')) return
+    event.preventDefault()
+    emit('search')
+  }
 
   const tailRef = ref<HTMLElement | null>(null)
   const proTableTail = inject(PRO_TABLE_QUERY_TAIL_KEY, null)
@@ -185,8 +207,9 @@
   }
 
   .ops-filter-toolbar__actions :deep(.el-button.ops-icon-btn) {
-    width: 32px;
-    min-width: 32px;
+    width: var(--control-height-md);
+    min-width: var(--control-height-md);
+    height: var(--control-height-md);
     padding: 0;
     justify-content: center;
   }
@@ -218,16 +241,14 @@
     max-width: 100%;
   }
 
-  @container (max-width: 1280px) {
+  @container (max-width: 1180px) {
     .ops-filter-toolbar__main {
-      align-items: flex-start;
+      align-items: center;
       flex-wrap: wrap;
     }
 
     .ops-filter-toolbar__filters {
-      order: 3;
-      width: 100%;
-      flex-basis: 100%;
+      flex: 1 1 320px;
     }
 
     .ops-filter-toolbar__actions {

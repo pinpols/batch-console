@@ -136,7 +136,7 @@
 
 .replay-workbench__tabs :deep(.el-tabs__item.is-active) .replay-tab-count {
   background: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .replay-pane-notice {
@@ -221,7 +221,7 @@
   border-radius: 12px;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border-light);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   margin-bottom: 4px;
 }
 
@@ -256,5 +256,11 @@
 @media (max-width: 720px) {
   .preview-panel__head {
     flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .replay-approval-card {
+    transition: none;
   }
 }

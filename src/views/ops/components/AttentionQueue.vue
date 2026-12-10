@@ -259,12 +259,12 @@
 
   .ops-board__pill.is-danger {
     background: color-mix(in srgb, var(--color-danger) 14%, transparent);
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
 
   .ops-board__pill.is-warning {
     background: color-mix(in srgb, var(--color-warning) 16%, transparent);
-    color: var(--color-warning);
+    color: var(--color-warning-text);
   }
 
   .ops-board__pill.is-neutral {
@@ -331,31 +331,35 @@
     height: 100%;
     padding: clamp(16px, 2.2dvh, 24px) clamp(18px, 1.6vw, 24px);
     border: 1px solid var(--color-border-light);
-    border-top: 2px solid transparent;
+    border-top: 2px solid var(--attention-tone, transparent);
     border-radius: var(--radius-content);
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--attention-tone, transparent) 7%, var(--color-bg-subtle)) 0%,
-      var(--color-bg-subtle) 58%
+    background-color: color-mix(
+      in srgb,
+      var(--attention-tone, transparent) 5%,
+      var(--color-bg-subtle)
     );
     color: var(--color-text-primary);
     font-family: inherit;
     text-align: left;
     cursor: pointer;
     transition:
-      border-color 0.14s ease,
-      box-shadow 0.14s ease,
-      transform 0.14s ease;
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .attention__item:hover {
     border-color: color-mix(
       in srgb,
-      var(--attention-tone, var(--color-primary)) 40%,
+      var(--attention-tone, var(--color-primary)) 38%,
       var(--color-border)
     );
-    box-shadow: var(--shadow-sm);
-    transform: translateY(-1px);
+    background-color: color-mix(
+      in srgb,
+      var(--attention-tone, var(--color-primary)) 8%,
+      var(--color-bg-subtle)
+    );
+    box-shadow: var(--shadow-surface-hover);
   }
 
   .attention__item:focus-visible {
@@ -421,12 +425,12 @@
 
   .attention__severity.is-danger {
     background: color-mix(in srgb, var(--color-danger) 14%, transparent);
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
 
   .attention__severity.is-warning {
     background: color-mix(in srgb, var(--color-warning) 16%, transparent);
-    color: var(--color-warning);
+    color: var(--color-warning-text);
   }
 
   .attention__bottom {
@@ -494,24 +498,18 @@
     text-align: left;
     cursor: pointer;
     transition:
-      border-color 0.14s ease,
-      background-color 0.14s ease,
-      transform 0.14s ease;
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .baseline__item.is-active {
     border-color: color-mix(in srgb, var(--color-primary) 26%, var(--color-border-light));
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-primary) 7%, var(--color-bg-subtle)) 0%,
-      var(--color-bg-subtle) 70%
-    );
+    background-color: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-subtle));
   }
 
   .baseline__item:hover {
-    border-color: color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
-    background: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-subtle));
-    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--color-primary) 38%, var(--color-border));
+    background-color: color-mix(in srgb, var(--color-primary) 9%, var(--color-bg-subtle));
   }
 
   .baseline__item:focus-visible {
@@ -608,12 +606,12 @@
   }
 
   .baseline__state.is-success {
-    color: var(--color-success);
+    color: var(--color-success-text);
   }
 
-  @media (max-width: 1180px) {
+  @media (max-width: 1380px) {
     .baseline__list {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 196px), 1fr));
       grid-auto-rows: minmax(96px, auto);
     }
   }

@@ -51,7 +51,7 @@
               class="query-w-full"
             />
           </el-form-item>
-          <span class="time-range__dash">→</span>
+          <span class="time-range__dash" aria-hidden="true">→</span>
           <el-form-item prop="endTime" class="time-range__item">
             <el-time-picker
               v-model="endTimeProxy"
@@ -141,7 +141,7 @@
     set: (v) => (form.endTime = v ?? ''),
   })
 
-  const rules: FormRules = {
+  const rules = computed<FormRules>(() => ({
     windowCode: [
       {
         required: true,
@@ -173,7 +173,9 @@
       {
         validator: (_rule, value: unknown, callback) => {
           if (typeof value === 'string' && value.length > 64) {
-            callback(new Error(t('common.maxLength', { max: 64 })))
+            const errorMessage = t('common.maxLength', { max: 64 })
+            const validationError = new Error(errorMessage)
+            callback(validationError)
           } else {
             callback()
           }
@@ -187,7 +189,7 @@
     endTime: [
       { required: true, message: t('jobConfigBasic.miniWindowEndRequired'), trigger: 'change' },
     ],
-  }
+  }))
 
   // 脏数据保护:关闭前若有未保存修改弹 confirm
   const dirty = useDirtyForm(() => form, { enabled: () => visible.value })
@@ -237,33 +239,12 @@
 </script>
 
 <style scoped>
-  .mini-create-dialog :deep(.el-dialog__header) {
-    padding: 18px 22px 12px;
-    margin-right: 0;
-    border-bottom: 1px solid var(--color-border-light);
-  }
-
-  .mini-create-dialog :deep(.el-dialog__title) {
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-
-  .mini-create-dialog :deep(.el-dialog__body) {
-    padding: 18px 22px 4px;
-  }
-
-  .mini-create-dialog :deep(.el-dialog__footer) {
-    padding: 12px 22px 18px;
-    border-top: 1px solid var(--color-border-light);
-  }
-
   .mini-create-form :deep(.el-form-item) {
-    margin-bottom: 16px;
+    margin-bottom: var(--space-md);
   }
 
   .mini-create-form :deep(.el-form-item:last-of-type) {
-    margin-bottom: 4px;
+    margin-bottom: var(--space-2xs);
   }
 
   .mini-create-form :deep(.el-form-item__error) {
@@ -288,27 +269,31 @@
   .time-range__dash {
     margin-top: 6px;
     color: var(--color-text-tertiary);
-    font-size: 14px;
+    font-size: var(--font-size-md);
   }
 
   .switch-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px 24px;
+    gap: var(--space-sm) var(--space-lg);
     flex-wrap: wrap;
     width: 100%;
-    min-height: var(--control-height, 36px);
-    padding: 0 12px;
+    min-height: var(--control-height-md);
+    padding: 0 var(--space-sm);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-input);
-    background: var(--color-bg-card);
+    background: var(--input-bg, var(--color-bg-card));
+    transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+  .switch-row:hover {
+    border-color: var(--color-border-strong);
   }
   .switch-row__item {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 13px;
+    gap: var(--space-xs);
+    font-size: var(--font-size-sm);
     font-weight: 500;
     color: var(--color-text-primary);
     cursor: pointer;

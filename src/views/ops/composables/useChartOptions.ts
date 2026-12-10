@@ -3,37 +3,68 @@
  * 保持纯函数，不依赖 Vue 响应式，也不产生副作用。
  */
 
-export const OPS_CHART_COLORS = {
-  primary: '#1668e3',
-  primarySoft: '#8fbcff',
-  success: '#22845a',
-  warning: '#b57816',
-  danger: '#d64543',
-  orange: '#c06f24',
-  teal: '#218b99',
-  neutral: '#737b8c',
-} as const
+import { OPS_CHART_COLORS, OPS_CHART_COLORS_DARK, getOpsChartColors } from '@/charts/echarts'
+
+export { OPS_CHART_COLORS, OPS_CHART_COLORS_DARK, getOpsChartColors }
+
+/** 构造折线面积图柔和纵向渐变，替代平涂 opacity 避免暗底浑浊。 */
+export function makeAreaGradient(hex: string | undefined, topAlpha = 0.22, bottomAlpha = 0.01) {
+  if (!hex || !hex.startsWith('#') || (hex.length !== 7 && hex.length !== 4)) {
+    return { opacity: 0.14, color: hex }
+  }
+  const full = hex.length === 4 ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}` : hex
+  const r = Number.parseInt(full.slice(1, 3), 16)
+  const g = Number.parseInt(full.slice(3, 5), 16)
+  const b = Number.parseInt(full.slice(5, 7), 16)
+  return {
+    color: {
+      type: 'linear',
+      x: 0,
+      y: 0,
+      x2: 0,
+      y2: 1,
+      colorStops: [
+        { offset: 0, color: `rgba(${r}, ${g}, ${b}, ${topAlpha})` },
+        { offset: 1, color: `rgba(${r}, ${g}, ${b}, ${bottomAlpha})` },
+      ],
+    },
+  }
+}
 
 // ---- ECharts 配置构造器 ----
 
-function baseGridOption() {
+function baseGridOption(overrides?: {
+  top?: number
+  bottom?: number
+  left?: number
+  right?: number
+}) {
   return {
     backgroundColor: 'transparent',
-    grid: { left: 48, right: 24, top: 42, bottom: 56, containLabel: true },
-    tooltip: { trigger: 'axis' },
+    grid: {
+      left: overrides?.left ?? 14,
+      right: overrides?.right ?? 18,
+      top: overrides?.top ?? 34,
+      bottom: overrides?.bottom ?? 12,
+      containLabel: true,
+    },
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+    },
   }
 }
 
 export function emptyOption(title: string, options: { axes?: boolean } = {}) {
   const showAxes = options.axes !== false
   return {
-    ...(showAxes ? baseGridOption() : {}),
+    ...(showAxes ? baseGridOption({ top: 24, bottom: 16 }) : {}),
     backgroundColor: 'transparent',
     title: {
       text: title,
       left: 'center',
       top: 'middle',
-      textStyle: { fontSize: 12, fontWeight: 500 },
+      textStyle: { fontSize: 12.5, fontWeight: 500, color: '#8494aa' },
     },
     xAxis: showAxes
       ? { type: 'category', data: [], axisTick: { show: false } }
@@ -48,55 +79,79 @@ export function emptyOption(title: string, options: { axes?: boolean } = {}) {
 export function buildHorizontalStackedStatusOption(
   items: { name: string; value: number; color: string }[],
 ) {
+  const activeIndices = items
+    .map((item, idx) => (item.value > 0 ? idx : -1))
+    .filter((idx) => idx >= 0)
+  const firstActive = activeIndices[0] ?? -1
+  const lastActive = activeIndices[activeIndices.length - 1] ?? -1
   return {
     backgroundColor: 'transparent',
-    grid: { left: 18, right: 18, top: 44, bottom: 38, containLabel: true },
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-    legend: { top: 8, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11 } },
+    grid: { left: 12, right: 16, top: 38, bottom: 18, containLabel: true },
+    tooltip: { trigger: 'axis', confine: true, axisPointer: { type: 'shadow' } },
+    legend: {
+      top: 4,
+      type: 'scroll',
+      icon: 'roundRect',
+      itemWidth: 10,
+      itemHeight: 8,
+      itemGap: 14,
+      textStyle: { fontSize: 11.5 },
+    },
     xAxis: {
       type: 'value',
       min: 0,
+      minInterval: 1,
       axisLabel: { fontSize: 11 },
       splitLine: { lineStyle: { type: 'dashed' } },
     },
     yAxis: { type: 'category', data: [''], axisLabel: { show: false }, axisTick: { show: false } },
-    series: items.map((item) => ({
-      name: item.name,
-      type: 'bar',
-      stack: 'total',
-      barMaxWidth: 28,
-      itemStyle: { color: item.color },
-      emphasis: { focus: 'series' },
-      data: [item.value],
-    })),
+    series: items.map((item, idx) => {
+      const left = idx === firstActive ? 6 : 0
+      const right = idx === lastActive ? 6 : 0
+      return {
+        name: item.name,
+        type: 'bar',
+        stack: 'total',
+        barMaxWidth: 26,
+        showBackground: idx === 0,
+        backgroundStyle: { color: 'rgba(136, 150, 168, 0.10)', borderRadius: 6 },
+        itemStyle: { color: item.color, borderRadius: [left, right, right, left] },
+        emphasis: { focus: 'series' },
+        data: [item.value],
+      }
+    }),
   }
 }
 
 export function buildStatusBarOption(items: { name: string; value: number; color: string }[]) {
   const rows = [...items].reverse()
   return {
-    grid: { left: 18, right: 28, top: 18, bottom: 18, containLabel: true },
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    backgroundColor: 'transparent',
+    grid: { left: 10, right: 34, top: 12, bottom: 12, containLabel: true },
+    tooltip: { trigger: 'axis', confine: true, axisPointer: { type: 'shadow' } },
     xAxis: {
       type: 'value',
       min: 0,
+      minInterval: 1,
       axisLabel: { fontSize: 11 },
       splitLine: { lineStyle: { type: 'dashed' } },
     },
     yAxis: {
       type: 'category',
       data: rows.map((item) => item.name),
-      axisLabel: { fontSize: 11, overflow: 'truncate', width: 96 },
+      axisLabel: { fontSize: 11.5, overflow: 'truncate', width: 96 },
     },
     series: [
       {
         type: 'bar',
         barMaxWidth: 18,
+        showBackground: true,
+        backgroundStyle: { color: 'rgba(136, 150, 168, 0.10)', borderRadius: [0, 6, 6, 0] },
         data: rows.map((item) => ({
           value: item.value,
-          itemStyle: { color: item.color, borderRadius: [0, 5, 5, 0] },
+          itemStyle: { color: item.color, borderRadius: [0, 6, 6, 0] },
         })),
-        label: { show: true, position: 'right', fontSize: 11 },
+        label: { show: true, position: 'right', fontSize: 11, distance: 6, textBorderWidth: 0 },
       },
     ],
   }
@@ -104,29 +159,31 @@ export function buildStatusBarOption(items: { name: string; value: number; color
 
 export function buildStatusColumnOption(items: { name: string; value: number; color: string }[]) {
   return {
-    grid: { left: 36, right: 18, top: 22, bottom: 34, containLabel: true },
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    backgroundColor: 'transparent',
+    grid: { left: 12, right: 14, top: 24, bottom: 12, containLabel: true },
+    tooltip: { trigger: 'axis', confine: true, axisPointer: { type: 'shadow' } },
     xAxis: {
       type: 'category',
       data: items.map((item) => item.name),
-      axisLabel: { fontSize: 11, interval: 0, hideOverlap: true },
+      axisLabel: { fontSize: 11.5, interval: 0, hideOverlap: true },
     },
     yAxis: {
       type: 'value',
       min: 0,
+      minInterval: 1,
       axisLabel: { fontSize: 11 },
       splitLine: { lineStyle: { type: 'dashed' } },
     },
     series: [
       {
         type: 'bar',
-        barMaxWidth: 32,
+        barMaxWidth: 34,
         data: items.map((item) => ({
           name: item.name,
           value: item.value,
-          itemStyle: { color: item.color, borderRadius: [5, 5, 0, 0] },
+          itemStyle: { color: item.color, borderRadius: [6, 6, 0, 0] },
         })),
-        label: { show: true, position: 'top', fontSize: 11 },
+        label: { show: true, position: 'top', fontSize: 11, distance: 5, textBorderWidth: 0 },
       },
     ],
   }
@@ -134,34 +191,71 @@ export function buildStatusColumnOption(items: { name: string; value: number; co
 
 export function buildLineOption(params: {
   x: string[]
-  series: { name: string; data: (number | null)[]; color?: string; area?: boolean }[]
+  series: {
+    name: string
+    data: (number | null)[]
+    color?: string
+    area?: boolean
+    dashed?: boolean
+  }[]
   yAxisName?: string
+  minInterval?: number
   xAxisLabelFormatter?: (value: string, index: number) => string
 }) {
+  const showDotAlways = params.x.length <= 2
   return {
-    ...baseGridOption(),
-    legend: { top: 6, itemWidth: 10, itemHeight: 10 },
+    ...baseGridOption({ top: params.yAxisName ? 38 : 32, bottom: 10 }),
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      axisPointer: {
+        type: 'line',
+        lineStyle: { type: 'dashed', width: 1, color: 'rgba(136, 150, 168, 0.45)' },
+      },
+    },
+    legend: {
+      top: 2,
+      right: 4,
+      type: 'scroll',
+      icon: 'roundRect',
+      itemWidth: 10,
+      itemHeight: 6,
+      itemGap: 14,
+      textStyle: { fontSize: 11.5 },
+    },
     xAxis: {
       type: 'category',
       data: params.x,
-      boundaryGap: false,
+      boundaryGap: params.x.length <= 1,
       axisLabel: {
         fontSize: 11,
-        margin: 12,
+        margin: 10,
         hideOverlap: true,
         formatter: params.xAxisLabelFormatter,
       },
     },
-    yAxis: { type: 'value', name: params.yAxisName ?? '', nameTextStyle: { fontSize: 11 } },
+    yAxis: {
+      type: 'value',
+      name: params.yAxisName ?? '',
+      minInterval: params.minInterval,
+      nameGap: 10,
+      nameTextStyle: { fontSize: 11, align: 'left' },
+    },
     series: params.series.map((s) => ({
       name: s.name,
       type: 'line',
-      smooth: true,
+      smooth: s.dashed ? false : 0.32,
       symbol: 'circle',
-      symbolSize: 5,
-      lineStyle: { width: 2, color: s.color },
+      symbolSize: 6,
+      showSymbol: showDotAlways,
+      emphasis: { focus: 'series' },
+      lineStyle: {
+        width: s.dashed ? 1.8 : 2.2,
+        color: s.color,
+        type: s.dashed ? 'dashed' : 'solid',
+      },
       itemStyle: { color: s.color },
-      areaStyle: s.area ? { opacity: 0.12, color: s.color } : undefined,
+      areaStyle: s.area ? makeAreaGradient(s.color) : undefined,
       data: s.data,
     })),
   }
@@ -171,63 +265,156 @@ export function buildStackBarOption(params: {
   x: string[]
   series: { name: string; data: number[]; color?: string }[]
 }) {
+  const seriesCount = params.series.length
   return {
-    ...baseGridOption(),
-    legend: { top: 6, itemWidth: 10, itemHeight: 10 },
-    xAxis: { type: 'category', data: params.x, axisLabel: { fontSize: 11, margin: 12 } },
-    yAxis: { type: 'value' },
-    series: params.series.map((s) => ({
+    ...baseGridOption({ top: 34, bottom: 10 }),
+    tooltip: { trigger: 'axis', confine: true, axisPointer: { type: 'shadow' } },
+    legend: {
+      top: 2,
+      right: 4,
+      type: 'scroll',
+      icon: 'roundRect',
+      itemWidth: 10,
+      itemHeight: 8,
+      itemGap: 14,
+      textStyle: { fontSize: 11.5 },
+    },
+    xAxis: {
+      type: 'category',
+      data: params.x,
+      axisLabel: { fontSize: 11, margin: 10, hideOverlap: true },
+    },
+    yAxis: { type: 'value', minInterval: 1 },
+    series: params.series.map((s, seriesIdx) => ({
       name: s.name,
       type: 'bar',
       stack: 'total',
-      barWidth: 14,
+      barMaxWidth: 26,
+      barMinWidth: 10,
+      emphasis: { focus: 'series' },
       itemStyle: { color: s.color },
-      data: s.data,
+      // 仅对每一列最顶端的非零堆叠段施加上圆角，消除柱体中间的锯齿凹口
+      data: s.data.map((value, colIdx) => {
+        if (value <= 0) return value
+        let hasAbove = false
+        for (let above = seriesIdx + 1; above < seriesCount; above++) {
+          if ((params.series[above]?.data[colIdx] ?? 0) > 0) {
+            hasAbove = true
+            break
+          }
+        }
+        return hasAbove ? value : { value, itemStyle: { borderRadius: [5, 5, 0, 0] } }
+      }),
     })),
   }
 }
 
 export function buildGroupedBarOption(params: {
   x: string[]
-  series: { name: string; data: number[]; color?: string }[]
+  series: {
+    name: string
+    data: (number | { value: number; itemStyle?: Record<string, unknown> })[]
+    color?: string
+  }[]
   yAxisName?: string
+  showLabel?: boolean
+  labelSuffix?: string
 }) {
+  const singleSeries = params.series.length <= 1
   return {
-    ...baseGridOption(),
-    legend: { top: 6, itemWidth: 10, itemHeight: 10 },
+    ...baseGridOption({ top: params.yAxisName || !singleSeries ? 36 : 22, bottom: 10 }),
+    tooltip: { trigger: 'axis', confine: true, axisPointer: { type: 'shadow' } },
+    legend: singleSeries
+      ? { show: false }
+      : {
+          top: 2,
+          right: 4,
+          type: 'scroll',
+          icon: 'roundRect',
+          itemWidth: 10,
+          itemHeight: 8,
+          itemGap: 14,
+          textStyle: { fontSize: 11.5 },
+        },
     xAxis: {
       type: 'category',
       data: params.x,
-      axisLabel: { fontSize: 11, margin: 12, overflow: 'truncate', width: 80 },
+      axisLabel: { fontSize: 11, margin: 10, overflow: 'truncate', width: 88, hideOverlap: true },
     },
-    yAxis: { type: 'value', name: params.yAxisName ?? '', nameTextStyle: { fontSize: 11 } },
+    yAxis: {
+      type: 'value',
+      name: params.yAxisName ?? '',
+      nameGap: 10,
+      nameTextStyle: { fontSize: 11, align: 'left' },
+    },
     series: params.series.map((series) => ({
       name: series.name,
       type: 'bar',
       data: series.data,
-      barMaxWidth: 20,
-      itemStyle: { color: series.color },
+      barMaxWidth: 24,
+      barGap: '20%',
+      emphasis: { focus: 'series' },
+      itemStyle: { color: series.color, borderRadius: [5, 5, 0, 0] },
+      label: params.showLabel
+        ? {
+            show: true,
+            position: 'top',
+            fontSize: 11,
+            distance: 4,
+            formatter: params.labelSuffix ? `{c}${params.labelSuffix}` : '{c}',
+          }
+        : undefined,
     })),
   }
 }
 
 export function buildPieOption(params: {
   items: { name: string; value: number; color?: string }[]
-  /** ring 留空 → 实心饼;给值 → 环形 */
+  /** ring 留空 → 实心饼；给值 → 现代细环（带中心合计与扇区间距） */
   innerRadius?: string
+  centerLabel?: string
 }) {
+  const isDonut = Boolean(params.innerRadius)
+  const total = params.items.reduce((sum, item) => sum + item.value, 0)
   return {
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-    legend: { bottom: 4, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11 } },
+    tooltip: { trigger: 'item', confine: true, formatter: '{b}: <b>{c}</b> ({d}%)' },
+    legend: {
+      bottom: 2,
+      type: 'scroll',
+      icon: 'circle',
+      itemWidth: 8,
+      itemHeight: 8,
+      itemGap: 12,
+      textStyle: { fontSize: 11.5 },
+    },
+    ...(isDonut && total > 0
+      ? {
+          title: {
+            text: total.toLocaleString(),
+            subtext: params.centerLabel ?? '',
+            left: 'center',
+            top: params.centerLabel ? '37%' : '41%',
+            itemGap: 2,
+            textStyle: { fontSize: 18, fontWeight: 700 },
+            subtextStyle: { fontSize: 11, color: '#8494aa' },
+          },
+        }
+      : {}),
     series: [
       {
         type: 'pie',
-        radius: params.innerRadius ? [params.innerRadius, '70%'] : '65%',
-        center: ['50%', '46%'],
+        radius: isDonut ? ['56%', '78%'] : '66%',
+        center: ['50%', '45%'],
+        padAngle: isDonut ? 3 : 1,
         avoidLabelOverlap: true,
+        itemStyle: { borderRadius: isDonut ? 6 : 4 },
         label: { show: false },
-        emphasis: { label: { show: true, fontSize: 12, fontWeight: 600 } },
+        emphasis: {
+          scale: true,
+          scaleSize: 4,
+          label: { show: !isDonut, fontSize: 12, fontWeight: 600 },
+        },
         data: params.items.map((it) => ({
           name: it.name,
           value: it.value,
@@ -243,6 +430,7 @@ export function buildGaugeOption(params: {
   max?: number
   unit?: string
   color?: string
+  subtitle?: string
 }) {
   const v = Math.max(0, Math.min(params.value, params.max ?? 100))
   const color = params.color ?? OPS_CHART_COLORS.success
@@ -251,6 +439,8 @@ export function buildGaugeOption(params: {
     series: [
       {
         type: 'gauge',
+        radius: '88%',
+        center: ['50%', '58%'],
         startAngle: 200,
         endAngle: -20,
         min: 0,
@@ -258,61 +448,87 @@ export function buildGaugeOption(params: {
         progress: { show: true, width: 14, roundCap: true, itemStyle: { color } },
         axisLine: {
           roundCap: true,
-          lineStyle: { width: 14, color: [[1, 'rgba(128,128,128,0.16)']] },
+          lineStyle: { width: 14, color: [[1, 'rgba(136, 150, 168, 0.18)']] },
         },
         axisTick: { show: false },
         splitLine: { show: false },
-        // 隐藏 0-100 刻度数字:小仪表盘上画在弧内会与中心大字重叠成一团噪声,
-        // 数值已由中心 detail 表达,刻度无信息增益。
+        // 隐藏 0-100 刻度数字：小仪表盘上画在弧内会与中心大字重叠成一团噪声
         axisLabel: { show: false },
         pointer: { show: false },
         anchor: { show: false },
+        title: {
+          show: Boolean(params.subtitle),
+          offsetCenter: [0, '32%'],
+          fontSize: 11.5,
+          color: '#8494aa',
+        },
         detail: {
           valueAnimation: true,
           formatter: `{value}${params.unit ?? ''}`,
           fontSize: 26,
           fontWeight: 700,
-          // 随弧色(SLA 高=绿 / 低=告警色),与进度弧呼应;下沉到弧口居中。
-          color: 'inherit',
-          offsetCenter: [0, '8%'],
+          color,
+          offsetCenter: [0, '4%'],
         },
-        data: [{ value: Math.round(v * 10) / 10 }],
+        data: [{ value: Math.round(v * 10) / 10, name: params.subtitle ?? '' }],
       },
     ],
   }
 }
 
 export function buildHorizontalTopNOption(
-  items: { name: string; value: number }[],
+  items: { name: string; value: number; color?: string }[],
   color: string,
   valueAxisName = '',
+  valueSuffix = '',
 ) {
   const sortedItems = [...items].sort((a, b) => b.value - a.value)
   const rows = sortedItems.slice(0, 10)
   const names = rows.map((x) => x.name).reverse()
-  const vals = rows.map((x) => x.value).reverse()
+  const vals = rows
+    .map((x) => ({
+      value: x.value,
+      itemStyle: { color: x.color ?? color, borderRadius: [0, 6, 6, 0] },
+    }))
+    .reverse()
   return {
-    grid: { left: 16, right: 28, top: 28, bottom: 20, containLabel: true },
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    backgroundColor: 'transparent',
+    grid: {
+      left: 10,
+      right: valueSuffix ? 44 : 36,
+      top: 12,
+      bottom: valueAxisName ? 32 : 12,
+      containLabel: true,
+    },
+    tooltip: { trigger: 'axis', confine: true, axisPointer: { type: 'shadow' } },
     xAxis: {
       type: 'value',
       name: valueAxisName,
       nameLocation: 'middle',
-      nameGap: 30,
+      nameGap: 20,
       nameTextStyle: { fontSize: 11 },
       axisLabel: { fontSize: 11, hideOverlap: true },
     },
     yAxis: {
       type: 'category',
       data: names,
-      axisLabel: { fontSize: 11, overflow: 'truncate', width: 112 },
+      axisLabel: { fontSize: 11.5, overflow: 'truncate', width: 120 },
     },
     series: [
       {
         type: 'bar',
         data: vals,
-        barWidth: 12,
-        itemStyle: { color, borderRadius: [6, 6, 6, 6] },
+        barMaxWidth: 16,
+        showBackground: true,
+        backgroundStyle: { color: 'rgba(136, 150, 168, 0.10)', borderRadius: [0, 6, 6, 0] },
+        label: {
+          show: true,
+          position: 'right',
+          fontSize: 11,
+          distance: 6,
+          textBorderWidth: 0,
+          formatter: valueSuffix ? `{c}${valueSuffix}` : '{c}',
+        },
       },
     ],
   }

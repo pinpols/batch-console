@@ -45,8 +45,8 @@
     flex-wrap: wrap;
     padding: var(--space-sm, 8px) var(--space-md, 12px);
     margin-bottom: var(--page-block-gap);
-    border-radius: var(--radius-md, 8px);
-    background: var(--color-bg-info, #ecf5ff);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-info);
     border: 1px solid color-mix(in srgb, var(--color-primary) 24%, transparent);
   }
 

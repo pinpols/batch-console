@@ -96,7 +96,8 @@
         tabindex="0"
         :aria-label="t(tpl.labelKey)"
         @click="apply(tpl)"
-        @keydown.enter="apply(tpl)"
+        @keydown.enter.prevent="apply(tpl)"
+        @keydown.space.prevent="apply(tpl)"
       >
         <div class="template-library__card-title">{{ t(tpl.labelKey) }}</div>
         <div class="template-library__card-desc">{{ t(tpl.descKey) }}</div>
@@ -121,23 +122,30 @@
   }
   .template-library__card {
     border: 1px solid var(--color-border);
-    border-radius: 6px;
+    border-radius: var(--radius-content);
     padding: 16px;
     cursor: pointer;
-    transition: all 0.15s;
+    transition:
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
   .template-library__card:hover {
     border-color: var(--color-primary);
-    background: var(--el-color-primary-light-9);
+    background: var(--color-primary-soft);
+  }
+  .template-library__card:focus-visible {
+    border-color: var(--color-primary);
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
   }
   .template-library__card-title {
-    font-size: 14px;
+    font-size: var(--font-size-md);
     font-weight: 600;
     color: var(--color-text-primary);
     margin-bottom: 8px;
   }
   .template-library__card-desc {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
     margin-bottom: 12px;
     min-height: 32px;
@@ -145,6 +153,16 @@
   .template-library__card-stats {
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
-    font-family: monospace;
+    font-family: var(--font-mono);
+  }
+  @media (max-width: 560px) {
+    .template-library {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .template-library__card {
+      transition: none;
+    }
   }
 </style>

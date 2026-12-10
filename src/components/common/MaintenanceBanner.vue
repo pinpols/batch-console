@@ -32,7 +32,7 @@
    * 桌面顶部(LayoutHeader 上方)+ 移动端 MobileAppBar 下方共用本组件。enabled=false 时
    * 整个组件不渲染(v-if),零成本。
    */
-  import { computed, onMounted, onUnmounted, ref } from 'vue'
+  import { computed, onUnmounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { TriangleAlert as Warning } from '@lucide/vue'
   import { useAppStore } from '@/stores/app'
@@ -54,17 +54,28 @@
       : t('maintenance.bannerBlocked')
   })
 
-  // ETA 倒计时 — 每分钟刷新一次,精度够,避免频繁 reactivity
+  // ETA 倒计时仅在维护模式启用时启动，避免常态下产生无效定时器
   const now = ref(Date.now())
   let timer: ReturnType<typeof setInterval> | null = null
-  onMounted(() => {
-    timer = setInterval(() => {
+  function clearTicker() {
+    if (timer) {
+      clearInterval(timer)
+      timer = null
+    }
+  }
+  watch(
+    () => app.maintenance.enabled,
+    (enabled) => {
+      clearTicker()
+      if (!enabled) return
       now.value = Date.now()
-    }, 1_000)
-  })
-  onUnmounted(() => {
-    if (timer) clearInterval(timer)
-  })
+      timer = setInterval(() => {
+        now.value = Date.now()
+      }, 15_000)
+    },
+    { immediate: true },
+  )
+  onUnmounted(clearTicker)
 
   const etaText = computed(() => {
     const eta = app.maintenance.etaAt
@@ -100,37 +111,38 @@
     align-items: center;
     gap: 10px;
     padding: 8px 16px;
-    font-size: 13px;
-    line-height: 1.4;
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
     border-bottom: 1px solid transparent;
   }
   .maintenance-banner--blocked {
     background: var(--color-danger-light);
-    color: var(--color-danger, #b91c1c);
-    border-bottom-color: rgb(185 28 28 / 18%);
+    color: var(--color-danger-text);
+    border-bottom-color: color-mix(in srgb, var(--color-danger) 24%, transparent);
   }
   .maintenance-banner--readonly {
     background: var(--color-warning-light);
-    color: var(--color-warning, #b45309);
-    border-bottom-color: rgb(180 83 9 / 18%);
+    color: var(--color-warning-text);
+    border-bottom-color: color-mix(in srgb, var(--color-warning) 26%, transparent);
   }
   .maintenance-banner--admin {
     background: var(--color-info-light);
-    color: var(--color-info, #1e40af);
-    border-bottom-color: rgb(30 64 175 / 18%);
+    color: var(--color-primary-text);
+    border-bottom-color: color-mix(in srgb, var(--color-primary) 24%, transparent);
   }
   .maintenance-banner--scheduled {
     background: var(--color-info-light);
-    color: var(--color-info, #1e40af);
-    border-bottom-color: rgb(30 64 175 / 18%);
+    color: var(--color-primary-text);
+    border-bottom-color: color-mix(in srgb, var(--color-primary) 24%, transparent);
   }
   .maintenance-banner__svc {
     display: inline-block;
     margin-left: 6px;
     padding: 1px 8px;
-    border-radius: 10px;
-    background: rgb(255 255 255 / 60%);
-    font-size: 11px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-bg-card) 68%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    font-size: var(--font-size-xs);
     font-weight: 600;
   }
   .maintenance-banner__icon {
@@ -148,7 +160,7 @@
   }
   .maintenance-banner__eta {
     margin-left: 6px;
-    opacity: 0.8;
+    font-variant-numeric: tabular-nums;
   }
   .maintenance-banner__sync {
     margin-left: 6px;

@@ -104,45 +104,30 @@
           <el-table-column
             prop="username"
             :label="t('oidcIdentityBindings.username')"
-            min-width="160"
+            min-width="140"
           >
             <template #default="{ row }">
-              <CopyableText v-if="row.username" :text="String(row.username)" :copyable="false" />
-              <span v-else>{{ row.username }}</span>
+              <div class="cell-stack">
+                <CopyableText v-if="row.username" :text="String(row.username)" :copyable="false" />
+                <span v-else>{{ row.username }}</span>
+                <span v-if="row.linkedBy" class="cell-sub">{{ row.linkedBy }}</span>
+              </div>
             </template>
           </el-table-column>
           <el-table-column
             prop="subject"
-            :label="t('oidcIdentityBindings.subject')"
-            min-width="180"
+            :label="`${t('oidcIdentityBindings.subject')} / ${t('oidcIdentityBindings.issuer')}`"
+            min-width="220"
           >
             <template #default="{ row }">
-              <CopyableText v-if="row.subject" :text="String(row.subject)" :copyable="false" />
-              <span v-else class="cell-empty">—</span>
+              <div class="cell-stack">
+                <CopyableText v-if="row.subject" :text="String(row.subject)" :copyable="false" />
+                <span v-else class="cell-empty">—</span>
+                <span v-if="row.issuer" class="cell-sub">{{ row.issuer }}</span>
+              </div>
             </template>
           </el-table-column>
-          <el-table-column prop="issuer" :label="t('oidcIdentityBindings.issuer')" min-width="180">
-            <template #default="{ row }">
-              <CopyableText v-if="row.issuer" :text="String(row.issuer)" :copyable="false" />
-              <span v-else class="cell-empty">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="linkedBy"
-            :label="t('oidcIdentityBindings.linkedBy')"
-            min-width="120"
-          >
-            <template #default="{ row }">
-              <CopyableText v-if="row.linkedBy" :text="String(row.linkedBy)" :copyable="false" />
-              <span v-else class="cell-empty">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="linkedAt"
-            :label="t('oidcIdentityBindings.linkedAt')"
-            min-width="170"
-            show-overflow-tooltip
-          />
+          <DatetimeColumn prop="linkedAt" :label="t('oidcIdentityBindings.linkedAt')" width="164" />
           <el-table-column :label="t('oidcIdentityBindings.actions')" width="100" fixed="right">
             <template #default="{ row }">
               <el-button

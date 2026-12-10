@@ -466,10 +466,10 @@
     margin-bottom: var(--page-block-gap);
   }
 
-  /* 桌面 3 列对称网格，内容紧凑贴合，不拉成通天空白卡片 */
+  /* 流体多列网格：笔电 2 列、桌面 3 列、2K/4K 宽屏平滑扩展，避免卡片过窄或过宽 */
   .grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(clamp(320px, 25vw, 420px), 1fr));
     align-items: stretch;
     align-content: start;
     gap: var(--ops-section-gap);
@@ -509,7 +509,7 @@
   }
 
   .quota-card--disabled {
-    background: color-mix(in srgb, var(--color-bg-card) 86%, var(--color-bg-canvas) 14%);
+    background: var(--surface-recessed);
   }
 
   .quota-card:hover {
@@ -575,7 +575,7 @@
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-control);
     padding: var(--metric-card-py) var(--metric-card-px);
-    background: color-mix(in srgb, var(--color-bg-card) 90%, var(--color-bg-canvas) 10%);
+    background: var(--color-bg-subtle);
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
@@ -588,7 +588,7 @@
   }
 
   .kpi--primary .kpi__value {
-    color: var(--color-primary);
+    color: var(--color-primary-text);
   }
 
   .kpi__label {
@@ -670,6 +670,11 @@
   @media (max-width: 720px) {
     .grid {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .quota-card {
+      transition: none;
     }
   }
 </style>

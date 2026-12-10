@@ -15,6 +15,7 @@
       :plain="!a.solid"
       :loading="!!a.loading"
       :disabled="!!a.disabled"
+      :title="a.disabled && a.disabledReason ? a.disabledReason : undefined"
       v-track-click="a.track"
       @click.stop="trigger(a)"
     >
@@ -115,6 +116,8 @@
     solid?: boolean
     /** 禁用 */
     disabled?: boolean
+    /** 禁用原因提示（hover/辅助技术可见） */
+    disabledReason?: string
     /** loading 态(只在主按钮位置有效) */
     loading?: boolean
     /** 操作图标；未显式指定时按 key 使用共享语义映射 */
@@ -270,10 +273,10 @@
   }
 
   .row-actions--compact :deep(.el-button) {
-    height: 22px;
-    min-height: 22px;
-    padding: 0 5px;
-    font-size: 11.5px;
+    height: var(--table-action-h, 24px);
+    min-height: var(--table-action-h, 24px);
+    padding: 0 6px;
+    font-size: var(--table-action-font-size, 12px);
     font-weight: 500;
   }
 
@@ -284,13 +287,17 @@
 
   .row-actions :deep(.el-button.is-plain:not(.is-disabled)) {
     background: transparent;
-    border-color: var(--color-border);
+    border-color: var(--color-border-light);
     box-shadow: none;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .row-actions :deep(.el-button.is-plain:not(.is-disabled):hover) {
     background: color-mix(in srgb, var(--button-soft-text) 8%, transparent);
-    border-color: color-mix(in srgb, var(--button-soft-text) 34%, var(--color-border) 66%);
+    border-color: color-mix(in srgb, var(--button-soft-text) 32%, var(--color-border));
   }
 
   .row-actions__more {
@@ -309,18 +316,24 @@
   }
 
   :global(.row-actions__danger-item) {
-    color: var(--el-color-danger) !important;
+    color: var(--color-danger-text) !important;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   :global(.row-actions__danger-item:hover) {
-    background: color-mix(in srgb, var(--el-color-danger) 12%, transparent) !important;
+    background: color-mix(in srgb, var(--color-danger) 12%, transparent) !important;
   }
 
   :global(.row-actions__warning-item) {
-    color: var(--el-color-warning) !important;
+    color: var(--color-warning-text) !important;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   :global(.row-actions__warning-item:hover) {
-    background: color-mix(in srgb, var(--el-color-warning) 12%, transparent) !important;
+    background: color-mix(in srgb, var(--color-warning) 12%, transparent) !important;
   }
 </style>

@@ -34,7 +34,8 @@
   .live-monitor-bar {
     display: flex;
     align-items: center;
-    gap: 9px;
+    flex-wrap: wrap;
+    gap: 6px 9px;
     min-height: 36px;
     padding: 7px 12px;
     border-top: 1px solid var(--color-border-light);

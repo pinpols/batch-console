@@ -1,6 +1,8 @@
 <template>
   <div v-if="visible" class="password-notice" role="status">
-    <KeyRound :size="17" aria-hidden="true" class="password-notice__icon" />
+    <span class="password-notice__badge" aria-hidden="true">
+      <KeyRound :size="13" class="password-notice__icon" />
+    </span>
     <div class="password-notice__copy">
       <strong>{{ title }}</strong>
       <span>{{ description }}</span>
@@ -10,7 +12,7 @@
       :close-label="t('common.close')"
       @dismiss="dismiss"
     >
-      <el-button link type="warning" :icon="ArrowRight" @click="openAccount">
+      <el-button size="small" type="warning" plain :icon="ArrowRight" @click="openAccount">
         {{ t('passwordNotice.action') }}
       </el-button>
     </AutoDismissBannerActions>
@@ -86,6 +88,8 @@
       secondsLeft.value = 15
       if (!eligible || dismissed.value) return
       countdownTimer = setInterval(() => {
+        // 标签页不可见时暂停倒计时，避免用户切回窗口时错过密码过期提醒
+        if (typeof document !== 'undefined' && document.hidden) return
         if (secondsLeft.value <= 1) {
           dismiss()
           if (countdownTimer) clearInterval(countdownTimer)
@@ -115,13 +119,25 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 38px;
-    padding: 6px 12px 6px 16px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-warning) 24%, var(--color-border));
-    color: color-mix(in srgb, var(--color-warning) 78%, var(--color-text-primary) 22%);
-    background: color-mix(in srgb, var(--color-warning) 9%, var(--color-bg-card) 91%);
-    font-size: 12px;
+    min-height: 36px;
+    padding: 5px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+    border-left: 3px solid var(--color-warning);
+    background: var(--color-bg-subtle);
+    font-size: var(--font-size-xs);
     line-height: 1.45;
+  }
+
+  .password-notice__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-button);
+    flex: none;
+    color: var(--color-warning-text);
+    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
   }
 
   .password-notice__icon {
@@ -138,7 +154,8 @@
 
   .password-notice__copy strong {
     flex: none;
-    font-weight: 650;
+    font-weight: 600;
+    color: var(--color-text-primary);
   }
 
   .password-notice__copy span {
@@ -150,7 +167,7 @@
     .password-notice {
       align-items: flex-start;
       flex-wrap: wrap;
-      padding: 8px 10px;
+      padding: 8px 12px;
     }
 
     .password-notice__copy {

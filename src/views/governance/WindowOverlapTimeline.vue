@@ -208,10 +208,14 @@
     transition: background-color 0.15s ease;
   }
 
-  .window-overlap__row--item:hover:not(:disabled),
+  .window-overlap__row--item:hover:not(:disabled) {
+    background: var(--color-bg-subtle);
+  }
+
   .window-overlap__row--item:focus-visible:not(:disabled) {
     background: var(--color-bg-subtle);
-    outline: none;
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
   }
 
   .window-overlap__row--item:disabled {
@@ -313,6 +317,12 @@
     .window-overlap__row {
       grid-template-columns: 1fr;
       gap: var(--space-xs);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .window-overlap__row--item {
+      transition: none;
     }
   }
 </style>

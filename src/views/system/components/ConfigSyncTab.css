@@ -14,13 +14,8 @@
   padding: 16px 20px;
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-primary-soft) 45%, var(--color-bg-card)) 0%,
-    var(--color-bg-card) 58%,
-    color-mix(in srgb, var(--el-color-success-light-9) 40%, var(--color-bg-card)) 100%
-  );
-  box-shadow: var(--shadow-card);
+  background: var(--color-bg-subtle);
+  box-shadow: none;
 }
 
 .sync__hero-left {
@@ -67,12 +62,12 @@
 
 .sync__route-node--source .sync__route-env {
   background: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .sync__route-node--target .sync__route-env {
-  background: var(--el-color-success-light-9);
-  color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
 }
 
 .sync__route-arrow-wrap {
@@ -83,7 +78,7 @@
   height: 26px;
   border-radius: 999px;
   background: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   flex-shrink: 0;
 }
 
@@ -155,14 +150,14 @@
 }
 
 .sync__step-item.is-done {
-  color: var(--color-success);
+  color: var(--color-success-text);
   font-weight: 500;
 }
 
 .sync__step-item.is-done .sync__step-dot {
   border-color: var(--color-success);
-  background: var(--el-color-success-light-9);
-  color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
 }
 
 .sync__recovery-actions {
@@ -235,12 +230,12 @@
 
 .sync__step--source {
   background: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .sync__step--target {
-  background: var(--el-color-success-light-9);
-  color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
 }
 
 .sync__head-text {
@@ -303,18 +298,23 @@
 }
 
 .sync__env-pill {
-  padding: 4px 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 0 11px;
   border: 1px solid var(--color-border-light);
   border-radius: 999px;
   background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
   font-weight: 500;
+  line-height: 1.3;
   cursor: pointer;
   transition:
-    border-color 0.14s ease,
-    background-color 0.14s ease,
-    color 0.14s ease;
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .sync__env-pill:hover {
@@ -325,7 +325,7 @@
 .sync__env-pill.is-active {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   font-weight: 600;
 }
 
@@ -362,7 +362,7 @@
 
 .sync__types {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -476,7 +476,7 @@
 }
 
 .sync__code-icon {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .sync__payload-tools {
@@ -508,16 +508,27 @@
 
 /* ─── 结果检视卡 ─────────────────────────────────────────── */
 .sync__result {
+  position: relative;
   border: 1px solid var(--color-border-light);
-  border-left: 3px solid var(--color-primary);
   border-radius: var(--radius-content);
   background: var(--color-bg-card);
   box-shadow: var(--shadow-card);
   overflow: hidden;
+  --sync-result-accent: var(--color-primary);
+}
+
+.sync__result::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--sync-result-accent);
 }
 
 .sync__result--preview {
-  border-left-color: var(--color-warning);
+  --sync-result-accent: var(--color-warning);
 }
 
 .sync__result-head {
@@ -540,9 +551,18 @@
   padding: 14px 20px;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1240px) {
   .sync__workbench {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync__step-dot,
+  .sync__env-pill,
+  .sync__type-chip,
+  .sync__code-shell {
+    transition: none;
   }
 }
 
