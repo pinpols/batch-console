@@ -223,13 +223,13 @@
                   <h3 class="lineage-section__header">
                     {{ t('lineageEvidence.resultVersionTitle') }}
                   </h3>
-                  <JsonPreview :data="evidence.resultVersion || {}" />
+                  <JsonPreview :data="evidence.resultVersion" />
                   <h3 class="lineage-section__header">
                     {{ t('lineageEvidence.jobInstanceTitle') }}
                   </h3>
-                  <JsonPreview :data="evidence.jobInstance || {}" />
+                  <JsonPreview :data="evidence.jobInstance" />
                   <h3 class="lineage-section__header">{{ t('lineageEvidence.coverageTitle') }}</h3>
-                  <JsonPreview :data="evidence.coverage || {}" />
+                  <JsonPreview :data="evidence.coverage" />
                 </el-collapse-item>
               </el-collapse>
 
@@ -548,12 +548,24 @@
       },
     },
     setup(props) {
+      function evidenceColumnWidth(key: string): {
+        width?: number
+        minWidth?: number
+        longText: boolean
+      } {
+        if (key === 'id' || /(Count|No|Seq|Version)$/.test(key))
+          return { width: 88, longText: false }
+        if (/Date$/.test(key)) return { width: 110, longText: false }
+        if (/Status$|Type$/.test(key)) return { width: 118, longText: false }
+        if (/At$|Time$/.test(key)) return { width: 168, longText: false }
+        return { minWidth: 152, longText: true }
+      }
       const columns = computed(() => {
         const keys = new Set<string>()
         for (const row of props.rows.slice(0, 10)) {
           for (const key of Object.keys(row)) keys.add(key)
         }
-        return [...keys].slice(0, 8)
+        return [...keys].slice(0, 6)
       })
       return () =>
         h(
@@ -567,14 +579,16 @@
             emptyText: t('common.noData'),
           },
           () =>
-            columns.value.map((key) =>
-              h(
+            columns.value.map((key) => {
+              const sizing = evidenceColumnWidth(key)
+              return h(
                 ElTableColumn,
                 {
                   key,
                   label: key,
-                  minWidth: 160,
-                  showOverflowTooltip: !inspectableEvidenceFields.has(key),
+                  width: sizing.width,
+                  minWidth: sizing.minWidth,
+                  showOverflowTooltip: sizing.longText && !inspectableEvidenceFields.has(key),
                 },
                 {
                   default: ({ row }: { row: Record<string, unknown> }) => {
@@ -589,8 +603,8 @@
                     return formatGenericCell(value)
                   },
                 },
-              ),
-            ),
+              )
+            }),
         )
     },
   })

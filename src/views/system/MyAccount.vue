@@ -150,7 +150,6 @@
                         </el-button>
                         <el-button
                           type="primary"
-                          :icon="Send"
                           native-type="submit"
                           :loading="submitting"
                           class="me-submit"
@@ -179,7 +178,7 @@
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   import type { FormInstance, FormRules } from 'element-plus'
-  import { KeyRound, Send, ShieldCheck, UserRound } from '@lucide/vue'
+  import { KeyRound, ShieldCheck, UserRound } from '@lucide/vue'
   import { authApi } from '@/api/auth'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
@@ -331,7 +330,7 @@
     width: var(--control-height-lg);
     height: var(--control-height-lg);
     border-radius: 50%;
-    color: var(--color-warning);
+    color: var(--color-warning-text);
     background: color-mix(in srgb, var(--color-warning) 13%, var(--color-bg-card));
   }
 
@@ -371,6 +370,7 @@
     grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
     gap: var(--space-lg);
     align-items: start;
+    max-width: var(--form-readable-max-w);
   }
 
   .me-panel {
@@ -439,7 +439,7 @@
     height: var(--control-height-lg);
     border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--color-border-light));
     border-radius: 50%;
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     background: color-mix(in srgb, var(--color-primary) 9%, var(--color-bg-card));
   }
 
@@ -599,14 +599,14 @@
   }
   .me-strength--0,
   .me-strength--1 {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
   .me-strength--2 {
-    color: var(--color-warning);
+    color: var(--color-warning-text);
   }
   .me-strength--3,
   .me-strength--4 {
-    color: var(--color-success);
+    color: var(--color-success-text);
   }
 
   @media (max-width: 980px) {

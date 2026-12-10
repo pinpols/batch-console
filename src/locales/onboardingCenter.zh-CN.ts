@@ -9,6 +9,7 @@ const onboardingCenter = {
   blockers: '{count} 项配置待处理',
   moreBlockers: '另有 {count} 项，请进入配置页查看完整清单。',
   importConfig: '导入配置包',
+  viewJobs: '查看作业定义',
   viewGuide: '查看指南',
   role: {
     admin: {

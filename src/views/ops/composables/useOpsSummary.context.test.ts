@@ -28,6 +28,12 @@ vi.mock('@/api/dashboard', () => ({
   getDashboardBundle: state.bundle,
   getDashboardSlaReport: state.sla,
   getDashboardTenantUsage: state.usage,
+  getDashboardRealtimeTrends: vi.fn().mockResolvedValue(null),
+  getDashboardPeriodComparison: vi.fn().mockResolvedValue(null),
+}))
+vi.mock('@/api/scheduler', () => ({
+  getSchedulerSnapshot: vi.fn().mockResolvedValue(null),
+  getSchedulerSnapshotHistory: vi.fn().mockResolvedValue([]),
 }))
 vi.mock('@/utils/logger', () => ({ logError: vi.fn() }))
 vi.mock('element-plus', async (original) => ({
@@ -147,21 +153,21 @@ describe('运维概览租户上下文', () => {
   it('切换趋势时间范围后迟到的旧结果不会覆盖当前范围', async () => {
     const old = deferred<typeof bundle>()
     state.bundle.mockImplementation((_tenant: string, days: number) =>
-      days === 1
+      days === 7
         ? old.promise
         : Promise.resolve({
             ...bundle,
-            jobs: { labels: ['day'], series: { running: [7], failed: [0] } },
+            jobs: { labels: ['day'], series: { running: [14], failed: [0] } },
           }),
     )
     const { vm, wrapper } = render()
     await flushPromises()
-    vm.rangeKey.value = '24h'
+    vm.rangeKey.value = '14d'
     await flushPromises()
     old.resolve(bundle)
     await flushPromises()
     const chart = vm.jobsTrendOption.value as { series: Array<{ data: number[] }> }
-    expect(chart.series[0].data).toEqual([7])
+    expect(chart.series[0].data).toEqual([14])
     wrapper.unmount()
   })
   it('扩展页打开时切租户清空旧值并加载新报告', async () => {

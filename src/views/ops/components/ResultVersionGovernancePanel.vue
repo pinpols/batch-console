@@ -104,11 +104,11 @@
         <el-table-column
           prop="versionNo"
           :label="t('batchDayReplay.resultGovernanceColumns.version')"
-          width="100"
+          width="76"
         >
           <template #default="{ row }">v{{ row.versionNo }}</template>
         </el-table-column>
-        <el-table-column :label="t('batchDayReplay.resultGovernanceStatus')" width="125">
+        <el-table-column :label="t('batchDayReplay.resultGovernanceStatus')" width="120">
           <template #default="{ row }">
             <el-tag :type="statusTone(row.status)">{{ statusLabel(row.status) }}</el-tag>
           </template>
@@ -116,54 +116,51 @@
         <el-table-column
           prop="jobInstanceId"
           :label="t('batchDayReplay.resultGovernanceColumns.jobInstance')"
-          min-width="125"
+          min-width="116"
         />
         <el-table-column
           prop="generatedAt"
           :label="t('batchDayReplay.resultGovernanceColumns.generatedAt')"
-          min-width="175"
+          width="168"
         >
           <template #default="{ row }">{{ fmtDatetime(row.generatedAt) }}</template>
         </el-table-column>
         <el-table-column
-          prop="promotionPolicy"
-          :label="t('batchDayReplay.resultGovernanceColumns.policy')"
-          min-width="150"
-        />
-        <el-table-column
           prop="dqGateStatus"
           :label="t('batchDayReplay.resultGovernanceColumns.dqGate')"
-          min-width="125"
+          min-width="124"
         />
         <el-table-column
           :label="t('batchDayReplay.resultGovernanceColumns.actions')"
-          width="235"
+          width="176"
           :fixed="isMobile ? false : 'right'"
         >
           <template #default="{ row }">
-            <el-button link type="primary" @click.stop="openDetail(row as ResultVersion)">
-              {{ t('common.detail') }}
-            </el-button>
-            <el-button
-              v-if="canMutateConfig && row.status === 'PENDING'"
-              link
-              type="success"
-              :disabled="Boolean(actionVersionId)"
-              :loading="actionVersionId === `${row.id}:promote`"
-              @click.stop="actOnVersion(row as ResultVersion, 'promote')"
-            >
-              {{ t('batchDayReplay.resultGovernancePromote') }}
-            </el-button>
-            <el-button
-              v-if="canMutateConfig && row.status === 'PENDING'"
-              link
-              type="danger"
-              :disabled="Boolean(actionVersionId)"
-              :loading="actionVersionId === `${row.id}:reject`"
-              @click.stop="actOnVersion(row as ResultVersion, 'reject')"
-            >
-              {{ t('batchDayReplay.resultGovernanceReject') }}
-            </el-button>
+            <div class="table-actions">
+              <el-button link type="primary" @click.stop="openDetail(row as ResultVersion)">
+                {{ t('common.detail') }}
+              </el-button>
+              <el-button
+                v-if="canMutateConfig && row.status === 'PENDING'"
+                link
+                type="success"
+                :disabled="Boolean(actionVersionId)"
+                :loading="actionVersionId === `${row.id}:promote`"
+                @click.stop="actOnVersion(row as ResultVersion, 'promote')"
+              >
+                {{ t('batchDayReplay.resultGovernancePromote') }}
+              </el-button>
+              <el-button
+                v-if="canMutateConfig && row.status === 'PENDING'"
+                link
+                type="danger"
+                :disabled="Boolean(actionVersionId)"
+                :loading="actionVersionId === `${row.id}:reject`"
+                @click.stop="actOnVersion(row as ResultVersion, 'reject')"
+              >
+                {{ t('batchDayReplay.resultGovernanceReject') }}
+              </el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>

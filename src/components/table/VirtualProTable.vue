@@ -30,11 +30,17 @@
             :fixed="true"
             class="virtual-pro-table__table"
           >
-            <template v-if="loading" #empty>
-              <div class="virtual-pro-table__loading">
+            <template #empty>
+              <div v-if="loading" class="virtual-pro-table__loading">
                 <el-icon class="is-loading"><Loading /></el-icon>
                 {{ t('proTable.loadingMore') }}
               </div>
+              <EmptyState
+                v-else
+                variant="empty"
+                :description="t('proTable.empty')"
+                :image-size="72"
+              />
             </template>
           </el-table-v2>
         </template>
@@ -160,7 +166,7 @@
     margin-bottom: var(--page-block-gap);
   }
   .virtual-pro-table__table {
-    height: 480px;
+    height: clamp(340px, calc(100dvh - 260px), 720px);
     min-height: 240px;
   }
   .virtual-pro-table__pager {
@@ -173,6 +179,6 @@
     justify-content: center;
     gap: 8px;
     padding: 32px 0;
-    color: var(--color-text-secondary, #606266);
+    color: var(--color-text-secondary);
   }
 </style>

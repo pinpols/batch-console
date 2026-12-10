@@ -11,6 +11,7 @@ const onboardingCenter = {
   blockers: '{count} configuration item(s) need attention',
   moreBlockers: '{count} more item(s). Open configuration to see the full list.',
   importConfig: 'Import config package',
+  viewJobs: 'View job definitions',
   viewGuide: 'View guide',
   role: {
     admin: {

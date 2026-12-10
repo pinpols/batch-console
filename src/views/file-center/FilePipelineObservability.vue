@@ -267,7 +267,7 @@
                   />
                 </template>
               </el-table-column>
-              <el-table-column :label="t('filePipelineObservability.colStepWindow')" width="146">
+              <el-table-column :label="t('filePipelineObservability.colStepWindow')" width="168">
                 <template #default="{ row }">
                   <div v-if="row.startedAt || row.finishedAt" class="cell-range">
                     <span><DatetimeText :value="row.startedAt" /></span>
@@ -599,7 +599,7 @@
   }
 
   // 默认展示行级进度；未知总量不推断预计完成时间。
-  const showProgressColumns = ref(true)
+  const showProgressColumns = ref(false)
   // stepId → 最新进度采样(BE pipeline-progress 端点上报)
   const progressIds = computed(() =>
     activeTab.value === 'pipelines'

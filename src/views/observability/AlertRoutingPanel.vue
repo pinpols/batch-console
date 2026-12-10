@@ -77,43 +77,35 @@
         </template>
         <el-table-column
           prop="routeCode"
-          :label="t('alertRoutingPanel.colRouteCode')"
-          min-width="160"
-        >
-          <template #default="{ row }"
-            ><CopyableText v-if="row.routeCode" :text="row.routeCode"
-          /></template>
-        </el-table-column>
-        <el-table-column
-          prop="routeName"
           :label="t('alertRoutingPanel.colRouteName')"
-          min-width="130"
+          min-width="196"
         >
-          <template #default="{ row }"
-            ><CopyableText v-if="row.routeName" :text="row.routeName"
-          /></template>
+          <template #default="{ row }">
+            <div class="cell-stack">
+              <CopyableText
+                v-if="row.routeName || row.routeCode"
+                :text="String(row.routeName || row.routeCode)"
+              />
+              <span v-if="row.routeCode" class="cell-sub mono">{{ row.routeCode }}</span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column prop="team" :label="t('alertRoutingPanel.fieldTeam')" min-width="96">
+        <el-table-column prop="team" :label="t('alertRoutingPanel.fieldTeam')" min-width="104">
           <template #default="{ row }"
             ><CopyableText v-if="row.team" :text="row.team" :copyable="false"
           /></template>
         </el-table-column>
-        <el-table-column prop="severity" :label="t('alertRoutingPanel.fieldSeverity')" width="88" />
+        <el-table-column prop="severity" :label="t('alertRoutingPanel.fieldSeverity')" width="96" />
         <el-table-column
           prop="receiver"
           :label="t('alertRoutingPanel.fieldReceiver')"
-          min-width="130"
+          min-width="140"
         >
           <template #default="{ row }"
             ><CopyableText v-if="row.receiver" :text="row.receiver" :copyable="false"
           /></template>
         </el-table-column>
-        <el-table-column prop="groupBy" :label="t('alertRoutingPanel.colGroupBy')" min-width="104">
-          <template #default="{ row }"
-            ><CopyableText v-if="row.groupBy" :text="row.groupBy" :copyable="false"
-          /></template>
-        </el-table-column>
-        <el-table-column :label="t('alertRoutingPanel.fieldEnabled')" width="76">
+        <el-table-column :label="t('alertRoutingPanel.fieldEnabled')" width="84" align="center">
           <template #default="{ row }">
             <el-switch
               :model-value="row.enabled"
@@ -126,11 +118,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column
-          prop="updatedAt"
-          :label="t('alertRoutingPanel.colUpdatedAt')"
-          width="148"
-        />
+        <DatetimeColumn prop="updatedAt" :label="t('alertRoutingPanel.colUpdatedAt')" width="164" />
         <el-table-column :label="t('alertRoutingPanel.actions')" width="92" fixed="right">
           <template #default="{ row }">
             <el-button

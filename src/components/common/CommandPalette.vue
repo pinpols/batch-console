@@ -4,6 +4,7 @@
     class="command-palette"
     :show-close="false"
     width="var(--dialog-w-md)"
+    top="var(--dialog-vh-gap)"
     append-to-body
     :close-on-click-modal="true"
     @closed="onClosed"
@@ -58,7 +59,9 @@
     </template>
 
     <div id="command-palette-results" ref="resultsRef" class="cp-body" role="listbox">
-      <div v-if="!flatItems.length" class="cp-empty">{{ t('palette.empty') }}</div>
+      <div v-if="!flatItems.length" class="cp-empty" role="status" aria-live="polite">
+        {{ t('palette.empty') }}
+      </div>
       <div v-for="section in sections" :key="section.key" role="group" :aria-label="section.title">
         <div class="cp-section">{{ section.title }}</div>
         <button
@@ -548,29 +551,39 @@
 
   .cp-filter {
     display: inline-flex;
-    width: 28px;
-    height: 28px;
+    width: var(--control-height-sm);
+    height: var(--control-height-sm);
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     padding: 0;
     border: 1px solid var(--color-border);
-    border-radius: 6px;
+    border-radius: var(--radius-button);
     background: transparent;
     color: var(--color-text-secondary);
     font: inherit;
     font-size: 16px;
     cursor: pointer;
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .cp-filter:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
   }
 
   .cp-filter.is-active {
     border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-primary-text);
   }
 
   .cp-filter:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--button-focus-ring);
     outline-offset: 2px;
   }
 
@@ -578,21 +591,31 @@
     flex-shrink: 0;
     padding: 4px 10px;
     border: 1px solid var(--color-border);
-    border-radius: 7px;
+    border-radius: var(--radius-button);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
   }
 
   .cp-kbd--close {
     background: transparent;
     cursor: pointer;
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .cp-kbd--close:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
   }
 
   .cp-kbd--loading {
     max-width: 30%;
     overflow: hidden;
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -635,6 +658,9 @@
     background: transparent;
     cursor: pointer;
     text-align: left;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .cp-item__dot {
@@ -680,14 +706,15 @@
   }
 
   .cp-item.is-active .cp-item__title {
-    color: var(--color-primary);
+    color: var(--color-primary-text);
   }
 
   .cp-foot {
     display: flex;
     align-items: center;
-    gap: 20px;
-    font-size: 12.5px;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
   }
 </style>

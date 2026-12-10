@@ -418,7 +418,7 @@
     text-align: center;
   }
   .node-inspector__drafts {
-    color: var(--color-warning);
+    color: var(--color-warning-text);
     font-size: 12px;
     overflow-wrap: anywhere;
   }

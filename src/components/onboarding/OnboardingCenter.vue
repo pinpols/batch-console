@@ -28,7 +28,7 @@
             <p>{{ description }}</p>
           </div>
           <div class="onboarding-center__header-actions">
-            <el-button size="small" plain @click="setCollapsed(true)">
+            <el-button size="small" plain @click="onRemindLater">
               {{ t('onboardingCenter.remindLater') }}
             </el-button>
           </div>
@@ -132,7 +132,7 @@
                 plain
                 @click="go(step, step.secondaryRoute, 'secondary')"
               >
-                {{ t('onboardingCenter.importConfig') }}
+                {{ stepSecondaryAction(step) }}
               </el-button>
               <el-button
                 v-if="step.route && step.status !== 'pending'"
@@ -192,6 +192,7 @@
 
   const emit = defineEmits<{
     navigate: []
+    dismiss: []
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
@@ -242,7 +243,19 @@
   }
 
   function stepAction(step: OnboardingStep) {
-    return t(`onboardingCenter.step.${step.id}.action`)
+    return step.actionKey ? t(step.actionKey) : t(`onboardingCenter.step.${step.id}.action`)
+  }
+
+  function stepSecondaryAction(step: OnboardingStep) {
+    return step.secondaryActionKey ? t(step.secondaryActionKey) : t('onboardingCenter.importConfig')
+  }
+
+  function onRemindLater() {
+    if (props.embedded) {
+      emit('dismiss')
+      return
+    }
+    setCollapsed(true)
   }
 
   function statusType(status: OnboardingStepStatus) {
@@ -331,8 +344,7 @@
     color: var(--color-primary-text);
     font-size: var(--font-size-xs);
     font-weight: 650;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: 0.03em;
   }
 
   .onboarding-center__heading h2 {
@@ -395,7 +407,7 @@
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-control);
     border: 1px solid color-mix(in srgb, var(--color-success) 24%, var(--color-border-light));
-    color: var(--color-success);
+    color: var(--color-success-text);
     background: color-mix(in srgb, var(--color-success) 8%, transparent);
   }
 
@@ -415,6 +427,7 @@
   }
 
   .onboarding-step {
+    position: relative;
     flex: 1 1 auto;
     display: grid;
     grid-template-columns: clamp(28px, 3.3dvh, 36px) minmax(0, 1fr);
@@ -423,41 +436,45 @@
     min-height: clamp(54px, 7.2dvh, 96px);
     padding: clamp(8px, 1.15dvh, 16px) clamp(14px, 1.4vw, 22px);
     border: 1px solid var(--color-border-light);
-    border-left: 3px solid var(--color-border);
     border-radius: var(--radius-content);
-    background: var(--color-bg-card);
+    background-color: var(--color-bg-card);
+    --step-accent: var(--color-border);
     transition:
-      border-color 0.14s ease,
-      background-color 0.14s ease;
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  /* 用内缩色条替代粗左边框，避免大圆角拐角挤压变形 */
+  .onboarding-step::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--step-accent);
   }
 
   .onboarding-step:hover {
-    border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
-    background: color-mix(in srgb, var(--color-primary) 3%, var(--color-bg-card));
+    border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
+    background-color: color-mix(in srgb, var(--color-primary) 4%, var(--color-bg-card));
   }
 
   .onboarding-step.is-completed {
-    border-left-color: var(--color-success);
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-success) 6%, var(--color-bg-card)) 0%,
-      var(--color-bg-card) 38%
-    );
+    --step-accent: var(--color-success);
+    background-color: color-mix(in srgb, var(--color-success) 4%, var(--color-bg-card));
   }
 
   .onboarding-step.is-current {
-    border-color: color-mix(in srgb, var(--color-primary) 34%, var(--color-border-light));
-    border-left-color: var(--color-primary);
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card)) 0%,
-      var(--color-bg-card) 42%
-    );
+    --step-accent: var(--color-primary);
+    border-color: color-mix(in srgb, var(--color-primary) 32%, var(--color-border-light));
+    background-color: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-card));
   }
 
   .onboarding-step.is-blocked,
   .onboarding-step.is-unavailable {
-    border-left-color: var(--color-warning);
+    --step-accent: var(--color-warning);
   }
 
   .onboarding-step__marker {
@@ -475,20 +492,20 @@
 
   .onboarding-step.is-completed .onboarding-step__marker {
     border-color: var(--color-success);
-    color: var(--button-primary-text);
+    color: var(--color-on-status);
     background: var(--color-success);
   }
 
   .onboarding-step.is-current .onboarding-step__marker {
     border-color: var(--color-primary);
-    color: var(--button-primary-text);
+    color: var(--color-on-primary);
     background: var(--color-primary);
   }
 
   .onboarding-step.is-blocked .onboarding-step__marker,
   .onboarding-step.is-unavailable .onboarding-step__marker {
     border-color: var(--color-warning);
-    color: var(--color-warning);
+    color: var(--color-warning-text);
     background: color-mix(in srgb, var(--color-warning) 10%, var(--color-bg-subtle));
   }
 
@@ -517,7 +534,7 @@
   .onboarding-step__blockers {
     margin-top: 6px;
     padding: 6px 10px;
-    border-left: 3px solid var(--color-warning);
+    border: 1px solid color-mix(in srgb, var(--color-warning) 24%, transparent);
     border-radius: var(--radius-button);
     background: color-mix(in srgb, var(--color-warning) 7%, transparent);
     color: var(--color-text-secondary);
@@ -594,6 +611,11 @@
     .onboarding-center__header-actions,
     .onboarding-step__actions {
       justify-content: flex-start;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .onboarding-step {
+      transition: none;
     }
   }
 </style>

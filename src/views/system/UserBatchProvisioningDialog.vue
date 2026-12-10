@@ -477,11 +477,11 @@
     font-size: 12px;
   }
   .batch-stats .batch-stat-error strong {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
   .batch-note {
     margin: 16px 0 8px;
-    color: var(--color-warning);
+    color: var(--color-warning-text);
   }
   .batch-note--strong {
     margin-top: 0;
@@ -492,7 +492,7 @@
     color: var(--color-text-secondary);
   }
   .batch-issue {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
   :deep(.batch-issue-column .cell) {
     white-space: normal;

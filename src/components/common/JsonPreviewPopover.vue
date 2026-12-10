@@ -4,9 +4,7 @@
     :width="`min(${popoverWidth}px, calc(100vw - 24px))`"
     :placement="resolvedPlacement"
     :popper-options="viewportPopperOptions"
-    :trigger="['hover', 'click']"
-    :show-after="180"
-    :hide-after="120"
+    trigger="click"
     :focus-on-target="true"
     :teleported="true"
     popper-class="json-preview-popover"
@@ -98,18 +96,28 @@
     height: 30px;
     padding: 0;
     border: 1px solid var(--color-border-light);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     font: inherit;
     font-size: 12px;
     cursor: pointer;
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  .json-preview-popover__trigger:hover,
+  .json-preview-popover__trigger:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-bg-card);
+    color: var(--color-primary-text);
+  }
+
   .json-preview-popover__trigger:focus-visible {
     border-color: var(--color-primary);
-    color: var(--color-primary);
-    outline: none;
+    color: var(--color-primary-text);
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
   }
 </style>

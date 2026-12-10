@@ -62,7 +62,7 @@
 }
 
 .timetable__kpi--primary {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   border-color: color-mix(in srgb, var(--color-primary) 28%, transparent);
   background: color-mix(in srgb, var(--color-primary) 11%, transparent);
   font-weight: 600;
@@ -71,6 +71,129 @@
 .timetable__hint {
   color: var(--color-text-tertiary);
   font-size: 12px;
+}
+
+.timetable__sla-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+}
+
+.timetable__sla-legend-tick {
+  width: 2px;
+  height: 11px;
+  border-radius: 1px;
+  background: var(--color-warning);
+}
+
+/* A2: 24 小时并发密度迷你柱条（与下方泳道 136px 标签列精确对齐） */
+.timetable__density {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 136px 1fr;
+  align-items: end;
+  height: 48px;
+  padding-right: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.timetable__density-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 12px 6px 4px;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.timetable__density-label {
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.timetable__density-peak {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary-text);
+}
+
+.timetable__density-track {
+  position: relative;
+  height: 44px;
+}
+
+.timetable__density-col {
+  position: absolute;
+  top: 4px;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 2px;
+  box-sizing: border-box;
+}
+
+.timetable__density-bar {
+  width: 100%;
+  max-width: 18px;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--color-primary) 58%, transparent);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.timetable__density-col:hover .timetable__density-bar {
+  background: var(--color-primary);
+}
+
+.timetable__density-bar.has-danger {
+  background: color-mix(in srgb, var(--color-danger) 68%, transparent);
+}
+
+.timetable__density-col:hover .timetable__density-bar.has-danger {
+  background: var(--color-danger);
+}
+
+/* A2: 泳道内 SLA 截止时刻竖线标记 */
+.timetable__sla-marker {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--color-warning);
+  pointer-events: none;
+  z-index: 2;
+  transition: opacity var(--motion-duration-sm) var(--motion-ease-standard);
+}
+
+.timetable__sla-marker::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-warning);
+}
+
+.timetable__sla-marker.is-breached {
+  background: var(--color-danger);
+}
+
+.timetable__sla-marker.is-breached::before {
+  background: var(--color-danger);
+}
+
+.timetable__sla-marker.is-dimmed {
+  opacity: 0.18;
 }
 
 .timetable__legend {
@@ -259,24 +382,24 @@
   height: 20px;
   min-width: 6px;
   padding: 0 6px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid color-mix(in srgb, var(--color-bg-card) 22%, transparent);
   border-radius: 5px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   overflow: hidden;
   transition:
-    transform 0.14s ease,
-    filter 0.14s ease,
-    opacity 0.16s ease,
-    box-shadow 0.14s ease;
+    transform var(--motion-duration-fast) var(--motion-ease-standard),
+    filter var(--motion-duration-fast) var(--motion-ease-standard),
+    opacity var(--motion-duration-sm) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .timetable__segment:hover {
   z-index: 4;
-  transform: translateY(-50%) scaleY(1.12);
-  filter: brightness(1.08);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+  transform: translateY(-50%) scaleY(1.1);
+  filter: brightness(1.06);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-text-primary) 16%, transparent);
 }
 
 .timetable__segment:focus-visible {
@@ -296,11 +419,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 10.5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 600;
-  color: #fff;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
+  color: var(--color-on-status);
+}
+
+.tone-running .timetable__segment-label {
+  color: var(--color-on-primary);
+}
+
+.tone-warning .timetable__segment-label {
+  color: var(--color-on-warning);
+  text-shadow: none;
 }
 
 .tone-success {
@@ -345,8 +476,8 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-primary) 16%, var(--color-bg-card));
   border: 1px solid color-mix(in srgb, var(--color-primary) 42%, transparent);
-  color: var(--color-primary);
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  color: var(--color-primary-text);
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -379,6 +510,22 @@
 @media (prefers-reduced-motion: reduce) {
   .timetable__now-dot {
     animation: none;
+  }
+
+  .timetable__legend-pill,
+  .timetable__stage,
+  .timetable__lane,
+  .timetable__segment,
+  .timetable__link-arrow {
+    transition: none;
+  }
+
+  .timetable__segment:hover {
+    transform: translateY(-50%);
+  }
+
+  .timetable__link:hover .timetable__link-arrow {
+    transform: none;
   }
 }
 
@@ -452,7 +599,7 @@
   align-items: center;
   gap: 4px;
   margin-left: auto;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
@@ -490,16 +637,16 @@
 }
 
 .tt-tip__status--success {
-  color: var(--el-color-success);
+  color: var(--color-success-text);
 }
 .tt-tip__status--danger {
-  color: var(--el-color-danger);
+  color: var(--color-danger-text);
 }
 .tt-tip__status--running {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 .tt-tip__status--warning {
-  color: var(--el-color-warning);
+  color: var(--color-warning-text);
 }
 
 .tt-tip__time,
@@ -509,7 +656,30 @@
   opacity: 0.88;
 }
 
+.tt-tip__sla {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+  border-top: 1px dashed color-mix(in srgb, currentColor 20%, transparent);
+  font-size: 11.5px;
+}
+
+.tt-tip__sla-badge {
+  font-weight: 600;
+}
+
+.tt-tip__sla-badge.is-ontime {
+  color: var(--color-success-text);
+}
+
+.tt-tip__sla-badge.is-breached {
+  color: var(--color-danger-text);
+}
+
 @media (max-width: 768px) {
+  .timetable__density,
   .timetable__lane {
     grid-template-columns: 84px 1fr;
   }

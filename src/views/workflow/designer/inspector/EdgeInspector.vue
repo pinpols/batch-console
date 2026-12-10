@@ -218,10 +218,14 @@
     padding: 0 12px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-input);
-    background: var(--color-bg-card);
+    background: var(--input-bg, var(--color-bg-card));
     font-size: var(--font-size-sm);
     font-weight: 400;
     color: var(--color-text-primary);
+    transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+  .edge-inspector__enabled:hover {
+    border-color: var(--color-border-strong);
   }
   .edge-inspector__endpoint {
     text-align: center;
@@ -253,7 +257,7 @@
     display: block;
     margin-top: 6px;
     padding-left: 2px;
-    color: var(--color-warning);
+    color: var(--color-warning-text);
     font-size: var(--font-size-xs);
     line-height: 1.5;
   }

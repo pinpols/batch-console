@@ -64,25 +64,27 @@
               </template>
             </EmptyState>
           </template>
-          <el-table-column prop="id" :label="t('apiKeyList.colId')" width="58" />
-          <el-table-column prop="keyName" :label="t('apiKeyList.colName')" min-width="128">
+          <el-table-column prop="keyName" :label="t('apiKeyList.colName')" min-width="156">
             <template #default="{ row }">
               <CopyableText v-if="row.keyName" :text="String(row.keyName)" />
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
-          <el-table-column prop="scopes" :label="t('apiKeyList.colScopes')" min-width="130">
+          <el-table-column prop="scopes" :label="t('apiKeyList.colScopes')" min-width="156">
             <template #default="{ row }">
               <CopyableText v-if="row.scopes" :text="String(row.scopes)" />
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('apiKeyList.colStatus')" width="88">
+          <el-table-column :label="t('apiKeyList.colStatus')" width="118">
             <template #default="{ row }">
-              <StatusTag :value="apiKeyStatus(row)" category="apiKey" />
+              <div class="cell-stack">
+                <StatusTag :value="apiKeyStatus(row)" category="apiKey" />
+                <DatetimeText v-if="row.revokedAt" class="cell-sub" :value="row.revokedAt" />
+              </div>
             </template>
           </el-table-column>
-          <el-table-column :label="t('apiKeyList.colExpiresAt')" min-width="156">
+          <el-table-column :label="t('apiKeyList.colExpiresAt')" width="186">
             <template #default="{ row }">
               <div class="apikey-expiry-cell">
                 <DatetimeText :value="row.expiresAt" />
@@ -97,8 +99,7 @@
               </div>
             </template>
           </el-table-column>
-          <DatetimeColumn prop="revokedAt" :label="t('apiKeyList.colRevokedAt')" width="146" />
-          <DatetimeColumn prop="createdAt" :label="t('apiKeyList.colCreatedAt')" width="146" />
+          <DatetimeColumn prop="createdAt" :label="t('apiKeyList.colCreatedAt')" width="164" />
           <el-table-column :label="t('apiKeyList.colActions')" width="164" fixed="right">
             <template #default="{ row }">
               <RowActions :actions="apiKeyRowActions(row)" />
@@ -538,8 +539,8 @@
     flex-direction: column;
     gap: 12px;
     padding: 16px;
-    background: var(--color-bg-canvas);
-    border: 1px solid var(--color-border);
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
   }
 

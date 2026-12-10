@@ -23,31 +23,44 @@
 
 <style scoped>
   .not-found {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
     min-height: 100vh;
     min-height: 100dvh;
+    padding: 24px;
+    background: var(--color-bg-canvas);
     text-align: center;
   }
 
+  .not-found__content {
+    width: min(100%, 440px);
+    padding: 40px 32px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+    box-shadow: var(--shadow-card);
+  }
+
   .not-found__code {
-    font-size: 72px;
+    font-family: var(--font-mono);
+    font-size: 64px;
     font-weight: 700;
-    color: var(--el-color-primary);
+    color: var(--color-primary-text);
     margin: 0 0 8px;
     line-height: 1;
   }
 
   .not-found__message {
-    font-size: 20px;
-    color: var(--el-text-color-primary);
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    color: var(--color-text-primary);
     margin: 0 0 8px;
   }
 
   .not-found__hint {
-    font-size: 14px;
-    color: var(--el-text-color-secondary);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    line-height: 1.5;
     margin: 0 0 24px;
   }
 </style>

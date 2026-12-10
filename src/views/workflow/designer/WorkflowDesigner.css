@@ -123,19 +123,23 @@
     border: none;
     border-radius: 50%;
     background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     cursor: pointer;
     transition:
-      background-color 0.14s ease,
-      transform 0.14s ease;
+      background-color var(--motion-duration-fast) var(--motion-ease-out),
+      transform var(--motion-duration-fast) var(--motion-ease-out);
   }
   .workflow-designer__status-toggle:hover {
     background: color-mix(in srgb, var(--color-primary) 20%, transparent);
-    transform: scale(1.04);
+  }
+  .workflow-designer__status-toggle:focus-visible,
+  .workflow-designer__status-collapse:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
   .workflow-designer__status-name {
     min-width: 0;
@@ -232,13 +236,13 @@
     cursor: pointer;
   }
   .workflow-designer__banner--readonly {
-    background: var(--el-color-warning-light-9);
-    color: var(--el-color-warning-dark-2);
+    background: var(--color-warning-soft);
+    color: var(--color-warning-text);
     cursor: default;
   }
   .workflow-designer__banner--error {
-    background: var(--el-color-danger-light-9);
-    color: var(--color-danger);
+    background: var(--color-danger-soft);
+    color: var(--color-danger-text);
   }
   .error-list {
     list-style: none;
@@ -258,9 +262,15 @@
     background: var(--color-bg-subtle);
   }
   .error-list__node {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
     margin-right: 4px;
-    font-family: monospace;
+    font-family: var(--font-mono);
+  }
+
+  @media (max-width: 1360px) {
+    .workflow-designer__body {
+      --designer-inspector-width: 300px;
+    }
   }
 
   @media (max-width: 1100px) {
@@ -285,5 +295,14 @@
     }
     .workflow-designer__body--inspector-visible {
       --designer-inspector-width: 240px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .workflow-designer__body > :deep(.node-palette),
+    .workflow-designer__canvas-status,
+    .workflow-designer__status-toggle,
+    .workflow-designer__status-collapse {
+      transition: none;
     }
   }

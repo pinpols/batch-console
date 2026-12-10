@@ -111,50 +111,29 @@
             width="44"
             :selectable="() => true"
           />
-          <el-table-column prop="id" label="ID" width="64" />
           <el-table-column
             prop="sourceType"
             :label="t('observability.dlqColSourceType')"
-            width="124"
-          />
-          <el-table-column prop="sourceId" :label="t('observability.dlqColSourceId')" width="84" />
+            min-width="156"
+          >
+            <template #default="{ row }">
+              <div class="cell-stack">
+                <span>{{ row.sourceType || '—' }}</span>
+                <span v-if="row.sourceId != null" class="cell-sub mono">#{{ row.sourceId }}</span>
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column
             prop="deadLetterReason"
             :label="t('observability.dlqColReason')"
-            min-width="180"
+            min-width="200"
             show-overflow-tooltip
           />
-          <el-table-column
-            prop="traceId"
-            :label="t('observability.dlqColTrace')"
-            width="168"
-            show-overflow-tooltip
-          >
-            <template #default="{ row }">
-              <router-link
-                v-if="row.traceId"
-                class="cell-link"
-                :to="{
-                  path: '/observability/trace',
-                  query: { traceId: String(row.traceId).trim() },
-                }"
-                @click.stop
-              >
-                {{ row.traceId }}
-              </router-link>
-              <span v-else class="cell-empty">—</span>
-            </template>
-          </el-table-column>
-          <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" width="152" />
-          <el-table-column
-            prop="replayCount"
-            :label="t('observability.dlqColRetryCount')"
-            width="74"
-          />
+          <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" width="164" />
           <el-table-column
             prop="replayStatus"
             :label="t('observability.dlqColStatus')"
-            width="108"
+            width="124"
             align="center"
           >
             <template #default="{ row }">
@@ -164,10 +143,11 @@
               >
                 <span class="dlq-status-pill__dot" aria-hidden="true" />
                 {{ row.replayStatus || '—' }}
+                <template v-if="row.replayCount"> · ×{{ row.replayCount }}</template>
               </span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('observability.dlqColActions')" width="164" fixed="right">
+          <el-table-column :label="t('observability.dlqColActions')" width="160" fixed="right">
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
                 <RowActions :actions="deadLetterRowActions(row as ConsoleDeadLetterTaskResponse)" />

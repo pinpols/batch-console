@@ -127,23 +127,22 @@
               "
             />
             <el-table-column
-              prop="workflowCode"
-              :label="t('workflowDefinitionList.colCode')"
-              width="132"
-            >
-              <template #default="{ row }">
-                <CopyableText v-if="row.workflowCode" :text="String(row.workflowCode)" />
-                <span v-else>—</span>
-              </template>
-            </el-table-column>
-            <el-table-column
               prop="workflowName"
               :label="t('workflowDefinitionList.colName')"
-              min-width="156"
+              min-width="210"
             >
               <template #default="{ row }">
-                <CopyableText v-if="row.workflowName" :text="String(row.workflowName)" />
-                <span v-else>—</span>
+                <div class="cell-stack">
+                  <CopyableText
+                    v-if="row.workflowName || row.workflowCode"
+                    :text="String(row.workflowName || row.workflowCode)"
+                  />
+                  <span v-else>—</span>
+                  <span v-if="row.workflowCode" class="cell-sub mono"
+                    >{{ row.workflowCode
+                    }}<template v-if="row.version != null"> · v{{ row.version }}</template></span
+                  >
+                </div>
               </template>
             </el-table-column>
             <el-table-column
@@ -197,7 +196,7 @@
               v-if="isColVisible('enabled')"
               prop="enabled"
               :label="t('workflowDefinitionList.colEnabled')"
-              width="68"
+              width="78"
             >
               <template #default="{ row }">
                 <StatusTag :value="String(row.enabled)" category="yn" />
@@ -206,7 +205,7 @@
             <el-table-column
               v-if="isColVisible('schedule')"
               :label="t('workflowDefinitionList.colSchedule')"
-              width="88"
+              width="92"
             >
               <template #default="{ row }">
                 <StatusTag
@@ -221,7 +220,7 @@
               v-if="isColVisible('updatedAt')"
               prop="updatedAt"
               :label="t('workflowDefinitionList.colUpdatedAt')"
-              width="148"
+              width="164"
             />
             <el-table-column
               :label="t('workflowDefinitionList.colActions')"
@@ -283,7 +282,7 @@
               :label="t('workflowDefinitionList.detailDescription')"
               :span="isMobile ? 1 : 2"
             >
-              <JsonPreview :data="detailRow.description || '—'" />
+              {{ detailRow.description || '—' }}
             </el-descriptions-item>
           </el-descriptions>
         </el-tab-pane>
@@ -506,8 +505,8 @@
   const columnDefs = computed(() => [
     { key: 'workflowType', label: t('workflowDefinitionList.colType'), defaultHidden: true },
     { key: 'relation', label: t('workflowDefinitionList.colRelation') },
-    { key: 'version', label: t('workflowDefinitionList.colVersion') },
-    { key: 'description', label: t('workflowDefinitionList.colDescription') },
+    { key: 'version', label: t('workflowDefinitionList.colVersion'), defaultHidden: true },
+    { key: 'description', label: t('workflowDefinitionList.colDescription'), defaultHidden: true },
     { key: 'enabled', label: t('workflowDefinitionList.colEnabled') },
     { key: 'schedule', label: t('workflowDefinitionList.colSchedule') },
     { key: 'updatedAt', label: t('workflowDefinitionList.colUpdatedAt'), defaultHidden: true },

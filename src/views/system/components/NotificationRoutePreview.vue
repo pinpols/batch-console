@@ -247,7 +247,7 @@
     align-items: flex-end;
     gap: 0 16px;
     padding: 16px 20px 0;
-    background: var(--color-bg-card);
+    background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
   }
@@ -309,7 +309,7 @@
     min-width: 24px;
     padding: 1px 8px;
     border-radius: 999px;
-    background: var(--color-bg-canvas);
+    background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
     font-variant-numeric: tabular-nums;

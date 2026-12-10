@@ -39,7 +39,6 @@
               value-format="YYYY-MM-DD"
               clearable
               :placeholder="t('approvals.catchUpColBizDate')"
-              @keyup.enter="onSearch"
             />
           </el-form-item>
         </ListPageQueryBar>

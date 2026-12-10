@@ -31,6 +31,10 @@ export interface OnboardingStep {
   status: OnboardingStepStatus
   route?: string
   secondaryRoute?: string
+  /** 覆盖默认主按钮文案的 i18n key（用于同一 step 在不同角色下指向不同入口时保持标签一致） */
+  actionKey?: string
+  /** 覆盖默认次按钮文案的 i18n key */
+  secondaryActionKey?: string
   docKey?: string
   completion?: 'evidence' | 'visit'
   blockingItems?: TenantReadinessResult['blocking']
@@ -111,6 +115,9 @@ function buildConfigurationSteps(
       status: jobStatus,
       route: createJobRoute,
       secondaryRoute: role === 'ROLE_ADMIN' ? '/config/tenant-package' : '/jobs/definitions',
+      actionKey: role === 'ROLE_TENANT_ADMIN' ? 'onboardingCenter.importConfig' : undefined,
+      secondaryActionKey:
+        role === 'ROLE_ADMIN' ? 'onboardingCenter.importConfig' : 'onboardingCenter.viewJobs',
       docKey: 'first-tenant-config-quickstart',
       completion: 'evidence',
     },

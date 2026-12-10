@@ -126,16 +126,23 @@
     width: 100%;
   }
   .docs-drawer__title {
-    font-size: 15px;
-    font-weight: 500;
+    font-size: var(--font-size-md);
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     gap: 6px;
   }
+  .docs-drawer :deep(.el-drawer__body) {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
   .docs-drawer__iframe {
+    flex: 1 1 auto;
     width: 100%;
-    height: calc(100vh - 80px);
-    height: calc(100dvh - 80px);
+    height: 100%;
+    min-height: 0;
     border: none;
   }
 

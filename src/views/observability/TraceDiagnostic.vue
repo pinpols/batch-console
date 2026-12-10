@@ -277,7 +277,18 @@
                       :prop="col.prop"
                       :label="col.label"
                       :width="col.width"
-                      :show-overflow-tooltip="!col.inspect"
+                      :show-overflow-tooltip="
+                        !col.inspect &&
+                        !col.status &&
+                        ![
+                          'id',
+                          'bizDate',
+                          'retryCount',
+                          'sourceId',
+                          'workflowDefinitionId',
+                          'jobInstanceId',
+                        ].includes(col.prop)
+                      "
                     >
                       <template #default="{ row }">
                         <span

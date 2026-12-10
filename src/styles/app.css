@@ -260,7 +260,7 @@ html.layout-shell-lock .layout-root > .layout-sidebar.el-aside {
 }
 
 html.dark .workspace-card__bar {
-  background: color-mix(in srgb, var(--color-bg-card) 78%, #000 22%);
+  background: var(--surface-recessed);
 }
 
 .workspace-card__bar-left {
@@ -480,8 +480,8 @@ html.dark .workspace-card__bar {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
-  font-size: 11px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -495,13 +495,13 @@ html.dark .workspace-card__bar {
 }
 
 .pill-tab-count--danger {
-  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
-  color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 15%, transparent);
+  color: var(--color-danger-text);
 }
 
 .pill-tab-count--warning {
-  background: color-mix(in srgb, var(--color-warning) 18%, transparent);
-  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+  color: var(--color-warning-text);
 }
 
 .pill-tabs .el-tabs__item.is-active .pill-tab-count--danger {
@@ -613,7 +613,7 @@ html.dark .workspace-card__bar {
 }
 
 html.dark .hub-tabs-shell:has(> .pill-tabs--nav-only) {
-  background: color-mix(in srgb, var(--color-bg-card) 78%, #000 22%);
+  background: var(--surface-recessed);
 }
 
 .hub-tabs-shell:has(> .pill-tabs--nav-only) > .pill-tabs--nav-only {
@@ -883,26 +883,26 @@ html.dark .hub-tabs-shell:has(> .pill-tabs--nav-only) {
 
 /* 深色模式：严格限定直接子 header，避免泄漏到内层 sub-tabs-underline 二级下划线页签 */
 html.dark .pill-tabs > .el-tabs__header .el-tabs__nav-wrap {
-  background: color-mix(in srgb, var(--color-bg-card) 78%, #000 22%);
+  background: var(--surface-recessed);
   border: none;
   box-shadow: none;
 }
 
 html.dark .pill-tabs > .el-tabs__header .el-tabs__item:hover {
-  background-color: color-mix(in srgb, var(--color-bg-card) 86%, #ffffff 14%);
-  border-color: color-mix(in srgb, var(--color-border) 86%, #ffffff 14%);
+  background-color: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  border-color: transparent;
 }
 
 html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active {
-  background-color: color-mix(in srgb, var(--color-primary) 16%, var(--color-bg-card) 84%);
-  border-color: color-mix(in srgb, var(--color-primary) 34%, var(--color-border) 66%);
-  box-shadow: none;
+  background-color: var(--color-bg-elevated);
+  border-color: var(--color-border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 22%);
 }
 
 html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
-  background-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-card) 82%);
-  border-color: color-mix(in srgb, var(--color-primary) 38%, var(--color-border) 62%);
-  box-shadow: none;
+  background-color: var(--color-bg-elevated);
+  border-color: var(--color-border-strong);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 24%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -919,33 +919,27 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 .el-segmented,
 .el-segmented.pill-segmented {
   --el-segmented-item-selected-color: var(--color-primary-text);
-  --el-segmented-item-selected-bg-color: color-mix(
-    in srgb,
-    var(--color-primary) 13%,
-    var(--color-bg-card) 87%
-  );
+  --el-segmented-item-selected-bg-color: var(--color-bg-card);
   --el-segmented-item-hover-bg-color: color-mix(
     in srgb,
     var(--color-text-primary) 5%,
     transparent
   );
-  --el-segmented-bg-color: color-mix(in srgb, var(--color-bg-card) 82%, var(--color-bg-canvas) 18%);
+  --el-segmented-bg-color: var(--surface-recessed);
   --el-segmented-padding: 3px;
   --el-border-radius-base: var(--radius-button);
   padding: 3px;
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 55%),
-    0 1px 2px rgb(15 23 42 / 5%);
+  box-shadow: none;
 }
 
 .el-segmented .el-segmented__item-selected {
-  border: 1px solid color-mix(in srgb, var(--color-primary) 26%, var(--color-border) 74%);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 6%);
+  border: 1px solid var(--color-border-light);
+  box-shadow: 0 1px 2px rgb(19 34 50 / 7%);
   transition:
-    transform 0.22s cubic-bezier(0.32, 0.72, 0, 1),
-    width 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+    transform var(--motion-duration-md) var(--motion-ease-standard),
+    width var(--motion-duration-md) var(--motion-ease-standard);
 }
 
 .el-segmented .el-segmented__item {
@@ -963,7 +957,9 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: color var(--motion-duration-sm) var(--motion-ease-standard);
+  transition:
+    color var(--motion-duration-sm) var(--motion-ease-standard),
+    background-color var(--motion-duration-sm) var(--motion-ease-standard);
 }
 
 .el-segmented .el-segmented__item:not(.is-selected):not(.is-disabled):hover {
@@ -978,24 +974,18 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 html.dark .el-segmented,
 html.dark .el-segmented.pill-segmented {
   --el-segmented-item-selected-color: var(--color-primary-text);
-  --el-segmented-item-selected-bg-color: color-mix(
-    in srgb,
-    var(--color-primary) 18%,
-    var(--color-bg-card) 82%
-  );
-  --el-segmented-bg-color: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 6%),
-    0 1px 2px rgb(0 0 0 / 40%);
+  --el-segmented-item-selected-bg-color: var(--color-bg-elevated);
+  --el-segmented-bg-color: var(--surface-recessed);
+  box-shadow: none;
 }
 
 html.dark .el-segmented .el-segmented__item-selected {
-  border-color: color-mix(in srgb, var(--color-primary) 34%, var(--color-border) 66%);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 32%);
+  border-color: var(--color-border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 26%);
 }
 
 html.dark .el-segmented .el-segmented__item:not(.is-selected):not(.is-disabled):hover {
-  background: color-mix(in srgb, #ffffff 8%, transparent) !important;
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1047,29 +1037,6 @@ html.dark .el-segmented .el-segmented__item:not(.is-selected):not(.is-disabled):
   font-weight: 700;
   color: var(--color-text-primary);
   letter-spacing: -0.01em;
-}
-
-/**
- * JSON 预览块：等宽字体 + 浅底色容器，诊断/详情页统一视觉。
- */
-.json-preview {
-  margin: 0;
-  padding: 14px 16px;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
-  font-size: 12px;
-  line-height: 1.65;
-  color: var(--color-text-primary);
-  background: color-mix(in srgb, var(--color-bg-card) 90%, var(--color-bg-canvas) 10%);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-content);
-  tab-size: 2;
-}
-
-html.dark .json-preview {
-  background: color-mix(in srgb, var(--color-bg-card) 82%, #000 18%);
-  border-color: var(--color-border);
 }
 
 /**
@@ -1127,14 +1094,24 @@ html.dark .json-preview {
  * 行内代码块：表格内 Cron 表达式、正则等技术值。
  */
 .cell-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
   padding: 2px 6px;
-  border-radius: var(--radius-input);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--color-bg-card) 88%, var(--color-primary) 12%);
   border: 1px solid var(--color-border-light);
   color: var(--color-text-primary);
   word-break: break-all;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--color-text-tertiary);
 }
 
 html.dark .cell-code {
@@ -1172,13 +1149,13 @@ html.dark .cell-code {
 .pill-tabs .el-tab-pane > .form-section:not(.form-panel .form-section) {
   padding: 20px 24px;
   max-width: 560px;
-  background: color-mix(in srgb, var(--color-bg-card) 94%, var(--color-bg-canvas) 6%);
+  background: var(--color-bg-subtle);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
 }
 
 html.dark .pill-tabs .el-tab-pane > .form-section:not(.form-panel .form-section) {
-  background: color-mix(in srgb, var(--color-bg-card) 88%, #000 12%);
+  background: var(--surface-recessed);
 }
 
 /**
@@ -1188,7 +1165,7 @@ html.dark .pill-tabs .el-tab-pane > .form-section:not(.form-panel .form-section)
 .form-panel {
   padding: 20px 24px;
   margin-top: var(--page-block-gap);
-  background: color-mix(in srgb, var(--color-bg-card) 94%, var(--color-bg-canvas) 6%);
+  background: var(--color-bg-subtle);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
 }
@@ -1198,7 +1175,7 @@ html.dark .pill-tabs .el-tab-pane > .form-section:not(.form-panel .form-section)
 }
 
 html.dark .form-panel {
-  background: color-mix(in srgb, var(--color-bg-card) 88%, #000 12%);
+  background: var(--surface-recessed);
 }
 
 /**
@@ -1380,17 +1357,11 @@ html.dark .form-panel {
 /* 表格：为空单元格显示占位符 */
 .console-table .el-table__body .cell:empty::before {
   content: '—';
-  color: var(--color-text-tertiary, #909399);
-}
-
-.data-panel .json-preview {
-  border: none;
-  background: transparent;
-  padding: 8px 0;
+  color: var(--color-text-tertiary);
 }
 
 html.dark .data-panel {
-  background: color-mix(in srgb, var(--color-bg-card) 88%, #000 12%);
+  background: var(--surface-recessed);
 }
 
 /**
@@ -1718,11 +1689,9 @@ html.dark .data-panel {
 .dr-preset .el-radio-group {
   padding: 3px;
   border-radius: var(--radius-content);
-  background: color-mix(in srgb, var(--color-bg-card) 88%, var(--color-bg-canvas) 12%);
-  border: 1px solid color-mix(in srgb, var(--color-border-light) 70%, var(--color-border) 30%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 50%),
-    0 1px 2px rgb(15 23 42 / 5%);
+  background: var(--surface-recessed);
+  border: 1px solid var(--color-border-light);
+  box-shadow: none;
   gap: 3px;
 }
 
@@ -1745,37 +1714,40 @@ html.dark .data-panel {
   box-shadow: none !important;
   color: var(--color-text-secondary);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   transition:
     color var(--motion-duration-sm) var(--motion-ease-standard),
     background-color var(--motion-duration-sm) var(--motion-ease-standard),
     border-color var(--motion-duration-sm) var(--motion-ease-standard),
-    box-shadow var(--motion-duration-md) var(--motion-ease-standard);
+    box-shadow var(--motion-duration-sm) var(--motion-ease-standard);
 }
 
 .query-form.el-form--inline .el-radio-button__inner:hover,
 .dr-preset .el-radio-button__inner:hover {
   color: var(--color-text-primary);
-  background: color-mix(in srgb, var(--color-bg-card) 92%, var(--color-primary) 8%);
-  border-color: color-mix(in srgb, var(--color-border) 78%, var(--color-primary) 22%) !important;
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  border-color: transparent !important;
 }
 
 .query-form.el-form--inline .el-radio-button.is-active .el-radio-button__inner,
 .dr-preset .el-radio-button.is-active .el-radio-button__inner {
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg-card) 88%);
-  border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border) 72%) !important;
-  box-shadow:
-    0 6px 14px rgb(15 23 42 / 10%),
-    0 0 0 1px rgb(15 23 42 / 3%) !important;
+  color: var(--color-primary-text);
+  background: var(--color-bg-card);
+  border-color: var(--color-border-light) !important;
+  box-shadow: 0 1px 2px rgb(19 34 50 / 7%) !important;
 }
 
 html.dark .query-form.el-form--inline .el-radio-group,
 html.dark .dr-preset .el-radio-group {
-  background: color-mix(in srgb, var(--color-bg-card) 82%, #000 18%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 6%),
-    0 1px 2px rgb(0 0 0 / 16%);
+  background: var(--surface-recessed);
+  box-shadow: none;
+}
+
+html.dark .query-form.el-form--inline .el-radio-button.is-active .el-radio-button__inner,
+html.dark .dr-preset .el-radio-button.is-active .el-radio-button__inner {
+  background: var(--color-bg-elevated);
+  border-color: var(--color-border) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 26%) !important;
 }
 
 .query-form.el-form--inline
@@ -1835,13 +1807,17 @@ html.dark .dr-preset .el-radio-group {
     }
   }
 
-  /* 轻量叠化:避免整页慢淡出造成登录页和控制台切换发闷。 */
+  /* 丝滑明暗切屏：保持旧视图静止托底、仅让新视图在顶层单向柔和叠入，彻底消除双淡出中段发灰闪屏 */
   ::view-transition-old(root) {
-    animation: vt-theme-root-out 0.32s cubic-bezier(0.2, 0, 0, 1) both;
+    animation: none;
+    mix-blend-mode: normal;
+    z-index: 1;
   }
 
   ::view-transition-new(root) {
-    animation: vt-theme-root-in 0.36s cubic-bezier(0.2, 0, 0, 1) both;
+    animation: vt-theme-root-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    mix-blend-mode: normal;
+    z-index: 2;
   }
 
   /* 主题切换的整页快照在切类名后立即截取；任何局部 transition（侧栏底色与宽度、
@@ -1905,14 +1881,14 @@ html.dark .dr-preset .el-radio-group {
 .pill-tabs > .el-tabs__header .el-tabs__nav-wrap {
   padding: 3px 4px;
   border-radius: var(--radius-button);
-  background: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
-  border: none;
+  background: var(--surface-recessed);
+  border: 1px solid var(--color-border-light);
   box-shadow: none;
 }
 
 html.dark .pill-tabs > .el-tabs__header .el-tabs__nav-wrap {
-  background: color-mix(in srgb, var(--color-bg-card) 78%, #000 22%);
-  border: none;
+  background: var(--surface-recessed);
+  border: 1px solid var(--color-border-light);
   box-shadow: none;
 }
 
@@ -1924,19 +1900,31 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__nav-wrap {
   height: var(--control-height-md);
   line-height: var(--control-height-md);
   font-size: var(--ui-font-base);
-  border-radius: var(--radius-button);
-  font-weight: 650;
+  border-radius: calc(var(--radius-button) - 2px);
+  font-weight: 600;
   letter-spacing: 0;
+  border: 1px solid transparent;
+  transition:
+    color var(--motion-duration-sm) var(--motion-ease-standard),
+    background-color var(--motion-duration-sm) var(--motion-ease-standard),
+    border-color var(--motion-duration-sm) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-sm) var(--motion-ease-standard);
 }
 
 .pill-tabs > .el-tabs__header .el-tabs__item.is-active,
-.pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover,
+.pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
+  color: var(--color-primary-text);
+  background: var(--color-bg-card);
+  border-color: var(--color-border-light);
+  box-shadow: 0 1px 2px rgb(19 34 50 / 7%);
+}
+
 html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active,
 html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   color: var(--color-primary-text);
-  background: color-mix(in srgb, var(--color-primary) 13%, var(--color-bg-card) 87%);
-  border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border) 72%);
-  box-shadow: none;
+  background: var(--color-bg-elevated);
+  border-color: var(--color-border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 24%);
 }
 
 .el-button,
@@ -2056,13 +2044,13 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
  * ───────────────────────────────────────────────────────────────────────── */
 .layout-sidebar.app-surface.layout-panel {
   border: none;
-  border-right: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border-light);
   border-radius: 0;
   box-shadow: none;
 }
 .layout-header__surface.app-surface.layout-panel {
   border: none;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border-light);
   border-radius: 0;
   box-shadow: none;
 }
@@ -2098,38 +2086,16 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 
 /* ═══════════════ 交互质感与动效反馈统一（桌面 + 全局弹层） ═══════════════ */
 
-/* 按钮：弹簧回弹 + 轻触按压反馈（实心按钮微缩与微抬阴影，text/link 保持稳态） */
-.el-button {
-  transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease,
-    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
-}
-.el-button:not(.is-text):not(.is-link):not(.is-disabled):active {
-  transform: scale(0.975) translateY(0.5px);
-}
+/* 按钮过渡已统一收口至 element-override.css，避免双份声明冲突 */
 
-/* 抽屉：iOS/macOS 丝滑减速曲线（不额外叠加 keyframe 避免与 Element Plus 内置过渡双重闪烁） */
+/* 抽屉：柔和减速曲线（不额外叠加 keyframe 避免与 Element Plus 内置过渡双重闪烁） */
 .el-drawer {
-  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1) !important;
+  transition: transform var(--motion-duration-md) var(--motion-ease-emphasized) !important;
 }
 
-/* 弹窗与浮层：轻雾毛玻璃遮罩 + 柔和缩放上浮入场 + 现代悬浮阴影 */
-.el-overlay {
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-}
-
-.el-dialog {
-  border-radius: var(--radius-content);
-  border: 1px solid var(--color-border-light);
-  box-shadow: var(--shadow-pop);
-}
-
+/* 弹窗入场动效（表面边界与阴影统一在 element-override.css 维护） */
 .dialog-fade-enter-active .el-dialog {
-  animation: console-dialog-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: console-dialog-in var(--motion-duration-md) var(--motion-ease-standard);
 }
 
 @keyframes console-dialog-in {
@@ -2151,16 +2117,16 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 
 .el-select-dropdown__item,
 .el-dropdown-menu__item {
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   margin: 0 4px;
   transition:
-    background-color 0.14s ease,
-    color 0.14s ease;
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 /* 详情描述表：行悬停柔和微亮，提升大段键值信息扫读体验 */
 .el-descriptions.is-bordered tr {
-  transition: background-color 0.14s ease;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .el-descriptions.is-bordered tr:hover > td.el-descriptions__cell {
@@ -2177,9 +2143,9 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 .el-menu-item,
 .el-sub-menu__title {
   transition:
-    background-color 0.16s ease,
-    color 0.16s ease,
-    transform 0.14s cubic-bezier(0.32, 0.72, 0, 1);
+    background-color var(--motion-duration-sm) var(--motion-ease-standard),
+    color var(--motion-duration-sm) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-emphasized);
 }
 .el-menu-item:active,
 .el-sub-menu__title:active {
@@ -2191,23 +2157,18 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 .el-select__wrapper,
 .el-textarea__inner {
   transition:
-    border-color 0.16s ease,
-    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.16s ease;
-}
-
-/* 表格行：hover 背景平滑过渡(配合已有 --el-table-row-hover-bg-color) */
-.el-table__body tr.el-table__row {
-  transition: background-color 0.14s ease;
+    border-color var(--motion-duration-sm) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-md) var(--motion-ease-standard),
+    background-color var(--motion-duration-sm) var(--motion-ease-standard);
 }
 
 /* 分页器页码与翻页按钮：悬停微亮 + 轻巧按压反馈 */
 .el-pagination .el-pager li,
 .el-pagination button {
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.12s cubic-bezier(0.32, 0.72, 0, 1);
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-emphasized);
 }
 
 .el-pagination .el-pager li:not(.is-disabled):active,
@@ -2230,18 +2191,18 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 .el-dialog__body .el-table:not(.console-table) th.el-table__cell {
   background-color: var(--color-bg-subtle);
   color: var(--color-text-secondary);
-  font-size: 12.5px;
+  font-size: var(--table-header-font-size);
   font-weight: 600;
-  padding: 9px 0;
+  padding: var(--table-header-py) 0;
 }
 
 .section-card .el-table:not(.console-table) td.el-table__cell,
 .el-drawer__body .el-table:not(.console-table) td.el-table__cell,
 .el-dialog__body .el-table:not(.console-table) td.el-table__cell {
-  padding: 9px 0;
+  padding: var(--table-cell-py) 0;
 }
 
-/* 桌面端页签与提示条统一精致化：去粗底线、轻圆角与柔和描边 */
+/* 桌面端页签统一精致化：去粗底线、清晰激活态 */
 .el-tabs__nav-wrap::after {
   height: 1px;
   background-color: var(--color-border-light);
@@ -2250,7 +2211,7 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 .el-tabs__item {
   font-size: var(--font-size-md);
   color: var(--color-text-secondary);
-  transition: color 0.16s ease;
+  transition: color var(--motion-duration-sm) var(--motion-ease-standard);
 }
 
 .el-tabs__item.is-active {
@@ -2263,22 +2224,6 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   border-radius: 2px;
 }
 
-.el-alert {
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
-  padding: 10px 14px;
-}
-
-.el-alert__title {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-}
-
-.el-alert__description {
-  font-size: var(--font-size-xs);
-  line-height: 1.5;
-}
-
 /* 行内文字操作链：hover 统一下划线反馈 */
 .el-table .table-actions .el-button.is-link:hover,
 .el-table .table-actions .el-button.is-text:hover {
@@ -2289,19 +2234,122 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 /* el-tag：轻微过渡，状态切换不生硬 */
 .el-tag {
   transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease;
+    background-color var(--motion-duration-sm) var(--motion-ease-standard),
+    border-color var(--motion-duration-sm) var(--motion-ease-standard),
+    color var(--motion-duration-sm) var(--motion-ease-standard);
 }
 
-/* el-switch：开关把手弹簧过渡 */
+/* el-switch：开关把手柔和过渡 */
 .el-switch__core {
   transition:
-    border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1),
-    background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    border-color var(--motion-duration-md) var(--motion-ease-emphasized),
+    background-color var(--motion-duration-md) var(--motion-ease-emphasized);
+}
+
+/* 新手导览 driver.js 主题皮肤：统一时刻表卡片层次并完整支持深浅色 */
+.driver-popover {
+  background-color: var(--color-bg-card);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-content);
+  box-shadow: var(--shadow-pop);
+  padding: var(--overlay-pad-y) var(--overlay-pad-x);
+  font-family: var(--font-sans);
+  max-width: min(360px, calc(100vw - 24px));
+}
+
+.driver-popover .driver-popover-title {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1.4;
+}
+
+.driver-popover .driver-popover-description {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+  margin-top: var(--space-xs);
+}
+
+.driver-popover .driver-popover-progress-text {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+}
+
+.driver-popover .driver-popover-close-btn {
+  color: var(--color-text-tertiary);
+  border-radius: var(--radius-sm);
+  transition:
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.driver-popover .driver-popover-close-btn:hover,
+.driver-popover .driver-popover-close-btn:focus-visible {
+  color: var(--color-text-primary);
+  background: var(--color-bg-hover);
+}
+
+.driver-popover .driver-popover-navigation-btns button {
+  border-radius: var(--radius-button);
+  border: 1px solid var(--button-neutral-border);
+  background: var(--button-neutral-bg);
+  color: var(--button-neutral-text);
+  text-shadow: none;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  padding: 5px 12px;
+  min-height: var(--control-height-sm);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.driver-popover .driver-popover-navigation-btns button:hover {
+  background: var(--button-neutral-bg-hover);
+  border-color: var(--button-neutral-border-hover);
+}
+
+.driver-popover .driver-popover-navigation-btns .driver-popover-next-btn {
+  background: var(--button-primary-bg);
+  border-color: var(--button-primary-border);
+  color: var(--button-primary-text);
+  font-weight: 600;
+}
+
+.driver-popover .driver-popover-navigation-btns .driver-popover-next-btn:hover {
+  background: var(--button-primary-bg-hover);
+  border-color: var(--button-primary-bg-hover);
+}
+
+.driver-popover .driver-popover-arrow-side-left {
+  border-left-color: var(--color-bg-card);
+}
+
+.driver-popover .driver-popover-arrow-side-right {
+  border-right-color: var(--color-bg-card);
+}
+
+.driver-popover .driver-popover-arrow-side-top {
+  border-top-color: var(--color-bg-card);
+}
+
+.driver-popover .driver-popover-arrow-side-bottom {
+  border-bottom-color: var(--color-bg-card);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .el-overlay {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .el-button,
   .el-drawer,
   .dialog-fade-enter-active .el-dialog,
@@ -2311,6 +2359,11 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   .el-select__wrapper,
   .el-textarea__inner,
   .el-table__body tr.el-table__row,
+  .el-pagination .el-pager li,
+  .el-pagination button,
+  .el-select-dropdown__item,
+  .el-dropdown-menu__item,
+  .el-descriptions.is-bordered tr,
   .el-tag,
   .el-switch__core {
     transition: none !important;
@@ -2322,7 +2375,9 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   }
   .el-button:not(.is-text):not(.is-link):active,
   .el-menu-item:active,
-  .el-sub-menu__title:active {
+  .el-sub-menu__title:active,
+  .el-pagination .el-pager li:not(.is-disabled):active,
+  .el-pagination button:not(:disabled):active {
     transform: none;
   }
 }
@@ -2395,7 +2450,7 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
 }
 

@@ -41,7 +41,6 @@
                 allow-create
                 default-first-option
                 :placeholder="t('executionLog.opTypePlaceholder')"
-                @keyup.enter="onSearch"
                 :options="operationTypeOptions"
               />
             </el-form-item>
@@ -52,7 +51,6 @@
                 clearable
                 filterable
                 :placeholder="t('executionLog.opResultPlaceholder')"
-                @keyup.enter="onSearch"
                 :options="opResultOptions"
               />
             </el-form-item>
@@ -61,39 +59,50 @@
             </el-form-item>
           </ListPageQueryBar>
         </template>
-        <DatetimeColumn prop="createdAt" :label="t('executionLog.colTime')" width="174" />
-        <el-table-column prop="operationType" :label="t('executionLog.colOpType')" width="120" />
-        <el-table-column prop="operationResult" :label="t('executionLog.colOpResult')" width="110">
+        <DatetimeColumn prop="createdAt" :label="t('executionLog.colTime')" width="164" />
+        <el-table-column prop="operationType" :label="t('executionLog.colOpType')" min-width="156">
+          <template #default="{ row }">
+            {{ resolveEnumLabel('operationType', row.operationType) }}
+          </template>
+        </el-table-column>
+        <el-table-column
+          prop="operationResult"
+          :label="t('executionLog.colOpResult')"
+          width="104"
+          align="center"
+        >
           <template #default="{ row }">
             <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />
           </template>
         </el-table-column>
-        <el-table-column
-          prop="operatorType"
-          :label="t('executionLog.colOperatorType')"
-          width="110"
-        />
-        <el-table-column prop="operatorId" :label="t('executionLog.colOperator')" width="120">
+        <el-table-column prop="operatorId" :label="t('executionLog.colOperator')" min-width="148">
           <template #default="{ row }">
-            <CopyableText v-if="row.operatorId" :text="String(row.operatorId)" />
-            <span v-else>—</span>
+            <div class="cell-stack">
+              <CopyableText v-if="row.operatorId" :text="String(row.operatorId)" />
+              <span v-else>—</span>
+              <span v-if="row.operatorType" class="cell-sub">{{ row.operatorType }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="fileId" :label="t('executionLog.colFileId')" width="100" />
-        <el-table-column prop="traceId" :label="t('executionLog.colTrace')" min-width="120">
+        <el-table-column prop="traceId" :label="t('executionLog.colTrace')" min-width="168">
           <template #default="{ row }">
             <CopyableText v-if="row.traceId" :text="row.traceId" />
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="evidenceRef" :label="t('executionLog.colEvidence')" width="140">
+        <el-table-column
+          prop="detailSummary"
+          :label="t('executionLog.colSummary')"
+          width="84"
+          align="center"
+        >
           <template #default="{ row }">
-            <span class="wrap-cell">{{ row.evidenceRef || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="detailSummary" :label="t('executionLog.colSummary')" min-width="260">
-          <template #default="{ row }">
-            <JsonPreviewPopover :data="row.detailSummary || '—'" :popover-width="640" />
+            <JsonPreviewPopover
+              v-if="row.detailSummary"
+              :data="row.detailSummary"
+              :popover-width="640"
+            />
+            <span v-else>—</span>
           </template>
         </el-table-column>
       </ProTable>
@@ -107,12 +116,14 @@
   import { useRoute } from 'vue-router'
 
   const { t } = useI18n({ useScope: 'global' })
+  const { resolveEnumLabel } = useEnumLabel()
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { queryAuditsPage } from '@/api/observabilityQueries'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
+  import { useEnumLabel } from '@/composables/useEnumLabel'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
@@ -156,25 +167,6 @@
 
   const opResultOptions = computed(() => pickMetaEnumGroup(metaEnums.value, 'operationResult'))
 
-  function decodeHtmlEntities(value: string): string {
-    const decodedQuotes = value.replace(/&quot;|&#34;/g, '"')
-    const decodedApostrophes = decodedQuotes.replace(/&#39;|&apos;/g, "'")
-    const decodedLessThan = decodedApostrophes.replace(/&lt;/g, '<')
-    const decodedGreaterThan = decodedLessThan.replace(/&gt;/g, '>')
-    return decodedGreaterThan.replace(/&amp;/g, '&')
-  }
-
-  function formatDetailSummary(value?: string | null): string {
-    if (!value) return ''
-    const decoded = decodeHtmlEntities(value)
-    try {
-      const parsed = JSON.parse(decoded)
-      return JSON.stringify(parsed, null, 2)
-    } catch {
-      return decoded
-    }
-  }
-
   async function onSearch() {
     return runSearch(async () => {
       traceApplied.value = traceDraft.value.trim()
@@ -207,10 +199,7 @@
         operationType: trimmedText(opApplied.value) || undefined,
         operationResult: trimmedText(opResultApplied.value) || undefined,
       })
-      display.value = (response.items ?? []).map((row) => ({
-        ...row,
-        detailSummary: formatDetailSummary(row.detailSummary),
-      }))
+      display.value = response.items ?? []
       total.value = response.total ?? 0
     } catch (err) {
       loadError.value = err

@@ -91,55 +91,51 @@
 
                 <el-table-column
                   prop="templateCode"
-                  :label="t('fileTemplateList.colCode')"
-                  min-width="150"
-                >
-                  <template #default="{ row }">
-                    <CopyableText v-if="row.templateCode" :text="row.templateCode" />
-                  </template>
-                </el-table-column>
-                <el-table-column
-                  prop="templateName"
                   :label="t('fileTemplateList.colName')"
-                  min-width="150"
+                  min-width="210"
                 >
                   <template #default="{ row }">
-                    <CopyableText v-if="row.templateName" :text="row.templateName" />
+                    <div class="cell-stack">
+                      <CopyableText
+                        v-if="row.templateName || row.templateCode"
+                        :text="String(row.templateName || row.templateCode)"
+                      />
+                      <span class="cell-sub mono"
+                        >{{ row.templateCode
+                        }}<template v-if="row.version != null">
+                          · v{{ row.version }}</template
+                        ></span
+                      >
+                    </div>
                   </template>
                 </el-table-column>
                 <el-table-column
-                  prop="templateType"
-                  :label="t('fileTemplateList.colType')"
-                  width="84"
+                  :label="`${t('fileTemplateList.colType')} / ${t('fileTemplateList.colFormat')}`"
+                  width="148"
                 >
                   <template #default="{ row }">
-                    {{ resolveEnumLabel('fileTemplateType', row.templateType) }}
-                  </template>
-                </el-table-column>
-                <el-table-column
-                  prop="fileFormatType"
-                  :label="t('fileTemplateList.colFormat')"
-                  width="88"
-                >
-                  <template #default="{ row }">
-                    {{ resolveEnumLabel('fileTemplateFormat', row.fileFormatType) }}
+                    <div class="cell-stack">
+                      <span>{{ resolveEnumLabel('fileTemplateType', row.templateType) }}</span>
+                      <span v-if="row.fileFormatType" class="cell-sub">{{
+                        resolveEnumLabel('fileTemplateFormat', row.fileFormatType)
+                      }}</span>
+                    </div>
                   </template>
                 </el-table-column>
                 <el-table-column
                   prop="bizType"
                   :label="t('fileTemplateList.colBizType')"
-                  min-width="110"
+                  min-width="124"
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.bizType" :text="row.bizType" />
                   </template>
                 </el-table-column>
                 <el-table-column
-                  prop="version"
-                  :label="t('fileTemplateList.colVersion')"
-                  width="68"
-                />
-                <el-table-column :label="t('fileTemplateList.colEnabled')" width="76">
+                  :label="t('fileTemplateList.colEnabled')"
+                  width="84"
+                  align="center"
+                >
                   <template #default="{ row }">
                     <el-switch
                       :model-value="row.enabled"
@@ -155,7 +151,7 @@
                 <DatetimeColumn
                   prop="updatedAt"
                   :label="t('fileTemplateList.colUpdatedAt')"
-                  width="148"
+                  width="164"
                 />
                 <el-table-column
                   :label="t('fileTemplateList.colActions')"
@@ -222,36 +218,30 @@
                 </template>
                 <el-table-column
                   prop="channelCode"
-                  :label="t('fileTemplateList.colChannelCode')"
-                  min-width="116"
-                >
-                  <template #default="{ row }">
-                    <CopyableText v-if="row.channelCode" :text="row.channelCode" />
-                  </template>
-                </el-table-column>
-                <el-table-column
-                  prop="channelName"
                   :label="t('fileTemplateList.colChannelName')"
-                  min-width="108"
+                  min-width="200"
                 >
                   <template #default="{ row }">
-                    <CopyableText v-if="row.channelName" :text="row.channelName" />
+                    <div class="cell-stack">
+                      <CopyableText
+                        v-if="row.channelName || row.channelCode"
+                        :text="String(row.channelName || row.channelCode)"
+                      />
+                      <span v-if="row.channelCode" class="cell-sub mono">{{
+                        row.channelCode
+                      }}</span>
+                    </div>
                   </template>
                 </el-table-column>
                 <el-table-column
                   prop="channelType"
                   :label="t('fileTemplateList.colChannelType')"
-                  width="76"
-                />
-                <el-table-column
-                  prop="timeoutSeconds"
-                  :label="t('workerManagement.channelColTimeout')"
-                  width="66"
+                  width="108"
                 />
                 <el-table-column
                   prop="targetEndpoint"
                   :label="t('fileTemplateList.colTargetEndpoint')"
-                  min-width="124"
+                  min-width="180"
                 >
                   <template #default="{ row }"
                     ><CopyableText
@@ -261,24 +251,10 @@
                   /></template>
                 </el-table-column>
                 <el-table-column
-                  prop="authType"
-                  :label="t('fileTemplateList.colAuthType')"
-                  width="78"
-                >
-                  <template #default="{ row }">
-                    {{ resolveEnumLabel('authType', row.authType) }}
-                  </template>
-                </el-table-column>
-                <el-table-column
-                  prop="receiptPolicy"
-                  :label="t('fileTemplateList.colReceiptPolicy')"
+                  :label="t('fileTemplateList.colEnabled')"
                   width="84"
+                  align="center"
                 >
-                  <template #default="{ row }">
-                    {{ resolveEnumLabel('receiptPolicy', row.receiptPolicy) }}
-                  </template>
-                </el-table-column>
-                <el-table-column :label="t('fileTemplateList.colEnabled')" width="70">
                   <template #default="{ row }">
                     <el-switch
                       :model-value="row.enabled"
@@ -294,33 +270,35 @@
                 <DatetimeColumn
                   prop="updatedAt"
                   :label="t('fileTemplateList.colUpdatedAt')"
-                  width="146"
+                  width="164"
                 />
                 <el-table-column
                   :label="t('fileTemplateList.colActions')"
-                  width="128"
+                  width="156"
                   fixed="right"
                 >
                   <template #default="{ row }">
-                    <el-button
-                      size="small"
-                      plain
-                      type="primary"
-                      :icon="View"
-                      @click="openChannelDetail(row)"
-                    >
-                      {{ t('workerManagement.channelActionDetail') }}
-                    </el-button>
-                    <el-button
-                      v-if="canMutateConfig"
-                      type="primary"
-                      plain
-                      size="small"
-                      :icon="Edit"
-                      @click="openChannelEdit(row)"
-                    >
-                      {{ t('common.edit') }}
-                    </el-button>
+                    <div class="table-actions">
+                      <el-button
+                        size="small"
+                        plain
+                        type="primary"
+                        :icon="View"
+                        @click="openChannelDetail(row)"
+                      >
+                        {{ t('workerManagement.channelActionDetail') }}
+                      </el-button>
+                      <el-button
+                        v-if="canMutateConfig"
+                        type="primary"
+                        plain
+                        size="small"
+                        :icon="Edit"
+                        @click="openChannelEdit(row)"
+                      >
+                        {{ t('common.edit') }}
+                      </el-button>
+                    </div>
                   </template>
                 </el-table-column>
               </el-table>

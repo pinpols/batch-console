@@ -6,21 +6,24 @@
       <span>{{ hint }}</span>
     </p>
     <div class="step-footer__actions">
-      <el-button v-if="showCancel" :disabled="cancelDisabled" @click="emit('cancel')">
+      <el-button
+        v-if="showCancel"
+        :disabled="cancelDisabled || submitLoading"
+        @click="emit('cancel')"
+      >
         {{ cancelText || t('common.cancel') }}
       </el-button>
       <el-button
         plain
         :icon="ScanSearch"
         :loading="previewLoading"
-        :disabled="previewDisabled"
+        :disabled="previewDisabled || submitLoading"
         @click="emit('preview')"
       >
         {{ previewText }}
       </el-button>
       <el-button
         :type="submitTone"
-        :icon="submitTone === 'danger' ? Play : Send"
         :loading="submitLoading"
         :disabled="submitDisabled"
         :native-type="submitForm ? 'submit' : 'button'"
@@ -35,7 +38,7 @@
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
-  import { Info, Play, ScanSearch, Send } from '@lucide/vue'
+  import { Info, ScanSearch } from '@lucide/vue'
 
   /**
    * “先预览、再提交”类抽屉的底部操作区（批次日重放、区间重放、租户配置初始化 / 复制）。

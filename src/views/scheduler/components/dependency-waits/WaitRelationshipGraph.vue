@@ -514,19 +514,24 @@
   .wait-graph__stat-chip.is-selected {
     border-color: var(--color-primary);
     background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
-    color: var(--color-primary);
+    color: var(--color-primary-text);
+  }
+
+  .wait-graph__stat-chip:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 
   .wait-graph__stat-chip.is-warning strong {
-    color: var(--color-warning);
+    color: var(--color-warning-text);
   }
 
   .wait-graph__stat-chip.is-success strong {
-    color: var(--color-success);
+    color: var(--color-success-text);
   }
 
   .wait-graph__stat-chip.is-danger strong {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
 
   .wait-graph__live-note {

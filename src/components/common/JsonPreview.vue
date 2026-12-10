@@ -3,46 +3,83 @@
     <div v-if="$slots.summary" class="json-preview__summary">
       <slot name="summary" :data="parsed" />
     </div>
-    <div v-if="!inline && hasContent && (isStructured || copyable)" class="json-preview__actions">
-      <button
-        v-if="isStructured"
-        class="json-preview__btn"
-        type="button"
-        :title="allExpanded ? t('common.collapseAll') : t('common.expandAll')"
-        :aria-label="allExpanded ? t('common.collapseAll') : t('common.expandAll')"
-        @click="toggleExpandAll"
-      >
-        <el-icon :size="14">
-          <component :is="allExpanded ? ChevronsDownUp : ChevronsUpDown" />
-        </el-icon>
-      </button>
-      <button
-        v-if="copyable"
-        class="json-preview__btn json-preview__copy"
-        type="button"
-        :title="copied ? t('common.copied') : t('common.copy')"
-        :aria-label="copied ? t('common.copied') : t('common.copy')"
-        @click="copy"
-      >
-        <el-icon :size="14"><component :is="copied ? Check : DocumentCopy" /></el-icon>
-      </button>
+
+    <!-- 吸顶轻量工具栏：不随正文滚出视口，不再用绝对定位遮挡右侧 JSON 文本 -->
+    <div v-if="showHeader" class="json-preview__header">
+      <div class="json-preview__meta">
+        <span v-if="rootBadge" class="json-preview__badge">{{ rootBadge }}</span>
+        <span v-if="isMalformedJson" class="json-preview__badge json-preview__badge--warn">
+          {{ t('jsonPreview.invalidHint') }}
+        </span>
+        <span v-if="byteSizeLabel" class="json-preview__size">{{ byteSizeLabel }}</span>
+      </div>
+      <div class="json-preview__actions">
+        <div v-if="isStructured" class="json-preview__mode" role="group">
+          <button
+            type="button"
+            class="json-preview__mode-btn"
+            :class="{ 'is-active': viewMode === 'tree' }"
+            @click="viewMode = 'tree'"
+          >
+            {{ t('jsonPreview.modeTree') }}
+          </button>
+          <button
+            type="button"
+            class="json-preview__mode-btn"
+            :class="{ 'is-active': viewMode === 'raw' }"
+            @click="viewMode = 'raw'"
+          >
+            {{ t('jsonPreview.modeRaw') }}
+          </button>
+        </div>
+        <button
+          v-if="isStructured && viewMode === 'tree'"
+          class="json-preview__btn"
+          type="button"
+          :title="allExpanded ? t('common.collapseAll') : t('common.expandAll')"
+          :aria-label="allExpanded ? t('common.collapseAll') : t('common.expandAll')"
+          @click="toggleExpandAll"
+        >
+          <el-icon :size="14">
+            <component :is="allExpanded ? ChevronsDownUp : ChevronsUpDown" />
+          </el-icon>
+        </button>
+        <button
+          v-if="copyable"
+          class="json-preview__btn json-preview__copy"
+          type="button"
+          :title="copied ? t('common.copied') : t('common.copy')"
+          :aria-label="copied ? t('common.copied') : t('common.copy')"
+          @click="copy"
+        >
+          <el-icon :size="14"><component :is="copied ? Check : DocumentCopy" /></el-icon>
+        </button>
+      </div>
     </div>
-    <div v-if="!hasContent" class="json-preview__empty">—</div>
-    <JsonNode
-      v-else
-      :key="String(initiallyOpen)"
-      :value="parsed"
-      :depth="0"
-      :is-last="true"
-      :initially-open="initiallyOpen"
-    />
+
+    <div class="json-preview__body">
+      <div v-if="!hasContent" class="json-preview__empty">—</div>
+      <pre v-else-if="viewMode === 'raw' || !isStructured" class="json-preview__raw">{{
+        serialized
+      }}</pre>
+      <JsonNode
+        v-else
+        :key="treeKey"
+        :value="parsed"
+        :depth="0"
+        :is-last="true"
+        :initially-open="initiallyOpen"
+      />
+    </div>
+    <span class="sr-only" aria-live="polite">{{ copied ? t('common.copied') : '' }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { computed, provide, ref } from 'vue'
+  import { computed, onBeforeUnmount, provide, ref, watch } from 'vue'
   import { copyText } from '@/utils/clipboard'
-  import { ElIcon } from 'element-plus'
+  import { safeParseJson } from '@/utils/safeJson'
+  import { ElIcon, ElMessage } from 'element-plus'
   import { Check, ChevronsDownUp, ChevronsUpDown, Copy as DocumentCopy } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
   import JsonNode from './JsonNode.vue'
@@ -60,35 +97,68 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const copied = ref(false)
-  const allExpanded = ref(props.initiallyOpen)
+  const viewMode = ref<'tree' | 'raw'>('tree')
+  const dataVersion = ref(0)
+  const allExpanded = ref(false)
   const expandCommand = ref<JsonExpandCommand>({ version: 0, expanded: props.initiallyOpen })
+  let copyTimer: ReturnType<typeof setTimeout> | undefined
   provide(JSON_PREVIEW_EXPAND_KEY, expandCommand)
 
-  function toggleExpandAll() {
-    allExpanded.value = !allExpanded.value
-    expandCommand.value = {
-      version: expandCommand.value.version + 1,
-      expanded: allExpanded.value,
-    }
+  function decodeHtmlEntities(text: string): string {
+    return text
+      .replace(/&quot;|&#34;/g, '"')
+      .replace(/&#39;|&#x27;|&apos;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
   }
 
-  // 把 data 归一为可遍历值:object/array 原样、JSON 字符串先 parse、其他原值
-  const parsed = computed(() => {
+  /** 判断嵌套深度是否不超过 2 层，以此准确同步初始“全部展开 / 全部收起”按钮态。 */
+  function isShallowTree(val: unknown, depth = 0): boolean {
+    if (val === null || typeof val !== 'object') return true
+    if (depth >= 2) return false
+    const children = Array.isArray(val) ? val : Object.values(val as Record<string, unknown>)
+    return children.every((child) => isShallowTree(child, depth + 1))
+  }
+
+  const parsedResult = computed<{ value: unknown; malformed: boolean }>(() => {
     const v = props.data
-    if (v == null || v === '') return null
+    if (v == null || v === '') return { value: null, malformed: false }
     if (typeof v === 'string') {
       const trimmed = v.trim()
-      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-        try {
-          return JSON.parse(trimmed)
-        } catch {
-          return v
+      if (!trimmed) return { value: null, malformed: false }
+      const looksLikeJson =
+        trimmed.startsWith('{') ||
+        trimmed.startsWith('[') ||
+        trimmed.startsWith('&quot;') ||
+        trimmed.includes('&quot;')
+      if (looksLikeJson) {
+        const direct = safeParseJson(trimmed)
+        if (direct !== trimmed && typeof direct === 'object' && direct !== null) {
+          return { value: direct, malformed: false }
+        }
+        const decoded = decodeHtmlEntities(trimmed)
+        if (decoded !== trimmed) {
+          const parsedDecoded = safeParseJson(decoded)
+          if (
+            parsedDecoded !== decoded &&
+            typeof parsedDecoded === 'object' &&
+            parsedDecoded !== null
+          ) {
+            return { value: parsedDecoded, malformed: false }
+          }
+        }
+        if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+          return { value: v, malformed: true }
         }
       }
-      return v
+      return { value: v, malformed: false }
     }
-    return v
+    return { value: v, malformed: false }
   })
+
+  const parsed = computed(() => parsedResult.value.value)
+  const isMalformedJson = computed(() => parsedResult.value.malformed)
 
   const hasContent = computed(() => {
     const v = parsed.value
@@ -98,6 +168,33 @@
   })
 
   const isStructured = computed(() => parsed.value !== null && typeof parsed.value === 'object')
+
+  const treeKey = computed(() => `${String(props.initiallyOpen)}-${dataVersion.value}`)
+
+  watch(
+    () => props.data,
+    () => {
+      dataVersion.value += 1
+      expandCommand.value = { version: 0, expanded: props.initiallyOpen }
+      allExpanded.value = props.initiallyOpen && isShallowTree(parsed.value)
+    },
+    { immediate: true },
+  )
+
+  function toggleExpandAll() {
+    allExpanded.value = !allExpanded.value
+    expandCommand.value = {
+      version: expandCommand.value.version + 1,
+      expanded: allExpanded.value,
+    }
+  }
+
+  const rootBadge = computed(() => {
+    const v = parsed.value
+    if (!isStructured.value || v === null) return ''
+    if (Array.isArray(v)) return `[ ${t('jsonPreview.itemsCount', { n: v.length })} ]`
+    return `{ ${t('jsonPreview.keysCount', { n: Object.keys(v as Record<string, unknown>).length })} }`
+  })
 
   const serialized = computed(() => {
     const v = parsed.value
@@ -110,91 +207,246 @@
     }
   })
 
+  const byteSizeLabel = computed(() => {
+    if (!hasContent.value) return ''
+    const len = serialized.value.length
+    if (len < 128) return ''
+    if (len < 1024) return `${len} B`
+    return `${(len / 1024).toFixed(1)} KB`
+  })
+
+  const showHeader = computed(
+    () =>
+      !props.inline &&
+      hasContent.value &&
+      (isStructured.value || props.copyable || isMalformedJson.value),
+  )
+
   async function copy() {
-    if (await copyText(serialized.value)) {
-      copied.value = true
-      setTimeout(() => (copied.value = false), 1500)
+    const ok = await copyText(serialized.value)
+    if (!ok) {
+      ElMessage.warning(t('jsonPreview.copyFailed'))
+      return
     }
+    copied.value = true
+    if (copyTimer) clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
+      copied.value = false
+      copyTimer = undefined
+    }, 1500)
   }
+
+  onBeforeUnmount(() => {
+    if (copyTimer) clearTimeout(copyTimer)
+  })
 </script>
 
 <style scoped>
   .json-preview {
     position: relative;
-    font-family:
-      ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono',
-      'Courier New', monospace;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-mono);
     font-size: 12px;
     line-height: 1.6;
+    font-variant-numeric: tabular-nums;
     color: var(--color-text-primary);
-    background: var(--color-bg-subtle, #fafbfc);
+    background: var(--surface-recessed);
     border: 1px solid var(--color-border-light);
-    border-radius: 10px;
-    padding: 10px 72px 10px 12px;
-    overflow: auto;
+    border-radius: var(--radius-control);
+    overflow: hidden;
     max-height: 480px;
   }
 
-  html.dark .json-preview {
-    background: rgb(255 255 255 / 3%);
-    border-color: rgb(255 255 255 / 8%);
-  }
-
   .json-preview--inline {
-    padding: 4px 8px;
     max-height: none;
     background: transparent;
     border: none;
+    border-radius: 0;
+  }
+
+  .json-preview__summary {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    border-bottom: 1px dashed var(--color-border-light);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    color: var(--color-text-secondary);
+  }
+
+  .json-preview__header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px 5px 12px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--color-bg-card) 72%, var(--surface-recessed));
+    font-family: var(--font-sans);
+  }
+
+  .json-preview__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .json-preview__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 5px;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .json-preview__badge--warn {
+    border-color: color-mix(in srgb, var(--color-warning) 36%, transparent);
+    background: var(--color-warning-light);
+    color: var(--color-warning-text);
+    font-family: var(--font-sans);
+  }
+
+  .json-preview__size {
+    color: var(--color-text-tertiary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .json-preview__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .json-preview__mode {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border-light);
+    background: var(--surface-recessed);
+    margin-right: 2px;
+  }
+
+  .json-preview__mode-btn {
+    padding: 1px 7px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.5;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .json-preview__mode-btn:hover {
+    color: var(--color-text-primary);
+  }
+
+  .json-preview__mode-btn.is-active {
+    background: var(--color-bg-card);
+    color: var(--color-primary-text);
+    font-weight: 600;
+    box-shadow: var(--shadow-card);
+  }
+
+  .json-preview__mode-btn:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
+  }
+
+  .json-preview__btn {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    border-radius: 6px;
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--color-primary-text);
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      transform var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .json-preview__btn:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
+    background: var(--color-primary-soft);
+  }
+
+  .json-preview__btn:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
+  }
+
+  .json-preview__btn:active {
+    transform: scale(0.93);
+  }
+
+  .json-preview__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 10px 12px;
+    overflow: auto;
+    white-space: normal;
+  }
+
+  .json-preview--inline .json-preview__body {
+    padding: 4px 6px;
+  }
+
+  .json-preview__raw {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--color-text-primary);
+    white-space: pre-wrap;
+    word-break: break-word;
   }
 
   .json-preview__empty {
     color: var(--color-text-tertiary);
   }
 
-  .json-preview__summary {
-    margin-bottom: 8px;
-    padding-bottom: 8px;
-    border-bottom: 1px dashed var(--color-border-light);
-    font-family: var(--font-family-base, system-ui, sans-serif);
-    font-size: 12.5px;
-    color: var(--color-text-secondary);
-  }
-
-  .json-preview__actions {
+  .sr-only {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    z-index: 1;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
-  .json-preview__btn {
-    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
-    border: 1px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
-    border-radius: 7px;
-    width: 26px;
-    height: 26px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: var(--color-primary);
-    transition:
-      background-color 0.15s ease,
-      transform 0.12s ease;
-  }
+  @media (prefers-reduced-motion: reduce) {
+    .json-preview__mode-btn,
+    .json-preview__btn {
+      transition: none;
+    }
 
-  .json-preview__btn:hover {
-    background: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-card));
-  }
-
-  .json-preview__btn:active {
-    transform: scale(0.92);
-  }
-
-  html.dark .json-preview__btn {
-    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card));
+    .json-preview__btn:active {
+      transform: none;
+    }
   }
 </style>

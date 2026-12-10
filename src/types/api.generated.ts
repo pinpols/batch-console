@@ -5882,6 +5882,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/dashboard/realtime-trends': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get sub-day bucketed realtime trends (15m / 1h) */
+    get: operations['getDashboardRealtimeTrends']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/dashboard/period-comparison': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get period-over-period delta comparison */
+    get: operations['getDashboardPeriodComparison']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/file-channels': {
     parameters: {
       query?: never
@@ -13497,13 +13531,104 @@ export interface components {
       /** Format: int64 */
       activePartitions: number
     }
+    WorkerCapacityEntry: {
+      workerCode: string
+      workerGroup: string
+      status: string
+      /** Format: int32 */
+      currentLoad: number
+      /** Format: int32 */
+      maxConcurrent: number
+      utilizationPercent: number
+    }
+    WorkerCapacitySummary: {
+      /** Format: int64 */
+      totalCurrentLoad: number
+      /** Format: int64 */
+      totalMaxConcurrent: number
+      /** Format: int64 */
+      onlineCurrentLoad: number
+      /** Format: int64 */
+      onlineMaxConcurrent: number
+      utilizationPercent: number
+    }
     WorkerLoadResponse: {
       byStatus: components['schemas']['WorkerStatusCountEntry'][]
       byWorkerGroup: components['schemas']['WorkerGroupStatusCountEntry'][]
       activePartitionsByWorker: components['schemas']['WorkerActivePartitionsEntry'][]
+      workerCapacities?: components['schemas']['WorkerCapacityEntry'][]
+      capacitySummary?: components['schemas']['WorkerCapacitySummary']
     }
     CommonResponseWorkerLoad: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['WorkerLoadResponse']
+    }
+    RealtimeJobBucketEntry: {
+      /** Format: date-time */
+      bucketStart: string
+      /** Format: int64 */
+      succeeded: number
+      /** Format: int64 */
+      running: number
+      /** Format: int64 */
+      failed: number
+      /** Format: int64 */
+      other: number
+    }
+    RealtimeAlertBucketEntry: {
+      /** Format: date-time */
+      bucketStart: string
+      /** Format: int64 */
+      critical: number
+      /** Format: int64 */
+      warning: number
+      /** Format: int64 */
+      info: number
+    }
+    RealtimeSlaBucketEntry: {
+      /** Format: date-time */
+      bucketStart: string
+      /** Format: int64 */
+      onTime: number
+      /** Format: int64 */
+      breached: number
+    }
+    ConsoleRealtimeTrendResponse: {
+      /** Format: int32 */
+      windowHours: number
+      /** Format: int32 */
+      bucketMinutes: number
+      jobs: components['schemas']['RealtimeJobBucketEntry'][]
+      alerts: components['schemas']['RealtimeAlertBucketEntry'][]
+      sla: components['schemas']['RealtimeSlaBucketEntry'][]
+    }
+    CommonResponseRealtimeTrend: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleRealtimeTrendResponse']
+    }
+    PeriodMetricDeltaEntry: {
+      /** Format: int64 */
+      current: number
+      /** Format: int64 */
+      previous: number
+      /** Format: int64 */
+      delta: number
+      deltaPercent?: number | null
+    }
+    PeriodRateDeltaEntry: {
+      currentRate?: number | null
+      previousRate?: number | null
+      deltaPoints?: number | null
+    }
+    ConsolePeriodComparisonResponse: {
+      /** Format: int32 */
+      periodDays: number
+      jobTotal: components['schemas']['PeriodMetricDeltaEntry']
+      jobFailed: components['schemas']['PeriodMetricDeltaEntry']
+      alertTotal: components['schemas']['PeriodMetricDeltaEntry']
+      slaBreached: components['schemas']['PeriodMetricDeltaEntry']
+      slaAttainmentRate: components['schemas']['PeriodRateDeltaEntry']
+    }
+    CommonResponsePeriodComparison: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsolePeriodComparisonResponse']
     }
     AlertSeverityCountEntry: {
       severity: string
@@ -23467,6 +23592,53 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CommonResponseTenantUsage']
+        }
+      }
+    }
+  }
+  getDashboardRealtimeTrends: {
+    parameters: {
+      query: {
+        tenantId: string
+        windowHours?: number
+        bucketMinutes?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Sub-day bucketed job, alert, and SLA trends */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseRealtimeTrend']
+        }
+      }
+    }
+  }
+  getDashboardPeriodComparison: {
+    parameters: {
+      query: {
+        tenantId: string
+        days?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Period-over-period job, alert, and SLA deltas */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponsePeriodComparison']
         }
       }
     }

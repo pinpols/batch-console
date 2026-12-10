@@ -74,43 +74,38 @@
             />
             <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
           </template>
-          <el-table-column prop="id" label="ID" width="64" />
           <el-table-column
             prop="relatedType"
             :label="t('observability.retryColRelatedType')"
-            width="100"
-          />
-          <el-table-column
-            prop="relatedId"
-            :label="t('observability.retryColRelatedId')"
-            width="84"
-          />
+            min-width="148"
+          >
+            <template #default="{ row }">
+              <div class="cell-stack">
+                <span>{{ row.relatedType || '—' }}</span>
+                <span v-if="row.relatedId != null" class="cell-sub mono">#{{ row.relatedId }}</span>
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column
             prop="retryStatus"
             :label="t('observability.retryColStatus')"
-            width="96"
+            width="116"
           />
+          <el-table-column
+            :label="`${t('observability.retryColRetryCount')} / ${t('observability.retryColMaxRetry')}`"
+            width="104"
+            align="right"
+          >
+            <template #default="{ row }">
+              <span class="mono">{{ row.retryCount ?? 0 }} / {{ row.maxRetryCount ?? '—' }}</span>
+            </template>
+          </el-table-column>
           <DatetimeColumn
             prop="nextRetryAt"
             :label="t('observability.retryColNextRetry')"
-            width="148"
+            width="164"
           />
-          <el-table-column
-            prop="retryCount"
-            :label="t('observability.retryColRetryCount')"
-            width="74"
-          />
-          <el-table-column
-            prop="maxRetryCount"
-            :label="t('observability.retryColMaxRetry')"
-            width="74"
-          />
-          <DatetimeColumn
-            prop="createdAt"
-            :label="t('observability.retryColCreated')"
-            width="148"
-          />
-          <el-table-column :label="t('observability.retryColActions')" width="104" fixed="right">
+          <el-table-column :label="t('observability.retryColActions')" width="96" fixed="right">
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
                 <el-button

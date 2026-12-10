@@ -9,7 +9,7 @@
       />
     </Transition>
     <Transition name="jdd-slide">
-      <aside v-if="visible" class="jdd" role="dialog" :aria-label="headLabel">
+      <aside v-if="visible" class="jdd" role="dialog" aria-modal="true" :aria-label="headLabel">
         <!-- 头部:小 label + 状态 pill + ✕,下面 mono 大标题 -->
         <div class="jdd__head">
           <div class="jdd__head-row">
@@ -104,13 +104,13 @@
   .jdd-backdrop {
     position: fixed;
     inset: 0;
-    z-index: var(--z-popover);
+    z-index: var(--z-modal);
     background-color: rgb(15 23 42 / 24%);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
   }
 
-  :global(html.dark) .jdd-backdrop {
+  html.dark .jdd-backdrop {
     background-color: rgb(2 6 23 / 54%);
   }
 
@@ -118,6 +118,14 @@
     .jdd-backdrop {
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
+    }
+
+    .jdd-fade-enter-active,
+    .jdd-fade-leave-active,
+    .jdd-slide-enter-active,
+    .jdd-slide-leave-active,
+    .jdd__close {
+      transition: none;
     }
   }
 
@@ -137,7 +145,7 @@
     top: 0;
     right: 0;
     bottom: 0;
-    z-index: var(--z-popover);
+    z-index: var(--z-modal);
     width: var(--drawer-w-md);
     max-width: 100vw;
     background: var(--color-bg-card);
@@ -163,7 +171,7 @@
         0 2px 10px rgb(15 23 42 / 8%);
     }
 
-    :global(html.dark) .jdd {
+    html.dark .jdd {
       box-shadow:
         0 24px 64px rgb(0 0 0 / 56%),
         0 0 0 1px rgb(255 255 255 / 6%);
@@ -204,9 +212,8 @@
   .jdd__kind {
     font-size: var(--font-size-xs);
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     color: var(--color-text-tertiary);
-    text-transform: uppercase;
   }
 
   .jdd__pill {
@@ -221,13 +228,13 @@
   }
 
   .jdd__pill.is-on {
-    color: var(--color-success);
+    color: var(--color-success-text);
     background: color-mix(in srgb, var(--color-success) 12%, transparent);
   }
 
   .jdd__pill.is-off {
-    color: var(--color-text-tertiary);
-    background: var(--color-bg-elevated);
+    color: var(--color-text-secondary);
+    background: var(--color-bg-subtle);
   }
 
   .jdd__pill-dot {

@@ -268,10 +268,10 @@
     return captchaConfig.value.loginProtectionEnabled && captchaConfig.value.provider !== 'none'
   }
 
-  const rules = {
+  const rules = computed(() => ({
     username: [{ required: true, message: t('login.usernameRequired'), trigger: 'blur' }],
     password: [{ required: true, message: t('login.passwordRequired'), trigger: 'blur' }],
-  }
+  }))
 
   async function handleLogin() {
     const valid = await formRef.value?.validate().catch(() => false)
@@ -342,36 +342,36 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    padding: 44px 56px 24px;
+    padding: clamp(28px, 4.5dvh, 48px) clamp(36px, 5vw, 96px) 24px;
     min-width: 0;
   }
 
   .login-hero__body {
-    max-width: 540px;
-    margin-top: clamp(28px, 5vh, 60px);
+    max-width: 560px;
+    margin-top: clamp(20px, 4.5dvh, 60px);
   }
 
   .login-hero__title {
-    margin: 0 0 16px;
-    font-size: 28px;
+    margin: 0 0 14px;
+    font-size: clamp(22px, 2.2vw, 30px);
     font-weight: 700;
-    line-height: 1.4;
+    line-height: 1.38;
     color: var(--color-text-primary);
     letter-spacing: 0;
     white-space: pre-line;
   }
 
   .login-hero__desc {
-    margin: 0 0 36px;
-    font-size: 14px;
+    margin: 0 0 clamp(20px, 3.2dvh, 36px);
+    font-size: var(--font-size-md);
     line-height: 1.7;
     color: var(--color-text-secondary);
   }
 
   .login-hero__visual {
-    width: min(100%, 540px, 74vh);
+    width: min(100%, 560px, 68dvh);
     aspect-ratio: 2 / 1;
-    margin-top: clamp(16px, 2.5vh, 28px);
+    margin-top: clamp(12px, 2.2dvh, 28px);
     overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--color-border));
     border-radius: var(--radius-content);
@@ -397,14 +397,14 @@
   /* 右表单区:边到边面板,非浮卡 */
   .login-card {
     position: relative;
-    flex: 0 0 44%;
-    max-width: 560px;
+    flex: 0 0 clamp(400px, 42vw, 580px);
+    max-width: 600px;
     min-width: 380px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: stretch;
-    padding: 48px 56px;
+    padding: clamp(32px, 5dvh, 52px) clamp(32px, 4vw, 56px);
     background: var(--color-bg-card);
     border-left: 1px solid var(--color-border);
   }
@@ -447,13 +447,16 @@
     height: 24px;
     padding: 0 6px;
     border-radius: calc(var(--radius-button) - 3px);
-    color: var(--color-text-tertiary);
+    color: var(--color-text-secondary);
     font-size: 12px;
     font-weight: 600;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .login-locale-toggle__seg.is-active {
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     background: color-mix(in srgb, var(--color-primary) 16%, transparent);
   }
 
@@ -520,7 +523,7 @@
   }
 
   .login-service-state__icon {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
     font-size: var(--font-size-lg);
   }
 
@@ -560,7 +563,7 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-family: ui-monospace, monospace;
+    font-family: var(--font-mono);
     font-size: var(--font-size-xs);
     color: var(--color-text-primary);
   }
@@ -585,23 +588,23 @@
   .login-form :deep(.el-input__wrapper) {
     min-height: 46px;
     border-radius: var(--radius-content);
-    box-shadow: none;
+    box-shadow: 0 0 0 1px var(--color-border-light) inset;
     background: var(--input-bg);
-    border: 1px solid var(--color-border-light);
+    border: none;
     transition:
-      border-color 0.2s ease,
-      box-shadow 0.2s ease,
-      background 0.2s ease;
+      box-shadow var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .login-form :deep(.el-input__wrapper:hover) {
-    border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+    box-shadow: 0 0 0 1px var(--color-border-strong) inset;
   }
 
   .login-form :deep(.el-input__wrapper.is-focus) {
     background: var(--input-bg);
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 14%, transparent);
+    box-shadow:
+      inset 0 0 0 1.5px var(--color-primary),
+      0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
   }
 
   /* 浏览器自动填充不能盖掉登录页主题色。 */
@@ -629,8 +632,8 @@
     background: transparent;
     cursor: pointer;
     color: var(--color-text-tertiary);
-    font-size: 15px;
-    transition: color 0.15s ease;
+    font-size: var(--font-size-md);
+    transition: color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .input-clear-btn:hover,
@@ -650,25 +653,25 @@
 
   .login-captcha__hint {
     margin-bottom: var(--space-sm);
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
   }
 
   .login-submit {
     width: 100%;
-    min-height: 46px;
-    margin-top: 4px;
-    font-size: 15px;
+    min-height: 2.875rem;
+    margin-top: var(--space-xs);
+    font-size: var(--font-size-md);
     font-weight: 600;
     letter-spacing: 0;
     border: none;
     border-radius: var(--radius-content);
     color: var(--button-primary-text);
     background: var(--button-primary-bg);
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--button-primary-bg) 16%, transparent);
+    box-shadow: var(--shadow-sm);
     transition:
-      transform 0.2s ease,
-      box-shadow 0.2s ease;
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .login-oidc-error {
@@ -681,7 +684,7 @@
     gap: var(--space-sm);
     margin: var(--space-md) 0 var(--space-sm);
     color: var(--color-text-tertiary);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 
   .login-sso-divider::before,
@@ -694,24 +697,85 @@
 
   .login-sso {
     width: 100%;
-    min-height: 46px;
+    min-height: 2.875rem;
     border-radius: var(--radius-content);
   }
 
   .login-submit:hover {
-    transform: translateY(-1px);
     background: var(--button-primary-bg-hover);
-    box-shadow: 0 6px 20px color-mix(in srgb, var(--button-primary-bg) 26%, transparent);
+    box-shadow: var(--shadow-pop);
   }
 
   .login-submit.is-disabled,
   .login-submit.is-disabled:hover {
-    transform: none;
     box-shadow: none;
   }
 
-  .login-submit:active {
-    transform: translateY(0);
+  /* 2K / 超宽屏居中对齐营销区，保持标题与插画紧密衔接，不出现中段空洞 */
+  @media (min-width: 1800px) {
+    .login-hero {
+      align-items: center;
+    }
+
+    .login-brand,
+    .login-hero__body,
+    .login-hero__visual,
+    .login-hero__foot {
+      width: 100%;
+      max-width: 640px;
+    }
+
+    .login-hero__body {
+      margin-top: auto;
+    }
+
+    .login-hero__visual {
+      margin-bottom: auto;
+    }
+  }
+
+  /* 1280×720 / 1366×768 矮笔记本首屏完整容纳标语、插画与登录按钮 */
+  @media (max-height: 780px) and (min-width: 861px) {
+    .login-hero {
+      padding-block: 22px 16px;
+    }
+
+    .login-brand {
+      margin-bottom: 16px;
+    }
+
+    .login-hero__body {
+      margin-top: 12px;
+    }
+
+    .login-hero__desc {
+      margin-bottom: 16px;
+    }
+
+    .login-hero__visual {
+      width: min(100%, 440px, 56dvh);
+      margin-top: 10px;
+    }
+
+    .login-card {
+      padding-block: 24px;
+    }
+
+    .login-card__header {
+      margin-bottom: 16px;
+    }
+
+    .login-form :deep(.el-form-item) {
+      margin-bottom: 14px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .login-form :deep(.el-input__wrapper),
+    .input-clear-btn,
+    .login-submit {
+      transition: none;
+    }
   }
 
   /* 窄屏:营销面板收起,只留表单 */

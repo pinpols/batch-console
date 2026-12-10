@@ -34,4 +34,20 @@ describe('StatusSegment', () => {
 
     expect(wrapper.emitted('update:modelValue')).toEqual([['ACKED']])
   })
+
+  it('支持 roving tabindex 与方向键切换状态选项', async () => {
+    const wrapper = mount(StatusSegment, {
+      props: { modelValue: 'OPEN', items, ariaLabel: '状态' },
+    })
+    const options = wrapper.findAll('[role="radio"]')
+
+    expect(options.map((option) => option.attributes('tabindex'))).toEqual(['-1', '0', '-1'])
+
+    await options[1].trigger('keydown', { key: 'ArrowRight' })
+    await options[1].trigger('keydown', { key: 'ArrowLeft' })
+    await options[1].trigger('keydown', { key: 'Home' })
+    await options[1].trigger('keydown', { key: 'End' })
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([['ACKED'], [''], [''], ['ACKED']])
+  })
 })

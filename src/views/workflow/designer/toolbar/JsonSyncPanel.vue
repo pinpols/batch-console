@@ -316,7 +316,7 @@
           circle
           size="small"
           :icon="X"
-          :aria-label="t('workflowDesignerJson.panelTitle')"
+          :aria-label="t('common.close')"
           @click="toggle"
         />
       </div>
@@ -454,8 +454,8 @@
     margin: 0;
     padding: 12px;
     border: 1px solid var(--color-border-light);
-    border-radius: 8px;
-    background: var(--color-bg-subtle);
+    border-radius: var(--radius-control);
+    background: var(--surface-recessed);
     color: var(--color-text-primary);
     font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
     font-size: 12px;
@@ -467,12 +467,12 @@
   }
   .json-sync-panel__error {
     margin: 8px 0 0;
-    color: var(--color-danger);
+    color: var(--color-danger-text);
     font-size: 12px;
   }
   .json-sync-panel__conflict {
     margin-top: 8px;
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
   .json-sync-panel__hint {
     margin: 8px 0 0;
