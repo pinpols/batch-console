@@ -165,7 +165,9 @@ vi.mock('./composables/useOpsSummary', () => ({
 }))
 
 enableAutoUnmount(afterEach)
-afterEach(() => {
+afterEach(async () => {
+  // 首页的异步子组件可能仍在加载样式，等待模块加载结束后再销毁测试环境。
+  await vi.dynamicImportSettled()
   tenantState.tenantId = 'tenant-a'
   tabState.tab = 'daily'
   onboardingState.loaded = true
@@ -226,6 +228,9 @@ function mountHome() {
         PrintButton: true,
         BusinessDayTimetable: timetableStub,
         OpsDailyInsights: true,
+        OpsTrendPanel: true,
+        OpsDistPanel: true,
+        OpsExtraPanel: true,
         DocsDrawer: true,
         LiveStatusBadge: true,
         DataState: slotStub,
