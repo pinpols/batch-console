@@ -60,9 +60,10 @@ describe('AiMessageContent', () => {
     expect(wrapper.find('.ai-message-content--streaming-md').exists()).toBe(true)
     expect(wrapper.find('.ai-message-content__markdown h2').text()).toBe('根因定位')
     expect(wrapper.find('.ai-message-content__markdown strong').text()).toBe('阻塞节点')
-    // 未闭合 mermaid 代码围栏安全保留在 markdown 代码块中，未提前触发 Mermaid 组件报错
+    // 未闭合 mermaid 代码围栏安全保留在待生成卡片中，未提前触发 Mermaid 组件报错
     expect(wrapper.find('.stub-mermaid').exists()).toBe(false)
-    expect(wrapper.find('.ai-markdown__code').exists()).toBe(true)
+    expect(wrapper.find('.ai-mermaid-pending').exists()).toBe(true)
+    expect(wrapper.find('.ai-mermaid-pending__code').text()).toContain('graph TD')
 
     // 闭合后自动升级为 Mermaid 块渲染
     await wrapper.setProps({

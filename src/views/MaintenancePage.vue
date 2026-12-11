@@ -195,4 +195,20 @@
   .maintenance-page__retry {
     margin-top: 20px;
   }
+
+  @media (max-width: 480px) {
+    .maintenance-page {
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 16px
+        calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .maintenance-page__inner {
+      padding: 28px 20px;
+      border-radius: 20px;
+    }
+
+    .maintenance-page__retry {
+      width: 100%;
+    }
+  }
 </style>

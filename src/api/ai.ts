@@ -96,3 +96,89 @@ export function getAiTurnByClientId(clientTurnId: string): Promise<AiClientTurn>
     { _silent: true } as AxiosRequestConfig,
   )
 }
+
+export interface AiKnowledgeDocument {
+  source: string
+  title: string
+  content: string
+}
+
+const knowledgeDocCache = new Map<string, AiKnowledgeDocument>()
+
+/** 只读拉取单篇内置 AI 知识库 Markdown 文档（带内存缓存，用于参考来源弹窗渲染查阅）。 */
+export async function getAiKnowledgeDocument(source: string): Promise<AiKnowledgeDocument> {
+  const key = source.trim()
+  const cached = knowledgeDocCache.get(key)
+  if (cached) return cached
+  const doc = await get<AiKnowledgeDocument>(
+    `/api/console/ai/knowledge/${encodeURIComponent(key)}`,
+    {},
+    { _silent: true } as AxiosRequestConfig,
+  )
+  knowledgeDocCache.set(key, doc)
+  return doc
+}
+
+export interface AiConversationShare {
+  shareToken: string
+  conversationId: string
+  title: string
+  sharedBy: string
+  maxTurnNo: number
+  createdAt: string
+  expiresAt: string
+}
+
+export interface AiSharedTurn {
+  turnNo: number
+  prompt: string
+  response: string | null
+  status: string
+  promptDecision: string | null
+  modelName: string | null
+  createdAt: string | null
+  completedAt: string | null
+}
+
+export interface AiSharedConversation {
+  shareToken: string
+  tenantId: string
+  title: string
+  sharedBy: string
+  createdAt: string
+  expiresAt: string
+  turns: AiSharedTurn[]
+}
+
+export function createAiConversationShare(
+  conversationId: string,
+  expireDays = 7,
+): Promise<AiConversationShare> {
+  return post<AiConversationShare>(
+    `/api/console/ai/conversations/${encodeURIComponent(conversationId)}/shares`,
+    { expireDays },
+  )
+}
+
+export function listAiConversationShares(conversationId: string): Promise<AiConversationShare[]> {
+  return get<AiConversationShare[]>(
+    `/api/console/ai/conversations/${encodeURIComponent(conversationId)}/shares`,
+    {},
+    { _silent: true } as AxiosRequestConfig,
+  )
+}
+
+export function revokeAiConversationShare(
+  conversationId: string,
+  shareToken: string,
+): Promise<void> {
+  return del<void>(
+    `/api/console/ai/conversations/${encodeURIComponent(conversationId)}/shares/${encodeURIComponent(shareToken)}`,
+  )
+}
+
+export function getAiSharedConversation(shareToken: string): Promise<AiSharedConversation> {
+  return get<AiSharedConversation>(`/api/console/ai/shares/${encodeURIComponent(shareToken)}`, {}, {
+    _silent: true,
+  } as AxiosRequestConfig)
+}

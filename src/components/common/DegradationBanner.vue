@@ -10,21 +10,22 @@
         {{ src }}
       </span>
     </div>
-    <el-button
-      v-if="canOpenStatusPage"
-      link
-      size="small"
-      type="warning"
-      class="degradation-banner__status-link"
-      @click="openStatusPage"
-    >
-      {{ t('degradation.viewStatusPage') }}
-    </el-button>
     <AutoDismissBannerActions
       :countdown-text="t('degradation.autoClose', { seconds: secondsLeft })"
       :close-label="t('common.close')"
       @dismiss="dismissed = true"
-    />
+    >
+      <el-button
+        v-if="canOpenStatusPage"
+        size="small"
+        type="warning"
+        plain
+        class="degradation-banner__status-link"
+        @click="openStatusPage"
+      >
+        {{ t('degradation.viewStatusPage') }}
+      </el-button>
+    </AutoDismissBannerActions>
   </div>
 </template>
 
@@ -39,7 +40,7 @@
    * 桌面顶部(LayoutHeader 上方)+ 移动 MobileAppBar 下方共用本组件,与 MaintenanceBanner 同位置。
    */
   import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-  import { useRouter } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { TriangleAlert as WarningFilled } from '@lucide/vue'
   import { useAppStore } from '@/stores/app'
@@ -47,13 +48,17 @@
   import AutoDismissBannerActions from './AutoDismissBannerActions.vue'
 
   const app = useAppStore()
+  const route = useRoute()
   const router = useRouter()
   const { canOpenPath } = useRouteAccess()
   const { t, te } = useI18n({ useScope: 'global' })
   const dismissed = ref(false)
   const secondsLeft = ref(15)
-  const visible = computed(() => app.isDegraded && !dismissed.value)
-  const canOpenStatusPage = computed(() => canOpenPath('/system/status'))
+  const isOnStatusPage = computed(
+    () => route.path === '/system/status' || route.path === '/m/system/status',
+  )
+  const visible = computed(() => app.isDegraded && !dismissed.value && !isOnStatusPage.value)
+  const canOpenStatusPage = computed(() => !isOnStatusPage.value && canOpenPath('/system/status'))
   const localizedSources = computed(() =>
     app.activeDegradationSources.map((source) => {
       const sourceParts = source.split(/[-_.]/)
@@ -67,7 +72,7 @@
   )
 
   function openStatusPage() {
-    void router.push('/system/status')
+    void router.push(route.path.startsWith('/m/') ? '/m/system/status' : '/system/status')
   }
 
   // 每 15s 清理过期源(TTL 60s,15s 间隔保证最长 75s 后隐藏 banner)

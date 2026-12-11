@@ -5,11 +5,11 @@
       class="ai-attachment__input"
       type="file"
       accept=".txt,.md,.log"
-      multiple
       :aria-label="t('aiChat.attachText')"
-      @change="selectFiles"
+      @change="selectFile"
     />
     <el-tooltip
+      v-if="!modelValue"
       :content="t('aiChat.attachText')"
       :trigger-keys="[]"
       :disabled="!compact"
@@ -17,40 +17,34 @@
     >
       <el-button
         class="ai-attachment__trigger"
+        :class="{ 'is-labeled': showLabel }"
         :icon="Paperclip"
         text
         :size="compact ? 'small' : 'default'"
-        :disabled="disabled || modelValue.length >= MAX_AI_TEXT_ATTACHMENTS"
+        :disabled="disabled"
         :aria-label="t('aiChat.attachText')"
         @click="input?.click()"
       >
-        <template v-if="!compact">{{ t('aiChat.attachText') }}</template>
+        <template v-if="showLabel">{{ t('aiChat.attachShort') }}</template>
+        <template v-else-if="!compact">{{ t('aiChat.attachText') }}</template>
       </el-button>
     </el-tooltip>
-
-    <div v-if="modelValue.length" class="ai-attachment__list">
-      <div
-        v-for="(item, idx) in modelValue"
-        :key="`${item.name}-${idx}`"
-        class="ai-attachment__selected"
-      >
-        <FileText :size="13" class="ai-attachment__file-icon" aria-hidden="true" />
-        <span :title="item.name">{{ item.name }}</span>
-        <el-button
-          :icon="X"
-          text
-          size="small"
-          :disabled="disabled"
-          :aria-label="t('aiChat.removeAttachment')"
-          @click="removeAt(idx)"
-        />
-      </div>
+    <div v-else class="ai-attachment__selected">
+      <FileText :size="13" class="ai-attachment__file-icon" aria-hidden="true" />
+      <span :title="modelValue.name">{{ modelValue.name }}</span>
+      <el-button
+        :icon="X"
+        text
+        size="small"
+        :disabled="disabled"
+        :aria-label="t('aiChat.removeAttachment')"
+        @click="emit('update:modelValue', null)"
+      />
     </div>
-
     <span v-if="error" class="ai-attachment__error" role="alert">{{
       t(`aiChat.attachmentError.${error}`)
     }}</span>
-    <small v-if="modelValue.length && !compact" class="ai-attachment__note">{{
+    <small v-if="modelValue && !compact" class="ai-attachment__note">{{
       t('aiChat.attachmentRetention')
     }}</small>
   </div>
@@ -64,18 +58,18 @@
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
   import {
     AiTextAttachmentError,
-    MAX_AI_TEXT_ATTACHMENTS,
     readAiTextAttachment,
     type AiTextAttachment,
   } from '@/utils/aiTextAttachment'
 
   const props = defineProps<{
-    modelValue: AiTextAttachment[]
+    modelValue: AiTextAttachment | null
     disabled?: boolean
     contextRevision?: number
     compact?: boolean
+    showLabel?: boolean
   }>()
-  const emit = defineEmits<{ 'update:modelValue': [value: AiTextAttachment[]] }>()
+  const emit = defineEmits<{ 'update:modelValue': [value: AiTextAttachment | null] }>()
   const { t } = useI18n({ useScope: 'global' })
   const input = ref<HTMLInputElement | null>(null)
   const error = ref<AiTextAttachmentError['reason'] | null>(null)
@@ -99,21 +93,11 @@
     readSequence.value += 1
   })
 
-  function removeAt(index: number) {
-    error.value = null
-    emit(
-      'update:modelValue',
-      props.modelValue.filter((_, idx) => idx !== index),
-    )
-  }
-
-  async function addFiles(files: File[]) {
-    if (props.disabled || !files.length) return
-    const remainingSlots = MAX_AI_TEXT_ATTACHMENTS - props.modelValue.length
-    if (remainingSlots <= 0) {
-      error.value = 'count'
-      return
-    }
+  async function selectFile(event: Event) {
+    const target = event.target as HTMLInputElement
+    const file = target.files?.[0]
+    target.value = ''
+    if (!file) return
     const sequence = ++readSequence.value
     const tenantRevision = tenant.revision
     const contextRevision = props.contextRevision
@@ -121,42 +105,19 @@
       sequence === readSequence.value &&
       tenant.revision === tenantRevision &&
       props.contextRevision === contextRevision
-
-    const toProcess = files.slice(0, remainingSlots)
-    let nextError: AiTextAttachmentError['reason'] | null =
-      files.length > remainingSlots ? 'count' : null
-    const added: AiTextAttachment[] = []
     reading.value = true
     try {
-      for (const file of toProcess) {
-        try {
-          const result = await readAiTextAttachment(file)
-          if (!isCurrent()) return
-          added.push(result)
-        } catch (cause) {
-          if (!isCurrent()) return
-          nextError = cause instanceof AiTextAttachmentError ? cause.reason : 'encoding'
-          break
-        }
-      }
+      const result = await readAiTextAttachment(file)
       if (!isCurrent()) return
-      if (added.length) {
-        emit('update:modelValue', [...props.modelValue, ...added])
-      }
-      error.value = nextError
+      emit('update:modelValue', result)
+      error.value = null
+    } catch (cause) {
+      if (!isCurrent()) return
+      error.value = cause instanceof AiTextAttachmentError ? cause.reason : 'encoding'
     } finally {
       if (isCurrent()) reading.value = false
     }
   }
-
-  async function selectFiles(event: Event) {
-    const target = event.target as HTMLInputElement
-    const files = Array.from(target.files ?? [])
-    target.value = ''
-    await addFiles(files)
-  }
-
-  defineExpose({ addFiles })
 </script>
 
 <style scoped>
@@ -169,12 +130,20 @@
   .ai-attachment__input {
     display: none;
   }
-  .ai-attachment__list {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px;
-    max-width: 100%;
+  .ai-attachment__trigger.is-labeled {
+    padding: 0 11px;
+    height: 28px;
+    border: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    background: color-mix(in srgb, var(--surface-recessed) 66%, var(--color-bg-card));
+  }
+  .ai-attachment__trigger.is-labeled:hover {
+    color: var(--color-text-primary);
+    border-color: var(--color-border);
+    background: var(--surface-recessed);
   }
   .ai-attachment__selected {
     display: inline-flex;
@@ -196,7 +165,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 140px;
+    max-width: 160px;
   }
   .ai-attachment__error {
     color: var(--color-danger);

@@ -49,4 +49,57 @@ describe('AiWelcomeStarters', () => {
     expect(mobile.emitted('select')?.[0]).toEqual(['aiChat.starterWfWhyPromptWithId'])
     mobile.unmount()
   })
+
+  it('桌面完整页传入实时信号时渲染优先级堆叠卡组，支持切卡并在点击前台卡后填入提问', async () => {
+    const wrapper = mount(AiWelcomeStarters, {
+      props: {
+        liveSignals: {
+          tenantId: 'ta',
+          opsSummary: {
+            tenantId: 'ta',
+            pendingApprovals: 1,
+            openAlerts: 3,
+            criticalAlerts: 1,
+            runningJobs: 2,
+            failedJobs: 2,
+            slaBreaches: 0,
+            onlineWorkers: 4,
+            drainingWorkers: 0,
+            offlineWorkers: 1,
+            outboxRetryBacklog: 0,
+            outboxDeliveryFailures: 0,
+          },
+        },
+      },
+    })
+
+    expect(wrapper.classes()).toContain('ai-welcome--deck')
+    expect(wrapper.find('.ai-welcome__pulse').classes()).toContain('is-danger')
+    expect(wrapper.find('.ai-deck-card.is-front').text()).toContain('aiChat.liveFailedJobsTitle')
+    expect(wrapper.findAll('.ai-quick-pill')).toHaveLength(3)
+
+    await wrapper.find('.ai-deck__nav-btn[aria-label="aiChat.liveDeckNext"]').trigger('click')
+    expect(wrapper.find('.ai-deck-card.is-front').text()).toContain('aiChat.liveAlertsTitle')
+
+    await wrapper.find('.ai-deck-card.is-front').trigger('click')
+    expect(wrapper.emitted('select')?.[0]).toEqual(['aiChat.liveAlertsPrompt'])
+    wrapper.unmount()
+  })
+
+  it('pageOnly 模式隐藏大标题区且仅展示当前页专属问题，普通紧凑模式按标题去重避免重复卡片', () => {
+    const alertsOnly = mount(AiWelcomeStarters, {
+      props: { compact: true, pageOnly: true, scene: 'alerts' },
+    })
+    expect(alertsOnly.find('.ai-welcome__hero').exists()).toBe(false)
+    expect(alertsOnly.findAll('.ai-starter-card')).toHaveLength(2)
+    expect(alertsOnly.text()).toContain('aiChat.starterAlertTriageTitle')
+    alertsOnly.unmount()
+
+    const opsCompact = mount(AiWelcomeStarters, {
+      props: { compact: true, scene: 'ops-summary' },
+    })
+    const titles = opsCompact.findAll('.ai-starter-card__title').map((node) => node.text())
+    expect(new Set(titles).size).toBe(titles.length)
+    opsCompact.unmount()
+  })
 })

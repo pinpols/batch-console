@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { renderAiMarkdown, splitAiMarkdownSegments } from './aiMarkdown'
+import {
+  decodeSafeDisplayEntities,
+  normalizeMermaidSource,
+  quoteMermaidNodeLabels,
+  renderAiMarkdown,
+  splitAiMarkdownSegments,
+} from './aiMarkdown'
 
 describe('renderAiMarkdown', () => {
   it('renders ordinary Markdown and a copyable escaped code block', () => {
@@ -7,7 +13,8 @@ describe('renderAiMarkdown', () => {
     expect(html).toContain('<strong>诊断</strong>')
     expect(html).toContain('data-ai-copy-code')
     expect(html).toContain('aria-label="复制代码"')
-    expect(html).toContain('echo &quot;&lt;job&gt;&quot;')
+    expect(html).toContain('<span class="ai-tok ai-tok--kw">echo</span>')
+    expect(html).toContain('<span class="ai-tok ai-tok--str">&quot;&lt;job&gt;&quot;</span>')
     expect(html).not.toContain('<job>')
   })
 
@@ -65,5 +72,60 @@ describe('splitAiMarkdownSegments', () => {
       { type: 'diff', code: '- maxRunning: 2\n+ maxRunning: 4' },
       { type: 'markdown', content: '\n\n```sql\nSELECT 1;\n```' },
     ])
+  })
+
+  it('解码服务端 safeDisplay 实体转义，保证 Mermaid 箭头、行内代码与代码块不被双重转义', () => {
+    const escapedMd =
+      '行内 `a -&gt; b` 与\n\n```mermaid\nflowchart TD\n  A[队列/等待] --&gt; B{是否开窗?}\n```\n\n```sh\necho &quot;a &gt; b&quot;\n```'
+    const segments = splitAiMarkdownSegments(escapedMd)
+    expect(segments[1]).toEqual({
+      type: 'mermaid',
+      code: 'flowchart TD\n  A[队列/等待] --> B{是否开窗?}',
+    })
+    const html = renderAiMarkdown(escapedMd, '复制代码')
+    expect(html).toContain('<code>a -&gt; b</code>')
+    expect(html).not.toContain('&amp;gt;')
+    expect(html).toContain('<span class="ai-tok ai-tok--kw">echo</span>')
+    expect(html).toContain('<span class="ai-tok ai-tok--str">&quot;a &gt; b&quot;</span>')
+    expect(decodeSafeDisplayEntities('A --&gt; B &amp; &quot;C&quot;')).toBe('A --> B & "C"')
+    expect(normalizeMermaidSource('  A --&gt; B  ')).toBe('A --> B')
+    expect(
+      quoteMermaidNodeLabels('flowchart TD\n  C[查工作日历/业务日窗口: 是否开窗] --> D{上游依赖?}'),
+    ).toBe('flowchart TD\n  C["查工作日历/业务日窗口: 是否开窗"] --> D{"上游依赖?"}')
+  })
+
+  it('流式输出未闭合 mermaid 围栏时拆分前置正文并转为 mermaid-pending 占位段', () => {
+    const partial =
+      '## 判定流程\n\n|维度|说明|\n|--|--|\n|窗口|未开|\n\n```mermaid\nflowchart TD\n  A --> B'
+    const segments = splitAiMarkdownSegments(partial, { streaming: true })
+    expect(segments).toEqual([
+      { type: 'markdown', content: '## 判定流程\n\n|维度|说明|\n|--|--|\n|窗口|未开|\n' },
+      { type: 'mermaid-pending', code: 'flowchart TD\n  A --> B' },
+    ])
+  })
+
+  it('回答结束时若 mermaid 围栏被截断未闭合，自动补全末尾残缺括号并继续作为 mermaid 渲染', () => {
+    const truncated =
+      '判定树\n\n```mermaid\nflowchart TD\nD1{"窗口有记录?"}\nD1 -- "是" --> D2{"file_record 已解析成功?"'
+    const segments = splitAiMarkdownSegments(truncated, { streaming: false })
+    expect(segments).toEqual([
+      { type: 'markdown', content: '判定树\n' },
+      {
+        type: 'mermaid',
+        code: 'flowchart TD\nD1{"窗口有记录?"}\nD1 -- "是" --> D2{"file_record 已解析成功?"}',
+      },
+    ])
+  })
+
+  it('为 SQL 与 JSON 代码块输出安全语法高亮 token', () => {
+    const html = renderAiMarkdown(
+      '```sql\nSELECT id FROM job_instance WHERE status = \'FAILED\' LIMIT 10;\n```\n\n```json\n{"ok": true, "count": 3}\n```',
+      '复制代码',
+    )
+    expect(html).toContain('<span class="ai-tok ai-tok--kw">SELECT</span>')
+    expect(html).toContain('<span class="ai-tok ai-tok--str">&#39;FAILED&#39;</span>')
+    expect(html).toContain('<span class="ai-tok ai-tok--num">10</span>')
+    expect(html).toContain('<span class="ai-tok ai-tok--key">&quot;ok&quot;</span>')
+    expect(html).toContain('<span class="ai-tok ai-tok--kw">true</span>')
   })
 })

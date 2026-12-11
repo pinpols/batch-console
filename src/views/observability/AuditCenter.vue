@@ -5,6 +5,7 @@
         <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
           <div class="hub-tabs-shell__actions">
             <ExportCenterLink
+              v-if="activeTab !== 'ai'"
               :report="activeTab === 'operation' ? 'operation-audits' : 'audits'"
               size="default"
               :plain="false"
@@ -33,6 +34,9 @@
             <el-tab-pane :label="t('page.observabilityAudits.title')" name="file" lazy>
               <AuditList embedded />
             </el-tab-pane>
+            <el-tab-pane :label="t('aiChat.tabAudits')" name="ai" lazy>
+              <AiAuditList embedded />
+            </el-tab-pane>
           </el-tabs>
         </div>
       </div>
@@ -48,11 +52,12 @@
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import OperationAuditList from './OperationAuditList.vue'
   import AuditList from './AuditList.vue'
+  import AiAuditList from './AiAuditList.vue'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useRouteTab } from '@/composables/useRouteTab'
 
-  type AuditTab = 'operation' | 'file'
-  const TABS: readonly AuditTab[] = ['operation', 'file']
+  type AuditTab = 'operation' | 'file' | 'ai'
+  const TABS: readonly AuditTab[] = ['operation', 'file', 'ai']
 
   const { t } = useI18n({ useScope: 'global' })
   const router = useRouter()

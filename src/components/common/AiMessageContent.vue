@@ -1,13 +1,10 @@
 <template>
   <div
     class="ai-message-content"
-    :data-ai-quotable="role === 'assistant' && !streaming ? 'true' : undefined"
     :class="{
       'ai-message-content--plain': role === 'user',
       'ai-message-content--streaming': Boolean(streaming && content),
-      'ai-message-content--streaming-md': Boolean(
-        streaming && role === 'assistant' && content && hasRenderedSegments,
-      ),
+      'ai-message-content--streaming-md': Boolean(streaming && content),
     }"
     @click="onContentClick"
   >
@@ -33,7 +30,7 @@
       <span class="ai-thinking__label">{{ t('aiChat.thinking') }}</span>
     </div>
     <div
-      v-else-if="role === 'assistant' && content && hasRenderedSegments"
+      v-else-if="role === 'assistant' && hasRenderedSegments"
       class="ai-message-content__markdown"
     >
       <template v-for="(segment, index) in renderedSegments" :key="`${segment.type}-${index}`">
@@ -41,28 +38,44 @@
           v-if="segment.type === 'mermaid'"
           :code="segment.code"
           :mobile="mobile"
-          :default-expanded="!mobile"
+          :default-expanded="true"
         />
+        <div
+          v-else-if="segment.type === 'mermaid-pending'"
+          class="ai-mermaid-pending"
+          role="status"
+        >
+          <div class="ai-mermaid-pending__head">
+            <GitBranch :size="14" aria-hidden="true" />
+            <span>{{ t('aiDiag.diagramStreaming') }}</span>
+            <span class="ai-mermaid-pending__dot" aria-hidden="true" />
+          </div>
+          <pre
+            v-if="segment.code"
+            class="ai-mermaid-pending__code"
+          ><code>{{ segment.code }}</code></pre>
+        </div>
         <AiDiffBlock v-else-if="segment.type === 'diff'" :code="segment.code" :mobile="mobile" />
-        <div v-else class="ai-message-content__md-chunk" v-safe-html="segment.html" />
+        <div v-else class="ai-message-content__segment" v-safe-html="segment.html" />
       </template>
     </div>
-    <span v-else-if="content" class="ai-message-content__text">{{ content }}</span>
+    <span v-else class="ai-message-content__text">{{ content }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+  import { computed, onBeforeUnmount, ref } from 'vue'
   import { copyText } from '@/utils/clipboard'
   import { ElMessage } from 'element-plus'
   import { useI18n } from 'vue-i18n'
-  import { Check, Copy } from '@lucide/vue'
+  import { Check, Copy, GitBranch } from '@lucide/vue'
   import AiMermaidBlock from '@/components/common/AiMermaidBlock.vue'
   import AiDiffBlock from '@/components/common/AiDiffBlock.vue'
   import {
     adaptAiInternalRouteForDevice,
     isAllowedInternalAiRoute,
-    type AiMarkdownSegment,
+    renderAiMarkdown,
+    splitAiMarkdownSegments,
   } from '@/utils/aiMarkdown'
 
   const props = withDefaults(
@@ -70,28 +83,23 @@
       content: string
       role: 'user' | 'assistant'
       streaming?: boolean
-      hasLiveSteps?: boolean
       showCopyButton?: boolean
       mobile?: boolean
+      hasLiveSteps?: boolean
     }>(),
-    { streaming: false, hasLiveSteps: false, showCopyButton: true, mobile: false },
+    { streaming: false, showCopyButton: true, mobile: false, hasLiveSteps: false },
   )
   const emit = defineEmits<{ navigate: [to: string] }>()
   const { t } = useI18n({ useScope: 'global' })
-  const markdownModule = shallowRef<{
-    renderAiMarkdown: (content: string, copyLabel: string, options?: { mobile?: boolean }) => string
-    splitAiMarkdownSegments: (content: string) => AiMarkdownSegment[]
-  } | null>(null)
 
   const renderedSegments = computed(() => {
-    const mod = markdownModule.value
-    if (!mod || !props.content) return []
+    if (props.role !== 'assistant' || !props.content) return []
     const copyLabel = t('aiChat.copyCode')
-    return mod.splitAiMarkdownSegments(props.content).map((segment) =>
+    return splitAiMarkdownSegments(props.content, { streaming: props.streaming }).map((segment) =>
       segment.type === 'markdown'
         ? {
             type: 'markdown' as const,
-            html: mod.renderAiMarkdown(segment.content, copyLabel, { mobile: props.mobile }),
+            html: renderAiMarkdown(segment.content, copyLabel, { mobile: props.mobile }),
           }
         : segment,
     )
@@ -100,19 +108,6 @@
   const hasRenderedSegments = computed(() => renderedSegments.value.length > 0)
   const copied = ref(false)
   let copyTimer: ReturnType<typeof setTimeout> | null = null
-
-  onMounted(async () => {
-    if (props.role !== 'assistant') return
-    try {
-      const module = await import('@/utils/aiMarkdown')
-      markdownModule.value = {
-        renderAiMarkdown: module.renderAiMarkdown,
-        splitAiMarkdownSegments: module.splitAiMarkdownSegments,
-      }
-    } catch {
-      // 可选 Markdown 渲染块加载失败时保持纯文本回答可见
-    }
-  })
 
   onBeforeUnmount(() => {
     if (copyTimer) clearTimeout(copyTimer)
@@ -172,9 +167,9 @@
   .ai-message-content {
     min-width: 0;
     overflow-wrap: anywhere;
-    font-size: var(--font-size-md);
-    line-height: 1.7;
-    color: var(--color-text-primary);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
   }
 
   .ai-message-content__copy {
@@ -182,30 +177,22 @@
     margin-left: var(--space-xs);
   }
 
-  .ai-message-content--plain,
+  .ai-message-content--plain {
+    font-size: 13px;
+    line-height: 1.55;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    white-space: pre-wrap;
+  }
+
   .ai-message-content__text {
     white-space: pre-wrap;
   }
 
   .ai-message-content--streaming .ai-message-content__text::after,
-  .ai-message-content--streaming-md
-    .ai-message-content__md-chunk:last-child
-    :deep(> p:last-child::after),
-  .ai-message-content--streaming-md
-    .ai-message-content__md-chunk:last-child
-    :deep(> ul:last-child > li:last-child::after),
-  .ai-message-content--streaming-md
-    .ai-message-content__md-chunk:last-child
-    :deep(> ol:last-child > li:last-child::after),
-  .ai-message-content--streaming-md
-    .ai-message-content__md-chunk:last-child
-    :deep(> h1:last-child::after),
-  .ai-message-content--streaming-md
-    .ai-message-content__md-chunk:last-child
-    :deep(> h2:last-child::after),
-  .ai-message-content--streaming-md
-    .ai-message-content__md-chunk:last-child
-    :deep(> h3:last-child::after) {
+  .ai-message-content--streaming
+    .ai-message-content__segment:last-child
+    :deep(> :last-child:not(table):not(div):not(pre):not(hr))::after {
     content: '';
     display: inline-block;
     width: 2px;
@@ -215,6 +202,47 @@
     border-radius: 1px;
     background: var(--color-primary);
     animation: ai-cursor-blink 0.9s steps(2, start) infinite;
+  }
+
+  .ai-mermaid-pending {
+    margin: 8px 0;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+    overflow: hidden;
+  }
+
+  .ai-mermaid-pending__head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    background: var(--surface-recessed);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 550;
+  }
+
+  .ai-mermaid-pending__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    animation: ai-dot-pulse 1.2s ease-in-out infinite;
+  }
+
+  .ai-mermaid-pending__code {
+    margin: 0;
+    padding: 10px 12px;
+    max-height: 200px;
+    overflow: auto;
+    border-top: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--surface-recessed) 55%, var(--color-bg-card));
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
+    white-space: pre-wrap;
   }
 
   .ai-thinking {
@@ -262,25 +290,35 @@
   }
 
   .ai-message-content__markdown :deep(p) {
-    margin: 0 0 0.72em;
+    margin: 0 0 0.55em;
+  }
+
+  .ai-message-content__markdown :deep(strong) {
+    color: var(--color-text-primary);
+    font-weight: 600;
   }
 
   .ai-message-content__markdown :deep(h1),
   .ai-message-content__markdown :deep(h2),
   .ai-message-content__markdown :deep(h3),
   .ai-message-content__markdown :deep(h4) {
-    margin: 1.1em 0 0.45em;
+    margin: 0.9em 0 0.35em;
     font-weight: 600;
     line-height: 1.38;
     color: var(--color-text-primary);
   }
 
+  .ai-message-content__markdown :deep(h2:not(:first-child)) {
+    padding-top: 8px;
+    border-top: 1px dashed color-mix(in srgb, var(--color-border-light) 78%, transparent);
+  }
+
   .ai-message-content__markdown :deep(h1) {
-    font-size: 1.2em;
+    font-size: 1.15em;
   }
 
   .ai-message-content__markdown :deep(h2) {
-    font-size: 1.1em;
+    font-size: 1.08em;
   }
 
   .ai-message-content__markdown :deep(h3),
@@ -290,16 +328,16 @@
 
   .ai-message-content__markdown :deep(ul),
   .ai-message-content__markdown :deep(ol) {
-    margin: 0 0 0.78em;
-    padding-left: 1.45em;
+    margin: 0 0 0.55em;
+    padding-left: 1.38em;
   }
 
   .ai-message-content__markdown :deep(li) {
-    margin-bottom: 0.3em;
+    margin-bottom: 0.2em;
   }
 
   .ai-message-content__markdown :deep(li > p) {
-    margin-bottom: 0.25em;
+    margin-bottom: 0.2em;
   }
 
   .ai-message-content__markdown :deep(blockquote) {
@@ -329,41 +367,69 @@
   }
 
   .ai-message-content__markdown :deep(:not(pre) > code) {
-    padding: 0.12em 0.42em;
+    padding: 0.08em 0.38em;
     border-radius: 5px;
     border: 1px solid var(--color-border-light);
     background: var(--surface-recessed);
     color: var(--color-text-primary);
-    font-size: 0.88em;
+    font-size: 0.86em;
   }
 
   .ai-message-content__markdown :deep(table) {
-    display: block;
+    width: 100%;
     max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    border-collapse: collapse;
-    margin: 0.75em 0;
-    font-size: var(--font-size-sm);
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 0.55em 0;
+    border: 1px solid var(--color-border-light);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
+    background: var(--color-bg-card);
   }
 
   .ai-message-content__markdown :deep(th),
   .ai-message-content__markdown :deep(td) {
     padding: 6px 10px;
-    border: 1px solid var(--color-border-light);
+    border-bottom: 1px solid var(--color-border-light);
     text-align: left;
-    white-space: nowrap;
-  }
-
-  .ai-message-content__markdown :deep(tbody tr:nth-child(even)) {
-    background: color-mix(in srgb, var(--surface-recessed) 55%, transparent);
+    vertical-align: top;
+    line-height: 1.48;
   }
 
   .ai-message-content__markdown :deep(th) {
     background: var(--surface-recessed);
+    font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+
+  .ai-message-content__markdown :deep(td) {
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .ai-message-content__markdown :deep(td:first-child) {
+    min-width: 112px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+  }
+
+  .ai-message-content__markdown :deep(td code) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .ai-message-content__markdown :deep(tbody tr:last-child td) {
+    border-bottom: 0;
+  }
+
+  .ai-message-content__markdown :deep(tbody tr:nth-child(even)) {
+    background: color-mix(in srgb, var(--surface-recessed) 42%, transparent);
   }
 
   .ai-message-content__markdown :deep(.ai-markdown__code) {
@@ -414,12 +480,95 @@
 
   .ai-message-content__markdown :deep(pre) {
     margin: 0;
-    padding: 12px 14px;
+    padding: 10px 14px;
     max-height: 420px;
     overflow: auto;
+    -webkit-overflow-scrolling: touch;
     white-space: pre;
-    font-size: var(--font-size-sm);
+    font-size: 12.5px;
     line-height: 1.55;
+    tab-size: 2;
+  }
+
+  .ai-message-content__markdown :deep(.ai-markdown__code-lang) {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--color-text-tertiary);
+  }
+
+  /* 轻量语法高亮色板（浅色 / 深色自动适配，兼顾桌面与手机阅读对比度） */
+  .ai-message-content__markdown :deep(.ai-tok--kw) {
+    color: #1d4ed8; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+    font-weight: 600;
+  }
+
+  .ai-message-content__markdown :deep(.ai-tok--str) {
+    color: #15803d; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+  }
+
+  .ai-message-content__markdown :deep(.ai-tok--num) {
+    color: #b45309; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+  }
+
+  .ai-message-content__markdown :deep(.ai-tok--cmt) {
+    color: var(--color-text-tertiary);
+    font-style: italic;
+  }
+
+  .ai-message-content__markdown :deep(.ai-tok--key) {
+    color: #0369a1; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+  }
+
+  .ai-message-content__markdown :deep(.ai-tok--flag) {
+    color: #7c3aed; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+  }
+
+  .ai-message-content__markdown :deep(.ai-tok--type) {
+    color: #0f766e; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+  }
+
+  .ai-message-content__markdown :deep(.ai-tok--err) {
+    color: var(--color-danger-text);
+    font-weight: 600;
+  }
+
+  :global(html.dark) .ai-message-content__markdown :deep(.ai-tok--kw) {
+    color: #60a5fa; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+  }
+
+  :global(html.dark) .ai-message-content__markdown :deep(.ai-tok--str) {
+    color: #4ade80; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+  }
+
+  :global(html.dark) .ai-message-content__markdown :deep(.ai-tok--num) {
+    color: #fbbf24; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+  }
+
+  :global(html.dark) .ai-message-content__markdown :deep(.ai-tok--key) {
+    color: #38bdf8; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+  }
+
+  :global(html.dark) .ai-message-content__markdown :deep(.ai-tok--flag) {
+    color: #c084fc; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+  }
+
+  :global(html.dark) .ai-message-content__markdown :deep(.ai-tok--type) {
+    color: #2dd4bf; /* hex-exempt: 代码语法高亮语义色板，浅深色成对维护，无通用 token */
+  }
+
+  @media (max-width: 768px) {
+    .ai-message-content__markdown :deep(pre) {
+      padding: 9px 11px;
+      max-height: 300px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .ai-message-content__markdown :deep(.ai-markdown__code-head) {
+      padding: 5px 10px;
+    }
   }
 
   .ai-message-content__markdown :deep(code) {
@@ -479,7 +628,10 @@
 
   @media (prefers-reduced-motion: reduce) {
     .ai-message-content--streaming .ai-message-content__text::after,
-    .ai-message-content--streaming-md .ai-message-content__md-chunk:last-child :deep(::after),
+    .ai-message-content--streaming
+      .ai-message-content__segment:last-child
+      :deep(> :last-child:not(table):not(div):not(pre):not(hr))::after,
+    .ai-mermaid-pending__dot,
     .ai-thinking__dots span {
       animation: none;
       opacity: 0.7;

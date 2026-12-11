@@ -4,7 +4,14 @@ import { ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LayoutHeader from './LayoutHeader.vue'
 
-const mocks = vi.hoisted(() => ({ push: vi.fn(), canOpenPath: vi.fn(() => true) }))
+const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  canOpenPath: vi.fn(() => true),
+  authState: {
+    userInfo: null as { username: string; permissions: string[] } | null,
+    isLoggedIn: false,
+  },
+}))
 
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
@@ -19,7 +26,7 @@ vi.mock('@/composables/useRouteAccess', () => ({
 vi.mock('@/layout/composables/useHeaderLogic', () => ({
   useHeaderLogic: () => ({
     app: { theme: 'light', themePreference: 'light', nextThemePreference: 'dark' },
-    auth: { userInfo: null },
+    auth: mocks.authState,
     breadcrumbs: [],
     tenantIdInput: '',
     canSwitchTenant: false,
@@ -71,6 +78,8 @@ describe('LayoutHeader user menu', () => {
   beforeEach(() => {
     mocks.push.mockReset()
     mocks.canOpenPath.mockReset().mockReturnValue(true)
+    mocks.authState.userInfo = null
+    mocks.authState.isLoggedIn = false
   })
 
   it('lists "my account" first and includes "my API keys" without legacy permission self-check', () => {
@@ -107,5 +116,12 @@ describe('LayoutHeader user menu', () => {
 
     expect(mocks.push).toHaveBeenCalledWith('/system/me')
     expect(mocks.push).toHaveBeenCalledWith('/system/api-keys')
+  })
+
+  it('shows offline session label instead of "not logged in" when session is active but profile is unavailable', () => {
+    mocks.authState.isLoggedIn = true
+    mocks.authState.userInfo = null
+    const wrapper = mountHeader()
+    expect(wrapper.find('.user-chip__name').text()).toBe('nav.sessionOffline')
   })
 })

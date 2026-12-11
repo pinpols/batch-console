@@ -11,13 +11,16 @@
     <el-tooltip :content="t('aiChat.addImage')" :trigger-keys="[]" placement="top">
       <el-button
         class="ai-images__trigger"
+        :class="{ 'is-labeled': showLabel }"
         :text="compact"
         :size="compact ? 'small' : 'default'"
         :icon="ImagePlus"
         :disabled="disabled"
         :aria-label="t('aiChat.addImage')"
         @click="fileInput?.click()"
-      />
+      >
+        <template v-if="showLabel">{{ t('aiChat.mobileAttachPhoto') }}</template>
+      </el-button>
     </el-tooltip>
     <span v-if="!compact" class="ai-images__notice">{{ t('aiChat.imageProviderNotice') }}</span>
     <div v-if="chat.images.value.length" class="ai-images__list">
@@ -73,6 +76,7 @@
     chat: ReturnType<typeof useAiChatSession>
     disabled?: boolean
     compact?: boolean
+    showLabel?: boolean
   }>()
   const { t } = useI18n({ useScope: 'global' })
   const fileInput = ref<HTMLInputElement | null>(null)
@@ -133,6 +137,21 @@
   }
   .ai-images__file {
     display: none;
+  }
+  .ai-images__trigger.is-labeled {
+    padding: 0 11px;
+    height: 28px;
+    border: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    background: color-mix(in srgb, var(--surface-recessed) 66%, var(--color-bg-card));
+  }
+  .ai-images__trigger.is-labeled:hover {
+    color: var(--color-text-primary);
+    border-color: var(--color-border);
+    background: var(--surface-recessed);
   }
   .ai-images__notice {
     color: var(--color-text-tertiary);

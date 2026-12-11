@@ -2,178 +2,177 @@
   <div v-if="reference || sourcePath" class="ai-chat-context">
     <div class="ai-chat-context__bar">
       <div class="ai-chat-context__info">
-        <Link2 :size="14" class="ai-chat-context__icon" aria-hidden="true" />
-        <span class="ai-chat-context__label">
-          {{
-            reference
-              ? t('aiPanel.referencedObject', { label: reference.label })
-              : t('aiPanel.handoffSource', { page: sourceLabel || sourcePath })
-          }}
+        <span class="ai-chat-context__badge" :class="`is-${referenceTone}`">
+          <component
+            :is="referenceIcon"
+            :size="13"
+            class="ai-chat-context__icon"
+            aria-hidden="true"
+          />
+          <span class="ai-chat-context__label">{{ displayLabel }}</span>
         </span>
       </div>
       <div class="ai-chat-context__actions">
-        <el-button
+        <button
+          v-if="hasDiagnosis"
+          type="button"
+          class="ai-chat-context__diag-toggle"
+          :class="[`is-${diagnosisTone}`, { 'is-open': diagnosisOpen }]"
+          :aria-expanded="diagnosisOpen"
+          :title="diagnosisOpen ? t('aiPanel.collapseDiagnosis') : t('aiPanel.expandDiagnosis')"
+          @click="emit('toggle-diagnosis')"
+        >
+          <span class="ai-chat-context__diag-dot" aria-hidden="true" />
+          <span>
+            {{ diagnosisOpen ? t('aiPanel.collapseDiagnosis') : t('aiPanel.expandDiagnosis') }}
+          </span>
+          <ChevronDown
+            :size="13"
+            class="ai-chat-context__diag-chevron"
+            :class="{ 'is-open': diagnosisOpen }"
+            aria-hidden="true"
+          />
+        </button>
+        <el-tooltip
           v-if="targetRoute"
-          size="small"
-          text
-          type="primary"
-          :icon="ArrowUpRight"
-          @click="emit('navigate', targetRoute)"
+          :content="t('aiPanel.openTargetObject')"
+          :trigger-keys="[]"
+          placement="bottom"
         >
-          {{ t('aiPanel.openTargetObject') }}
-        </el-button>
-        <el-button
+          <button
+            type="button"
+            class="ai-chat-context__icon-btn is-primary"
+            :aria-label="t('aiPanel.openTargetObject')"
+            @click="emit('navigate', targetRoute)"
+          >
+            <ArrowUpRight :size="14" aria-hidden="true" />
+          </button>
+        </el-tooltip>
+        <el-tooltip
           v-if="sourcePath && sourcePath !== targetRoute"
-          size="small"
-          text
-          :icon="ArrowLeft"
-          @click="emit('navigate', sourcePath)"
+          :content="t('aiPanel.backToSourcePage')"
+          :trigger-keys="[]"
+          placement="bottom"
         >
-          {{ t('aiPanel.backToSourcePage') }}
-        </el-button>
-        <el-button size="small" text @click="emit('clear')">
-          {{ t('common.close') }}
-        </el-button>
+          <button
+            type="button"
+            class="ai-chat-context__icon-btn"
+            :aria-label="t('aiPanel.backToSourcePage')"
+            @click="emit('navigate', sourcePath)"
+          >
+            <ArrowLeft :size="14" aria-hidden="true" />
+          </button>
+        </el-tooltip>
+        <el-tooltip :content="t('common.close')" :trigger-keys="[]" placement="bottom">
+          <button
+            type="button"
+            class="ai-chat-context__icon-btn"
+            :aria-label="t('common.close')"
+            @click="emit('clear')"
+          >
+            <X :size="14" aria-hidden="true" />
+          </button>
+        </el-tooltip>
       </div>
     </div>
-
-    <AiWorkflowDiagnosisCard
-      v-if="workflowDiagnosis"
-      :diagnosis="workflowDiagnosis"
-      :loading="workflowLoading"
-      @navigate="(to) => emit('navigate', to)"
-      @prompt="(prompt) => emit('prompt', prompt)"
-      @refresh="refreshWorkflow"
-    />
-
-    <AiJobDiagnosisCard
-      v-else-if="jobDiagnosis"
-      :diagnosis="jobDiagnosis"
-      :loading="jobLoading"
-      @navigate="(to) => emit('navigate', to)"
-      @prompt="(prompt) => emit('prompt', prompt)"
-      @refresh="refreshJob"
-    />
-
-    <AiOpsCapacityCard
-      v-else-if="opsDiagnosis"
-      :diagnosis="opsDiagnosis"
-      :loading="opsLoading"
-      @navigate="(to) => emit('navigate', to)"
-      @prompt="(prompt) => emit('prompt', prompt)"
-      @select-run="(runId) => emit('select-run', runId)"
-      @refresh="refreshOps"
-    />
   </div>
 </template>
 
 <script setup lang="ts">
-  import { computed, watch } from 'vue'
+  import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { ArrowLeft, ArrowUpRight, Link2 } from '@lucide/vue'
-  import AiWorkflowDiagnosisCard from '@/components/common/AiWorkflowDiagnosisCard.vue'
-  import AiJobDiagnosisCard from '@/components/common/AiJobDiagnosisCard.vue'
-  import AiOpsCapacityCard from '@/components/common/AiOpsCapacityCard.vue'
-  import { useAiWorkflowDiagnosis } from '@/composables/useAiWorkflowDiagnosis'
-  import { useAiJobDiagnosis } from '@/composables/useAiJobDiagnosis'
-  import { useAiOpsCapacityDiagnosis } from '@/composables/useAiOpsCapacityDiagnosis'
-  import { useTenantStore } from '@/stores/tenant'
+  import {
+    AlertTriangle,
+    ArrowLeft,
+    ArrowUpRight,
+    BellRing,
+    ChevronDown,
+    Compass,
+    Cpu,
+    FileCode2,
+    FileText,
+    GitBranch,
+    Inbox,
+    Layers,
+    Server,
+    SlidersHorizontal,
+    Stamp,
+    X,
+  } from '@lucide/vue'
   import { resolveAiReferenceRoute, type AiObjectReference } from '@/stores/aiAssistant'
-  import type { DiagnosisNextAction, WorkflowRunDiagnosis } from '@/utils/aiWorkflowDiagnosis'
+  import type { LinkedDiagnosisTone } from '@/composables/useAiLinkedDiagnosis'
 
-  const props = defineProps<{
-    reference: AiObjectReference | null
-    sourcePath?: string
-    sourceLabel?: string
-  }>()
+  const props = withDefaults(
+    defineProps<{
+      reference: AiObjectReference | null
+      sourcePath?: string
+      sourceLabel?: string
+      hasDiagnosis?: boolean
+      diagnosisOpen?: boolean
+      diagnosisTone?: LinkedDiagnosisTone
+    }>(),
+    {
+      hasDiagnosis: false,
+      diagnosisOpen: false,
+      diagnosisTone: 'ok',
+    },
+  )
 
   const emit = defineEmits<{
     navigate: [to: string]
-    prompt: [value: string]
-    'select-run': [runId: number]
-    'diagnosis-change': [
-      payload: {
-        workflowDiagnosis: WorkflowRunDiagnosis | null
-        nextActions: DiagnosisNextAction[] | null
-      },
-    ]
+    'toggle-diagnosis': []
     clear: []
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
-  const tenant = useTenantStore()
-  const tenantIdRef = computed(() => tenant.tenantId ?? '')
-  const mobileRef = computed(() => false)
-
   const targetRoute = computed(() => resolveAiReferenceRoute(props.reference, false))
 
-  const workflowRunId = computed(() => {
-    if (props.reference?.objectType !== 'WORKFLOW_RUN') return undefined
-    const parsed = Number(props.reference.objectId)
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined
+  const displayLabel = computed(
+    () => props.reference?.label || props.sourceLabel || props.sourcePath || '',
+  )
+
+  const referenceIcon = computed(() => {
+    switch (props.reference?.objectType) {
+      case 'WORKFLOW_RUN':
+        return GitBranch
+      case 'JOB_INSTANCE':
+        return Cpu
+      case 'DEAD_LETTER':
+        return AlertTriangle
+      case 'ALERT':
+        return BellRing
+      case 'FILE':
+        return FileText
+      case 'OUTBOX':
+        return Inbox
+      case 'JOB_DEFINITION':
+        return SlidersHorizontal
+      case 'APPROVAL':
+        return Stamp
+      case 'WORKER':
+        return Server
+      case 'QUEUE':
+        return Layers
+      case 'FILE_TEMPLATE':
+        return FileCode2
+      default:
+        return Compass
+    }
   })
 
-  const jobInstanceId = computed(() => {
-    if (props.reference?.objectType !== 'JOB_INSTANCE') return undefined
-    const parsed = Number(props.reference.objectId)
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined
-  })
-
-  const {
-    loading: workflowLoading,
-    diagnosis: workflowDiagnosis,
-    refresh: refreshWorkflow,
-  } = useAiWorkflowDiagnosis(
-    workflowRunId,
-    tenantIdRef,
-    computed(() => Boolean(workflowRunId.value)),
-    mobileRef,
-  )
-
-  const {
-    loading: jobLoading,
-    diagnosis: jobDiagnosis,
-    refresh: refreshJob,
-  } = useAiJobDiagnosis(
-    jobInstanceId,
-    tenantIdRef,
-    computed(() => Boolean(jobInstanceId.value)),
-    mobileRef,
-  )
-
-  const opsEnabled = computed(
-    () =>
-      !workflowRunId.value && !jobInstanceId.value && props.reference?.pageType === 'ops-summary',
-  )
-
-  const {
-    loading: opsLoading,
-    diagnosis: opsDiagnosis,
-    refresh: refreshOps,
-  } = useAiOpsCapacityDiagnosis(tenantIdRef, opsEnabled, mobileRef)
-
-  watch(
-    [workflowDiagnosis, jobDiagnosis, opsDiagnosis],
-    () => {
-      const nextActions =
-        workflowDiagnosis.value?.nextActions ??
-        jobDiagnosis.value?.nextActions ??
-        opsDiagnosis.value?.nextActions ??
-        null
-      emit('diagnosis-change', {
-        workflowDiagnosis: workflowDiagnosis.value,
-        nextActions,
-      })
-    },
-    { immediate: true },
+  const referenceTone = computed<'danger' | 'primary'>(() =>
+    props.reference?.objectType === 'DEAD_LETTER' || props.reference?.objectType === 'ALERT'
+      ? 'danger'
+      : 'primary',
   )
 </script>
 
 <style scoped>
   .ai-chat-context {
-    display: grid;
-    gap: 10px;
-    padding: 10px 16px 0;
+    flex: none;
+    padding: 6px 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border-light) 85%, transparent);
+    background: color-mix(in srgb, var(--surface-recessed) 48%, transparent);
   }
 
   .ai-chat-context__bar {
@@ -182,31 +181,43 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 7px 12px;
-    border-radius: var(--radius-control);
-    border: 1px solid color-mix(in srgb, var(--color-primary) 26%, var(--color-border-light));
-    background: var(--surface-recessed);
+    width: 100%;
     font-size: var(--font-size-xs);
   }
 
   .ai-chat-context__info {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
     min-width: 0;
-    color: var(--color-text-secondary);
+  }
+
+  .ai-chat-context__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--color-border-light));
+    background: var(--color-primary-soft);
+    color: var(--color-primary-text);
+  }
+
+  .ai-chat-context__badge.is-danger {
+    border-color: color-mix(in srgb, var(--color-danger) 28%, var(--color-border-light));
+    background: var(--color-danger-light);
+    color: var(--color-danger-text);
   }
 
   .ai-chat-context__icon {
     flex: none;
-    color: var(--color-primary-text);
   }
 
   .ai-chat-context__label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 500;
+    font-weight: 550;
   }
 
   .ai-chat-context__actions {
@@ -214,5 +225,95 @@
     align-items: center;
     gap: 4px;
     flex: none;
+  }
+
+  .ai-chat-context__icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-chat-context__icon-btn:hover {
+    background: var(--color-bg-card);
+    border-color: var(--color-border-light);
+    color: var(--color-text-primary);
+  }
+
+  .ai-chat-context__icon-btn.is-primary {
+    color: var(--color-primary-text);
+  }
+
+  .ai-chat-context__icon-btn:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .ai-chat-context__diag-toggle {
+    --diag-accent: var(--color-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--diag-accent) 32%, var(--color-border-light));
+    background: color-mix(in srgb, var(--diag-accent) 9%, var(--color-bg-card));
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 550;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      border-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-chat-context__diag-toggle.is-danger {
+    --diag-accent: var(--color-danger);
+  }
+
+  .ai-chat-context__diag-toggle.is-warn {
+    --diag-accent: var(--color-warning);
+  }
+
+  .ai-chat-context__diag-toggle.is-ok {
+    --diag-accent: var(--color-success);
+  }
+
+  .ai-chat-context__diag-toggle:hover {
+    background: color-mix(in srgb, var(--diag-accent) 16%, var(--color-bg-card));
+    border-color: color-mix(in srgb, var(--diag-accent) 48%, var(--color-border-light));
+  }
+
+  .ai-chat-context__diag-toggle:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .ai-chat-context__diag-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--diag-accent);
+  }
+
+  .ai-chat-context__diag-chevron {
+    color: var(--color-text-tertiary);
+    transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-chat-context__diag-chevron.is-open {
+    transform: rotate(180deg);
   }
 </style>

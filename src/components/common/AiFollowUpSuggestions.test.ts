@@ -73,4 +73,29 @@ describe('AiFollowUpSuggestions 三层情境引导', () => {
     expect(wrapper.emitted('select')?.[0]).toEqual(['aiDiag.promptFailureFix'])
     wrapper.unmount()
   })
+
+  it('支持单选切换高亮与逐项独立 × 移除，不提供多选与全删', async () => {
+    const wrapper = mount(AiFollowUpSuggestions, {
+      props: { messages: approvedTurn, hasDraft: false, mobile: false },
+    })
+    const chips = wrapper.findAll('.ai-follow-up-chip')
+    expect(chips).toHaveLength(4)
+    expect(wrapper.find('.ai-follow-ups__close').exists()).toBe(false)
+
+    // 单选：先选第 4 项，再选第 1 项时仅保留第 1 项选中
+    await chips[3].trigger('click')
+    await wrapper.setProps({ hasDraft: true })
+    expect(wrapper.findAll('.ai-follow-up-chip.is-selected')).toHaveLength(1)
+    expect(wrapper.findAll('.ai-follow-up-chip')[3].classes()).toContain('is-selected')
+
+    await wrapper.findAll('.ai-follow-up-chip')[0].trigger('click')
+    expect(wrapper.findAll('.ai-follow-up-chip.is-selected')).toHaveLength(1)
+    expect(wrapper.findAll('.ai-follow-up-chip')[0].classes()).toContain('is-selected')
+    expect(wrapper.findAll('.ai-follow-up-chip')[3].classes()).not.toContain('is-selected')
+
+    // 逐项删除：仅移除被点击的单个建议项，其余项保留
+    await wrapper.findAll('.ai-follow-up-chip__remove')[0].trigger('click')
+    expect(wrapper.findAll('.ai-follow-up-chip')).toHaveLength(3)
+    wrapper.unmount()
+  })
 })

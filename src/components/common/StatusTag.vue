@@ -14,58 +14,94 @@
 <style scoped>
   /* 时刻表方向：状态为带圆点的胶囊，分类枚举为中性方角标签；均使用正文字体 */
   .status-tag {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
     padding: 0 9px 0 7px;
     border-radius: 999px;
     font-size: var(--font-size-xs);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.01em;
+    vertical-align: middle;
+  }
+
+  /* Element Plus el-tag 内部包裹了一层 inline 的 .el-tag__content，必须设为 inline-flex 才能正确对齐圆点与文字 */
+  .status-tag :deep(.el-tag__content) {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 1;
   }
 
   .status-tag--enum {
-    gap: 0;
     padding: 0 7px;
     border-radius: var(--radius-control);
   }
 
+  .status-tag--enum :deep(.el-tag__content) {
+    gap: 0;
+  }
+
   .status-tag__dot {
     position: relative;
-    width: 7px;
-    height: 7px;
+    display: inline-block;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: currentColor;
     flex-shrink: 0;
   }
 
-  /* 运行中/处理中/排空中状态：柔和呼吸波纹，一眼识别正在活跃执行的任务 */
-  .status-tag--live .status-tag__dot::after {
-    content: '';
-    position: absolute;
-    inset: -3px;
-    border-radius: 50%;
-    border: 1.5px solid currentColor;
-    opacity: 0;
-    animation: status-dot-pulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  /* 运行态胶囊：柔光微描边 + 同心雷达波纹圆点 + 极轻玻璃斜扫流光，克制优雅且一眼可辨 */
+  .status-tag--live {
+    overflow: hidden;
+    border-color: color-mix(in srgb, currentColor 24%, transparent);
+    font-weight: 550;
   }
 
-  @keyframes status-dot-pulse {
-    0% {
-      transform: scale(0.75);
-      opacity: 0.65;
-    }
-    70%,
-    100% {
-      transform: scale(1.75);
-      opacity: 0;
-    }
+  .status-tag--live::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 55%;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, currentColor 14%, rgba(255, 255, 255, 0.32)) 50%,
+      transparent 100%
+    );
+    animation: live-pill-sheen 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    will-change: transform;
+  }
+
+  .status-tag--live .status-tag__dot {
+    animation: live-beacon-core 2.1s ease-in-out infinite;
+  }
+
+  .status-tag--live .status-tag__dot::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: currentColor;
+    pointer-events: none;
+    animation: live-beacon-ring 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, opacity;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .status-tag--live .status-tag__dot::after {
+    .status-tag--live::after,
+    .status-tag--live .status-tag__dot,
+    .status-tag--live .status-tag__dot::before {
       animation: none;
+    }
+
+    .status-tag--live::after,
+    .status-tag--live .status-tag__dot::before {
       display: none;
     }
   }
@@ -108,6 +144,9 @@
     'DISPATCHING',
     'IN_PROGRESS',
     'DRAINING',
+    'PUBLISHING',
+    'EXECUTING',
+    'STARTING',
   ])
   const isLiveStatus = computed(() => LIVE_STATUSES.has((props.value || '').toUpperCase()))
 

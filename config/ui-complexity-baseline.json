@@ -1,1 +1,26 @@
-{}
+{
+  "src/components/common/AiAssistantLauncher.vue": {
+    "fixedPx": 2,
+    "lines": 1983,
+    "overlays": 1,
+    "tableTags": 0
+  },
+  "src/components/common/AiComposer.vue": {
+    "fixedPx": 135,
+    "lines": 1117,
+    "overlays": 0,
+    "tableTags": 0
+  },
+  "src/views/system/AiChat.vue": {
+    "fixedPx": 1,
+    "lines": 1936,
+    "overlays": 0,
+    "tableTags": 0
+  },
+  "src/views/system/SystemStatusPage.vue": {
+    "fixedPx": 133,
+    "lines": 1410,
+    "overlays": 0,
+    "tableTags": 0
+  }
+}

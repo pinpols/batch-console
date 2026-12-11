@@ -68,9 +68,9 @@
           </div>
         </section>
 
-        <!-- 加载失败提示 -->
+        <!-- 加载失败提示（已有缓存组件时显示行内提示，离线空态走下方专用卡片） -->
         <el-alert
-          v-if="loadError"
+          v-if="loadError && components.length"
           type="error"
           show-icon
           :closable="false"
@@ -86,9 +86,36 @@
         <!-- 主内容区：左栏服务状态矩阵 + 右栏概览/维护/变更时间线，消除大屏横向留白 -->
         <div class="status-grid">
           <div class="status-grid__primary">
-            <div v-if="loading && !components.length" class="status-skeleton">
+            <div v-if="loading && !components.length && !loadError" class="status-skeleton">
               <el-skeleton :rows="6" animated />
             </div>
+
+            <section v-else-if="isOfflineEmpty" class="status-offline" role="status">
+              <div class="status-offline__icon" aria-hidden="true">
+                <ServerOff :size="24" />
+              </div>
+              <h2 class="status-offline__title">{{ t('systemStatus.offlinePanelTitle') }}</h2>
+              <p class="status-offline__desc">{{ t('systemStatus.offlinePanelDesc') }}</p>
+              <p v-if="hasRecoveryRedirect" class="status-offline__target">
+                {{ t('systemStatus.offlineReturnTarget', { path: recoveryTarget }) }}
+              </p>
+              <p class="status-offline__hint">
+                {{ t('systemStatus.offlineAutoRetry', { seconds: OFFLINE_POLL_SECONDS }) }}
+              </p>
+              <div class="status-offline__actions">
+                <el-button
+                  type="primary"
+                  :icon="RefreshCw"
+                  :loading="loading"
+                  @click="loadStatus(true)"
+                >
+                  {{ t('systemStatus.retryNow') }}
+                </el-button>
+                <el-button @click="goToLogin">
+                  {{ t('systemStatus.backToLogin') }}
+                </el-button>
+              </div>
+            </section>
 
             <div v-else class="status-groups">
               <section v-for="group in groupedComponents" :key="group.key" class="status-group">
@@ -179,7 +206,7 @@
               </div>
             </section>
 
-            <!-- 当前/计划维护公告卡片 -->
+            <!-- 当前/计划维护公告卡片，无维护时展示简洁的维护与降级概览 -->
             <section
               v-if="maintenance && maintenance.enabled"
               class="status-maintenance"
@@ -223,10 +250,57 @@
               </div>
             </section>
 
-            <!-- 近期状态变更时间线 -->
+            <section v-else class="status-guard">
+              <header class="status-guard__head">
+                <h2>{{ t('systemStatus.guardTitle') }}</h2>
+              </header>
+              <dl class="status-guard__list">
+                <div class="status-guard__row">
+                  <dt>{{ t('systemStatus.guardMaintenanceLabel') }}</dt>
+                  <dd>
+                    <span class="status-guard__ok">
+                      <span class="status-guard__dot" aria-hidden="true" />
+                      {{ t('systemStatus.guardMaintenanceIdle') }}
+                    </span>
+                  </dd>
+                </div>
+                <div class="status-guard__row">
+                  <dt>{{ t('systemStatus.guardDegradationLabel') }}</dt>
+                  <dd>
+                    <span v-if="passiveDegradedSet.size === 0" class="status-guard__muted">
+                      {{ t('systemStatus.guardDegradationNone') }}
+                    </span>
+                    <div v-else class="status-maintenance__chips">
+                      <el-tag
+                        v-for="src in [...passiveDegradedSet]"
+                        :key="src"
+                        size="small"
+                        effect="plain"
+                        type="warning"
+                      >
+                        {{ componentName(src) }}
+                      </el-tag>
+                    </div>
+                  </dd>
+                </div>
+                <div class="status-guard__row">
+                  <dt>{{ t('systemStatus.guardScopeLabel') }}</dt>
+                  <dd class="status-guard__mono">
+                    {{ tenant.tenantId || t('systemStatus.guardScopeGlobal') }}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <!-- 近期状态变更时间线（弹性撑满右栏剩余高度，与左栏底边平齐） -->
             <section class="status-events">
               <header class="status-events__head">
-                <h2>{{ t('systemStatus.eventsTitle') }}</h2>
+                <div class="status-events__title-row">
+                  <h2>{{ t('systemStatus.eventsTitle') }}</h2>
+                  <span class="status-group__pill">{{
+                    t('systemStatus.eventsCount', { n: recentEvents.length })
+                  }}</span>
+                </div>
                 <p>{{ t('systemStatus.eventsSubtitle') }}</p>
               </header>
 
@@ -272,8 +346,8 @@
 
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
-  import { computed, onMounted, ref, type Component } from 'vue'
-  import { useRouter } from 'vue-router'
+  import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
     Activity,
@@ -285,6 +359,7 @@
     Radio,
     RefreshCw,
     Server,
+    ServerOff,
     Workflow,
     Wrench,
     Zap,
@@ -295,6 +370,7 @@
     type SystemComponentHealth,
     type SystemComponentStatus,
   } from '@/api/system.status'
+  import { sanitizeRecoveryRedirect } from '@/router/permissionFallback'
   import { useAppStore } from '@/stores/app'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
@@ -303,7 +379,10 @@
   import { fmtDatetime } from '@/utils/datetime'
   import PageContainer from '@/components/common/PageContainer.vue'
 
+  const OFFLINE_POLL_SECONDS = 5
+
   const { t, te } = useI18n({ useScope: 'global' })
+  const route = useRoute()
   const router = useRouter()
   const app = useAppStore()
   const auth = useAuthStore()
@@ -312,6 +391,16 @@
 
   const loading = ref(false)
   const loadError = ref(false)
+  let offlinePollTimer: ReturnType<typeof setInterval> | null = null
+
+  const isOfflineLanding = computed(() => route.query.offline === '1')
+  const hasRecoveryRedirect = computed(
+    () => isOfflineLanding.value || typeof route.query.redirect === 'string',
+  )
+  const recoveryTarget = computed(() => sanitizeRecoveryRedirect(route.query.redirect))
+  const isOfflineEmpty = computed(
+    () => (loadError.value || isOfflineLanding.value) && !components.value.length,
+  )
 
   const canOpenDiagnostic = computed(() => canOpenPath('/ops/diagnostic'))
   const canOpenMaintenance = computed(() => canOpenPath('/system/settings'))
@@ -339,6 +428,7 @@
   )
 
   const heroTone = computed(() => {
+    if (isOfflineEmpty.value) return 'danger'
     const s = overallStatus.value
     if (s === 'MAJOR_OUTAGE' || s === 'PARTIAL_OUTAGE') return 'danger'
     if (s === 'DEGRADED' || app.isDegraded) return 'warning'
@@ -347,6 +437,7 @@
   })
 
   const heroTitle = computed(() => {
+    if (isOfflineEmpty.value) return t('systemStatus.overall.OFFLINE')
     if (overallStatus.value === 'OPERATIONAL' && app.isDegraded) {
       return t('systemStatus.overall.DEGRADED')
     }
@@ -354,6 +445,7 @@
   })
 
   const heroSubtitle = computed(() => {
+    if (isOfflineEmpty.value) return t('systemStatus.overallSub.offline')
     if (loading.value && !components.value.length) {
       return t('systemStatus.overallSub.loading')
     }
@@ -446,6 +538,48 @@
     return te(key) ? t(key) : state
   }
 
+  function stopOfflinePolling() {
+    if (offlinePollTimer) {
+      clearInterval(offlinePollTimer)
+      offlinePollTimer = null
+    }
+  }
+
+  function ensureOfflinePolling() {
+    if (offlinePollTimer) return
+    offlinePollTimer = setInterval(() => {
+      if (!loading.value) void loadStatus(false)
+    }, OFFLINE_POLL_SECONDS * 1000)
+  }
+
+  async function goToLogin() {
+    stopOfflinePolling()
+    await auth.logout?.().catch(() => undefined)
+    await router.replace({
+      name: 'login',
+      ...(hasRecoveryRedirect.value ? { query: { redirect: recoveryTarget.value } } : {}),
+    })
+  }
+
+  async function tryRecoverSessionAndReturn() {
+    if (!hasRecoveryRedirect.value) return
+    if (!auth.profileLoaded && typeof auth.fetchMe === 'function') {
+      try {
+        await auth.fetchMe()
+      } catch (err) {
+        const status = (err as { response?: { status?: number } } | null)?.response?.status
+        if (status === 401) {
+          await goToLogin()
+        }
+        return
+      }
+    }
+    if (auth.profileLoaded) {
+      stopOfflinePolling()
+      await router.replace(recoveryTarget.value)
+    }
+  }
+
   async function loadStatus(forceRefresh = false) {
     loading.value = true
     loadError.value = false
@@ -463,8 +597,13 @@
         syncError: null,
         isStale: false,
       })
+      stopOfflinePolling()
+      await tryRecoverSessionAndReturn()
     } catch {
       loadError.value = true
+      if (hasRecoveryRedirect.value || !components.value.length) {
+        ensureOfflinePolling()
+      }
     } finally {
       loading.value = false
     }
@@ -472,6 +611,9 @@
 
   onMounted(() => {
     void loadStatus(false)
+  })
+  onUnmounted(() => {
+    stopOfflinePolling()
   })
   useTenantReload(() => void loadStatus(false))
 </script>
@@ -486,8 +628,8 @@
     --hero-accent: var(--color-success);
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 18px 20px;
+    gap: 12px;
+    padding: 15px 18px;
     border-radius: var(--radius-content);
     border: 1px solid color-mix(in srgb, var(--hero-accent) 22%, var(--color-border-light));
     background: linear-gradient(
@@ -627,19 +769,19 @@
     background: color-mix(in srgb, var(--color-info) 86%, transparent);
   }
 
-  /* ── 双栏内容区 ── */
+  /* ── 双栏内容区：左右等高拉齐，消除右下方大块空白 ── */
   .status-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.72fr) minmax(300px, 1fr);
+    grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
     gap: var(--space-md);
-    align-items: start;
+    align-items: stretch;
   }
 
   .status-grid__primary,
   .status-grid__rail {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     min-width: 0;
   }
 
@@ -647,7 +789,7 @@
   .status-groups {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 
   .status-group {
@@ -661,7 +803,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px var(--space-md);
+    padding: 8px 14px;
     border-bottom: 1px solid var(--color-border-light);
     background: color-mix(in srgb, var(--color-bg-subtle) 58%, var(--color-bg-card));
   }
@@ -707,7 +849,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px var(--space-md);
+    padding: 10px 14px;
     border-bottom: 1px solid var(--color-border-light);
     transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
@@ -937,20 +1079,107 @@
     gap: 6px;
   }
 
-  .status-events {
+  .status-guard {
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
-    padding: var(--space-md);
+    overflow: hidden;
+  }
+
+  .status-guard__head {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--color-bg-subtle) 58%, var(--color-bg-card));
+  }
+
+  .status-guard__head h2 {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--color-text-secondary);
+  }
+
+  .status-guard__list {
+    margin: 0;
+    padding: 4px 14px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+  }
+
+  .status-guard__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: 9px 0;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .status-guard__row:last-child {
+    border-bottom: none;
+  }
+
+  .status-guard__row dt {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+
+  .status-guard__row dd {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    font-weight: 550;
+    color: var(--color-text-primary);
+  }
+
+  .status-guard__ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-success-text);
+  }
+
+  .status-guard__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-success);
+  }
+
+  .status-guard__muted {
+    color: var(--color-text-secondary);
+  }
+
+  .status-guard__mono {
+    font-family: var(--font-family-mono);
+    color: var(--color-text-primary);
+  }
+
+  .status-events {
+    flex: 1 1 auto;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+    padding: 14px var(--space-md);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 220px;
   }
 
   .status-events__head {
     display: flex;
     flex-direction: column;
     gap: 3px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .status-events__title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
   }
 
   .status-events__head h2 {
@@ -1055,30 +1284,36 @@
   }
 
   .status-events__empty {
+    flex: 1 1 auto;
     display: flex;
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 10px;
-    padding: 12px 14px;
+    padding: 24px 18px;
     border-radius: var(--radius-md);
     border: 1px dashed color-mix(in srgb, var(--color-success) 26%, var(--color-border-light));
-    background: color-mix(in srgb, var(--color-success) 5%, var(--color-bg-subtle));
+    background: color-mix(in srgb, var(--color-success) 4%, var(--color-bg-subtle));
   }
 
   .status-events__empty-badge {
     flex-shrink: 0;
     display: inline-grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--color-success) 12%, transparent);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-success) 12%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--color-success) 22%, var(--color-border-light));
     color: var(--color-success);
   }
 
   .status-events__empty-copy {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: 4px;
   }
 
   .status-events__empty-copy p {
@@ -1093,6 +1328,77 @@
     font-size: 11.5px;
     color: var(--color-text-tertiary);
     line-height: 1.4;
+  }
+
+  .status-skeleton {
+    flex: 1 1 auto;
+  }
+
+  .status-offline {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 280px;
+    padding: 36px 24px;
+    border-radius: var(--radius-content);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 24%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-danger) 4%, var(--color-bg-card));
+  }
+
+  .status-offline__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    color: var(--color-danger-text);
+    background: color-mix(in srgb, var(--color-danger) 12%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--color-danger) 24%, var(--color-border-light));
+    margin-bottom: 14px;
+  }
+
+  .status-offline__title {
+    margin: 0;
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .status-offline__desc {
+    margin: 8px 0 0;
+    max-width: 460px;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    line-height: 1.6;
+  }
+
+  .status-offline__target {
+    margin: 10px 0 0;
+    padding: 4px 10px;
+    border-radius: var(--radius-control);
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+  }
+
+  .status-offline__hint {
+    margin: 10px 0 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+
+  .status-offline__actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    margin-top: 18px;
+    flex-wrap: wrap;
   }
 
   @media (max-width: 1080px) {
