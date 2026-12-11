@@ -187,6 +187,10 @@ const MERMAID_SENSITIVE_LABEL_RE = /[/:()（）?？;,，、→<>|&]/
  * 为包含 `/ : ( ) ?` 等特殊符号的未加引号矩形 `[label]` / 菱形 `{label}` 节点文案补双引号，
  * 避免模型直接输出中文标注导致语法降级为源码。
  */
+function escapeMermaidLabel(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+}
+
 export function quoteMermaidNodeLabels(source: string): string {
   return source
     .replace(/(\b[A-Za-z0-9_]+)\[([^[\]\n"]+)\]/g, (full, id: string, label: string) => {
@@ -194,14 +198,14 @@ export function quoteMermaidNodeLabels(source: string): string {
       if (!trimmed || /^[[(\\/]/.test(trimmed) || !MERMAID_SENSITIVE_LABEL_RE.test(trimmed)) {
         return full
       }
-      return `${id}["${trimmed.replace(/"/g, '\\"')}"]`
+      return `${id}["${escapeMermaidLabel(trimmed)}"]`
     })
     .replace(/(\b[A-Za-z0-9_]+)\{([^{}\n"]+)\}/g, (full, id: string, label: string) => {
       const trimmed = label.trim()
       if (!trimmed || !MERMAID_SENSITIVE_LABEL_RE.test(trimmed)) {
         return full
       }
-      return `${id}{"${trimmed.replace(/"/g, '\\"')}"}`
+      return `${id}{"${escapeMermaidLabel(trimmed)}"}`
     })
 }
 
