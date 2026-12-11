@@ -29,123 +29,25 @@
 
       <div v-if="activeTab === 'chat'" class="workspace-card__body ai-workspace__body">
         <div class="chat-layout" :class="{ 'chat-layout--sidebar-collapsed': !sidebarOpen }">
-          <aside
-            v-show="sidebarOpen"
-            class="conversation-list"
-            :aria-label="t('aiChat.historyTitle')"
-          >
-            <div class="conversation-list__top">
-              <el-button
-                class="conversation-list__new-btn"
-                type="primary"
-                plain
-                :icon="Plus"
-                :disabled="sending"
-                @click="resetSession()"
-              >
-                {{ t('aiChat.btnNewSession') }}
-              </el-button>
-              <el-input
-                v-if="conversations.length >= 3"
-                v-model="historySearch"
-                size="small"
-                clearable
-                :prefix-icon="Search"
-                :placeholder="t('aiChat.historySearchPlaceholder')"
-                :aria-label="t('aiChat.historySearchPlaceholder')"
-              />
-              <div class="conversation-list__head">
-                <span>{{ t('aiChat.historyTitle') }}</span>
-              </div>
-            </div>
-
-            <div class="conversation-list__scroll">
-              <div v-if="historyLoading" v-loading="true" class="conversation-list__loading" />
-              <div v-else-if="!historyAvailable" class="conversation-list__fallback">
-                <p class="conversation-list__empty">{{ t('aiChat.historyUnavailable') }}</p>
-                <el-button size="small" text @click="loadConversations">
-                  {{ t('common.retry') }}
-                </el-button>
-              </div>
-              <p v-else-if="!conversations.length" class="conversation-list__empty">
-                {{ t('aiChat.historyEmpty') }}
-              </p>
-              <p v-else-if="!filteredConversations.length" class="conversation-list__empty">
-                {{ t('aiChat.historySearchEmpty') }}
-              </p>
-              <div v-else class="conversation-list__items">
-                <div
-                  v-for="conversation in filteredConversations"
-                  :key="conversation.id"
-                  class="conversation-list__item"
-                  :class="{ 'is-active': sessionId === conversation.id }"
-                  :data-conversation-id="conversation.id"
-                >
-                  <el-button
-                    text
-                    class="conversation-list__open"
-                    :type="sessionId === conversation.id ? 'primary' : 'default'"
-                    @click="openConversation(conversation.id)"
-                  >
-                    {{ conversation.title }}
-                  </el-button>
-                  <el-button
-                    text
-                    size="small"
-                    :icon="Trash2"
-                    class="conversation-list__delete"
-                    :disabled="writesFrozen"
-                    :aria-label="t('aiChat.deleteConversation')"
-                    @click="removeConversation(conversation.id)"
-                  />
-                </div>
-                <el-button
-                  v-if="historyHasMore && !historySearch.trim()"
-                  size="small"
-                  text
-                  :loading="historyMoreLoading"
-                  @click="loadMoreConversations"
-                >
-                  {{ t('aiChat.loadOlderConversations') }}
-                </el-button>
-                <p v-if="historyPageError" class="conversation-list__empty" role="alert">
-                  {{ t('aiChat.historyLoadError') }}
-                </p>
-              </div>
-            </div>
-
-            <div
-              v-if="costSummary"
-              class="conversation-list__cost"
-              :title="quotaTooltipText"
-              role="status"
-            >
-              <div class="quota-ring" aria-hidden="true">
-                <svg class="quota-ring__svg" viewBox="0 0 36 36">
-                  <circle class="quota-ring__track" cx="18" cy="18" r="14" />
-                  <circle
-                    class="quota-ring__fill"
-                    :class="{
-                      'is-warn': quotaPercent !== null && quotaPercent >= 75 && quotaPercent < 90,
-                      'is-danger': quotaPercent !== null && quotaPercent >= 90,
-                    }"
-                    cx="18"
-                    cy="18"
-                    r="14"
-                    :stroke-dasharray="QUOTA_RING_CIRCUMFERENCE"
-                    :stroke-dashoffset="quotaRingOffset"
-                  />
-                </svg>
-                <span class="quota-ring__pct">
-                  {{ quotaPercent !== null ? `${quotaPercent}%` : costSummary.requestCount }}
-                </span>
-              </div>
-              <div class="quota-ring__meta">
-                <div class="conversation-list__cost-title">{{ t('aiChat.quotaTitle') }}</div>
-                <div class="quota-ring__sub">{{ quotaStatusText }}</div>
-              </div>
-            </div>
-          </aside>
+          <AiConversationSidebar
+            :open="sidebarOpen"
+            :sending="sending"
+            :writes-frozen="writesFrozen"
+            :session-id="sessionId"
+            :conversations="conversations"
+            v-model:history-search="historySearch"
+            :history-loading="historyLoading"
+            :history-available="historyAvailable"
+            :history-has-more="historyHasMore"
+            :history-more-loading="historyMoreLoading"
+            :history-page-error="historyPageError"
+            :cost-summary="costSummary"
+            @new-session="resetSession()"
+            @open="openConversation"
+            @remove="removeConversation"
+            @retry="loadConversations"
+            @load-more="loadMoreConversations"
+          />
 
           <div class="chat-panel">
             <AiChatContextBanner
@@ -170,7 +72,9 @@
               v-loading="historyTurnsLoading"
               class="chat-list"
               aria-live="polite"
-              @scroll="onChatScroll"
+              @scroll="onChatAreaScroll"
+              @mouseup="inspectSelection"
+              @keyup="inspectSelection"
             >
               <div class="chat-list__inner">
                 <el-button
@@ -200,13 +104,44 @@
                   >
                     <template v-if="item.role === 'user'">
                       <span class="bubble__meta-sr">{{ t('aiChat.bubbleMe') }}</span>
-                      <AiMessageContent
-                        class="bubble__body"
-                        :content="messageBody(item)"
-                        role="user"
-                        :show-copy-button="false"
-                      />
-                      <AiMessageImages :images="item.images ?? []" />
+                      <div class="bubble__user-pill">
+                        <AiMessageContent
+                          class="bubble__body"
+                          :content="messageBody(item)"
+                          role="user"
+                          :show-copy-button="false"
+                        />
+                        <AiMessageImages :images="item.images ?? []" />
+                      </div>
+                      <div v-if="messageBody(item)" class="bubble__user-actions">
+                        <button
+                          type="button"
+                          class="bubble__action-btn"
+                          :class="{ 'is-copied': copiedMessageId === item.id }"
+                          :aria-label="t('aiChat.copyQuestion')"
+                          @click="copyUserMessage(item)"
+                        >
+                          <Check v-if="copiedMessageId === item.id" :size="12" aria-hidden="true" />
+                          <Copy v-else :size="12" aria-hidden="true" />
+                          <span>
+                            {{
+                              copiedMessageId === item.id
+                                ? t('aiChat.copiedShort')
+                                : t('aiChat.copyQuestion')
+                            }}
+                          </span>
+                        </button>
+                        <button
+                          v-if="!sending && !writesFrozen && aiAssistantStore.available"
+                          type="button"
+                          class="bubble__action-btn"
+                          :aria-label="t('aiChat.editQuestion')"
+                          @click="applyStarter(messageBody(item))"
+                        >
+                          <Pencil :size="12" aria-hidden="true" />
+                          <span>{{ t('aiChat.editQuestion') }}</span>
+                        </button>
+                      </div>
                     </template>
 
                     <template v-else>
@@ -240,6 +175,7 @@
                           :content="messageBody(item)"
                           role="assistant"
                           :streaming="item.status === 'IN_PROGRESS'"
+                          :has-live-steps="Boolean(item.traceSteps?.length)"
                           :show-copy-button="false"
                           @navigate="(to) => void router.push(to)"
                         />
@@ -250,13 +186,11 @@
                         />
                         <AiSourceReferences :sources="item.sources ?? []" />
                         <div
-                          v-if="
-                            item.status !== 'IN_PROGRESS' && (messageBody(item) || item.modelName)
-                          "
+                          v-if="item.status !== 'IN_PROGRESS' && messageBody(item)"
                           class="bubble__footer"
+                          :class="{ 'is-latest': item.id === lastAssistantMessageId }"
                         >
                           <button
-                            v-if="messageBody(item)"
                             type="button"
                             class="bubble__action-btn"
                             :class="{ 'is-copied': copiedMessageId === item.id }"
@@ -278,7 +212,7 @@
                             </span>
                           </button>
                           <button
-                            v-if="messageBody(item)"
+                            v-if="hasDiagnosticSummary(item)"
                             type="button"
                             class="bubble__action-btn"
                             :aria-label="t('aiChat.copySummary')"
@@ -302,9 +236,6 @@
                             <RefreshCw :size="13" aria-hidden="true" />
                             <span>{{ t('aiChat.regenerate') }}</span>
                           </button>
-                          <span v-if="item.modelName" class="bubble__model">
-                            {{ t('aiChat.modelBy', { model: item.modelName }) }}
-                          </span>
                         </div>
                       </div>
                     </template>
@@ -337,17 +268,25 @@
               <AiComposer
                 ref="composerRef"
                 :chat="chat"
+                :quoted-text="quotedText"
+                :queued-prompt="queuedPrompt"
                 :disabled="historyTurnsLoading || writesFrozen || !aiAssistantStore.available"
                 @send="send"
+                @queue="queueCurrentDraft"
+                @edit-queue="editQueuedDraft"
+                @clear-queue="clearQueued"
+                @clear-quote="quotedText = ''"
                 @mention-trigger="openObjectPicker"
               >
                 <template #tools-extra>
                   <AiObjectReferencePicker
                     ref="objectPickerRef"
+                    :default-tab="defaultPickerTab"
                     :disabled="
                       sending || historyTurnsLoading || writesFrozen || !aiAssistantStore.available
                     "
                     @select="attachReferenceFromPicker"
+                    @close="focusComposer"
                   />
                 </template>
               </AiComposer>
@@ -453,11 +392,12 @@
       :audit="selectedAudit"
       :usage-text="selectedAuditUsage"
     />
+    <AiSelectionQuotePopover :quote="selectionQuote" @quote="applyQuotedSelection" />
   </PageContainer>
 </template>
 
 <script setup lang="ts">
-  import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+  import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { ElMessage, ElMessageBox } from 'element-plus'
@@ -469,11 +409,9 @@
     Eye,
     PanelLeftClose,
     PanelLeftOpen,
-    Plus,
+    Pencil,
     RefreshCw,
-    Search,
     Sparkles,
-    Trash2,
   } from '@lucide/vue'
   import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
   import {
@@ -486,8 +424,11 @@
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
+  import { formatQuotedAiPrompt, useAiSelectionQuote } from '@/composables/useAiSelectionQuote'
+  import { useAiMessageQueue } from '@/composables/useAiMessageQueue'
   import { useAiAssistantStore, type AiObjectReference } from '@/stores/aiAssistant'
   import { aiMessageBody } from '@/utils/aiMessagePresentation'
+  import { extractAiMessageEntityLinks } from '@/utils/aiMessageLinks'
   import { formatAiTroubleshootSummary } from '@/utils/aiTroubleshootSummary'
   import type { AiGuideScene } from '@/utils/aiPageContext'
   import type { DiagnosisNextAction, WorkflowRunDiagnosis } from '@/utils/aiWorkflowDiagnosis'
@@ -503,6 +444,7 @@
   import AiComposer from '@/components/common/AiComposer.vue'
   import AiChatContextBanner from '@/components/common/AiChatContextBanner.vue'
   import AiObjectReferencePicker from '@/components/common/AiObjectReferencePicker.vue'
+  import AiSelectionQuotePopover from '@/components/common/AiSelectionQuotePopover.vue'
   import AiServerDiagnosisCard from '@/components/common/AiServerDiagnosisCard.vue'
   import AiStreamSteps from '@/components/common/AiStreamSteps.vue'
   import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
@@ -517,6 +459,7 @@
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import AiAuditDetailDrawer from './components/AiAuditDetailDrawer.vue'
+  import AiConversationSidebar from './components/AiConversationSidebar.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
@@ -539,6 +482,7 @@
   const composerRef = ref<InstanceType<typeof AiComposer> | null>(null)
   const objectPickerRef = ref<InstanceType<typeof AiObjectReferencePicker> | null>(null)
   const copiedMessageId = ref('')
+  const quotedText = ref('')
   const linkedReference = ref<AiObjectReference | null>(null)
   const handoffSourcePath = ref<string | undefined>()
   const handoffSourceLabel = ref<string | undefined>()
@@ -570,6 +514,12 @@
     return undefined
   })
 
+  const defaultPickerTab = computed<'workflow' | 'job' | 'deadLetter'>(() => {
+    if (activeGuideScene.value === 'job-instance') return 'job'
+    if (activeGuideScene.value === 'trace') return 'deadLetter'
+    return 'workflow'
+  })
+
   function onContextDiagnosisChange(payload: {
     workflowDiagnosis: WorkflowRunDiagnosis | null
     nextActions: DiagnosisNextAction[] | null
@@ -589,6 +539,10 @@
 
   function openObjectPicker() {
     objectPickerRef.value?.open()
+  }
+
+  function focusComposer() {
+    void nextTick(() => composerRef.value?.focus())
   }
 
   function attachReferenceFromPicker(reference: AiObjectReference) {
@@ -629,6 +583,25 @@
   const chat = useAiChatSession()
   useTenantChangeGuard(chat.hasUnsavedDraft, chat.tenantGuardState)
   const { prompt, sending, sessionId, messages } = chat
+  const { queuedPrompt, enqueue, editQueued, clearQueued, consumeOnTurnSettled } =
+    useAiMessageQueue(prompt)
+
+  function queueCurrentDraft() {
+    if (historyTurnsLoading.value || writesFrozen.value || !aiAssistantStore.available) return
+    const nextText = quotedText.value
+      ? formatQuotedAiPrompt(quotedText.value, prompt.value)
+      : prompt.value
+    if (enqueue(nextText)) {
+      prompt.value = ''
+      quotedText.value = ''
+      clearSelectionQuote()
+    }
+  }
+
+  function editQueuedDraft() {
+    editQueued()
+    focusComposer()
+  }
   const lastAssistantMessageId = computed(() => {
     for (let i = messages.value.length - 1; i >= 0; i -= 1) {
       if (messages.value[i].role === 'assistant') return messages.value[i].id
@@ -643,17 +616,35 @@
     follow: followChat,
   } = useAiAutoScroll(computed(() => [messages.value.length, messages.value.at(-1)?.content]))
 
+  const quoteDisabled = computed(
+    () =>
+      activeTab.value !== 'chat' ||
+      sending.value ||
+      writesFrozen.value ||
+      !aiAssistantStore.available,
+  )
+  const { selectionQuote, inspectSelection, clearSelectionQuote } = useAiSelectionQuote(chatList, {
+    disabled: quoteDisabled,
+  })
+
+  function onChatAreaScroll() {
+    clearSelectionQuote()
+    onChatScroll()
+  }
+
+  function applyQuotedSelection(text: string) {
+    quotedText.value = text
+    clearSelectionQuote()
+    window.getSelection()?.removeAllRanges()
+    focusComposer()
+  }
+
   const tabOptions = computed(() => [
     { label: t('aiChat.tabChat'), value: 'chat' },
     { label: t('aiChat.tabAudits'), value: 'audits' },
   ])
 
   const conversations = ref<AiConversation[]>([])
-  const filteredConversations = computed(() => {
-    const keyword = historySearch.value.trim().toLowerCase()
-    if (!keyword) return conversations.value
-    return conversations.value.filter((item) => item.title.toLowerCase().includes(keyword))
-  })
 
   const activeHeaderTitle = computed(() => {
     if (activeTab.value === 'audits') return t('aiChat.tabAudits')
@@ -661,39 +652,7 @@
     return current?.title || t('aiChat.tabChat')
   })
 
-  const QUOTA_RING_CIRCUMFERENCE = 2 * Math.PI * 14
   const costSummary = ref<AiCostSummary | null>(null)
-  const quotaPercent = computed<number | null>(() => {
-    const cost = costSummary.value?.estimatedCostUsd
-    const budget = costSummary.value?.monthlyBudgetUsd
-    if (typeof cost !== 'number' || typeof budget !== 'number' || budget <= 0) return null
-    const reserved =
-      typeof costSummary.value?.reservedCostUsd === 'number' &&
-      costSummary.value.reservedCostUsd > 0
-        ? costSummary.value.reservedCostUsd
-        : 0
-    const rawPct = Math.round(((cost + reserved) / budget) * 100)
-    return Math.max(0, Math.min(100, rawPct))
-  })
-  const quotaRingOffset = computed(() => {
-    const pct = quotaPercent.value ?? (costSummary.value?.requestCount ? 18 : 0)
-    return QUOTA_RING_CIRCUMFERENCE * (1 - pct / 100)
-  })
-  const quotaStatusText = computed(() => {
-    if (quotaPercent.value !== null) {
-      return t('aiChat.quotaRemaining', { percent: Math.max(0, 100 - quotaPercent.value) })
-    }
-    return t('aiChat.quotaCallsOnly', { count: costSummary.value?.requestCount ?? 0 })
-  })
-  const quotaTooltipText = computed(() => {
-    if (quotaPercent.value !== null) {
-      return t('aiChat.quotaTooltipWithBudget', {
-        used: quotaPercent.value,
-        count: costSummary.value?.requestCount ?? 0,
-      })
-    }
-    return t('aiChat.quotaCallsOnly', { count: costSummary.value?.requestCount ?? 0 })
-  })
 
   const historyAvailable = ref(true)
   const historyLoading = ref(false)
@@ -731,9 +690,28 @@
     return aiMessageBody(message, t)
   }
 
+  function hasDiagnosticSummary(message: AiChatMessage): boolean {
+    if (message.diagnosis) return true
+    return extractAiMessageEntityLinks(messageBody(message), { mobile: false }).length > 0
+  }
+
   function applyStarter(value: string) {
     prompt.value = value
     void nextTick(() => composerRef.value?.focus())
+  }
+
+  async function copyUserMessage(item: AiChatMessage) {
+    const ok = await copyText(messageBody(item))
+    if (ok) {
+      copiedMessageId.value = item.id
+      if (copiedTimer) clearTimeout(copiedTimer)
+      copiedTimer = setTimeout(() => {
+        copiedMessageId.value = ''
+      }, 1800)
+      ElMessage.success(t('aiChat.questionCopied'))
+    } else {
+      ElMessage.error(t('aiChat.answerCopyFailed'))
+    }
   }
 
   async function copyAssistantMessage(item: AiChatMessage) {
@@ -760,8 +738,28 @@
     else ElMessage.error(t('aiChat.answerCopyFailed'))
   }
 
+  function onGlobalShortcut(event: KeyboardEvent) {
+    if (activeTab.value !== 'chat') return
+    if (!(event.metaKey || event.ctrlKey)) return
+    if (event.shiftKey && event.key.toLowerCase() === 'o' && !sending.value) {
+      event.preventDefault()
+      resetSession()
+      focusComposer()
+      return
+    }
+    if (!event.shiftKey && !event.altKey && event.key === '.') {
+      event.preventDefault()
+      sidebarOpen.value = !sidebarOpen.value
+    }
+  }
+
+  onMounted(() => {
+    window.addEventListener('keydown', onGlobalShortcut)
+  })
+
   onBeforeUnmount(() => {
     if (copiedTimer) clearTimeout(copiedTimer)
+    window.removeEventListener('keydown', onGlobalShortcut)
   })
 
   const { loading: auditLoading, run: runLoadAudits } = useListLoadState()
@@ -1042,22 +1040,34 @@
 
   async function send() {
     if (historyTurnsLoading.value || writesFrozen.value || !aiAssistantStore.available) return
+    if (quotedText.value) {
+      prompt.value = formatQuotedAiPrompt(quotedText.value, prompt.value)
+      quotedText.value = ''
+    }
+    clearSelectionQuote()
     followChat()
     const refItem = linkedReference.value
     const objectContext =
       refItem?.objectType && refItem.objectId
         ? { objectType: refItem.objectType, objectId: refItem.objectId }
         : undefined
-    if (
-      await chat.send(
-        t('aiChat.emptyAnswer'),
-        refItem?.pageType,
-        t('aiChat.stopped'),
-        objectContext,
-      )
-    ) {
+    const succeeded = await chat.send(
+      t('aiChat.emptyAnswer'),
+      refItem?.pageType,
+      t('aiChat.stopped'),
+      objectContext,
+    )
+    if (succeeded) {
       void loadAudits()
       if (historyAvailable.value) void loadConversations()
+    }
+    const nextQueued = consumeOnTurnSettled({
+      succeeded,
+      disabled: historyTurnsLoading.value || writesFrozen.value || !aiAssistantStore.available,
+    })
+    if (nextQueued) {
+      prompt.value = nextQueued
+      void nextTick(() => void send())
     }
   }
 

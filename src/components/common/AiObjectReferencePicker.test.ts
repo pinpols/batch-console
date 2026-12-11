@@ -30,6 +30,7 @@ describe('AiObjectReferencePicker', () => {
     mockWorkflowRuns.mockResolvedValue({
       records: [
         { id: 1024, currentNodeCode: 'NODE_DAILY', bizDate: '2026-12-11', runStatus: 'FAILED' },
+        { id: 1025, currentNodeCode: 'NODE_SETTLE', bizDate: '2026-12-11', runStatus: 'WAITING' },
       ],
     })
     mockJobInstances.mockResolvedValue({
@@ -42,7 +43,7 @@ describe('AiObjectReferencePicker', () => {
     ])
   })
 
-  it('打开浮层后按租户懒加载异常对象，并在点击后派发标准引用载荷', async () => {
+  it('打开浮层后按租户懒加载异常对象，支持过滤与键盘选择并派发标准引用载荷', async () => {
     const i18n = createI18n({
       legacy: false,
       locale: 'zh-CN',
@@ -57,6 +58,12 @@ describe('AiObjectReferencePicker', () => {
           ElPopover: {
             template: '<div><slot name="reference" /><slot /></div>',
             emits: ['show', 'update:visible'],
+          },
+          ElInput: {
+            props: ['modelValue', 'size', 'clearable', 'prefixIcon', 'placeholder'],
+            emits: ['update:modelValue'],
+            template:
+              '<input class="picker-filter" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
           },
           ElSegmented: {
             props: ['modelValue', 'options'],
@@ -88,18 +95,37 @@ describe('AiObjectReferencePicker', () => {
     })
     expect(mockDeadLetters).toHaveBeenCalledWith('TENANT_A')
 
-    await wrapper.find('.ai-object-picker__item').trigger('click')
+    // 标签展示实时候选数量
+    const tabs = wrapper.findAll('.seg-btn')
+    expect(tabs[0].text()).toContain('(2)')
+
+    // 键盘 ArrowDown + Enter 选中第二条工作流
+    await wrapper.find('.ai-object-picker').trigger('keydown', { key: 'ArrowDown' })
+    await wrapper.find('.ai-object-picker').trigger('keydown', { key: 'Enter' })
     expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({
       objectType: 'WORKFLOW_RUN',
-      objectId: '1024',
+      objectId: '1025',
       pageType: 'workflow-run',
     })
 
-    // 切到死信 Tab 并点击
-    const tabs = wrapper.findAll('.seg-btn')
-    await tabs[2].trigger('click')
+    // 关键词过滤后仅剩匹配项
+    await wrapper.find('.picker-filter').setValue('NODE_DAILY')
+    expect(wrapper.findAll('.ai-object-picker__item')).toHaveLength(1)
     await wrapper.find('.ai-object-picker__item').trigger('click')
     expect(wrapper.emitted('select')?.[1]?.[0]).toMatchObject({
+      objectType: 'WORKFLOW_RUN',
+      objectId: '1024',
+    })
+
+    // Escape 关闭并通知宿主恢复焦点
+    await wrapper.find('.ai-object-picker').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.emitted('close')).toHaveLength(1)
+
+    // 切到死信 Tab 并点击
+    await wrapper.find('.picker-filter').setValue('')
+    await tabs[2].trigger('click')
+    await wrapper.find('.ai-object-picker__item').trigger('click')
+    expect(wrapper.emitted('select')?.[2]?.[0]).toMatchObject({
       objectType: 'DEAD_LETTER',
       objectId: '88',
     })
