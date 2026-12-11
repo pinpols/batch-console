@@ -34,6 +34,7 @@ jobs:
     timeout-minutes: 3
     outputs:
       docs-only: ${{ steps.scope.outputs.docs-only }}
+      docker-relevant: ${{ steps.scope.outputs.docker-relevant }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -48,11 +49,14 @@ jobs:
         # 与 pr-gate 共用同一分类脚本，避免两处文档范围口径漂移。
         run: bash scripts/ci/classify-pr-scope.sh
 
-  # ── Job 1:静态检查 + 单测 + 完整 build(含 typecheck + i18n 二次跑) ────
+  # ── Job 1:静态检查 + 单测 + 生产 build ───────────────────────────────
+  # PR 上 pr-gate.yml 已完整执行相同的静态检查、Vitest 覆盖率、增量覆盖率、生产构建与体积预算，
+  # 故 pull_request 跳过此 job（以 skipped-success 满足分支保护 required check），
+  # main push / 每周定时 / 手动触发仍完整执行并产出 dist 供 Lighthouse 消费。
   static-and-unit:
     name: Static checks + Unit
     needs: changes
-    if: needs.changes.outputs.docs-only != 'true'
+    if: github.event_name != 'pull_request' && needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     env:
@@ -113,8 +117,8 @@ jobs:
       - name: Diff coverage (changed lines)
         run: bash scripts/ci/run-gate.sh --group testing FE_DIFF_COVERAGE "增量覆盖率" -- node scripts/check-diff-coverage.mjs --coverage build/ci-test-reports/coverage/coverage-final.json
 
-      # 完整 build(vue-tsc + i18n + vite build),验证生产产物可生成
-      - run: bash scripts/ci/run-gate.sh FE_BUILD "完整生产构建" -- npm run build
+      # 生产构建（上方已执行 FE_TYPECHECK 与 FE_I18N，使用 build:fast 避免二次重复跑 vue-tsc/i18n）
+      - run: bash scripts/ci/run-gate.sh FE_BUILD "Vite 生产构建" -- npm run build:fast
 
       # Bundle size budget(同 pr-gate)— full-ci 也复跑兜底
       - name: Bundle size budget
@@ -149,12 +153,13 @@ jobs:
           gate_assert_collected
 
   # ── Job 2:Docker 镜像 build + Trivy 漏洞扫描 ──────────────────────
-  # 依赖静态检查成功。纯文档 PR 会跳过 static-and-unit，镜像构建随之跳过。
+  # main push / 定时 / 手动在静态检查通过后执行；PR 仅在涉及 Dockerfile/Nginx/依赖/构建配置时执行。
   docker-and-scan:
     name: Docker build + Trivy
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    needs: static-and-unit
+    needs: [changes, static-and-unit]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.static-and-unit.result == 'success' || (github.event_name == 'pull_request' && needs.changes.outputs.docker-relevant == 'true')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -203,12 +208,13 @@ jobs:
           retention-days: 30
 
   # ── Job 3:Lighthouse 性能 + a11y + seo ─────────────────────────────
-  # 与镜像扫描相同：只有静态检查成功（已产出 dist）才运行。
+  # 仅在 main push / 定时 / 手动且静态检查产出 dist 后运行（PR 不重复跑 informational Lighthouse）。
   lighthouse:
     name: Lighthouse (perf / a11y / SEO)
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     needs: static-and-unit
+    if: github.event_name != 'pull_request'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7

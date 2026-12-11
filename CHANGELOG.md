@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11 优化 PR 与 Full CI 门禁执行速度
+
+- 消除 `full-ci-gate.yml` 与 `pr-gate.yml` 在 PR 上的重复执行：`Static checks + Unit` 在 PR 上跳过（由 `pr-gate` 承担完整静态治理、Vitest 覆盖率、增量覆盖率、构建与体积预算，并保留 `skipped-success` 满足分支保护 required check），`main` push / 每周定时 / 手动触发仍完整执行并改用 `npm run build:fast` 消除重复 `vue-tsc`/`check:i18n`。
+- 扩展 `scripts/ci/classify-pr-scope.sh` 输出 `docker-relevant`：`Docker build + Trivy` 在 PR 上仅于变更 Dockerfile/Nginx/依赖/Vite 构建配置时触发，`Lighthouse` 仅在 `main` push / 定时 / 手动触发时执行，`Security audit (full)` 继续覆盖所有非纯文档 PR；同步更新 `docs/runbook/ci.md`。
+
 ## 2026-12-11 批量调度垂直领域 AI 排错渲染、三层引导与双端交互打磨
 
 - 明确 AI 助手「批量调度系统垂直领域问答与排错助手」定位，围绕「卡在哪里、依据是什么、下一步去哪查」完整落地第一至三期前端闭环（桌面端 + 移动端）：
