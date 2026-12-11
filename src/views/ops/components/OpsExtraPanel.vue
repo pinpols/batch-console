@@ -194,6 +194,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import '@/charts/echarts'
   import { computed, onMounted, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
@@ -471,7 +472,7 @@
   }
 
   function goToInstances() {
-    void router.push('/monitor/job-instances')
+    void router.push(ROUTE_PATHS.jobInstances)
   }
 
   function asRecord(value: unknown): Record<string, unknown> {

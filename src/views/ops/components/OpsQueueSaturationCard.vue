@@ -80,6 +80,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { computed } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -140,7 +141,7 @@
   }
 
   function openSnapshot() {
-    void router.push('/scheduler/snapshot')
+    void router.push(ROUTE_PATHS.schedulerSnapshot)
   }
 </script>
 

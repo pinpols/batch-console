@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import type { LocationQuery, RouteLocationRaw } from 'vue-router'
 import { structuredSummary } from '@/utils/structuredSummary'
 
@@ -63,7 +64,7 @@ export function resolveTraceTargetRoute(
       if (refId) {
         return { path: `/monitor/job-instances/${refId}`, query: { fromTrace: traceId } }
       }
-      return { path: '/monitor/job-instances', query: { traceId, fromTrace: traceId } }
+      return { path: ROUTE_PATHS.jobInstances, query: { traceId, fromTrace: traceId } }
 
     case 'workflowRun':
       if (refId) {

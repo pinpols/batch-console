@@ -555,6 +555,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
@@ -964,7 +965,7 @@
   function goAllRuns() {
     if (!job.value || !isCurrentTenantForNavigation()) return
     void router.push({
-      path: '/monitor/job-instances',
+      path: ROUTE_PATHS.jobInstances,
       query: { exactJobCode: job.value.jobCode, range: 'all' },
     })
   }

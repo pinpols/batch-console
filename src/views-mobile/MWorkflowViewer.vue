@@ -197,6 +197,12 @@
     nodeCodeBySanitized.value = m
   }
 
+  const nodeMetaByCode = computed(() => {
+    const index = new Map<string, NonNullable<typeof detail.value>['nodes'][number]>()
+    for (const node of detail.value?.nodes ?? []) index.set(node.nodeCode, node)
+    return index
+  })
+
   function bindNodeDetails(renderId: string) {
     if (!graphRef.value) return
     const nodes = graphRef.value.querySelectorAll<SVGGElement>('g.node')
@@ -207,7 +213,7 @@
       if (!m) return
       const original = nodeCodeBySanitized.value.get(m[1])
       if (!original) return
-      const meta = detail.value?.nodes?.find((node) => node.nodeCode === original)
+      const meta = nodeMetaByCode.value.get(original)
       if (!meta) return
       const openDetails = () => {
         selectedNodeTrigger.value = n

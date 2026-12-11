@@ -393,10 +393,7 @@
 
   const pagedRows = computed(
     () =>
-      toPageResult(filtered.value, page.value, pageSize.value).records as unknown as Record<
-        string,
-        unknown
-      >[],
+      toPageResult(filtered.value, page.value, pageSize.value).records as Record<string, unknown>[],
   )
 
   function onSearch() {

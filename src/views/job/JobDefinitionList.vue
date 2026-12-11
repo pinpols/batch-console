@@ -543,6 +543,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { triggerInputTemplate } from './jobTriggerInputTemplate'
   import FormSection from '@/components/common/FormSection.vue'
   import { ref, reactive, computed, watch } from 'vue'
@@ -755,7 +756,7 @@
     // 跳转前关闭抽屉,避免跳到目标页 drawer 还罩着(同路由 query-only 跳转不会触发组件卸载)
     jdVisible.value = false
     void router.push({
-      path: '/monitor/job-instances',
+      path: ROUTE_PATHS.jobInstances,
       query: { jobCode, range: 'all' },
     })
   }

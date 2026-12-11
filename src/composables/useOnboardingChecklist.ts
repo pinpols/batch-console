@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getOnboardingEvidence } from '@/api/onboarding'
@@ -187,9 +188,9 @@ export function useOnboardingChecklist() {
     (nextPath, prevPath) => {
       // 从其他业务页返回概览页时刷新接入进度；页签 query 切换不重复请求
       if (
-        nextPath === '/ops/summary' &&
+        nextPath === ROUTE_PATHS.opsSummary &&
         prevPath &&
-        prevPath !== '/ops/summary' &&
+        prevPath !== ROUTE_PATHS.opsSummary &&
         tenant.tenantId
       ) {
         void load()

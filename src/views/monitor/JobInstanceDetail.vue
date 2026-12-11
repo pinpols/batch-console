@@ -400,6 +400,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import JobInstanceStepsPanel from './components/JobInstanceStepsPanel.vue'
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -797,7 +798,7 @@
           label: t('monitor.rerunGoList'),
           onClick: () => {
             void router.push({
-              path: '/monitor/job-instances',
+              path: ROUTE_PATHS.jobInstances,
               query: { jobCode: r.jobCode, startDate: r.bizDate, endDate: r.bizDate },
             })
           },

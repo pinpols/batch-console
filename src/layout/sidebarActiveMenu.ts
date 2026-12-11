@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import type { LocationQuery } from 'vue-router'
 
 interface SidebarGroup {
@@ -10,7 +11,7 @@ const hiddenParents: Record<string, string> = {
   '/files/channels': '/files/templates',
   '/files/arrival-groups': '/files/list',
   '/files/pipeline-obs': '/files/list',
-  '/monitor/job-steps': '/monitor/job-instances',
+  '/monitor/job-steps': ROUTE_PATHS.jobInstances,
   '/observability/lineage': '/observability/trace',
   '/workflow/designer': '/workflow/definitions',
   '/ops/batch-day-replay': '/scheduler/batch-days',

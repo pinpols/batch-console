@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import { ref } from 'vue'
 import type { AiCostSummary } from '@/api/ai'
 
@@ -87,7 +88,7 @@ export function resolveAiDiagnosisTargetRoute(
       if (!id || !/^\d+$/.test(id)) return mobile ? '/m/workflow-runs' : '/monitor/workflow-runs'
       return mobile ? `/m/workflow/run/${id}` : `/monitor/workflow-runs/${id}`
     case 'JOB_INSTANCE':
-      if (!id || !/^\d+$/.test(id)) return mobile ? '/m/jobs' : '/monitor/job-instances'
+      if (!id || !/^\d+$/.test(id)) return mobile ? '/m/jobs' : ROUTE_PATHS.jobInstances
       return mobile ? `/m/jobs/${id}` : `/monitor/job-instances/${id}`
     case 'DEAD_LETTER':
       if (mobile) return '/m/outbox'
@@ -103,7 +104,7 @@ export function resolveAiDiagnosisTargetRoute(
       if (!id || !/^\d+$/.test(id)) return mobile ? '/m/workflow-runs' : '/workflow/definitions'
       return mobile ? `/m/workflow/${id}` : `/workflow/viewer/${id}`
     case 'DEPENDENCY_WAIT':
-      return mobile ? '/m/workflow-runs' : '/scheduler/snapshot'
+      return mobile ? '/m/workflow-runs' : ROUTE_PATHS.schedulerSnapshot
     case 'OUTBOX':
       return mobile ? '/m/outbox' : '/observability/outbox'
     case 'FILES':

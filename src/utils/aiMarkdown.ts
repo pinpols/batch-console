@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import MarkdownIt from 'markdown-it'
 import { highlightAiCode } from '@/utils/aiCodeHighlight'
 
@@ -34,14 +35,14 @@ export function adaptAiInternalRouteForDevice(href: string, mobile = false): str
   if (href.startsWith('/monitor/workflow-runs')) return '/m/workflow-runs'
   const jobMatch = /^\/monitor\/job-instances\/(\d+)(?:\?.*)?$/.exec(href)
   if (jobMatch) return `/m/jobs/${jobMatch[1]}`
-  if (href.startsWith('/monitor/job-instances')) return '/m/jobs'
+  if (href.startsWith(ROUTE_PATHS.jobInstances)) return '/m/jobs'
   const traceMatch = /^\/observability\/trace\?(.+)$/.exec(href)
   if (traceMatch) return `/m/logs?${traceMatch[1]}`
   if (href.startsWith('/observability/queries') && href.includes('deadLetters')) return '/m/outbox'
   if (href.startsWith('/observability/queries')) return '/m/logs'
   if (href.startsWith('/observability/alerts')) return '/m/alerts'
   if (href.startsWith('/observability/outbox')) return '/m/outbox'
-  if (href.startsWith('/ops/summary')) return '/m/ops/summary'
+  if (href.startsWith(ROUTE_PATHS.opsSummary)) return '/m/ops/summary'
   if (href.startsWith('/workers/')) return '/m/workers'
   return href
 }

@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import { AUTHORITY_ROLES } from '@/constants/role'
 
 /**
@@ -34,7 +35,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   // ── 控制面板 (/ops/summary) ──
   {
     id: 'ops-summary-daily',
-    parentPath: '/ops/summary',
+    parentPath: ROUTE_PATHS.opsSummary,
     to: '/ops/summary?tab=daily',
     titleKey: 'opsSummary.tabDaily',
     breadcrumbKeys: ['page.opsSummary.title'],
@@ -42,7 +43,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'ops-summary-attention',
-    parentPath: '/ops/summary',
+    parentPath: ROUTE_PATHS.opsSummary,
     to: '/ops/summary?tab=attention',
     titleKey: 'opsSummary.tabAttention',
     breadcrumbKeys: ['page.opsSummary.title'],
@@ -50,7 +51,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'ops-summary-trend',
-    parentPath: '/ops/summary',
+    parentPath: ROUTE_PATHS.opsSummary,
     to: '/ops/summary?tab=trend',
     titleKey: 'opsSummary.tabTrend',
     breadcrumbKeys: ['page.opsSummary.title'],
@@ -58,7 +59,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'ops-summary-dist',
-    parentPath: '/ops/summary',
+    parentPath: ROUTE_PATHS.opsSummary,
     to: '/ops/summary?tab=dist',
     titleKey: 'opsSummary.tabDist',
     breadcrumbKeys: ['page.opsSummary.title'],
@@ -66,7 +67,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'ops-summary-extra',
-    parentPath: '/ops/summary',
+    parentPath: ROUTE_PATHS.opsSummary,
     to: '/ops/summary?tab=extra',
     titleKey: 'opsSummary.tabExtra',
     breadcrumbKeys: ['page.opsSummary.title'],
@@ -74,7 +75,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'ops-summary-onboarding',
-    parentPath: '/ops/summary',
+    parentPath: ROUTE_PATHS.opsSummary,
     to: '/ops/summary?onboarding=1',
     titleKey: 'opsSummary.tabOnboarding',
     breadcrumbKeys: ['page.opsSummary.title'],
@@ -103,7 +104,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   // ── 调度快照 (/scheduler/snapshot) ──
   {
     id: 'snapshot-policies',
-    parentPath: '/scheduler/snapshot',
+    parentPath: ROUTE_PATHS.schedulerSnapshot,
     to: '/scheduler/snapshot?tab=policies',
     titleKey: 'schedulerSnapshot.kpiPolicies',
     breadcrumbKeys: ['page.schedulerSnapshot.title'],
@@ -111,7 +112,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'snapshot-queues',
-    parentPath: '/scheduler/snapshot',
+    parentPath: ROUTE_PATHS.schedulerSnapshot,
     to: '/scheduler/snapshot?tab=queues',
     titleKey: 'schedulerSnapshot.kpiQueues',
     breadcrumbKeys: ['page.schedulerSnapshot.title'],
@@ -119,7 +120,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'snapshot-workers',
-    parentPath: '/scheduler/snapshot',
+    parentPath: ROUTE_PATHS.schedulerSnapshot,
     to: '/scheduler/snapshot?tab=workers',
     titleKey: 'schedulerSnapshot.kpiWorkers',
     breadcrumbKeys: ['page.schedulerSnapshot.title'],
@@ -127,7 +128,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'snapshot-history',
-    parentPath: '/scheduler/snapshot',
+    parentPath: ROUTE_PATHS.schedulerSnapshot,
     to: '/scheduler/snapshot?tab=history',
     titleKey: 'schedulerSnapshot.kpiHistory',
     breadcrumbKeys: ['page.schedulerSnapshot.title'],
@@ -135,7 +136,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'snapshot-waits',
-    parentPath: '/scheduler/snapshot',
+    parentPath: ROUTE_PATHS.schedulerSnapshot,
     authorities: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN],
     to: '/scheduler/snapshot?tab=waits',
     titleKey: 'dependencyWaits.title',
@@ -144,7 +145,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'snapshot-waits-graph',
-    parentPath: '/scheduler/snapshot',
+    parentPath: ROUTE_PATHS.schedulerSnapshot,
     authorities: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN],
     to: '/scheduler/snapshot?tab=waits&waitTab=graph',
     titleKey: 'dependencyWaits.graph.title',
@@ -154,7 +155,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'snapshot-waits-calendar',
-    parentPath: '/scheduler/snapshot',
+    parentPath: ROUTE_PATHS.schedulerSnapshot,
     authorities: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN],
     to: '/scheduler/snapshot?tab=waits&waitTab=calendar',
     titleKey: 'dependencyWaits.calendarTab',
@@ -164,7 +165,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'snapshot-waits-job',
-    parentPath: '/scheduler/snapshot',
+    parentPath: ROUTE_PATHS.schedulerSnapshot,
     authorities: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN],
     to: '/scheduler/snapshot?tab=waits&waitTab=job',
     titleKey: 'dependencyWaits.jobTab',
@@ -174,7 +175,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
   {
     id: 'snapshot-waits-persistent',
-    parentPath: '/scheduler/snapshot',
+    parentPath: ROUTE_PATHS.schedulerSnapshot,
     authorities: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.AUDITOR, AUTHORITY_ROLES.TENANT_ADMIN],
     to: '/scheduler/snapshot?tab=waits&waitTab=persistent',
     titleKey: 'dependencyWaits.persistentTab',

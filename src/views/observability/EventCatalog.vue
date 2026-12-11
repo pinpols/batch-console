@@ -149,7 +149,7 @@
                   link
                   type="primary"
                   :icon="Eye"
-                  @click="openDetail('eventType', row as unknown as Record<string, unknown>)"
+                  @click="openDetail('eventType', row as Record<string, unknown>)"
                 >
                   {{ t('observability.eventCatalogActionDetail') }}
                 </el-button>

@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { isAiQuotaExhausted, resolveAiReferenceRoute, useAiAssistantStore } from './aiAssistant'
+import {
+  isAiQuotaExhausted,
+  resolveAiDiagnosisTargetRoute,
+  resolveAiReferenceRoute,
+  useAiAssistantStore,
+} from './aiAssistant'
 
 describe('useAiAssistantStore', () => {
   beforeEach(() => {
@@ -99,5 +104,14 @@ describe('useAiAssistantStore', () => {
     store.resetAll()
     expect(store.activeSessionId).toBe('')
     expect(store.quotaPercent).toBeNull()
+  })
+
+  it('诊断目标缺少主键时回退到对象列表，依赖等待回退到调度快照', () => {
+    expect(resolveAiDiagnosisTargetRoute('JOB_INSTANCE', null, false)).toBe(
+      '/monitor/job-instances',
+    )
+    expect(resolveAiDiagnosisTargetRoute('DEPENDENCY_WAIT', null, false)).toBe(
+      '/scheduler/snapshot',
+    )
   })
 })

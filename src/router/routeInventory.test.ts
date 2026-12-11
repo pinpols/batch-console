@@ -152,4 +152,9 @@ describe('route inventory', () => {
       expect(target?.meta?.menuAccessFallbacks).toEqual(config.fallback)
     }
   })
+
+  it('根路由重定向到运营概览', () => {
+    const root = routes.find((route) => route.path === '/')
+    expect(root?.redirect).toEqual({ path: '/ops/summary', query: { tab: 'daily' } })
+  })
 })
