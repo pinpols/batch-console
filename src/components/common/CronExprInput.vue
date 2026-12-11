@@ -74,7 +74,6 @@
   import { useI18n } from 'vue-i18n'
   import { Check, TriangleAlert as Warning } from '@lucide/vue'
   import cronstrue from 'cronstrue/i18n'
-  // @ts-ignore — cronstrue/i18n 子包没有显式 type 声明,运行时存在
   import 'cronstrue/locales/zh_CN'
   import { previewCron } from '@/api/system.cron'
   import DatetimeText from './DatetimeText.vue'

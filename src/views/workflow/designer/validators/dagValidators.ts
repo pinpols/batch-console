@@ -97,7 +97,7 @@ export function validateDag(snapshot: DesignerSnapshot): ValidationError[] {
         })
       }
     }
-    outAdj.get(e.source)!.push(e.target)
+    outAdj.get(e.source)?.push(e.target)
     outDegree.set(e.source, (outDegree.get(e.source) ?? 0) + 1)
     inDegree.set(e.target, (inDegree.get(e.target) ?? 0) + 1)
   }
@@ -117,12 +117,14 @@ export function validateDag(snapshot: DesignerSnapshot): ValidationError[] {
   }
 
   // R3 孤立节点:仅当 START 唯一时做可达性
-  if (starts.length === 1 && nodes.length > 1) {
-    const root = starts[0]!.id
+  const soleStart = starts.length === 1 ? starts[0] : undefined
+  if (soleStart && nodes.length > 1) {
+    const root = soleStart.id
     const reachable = new Set<string>([root])
     const stack = [root]
     while (stack.length) {
-      const cur = stack.pop()!
+      const cur = stack.pop()
+      if (cur === undefined) break
       for (const next of outAdj.get(cur) ?? []) {
         if (!reachable.has(next)) {
           reachable.add(next)

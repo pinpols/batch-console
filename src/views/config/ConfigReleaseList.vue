@@ -499,6 +499,7 @@
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { Plus, Settings2 } from '@lucide/vue'
   import { confirmDanger } from '@/composables/useDangerConfirm'
+  import { parseJsonSafe } from '@/utils/safeJson'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useDirtyForm } from '@/composables/useDirtyForm'
   import { useFormFocus } from '@/composables/useFormFocus'
@@ -627,7 +628,7 @@
       {
         validator: (_rule, value: string, callback) => {
           try {
-            const parsed = JSON.parse(value)
+            const parsed = parseJsonSafe(value)
             if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') {
               const errorMessage = t('configReleaseList.ruleCreatePayloadObject')
               const validationError = new Error(errorMessage)

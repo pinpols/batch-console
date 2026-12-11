@@ -69,34 +69,30 @@ test('拦截移动端原生 select、桌面 DAG 嵌入与缺失 inert 的叠卡�
   assert.equal(allowedWallet.length, 0)
 })
 
-test('增量拦截 el-tooltip 包裹按钮漏 trigger-keys，放行已配置 :trigger-keys="[]"', () => {
+test('全量拦截 el-tooltip 包裹按钮漏 trigger-keys（不依赖增量行范围），放行已配置 :trigger-keys="[]"', () => {
   const blocked = inspectUiAntipatternsInFile({
     file: 'src/views/ops/Demo.vue',
     text: `<template>\n  <el-tooltip content="刷新">\n    <el-button>刷新</el-button>\n  </el-tooltip>\n</template>`,
-    changedLineRanges: [[2, 4]],
   })
   assert.equal(blocked.some((f) => f.rule === 'tooltip-button-missing-trigger-keys'), true)
 
   const allowed = inspectUiAntipatternsInFile({
     file: 'src/views/ops/Demo.vue',
     text: `<template>\n  <el-tooltip content="刷新" :trigger-keys="[]">\n    <el-button>刷新</el-button>\n  </el-tooltip>\n</template>`,
-    changedLineRanges: [[2, 4]],
   })
   assert.equal(allowed.length, 0)
 })
 
-test('增量拦截业务视图新增原生 JSON.parse，放行显式豁免注释', () => {
+test('全量拦截业务视图使用原生 JSON.parse（不依赖增量行范围），放行显式豁免注释', () => {
   const blocked = inspectUiAntipatternsInFile({
     file: 'src/views/system/Demo.vue',
     text: `<template><div /></template>\n<script setup lang="ts">\nconst obj = JSON.parse(raw)\n</script>`,
-    changedLineRanges: [[3, 3]],
   })
   assert.equal(blocked.some((f) => f.rule === 'raw-json-parse-in-view'), true)
 
   const exempt = inspectUiAntipatternsInFile({
     file: 'src/views/system/Demo.vue',
     text: `<template><div /></template>\n<script setup lang="ts">\n/* json-parse-safe: 仅解析本地布局布尔配置，不含长整型 ID */\nconst obj = JSON.parse(raw)\n</script>`,
-    changedLineRanges: [[4, 4]],
   })
   assert.equal(exempt.length, 0)
 })

@@ -20,6 +20,11 @@ const bigInstance = JSONBig({
   strict: false,
 })
 
+/** 严格按 json-bigint 解析 JSON 文本（非法 JSON 抛异常，>2^53 大整数保精度转 string）。 */
+export function parseJsonSafe(text: string): unknown {
+  return bigInstance.parse(text)
+}
+
 /** 尝试用 json-bigint 解析 body；解析失败（非 JSON）保留原始字符串，交给 axios 默认行为。 */
 export function safeParseJson(text: unknown): unknown {
   if (typeof text !== 'string') return text

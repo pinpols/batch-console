@@ -147,6 +147,7 @@
     height: 32px;
     border: none;
     background: transparent;
+    /* focus-ring-override: 焦点环由外层 .m-searchbar--focused 呈现 */
     outline: none;
     font-size: 16px;
     color: var(--ios-label-primary);

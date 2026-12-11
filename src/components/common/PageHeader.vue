@@ -23,6 +23,7 @@
           :content="displayDescription"
           placement="right"
           :show-after="120"
+          :trigger-keys="[]"
         >
           <button type="button" class="page-header__info" :aria-label="displayDescription">
             <Info :size="14" aria-hidden="true" />

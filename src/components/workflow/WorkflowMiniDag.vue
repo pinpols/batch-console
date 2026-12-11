@@ -5,7 +5,7 @@
     :style="workflowRunVisualCssVars"
   >
     <div v-if="interactive" class="mini-dag__tools">
-      <el-tooltip :content="t('workflowMermaidViewer.tipZoomOut')" placement="top">
+      <el-tooltip :content="t('workflowMermaidViewer.tipZoomOut')" placement="top" :trigger-keys="[]">
         <el-button
           size="small"
           :icon="ZoomOut"
@@ -13,7 +13,7 @@
           @click="changeZoom(-0.2)"
         />
       </el-tooltip>
-      <el-tooltip :content="t('workflowMermaidViewer.tipZoomIn')" placement="top">
+      <el-tooltip :content="t('workflowMermaidViewer.tipZoomIn')" placement="top" :trigger-keys="[]">
         <el-button
           size="small"
           :icon="ZoomIn"
@@ -21,7 +21,7 @@
           @click="changeZoom(0.2)"
         />
       </el-tooltip>
-      <el-tooltip :content="t('workflowMermaidViewer.tipFit')" placement="top">
+      <el-tooltip :content="t('workflowMermaidViewer.tipFit')" placement="top" :trigger-keys="[]">
         <el-button
           size="small"
           :icon="Maximize"
@@ -29,7 +29,7 @@
           @click="fitGraph"
         />
       </el-tooltip>
-      <el-tooltip :content="t('workflowMermaidViewer.tipReset')" placement="top">
+      <el-tooltip :content="t('workflowMermaidViewer.tipReset')" placement="top" :trigger-keys="[]">
         <el-button
           size="small"
           :icon="RotateCcw"

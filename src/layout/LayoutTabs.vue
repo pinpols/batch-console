@@ -370,10 +370,14 @@
     font-size: 12px;
     color: var(--color-text-tertiary);
     cursor: pointer;
-    outline: none;
     transition:
       background-color var(--motion-duration-fast) var(--motion-ease-standard),
       color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .page-tab__kebab:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
   }
 
   .page-tab__kebab:hover {

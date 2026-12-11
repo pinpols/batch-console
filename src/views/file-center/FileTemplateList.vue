@@ -326,121 +326,18 @@
 
     <FileTemplateDetailDrawer v-model="detailVisible" :detail="detail" />
 
-    <FormDrawer
+    <FileTemplateFormDrawer
       v-model:visible="templateDialogVisible"
-      :title="
-        templateEditingId == null
-          ? t('fileTemplateList.templateCreateTitle')
-          : t('fileTemplateList.templateEditTitle')
-      "
-      size="lg"
-      destroy-on-close
+      v-model:show-format-advanced="showFormatAdvanced"
+      :editing-id="templateEditingId"
       :saving="templateSaving"
+      :form="templateForm"
+      :biz-type-options="bizTypeOptions"
+      :is-delimited="isDelimited"
+      :tenant-id="tenant.tenantId"
       @submit="saveTemplate"
-    >
-      <el-form :model="templateForm" label-position="top">
-        <!-- 基本信息 -->
-        <FormSection :title="t('fileTemplateList.sectionBasic')" :columns="3">
-          <el-form-item
-            class="form-block__full"
-            :label="t('fileTemplateList.fieldTemplateCode')"
-            required
-          >
-            <el-input
-              v-if="templateEditingId != null"
-              v-model="templateForm.templateCode"
-              disabled
-              maxlength="128"
-            />
-            <!-- 新建态:CodeNameBuilder 默认 DOMAIN=IMPORT(文件模板多用于导入) -->
-            <CodeNameBuilder v-else v-model="templateForm.templateCode" default-domain="IMPORT" />
-          </el-form-item>
-          <el-form-item class="form-block__span-2" :label="t('fileTemplateList.fieldTemplateName')"
-            ><el-input v-model="templateForm.templateName" maxlength="256"
-          /></el-form-item>
-          <el-form-item :label="t('fileTemplateList.fieldTemplateType')" required
-            ><MetaSelect
-              v-model="templateForm.templateType"
-              enum-key="fileTemplateType"
-              class="query-w-full"
-          /></el-form-item>
-          <el-form-item :label="t('fileTemplateList.fieldBizType')"
-            ><MetaSelect
-              v-model="templateForm.bizType"
-              :options="bizTypeOptions"
-              clearable
-              filterable
-          /></el-form-item>
-          <el-form-item :label="t('fileTemplateList.fieldVersion')"
-            ><el-input-number
-              v-model="templateForm.version"
-              :min="1"
-              :max="2147483647"
-              controls-position="right"
-          /></el-form-item>
-          <el-form-item :label="t('fileTemplateList.fieldEnabled')"
-            ><el-switch v-model="templateForm.enabled"
-          /></el-form-item>
-          <el-form-item class="form-block__full" :label="t('fileTemplateList.fieldDescription')"
-            ><el-input
-              v-model="templateForm.description"
-              type="textarea"
-              maxlength="512"
-              show-word-limit
-          /></el-form-item>
-        </FormSection>
-
-        <!-- 文件格式:按所选格式渐进披露;编码等高级项默认折叠 -->
-        <FileTemplateFormatFields
-          v-model:file-format-type="templateForm.fileFormatType"
-          v-model:delimiter="templateForm.delimiter"
-          v-model:line-separator="templateForm.lineSeparator"
-          v-model:charset="templateForm.charset"
-          v-model:target-charset="templateForm.targetCharset"
-          v-model:with-bom="templateForm.withBom"
-          v-model:show-advanced="showFormatAdvanced"
-        />
-
-        <!-- 字段映射 -->
-        <FormSection :title="t('fileTemplateList.sectionMapping')">
-          <MappingDraftAssistant
-            v-if="
-              templateEditingId == null &&
-              isDelimited &&
-              ['IMPORT', 'EXPORT'].includes(templateForm.templateType)
-            "
-            :tenant-id="tenant.tenantId"
-            :direction="templateForm.templateType === 'EXPORT' ? 'EXPORT' : 'IMPORT'"
-            :can-apply="
-              !templateForm.fieldMappingsJson.trim() &&
-              !templateForm.queryParamSchemaJson.trim() &&
-              (templateForm.templateType !== 'EXPORT' || !templateForm.defaultQuerySql.trim())
-            "
-            @apply="applyMappingDraft"
-          />
-          <el-form-item :label="t('fileTemplateList.fieldFieldMappingsJson')">
-            <JsonTextareaInput
-              v-model="templateForm.fieldMappingsJson"
-              :rows="4"
-              :initialize-default="false"
-            />
-          </el-form-item>
-          <el-form-item :label="t('fileTemplateList.fieldQueryParamSchemaJson')">
-            <JsonTextareaInput
-              v-model="templateForm.queryParamSchemaJson"
-              :rows="3"
-              :initialize-default="false"
-            />
-          </el-form-item>
-          <el-form-item
-            v-if="templateForm.templateType === 'EXPORT'"
-            :label="t('fileTemplateList.fieldDefaultQuerySql')"
-          >
-            <el-input v-model="templateForm.defaultQuerySql" type="textarea" :rows="4" />
-          </el-form-item>
-        </FormSection>
-      </el-form>
-    </FormDrawer>
+      @apply-mapping-draft="applyMappingDraft"
+    />
 
     <FileChannelDrawers
       v-model:editor-visible="channelDialogVisible"
@@ -456,13 +353,12 @@
 
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
-  import FormDrawer from '@/components/common/FormDrawer.vue'
-  import FormSection from '@/components/common/FormSection.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { computed, onScopeDispose, reactive, ref, shallowReactive, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
+  import { parseJsonSafe } from '@/utils/safeJson'
   import { Pencil as Edit, Plus, Eye as View } from '@lucide/vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { createFileTemplateValidation, optionalText } from './fileTemplateValidation'
@@ -525,9 +421,7 @@
   import StatusTag from '@/components/common/StatusTag.vue'
   import FileChannelDrawers from './FileChannelDrawers.vue'
   import FileTemplateDetailDrawer from './FileTemplateDetailDrawer.vue'
-  import FileTemplateFormatFields from './FileTemplateFormatFields.vue'
-  import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
-  import MappingDraftAssistant from './MappingDraftAssistant.vue'
+  import FileTemplateFormDrawer from './FileTemplateFormDrawer.vue'
   import type { FileTemplateMappingDraftResponse } from '@/api/system'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import type { ConsoleFileChannelResponse, ConsoleFileTemplateResponse } from '@/types/console-api'
@@ -1003,7 +897,7 @@
     if (configJson) {
       let parsed: unknown
       try {
-        parsed = JSON.parse(configJson)
+        parsed = parseJsonSafe(configJson)
       } catch {
         throw new Error(t('fileTemplateList.validationConfigJson'))
       }

@@ -10,6 +10,7 @@ const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
 const extensions = new Set(['.ts', '.tsx', '.vue'])
 const errors = []
 const observed = []
+const warnings = []
 
 function walk(dir) {
   for (const name of readdirSync(dir)) {
@@ -20,7 +21,7 @@ function walk(dir) {
       const rel = relative(root, path).replaceAll('\\', '/')
       const lines = readFileSync(path, 'utf8').split('\n').length
       const hardLimit = rel.startsWith('src/locales/')
-        ? 6000
+        ? 4800
         : rel === 'src/router/index.ts'
           ? 1200
           : 2000
@@ -34,6 +35,10 @@ function walk(dir) {
         } else {
           observed.push(`${rel}: ${lines}/${allowed} 行`)
         }
+      } else if (rel.startsWith('src/locales/') && lines >= 4320) {
+        warnings.push(`${rel}: ${lines}/${hardLimit} 行（接近语言包上限，请按领域拆分）`)
+      } else if (!rel.startsWith('src/locales/') && lines >= 1080) {
+        warnings.push(`${rel}: ${lines}/1200 行（接近单文件上限，建议拆分子组件或 composable）`)
       }
     }
   }
@@ -44,4 +49,8 @@ if (errors.length) {
   process.exit(1)
 }
 observed.forEach((item) => console.log(`[maintainability] 已登记: ${item}`))
+if (warnings.length) {
+  console.log(`[maintainability] 预警（>=90% 上限，共 ${warnings.length} 个文件）：`)
+  warnings.forEach((item) => console.log(`  - ${item}`))
+}
 console.log(`[maintainability] 通过，${observed.length} 个存量大文件未新增行数`)

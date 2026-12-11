@@ -39,7 +39,6 @@
     background: color-mix(in srgb, var(--color-bg-card) 92%, var(--color-bg-canvas) 8%);
     overflow: hidden;
     cursor: pointer;
-    outline: none;
     width: 100%;
     font-family: inherit;
     text-align: left;

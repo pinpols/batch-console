@@ -331,6 +331,7 @@
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
+  import { parseJsonSafe } from '@/utils/safeJson'
   import {
     ArrowRight,
     Check,
@@ -613,7 +614,7 @@
 
   function parseImportBundle(): Record<string, unknown> | null {
     try {
-      const bundle: unknown = JSON.parse(importPayload.value)
+      const bundle: unknown = parseJsonSafe(importPayload.value)
       if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) {
         ElMessage.error(t('jsonTextareaInput.expectObject'))
         return null

@@ -78,7 +78,16 @@ export default [
       ...vue.configs['flat/recommended'].rules,
       ...prettier.rules,
       'vue/multi-word-component-names': 'off',
-      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        {
+          'ts-ignore': true,
+          'ts-nocheck': true,
+          'ts-expect-error': 'allow-with-description',
+          minimumDescriptionLength: 6,
+        },
+      ],
       'no-console': ['error', { allow: ['warn', 'error'] }],
       // 禁用原生 v-html：统一走 v-safe-html（内部用 DOMPurify 过滤）
       'vue/no-v-html': 'error',
@@ -91,8 +100,45 @@ export default [
     files: ['**/*.vue'],
     rules: {
       'no-undef': 'error',
-      // AGENTS.md 红线 #2:组件禁裸 axios,API 调用一律走 src/api/*(已配 client/interceptors:
-      // auth/tenant/幂等/解包)。允许 `import type`(类型零运行时)。把"靠自觉"变"靠门禁"。
+    },
+  },
+  {
+    // 生产代码禁非空断言 (!.)、裸 axios 与未净化 DOM HTML 写入，把 AGENTS.md 安全与类型红线固化为硬门禁
+    files: ['src/**/*.{ts,tsx,vue}'],
+    ignores: ['**/*.test.ts', '**/*.spec.ts', 'src/types/api.generated.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "AssignmentExpression[left.type='MemberExpression'][left.property.name='innerHTML']:not([right.type='Literal'][right.value='']):not([right.type='CallExpression'][right.callee.name='purifyHtml'])",
+          message:
+            '写入 innerHTML 必须先经 purifyHtml() 净化，或显式清空为空字符串 ""（AGENTS.md HTML 安全红线）。',
+        },
+        {
+          selector:
+            "AssignmentExpression[left.type='MemberExpression'][left.property.name='outerHTML']",
+          message: '禁止直接写入 outerHTML，请使用 Vue 模板或 v-safe-html。',
+        },
+        {
+          selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
+          message: '禁止直接调用 insertAdjacentHTML，请使用 Vue 模板或 v-safe-html。',
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='document'][callee.property.name=/^(write|writeln)$/]",
+          message: '禁止调用 document.write / document.writeln。',
+        },
+      ],
+    },
+  },
+  {
+    // AGENTS.md 红线：除 src/api/** 外禁止运行时导入裸 axios（允许 import type）；
+    // 认证由 HttpOnly Cookie 处理，禁止在业务代码中自行构造 Authorization 请求头。
+    files: ['src/**/*.{ts,tsx,vue}'],
+    ignores: ['**/*.test.ts', '**/*.spec.ts', 'src/api/**', 'src/locales/**', 'src/types/api.generated.ts'],
+    rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
@@ -100,9 +146,39 @@ export default [
             {
               name: 'axios',
               allowTypeImports: true,
-              message: '组件禁裸 axios,改用 src/api/* 的方法(get/post/put/del,走统一 client.ts)。',
+              message:
+                '除 src/api/* 外禁止运行时导入 axios，请改用领域 API 与统一 client.ts（允许 import type）。',
             },
           ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "AssignmentExpression[left.type='MemberExpression'][left.property.name='innerHTML']:not([right.type='Literal'][right.value='']):not([right.type='CallExpression'][right.callee.name='purifyHtml'])",
+          message:
+            '写入 innerHTML 必须先经 purifyHtml() 净化，或显式清空为空字符串 ""（AGENTS.md HTML 安全红线）。',
+        },
+        {
+          selector:
+            "AssignmentExpression[left.type='MemberExpression'][left.property.name='outerHTML']",
+          message: '禁止直接写入 outerHTML，请使用 Vue 模板或 v-safe-html。',
+        },
+        {
+          selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
+          message: '禁止直接调用 insertAdjacentHTML，请使用 Vue 模板或 v-safe-html。',
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='document'][callee.property.name=/^(write|writeln)$/]",
+          message: '禁止调用 document.write / document.writeln。',
+        },
+        {
+          selector:
+            "Property[key.name='Authorization'], Property[key.value='Authorization'], MemberExpression[property.name='Authorization'], MemberExpression[property.value='Authorization']",
+          message:
+            '认证由后端 HttpOnly Cookie 处理，前端禁止自行构造或读取 Authorization 请求头（AGENTS.md 认证红线）。',
         },
       ],
     },

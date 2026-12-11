@@ -7,6 +7,8 @@ export BATCH_GATE_COLLECT=1
 export BATCH_GATE_FAILURE_FILE="$failure_file"
 
 bash scripts/ci/run-gate.sh --group quality FE_LINT_STAGED "lint-staged 提交检查" -- npx lint-staged
-bash scripts/ci/run-gate.sh --group governance FE_PREFLIGHT_CHANGED "按需提交门禁" -- npm run preflight:changed
+# lint-staged 已对本次暂存的 src/**/*.{vue,ts,tsx} 执行 --max-warnings=0，
+# 通知 preflight:changed 在未改 eslint.config.js / e2e 时跳过重复全仓 ESLint 以提速。
+PREFLIGHT_LINT_STAGED_DONE=1 bash scripts/ci/run-gate.sh --group governance FE_PREFLIGHT_CHANGED "按需提交门禁" -- npm run preflight:changed
 
 bash -c '. scripts/lib/gate-result.sh; gate_assert_collected'

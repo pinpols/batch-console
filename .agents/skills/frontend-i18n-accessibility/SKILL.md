@@ -28,10 +28,11 @@ description: 修改或审查前端用户文案、国际化词条、表单提示�
 
 ## 安全渲染
 
-- `v-html` 被禁用；HTML 内容使用 `v-safe-html`，手动 `innerHTML` 前必须经 `purifyHtml()`。
+- `v-html` 被禁用（ESLint `vue/no-v-html`）；HTML 内容使用 `v-safe-html`，手动 `innerHTML` 仅允许清空 `''` 或经 `purifyHtml()` 净化，且禁止 `outerHTML` / `insertAdjacentHTML` / `document.write`（ESLint `no-restricted-syntax` 全仓拦截）。
 - 不信任后端已转义；错误详情、日志片段、SQL/JSON 预览和文档片段都按不可信内容处理。
 
 ## 验证
 
 - 文案或 key 变化运行 `npm run check:i18n`，复杂页面再跑 `npm run typecheck`。
+- 按钮 Tooltip `:trigger-keys="[]"`、叠卡 `:inert`/`:aria-hidden` 与移动端原生 `<select>` 由 `npm run check:ui-antipatterns` 全仓强拦截；焦点环 `outline: none` 与裸 `#hex` 由 `npm run check:css-tokens` 全仓强拦截。
 - 用户路径变化要检查空态、加载态、错误态、权限不足、移动端窄屏和长文本换行。

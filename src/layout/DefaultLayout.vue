@@ -13,7 +13,7 @@
         <!-- 外层 surface 固定不缩放；内层 body 为实际纵向滚动层（整页不滚）。 -->
         <div class="layout-main__surface layout-panel">
           <div v-if="app.focusMode" class="focus-fab">
-            <el-tooltip :content="t('layoutHeader.exitFullscreenTooltip')" placement="left">
+            <el-tooltip :content="t('layoutHeader.exitFullscreenTooltip')" placement="left" :trigger-keys="[]">
               <el-button
                 circle
                 class="focus-fab__btn"

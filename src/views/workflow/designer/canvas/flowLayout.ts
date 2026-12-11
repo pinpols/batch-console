@@ -114,7 +114,8 @@ export function isTransitivelyRedundantEdge(
     const visited = new Set<string>()
     const stack = [from]
     while (stack.length > 0) {
-      const cur = stack.pop()!
+      const cur = stack.pop()
+      if (cur === undefined) break
       for (const next of adj.get(cur) ?? []) {
         if (skip && cur === skip.s && next === skip.t) continue
         if (next === to) return true

@@ -266,7 +266,7 @@
     background: var(--color-danger);
   }
   .dot--teal {
-    background: var(--color-info, #0891b2);
+    background: var(--color-info);
   }
 
   .chart-stage {

@@ -6,6 +6,12 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-11
+
+- **编码规约、审查 Skill 与全仓零存量门禁三层闭环对齐**：
+  - `AGENTS.md`「不可违约约束」补齐并与自动化门禁 1:1 对齐：明确类型安全与零告警（禁 `any` / `@ts-ignore` / `@ts-nocheck` / 生产 `!.`、`--max-warnings=0`）、非 `src/api/**` 禁运行时导入 `axios`、禁构造/读取 `Authorization` 请求头、禁未净化 `innerHTML` 与 `outerHTML`/`insertAdjacentHTML`/`document.write`、业务视图禁裸 `JSON.parse`（统一 `safeParseJson`/`parseJsonSafe`）、全仓禁裸 `#hex` / 无替代焦点环 `outline: none` / 漏 `:trigger-keys="[]"`、架构层 0 反向依赖例外、单文件 1200 行（≥1080 行预警）与语言包 4800 行拆分上限，并确立编码—检查—门禁三层同步原则。
+  - 全仓存量清零后，将 `check:css-tokens`、`check:ui-antipatterns` 与 `check:readability-calls` 默认升级为全仓零存量模式；`eslint.config.js` 与 `lint:check` 固化零 warning、零 `any`、零 `@ts-ignore`、生产零 `!.`、全仓安全 DOM 写入及 HttpOnly Cookie 认证红线；`scripts/local/preflight-changed.mjs` 补齐 `check:ui-complexity`；同步更新 `frontend-engineering-governance`、`frontend-i18n-accessibility`、`frontend-testing-ci` Skill 与 `docs/runbook/ci.md`。
+
 ### 2026-12-10
 
 - **桌面与移动端 UI、交互、流体 Token 与审查 Skill 全链路补强（基于 PR #442–#443、#447–#452）**：

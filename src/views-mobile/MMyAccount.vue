@@ -404,8 +404,8 @@
     height: 44px;
     flex-shrink: 0;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--ios-blue), #4f46e5);
-    color: #fff;
+    background: linear-gradient(135deg, var(--ios-blue), var(--m-ai-accent));
+    color: var(--ios-on-accent);
     font-size: 16px;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -467,7 +467,7 @@
   }
 
   html.dark .m-account__section-head h2 {
-    color: color-mix(in srgb, var(--ios-label-primary) 96%, #ffffff 4%);
+    color: color-mix(in srgb, var(--ios-label-primary) 96%, white 4%);
     text-shadow: 0 1px 2px rgb(0 0 0 / 42%);
   }
 
@@ -525,7 +525,7 @@
   }
 
   html.dark .m-pw-box {
-    background: color-mix(in srgb, #141923 84%, transparent);
+    background: color-mix(in srgb, var(--m-surface-dark-glass) 84%, transparent);
     border-color: rgb(255 255 255 / 12%);
   }
 
@@ -543,6 +543,7 @@
     min-width: 0;
     height: 100%;
     border: none;
+    /* focus-ring-override: 焦点环由外层 .m-pw-box:focus-within 呈现 */
     outline: none;
     background: transparent;
     color: var(--ios-label);

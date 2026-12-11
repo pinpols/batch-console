@@ -706,11 +706,11 @@
   }
 
   html.dark .m-card--stacked::after {
-    background: color-mix(in srgb, var(--ios-bg-elevated) 82%, #000 18%);
+    background: color-mix(in srgb, var(--ios-bg-elevated) 82%, black 18%);
     border-color: rgb(255 255 255 / 13%);
     box-shadow:
       0 6px 14px rgb(0 0 0 / 36%),
-      0 5px 0 -2px color-mix(in srgb, var(--ios-bg-elevated) 64%, #000 36%),
+      0 5px 0 -2px color-mix(in srgb, var(--ios-bg-elevated) 64%, black 36%),
       0 6px 0 -2px rgb(255 255 255 / 10%);
   }
 

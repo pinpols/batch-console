@@ -14,7 +14,7 @@ html:has(.mobile-layout) body {
   padding: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--color-bg-page, #f5f7fa);
+  background: var(--color-bg-page);
 }
 
 /* iOS 主屏 PWA（black-translucent + viewport-fit=cover）下 WebKit 100% 高度会少算底部安全区，
@@ -438,7 +438,7 @@ html.dark .m-card {
 }
 
 html.dark .m-card__title {
-  color: color-mix(in srgb, var(--ios-label-primary) 96%, #ffffff 4%);
+  color: color-mix(in srgb, var(--ios-label-primary) 96%, white 4%);
   text-shadow: 0 1px 2px rgb(0 0 0 / 42%);
 }
 
@@ -949,10 +949,10 @@ html.dark .m-btn {
 .m-btn--primary {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, #ffffff 14%, var(--ios-blue)) 0%,
+    color-mix(in srgb, white 14%, var(--ios-blue)) 0%,
     var(--ios-blue) 100%
   );
-  color: #fff;
+  color: var(--ios-on-accent);
   /* iOS 26 实色主按钮：顶部高光棱线 + 柔和主题色投影 */
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 38%),
@@ -977,10 +977,10 @@ html.dark .m-btn--danger {
 .m-btn--danger {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, #ffffff 12%, var(--ios-red)) 0%,
+    color-mix(in srgb, white 12%, var(--ios-red)) 0%,
     var(--ios-red) 100%
   );
-  color: #fff;
+  color: var(--ios-on-accent);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 36%),
     inset 0 -1px 2px rgb(0 0 0 / 12%),
@@ -1104,11 +1104,11 @@ html.dark .m-card__actions .m-btn--danger {
 }
 
 .m-card__actions .m-btn--plain-success {
-  color: color-mix(in srgb, var(--ios-green) 86%, #000 14%);
+  color: color-mix(in srgb, var(--ios-green) 86%, black 14%);
 }
 
 .m-card__actions .m-btn--plain-warning {
-  color: color-mix(in srgb, var(--ios-orange) 76%, #78350f 24%);
+  color: color-mix(in srgb, var(--ios-orange) 76%, var(--m-warning-text-deep) 24%);
 }
 
 html.dark .m-card__actions .m-btn--plain-primary,
@@ -1125,7 +1125,7 @@ html.dark .m-card__actions .m-btn--plain-primary {
 }
 
 html.dark .m-card__actions .m-btn--plain-danger {
-  color: color-mix(in srgb, var(--ios-red) 82%, #ffffff 18%);
+  color: color-mix(in srgb, var(--ios-red) 82%, white 18%);
 }
 
 .m-card__actions .m-btn:disabled {
@@ -1277,12 +1277,12 @@ html.dark .m-metric {
 
 .m-chip--success {
   background: color-mix(in srgb, var(--ios-green) 13%, transparent);
-  color: color-mix(in srgb, var(--ios-green) 86%, #000 14%);
+  color: color-mix(in srgb, var(--ios-green) 86%, black 14%);
 }
 
 .m-chip--warning {
   background: color-mix(in srgb, var(--ios-orange) 14%, transparent);
-  color: color-mix(in srgb, var(--ios-orange) 86%, #000 14%);
+  color: color-mix(in srgb, var(--ios-orange) 86%, black 14%);
 }
 
 .m-chip--danger {
@@ -1300,7 +1300,7 @@ html.dark .m-chip--warning {
 }
 html.dark .m-chip--danger {
   background: color-mix(in srgb, var(--ios-red) 20%, transparent);
-  color: #ff8a82;
+  color: var(--m-danger-text-dark);
 }
 
 /* ── 折叠详情块（如执行日志 JSON 明细、口径说明） ───────────── */
@@ -1418,7 +1418,7 @@ html.dark .m-chip--danger {
 }
 
 html.dark .mobile-layout .el-input__wrapper {
-  background: color-mix(in srgb, #141923 84%, transparent);
+  background: color-mix(in srgb, var(--m-surface-dark-glass) 84%, transparent);
   border-color: rgb(255 255 255 / 12%);
   box-shadow: 0 2px 8px rgb(0 0 0 / 24%) !important;
 }
@@ -1467,7 +1467,7 @@ html.dark .mobile-layout .el-input__wrapper {
 }
 
 html.dark .mobile-layout .el-select__wrapper {
-  background: color-mix(in srgb, #141923 84%, transparent);
+  background: color-mix(in srgb, var(--m-surface-dark-glass) 84%, transparent);
   border-color: rgb(255 255 255 / 12%);
   box-shadow: 0 2px 8px rgb(0 0 0 / 24%) !important;
 }
@@ -1709,9 +1709,10 @@ html.dark .m-quick-filter--active {
   padding: 0 10px;
 }
 
-.m-tab:focus,
-.m-btn:focus,
-.m-page__title-action:focus {
+.m-tab:focus:not(:focus-visible),
+.m-btn:focus:not(:focus-visible),
+.m-page__title-action:focus:not(:focus-visible) {
+  /* focus-ring-override: 仅隐藏非键盘焦点，紧邻 :focus-visible 保留 2px 焦点环 */
   outline: none;
 }
 
@@ -1780,11 +1781,11 @@ html.dark .m-tab--active {
 }
 .m-tab__badge--success {
   background: color-mix(in srgb, var(--ios-green) 18%, transparent 82%);
-  color: color-mix(in srgb, var(--ios-green) 80%, #000 20%);
+  color: color-mix(in srgb, var(--ios-green) 80%, black 20%);
 }
 .m-tab__badge--warning {
   background: color-mix(in srgb, var(--ios-orange) 20%, transparent 80%);
-  color: color-mix(in srgb, var(--ios-orange) 80%, #000 20%);
+  color: color-mix(in srgb, var(--ios-orange) 80%, black 20%);
 }
 .m-tab__badge--danger {
   background: color-mix(in srgb, var(--ios-red) 15%, transparent);
@@ -1794,11 +1795,11 @@ html.dark .m-tab--active {
 /* 选中态柔和主色胶囊内：保留各状态徽章自身语义色 */
 .m-tab--active .m-tab__badge--success {
   background: color-mix(in srgb, var(--ios-green) 18%, transparent 82%);
-  color: color-mix(in srgb, var(--ios-green) 80%, #000 20%);
+  color: color-mix(in srgb, var(--ios-green) 80%, black 20%);
 }
 .m-tab--active .m-tab__badge--warning {
   background: color-mix(in srgb, var(--ios-orange) 20%, transparent 80%);
-  color: color-mix(in srgb, var(--ios-orange) 80%, #000 20%);
+  color: color-mix(in srgb, var(--ios-orange) 80%, black 20%);
 }
 .m-tab--active .m-tab__badge--info {
   background: color-mix(in srgb, var(--ios-blue) 16%, transparent 84%);
@@ -1818,7 +1819,7 @@ html.dark .m-tab__badge--warning {
 html.dark .m-tab__badge--danger,
 html.dark .m-tab--active .m-tab__badge--danger {
   background: color-mix(in srgb, var(--ios-red) 22%, transparent);
-  color: #ff8a82;
+  color: var(--m-danger-text-dark);
 }
 html.dark .m-tab__badge--info,
 html.dark .m-tab--active .m-tab__badge--info {
@@ -1894,7 +1895,7 @@ html.dark .m-tab--active .m-tab__badge--info {
 }
 
 html.dark .mobile-layout .el-segmented {
-  --el-segmented-item-selected-bg-color: color-mix(in srgb, var(--ios-blue) 20%, #141923);
+  --el-segmented-item-selected-bg-color: color-mix(in srgb, var(--ios-blue) 20%, var(--m-surface-dark-glass));
   --el-segmented-item-selected-color: var(--ios-blue-strong);
 }
 
@@ -1968,7 +1969,7 @@ html:has(.mobile-layout) .el-message {
   gap: 10px !important;
   align-items: center !important;
   border-radius: 18px !important;
-  background: color-mix(in srgb, #ffffff 88%, transparent) !important;
+  background: color-mix(in srgb, white 88%, transparent) !important;
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border: 1px solid rgb(255 255 255 / 78%) !important;
@@ -1988,7 +1989,7 @@ html:has(.mobile-layout) .el-message:has(.error-toast) {
 }
 
 html.dark:has(.mobile-layout) .el-message {
-  background: color-mix(in srgb, #181e28 88%, transparent) !important;
+  background: color-mix(in srgb, var(--m-surface-dark-sheet) 88%, transparent) !important;
   border: 1px solid rgb(255 255 255 / 14%) !important;
   box-shadow:
     0 14px 36px rgb(0 0 0 / 50%),
@@ -2013,23 +2014,23 @@ html:has(.mobile-layout) .el-message:has(.error-toast) .el-message__icon {
 }
 
 html:has(.mobile-layout) .el-message--success .el-message__icon {
-  background: color-mix(in srgb, var(--color-success, #34c759) 16%, transparent);
-  color: var(--color-success, #34c759) !important;
+  background: color-mix(in srgb, var(--color-success) 16%, transparent);
+  color: var(--color-success) !important;
 }
 
 html:has(.mobile-layout) .el-message--error .el-message__icon {
-  background: color-mix(in srgb, var(--color-danger, #ef4444) 16%, transparent);
-  color: var(--color-danger, #ef4444) !important;
+  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
+  color: var(--color-danger) !important;
 }
 
 html:has(.mobile-layout) .el-message--warning .el-message__icon {
-  background: color-mix(in srgb, var(--color-warning, #f59e0b) 18%, transparent);
-  color: var(--color-warning, #f59e0b) !important;
+  background: color-mix(in srgb, var(--color-warning) 18%, transparent);
+  color: var(--color-warning) !important;
 }
 
 html:has(.mobile-layout) .el-message--info .el-message__icon {
-  background: color-mix(in srgb, var(--color-primary, #3b82f6) 15%, transparent);
-  color: var(--color-primary, #3b82f6) !important;
+  background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+  color: var(--color-primary) !important;
 }
 
 html:has(.mobile-layout) .el-message .el-message__content {
@@ -2103,8 +2104,8 @@ html:has(.mobile-layout) .error-toast__trace-copy {
   padding: 0 9px;
   border-radius: 999px;
   border: none;
-  background: color-mix(in srgb, var(--color-primary, #1668e3) 12%, transparent);
-  color: var(--color-primary, #1668e3);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -2126,7 +2127,7 @@ html:has(.mobile-layout) .el-notification {
   margin-top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
   padding: 12px 15px !important;
   border-radius: 18px !important;
-  background: color-mix(in srgb, #ffffff 88%, transparent) !important;
+  background: color-mix(in srgb, white 88%, transparent) !important;
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border: 1px solid rgb(255 255 255 / 78%) !important;
@@ -2137,7 +2138,7 @@ html:has(.mobile-layout) .el-notification {
 }
 
 html.dark:has(.mobile-layout) .el-notification {
-  background: color-mix(in srgb, #181e28 88%, transparent) !important;
+  background: color-mix(in srgb, var(--m-surface-dark-sheet) 88%, transparent) !important;
   border: 1px solid rgb(255 255 255 / 14%) !important;
   box-shadow:
     0 14px 36px rgb(0 0 0 / 50%),
@@ -2189,7 +2190,7 @@ html:has(.mobile-layout) .el-dialog {
 
 .m-action-sheet__card,
 .m-action-sheet__cancel-card {
-  background: color-mix(in srgb, #ffffff 90%, transparent);
+  background: color-mix(in srgb, white 90%, transparent);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   border: 1px solid rgb(255 255 255 / 72%);
@@ -2202,7 +2203,7 @@ html:has(.mobile-layout) .el-dialog {
 
 html.dark .m-action-sheet__card,
 html.dark .m-action-sheet__cancel-card {
-  background: color-mix(in srgb, #1c222d 90%, transparent);
+  background: color-mix(in srgb, var(--m-surface-dark-elevated) 90%, transparent);
   border-color: rgb(255 255 255 / 14%);
   box-shadow:
     0 12px 36px rgb(0 0 0 / 52%),
@@ -2247,7 +2248,7 @@ html.dark .m-action-sheet__message {
   font-size: 18px;
   font-weight: 500;
   letter-spacing: 0;
-  color: #005ebd;
+  color: var(--m-action-sheet-accent);
   cursor: pointer;
   font-family: inherit;
   transition: background 0.1s ease;
@@ -2258,31 +2259,31 @@ html.dark .m-action-sheet__message {
 }
 
 .m-action-sheet__btn:focus-visible {
-  outline: 2px solid #005ebd;
+  outline: 2px solid var(--m-action-sheet-accent);
   outline-offset: -2px;
 }
 
 .m-action-sheet__btn--default {
-  color: #005ebd;
+  color: var(--m-action-sheet-accent);
 }
 
 .m-action-sheet__btn--destructive {
-  color: #b42318;
+  color: var(--m-action-sheet-destructive);
 }
 
 .m-action-sheet__btn--cancel {
   font-weight: 600;
-  color: #005ebd;
+  color: var(--m-action-sheet-accent);
 }
 
 html.dark .m-action-sheet__btn,
 html.dark .m-action-sheet__btn--default,
 html.dark .m-action-sheet__btn--cancel {
-  color: #5aa7ff;
+  color: var(--m-action-sheet-accent);
 }
 
 html.dark .m-action-sheet__btn--destructive {
-  color: #ff6961;
+  color: var(--m-action-sheet-destructive);
 }
 
 html.dark .m-action-sheet__btn:active {
@@ -2290,7 +2291,7 @@ html.dark .m-action-sheet__btn:active {
 }
 
 html.dark .m-action-sheet__btn:focus-visible {
-  outline-color: #5aa7ff;
+  outline-color: var(--m-action-sheet-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2367,7 +2368,7 @@ html.dark .m-action-sheet__btn:focus-visible {
   border-top-color: rgb(255 255 255 / 92%);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, #ffffff 32%, var(--ios-bg-elevated)) 0%,
+    color-mix(in srgb, white 32%, var(--ios-bg-elevated)) 0%,
     var(--ios-bg-elevated) 100%
   );
   box-shadow:
@@ -2445,7 +2446,7 @@ html.dark .m-action-sheet__btn:focus-visible {
   padding: 13px 15px 14px;
   border-radius: 18px;
   border-color: color-mix(in srgb, var(--ios-blue) 48%, var(--m-border));
-  border-top-color: color-mix(in srgb, var(--ios-blue) 62%, #ffffff);
+  border-top-color: color-mix(in srgb, var(--ios-blue) 62%, white);
   background: var(--ios-bg-elevated) !important;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 85%),
@@ -2476,7 +2477,7 @@ html.dark .m-wallet-card {
   border-top-color: rgb(255 255 255 / 26%);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, #ffffff 7%, var(--ios-bg-elevated)) 0%,
+    color-mix(in srgb, white 7%, var(--ios-bg-elevated)) 0%,
     var(--ios-bg-elevated) 100%
   );
   box-shadow:
@@ -2487,8 +2488,8 @@ html.dark .m-wallet-card {
 html.dark .m-wallet-card:nth-child(2n):not(.m-wallet-card--expanded) {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, #ffffff 3%, var(--ios-bg-elevated)) 0%,
-    color-mix(in srgb, #000000 18%, var(--ios-bg-elevated)) 100%
+    color-mix(in srgb, white 3%, var(--ios-bg-elevated)) 0%,
+    color-mix(in srgb, black 18%, var(--ios-bg-elevated)) 100%
   );
 }
 

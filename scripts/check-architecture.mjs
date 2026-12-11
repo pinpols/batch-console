@@ -23,10 +23,6 @@ const errors = []
 const graph = new Map()
 const importPattern =
   /^\s*(?:import|export)\s+(?:type\s+)?(?:[^'";]+?\s+from\s+)?['"]([^'"]+)['"]/gm
-const pageLayerExceptions = new Set([
-  // 设计器锁与画布 Pinia store 是同一业务子系统；后续迁移 store 时删除该例外。
-  'src/composables/useLockManager.ts|@/views/workflow/designer/store/useDesignerStore',
-])
 
 function resolveSource(from, specifier) {
   if (!specifier.startsWith('.') && !specifier.startsWith('@/')) return null
@@ -58,8 +54,7 @@ for (const file of files) {
         rel.startsWith('src/composables/') ||
         rel.startsWith('src/stores/') ||
         rel.startsWith('src/utils/')) &&
-      (specifier.startsWith('@/views/') || specifier.startsWith('@/views-mobile/')) &&
-      !pageLayerExceptions.has(`${rel}|${specifier}`)
+      (specifier.startsWith('@/views/') || specifier.startsWith('@/views-mobile/'))
     ) {
       errors.push(`${rel}: 基础层禁止反向依赖页面层 ${specifier}`)
     }

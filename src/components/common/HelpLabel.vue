@@ -1,7 +1,7 @@
 <template>
   <span class="help-label">
     <slot>{{ label }}</slot>
-    <el-tooltip v-if="tip" :content="tip" placement="top" :show-after="240">
+    <el-tooltip v-if="tip" :content="tip" placement="top" :show-after="240" :trigger-keys="[]">
       <button type="button" class="help-label__trigger" :aria-label="tip">
         <el-icon class="help-label__icon" aria-hidden="true"><QuestionFilled /></el-icon>
       </button>
