@@ -2913,7 +2913,7 @@ export interface paths {
     put?: never
     /**
      * Stream an AI chat turn as server-sent events
-     * @description Uses console AI authorization, budgets, audit, and conversation retention. Events are started ({requestId}), delta ({text}), and completed (AiChatResponse). An unexpected pre-completion error emits failed ({code}). The client must treat connection loss without completed as a failed turn. A stopped turn remains audited.
+     * @description Uses console AI authorization, budgets, audit, and conversation retention. Events are started ({requestId}), optional status ({phase, step, targetType?, targetId?}), delta ({text}), and completed (AiChatResponse). An unexpected pre-completion error emits failed ({code}). The client must treat connection loss without completed as a failed turn. A stopped turn remains audited.
      */
     post: operations['streamConsoleAiChat']
     delete?: never
