@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 补齐 AI 流式排错步骤可视化、@ 快捷引用与回复重新生成
+
+- **流式排错过程可视化**：`src/api/aiStream.ts` 与 `useAiChatSession` 接入后端 SSE `event: status` 阶段事件（`CONTEXT_RESOLVE` / `TOOL_CALL` / `MODEL_GENERATING`），新增 `AiStreamSteps` 组件在流式等待态实时展示正在核对的工作流/作业/日志/集群工具步骤，并在回复结束后自动折叠为可展开核对记录条，接入桌面完整页、桌面抽屉与移动 Sheet。
+- **输入框 `@` 快捷唤起异常对象选择器**：`AiComposer` 在行首或空白后键入 `@`（避让 IME 组字）直接触发 `AiObjectReferencePicker` 浮层，无需离开键盘即可挂载最近失败的工作流、作业或死信。
+- **单条回复「重新生成」**：`useAiChatSession.regenerate` 支持对最新一条助手回复携带原上下文一键重新生成，并受半停机维护（`writesFrozen`）与 AI 可用性守卫约束。
+
 ## 2026-12-11 修复 AI 排错复核缺口并补齐双端体验闭环
 
 - **修复移动端路由缺陷**：统一 `aiAssistant`、`aiMarkdown` 与 `aiMessageLinks` 的工作流运行详情移动端直链为 `/m/workflow/run/:id`（修复此前误指向 `/m/workflow-runs/:id`），并统一死信任务移动端映射至 `/m/outbox`。

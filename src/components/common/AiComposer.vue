@@ -149,7 +149,7 @@
     { compact: false, mobile: false, disabled: false },
   )
 
-  const emit = defineEmits<{ send: [] }>()
+  const emit = defineEmits<{ send: []; 'mention-trigger': [] }>()
   const { t } = useI18n({ useScope: 'global' })
   const editorRef = ref<InputInstance | null>(null)
   const imagePicker = ref<InstanceType<typeof AiImageAttachmentPicker> | null>(null)
@@ -185,6 +185,24 @@
     if (!(event instanceof KeyboardEvent)) return
     // 中文/日文输入法组字期间按下 Enter 绝不触发提交
     if (event.isComposing || event.keyCode === 229) return
+    // 在行首或空白后键入 @ 快捷唤起站内异常对象选择器，避免误把 @ 留进提问正文
+    if (
+      event.key === '@' &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !props.disabled &&
+      !props.chat.sending.value
+    ) {
+      const target = event.target as HTMLTextAreaElement | null
+      const cursor = target?.selectionStart ?? props.chat.prompt.value.length
+      const prevChar = cursor > 0 ? props.chat.prompt.value[cursor - 1] : ''
+      if (cursor === 0 || /\s/.test(prevChar)) {
+        event.preventDefault()
+        emit('mention-trigger')
+        return
+      }
+    }
     const isMetaSend = event.key === 'Enter' && (event.metaKey || event.ctrlKey)
     // 手机端软键盘按回车保持换行，避免触控误发；桌面端 Enter 发送、Shift+Enter 换行
     const isPlainEnterSend =

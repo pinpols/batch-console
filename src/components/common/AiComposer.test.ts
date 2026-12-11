@@ -91,4 +91,32 @@ describe('AiComposer', () => {
     await flushPromises()
     wrapper.unmount()
   })
+
+  it('在行首或空白后键入 @ 触发站内异常对象选择器，组字期间不误触发', async () => {
+    const chat = createMockChat({ prompt: ref('') })
+    const wrapper = mount(AiComposer, {
+      props: { chat: chat as never },
+      global: { stubs: { AiTextAttachmentPicker: true, AiImageAttachmentPicker: true } },
+    })
+    const textarea = wrapper.get('textarea')
+
+    await textarea.trigger('keydown', { key: '@', isComposing: true })
+    expect(wrapper.emitted('mention-trigger')).toBeUndefined()
+
+    await textarea.trigger('keydown', { key: '@' })
+    expect(wrapper.emitted('mention-trigger')).toHaveLength(1)
+
+    await textarea.setValue('ops')
+    ;(textarea.element as HTMLTextAreaElement).setSelectionRange(3, 3)
+    await textarea.trigger('keydown', { key: '@' })
+    expect(wrapper.emitted('mention-trigger')).toHaveLength(1)
+
+    await textarea.setValue('排查 ')
+    ;(textarea.element as HTMLTextAreaElement).setSelectionRange(3, 3)
+    await textarea.trigger('keydown', { key: '@' })
+    expect(wrapper.emitted('mention-trigger')).toHaveLength(2)
+
+    await flushPromises()
+    wrapper.unmount()
+  })
 })

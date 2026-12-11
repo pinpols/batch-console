@@ -274,6 +274,11 @@
                     <span>{{ t('aiChat.bubbleAi') }}</span>
                   </div>
                   <span v-else class="ai-panel__sr">{{ t('aiChat.bubbleAi') }}</span>
+                  <AiStreamSteps
+                    v-if="message.traceSteps?.length"
+                    :steps="message.traceSteps"
+                    :streaming="message.status === 'IN_PROGRESS'"
+                  />
                   <AiServerDiagnosisCard
                     v-if="message.diagnosis && message.status !== 'IN_PROGRESS'"
                     :diagnosis="message.diagnosis"
@@ -326,6 +331,21 @@
                       <ClipboardList :size="12" aria-hidden="true" />
                       <span>{{ t('aiChat.copySummary') }}</span>
                     </button>
+                    <button
+                      v-if="
+                        message.id === lastAssistantMessageId &&
+                        !chat.sending.value &&
+                        !writesFrozen &&
+                        aiAssistantStore.available
+                      "
+                      type="button"
+                      class="ai-panel__copy-btn"
+                      :aria-label="t('aiChat.regenerate')"
+                      @click="regenerateAnswer(message.id)"
+                    >
+                      <RefreshCw :size="12" aria-hidden="true" />
+                      <span>{{ t('aiChat.regenerate') }}</span>
+                    </button>
                   </div>
                 </div>
               </template>
@@ -363,9 +383,11 @@
             :mobile="mobile"
             :disabled="writesFrozen || !aiAssistantStore.available"
             @send="send"
+            @mention-trigger="openObjectPicker"
           >
             <template #tools-extra>
               <AiObjectReferencePicker
+                ref="objectPickerRef"
                 :disabled="chat.sending.value || writesFrozen || !aiAssistantStore.available"
                 :mobile="mobile"
                 @select="attachReferenceFromPicker"
@@ -394,6 +416,7 @@
     Link2,
     Maximize2,
     Plus,
+    RefreshCw,
     Sparkles,
     X,
   } from '@lucide/vue'
@@ -401,6 +424,7 @@
   import AiComposer from '@/components/common/AiComposer.vue'
   import AiObjectReferencePicker from '@/components/common/AiObjectReferencePicker.vue'
   import AiServerDiagnosisCard from '@/components/common/AiServerDiagnosisCard.vue'
+  import AiStreamSteps from '@/components/common/AiStreamSteps.vue'
   import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
   import AiMessageContent from '@/components/common/AiMessageContent.vue'
   import AiMessageEntityLinks from '@/components/common/AiMessageEntityLinks.vue'
@@ -459,6 +483,7 @@
 
   const trigger = ref<HTMLElement | null>(null)
   const composerRef = ref<InstanceType<typeof AiComposer> | null>(null)
+  const objectPickerRef = ref<InstanceType<typeof AiObjectReferencePicker> | null>(null)
   const open = ref(false)
   const mode = ref<'system' | 'page'>('system')
   const capturedPageType = ref<string | undefined>()
@@ -695,6 +720,17 @@
     },
   ])
 
+  const lastAssistantMessageId = computed(() => {
+    for (let i = chat.messages.value.length - 1; i >= 0; i -= 1) {
+      if (chat.messages.value[i].role === 'assistant') return chat.messages.value[i].id
+    }
+    return ''
+  })
+
+  function openObjectPicker() {
+    objectPickerRef.value?.open()
+  }
+
   function attachReferenceFromPicker(reference: AiObjectReference) {
     aiAssistantStore.openWithReference(reference)
   }
@@ -799,6 +835,27 @@
     const ok = await copyText(summary)
     if (ok) ElMessage.success(t('aiChat.summaryCopied'))
     else ElMessage.error(t('aiChat.answerCopyFailed'))
+  }
+
+  async function regenerateAnswer(messageId: string) {
+    if (writesFrozen.value || !aiAssistantStore.available) return
+    followMessages()
+    const explicitRef = referencedObject.value
+    let objectContext: { objectType: string; objectId: string } | undefined
+    if (explicitRef?.objectType && explicitRef.objectId) {
+      objectContext = { objectType: explicitRef.objectType, objectId: explicitRef.objectId }
+    } else if (mode.value === 'page' && effectiveRunId.value) {
+      objectContext = { objectType: 'WORKFLOW_RUN', objectId: String(effectiveRunId.value) }
+    } else if (mode.value === 'page' && effectiveJobId.value) {
+      objectContext = { objectType: 'JOB_INSTANCE', objectId: String(effectiveJobId.value) }
+    }
+    await chat.regenerate(
+      messageId,
+      t('aiChat.emptyAnswer'),
+      mode.value === 'page' ? capturedPageType.value : undefined,
+      t('aiChat.stopped'),
+      objectContext,
+    )
   }
 
   async function send() {
