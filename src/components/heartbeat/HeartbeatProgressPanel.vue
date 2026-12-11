@@ -82,6 +82,7 @@
 <script setup lang="ts">
   import { ref, computed, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import type { StatusTagType } from '@/constants/status'
   import { Info as InfoIcon, RefreshCw as Refresh } from '@lucide/vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import { fmtDatetime } from '@/utils/datetime'
@@ -106,11 +107,12 @@
 
   const percent = computed(() => extractProgressPercent(details.value?.details))
 
-  function statusType(s: string): 'success' | 'info' | 'warning' | 'danger' {
+  function statusType(s: string): StatusTagType {
     switch (s) {
       case 'SUCCESS':
         return 'success'
       case 'RUNNING':
+        return 'primary'
       case 'READY':
         return 'info'
       case 'FAILED':

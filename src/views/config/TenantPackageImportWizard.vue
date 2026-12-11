@@ -573,7 +573,11 @@
         </div>
 
         <div class="excel-wizard__footer">
-          <el-tooltip :content="t('excelMaintenanceWizard.btnPrev')" placement="top" :trigger-keys="[]">
+          <el-tooltip
+            :content="t('excelMaintenanceWizard.btnPrev')"
+            placement="top"
+            :trigger-keys="[]"
+          >
             <button
               class="wizard-nav wizard-nav--prev"
               :disabled="step <= 0 || applyLoading"
@@ -584,7 +588,11 @@
             </button>
           </el-tooltip>
           <span class="wizard-nav__progress">{{ step + 1 }} / 3</span>
-          <el-tooltip :content="t('excelMaintenanceWizard.btnNext')" placement="top" :trigger-keys="[]">
+          <el-tooltip
+            :content="t('excelMaintenanceWizard.btnNext')"
+            placement="top"
+            :trigger-keys="[]"
+          >
             <button
               class="wizard-nav wizard-nav--next"
               :disabled="nextDisabled"
@@ -778,7 +786,7 @@
       const resp = await tenantPackagePatchRow(currentUploadToken, patchRequest)
       if (generation !== workbookGeneration || sequence !== previewGeneration) return
       // 用重校验后的新预览覆盖,errorRows 随之重算;修好的行会消失
-      previewRaw.value = resp as unknown as Record<string, unknown>
+      previewRaw.value = resp as Record<string, unknown>
       delete rowDrafts[key]
       ElMessage.success(t('tenantPackageImportWizard.rowSavedToast'))
     } catch (err: unknown) {

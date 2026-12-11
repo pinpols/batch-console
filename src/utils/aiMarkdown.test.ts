@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  adaptAiInternalRouteForDevice,
   decodeSafeDisplayEntities,
   normalizeMermaidSource,
   quoteMermaidNodeLabels,
@@ -127,5 +128,15 @@ describe('splitAiMarkdownSegments', () => {
     expect(html).toContain('<span class="ai-tok ai-tok--num">10</span>')
     expect(html).toContain('<span class="ai-tok ai-tok--key">&quot;ok&quot;</span>')
     expect(html).toContain('<span class="ai-tok ai-tok--kw">true</span>')
+  })
+})
+
+describe('adaptAiInternalRouteForDevice', () => {
+  it('将作业实例与运营概览链接转换为移动端路由', () => {
+    expect(adaptAiInternalRouteForDevice('/monitor/job-instances?status=FAILED', true)).toBe(
+      '/m/jobs',
+    )
+    expect(adaptAiInternalRouteForDevice('/ops/summary?tab=daily', true)).toBe('/m/ops/summary')
+    expect(adaptAiInternalRouteForDevice('/ops/summary', false)).toBe('/ops/summary')
   })
 })

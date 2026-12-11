@@ -62,14 +62,17 @@ export function filterWorkers(
   })
 }
 
+/** OFFLINE 与 DECOMMISSIONED 统一计入离线。 */
+function isOfflineWorkerStatus(status: string | null | undefined): boolean {
+  return ['OFFLINE', 'DECOMMISSIONED'].includes(String(status ?? '').toUpperCase())
+}
+
 /** 按状态统计 Worker 数量；OFFLINE 与 DECOMMISSIONED 统一计入离线。 */
 export function countWorkerStatuses(workers: readonly ConsoleWorkerRegistryResponse[]) {
-  const isOffline = (status: string | null | undefined) =>
-    ['OFFLINE', 'DECOMMISSIONED'].includes(String(status ?? '').toUpperCase())
   return {
     online: workers.filter((w) => String(w.status ?? '').toUpperCase() === 'ONLINE').length,
     draining: workers.filter((w) => String(w.status ?? '').toUpperCase() === 'DRAINING').length,
-    offline: workers.filter((w) => isOffline(w.status)).length,
+    offline: workers.filter((w) => isOfflineWorkerStatus(w.status)).length,
   }
 }
 
@@ -78,10 +81,8 @@ export function offlineWorkerLabels(
   workers: readonly ConsoleWorkerRegistryResponse[],
   unknownLabel: string,
 ): string[] {
-  const isOffline = (status: string | null | undefined) =>
-    ['OFFLINE', 'DECOMMISSIONED'].includes(String(status ?? '').toUpperCase())
   return workers
-    .filter((w) => isOffline(w.status))
+    .filter((w) => isOfflineWorkerStatus(w.status))
     .map((w) => String(w.workerCode ?? w.workerGroup ?? unknownLabel))
 }
 

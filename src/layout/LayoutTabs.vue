@@ -147,6 +147,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { ref, computed } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -190,7 +191,7 @@
     if (idx < 0) return
     if (active) {
       const next = tabsStore.list[idx] ?? tabsStore.list[idx - 1]
-      void router.push(next?.path ?? '/ops/summary')
+      void router.push(next?.path ?? ROUTE_PATHS.opsSummary)
     }
     if (!tabsStore.overflowTabs.length) overflowOpen.value = false
   }

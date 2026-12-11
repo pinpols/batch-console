@@ -46,12 +46,12 @@
             </template>
             <template #action>
               <el-button
-                v-if="canOpenPath('/monitor/job-instances')"
+                v-if="canOpenPath(ROUTE_PATHS.jobInstances)"
                 type="primary"
                 plain
                 @click="
                   router.push({
-                    path: '/monitor/job-instances',
+                    path: ROUTE_PATHS.jobInstances,
                     query: {
                       statuses: 'FAILED,PARTIAL_FAILED',
                       range: 'all',
@@ -384,6 +384,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { ref, computed, onMounted, onActivated, nextTick, watch } from 'vue'
   import type { TableInstance } from 'element-plus'
   import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'

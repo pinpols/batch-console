@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import type { Component } from 'vue'
 import type { Role } from '@/types'
 import { pageTitle, pageTitleKey } from '@/constants/pageMeta'
@@ -115,8 +116,8 @@ const navigationGroupsByKey = {
     minRole: 'VIEWER',
     children: [
       {
-        title: pageTitle('/ops/summary'),
-        path: '/ops/summary',
+        title: pageTitle(ROUTE_PATHS.opsSummary),
+        path: ROUTE_PATHS.opsSummary,
         minRole: 'VIEWER',
         icon: Grid,
       },
@@ -144,8 +145,8 @@ const navigationGroupsByKey = {
     minRole: 'VIEWER',
     children: [
       {
-        title: pageTitle('/monitor/job-instances'),
-        path: '/monitor/job-instances',
+        title: pageTitle(ROUTE_PATHS.jobInstances),
+        path: ROUTE_PATHS.jobInstances,
         minRole: 'VIEWER',
         icon: Play,
       },
@@ -325,8 +326,8 @@ const navigationGroupsByKey = {
     minRole: 'VIEWER',
     children: [
       {
-        title: pageTitle('/scheduler/snapshot'),
-        path: '/scheduler/snapshot',
+        title: pageTitle(ROUTE_PATHS.schedulerSnapshot),
+        path: ROUTE_PATHS.schedulerSnapshot,
         minRole: 'VIEWER',
         subGroup: 'schedulingRuntime',
         icon: TrendCharts,

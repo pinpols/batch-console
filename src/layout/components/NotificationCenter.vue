@@ -62,7 +62,7 @@
             type="button"
             class="notif-center__row"
             @click="
-              go('/monitor/job-instances', { statuses: 'FAILED,PARTIAL_FAILED', range: 'all' })
+              go(ROUTE_PATHS.jobInstances, { statuses: 'FAILED,PARTIAL_FAILED', range: 'all' })
             "
           >
             <el-icon class="notif-center__icon is-critical"><CircleClose /></el-icon>
@@ -74,7 +74,7 @@
       </ul>
 
       <footer class="notif-center__foot">
-        <el-button text type="primary" size="small" @click="go('/ops/summary')">
+        <el-button text type="primary" size="small" @click="go(ROUTE_PATHS.opsSummary)">
           {{ t('notificationCenter.viewOpsSummary') }}
         </el-button>
       </footer>
@@ -88,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { computed } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'

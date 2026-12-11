@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -82,7 +83,7 @@ export function useOpsSummary() {
 
   function syncRouteTab(tab: OpsTab) {
     if (typeof router?.replace !== 'function') return
-    if (route?.path && route.path !== '/ops/summary') return
+    if (route?.path && route.path !== ROUTE_PATHS.opsSummary) return
     if (route?.query?.tab === tab) return
     void router.replace({
       query: {
@@ -107,7 +108,7 @@ export function useOpsSummary() {
 
   function clearOnboardingQuery() {
     if (typeof router?.replace !== 'function') return
-    if (route?.path && route.path !== '/ops/summary') return
+    if (route?.path && route.path !== ROUTE_PATHS.opsSummary) return
     if (!isOnboardingDrawerRequested(route?.query)) return
     const nextQuery = { ...(route?.query ?? {}) }
     delete nextQuery.onboarding
@@ -407,7 +408,7 @@ export function useOpsSummary() {
 
   function goFailedJobs() {
     router.push({
-      path: '/monitor/job-instances',
+      path: ROUTE_PATHS.jobInstances,
       query: { statuses: 'FAILED,PARTIAL_FAILED', range: 'all' },
     })
   }
@@ -433,7 +434,7 @@ export function useOpsSummary() {
   watch(
     () => [route?.query?.tab, route?.query?.onboarding] as const,
     ([nextTab, nextOnboarding], [prevTab]) => {
-      if (route?.path && route.path !== '/ops/summary') return
+      if (route?.path && route.path !== ROUTE_PATHS.opsSummary) return
       if (isOnboardingDrawerRequested({ tab: nextTab, onboarding: nextOnboarding })) {
         onboardingDrawerOpen.value = true
       }

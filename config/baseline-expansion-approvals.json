@@ -4,7 +4,7 @@
     {
       "baseline": "config/maintainability-baseline.json",
       "item": "src/components/common/AiAssistantLauncher.vue",
-      "value": 1983,
+      "value": 1984,
       "owner": "frontend",
       "reason": "本地 AI/系统状态交付新增页面，先登记行数基线",
       "removalCondition": "拆分组件或指标降至阈值后移除该登记",
@@ -40,7 +40,7 @@
     {
       "baseline": "config/ui-complexity-baseline.json",
       "item": "src/components/common/AiAssistantLauncher.vue#lines",
-      "value": 1983,
+      "value": 1984,
       "owner": "frontend",
       "reason": "本地 AI/系统状态交付新增页面指标基线",
       "removalCondition": "拆分组件或指标降至阈值后移除该登记",

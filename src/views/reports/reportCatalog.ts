@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import type { RouteLocationRaw } from 'vue-router'
 import type { ReportHubItemKey } from '@/api/reports'
 
@@ -34,7 +35,7 @@ export function buildReportCards(t: Translator): ReportCard[] {
       desc: t('reportExportHub.descJobInstances'),
       file: 'job-instances.xlsx',
       badge: t('reportExportHub.badgeRuntime'),
-      sourcePath: '/monitor/job-instances',
+      sourcePath: ROUTE_PATHS.jobInstances,
       dateRangeMode: 'date',
       paginated: true,
     },
@@ -133,7 +134,7 @@ export function buildReportCards(t: Translator): ReportCard[] {
       desc: t('reportExportHub.descSchedulerSnapshot'),
       file: 'scheduler-snapshot.xlsx',
       badge: t('reportExportHub.badgeSchedule'),
-      sourcePath: '/scheduler/snapshot',
+      sourcePath: ROUTE_PATHS.schedulerSnapshot,
     },
     {
       key: 'scheduler-history',
@@ -142,8 +143,8 @@ export function buildReportCards(t: Translator): ReportCard[] {
       desc: t('reportExportHub.descSchedulerHistory'),
       file: 'scheduler-history.xlsx',
       badge: t('reportExportHub.badgeSchedule'),
-      sourcePath: '/scheduler/snapshot',
-      sourceTo: { path: '/scheduler/snapshot', query: { tab: 'history' } },
+      sourcePath: ROUTE_PATHS.schedulerSnapshot,
+      sourceTo: { path: ROUTE_PATHS.schedulerSnapshot, query: { tab: 'history' } },
     },
     {
       key: 'workers',

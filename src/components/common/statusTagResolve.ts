@@ -153,6 +153,18 @@ export interface ResolvedStatusMeta {
  * `translate` 由调用方注入(StatusTag.vue 注入 vue-i18n 的 `te`/`t`)。i18n key 不存在时
  * 自然回退到 BE label,迁移可分阶段:zh-CN/en-US 文案表里只填了部分 enum 也安全。
  */
+/** 避免每次状态渲染都对 /meta/enums 分组做线性查找（同一分组数组只建一次索引）。 */
+const metaEnumIndexCache = new WeakMap<MetaOption[], Map<string, string>>()
+
+function metaLabelOf(group: MetaOption[], value: string): string | undefined {
+  let index = metaEnumIndexCache.get(group)
+  if (!index) {
+    index = new Map(group.map((option) => [option.value, option.label]))
+    metaEnumIndexCache.set(group, index)
+  }
+  return index.get(value)
+}
+
 export interface StatusTagTranslate {
   exists: (key: string) => boolean
   translate: (key: string) => string
@@ -192,9 +204,9 @@ export function resolveStatusMeta(
     for (const k of cfg.metaKeys) {
       const group = metaEnums[k]
       if (Array.isArray(group)) {
-        const hit = group.find((o) => o.value === value)
-        if (hit?.label) {
-          label = hit.label
+        const hit = metaLabelOf(group, value)
+        if (hit) {
+          label = hit
           break
         }
       }

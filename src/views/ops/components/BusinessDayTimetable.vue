@@ -262,6 +262,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { computed, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -386,7 +387,7 @@
     }))
   })
 
-  const instancesRoute = '/monitor/job-instances'
+  const instancesRoute = ROUTE_PATHS.jobInstances
 
   function laneLabel(key: string) {
     return key || t('opsToday.laneUngrouped')

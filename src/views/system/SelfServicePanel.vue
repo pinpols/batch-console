@@ -96,6 +96,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
@@ -204,7 +205,7 @@
           desc: t('selfServicePanel.descRerun'),
           kind: 'link-out',
           cta: { icon: RefreshRight, label: t('selfServicePanel.cardCtaDirectOperate') },
-          linkTo: '/monitor/job-instances',
+          linkTo: ROUTE_PATHS.jobInstances,
         }
       : {
           key: 'rerun',
@@ -223,7 +224,7 @@
           desc: t('selfServicePanel.descCompensation'),
           kind: 'link-out',
           cta: { icon: SetUp, label: t('selfServicePanel.cardCtaDirectOperate') },
-          linkTo: '/monitor/job-instances',
+          linkTo: ROUTE_PATHS.jobInstances,
         }
       : {
           key: 'compensation',
@@ -251,7 +252,7 @@
       desc: t('selfServicePanel.descFailedJobs'),
       kind: 'link-out',
       cta: { icon: Warning, label: t('selfServicePanel.cardCtaFailedJobs') },
-      linkTo: '/monitor/job-instances',
+      linkTo: ROUTE_PATHS.jobInstances,
       linkQuery: { statuses: 'FAILED,PARTIAL_FAILED', range: 'all' },
     },
     {
@@ -457,7 +458,7 @@
     const a = route.query.action as CardKey | undefined
     if (a === 'failedJobs') {
       void router.replace({
-        path: '/monitor/job-instances',
+        path: ROUTE_PATHS.jobInstances,
         query: { statuses: 'FAILED,PARTIAL_FAILED', range: 'all' },
       })
       return

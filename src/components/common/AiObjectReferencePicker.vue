@@ -131,6 +131,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { AtSign, RefreshCw, Search, X } from '@lucide/vue'
@@ -233,7 +234,7 @@
     if (routeName === 'file-template-list' || routePath?.startsWith('/files/templates')) {
       return ['fileTemplate']
     }
-    if (routeName === 'scheduler-snapshot' || routePath === '/scheduler/snapshot') {
+    if (routeName === 'scheduler-snapshot' || routePath === ROUTE_PATHS.schedulerSnapshot) {
       return ['worker', 'queue']
     }
     if (routeName === 'my-workers' || routePath?.startsWith('/workers')) {
@@ -374,7 +375,6 @@
       s.includes('WAIT') ||
       s.includes('BLOCK') ||
       s.includes('RETRY') ||
-      s.includes('RUNNING') ||
       s.includes('WARN') ||
       s.includes('PENDING')
     ) {
