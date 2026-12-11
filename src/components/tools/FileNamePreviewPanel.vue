@@ -41,7 +41,13 @@
         :title="t('operationsToolkit.naming.authorityNote')"
         show-icon
       />
-      <el-button type="primary" :icon="ScanSearch" :loading="loading" @click="preview">
+      <el-button
+        type="primary"
+        :icon="ScanSearch"
+        :loading="loading"
+        :disabled="writesFrozen"
+        @click="preview"
+      >
         {{ t('operationsToolkit.naming.preview') }}
       </el-button>
     </div>
@@ -60,10 +66,12 @@
   import { previewFileTemplateName } from '@/api/system'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useTenantStore } from '@/stores/tenant'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { todayBusinessDate } from '@/utils/datetime'
 
   const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
+  const { writesFrozen } = useWriteAvailability()
   const formats = ['DELIMITED', 'EXCEL', 'FIXED_WIDTH', 'JSON', 'XML'] as const
   const form = reactive({
     namingRule: '${bizType}_${bizDate}_${batchNo}',

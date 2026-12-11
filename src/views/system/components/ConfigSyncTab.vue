@@ -44,12 +44,22 @@
       "
     />
     <div v-if="pendingCommand && canManageSystem" class="sync__recovery-actions">
-      <el-button :loading="checkingOutcome" :disabled="importing" @click="checkOriginalOutcome">
+      <el-button
+        :loading="checkingOutcome"
+        :disabled="importing || writesFrozen"
+        @click="checkOriginalOutcome"
+      >
         {{ t('configSyncTab.checkOriginal') }}
       </el-button>
       <el-button
         :loading="importing"
-        :disabled="!canWriteSystem || checkingOutcome || recoveryBlocked || !importPayload.trim()"
+        :disabled="
+          !canWriteSystem ||
+          writesFrozen ||
+          checkingOutcome ||
+          recoveryBlocked ||
+          !importPayload.trim()
+        "
         @click="doImport(true)"
       >
         {{ t('configSyncTab.retryOriginal') }}
@@ -147,6 +157,7 @@
             <el-button
               plain
               :loading="exporting"
+              :disabled="writesFrozen"
               :icon="Download"
               v-track-click="t('configSyncTab.trackExport')"
               @click="doExport"
@@ -159,6 +170,7 @@
             <el-button
               type="primary"
               :loading="exporting || previewing"
+              :disabled="writesFrozen"
               :icon="ArrowRight"
               @click="loadSourceAndPreview"
             >
@@ -258,7 +270,7 @@
                   <template #actions>
                     <el-button
                       :loading="previewing"
-                      :disabled="!importPayload.trim()"
+                      :disabled="writesFrozen || !importPayload.trim()"
                       :icon="View"
                       v-track-click="t('configSyncTab.trackPreview')"
                       @click="doPreview"
@@ -270,6 +282,7 @@
                       :loading="importing"
                       :disabled="
                         !canWriteSystem ||
+                        writesFrozen ||
                         !!pendingCommand ||
                         recoveryBlocked ||
                         checkingOutcome ||
@@ -350,6 +363,7 @@
   import { useAuthStore } from '@/stores/auth'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
   import { confirmDanger } from '@/composables/useDangerConfirm'
@@ -382,6 +396,7 @@
     () => committedRevision.value !== null && committedRevision.value === inputRevision.value,
   )
   const { canManageSystem, canWriteSystem } = usePermission()
+  const { writesFrozen } = useWriteAvailability()
 
   // BE NotBlank,默认 'default' 兼容单环境场景
   const sourceEnv = ref('default')

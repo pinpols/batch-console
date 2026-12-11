@@ -191,7 +191,7 @@
             <button
               type="button"
               class="m-btn m-btn--plain-danger"
-              :disabled="actingId === group.row.id"
+              :disabled="actingId === group.row.id || writesFrozen"
               @click="onTerminate(group.row)"
             >
               <OctagonX :size="15" aria-hidden="true" />
@@ -201,7 +201,7 @@
               v-if="group.row.runStatus === 'RUNNING'"
               type="button"
               class="m-btn"
-              :disabled="actingId === group.row.id"
+              :disabled="actingId === group.row.id || writesFrozen"
               @click="onPause(group.row)"
             >
               <Pause :size="15" aria-hidden="true" />
@@ -211,7 +211,7 @@
               v-if="group.row.runStatus === 'PAUSED'"
               type="button"
               class="m-btn m-btn--primary"
-              :disabled="actingId === group.row.id"
+              :disabled="actingId === group.row.id || writesFrozen"
               @click="onResume(group.row)"
             >
               <Play :size="15" aria-hidden="true" />
@@ -261,6 +261,7 @@
   import { useWalletStack } from './composables/useWalletStack'
   import { useTenantStore } from '@/stores/tenant'
   import { usePermission } from '@/composables/usePermission'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useInfiniteList } from '@/composables/useInfiniteList'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
@@ -275,6 +276,7 @@
   const router = useRouter()
   const tenant = useTenantStore()
   const { canWriteSystem } = usePermission()
+  const { writesFrozen } = useWriteAvailability()
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
   const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums })
 

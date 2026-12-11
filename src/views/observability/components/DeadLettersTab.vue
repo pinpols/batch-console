@@ -218,6 +218,7 @@
   import { useBulkSelection } from '@/composables/useBulkSelection'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
+  import { useAiAssistantStore } from '@/stores/aiAssistant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
@@ -239,6 +240,12 @@
 
   const tenant = useTenantStore()
   const auth = useAuthStore()
+  const aiAssistantStore = useAiAssistantStore()
+  const canAskAi = computed(() => {
+    const hasCap =
+      typeof auth.hasCapability === 'function' ? auth.hasCapability('AI_ASSISTANT_USE') : false
+    return hasCap && aiAssistantStore.available
+  })
   const loadingDL = ref(false)
   const loadDLError = ref<unknown>(null)
   let dlLoadSequence = 0
@@ -533,13 +540,33 @@
         primary: true,
         onClick: () => openDetail(row),
       },
+      ...(canAskAi.value
+        ? [
+            {
+              key: 'ask-ai',
+              label: t('aiPanel.askAiAction'),
+              onClick: () =>
+                aiAssistantStore.openWithReference({
+                  objectType: 'DEAD_LETTER',
+                  objectId: String(row.id),
+                  label: t('aiDiag.evDeadLetterItem', { id: row.id }),
+                  prompt: t('aiDiag.promptDeadLetter', {
+                    id: row.id,
+                    errorClass: row.errorClass || '—',
+                  }),
+                  targetRoute: `/observability/queries?tab=deadLetters&deadLetterId=${row.id}`,
+                  sourcePath: route.fullPath,
+                }),
+            } satisfies RowAction,
+          ]
+        : []),
       ...(canManageSystem.value && isReplayable(row)
         ? [
             {
               key: 'replay',
               label: t('observability.dlqReplay'),
               warning: true,
-              disabled: !canWriteSystem.value,
+              disabled: !canWriteSystem.value || writesFrozen.value,
               divided: true,
               onClick: () => onReplay(row),
             } satisfies RowAction,

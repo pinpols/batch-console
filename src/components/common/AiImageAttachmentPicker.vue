@@ -8,15 +8,18 @@
       multiple
       @change="onFileChange"
     />
-    <el-tooltip :content="t('aiChat.addImage')">
+    <el-tooltip :content="t('aiChat.addImage')" :trigger-keys="[]" placement="top">
       <el-button
+        class="ai-images__trigger"
+        :text="compact"
+        :size="compact ? 'small' : 'default'"
         :icon="ImagePlus"
         :disabled="disabled"
         :aria-label="t('aiChat.addImage')"
         @click="fileInput?.click()"
       />
     </el-tooltip>
-    <span class="ai-images__notice">{{ t('aiChat.imageProviderNotice') }}</span>
+    <span v-if="!compact" class="ai-images__notice">{{ t('aiChat.imageProviderNotice') }}</span>
     <div v-if="chat.images.value.length" class="ai-images__list">
       <div
         v-for="image in chat.images.value"
@@ -66,7 +69,11 @@
   import { ImagePlus, X } from '@lucide/vue'
   import type { AiImageDraft, useAiChatSession } from '@/composables/useAiChatSession'
 
-  const props = defineProps<{ chat: ReturnType<typeof useAiChatSession>; disabled?: boolean }>()
+  const props = defineProps<{
+    chat: ReturnType<typeof useAiChatSession>
+    disabled?: boolean
+    compact?: boolean
+  }>()
   const { t } = useI18n({ useScope: 'global' })
   const fileInput = ref<HTMLInputElement | null>(null)
   const previewUrl = ref('')

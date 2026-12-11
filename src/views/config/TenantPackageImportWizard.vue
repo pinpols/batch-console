@@ -67,7 +67,7 @@
                     class="upload-zone__primary-btn"
                     type="primary"
                     :icon="Upload"
-                    :disabled="!file"
+                    :disabled="!file || writesFrozen || !canApplyPackage"
                     :loading="upLoading"
                     size="large"
                     @click="doUpload"
@@ -270,6 +270,14 @@
                     >
                       {{ s }}
                     </el-tag>
+                    <AiTroubleshootButton
+                      size="small"
+                      variant="link"
+                      :label="t('aiPanel.importErrorLabel')"
+                      :prompt="
+                        t('aiPanel.promptImportErrors', { sheets: downstreamAtRisk.join(', ') })
+                      "
+                    />
                   </div>
                 </template>
               </el-alert>
@@ -445,7 +453,13 @@
                 <template #default>
                   <div class="apply-fail-body">
                     <pre class="apply-fail-err">{{ applyError }}</pre>
-                    <el-button size="small" type="primary" :icon="Refresh" @click="doApply">
+                    <el-button
+                      size="small"
+                      type="primary"
+                      :icon="Refresh"
+                      :disabled="writesFrozen || !canApplyPackage"
+                      @click="doApply"
+                    >
                       {{ t('tenantPackageImportWizard.btnRetryApply') }}
                     </el-button>
                   </div>
@@ -532,7 +546,13 @@
                   v-if="!applyResult && canApplyPackage"
                   type="danger"
                   size="large"
-                  :disabled="!uploadToken || !previewToken || hasBlockingIssues || applyLoading"
+                  :disabled="
+                    writesFrozen ||
+                    !uploadToken ||
+                    !previewToken ||
+                    hasBlockingIssues ||
+                    applyLoading
+                  "
                   :loading="applyLoading"
                   @click="doApply"
                 >
@@ -623,6 +643,8 @@
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import TenantPackageGuideDrawer from './TenantPackageGuideDrawer.vue'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
@@ -641,6 +663,7 @@
   const auth = useAuthStore()
   const tenant = useTenantStore()
   const exportScope = useTenantRequestScope()
+  const { writesFrozen } = useWriteAvailability()
   const canApplyPackage = computed(
     () =>
       auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),

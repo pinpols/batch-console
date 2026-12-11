@@ -43,6 +43,19 @@
               <Share2 :size="12" aria-hidden="true" />
               <span>{{ t('mobile.common.shareSummary') }}</span>
             </button>
+            <AiTroubleshootButton
+              variant="mobile-pill"
+              object-type="JOB_INSTANCE"
+              :object-id="row.id"
+              page-type="job-instance"
+              :label="t('aiPanel.entityJobInstance', { id: row.id })"
+              :prompt="
+                t('aiDiag.promptJobFailure', {
+                  job: row.jobCode || `#${row.id}`,
+                  errorCode: row.failureClass || '—',
+                })
+              "
+            />
           </div>
           <div class="m-card__meta">
             <div><span class="m-card__meta-key">ID</span>{{ row.id }}</div>
@@ -109,6 +122,7 @@
             <button
               v-if="row.instanceStatus === 'RUNNING' || row.instanceStatus === 'PAUSED'"
               class="m-btn m-btn--plain-danger"
+              :disabled="writesFrozen"
               @click="terminate"
             >
               <OctagonX :size="16" aria-hidden="true" />
@@ -120,18 +134,25 @@
                 hasFailedSteps
               "
               class="m-btn"
+              :disabled="writesFrozen"
               @click="retryFailedPartitions"
             >
               <RotateCcw :size="16" aria-hidden="true" />
               {{ t('mobile.jobDetail.retryFailedSteps') }}
             </button>
-            <button v-if="row.instanceStatus === 'RUNNING'" class="m-btn" @click="pause">
+            <button
+              v-if="row.instanceStatus === 'RUNNING'"
+              class="m-btn"
+              :disabled="writesFrozen"
+              @click="pause"
+            >
               <Pause :size="15" aria-hidden="true" />
               {{ t('mobile.jobDetail.pause') }}
             </button>
             <button
               v-if="row.instanceStatus === 'PAUSED'"
               class="m-btn m-btn--primary"
+              :disabled="writesFrozen"
               @click="resume"
             >
               <Play :size="15" aria-hidden="true" />
@@ -140,6 +161,7 @@
             <button
               v-if="row.instanceStatus === 'FAILED' || row.instanceStatus === 'PARTIAL_FAILED'"
               class="m-btn m-btn--primary"
+              :disabled="writesFrozen"
               @click="retry"
             >
               <RotateCcw :size="16" aria-hidden="true" />
@@ -250,9 +272,11 @@
   import { jobInstanceTriggerSource } from '@/utils/jobInstanceTrigger'
   import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
   import { usePermission } from '@/composables/usePermission'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { OctagonX, Pause, Play, RotateCcw, ScrollText, Share2 } from '@lucide/vue'
+  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useMobileShare } from '@/layout-mobile/useMobileShare'
@@ -284,6 +308,7 @@
   const router = useRouter()
   const tenant = useTenantStore()
   const { canWriteSystem } = usePermission()
+  const { writesFrozen } = useWriteAvailability()
   const { copy } = useCopy()
   const { shareDiagnosticSummary } = useMobileShare()
 

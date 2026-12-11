@@ -160,17 +160,27 @@
             </div>
           </div>
           <div
-            v-if="
-              canMutateConfig &&
-              (group.row.retryStatus === 'FAILED' || group.row.retryStatus === 'EXHAUSTED')
-            "
+            v-if="group.row.retryStatus === 'FAILED' || group.row.retryStatus === 'EXHAUSTED'"
             class="m-card__actions"
           >
+            <AiTroubleshootButton
+              variant="mobile-btn"
+              :label="eventTypeLabel(group.row.eventType)"
+              :prompt="
+                t('aiPanel.promptOutboxError', {
+                  id: group.row.id,
+                  type: eventTypeLabel(group.row.eventType),
+                })
+              "
+            />
             <button
+              v-if="canMutateConfig"
               type="button"
               class="m-btn m-btn--plain-primary m-outbox-republish"
               data-track="outbox.republish"
-              :disabled="busyId !== null || !positiveLongId(group.row.outboxEventId)"
+              :disabled="
+                writesFrozen || busyId !== null || !positiveLongId(group.row.outboxEventId)
+              "
               @click="doRepublish(group.row)"
             >
               <Send :size="15" aria-hidden="true" />
@@ -196,6 +206,8 @@
   import { REFRESH_INTERVAL_COLD_MS } from '@/layout-mobile/composables/refreshIntervals'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
+  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { queryOutboxRetries } from '@/api/observabilityQueries'
@@ -208,6 +220,7 @@
   const { t, te } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
   const { canMutateConfig } = usePermission()
+  const { writesFrozen } = useWriteAvailability()
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
   import { useEnumLabel } from '@/composables/useEnumLabel'
   const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums })

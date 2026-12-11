@@ -2,33 +2,83 @@
   <PageContainer>
     <PageHeader />
 
-    <div>
-      <el-tabs v-model="activeTab" tab-position="left" class="pill-tabs">
-        <el-tab-pane :label="t('aiChat.tabChat')" name="chat">
-          <div class="chat-layout">
-            <aside class="conversation-list" :aria-label="t('aiChat.historyTitle')">
+    <div class="workspace-card workspace-card--flat-body ai-workspace">
+      <div class="workspace-card__bar ai-workspace__bar">
+        <div class="ai-workspace__bar-left">
+          <el-tooltip
+            v-if="activeTab === 'chat'"
+            :content="t('aiChat.toggleSidebar')"
+            :trigger-keys="[]"
+            placement="bottom"
+          >
+            <el-button
+              text
+              size="small"
+              :icon="sidebarOpen ? PanelLeftClose : PanelLeftOpen"
+              :aria-label="t('aiChat.toggleSidebar')"
+              @click="sidebarOpen = !sidebarOpen"
+            />
+          </el-tooltip>
+          <span class="ai-workspace__bar-title">{{ activeHeaderTitle }}</span>
+        </div>
+
+        <div class="ai-workspace__bar-right">
+          <el-segmented v-model="activeTab" size="small" :options="tabOptions" />
+        </div>
+      </div>
+
+      <div v-if="activeTab === 'chat'" class="workspace-card__body ai-workspace__body">
+        <div class="chat-layout" :class="{ 'chat-layout--sidebar-collapsed': !sidebarOpen }">
+          <aside
+            v-show="sidebarOpen"
+            class="conversation-list"
+            :aria-label="t('aiChat.historyTitle')"
+          >
+            <div class="conversation-list__top">
+              <el-button
+                class="conversation-list__new-btn"
+                type="primary"
+                plain
+                :icon="Plus"
+                :disabled="sending"
+                @click="resetSession()"
+              >
+                {{ t('aiChat.btnNewSession') }}
+              </el-button>
+              <el-input
+                v-if="conversations.length >= 3"
+                v-model="historySearch"
+                size="small"
+                clearable
+                :prefix-icon="Search"
+                :placeholder="t('aiChat.historySearchPlaceholder')"
+                :aria-label="t('aiChat.historySearchPlaceholder')"
+              />
               <div class="conversation-list__head">
-                <strong>{{ t('aiChat.historyTitle') }}</strong>
-                <el-button
-                  :icon="Plus"
-                  circle
-                  :aria-label="t('aiChat.btnNewSession')"
-                  @click="resetSession()"
-                />
+                <span>{{ t('aiChat.historyTitle') }}</span>
               </div>
+            </div>
+
+            <div class="conversation-list__scroll">
               <div v-if="historyLoading" v-loading="true" class="conversation-list__loading" />
               <div v-else-if="!historyAvailable" class="conversation-list__fallback">
                 <p class="conversation-list__empty">{{ t('aiChat.historyUnavailable') }}</p>
-                <el-button text @click="loadConversations">{{ t('common.retry') }}</el-button>
+                <el-button size="small" text @click="loadConversations">
+                  {{ t('common.retry') }}
+                </el-button>
               </div>
               <p v-else-if="!conversations.length" class="conversation-list__empty">
                 {{ t('aiChat.historyEmpty') }}
               </p>
+              <p v-else-if="!filteredConversations.length" class="conversation-list__empty">
+                {{ t('aiChat.historySearchEmpty') }}
+              </p>
               <div v-else class="conversation-list__items">
                 <div
-                  v-for="conversation in conversations"
+                  v-for="conversation in filteredConversations"
                   :key="conversation.id"
                   class="conversation-list__item"
+                  :class="{ 'is-active': sessionId === conversation.id }"
                   :data-conversation-id="conversation.id"
                 >
                   <el-button
@@ -41,14 +91,17 @@
                   </el-button>
                   <el-button
                     text
+                    size="small"
                     :icon="Trash2"
                     class="conversation-list__delete"
+                    :disabled="writesFrozen"
                     :aria-label="t('aiChat.deleteConversation')"
                     @click="removeConversation(conversation.id)"
                   />
                 </div>
                 <el-button
-                  v-if="historyHasMore"
+                  v-if="historyHasMore && !historySearch.trim()"
+                  size="small"
                   text
                   :loading="historyMoreLoading"
                   @click="loadMoreConversations"
@@ -59,236 +112,284 @@
                   {{ t('aiChat.historyLoadError') }}
                 </p>
               </div>
-              <div v-if="costSummary" class="conversation-list__cost">
-                <div>{{ t('aiChat.monthlyCost', { cost: monthlyCost }) }}</div>
-                <div>{{ t('aiChat.meteredCalls', { count: costSummary.requestCount }) }}</div>
-                <div>{{ t('aiChat.reportedTokens', { count: reportedTokens }) }}</div>
-                <div v-if="reservedCost !== null">
-                  {{ t('aiChat.reservedCost', { cost: reservedCost }) }}
-                </div>
-                <div v-if="monthlyBudget !== null">
-                  {{ t('aiChat.monthlyBudget', { budget: monthlyBudget }) }}
-                </div>
-              </div>
-            </aside>
-            <div class="chat-panel">
-              <div v-if="historyError" class="history-error" role="alert">
-                {{ t(historyErrorKey) }}
-              </div>
-              <div
-                ref="chatList"
-                v-loading="historyTurnsLoading"
-                class="chat-list"
-                aria-live="polite"
-                @scroll="onChatScroll"
-              >
-                <div
-                  v-for="item in messages"
-                  :key="item.id"
-                  class="bubble"
-                  :class="`bubble--${item.role}`"
-                >
-                  <div class="bubble__meta">
-                    {{ item.role === 'user' ? t('aiChat.bubbleMe') : t('aiChat.bubbleAi') }}
-                  </div>
-                  <div
-                    v-if="
-                      item.role === 'assistant' && item.decision && item.decision !== 'APPROVED'
-                    "
-                    class="gate-notice"
-                  >
-                    <div class="gate-notice__head">
-                      <span class="gate-notice__title">{{ t('aiChat.gateTitle') }}</span>
-                      <span class="gate-notice__tag">{{ decisionLabel(item.decision) }}</span>
-                    </div>
-                  </div>
-                  <AiMessageContent
-                    class="bubble__body"
-                    :content="messageBody(item)"
-                    :role="item.role"
-                    :streaming="item.status === 'IN_PROGRESS'"
+            </div>
+
+            <div
+              v-if="costSummary"
+              class="conversation-list__cost"
+              :title="quotaTooltipText"
+              role="status"
+            >
+              <div class="quota-ring" aria-hidden="true">
+                <svg class="quota-ring__svg" viewBox="0 0 36 36">
+                  <circle class="quota-ring__track" cx="18" cy="18" r="14" />
+                  <circle
+                    class="quota-ring__fill"
+                    :class="{
+                      'is-warn': quotaPercent !== null && quotaPercent >= 75 && quotaPercent < 90,
+                      'is-danger': quotaPercent !== null && quotaPercent >= 90,
+                    }"
+                    cx="18"
+                    cy="18"
+                    r="14"
+                    :stroke-dasharray="QUOTA_RING_CIRCUMFERENCE"
+                    :stroke-dashoffset="quotaRingOffset"
                   />
-                  <AiMessageImages v-if="item.role === 'user'" :images="item.images ?? []" />
-                  <AiSourceReferences
-                    v-if="item.role === 'assistant'"
-                    :sources="item.sources ?? []"
-                  />
-                  <div v-if="item.role === 'assistant' && item.modelName" class="bubble__model">
-                    {{ t('aiChat.modelBy', { model: item.modelName }) }}
-                  </div>
-                </div>
+                </svg>
+                <span class="quota-ring__pct">
+                  {{ quotaPercent !== null ? `${quotaPercent}%` : costSummary.requestCount }}
+                </span>
+              </div>
+              <div class="quota-ring__meta">
+                <div class="conversation-list__cost-title">{{ t('aiChat.quotaTitle') }}</div>
+                <div class="quota-ring__sub">{{ quotaStatusText }}</div>
+              </div>
+            </div>
+          </aside>
+
+          <div class="chat-panel">
+            <AiChatContextBanner
+              :reference="linkedReference"
+              :source-path="handoffSourcePath"
+              :source-label="handoffSourceLabel"
+              @navigate="(to) => void router.push(to)"
+              @prompt="applyStarter"
+              @clear="clearLinkedContext"
+            />
+            <div v-if="historyError" class="chat-panel__banner">
+              <div class="history-error" role="alert">{{ t(historyErrorKey) }}</div>
+            </div>
+
+            <div
+              ref="chatList"
+              v-loading="historyTurnsLoading"
+              class="chat-list"
+              aria-live="polite"
+              @scroll="onChatScroll"
+            >
+              <div class="chat-list__inner">
                 <el-button
                   v-if="hasOlderTurns"
+                  class="chat-list__older"
+                  size="small"
                   text
                   :loading="historyTurnsLoading"
                   @click="loadOlderTurns"
                 >
                   {{ t('aiChat.loadOlder') }}
                 </el-button>
+
+                <AiWelcomeStarters
+                  v-if="!messages.length && !historyTurnsLoading"
+                  @select="applyStarter"
+                />
+
+                <template v-else>
+                  <div
+                    v-for="item in messages"
+                    :key="item.id"
+                    class="bubble"
+                    :class="`bubble--${item.role}`"
+                  >
+                    <template v-if="item.role === 'user'">
+                      <span class="bubble__meta-sr">{{ t('aiChat.bubbleMe') }}</span>
+                      <AiMessageContent
+                        class="bubble__body"
+                        :content="messageBody(item)"
+                        role="user"
+                        :show-copy-button="false"
+                      />
+                      <AiMessageImages :images="item.images ?? []" />
+                    </template>
+
+                    <template v-else>
+                      <div class="bubble__avatar" aria-hidden="true">
+                        <Sparkles :size="14" />
+                      </div>
+                      <div class="bubble__content-col">
+                        <span class="bubble__meta-sr">{{ t('aiChat.bubbleAi') }}</span>
+                        <div
+                          v-if="item.decision && item.decision !== 'APPROVED'"
+                          class="gate-notice"
+                        >
+                          <div class="gate-notice__head">
+                            <span class="gate-notice__title">{{ t('aiChat.gateTitle') }}</span>
+                            <span class="gate-notice__tag">{{ decisionLabel(item.decision) }}</span>
+                          </div>
+                        </div>
+                        <AiMessageContent
+                          class="bubble__body"
+                          :content="messageBody(item)"
+                          role="assistant"
+                          :streaming="item.status === 'IN_PROGRESS'"
+                          :show-copy-button="false"
+                          @navigate="(to) => void router.push(to)"
+                        />
+                        <AiMessageEntityLinks
+                          v-if="item.status !== 'IN_PROGRESS'"
+                          :content="messageBody(item)"
+                          @navigate="(to) => void router.push(to)"
+                        />
+                        <AiSourceReferences :sources="item.sources ?? []" />
+                        <div
+                          v-if="
+                            item.status !== 'IN_PROGRESS' && (messageBody(item) || item.modelName)
+                          "
+                          class="bubble__footer"
+                        >
+                          <button
+                            v-if="messageBody(item)"
+                            type="button"
+                            class="bubble__action-btn"
+                            :class="{ 'is-copied': copiedMessageId === item.id }"
+                            :aria-label="t('aiChat.copyAnswer')"
+                            @click="copyAssistantMessage(item)"
+                          >
+                            <Check
+                              v-if="copiedMessageId === item.id"
+                              :size="13"
+                              aria-hidden="true"
+                            />
+                            <Copy v-else :size="13" aria-hidden="true" />
+                            <span>
+                              {{
+                                copiedMessageId === item.id
+                                  ? t('aiChat.copiedShort')
+                                  : t('aiChat.copyAnswer')
+                              }}
+                            </span>
+                          </button>
+                          <span v-if="item.modelName" class="bubble__model">
+                            {{ t('aiChat.modelBy', { model: item.modelName }) }}
+                          </span>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+                </template>
               </div>
+            </div>
+
+            <div v-if="!isAtBottom && messages.length" class="chat-panel__jump-wrap">
+              <button
+                type="button"
+                class="chat-panel__jump-btn"
+                :aria-label="t('aiChat.scrollToBottom')"
+                @click="followChat(true)"
+              >
+                <ArrowDown :size="14" aria-hidden="true" />
+                <span>{{ t('aiChat.scrollToBottom') }}</span>
+              </button>
+            </div>
+
+            <div class="chat-panel__dock">
               <AiFollowUpSuggestions
                 :messages="messages"
                 :has-draft="Boolean(prompt.trim())"
-                @select="(value) => (prompt = value)"
+                @select="applyStarter"
+                @navigate="(to) => void router.push(to)"
               />
-              <el-form
-                class="composer"
-                @submit.prevent
-                @paste="handleImagePaste"
-                @drop="handleImageDrop"
-                @dragover="handleImageDragOver"
-              >
-                <div class="composer__label">{{ t('aiChat.promptLabel') }}</div>
-                <el-input
-                  v-model="prompt"
-                  type="textarea"
-                  :aria-label="t('aiChat.promptLabel')"
-                  :rows="6"
-                  :disabled="historyTurnsLoading"
-                  :placeholder="t('aiChat.inputPlaceholder')"
-                  class="composer__editor"
-                />
-                <div v-if="sendError" class="history-error" role="alert">
-                  {{ t(sendErrorKey) }}
-                </div>
-                <el-button v-if="chat.pendingTurnId.value" text @click="chat.reconcileTurn()">
-                  {{ t('aiChat.checkTurnStatus') }}
-                </el-button>
-                <AiTextAttachmentPicker
-                  v-model="chat.attachment.value"
-                  :disabled="sending"
-                  :context-revision="chat.contextRevision.value"
-                />
-                <AiImageAttachmentPicker ref="imagePicker" :chat="chat" :disabled="sending" />
-                <div class="composer__actions">
-                  <el-button
-                    :icon="Plus"
-                    :disabled="sending || !messages.length"
-                    @click="resetSession()"
-                  >
-                    {{ t('aiChat.btnNewSession') }}
-                  </el-button>
-                  <div class="composer__actions-right">
-                    <div class="composer__hint">{{ t('aiChat.composerHint') }}</div>
-                    <el-button
-                      v-if="sending"
-                      :icon="Square"
-                      :aria-label="t('aiChat.btnStop')"
-                      @click="chat.stop()"
-                    />
-                    <el-button
-                      type="primary"
-                      :icon="Send"
-                      :loading="sending"
-                      :disabled="
-                        historyTurnsLoading || !prompt.trim() || !!chat.pendingTurnId.value
-                      "
-                      @click="send"
-                    >
-                      {{ t('aiChat.btnSend') }}
-                    </el-button>
-                  </div>
-                </div>
-              </el-form>
+              <AiComposer
+                ref="composerRef"
+                :chat="chat"
+                :disabled="historyTurnsLoading || writesFrozen"
+                @send="send"
+              />
             </div>
           </div>
-        </el-tab-pane>
+        </div>
+      </div>
 
-        <el-tab-pane :label="t('aiChat.tabAudits')" name="audits">
-          <ProTable
-            class="audit-table-shell"
-            :data="auditRows"
-            :loading="auditTableBlocking"
-            :total="auditTotal"
-            pagination-mode="cursor"
-            :has-more="auditHasMore"
-            :has-prev="auditCursorStack.length > 0"
-            v-model:page="auditPage"
-            v-model:page-size="auditPageSize"
-            @change="resetAuditCursorAndLoad"
-            @cursor-next="nextAuditPage"
-            @cursor-prev="prevAuditPage"
-          >
-            <template #query>
-              <ListPageQueryBar
-                :filter-busy="auditQueryBusy"
-                :refresh-busy="auditLoading"
-                :disabled="auditLoading"
-                @search="onAuditSearch"
-                @reset="onAuditReset"
-                @refresh="() => runAuditRefresh(loadAudits)"
-              >
-                <el-form-item :label="t('aiChat.traceLabel')">
-                  <el-input
-                    class="query-w-320"
-                    v-model="auditTraceDraft"
-                    clearable
-                    :placeholder="t('aiChat.tracePlaceholder')"
-                  />
-                </el-form-item>
-                <el-form-item :label="t('aiChat.operatorLabel')">
-                  <el-input
-                    class="query-w-160"
-                    v-model="auditOperatorDraft"
-                    clearable
-                    :placeholder="t('aiChat.operatorPlaceholder')"
-                  />
-                </el-form-item>
-                <el-form-item :label="t('aiChat.categoryLabel')">
-                  <MetaSelect
-                    class="query-w-200"
-                    v-model="auditCategoryDraft"
-                    clearable
-                    filterable
-                    allow-create
-                    default-first-option
-                    :placeholder="t('aiChat.categoryPlaceholder')"
-                    :options="auditCategoryOptions"
-                  />
-                </el-form-item>
-              </ListPageQueryBar>
-            </template>
-            <DatetimeColumn prop="createdAt" :label="t('aiChat.colTime')" width="174" />
-            <el-table-column prop="operatorId" :label="t('aiChat.colOperator')" width="120">
-              <template #default="{ row }">
-                <CopyableText
-                  v-if="row.operatorId"
-                  :text="String(row.operatorId)"
-                  :copyable="false"
+      <div v-else class="workspace-card__body ai-workspace__audit-body">
+        <ProTable
+          class="audit-table-shell"
+          :data="auditRows"
+          :loading="auditTableBlocking"
+          :total="auditTotal"
+          pagination-mode="cursor"
+          :has-more="auditHasMore"
+          :has-prev="auditCursorStack.length > 0"
+          v-model:page="auditPage"
+          v-model:page-size="auditPageSize"
+          @change="resetAuditCursorAndLoad"
+          @cursor-next="nextAuditPage"
+          @cursor-prev="prevAuditPage"
+        >
+          <template #query>
+            <ListPageQueryBar
+              :filter-busy="auditQueryBusy"
+              :refresh-busy="auditLoading"
+              :disabled="auditLoading"
+              @search="onAuditSearch"
+              @reset="onAuditReset"
+              @refresh="() => runAuditRefresh(loadAudits)"
+            >
+              <el-form-item :label="t('aiChat.traceLabel')">
+                <el-input
+                  class="query-w-260"
+                  v-model="auditTraceDraft"
+                  clearable
+                  :placeholder="t('aiChat.tracePlaceholder')"
                 />
-                <span v-else>{{ row.operatorId }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column
-              prop="promptCategory"
-              :label="t('aiChat.colCategory')"
-              min-width="130"
-            />
-            <el-table-column prop="promptDecision" :label="t('aiChat.colDecision')" width="120">
-              <template #default="{ row }">
-                <StatusTag :value="String(row.promptDecision ?? '')" category="approval" />
-              </template>
-            </el-table-column>
-            <el-table-column prop="modelName" :label="t('aiChat.colModel')" min-width="150">
-              <template #default="{ row }">
-                <CopyableText v-if="row.modelName" :text="String(row.modelName)" />
-                <span v-else class="cell-empty">—</span>
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('common.detail')" width="120" fixed="right">
-              <template #default="{ row }">
-                <el-button
-                  size="small"
-                  :icon="Eye"
-                  @click="openAuditDetail(row as AiAuditLogResponse)"
-                >
-                  {{ t('common.detail') }}
-                </el-button>
-              </template>
-            </el-table-column>
-          </ProTable>
-        </el-tab-pane>
-      </el-tabs>
+              </el-form-item>
+              <el-form-item :label="t('aiChat.operatorLabel')">
+                <el-input
+                  class="query-w-160"
+                  v-model="auditOperatorDraft"
+                  clearable
+                  :placeholder="t('aiChat.operatorPlaceholder')"
+                />
+              </el-form-item>
+              <el-form-item :label="t('aiChat.categoryLabel')">
+                <MetaSelect
+                  class="query-w-180"
+                  v-model="auditCategoryDraft"
+                  clearable
+                  filterable
+                  allow-create
+                  default-first-option
+                  :placeholder="t('aiChat.categoryPlaceholder')"
+                  :options="auditCategoryOptions"
+                />
+              </el-form-item>
+            </ListPageQueryBar>
+          </template>
+          <DatetimeColumn prop="createdAt" :label="t('aiChat.colTime')" width="164" />
+          <el-table-column prop="operatorId" :label="t('aiChat.colOperator')" width="120">
+            <template #default="{ row }">
+              <CopyableText
+                v-if="row.operatorId"
+                :text="String(row.operatorId)"
+                :copyable="false"
+              />
+              <span v-else>{{ row.operatorId }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="promptCategory" :label="t('aiChat.colCategory')" min-width="130" />
+          <el-table-column prop="promptDecision" :label="t('aiChat.colDecision')" width="116">
+            <template #default="{ row }">
+              <StatusTag :value="String(row.promptDecision ?? '')" category="approval" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="modelName" :label="t('aiChat.colModel')" min-width="150">
+            <template #default="{ row }">
+              <CopyableText v-if="row.modelName" :text="String(row.modelName)" />
+              <span v-else class="cell-empty">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('common.detail')" width="110" fixed="right">
+            <template #default="{ row }">
+              <el-button
+                size="small"
+                :icon="Eye"
+                @click="openAuditDetail(row as AiAuditLogResponse)"
+              >
+                {{ t('common.detail') }}
+              </el-button>
+            </template>
+          </el-table-column>
+        </ProTable>
+      </div>
     </div>
 
     <DetailDrawer
@@ -340,14 +441,23 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
-  import { ElMessageBox } from 'element-plus'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import {
+    ArrowDown,
+    Check,
+    Copy,
+    Eye,
+    PanelLeftClose,
+    PanelLeftOpen,
+    Plus,
+    Search,
+    Sparkles,
+    Trash2,
+  } from '@lucide/vue'
   import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
-  import { Eye, Plus, Send, Square, Trash2 } from '@lucide/vue'
-
-  const { t } = useI18n({ useScope: 'global' })
   import {
     deleteAiConversation,
     getAiCostSummary,
@@ -356,8 +466,11 @@
   } from '@/api/ai'
   import { useAiChatSession } from '@/composables/useAiChatSession'
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
+  import { useAiAssistantStore, type AiObjectReference } from '@/stores/aiAssistant'
   import { aiMessageBody } from '@/utils/aiMessagePresentation'
+  import { copyText } from '@/utils/clipboard'
   import { formatAiUsd } from '@/utils/formatAiUsd'
   import { queryAiAuditsPage } from '@/api/observabilityQueries'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
@@ -366,15 +479,18 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import AiComposer from '@/components/common/AiComposer.vue'
+  import AiChatContextBanner from '@/components/common/AiChatContextBanner.vue'
+  import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
   import AiMessageContent from '@/components/common/AiMessageContent.vue'
+  import AiMessageEntityLinks from '@/components/common/AiMessageEntityLinks.vue'
   import AiMessageImages from '@/components/common/AiMessageImages.vue'
-  import AiImageAttachmentPicker from '@/components/common/AiImageAttachmentPicker.vue'
   import AiFollowUpSuggestions from '@/components/common/AiFollowUpSuggestions.vue'
   import AiSourceReferences from '@/components/common/AiSourceReferences.vue'
-  import AiTextAttachmentPicker from '@/components/common/AiTextAttachmentPicker.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
+  import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
@@ -388,49 +504,110 @@
 
   type PromptDecision = NonNullable<AiChatMessage['decision']>
 
+  const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
+  const aiAssistantStore = useAiAssistantStore()
+  const { writesFrozen } = useWriteAvailability()
   const route = useRoute()
   const router = useRouter()
   const activeTab = ref<'chat' | 'audits'>('chat')
+  const sidebarOpen = ref(true)
+  const historySearch = ref('')
+  const composerRef = ref<InstanceType<typeof AiComposer> | null>(null)
+  const copiedMessageId = ref('')
+  const linkedReference = ref<AiObjectReference | null>(null)
+  const handoffSourcePath = ref<string | undefined>()
+  const handoffSourceLabel = ref<string | undefined>()
+  let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
+  function clearLinkedContext() {
+    linkedReference.value = null
+    handoffSourcePath.value = undefined
+    handoffSourceLabel.value = undefined
+    aiAssistantStore.clearReference()
+  }
+
+  function applyPendingHandoff() {
+    const handoff = aiAssistantStore.consumeFullPageHandoff()
+    if (!handoff) return
+    if (handoff.reference) {
+      linkedReference.value = handoff.reference
+    }
+    if (handoff.sourcePath) {
+      handoffSourcePath.value = handoff.sourcePath
+      handoffSourceLabel.value = handoff.sourceLabel
+    }
+    if (handoff.prompt) {
+      prompt.value = handoff.prompt
+    }
+    if (handoff.sessionId) {
+      void openConversation(handoff.sessionId)
+    }
+  }
+
   const chat = useAiChatSession()
   useTenantChangeGuard(chat.hasUnsavedDraft, chat.tenantGuardState)
-  const { prompt, sending, sendError, sendErrorKey, sessionId, messages } = chat
-  const imagePicker = ref<InstanceType<typeof AiImageAttachmentPicker> | null>(null)
-  function handleImagePaste(event: Event) {
-    imagePicker.value?.onPaste(event as ClipboardEvent)
-  }
-  function handleImageDrop(event: Event) {
-    imagePicker.value?.onDrop(event as DragEvent)
-  }
-  function handleImageDragOver(event: Event) {
-    imagePicker.value?.onDragOver(event as DragEvent)
-  }
+  const { prompt, sending, sessionId, messages } = chat
+
   const {
     element: chatList,
+    isAtBottom,
     onScroll: onChatScroll,
     follow: followChat,
   } = useAiAutoScroll(computed(() => [messages.value.length, messages.value.at(-1)?.content]))
+
+  const tabOptions = computed(() => [
+    { label: t('aiChat.tabChat'), value: 'chat' },
+    { label: t('aiChat.tabAudits'), value: 'audits' },
+  ])
+
   const conversations = ref<AiConversation[]>([])
+  const filteredConversations = computed(() => {
+    const keyword = historySearch.value.trim().toLowerCase()
+    if (!keyword) return conversations.value
+    return conversations.value.filter((item) => item.title.toLowerCase().includes(keyword))
+  })
+
+  const activeHeaderTitle = computed(() => {
+    if (activeTab.value === 'audits') return t('aiChat.tabAudits')
+    const current = conversations.value.find((item) => item.id === sessionId.value)
+    return current?.title || t('aiChat.tabChat')
+  })
+
+  const QUOTA_RING_CIRCUMFERENCE = 2 * Math.PI * 14
   const costSummary = ref<AiCostSummary | null>(null)
-  const monthlyCost = computed(() => {
-    const value = costSummary.value?.estimatedCostUsd
-    return typeof value === 'number' && Number.isFinite(value) ? formatAiUsd(value) : null
+  const quotaPercent = computed<number | null>(() => {
+    const cost = costSummary.value?.estimatedCostUsd
+    const budget = costSummary.value?.monthlyBudgetUsd
+    if (typeof cost !== 'number' || typeof budget !== 'number' || budget <= 0) return null
+    const reserved =
+      typeof costSummary.value?.reservedCostUsd === 'number' &&
+      costSummary.value.reservedCostUsd > 0
+        ? costSummary.value.reservedCostUsd
+        : 0
+    const rawPct = Math.round(((cost + reserved) / budget) * 100)
+    return Math.max(0, Math.min(100, rawPct))
   })
-  const monthlyBudget = computed(() => {
-    const value = costSummary.value?.monthlyBudgetUsd
-    return typeof value === 'number' && value > 0 && Number.isFinite(value)
-      ? value.toFixed(2)
-      : null
+  const quotaRingOffset = computed(() => {
+    const pct = quotaPercent.value ?? (costSummary.value?.requestCount ? 18 : 0)
+    return QUOTA_RING_CIRCUMFERENCE * (1 - pct / 100)
   })
-  const reservedCost = computed(() => {
-    const value = costSummary.value?.reservedCostUsd
-    return typeof value === 'number' && value > 0 && Number.isFinite(value)
-      ? formatAiUsd(value)
-      : null
+  const quotaStatusText = computed(() => {
+    if (quotaPercent.value !== null) {
+      return t('aiChat.quotaRemaining', { percent: Math.max(0, 100 - quotaPercent.value) })
+    }
+    return t('aiChat.quotaCallsOnly', { count: costSummary.value?.requestCount ?? 0 })
   })
-  const reportedTokens = computed(
-    () => (costSummary.value?.promptTokens ?? 0) + (costSummary.value?.completionTokens ?? 0),
-  )
+  const quotaTooltipText = computed(() => {
+    if (quotaPercent.value !== null) {
+      return t('aiChat.quotaTooltipWithBudget', {
+        used: quotaPercent.value,
+        count: costSummary.value?.requestCount ?? 0,
+      })
+    }
+    return t('aiChat.quotaCallsOnly', { count: costSummary.value?.requestCount ?? 0 })
+  })
+
   const historyAvailable = ref(true)
   const historyLoading = ref(false)
   const historyMoreLoading = ref(false)
@@ -467,7 +644,30 @@
     return aiMessageBody(message, t)
   }
 
-  const { loading: auditLoading, error: auditLoadError, run: runLoadAudits } = useListLoadState()
+  function applyStarter(value: string) {
+    prompt.value = value
+    void nextTick(() => composerRef.value?.focus())
+  }
+
+  async function copyAssistantMessage(item: AiChatMessage) {
+    const ok = await copyText(messageBody(item))
+    if (ok) {
+      copiedMessageId.value = item.id
+      if (copiedTimer) clearTimeout(copiedTimer)
+      copiedTimer = setTimeout(() => {
+        copiedMessageId.value = ''
+      }, 1800)
+      ElMessage.success(t('aiChat.answerCopied'))
+    } else {
+      ElMessage.error(t('aiChat.answerCopyFailed'))
+    }
+  }
+
+  onBeforeUnmount(() => {
+    if (copiedTimer) clearTimeout(copiedTimer)
+  })
+
+  const { loading: auditLoading, run: runLoadAudits } = useListLoadState()
   const {
     filterBusy: auditQueryBusy,
     tableBlocking: auditTableBlocking,
@@ -480,7 +680,6 @@
   const selectedAuditUsage = computed(() => {
     const audit = selectedAudit.value
     if (!audit) return ''
-
     const cost = audit.estimatedCostUsd == null ? '—' : formatAiUsd(audit.estimatedCostUsd)
     return t('aiChat.auditUsageValue', {
       prompt: audit.promptTokens ?? '—',
@@ -509,7 +708,6 @@
   }
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
-
   const auditCategoryOptions = computed(() =>
     pickMetaEnumGroup(metaEnums.value, 'aiPromptCategory'),
   )
@@ -546,6 +744,7 @@
     hasOlderTurns.value = false
     historyError.value = false
     historyErrorKey.value = 'aiChat.historyLoadError'
+    void nextTick(() => composerRef.value?.focus())
   }
 
   function isMissingConversation(error: unknown): boolean {
@@ -581,7 +780,10 @@
       historyHasMore.value = result.hasMore && Boolean(result.nextCursor)
       historyAvailable.value = true
       const cost = await getAiCostSummary().catch(() => null)
-      if (isCurrent()) costSummary.value = cost
+      if (isCurrent()) {
+        costSummary.value = cost
+        aiAssistantStore.syncCostSummary(cost)
+      }
     } catch {
       if (!isCurrent()) return
       conversations.value = []
@@ -598,9 +800,7 @@
     const cursor = historyNextCursor.value
     const cannotLoadMoreConversations =
       !cursor || !historyHasMore.value || historyLoading.value || historyMoreLoading.value
-    if (cannotLoadMoreConversations) {
-      return
-    }
+    if (cannotLoadMoreConversations) return
     const sequence = historyRequestSequence
     const tenantId = tenant.tenantId
     const tenantRevision = tenant.revision
@@ -721,8 +921,21 @@
   }
 
   async function send() {
-    if (historyTurnsLoading.value) return
-    if (await chat.send(t('aiChat.emptyAnswer'), undefined, t('aiChat.stopped'))) {
+    if (historyTurnsLoading.value || writesFrozen.value) return
+    followChat()
+    const refItem = linkedReference.value
+    const objectContext =
+      refItem?.objectType && refItem.objectId
+        ? { objectType: refItem.objectType, objectId: refItem.objectId }
+        : undefined
+    if (
+      await chat.send(
+        t('aiChat.emptyAnswer'),
+        refItem?.pageType,
+        t('aiChat.stopped'),
+        objectContext,
+      )
+    ) {
       void loadAudits()
       if (historyAvailable.value) void loadConversations()
     }
@@ -795,13 +1008,25 @@
     historyRequestSequence += 1
     auditRequestSequence += 1
     resetSession(true)
+    linkedReference.value = null
+    handoffSourcePath.value = undefined
+    handoffSourceLabel.value = undefined
     conversations.value = []
+    historySearch.value = ''
     historyNextCursor.value = null
     historyHasMore.value = false
     historyPageError.value = false
     costSummary.value = null
+    applyPendingHandoff()
     await Promise.all([loadAudits(), loadConversations(), chat.loadImageCapabilities()])
   })
+
+  watch(
+    () => aiAssistantStore.handoffSeq,
+    () => {
+      applyPendingHandoff()
+    },
+  )
 
   watch(
     () => route.query.tab,
@@ -816,297 +1041,8 @@
       query: tab === 'audits' ? { ...route.query, tab: 'audits' } : {},
     })
   })
+
+  defineExpose({ removeConversation })
 </script>
 
-<style scoped>
-  :deep(.el-tabs__content) {
-    min-width: 0;
-    overflow: visible;
-    padding-top: var(--page-block-gap);
-    padding-bottom: var(--card-inner-padding);
-    padding-left: var(--space-xs);
-    padding-right: var(--space-xs);
-  }
-
-  :deep(.el-tab-pane) {
-    min-width: 0;
-    overflow: visible;
-  }
-
-  .chat-layout {
-    display: grid;
-    grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
-    gap: var(--space-md);
-    min-width: 0;
-  }
-
-  .audit-detail__identity {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
-    margin-bottom: var(--space-md);
-    color: var(--color-text-secondary);
-  }
-
-  .audit-detail__section {
-    margin-top: var(--space-lg);
-  }
-
-  .audit-detail__section h3 {
-    margin: 0 0 var(--space-sm);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-  }
-
-  .audit-detail__section p,
-  .audit-detail__section pre {
-    margin: 0;
-    padding: var(--space-md);
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
-    background: var(--color-bg-page);
-    color: var(--color-text-primary);
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-  }
-
-  .audit-detail__section pre {
-    max-height: 22rem;
-    overflow: auto;
-    font-family: var(--font-family-mono);
-    font-size: var(--font-size-sm);
-  }
-
-  .conversation-list {
-    min-width: 0;
-    border-right: 1px solid var(--color-border-light);
-    padding-right: var(--space-md);
-  }
-
-  .conversation-list__head,
-  .conversation-list__item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-xs);
-  }
-
-  .conversation-list__items {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-xs);
-    margin-top: var(--space-sm);
-  }
-
-  .conversation-list__item {
-    min-width: 0;
-  }
-
-  .conversation-list__fallback {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-xs);
-  }
-
-  .conversation-list__open {
-    min-width: 0;
-    flex: 1;
-    justify-content: flex-start;
-    overflow: hidden;
-  }
-
-  .conversation-list__open :deep(span) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .conversation-list__delete {
-    flex: none;
-  }
-
-  .conversation-list__loading {
-    min-height: 80px;
-  }
-  .conversation-list__empty,
-  .conversation-list__cost {
-    color: var(--color-text-tertiary);
-    font-size: var(--font-size-sm);
-    line-height: 1.5;
-  }
-  .history-error {
-    color: var(--color-danger);
-    font-size: var(--font-size-sm);
-    margin-bottom: var(--space-sm);
-  }
-
-  @media (max-width: 900px) {
-    .chat-layout {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .conversation-list {
-      border-right: 0;
-      border-bottom: 1px solid var(--color-border-light);
-      padding: 0 0 var(--space-md);
-    }
-    .conversation-list__items {
-      max-height: 150px;
-      overflow: auto;
-    }
-  }
-
-  .chat-panel {
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  .audit-table-shell {
-    width: auto;
-    margin: 2px 4px;
-    padding: var(--card-inner-padding);
-    box-sizing: border-box;
-  }
-
-  .chat-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-bottom: 16px;
-    min-height: 280px;
-    max-height: min(520px, calc(100vh - 420px));
-    max-height: clamp(320px, calc(100dvh - 380px), 780px);
-    overflow: auto;
-    padding: var(--space-sm) 0;
-  }
-
-  .bubble {
-    max-width: min(860px, 100%);
-    padding: 10px 12px;
-    border-radius: var(--radius-content);
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
-    box-shadow: 0 1px 0 rgb(15 23 42 / 4%);
-  }
-
-  .bubble__body {
-    white-space: pre-wrap;
-    word-break: break-word;
-    line-height: 1.6;
-    color: var(--color-text-primary);
-  }
-
-  .bubble--user {
-    align-self: flex-end;
-    border-color: color-mix(in srgb, var(--color-primary) 22%, var(--color-border) 78%);
-    background: color-mix(in srgb, var(--color-primary) 7%, var(--color-bg-card) 93%);
-  }
-
-  .bubble--assistant {
-    align-self: flex-start;
-    background: var(--color-bg-card);
-  }
-
-  .bubble__meta {
-    margin-bottom: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--color-text-tertiary);
-  }
-
-  .gate-notice {
-    margin-bottom: 8px;
-    padding: 8px 10px;
-    border-radius: var(--radius-content);
-    border: 1px solid color-mix(in srgb, var(--color-warning) 32%, var(--color-border) 68%);
-    border-left: 3px solid color-mix(in srgb, var(--color-warning) 62%, var(--color-border) 38%);
-    background: color-mix(in srgb, var(--color-warning) 8%, var(--color-bg-card) 92%);
-  }
-
-  .gate-notice__head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .gate-notice__title {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--color-text-secondary);
-  }
-
-  .gate-notice__tag {
-    padding: 1px 8px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--color-warning-text);
-    background: color-mix(in srgb, var(--color-warning) 16%, var(--color-bg-card) 84%);
-    border: 1px solid color-mix(in srgb, var(--color-warning) 30%, var(--color-border) 70%);
-  }
-
-  .bubble__model {
-    margin-top: 6px;
-    font-size: 12px;
-    color: var(--color-text-tertiary);
-  }
-
-  .composer {
-    display: grid;
-    gap: 10px;
-    padding: 12px;
-    border-radius: var(--radius-content);
-    border: 1px solid var(--color-border-light);
-    background: color-mix(in srgb, var(--color-bg-card) 96%, var(--color-bg-canvas) 4%);
-  }
-
-  .composer__label {
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    color: var(--color-text-secondary);
-  }
-
-  .composer :deep(.composer__editor .el-textarea__inner) {
-    border-radius: var(--radius-content);
-    border: none;
-    background: var(--input-bg);
-    box-shadow: 0 0 0 1px var(--color-border-light) inset;
-    transition:
-      box-shadow var(--motion-duration-sm) var(--motion-ease-standard),
-      background-color var(--motion-duration-sm) var(--motion-ease-standard);
-  }
-
-  .composer :deep(.composer__editor .el-textarea__inner:focus) {
-    box-shadow:
-      inset 0 0 0 1.5px var(--color-primary),
-      0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
-  }
-
-  .composer__actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .composer__actions-right {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .composer__hint {
-    font-size: 12px;
-    color: var(--color-text-tertiary);
-    white-space: nowrap;
-  }
-
-  @media (max-width: 900px) {
-    .composer__hint {
-      display: none;
-    }
-  }
-</style>
+<style scoped src="./AiChat.css"></style>

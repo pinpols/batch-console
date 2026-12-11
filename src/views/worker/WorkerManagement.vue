@@ -595,7 +595,7 @@
 
   const tenant = useTenantStore()
   const { canOpenPath } = useRouteAccess()
-  const { ensureWriteAvailable } = useWriteAvailability()
+  const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const { canMutateConfig, canWriteSystem } = usePermission()
   const auth = useAuthStore()
   const permissionStore = usePermissionStore()
@@ -880,6 +880,7 @@
   })
 
   function canMutateWorker(row: ConsoleWorkerRegistryResponse) {
+    if (writesFrozen?.value) return false
     return row.sharedFallback ? canWriteSystem.value : canMutateConfig.value
   }
 

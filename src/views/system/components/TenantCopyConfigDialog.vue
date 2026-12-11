@@ -119,7 +119,7 @@
             <el-button
               plain
               :loading="previewing === 'copy'"
-              :disabled="busy || !canWriteSystem"
+              :disabled="busy || writesFrozen || !canWriteSystem"
               @click="runCopyPreview"
             >
               {{ t('tenantCopyConfigDialog.btnCopyPreview') }}
@@ -127,7 +127,7 @@
             <el-button
               plain
               :loading="previewing === 'overlay'"
-              :disabled="busy || !canWriteSystem"
+              :disabled="busy || writesFrozen || !canWriteSystem"
               @click="runOverlayPreview"
             >
               {{ t('tenantCopyConfigDialog.btnOverlayPreview') }}
@@ -135,7 +135,7 @@
             <el-button
               plain
               :loading="previewing === 'matrix'"
-              :disabled="busy || !canWriteSystem"
+              :disabled="busy || writesFrozen || !canWriteSystem"
               @click="runMatrix"
             >
               {{ t('tenantCopyConfigDialog.btnMatrix') }}
@@ -479,6 +479,7 @@
   import { ALL_CONFIG_TYPES, isReservedTenant, isTemplateTenant } from './tenantConfigTypes'
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import { usePermission } from '@/composables/usePermission'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
   import { readActiveTenantId } from '@/utils/tenantContext'
@@ -499,6 +500,7 @@
   const auth = useAuthStore()
   const tenant = useTenantStore()
   const { canManageSystem, canWriteSystem } = usePermission()
+  const { writesFrozen } = useWriteAvailability()
   const actor = computed(() => String(auth.userInfo?.userId ?? auth.userInfo?.username ?? ''))
   let revision = 0
   let writeRevision = 0
