@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { cancelAiChatStream, streamAiChat } from '@/api/aiStream'
+import { cancelAiChatStream, streamAiChat, type AiStreamStatusEvent } from '@/api/aiStream'
 import { useTenantStore } from '@/stores/tenant'
 import { useAiAssistantStore } from '@/stores/aiAssistant'
 import type { AiTurn } from '@/api/ai'
@@ -121,6 +121,7 @@ export interface AiChatMessage {
   modelName?: string
   sources?: AiChatResponse['sources']
   diagnosis?: AiChatResponse['diagnosis']
+  traceSteps?: AiStreamStatusEvent[]
   status?: AiTurn['status']
   images?: AiAttachmentSummary[]
 }
@@ -463,6 +464,7 @@ export function useAiChatSession() {
       role: 'assistant',
       content: '',
       status: 'IN_PROGRESS',
+      traceSteps: [{ phase: 'CONNECTING', step: 'connecting' }],
     }
     messages.value.push(userMessage, pendingMessage)
     contextRevision.value += 1
@@ -507,6 +509,21 @@ export function useAiChatSession() {
           onStarted(requestId) {
             if (!isCurrentRequest()) return
             activeRequestId = requestId
+          },
+          onStatus(statusEvent) {
+            if (!isCurrentRequest()) return
+            const existing = (assistantMessage.traceSteps ?? []).filter(
+              (item) => item.phase !== 'CONNECTING',
+            )
+            const last = existing.at(-1)
+            const isDuplicate =
+              last &&
+              last.phase === statusEvent.phase &&
+              last.step === statusEvent.step &&
+              last.targetId === statusEvent.targetId
+            if (!isDuplicate && existing.length < 8) {
+              assistantMessage.traceSteps = [...existing, statusEvent]
+            }
           },
           onDelta(delta) {
             if (!isCurrentRequest()) return
@@ -616,6 +633,29 @@ export function useAiChatSession() {
     }
   }
 
+  async function regenerate(
+    assistantMessageId: string,
+    emptyAnswer: string,
+    pageType?: string,
+    stoppedAnswer = emptyAnswer,
+    objectContext?: { objectType: string; objectId: string },
+  ): Promise<boolean> {
+    if (sending.value) return false
+    const idx = messages.value.findIndex(
+      (item) => item.id === assistantMessageId && item.role === 'assistant',
+    )
+    if (idx <= 0) return false
+    const previousUser = messages.value[idx - 1]
+    if (!previousUser || previousUser.role !== 'user' || !previousUser.content.trim()) return false
+    const retryPrompt = previousUser.content.trim()
+    const isLatestPair = idx === messages.value.length - 1
+    if (isLatestPair) {
+      messages.value = messages.value.slice(0, idx - 1)
+    }
+    prompt.value = retryPrompt
+    return send(emptyAnswer, pageType, stoppedAnswer, objectContext)
+  }
+
   async function reconcileTurn() {
     if (!pendingTurnId.value) return
     const pendingId = pendingTurnId.value
@@ -673,6 +713,7 @@ export function useAiChatSession() {
     restore,
     prepend,
     send,
+    regenerate,
     stop,
   }
 }

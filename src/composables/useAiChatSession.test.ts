@@ -755,4 +755,52 @@ describe('useAiChatSession', () => {
     expect(await pending).toBe(false)
     expect(chat.messages.value).toEqual([])
   })
+
+  it('records deduplicated stream status steps and regenerates the latest assistant answer', async () => {
+    let callCount = 0
+    mockedChat.mockImplementation(async (_body, callbacks) => {
+      callCount += 1
+      callbacks.onStarted(`req-${callCount}`)
+      callbacks.onStatus?.({
+        phase: 'TOOL_CALL',
+        step: 'getWorkflowRunProgress',
+        targetType: 'WORKFLOW_RUN',
+        targetId: '1024',
+      })
+      callbacks.onStatus?.({
+        phase: 'TOOL_CALL',
+        step: 'getWorkflowRunProgress',
+        targetType: 'WORKFLOW_RUN',
+        targetId: '1024',
+      })
+      callbacks.onStatus?.({ phase: 'MODEL_GENERATING', step: 'generatingAnswer' })
+      return {
+        requestId: `req-${callCount}`,
+        sessionId: 'sess-regen',
+        answer: `Answer ${callCount}`,
+        promptDecision: 'APPROVED',
+        sources: [],
+      } as never
+    })
+
+    const chat = useAiChatSession()
+    chat.prompt.value = 'Why did run 1024 stall?'
+    expect(await chat.send('Empty', 'workflow-run')).toBe(true)
+    expect(chat.messages.value).toHaveLength(2)
+    expect(chat.messages.value[1].traceSteps).toEqual([
+      {
+        phase: 'TOOL_CALL',
+        step: 'getWorkflowRunProgress',
+        targetType: 'WORKFLOW_RUN',
+        targetId: '1024',
+      },
+      { phase: 'MODEL_GENERATING', step: 'generatingAnswer' },
+    ])
+
+    const ok = await chat.regenerate('req-1', 'Empty', 'workflow-run')
+    expect(ok).toBe(true)
+    expect(chat.messages.value).toHaveLength(2)
+    expect(chat.messages.value[1].content).toBe('Answer 2')
+    expect(mockedChat).toHaveBeenCalledTimes(2)
+  })
 })

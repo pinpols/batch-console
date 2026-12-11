@@ -237,6 +237,13 @@
       prompt: item.prompt,
     })
   }
+  function open() {
+    if (props.disabled) return
+    popoverOpen.value = true
+    void loadCandidates()
+  }
+
+  defineExpose({ open })
 </script>
 
 <style scoped>
