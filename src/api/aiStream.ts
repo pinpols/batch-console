@@ -3,9 +3,17 @@ import { createIdempotencyKey } from '@/utils/idempotency'
 import { LOCALE_STORAGE_KEY } from '@/constants/locale'
 import type { AiChatRequest, AiChatResponse } from '@/types/console-api'
 
+export interface AiStreamStatusEvent {
+  phase: string
+  step: string
+  targetType?: string
+  targetId?: string
+}
+
 interface StreamCallbacks {
   onStarted(requestId: string): void
   onDelta(text: string): void
+  onStatus?(event: AiStreamStatusEvent): void
 }
 
 type StreamError = Error & {
@@ -84,6 +92,16 @@ export async function streamAiChat(
       switch (value.event) {
         case 'started':
           if (typeof data.requestId === 'string') callbacks.onStarted(data.requestId)
+          break
+        case 'status':
+          if (typeof data.phase === 'string' && typeof data.step === 'string') {
+            callbacks.onStatus?.({
+              phase: data.phase,
+              step: data.step,
+              targetType: typeof data.targetType === 'string' ? data.targetType : undefined,
+              targetId: typeof data.targetId === 'string' ? data.targetId : undefined,
+            })
+          }
           break
         case 'delta':
           if (typeof data.text === 'string') callbacks.onDelta(data.text)

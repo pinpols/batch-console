@@ -27,6 +27,7 @@ describe('streamAiChat', () => {
       .mockResolvedValue(
         sseResponse(
           'event: started\ndata: {"requestId":"r1"}\n\n' +
+            'event: status\ndata: {"phase":"TOOL_CALL","step":"getWorkflowRunProgress","targetType":"WORKFLOW_RUN","targetId":"1024"}\n\n' +
             'event: delta\ndata: {"text":"hello "}\n\n' +
             'event: delta\ndata: {"text":"world"}\n\n' +
             'event: completed\ndata: {"requestId":"r1","answer":"hello world","promptDecision":"APPROVED"}\n\n',
@@ -34,12 +35,19 @@ describe('streamAiChat', () => {
       )
     const onStarted = vi.fn()
     const onDelta = vi.fn()
+    const onStatus = vi.fn()
     const result = await streamAiChat(
       { tenantId: 't1', contextVersion: 'v1', prompt: 'question' },
-      { onStarted, onDelta },
+      { onStarted, onDelta, onStatus },
       new AbortController().signal,
     )
     expect(onStarted).toHaveBeenCalledWith('r1')
+    expect(onStatus).toHaveBeenCalledWith({
+      phase: 'TOOL_CALL',
+      step: 'getWorkflowRunProgress',
+      targetType: 'WORKFLOW_RUN',
+      targetId: '1024',
+    })
     expect(onDelta.mock.calls).toEqual([['hello '], ['world']])
     expect(result.answer).toBe('hello world')
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ credentials: 'include', method: 'POST' })

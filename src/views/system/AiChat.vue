@@ -224,6 +224,11 @@
                             <span class="gate-notice__tag">{{ decisionLabel(item.decision) }}</span>
                           </div>
                         </div>
+                        <AiStreamSteps
+                          v-if="item.traceSteps?.length"
+                          :steps="item.traceSteps"
+                          :streaming="item.status === 'IN_PROGRESS'"
+                        />
                         <AiServerDiagnosisCard
                           v-if="item.diagnosis && item.status !== 'IN_PROGRESS'"
                           :diagnosis="item.diagnosis"
@@ -282,6 +287,21 @@
                             <ClipboardList :size="13" aria-hidden="true" />
                             <span>{{ t('aiChat.copySummary') }}</span>
                           </button>
+                          <button
+                            v-if="
+                              item.id === lastAssistantMessageId &&
+                              !sending &&
+                              !writesFrozen &&
+                              aiAssistantStore.available
+                            "
+                            type="button"
+                            class="bubble__action-btn"
+                            :aria-label="t('aiChat.regenerate')"
+                            @click="regenerateAnswer(item.id)"
+                          >
+                            <RefreshCw :size="13" aria-hidden="true" />
+                            <span>{{ t('aiChat.regenerate') }}</span>
+                          </button>
                           <span v-if="item.modelName" class="bubble__model">
                             {{ t('aiChat.modelBy', { model: item.modelName }) }}
                           </span>
@@ -319,9 +339,11 @@
                 :chat="chat"
                 :disabled="historyTurnsLoading || writesFrozen || !aiAssistantStore.available"
                 @send="send"
+                @mention-trigger="openObjectPicker"
               >
                 <template #tools-extra>
                   <AiObjectReferencePicker
+                    ref="objectPickerRef"
                     :disabled="
                       sending || historyTurnsLoading || writesFrozen || !aiAssistantStore.available
                     "
@@ -426,51 +448,11 @@
       </div>
     </div>
 
-    <DetailDrawer
+    <AiAuditDetailDrawer
       v-model:visible="auditDetailOpen"
-      :title="t('aiChat.auditDetailTitle')"
-      size="min(44rem, 92vw)"
-    >
-      <template v-if="selectedAudit">
-        <div class="audit-detail__identity">
-          <StatusTag :value="String(selectedAudit.promptDecision ?? '')" category="approval" />
-          <span>{{ selectedAudit.promptCategory || '—' }}</span>
-          <span>{{ selectedAudit.modelName || '—' }}</span>
-        </div>
-        <el-descriptions :column="1" border size="small">
-          <el-descriptions-item :label="t('aiChat.colTime')">
-            <DatetimeText :value="selectedAudit.createdAt" />
-          </el-descriptions-item>
-          <el-descriptions-item :label="t('aiChat.colOperator')">
-            {{ selectedAudit.operatorId || '—' }}
-          </el-descriptions-item>
-          <el-descriptions-item :label="t('aiChat.colSession')">
-            <CopyableText :text="selectedAudit.sessionId || '—'" />
-          </el-descriptions-item>
-          <el-descriptions-item :label="t('aiChat.colRequestId')">
-            <CopyableText :text="selectedAudit.requestId || '—'" />
-          </el-descriptions-item>
-          <el-descriptions-item :label="t('aiChat.colTrace')">
-            <CopyableText :text="selectedAudit.traceId || '—'" />
-          </el-descriptions-item>
-          <el-descriptions-item :label="t('aiChat.auditUsage')">
-            {{ selectedAuditUsage }}
-          </el-descriptions-item>
-        </el-descriptions>
-        <section class="audit-detail__section">
-          <h3>{{ t('aiChat.colRejectReason') }}</h3>
-          <p>{{ selectedAudit.refusalReason || t('common.etaUnknown') }}</p>
-        </section>
-        <section class="audit-detail__section">
-          <h3>{{ t('aiChat.colPromptPreview') }}</h3>
-          <pre>{{ selectedAudit.promptPreview || '—' }}</pre>
-        </section>
-        <section class="audit-detail__section">
-          <h3>{{ t('aiChat.colAnswerPreview') }}</h3>
-          <pre>{{ selectedAudit.responsePreview || '—' }}</pre>
-        </section>
-      </template>
-    </DetailDrawer>
+      :audit="selectedAudit"
+      :usage-text="selectedAuditUsage"
+    />
   </PageContainer>
 </template>
 
@@ -488,6 +470,7 @@
     PanelLeftClose,
     PanelLeftOpen,
     Plus,
+    RefreshCw,
     Search,
     Sparkles,
     Trash2,
@@ -521,6 +504,7 @@
   import AiChatContextBanner from '@/components/common/AiChatContextBanner.vue'
   import AiObjectReferencePicker from '@/components/common/AiObjectReferencePicker.vue'
   import AiServerDiagnosisCard from '@/components/common/AiServerDiagnosisCard.vue'
+  import AiStreamSteps from '@/components/common/AiStreamSteps.vue'
   import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
   import AiMessageContent from '@/components/common/AiMessageContent.vue'
   import AiMessageEntityLinks from '@/components/common/AiMessageEntityLinks.vue'
@@ -531,9 +515,8 @@
   import PageHeader from '@/components/common/PageHeader.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
-  import DatetimeText from '@/components/common/DatetimeText.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import AiAuditDetailDrawer from './components/AiAuditDetailDrawer.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
@@ -554,6 +537,7 @@
   const sidebarOpen = ref(true)
   const historySearch = ref('')
   const composerRef = ref<InstanceType<typeof AiComposer> | null>(null)
+  const objectPickerRef = ref<InstanceType<typeof AiObjectReferencePicker> | null>(null)
   const copiedMessageId = ref('')
   const linkedReference = ref<AiObjectReference | null>(null)
   const handoffSourcePath = ref<string | undefined>()
@@ -603,6 +587,10 @@
     }
   }
 
+  function openObjectPicker() {
+    objectPickerRef.value?.open()
+  }
+
   function attachReferenceFromPicker(reference: AiObjectReference) {
     linkedReference.value = reference
     if (reference.prompt && !prompt.value.trim()) {
@@ -641,6 +629,12 @@
   const chat = useAiChatSession()
   useTenantChangeGuard(chat.hasUnsavedDraft, chat.tenantGuardState)
   const { prompt, sending, sessionId, messages } = chat
+  const lastAssistantMessageId = computed(() => {
+    for (let i = messages.value.length - 1; i >= 0; i -= 1) {
+      if (messages.value[i].role === 'assistant') return messages.value[i].id
+    }
+    return ''
+  })
 
   const {
     element: chatList,
@@ -1022,6 +1016,28 @@
     if (!isCurrent()) return
     if (sessionId.value === id) resetSession()
     await loadConversations()
+  }
+
+  async function regenerateAnswer(messageId: string) {
+    if (historyTurnsLoading.value || writesFrozen.value || !aiAssistantStore.available) return
+    followChat()
+    const refItem = linkedReference.value
+    const objectContext =
+      refItem?.objectType && refItem.objectId
+        ? { objectType: refItem.objectType, objectId: refItem.objectId }
+        : undefined
+    if (
+      await chat.regenerate(
+        messageId,
+        t('aiChat.emptyAnswer'),
+        refItem?.pageType,
+        t('aiChat.stopped'),
+        objectContext,
+      )
+    ) {
+      void loadAudits()
+      if (historyAvailable.value) void loadConversations()
+    }
   }
 
   async function send() {
