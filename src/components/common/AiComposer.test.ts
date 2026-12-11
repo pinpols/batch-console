@@ -16,7 +16,7 @@ function createMockChat(overrides: Partial<Record<string, unknown>> = {}) {
     sendError: ref(false),
     sendErrorKey: ref('aiChat.sendError'),
     pendingTurnId: ref(''),
-    attachment: ref(null),
+    attachments: ref([]),
     images: ref([]),
     imageCapabilities: ref(null),
     contextRevision: ref(0),
@@ -115,6 +115,42 @@ describe('AiComposer', () => {
     ;(textarea.element as HTMLTextAreaElement).setSelectionRange(3, 3)
     await textarea.trigger('keydown', { key: '@' })
     expect(wrapper.emitted('mention-trigger')).toHaveLength(2)
+
+    await flushPromises()
+    wrapper.unmount()
+  })
+
+  it('生成中输入下一条追问可按 Enter 或点击排队，并支持展示与清除引用和待发条', async () => {
+    const chat = createMockChat({
+      prompt: ref('再核对下下游阻塞范围'),
+      sending: ref(true),
+    })
+    const wrapper = mount(AiComposer, {
+      props: {
+        chat: chat as never,
+        quotedText: '节点 NODE_A 超时',
+        queuedPrompt: '下一条待查日志',
+      },
+      global: { stubs: { AiTextAttachmentPicker: true, AiImageAttachmentPicker: true } },
+    })
+
+    expect(wrapper.find('.composer__quote-text').text()).toBe('节点 NODE_A 超时')
+    expect(wrapper.find('.composer__queue-text').text()).toBe('下一条待查日志')
+
+    await wrapper.get('textarea').trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('queue')).toHaveLength(1)
+
+    await wrapper.get('.composer__queue-send-btn').trigger('click')
+    expect(wrapper.emitted('queue')).toHaveLength(2)
+
+    await wrapper.get('.composer__queue-btn').trigger('click')
+    expect(wrapper.emitted('edit-queue')).toHaveLength(1)
+
+    await wrapper.findAll('.composer__quote-clear')[0].trigger('click')
+    expect(wrapper.emitted('clear-queue')).toHaveLength(1)
+
+    await wrapper.findAll('.composer__quote-clear')[1].trigger('click')
+    expect(wrapper.emitted('clear-quote')).toHaveLength(1)
 
     await flushPromises()
     wrapper.unmount()

@@ -2,10 +2,10 @@
   <el-popover
     v-model:visible="popoverOpen"
     placement="top-start"
-    :width="mobile ? 300 : 360"
+    :width="mobile ? 300 : 380"
     trigger="click"
     popper-class="ai-object-picker-popper"
-    @show="loadCandidates"
+    @show="onPopoverShow"
   >
     <template #reference>
       <el-tooltip
@@ -25,7 +25,7 @@
       </el-tooltip>
     </template>
 
-    <div class="ai-object-picker">
+    <div class="ai-object-picker" @keydown="onPickerKeydown">
       <div class="ai-object-picker__head">
         <span class="ai-object-picker__title">{{ t('aiPanel.pickObjectTitle') }}</span>
         <el-button
@@ -45,6 +45,17 @@
         :options="tabOptions"
       />
 
+      <el-input
+        ref="filterInputRef"
+        v-model="filterQuery"
+        size="small"
+        clearable
+        class="ai-object-picker__filter"
+        :prefix-icon="Search"
+        :placeholder="t('aiPanel.pickObjectFilterPlaceholder')"
+        :aria-label="t('aiPanel.pickObjectFilterPlaceholder')"
+      />
+
       <div v-loading="loading" class="ai-object-picker__body">
         <div v-if="loadError" class="ai-object-picker__empty">
           {{ t('aiPanel.pickObjectLoadFailed') }}
@@ -52,12 +63,19 @@
         <div v-else-if="!currentItems.length && !loading" class="ai-object-picker__empty">
           {{ t('aiPanel.pickObjectEmpty') }}
         </div>
-        <div v-else class="ai-object-picker__list">
+        <div v-else-if="!filteredItems.length && !loading" class="ai-object-picker__empty">
+          {{ t('aiPanel.pickObjectFilterEmpty') }}
+        </div>
+        <div v-else class="ai-object-picker__list" role="listbox">
           <button
-            v-for="item in currentItems"
+            v-for="(item, idx) in filteredItems"
             :key="item.key"
             type="button"
+            role="option"
+            :aria-selected="idx === highlightedIndex"
             class="ai-object-picker__item"
+            :class="{ 'is-highlighted': idx === highlightedIndex }"
+            @mouseenter="highlightedIndex = idx"
             @click="selectItem(item)"
           >
             <span class="ai-object-picker__item-main">
@@ -74,14 +92,19 @@
           </button>
         </div>
       </div>
+
+      <div v-if="!mobile && filteredItems.length" class="ai-object-picker__hint">
+        {{ t('aiPanel.pickObjectKeyHint') }}
+      </div>
     </div>
   </el-popover>
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, nextTick, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { Link2, RefreshCw } from '@lucide/vue'
+  import type { InputInstance } from 'element-plus'
+  import { Link2, RefreshCw, Search } from '@lucide/vue'
   import { instanceApi } from '@/api/instance'
   import { queryDeadLetters } from '@/api/observabilityQueries'
   import { useTenantStore } from '@/stores/tenant'
@@ -103,12 +126,14 @@
     defineProps<{
       disabled?: boolean
       mobile?: boolean
+      defaultTab?: 'workflow' | 'job' | 'deadLetter'
     }>(),
-    { disabled: false, mobile: false },
+    { disabled: false, mobile: false, defaultTab: 'workflow' },
   )
 
   const emit = defineEmits<{
     select: [reference: AiObjectReference]
+    close: []
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
@@ -116,6 +141,9 @@
 
   const popoverOpen = ref(false)
   const activeTab = ref<'workflow' | 'job' | 'deadLetter'>('workflow')
+  const filterQuery = ref('')
+  const highlightedIndex = ref(0)
+  const filterInputRef = ref<InputInstance | null>(null)
   const loading = ref(false)
   const loadError = ref(false)
   const loadedTenantId = ref('')
@@ -124,16 +152,42 @@
   const deadLetterItems = ref<PickerCandidate[]>([])
   let loadSeq = 0
 
+  function formatTabLabel(base: string, count: number): string {
+    return loadedTenantId.value && count > 0 ? `${base} (${count})` : base
+  }
+
   const tabOptions = computed(() => [
-    { label: t('aiPanel.pickTabWorkflow'), value: 'workflow' },
-    { label: t('aiPanel.pickTabJob'), value: 'job' },
-    { label: t('aiPanel.pickTabDeadLetter'), value: 'deadLetter' },
+    {
+      label: formatTabLabel(t('aiPanel.pickTabWorkflow'), workflowItems.value.length),
+      value: 'workflow',
+    },
+    { label: formatTabLabel(t('aiPanel.pickTabJob'), jobItems.value.length), value: 'job' },
+    {
+      label: formatTabLabel(t('aiPanel.pickTabDeadLetter'), deadLetterItems.value.length),
+      value: 'deadLetter',
+    },
   ])
 
   const currentItems = computed(() => {
     if (activeTab.value === 'job') return jobItems.value
     if (activeTab.value === 'deadLetter') return deadLetterItems.value
     return workflowItems.value
+  })
+
+  const filteredItems = computed(() => {
+    const keyword = filterQuery.value.trim().toLowerCase()
+    if (!keyword) return currentItems.value
+    return currentItems.value.filter(
+      (item) =>
+        item.objectId.toLowerCase().includes(keyword) ||
+        item.label.toLowerCase().includes(keyword) ||
+        item.meta.toLowerCase().includes(keyword) ||
+        item.status.toLowerCase().includes(keyword),
+    )
+  })
+
+  watch([activeTab, filterQuery, filteredItems], () => {
+    highlightedIndex.value = 0
   })
 
   function statusTone(status?: string | null): 'danger' | 'warning' | 'info' {
@@ -227,8 +281,46 @@
     }
   }
 
+  function onPopoverShow() {
+    activeTab.value = props.defaultTab
+    filterQuery.value = ''
+    highlightedIndex.value = 0
+    void loadCandidates()
+    if (!props.mobile) {
+      void nextTick(() => filterInputRef.value?.focus())
+    }
+  }
+
+  function onPickerKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      popoverOpen.value = false
+      emit('close')
+      return
+    }
+    const items = filteredItems.value
+    if (!items.length) return
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      highlightedIndex.value = (highlightedIndex.value + 1) % items.length
+      return
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      highlightedIndex.value = (highlightedIndex.value - 1 + items.length) % items.length
+      return
+    }
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault()
+      const selected = items[highlightedIndex.value]
+      if (selected) selectItem(selected)
+    }
+  }
+
   function selectItem(item: PickerCandidate) {
     popoverOpen.value = false
+    filterQuery.value = ''
     emit('select', {
       pageType: item.pageType,
       objectType: item.objectType,
@@ -237,10 +329,11 @@
       prompt: item.prompt,
     })
   }
+
   function open() {
     if (props.disabled) return
     popoverOpen.value = true
-    void loadCandidates()
+    onPopoverShow()
   }
 
   defineExpose({ open })
@@ -265,7 +358,8 @@
     color: var(--color-text-primary);
   }
 
-  .ai-object-picker__tabs {
+  .ai-object-picker__tabs,
+  .ai-object-picker__filter {
     width: 100%;
   }
 
@@ -302,13 +396,19 @@
     text-align: left;
     cursor: pointer;
     transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  .ai-object-picker__item:hover {
+  .ai-object-picker__item:hover,
+  .ai-object-picker__item.is-highlighted {
     border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
+  }
+
+  .ai-object-picker__item:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
   }
 
   .ai-object-picker__item-main {
@@ -351,5 +451,13 @@
   .ai-object-picker__badge--warning {
     background: color-mix(in srgb, var(--color-warning) 16%, transparent);
     color: var(--color-warning);
+  }
+
+  .ai-object-picker__hint {
+    padding-top: 4px;
+    border-top: 1px solid var(--color-border-light);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+    text-align: center;
   }
 </style>
