@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 修复前端 label-automerge.yml 兼容 GitHub Ruleset
+
+- 将 `.github/workflows/label-automerge.yml` 对齐后端写法：移除返回 404 的旧版 `branches/main/protection` 查询与高权限 `workflow_run` 监听，改为仅在同仓非草稿 PR 贴 `automerge` 标签时调用 `gh pr merge --auto --squash` 登记 GitHub 原生 auto-merge（由 Ruleset `18222922` 托管必需检查），并同步更新 `docs/runbook/ci.md`。
+
 ## 2026-12-11 同步 AI 流式对话 SSE status 契约 OpenAPI 注释
 
 - 随配对后端 `feature/ai-stream-status-steps` 重新生成 `src/types/api.generated.ts`，同步 `/api/console/ai/chat/stream` 可选 `status` 事件说明。
