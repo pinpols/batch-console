@@ -28,17 +28,18 @@ export function isAllowedInternalAiRoute(href: string | null | undefined): boole
 export function adaptAiInternalRouteForDevice(href: string, mobile = false): string {
   if (!mobile || href.startsWith('/m/')) return href
   const wfMatch = /^\/monitor\/workflow-runs\/(\d+)(?:\?.*)?$/.exec(href)
-  if (wfMatch) return `/m/workflow-runs/${wfMatch[1]}`
+  if (wfMatch) return `/m/workflow/run/${wfMatch[1]}`
   if (href.startsWith('/monitor/workflow-runs')) return '/m/workflow-runs'
   const jobMatch = /^\/monitor\/job-instances\/(\d+)(?:\?.*)?$/.exec(href)
   if (jobMatch) return `/m/jobs/${jobMatch[1]}`
   if (href.startsWith('/monitor/job-instances')) return '/m/jobs'
   const traceMatch = /^\/observability\/trace\?(.+)$/.exec(href)
   if (traceMatch) return `/m/logs?${traceMatch[1]}`
+  if (href.startsWith('/observability/queries') && href.includes('deadLetters')) return '/m/outbox'
   if (href.startsWith('/observability/queries')) return '/m/logs'
   if (href.startsWith('/observability/alerts')) return '/m/alerts'
   if (href.startsWith('/observability/outbox')) return '/m/outbox'
-  if (href.startsWith('/ops/summary')) return '/m'
+  if (href.startsWith('/ops/summary')) return '/m/ops/summary'
   if (href.startsWith('/workers/')) return '/m/workers'
   return href
 }
@@ -53,13 +54,13 @@ interface RenderEnv {
 
 function resolveEntityRoute(match: RegExpExecArray, mobile: boolean): string | null {
   if (match[1] && Number(match[1]) > 0) {
-    return mobile ? `/m/workflow-runs/${match[1]}` : `/monitor/workflow-runs/${match[1]}`
+    return mobile ? `/m/workflow/run/${match[1]}` : `/monitor/workflow-runs/${match[1]}`
   }
   if (match[2] && Number(match[2]) > 0) {
     return mobile ? `/m/jobs/${match[2]}` : `/monitor/job-instances/${match[2]}`
   }
   if (match[3] && Number(match[3]) > 0) {
-    return mobile ? '/m/logs' : `/observability/queries?tab=deadLetters&deadLetterId=${match[3]}`
+    return mobile ? '/m/outbox' : `/observability/queries?tab=deadLetters&deadLetterId=${match[3]}`
   }
   if (match[4]) {
     const encoded = encodeURIComponent(match[4])

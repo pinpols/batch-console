@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { getAiCostSummary, type AiCostSummary } from '@/api/ai'
+import type { AiCostSummary } from '@/api/ai'
 
 export type AiReferenceObjectType = 'WORKFLOW_RUN' | 'JOB_INSTANCE' | 'DEAD_LETTER'
 export type AiAvailabilityState = 'available' | 'disabled' | 'quota_exhausted' | 'rate_limited'
@@ -28,7 +28,9 @@ const requestSeq = ref(0)
 const activeReference = ref<AiObjectReference | null>(null)
 const pendingHandoff = ref<AiFullPageHandoff | null>(null)
 const handoffSeq = ref(0)
+const activeSessionId = ref('')
 const availability = ref<AiAvailabilityState>('available')
+const quotaPercent = ref<number | null>(null)
 let rateLimitTimer: ReturnType<typeof setTimeout> | null = null
 let probeSeq = 0
 
@@ -52,6 +54,45 @@ export function isAiQuotaExhausted(summary: AiCostSummary | null | undefined): b
   return used + reserved >= budget
 }
 
+/** 将后端 AiDiagnosisSummaryResponse 的证据/动作目标类型解析为站内白名单路由（自动适配桌面与移动端）。 */
+export function resolveAiDiagnosisTargetRoute(
+  targetKind: string | null | undefined,
+  targetId: string | null | undefined,
+  mobile = false,
+): string | undefined {
+  const kind = targetKind?.trim().toUpperCase()
+  const id = targetId?.trim()
+  switch (kind) {
+    case 'WORKFLOW_RUN':
+      if (!id || !/^\d+$/.test(id)) return mobile ? '/m/workflow-runs' : '/monitor/workflow-runs'
+      return mobile ? `/m/workflow/run/${id}` : `/monitor/workflow-runs/${id}`
+    case 'JOB_INSTANCE':
+      if (!id || !/^\d+$/.test(id)) return mobile ? '/m/jobs' : '/monitor/job-instances'
+      return mobile ? `/m/jobs/${id}` : `/monitor/job-instances/${id}`
+    case 'DEAD_LETTER':
+      if (mobile) return '/m/outbox'
+      return id && /^\d+$/.test(id)
+        ? `/observability/queries?tab=deadLetters&deadLetterId=${id}`
+        : '/observability/queries?tab=deadLetters'
+    case 'TRACE':
+      if (!id) return mobile ? '/m/logs' : '/observability/trace'
+      return mobile
+        ? `/m/logs?traceId=${encodeURIComponent(id)}`
+        : `/observability/trace?traceId=${encodeURIComponent(id)}`
+    case 'WORKFLOW_DAG':
+      if (!id || !/^\d+$/.test(id)) return mobile ? '/m/workflow-runs' : '/workflow/definitions'
+      return mobile ? `/m/workflow/${id}` : `/workflow/viewer/${id}`
+    case 'DEPENDENCY_WAIT':
+      return mobile ? '/m/workflow-runs' : '/scheduler/snapshot'
+    case 'OUTBOX':
+      return mobile ? '/m/outbox' : '/observability/outbox'
+    case 'FILES':
+      return mobile ? '/m/files' : '/files/list'
+    default:
+      return undefined
+  }
+}
+
 /** 解析系统对象的规范详情跳转路由（仅限白名单站内路径），桌面与移动端自动适配。 */
 export function resolveAiReferenceRoute(
   reference: AiObjectReference | null | undefined,
@@ -65,11 +106,11 @@ export function resolveAiReferenceRoute(
   if (!id || !/^\d+$/.test(id)) return undefined
   switch (reference.objectType) {
     case 'WORKFLOW_RUN':
-      return mobile ? `/m/workflow-runs/${id}` : `/monitor/workflow-runs/${id}`
+      return mobile ? `/m/workflow/run/${id}` : `/monitor/workflow-runs/${id}`
     case 'JOB_INSTANCE':
       return mobile ? `/m/jobs/${id}` : `/monitor/job-instances/${id}`
     case 'DEAD_LETTER':
-      return mobile ? '/m/logs' : `/observability/queries?tab=deadLetters&deadLetterId=${id}`
+      return mobile ? '/m/outbox' : `/observability/queries?tab=deadLetters&deadLetterId=${id}`
     default:
       return undefined
   }
@@ -97,7 +138,21 @@ function resetAvailability() {
 }
 
 function syncCostSummary(summary: AiCostSummary | null | undefined) {
-  if (!summary) return
+  if (!summary) {
+    quotaPercent.value = null
+    return
+  }
+  const budget = summary.monthlyBudgetUsd
+  if (typeof budget === 'number' && budget > 0) {
+    const used = typeof summary.estimatedCostUsd === 'number' ? summary.estimatedCostUsd : 0
+    const reserved =
+      typeof summary.reservedCostUsd === 'number' && summary.reservedCostUsd > 0
+        ? summary.reservedCostUsd
+        : 0
+    quotaPercent.value = Math.max(0, Math.min(100, Math.round(((used + reserved) / budget) * 100)))
+  } else {
+    quotaPercent.value = null
+  }
   if (isAiQuotaExhausted(summary)) {
     markUnavailable('quota_exhausted')
   } else if (availability.value === 'quota_exhausted') {
@@ -108,6 +163,7 @@ function syncCostSummary(summary: AiCostSummary | null | undefined) {
 async function probeAvailability(): Promise<AiAvailabilityState> {
   const seq = ++probeSeq
   try {
+    const { getAiCostSummary } = await import('@/api/ai')
     const summary = await getAiCostSummary(undefined, { silent: true })
     if (seq !== probeSeq) return availability.value
     syncCostSummary(summary)
@@ -121,7 +177,13 @@ async function probeAvailability(): Promise<AiAvailabilityState> {
       }
       const status = result.response?.status
       const code = result.response?.data?.code ?? result.code
-      if (status === 503 || code === 'SERVICE_UNAVAILABLE' || code === 'AI_DISABLED') {
+      if (
+        status === 403 ||
+        status === 503 ||
+        code === 'FORBIDDEN' ||
+        code === 'SERVICE_UNAVAILABLE' ||
+        code === 'AI_DISABLED'
+      ) {
         markUnavailable('disabled')
       } else if (status === 429 || code === 'RATE_LIMITED') {
         markUnavailable('rate_limited')
@@ -158,10 +220,16 @@ function consumeFullPageHandoff(): AiFullPageHandoff | null {
   return current
 }
 
+function syncActiveSession(sessionId: string | null | undefined) {
+  activeSessionId.value = sessionId?.trim() ?? ''
+}
+
 function resetAll() {
   probeSeq += 1
   activeReference.value = null
   pendingHandoff.value = null
+  activeSessionId.value = ''
+  quotaPercent.value = null
   resetAvailability()
 }
 
@@ -185,16 +253,23 @@ export function useAiAssistantStore() {
     get pendingHandoff() {
       return pendingHandoff.value
     },
+    get activeSessionId() {
+      return activeSessionId.value
+    },
     get availability() {
       return availability.value
     },
     get available() {
       return availability.value === 'available'
     },
+    get quotaPercent() {
+      return quotaPercent.value
+    },
     openWithReference,
     clearReference,
     handoffToFullPage,
     consumeFullPageHandoff,
+    syncActiveSession,
     markUnavailable,
     resetAvailability,
     syncCostSummary,

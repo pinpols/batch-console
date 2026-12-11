@@ -1,12 +1,14 @@
 import { computed } from 'vue'
 import { defineStore } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
+import { useAiAssistantStore } from '@/stores/aiAssistant'
 import { navigationGroups } from '@/constants/navigation'
 import type { NavigationGroup } from '@/constants/navigation'
 import type { MenuGroup, Role } from '@/types'
 
 export const usePermissionStore = defineStore('permission', () => {
   const auth = useAuthStore()
+  const aiAssistant = useAiAssistantStore()
   const role = computed(() => auth.role)
   // 当前租户资料未确认时不可沿用上一个租户的菜单和能力。
   const backendMenus = computed(() => (auth.profileLoaded ? auth.menus : []))
@@ -28,6 +30,9 @@ export const usePermissionStore = defineStore('permission', () => {
       ...group,
       children: group.children.filter((item) => {
         if (item.capabilities?.length) {
+          if (item.capabilities.includes('AI_ASSISTANT_USE') && !aiAssistant.available) {
+            return false
+          }
           return item.capabilities.some((capability) => auth.hasCapability(capability))
         }
         if (item.authorities?.length) {
@@ -51,7 +56,10 @@ export const usePermissionStore = defineStore('permission', () => {
     // 后端菜单是可见性上限,前端精确 authority / capability 规则仍需同时满足。
     const navigationItems = navigationGroups.flatMap((group) => group.children)
     const capabilityPaths = navigationItems
-      .filter((item) => item.capabilities?.some((capability) => auth.hasCapability(capability)))
+      .filter((item) => {
+        if (item.capabilities?.includes('AI_ASSISTANT_USE') && !aiAssistant.available) return false
+        return item.capabilities?.some((capability) => auth.hasCapability(capability))
+      })
       .map((item) => item.path)
     const fallbackPaths = navigationItems
       .filter((item) => item.menuAccessFallbacks?.some((path) => backendPaths.has(path)))

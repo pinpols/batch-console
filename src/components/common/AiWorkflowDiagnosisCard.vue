@@ -243,11 +243,11 @@
   })
 
   const visibleActions = computed(() =>
-    props.mobile ? props.diagnosis.nextActions.slice(0, 3) : props.diagnosis.nextActions,
+    props.mobile ? props.diagnosis.nextActions.slice(0, 2) : props.diagnosis.nextActions,
   )
 
   const visibleEvidences = computed(() =>
-    props.mobile ? props.diagnosis.evidences.slice(0, 3) : props.diagnosis.evidences,
+    props.mobile ? props.diagnosis.evidences.slice(0, 2) : props.diagnosis.evidences,
   )
 
   function formatTime(iso: string): string {

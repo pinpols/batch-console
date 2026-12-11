@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest'
-import { filterNavigationByBackendMenus, hasBackendMenuAccess } from './permission'
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import {
+  filterNavigationByBackendMenus,
+  hasBackendMenuAccess,
+  usePermissionStore,
+} from './permission'
+import { useAuthStore } from './auth'
+import { useAiAssistantStore } from './aiAssistant'
 import { navigationGroups } from '@/constants/navigation'
 import type { MenuGroup } from '@/types'
 
@@ -140,5 +148,28 @@ describe('permission navigation filtering', () => {
       group.children.filter((item) => item.hidden).map((item) => item.path),
     )
     expect(hiddenPaths).toHaveLength(18)
+  })
+
+  it('AI 关闭或预算耗尽时自动从侧边栏菜单隐藏 /system/ai-chat', () => {
+    setActivePinia(createPinia())
+    const auth = useAuthStore()
+    const aiAssistant = useAiAssistantStore()
+    aiAssistant.resetAll()
+    auth.profileLoaded = true
+    vi.spyOn(auth, 'canAccess').mockReturnValue(true)
+    vi.spyOn(auth, 'hasCapability').mockImplementation((cap) => cap === 'AI_ASSISTANT_USE')
+    const permission = usePermissionStore()
+    const pathsWhenAvailable = permission.visibleGroups.flatMap((g) =>
+      g.children.map((c) => c.path),
+    )
+    expect(pathsWhenAvailable).toContain('/system/ai-chat')
+
+    aiAssistant.markUnavailable('quota_exhausted')
+    const pathsWhenExhausted = permission.visibleGroups.flatMap((g) =>
+      g.children.map((c) => c.path),
+    )
+    expect(pathsWhenExhausted).not.toContain('/system/ai-chat')
+
+    aiAssistant.resetAll()
   })
 })

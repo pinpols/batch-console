@@ -39,7 +39,7 @@ export function extractAiMessageEntityLinks(
       pushLink(
         'workflow-run',
         id,
-        mobile ? `/m/workflow-runs/${id}` : `/monitor/workflow-runs/${id}`,
+        mobile ? `/m/workflow/run/${id}` : `/monitor/workflow-runs/${id}`,
       )
     }
   }
@@ -55,7 +55,7 @@ export function extractAiMessageEntityLinks(
       pushLink(
         'dead-letter',
         id,
-        mobile ? '/m/logs' : `/observability/queries?tab=deadLetters&deadLetterId=${id}`,
+        mobile ? '/m/outbox' : `/observability/queries?tab=deadLetters&deadLetterId=${id}`,
       )
     }
   }

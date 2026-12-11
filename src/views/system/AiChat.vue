@@ -154,8 +154,13 @@
               :source-label="handoffSourceLabel"
               @navigate="(to) => void router.push(to)"
               @prompt="applyStarter"
+              @select-run="selectLinkedWorkflowRun"
+              @diagnosis-change="onContextDiagnosisChange"
               @clear="clearLinkedContext"
             />
+            <div v-if="!aiAssistantStore.available" class="chat-panel__banner">
+              <div class="history-error" role="status">{{ unavailableReasonText }}</div>
+            </div>
             <div v-if="historyError" class="chat-panel__banner">
               <div class="history-error" role="alert">{{ t(historyErrorKey) }}</div>
             </div>
@@ -181,6 +186,8 @@
 
                 <AiWelcomeStarters
                   v-if="!messages.length && !historyTurnsLoading"
+                  :scene="activeGuideScene"
+                  :run-id="linkedWorkflowRunId"
                   @select="applyStarter"
                 />
 
@@ -217,6 +224,12 @@
                             <span class="gate-notice__tag">{{ decisionLabel(item.decision) }}</span>
                           </div>
                         </div>
+                        <AiServerDiagnosisCard
+                          v-if="item.diagnosis && item.status !== 'IN_PROGRESS'"
+                          :diagnosis="item.diagnosis"
+                          @navigate="(to) => void router.push(to)"
+                          @prompt="applyStarter"
+                        />
                         <AiMessageContent
                           class="bubble__body"
                           :content="messageBody(item)"
@@ -259,6 +272,16 @@
                               }}
                             </span>
                           </button>
+                          <button
+                            v-if="messageBody(item)"
+                            type="button"
+                            class="bubble__action-btn"
+                            :aria-label="t('aiChat.copySummary')"
+                            @click="copyTroubleshootSummary(item)"
+                          >
+                            <ClipboardList :size="13" aria-hidden="true" />
+                            <span>{{ t('aiChat.copySummary') }}</span>
+                          </button>
                           <span v-if="item.modelName" class="bubble__model">
                             {{ t('aiChat.modelBy', { model: item.modelName }) }}
                           </span>
@@ -286,15 +309,26 @@
               <AiFollowUpSuggestions
                 :messages="messages"
                 :has-draft="Boolean(prompt.trim())"
+                :diagnosis="contextWorkflowDiagnosis"
+                :next-actions="contextNextActions"
                 @select="applyStarter"
                 @navigate="(to) => void router.push(to)"
               />
               <AiComposer
                 ref="composerRef"
                 :chat="chat"
-                :disabled="historyTurnsLoading || writesFrozen"
+                :disabled="historyTurnsLoading || writesFrozen || !aiAssistantStore.available"
                 @send="send"
-              />
+              >
+                <template #tools-extra>
+                  <AiObjectReferencePicker
+                    :disabled="
+                      sending || historyTurnsLoading || writesFrozen || !aiAssistantStore.available
+                    "
+                    @select="attachReferenceFromPicker"
+                  />
+                </template>
+              </AiComposer>
             </div>
           </div>
         </div>
@@ -448,6 +482,7 @@
   import {
     ArrowDown,
     Check,
+    ClipboardList,
     Copy,
     Eye,
     PanelLeftClose,
@@ -470,6 +505,9 @@
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
   import { useAiAssistantStore, type AiObjectReference } from '@/stores/aiAssistant'
   import { aiMessageBody } from '@/utils/aiMessagePresentation'
+  import { formatAiTroubleshootSummary } from '@/utils/aiTroubleshootSummary'
+  import type { AiGuideScene } from '@/utils/aiPageContext'
+  import type { DiagnosisNextAction, WorkflowRunDiagnosis } from '@/utils/aiWorkflowDiagnosis'
   import { copyText } from '@/utils/clipboard'
   import { formatAiUsd } from '@/utils/formatAiUsd'
   import { queryAiAuditsPage } from '@/api/observabilityQueries'
@@ -481,6 +519,8 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import AiComposer from '@/components/common/AiComposer.vue'
   import AiChatContextBanner from '@/components/common/AiChatContextBanner.vue'
+  import AiObjectReferencePicker from '@/components/common/AiObjectReferencePicker.vue'
+  import AiServerDiagnosisCard from '@/components/common/AiServerDiagnosisCard.vue'
   import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
   import AiMessageContent from '@/components/common/AiMessageContent.vue'
   import AiMessageEntityLinks from '@/components/common/AiMessageEntityLinks.vue'
@@ -518,12 +558,65 @@
   const linkedReference = ref<AiObjectReference | null>(null)
   const handoffSourcePath = ref<string | undefined>()
   const handoffSourceLabel = ref<string | undefined>()
+  const contextWorkflowDiagnosis = ref<WorkflowRunDiagnosis | null>(null)
+  const contextNextActions = ref<DiagnosisNextAction[] | null>(null)
   let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
+  const unavailableReasonText = computed(() => {
+    if (aiAssistantStore.availability === 'quota_exhausted') return t('aiChat.unavailableQuota')
+    if (aiAssistantStore.availability === 'rate_limited') return t('aiChat.unavailableRateLimited')
+    return t('aiChat.unavailableDisabled')
+  })
+
+  const linkedWorkflowRunId = computed(() => {
+    if (linkedReference.value?.objectType !== 'WORKFLOW_RUN') return undefined
+    const parsed = Number(linkedReference.value.objectId)
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined
+  })
+
+  const activeGuideScene = computed<AiGuideScene | undefined>(() => {
+    const refType = linkedReference.value?.objectType
+    if (refType === 'WORKFLOW_RUN') return 'workflow-run'
+    if (refType === 'JOB_INSTANCE') return 'job-instance'
+    if (refType === 'DEAD_LETTER') return 'trace'
+    const pt = linkedReference.value?.pageType
+    if (pt === 'ops-summary' || pt === 'workflow-run' || pt === 'job-instance' || pt === 'trace') {
+      return pt
+    }
+    return undefined
+  })
+
+  function onContextDiagnosisChange(payload: {
+    workflowDiagnosis: WorkflowRunDiagnosis | null
+    nextActions: DiagnosisNextAction[] | null
+  }) {
+    contextWorkflowDiagnosis.value = payload.workflowDiagnosis
+    contextNextActions.value = payload.nextActions
+  }
+
+  function selectLinkedWorkflowRun(runId: number) {
+    linkedReference.value = {
+      pageType: 'workflow-run',
+      objectType: 'WORKFLOW_RUN',
+      objectId: String(runId),
+      label: t('aiDiag.evWorkflowRun', { id: runId }),
+    }
+  }
+
+  function attachReferenceFromPicker(reference: AiObjectReference) {
+    linkedReference.value = reference
+    if (reference.prompt && !prompt.value.trim()) {
+      prompt.value = reference.prompt
+    }
+    void nextTick(() => composerRef.value?.focus())
+  }
 
   function clearLinkedContext() {
     linkedReference.value = null
     handoffSourcePath.value = undefined
     handoffSourceLabel.value = undefined
+    contextWorkflowDiagnosis.value = null
+    contextNextActions.value = null
     aiAssistantStore.clearReference()
   }
 
@@ -661,6 +754,16 @@
     } else {
       ElMessage.error(t('aiChat.answerCopyFailed'))
     }
+  }
+
+  async function copyTroubleshootSummary(item: AiChatMessage) {
+    const summary = formatAiTroubleshootSummary(item, {
+      contextLabel: linkedReference.value?.label || handoffSourceLabel.value,
+      t,
+    })
+    const ok = await copyText(summary)
+    if (ok) ElMessage.success(t('aiChat.summaryCopied'))
+    else ElMessage.error(t('aiChat.answerCopyFailed'))
   }
 
   onBeforeUnmount(() => {
@@ -845,6 +948,7 @@
       const turns = await listAiTurns(id, { limit: 50 })
       if (!isCurrent()) return
       chat.restore(id, turns, t('aiChat.emptyAnswer'))
+      aiAssistantStore.syncActiveSession(id)
       followChat()
       oldestTurnNo.value = turns.length ? Math.min(...turns.map((turn) => turn.turnNo)) : null
       hasOlderTurns.value = turns.length === 50
@@ -921,7 +1025,7 @@
   }
 
   async function send() {
-    if (historyTurnsLoading.value || writesFrozen.value) return
+    if (historyTurnsLoading.value || writesFrozen.value || !aiAssistantStore.available) return
     followChat()
     const refItem = linkedReference.value
     const objectContext =
