@@ -197,45 +197,81 @@
 
 .conversation-list__cost {
   flex: none;
-  display: grid;
-  gap: 4px;
-  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
   border-radius: var(--radius-control);
   border: 1px solid var(--color-border-light);
   background: var(--color-bg-card);
   color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
-  line-height: 1.45;
+}
+
+.quota-ring {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+}
+
+.quota-ring__svg {
+  width: 34px;
+  height: 34px;
+  transform: rotate(-90deg);
+}
+
+.quota-ring__track,
+.quota-ring__fill {
+  fill: none;
+  stroke-width: 3.2;
+}
+
+.quota-ring__track {
+  stroke: var(--surface-recessed);
+}
+
+.quota-ring__fill {
+  stroke: var(--color-primary);
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--motion-duration-sm) var(--motion-ease-standard);
+}
+
+.quota-ring__fill.is-warn {
+  stroke: var(--color-warning);
+}
+
+.quota-ring__fill.is-danger {
+  stroke: var(--color-danger);
+}
+
+.quota-ring__pct {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.quota-ring__meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 
 .conversation-list__cost-title {
   font-weight: 600;
   color: var(--color-text-primary);
-  margin-bottom: 2px;
 }
 
-.conversation-list__cost-bar {
-  height: 4px;
-  margin-top: 2px;
-  border-radius: 999px;
-  background: var(--surface-recessed);
+.quota-ring__sub {
+  color: var(--color-text-tertiary);
   overflow: hidden;
-}
-
-.conversation-list__cost-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--color-primary);
-  transition: width var(--motion-duration-sm) var(--motion-ease-standard);
-}
-
-.conversation-list__cost-fill.is-warn {
-  background: var(--color-warning);
-}
-
-.conversation-list__cost-fill.is-danger {
-  background: var(--color-danger);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 右侧主对话阅读舞台（居中 780px 阅读列） */

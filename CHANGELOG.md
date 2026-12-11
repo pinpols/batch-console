@@ -8,7 +8,7 @@
   - **第三期（P2 趋势与容量诊断 + 按需选实例）**：今日运行页（`/ops/summary` 与 `/m/ops/summary`）新增 `aiOpsCapacityDiagnosis`、`useAiOpsCapacityDiagnosis` 与 `AiOpsCapacityCard`，聚合运维概览、7 日作业/失败趋势、Worker 槽位利用率与队列水位；当页面无法确定单次运行时提供近期工作流运行选择器，一键下钻单次运行诊断卡并支持返回总览。
 - 新增聊天内联 Mermaid 安全渲染组件 `AiMermaidBlock` 并接入 `AiMessageContent` / `aiMarkdown`：复用 `loadMermaid`（strict 模式）+ `DOMPurify` 单一安全边界，桌面端默认内联渲染并支持源码切换/复制，手机端默认折叠展开后横向滚动，语法异常时平滑降级源码；并在 `docs/engineering/ai-assistant-frontend.md` 同步沉淀配对后端 OpenAPI 契约演进方案。
 - 落地三层情境引导（桌面与移动端）：`AiWelcomeStarters` 按当前业务页面（工作流运行、作业实例、今日运行、文件/导入预检、工作流定义、链路追踪）定制 L1 开场排查问法；`AiFollowUpSuggestions` 在证据不足时展开 4 方向可验证排查追问（L2），取得工作流实态诊断后按跨日依赖/Worker 失败/结果未确认等根因动态收敛为业务直达与精准追问（L3），移动端按优先级收敛至 2–3 项。
-- 重构 AI 助手完整页（`/system/ai-chat`）为可折叠历史侧栏 + 居中 `780px` 阅读列的对话工作台，抽离 `AiChat.css`、`AiAssistantLauncher.css` 与 `aiAssistant.{zh-CN,en-US}.ts` 词条模块，补齐悬浮胶囊输入栏 `AiComposer`、呼吸思考态、流式光标与「回到底部」胶囊。
+- 重构 AI 助手完整页（`/system/ai-chat`）为可折叠历史侧栏 + 居中 `780px` 阅读列的对话工作台，侧栏底部将美元/Token 费用明细收敛为极简圆形额度进度环（财务明细留在「AI 审计」页）；新增 `src/stores/aiAssistant.ts` 支持从死信任务列表一键引用 `{ objectType, objectId }` 唤起 AI 排查，工作流运行与作业实例自动透传白名单对象上下文；抽离 `AiChat.css`、`AiAssistantLauncher.css` 与 `aiAssistant.{zh-CN,en-US}.ts` 词条模块，补齐悬浮胶囊输入栏 `AiComposer`、呼吸思考态、流式光标与「回到底部」胶囊。
 - 优化移动端 AI 助手交互：`MobileAppBar` 内 AI 按钮对齐 `30×30` 无边框 Liquid Glass 胶囊视觉；底部圆角模态 Sheet 配备顶部手势条与 `36×36` 触控圆形新建/关闭钮，不自动拉起软键盘遮挡首屏，监听 `visualViewport` 随软键盘实时适配高度；助手回复采用全宽通栏排版，输入栏升级为 `22px` 凹面胶囊、`16px` 防 iOS 缩放字号与 `34×34` 圆形发送/停止钮。
 
 ## 2026-12-11 报表导出中心扩展、配置版本叠卡与全站交互/加载态完善

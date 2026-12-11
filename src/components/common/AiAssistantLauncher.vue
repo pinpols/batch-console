@@ -97,6 +97,16 @@
           />
         </div>
 
+        <div v-if="referencedObject" class="ai-panel__context">
+          <Link2 :size="13" class="ai-panel__context-icon" aria-hidden="true" />
+          <span class="ai-panel__context-text">
+            {{ t('aiPanel.referencedObject', { label: referencedObject.label }) }}
+          </span>
+          <el-button size="small" text @click="aiAssistantStore.clearReference()">
+            {{ t('common.close') }}
+          </el-button>
+        </div>
+
         <div v-if="mode === 'page'" class="ai-panel__context" :class="{ 'is-stale': contextStale }">
           <Compass :size="14" class="ai-panel__context-icon" aria-hidden="true" />
           <span class="ai-panel__context-text">
@@ -269,7 +279,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { ArrowDown, Check, Compass, Copy, Maximize2, Plus, Sparkles, X } from '@lucide/vue'
+  import { ArrowDown, Check, Compass, Copy, Link2, Maximize2, Plus, Sparkles, X } from '@lucide/vue'
   import AiComposer from '@/components/common/AiComposer.vue'
   import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
   import AiMessageContent from '@/components/common/AiMessageContent.vue'
@@ -290,6 +300,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
+  import { useAiAssistantStore } from '@/stores/aiAssistant'
   import {
     aiGuideScene,
     aiJobInstanceIdFromRoute,
@@ -303,6 +314,7 @@
   const { t } = useI18n({ useScope: 'global' })
   const auth = useAuthStore()
   const tenant = useTenantStore()
+  const aiAssistantStore = useAiAssistantStore()
   const route = useRoute()
   const router = useRouter()
   const chat = useAiChatSession()
@@ -326,6 +338,7 @@
   const capturedRunId = ref<number | undefined>()
   const capturedJobId = ref<number | undefined>()
   const pickedRunId = ref<number | undefined>()
+  const referencedObject = computed(() => aiAssistantStore.activeReference)
   const copiedMessageId = ref('')
   const visualViewportHeight = ref<number | null>(null)
   let copiedTimer: ReturnType<typeof setTimeout> | null = null
@@ -472,6 +485,25 @@
     pickedRunId.value = runId
   }
 
+  watch(
+    () => aiAssistantStore.requestSeq,
+    () => {
+      const refItem = aiAssistantStore.activeReference
+      if (!refItem || !visible.value) return
+      capturePage()
+      if (refItem.pageType) {
+        capturedPageType.value = refItem.pageType
+      }
+      if (capturedPageType.value) {
+        mode.value = 'page'
+      }
+      if (refItem.prompt) {
+        chat.prompt.value = refItem.prompt
+      }
+      open.value = true
+    },
+  )
+
   function openFullPage() {
     open.value = false
     void router.push('/system/ai-chat')
@@ -516,10 +548,20 @@
 
   async function send() {
     followMessages()
+    const explicitRef = referencedObject.value
+    let objectContext: { objectType: string; objectId: string } | undefined
+    if (explicitRef) {
+      objectContext = { objectType: explicitRef.objectType, objectId: explicitRef.objectId }
+    } else if (mode.value === 'page' && effectiveRunId.value) {
+      objectContext = { objectType: 'WORKFLOW_RUN', objectId: String(effectiveRunId.value) }
+    } else if (mode.value === 'page' && capturedJobId.value) {
+      objectContext = { objectType: 'JOB_INSTANCE', objectId: String(capturedJobId.value) }
+    }
     await chat.send(
       t('aiChat.emptyAnswer'),
       mode.value === 'page' ? capturedPageType.value : undefined,
       t('aiChat.stopped'),
+      objectContext,
     )
   }
 
@@ -533,6 +575,7 @@
   useTenantReload(() => {
     chat.reset(true)
     pickedRunId.value = undefined
+    aiAssistantStore.clearReference()
     resetDiagnosis()
     resetJobDiagnosis()
     resetOpsDiagnosis()

@@ -113,26 +113,35 @@
               </div>
             </div>
 
-            <div v-if="costSummary" class="conversation-list__cost">
-              <div class="conversation-list__cost-title">{{ t('aiChat.costSummaryTitle') }}</div>
-              <div>{{ t('aiChat.monthlyCost', { cost: monthlyCost }) }}</div>
-              <div>{{ t('aiChat.meteredCalls', { count: costSummary.requestCount }) }}</div>
-              <div>{{ t('aiChat.reportedTokens', { count: reportedTokens }) }}</div>
-              <div v-if="reservedCost !== null">
-                {{ t('aiChat.reservedCost', { cost: reservedCost }) }}
+            <div
+              v-if="costSummary"
+              class="conversation-list__cost"
+              :title="quotaTooltipText"
+              role="status"
+            >
+              <div class="quota-ring" aria-hidden="true">
+                <svg class="quota-ring__svg" viewBox="0 0 36 36">
+                  <circle class="quota-ring__track" cx="18" cy="18" r="14" />
+                  <circle
+                    class="quota-ring__fill"
+                    :class="{
+                      'is-warn': quotaPercent !== null && quotaPercent >= 75 && quotaPercent < 90,
+                      'is-danger': quotaPercent !== null && quotaPercent >= 90,
+                    }"
+                    cx="18"
+                    cy="18"
+                    r="14"
+                    :stroke-dasharray="QUOTA_RING_CIRCUMFERENCE"
+                    :stroke-dashoffset="quotaRingOffset"
+                  />
+                </svg>
+                <span class="quota-ring__pct">
+                  {{ quotaPercent !== null ? `${quotaPercent}%` : costSummary.requestCount }}
+                </span>
               </div>
-              <div v-if="monthlyBudget !== null">
-                {{ t('aiChat.monthlyBudget', { budget: monthlyBudget }) }}
-              </div>
-              <div v-if="budgetRatio !== null" class="conversation-list__cost-bar">
-                <div
-                  class="conversation-list__cost-fill"
-                  :class="{
-                    'is-warn': budgetRatio >= 75 && budgetRatio < 95,
-                    'is-danger': budgetRatio >= 95,
-                  }"
-                  :style="{ width: `${Math.min(100, budgetRatio)}%` }"
-                />
+              <div class="quota-ring__meta">
+                <div class="conversation-list__cost-title">{{ t('aiChat.quotaTitle') }}</div>
+                <div class="quota-ring__sub">{{ quotaStatusText }}</div>
               </div>
             </div>
           </aside>
@@ -516,32 +525,39 @@
     return current?.title || t('aiChat.tabChat')
   })
 
+  const QUOTA_RING_CIRCUMFERENCE = 2 * Math.PI * 14
   const costSummary = ref<AiCostSummary | null>(null)
-  const monthlyCost = computed(() => {
-    const value = costSummary.value?.estimatedCostUsd
-    return typeof value === 'number' && Number.isFinite(value) ? formatAiUsd(value) : null
-  })
-  const monthlyBudget = computed(() => {
-    const value = costSummary.value?.monthlyBudgetUsd
-    return typeof value === 'number' && value > 0 && Number.isFinite(value)
-      ? value.toFixed(2)
-      : null
-  })
-  const budgetRatio = computed(() => {
+  const quotaPercent = computed<number | null>(() => {
     const cost = costSummary.value?.estimatedCostUsd
     const budget = costSummary.value?.monthlyBudgetUsd
     if (typeof cost !== 'number' || typeof budget !== 'number' || budget <= 0) return null
-    return Math.max(0, (cost / budget) * 100)
+    const reserved =
+      typeof costSummary.value?.reservedCostUsd === 'number' &&
+      costSummary.value.reservedCostUsd > 0
+        ? costSummary.value.reservedCostUsd
+        : 0
+    const rawPct = Math.round(((cost + reserved) / budget) * 100)
+    return Math.max(0, Math.min(100, rawPct))
   })
-  const reservedCost = computed(() => {
-    const value = costSummary.value?.reservedCostUsd
-    return typeof value === 'number' && value > 0 && Number.isFinite(value)
-      ? formatAiUsd(value)
-      : null
+  const quotaRingOffset = computed(() => {
+    const pct = quotaPercent.value ?? (costSummary.value?.requestCount ? 18 : 0)
+    return QUOTA_RING_CIRCUMFERENCE * (1 - pct / 100)
   })
-  const reportedTokens = computed(
-    () => (costSummary.value?.promptTokens ?? 0) + (costSummary.value?.completionTokens ?? 0),
-  )
+  const quotaStatusText = computed(() => {
+    if (quotaPercent.value !== null) {
+      return t('aiChat.quotaRemaining', { percent: Math.max(0, 100 - quotaPercent.value) })
+    }
+    return t('aiChat.quotaCallsOnly', { count: costSummary.value?.requestCount ?? 0 })
+  })
+  const quotaTooltipText = computed(() => {
+    if (quotaPercent.value !== null) {
+      return t('aiChat.quotaTooltipWithBudget', {
+        used: quotaPercent.value,
+        count: costSummary.value?.requestCount ?? 0,
+      })
+    }
+    return t('aiChat.quotaCallsOnly', { count: costSummary.value?.requestCount ?? 0 })
+  })
 
   const historyAvailable = ref(true)
   const historyLoading = ref(false)

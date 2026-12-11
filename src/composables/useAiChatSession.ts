@@ -405,6 +405,7 @@ export function useAiChatSession() {
     emptyAnswer: string,
     pageType?: string,
     stoppedAnswer = emptyAnswer,
+    objectContext?: { objectType: string; objectId: string },
   ): Promise<boolean> {
     const draft = prompt.value
     const content = draft.trim()
@@ -487,7 +488,16 @@ export function useAiChatSession() {
                 attachmentIds: sentImages.map((image) => image.id!),
               }
             : {}),
-          ...(pageType ? { pageContext: { pageType } } : {}),
+          ...(pageType || objectContext
+            ? {
+                pageContext: {
+                  ...(pageType ? { pageType } : {}),
+                  ...(objectContext
+                    ? { objectType: objectContext.objectType, objectId: objectContext.objectId }
+                    : {}),
+                },
+              }
+            : {}),
         },
         {
           onStarted(requestId) {
