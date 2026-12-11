@@ -18,6 +18,31 @@
       </button>
       <div v-if="expanded" class="ai-mermaid__actions">
         <button
+          v-if="!renderFailed && !showSource && effectiveDirection"
+          type="button"
+          class="ai-mermaid__action-btn"
+          @click="toggleDirection"
+        >
+          <ArrowLeftRight v-if="effectiveDirection === 'TD'" :size="12" aria-hidden="true" />
+          <ArrowUpDown v-else :size="12" aria-hidden="true" />
+          <span>
+            {{
+              effectiveDirection === 'TD'
+                ? t('aiDiag.diagramHorizontal')
+                : t('aiDiag.diagramVertical')
+            }}
+          </span>
+        </button>
+        <button
+          v-if="!renderFailed && !showSource"
+          type="button"
+          class="ai-mermaid__action-btn"
+          @click="exportSvg"
+        >
+          <Download :size="12" aria-hidden="true" />
+          <span>{{ t('aiDiag.diagramExportSvg') }}</span>
+        </button>
+        <button
           v-if="!renderFailed"
           type="button"
           class="ai-mermaid__action-btn"
@@ -46,7 +71,7 @@
       <pre
         v-if="showSource || renderFailed"
         class="ai-mermaid__source"
-      ><code>{{ code }}</code></pre>
+      ><code>{{ normalizedCode }}</code></pre>
       <div v-else class="ai-mermaid__canvas-wrap">
         <div v-if="rendering" class="ai-mermaid__loading" role="status">
           {{ t('common.loading') }}
@@ -64,11 +89,27 @@
    * - 桌面端可默认展开，手机端默认折叠以优先让结论与下一步操作落入首屏；
    * - 语法异常时平滑降级为源码展示，不破坏对话流。
    */
-  import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+  import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { Check, ChevronDown, Code2, Copy, GitBranch } from '@lucide/vue'
+  import {
+    ArrowLeftRight,
+    ArrowUpDown,
+    Check,
+    ChevronDown,
+    Code2,
+    Copy,
+    Download,
+    GitBranch,
+  } from '@lucide/vue'
   import { loadMermaid } from '@/utils/mermaid'
+  import { normalizeMermaidSource, quoteMermaidNodeLabels } from '@/utils/aiMarkdown'
+  import {
+    detectMermaidDirection,
+    downloadTextFile,
+    setMermaidDirection,
+    type MermaidDirection,
+  } from '@/utils/aiExport'
   import { clearTrustedSvg, setTrustedMermaidSvg } from '@/utils/trustedMermaidSvg'
   import { copyText } from '@/utils/clipboard'
 
@@ -85,6 +126,15 @@
   )
 
   const { t } = useI18n({ useScope: 'global' })
+  const directionOverride = ref<MermaidDirection | null>(null)
+  const baseNormalizedCode = computed(() => normalizeMermaidSource(props.code))
+  const effectiveDirection = computed<MermaidDirection | null>(
+    () => directionOverride.value ?? detectMermaidDirection(baseNormalizedCode.value),
+  )
+  const normalizedCode = computed(() => {
+    const base = baseNormalizedCode.value
+    return directionOverride.value ? setMermaidDirection(base, directionOverride.value) : base
+  })
   const expanded = ref(props.defaultExpanded)
   const showSource = ref(false)
   const rendering = ref(false)
@@ -94,9 +144,18 @@
   let copiedTimer: ReturnType<typeof setTimeout> | null = null
   let renderSeq = 0
 
+  async function tryRenderMermaid(
+    mermaid: Awaited<ReturnType<typeof loadMermaid>>,
+    source: string,
+  ): Promise<string> {
+    const id = `ai-mermaid-${Date.now()}-${++diagramSeed}`
+    const { svg } = await mermaid.render(id, source)
+    return svg
+  }
+
   async function renderDiagram() {
     if (!expanded.value || showSource.value) return
-    const trimmed = props.code.trim()
+    const trimmed = normalizedCode.value
     if (!trimmed) {
       clearTrustedSvg(svgHost.value)
       return
@@ -106,8 +165,15 @@
     renderFailed.value = false
     try {
       const mermaid = await loadMermaid()
-      const id = `ai-mermaid-${Date.now()}-${++diagramSeed}`
-      const { svg } = await mermaid.render(id, trimmed)
+      let svg: string
+      try {
+        svg = await tryRenderMermaid(mermaid, trimmed)
+      } catch (initialError) {
+        // 模型常在未加引号的节点文案中混入 `/ : ( ) ?`，首次解析失败时自动补双引号重试一次
+        const quoted = quoteMermaidNodeLabels(trimmed)
+        if (quoted === trimmed) throw initialError
+        svg = await tryRenderMermaid(mermaid, quoted)
+      }
       if (seq !== renderSeq) return
       await nextTick()
       if (seq !== renderSeq) return
@@ -121,8 +187,22 @@
     }
   }
 
+  function toggleDirection() {
+    if (!effectiveDirection.value) return
+    directionOverride.value = effectiveDirection.value === 'TD' ? 'LR' : 'TD'
+  }
+
+  function exportSvg() {
+    const svgEl = svgHost.value?.querySelector('svg')
+    if (!svgEl) return
+    const serializer = new XMLSerializer()
+    const svgText = serializer.serializeToString(svgEl)
+    const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)
+    downloadTextFile(`ai-diagram-${stamp}.svg`, svgText, 'image/svg+xml;charset=utf-8')
+  }
+
   async function copySource() {
-    const ok = await copyText(props.code)
+    const ok = await copyText(normalizedCode.value || props.code)
     if (ok) {
       copied.value = true
       if (copiedTimer) clearTimeout(copiedTimer)
@@ -140,7 +220,14 @@
   })
 
   watch(
-    () => [props.code, expanded.value, showSource.value] as const,
+    () => props.code,
+    () => {
+      directionOverride.value = null
+    },
+  )
+
+  watch(
+    () => [normalizedCode.value, expanded.value, showSource.value] as const,
     ([, isExpanded, isSource]) => {
       if (isExpanded && !isSource) {
         void nextTick(() => renderDiagram())
@@ -256,18 +343,121 @@
   .ai-mermaid__canvas-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 12px;
+    padding: 16px;
+    background: var(--color-bg-card);
   }
 
   .ai-mermaid__canvas :deep(svg) {
     display: block;
     max-width: 100%;
+    max-height: 480px;
+    width: auto;
     height: auto;
     margin: 0 auto;
+    font-family: var(--font-sans);
+  }
+
+  /* 安全净化会移除 Mermaid 内嵌 <style>，此处使用项目可信 Design Token 渲染矢量图形（适配亮/暗色模式） */
+  .ai-mermaid__canvas :deep(.node rect),
+  .ai-mermaid__canvas :deep(.node circle),
+  .ai-mermaid__canvas :deep(.node ellipse),
+  .ai-mermaid__canvas :deep(.node path),
+  .ai-mermaid__canvas :deep(.actor),
+  .ai-mermaid__canvas :deep(.labelBox) {
+    fill: color-mix(in srgb, var(--color-primary) 7%, var(--color-bg-card));
+    stroke: color-mix(in srgb, var(--color-primary) 34%, var(--color-border));
+    stroke-width: 1.4px;
+  }
+
+  .ai-mermaid__canvas :deep(.node rect) {
+    rx: 8px;
+    ry: 8px;
+  }
+
+  .ai-mermaid__canvas :deep(.node polygon) {
+    fill: color-mix(in srgb, var(--color-primary) 11%, var(--color-bg-card));
+    stroke: color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
+    stroke-width: 1.4px;
+  }
+
+  .ai-mermaid__canvas :deep(.cluster rect) {
+    fill: color-mix(in srgb, var(--surface-recessed) 72%, var(--color-bg-card));
+    stroke: var(--color-border);
+    stroke-width: 1.2px;
+    stroke-dasharray: 4 3;
+    rx: 10px;
+    ry: 10px;
+  }
+
+  .ai-mermaid__canvas :deep(.note) {
+    fill: var(--color-warning-light);
+    stroke: var(--color-warning);
+    stroke-width: 1.2px;
+  }
+
+  .ai-mermaid__canvas :deep(.node text),
+  .ai-mermaid__canvas :deep(.cluster-label text),
+  .ai-mermaid__canvas :deep(.actor text),
+  .ai-mermaid__canvas :deep(.messageText),
+  .ai-mermaid__canvas :deep(.noteText) {
+    fill: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    text-anchor: middle;
+  }
+
+  .ai-mermaid__canvas :deep(.node tspan),
+  .ai-mermaid__canvas :deep(.edgeLabel tspan) {
+    fill: inherit;
+  }
+
+  .ai-mermaid__canvas :deep(path.flowchart-link),
+  .ai-mermaid__canvas :deep(.edgePath path),
+  .ai-mermaid__canvas :deep(.edgePaths path),
+  .ai-mermaid__canvas :deep(.transition),
+  .ai-mermaid__canvas :deep(.messageLine0),
+  .ai-mermaid__canvas :deep(.messageLine1),
+  .ai-mermaid__canvas :deep(.actor-line) {
+    fill: none;
+    stroke: var(--color-text-secondary);
+    stroke-width: 1.5px;
+  }
+
+  .ai-mermaid__canvas :deep(path.flowchart-link.edge-pattern-dotted),
+  .ai-mermaid__canvas :deep(.messageLine1) {
+    stroke-dasharray: 4 3;
+  }
+
+  .ai-mermaid__canvas :deep(marker path),
+  .ai-mermaid__canvas :deep(marker polygon),
+  .ai-mermaid__canvas :deep(marker circle) {
+    fill: var(--color-text-secondary);
+    stroke: var(--color-text-secondary);
+    stroke-width: 1px;
+  }
+
+  .ai-mermaid__canvas :deep(.edgeLabel rect),
+  .ai-mermaid__canvas :deep(.edgeLabel polygon),
+  .ai-mermaid__canvas :deep(.labelBkg) {
+    fill: var(--color-bg-card);
+    stroke: var(--color-border-light);
+    stroke-width: 1px;
+    rx: 4px;
+    ry: 4px;
+  }
+
+  .ai-mermaid__canvas :deep(.edgeLabel text) {
+    fill: var(--color-text-secondary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    text-anchor: middle;
   }
 
   .ai-mermaid--mobile .ai-mermaid__canvas :deep(svg) {
     max-width: none;
+    max-height: none;
     min-width: 320px;
   }
 

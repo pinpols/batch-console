@@ -316,7 +316,10 @@
     currentLocale.value === 'zh-CN' ? t('layoutHeader.switchToEn') : t('layoutHeader.switchToZh'),
   )
   const userInitial = computed(() => formatUserInitials(auth.userInfo?.username))
-  const userDisplayName = computed(() => auth.userInfo?.username ?? t('nav.notLoggedIn'))
+  const userDisplayName = computed(() => {
+    if (auth.userInfo?.username) return auth.userInfo.username
+    return auth.isLoggedIn ? t('nav.sessionOffline') : t('nav.notLoggedIn')
+  })
   const userAuthorityRole = computed(() => resolveAuthorityRole(auth.userInfo?.permissions ?? []))
   const userAvatarTone = computed<'admin' | 'tenant-admin' | 'auditor' | 'user'>(() => {
     const role = userAuthorityRole.value

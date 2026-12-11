@@ -8,6 +8,10 @@ import AiObjectReferencePicker from './AiObjectReferencePicker.vue'
 const mockWorkflowRuns = vi.fn()
 const mockJobInstances = vi.fn()
 const mockDeadLetters = vi.fn()
+const mockAlertsPage = vi.fn()
+const mockFileList = vi.fn()
+const mockOutboxDeliveriesPage = vi.fn()
+const mockJobDefinitionsPaged = vi.fn()
 
 vi.mock('@/api/instance', () => ({
   instanceApi: {
@@ -18,6 +22,23 @@ vi.mock('@/api/instance', () => ({
 
 vi.mock('@/api/observabilityQueries', () => ({
   queryDeadLetters: (...args: unknown[]) => mockDeadLetters(...args),
+  queryOutboxDeliveriesPage: (...args: unknown[]) => mockOutboxDeliveriesPage(...args),
+}))
+
+vi.mock('@/api/alertsQuery', () => ({
+  queryAlertsPage: (...args: unknown[]) => mockAlertsPage(...args),
+}))
+
+vi.mock('@/api/file', () => ({
+  fileApi: {
+    list: (...args: unknown[]) => mockFileList(...args),
+  },
+}))
+
+vi.mock('@/api/job', () => ({
+  jobApi: {
+    listDefinitionsPaged: (...args: unknown[]) => mockJobDefinitionsPaged(...args),
+  },
 }))
 
 vi.mock('@/stores/tenant', () => ({
@@ -30,7 +51,6 @@ describe('AiObjectReferencePicker', () => {
     mockWorkflowRuns.mockResolvedValue({
       records: [
         { id: 1024, currentNodeCode: 'NODE_DAILY', bizDate: '2026-12-11', runStatus: 'FAILED' },
-        { id: 1025, currentNodeCode: 'NODE_SETTLE', bizDate: '2026-12-11', runStatus: 'WAITING' },
       ],
     })
     mockJobInstances.mockResolvedValue({
@@ -41,9 +61,53 @@ describe('AiObjectReferencePicker', () => {
     mockDeadLetters.mockResolvedValue([
       { id: 88, sourceType: 'DISPATCH', deadLetterReason: 'E_TIMEOUT', replayStatus: 'PENDING' },
     ])
+    mockAlertsPage.mockResolvedValue({
+      items: [
+        {
+          id: 7674,
+          alertType: 'ASSET_FRESHNESS_STALE',
+          severity: 'CRITICAL',
+          alertStatus: 'OPEN',
+          traceId: 'trace-1',
+        },
+      ],
+    })
+    mockFileList.mockResolvedValue({
+      records: [
+        {
+          id: 501,
+          fileId: 'F501',
+          fileName: 'orders_20261211.csv',
+          bizType: 'IMPORT_ORDER',
+          bizDate: '2026-12-11',
+          fileStatus: 'FAILED',
+        },
+      ],
+    })
+    mockOutboxDeliveriesPage.mockResolvedValue({
+      items: [
+        {
+          id: 301,
+          eventType: 'JOB_TERMINAL',
+          eventKey: 'ta:job:1',
+          deliveryStatus: 'FAILED',
+        },
+      ],
+    })
+    mockJobDefinitionsPaged.mockResolvedValue({
+      records: [
+        {
+          id: 901,
+          jobCode: 'TA_IMPORT',
+          jobName: '客户导入作业',
+          jobType: 'IMPORT',
+          enabled: true,
+        },
+      ],
+    })
   })
 
-  it('打开浮层后按租户懒加载异常对象，支持过滤与键盘选择并派发标准引用载荷', async () => {
+  it('打开浮层后按租户懒加载核心对象与扩展告警/文件对象，点击后派发标准引用载荷', async () => {
     const i18n = createI18n({
       legacy: false,
       locale: 'zh-CN',
@@ -54,25 +118,11 @@ describe('AiObjectReferencePicker', () => {
         plugins: [i18n],
         directives: { loading: () => undefined },
         stubs: {
-          ElTooltip: { template: '<div><slot /></div>' },
           ElPopover: {
             template: '<div><slot name="reference" /><slot /></div>',
-            emits: ['show', 'update:visible'],
-          },
-          ElInput: {
-            props: ['modelValue', 'size', 'clearable', 'prefixIcon', 'placeholder'],
-            emits: ['update:modelValue'],
-            template:
-              '<input class="picker-filter" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
-          },
-          ElSegmented: {
-            props: ['modelValue', 'options'],
-            emits: ['update:modelValue'],
-            template:
-              '<div><button v-for="o in options" :key="o.value" class="seg-btn" @click="$emit(\'update:modelValue\', o.value)">{{ o.label }}</button></div>',
           },
           ElButton: {
-            template: '<button type="button" @click="$emit(\'click\')"><slot /></button>',
+            template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>',
             emits: ['click'],
           },
         },
@@ -82,52 +132,105 @@ describe('AiObjectReferencePicker', () => {
     // 初始未打开时不发请求
     expect(mockWorkflowRuns).not.toHaveBeenCalled()
 
-    // 触发刷新按钮加载候选
-    await wrapper.find('.ai-object-picker__head button').trigger('click')
+    // 点击 @ 按钮展开面板并加载核心候选
+    await wrapper.find('.ai-object-picker__trigger').trigger('click')
     await flushPromises()
 
-    expect(mockWorkflowRuns).toHaveBeenCalledWith({ tenantId: 'TENANT_A', page: 1, pageSize: 8 })
+    expect(mockWorkflowRuns).toHaveBeenCalledWith({ tenantId: 'TENANT_A', page: 1, pageSize: 30 })
     expect(mockJobInstances).toHaveBeenCalledWith({
       tenantId: 'TENANT_A',
       page: 1,
-      pageSize: 8,
+      pageSize: 30,
       instanceStatus: 'FAILED',
     })
     expect(mockDeadLetters).toHaveBeenCalledWith('TENANT_A')
 
-    // 标签展示实时候选数量
-    const tabs = wrapper.findAll('.seg-btn')
-    expect(tabs[0].text()).toContain('(2)')
-
-    // 键盘 ArrowDown + Enter 选中第二条工作流
-    await wrapper.find('.ai-object-picker').trigger('keydown', { key: 'ArrowDown' })
-    await wrapper.find('.ai-object-picker').trigger('keydown', { key: 'Enter' })
+    await wrapper.find('.ai-object-picker__item').trigger('click')
     expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({
       objectType: 'WORKFLOW_RUN',
-      objectId: '1025',
+      objectId: '1024',
       pageType: 'workflow-run',
     })
 
-    // 关键词过滤后仅剩匹配项
-    await wrapper.find('.picker-filter').setValue('NODE_DAILY')
-    expect(wrapper.findAll('.ai-object-picker__item')).toHaveLength(1)
+    // 再次展开并切到死信 Tab 点击
+    await wrapper.find('.ai-object-picker__trigger').trigger('click')
+    await flushPromises()
+    await wrapper.findAll('.ai-object-picker__tab')[2].trigger('click')
+    await flushPromises()
     await wrapper.find('.ai-object-picker__item').trigger('click')
     expect(wrapper.emitted('select')?.[1]?.[0]).toMatchObject({
-      objectType: 'WORKFLOW_RUN',
-      objectId: '1024',
-    })
-
-    // Escape 关闭并通知宿主恢复焦点
-    await wrapper.find('.ai-object-picker').trigger('keydown', { key: 'Escape' })
-    expect(wrapper.emitted('close')).toHaveLength(1)
-
-    // 切到死信 Tab 并点击
-    await wrapper.find('.picker-filter').setValue('')
-    await tabs[2].trigger('click')
-    await wrapper.find('.ai-object-picker__item').trigger('click')
-    expect(wrapper.emitted('select')?.[2]?.[0]).toMatchObject({
       objectType: 'DEAD_LETTER',
       objectId: '88',
     })
+
+    // 再次展开并切到告警 Tab 懒加载告警并派发 ALERT 引用
+    await wrapper.find('.ai-object-picker__trigger').trigger('click')
+    await flushPromises()
+    await wrapper.findAll('.ai-object-picker__tab')[3].trigger('click')
+    await flushPromises()
+    expect(mockAlertsPage).toHaveBeenCalledWith('TENANT_A', 1, 30, { status: 'OPEN' })
+    await wrapper.find('.ai-object-picker__item').trigger('click')
+    expect(wrapper.emitted('select')?.[2]?.[0]).toMatchObject({
+      objectType: 'ALERT',
+      objectId: '7674',
+    })
+
+    // 再次展开并切到作业定义 Tab 验证 records 字段读取
+    await wrapper.find('.ai-object-picker__trigger').trigger('click')
+    await flushPromises()
+    await wrapper.findAll('.ai-object-picker__tab')[6].trigger('click')
+    await flushPromises()
+    expect(mockJobDefinitionsPaged).toHaveBeenCalledWith({
+      tenantId: 'TENANT_A',
+      pageNo: 1,
+      pageSize: 30,
+    })
+    await wrapper.find('.ai-object-picker__item').trigger('click')
+    expect(wrapper.emitted('select')?.[3]?.[0]).toMatchObject({
+      objectType: 'JOB_DEFINITION',
+      objectId: '901',
+    })
+  })
+
+  it('单领域业务页（如告警页）只展示当前页对应对象并隐藏多余分组 Tab', async () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'zh-CN',
+      messages: { 'zh-CN': { ...aiZh, common: { refresh: '刷新' } } },
+    })
+    const wrapper = mount(AiObjectReferencePicker, {
+      props: { scene: 'alerts' },
+      global: {
+        plugins: [i18n],
+        directives: { loading: () => undefined },
+        stubs: {
+          ElButton: {
+            template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>',
+            emits: ['click'],
+          },
+        },
+      },
+    })
+
+    await wrapper.find('.ai-object-picker__trigger').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.ai-object-picker__tabs').exists()).toBe(false)
+    expect(wrapper.find('.ai-object-picker__single-tag').text()).toContain('告警')
+    expect(mockAlertsPage).toHaveBeenCalledTimes(1)
+    expect(mockWorkflowRuns).not.toHaveBeenCalled()
+  })
+
+  it('无具体可引用实体的页面（如报表中心）自动隐藏 @ 入口按钮', () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'zh-CN',
+      messages: { 'zh-CN': { ...aiZh, common: { refresh: '刷新' } } },
+    })
+    const wrapper = mount(AiObjectReferencePicker, {
+      props: { routeName: 'reports', routePath: '/reports' },
+      global: { plugins: [i18n], directives: { loading: () => undefined } },
+    })
+    expect(wrapper.find('.ai-object-picker__trigger').exists()).toBe(false)
   })
 })

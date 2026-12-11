@@ -5,12 +5,15 @@ export default {
     PARTIAL_OUTAGE: 'Partial System Outage',
     MAJOR_OUTAGE: 'Major System Outage',
     MAINTENANCE: 'Under Maintenance',
+    OFFLINE: 'Console API Unreachable',
   },
   overallSub: {
     allHealthy: '{healthy} of {total} monitored components are operational.',
     issuesFound: '{issues} of {total} monitored components are currently impacted.',
     maintenanceActive: 'A scheduled maintenance window is active; some actions may be limited.',
     loading: 'Checking live platform component health…',
+    offline:
+      'Unable to connect to the console backend. Check service status or try again; you will return automatically once it recovers.',
   },
   componentState: {
     OPERATIONAL: 'Operational',
@@ -74,6 +77,14 @@ export default {
   openDiagnostic: 'Ops Diagnostic',
   openMaintenance: 'Maintenance',
   maintenanceCardTitle: 'Scheduled Maintenance',
+  guardTitle: 'Maintenance & Degradation',
+  guardMaintenanceLabel: 'Maintenance window',
+  guardMaintenanceIdle: 'Inactive',
+  guardDegradationLabel: 'Passive degradation',
+  guardDegradationNone: 'None',
+  guardScopeLabel: 'Scope',
+  guardScopeGlobal: 'Global',
+  eventsCount: '{n}',
   maintenanceScheduled: 'Scheduled notice',
   maintenanceReadOnly: 'Read-only maintenance',
   maintenanceFullFreeze: 'Full-freeze maintenance',
@@ -84,4 +95,11 @@ export default {
   eventsEmpty: 'No recent incidents or status transitions reported.',
   loadFailed: 'Failed to load platform service status. Try again.',
   retry: 'Retry',
+  offlinePanelTitle: 'Waiting for Console API to recover',
+  offlinePanelDesc:
+    'The backend service may be restarting or temporarily offline. Your destination has been saved and will reopen automatically once the service recovers.',
+  offlineAutoRetry: 'Checking recovery automatically every {seconds}s',
+  offlineReturnTarget: 'Will return to: {path}',
+  retryNow: 'Retry now',
+  backToLogin: 'Go to sign-in',
 }

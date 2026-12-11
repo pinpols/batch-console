@@ -1,21 +1,124 @@
 <template>
   <section
+    v-if="!pageOnly || starters.length"
     class="ai-welcome"
-    :class="{ 'ai-welcome--compact': compact, 'ai-welcome--mobile': mobile }"
+    :class="{
+      'ai-welcome--compact': compact,
+      'ai-welcome--mobile': mobile,
+      'ai-welcome--deck': useDeckLayout,
+      'ai-welcome--page-only': pageOnly,
+    }"
   >
-    <div class="ai-welcome__hero">
-      <div class="ai-welcome__emblem" aria-hidden="true">
-        <Sparkles :size="mobile ? 20 : compact ? 18 : 22" />
+    <div v-if="!pageOnly" class="ai-welcome__hero">
+      <div class="ai-welcome__heading-group">
+        <div class="ai-welcome__emblem" aria-hidden="true">
+          <Sparkles :size="mobile ? 16 : compact ? 15 : 17" />
+        </div>
+        <h2 class="ai-welcome__title">
+          {{ compact ? t('aiChat.welcomeDrawerTitle') : t('aiChat.welcomeTitle') }}
+        </h2>
       </div>
-      <h2 class="ai-welcome__title">
-        {{ compact ? t('aiChat.welcomeDrawerTitle') : t('aiChat.welcomeTitle') }}
-      </h2>
       <p class="ai-welcome__subtitle">
         {{ subtitleText }}
       </p>
+      <span v-if="useDeckLayout" class="ai-welcome__pulse" :class="`is-${strategy.statusTone}`">
+        <span class="ai-welcome__pulse-dot" aria-hidden="true" />
+        <span>{{ livePulseLabel }}</span>
+      </span>
     </div>
+    <p v-else class="ai-welcome__section-label">
+      {{ t('aiChat.drawerPageStartersLabel') }}
+    </p>
 
-    <div class="ai-welcome__grid">
+    <!-- 桌面完整页：优先级堆叠卡组（Card Stack）+ 底部单行快捷胶囊 -->
+    <template v-if="useDeckLayout">
+      <div class="ai-deck">
+        <div class="ai-deck__stage" :class="{ 'is-single': deckItems.length <= 1 }">
+          <button
+            v-for="entry in visibleDeckEntries"
+            :key="entry.item.key"
+            type="button"
+            class="ai-deck-card"
+            :class="[
+              `is-depth-${entry.depth}`,
+              `is-${entry.item.severity}`,
+              { 'is-front': entry.depth === 0 },
+            ]"
+            :tabindex="entry.depth === 0 ? 0 : -1"
+            :aria-hidden="entry.depth > 0 ? 'true' : undefined"
+            @click="onDeckCardClick(entry.index, entry.depth, entry.item.prompt)"
+          >
+            <div class="ai-deck-card__top">
+              <div class="ai-deck-card__tags">
+                <span class="ai-deck-card__severity" :class="`is-${entry.item.severity}`">
+                  <component :is="entry.item.icon" :size="13" aria-hidden="true" />
+                  <span>{{ entry.item.tag }}</span>
+                </span>
+                <span v-if="entry.item.badge" class="ai-deck-card__metric">
+                  {{ entry.item.badge }}
+                </span>
+              </div>
+              <span class="ai-deck-card__cta">
+                <span>{{ t('aiChat.liveCta') }}</span>
+                <ArrowUpRight :size="14" aria-hidden="true" />
+              </span>
+            </div>
+            <div class="ai-deck-card__body">
+              <strong class="ai-deck-card__title">{{ entry.item.title }}</strong>
+              <p class="ai-deck-card__desc">{{ entry.item.desc }}</p>
+            </div>
+          </button>
+        </div>
+
+        <div v-if="deckItems.length > 1" class="ai-deck__controls">
+          <button
+            type="button"
+            class="ai-deck__nav-btn"
+            :aria-label="t('aiChat.liveDeckPrev')"
+            @click="stepDeck(-1)"
+          >
+            <ChevronLeft :size="14" aria-hidden="true" />
+          </button>
+          <div class="ai-deck__dots" role="tablist" :aria-label="t('aiChat.quickPillsLabel')">
+            <button
+              v-for="(item, idx) in deckItems"
+              :key="item.key"
+              type="button"
+              role="tab"
+              class="ai-deck__dot"
+              :class="{ 'is-active': idx === activeDeckIndex }"
+              :aria-selected="idx === activeDeckIndex"
+              :aria-label="item.title"
+              @click="activeDeckIndex = idx"
+            />
+          </div>
+          <button
+            type="button"
+            class="ai-deck__nav-btn"
+            :aria-label="t('aiChat.liveDeckNext')"
+            @click="stepDeck(1)"
+          >
+            <ChevronRight :size="14" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div class="ai-quick-pills" :aria-label="t('aiChat.quickPillsLabel')">
+        <button
+          v-for="pill in quickPills"
+          :key="pill.key"
+          type="button"
+          class="ai-quick-pill"
+          @click="emit('select', pill.prompt)"
+        >
+          <component :is="pill.icon" :size="13" class="ai-quick-pill__icon" aria-hidden="true" />
+          <span class="ai-quick-pill__label">{{ pill.title }}</span>
+        </button>
+      </div>
+    </template>
+
+    <!-- 抽屉紧凑模式 / 移动端 / 无实时信号测试回退：保持简洁卡片列表 -->
+    <div v-else class="ai-welcome__grid">
       <button
         v-for="starter in starters"
         :key="starter.key"
@@ -37,20 +140,36 @@
 
 <script setup lang="ts">
   /**
-   * 空会话欢迎态与快捷提问卡片（点击仅填入并聚焦输入框，不自动扣减模型配额）。
+   * 空会话欢迎态与实时策略推送卡组（点击仅填入并聚焦输入框，不自动扣减模型配额）。
    */
-  import { computed, type Component } from 'vue'
+  import { computed, ref, watch, type Component } from 'vue'
   import { useI18n } from 'vue-i18n'
   import {
     Activity,
     AlertTriangle,
+    ArrowUpRight,
+    BellRing,
+    BookOpen,
+    ChevronLeft,
+    ChevronRight,
     Clock,
     Compass,
+    Cpu,
     FileWarning,
     GitBranch,
+    Inbox,
+    ShieldAlert,
+    ShieldCheck,
     Sparkles,
+    Stamp,
   } from '@lucide/vue'
   import type { AiGuideScene } from '@/utils/aiPageContext'
+  import {
+    buildLiveStarterStrategy,
+    type AiStarterLiveSignals,
+    type StarterIconKind,
+    type StarterSeverity,
+  } from '@/utils/aiStarterStrategy'
 
   interface StarterItem {
     key: string
@@ -60,25 +179,75 @@
     prompt: string
   }
 
+  interface DeckCardItem extends StarterItem {
+    severity: StarterSeverity
+    tag: string
+    badge?: string
+  }
+
+  const ICON_MAP: Record<StarterIconKind, Component> = {
+    outage: ShieldAlert,
+    job: AlertTriangle,
+    alert: BellRing,
+    sla: Clock,
+    worker: Cpu,
+    outbox: Inbox,
+    approval: Stamp,
+    health: ShieldCheck,
+    trace: GitBranch,
+    window: Clock,
+  }
+
   const props = withDefaults(
     defineProps<{
       compact?: boolean
       mobile?: boolean
+      pageOnly?: boolean
       pageLabel?: string
       scene?: AiGuideScene
       runId?: number
+      liveSignals?: AiStarterLiveSignals | null
     }>(),
-    { compact: false, mobile: false, pageLabel: '', scene: undefined, runId: undefined },
+    {
+      compact: false,
+      mobile: false,
+      pageOnly: false,
+      pageLabel: '',
+      scene: undefined,
+      runId: undefined,
+      liveSignals: null,
+    },
   )
 
   const emit = defineEmits<{ select: [prompt: string] }>()
   const { t } = useI18n({ useScope: 'global' })
+
+  const activeDeckIndex = ref(0)
+
+  const strategy = computed(() => buildLiveStarterStrategy(props.liveSignals))
+
+  // 仅在桌面完整页且挂载实时信号时启用优先级堆叠卡组，保持抽屉/移动端/既有单测契约不变
+  const useDeckLayout = computed(() => !props.compact && !props.mobile && props.liveSignals != null)
 
   const subtitleText = computed(() => {
     if (props.scene === 'workflow-run' && props.runId) {
       return t('aiChat.welcomeWorkflowRunSubtitle', { id: props.runId })
     }
     return props.compact ? t('aiChat.welcomeDrawerSubtitle') : t('aiChat.welcomeSubtitle')
+  })
+
+  const livePulseLabel = computed(() => {
+    const tenant = props.liveSignals?.tenantId
+    if (!tenant || !strategy.value.hasLiveData) {
+      return t('aiChat.livePulseDefault')
+    }
+    if (strategy.value.liveIssueCount > 0) {
+      return t('aiChat.livePulseIssues', {
+        tenant,
+        count: strategy.value.liveIssueCount,
+      })
+    }
+    return t('aiChat.livePulseHealthy', { tenant })
   })
 
   function sceneStarters(): StarterItem[] {
@@ -187,10 +356,122 @@
             prompt: t('aiChat.starterTracePrompt'),
           },
         ]
+      case 'alerts':
+        return [
+          {
+            key: 'alert-triage',
+            icon: BellRing,
+            title: t('aiChat.starterAlertTriageTitle'),
+            desc: t('aiChat.starterAlertTriageDesc'),
+            prompt: t('aiChat.starterAlertTriagePrompt'),
+          },
+          {
+            key: 'alert-noise',
+            icon: Activity,
+            title: t('aiChat.starterAlertNoiseTitle'),
+            desc: t('aiChat.starterAlertNoiseDesc'),
+            prompt: t('aiChat.starterAlertNoisePrompt'),
+          },
+        ]
+      case 'outbox':
+        return [
+          {
+            key: 'outbox-fail',
+            icon: Inbox,
+            title: t('aiChat.starterOutboxFailTitle'),
+            desc: t('aiChat.starterOutboxFailDesc'),
+            prompt: t('aiChat.starterOutboxFailPrompt'),
+          },
+          {
+            key: 'outbox-backlog',
+            icon: Clock,
+            title: t('aiChat.starterOutboxBacklogTitle'),
+            desc: t('aiChat.starterOutboxBacklogDesc'),
+            prompt: t('aiChat.starterOutboxBacklogPrompt'),
+          },
+        ]
       default:
         return []
     }
   }
+
+  const deckItems = computed<DeckCardItem[]>(() => {
+    const sceneItems = sceneStarters().map<DeckCardItem>((item) => ({
+      ...item,
+      severity: 'info',
+      tag: t('aiChat.liveTagRoutine'),
+    }))
+    const liveItems = strategy.value.deck.map<DeckCardItem>((candidate) => ({
+      key: candidate.key,
+      icon: ICON_MAP[candidate.icon],
+      severity: candidate.severity,
+      tag: t(candidate.tagKey),
+      badge: candidate.badgeKey ? t(candidate.badgeKey, candidate.badgeParams ?? {}) : undefined,
+      title: t(candidate.titleKey, candidate.titleParams ?? {}),
+      desc: t(candidate.descKey, candidate.descParams ?? {}),
+      prompt: t(candidate.promptKey, candidate.promptParams ?? {}),
+    }))
+    return sceneItems.length > 0 ? [...sceneItems, ...liveItems].slice(0, 5) : liveItems
+  })
+
+  watch(
+    () => deckItems.value.map((item) => item.key).join('|'),
+    () => {
+      if (activeDeckIndex.value >= deckItems.value.length) {
+        activeDeckIndex.value = 0
+      }
+    },
+  )
+
+  const visibleDeckEntries = computed(() => {
+    const items = deckItems.value
+    if (!items.length) return []
+    const visibleCount = Math.min(3, items.length)
+    const entries: Array<{ item: DeckCardItem; index: number; depth: number }> = []
+    for (let depth = visibleCount - 1; depth >= 0; depth -= 1) {
+      const index = (activeDeckIndex.value + depth) % items.length
+      entries.push({ item: items[index], index, depth })
+    }
+    return entries
+  })
+
+  function stepDeck(delta: number) {
+    const total = deckItems.value.length
+    if (total <= 1) return
+    activeDeckIndex.value = (activeDeckIndex.value + delta + total) % total
+  }
+
+  function onDeckCardClick(index: number, depth: number, prompt: string) {
+    if (depth > 0) {
+      activeDeckIndex.value = index
+      return
+    }
+    emit('select', prompt)
+  }
+
+  const quickPills = computed<StarterItem[]>(() => [
+    {
+      key: 'pill-job',
+      icon: AlertTriangle,
+      title: t('aiChat.starterJobTitle'),
+      desc: t('aiChat.starterJobDesc'),
+      prompt: t('aiChat.starterJobPrompt'),
+    },
+    {
+      key: 'pill-trace',
+      icon: GitBranch,
+      title: t('aiChat.starterTraceTitle'),
+      desc: t('aiChat.starterTraceDesc'),
+      prompt: t('aiChat.starterTracePrompt'),
+    },
+    {
+      key: 'pill-window',
+      icon: Clock,
+      title: t('aiChat.starterWindowTitle'),
+      desc: t('aiChat.starterWindowDesc'),
+      prompt: t('aiChat.starterWindowPrompt'),
+    },
+  ])
 
   const starters = computed<StarterItem[]>(() => {
     const items: StarterItem[] = [...sceneStarters()]
@@ -201,6 +482,16 @@
         title: t('aiChat.starterPageTitle', { page: props.pageLabel }),
         desc: t('aiChat.starterPageDesc'),
         prompt: t('aiChat.starterPagePrompt', { page: props.pageLabel }),
+      })
+    }
+    // 所有业务页面均提供一张「本页怎么用」定向指引卡，契合「使用助手 + 排查故障助手」双定位
+    if (props.pageLabel && items.length < 3) {
+      items.push({
+        key: 'page-usage',
+        icon: BookOpen,
+        title: t('aiChat.starterPageUsageTitle', { page: props.pageLabel }),
+        desc: t('aiChat.starterPageUsageDesc'),
+        prompt: t('aiChat.starterPageUsagePrompt', { page: props.pageLabel }),
       })
     }
     const defaults: StarterItem[] = [
@@ -233,9 +524,17 @@
         prompt: t('aiChat.starterWindowPrompt'),
       },
     ]
-    const seen = new Set(items.map((item) => item.key))
+    if (props.pageOnly) {
+      return items.slice(0, 3)
+    }
+    const seenKeys = new Set(items.map((item) => item.key))
+    const seenTitles = new Set(items.map((item) => item.title))
     for (const fallback of defaults) {
-      if (!seen.has(fallback.key)) items.push(fallback)
+      if (!seenKeys.has(fallback.key) && !seenTitles.has(fallback.title)) {
+        items.push(fallback)
+        seenKeys.add(fallback.key)
+        seenTitles.add(fallback.title)
+      }
     }
     if (props.mobile) return items.slice(0, 3)
     return props.compact ? items.slice(0, 3) : items.slice(0, 4)
@@ -253,9 +552,35 @@
     padding: 20px 8px;
   }
 
+  .ai-welcome--deck {
+    max-width: 660px;
+    gap: 18px;
+    padding: 12px 8px 16px;
+  }
+
   .ai-welcome--compact {
     gap: 14px;
     padding: 12px 2px;
+  }
+
+  .ai-welcome--page-only {
+    max-width: none;
+    margin: 0;
+    align-content: start;
+    gap: 10px;
+    padding: 2px 0 8px;
+  }
+
+  .ai-welcome--page-only .ai-welcome__grid {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+
+  .ai-welcome__section-label {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-tertiary);
+    padding-left: 2px;
   }
 
   .ai-welcome__hero {
@@ -265,21 +590,28 @@
     gap: 8px;
   }
 
+  .ai-welcome__heading-group {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+  }
+
   .ai-welcome__emblem {
     display: inline-grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border-light));
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 26%, var(--color-border-light));
     background: var(--color-primary-soft);
     color: var(--color-primary-text);
   }
 
   .ai-welcome--compact .ai-welcome__emblem {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
   }
 
   .ai-welcome__title {
@@ -294,14 +626,354 @@
     font-size: var(--font-size-lg);
   }
 
+  .ai-welcome__pulse {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 550;
+    --pulse-accent: var(--color-success);
+    color: var(--pulse-accent);
+    background: color-mix(in srgb, var(--pulse-accent) 10%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--pulse-accent) 24%, var(--color-border-light));
+  }
+
+  .ai-welcome__pulse.is-warning {
+    --pulse-accent: var(--color-warning);
+  }
+
+  .ai-welcome__pulse.is-danger {
+    --pulse-accent: var(--color-danger);
+  }
+
+  .ai-welcome__pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--pulse-accent);
+  }
+
   .ai-welcome__subtitle {
     margin: 0;
-    max-width: 520px;
+    max-width: 540px;
     font-size: var(--font-size-sm);
     line-height: 1.55;
     color: var(--color-text-secondary);
+    text-wrap: balance;
   }
 
+  /* ── 优先级物理堆叠卡组（Card Stack Deck） ── */
+  .ai-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .ai-deck__stage {
+    position: relative;
+    display: grid;
+    width: 100%;
+    padding-bottom: 22px;
+  }
+
+  .ai-deck__stage.is-single {
+    padding-bottom: 0;
+  }
+
+  .ai-deck-card {
+    grid-area: 1 / 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    padding: 16px 18px;
+    border-radius: 14px;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    text-align: left;
+    cursor: pointer;
+    transform-origin: center bottom;
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-deck-card.is-depth-0 {
+    z-index: 3;
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    box-shadow: var(--shadow-surface);
+  }
+
+  .ai-deck-card.is-depth-0.is-danger {
+    border-color: color-mix(in srgb, var(--color-danger) 30%, var(--color-border-light));
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-danger) 5%, var(--color-bg-card)) 0%,
+      var(--color-bg-card) 58%
+    );
+  }
+
+  .ai-deck-card.is-depth-0.is-warning {
+    border-color: color-mix(in srgb, var(--color-warning) 32%, var(--color-border-light));
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-card)) 0%,
+      var(--color-bg-card) 58%
+    );
+  }
+
+  .ai-deck-card.is-depth-0.is-healthy {
+    border-color: color-mix(in srgb, var(--color-success) 26%, var(--color-border-light));
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-success) 5%, var(--color-bg-card)) 0%,
+      var(--color-bg-card) 58%
+    );
+  }
+
+  .ai-deck-card.is-depth-0:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 48%, var(--color-border-light));
+    box-shadow: var(--shadow-surface-hover);
+  }
+
+  /* 非前层卡片仅保留叠层轮廓，隐藏内部文本避免边缘露字 */
+  .ai-deck-card:not(.is-front) > * {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ai-deck-card.is-depth-1 {
+    z-index: 2;
+    transform: translateY(10px) scale(0.968);
+    opacity: 0.9;
+    border-color: var(--color-border);
+    background: color-mix(in srgb, var(--color-bg-subtle) 55%, var(--color-bg-card));
+  }
+
+  .ai-deck-card.is-depth-1:hover {
+    opacity: 1;
+    transform: translateY(12px) scale(0.974);
+  }
+
+  .ai-deck-card.is-depth-2 {
+    z-index: 1;
+    transform: translateY(19px) scale(0.936);
+    opacity: 0.62;
+    border-color: var(--color-border);
+    background: color-mix(in srgb, var(--color-bg-subtle) 82%, var(--color-bg-card));
+  }
+
+  .ai-deck-card:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .ai-deck-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ai-deck-card__tags {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ai-deck-card__severity {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    --sev-color: var(--color-primary-text);
+    color: var(--sev-color);
+    background: color-mix(in srgb, var(--sev-color) 11%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--sev-color) 24%, var(--color-border-light));
+  }
+
+  .ai-deck-card__severity.is-danger {
+    --sev-color: var(--color-danger);
+  }
+
+  .ai-deck-card__severity.is-warning {
+    --sev-color: var(--color-warning);
+  }
+
+  .ai-deck-card__severity.is-healthy {
+    --sev-color: var(--color-success);
+  }
+
+  .ai-deck-card__metric {
+    padding: 2px 8px;
+    border-radius: var(--radius-control);
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
+    font-size: 11.5px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+  }
+
+  .ai-deck-card__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--color-primary-text);
+    opacity: 0.85;
+    transition:
+      opacity var(--motion-duration-fast) var(--motion-ease-standard),
+      transform var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-deck-card.is-depth-0:hover .ai-deck-card__cta {
+    opacity: 1;
+    transform: translateX(2px);
+  }
+
+  .ai-deck-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ai-deck-card__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    line-height: 1.35;
+  }
+
+  .ai-deck-card__desc {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+  }
+
+  .ai-deck__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .ai-deck__nav-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-deck__nav-btn:hover {
+    color: var(--color-text-primary);
+    background: var(--surface-recessed);
+  }
+
+  .ai-deck__dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .ai-deck__dot {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: var(--color-border);
+    cursor: pointer;
+    transition:
+      width var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-deck__dot.is-active {
+    width: 18px;
+    background: var(--color-primary);
+  }
+
+  .ai-deck__counter {
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-tertiary);
+    min-width: 30px;
+    text-align: center;
+  }
+
+  /* ── 底部单行快捷胶囊 ── */
+  .ai-quick-pills {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ai-quick-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--color-bg-subtle) 60%, var(--color-bg-card));
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-quick-pill:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border-light));
+    color: var(--color-text-primary);
+    background: var(--color-primary-soft);
+  }
+
+  .ai-quick-pill:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .ai-quick-pill__icon {
+    color: var(--color-primary-text);
+    flex-shrink: 0;
+  }
+
+  .ai-quick-pill__label {
+    white-space: nowrap;
+  }
+
+  /* ── 抽屉紧凑 / 移动端回退卡片 ── */
   .ai-welcome__grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -369,6 +1041,7 @@
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
     line-height: 1.45;
+    text-wrap: pretty;
   }
 
   /* 手机端对标 Claude / ChatGPT App：顶部留白居中问候 + 底部拇指区横向可滑动快捷提问胶囊 */
@@ -428,6 +1101,13 @@
     height: 24px;
     border-radius: 50%;
     background: var(--color-bg-card);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ai-deck-card,
+    .ai-deck__dot {
+      transition: none;
+    }
   }
 
   @media (max-width: 720px) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-12 AI 会话分享、链接诊断与系统状态补齐
+
+- 新增 AI 会话只读分享：`AiShareDialog` 支持按 1/3/7/14/30 天生成链接并撤销，`AiSharedConversation` 按租户读取分享快照；同步后端 `conversations/{id}/shares`、`shares/{token}` 与知识库文档契约并重新生成 `src/types/api.generated.ts`。
+- 新增 `useAiLinkedDiagnosis` 统一抽屉与完整页的工作流/作业/容量诊断联动，`aiExport` 支持来源与消息导出，`aiCodeHighlight` 为回复代码块提供高亮，`aiStarterStrategy` 按页面与可用对象生成首屏技能起步项。
+- 新增移动端系统状态页 `MSystemStatus`、审计中心 AI 审计列表 `AiAuditList`，并同步系统状态、登录、布局、维护页及 AI `Chat`/`Composer`/`StreamSteps` 等交互样式。
+- 补齐并登记前端全量代码规约审查报告 `docs/reports/2026-12-11-frontend-convention-audit.md`。
+
 ## 2026-12-11 AI 助手双端界面与交互深度打磨（对标 Claude / ChatGPT 范式并收敛边界）
 
 - **流式 Markdown 实时渲染与步骤进度去重**：`AiMessageContent` 在流式输出期间直接渲染安全 Markdown（未闭合 `mermaid`/`diff` 代码围栏安全保留为代码块，闭合后自动升级为图表/差异视图），消除流式结束时的排版跳变；已有 `AiStreamSteps` 实时步骤条时自动隐藏重复的「思考中」跳点，并新增柔和耗时计数与无障碍焦点环。

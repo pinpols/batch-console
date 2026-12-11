@@ -243,9 +243,7 @@
       color-mix(in srgb, var(--color-primary) 9%, var(--color-bg-card)) 0%,
       var(--color-bg-card) 60%
     );
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent),
-      var(--shadow-sm);
+    animation: live-node-halo 2.4s ease-in-out infinite;
   }
 
   .exec-node.is-failed {
@@ -412,8 +410,26 @@
   }
 
   .exec-status-badge.is-running {
-    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+    position: relative;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--color-primary) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 26%, transparent);
     color: var(--color-primary-text);
+  }
+
+  .exec-status-badge.is-running::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 60%;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--color-primary) 16%, rgba(255, 255, 255, 0.36)) 50%,
+      transparent 100%
+    );
+    animation: live-pill-sheen 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
   .exec-status-badge.is-failed {
@@ -473,8 +489,14 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .is-spin {
+    .is-spin,
+    .exec-node.is-running,
+    .exec-status-badge.is-running::after {
       animation: none;
+    }
+
+    .exec-status-badge.is-running::after {
+      display: none;
     }
   }
 </style>

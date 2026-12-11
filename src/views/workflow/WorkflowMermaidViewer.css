@@ -242,24 +242,29 @@
   gap: 6px;
 }
 .run-overlay-poll-dot {
-  width: 8px;
-  height: 8px;
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--workflow-run-running-fill);
-  animation: workflow-mermaid-pulse 1.4s ease-in-out infinite;
+  animation: live-beacon-core 2.1s ease-in-out infinite;
 }
-@keyframes workflow-mermaid-pulse {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
+.run-overlay-poll-dot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--workflow-run-running-fill);
+  animation: live-beacon-ring 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .run-overlay-poll-dot {
+  .run-overlay-poll-dot,
+  .run-overlay-poll-dot::before {
     animation: none;
+  }
+  .run-overlay-poll-dot::before {
+    display: none;
   }
 }
 .mermaid-toggle {

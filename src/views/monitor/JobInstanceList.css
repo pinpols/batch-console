@@ -64,17 +64,42 @@
 .jr-live__running {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: var(--color-text-tertiary);
+  gap: 6px;
+  color: var(--color-primary-text);
   font-size: var(--font-size-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .jr-live__minidot {
-  width: 5px;
-  height: 5px;
+  position: relative;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--color-primary);
+  animation: live-beacon-core 2.1s ease-in-out infinite;
+}
+
+.jr-live__minidot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--color-primary);
+  animation: live-beacon-ring 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-live__minidot,
+  .jr-live__minidot::before {
+    animation: none;
+  }
+
+  .jr-live__minidot::before {
+    display: none;
+  }
 }
 
 .jr-presets__menu :deep(.el-button) {

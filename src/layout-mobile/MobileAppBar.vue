@@ -175,6 +175,29 @@
               <el-divider class="mobile-appbar__divider" />
 
               <div class="mobile-appbar__section">
+                <!-- 服务状态（主动查看平台健康与降级明细） -->
+                <button
+                  type="button"
+                  class="mobile-appbar__row mobile-appbar__row--clickable"
+                  @click="openSystemStatus"
+                >
+                  <span class="mobile-appbar__key">
+                    <el-icon class="mobile-appbar__icon"><Activity /></el-icon>
+                    <span>{{ t('page.systemStatus.title') }}</span>
+                  </span>
+                  <span class="mobile-appbar__picker-val">
+                    <span
+                      v-if="app.isDegraded"
+                      class="mobile-appbar__status-badge mobile-appbar__status-badge--degraded"
+                    >
+                      {{ t('systemStatus.componentState.DEGRADED') }}
+                    </span>
+                    <el-icon class="mobile-appbar__chevron" aria-hidden="true">
+                      <ChevronRight />
+                    </el-icon>
+                  </span>
+                </button>
+
                 <!-- 我的账户（改密与个人设置） -->
                 <button
                   type="button"
@@ -226,6 +249,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
+    Activity,
     ArrowLeft,
     Building2,
     ChevronRight,
@@ -365,6 +389,11 @@
 
   function toggleLocale() {
     setLocale(currentLocale.value === 'zh-CN' ? 'en-US' : 'zh-CN')
+  }
+
+  function openSystemStatus() {
+    accountMenuOpen.value = false
+    void router.push('/m/system/status')
   }
 
   function openMyAccount() {
@@ -752,6 +781,19 @@
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
+  }
+
+  .mobile-appbar__status-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .mobile-appbar__status-badge--degraded {
+    background: var(--color-warning-light);
+    color: var(--color-warning-text);
   }
 
   .mobile-appbar__chevron {

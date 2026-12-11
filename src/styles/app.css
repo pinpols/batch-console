@@ -2438,3 +2438,52 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 .cell-range__sub {
   color: var(--color-text-tertiary);
 }
+
+/* ── 全局统一运行态动效原语（同心微光雷达波纹 + 柔光斜扫 + 呼吸光晕，仅用 GPU 合成属性） ── */
+@keyframes live-beacon-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.62;
+  }
+  72%,
+  100% {
+    transform: scale(2.45);
+    opacity: 0;
+  }
+}
+
+@keyframes live-beacon-core {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes live-pill-sheen {
+  0% {
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  52%,
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+@keyframes live-node-halo {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-primary) 16%, transparent),
+      var(--shadow-sm);
+  }
+  50% {
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--color-primary) 26%, transparent),
+      var(--shadow-sm);
+  }
+}

@@ -1,5 +1,6 @@
 .ai-diag-card {
   position: relative;
+  flex: none;
   display: grid;
   gap: 10px;
   padding: 12px 13px;

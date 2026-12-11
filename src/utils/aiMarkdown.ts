@@ -1,4 +1,5 @@
 import MarkdownIt from 'markdown-it'
+import { highlightAiCode } from '@/utils/aiCodeHighlight'
 
 const INTERNAL_ROUTE_PREFIXES = [
   '/monitor/',
@@ -10,7 +11,8 @@ const INTERNAL_ROUTE_PREFIXES = [
   '/workflow/',
   '/workers/',
   '/config/',
-  '/approvals/',
+  '/approvals',
+  '/governance/',
   '/system/',
   '/m/',
 ] as const
@@ -150,11 +152,65 @@ markdown.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
   return renderer.renderToken(tokens, index, options)
 }
 
+const HTML_ENTITY_MAP: Record<string, string> = {
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&#x27;': "'",
+  '&apos;': "'",
+}
+
+/**
+ * 还原服务端 `ConsoleTextSanitizer.safeDisplay` 对最终回答做的 HTML 实体转义（如 `--&gt;` -> `-->`），
+ * 供代码块、行内代码、Diff 与 Mermaid 流程图在单一安全渲染边界（escapeHtml / Mermaid strict + DOMPurify）前恢复原文。
+ */
+export function decodeSafeDisplayEntities(raw: string): string {
+  if (!raw || !raw.includes('&')) return raw
+  return raw
+    .replace(
+      /&(?:lt|gt|quot|#39|#x27|apos);/gi,
+      (entity) => HTML_ENTITY_MAP[entity.toLowerCase()] ?? entity,
+    )
+    .replace(/&amp;/gi, '&')
+}
+
+/** 清理 Mermaid 源码中的服务端实体转义与首尾空白。 */
+export function normalizeMermaidSource(raw: string): string {
+  return decodeSafeDisplayEntities(raw).trim()
+}
+
+const MERMAID_SENSITIVE_LABEL_RE = /[/:()（）?？;,，、→<>|&]/
+
+/**
+ * 仅在 Mermaid 首次解析失败时调用的容错补全：
+ * 为包含 `/ : ( ) ?` 等特殊符号的未加引号矩形 `[label]` / 菱形 `{label}` 节点文案补双引号，
+ * 避免模型直接输出中文标注导致语法降级为源码。
+ */
+export function quoteMermaidNodeLabels(source: string): string {
+  return source
+    .replace(/(\b[A-Za-z0-9_]+)\[([^[\]\n"]+)\]/g, (full, id: string, label: string) => {
+      const trimmed = label.trim()
+      if (!trimmed || /^[[(\\/]/.test(trimmed) || !MERMAID_SENSITIVE_LABEL_RE.test(trimmed)) {
+        return full
+      }
+      return `${id}["${trimmed.replace(/"/g, '\\"')}"]`
+    })
+    .replace(/(\b[A-Za-z0-9_]+)\{([^{}\n"]+)\}/g, (full, id: string, label: string) => {
+      const trimmed = label.trim()
+      if (!trimmed || !MERMAID_SENSITIVE_LABEL_RE.test(trimmed)) {
+        return full
+      }
+      return `${id}{"${trimmed.replace(/"/g, '\\"')}"}`
+    })
+}
+
 function codeBlock(code: string, language: string, copyLabel: string): string {
-  const escapedCode = markdown.utils.escapeHtml(code)
-  const escapedLanguage = markdown.utils.escapeHtml(language)
+  const normalizedCode = decodeSafeDisplayEntities(code)
+  const highlightedCode = highlightAiCode(normalizedCode, language)
+  const escapedLanguage = markdown.utils.escapeHtml(language || 'text')
   const escapedLabel = markdown.utils.escapeHtml(copyLabel)
-  return `<div class="ai-markdown__code"><div class="ai-markdown__code-head"><span>${escapedLanguage}</span><button type="button" data-ai-copy-code aria-label="${escapedLabel}" title="${escapedLabel}">${escapedLabel}</button></div><pre><code>${escapedCode}</code></pre></div>`
+  return `<div class="ai-markdown__code"><div class="ai-markdown__code-head"><span class="ai-markdown__code-lang">${escapedLanguage}</span><button type="button" data-ai-copy-code aria-label="${escapedLabel}" title="${escapedLabel}">${escapedLabel}</button></div><pre><code>${highlightedCode}</code></pre></div>`
 }
 
 function isRenderEnvWithCopyLabel(env: unknown): env is RenderEnv {
@@ -189,20 +245,62 @@ markdown.renderer.rules.code_block = (tokens, index, _options, env) => {
   return codeBlock(code, '', copyLabel)
 }
 
+markdown.renderer.rules.code_inline = (tokens, index, _options, _env, self) => {
+  const token = tokens[index]
+  return `<code${self.renderAttrs(token)}>${markdown.utils.escapeHtml(decodeSafeDisplayEntities(token.content))}</code>`
+}
+
 export type AiMarkdownSegment =
   | { type: 'markdown'; content: string }
   | { type: 'mermaid'; code: string }
+  | { type: 'mermaid-pending'; code: string }
   | { type: 'diff'; code: string }
 
 const SPECIAL_FENCE_RE = /^```(mermaid|diff)[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gim
+const UNCLOSED_SPECIAL_FENCE_RE = /(?:^|\r?\n)```(mermaid|diff)[ \t]*(?:\r?\n([\s\S]*))?$/i
 
 /**
  * 将回复内容拆分为普通 Markdown 段、Mermaid 流程图段与 Diff 变更差异段：
  * - mermaid 走既有 `loadMermaid + DOMPurify` 安全矢量渲染链路；
- * - diff 走结构化增删差异视图，适配配置变更前后对比与参数差异解读。
+ * - diff 走结构化增删差异视图，适配配置变更前后对比与参数差异解读；
+ * - 流式输出期间若末尾存在尚未闭合的 `mermaid` 代码块，转为 `mermaid-pending` 避免语法不完整报错闪烁。
  */
-export function splitAiMarkdownSegments(content: string): AiMarkdownSegment[] {
-  if (!content.includes('```mermaid') && !content.includes('```diff')) {
+/**
+ * 当流式回答因 token 上限在未闭合的 ```mermaid 围栏处截断时，尝试对末尾残缺行做最小闭合修复，
+ * 以便流程图仍能安全渲染为 SVG，而不是退化为原始源码块。
+ */
+export function repairTruncatedMermaid(raw: string): string {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s+$/, ''))
+    .filter((line, idx, arr) => !(idx === arr.length - 1 && !line.trim()))
+  if (lines.length < 2) return raw.trim()
+  const last = lines[lines.length - 1]
+  // 若末尾行停在悬挂箭头或未成对连接符上，直接舍弃该残缺行保留前面完整节点
+  if (/(?:--?>|==?>|-\.-?>?|--|\|\s*)$/.test(last)) {
+    return lines.slice(0, -1).join('\n').trim()
+  }
+  let fixed = last
+  const quoteCount = (fixed.match(/"/g) ?? []).length
+  if (quoteCount % 2 === 1) fixed += '"'
+  const openBraces = (fixed.match(/\{/g) ?? []).length - (fixed.match(/\}/g) ?? []).length
+  if (openBraces > 0) fixed += '}'.repeat(openBraces)
+  const openBrackets = (fixed.match(/\[/g) ?? []).length - (fixed.match(/\]/g) ?? []).length
+  if (openBrackets > 0) fixed += ']'.repeat(openBrackets)
+  const openParens = (fixed.match(/\(/g) ?? []).length - (fixed.match(/\)/g) ?? []).length
+  if (openParens > 0) fixed += ')'.repeat(openParens)
+  lines[lines.length - 1] = fixed
+  return lines.join('\n').trim()
+}
+
+export function splitAiMarkdownSegments(
+  content: string,
+  options: { streaming?: boolean } = {},
+): AiMarkdownSegment[] {
+  const hasSpecialFence =
+    /```(?:mermaid|diff)\b/i.test(content) ||
+    Boolean(options.streaming && /```(?:mermaid|diff)[ \t]*$/i.test(content))
+  if (!hasSpecialFence) {
     return [{ type: 'markdown', content }]
   }
   const segments: AiMarkdownSegment[] = []
@@ -215,13 +313,37 @@ export function splitAiMarkdownSegments(content: string): AiMarkdownSegment[] {
       segments.push({ type: 'markdown', content: before })
     }
     const kind = match[1].toLowerCase() === 'diff' ? 'diff' : 'mermaid'
-    const code = match[2].trimEnd()
+    const code = decodeSafeDisplayEntities(match[2].trimEnd())
     if (code.trim()) {
       segments.push({ type: kind, code })
     }
     lastIndex = match.index + match[0].length
   }
   const rest = content.slice(lastIndex)
+  if (rest) {
+    const pendingMatch = UNCLOSED_SPECIAL_FENCE_RE.exec(rest)
+    if (pendingMatch) {
+      const beforePending = rest.slice(0, pendingMatch.index)
+      if (beforePending.trim()) {
+        segments.push({ type: 'markdown', content: beforePending })
+      }
+      const pendingKind = pendingMatch[1].toLowerCase()
+      const pendingCode = decodeSafeDisplayEntities((pendingMatch[2] ?? '').trimEnd())
+      if (pendingKind === 'diff') {
+        if (pendingCode.trim()) {
+          segments.push({ type: 'diff', code: pendingCode })
+        }
+      } else if (options.streaming) {
+        segments.push({ type: 'mermaid-pending', code: pendingCode })
+      } else {
+        const repaired = repairTruncatedMermaid(pendingCode)
+        if (repaired) {
+          segments.push({ type: 'mermaid', code: repaired })
+        }
+      }
+      return segments.length ? segments : [{ type: 'markdown', content: '' }]
+    }
+  }
   if (rest.trim() || segments.length === 0) {
     segments.push({ type: 'markdown', content: rest })
   }
