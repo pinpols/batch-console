@@ -4,9 +4,9 @@
 
 > Self-hosted operations console for File Batch System: a desktop and mobile interface that unifies configuration → orchestration → execution → observability → governance for a multi-tenant batch platform.
 
-[![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml)
-[![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml)
-[![CodeQL](https://github.com/pinpols/batch-console/actions/workflows/codeql.yml/badge.svg)](https://github.com/pinpols/batch-console/actions/workflows/codeql.yml)
+[![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=branch%3Amain)
+[![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
+[![CodeQL](https://github.com/pinpols/batch-console/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/codeql.yml?query=branch%3Amain)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/Node.js-24-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
 
