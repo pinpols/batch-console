@@ -241,18 +241,21 @@ npm run preflight:changed
 
 该脚本只读取 staged 文件,按变更范围选择检查:
 
-| 变更范围                                                     | 自动检查                                  |
-| ------------------------------------------------------------ | ----------------------------------------- |
-| `src/**/*.{vue,ts,tsx}`                                      | `lint:check` + `typecheck` + `check:readability-calls` + `check:i18n` |
-| `src/**/*.{vue,css}`                                         | `check:ui-complexity` + `check:css-tokens` + `check:ui-antipatterns`  |
-| `src/locales/**`                                             | `check:i18n`                                                          |
-| `src/api/**` / `src/types/api.generated.ts` / `src/types/**` | `gen:api:check`                                                       |
-| `src/**`                                                     | 架构边界（0 例外）+ 可维护性限制（1200 / 4800 行上限与 90% 预警）     |
-| `.env*` / Docker / Compose / workflow                        | 环境变量治理                              |
-| `.github/workflows/**`                                       | workflow 安全检查                         |
-| `package.json` / `package-lock.json`                         | 版本对齐 + SBOM / 许可证漂移              |
-| `docs/**` / `tools/docs-bridge/**` / `scripts/docs-*`        | 文档链接检查 + 统一文档构建               |
-| 用户或部署影响文件                                           | Changelog 覆盖检查                        |
+| 变更范围                                                     | 自动检查                                                                          |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `src/**/*.{vue,ts,tsx}`                                      | `lint-staged`（`--max-warnings=0`）+ `typecheck` + `check:readability-calls` + `check:i18n`（独立跑 `preflight:changed` 或改动 `eslint.config.js`/`e2e` 时补跑全仓 `lint:check`） |
+| `src/**/*.{vue,css}`                                         | `check:ui-complexity` + `check:css-tokens` + `check:ui-antipatterns`（改守卫脚本时补跑对应 `test:*` 自测） |
+| `src/locales/**`                                             | `check:i18n`                                                                      |
+| `src/api/**` / `src/types/api.generated.ts` / `src/types/**` | `gen:api:check`                                                                   |
+| `src/**`                                                     | 架构边界（0 例外）+ 可维护性限制（1200 / 4800 行上限与 90% 预警）                 |
+| `**/*.{test,spec}.ts`                                        | `check:test:quarantine`（阻断 `.only` 与过期跳过）+ `check:test-fixture-sources`  |
+| `config/*baseline*.json`                                     | `check:baseline-expansion`                                                        |
+| `*.sh` / `.husky/*` / `scripts/**`                           | `check:shell` + `check:shell:portability` + `check:script:metadata`               |
+| `.env*` / Docker / Compose / workflow                        | 环境变量治理                                                                      |
+| `.github/workflows/**`                                       | workflow 安全检查                                                                 |
+| `package.json` / `package-lock.json`                         | 版本对齐 + SBOM / 许可证漂移                                                      |
+| `docs/**` / `tools/docs-bridge/**` / `scripts/docs-*`        | 文档链接检查 + 统一文档构建                                                       |
+| 用户或部署影响文件                                           | Changelog 覆盖检查                                                                |
 
 `preflight:changed` 只读取 staged 文件；`preflight:changed:all` 合并 working tree 与未跟踪文件，不再扫描全部 tracked 文件。UTF-8 与说明性注释检查只接收本次变更路径，不再扫描全仓。普通 `docs/**` 变更只执行链接、路径和上线准入检查；文档桥接、站点配置、构建脚本、`lib/docs-publication.mjs` 或其回归测试变化才在本地执行完整 `docs:build`，统一文档 CI 继续对所有文档交付做构建兜底。单测覆盖率、bundle size、audit 可通过 `npm run verify:local` 一次执行；Docker/Trivy、Lighthouse、staging e2e 仍由 CI 分层承担。
 
