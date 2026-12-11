@@ -94,6 +94,7 @@
                     size="small"
                     :icon="Trash2"
                     class="conversation-list__delete"
+                    :disabled="writesFrozen"
                     :aria-label="t('aiChat.deleteConversation')"
                     @click="removeConversation(conversation.id)"
                   />
@@ -147,6 +148,14 @@
           </aside>
 
           <div class="chat-panel">
+            <AiChatContextBanner
+              :reference="linkedReference"
+              :source-path="handoffSourcePath"
+              :source-label="handoffSourceLabel"
+              @navigate="(to) => void router.push(to)"
+              @prompt="applyStarter"
+              @clear="clearLinkedContext"
+            />
             <div v-if="historyError" class="chat-panel__banner">
               <div class="history-error" role="alert">{{ t(historyErrorKey) }}</div>
             </div>
@@ -214,6 +223,12 @@
                           role="assistant"
                           :streaming="item.status === 'IN_PROGRESS'"
                           :show-copy-button="false"
+                          @navigate="(to) => void router.push(to)"
+                        />
+                        <AiMessageEntityLinks
+                          v-if="item.status !== 'IN_PROGRESS'"
+                          :content="messageBody(item)"
+                          @navigate="(to) => void router.push(to)"
                         />
                         <AiSourceReferences :sources="item.sources ?? []" />
                         <div
@@ -277,7 +292,7 @@
               <AiComposer
                 ref="composerRef"
                 :chat="chat"
-                :disabled="historyTurnsLoading"
+                :disabled="historyTurnsLoading || writesFrozen"
                 @send="send"
               />
             </div>
@@ -451,7 +466,9 @@
   } from '@/api/ai'
   import { useAiChatSession } from '@/composables/useAiChatSession'
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
+  import { useAiAssistantStore, type AiObjectReference } from '@/stores/aiAssistant'
   import { aiMessageBody } from '@/utils/aiMessagePresentation'
   import { copyText } from '@/utils/clipboard'
   import { formatAiUsd } from '@/utils/formatAiUsd'
@@ -463,8 +480,10 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
   import AiComposer from '@/components/common/AiComposer.vue'
+  import AiChatContextBanner from '@/components/common/AiChatContextBanner.vue'
   import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
   import AiMessageContent from '@/components/common/AiMessageContent.vue'
+  import AiMessageEntityLinks from '@/components/common/AiMessageEntityLinks.vue'
   import AiMessageImages from '@/components/common/AiMessageImages.vue'
   import AiFollowUpSuggestions from '@/components/common/AiFollowUpSuggestions.vue'
   import AiSourceReferences from '@/components/common/AiSourceReferences.vue'
@@ -487,6 +506,8 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
+  const aiAssistantStore = useAiAssistantStore()
+  const { writesFrozen } = useWriteAvailability()
   const route = useRoute()
   const router = useRouter()
   const activeTab = ref<'chat' | 'audits'>('chat')
@@ -494,7 +515,35 @@
   const historySearch = ref('')
   const composerRef = ref<InstanceType<typeof AiComposer> | null>(null)
   const copiedMessageId = ref('')
+  const linkedReference = ref<AiObjectReference | null>(null)
+  const handoffSourcePath = ref<string | undefined>()
+  const handoffSourceLabel = ref<string | undefined>()
   let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
+  function clearLinkedContext() {
+    linkedReference.value = null
+    handoffSourcePath.value = undefined
+    handoffSourceLabel.value = undefined
+    aiAssistantStore.clearReference()
+  }
+
+  function applyPendingHandoff() {
+    const handoff = aiAssistantStore.consumeFullPageHandoff()
+    if (!handoff) return
+    if (handoff.reference) {
+      linkedReference.value = handoff.reference
+    }
+    if (handoff.sourcePath) {
+      handoffSourcePath.value = handoff.sourcePath
+      handoffSourceLabel.value = handoff.sourceLabel
+    }
+    if (handoff.prompt) {
+      prompt.value = handoff.prompt
+    }
+    if (handoff.sessionId) {
+      void openConversation(handoff.sessionId)
+    }
+  }
 
   const chat = useAiChatSession()
   useTenantChangeGuard(chat.hasUnsavedDraft, chat.tenantGuardState)
@@ -731,7 +780,10 @@
       historyHasMore.value = result.hasMore && Boolean(result.nextCursor)
       historyAvailable.value = true
       const cost = await getAiCostSummary().catch(() => null)
-      if (isCurrent()) costSummary.value = cost
+      if (isCurrent()) {
+        costSummary.value = cost
+        aiAssistantStore.syncCostSummary(cost)
+      }
     } catch {
       if (!isCurrent()) return
       conversations.value = []
@@ -869,9 +921,21 @@
   }
 
   async function send() {
-    if (historyTurnsLoading.value) return
+    if (historyTurnsLoading.value || writesFrozen.value) return
     followChat()
-    if (await chat.send(t('aiChat.emptyAnswer'), undefined, t('aiChat.stopped'))) {
+    const refItem = linkedReference.value
+    const objectContext =
+      refItem?.objectType && refItem.objectId
+        ? { objectType: refItem.objectType, objectId: refItem.objectId }
+        : undefined
+    if (
+      await chat.send(
+        t('aiChat.emptyAnswer'),
+        refItem?.pageType,
+        t('aiChat.stopped'),
+        objectContext,
+      )
+    ) {
       void loadAudits()
       if (historyAvailable.value) void loadConversations()
     }
@@ -944,14 +1008,25 @@
     historyRequestSequence += 1
     auditRequestSequence += 1
     resetSession(true)
+    linkedReference.value = null
+    handoffSourcePath.value = undefined
+    handoffSourceLabel.value = undefined
     conversations.value = []
     historySearch.value = ''
     historyNextCursor.value = null
     historyHasMore.value = false
     historyPageError.value = false
     costSummary.value = null
+    applyPendingHandoff()
     await Promise.all([loadAudits(), loadConversations(), chat.loadImageCapabilities()])
   })
+
+  watch(
+    () => aiAssistantStore.handoffSeq,
+    () => {
+      applyPendingHandoff()
+    },
+  )
 
   watch(
     () => route.query.tab,

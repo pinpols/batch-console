@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { getActivePinia } from 'pinia'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
@@ -10,10 +11,10 @@ import { useAppStore } from '@/stores/app'
  * Axios 拦截器仍保留最终兜底，防止漏接页面把请求发到后端。
  */
 export function useWriteAvailability() {
-  const app = useAppStore()
+  const app = getActivePinia() ? useAppStore() : null
   const { t } = useI18n({ useScope: 'global' })
 
-  const writesFrozen = computed(() => app.writesFrozen)
+  const writesFrozen = computed(() => Boolean(app?.writesFrozen))
   const disabledReason = computed(() =>
     writesFrozen.value ? t('maintenance.writeBlocked') : undefined,
   )

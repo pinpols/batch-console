@@ -62,7 +62,10 @@
         </button>
       </div>
 
-      <div v-if="openVisibleAlerts.length > 1 && !writesFrozen" class="m-batch-bar">
+      <div
+        v-if="canMutateConfig && openVisibleAlerts.length > 1 && !writesFrozen"
+        class="m-batch-bar"
+      >
         <span class="m-batch-bar__info">
           {{ t('mobile.alerts.batchOpenCount', { n: openVisibleAlerts.length }) }}
         </span>
@@ -140,8 +143,21 @@
                 <span>{{ t('mobile.alerts.viewLogs') }}</span>
               </button>
             </div>
+            <div v-if="row.status === 'OPEN' || row.status === 'ACKED'" class="m-card__meta-wide">
+              <AiTroubleshootButton
+                variant="mobile-pill"
+                :page-type="row.traceId ? 'trace' : undefined"
+                :label="alertTitle(row)"
+                :prompt="
+                  t('aiPanel.promptAlert', { type: alertTitle(row), trace: row.traceId || '—' })
+                "
+                :target-route="
+                  row.traceId ? `/m/logs?traceId=${encodeURIComponent(row.traceId)}` : undefined
+                "
+              />
+            </div>
           </div>
-          <div v-if="row.status === 'OPEN'" class="m-card__actions">
+          <div v-if="canMutateConfig && row.status === 'OPEN'" class="m-card__actions">
             <button
               class="m-btn m-btn--plain-danger"
               :disabled="writesFrozen"
@@ -254,10 +270,13 @@
   import type { ConsoleAlertEventResponse } from '@/types/console-api'
   import { fmtDatetime } from '@/utils/datetime'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
+  import { usePermission } from '@/composables/usePermission'
+  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
   const { copy } = useCopy()
+  const { canMutateConfig } = usePermission()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const loading = ref(false)
   const loadError = ref(false)

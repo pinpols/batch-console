@@ -212,7 +212,7 @@
             </el-table-column>
             <el-table-column
               :label="t('monitor.runColActions')"
-              width="98"
+              width="162"
               align="center"
               fixed="right"
             >
@@ -227,6 +227,15 @@
                   >
                     {{ t('monitor.runActionDetail') }}
                   </el-button>
+                  <AiTroubleshootButton
+                    variant="link"
+                    size="small"
+                    object-type="WORKFLOW_RUN"
+                    :object-id="row.id"
+                    page-type="workflow-run"
+                    :label="t('aiDiag.evWorkflowRun', { id: row.id })"
+                    :prompt="t('aiChat.starterWfWhyPromptWithId', { id: row.id })"
+                  />
                 </div>
               </template>
             </el-table-column>
@@ -239,6 +248,7 @@
 
 <script setup lang="ts">
   import { Eye } from '@lucide/vue'
+  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
   import { ref, reactive, computed, watch, onActivated } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'

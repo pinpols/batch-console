@@ -122,6 +122,13 @@
                 </div>
               </div>
               <div class="trace-summary-card__external">
+                <AiTroubleshootButton
+                  size="small"
+                  page-type="trace"
+                  :label="t('aiPanel.entityTrace', { id: lastSearchedTrace })"
+                  :prompt="t('aiPanel.promptTrace', { traceId: lastSearchedTrace })"
+                  :target-route="`/observability/trace?traceId=${encodeURIComponent(lastSearchedTrace)}`"
+                />
                 <el-button size="small" plain @click="openExternal('grafana')">
                   {{ t('traceDiagnostic.openGrafana') }}
                   <el-icon class="trace-btn-trailing"><ArrowUpRight /></el-icon>
@@ -392,6 +399,7 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { queryTraceSnapshot } from '@/api/observabilityQueries'

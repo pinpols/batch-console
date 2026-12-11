@@ -5,7 +5,7 @@
       'ai-message-content--plain': role === 'user',
       'ai-message-content--streaming': Boolean(streaming && content),
     }"
-    @click="copyCode"
+    @click="onContentClick"
   >
     <el-button
       v-if="showCopyButton && role === 'assistant' && !streaming && content"
@@ -51,7 +51,11 @@
   import { Check, Copy } from '@lucide/vue'
   import AiMermaidBlock from '@/components/common/AiMermaidBlock.vue'
   import AiDiffBlock from '@/components/common/AiDiffBlock.vue'
-  import type { AiMarkdownSegment } from '@/utils/aiMarkdown'
+  import {
+    adaptAiInternalRouteForDevice,
+    isAllowedInternalAiRoute,
+    type AiMarkdownSegment,
+  } from '@/utils/aiMarkdown'
 
   const props = withDefaults(
     defineProps<{
@@ -63,9 +67,10 @@
     }>(),
     { streaming: false, showCopyButton: true, mobile: false },
   )
+  const emit = defineEmits<{ navigate: [to: string] }>()
   const { t } = useI18n({ useScope: 'global' })
   const markdownModule = shallowRef<{
-    renderAiMarkdown: (content: string, copyLabel: string) => string
+    renderAiMarkdown: (content: string, copyLabel: string, options?: { mobile?: boolean }) => string
     splitAiMarkdownSegments: (content: string) => AiMarkdownSegment[]
   } | null>(null)
 
@@ -73,13 +78,14 @@
     const mod = markdownModule.value
     if (!mod || !props.content) return []
     const copyLabel = t('aiChat.copyCode')
-    return mod
-      .splitAiMarkdownSegments(props.content)
-      .map((segment) =>
-        segment.type === 'markdown'
-          ? { type: 'markdown' as const, html: mod.renderAiMarkdown(segment.content, copyLabel) }
-          : segment,
-      )
+    return mod.splitAiMarkdownSegments(props.content).map((segment) =>
+      segment.type === 'markdown'
+        ? {
+            type: 'markdown' as const,
+            html: mod.renderAiMarkdown(segment.content, copyLabel, { mobile: props.mobile }),
+          }
+        : segment,
+    )
   })
 
   const hasRenderedSegments = computed(() => renderedSegments.value.length > 0)
@@ -103,10 +109,20 @@
     if (copyTimer) clearTimeout(copyTimer)
   })
 
-  async function copyCode(event: MouseEvent) {
+  async function onContentClick(event: MouseEvent) {
     const target = event.target
     const root = event.currentTarget
     if (!(target instanceof Element) || !(root instanceof HTMLElement)) return
+    const anchor = target.closest<HTMLAnchorElement>('a[href]')
+    if (anchor && root.contains(anchor)) {
+      const href = anchor.getAttribute('href')
+      const hasModifier = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+      if (!hasModifier && href && isAllowedInternalAiRoute(href)) {
+        event.preventDefault()
+        emit('navigate', adaptAiInternalRouteForDevice(href, props.mobile))
+        return
+      }
+    }
     const button = target.closest<HTMLButtonElement>('[data-ai-copy-code]')
     if (!button || !root.contains(button)) return
     const code = button.closest('.ai-markdown__code')?.querySelector('code')?.textContent
@@ -386,6 +402,29 @@
   .ai-message-content__markdown :deep(a) {
     color: var(--color-primary-text);
     overflow-wrap: anywhere;
+  }
+
+  .ai-message-content__markdown :deep(a.ai-inline-link--entity) {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+    padding: 0 5px;
+    border-radius: 5px;
+    background: var(--color-primary-soft);
+    text-decoration: none;
+    font-weight: 500;
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-message-content__markdown :deep(a.ai-inline-link--entity:hover) {
+    background: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-card));
+    text-decoration: underline;
+  }
+
+  .ai-message-content__markdown :deep(a.ai-inline-link:focus-visible) {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 
   @keyframes ai-cursor-blink {

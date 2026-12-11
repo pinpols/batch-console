@@ -34,6 +34,14 @@
                 </time>
               </div>
               <div class="m-wf-live__actions">
+                <AiTroubleshootButton
+                  variant="mobile-pill"
+                  object-type="WORKFLOW_RUN"
+                  :object-id="runId"
+                  page-type="workflow-run"
+                  :label="t('aiDiag.evWorkflowRun', { id: runId })"
+                  :prompt="t('aiChat.starterWfWhyPromptWithId', { id: runId })"
+                />
                 <button
                   type="button"
                   class="m-wf-live__refresh"
@@ -98,7 +106,7 @@
               <button
                 type="button"
                 class="m-btn m-btn--plain-danger"
-                :disabled="acting"
+                :disabled="acting || writesFrozen"
                 @click="onTerminate"
               >
                 <OctagonX :size="15" aria-hidden="true" />
@@ -108,7 +116,7 @@
                 v-if="progress.runStatus === 'RUNNING'"
                 type="button"
                 class="m-btn"
-                :disabled="acting"
+                :disabled="acting || writesFrozen"
                 @click="onPause"
               >
                 <Pause :size="15" aria-hidden="true" />
@@ -118,7 +126,7 @@
                 v-if="progress.runStatus === 'PAUSED'"
                 type="button"
                 class="m-btn m-btn--primary"
-                :disabled="acting"
+                :disabled="acting || writesFrozen"
                 @click="onResume"
               >
                 <Play :size="15" aria-hidden="true" />
@@ -308,11 +316,13 @@
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
+  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
   import { fmtDatetime } from '@/utils/datetime'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useMobileShare } from '@/layout-mobile/useMobileShare'
   import { useTenantStore } from '@/stores/tenant'
   import { usePermission } from '@/composables/usePermission'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useWorkflowExecutionProgress } from '@/composables/useWorkflowExecutionProgress'
   import { pauseWorkflowRun, resumeWorkflowRun, terminateWorkflowRun } from '@/api/workflowRuns'
   import { executionNodeDisplayStatus, executionTotals } from '@/utils/workflowExecutionGraph'
@@ -325,6 +335,7 @@
   const route = useRoute()
   const tenant = useTenantStore()
   const { canWriteSystem } = usePermission()
+  const { writesFrozen } = useWriteAvailability()
   const { shareDiagnosticSummary } = useMobileShare()
 
   function shareRunSummary() {

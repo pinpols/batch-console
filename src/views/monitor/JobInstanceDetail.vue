@@ -71,6 +71,19 @@
         >
           {{ t('monitor.detailTerminateBtn') }}
         </el-button>
+        <AiTroubleshootButton
+          v-if="row"
+          object-type="JOB_INSTANCE"
+          :object-id="row.id"
+          page-type="job-instance"
+          :label="t('aiPanel.entityJobInstance', { id: row.id })"
+          :prompt="
+            t('aiDiag.promptJobFailure', {
+              job: row.jobCode || `#${row.id}`,
+              errorCode: row.failureClass || '—',
+            })
+          "
+        />
         <!-- 不针对本实例的入口（平台诊断、执行日志、打印）收进“更多”，页头一行只留实例操作 -->
         <el-dropdown trigger="click" @command="onMoreCommand">
           <el-button>
@@ -548,6 +561,7 @@
   import { jobLineageEvidenceLink } from '@/views/observability/lineageLinks'
   import PageContainer from '@/components/common/PageContainer.vue'
   import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
+  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'

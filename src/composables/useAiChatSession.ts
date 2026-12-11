@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { cancelAiChatStream, streamAiChat } from '@/api/aiStream'
 import { useTenantStore } from '@/stores/tenant'
+import { useAiAssistantStore } from '@/stores/aiAssistant'
 import type { AiTurn } from '@/api/ai'
 import {
   deleteAiAttachment,
@@ -525,6 +526,11 @@ export function useAiChatSession() {
       assistantMessage.modelName = res.modelName ?? undefined
       assistantMessage.sources = sources
       assistantMessage.status = res.promptDecision === 'APPROVED' ? 'COMPLETE' : 'FAILED'
+      if (res.promptDecision === 'REJECTED_DISABLED') {
+        useAiAssistantStore().markUnavailable('disabled')
+      } else if ((res.promptDecision as string) === 'REJECTED_BUDGET') {
+        useAiAssistantStore().markUnavailable('quota_exhausted')
+      }
       const shouldRestoreRejectedPromptDraft =
         res.promptDecision !== 'APPROVED' && !prompt.value && !attachment.value
       if (shouldRestoreRejectedPromptDraft) {
@@ -580,7 +586,13 @@ export function useAiChatSession() {
         )
       }
       sendError.value = true
-      sendErrorKey.value = sendErrorKeyFor(error)
+      const resolvedErrorKey = sendErrorKeyFor(error)
+      sendErrorKey.value = resolvedErrorKey
+      if (resolvedErrorKey === 'aiChat.sendRateLimited') {
+        useAiAssistantStore().markUnavailable('rate_limited')
+      } else if (resolvedErrorKey === 'aiChat.sendUnavailable') {
+        useAiAssistantStore().markUnavailable('disabled')
+      }
       if (!prompt.value && !attachment.value) {
         prompt.value = draft
         attachment.value = sentAttachment

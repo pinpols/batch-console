@@ -102,7 +102,17 @@
           <span class="ai-panel__context-text">
             {{ t('aiPanel.referencedObject', { label: referencedObject.label }) }}
           </span>
-          <el-button size="small" text @click="aiAssistantStore.clearReference()">
+          <el-button
+            v-if="referencedObjectRoute"
+            size="small"
+            text
+            type="primary"
+            :icon="ArrowUpRight"
+            @click="navigateFromAssistant(referencedObjectRoute)"
+          >
+            {{ t('aiPanel.openTargetObject') }}
+          </el-button>
+          <el-button size="small" text @click="clearReferencedObject">
             {{ t('common.close') }}
           </el-button>
         </div>
@@ -214,6 +224,13 @@
                     :mobile="mobile"
                     :streaming="message.status === 'IN_PROGRESS'"
                     :show-copy-button="false"
+                    @navigate="navigateFromAssistant"
+                  />
+                  <AiMessageEntityLinks
+                    v-if="message.status !== 'IN_PROGRESS'"
+                    :content="aiMessageBody(message, t)"
+                    :mobile="mobile"
+                    @navigate="navigateFromAssistant"
                   />
                   <AiSourceReferences :sources="message.sources ?? []" />
                   <div
@@ -267,7 +284,14 @@
             @select="applyStarter"
             @navigate="navigateFromAssistant"
           />
-          <AiComposer ref="composerRef" :chat="chat" compact :mobile="mobile" @send="send" />
+          <AiComposer
+            ref="composerRef"
+            :chat="chat"
+            compact
+            :mobile="mobile"
+            :disabled="writesFrozen"
+            @send="send"
+          />
         </div>
       </div>
     </el-drawer>
@@ -279,10 +303,22 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { ArrowDown, Check, Compass, Copy, Link2, Maximize2, Plus, Sparkles, X } from '@lucide/vue'
+  import {
+    ArrowDown,
+    ArrowUpRight,
+    Check,
+    Compass,
+    Copy,
+    Link2,
+    Maximize2,
+    Plus,
+    Sparkles,
+    X,
+  } from '@lucide/vue'
   import AiComposer from '@/components/common/AiComposer.vue'
   import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
   import AiMessageContent from '@/components/common/AiMessageContent.vue'
+  import AiMessageEntityLinks from '@/components/common/AiMessageEntityLinks.vue'
   import AiMessageImages from '@/components/common/AiMessageImages.vue'
   import AiFollowUpSuggestions from '@/components/common/AiFollowUpSuggestions.vue'
   import AiSourceReferences from '@/components/common/AiSourceReferences.vue'
@@ -294,13 +330,14 @@
   import { useAiJobDiagnosis } from '@/composables/useAiJobDiagnosis'
   import { useAiOpsCapacityDiagnosis } from '@/composables/useAiOpsCapacityDiagnosis'
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
   import { aiMessageBody } from '@/utils/aiMessagePresentation'
   import { copyText } from '@/utils/clipboard'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
-  import { useAiAssistantStore } from '@/stores/aiAssistant'
+  import { resolveAiReferenceRoute, useAiAssistantStore } from '@/stores/aiAssistant'
   import {
     aiGuideScene,
     aiJobInstanceIdFromRoute,
@@ -318,6 +355,7 @@
   const route = useRoute()
   const router = useRouter()
   const chat = useAiChatSession()
+  const { writesFrozen } = useWriteAvailability()
   useTenantChangeGuard(chat.hasUnsavedDraft, chat.tenantGuardState)
 
   const {
@@ -338,7 +376,11 @@
   const capturedRunId = ref<number | undefined>()
   const capturedJobId = ref<number | undefined>()
   const pickedRunId = ref<number | undefined>()
+  const pickedJobId = ref<number | undefined>()
   const referencedObject = computed(() => aiAssistantStore.activeReference)
+  const referencedObjectRoute = computed(() =>
+    resolveAiReferenceRoute(referencedObject.value, Boolean(props.mobile)),
+  )
   const copiedMessageId = ref('')
   const visualViewportHeight = ref<number | null>(null)
   let copiedTimer: ReturnType<typeof setTimeout> | null = null
@@ -346,19 +388,20 @@
   const mobileRef = computed(() => Boolean(props.mobile))
   const tenantIdRef = computed(() => tenant.tenantId ?? '')
   const effectiveRunId = computed(() => pickedRunId.value ?? capturedRunId.value)
+  const effectiveJobId = computed(() => pickedJobId.value ?? capturedJobId.value)
   const diagnosisEnabled = computed(
     () => open.value && mode.value === 'page' && Boolean(effectiveRunId.value),
   )
   const jobDiagnosisEnabled = computed(
     () =>
-      open.value && mode.value === 'page' && !effectiveRunId.value && Boolean(capturedJobId.value),
+      open.value && mode.value === 'page' && !effectiveRunId.value && Boolean(effectiveJobId.value),
   )
   const opsDiagnosisEnabled = computed(
     () =>
       open.value &&
       mode.value === 'page' &&
       !effectiveRunId.value &&
-      !capturedJobId.value &&
+      !effectiveJobId.value &&
       capturedPageType.value === 'ops-summary',
   )
 
@@ -374,7 +417,7 @@
     diagnosis: activeJobDiagnosis,
     refresh: refreshJobDiagnosis,
     reset: resetJobDiagnosis,
-  } = useAiJobDiagnosis(capturedJobId, tenantIdRef, jobDiagnosisEnabled, mobileRef)
+  } = useAiJobDiagnosis(effectiveJobId, tenantIdRef, jobDiagnosisEnabled, mobileRef)
 
   const {
     loading: opsDiagnosisLoading,
@@ -429,13 +472,14 @@
 
   const capturedContextSummary = computed(() => {
     if (effectiveRunId.value) return `${capturedPageLabel.value} #${effectiveRunId.value}`
-    if (capturedJobId.value) return `${capturedPageLabel.value} #${capturedJobId.value}`
+    if (effectiveJobId.value) return `${capturedPageLabel.value} #${effectiveJobId.value}`
     return capturedPageLabel.value
   })
 
-  const visible = computed(
+  const hasAiAccess = computed(
     () => auth.isLoggedIn && auth.hasCapability('AI_ASSISTANT_USE') && Boolean(tenant.tenantId),
   )
+  const visible = computed(() => hasAiAccess.value && (aiAssistantStore.available || open.value))
   const currentPageType = computed(() => aiPageType(route.name))
   const currentScene = computed(() => aiGuideScene(route.name))
   const currentRunId = computed(() =>
@@ -466,7 +510,14 @@
     capturedRunId.value = currentRunId.value
     capturedJobId.value = currentJobId.value
     pickedRunId.value = undefined
+    pickedJobId.value = undefined
     if (!capturedPageType.value) mode.value = 'system'
+  }
+
+  function clearReferencedObject() {
+    aiAssistantStore.clearReference()
+    pickedRunId.value = undefined
+    pickedJobId.value = undefined
   }
 
   function openPanel() {
@@ -489,10 +540,26 @@
     () => aiAssistantStore.requestSeq,
     () => {
       const refItem = aiAssistantStore.activeReference
-      if (!refItem || !visible.value) return
+      if (!refItem || !hasAiAccess.value || !aiAssistantStore.available) return
       capturePage()
       if (refItem.pageType) {
         capturedPageType.value = refItem.pageType
+      }
+      const numericId = Number(refItem.objectId)
+      if (refItem.objectType === 'WORKFLOW_RUN' && Number.isInteger(numericId) && numericId > 0) {
+        capturedPageType.value = 'workflow-run'
+        capturedScene.value = 'workflow-run'
+        pickedRunId.value = numericId
+        pickedJobId.value = undefined
+      } else if (
+        refItem.objectType === 'JOB_INSTANCE' &&
+        Number.isInteger(numericId) &&
+        numericId > 0
+      ) {
+        capturedPageType.value = 'job-instance'
+        capturedScene.value = 'job-instance'
+        pickedJobId.value = numericId
+        pickedRunId.value = undefined
       }
       if (capturedPageType.value) {
         mode.value = 'page'
@@ -505,6 +572,29 @@
   )
 
   function openFullPage() {
+    let handoffReference = referencedObject.value
+    if (!handoffReference && mode.value === 'page' && effectiveRunId.value) {
+      handoffReference = {
+        pageType: 'workflow-run',
+        objectType: 'WORKFLOW_RUN',
+        objectId: String(effectiveRunId.value),
+        label: t('aiDiag.evWorkflowRun', { id: effectiveRunId.value }),
+      }
+    } else if (!handoffReference && mode.value === 'page' && effectiveJobId.value) {
+      handoffReference = {
+        pageType: 'job-instance',
+        objectType: 'JOB_INSTANCE',
+        objectId: String(effectiveJobId.value),
+        label: t('aiPanel.entityJobInstance', { id: effectiveJobId.value }),
+      }
+    }
+    aiAssistantStore.handoffToFullPage({
+      sessionId: chat.sessionId.value,
+      prompt: chat.prompt.value,
+      reference: handoffReference,
+      sourcePath: route.fullPath,
+      sourceLabel: capturedContextSummary.value,
+    })
     open.value = false
     void router.push('/system/ai-chat')
   }
@@ -547,15 +637,16 @@
   }
 
   async function send() {
+    if (writesFrozen.value) return
     followMessages()
     const explicitRef = referencedObject.value
     let objectContext: { objectType: string; objectId: string } | undefined
-    if (explicitRef) {
+    if (explicitRef?.objectType && explicitRef.objectId) {
       objectContext = { objectType: explicitRef.objectType, objectId: explicitRef.objectId }
     } else if (mode.value === 'page' && effectiveRunId.value) {
       objectContext = { objectType: 'WORKFLOW_RUN', objectId: String(effectiveRunId.value) }
-    } else if (mode.value === 'page' && capturedJobId.value) {
-      objectContext = { objectType: 'JOB_INSTANCE', objectId: String(capturedJobId.value) }
+    } else if (mode.value === 'page' && effectiveJobId.value) {
+      objectContext = { objectType: 'JOB_INSTANCE', objectId: String(effectiveJobId.value) }
     }
     await chat.send(
       t('aiChat.emptyAnswer'),
@@ -575,12 +666,16 @@
   useTenantReload(() => {
     chat.reset(true)
     pickedRunId.value = undefined
-    aiAssistantStore.clearReference()
+    pickedJobId.value = undefined
+    aiAssistantStore.resetAll()
     resetDiagnosis()
     resetJobDiagnosis()
     resetOpsDiagnosis()
     open.value = false
-    if (visible.value) void chat.loadImageCapabilities()
+    if (hasAiAccess.value) {
+      void chat.loadImageCapabilities()
+      void aiAssistantStore.probeAvailability()
+    }
   })
 </script>
 

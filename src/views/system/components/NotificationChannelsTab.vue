@@ -14,8 +14,13 @@
     >
       <template v-if="!hasActiveChannelFilters" #empty>
         <EmptyState :description="t('notificationChannelsTab.emptyDescription')" :image-size="80">
-          <template #action>
-            <el-button type="primary" :icon="Plus" @click="openChannelCreate">
+          <template v-if="canMutateConfig" #action>
+            <el-button
+              type="primary"
+              :icon="Plus"
+              :disabled="writesFrozen"
+              @click="openChannelCreate"
+            >
               {{ t('notificationCommon.btnAdd') }}
             </el-button>
           </template>
@@ -86,7 +91,12 @@
         :label="t('notificationChannelsTab.colCreatedAt')"
         width="156"
       />
-      <el-table-column :label="t('notificationCommon.colActions')" width="220" fixed="right">
+      <el-table-column
+        v-if="canMutateConfig"
+        :label="t('notificationCommon.colActions')"
+        width="220"
+        fixed="right"
+      >
         <template #default="{ row }">
           <div class="table-actions">
             <RowActions :actions="channelRowActions(row)" />
@@ -190,6 +200,8 @@
   } from '@/api/notifications'
   import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
+  import { usePermission } from '@/composables/usePermission'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useTenantRequirement } from '@/composables/useTenantRequirement'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
@@ -205,6 +217,8 @@
   import { createNotificationChannelRequestFence } from './notificationChannelTenantScope'
 
   const tenant = useTenantStore()
+  const { canMutateConfig } = usePermission()
+  const { writesFrozen } = useWriteAvailability()
   const { ensureTenantSelected } = useTenantRequirement()
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
   // 通知渠道用 notificationChannelType(EMAIL/FEISHU/DINGDING/SMS 等),
@@ -314,16 +328,19 @@
   }
 
   function channelRowActions(row: Record<string, unknown>): RowAction[] {
+    if (!canMutateConfig.value) return []
     return [
       {
         key: 'edit',
         label: t('notificationCommon.btnEdit'),
         primary: true,
+        disabled: writesFrozen.value,
         onClick: () => openChannelEdit(row),
       },
       {
         key: 'test',
         label: t('notificationChannelsTab.btnTest'),
+        disabled: writesFrozen.value,
         track: {
           action: t('notificationChannelsTab.trackTest'),
           code: row.channelCode,
@@ -335,6 +352,7 @@
         label: t('notificationCommon.btnDelete'),
         danger: true,
         divided: true,
+        disabled: writesFrozen.value,
         track: {
           action: t('notificationChannelsTab.trackDelete'),
           code: row.channelCode,

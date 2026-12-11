@@ -369,7 +369,7 @@
   const tenant = useTenantStore()
   const auth = useAuthStore()
   const { canMutateConfig, canWriteSystem } = usePermission()
-  const { ensureWriteAvailable } = useWriteAvailability()
+  const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const listScope = useTenantRequestScope()
   const actionScope = useTenantRequestScope()
   const { copy } = useCopy()
@@ -518,6 +518,7 @@
   })
 
   function canMutateWorker(row: ConsoleWorkerRegistryResponse) {
+    if (writesFrozen.value) return false
     return row.sharedFallback ? canWriteSystem.value : canMutateConfig.value
   }
 

@@ -91,7 +91,7 @@
 
     <template #footer>
       <el-button :disabled="running" @click="visible = false">{{ t('common.close') }}</el-button>
-      <el-button type="primary" :loading="running" @click="runDryRun">
+      <el-button type="primary" :loading="running" :disabled="writesFrozen" @click="runDryRun">
         {{ t('dryRunDialog.submit') }}
       </el-button>
     </template>
@@ -103,6 +103,7 @@
   import { ref, computed, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { ElMessage } from 'element-plus'
   import { todayBusinessDate } from '@/utils/datetime'
   import { userErrorMessage } from '@/utils/userErrorMessage'
@@ -122,6 +123,7 @@
   }>()
   const emit = defineEmits<{ 'update:modelValue': [v: boolean] }>()
   const { t } = useI18n({ useScope: 'global' })
+  const { writesFrozen } = useWriteAvailability()
 
   const visible = computed({
     get: () => props.modelValue,

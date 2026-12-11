@@ -241,9 +241,11 @@
   const tenant = useTenantStore()
   const auth = useAuthStore()
   const aiAssistantStore = useAiAssistantStore()
-  const canAskAi = computed(() =>
-    typeof auth.hasCapability === 'function' ? auth.hasCapability('AI_ASSISTANT_USE') : false,
-  )
+  const canAskAi = computed(() => {
+    const hasCap =
+      typeof auth.hasCapability === 'function' ? auth.hasCapability('AI_ASSISTANT_USE') : false
+    return hasCap && aiAssistantStore.available
+  })
   const loadingDL = ref(false)
   const loadDLError = ref<unknown>(null)
   let dlLoadSequence = 0
@@ -552,6 +554,8 @@
                     id: row.id,
                     errorClass: row.errorClass || '—',
                   }),
+                  targetRoute: `/observability/queries?tab=deadLetters&deadLetterId=${row.id}`,
+                  sourcePath: route.fullPath,
                 }),
             } satisfies RowAction,
           ]
@@ -562,7 +566,7 @@
               key: 'replay',
               label: t('observability.dlqReplay'),
               warning: true,
-              disabled: !canWriteSystem.value,
+              disabled: !canWriteSystem.value || writesFrozen.value,
               divided: true,
               onClick: () => onReplay(row),
             } satisfies RowAction,

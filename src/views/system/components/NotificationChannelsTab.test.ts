@@ -18,6 +18,14 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => state.tenant }))
+vi.mock('@/composables/usePermission', async () => {
+  const { computed } = await import('vue')
+  return { usePermission: () => ({ canMutateConfig: computed(() => true) }) }
+})
+vi.mock('@/composables/useWriteAvailability', async () => {
+  const { computed } = await import('vue')
+  return { useWriteAvailability: () => ({ writesFrozen: computed(() => false) }) }
+})
 vi.mock('@/composables/useFormValidate', async () => {
   const { ref } = await import('vue')
   return {

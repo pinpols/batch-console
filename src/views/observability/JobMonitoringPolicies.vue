@@ -134,7 +134,7 @@
                 :aria-label="t('jobMonitoringPolicy.editTitle', { jobCode: row.jobCode })"
                 text
                 type="primary"
-                :disabled="!canMutateConfig"
+                :disabled="!canMutateConfig || writesFrozen"
                 @click="openEdit(row as ConsoleJobDefinitionResponse)"
               />
             </el-tooltip>
@@ -158,7 +158,7 @@
       :title="t('jobMonitoringPolicy.editTitle', { jobCode: editingJob?.jobCode ?? '' })"
       destroy-on-close
       :saving="saving"
-      :submit-disabled="!canMutateConfig"
+      :submit-disabled="!canMutateConfig || writesFrozen"
       @submit="save"
     >
       <el-form
@@ -242,7 +242,7 @@
   const { isMobile } = useResponsive()
   const auth = useAuthStore()
   const { canMutateConfig } = usePermission()
-  const { ensureWriteAvailable } = useWriteAvailability()
+  const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const editScope = useTenantRequestScope()
   const rows = ref<ConsoleJobDefinitionResponse[]>([])
   const editingJob = ref<ConsoleJobDefinitionResponse | null>(null)

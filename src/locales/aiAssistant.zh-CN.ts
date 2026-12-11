@@ -12,6 +12,21 @@ export default {
     fullPage: '打开完整会话页',
     referencedObject: '已引用系统对象：{label}',
     askAiAction: 'AI 排查',
+    openTargetObject: '查看对象',
+    backToSourcePage: '返回来源页',
+    handoffSource: '来源页面：{page}',
+    entityLinksTitle: '直达对象',
+    entityJobInstance: '作业实例 #{id}',
+    entityTrace: '链路 {id}',
+    errorBannerLabel: '页面加载异常',
+    importErrorLabel: '导入预检错误',
+    promptTrace: '请结合链路 ID {traceId} 梳理本次执行卡在哪个阶段、关键异常节点及下一步核查顺序。',
+    promptAlert: '请分析告警「{type}」（链路 {trace}）的可能根因、关联受影响作业以及建议处理顺序。',
+    promptImportErrors:
+      '配置导入预检提示以下 Sheet 存在受影响/校验错误（{sheets}），请按修复优先级说明应先改哪些字段并如何验证。',
+    promptPageError: '页面返回异常提示「{message}」，请分析常见原因及优先核查方向。',
+    promptOutboxError:
+      'Outbox 事件 #{id}（{type}）投递失败，请分析常见失败原因、是否适合重发以及需要核对的下游状态。',
   },
   aiChat: {
     tabChat: 'AI 助手',

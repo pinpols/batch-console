@@ -237,13 +237,17 @@
             </div>
           </div>
           <div
-            v-if="group.row.instanceStatus === 'RUNNING' || group.row.instanceStatus === 'FAILED'"
+            v-if="
+              canWriteSystem &&
+              (group.row.instanceStatus === 'RUNNING' || group.row.instanceStatus === 'FAILED')
+            "
             class="m-card__actions"
             @click.stop
           >
             <button
               v-if="group.row.instanceStatus === 'FAILED'"
               class="m-btn m-btn--primary"
+              :disabled="writesFrozen"
               data-track="jobs.retry"
               @click="retry(group.row)"
             >
@@ -253,6 +257,7 @@
             <button
               v-if="group.row.instanceStatus === 'RUNNING'"
               class="m-btn m-btn--plain-danger"
+              :disabled="writesFrozen"
               data-track="jobs.terminate"
               @click="terminate(group.row)"
             >
@@ -311,6 +316,8 @@
     type MobileTimePreset,
   } from '@/layout-mobile/mobileSearchUtils'
   import { useCopy } from '@/composables/useCopy'
+  import { usePermission } from '@/composables/usePermission'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { instanceApi } from '@/api/instance'
   import type { ConsoleJobInstanceResponse } from '@/types/console-api'
   import { fmtDatetime } from '@/utils/datetime'
@@ -325,6 +332,8 @@
 
   const tenant = useTenantStore()
   const { copy } = useCopy()
+  const { canWriteSystem } = usePermission()
+  const { writesFrozen } = useWriteAvailability()
   const loading = ref(false)
   const loadError = ref(false)
   const loadingMore = ref(false)

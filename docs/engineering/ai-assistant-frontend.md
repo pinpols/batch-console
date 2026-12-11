@@ -139,8 +139,10 @@
   - **L2 证据不足发散**：未绑定具体实例且用户问「日批没跑完/卡住」等宽泛问题时，沿文件未到、上游依赖、队列分配、执行结果未确认展开可验证追问方向。
   - **L3 有证据收敛**：统一由当前工作流 / 作业实例 / 趋势容量诊断上下文驱动，按根因动态切换为对应的业务直达按钮或针对性追问，移动端限制展示最相关的 2–3 项。
 
-- **站内一键引用报错与额度圆环优化**：
-  - 新增纯内存协作状态 `src/stores/aiAssistant.ts`：死信列表（`DeadLettersTab.vue`）支持对单条死信点击「AI 排查」，仅传递白名单 `{ objectType: 'DEAD_LETTER', objectId }` 并在面板顶部展示可移除的引用标签；工作流运行与作业实例在「当前页面」模式下自动透传白名单 `objectType/objectId` 给后端二次授权读取（不做站内 DOM 截图，不写入 `localStorage`）。
+- **全站页面 ↔ AI 双向联动、内联直链与开关/限额隐藏门禁**：
+  - 扩展纯内存协作状态 `src/stores/aiAssistant.ts` 与通用触发组件 `AiTroubleshootButton.vue`：支持工作流运行（列表/详情、桌面/移动）、作业实例（列表/详情、桌面/移动）、死信任务、告警卡片（桌面/移动）、Outbox 失败投递、链路 Trace、租户包导入预检错误提示及统一错误态容器 `DataState` 一键唤起 AI 排查；从抽屉点击「打开完整会话页」无缝交接当前 `sessionId`、草稿、引用对象与来源页并在 `/system/ai-chat` 顶部 `AiChatContextBanner` 呈现对象直达、返回来源页与实态诊断卡。
+  - AI 回答内联渲染（`aiMarkdown.ts` + `AiMessageContent.vue` + `AiMessageEntityLinks.vue`）自动将工作流运行、作业实例、死信任务、Trace ID 与白名单站内链接转为可点击 SPA 路由直链（不改写代码块，移动端自动映射 `/m/*`）。
+  - AI 开关与限额隐藏门禁：无 `AI_ASSISTANT_USE` 权限、服务端返回 `REJECTED_DISABLED` / `503`、月度预算耗尽（`estimatedCostUsd + reservedCostUsd >= monthlyBudgetUsd` 或 `REJECTED_BUDGET`）或限流冷却期间，全站浮动入口与页面内所有「AI 排查」按钮自动隐藏；半停机维护只读期间（`writesFrozen`）灰禁 AI 发送/附件上传/删除会话以及站内各类隐式 `POST` 写操作（命名预览、Dry-Run 规划、配置同步导出/预检、租户配置预览、通知测试、Web Push 订阅、告警/Worker/Outbox/作业控制等），避免用户点击后反复弹出禁止提示。
   - `/system/ai-chat` 左侧栏底部收敛为极简圆形额度进度环（仅展示剩余额度百分比或本月问答次数，美元费用与 Token 拆解明细归口至「AI 审计」页）。
 
 #### 2. 配对后端契约演进方案（供 `file-batch-system` 下一阶段协同实施）

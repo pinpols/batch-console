@@ -12,6 +12,24 @@ export default {
     fullPage: 'Open full conversation page',
     referencedObject: 'Referenced object: {label}',
     askAiAction: 'Ask AI',
+    openTargetObject: 'Open object',
+    backToSourcePage: 'Back to source',
+    handoffSource: 'From page: {page}',
+    entityLinksTitle: 'Quick links',
+    entityJobInstance: 'Job instance #{id}',
+    entityTrace: 'Trace {id}',
+    errorBannerLabel: 'Page error',
+    importErrorLabel: 'Import preflight errors',
+    promptTrace:
+      'Using trace ID {traceId}, explain which stage is stuck, key error nodes, and next checks.',
+    promptAlert:
+      'Analyze alert “{type}” (trace {trace}): explain likely root cause, impacted jobs, and recommended steps.',
+    promptImportErrors:
+      'Import preflight flagged errors/risks in sheets ({sheets}). Explain the highest-priority fields to fix first and how to verify.',
+    promptPageError:
+      'The page returned an error: “{message}”. Explain likely causes and what to check first.',
+    promptOutboxError:
+      'Outbox event #{id} ({type}) failed delivery. Explain likely causes, republish safety, and downstream checks.',
   },
   aiChat: {
     tabChat: 'AI assistant',
