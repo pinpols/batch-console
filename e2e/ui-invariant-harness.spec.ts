@@ -62,6 +62,7 @@ const FULL_MOBILE_ROUTES = [
 const A11Y_SAMPLE_ROUTES = [
   '/ops/summary?tab=daily',
   '/monitor/job-instances',
+  '/system/ai-chat',
   '/system/api-keys',
   '/system/parameters',
 ]
@@ -422,13 +423,15 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
         .analyze()
       const blockers = result.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
       for (const b of blockers) {
+        const firstTarget = b.nodes[0]?.target?.join(' ') ?? ''
+        const firstSummary = (b.nodes[0]?.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 140)
         allViolations.push({
           surface: 'desktop',
           route,
           viewport: '1280x720',
           theme: 'light',
           invariant: `axe:${b.id}`,
-          detail: `${b.impact}: ${b.help} (${b.nodes.length} nodes)`,
+          detail: `${b.impact}: ${b.help} (${b.nodes.length} nodes) [${firstTarget}] ${firstSummary}`,
         })
       }
     }

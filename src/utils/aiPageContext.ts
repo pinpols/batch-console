@@ -7,6 +7,7 @@ const PAGE_TYPES: Record<string, string> = {
   'workflow-viewer': 'workflow-definition',
   'm-workflow-viewer': 'workflow-definition',
   'workflow-run-detail': 'workflow-run',
+  'm-workflow-run': 'workflow-run',
   'observability-trace': 'trace',
 }
 
@@ -19,10 +20,77 @@ const PAGE_LABEL_KEYS: Record<string, string> = {
   trace: 'page.observabilityTrace.title',
 }
 
+export type AiGuideScene =
+  | 'workflow-run'
+  | 'job-instance'
+  | 'ops-summary'
+  | 'workflow-definition'
+  | 'trace'
+  | 'files'
+  | 'import-preflight'
+  | 'alerts'
+  | 'outbox'
+
+const GUIDE_SCENES: Record<string, AiGuideScene> = {
+  'workflow-run-detail': 'workflow-run',
+  'm-workflow-run': 'workflow-run',
+  'workflow-run-list': 'workflow-run',
+  'm-workflow-runs': 'workflow-run',
+  'job-instance-detail': 'job-instance',
+  'm-job-detail': 'job-instance',
+  'job-instance-list': 'job-instance',
+  'm-jobs': 'job-instance',
+  'ops-summary': 'ops-summary',
+  'm-ops-summary': 'ops-summary',
+  'workflow-viewer': 'workflow-definition',
+  'm-workflow-viewer': 'workflow-definition',
+  'observability-trace': 'trace',
+  'm-logs': 'trace',
+  'file-list': 'files',
+  'file-arrival': 'files',
+  'file-pipeline-obs': 'files',
+  'm-files': 'files',
+  'tenant-package-import': 'import-preflight',
+  'observability-alerts': 'alerts',
+  'm-alerts': 'alerts',
+  'observability-outbox': 'outbox',
+  'm-outbox': 'outbox',
+}
+
 export function aiPageType(routeName: unknown): string | undefined {
   return typeof routeName === 'string' ? PAGE_TYPES[routeName] : undefined
 }
 
 export function aiPageLabelKey(pageType: string | undefined): string | undefined {
   return pageType ? PAGE_LABEL_KEYS[pageType] : undefined
+}
+
+/** 仅用于前端 L1 开场排查问法匹配，不扩大发往后端的 pageType 白名单。 */
+export function aiGuideScene(routeName: unknown): AiGuideScene | undefined {
+  return typeof routeName === 'string' ? GUIDE_SCENES[routeName] : undefined
+}
+
+/** 从已解析的白名单工作流运行详情路由参数中提取运行实例 ID，禁止从任意 query 或 DOM 抓取。 */
+export function aiWorkflowRunIdFromRoute(
+  routeName: unknown,
+  params: Record<string, unknown> | undefined,
+): number | undefined {
+  if (routeName !== 'workflow-run-detail' && routeName !== 'm-workflow-run') return undefined
+  return parsePositiveRouteId(params?.id)
+}
+
+/** 从已解析的白名单作业实例详情路由参数中提取作业实例 ID。 */
+export function aiJobInstanceIdFromRoute(
+  routeName: unknown,
+  params: Record<string, unknown> | undefined,
+): number | undefined {
+  if (routeName !== 'job-instance-detail' && routeName !== 'm-job-detail') return undefined
+  return parsePositiveRouteId(params?.id)
+}
+
+function parsePositiveRouteId(value: unknown): number | undefined {
+  const raw = Array.isArray(value) ? value[0] : value
+  const parsed = Number(raw)
+  if (!Number.isInteger(parsed) || parsed <= 0) return undefined
+  return parsed
 }

@@ -38,9 +38,13 @@
         <el-button @click="fields.push({ sourceColumn: '', destination: '' })">{{
           t('fileTemplateList.mappingAddField')
         }}</el-button>
-        <el-button type="primary" :loading="loading" :disabled="!canApply" @click="generate">{{
-          t('fileTemplateList.mappingGenerate')
-        }}</el-button>
+        <el-button
+          type="primary"
+          :loading="loading"
+          :disabled="!canApply || writesFrozen"
+          @click="generate"
+          >{{ t('fileTemplateList.mappingGenerate') }}</el-button
+        >
       </div>
       <template v-if="draft">
         <el-alert
@@ -60,7 +64,7 @@
         <el-form-item v-if="draft.defaultQuerySql" :label="t('fileTemplateList.mappingSqlHint')">
           <el-input :model-value="draft.defaultQuerySql" type="textarea" :rows="3" readonly />
         </el-form-item>
-        <el-button type="primary" :disabled="!canApply" @click="apply">{{
+        <el-button type="primary" :disabled="!canApply || writesFrozen" @click="apply">{{
           t('fileTemplateList.mappingApply')
         }}</el-button>
       </template>
@@ -74,6 +78,7 @@
   import { useI18n } from 'vue-i18n'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import { draftFileTemplateMapping, type FileTemplateMappingDraftResponse } from '@/api/system'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
 
   const props = defineProps<{
     tenantId: string
@@ -82,6 +87,7 @@
   }>()
   const emit = defineEmits<{ apply: [value: FileTemplateMappingDraftResponse] }>()
   const { t } = useI18n()
+  const { writesFrozen } = useWriteAvailability()
   const schemaName = ref('')
   const tableName = ref('')
   const fields = ref([{ sourceColumn: '', destination: '' }])

@@ -2,10 +2,16 @@
   <!-- loading 首屏(rows 都还没拿到):骨架 -->
   <TableSkeleton v-if="loading && !hasData" :rows="skeletonRows" layout="content" />
 
-  <!-- error:用 EmptyState 'error' 变体 + 重试按钮(若 onRetry 提供) -->
+  <!-- error:用 EmptyState 'error' 变体 + 重试按钮 + 可选 AI 排查入口（禁用/限额期自动隐藏） -->
   <EmptyState v-else-if="error" variant="error" :description="errorText">
-    <template v-if="onRetry" #action>
-      <el-button type="primary" :icon="Refresh" @click="onRetry">{{ t('common.retry') }}</el-button>
+    <template #action>
+      <el-button v-if="onRetry" type="primary" :icon="Refresh" @click="onRetry">
+        {{ t('common.retry') }}
+      </el-button>
+      <AiTroubleshootButton
+        :label="t('aiPanel.errorBannerLabel')"
+        :prompt="t('aiPanel.promptPageError', { message: errorText })"
+      />
     </template>
   </EmptyState>
 
@@ -37,6 +43,7 @@
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh } from '@lucide/vue'
   import EmptyState from '@/components/common/EmptyState.vue'
+  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import TableSkeleton from '@/components/table/TableSkeleton.vue'
 

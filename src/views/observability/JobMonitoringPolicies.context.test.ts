@@ -21,7 +21,10 @@ vi.mock('@/composables/usePermission', () => ({
   }),
 }))
 vi.mock('@/composables/useWriteAvailability', () => ({
-  useWriteAvailability: () => ({ ensureWriteAvailable: () => !state.access.frozen }),
+  useWriteAvailability: () => ({
+    writesFrozen: computed(() => state.access.frozen),
+    ensureWriteAvailable: () => !state.access.frozen,
+  }),
 }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
   useConsoleMetaEnumsQuery: () => ({ data: { value: {} } }),

@@ -14,7 +14,7 @@
           plain
           :icon="RotateCcw"
           :loading="running"
-          :disabled="!canWriteSystem"
+          :disabled="!canWriteSystem || writesFrozen"
           @click="onBulkRetry"
         >
           {{ t('jobInstanceList.bulkRetry') }}
@@ -24,7 +24,7 @@
           type="danger"
           plain
           :loading="running"
-          :disabled="!canWriteSystem"
+          :disabled="!canWriteSystem || writesFrozen"
           @click="onBulkCancel"
         >
           {{ t('jobInstanceList.bulkCancel') }}
@@ -350,7 +350,7 @@
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('jobInstanceList.colActions')" width="152" fixed="right">
+              <el-table-column :label="t('jobInstanceList.colActions')" width="214" fixed="right">
                 <template #default="{ row }">
                   <el-button
                     size="small"
@@ -370,6 +370,20 @@
                   >
                     {{ t('jobInstanceList.actionSteps') }}
                   </el-button>
+                  <AiTroubleshootButton
+                    variant="link"
+                    size="small"
+                    object-type="JOB_INSTANCE"
+                    :object-id="row.id"
+                    page-type="job-instance"
+                    :label="t('aiPanel.entityJobInstance', { id: row.id })"
+                    :prompt="
+                      t('aiDiag.promptJobFailure', {
+                        job: row.jobCode || `#${row.id}`,
+                        errorCode: row.failureClass || '—',
+                      })
+                    "
+                  />
                 </template>
               </el-table-column>
             </template>
@@ -447,7 +461,7 @@
   import { confirmDanger } from '@/composables/useDangerConfirm'
 
   const { t, te } = useI18n({ useScope: 'global' })
-  const { ensureWriteAvailable } = useWriteAvailability()
+  const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const { canManageSystem, canWriteSystem } = usePermission()
 
   function resolveTriggerType(value?: string | null): string {
@@ -483,6 +497,7 @@
   import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
+  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
   import { Eye, List, RotateCcw } from '@lucide/vue'
   import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
   import { useSavedFilters } from '@/composables/useSavedFilters'
