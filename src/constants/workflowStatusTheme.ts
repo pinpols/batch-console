@@ -12,7 +12,7 @@ interface WorkflowRunVisualSource {
 }
 
 const workflowRunVisualSources: Record<WorkflowRunVisualClass, WorkflowRunVisualSource> = {
-  running: { token: '--color-primary', fallback: '#1f4fd1' },
+  running: { token: '--color-primary', fallback: '#4a73b8' },
   success: { token: '--color-success', fallback: '#1e7a4f' },
   failed: { token: '--color-danger', fallback: '#c2352e' },
   waiting: { token: '--color-warning', fallback: '#a8670a' },

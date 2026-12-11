@@ -1,11 +1,15 @@
 import { onMounted, onUnmounted } from 'vue'
 import { getMaintenanceStatus } from '@/api/system.maintenance'
+import { getSystemStatus } from '@/api/system.status'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
+import { readActiveTenantId } from '@/utils/tenantContext'
 
 /**
- * 启动时 + 30s 轮询拉维护状态,写入 appStore。
+ * 启动时 + 30s 轮询拉平台服务状态（含维护态与各组件健康态），写入 appStore。
  *
+ * - 登录态下优先调用聚合接口 GET /api/console/system/status，一次同步维护态与组件矩阵；
+ *   若接口返回 401/403/404 或未登录（如独立维护页），回退调用公开端点 /api/console/system/maintenance。
  * - 同时被 axios 503 拦截器写入(对端进入维护期的瞬时反馈)
  * - 退出维护期靠这里的轮询发现 enabled=false → banner 自动消失
  * - 失败静默(`_silent: true`),不污染错误 toast
@@ -33,6 +37,34 @@ export function useMaintenancePolling(
 
   async function poll() {
     try {
+      const canPollSystemStatus =
+        Boolean(auth.isLoggedIn) && typeof app.setSystemStatus === 'function'
+      if (canPollSystemStatus) {
+        try {
+          const snapshot = await getSystemStatus({
+            tenantId: readActiveTenantId() || undefined,
+            silent: true,
+          })
+          if (stopped) return
+          app.setSystemStatus(snapshot)
+          app.setMaintenance({
+            ...snapshot.maintenance,
+            adminBypass: snapshot.maintenance.active && auth.hasPermission('ROLE_ADMIN'),
+            lastSyncedAt: new Date().toISOString(),
+            syncError: null,
+            isStale: false,
+          })
+          return
+        } catch (statusError) {
+          if (stopped) return
+          const httpStatus = (statusError as { response?: { status?: number } })?.response?.status
+          if (httpStatus !== 401 && httpStatus !== 403 && httpStatus !== 404) {
+            throw statusError
+          }
+          // 鉴权态切换或旧后端缺少 /system/status 时回退至公开维护端点
+        }
+      }
+
       const s = await getMaintenanceStatus()
       if (stopped) return
       app.setMaintenance({
@@ -58,6 +90,7 @@ export function useMaintenancePolling(
         syncError,
         isStale,
       })
+      app.setSystemStatusError?.(syncError)
     } finally {
       schedule()
     }

@@ -528,7 +528,7 @@
         :page="holidayPage"
         :page-size="holidayPageSize"
         :total="pagedHolidays.total"
-        :page-sizes="[15, 30, 50, 100]"
+        :page-sizes="[holidayPageSize]"
         hide-when-single-page
         @update:page="(p) => (holidayPage = p)"
         @update:page-size="onHolidayPageSize"

@@ -6,8 +6,9 @@ import TablePagerBar from './TablePagerBar.vue'
 describe('TablePagerBar', () => {
   const stubs = {
     ElPagination: {
-      props: ['total', 'pageSize', 'currentPage'],
-      template: '<div class="el-pagination" :data-total="total" :data-size="pageSize" />',
+      props: ['total', 'pageSize', 'currentPage', 'layout'],
+      template:
+        '<div class="el-pagination" :data-total="total" :data-size="pageSize" :data-layout="layout" />',
     },
   }
 
@@ -31,5 +32,21 @@ describe('TablePagerBar', () => {
       global: { stubs },
     })
     expect(wrapper.find('.table-pager-bar').isVisible()).toBe(false)
+  })
+
+  it('固定页大小（仅单档 pageSizes）时自动收起条数下拉与跳页', () => {
+    const fixed = mount(TablePagerBar, {
+      props: { page: 1, pageSize: 10, pageSizes: [10], total: 25 },
+      global: { stubs },
+    })
+    expect(fixed.find('.el-pagination').attributes('data-layout')).toBe('total, prev, pager, next')
+
+    const standard = mount(TablePagerBar, {
+      props: { page: 1, pageSize: 15, total: 25 },
+      global: { stubs },
+    })
+    expect(standard.find('.el-pagination').attributes('data-layout')).toBe(
+      'total, sizes, prev, pager, next, jumper',
+    )
   })
 })

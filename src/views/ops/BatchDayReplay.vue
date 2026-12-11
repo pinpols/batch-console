@@ -133,9 +133,14 @@
                   prop="createdAt"
                   width="164"
                 />
-                <el-table-column :label="t('batchDayReplay.colActions')" width="84" fixed="right">
+                <el-table-column :label="t('batchDayReplay.colActions')" width="92" fixed="right">
                   <template #default="{ row }">
-                    <el-button link type="primary" @click="openOperation(row as ReplayOperation)">
+                    <el-button
+                      size="small"
+                      plain
+                      type="primary"
+                      @click="openOperation(row as ReplayOperation)"
+                    >
                       {{ t('common.detail') }}
                     </el-button>
                   </template>
@@ -395,9 +400,14 @@
             >
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.actions')" width="100" fixed="right">
+        <el-table-column :label="t('common.actions')" width="124" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="openChildSession(row as BatchDayReplaySession)">
+            <el-button
+              size="small"
+              plain
+              type="primary"
+              @click="openChildSession(row as BatchDayReplaySession)"
+            >
               {{ t('batchDayReplay.viewDaySession') }}
             </el-button>
           </template>
@@ -911,11 +921,12 @@
               ><span class="wrap-cell">{{ row.failureReason || '—' }}</span></template
             >
           </el-table-column>
-          <el-table-column :label="t('common.actions')" width="150" fixed="right">
+          <el-table-column :label="t('common.actions')" width="156" fixed="right">
             <template #default="{ row }">
               <el-button
                 v-if="canRetryEntry(row as BatchDayReplayEntry)"
-                link
+                size="small"
+                plain
                 type="primary"
                 :disabled="writesFrozen || retryingEntryId === row.id"
                 :loading="retryingEntryId === row.id"

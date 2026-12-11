@@ -42,6 +42,6 @@ describe('workflowStatusTheme', () => {
   })
 
   it('读取不到 token 时回落到浅色主题色板', () => {
-    expect(workflowRunMermaidClassDefs()).toContain('classDef running fill:#1f4fd1')
+    expect(workflowRunMermaidClassDefs()).toContain('classDef running fill:#4a73b8')
   })
 })

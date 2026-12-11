@@ -56,10 +56,10 @@
     <TablePagerBar
       :page="page"
       :page-size="pageSize"
+      :page-sizes="[pageSize]"
       :total="pagedRows.total"
       hide-when-single-page
       @update:page="page = $event"
-      @update:page-size="onPageSize"
     />
   </el-dialog>
 </template>
@@ -71,6 +71,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import JsonPreviewPopover from '@/components/common/JsonPreviewPopover.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
+  import { EMBEDDED_PAGE_SIZE } from '@/constants/pagination'
   import type { ConsoleAuditLogResponse } from '@/types/console-api'
 
   const visible = defineModel<boolean>('visible', { required: true })
@@ -82,19 +83,14 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const page = ref(1)
-  const pageSize = ref(15)
+  const pageSize = EMBEDDED_PAGE_SIZE
 
-  const pagedRows = computed(() => toPageResult(props.rows, page.value, pageSize.value))
-
-  function onPageSize(size: number) {
-    pageSize.value = size
-    page.value = 1
-  }
+  const pagedRows = computed(() => toPageResult(props.rows, page.value, pageSize))
 
   watch(
-    () => [props.rows, pageSize.value] as const,
+    () => props.rows,
     () => {
-      const max = Math.max(1, Math.ceil(props.rows.length / pageSize.value) || 1)
+      const max = Math.max(1, Math.ceil(props.rows.length / pageSize) || 1)
       if (page.value > max) page.value = max
     },
   )

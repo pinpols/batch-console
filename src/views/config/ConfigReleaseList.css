@@ -178,12 +178,15 @@
   background: var(--color-bg-subtle);
 }
 
-.cr-pagination {
+/* 底部栏与右侧详情面板操作区保持同一水平基线（总高 50px：1px 边线 + 10px 上留白 + 28px 控件 + 11px 下留白） */
+.cr-timeline .cr-pagination.table-pager-bar {
   flex: 0 0 auto;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
-  padding: 8px 0 2px;
-  margin-top: 4px;
+  min-height: 50px;
+  padding: 10px 0 11px;
+  margin-top: 0;
   border-top: 1px solid var(--color-border-light);
   background: var(--color-bg-card);
 }
@@ -194,18 +197,24 @@
   word-break: break-all;
 }
 
-/* 右侧详情面板：与左侧时间线+分页栏等高，内容超出时内部滚动，操作区沉底对齐分页基线 */
+/* 右侧详情面板：与左侧时间线+分页栏等高，正文独立滚动，通栏底栏与左侧分页严格水平对齐 */
 .cr-panel {
   width: clamp(320px, 28vw, 400px);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-content);
   box-shadow: var(--shadow-card);
+}
+
+.cr-panel__body {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
   padding: 16px;
 }
 
@@ -226,6 +235,10 @@
 
   .cr-panel {
     width: 100%;
+    overflow: visible;
+  }
+
+  .cr-panel__body {
     overflow-y: visible;
   }
 }
@@ -331,13 +344,15 @@
 }
 
 .cr-panel__actions {
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid var(--color-border-light);
+  flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-height: 49px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--color-border-light);
+  background: color-mix(in srgb, var(--color-bg-subtle) 45%, var(--color-bg-card));
 }
 
 .cr-panel__actions .el-button {

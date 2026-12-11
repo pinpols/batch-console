@@ -27,13 +27,13 @@ use([
  */
 const FONT = `Barlow, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
 // 与 src/styles/tokens-handoff.css 时刻表主色/语义色 1:1 对齐
-const PALETTE_LIGHT = ['#1f4fd1', '#1e7a4f', '#a8670a', '#c2352e', '#6d55cf', '#0e7c86', '#b5447f']
-const PALETTE_DARK = ['#5b8cff', '#4cc38a', '#f2b246', '#ff6b62', '#a58bff', '#38bdf8', '#eb7bb2']
+const PALETTE_LIGHT = ['#4a73b8', '#1e7a4f', '#a8670a', '#c2352e', '#6d55cf', '#0e7c86', '#b5447f']
+const PALETTE_DARK = ['#7ba3e8', '#4cc38a', '#f2b246', '#ff6b62', '#a58bff', '#38bdf8', '#eb7bb2']
 
 /** 图表语义色板（浅色/深色），集中定义在基础层供全站图表与主题组合式复用。 */
 export const OPS_CHART_COLORS = {
-  primary: '#1f4fd1',
-  primarySoft: '#5b8cff',
+  primary: '#4a73b8',
+  primarySoft: '#7ba3e8',
   success: '#1e7a4f',
   warning: '#a8670a',
   danger: '#c2352e',
@@ -43,8 +43,8 @@ export const OPS_CHART_COLORS = {
 } as const
 
 export const OPS_CHART_COLORS_DARK = {
-  primary: '#5b8cff',
-  primarySoft: '#86a9ff',
+  primary: '#7ba3e8',
+  primarySoft: '#98baf2',
   success: '#4cc38a',
   warning: '#f2b246',
   danger: '#ff6b62',
@@ -66,7 +66,7 @@ export function getChartLoadingOptions(isDark: boolean) {
   return isDark
     ? {
         text: '',
-        color: '#5b8cff',
+        color: '#7ba3e8',
         textColor: '#b6c1d0',
         maskColor: 'rgba(29, 37, 49, 0.72)',
         spinnerRadius: 10,
@@ -74,7 +74,7 @@ export function getChartLoadingOptions(isDark: boolean) {
       }
     : {
         text: '',
-        color: '#1f4fd1',
+        color: '#4a73b8',
         textColor: '#3f4f60',
         maskColor: 'rgba(255, 255, 255, 0.76)',
         spinnerRadius: 10,
@@ -94,7 +94,7 @@ registerTheme('console-light', {
     itemHeight: 8,
     itemGap: 14,
     textStyle: { color: '#3f4f60', fontSize: 11.5 },
-    pageIconColor: '#1f4fd1',
+    pageIconColor: '#4a73b8',
     pageIconInactiveColor: '#b4c0ce',
     pageTextStyle: { color: '#566577', fontSize: 11 },
   },
@@ -146,7 +146,7 @@ registerTheme('console-dark', {
     itemHeight: 8,
     itemGap: 14,
     textStyle: { color: '#b6c1d0', fontSize: 11.5 },
-    pageIconColor: '#5b8cff',
+    pageIconColor: '#7ba3e8',
     pageIconInactiveColor: '#4d5f78',
     pageTextStyle: { color: '#93a2b5', fontSize: 11 },
   },

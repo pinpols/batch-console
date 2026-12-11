@@ -2,13 +2,7 @@
   <PageContainer>
     <PageHeader>
       <template #actions>
-        <el-button
-          type="primary"
-          :icon="Plus"
-          class="pretty-add-button"
-          :disabled="writesFrozen"
-          @click="openCreate"
-        >
+        <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
           {{ t('systemParameterList.headerCreate') }}
         </el-button>
       </template>

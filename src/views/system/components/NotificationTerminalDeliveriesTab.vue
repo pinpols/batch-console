@@ -61,12 +61,13 @@
       </template>
     </el-table-column>
     <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" width="156" />
-    <el-table-column :label="t('terminalNotifications.actions')" width="168" fixed="right">
+    <el-table-column :label="t('terminalNotifications.actions')" width="256" fixed="right">
       <template #default="{ row }">
         <div class="table-actions">
           <el-button
             v-if="canManage"
-            link
+            size="small"
+            plain
             type="primary"
             :disabled="!canRetryTerminalDelivery(row as TerminalDelivery)"
             @click="open(row as TerminalDelivery)"

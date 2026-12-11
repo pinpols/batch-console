@@ -9,6 +9,7 @@ import { useTenantStore } from '@/stores/tenant'
 import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
 import { confirmDanger } from '@/composables/useDangerConfirm'
 import { toPageResult } from '@/api/adapters'
+import { EMBEDDED_PAGE_SIZE } from '@/constants/pagination'
 import {
   buildHolidayBatchPayload,
   buildHolidaySavePayload,
@@ -46,7 +47,7 @@ export function useQueueConfigHolidays(options: UseQueueConfigHolidaysOptions) {
   const holidayDialogVisible = ref(false)
   const holidayEditingId = ref<number | null>(null)
   const holidayPage = ref(1)
-  const holidayPageSize = ref(15)
+  const holidayPageSize = ref(EMBEDDED_PAGE_SIZE)
   const holidayForm = reactive(createEmptyHolidayForm())
 
   function onHolidayPageSize(size: number) {
