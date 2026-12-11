@@ -271,6 +271,7 @@
 </template>
 
 <script setup lang="ts">
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onMounted, ref, type Component } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -457,7 +458,7 @@
       app.setSystemStatus(data)
       app.setMaintenance({
         ...data.maintenance,
-        adminBypass: data.maintenance.active && auth.hasPermission('ROLE_ADMIN'),
+        adminBypass: data.maintenance.active && auth.hasPermission(AUTHORITY_ROLES.ADMIN),
         lastSyncedAt: new Date().toISOString(),
         syncError: null,
         isStale: false,
@@ -477,7 +478,7 @@
 
 <style scoped>
   .status-page__body {
-    gap: 16px;
+    gap: var(--space-md);
   }
 
   /* ── 顶部总体状态横幅 ── */
@@ -512,7 +513,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: var(--space-md);
     flex-wrap: wrap;
   }
 
@@ -568,8 +569,8 @@
   .status-hero__time {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
+    gap: var(--space-xs);
+    padding: 2px var(--space-sm);
     border-radius: 999px;
     background: color-mix(in srgb, var(--color-bg-subtle) 85%, transparent);
     border: 1px solid var(--color-border-light);
@@ -580,7 +581,7 @@
 
   .status-hero__subtitle {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
     line-height: 1.4;
   }
@@ -588,7 +589,7 @@
   .status-hero__actions {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-sm);
     flex-wrap: wrap;
   }
 
@@ -630,7 +631,7 @@
   .status-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.72fr) minmax(300px, 1fr);
-    gap: 16px;
+    gap: var(--space-md);
     align-items: start;
   }
 
@@ -660,7 +661,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 16px;
+    padding: 10px var(--space-md);
     border-bottom: 1px solid var(--color-border-light);
     background: color-mix(in srgb, var(--color-bg-subtle) 58%, var(--color-bg-card));
   }
@@ -674,7 +675,7 @@
   }
 
   .status-group__pill {
-    padding: 1px 8px;
+    padding: 1px var(--space-sm);
     border-radius: 999px;
     font-family: var(--font-mono);
     font-size: 11px;
@@ -706,7 +707,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 16px;
+    padding: 12px var(--space-md);
     border-bottom: 1px solid var(--color-border-light);
     transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
@@ -766,7 +767,7 @@
   .status-row__name-line {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-sm);
     flex-wrap: wrap;
   }
 
@@ -777,7 +778,7 @@
   }
 
   .status-row__desc {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     line-height: 1.4;
     overflow: hidden;
@@ -807,9 +808,9 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 10px;
+    padding: var(--space-xs) 10px;
     border-radius: 999px;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-weight: 550;
     --badge-color: var(--color-text-tertiary);
     color: var(--badge-color);
@@ -844,13 +845,13 @@
   .status-kpis {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--space-sm);
   }
 
   .status-kpi {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-xs);
     padding: 12px 13px;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
@@ -873,7 +874,7 @@
 
   .status-kpi__value small {
     margin-left: 1px;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-weight: 500;
     color: var(--color-text-tertiary);
   }
@@ -889,8 +890,8 @@
   .status-maintenance {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 14px 16px;
+    gap: var(--space-sm);
+    padding: 14px var(--space-md);
     border-radius: var(--radius-content);
     border: 1px solid color-mix(in srgb, var(--color-info) 30%, var(--color-border-light));
     background: color-mix(in srgb, var(--color-info) 7%, var(--color-bg-card));
@@ -910,7 +911,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     color: var(--color-text-primary);
   }
 
@@ -940,7 +941,7 @@
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
-    padding: 16px;
+    padding: var(--space-md);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -961,7 +962,7 @@
 
   .status-events__head p {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     line-height: 1.45;
   }
@@ -971,7 +972,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding-left: 16px;
+    padding-left: var(--space-md);
   }
 
   .status-events__list::before {
@@ -1026,11 +1027,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-sm);
   }
 
   .status-event__component {
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     color: var(--color-text-primary);
   }
@@ -1042,13 +1043,13 @@
   }
 
   .status-event__transition {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
   }
 
   .status-event__summary {
     margin: 2px 0 0;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     line-height: 1.45;
   }
