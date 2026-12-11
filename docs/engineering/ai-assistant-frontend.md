@@ -118,6 +118,40 @@
 - 已呈现知识文档来源名称并覆盖无来源状态；当前契约不返回时间或深链，前端不伪造这些字段。
 - 后续快捷问题和页面适配器调整由受控试点反馈触发；每新增一种上下文仍须配权限及跨租户反例测试，不列为当前本地开发待办。
 
+### Phase 4：批量调度垂直领域排错渲染与三层引导（2026-12-11 第一期前端闭环 + 后端契约演进）
+
+定位收敛为**批量调度系统垂直领域问答与排错助手**，回复与交互统一围绕三个核心问题：**卡在哪里、依据是什么、下一步去哪查**。
+
+#### 1. 第一期前端已落地能力（桌面端与移动端）
+
+- **工作流运行详情实态诊断闭环（第一期 / P0 + P1 依赖图）**（桌面 `/monitor/workflow-runs/:id` 与移动 `/m/workflow/run/:id`）：
+  - 在「当前页面」模式下，前端仅通过既有已授权 Console REST 接口（`getWorkflowExecutionProgress`、`listJobDependencyWaits`、`listCalendarDependencyWaits`）读取当前运行实例实态快照，由 `src/utils/aiWorkflowDiagnosis.ts` 零幻觉合成故障诊断卡、关键事件时间线、L2 排查方向核对表（已确认 / 待核实 / 已排除）、证据直达链接以及聚焦阻塞路径的 Mermaid 依赖图（桌面端有阻塞时默认展开，手机端默认折叠以先露出阻塞节点与前 2–3 个下一步入口）。
+- **作业实例排错与对比表 / 变更差异渲染（第二期 / P1）**（桌面 `/monitor/job-instances/:id` 与移动 `/m/jobs/:id`）：
+  - 新增 `aiJobDiagnosis.ts`、`useAiJobDiagnosis.ts` 与 `AiJobDiagnosisCard.vue`：基于 `instanceApi.detail` 与 `instanceApi.partitions` 零幻觉识别步骤失败、SLA 超时、重试与队列排队，渲染「预计 vs 实际耗时 / 失败分片 / 累计重试」对比表与焦点步骤明细，桌面跳 Trace/死信，手机跳 `/m/logs` 与 `/m/outbox`。
+  - 新增 `AiDiffBlock.vue` 并接入 `aiMarkdown.ts` / `AiMessageContent.vue`：聊天回复中的 ` ```diff ` 代码块按增删行与统计徽标结构化渲染（纯文本转义、移动端可横向滚动），同时增强 Markdown 对比表格的等宽数字对齐与横滑体验。
+- **今日运行趋势与容量诊断 + 按需选实例（第三期 / P2）**（桌面 `/ops/summary` 与移动 `/m/ops/summary`）：
+  - 新增 `aiOpsCapacityDiagnosis.ts`、`useAiOpsCapacityDiagnosis.ts` 与 `AiOpsCapacityCard.vue`：聚合 `getOpsSummary`、`getDashboardBundle(7d)`、`getSchedulerSnapshot` 与近期工作流运行列表，零幻觉呈现失败/SLA/等待分片/Worker 饱和度、轻量容量水位条与近 7 日作业/失败趋势图。
+  - 当页面无法确定单次运行时，提供近期工作流运行实例快捷选择器（优先排列失败/等待实例）；点选后直接在面板内下钻为对应实例的完整工作流诊断卡，并支持一键返回总览。
+- **聊天内联 Mermaid 安全渲染**（`aiMarkdown.ts` + `AiMermaidBlock.vue` + `AiMessageContent.vue`）：
+  - 回复中的 ` ```mermaid ` 代码块复用 `loadMermaid`（strict 模式）+ `setTrustedMermaidSvg`（DOMPurify 单一安全边界）；桌面端默认展开并支持源码切换/复制，移动端默认折叠点击后横向滚动查看，语法异常时平滑降级为源码块。
+- **三层情境引导**（`AiWelcomeStarters.vue` + `AiFollowUpSuggestions.vue`）：
+  - **L1 开口前**：按当前所在页面（工作流运行、作业实例、今日运行、文件/导入预检、工作流定义、链路追踪）给出贴合场景的排错问法；移动端在底部拇指区横向展示最相关的 3 项。
+  - **L2 证据不足发散**：未绑定具体实例且用户问「日批没跑完/卡住」等宽泛问题时，沿文件未到、上游依赖、队列分配、执行结果未确认展开可验证追问方向。
+  - **L3 有证据收敛**：统一由当前工作流 / 作业实例 / 趋势容量诊断上下文驱动，按根因动态切换为对应的业务直达按钮或针对性追问，移动端限制展示最相关的 2–3 项。
+
+#### 2. 配对后端契约演进方案（供 `file-batch-system` 下一阶段协同实施）
+
+为让大模型侧（`/api/console/ai/chat/stream`）也能基于服务端二次授权的对象快照进行深度推理并在历史会话中持久化结构化诊断块，建议后端按以下顺序推进 OpenAPI 契约：
+
+1. **服务端对象级授权读取（复用现有 `AiPageContextRequest`）**：
+   - `pageContext` 已有 `{ pageType, objectType, objectId }`（`v1`）。后端新增白名单 `objectType = WORKFLOW_RUN` 的只读装配器：按当前认证主体与租户重校验读取权限，提取精简的运行状态、阻塞节点、等待记录与采集时间注入系统提示词；越权或跨租户 ID 返回稳定拒绝码，不泄露对象存在性。
+2. **结构化诊断响应扩展（`AiChatResponse` 向后兼容可选字段）**：
+   - `diagnosis`（可选）：`{ category, bizDate, objectId, blockedNodes[], impactedCount, confirmedReason, collectedAt }`
+   - `timeline`（可选）：`Array<{ stage, occurredAt, tone, summary }>`
+   - `evidenceLinks`（可选）：`Array<{ kind, targetId, label, collectedAt }>`（后端返回语义目标类型与 ID，由前端路由表分别映射桌面路径或 `/m/*` 移动路径，避免服务端硬编码前端 URL）
+   - `suggestedActions`（可选）：`Array<{ kind: 'NAVIGATE' | 'PROMPT', targetKind?, targetId?, label, prompt?, status?: 'CONFIRMED' | 'UNVERIFIED' | 'EXCLUDED' }>`
+3. **契约同步顺序**：先在 `file-batch-system` 更新 Controller/DTO/授权测试与 `docs/api/console-api.openapi.yaml` → 在本仓执行 `npm run gen:api` → 前端 `AiMessageContent` / `AiWorkflowDiagnosisCard` 优先渲染服务端下发的结构化诊断块，保留当前 REST 快照能力作为离线/历史降级。
+
 ## 9. 验收要求
 
 - `npm run typecheck`、`npm run lint`、`npm run check:i18n`、`npm run check:docs` 通过；OpenAPI 变化时 `npm run gen:api:check` 通过。

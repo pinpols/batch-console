@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renderAiMarkdown } from './aiMarkdown'
+import { renderAiMarkdown, splitAiMarkdownSegments } from './aiMarkdown'
 
 describe('renderAiMarkdown', () => {
   it('renders ordinary Markdown and a copyable escaped code block', () => {
@@ -26,5 +26,19 @@ describe('renderAiMarkdown', () => {
     expect(html).toContain('href="/monitor/job-instances"')
     expect(html).toContain('target="_blank"')
     expect(html).toContain('rel="noopener noreferrer nofollow"')
+  })
+})
+
+describe('splitAiMarkdownSegments', () => {
+  it('将 mermaid 与 diff 代码块拆分为独立段，普通文本与其他语言代码块保持原样', () => {
+    const md =
+      '前置结论\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n```diff\n- maxRunning: 2\n+ maxRunning: 4\n```\n\n```sql\nSELECT 1;\n```'
+    const segments = splitAiMarkdownSegments(md)
+    expect(segments).toEqual([
+      { type: 'markdown', content: '前置结论\n\n' },
+      { type: 'mermaid', code: 'flowchart LR\n  A --> B' },
+      { type: 'diff', code: '- maxRunning: 2\n+ maxRunning: 4' },
+      { type: 'markdown', content: '\n\n```sql\nSELECT 1;\n```' },
+    ])
   })
 })

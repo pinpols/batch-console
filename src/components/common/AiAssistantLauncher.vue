@@ -4,7 +4,12 @@
     class="ai-launcher"
     :class="{ 'ai-launcher--open': open, 'ai-launcher--mobile': mobile }"
   >
-    <el-tooltip :content="t('aiPanel.open')" placement="bottom">
+    <el-tooltip
+      :content="t('aiPanel.open')"
+      :trigger-keys="[]"
+      :disabled="Boolean(mobile)"
+      placement="bottom"
+    >
       <button
         ref="trigger"
         type="button"
@@ -12,128 +17,247 @@
         :aria-label="t('aiPanel.open')"
         @click="openPanel"
       >
-        <Sparkles :size="18" aria-hidden="true" />
+        <Sparkles :size="mobile ? 16 : 18" aria-hidden="true" />
       </button>
     </el-tooltip>
+
     <el-drawer
       v-model="open"
       append-to-body
-      direction="rtl"
-      :modal="false"
-      :size="mobile ? '100%' : 'var(--drawer-w-sm)'"
-      :title="t('aiPanel.title')"
-      class="ai-assistant-drawer"
-      @opened="input?.focus()"
+      :direction="mobile ? 'btt' : 'rtl'"
+      :modal="Boolean(mobile)"
+      :show-close="!mobile"
+      :size="mobile ? mobileSheetSize : 'min(520px, 92vw)'"
+      :class="['ai-assistant-drawer', { 'ai-assistant-drawer--mobile': mobile }]"
+      @opened="onDrawerOpened"
       @closed="restoreLauncherFocus"
     >
-      <div class="ai-panel">
-        <el-segmented v-model="mode" :options="modeOptions" :disabled="chat.sending.value" />
-        <div v-if="mode === 'page'" class="ai-panel__context">
-          <span>{{ t('aiPanel.pageContext', { page: capturedPageLabel }) }}</span>
-          <el-button v-if="contextStale" text type="primary" @click="capturePage">{{
-            t('aiPanel.updateContext')
-          }}</el-button>
+      <template #header>
+        <div class="ai-drawer-head-wrap" :class="{ 'ai-drawer-head-wrap--mobile': mobile }">
+          <div v-if="mobile" class="ai-drawer-handle" aria-hidden="true" />
+          <div class="ai-drawer-head">
+            <div class="ai-drawer-head__brand">
+              <span class="ai-drawer-head__icon" aria-hidden="true">
+                <Sparkles :size="15" />
+              </span>
+              <span class="ai-drawer-head__title">{{ t('aiPanel.title') }}</span>
+            </div>
+            <div class="ai-drawer-head__tools">
+              <el-tooltip
+                :content="t('aiChat.btnNewSession')"
+                :trigger-keys="[]"
+                :disabled="Boolean(mobile)"
+                placement="bottom"
+              >
+                <el-button
+                  class="ai-drawer-head__btn"
+                  text
+                  :size="mobile ? 'default' : 'small'"
+                  :icon="Plus"
+                  :aria-label="t('aiChat.btnNewSession')"
+                  :disabled="chat.sending.value || !chat.messages.value.length"
+                  @click="resetDrawerSession"
+                />
+              </el-tooltip>
+              <el-tooltip
+                v-if="!mobile"
+                :content="t('aiPanel.fullPage')"
+                :trigger-keys="[]"
+                placement="bottom"
+              >
+                <el-button
+                  class="ai-drawer-head__btn"
+                  text
+                  size="small"
+                  :icon="Maximize2"
+                  :aria-label="t('aiPanel.fullPage')"
+                  @click="openFullPage"
+                />
+              </el-tooltip>
+              <el-button
+                v-if="mobile"
+                class="ai-drawer-head__btn ai-drawer-head__close"
+                text
+                :icon="X"
+                :aria-label="t('common.close')"
+                @click="open = false"
+              />
+            </div>
+          </div>
         </div>
-        <div v-if="!chat.messages.value.length" class="ai-panel__empty">
-          {{ t('aiPanel.empty') }}
+      </template>
+
+      <div class="ai-panel" :class="{ 'ai-panel--mobile': mobile }">
+        <div class="ai-panel__mode-row">
+          <el-segmented
+            v-model="mode"
+            size="small"
+            :options="modeOptions"
+            :disabled="chat.sending.value"
+          />
         </div>
+
+        <div v-if="mode === 'page'" class="ai-panel__context" :class="{ 'is-stale': contextStale }">
+          <Compass :size="14" class="ai-panel__context-icon" aria-hidden="true" />
+          <span class="ai-panel__context-text">
+            {{
+              contextStale
+                ? t('aiPanel.pageContextStale', { page: capturedContextSummary })
+                : t('aiPanel.pageContext', { page: capturedContextSummary })
+            }}
+          </span>
+          <el-button v-if="contextStale" size="small" text type="primary" @click="capturePage">
+            {{ t('aiPanel.updateContext') }}
+          </el-button>
+        </div>
+
         <div
-          v-else
           ref="messageList"
           class="ai-panel__messages"
           aria-live="polite"
           @scroll="onMessageScroll"
         >
-          <div
-            v-for="message in chat.messages.value"
-            :key="message.id"
-            class="ai-panel__message"
-            :class="`ai-panel__message--${message.role}`"
-          >
-            <strong>{{
-              message.role === 'user' ? t('aiChat.bubbleMe') : t('aiChat.bubbleAi')
-            }}</strong>
-            <AiMessageContent
-              :content="aiMessageBody(message, t)"
-              :role="message.role"
-              :streaming="message.status === 'IN_PROGRESS'"
-            />
-            <AiMessageImages v-if="message.role === 'user'" :images="message.images ?? []" />
-            <AiSourceReferences
-              v-if="message.role === 'assistant'"
-              :sources="message.sources ?? []"
-            />
+          <div v-if="pickedRunId && mode === 'page'" class="ai-panel__picked-bar">
+            <span>{{ t('aiDiag.pickedRunBanner', { id: pickedRunId }) }}</span>
+            <button type="button" class="ai-panel__picked-back" @click="pickedRunId = undefined">
+              {{ t('aiDiag.backToOverview') }}
+            </button>
           </div>
-        </div>
-        <AiFollowUpSuggestions
-          :messages="chat.messages.value"
-          :has-draft="Boolean(chat.prompt.value.trim())"
-          @select="(value) => (chat.prompt.value = value)"
-        />
-        <div
-          class="ai-panel__composer"
-          @paste="handleImagePaste"
-          @drop="handleImageDrop"
-          @dragover="handleImageDragOver"
-        >
-          <div v-if="chat.sendError.value" class="ai-panel__error" role="alert">
-            {{ t(chat.sendErrorKey.value) }}
-          </div>
-          <el-button v-if="chat.pendingTurnId.value" text @click="chat.reconcileTurn()">
-            {{ t('aiChat.checkTurnStatus') }}
-          </el-button>
-          <el-input
-            ref="input"
-            v-model="chat.prompt.value"
-            type="textarea"
-            :rows="4"
-            :placeholder="t('aiChat.inputPlaceholder')"
-            :aria-label="t('aiChat.promptLabel')"
-            @keydown.ctrl.enter.prevent="onShortcutSend"
-            @keydown.meta.enter.prevent="onShortcutSend"
+
+          <!-- 第一期闭环：工作流运行详情（或总览页手动选定实例）实态诊断卡 -->
+          <AiWorkflowDiagnosisCard
+            v-if="mode === 'page' && activeDiagnosis"
+            :diagnosis="activeDiagnosis"
+            :loading="diagnosisLoading"
+            :mobile="mobile"
+            @navigate="navigateFromAssistant"
+            @prompt="applyStarter"
+            @refresh="refreshDiagnosis"
           />
-          <AiTextAttachmentPicker
-            v-model="chat.attachment.value"
-            :disabled="chat.sending.value"
-            :context-revision="chat.contextRevision.value"
+
+          <!-- 第二期闭环：作业实例详情实态诊断卡与预计/实际耗时、重试对比表 -->
+          <AiJobDiagnosisCard
+            v-else-if="mode === 'page' && activeJobDiagnosis"
+            :diagnosis="activeJobDiagnosis"
+            :loading="jobDiagnosisLoading"
+            :mobile="mobile"
+            @navigate="navigateFromAssistant"
+            @prompt="applyStarter"
+            @refresh="refreshJobDiagnosis"
           />
-          <AiImageAttachmentPicker ref="imagePicker" :chat="chat" :disabled="chat.sending.value" />
-          <div class="ai-panel__actions">
-            <div class="ai-panel__actions-left">
-              <el-tooltip
-                v-if="chat.sending.value"
-                :content="t('aiChat.btnStop')"
-                :trigger-keys="[]"
-                placement="top"
-              >
-                <el-button :icon="Square" :aria-label="t('aiChat.btnStop')" @click="chat.stop()" />
-              </el-tooltip>
-              <el-tooltip :content="t('aiChat.btnNewSession')" :trigger-keys="[]" placement="top">
-                <el-button
-                  :icon="Plus"
-                  :aria-label="t('aiChat.btnNewSession')"
-                  :disabled="chat.sending.value"
-                  @click="chat.reset()"
-                />
-              </el-tooltip>
-            </div>
-            <el-button
-              type="primary"
-              :icon="Send"
-              :loading="chat.sending.value"
-              :disabled="!chat.prompt.value.trim() || !!chat.pendingTurnId.value"
-              @click="send"
+
+          <!-- 第三期闭环：今日运行与列表页的趋势容量诊断卡 + 按需选实例 -->
+          <AiOpsCapacityCard
+            v-else-if="mode === 'page' && activeOpsDiagnosis"
+            :diagnosis="activeOpsDiagnosis"
+            :loading="opsDiagnosisLoading"
+            :mobile="mobile"
+            @navigate="navigateFromAssistant"
+            @prompt="applyStarter"
+            @select-run="selectRunFromOverview"
+            @refresh="refreshOpsDiagnosis"
+          />
+
+          <AiWelcomeStarters
+            v-if="!chat.messages.value.length"
+            compact
+            :mobile="mobile"
+            :scene="activeGuideScene"
+            :run-id="mode === 'page' ? effectiveRunId : undefined"
+            :page-label="mode === 'page' && capturedPageType ? capturedPageLabel : ''"
+            @select="applyStarter"
+          />
+
+          <template v-else>
+            <div
+              v-for="message in chat.messages.value"
+              :key="message.id"
+              class="ai-panel__message"
+              :class="`ai-panel__message--${message.role}`"
             >
-              {{ t('aiChat.btnSend') }}
-            </el-button>
-          </div>
-          <RouterLink
-            v-if="!mobile"
-            to="/system/ai-chat"
-            class="ai-panel__full-link"
-            @click="open = false"
-            >{{ t('aiPanel.fullPage') }}</RouterLink
+              <template v-if="message.role === 'user'">
+                <span class="ai-panel__sr">{{ t('aiChat.bubbleMe') }}</span>
+                <AiMessageContent
+                  :content="aiMessageBody(message, t)"
+                  role="user"
+                  :mobile="mobile"
+                  :show-copy-button="false"
+                />
+                <AiMessageImages :images="message.images ?? []" />
+              </template>
+
+              <template v-else>
+                <div v-if="!mobile" class="ai-panel__avatar" aria-hidden="true">
+                  <Sparkles :size="13" />
+                </div>
+                <div class="ai-panel__content-col">
+                  <div v-if="mobile" class="ai-panel__mobile-ai-eyebrow">
+                    <span class="ai-panel__avatar ai-panel__avatar--sm" aria-hidden="true">
+                      <Sparkles :size="11" />
+                    </span>
+                    <span>{{ t('aiChat.bubbleAi') }}</span>
+                  </div>
+                  <span v-else class="ai-panel__sr">{{ t('aiChat.bubbleAi') }}</span>
+                  <AiMessageContent
+                    :content="aiMessageBody(message, t)"
+                    role="assistant"
+                    :mobile="mobile"
+                    :streaming="message.status === 'IN_PROGRESS'"
+                    :show-copy-button="false"
+                  />
+                  <AiSourceReferences :sources="message.sources ?? []" />
+                  <div
+                    v-if="message.status !== 'IN_PROGRESS' && aiMessageBody(message, t)"
+                    class="ai-panel__msg-footer"
+                  >
+                    <button
+                      type="button"
+                      class="ai-panel__copy-btn"
+                      :class="{ 'is-copied': copiedMessageId === message.id }"
+                      :aria-label="t('aiChat.copyAnswer')"
+                      @click="copyAnswer(message)"
+                    >
+                      <Check v-if="copiedMessageId === message.id" :size="12" aria-hidden="true" />
+                      <Copy v-else :size="12" aria-hidden="true" />
+                      <span>
+                        {{
+                          copiedMessageId === message.id
+                            ? t('aiChat.copiedShort')
+                            : t('aiChat.copyAnswer')
+                        }}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+
+        <div v-if="!isAtBottom && chat.messages.value.length" class="ai-panel__jump-wrap">
+          <button
+            type="button"
+            class="ai-panel__jump-btn"
+            :class="{ 'ai-panel__jump-btn--circle': mobile }"
+            :aria-label="t('aiChat.scrollToBottom')"
+            @click="followMessages(true)"
           >
+            <ArrowDown :size="mobile ? 16 : 13" aria-hidden="true" />
+            <span v-if="!mobile">{{ t('aiChat.scrollToBottom') }}</span>
+          </button>
+        </div>
+
+        <div class="ai-panel__dock">
+          <AiFollowUpSuggestions
+            :messages="chat.messages.value"
+            :has-draft="Boolean(chat.prompt.value.trim())"
+            :diagnosis="mode === 'page' ? activeDiagnosis : null"
+            :next-actions="mode === 'page' ? activeNextActions : null"
+            :mobile="mobile"
+            @select="applyStarter"
+            @navigate="navigateFromAssistant"
+          />
+          <AiComposer ref="composerRef" :chat="chat" compact :mobile="mobile" @send="send" />
         </div>
       </div>
     </el-drawer>
@@ -141,62 +265,183 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
-  import { useRoute } from 'vue-router'
+  import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { Plus, Send, Sparkles, Square } from '@lucide/vue'
-  import type { InputInstance } from 'element-plus'
+  import { ElMessage } from 'element-plus'
+  import { ArrowDown, Check, Compass, Copy, Maximize2, Plus, Sparkles, X } from '@lucide/vue'
+  import AiComposer from '@/components/common/AiComposer.vue'
+  import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
   import AiMessageContent from '@/components/common/AiMessageContent.vue'
   import AiMessageImages from '@/components/common/AiMessageImages.vue'
-  import AiImageAttachmentPicker from '@/components/common/AiImageAttachmentPicker.vue'
   import AiFollowUpSuggestions from '@/components/common/AiFollowUpSuggestions.vue'
   import AiSourceReferences from '@/components/common/AiSourceReferences.vue'
-  import AiTextAttachmentPicker from '@/components/common/AiTextAttachmentPicker.vue'
-  import { useAiChatSession } from '@/composables/useAiChatSession'
+  import AiWorkflowDiagnosisCard from '@/components/common/AiWorkflowDiagnosisCard.vue'
+  import AiJobDiagnosisCard from '@/components/common/AiJobDiagnosisCard.vue'
+  import AiOpsCapacityCard from '@/components/common/AiOpsCapacityCard.vue'
+  import { useAiChatSession, type AiChatMessage } from '@/composables/useAiChatSession'
+  import { useAiWorkflowDiagnosis } from '@/composables/useAiWorkflowDiagnosis'
+  import { useAiJobDiagnosis } from '@/composables/useAiJobDiagnosis'
+  import { useAiOpsCapacityDiagnosis } from '@/composables/useAiOpsCapacityDiagnosis'
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
   import { aiMessageBody } from '@/utils/aiMessagePresentation'
+  import { copyText } from '@/utils/clipboard'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
-  import { aiPageLabelKey, aiPageType } from '@/utils/aiPageContext'
+  import {
+    aiGuideScene,
+    aiJobInstanceIdFromRoute,
+    aiPageLabelKey,
+    aiPageType,
+    aiWorkflowRunIdFromRoute,
+    type AiGuideScene,
+  } from '@/utils/aiPageContext'
 
-  defineProps<{ mobile?: boolean }>()
+  const props = defineProps<{ mobile?: boolean }>()
   const { t } = useI18n({ useScope: 'global' })
   const auth = useAuthStore()
   const tenant = useTenantStore()
   const route = useRoute()
+  const router = useRouter()
   const chat = useAiChatSession()
   useTenantChangeGuard(chat.hasUnsavedDraft, chat.tenantGuardState)
-  const imagePicker = ref<InstanceType<typeof AiImageAttachmentPicker> | null>(null)
-  function handleImagePaste(event: Event) {
-    imagePicker.value?.onPaste(event as ClipboardEvent)
-  }
-  function handleImageDrop(event: Event) {
-    imagePicker.value?.onDrop(event as DragEvent)
-  }
-  function handleImageDragOver(event: Event) {
-    imagePicker.value?.onDragOver(event as DragEvent)
-  }
-  const { element: messageList, onScroll: onMessageScroll } = useAiAutoScroll(
+
+  const {
+    element: messageList,
+    isAtBottom,
+    onScroll: onMessageScroll,
+    follow: followMessages,
+  } = useAiAutoScroll(
     computed(() => [chat.messages.value.length, chat.messages.value.at(-1)?.content]),
   )
+
   const trigger = ref<HTMLElement | null>(null)
-  const input = ref<InputInstance | null>(null)
+  const composerRef = ref<InstanceType<typeof AiComposer> | null>(null)
   const open = ref(false)
   const mode = ref<'system' | 'page'>('system')
   const capturedPageType = ref<string | undefined>()
+  const capturedScene = ref<AiGuideScene | undefined>()
+  const capturedRunId = ref<number | undefined>()
+  const capturedJobId = ref<number | undefined>()
+  const pickedRunId = ref<number | undefined>()
+  const copiedMessageId = ref('')
+  const visualViewportHeight = ref<number | null>(null)
+  let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
+  const mobileRef = computed(() => Boolean(props.mobile))
+  const tenantIdRef = computed(() => tenant.tenantId ?? '')
+  const effectiveRunId = computed(() => pickedRunId.value ?? capturedRunId.value)
+  const diagnosisEnabled = computed(
+    () => open.value && mode.value === 'page' && Boolean(effectiveRunId.value),
+  )
+  const jobDiagnosisEnabled = computed(
+    () =>
+      open.value && mode.value === 'page' && !effectiveRunId.value && Boolean(capturedJobId.value),
+  )
+  const opsDiagnosisEnabled = computed(
+    () =>
+      open.value &&
+      mode.value === 'page' &&
+      !effectiveRunId.value &&
+      !capturedJobId.value &&
+      capturedPageType.value === 'ops-summary',
+  )
+
+  const {
+    loading: diagnosisLoading,
+    diagnosis: activeDiagnosis,
+    refresh: refreshDiagnosis,
+    reset: resetDiagnosis,
+  } = useAiWorkflowDiagnosis(effectiveRunId, tenantIdRef, diagnosisEnabled, mobileRef)
+
+  const {
+    loading: jobDiagnosisLoading,
+    diagnosis: activeJobDiagnosis,
+    refresh: refreshJobDiagnosis,
+    reset: resetJobDiagnosis,
+  } = useAiJobDiagnosis(capturedJobId, tenantIdRef, jobDiagnosisEnabled, mobileRef)
+
+  const {
+    loading: opsDiagnosisLoading,
+    diagnosis: activeOpsDiagnosis,
+    refresh: refreshOpsDiagnosis,
+    reset: resetOpsDiagnosis,
+  } = useAiOpsCapacityDiagnosis(tenantIdRef, opsDiagnosisEnabled, mobileRef)
+
+  const activeNextActions = computed(() => {
+    if (activeDiagnosis.value?.nextActions.length) return activeDiagnosis.value.nextActions
+    if (activeJobDiagnosis.value?.nextActions.length) return activeJobDiagnosis.value.nextActions
+    if (activeOpsDiagnosis.value?.nextActions.length) return activeOpsDiagnosis.value.nextActions
+    return null
+  })
+
+  // 移动端弹起软键盘时跟随 visualViewport 收缩抽屉高度，确保底部输入栏始终贴紧键盘上方
+  const mobileSheetSize = computed(() => {
+    if (visualViewportHeight.value && visualViewportHeight.value > 240) {
+      return `${Math.round(visualViewportHeight.value * 0.94)}px`
+    }
+    return '92dvh'
+  })
+
+  function syncVisualViewport() {
+    if (typeof window === 'undefined' || !window.visualViewport) return
+    visualViewportHeight.value = window.visualViewport.height
+  }
+
+  watch(
+    () => props.mobile && open.value,
+    (active) => {
+      if (typeof window === 'undefined' || !window.visualViewport) return
+      if (active) {
+        syncVisualViewport()
+        window.visualViewport.addEventListener('resize', syncVisualViewport)
+      } else {
+        window.visualViewport.removeEventListener('resize', syncVisualViewport)
+        visualViewportHeight.value = null
+      }
+    },
+  )
+
+  function onDrawerOpened() {
+    // 移动端不自动拉起软键盘，先让用户看到完整欢迎语、诊断卡与快捷提问胶囊；桌面端自动聚焦输入
+    if (!props.mobile) composerRef.value?.focus()
+  }
+
   const capturedPageLabel = computed(() => {
     const key = aiPageLabelKey(capturedPageType.value)
     return key ? t(key) : t('aiPanel.noPageContext')
   })
+
+  const capturedContextSummary = computed(() => {
+    if (effectiveRunId.value) return `${capturedPageLabel.value} #${effectiveRunId.value}`
+    if (capturedJobId.value) return `${capturedPageLabel.value} #${capturedJobId.value}`
+    return capturedPageLabel.value
+  })
+
   const visible = computed(
     () => auth.isLoggedIn && auth.hasCapability('AI_ASSISTANT_USE') && Boolean(tenant.tenantId),
   )
   const currentPageType = computed(() => aiPageType(route.name))
-  const contextStale = computed(
-    () => mode.value === 'page' && currentPageType.value !== capturedPageType.value,
+  const currentScene = computed(() => aiGuideScene(route.name))
+  const currentRunId = computed(() =>
+    aiWorkflowRunIdFromRoute(route.name, route.params as Record<string, unknown> | undefined),
   )
+  const currentJobId = computed(() =>
+    aiJobInstanceIdFromRoute(route.name, route.params as Record<string, unknown> | undefined),
+  )
+  const contextStale = computed(
+    () =>
+      mode.value === 'page' &&
+      (currentPageType.value !== capturedPageType.value ||
+        currentRunId.value !== capturedRunId.value ||
+        currentJobId.value !== capturedJobId.value),
+  )
+  const activeGuideScene = computed<AiGuideScene | undefined>(() => {
+    if (mode.value === 'page' && pickedRunId.value) return 'workflow-run'
+    return mode.value === 'page' ? capturedScene.value : currentScene.value
+  })
   const modeOptions = computed(() => [
     { label: t('aiPanel.systemMode'), value: 'system' },
     { label: t('aiPanel.pageMode'), value: 'page', disabled: !currentPageType.value },
@@ -204,12 +449,48 @@
 
   function capturePage() {
     capturedPageType.value = currentPageType.value
+    capturedScene.value = currentScene.value
+    capturedRunId.value = currentRunId.value
+    capturedJobId.value = currentJobId.value
+    pickedRunId.value = undefined
     if (!capturedPageType.value) mode.value = 'system'
   }
 
   function openPanel() {
     capturePage()
+    // 工作流运行详情、作业实例详情与今日运行页默认进入「当前页面」模式，第一时间呈现卡点与容量诊断
+    if (
+      capturedPageType.value &&
+      (capturedRunId.value || capturedJobId.value || capturedPageType.value === 'ops-summary')
+    ) {
+      mode.value = 'page'
+    }
     open.value = true
+  }
+
+  function selectRunFromOverview(runId: number) {
+    pickedRunId.value = runId
+  }
+
+  function openFullPage() {
+    open.value = false
+    void router.push('/system/ai-chat')
+  }
+
+  function navigateFromAssistant(to: string) {
+    if (props.mobile) open.value = false
+    void router.push(to)
+  }
+
+  function resetDrawerSession() {
+    chat.reset()
+    // 移动端新建会话后展示欢迎屏与底部快捷提问胶囊，不自动拉起软键盘遮挡首屏
+    if (!props.mobile) void nextTick(() => composerRef.value?.focus())
+  }
+
+  function applyStarter(value: string) {
+    chat.prompt.value = value
+    void nextTick(() => composerRef.value?.focus())
   }
 
   function restoreLauncherFocus() {
@@ -219,7 +500,22 @@
     })
   }
 
+  async function copyAnswer(message: AiChatMessage) {
+    const ok = await copyText(aiMessageBody(message, t))
+    if (ok) {
+      copiedMessageId.value = message.id
+      if (copiedTimer) clearTimeout(copiedTimer)
+      copiedTimer = setTimeout(() => {
+        copiedMessageId.value = ''
+      }, 1800)
+      ElMessage.success(t('aiChat.answerCopied'))
+    } else {
+      ElMessage.error(t('aiChat.answerCopyFailed'))
+    }
+  }
+
   async function send() {
+    followMessages()
     await chat.send(
       t('aiChat.emptyAnswer'),
       mode.value === 'page' ? capturedPageType.value : undefined,
@@ -227,164 +523,39 @@
     )
   }
 
-  function onShortcutSend() {
-    if (chat.sending.value || !chat.prompt.value.trim() || chat.pendingTurnId.value) return
-    void send()
-  }
+  onBeforeUnmount(() => {
+    if (copiedTimer) clearTimeout(copiedTimer)
+    if (typeof window !== 'undefined' && window.visualViewport) {
+      window.visualViewport.removeEventListener('resize', syncVisualViewport)
+    }
+  })
 
   useTenantReload(() => {
     chat.reset(true)
+    pickedRunId.value = undefined
+    resetDiagnosis()
+    resetJobDiagnosis()
+    resetOpsDiagnosis()
     open.value = false
     if (visible.value) void chat.loadImageCapabilities()
   })
 </script>
 
-<style scoped>
-  .ai-launcher {
-    position: fixed;
-    right: var(--space-lg);
-    bottom: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
-    z-index: var(--z-ai-fab);
+<style scoped src="./AiAssistantLauncher.css"></style>
+
+<style>
+  /* 移动端底部弹出式 AI 助手圆角卡片（append-to-body 需非 scoped 命中） */
+  .el-drawer.btt.ai-assistant-drawer--mobile {
+    border-radius: 20px 20px 0 0;
+    overflow: hidden;
   }
 
-  .ai-launcher__button {
-    display: inline-grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border: 1px solid var(--color-primary);
-    border-radius: 50%;
-    color: var(--color-primary-text);
-    background: var(--color-bg-card);
-    box-shadow: var(--shadow-surface-hover);
-    cursor: pointer;
-    transition:
-      color var(--motion-duration-sm) var(--motion-ease-standard),
-      background-color var(--motion-duration-sm) var(--motion-ease-standard),
-      border-color var(--motion-duration-sm) var(--motion-ease-standard);
-  }
-  .ai-launcher--open .ai-launcher__button {
-    visibility: hidden;
-    pointer-events: none;
-  }
-  .ai-launcher--open {
-    pointer-events: none;
-  }
-  .ai-launcher--open :deep(.el-overlay),
-  .ai-launcher--open :deep(.el-drawer) {
-    pointer-events: auto;
-  }
-  .ai-launcher__button:hover {
-    color: var(--button-primary-text);
-    background: var(--color-primary);
-  }
-  .ai-launcher__button:focus-visible {
-    outline: 2px solid var(--button-focus-ring);
-    outline-offset: 2px;
+  .el-drawer.btt.ai-assistant-drawer--mobile .el-drawer__header {
+    padding: 12px 16px;
+    margin-bottom: 0;
   }
 
-  @media (max-width: 860px) {
-    .ai-launcher {
-      right: var(--space-md);
-      bottom: calc(76px + var(--space-md) + env(safe-area-inset-bottom, 0px));
-    }
-    .ai-launcher--mobile {
-      position: static;
-      right: auto;
-      bottom: auto;
-    }
-  }
-  .ai-panel {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-    gap: var(--space-md);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .ai-panel__context {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-sm);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-  }
-  .ai-panel__empty {
-    flex: 1;
-    display: grid;
-    place-items: center;
-    color: var(--color-text-tertiary);
-  }
-  .ai-panel__messages {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
-  }
-  .ai-panel__message {
-    display: grid;
-    gap: var(--space-xs);
-    max-width: 90%;
-    padding: var(--space-sm);
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .ai-panel__message--user {
-    align-self: flex-end;
-    background: var(--color-fill-light);
-  }
-  .ai-panel__message--assistant {
-    align-self: flex-start;
-    background: var(--color-bg-card);
-  }
-  .ai-panel__message strong,
-  .ai-panel__message small {
-    font-size: var(--font-size-sm);
-  }
-  .ai-panel__composer {
-    display: grid;
-    gap: var(--space-sm);
-    flex-shrink: 0;
-    padding-top: var(--space-md);
-    border-top: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
-  }
-  .ai-panel__actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-sm);
-  }
-  .ai-panel__actions-left {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-  }
-  .ai-panel__actions-left :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
-  .ai-panel__full-link {
-    justify-self: end;
-    font-size: var(--font-size-xs);
-    font-weight: 500;
-    color: var(--color-primary-text);
-    text-decoration: none;
-  }
-  .ai-panel__full-link:hover {
-    text-decoration: underline;
-  }
-  .ai-panel__error {
-    color: var(--color-danger-text);
-    font-size: var(--font-size-sm);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .ai-launcher__button {
-      transition: none;
-    }
+  .el-drawer.btt.ai-assistant-drawer--mobile .el-drawer__body {
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
   }
 </style>

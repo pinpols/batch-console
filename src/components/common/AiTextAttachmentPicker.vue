@@ -8,20 +8,32 @@
       :aria-label="t('aiChat.attachText')"
       @change="selectFile"
     />
-    <el-button
+    <el-tooltip
       v-if="!modelValue"
-      :icon="Paperclip"
-      text
-      :disabled="disabled"
-      @click="input?.click()"
+      :content="t('aiChat.attachText')"
+      :trigger-keys="[]"
+      :disabled="!compact"
+      placement="top"
     >
-      {{ t('aiChat.attachText') }}
-    </el-button>
+      <el-button
+        class="ai-attachment__trigger"
+        :icon="Paperclip"
+        text
+        :size="compact ? 'small' : 'default'"
+        :disabled="disabled"
+        :aria-label="t('aiChat.attachText')"
+        @click="input?.click()"
+      >
+        <template v-if="!compact">{{ t('aiChat.attachText') }}</template>
+      </el-button>
+    </el-tooltip>
     <div v-else class="ai-attachment__selected">
+      <FileText :size="13" class="ai-attachment__file-icon" aria-hidden="true" />
       <span :title="modelValue.name">{{ modelValue.name }}</span>
       <el-button
         :icon="X"
         text
+        size="small"
         :disabled="disabled"
         :aria-label="t('aiChat.removeAttachment')"
         @click="emit('update:modelValue', null)"
@@ -30,7 +42,7 @@
     <span v-if="error" class="ai-attachment__error" role="alert">{{
       t(`aiChat.attachmentError.${error}`)
     }}</span>
-    <small v-if="modelValue" class="ai-attachment__note">{{
+    <small v-if="modelValue && !compact" class="ai-attachment__note">{{
       t('aiChat.attachmentRetention')
     }}</small>
   </div>
@@ -39,7 +51,7 @@
 <script setup lang="ts">
   import { onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { Paperclip, X } from '@lucide/vue'
+  import { FileText, Paperclip, X } from '@lucide/vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
   import {
@@ -52,6 +64,7 @@
     modelValue: AiTextAttachment | null
     disabled?: boolean
     contextRevision?: number
+    compact?: boolean
   }>()
   const emit = defineEmits<{ 'update:modelValue': [value: AiTextAttachment | null] }>()
   const { t } = useI18n({ useScope: 'global' })
@@ -115,15 +128,26 @@
     display: none;
   }
   .ai-attachment__selected {
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    gap: 4px;
+    padding: 2px 4px 2px 8px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 999px;
+    background: var(--surface-recessed);
+    font-size: var(--font-size-xs);
     min-width: 0;
     max-width: 100%;
+  }
+  .ai-attachment__file-icon {
+    flex: none;
+    color: var(--color-primary-text);
   }
   .ai-attachment__selected span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    max-width: 160px;
   }
   .ai-attachment__error {
     color: var(--color-danger);
