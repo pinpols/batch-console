@@ -624,6 +624,14 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     breadcrumbKeys: ['page.observabilityAudit.title'],
     keywords: ['audit', 'file', '文件审计', '敏感操作'],
   },
+  {
+    id: 'obs-audit-ai',
+    parentPath: '/observability/audit',
+    to: '/observability/audit?tab=ai',
+    titleKey: 'aiChat.tabAudits',
+    breadcrumbKeys: ['page.observabilityAudit.title'],
+    keywords: ['ai', 'audit', 'AI 审计', '模型审计', '调用记录'],
+  },
 
   // ── 配置管理 (/config/management) ──
   {
@@ -688,24 +696,6 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     titleKey: 'opsDiagnostic.forensicTitle',
     breadcrumbKeys: ['page.opsDiagnostic.title'],
     keywords: ['forensic', 'zip', 'sha256', 'audit', '取证', '取证包导出'],
-  },
-
-  // ── AI 助手 (/system/ai-chat) ──
-  {
-    id: 'ai-chat-workspace',
-    parentPath: '/system/ai-chat',
-    to: '/system/ai-chat',
-    titleKey: 'aiChat.tabChat',
-    breadcrumbKeys: ['page.systemAiChat.title'],
-    keywords: ['ai', 'chat', 'assistant', 'llm', 'AI 助手', '对话', '问答'],
-  },
-  {
-    id: 'ai-chat-audits',
-    parentPath: '/system/ai-chat',
-    to: '/system/ai-chat?tab=audits',
-    titleKey: 'aiChat.tabAudits',
-    breadcrumbKeys: ['page.systemAiChat.title'],
-    keywords: ['ai', 'audit', 'AI 审计', '模型审计', '调用记录'],
   },
 ]
 

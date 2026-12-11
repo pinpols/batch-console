@@ -1,4 +1,5 @@
 import { apiClient, get, post, put } from '@/api/client'
+import type { AxiosRequestConfig } from 'axios'
 import type { components } from '@/types/api.generated'
 import { positiveLongId } from '@/utils/positiveLongId'
 
@@ -23,8 +24,12 @@ export type TenantConfigMatrixResponse = components['schemas']['TenantConfigMatr
 export type TenantConfigCopyResponse = components['schemas']['TenantConfigBatchInitResponse']
 
 /** 运营概览 — GET /api/console/ops/summary?tenantId= */
-export function getOpsSummary(tenantId: string) {
-  return get<ConsoleOpsSummaryResponse>('/api/console/ops/summary', { tenantId })
+export function getOpsSummary(tenantId: string, silent = false) {
+  return get<ConsoleOpsSummaryResponse>(
+    '/api/console/ops/summary',
+    { tenantId },
+    silent ? ({ _silent: true } as AxiosRequestConfig) : undefined,
+  )
 }
 
 /** GET /api/console/ops/governance */
@@ -152,14 +157,17 @@ export async function republishOutbox(tenantId: string, eventIds: Array<number |
 }
 
 /** POST /api/console/config/tenant-copy */
-export function copyTenantConfig(body: {
-  sourceTenantId: string
-  targetTenantIds: string[]
-  configTypes?: ConfigType[]
-  jobCodes?: string[]
-  mode?: 'SKIP_EXISTING' | 'UPSERT'
-  dryRun?: boolean
-}, idempotencyKey?: string) {
+export function copyTenantConfig(
+  body: {
+    sourceTenantId: string
+    targetTenantIds: string[]
+    configTypes?: ConfigType[]
+    jobCodes?: string[]
+    mode?: 'SKIP_EXISTING' | 'UPSERT'
+    dryRun?: boolean
+  },
+  idempotencyKey?: string,
+) {
   return idempotencyKey
     ? post<TenantConfigCopyResponse>('/api/console/config/tenant-copy', body, {
         headers: { 'Idempotency-Key': idempotencyKey },

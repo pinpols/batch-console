@@ -3126,6 +3126,75 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/ai/knowledge/{source}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get one built-in AI knowledge base Markdown document */
+    get: operations['getConsoleAiKnowledgeDocument']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ai/conversations/{conversationId}/shares': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List active share links for a conversation owned by the current user */
+    get: operations['listConsoleAiConversationShares']
+    put?: never
+    /** Create a share link for an unexpired conversation owned by the current user */
+    post: operations['createConsoleAiConversationShare']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ai/conversations/{conversationId}/shares/{shareToken}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Revoke a share link owned by the current user */
+    delete: operations['revokeConsoleAiConversationShare']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ai/shares/{shareToken}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Read a shared conversation snapshot by share token */
+    get: operations['getConsoleAiSharedConversation']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/ai/cost-summary': {
     parameters: {
       query?: never
@@ -9041,6 +9110,18 @@ export interface components {
     CommonResponseConsoleAiCostSummary: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsoleAiCostSummary']
     }
+    CommonResponseConsoleAiKnowledgeDocument: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleAiKnowledgeDocument']
+    }
+    CommonResponseConsoleAiConversationShare: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleAiConversationShare']
+    }
+    CommonResponseConsoleAiConversationShareList: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleAiConversationShare'][]
+    }
+    CommonResponseConsoleAiSharedConversation: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleAiSharedConversation']
+    }
     CommonResponseFileArrivalGroupList: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['PageResponse']
     }
@@ -10094,6 +10175,55 @@ export interface components {
       reservedCostUsd: number
       /** Format: double */
       monthlyBudgetUsd: number
+    }
+    ConsoleAiKnowledgeDocument: {
+      source: string
+      title: string
+      content: string
+    }
+    ConsoleAiCreateShareRequest: {
+      /**
+       * Format: int32
+       * @description Requested share TTL in days (default 7); effective expiry is capped by the conversation expiry.
+       */
+      expireDays?: number
+    }
+    ConsoleAiConversationShare: {
+      shareToken: string
+      conversationId: string
+      title: string
+      sharedBy: string
+      /** Format: int64 */
+      maxTurnNo: number
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      expiresAt: string
+    }
+    ConsoleAiSharedTurnSummary: {
+      /** Format: int64 */
+      turnNo: number
+      prompt: string
+      response: string | null
+      /** @enum {string} */
+      status: 'IN_PROGRESS' | 'COMPLETE' | 'FAILED' | 'REJECTED'
+      promptDecision: string | null
+      modelName: string | null
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      completedAt: string | null
+    }
+    ConsoleAiSharedConversation: {
+      shareToken: string
+      tenantId: string
+      title: string
+      sharedBy: string
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      expiresAt: string
+      turns: components['schemas']['ConsoleAiSharedTurnSummary'][]
     }
     ConsoleAlertEventResponse: {
       /** Format: int64 */
@@ -19317,6 +19447,163 @@ export interface operations {
         content: {
           'application/json': components['schemas']['CommonResponseObject']
         }
+      }
+    }
+  }
+  getConsoleAiKnowledgeDocument: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        source: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Knowledge document metadata and Markdown content */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAiKnowledgeDocument']
+        }
+      }
+      /** @description Knowledge document not found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  listConsoleAiConversationShares: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        conversationId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Owner-scoped active share list */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAiConversationShareList']
+        }
+      }
+      /** @description Conversation does not exist or has expired */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  createConsoleAiConversationShare: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        conversationId: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ConsoleAiCreateShareRequest']
+      }
+    }
+    responses: {
+      /** @description Created share metadata; expires no later than the conversation */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAiConversationShare']
+        }
+      }
+      /** @description Conversation has no completed turn to share */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Conversation does not exist or has expired */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  revokeConsoleAiConversationShare: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        conversationId: string
+        shareToken: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Share revoke result */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseObject']
+        }
+      }
+      /** @description Share does not exist, has expired, or is not owned by the current user */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  getConsoleAiSharedConversation: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        shareToken: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Read-only shared conversation snapshot within the current tenant */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAiSharedConversation']
+        }
+      }
+      /** @description Share does not exist, has expired, or belongs to another tenant */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
     }
   }

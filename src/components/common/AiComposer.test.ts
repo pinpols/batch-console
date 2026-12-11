@@ -16,7 +16,7 @@ function createMockChat(overrides: Partial<Record<string, unknown>> = {}) {
     sendError: ref(false),
     sendErrorKey: ref('aiChat.sendError'),
     pendingTurnId: ref(''),
-    attachments: ref([]),
+    attachment: ref(null),
     images: ref([]),
     imageCapabilities: ref(null),
     contextRevision: ref(0),
@@ -120,37 +120,37 @@ describe('AiComposer', () => {
     wrapper.unmount()
   })
 
-  it('生成中输入下一条追问可按 Enter 或点击排队，并支持展示与清除引用和待发条', async () => {
-    const chat = createMockChat({
-      prompt: ref('再核对下下游阻塞范围'),
-      sending: ref(true),
-    })
+  it('传入引用对象时在输入框内展示 @ 实体胶囊，支持点击移除以及空输入退格移除', async () => {
+    const chat = createMockChat({ prompt: ref('先排查失败') })
     const wrapper = mount(AiComposer, {
       props: {
         chat: chat as never,
-        quotedText: '节点 NODE_A 超时',
-        queuedPrompt: '下一条待查日志',
+        reference: {
+          pageType: 'workflow-run',
+          objectType: 'WORKFLOW_RUN',
+          objectId: '991209',
+          label: '工作流运行 #991209',
+        },
+        referenceRoute: '/monitor/workflow-runs/991209',
       },
       global: { stubs: { AiTextAttachmentPicker: true, AiImageAttachmentPicker: true } },
     })
 
-    expect(wrapper.find('.composer__quote-text').text()).toBe('节点 NODE_A 超时')
-    expect(wrapper.find('.composer__queue-text').text()).toBe('下一条待查日志')
+    expect(wrapper.get('.composer__ref-chip').text()).toContain('工作流运行 #991209')
 
-    await wrapper.get('textarea').trigger('keydown', { key: 'Enter' })
-    expect(wrapper.emitted('queue')).toHaveLength(1)
+    // 输入框非空时按 Backspace 不误删引用胶囊
+    const textarea = wrapper.get('textarea')
+    await textarea.trigger('keydown', { key: 'Backspace' })
+    expect(wrapper.emitted('clear-reference')).toBeUndefined()
 
-    await wrapper.get('.composer__queue-send-btn').trigger('click')
-    expect(wrapper.emitted('queue')).toHaveLength(2)
+    // 清空文本后再按 Backspace 移除引用胶囊
+    chat.prompt.value = ''
+    await textarea.trigger('keydown', { key: 'Backspace' })
+    expect(wrapper.emitted('clear-reference')).toHaveLength(1)
 
-    await wrapper.get('.composer__queue-btn').trigger('click')
-    expect(wrapper.emitted('edit-queue')).toHaveLength(1)
-
-    await wrapper.findAll('.composer__quote-clear')[0].trigger('click')
-    expect(wrapper.emitted('clear-queue')).toHaveLength(1)
-
-    await wrapper.findAll('.composer__quote-clear')[1].trigger('click')
-    expect(wrapper.emitted('clear-quote')).toHaveLength(1)
+    // 点击查看按钮派发跳转事件
+    await wrapper.get('.composer__ref-btn[aria-label="aiPanel.openTargetObject"]').trigger('click')
+    expect(wrapper.emitted('open-reference')).toHaveLength(1)
 
     await flushPromises()
     wrapper.unmount()

@@ -14,7 +14,7 @@ import { isMobile } from '@/layout-mobile/composables/useMobileDetect'
 import { applyPageMetaToRoutes } from '@/constants/pageMeta'
 import { i18n } from '@/locales'
 import type { Role } from '@/types'
-import { permissionFallback } from './permissionFallback'
+import { offlineStatusRedirect, permissionFallback } from './permissionFallback'
 import { mobileMenuAccess } from './mobileMenuAccess'
 import { installRouterErrorHandler } from './errorHandler'
 
@@ -624,6 +624,18 @@ export const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'system/ai-chat/shared/:shareToken',
+        name: 'ai-chat-shared',
+        component: () => import('@/views/system/AiSharedConversation.vue'),
+        meta: {
+          title: '分享的 AI 会话',
+          activeMenu: '/system/ai-chat',
+          hidden: true,
+          minRole: 'VIEWER',
+          capabilities: ['AI_ASSISTANT_USE'],
+        },
+      },
+      {
         path: 'system/api-keys',
         name: 'api-key-list',
         component: () => import('@/views/system/ApiKeyList.vue'),
@@ -674,7 +686,6 @@ export const routes: RouteRecordRaw[] = [
           title: '服务状态',
           description: '查看平台控制面、执行器集群与基础设施的实时健康状态与近期状态变更。',
           activeMenu: '/system/status',
-          minRole: 'VIEWER',
         },
       },
       { path: 'system/webhooks', redirect: '/system/notifications' },
@@ -903,6 +914,12 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: '我的账户', minRole: 'VIEWER' },
       },
       {
+        path: 'system/status',
+        name: 'm-system-status',
+        component: () => import('@/views-mobile/MSystemStatus.vue'),
+        meta: { title: '服务状态', minRole: 'VIEWER' },
+      },
+      {
         path: 'desktop-only',
         name: 'm-desktop-only',
         component: () => import('@/views-mobile/MDesktopOnly.vue'),
@@ -1002,19 +1019,32 @@ router.beforeEach(async (to, from) => {
     return { path: '/m/ops/summary' }
   }
 
+  // 离线引导至 /system/status 或 /m/system/status 时直接放行渲染离线恢复页，不再重复打 /auth/me；
+  const isStatusPage = to.path === '/system/status' || to.path === '/m/system/status'
+  if (isStatusPage && to.query.offline === '1' && !auth.profileLoaded) {
+    return true
+  }
+
+  let profileFetchFailed = false
   if (!auth.profileLoaded) {
     try {
       await auth.fetchMe()
     } catch (err) {
       // 只有 401 真鉴权过期才登出。5xx / 网络不可达 / 超时等保留登录态,
-      // 让用户停在原页,由 axios 拦截器 toast 提示;否则 BE 一抖动就把全员踢回登录页。
+      // 并将受保护页引导至 /system/status 服务状态页等待恢复，避免误落「我的账户」改密页。
       const status = (err as { response?: { status?: number } } | null)?.response?.status
       if (status === 401) {
         await auth.logout()
         return { name: 'login', query: { redirect: to.fullPath } }
       }
-      // 保留登录态，但未确认当前租户资料时不恢复菜单控制的页面权限。
+      profileFetchFailed = true
     }
+  }
+
+  if (profileFetchFailed && !auth.profileLoaded) {
+    if (isStatusPage) return true
+    const offlineTarget = offlineStatusRedirect(to.path, to.fullPath)
+    if (offlineTarget) return offlineTarget
   }
 
   const maintenanceRedirectRequiredAfterAuthCheck =
@@ -1023,6 +1053,7 @@ router.beforeEach(async (to, from) => {
     !auth.hasPermission('ROLE_ADMIN') &&
     to.name !== 'maintenance' &&
     to.name !== 'system-status' &&
+    to.name !== 'm-system-status' &&
     to.name !== 'login'
   if (maintenanceRedirectRequiredAfterAuthCheck) {
     return { name: 'maintenance', query: { redirect: to.fullPath } }
@@ -1089,13 +1120,16 @@ router.beforeEach(async (to, from) => {
   const allowWithoutMenu =
     to.path === '/system/me' ||
     to.path === '/system/status' ||
+    to.path === '/m/system/status' ||
     to.name === 'm-account' ||
     (to.path === '/system/users' && auth.profileLoaded) ||
     to.name === 'm-desktop-only' ||
     (to.name === 'initial-tenant-setup' &&
       auth.profileLoaded &&
       auth.hasPermission('ROLE_ADMIN')) ||
-    (to.path === '/system/ai-chat' && auth.profileLoaded && auth.hasCapability('AI_ASSISTANT_USE'))
+    ((to.path === '/system/ai-chat' || to.name === 'ai-chat-shared') &&
+      auth.profileLoaded &&
+      auth.hasCapability('AI_ASSISTANT_USE'))
   const menuAccessDenied =
     !allowWithoutMenu && !menuCandidates.some((path) => permission.hasBackendMenuAccess(path))
   if (menuAccessDenied) {

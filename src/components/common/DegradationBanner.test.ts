@@ -6,6 +6,7 @@ import DegradationBanner from './DegradationBanner.vue'
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
+  route: { path: '/ops/summary' },
   app: null as unknown as {
     degradation: { sources: Record<string, number> }
     activeDegradationSources: string[]
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('vue-router', () => ({
+  useRoute: () => mocks.route,
   useRouter: () => ({ push: mocks.push }),
 }))
 vi.mock('@/composables/useRouteAccess', () => ({
@@ -32,6 +34,7 @@ describe('DegradationBanner', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     mocks.push.mockReset()
+    mocks.route.path = '/ops/summary'
     mocks.app = reactive({
       degradation: { sources: {} as Record<string, number> },
       get activeDegradationSources() {
@@ -58,7 +61,7 @@ describe('DegradationBanner', () => {
             emits: ['click'],
             template: '<button type="button" @click="$emit(\'click\')"><slot /></button>',
           },
-          AutoDismissBannerActions: { template: '<div />' },
+          AutoDismissBannerActions: { template: '<div><slot /></div>' },
         },
       },
     })
@@ -78,5 +81,25 @@ describe('DegradationBanner', () => {
     // 点击「查看服务状态」跳转至 /system/status
     await wrapper.find('.degradation-banner__status-link').trigger('click')
     expect(mocks.push).toHaveBeenCalledWith('/system/status')
+  })
+
+  it('移动端路由下点击「查看服务状态」留在 /m/system/status', async () => {
+    mocks.route.path = '/m/ops/summary'
+    mocks.app.degradation.sources = { trigger: Date.now() }
+    const wrapper = mount(DegradationBanner, {
+      global: {
+        stubs: {
+          ElIcon: { template: '<i><slot /></i>' },
+          ElButton: {
+            emits: ['click'],
+            template: '<button type="button" @click="$emit(\'click\')"><slot /></button>',
+          },
+          AutoDismissBannerActions: { template: '<div><slot /></div>' },
+        },
+      },
+    })
+
+    await wrapper.find('.degradation-banner__status-link').trigger('click')
+    expect(mocks.push).toHaveBeenCalledWith('/m/system/status')
   })
 })

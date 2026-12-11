@@ -509,7 +509,7 @@ function buildEvidencesAndActions(
       : `/monitor/job-instances/${jobId}`
     : undefined
   const dagRoute = mobile ? `/m/workflow/${defId}` : `/workflow/viewer/${defId}`
-  const outboxRoute = mobile ? '/m/outbox' : '/observability/outbox'
+  const outboxRoute = mobile ? '/m/outbox' : '/observability/outbox?tab=delivery&status=FAILED'
   const filesRoute = mobile ? '/m/files' : '/files/list'
   const depWaitRoute = mobile ? `/m/workflow/run/${progress.workflowRunId}` : '/scheduler/snapshot'
   const deadLetterRoute = mobile ? '/m/outbox' : '/observability/queries?tab=deadLetters'

@@ -202,7 +202,7 @@ export function buildOpsCapacityDiagnosis(
       priority: 1,
       labelKey: 'aiDiag.actOpenFailedJobsList',
       params: { count: failedJobs },
-      to: mobile ? '/m/jobs' : '/monitor/job-instances',
+      to: mobile ? '/m/jobs' : '/monitor/job-instances?statuses=FAILED,PARTIAL_FAILED&range=all',
     })
   }
   if (waitingPartitions > 0 || (workerUtilizationPercent ?? 0) >= 75) {
@@ -221,7 +221,7 @@ export function buildOpsCapacityDiagnosis(
       priority: 3,
       labelKey: 'aiDiag.actOpenAlerts',
       params: { count: openAlerts },
-      to: mobile ? '/m/alerts' : '/observability/alerts',
+      to: mobile ? '/m/alerts' : '/observability/alerts?status=OPEN',
     })
   }
   nextActions.push({

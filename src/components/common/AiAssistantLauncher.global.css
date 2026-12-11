@@ -1,0 +1,825 @@
+/* 桌面端非模态穿透式 AI 侧边栏：左侧页面保持完全可点击、可滚动、可切换路由 */
+  .el-modal-drawer.is-penetrable {
+    pointer-events: none;
+  }
+
+  .el-modal-drawer.is-penetrable .el-drawer.ai-assistant-drawer {
+    pointer-events: auto;
+    border-left: 1px solid var(--color-border-light);
+    box-shadow: -8px 0 28px rgb(15 23 42 / 10%);
+  }
+
+  html.dark .el-modal-drawer.is-penetrable .el-drawer.ai-assistant-drawer {
+    box-shadow: -10px 0 32px rgb(2 6 23 / 48%);
+  }
+
+  /* 移动端 iOS 26 Liquid Glass 原生底部弹窗（与 MobileTabBar / MobileAppBar 同源液态玻璃配方） */
+  .ai-mobile-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1900;
+    display: flex;
+    align-items: flex-end;
+    background: rgb(15 23 42 / 10%);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  html.dark .ai-mobile-backdrop {
+    background: rgb(2 6 23 / 36%);
+  }
+
+  .ai-mobile-sheet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: min(84dvh, 720px);
+    border-radius: 28px 28px 0 0;
+    border-top: 1px solid rgb(255 255 255 / 92%);
+    background: linear-gradient(180deg, rgb(255 255 255 / 92%) 0%, rgb(248 250 252 / 86%) 100%);
+    backdrop-filter: saturate(195%) blur(24px);
+    -webkit-backdrop-filter: saturate(195%) blur(24px);
+    box-shadow:
+      0 -8px 32px rgb(15 23 42 / 10%),
+      inset 0 1px 0 rgb(255 255 255 / 96%);
+    overflow: hidden;
+    transition:
+      height 260ms cubic-bezier(0.32, 0.72, 0, 1),
+      border-radius 260ms cubic-bezier(0.32, 0.72, 0, 1),
+      transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  html.dark .ai-mobile-sheet {
+    border-top-color: rgb(255 255 255 / 22%);
+    background: linear-gradient(180deg, rgb(26 33 46 / 88%) 0%, rgb(16 21 30 / 84%) 100%);
+    box-shadow:
+      0 -14px 42px rgb(0 0 0 / 50%),
+      inset 0 1px 0 rgb(255 255 255 / 22%);
+  }
+
+  .ai-mobile-sheet.is-fullscreen {
+    height: 100dvh;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .ai-mobile-sheet.is-dragging {
+    transition: none;
+  }
+
+  .ai-mobile-sheet__drag-zone {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 8;
+    touch-action: none;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .ai-mobile-sheet__drag-zone > * {
+    pointer-events: auto;
+  }
+
+  .ai-mobile-sheet.is-fullscreen .ai-mobile-sheet__drag-zone {
+    top: env(safe-area-inset-top, 0px);
+  }
+
+  .ai-mobile-sheet__handle-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .ai-mobile-sheet__handle {
+    width: 34px;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-border) 85%, transparent);
+    flex: none;
+  }
+
+  .ai-mobile-sheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    padding: 0 14px;
+    border-bottom: 0;
+    flex: none;
+  }
+
+  .ai-mobile-sheet__ai-pill,
+  .ai-mobile-sheet__icon-btn {
+    touch-action: manipulation;
+    border: 1px solid rgb(255 255 255 / 56%);
+    background: color-mix(in srgb, white 14%, transparent);
+    backdrop-filter: saturate(145%) blur(3px);
+    -webkit-backdrop-filter: saturate(145%) blur(3px);
+    box-shadow:
+      0 6px 24px rgb(15 23 42 / 10%),
+      0 1.5px 4px rgb(15 23 42 / 4%),
+      inset 0 1px 0 rgb(255 255 255 / 88%),
+      inset 0 -0.5px 0 rgb(15 23 42 / 5%);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    transition:
+      transform var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  html.dark .ai-mobile-sheet__ai-pill,
+  html.dark .ai-mobile-sheet__icon-btn {
+    border-color: rgb(255 255 255 / 18%);
+    background: color-mix(in srgb, #141923 16%, transparent); /* hex-exempt: 移动端 Sheet 明暗叠加层专用半透明色，无对应语义 token */
+    box-shadow:
+      0 10px 30px rgb(0 0 0 / 44%),
+      inset 0 1px 0 rgb(255 255 255 / 20%),
+      inset 0 -0.5px 0 rgb(255 255 255 / 6%);
+  }
+
+  .ai-mobile-sheet__ai-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  .ai-mobile-sheet__ai-pill svg {
+    color: var(--color-primary-text);
+  }
+
+  .ai-mobile-sheet__ai-pill:active,
+  .ai-mobile-sheet__icon-btn:active {
+    transform: scale(0.94);
+    background: color-mix(in srgb, white 30%, transparent);
+  }
+
+  html.dark .ai-mobile-sheet__ai-pill:active,
+  html.dark .ai-mobile-sheet__icon-btn:active {
+    background: color-mix(in srgb, #181f2c 34%, transparent); /* hex-exempt: 移动端 Sheet 明暗叠加层专用半透明色，无对应语义 token */
+  }
+
+  .ai-mobile-sheet__head-spacer {
+    width: 34px;
+    flex: none;
+  }
+
+  .ai-mobile-sheet__title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .ai-mobile-sheet__icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .ai-mobile-sheet__icon-btn:disabled {
+    opacity: 0.35;
+  }
+
+  .ai-mobile-sheet__messages {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 66px 16px calc(86px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .ai-mobile-sheet__messages::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ai-panel__mobile-oncall {
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+    padding: 8px 4px 24px;
+  }
+
+  .ai-panel__mobile-oncall-head {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .ai-panel__mobile-oncall-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-text);
+  }
+
+  .ai-panel__mobile-oncall-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+
+  .ai-mobile-deck {
+    position: relative;
+    width: 100%;
+    height: 184px;
+    touch-action: none;
+  }
+
+  .ai-mobile-deck__card.is-dragging {
+    transition: none;
+  }
+
+  .ai-mobile-deck__card {
+    position: absolute;
+    inset: 0 0 auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    min-height: 128px;
+    padding: 18px 18px 16px;
+    border-radius: 24px;
+    border: 1px solid rgb(255 255 255 / 56%);
+    background: color-mix(in srgb, white 20%, transparent);
+    backdrop-filter: saturate(145%) blur(6px);
+    -webkit-backdrop-filter: saturate(145%) blur(6px);
+    box-shadow:
+      0 4px 14px rgb(15 23 42 / 7%),
+      inset 0 1px 0 rgb(255 255 255 / 86%),
+      inset 0 -0.5px 0 rgb(15 23 42 / 5%);
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition:
+      transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+
+  .ai-mobile-deck__card.is-layer-0 {
+    z-index: 3;
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+    border-color: rgb(255 255 255 / 72%);
+    background: color-mix(in srgb, white 48%, transparent);
+    box-shadow:
+      0 6px 24px rgb(15 23 42 / 10%),
+      0 1.5px 4px rgb(15 23 42 / 4%),
+      inset 0 1px 0 rgb(255 255 255 / 92%),
+      inset 0 -0.5px 0 rgb(15 23 42 / 5%);
+  }
+
+  html.dark .ai-mobile-deck__card {
+    border-color: rgb(255 255 255 / 16%);
+    background: color-mix(in srgb, #141923 22%, transparent); /* hex-exempt: 移动端 Sheet 明暗叠加层专用半透明色，无对应语义 token */
+    box-shadow:
+      0 6px 20px rgb(0 0 0 / 32%),
+      inset 0 1px 0 rgb(255 255 255 / 16%),
+      inset 0 -0.5px 0 rgb(255 255 255 / 4%);
+  }
+
+  html.dark .ai-mobile-deck__card.is-layer-0 {
+    border-color: rgb(255 255 255 / 22%);
+    background: color-mix(in srgb, #181f2c 44%, transparent); /* hex-exempt: 移动端 Sheet 明暗叠加层专用半透明色，无对应语义 token */
+    box-shadow:
+      0 10px 30px rgb(0 0 0 / 44%),
+      inset 0 1px 0 rgb(255 255 255 / 22%),
+      inset 0 -0.5px 0 rgb(255 255 255 / 6%);
+  }
+
+  .ai-mobile-deck__card.is-layer-1 {
+    z-index: 2;
+    transform: translate3d(0, 22px, 0) scale(0.95);
+    opacity: 0.72;
+  }
+
+  .ai-mobile-deck__card.is-layer-2 {
+    z-index: 1;
+    transform: translate3d(0, 42px, 0) scale(0.9);
+    opacity: 0.42;
+  }
+
+  .ai-mobile-deck__card > * {
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ai-mobile-deck__card:not(.is-layer-0) > * {
+    opacity: 0.28;
+  }
+
+  .ai-mobile-deck__card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .ai-mobile-deck__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 11px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-text);
+  }
+
+  .ai-mobile-deck__icon.is-danger {
+    background: var(--color-danger-light);
+    color: var(--color-danger-text);
+  }
+
+  .ai-mobile-deck__icon.is-warning {
+    background: var(--color-warning-light);
+    color: var(--color-warning-text);
+  }
+
+  .ai-mobile-deck__icon.is-healthy {
+    background: var(--color-success-light);
+    color: var(--color-success-text);
+  }
+
+  .ai-mobile-deck__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ai-mobile-deck__badge {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-text);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ai-mobile-deck__badge.is-danger {
+    background: var(--color-danger-light);
+    color: var(--color-danger-text);
+  }
+
+  .ai-mobile-deck__badge.is-warning {
+    background: var(--color-warning-light);
+    color: var(--color-warning-text);
+  }
+
+  .ai-mobile-deck__badge.is-healthy {
+    background: var(--color-success-light);
+    color: var(--color-success-text);
+  }
+
+  .ai-mobile-deck__desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .ai-mobile-deck__dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ai-mobile-deck__dot {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-border) 85%, transparent);
+    cursor: pointer;
+    transition:
+      width 200ms var(--motion-ease-standard),
+      background-color 200ms var(--motion-ease-standard);
+  }
+
+  .ai-mobile-deck__dot.is-active {
+    width: 18px;
+    background: var(--color-primary);
+  }
+
+  .ai-mobile-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .ai-mobile-msg--user {
+    align-items: flex-end;
+  }
+
+  .ai-mobile-msg--user:not(:first-child) {
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid color-mix(in srgb, var(--color-border-light) 70%, transparent);
+  }
+
+  .ai-mobile-msg__user-bubble {
+    max-width: 82%;
+    padding: 9px 13px;
+    border-radius: 18px 4px 18px 18px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg-card));
+    color: var(--color-text-primary);
+  }
+
+  .ai-mobile-msg__user-bubble .ai-message-content--plain {
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--color-text-primary);
+  }
+
+  .ai-mobile-msg--ai .ai-message-content,
+  .ai-mobile-msg--ai .ai-message-content__markdown {
+    font-size: 13px;
+    line-height: 1.62;
+    color: var(--color-text-secondary);
+  }
+
+  /* 手机端生成中仅保留单行流光状态胶囊，不展开多行步骤时间线占屏 */
+  .ai-mobile-msg--ai .ai-stream-steps__timeline {
+    display: none;
+  }
+
+  .ai-mobile-msg__notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--color-border-light);
+    background: var(--surface-recessed);
+    color: var(--color-text-secondary);
+    font-size: 13px;
+  }
+
+  .ai-mobile-msg__notice.is-danger {
+    border-color: color-mix(in srgb, var(--color-danger) 28%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-danger-light) 55%, var(--color-bg-card));
+    color: var(--color-danger-text);
+  }
+
+  .ai-mobile-msg__retry-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .ai-mobile-msg__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 2px;
+  }
+
+  .ai-mobile-msg__action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .ai-mobile-msg__action-btn.is-copied {
+    color: var(--color-success-text);
+    border-color: color-mix(in srgb, var(--color-success) 38%, var(--color-border-light));
+  }
+
+  .ai-mobile-sheet__dock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 8;
+    padding: 8px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .ai-mobile-sheet__dock > * {
+    pointer-events: auto;
+  }
+
+  .ai-mobile-sheet__error {
+    margin-bottom: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: var(--color-danger-light);
+    color: var(--color-danger-text);
+    font-size: 12px;
+  }
+
+  .ai-mobile-images {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ai-mobile-images__thumb {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    flex: none;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--color-border-light);
+  }
+
+  .ai-mobile-images__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .ai-mobile-images__remove {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(15 23 42 / 65%);
+    color: var(--color-bg-card);
+    cursor: pointer;
+  }
+
+  .ai-mobile-composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    min-height: 48px;
+    padding: 7px 8px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 56%);
+    background: color-mix(in srgb, white 14%, transparent);
+    backdrop-filter: saturate(145%) blur(3px);
+    -webkit-backdrop-filter: saturate(145%) blur(3px);
+    box-shadow:
+      0 6px 24px rgb(15 23 42 / 10%),
+      0 1.5px 4px rgb(15 23 42 / 4%),
+      inset 0 1px 0 rgb(255 255 255 / 88%),
+      inset 0 -0.5px 0 rgb(15 23 42 / 5%);
+    box-sizing: border-box;
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  html.dark .ai-mobile-composer {
+    border-color: rgb(255 255 255 / 18%);
+    background: color-mix(in srgb, #141923 16%, transparent); /* hex-exempt: 移动端 Sheet 明暗叠加层专用半透明色，无对应语义 token */
+    box-shadow:
+      0 10px 30px rgb(0 0 0 / 44%),
+      inset 0 1px 0 rgb(255 255 255 / 20%),
+      inset 0 -0.5px 0 rgb(255 255 255 / 6%);
+  }
+
+  .ai-mobile-composer:focus-within {
+    border-color: color-mix(in srgb, var(--color-primary) 62%, rgb(255 255 255 / 56%));
+    background: color-mix(in srgb, white 30%, transparent);
+    box-shadow:
+      0 6px 24px rgb(15 23 42 / 10%),
+      0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 88%);
+  }
+
+  html.dark .ai-mobile-composer:focus-within {
+    background: color-mix(in srgb, #181f2c 34%, transparent); /* hex-exempt: 移动端 Sheet 明暗叠加层专用半透明色，无对应语义 token */
+    box-shadow:
+      0 10px 30px rgb(0 0 0 / 44%),
+      0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 22%);
+  }
+
+  .ai-mobile-composer__file {
+    display: none;
+  }
+
+  .ai-mobile-composer__plus {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    margin-bottom: 1px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-primary);
+    opacity: 0.82;
+    cursor: pointer;
+    transition:
+      opacity var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-mobile-composer__plus.is-open {
+    transform: rotate(45deg);
+    background: var(--color-primary-soft);
+    color: var(--color-primary-text);
+  }
+
+  .ai-mobile-composer__plus:active {
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-primary-text);
+  }
+
+  .ai-mobile-composer__plus:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .ai-mobile-composer:focus-within {
+    border-color: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+    background: var(--color-bg-card);
+  }
+
+  .ai-mobile-composer__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 24px;
+    max-height: 104px;
+    padding: 5px 2px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    /* iOS Safari 必须保持 16px 防止点击聚焦自动放大，用紧凑字距与行高收紧观感 */
+    font-size: 16px;
+    line-height: 1.38;
+    letter-spacing: -0.015em;
+    resize: none;
+    overflow-y: auto;
+    scrollbar-width: none;
+    /* focus-ring-override: 焦点态由外层 .ai-mobile-composer:focus-within 描边承载 */
+    outline: none;
+  }
+
+  .ai-mobile-composer__input::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ai-mobile-composer__input::placeholder {
+    color: var(--color-text-tertiary);
+    font-size: 13.5px;
+    letter-spacing: 0;
+    line-height: 22px;
+  }
+
+  .ai-mobile-composer__clear {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    flex: none;
+    margin-bottom: 5px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+  }
+
+  .ai-mobile-composer__send {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    margin-bottom: 1px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: white;
+    cursor: pointer;
+    transition:
+      transform var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-mobile-composer__send:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  .ai-mobile-composer__send.is-stop {
+    background: var(--color-text-primary);
+    color: var(--color-bg-card);
+  }
+
+  .ai-mobile-composer__send:disabled {
+    background: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+    color: var(--color-text-tertiary);
+    opacity: 1;
+    cursor: not-allowed;
+  }
+
+  .ai-mobile-sheet-enter-active,
+  .ai-mobile-sheet-leave-active {
+    transition: opacity 200ms var(--motion-ease-standard);
+  }
+
+  .ai-mobile-sheet-enter-active .ai-mobile-sheet,
+  .ai-mobile-sheet-leave-active .ai-mobile-sheet {
+    transition: transform 240ms var(--motion-ease-standard);
+  }
+
+  .ai-mobile-sheet-enter-from,
+  .ai-mobile-sheet-leave-to {
+    opacity: 0;
+  }
+
+  .ai-mobile-sheet-enter-from .ai-mobile-sheet,
+  .ai-mobile-sheet-leave-to .ai-mobile-sheet {
+    transform: translateY(100%);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .ai-mobile-sheet,
+    .ai-mobile-sheet__icon-btn,
+    .ai-mobile-deck__card,
+    .ai-mobile-composer {
+      background: var(--color-bg-card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }

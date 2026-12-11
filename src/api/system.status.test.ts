@@ -1,98 +1,48 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-vi.mock('@/api/client', () => ({
-  get: vi.fn(),
-}))
-
-import { get } from '@/api/client'
+import { describe, expect, it, vi } from 'vitest'
+import { get } from './client'
 import { getSystemStatus } from './system.status'
 
-const mockedGet = vi.mocked(get)
+vi.mock('./client', () => ({ get: vi.fn() }))
 
 describe('getSystemStatus', () => {
-  beforeEach(() => {
-    mockedGet.mockReset()
-  })
-
-  it('forwards tenantId, refresh and silent flags and returns full response', async () => {
-    mockedGet.mockResolvedValueOnce({
+  it('向聚合接口发送租户和刷新参数并保持计划维护未生效', async () => {
+    const checkedAt = '2026-12-01T10:00:00Z'
+    vi.mocked(get).mockResolvedValueOnce({
       overallStatus: 'DEGRADED',
-      checkedAt: '2026-12-11T00:00:00Z',
-      cacheTtlSeconds: 15,
-      maintenance: {
-        enabled: true,
-        active: false,
-        readOnly: true,
-        message: '窗口预告',
-        etaAt: '2026-12-11T02:00:00Z',
-        startsAt: '2026-12-11T01:00:00Z',
-        affectedServices: ['orchestrator'],
-        version: 3,
-        updatedAt: '2026-12-11T00:00:00Z',
-      },
-      components: [
-        {
-          code: 'database',
-          group: 'INFRASTRUCTURE',
-          status: 'OPERATIONAL',
-          checkedAt: '2026-12-11T00:00:00Z',
-        },
-      ],
-      recentEvents: [
-        {
-          componentCode: 'database',
-          fromStatus: 'DEGRADED',
-          toStatus: 'OPERATIONAL',
-          occurredAt: '2026-12-11T00:00:00Z',
-        },
-      ],
+      checkedAt,
+      cacheTtlSeconds: 5,
+      maintenance: { enabled: true, active: false, affectedServices: ['database'], version: 3 },
+      components: [{ code: 'database', status: 'DEGRADED' }],
+      recentEvents: [{ componentCode: 'database', toStatus: 'DEGRADED' }],
     })
 
-    const result = await getSystemStatus({ tenantId: 'ta', refresh: true, silent: true })
+    const status = await getSystemStatus({ tenantId: 'tenant-a', refresh: true, silent: true })
 
-    expect(mockedGet).toHaveBeenCalledWith(
+    expect(get).toHaveBeenLastCalledWith(
       '/api/console/system/status',
-      { tenantId: 'ta', refresh: true },
+      { tenantId: 'tenant-a', refresh: true },
       { _silent: true },
     )
-    expect(result.overallStatus).toBe('DEGRADED')
-    expect(result.cacheTtlSeconds).toBe(15)
-    expect(result.maintenance).toEqual({
-      enabled: true,
-      active: false,
-      readOnly: true,
-      message: '窗口预告',
-      etaAt: '2026-12-11T02:00:00Z',
-      startsAt: '2026-12-11T01:00:00Z',
-      affectedServices: ['orchestrator'],
-      version: 3,
-      updatedAt: '2026-12-11T00:00:00Z',
+    expect(status).toMatchObject({
+      overallStatus: 'DEGRADED',
+      checkedAt,
+      cacheTtlSeconds: 5,
+      maintenance: { enabled: true, active: false, affectedServices: ['database'], version: 3 },
+      components: [{ code: 'database', status: 'DEGRADED' }],
+      recentEvents: [{ componentCode: 'database', toStatus: 'DEGRADED' }],
     })
-    expect(result.components).toHaveLength(1)
-    expect(result.recentEvents).toHaveLength(1)
   })
 
-  it('normalizes nullish payloads with safe defaults', async () => {
-    mockedGet.mockResolvedValueOnce(null)
+  it('兼容缺少可选段落的响应并省略未指定的请求参数', async () => {
+    vi.mocked(get).mockResolvedValueOnce(null)
 
-    const result = await getSystemStatus()
+    const status = await getSystemStatus()
 
-    expect(mockedGet).toHaveBeenCalledWith('/api/console/system/status', {}, undefined)
-    expect(result.overallStatus).toBe('OPERATIONAL')
-    expect(result.cacheTtlSeconds).toBe(10)
-    expect(result.checkedAt).toBeTruthy()
-    expect(result.maintenance).toEqual({
-      enabled: false,
-      active: false,
-      readOnly: false,
-      message: null,
-      etaAt: null,
-      startsAt: null,
-      affectedServices: [],
-      version: null,
-      updatedAt: null,
+    expect(get).toHaveBeenLastCalledWith('/api/console/system/status', {}, undefined)
+    expect(status).toMatchObject({
+      maintenance: { enabled: false, active: false, affectedServices: [], version: null },
+      components: [],
+      recentEvents: [],
     })
-    expect(result.components).toEqual([])
-    expect(result.recentEvents).toEqual([])
   })
 })

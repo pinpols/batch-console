@@ -166,7 +166,7 @@
                   stripe
                   size="small"
                   :empty-text="t('atomicTaskTypeCenter.securityEmpty')"
-                  class="atc__table console-table detail-table"
+                  class="atc__table atc__table--fill console-table detail-table"
                 >
                   <el-table-column
                     prop="field"
@@ -762,12 +762,12 @@
     gap: 12px;
   }
 
-  /* 桌面端采用双栏工作台：左侧参数与安全门禁表，右侧实时试用表单与已存配置，避免单列拉出千像素长滚动 */
+  /* 桌面端采用双栏工作台：左侧参数与安全门禁表与右侧预览/已存配置等高对齐，避免左下方大片留白 */
   .atc__workbench {
     display: grid;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
     gap: 16px;
-    align-items: start;
+    align-items: stretch;
   }
 
   .atc__col {
@@ -775,6 +775,16 @@
     flex-direction: column;
     gap: 10px;
     min-width: 0;
+  }
+
+  .atc__table--fill {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .atc__table--fill :deep(.el-table__inner-wrapper) {
+    flex: 1 1 auto;
   }
 
   .atc__pane-alert {

@@ -1,43 +1,93 @@
 <template>
-  <div v-if="visibleSteps.length" class="ai-stream-steps" :class="{ 'is-streaming': streaming }">
-    <template v-if="streaming">
+  <div v-if="shouldRender" class="ai-stream-steps" :class="`is-${runState}`">
+    <!-- 等待首字输出阶段：Claude 风格流光进行态 + 实时已完结步骤时间线 -->
+    <template v-if="isWaiting">
       <div class="ai-stream-steps__live" role="status" aria-live="polite">
-        <span class="ai-stream-steps__pulse" aria-hidden="true" />
-        <span class="ai-stream-steps__live-text">{{ stepLabel(currentStep) }}</span>
-        <span v-if="elapsedLabel" class="ai-stream-steps__elapsed">{{ elapsedLabel }}</span>
+        <span class="ai-stream-steps__beacon" aria-hidden="true">
+          <span class="ai-stream-steps__beacon-ring" />
+          <span class="ai-stream-steps__beacon-core" />
+        </span>
+        <span class="ai-stream-steps__live-text">{{ activeStepLabel(currentStep) }}</span>
+        <span v-if="elapsedText" class="ai-stream-steps__elapsed">{{ elapsedText }}</span>
       </div>
-      <ul v-if="completedLiveSteps.length" class="ai-stream-steps__list">
+      <ul v-if="completedLiveSteps.length" class="ai-stream-steps__timeline">
         <li
           v-for="(item, idx) in completedLiveSteps"
           :key="`${item.phase}-${item.step}-${idx}`"
-          class="ai-stream-steps__item is-done"
+          class="ai-stream-steps__node is-done"
         >
-          <Check :size="12" aria-hidden="true" />
-          <span>{{ stepLabel(item) }}</span>
+          <span class="ai-stream-steps__node-dot" aria-hidden="true">
+            <Check :size="10" />
+          </span>
+          <span class="ai-stream-steps__node-label">{{ completedStepLabel(item) }}</span>
         </li>
       </ul>
+      <div class="ai-stream-steps__skeleton" aria-hidden="true">
+        <span class="ai-stream-steps__skel-line is-long" />
+        <span class="ai-stream-steps__skel-line is-short" />
+      </div>
     </template>
 
+    <!-- 正文流式生成中 / 已完成 / 用户已终止 / 失败：统一可折叠 Claude 风格状态胶囊与步骤轨道 -->
     <template v-else-if="realSteps.length">
       <button
         type="button"
         class="ai-stream-steps__toggle"
+        :class="`is-${runState}`"
         :aria-expanded="expanded"
         @click="expanded = !expanded"
       >
-        <CheckCircle2 :size="13" aria-hidden="true" />
-        <span>{{ t('aiChat.stepsSummary', { count: realSteps.length }) }}</span>
-        <span v-if="elapsedLabel" class="ai-stream-steps__elapsed">{{ elapsedLabel }}</span>
-        <ChevronDown :size="13" :class="{ 'is-open': expanded }" aria-hidden="true" />
+        <span v-if="runState === 'running'" class="ai-stream-steps__beacon" aria-hidden="true">
+          <span class="ai-stream-steps__beacon-ring" />
+          <span class="ai-stream-steps__beacon-core" />
+        </span>
+        <CheckCircle2
+          v-else-if="runState === 'done'"
+          :size="13"
+          class="ai-stream-steps__state-ico"
+          aria-hidden="true"
+        />
+        <Square
+          v-else-if="runState === 'stopped'"
+          :size="11"
+          class="ai-stream-steps__state-ico"
+          aria-hidden="true"
+        />
+        <XCircle v-else :size="13" class="ai-stream-steps__state-ico" aria-hidden="true" />
+        <span :class="{ 'ai-stream-steps__live-text': runState === 'running' }">
+          {{ summaryLabel }}
+        </span>
+        <span v-if="elapsedText" class="ai-stream-steps__toggle-time">{{ elapsedText }}</span>
+        <ChevronDown
+          :size="13"
+          class="ai-stream-steps__chevron"
+          :class="{ 'is-open': expanded }"
+          aria-hidden="true"
+        />
       </button>
-      <ul v-if="expanded" class="ai-stream-steps__list">
+
+      <ul v-if="expanded" class="ai-stream-steps__timeline">
         <li
           v-for="(item, idx) in realSteps"
           :key="`${item.phase}-${item.step}-${idx}`"
-          class="ai-stream-steps__item is-done"
+          class="ai-stream-steps__node"
+          :class="`is-${stepNodeState(idx)}`"
         >
-          <Check :size="12" aria-hidden="true" />
-          <span>{{ stepLabel(item) }}</span>
+          <span class="ai-stream-steps__node-dot" aria-hidden="true">
+            <Loader2
+              v-if="stepNodeState(idx) === 'running'"
+              :size="10"
+              class="ai-stream-steps__spin"
+            />
+            <Square v-else-if="stepNodeState(idx) === 'stopped'" :size="8" />
+            <X v-else-if="stepNodeState(idx) === 'failed'" :size="10" />
+            <Check v-else :size="10" />
+          </span>
+          <span class="ai-stream-steps__node-label">
+            {{
+              stepNodeState(idx) === 'running' ? activeStepLabel(item) : completedStepLabel(item)
+            }}
+          </span>
         </li>
       </ul>
     </template>
@@ -47,24 +97,72 @@
 <script setup lang="ts">
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { Check, CheckCircle2, ChevronDown } from '@lucide/vue'
+  import { Check, CheckCircle2, ChevronDown, Loader2, Square, X, XCircle } from '@lucide/vue'
   import type { AiStreamStatusEvent } from '@/api/aiStream'
+
+  type RunState = 'running' | 'done' | 'stopped' | 'failed'
 
   const props = withDefaults(
     defineProps<{
       steps: AiStreamStatusEvent[]
       streaming?: boolean
+      hasContent?: boolean
+      failed?: boolean
+      stoppedByUser?: boolean
     }>(),
-    { streaming: false },
+    { streaming: false, hasContent: false, failed: false, stoppedByUser: false },
   )
 
   const { t, te } = useI18n({ useScope: 'global' })
-  const expanded = ref(false)
+  const expanded = ref(true)
   const elapsedMs = ref(0)
-  let startedAtMs: number | null = null
+  let startedAt = 0
   let timer: ReturnType<typeof setInterval> | null = null
 
-  function clearTimer() {
+  const runState = computed<RunState>(() => {
+    if (props.stoppedByUser) return 'stopped'
+    if (props.failed) return 'failed'
+    if (props.streaming) return 'running'
+    return 'done'
+  })
+
+  const isWaiting = computed(() => runState.value === 'running' && !props.hasContent)
+  const realSteps = computed(() => props.steps.filter((item) => item.phase !== 'CONNECTING'))
+  const shouldRender = computed(() => isWaiting.value || realSteps.value.length > 0)
+  const currentStep = computed(() => props.steps[props.steps.length - 1])
+  const completedLiveSteps = computed(() =>
+    props.steps.slice(0, -1).filter((item) => item.phase !== 'CONNECTING'),
+  )
+
+  const elapsedText = computed(() => {
+    if (elapsedMs.value < 500) return ''
+    return `${(elapsedMs.value / 1000).toFixed(1)}s`
+  })
+
+  const summaryLabel = computed(() => {
+    const count = realSteps.value.length
+    switch (runState.value) {
+      case 'running':
+        return t('aiChat.stepsGenerating', { count })
+      case 'stopped':
+        return t('aiChat.stepsStopped', { count })
+      case 'failed':
+        return t('aiChat.stepsFailed', { count })
+      default:
+        return t('aiChat.stepsSummary', { count })
+    }
+  })
+
+  function stepNodeState(index: number): RunState {
+    const isLast = index === realSteps.value.length - 1
+    if (!isLast) return 'done'
+    if (runState.value === 'stopped') return 'stopped'
+    if (runState.value === 'failed') return 'failed'
+    if (runState.value === 'running' && !props.hasContent) return 'running'
+    return 'done'
+  }
+
+  function stopTimer() {
     if (timer) {
       clearInterval(timer)
       timer = null
@@ -72,43 +170,27 @@
   }
 
   watch(
-    () => props.streaming,
-    (active) => {
-      if (active) {
-        startedAtMs = Date.now()
-        elapsedMs.value = 0
-        clearTimer()
+    () => runState.value === 'running',
+    (running) => {
+      if (running) {
+        if (!startedAt) startedAt = Date.now()
+        stopTimer()
         timer = setInterval(() => {
-          if (startedAtMs !== null) {
-            elapsedMs.value = Date.now() - startedAtMs
-          }
+          elapsedMs.value = Date.now() - startedAt
         }, 200)
       } else {
-        if (startedAtMs !== null) {
-          elapsedMs.value = Date.now() - startedAtMs
-          startedAtMs = null
+        if (startedAt) {
+          elapsedMs.value = Math.max(elapsedMs.value, Date.now() - startedAt)
         }
-        clearTimer()
+        stopTimer()
       }
     },
     { immediate: true },
   )
 
-  onBeforeUnmount(clearTimer)
+  onBeforeUnmount(stopTimer)
 
-  const elapsedLabel = computed(() => {
-    if (elapsedMs.value < 300) return ''
-    return t('aiChat.stepsElapsed', { seconds: (elapsedMs.value / 1000).toFixed(1) })
-  })
-
-  const realSteps = computed(() => props.steps.filter((item) => item.phase !== 'CONNECTING'))
-  const visibleSteps = computed(() => (props.streaming ? props.steps : realSteps.value))
-  const currentStep = computed(() => props.steps[props.steps.length - 1])
-  const completedLiveSteps = computed(() =>
-    props.steps.slice(0, -1).filter((item) => item.phase !== 'CONNECTING'),
-  )
-
-  function stepLabel(step: AiStreamStatusEvent | undefined): string {
+  function activeStepLabel(step: AiStreamStatusEvent | undefined): string {
     if (!step) return t('aiChat.step.connecting')
     if (step.step === 'resolveObjectContext' && step.targetType && step.targetId) {
       const targetKey = `aiChat.stepTarget.${step.targetType}`
@@ -121,47 +203,117 @@
     }
     return t('aiChat.step.generatingAnswer')
   }
+
+  // 已完结步骤自动转为完成态措辞，避免出现“✓ 正在检索...”的时态割裂
+  function completedStepLabel(step: AiStreamStatusEvent | undefined): string {
+    const raw = activeStepLabel(step)
+      .replace(/(?:\.{3}|…)+$/, '')
+      .trim()
+    if (raw.startsWith('正在')) {
+      return `已${raw.slice(2)}`
+    }
+    if (raw.includes('正在整理回答')) {
+      return raw.replace('，正在整理回答', '并开始生成回答')
+    }
+    return raw
+  }
 </script>
 
 <style scoped>
   .ai-stream-steps {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    margin-bottom: var(--space-xs);
+    gap: 6px;
+    margin-bottom: 4px;
   }
 
   .ai-stream-steps__live {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 5px 10px;
-    border-radius: var(--radius-control);
-    border: 1px solid color-mix(in srgb, var(--color-primary) 26%, var(--color-border-light));
-    background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
-    font-size: var(--font-size-xs);
-    color: var(--color-text-primary);
+    padding: 2px 0;
+    font-size: var(--font-size-sm);
     width: fit-content;
     max-width: 100%;
   }
 
-  .ai-stream-steps__pulse {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
+  .ai-stream-steps__beacon {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 12px;
+    height: 12px;
     flex: none;
+  }
+
+  .ai-stream-steps__beacon-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-primary) 28%, transparent);
+    animation: live-beacon-ring 1.8s var(--motion-ease-standard) infinite;
+  }
+
+  .ai-stream-steps__beacon-core {
+    position: relative;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
     background: var(--color-primary);
-    animation: ai-step-pulse 1.3s ease-in-out infinite;
+    animation: live-beacon-core 1.8s var(--motion-ease-standard) infinite;
   }
 
   .ai-stream-steps__live-text {
     font-weight: 500;
+    color: var(--color-text-secondary);
+    background: linear-gradient(
+      90deg,
+      var(--color-text-tertiary) 0%,
+      var(--color-text-primary) 45%,
+      var(--color-text-tertiary) 90%
+    );
+    background-size: 220% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: ai-text-shimmer 2s linear infinite;
   }
 
   .ai-stream-steps__elapsed {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
+    font-size: 11.5px;
     font-variant-numeric: tabular-nums;
+    color: var(--color-text-tertiary);
+    flex: none;
+  }
+
+  .ai-stream-steps__skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding-top: 2px;
+    max-width: 340px;
+  }
+
+  .ai-stream-steps__skel-line {
+    display: block;
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      var(--color-bg-subtle) 0%,
+      color-mix(in srgb, var(--color-border-light) 78%, var(--color-bg-card)) 50%,
+      var(--color-bg-subtle) 100%
+    );
+    background-size: 200% 100%;
+    animation: ai-text-shimmer 1.8s ease-in-out infinite;
+  }
+
+  .ai-stream-steps__skel-line.is-long {
+    width: 82%;
+  }
+
+  .ai-stream-steps__skel-line.is-short {
+    width: 54%;
   }
 
   .ai-stream-steps__toggle {
@@ -169,21 +321,55 @@
     align-items: center;
     gap: 6px;
     width: fit-content;
-    padding: 3px 9px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-subtle);
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
+    background: color-mix(in srgb, var(--surface-recessed) 66%, var(--color-bg-card));
     color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
+    font-size: 12px;
+    font-weight: 500;
     cursor: pointer;
     transition:
       border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
       color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
+  .ai-stream-steps__toggle.is-running {
+    border-color: color-mix(in srgb, var(--color-primary) 26%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-primary-soft) 55%, var(--color-bg-card));
+  }
+
+  .ai-stream-steps__toggle.is-done .ai-stream-steps__state-ico {
+    color: var(--color-success);
+  }
+
+  .ai-stream-steps__toggle.is-stopped {
+    color: var(--color-text-secondary);
+  }
+
+  .ai-stream-steps__toggle.is-stopped .ai-stream-steps__state-ico {
+    color: var(--color-text-tertiary);
+  }
+
+  .ai-stream-steps__toggle.is-failed {
+    border-color: color-mix(in srgb, var(--color-danger) 28%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-danger-light) 55%, var(--color-bg-card));
+    color: var(--color-danger-text);
+  }
+
+  .ai-stream-steps__toggle.is-failed .ai-stream-steps__state-ico {
+    color: var(--color-danger);
+  }
+
   .ai-stream-steps__toggle:hover {
-    border-color: var(--color-primary);
-    color: var(--color-primary-text);
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border-light));
+    color: var(--color-text-primary);
+  }
+
+  .ai-stream-steps__toggle:focus {
+    outline: none; /* focus-ring-override: 焦点环在紧随的 :focus-visible 规则统一提供 */
   }
 
   .ai-stream-steps__toggle:focus-visible {
@@ -191,47 +377,130 @@
     outline-offset: 2px;
   }
 
-  .ai-stream-steps__toggle .is-open {
-    transform: rotate(180deg);
-  }
-
-  .ai-stream-steps__list {
-    list-style: none;
-    margin: 0;
-    padding: 4px 10px;
-    border-left: 2px solid var(--color-border-light);
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .ai-stream-steps__item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--font-size-xs);
+  .ai-stream-steps__toggle-time {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
     color: var(--color-text-tertiary);
   }
 
-  .ai-stream-steps__item.is-done {
+  .ai-stream-steps__chevron {
+    color: var(--color-text-tertiary);
+    transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-stream-steps__chevron.is-open {
+    transform: rotate(180deg);
+  }
+
+  /* ── Claude 风格垂直连接步骤时间线 ── */
+  .ai-stream-steps__timeline {
+    list-style: none;
+    margin: 2px 0 2px 4px;
+    padding: 2px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ai-stream-steps__node {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.45;
     color: var(--color-text-secondary);
   }
 
-  @keyframes ai-step-pulse {
-    0%,
-    100% {
-      opacity: 1;
-      transform: scale(1);
+  .ai-stream-steps__node:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 7.5px;
+    top: 17px;
+    bottom: -7px;
+    width: 1px;
+    background: color-mix(in srgb, var(--color-border) 68%, transparent);
+  }
+
+  .ai-stream-steps__node-dot {
+    position: relative;
+    z-index: 1;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    color: var(--color-text-tertiary);
+  }
+
+  .ai-stream-steps__node.is-done .ai-stream-steps__node-dot {
+    border-color: color-mix(in srgb, var(--color-success) 32%, transparent);
+    background: color-mix(in srgb, var(--color-success-light) 75%, var(--color-bg-card));
+    color: var(--color-success);
+  }
+
+  .ai-stream-steps__node.is-running .ai-stream-steps__node-dot {
+    border-color: color-mix(in srgb, var(--color-primary) 36%, transparent);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+
+  .ai-stream-steps__node.is-running .ai-stream-steps__node-label {
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+
+  .ai-stream-steps__node.is-stopped .ai-stream-steps__node-dot {
+    border-color: var(--color-border);
+    background: var(--surface-recessed);
+    color: var(--color-text-tertiary);
+  }
+
+  .ai-stream-steps__node.is-failed .ai-stream-steps__node-dot {
+    border-color: color-mix(in srgb, var(--color-danger) 36%, transparent);
+    background: var(--color-danger-light);
+    color: var(--color-danger);
+  }
+
+  .ai-stream-steps__node.is-failed .ai-stream-steps__node-label {
+    color: var(--color-danger-text);
+  }
+
+  .ai-stream-steps__spin {
+    animation: ai-step-spin 1s linear infinite;
+  }
+
+  @keyframes ai-step-spin {
+    to {
+      transform: rotate(360deg);
     }
-    50% {
-      opacity: 0.4;
-      transform: scale(0.8);
+  }
+
+  @keyframes ai-text-shimmer {
+    0% {
+      background-position: 100% 0;
+    }
+
+    100% {
+      background-position: -100% 0;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ai-stream-steps__pulse {
+    .ai-stream-steps__beacon-ring,
+    .ai-stream-steps__beacon-core,
+    .ai-stream-steps__live-text,
+    .ai-stream-steps__skel-line,
+    .ai-stream-steps__spin {
       animation: none;
+    }
+
+    .ai-stream-steps__live-text {
+      background: none;
+      -webkit-text-fill-color: currentColor;
     }
   }
 </style>

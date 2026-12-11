@@ -441,7 +441,29 @@
   background: var(--color-danger);
 }
 .tone-running {
+  position: relative;
+  overflow: hidden;
   background: var(--color-primary);
+}
+.tone-running::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  animation: live-pill-sheen 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tone-running::after {
+    animation: none;
+    display: none;
+  }
 }
 .tone-warning {
   background: var(--color-warning);

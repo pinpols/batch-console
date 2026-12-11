@@ -65,6 +65,48 @@ export function aiPageLabelKey(pageType: string | undefined): string | undefined
   return pageType ? PAGE_LABEL_KEYS[pageType] : undefined
 }
 
+const NON_CONSOLE_AI_ROUTES = new Set([
+  'ai-chat',
+  'login',
+  'not-found',
+  'maintenance',
+  'docs-unavailable',
+  'setup-initial-tenant',
+])
+
+/**
+ * 为任意业务路由生成可随 `pageContext.pageType` 发送的页面标识（≤ 64 字符）：
+ * - 优先使用带实时诊断卡的专有白名单标识（`aiPageType`）；
+ * - 其余受认证控制台页面回退为路由名，确保所有界面均支持「当前页面」模式与功能咨询。
+ */
+export function aiEffectivePageType(routeName: unknown): string | undefined {
+  const specialized = aiPageType(routeName)
+  if (specialized) return specialized
+  if (typeof routeName !== 'string') return undefined
+  const normalized = routeName.trim()
+  if (!normalized || NON_CONSOLE_AI_ROUTES.has(normalized)) return undefined
+  return normalized.slice(0, 64)
+}
+
+/** 解析当前路由的可读页面标题（优先专有页面 i18n，再走 `page.<pathKey>.title`，最后回退 `meta.title`）。 */
+export function resolveAiRoutePageLabel(
+  route: { name?: unknown; meta?: Record<string, unknown> },
+  i18n: { exists: (key: string) => boolean; translate: (key: string) => string },
+): string {
+  const specializedKey = aiPageLabelKey(aiPageType(route.name))
+  if (specializedKey && i18n.exists(specializedKey)) {
+    return i18n.translate(specializedKey)
+  }
+  const pathKey = typeof route.meta?.pathKey === 'string' ? route.meta.pathKey.trim() : ''
+  if (pathKey) {
+    const titleKey = `page.${pathKey}.title`
+    if (i18n.exists(titleKey)) return i18n.translate(titleKey)
+  }
+  const metaTitle = typeof route.meta?.title === 'string' ? route.meta.title.trim() : ''
+  if (metaTitle) return metaTitle
+  return typeof route.name === 'string' ? route.name : ''
+}
+
 /** 仅用于前端 L1 开场排查问法匹配，不扩大发往后端的 pageType 白名单。 */
 export function aiGuideScene(routeName: unknown): AiGuideScene | undefined {
   return typeof routeName === 'string' ? GUIDE_SCENES[routeName] : undefined

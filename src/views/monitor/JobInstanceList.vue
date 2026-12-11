@@ -950,19 +950,50 @@
     void router.replace({ query: params })
   }
 
-  function syncTraceFromRoute() {
+  function syncQueryFromRoute() {
     if (route.path && route.path !== '/monitor/job-instances') return
     const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
-    if (!nextTrace || nextTrace === query.traceId) return
-    traceDraft.value = nextTrace
-    query.traceId = nextTrace
-    query.startDate = ''
-    query.endDate = ''
+    const nextStatuses = typeof route.query.statuses === 'string' ? route.query.statuses.trim() : ''
+    const nextStatus = typeof route.query.status === 'string' ? route.query.status.trim() : ''
+    const nextRange = typeof route.query.range === 'string' ? route.query.range.trim() : ''
+
+    let changed = false
+    if (nextTrace && nextTrace !== query.traceId) {
+      traceDraft.value = nextTrace
+      query.traceId = nextTrace
+      query.startDate = ''
+      query.endDate = ''
+      changed = true
+    }
+    if (nextStatuses && nextStatuses !== query.instanceStatuses) {
+      query.instanceStatuses = nextStatuses
+      query.instanceStatus = ''
+      changed = true
+    } else if (nextStatus && nextStatus !== query.instanceStatus) {
+      query.instanceStatus = nextStatus
+      query.instanceStatuses = ''
+      changed = true
+    }
+    if (nextRange === 'all' && (query.startDate || query.endDate)) {
+      query.startDate = ''
+      query.endDate = ''
+      changed = true
+    }
+    if (!changed) return
     query.page = 1
     void loadData()
   }
-  onActivated(syncTraceFromRoute)
-  watch(() => [route.path, route.query.traceId], syncTraceFromRoute)
+  onActivated(syncQueryFromRoute)
+  watch(
+    () => [
+      route.path,
+      route.query.traceId,
+      route.query.status,
+      route.query.statuses,
+      route.query.range,
+    ],
+    syncQueryFromRoute,
+  )
 
   function onStatusChange() {
     // 用户手动选单值状态时,清掉 deeplink(失败任务卡片)带来的 instanceStatuses CSV——

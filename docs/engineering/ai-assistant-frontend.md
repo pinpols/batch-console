@@ -29,6 +29,8 @@
 - 后端已提供 SSE 流式回复、按 `requestId` 取消生成和结构化来源名称契约；前端停止按钮只在取消请求成功后确认停止，完成事件优先展示结构化来源并去除实时回答中重复的旧内联来源。来源仅显示名称，不展示检索片段或相似度。外部 DeepSeek provider 的本地成功链路已验收；真实 provider 主动超时/限流仍需受控环境验证，预算和跨租户会话已有本地真实后端证据。
 - 完整页与全局面板共用 AI 回复组件；Markdown 解析器仅在出现助手消息时加载，关闭原始 HTML 和图片，生成的 HTML 再经 `v-safe-html` 净化；代码块提供复制，纯文本回退不依赖解析器加载成功。
 - `src/types/api.generated.ts` 由后端 OpenAPI 生成，契约变化必须先更新后端 OpenAPI，再执行 `npm run gen:api`，禁止手改生成类型。
+- AI 助手新增本会话只读分享（`AiShareDialog` / `AiSharedConversation`）与链接诊断（`useAiLinkedDiagnosis`）：分享只允许本人有效会话生成带有效期的链接，打开页按当前租户读取只读快照；链接诊断在抽屉与完整页复用同一组合逻辑，不重复请求或跨租户缓存。
+- 回复渲染新增代码高亮（`aiCodeHighlight`）、来源/消息导出（`aiExport`）与首屏技能起步策略（`aiStarterStrategy`）；导出在浏览器内完成，不额外上传会话正文。
 
 ## 3. 目标交互
 
@@ -84,6 +86,8 @@
 3. 聊天响应中的消息 ID、会话 ID、明确的决策/拒绝状态、token/限流元数据，以及可选来源引用。
 4. 过期会话、越权对象、租户不匹配、配额耗尽和 provider 故障的稳定错误码。
 5. 停止生成使用服务端按 `requestId` 取消的权威语义；浏览器断开但取消请求未成功时，不宣称模型执行或费用计量已经停止。
+6. 会话分享：`POST/GET /api/console/ai/conversations/{conversationId}/shares`、`DELETE .../shares/{shareToken}`、`GET /api/console/ai/shares/{shareToken}`，由后端固定可见轮次边界并执行租户隔离。
+7. 内置知识库文档：`GET /api/console/ai/knowledge/{source}`，仅返回白名单 Markdown 文档，供参考来源展开查看。
 
 契约落地顺序：后端 DTO/授权/租户过滤与 OpenAPI → `npm run gen:api` → 前端 API client、错误类型、mock/fixture、页面及测试。无契约的内容先显示为不可用，不伪造端点或本地持久化行为。
 

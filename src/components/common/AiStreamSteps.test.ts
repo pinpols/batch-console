@@ -39,8 +39,16 @@ describe('AiStreamSteps', () => {
       global: { plugins: [makeI18n()] },
     })
 
-    expect(liveWrapper.find('.ai-stream-steps__live').text()).toContain('正在生成排障结论')
-    expect(liveWrapper.findAll('.ai-stream-steps__item')).toHaveLength(2)
+    expect(liveWrapper.find('.ai-stream-steps__live').text()).toContain('正在整理回答')
+    expect(liveWrapper.findAll('.ai-stream-steps__node')).toHaveLength(2)
+    expect(liveWrapper.find('.ai-stream-steps__skeleton').exists()).toBe(true)
+
+    const streamingWithContent = mount(AiStreamSteps, {
+      props: { steps, streaming: true, hasContent: true },
+      global: { plugins: [makeI18n()] },
+    })
+    expect(streamingWithContent.find('.ai-stream-steps__live').exists()).toBe(false)
+    expect(streamingWithContent.find('.ai-stream-steps__toggle').text()).toContain('已核对 3 步')
 
     const doneWrapper = mount(AiStreamSteps, {
       props: { steps, streaming: false },
@@ -48,11 +56,12 @@ describe('AiStreamSteps', () => {
     })
 
     expect(doneWrapper.find('.ai-stream-steps__live').exists()).toBe(false)
-    expect(doneWrapper.find('.ai-stream-steps__toggle').text()).toContain('已核对 3 步系统数据')
-    expect(doneWrapper.find('.ai-stream-steps__list').exists()).toBe(false)
-
+    expect(doneWrapper.find('.ai-stream-steps__toggle').text()).toContain('已完成 3 步')
+    expect(doneWrapper.find('.ai-stream-steps__timeline').exists()).toBe(true)
     await doneWrapper.find('.ai-stream-steps__toggle').trigger('click')
-    expect(doneWrapper.findAll('.ai-stream-steps__item')).toHaveLength(3)
+    expect(doneWrapper.find('.ai-stream-steps__timeline').exists()).toBe(false)
+    await doneWrapper.find('.ai-stream-steps__toggle').trigger('click')
+    expect(doneWrapper.findAll('.ai-stream-steps__node')).toHaveLength(3)
     expect(doneWrapper.text()).toContain('工作流运行 #1024')
   })
 })
