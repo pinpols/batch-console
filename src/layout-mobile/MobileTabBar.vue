@@ -280,7 +280,7 @@
 
   .mobile-tab__badge--warning {
     background: var(--ios-orange);
-    color: #fff;
+    color: var(--ios-on-accent);
   }
 
   .mobile-tab__dot {

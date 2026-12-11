@@ -77,13 +77,16 @@
 ## 不可违约约束
 
 - **API 类型**：`src/types/api.generated.ts` 由 `../file-batch-system/docs/api/console-api.openapi.yaml` 生成，禁止手改。接口变更先更新后端 OpenAPI，再运行 `npm run gen:api`。
-- **API 客户端**：请求统一走 `src/api/client.ts` 导出的客户端方法；禁止在组件中新建 axios 实例或绕过拦截器。
+- **API 客户端**：请求统一走 `src/api/client.ts` 导出的客户端方法；除 `src/api/**` 外禁止运行时导入 `axios`（允许 `import type`），禁止在业务层绕过拦截器（ESLint + `check:architecture` 强制拦截）。
 - **租户切换**：依赖当前租户的数据加载使用 `useTenantReload(loadFn)`；TanStack Query 将租户标识纳入 `queryKey`。
-- **认证与权限**：认证由后端 HttpOnly Cookie 契约处理；前端不读取或持久化 token、不自行添加 `Authorization`。前端权限只控制体验，后端负责授权裁决。
-- **HTML 安全**：禁止 `v-html`。需要呈现 HTML 时使用 `v-safe-html`；手动写入 `innerHTML` 前使用 `purifyHtml()`。后端返回内容也视为不可信输入。
-- **用户文案**：所有用户可见字符串使用 `t('namespace.key')`；`zh-CN` 与 `en-US` 保持 key 一致。
-- **样式与组件**：遵循 [`docs/engineering/design-tokens.md`](docs/engineering/design-tokens.md) 与桌面交互规范 [`docs/engineering/ui-interaction-conventions.md`](docs/engineering/ui-interaction-conventions.md)，优先复用 design token、Element Plus 和 `src/components/common/` 录入助手；不要为相同交互另造裸 HTML 组件或重复校验逻辑。移动端 `/m/*` 页面与交互同时遵循 [`docs/engineering/mobile-ui-paradigm.md`](docs/engineering/mobile-ui-paradigm.md)。
-- **代码约定**：解释性注释用中文；Vue 组件使用 PascalCase，composable 使用 `useXxx`；禁止在 `.vue`/`.ts` 留 `console.log` 或添加 emoji（用户明确要求除外）。嵌套调用、参数合法状态、字符串事实源与抽象边界遵循 [`docs/engineering/code-readability-governance.md`](docs/engineering/code-readability-governance.md)。
+- **认证与权限**：认证由后端 HttpOnly Cookie 契约处理；前端不读取或持久化 token、禁止自行构造或读取 `Authorization` 请求头（ESLint 强制拦截）。前端权限只控制体验，后端负责授权裁决。
+- **HTML 安全**：禁止 `v-html`、`outerHTML`、`insertAdjacentHTML`、`document.write`；需要呈现 HTML 时使用 `v-safe-html`，手动写入 `innerHTML` 仅允许清空 `''` 或经 `purifyHtml()` 净化（ESLint 强制拦截）。后端返回内容也视为不可信输入。
+- **JSON 与大整数安全**：桌面与移动业务视图禁止裸用 `JSON.parse`，统一改用 `safeParseJson` / `parseJsonSafe` 保留 `>2^53` 雪花 ID 精度（确无大整数的本地深拷贝须注明 `/* json-parse-safe: 原因 */`，由 `check:ui-antipatterns` 全仓强制拦截）。
+- **类型安全与零告警**：禁止 `any`、禁止 `@ts-ignore` / `@ts-nocheck`（`@ts-expect-error` 须附 ≥6 字说明）、生产代码禁止非空断言 `!.`；`npm run lint:check` 强制 `--max-warnings=0`。
+- **用户文案与语言包**：所有用户可见字符串使用 `t('namespace.key')`；`zh-CN` 与 `en-US` 保持 key 一致（`check:i18n`）。语言包主文件单文件上限 4800 行，大命名空间按领域拆为独立配对 `*.zh-CN.ts` / `*.en-US.ts` 模块。
+- **样式、组件与无障碍**：遵循 [`docs/engineering/design-tokens.md`](docs/engineering/design-tokens.md)、桌面交互规范 [`docs/engineering/ui-interaction-conventions.md`](docs/engineering/ui-interaction-conventions.md) 与移动端范式 [`docs/engineering/mobile-ui-paradigm.md`](docs/engineering/mobile-ui-paradigm.md)。非 Token/图表样式禁止硬编码 `#hex`、禁止无替代焦点环的 `outline: none/0`、`<el-tooltip>` 包裹按钮须传 `:trigger-keys="[]"`、禁止 `show-overflow-tooltip` 与 `CopyableText` 叠用及业务裸 `<el-pagination>`、移动端禁止原生 `<select>` / 桌面 DAG 嵌入 / 叠卡漏 `:inert` 与 `:aria-hidden`（`check:css-tokens` 与 `check:ui-antipatterns` 全仓零存量强制拦截）。
+- **代码约定与规模预算**：解释性注释用中文；Vue 组件使用 PascalCase，composable 使用 `useXxx`；禁止在 `.vue`/`.ts` 留 `console.log` 或添加 emoji（用户明确要求除外）。基础层零反向依赖页面层（`check:architecture`），生产表达式禁止 3 层嵌套调用（`check:readability-calls` 全仓强制拦截），非语言包单文件上限 1200 行（≥1080 行触发预警，`check:maintainability`）。其余细则见 [`docs/engineering/code-readability-governance.md`](docs/engineering/code-readability-governance.md)。
+- **三层防线对齐**：新增或收紧静态规约时，必须同步更新编码约束（`AGENTS.md`）、检查技能（`.agents/skills/`）与自动化门禁/CI（`eslint.config.js`、`scripts/verify-governance.sh`、`scripts/local/preflight-changed.mjs`、`docs/runbook/ci.md`），不留“文档写了但门禁没拦”或“门禁拦了但指南漏写”的断层。
 - **列表分页**：默认每页 15 条，选项使用 `[15, 30, 50, 100]`；确有业务差异时应有明确依据。
 
 ## 测试边界

@@ -210,7 +210,7 @@
   }
 
   html.dark .m-picker__sheet {
-    background: color-mix(in srgb, #141923 88%, transparent);
+    background: color-mix(in srgb, var(--m-surface-dark-glass) 88%, transparent);
     border-top-color: rgb(255 255 255 / 14%);
     box-shadow:
       0 -16px 44px rgb(0 0 0 / 58%),
@@ -292,6 +292,7 @@
     flex: 1;
     min-width: 0;
     border: 0;
+    /* focus-ring-override: 焦点环由外层 .m-picker__search:focus-within 呈现 */
     outline: none;
     background: transparent;
     color: var(--ios-label-primary, var(--color-text-primary));

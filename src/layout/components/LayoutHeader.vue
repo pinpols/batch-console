@@ -38,6 +38,7 @@
             :offset="8"
             :show-after="120"
             popper-class="page-meta-tooltip"
+            :trigger-keys="[]"
           >
             <button type="button" class="page-meta__info" :aria-label="currentPageDescription">
               <Info :size="14" aria-hidden="true" />
@@ -51,6 +52,7 @@
           v-if="tenant.tenantId && headerBizDate"
           :content="t('layoutHeader.bizDateTooltip', { timezone: headerBizTimezone })"
           placement="bottom"
+          :trigger-keys="[]"
         >
           <button
             type="button"
@@ -71,6 +73,7 @@
           v-if="tenant.tenantId && (canOpenTriggers || canOpenSnapshot)"
           :content="schedulerTooltip"
           placement="bottom"
+          :trigger-keys="[]"
         >
           <button
             type="button"

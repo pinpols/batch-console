@@ -15,7 +15,7 @@ test('拦截未定义且无回退的项目 CSS Token，放行已声明或带回�
 
   const allowed = inspectCssTokensInFile({
     file: 'src/views/ops/Demo.vue',
-    text: `<template><div /></template>\n<style scoped>\n.demo { --color-local: #fff; color: var(--color-primary); background: var(--color-local); border-color: var(--color-future, #ccc); }\n</style>`,
+    text: `<template><div /></template>\n<style scoped>\n.demo { --color-local: var(--color-bg-card); color: var(--color-primary); background: var(--color-local); border-color: var(--color-future, var(--color-primary)); }\n</style>`,
     globalDeclaredVars: baseGlobalVars,
   })
   assert.equal(allowed.length, 0)
@@ -53,20 +53,26 @@ test('拦截 --el-fill-color-light 塌陷为卡片纯白，放行带层次混合
   assert.equal(allowed.length, 0)
 })
 
-test('增量拦截业务样式新增裸 #hex，放行 Token 文件与显式豁免注释', () => {
-  const blocked = inspectCssTokensInFile({
+test('全量拦截业务样式裸 #hex（不依赖增量行范围），放行 Token 文件与显式豁免注释', () => {
+  const blockedFull = inspectCssTokensInFile({
     file: 'src/views/ops/Demo.vue',
     text: `<template><div /></template>\n<style scoped>\n.demo { color: #1677ff; }\n</style>`,
     globalDeclaredVars: baseGlobalVars,
-    changedLineRanges: [[3, 3]],
   })
-  assert.equal(blocked.some((f) => f.rule === 'raw-hex-color'), true)
+  assert.equal(blockedFull.some((f) => f.rule === 'raw-hex-color'), true)
+
+  const skippedOutsideIncrementalRange = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.vue',
+    text: `<template><div /></template>\n<style scoped>\n.demo { color: #1677ff; }\n</style>`,
+    globalDeclaredVars: baseGlobalVars,
+    changedLineRanges: [[1, 1]],
+  })
+  assert.equal(skippedOutsideIncrementalRange.length, 0)
 
   const exempt = inspectCssTokensInFile({
     file: 'src/views/ops/Demo.vue',
     text: `<template><div /></template>\n<style scoped>\n/* hex-exempt: 品牌导图固定印刷色 */\n.demo { color: #1677ff; }\n</style>`,
     globalDeclaredVars: baseGlobalVars,
-    changedLineRanges: [[4, 4]],
   })
   assert.equal(exempt.length, 0)
 
@@ -74,17 +80,15 @@ test('增量拦截业务样式新增裸 #hex，放行 Token 文件与显式豁�
     file: 'src/styles/tokens-handoff.css',
     text: `:root { --color-primary: #1f4fd1; }`,
     globalDeclaredVars: baseGlobalVars,
-    changedLineRanges: [[1, 1]],
   })
   assert.equal(tokenFile.length, 0)
 })
 
-test('增量拦截无替代焦点环的 outline: none，放行同块提供 box-shadow 或显式豁免', () => {
+test('全量拦截无替代焦点环的 outline: none（不依赖增量行范围），放行同块提供 box-shadow 或显式豁免', () => {
   const blocked = inspectCssTokensInFile({
     file: 'src/layout/components/Demo.css',
     text: `.btn:focus-visible {\n  outline: none;\n}`,
     globalDeclaredVars: baseGlobalVars,
-    changedLineRanges: [[2, 2]],
   })
   assert.equal(blocked.some((f) => f.rule === 'outline-none-without-ring'), true)
 
@@ -92,7 +96,6 @@ test('增量拦截无替代焦点环的 outline: none，放行同块提供 box-s
     file: 'src/layout/components/Demo.css',
     text: `.btn:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 2px var(--color-primary);\n}`,
     globalDeclaredVars: baseGlobalVars,
-    changedLineRanges: [[2, 3]],
   })
   assert.equal(allowedWithShadow.length, 0)
 })

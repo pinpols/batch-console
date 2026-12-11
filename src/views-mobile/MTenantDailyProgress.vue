@@ -186,7 +186,7 @@
   }
 
   html.dark .m-daily__heading h2 {
-    color: color-mix(in srgb, var(--ios-label-primary, var(--color-text-primary)) 96%, #ffffff 4%);
+    color: color-mix(in srgb, var(--ios-label-primary, var(--color-text-primary)) 96%, white 4%);
     text-shadow: 0 1px 2px rgb(0 0 0 / 42%);
   }
 
@@ -348,18 +348,18 @@
 
   .m-daily__bar :deep(.el-progress-bar__inner) {
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--ios-blue) 0%, #60a5fa 100%);
+    background: linear-gradient(90deg, var(--ios-blue) 0%, var(--m-progress-blue-end) 100%);
     box-shadow: 0 0 8px color-mix(in srgb, var(--ios-blue) 45%, transparent);
     transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .m-daily__bar--ok :deep(.el-progress-bar__inner) {
-    background: linear-gradient(90deg, var(--ios-green) 0%, #34d399 100%);
+    background: linear-gradient(90deg, var(--ios-green) 0%, var(--m-progress-green-end) 100%);
     box-shadow: 0 0 8px color-mix(in srgb, var(--ios-green) 45%, transparent);
   }
 
   .m-daily__bar--danger :deep(.el-progress-bar__inner) {
-    background: linear-gradient(90deg, var(--ios-red) 0%, #f87171 100%);
+    background: linear-gradient(90deg, var(--ios-red) 0%, var(--m-progress-red-end) 100%);
     box-shadow: 0 0 8px color-mix(in srgb, var(--ios-red) 45%, transparent);
   }
 

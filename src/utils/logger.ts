@@ -195,8 +195,9 @@ export function queryLogs(filter?: {
       return normalizedPropsText.includes(kw)
     })
   }
-  if (filter?.since) {
-    result = result.filter((e) => e.ts >= filter.since!)
+  if (filter?.since !== undefined) {
+    const since = filter.since
+    result = result.filter((e) => e.ts >= since)
   }
   return [...result]
 }

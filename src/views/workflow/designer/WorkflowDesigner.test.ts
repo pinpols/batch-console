@@ -41,7 +41,7 @@ vi.mock('@/api/workflowDesigner', () => ({
   workflowDesignerApi: { getFull: state.getFull, putFull: state.putFull },
 }))
 vi.mock('@/api/workflow', () => ({ workflowApi: { create: state.create } }))
-vi.mock('@/composables/useLockManager', () => ({
+vi.mock('./composables/useLockManager', () => ({
   useLockManager: () => ({ acquire: state.acquire, release: state.release }),
 }))
 vi.mock('./canvas/DagCanvas.vue', () => ({ default: { name: 'DagCanvas', template: '<div />' } }))

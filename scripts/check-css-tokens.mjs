@@ -33,16 +33,8 @@ function walkFiles(dir, exts, out = []) {
   return out
 }
 
-function resolveBase() {
-  const explicit = process.argv.find((arg) => arg.startsWith('--base='))?.slice(7)
-  if (explicit) return explicit
-  const branch = process.env.GITHUB_BASE_REF
-  const ref = branch ? `origin/${branch}` : 'origin/main'
-  try {
-    return git('merge-base', ref, 'HEAD').trim()
-  } catch {
-    return 'HEAD'
-  }
+function resolveExplicitBase() {
+  return process.argv.find((arg) => arg.startsWith('--base='))?.slice(7) ?? null
 }
 
 function collectChangedLineRanges(base) {
@@ -76,8 +68,9 @@ function main() {
     }
   }
 
-  const base = resolveBase()
-  const changedRanges = collectChangedLineRanges(base)
+  // 默认全仓零存量强校验；显式传 --base=<ref> 时仅按变更行过滤裸色/焦点环规则
+  const explicitBase = resolveExplicitBase()
+  const changedRanges = explicitBase ? collectChangedLineRanges(explicitBase) : null
   const targetFiles = walkFiles(join(root, 'src'), ['.css', '.vue'])
   const findings = []
 
@@ -89,7 +82,7 @@ function main() {
         file: rel,
         text,
         globalDeclaredVars,
-        changedLineRanges: changedRanges.get(rel) ?? null,
+        changedLineRanges: changedRanges ? (changedRanges.get(rel) ?? []) : null,
       }),
     )
   }
@@ -103,8 +96,9 @@ function main() {
     return
   }
 
+  const scopeLabel = explicitBase ? `增量基线 ${explicitBase.slice(0, 12)}` : '全仓零存量模式'
   console.log(
-    `[css-tokens] 通过：共扫描 ${targetFiles.length} 个样式/组件文件（全局已注册 ${globalDeclaredVars.size} 个 CSS 变量，增量基线 ${base.slice(0, 12)}）`,
+    `[css-tokens] 通过：共扫描 ${targetFiles.length} 个样式/组件文件（全局已注册 ${globalDeclaredVars.size} 个 CSS 变量，${scopeLabel}）`,
   )
 }
 

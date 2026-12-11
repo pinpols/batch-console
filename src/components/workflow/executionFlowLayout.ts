@@ -182,18 +182,21 @@ export function buildExecutionFlowGraph(
     targetHandle: ExecutionHandleSide
   }
 
-  const draftEdges: DraftEdge[] = validEdges.map((edge, idx) => {
-    const src = nodeMap.get(edge.fromNodeCode)!
-    const tgt = nodeMap.get(edge.toNodeCode)!
+  const draftEdges: DraftEdge[] = validEdges.flatMap((edge, idx) => {
+    const src = nodeMap.get(edge.fromNodeCode)
+    const tgt = nodeMap.get(edge.toNodeCode)
+    if (!src || !tgt) return []
     const handles = smartHandles(src, tgt, direction)
-    return {
-      id: `${edge.fromNodeCode}->${edge.toNodeCode}#${idx}`,
-      source: edge.fromNodeCode,
-      target: edge.toNodeCode,
-      edgeType: normalizeWorkflowEdgeType(edge.edgeType),
-      sourceHandle: handles.sourceHandle,
-      targetHandle: handles.targetHandle,
-    }
+    return [
+      {
+        id: `${edge.fromNodeCode}->${edge.toNodeCode}#${idx}`,
+        source: edge.fromNodeCode,
+        target: edge.toNodeCode,
+        edgeType: normalizeWorkflowEdgeType(edge.edgeType),
+        sourceHandle: handles.sourceHandle,
+        targetHandle: handles.targetHandle,
+      },
+    ]
   })
 
   function slotDeltaFor(edge: DraftEdge, kind: 'source' | 'target'): number {
@@ -228,24 +231,27 @@ export function buildExecutionFlowGraph(
     return Math.round((idx - (siblings.length - 1) / 2) * step)
   }
 
-  const edges: ExecutionFlowEdgeModel[] = draftEdges.map((edge) => {
-    const src = nodeMap.get(edge.source)!
-    const tgt = nodeMap.get(edge.target)!
+  const edges: ExecutionFlowEdgeModel[] = draftEdges.flatMap((edge) => {
+    const src = nodeMap.get(edge.source)
+    const tgt = nodeMap.get(edge.target)
+    if (!src || !tgt) return []
     const srcSlotDelta = slotDeltaFor(edge, 'source')
     const tgtSlotDelta = slotDeltaFor(edge, 'target')
     const line = workflowEdgeLineStyle(edge.edgeType)
-    return {
-      ...edge,
-      srcSlotDelta,
-      tgtSlotDelta,
-      srcPillArcInset: pillArcInset(src, srcSlotDelta, edge.sourceHandle),
-      tgtPillArcInset: pillArcInset(tgt, tgtSlotDelta, edge.targetHandle),
-      stroke: line.stroke,
-      strokeWidth: line.strokeWidth,
-      strokeDasharray: line.strokeDasharray,
-      opacity: line.opacity,
-      animated: tgt.statusClass === 'running',
-    }
+    return [
+      {
+        ...edge,
+        srcSlotDelta,
+        tgtSlotDelta,
+        srcPillArcInset: pillArcInset(src, srcSlotDelta, edge.sourceHandle),
+        tgtPillArcInset: pillArcInset(tgt, tgtSlotDelta, edge.targetHandle),
+        stroke: line.stroke,
+        strokeWidth: line.strokeWidth,
+        strokeDasharray: line.strokeDasharray,
+        opacity: line.opacity,
+        animated: tgt.statusClass === 'running',
+      },
+    ]
   })
 
   return { nodes: positionedNodes, edges }

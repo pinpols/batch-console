@@ -117,7 +117,7 @@
   >
     <!-- 分组:返回 -->
     <div class="designer-toolbar__group">
-      <el-tooltip :content="t('common.backToList')" placement="bottom">
+      <el-tooltip :content="t('common.backToList')" placement="bottom" :trigger-keys="[]">
         <el-button size="small" :icon="ArrowLeft" @click="goBack">
           <span class="designer-toolbar__btn-text">{{ t('common.backToList') }}</span>
         </el-button>
@@ -202,14 +202,14 @@
 
     <!-- 分组:模板与代码（取消冗余的“更多”下拉，高频入口直显；JSON 与 Mermaid 合并在右侧统一代码面板） -->
     <div class="designer-toolbar__group">
-      <el-tooltip :content="t('workflowDesignerPolish.actionTemplates')" placement="bottom">
+      <el-tooltip :content="t('workflowDesignerPolish.actionTemplates')" placement="bottom" :trigger-keys="[]">
         <el-button size="small" :icon="Files" @click="$emit('openTemplateLibrary')">
           <span class="designer-toolbar__btn-text">{{
             t('workflowDesignerPolish.actionTemplates')
           }}</span>
         </el-button>
       </el-tooltip>
-      <el-tooltip :content="t('workflowDesignerJson.codeToolbarButton')" placement="bottom">
+      <el-tooltip :content="t('workflowDesignerJson.codeToolbarButton')" placement="bottom" :trigger-keys="[]">
         <el-button
           size="small"
           :icon="Code2"
@@ -255,7 +255,7 @@
 
     <!-- 分组:校验保存(validate / save) -->
     <div class="designer-toolbar__group">
-      <el-tooltip :content="t('workflowDesignerMvp.actionValidate')" placement="bottom">
+      <el-tooltip :content="t('workflowDesignerMvp.actionValidate')" placement="bottom" :trigger-keys="[]">
         <el-button size="small" :icon="CircleCheck" @click="$emit('validate')">
           <span class="designer-toolbar__btn-text">{{
             t('workflowDesignerMvp.actionValidate')
@@ -263,6 +263,7 @@
         </el-button>
       </el-tooltip>
       <el-tooltip :content="t('workflowDesignerSpike.actionSave')" placement="bottom"
+        :trigger-keys="[]"
         ><span class="designer-toolbar__trigger">
           <el-button
             size="small"
@@ -291,6 +292,7 @@
       v-if="!labelsVisible"
       :content="t('workflowDesignerSearch.placeholder')"
       placement="bottom"
+      :trigger-keys="[]"
     >
       <el-button
         ref="searchButton"
@@ -317,6 +319,7 @@
           : t('workflowDesignerMvp.layout.enterFocusMode')
       "
       placement="bottom"
+      :trigger-keys="[]"
     >
       <el-button
         size="small"
@@ -338,7 +341,7 @@
         }}</span></el-button
       >
     </el-tooltip>
-    <el-tooltip :content="labelsToggleText" placement="bottom">
+    <el-tooltip :content="labelsToggleText" placement="bottom" :trigger-keys="[]">
       <el-button
         class="designer-toolbar__label-toggle"
         size="small"

@@ -431,7 +431,8 @@ export const useDesignerStore = defineStore('workflowDesigner', () => {
     const visited = new Set<string>()
     const pending = [targetId]
     while (pending.length > 0) {
-      const current = pending.pop()!
+      const current = pending.pop()
+      if (current === undefined) break
       if (current === sourceId) return { ok: false, reason: 'cycle' }
       if (visited.has(current)) continue
       visited.add(current)
@@ -599,8 +600,8 @@ export const useDesignerStore = defineStore('workflowDesigner', () => {
   }
 
   function undo() {
-    if (undoStack.value.length === 0) return
-    const prev = undoStack.value.pop()!
+    const prev = undoStack.value.pop()
+    if (!prev) return
     const currentSnapshot = cloneSnapshot(nodes.value, edges.value)
     redoStack.value.push(currentSnapshot)
     applySnapshot(prev)
@@ -608,8 +609,8 @@ export const useDesignerStore = defineStore('workflowDesigner', () => {
   }
 
   function redo() {
-    if (redoStack.value.length === 0) return
-    const next = redoStack.value.pop()!
+    const next = redoStack.value.pop()
+    if (!next) return
     const currentSnapshot = cloneSnapshot(nodes.value, edges.value)
     undoStack.value.push(currentSnapshot)
     applySnapshot(next)

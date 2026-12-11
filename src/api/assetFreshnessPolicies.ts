@@ -19,9 +19,7 @@ export interface AssetFreshnessPolicyQuery {
 export function listAssetFreshnessPolicies(query: AssetFreshnessPolicyQuery) {
   const tenantId = query.tenantId
   const trimmedAssetCodeForCheck = query.assetCode?.trim()
-  const assetCodeParams = trimmedAssetCodeForCheck
-    ? { assetCode: query.assetCode!.trim() }
-    : {}
+  const assetCodeParams = trimmedAssetCodeForCheck ? { assetCode: trimmedAssetCodeForCheck } : {}
   return get<AssetFreshnessPolicyPage>('/api/console/asset-freshness-policies', {
     tenantId,
     ...assetCodeParams,

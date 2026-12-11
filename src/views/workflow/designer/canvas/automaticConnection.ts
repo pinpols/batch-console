@@ -79,8 +79,9 @@ export function resolveAutomaticPlacement(
   const openTails = nodes.filter(
     (node) => node.nodeType !== 'END' && !sourcesWithOutgoing.has(node.id),
   )
-  if (openTails.length === 1) {
-    return { ok: true, placement: { kind: 'append', sourceId: openTails[0]!.id } }
+  const soleTail = openTails.length === 1 ? openTails[0] : undefined
+  if (soleTail) {
+    return { ok: true, placement: { kind: 'append', sourceId: soleTail.id } }
   }
 
   return { ok: false, reason: 'selectInsertionPoint' }

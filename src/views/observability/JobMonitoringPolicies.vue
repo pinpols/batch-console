@@ -127,7 +127,7 @@
           :fixed="isMobile ? false : 'right'"
         >
           <template #default="{ row }">
-            <el-tooltip :content="t('common.edit')" placement="top">
+            <el-tooltip :content="t('common.edit')" placement="top" :trigger-keys="[]">
               <el-button
                 size="small"
                 :icon="Edit"

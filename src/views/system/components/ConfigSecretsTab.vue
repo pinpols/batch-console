@@ -184,6 +184,7 @@
 
   const { t } = useI18n({ useScope: 'global' })
   import { confirmDanger } from '@/composables/useDangerConfirm'
+  import { parseJsonSafe } from '@/utils/safeJson'
   import {
     listSecrets,
     getSecretVersion,
@@ -376,7 +377,7 @@
             if (!value?.trim()) return t('configSecretsTab.rotatePayloadRequired')
             if (value.length > 65535) return t('form.maxLength', { max: 65535 })
             try {
-              JSON.parse(value)
+              parseJsonSafe(value)
               return true
             } catch {
               return t('configSecretsTab.rotatePayloadInvalid')

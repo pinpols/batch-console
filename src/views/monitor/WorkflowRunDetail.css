@@ -1,0 +1,41 @@
+.run-detail-mini-dag-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.node-runs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.run-detail-mini-dag-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.run-detail__dag :deep(.mini-dag__graph) {
+  min-height: 20rem;
+}
+
+.node-execution-detail {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+}
+
+.node-execution-detail__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.node-execution-detail__section {
+  display: grid;
+  gap: var(--space-sm);
+}

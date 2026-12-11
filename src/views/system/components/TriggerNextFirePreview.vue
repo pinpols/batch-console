@@ -96,7 +96,6 @@
   import { useI18n } from 'vue-i18n'
   import { AlertCircle, CalendarClock, Clock, PauseCircle } from '@lucide/vue'
   import cronstrue from 'cronstrue/i18n'
-  // @ts-ignore — cronstrue/i18n 子包缺少显式类型声明，运行时存在
   import 'cronstrue/locales/zh_CN'
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import { readDisplayTimezone } from '@/constants/timezone'

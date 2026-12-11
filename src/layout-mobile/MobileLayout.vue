@@ -185,7 +185,7 @@
     flex-direction: column;
     overflow: hidden;
     /* iOS grouped background;mobile-common.css 会再用 var(--ios-bg-grouped) 覆盖一遍 */
-    background: var(--color-bg-page, #f2f2f7);
+    background: var(--color-bg-page);
   }
 
   /* 全局提示（如建议更新密码、降级条）自动避开状态栏与悬浮顶栏胶囊，避免被顶部遮挡 */

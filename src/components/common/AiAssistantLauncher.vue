@@ -529,10 +529,8 @@
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
   import { formatQuotedAiPrompt, useAiSelectionQuote } from '@/composables/useAiSelectionQuote'
   import { useAiMessageQueue } from '@/composables/useAiMessageQueue'
+  import { useAiMessageActions } from '@/composables/useAiMessageActions'
   import { aiMessageBody } from '@/utils/aiMessagePresentation'
-  import { extractAiMessageEntityLinks } from '@/utils/aiMessageLinks'
-  import { formatAiTroubleshootSummary } from '@/utils/aiTroubleshootSummary'
-  import { copyText } from '@/utils/clipboard'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
@@ -615,10 +613,8 @@
   const referencedObjectRoute = computed(() =>
     resolveAiReferenceRoute(referencedObject.value, Boolean(props.mobile)),
   )
-  const copiedMessageId = ref('')
   const quotedText = ref('')
   const visualViewportHeight = ref<number | null>(null)
-  let copiedTimer: ReturnType<typeof setTimeout> | null = null
 
   const { queuedPrompt, enqueue, editQueued, clearQueued, consumeOnTurnSettled } =
     useAiMessageQueue(chat.prompt)
@@ -642,29 +638,27 @@
     onMessageScroll()
   }
 
-  function applyQuotedSelection(text: string) {
-    quotedText.value = text
-    clearSelectionQuote()
-    window.getSelection()?.removeAllRanges()
-    focusComposer()
-  }
-
-  function queueCurrentDraft() {
-    if (writesFrozen.value || !aiAssistantStore.available) return
-    const nextText = quotedText.value
-      ? formatQuotedAiPrompt(quotedText.value, chat.prompt.value)
-      : chat.prompt.value
-    if (enqueue(nextText)) {
-      chat.prompt.value = ''
-      quotedText.value = ''
-      clearSelectionQuote()
-    }
-  }
-
-  function editQueuedDraft() {
-    editQueued()
-    focusComposer()
-  }
+  const {
+    copiedMessageId,
+    hasDiagnosticSummary,
+    copyUserMessage: copyQuestion,
+    copyAssistantMessage: copyAnswer,
+    copyTroubleshootSummary,
+    applyQuotedSelection,
+    queueCurrentDraft,
+    editQueuedDraft,
+  } = useAiMessageActions({
+    t,
+    prompt: chat.prompt,
+    quotedText,
+    canQueueDraft: () => !writesFrozen.value && aiAssistantStore.available,
+    enqueue,
+    editQueued,
+    clearSelectionQuote,
+    focusComposer,
+    getSummaryContextLabel: () => referencedObject.value?.label || capturedContextSummary.value,
+    isMobile: () => Boolean(props.mobile),
+  })
 
   const mobileRef = computed(() => Boolean(props.mobile))
   const tenantIdRef = computed(() => tenant.tenantId ?? '')
@@ -869,14 +863,6 @@
     return DRAWER_QUOTA_CIRCUMFERENCE * (1 - pct / 100)
   })
 
-  function hasDiagnosticSummary(message: AiChatMessage): boolean {
-    if (message.diagnosis) return true
-    return (
-      extractAiMessageEntityLinks(aiMessageBody(message, t), { mobile: Boolean(props.mobile) })
-        .length > 0
-    )
-  }
-
   const lastAssistantMessageId = computed(() => {
     for (let i = chat.messages.value.length - 1; i >= 0; i -= 1) {
       if (chat.messages.value[i].role === 'assistant') return chat.messages.value[i].id
@@ -1002,45 +988,6 @@
     })
   }
 
-  async function copyQuestion(message: AiChatMessage) {
-    const ok = await copyText(aiMessageBody(message, t))
-    if (ok) {
-      copiedMessageId.value = message.id
-      if (copiedTimer) clearTimeout(copiedTimer)
-      copiedTimer = setTimeout(() => {
-        copiedMessageId.value = ''
-      }, 1800)
-      ElMessage.success(t('aiChat.questionCopied'))
-    } else {
-      ElMessage.error(t('aiChat.answerCopyFailed'))
-    }
-  }
-
-  async function copyAnswer(message: AiChatMessage) {
-    const ok = await copyText(aiMessageBody(message, t))
-    if (ok) {
-      copiedMessageId.value = message.id
-      if (copiedTimer) clearTimeout(copiedTimer)
-      copiedTimer = setTimeout(() => {
-        copiedMessageId.value = ''
-      }, 1800)
-      ElMessage.success(t('aiChat.answerCopied'))
-    } else {
-      ElMessage.error(t('aiChat.answerCopyFailed'))
-    }
-  }
-
-  async function copyTroubleshootSummary(message: AiChatMessage) {
-    const summary = formatAiTroubleshootSummary(message, {
-      contextLabel: referencedObject.value?.label || capturedContextSummary.value,
-      mobile: Boolean(props.mobile),
-      t,
-    })
-    const ok = await copyText(summary)
-    if (ok) ElMessage.success(t('aiChat.summaryCopied'))
-    else ElMessage.error(t('aiChat.answerCopyFailed'))
-  }
-
   async function regenerateAnswer(messageId: string) {
     if (writesFrozen.value || !aiAssistantStore.available) return
     followMessages()
@@ -1117,7 +1064,6 @@
   })
 
   onBeforeUnmount(() => {
-    if (copiedTimer) clearTimeout(copiedTimer)
     if (typeof window !== 'undefined') {
       window.removeEventListener('keydown', onGlobalDrawerShortcut)
       if (window.visualViewport) {

@@ -34,7 +34,7 @@
         </div>
         <div class="workspace-card__bar-right">
           <RelatedPageLinks :paths="['/reports', '/observability/usage']" />
-          <el-tooltip v-if="showOnboardingTrigger" :content="onboardingTooltip" placement="bottom">
+          <el-tooltip v-if="showOnboardingTrigger" :content="onboardingTooltip" placement="bottom" :trigger-keys="[]">
             <button
               type="button"
               class="ops-onboarding-trigger"

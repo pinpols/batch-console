@@ -44,10 +44,12 @@ export function createEditorScopeGuard(deps: EditorScopeDeps) {
   }
 
   function newContextScope(): EditorScope | null {
-    if (!contextValid()) return null
+    const tenantId = deps.tenantId()
+    const username = deps.username()
+    if (!tenantId || !username) return null
     return {
-      tenantId: deps.tenantId()!,
-      username: deps.username()!,
+      tenantId,
+      username,
       session: deps.currentSession(),
     }
   }
@@ -65,7 +67,7 @@ export function createEditorScopeGuard(deps: EditorScopeDeps) {
     const current = kind === 'template' ? slots.template : slots.channel
     const visible =
       kind === 'template' ? deps.templateDialogVisible.value : deps.channelDialogVisible.value
-    return Boolean(scope) && scope === current && visible && contextIsCurrent(scope!)
+    return scope !== null && scope === current && visible && contextIsCurrent(scope)
   }
 
   function captureReadSession() {

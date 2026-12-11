@@ -932,7 +932,7 @@
   }
 
   .m-wf-step__dot--boundary-done {
-    border-color: var(--ios-indigo, #5856d6);
+    border-color: var(--ios-indigo);
   }
 
   .m-wf-step__dot--ok {

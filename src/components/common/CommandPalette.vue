@@ -550,6 +550,7 @@
     min-width: 0;
     background: transparent;
     border: none;
+    /* focus-ring-override: 命令面板弹窗独占键盘焦点，当前选中项高亮承载焦点指示 */
     outline: none;
     font-size: 15px;
     color: var(--color-text-primary);

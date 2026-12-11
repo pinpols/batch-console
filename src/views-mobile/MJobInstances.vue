@@ -756,7 +756,7 @@
     padding: 8px 12px;
     border-radius: 10px;
     background: var(--color-warning-light);
-    color: var(--color-warning, #b45309);
+    color: var(--color-warning);
     font-size: 13px;
     line-height: 1.4;
   }

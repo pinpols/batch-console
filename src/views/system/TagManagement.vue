@@ -7,6 +7,7 @@
           :content="t('tagResourceTab.needResourceTypeCode')"
           placement="bottom-end"
           :disabled="canCreateResourceTag"
+          :trigger-keys="[]"
         >
           <!-- el-button disabled 时 pointer-events:none 会吃掉 tooltip hover,wrap span 兜底 -->
           <span class="add-tag-btn-wrap">
