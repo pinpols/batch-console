@@ -241,7 +241,9 @@
   const tenant = useTenantStore()
   const auth = useAuthStore()
   const aiAssistantStore = useAiAssistantStore()
-  const canAskAi = computed(() => auth.hasCapability('AI_ASSISTANT_USE'))
+  const canAskAi = computed(() =>
+    typeof auth.hasCapability === 'function' ? auth.hasCapability('AI_ASSISTANT_USE') : false,
+  )
   const loadingDL = ref(false)
   const loadDLError = ref<unknown>(null)
   let dlLoadSequence = 0
