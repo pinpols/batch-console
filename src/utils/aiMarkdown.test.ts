@@ -42,14 +42,15 @@ describe('renderAiMarkdown', () => {
     expect(html).not.toContain('/monitor/job-instances/9999')
 
     const mobileHtml = renderAiMarkdown(
-      '工作流运行 #1024 与 [作业](/monitor/job-instances/2048)',
+      '工作流运行 #1024 与 [作业](/monitor/job-instances/2048) 以及死信 #88',
       '复制代码',
       {
         mobile: true,
       },
     )
-    expect(mobileHtml).toContain('href="/m/workflow-runs/1024"')
+    expect(mobileHtml).toContain('href="/m/workflow/run/1024"')
     expect(mobileHtml).toContain('href="/m/jobs/2048"')
+    expect(mobileHtml).toContain('href="/m/outbox"')
   })
 })
 

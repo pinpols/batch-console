@@ -54,19 +54,32 @@
       @prompt="(prompt) => emit('prompt', prompt)"
       @refresh="refreshJob"
     />
+
+    <AiOpsCapacityCard
+      v-else-if="opsDiagnosis"
+      :diagnosis="opsDiagnosis"
+      :loading="opsLoading"
+      @navigate="(to) => emit('navigate', to)"
+      @prompt="(prompt) => emit('prompt', prompt)"
+      @select-run="(runId) => emit('select-run', runId)"
+      @refresh="refreshOps"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
+  import { computed, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ArrowLeft, ArrowUpRight, Link2 } from '@lucide/vue'
   import AiWorkflowDiagnosisCard from '@/components/common/AiWorkflowDiagnosisCard.vue'
   import AiJobDiagnosisCard from '@/components/common/AiJobDiagnosisCard.vue'
+  import AiOpsCapacityCard from '@/components/common/AiOpsCapacityCard.vue'
   import { useAiWorkflowDiagnosis } from '@/composables/useAiWorkflowDiagnosis'
   import { useAiJobDiagnosis } from '@/composables/useAiJobDiagnosis'
+  import { useAiOpsCapacityDiagnosis } from '@/composables/useAiOpsCapacityDiagnosis'
   import { useTenantStore } from '@/stores/tenant'
   import { resolveAiReferenceRoute, type AiObjectReference } from '@/stores/aiAssistant'
+  import type { DiagnosisNextAction, WorkflowRunDiagnosis } from '@/utils/aiWorkflowDiagnosis'
 
   const props = defineProps<{
     reference: AiObjectReference | null
@@ -77,6 +90,13 @@
   const emit = defineEmits<{
     navigate: [to: string]
     prompt: [value: string]
+    'select-run': [runId: number]
+    'diagnosis-change': [
+      payload: {
+        workflowDiagnosis: WorkflowRunDiagnosis | null
+        nextActions: DiagnosisNextAction[] | null
+      },
+    ]
     clear: []
   }>()
 
@@ -119,6 +139,33 @@
     tenantIdRef,
     computed(() => Boolean(jobInstanceId.value)),
     mobileRef,
+  )
+
+  const opsEnabled = computed(
+    () =>
+      !workflowRunId.value && !jobInstanceId.value && props.reference?.pageType === 'ops-summary',
+  )
+
+  const {
+    loading: opsLoading,
+    diagnosis: opsDiagnosis,
+    refresh: refreshOps,
+  } = useAiOpsCapacityDiagnosis(tenantIdRef, opsEnabled, mobileRef)
+
+  watch(
+    [workflowDiagnosis, jobDiagnosis, opsDiagnosis],
+    () => {
+      const nextActions =
+        workflowDiagnosis.value?.nextActions ??
+        jobDiagnosis.value?.nextActions ??
+        opsDiagnosis.value?.nextActions ??
+        null
+      emit('diagnosis-change', {
+        workflowDiagnosis: workflowDiagnosis.value,
+        nextActions,
+      })
+    },
+    { immediate: true },
   )
 </script>
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11 修复 AI 排错复核缺口并补齐双端体验闭环
+
+- **修复移动端路由缺陷**：统一 `aiAssistant`、`aiMarkdown` 与 `aiMessageLinks` 的工作流运行详情移动端直链为 `/m/workflow/run/:id`（修复此前误指向 `/m/workflow-runs/:id`），并统一死信任务移动端映射至 `/m/outbox`。
+- **接通服务端权威诊断卡**：`useAiChatSession` 消费后端 `AiChatResponse.diagnosis`，新增 `AiServerDiagnosisCard` 在桌面完整页、桌面抽屉与移动 Sheet 的助手消息气泡内渲染服务端诊断结论、卡点节点、可信站内证据与下一步动作（覆盖死信、工作流运行与作业实例）。
+- **补齐 AI 禁用 / 预算耗尽 / 限流全站收敛**：侧边栏菜单（`permission`）、`Cmd+K` 命令面板（`CommandPalette`）与 `/system/ai-chat` 完整页全面联动 `aiAssistantStore.available`（含 `403` 探测识别与禁用/超额只读提示条）；补齐图片上传 `403` 错误提示与每日 20 张上限指引。
+- **补齐完整页与抽屉能力对齐及排错提效**：新增输入框异常对象选择器 `AiObjectReferencePicker`（懒加载最近工作流、失败作业与死信一键挂载）、值班排障摘要一键复制（`formatAiTroubleshootSummary`）、完整页 L3 根因追问与 `OpsCapacityCard` 交接、抽屉 ≥80% 额度预警环、完整页↔抽屉双向会话续接，以及移动端首屏精简与值班一键速问胶囊。
+
 ## 2026-12-11 优化 PR 与 Full CI 门禁执行速度
 
 - 消除 `full-ci-gate.yml` 与 `pr-gate.yml` 在 PR 上的重复执行：`Static checks + Unit` 在 PR 上跳过（由 `pr-gate` 承担完整静态治理、Vitest 覆盖率、增量覆盖率、构建与体积预算，并保留 `skipped-success` 满足分支保护 required check），`main` push / 每周定时 / 手动触发仍完整执行并改用 `npm run build:fast` 消除重复 `vue-tsc`/`check:i18n`。
