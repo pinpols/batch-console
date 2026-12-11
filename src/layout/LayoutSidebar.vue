@@ -607,19 +607,19 @@
 
   /* 展开全部导致超出视口高度时，用边缘轻渐变提示可纵向滚动 */
   .nav.has-scroll-bottom:not(.has-scroll-top) {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(to bottom, black calc(100% - 22px), transparent 100%);
   }
 
   .nav.has-scroll-top:not(.has-scroll-bottom) {
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 18px);
+    mask-image: linear-gradient(to bottom, transparent 0%, black 18px);
   }
 
   .nav.has-scroll-top.has-scroll-bottom {
     mask-image: linear-gradient(
       to bottom,
       transparent 0%,
-      #000 18px,
-      #000 calc(100% - 22px),
+      black 18px,
+      black calc(100% - 22px),
       transparent 100%
     );
   }
@@ -695,6 +695,7 @@
   }
 
   .nav__group-hd:focus:not(:focus-visible) {
+    /* focus-ring-override: 仅隐藏鼠标点击焦点，紧邻 :focus-visible 保留 2px 焦点环 */
     outline: none;
   }
 

@@ -1276,7 +1276,7 @@
 
     return order
       .filter((key) => (buckets.get(key)?.length ?? 0) > 0)
-      .map((key) => ({ key, label: labelMap[key], items: buckets.get(key)! }))
+      .map((key) => ({ key, label: labelMap[key], items: buckets.get(key) ?? [] }))
   })
 
   const visibleGroupKeys = computed(() => [

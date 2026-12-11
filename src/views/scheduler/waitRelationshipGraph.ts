@@ -98,7 +98,8 @@ export function buildWaitTopology(items: readonly WaitRelationship[]): WaitTopol
         ? entityKey(item.tenantId, kind, item.subjectCode, item.bizDate)
         : JSON.stringify([item.tenantId, kind, item.id])
     addNode(subjectKey, kind, item.subjectCode, item.bizDate)
-    const subject = nodes.get(subjectKey)!
+    const subject = nodes.get(subjectKey)
+    if (!subject) continue
     subject.waitCount++
     if (typeof item.waitStatus === 'string' && item.waitStatus.trim()) {
       if (!subject.statuses.includes(item.waitStatus)) subject.statuses.push(item.waitStatus)

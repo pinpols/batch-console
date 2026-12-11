@@ -262,6 +262,13 @@
   --layout-menu-popup-active-bg: rgb(74 115 184 / 14%);
   --layout-menu-popup-active-text: var(--color-primary);
 
+  /* 深色浮层气泡与打印介质语义 token */
+  --color-tooltip-dark-bg: #1b2432;
+  --color-tooltip-dark-text: #f1f5f9;
+  --color-print-bg: #ffffff;
+  --color-print-border: #dddddd;
+  --color-print-text: #1a1a1a;
+
   --login-page-bg:
     radial-gradient(circle at top left, rgb(74 115 184 / 12%), transparent 36%),
     radial-gradient(circle at bottom right, rgb(84 167 114 / 12%), transparent 28%),

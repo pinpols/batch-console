@@ -7,7 +7,8 @@ description: 规划、执行或修复前端 lint、typecheck、i18n、Vitest、P
 
 ## 测试分层
 
-- `npm run lint:check` 检查代码风格；`npm run typecheck` 检查类型；`npm run check:i18n` 检查多语言 key；`npm run gen:api:check` 检查 OpenAPI 漂移。
+- `npm run lint:check` 以 `--max-warnings=0` 检查代码风格及类型/安全硬门禁（禁 `any`、`@ts-ignore`、`@ts-nocheck`、生产 `!.`、非 `src/api/**` 裸 `axios`、未净化 `innerHTML` 与 `Authorization` 请求头）；`npm run typecheck` 检查类型；`npm run check:i18n` 检查多语言 key；`npm run gen:api:check` 检查 OpenAPI 漂移。
+- `npm run preflight:changed` 与 `scripts/verify-governance.sh` 对齐执行全仓零存量门禁（`check:css-tokens`、`check:ui-antipatterns`、`check:readability-calls`、`check:ui-complexity`、`check:architecture`、`check:maintainability`），不在提交前漏掉 CI 阻断项。
 - 测试持久化键和平台服务地址由 `npm run check:test-fixture-sources` 守护，覆盖 Vitest、Playwright 和 storage-state 脚本；场景输入和独立契约预期不机械抽成全局常量。
 - `npm run test:unit` 覆盖 util、API、store 和 composable；SFC 测试只在收益明确时使用。
 - Playwright 主要覆盖桌面关键用户路径；移动端默认不写自动化，除非新增独立业务逻辑或修复移动端独有回归。触及移动端逻辑或回归时，运行 `npx vitest run src/layout-mobile/ src/views-mobile/`、`e2e/mobile-accessibility.spec.ts` 与 `e2e/mobile-smoke.spec.ts`；多中心页路由加载用例按页独立断言，避免串行超时。

@@ -136,7 +136,8 @@ function collectDownstreamCodes(
   const queue = [...startCodes]
   const impacted: string[] = []
   while (queue.length > 0) {
-    const current = queue.shift()!
+    const current = queue.shift()
+    if (current === undefined) break
     for (const next of adjacency.get(current) ?? []) {
       if (visited.has(next)) continue
       visited.add(next)

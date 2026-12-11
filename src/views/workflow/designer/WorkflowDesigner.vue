@@ -40,10 +40,11 @@
   import { validateDag } from './validators/dagValidators'
   import { workflowDesignerApi } from '@/api/workflowDesigner'
   import { workflowApi } from '@/api/workflow'
-  import { useLockManager } from '@/composables/useLockManager'
+  import { useLockManager } from './composables/useLockManager'
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
   import { logRoute } from '@/utils/logger'
   import { userErrorMessage } from '@/utils/userErrorMessage'
+  import { parseJsonSafe } from '@/utils/safeJson'
   import DagCanvas from './canvas/DagCanvas.vue'
   import { findVacantNodePosition } from './canvas/nodePlacement'
   import {
@@ -399,7 +400,7 @@
           let parsedParams: Record<string, unknown> = {}
           if (nodeParamsRaw) {
             try {
-              const obj = JSON.parse(nodeParamsRaw)
+              const obj = parseJsonSafe(nodeParamsRaw)
               if (obj && typeof obj === 'object') parsedParams = obj as Record<string, unknown>
             } catch {
               // 非 JSON 静默忽略
@@ -627,6 +628,7 @@
   function captureSaveSnapshot(): DesignerSnapshot {
     // 深拷贝 JSON 图数据，避免请求期间的嵌套属性编辑改变已提交基线。
     const snapshotJson = JSON.stringify(store.snapshot)
+    // json-parse-safe: 画布本地快照 JSON.stringify 往返深拷贝，已在加载时归一化
     return JSON.parse(snapshotJson) as DesignerSnapshot
   }
 
@@ -886,6 +888,7 @@
             :disabled="!statusCollapsed"
             :content="statusSummaryTooltip"
             placement="right"
+            :trigger-keys="[]"
           >
             <button
               type="button"
@@ -933,6 +936,7 @@
           v-if="!inspectorVisible"
           :content="t('workflowDesignerMvp.layout.openInspector')"
           placement="left"
+          :trigger-keys="[]"
         >
           <el-button
             class="workflow-designer__open-inspector"

@@ -392,6 +392,7 @@
   import { ArrowLeft, ArrowRight, Check, Upload } from '@lucide/vue'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
   import { jobApi, type JobBundlePayload } from '@/api/job'
+  import { parseJsonSafe } from '@/utils/safeJson'
   import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
   import { clearConfigBatchRecovery } from '@/utils/configBatchRecovery'
   import JobBundleRecoveryPanel from './components/JobBundleRecoveryPanel.vue'
@@ -699,7 +700,7 @@
 
   function parseArray(raw: string): Array<Record<string, unknown>> {
     if (!raw.trim()) return []
-    const parsed = JSON.parse(raw)
+    const parsed = parseJsonSafe(raw)
     if (!Array.isArray(parsed)) throw new Error(t('jobDefinitionWizard.errJsonMustBeArray'))
     return parsed as Array<Record<string, unknown>>
   }
@@ -765,8 +766,11 @@
 
   function applyBundlePrefill() {
     try {
-      const parsed = JSON.parse(bundlePrefillJson.value)
-      const payload = parsed?.bundle ?? parsed?.data?.bundle ?? parsed
+      const parsed = parseJsonSafe(bundlePrefillJson.value) as Record<string, unknown> | null
+      const dataField = parsed?.data as Record<string, unknown> | undefined
+      const payload = (parsed?.bundle ?? dataField?.bundle ?? parsed) as
+        | Record<string, unknown>
+        | undefined
       const job = Array.isArray(payload?.jobDefinitions) ? payload.jobDefinitions[0] : null
       if (job && typeof job === 'object') {
         Object.assign(form, createEmptyJobEditForm(), job)

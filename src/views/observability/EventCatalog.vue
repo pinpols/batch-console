@@ -30,6 +30,7 @@
           :content="t('notificationCommon.slaAlertHint')"
           placement="right"
           :show-after="120"
+          :trigger-keys="[]"
         >
           <button
             type="button"
@@ -52,7 +53,7 @@
           @keyup.enter="runActiveSearch"
           @clear="runActiveReset"
         />
-        <el-tooltip :content="t('common.refresh')" placement="top">
+        <el-tooltip :content="t('common.refresh')" placement="top" :trigger-keys="[]">
           <el-button
             size="small"
             class="query-icon-btn"
@@ -452,6 +453,7 @@
   .catalog-scope-info:focus-visible {
     color: var(--color-primary);
     background: var(--color-primary-soft);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 35%, transparent);
     outline: none;
   }
 

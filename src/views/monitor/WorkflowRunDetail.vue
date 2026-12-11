@@ -163,170 +163,12 @@
         >
           <el-table-column type="expand" width="44">
             <template #default="{ row }">
-              <div v-if="row.jobInstanceId" class="node-execution-detail">
-                <el-skeleton
-                  v-if="executionDetails[row.jobInstanceId]?.loading"
-                  animated
-                  :rows="3"
-                />
-                <el-alert
-                  v-else-if="executionDetails[row.jobInstanceId]?.error"
-                  type="error"
-                  show-icon
-                  :closable="false"
-                  :title="t('monitor.nodeExecutionLoadFailed')"
-                >
-                  <template #default>
-                    <el-button link type="primary" @click="loadNodeExecution(row.jobInstanceId)">
-                      {{ t('common.retry') }}
-                    </el-button>
-                  </template>
-                </el-alert>
-                <template v-else-if="executionDetails[row.jobInstanceId]?.instance">
-                  <div class="node-execution-detail__heading">
-                    <el-descriptions :column="isMobile ? 1 : isCompact ? 2 : 3" border size="small">
-                      <el-descriptions-item :label="t('monitor.nodeExecutionJob')">
-                        {{ executionDetails[row.jobInstanceId].instance?.jobCode }}
-                      </el-descriptions-item>
-                      <el-descriptions-item :label="t('monitor.nodeExecutionStatus')">
-                        <StatusTag
-                          :value="
-                            String(
-                              executionDetails[row.jobInstanceId].instance?.instanceStatus ?? '',
-                            )
-                          "
-                          category="partition"
-                        />
-                      </el-descriptions-item>
-                      <el-descriptions-item :label="t('monitor.nodeExecutionInstanceNo')">
-                        {{ executionDetails[row.jobInstanceId].instance?.instanceNo || '—' }}
-                      </el-descriptions-item>
-                    </el-descriptions>
-                    <router-link
-                      class="cell-link"
-                      :to="`/monitor/job-instances/${row.jobInstanceId}`"
-                    >
-                      {{ t('monitor.nodeExecutionOpenInstance') }} →
-                    </router-link>
-                  </div>
-                  <div class="node-execution-detail__section">
-                    <strong>
-                      {{ t('monitor.nodeExecutionPartitions') }}
-                      <span v-if="executionDetails[row.jobInstanceId].partitionTotal">
-                        ({{ executionDetails[row.jobInstanceId].partitions.length }}/{{
-                          executionDetails[row.jobInstanceId].partitionTotal
-                        }})
-                      </span>
-                    </strong>
-                    <el-table
-                      :data="executionDetails[row.jobInstanceId].partitions"
-                      size="small"
-                      stripe
-                      :empty-text="t('common.noData')"
-                    >
-                      <el-table-column
-                        prop="partitionNo"
-                        :label="t('monitor.nodeExecutionPartitionNo')"
-                        width="100"
-                      />
-                      <el-table-column
-                        prop="partitionKey"
-                        :label="t('monitor.nodeExecutionPartitionKey')"
-                        min-width="160"
-                      >
-                        <template #default="{ row: partition }">
-                          <CopyableText
-                            v-if="partition.partitionKey"
-                            :text="String(partition.partitionKey)"
-                            :copyable="false"
-                          />
-                          <span v-else>{{ partition.partitionKey }}</span>
-                        </template>
-                      </el-table-column>
-                      <el-table-column :label="t('monitor.nodeExecutionStatus')" width="120">
-                        <template #default="{ row: partition }">
-                          <StatusTag
-                            :value="String(partition.partitionStatus ?? '')"
-                            category="partition"
-                          />
-                        </template>
-                      </el-table-column>
-                      <el-table-column
-                        prop="retryCount"
-                        :label="t('monitor.nodeColRetry')"
-                        width="80"
-                      />
-                      <el-table-column
-                        prop="errorMessage"
-                        :label="t('monitor.nodeColError')"
-                        min-width="180"
-                      >
-                        <template #default="{ row: partition }">
-                          <CopyableText
-                            v-if="partition.errorMessage"
-                            :text="String(partition.errorMessage)"
-                            :copyable="false"
-                          />
-                          <span v-else>—</span>
-                        </template>
-                      </el-table-column>
-                    </el-table>
-                  </div>
-                  <div class="node-execution-detail__section">
-                    <strong>
-                      {{ t('monitor.nodeExecutionStages') }}
-                      <span v-if="executionDetails[row.jobInstanceId].stepTotal">
-                        ({{ executionDetails[row.jobInstanceId].steps.length }}/{{
-                          executionDetails[row.jobInstanceId].stepTotal
-                        }})
-                      </span>
-                    </strong>
-                    <el-table
-                      :data="executionDetails[row.jobInstanceId].steps"
-                      size="small"
-                      stripe
-                      :empty-text="t('common.noData')"
-                    >
-                      <el-table-column
-                        prop="stepCode"
-                        :label="t('monitor.nodeExecutionStage')"
-                        min-width="140"
-                      >
-                        <template #default="{ row: step }">
-                          <CopyableText v-if="step.stepCode" :text="String(step.stepCode)" />
-                          <span v-else>—</span>
-                        </template>
-                      </el-table-column>
-                      <el-table-column
-                        prop="stepType"
-                        :label="t('monitor.nodeColType')"
-                        width="120"
-                      />
-                      <el-table-column :label="t('monitor.nodeExecutionStatus')" width="120">
-                        <template #default="{ row: step }">
-                          <StatusTag :value="String(step.stepStatus ?? '')" category="partition" />
-                        </template>
-                      </el-table-column>
-                      <el-table-column :label="t('monitor.nodeExecutionPipeline')" min-width="150">
-                        <template #default="{ row: step }">
-                          <router-link
-                            v-if="step.relatedPipelineInstanceId"
-                            class="cell-link"
-                            :to="`/files/pipeline-obs?pipelineInstanceId=${step.relatedPipelineInstanceId}`"
-                          >
-                            {{ t('monitor.nodeExecutionOpenPipeline') }} →
-                          </router-link>
-                          <span v-else class="muted">—</span>
-                        </template>
-                      </el-table-column>
-                    </el-table>
-                  </div>
-                </template>
-              </div>
-              <EmptyState
-                v-else
-                :description="t('monitor.nodeExecutionNoInstance')"
-                :image-size="48"
+              <WorkflowRunNodeDetailExpand
+                :job-instance-id="row.jobInstanceId"
+                :detail="row.jobInstanceId ? executionDetails[row.jobInstanceId] : undefined"
+                :is-mobile="isMobile"
+                :is-compact="isCompact"
+                @retry="loadNodeExecution"
               />
             </template>
           </el-table-column>
@@ -542,6 +384,7 @@
     ConsoleJobStepInstanceResponse,
   } from '@/types/console-api'
   import { loadWorkflowNodeExecutionDetails } from './workflowNodeExecution'
+  import WorkflowRunNodeDetailExpand from './components/WorkflowRunNodeDetailExpand.vue'
   import { workflowNodeSkipReasonText } from './workflowNodeSkipReason'
   import { canSkipWorkflowNode } from './canSkipWorkflowNode'
   import { canReplayFailedWorkflowJobNode } from './canReplayFailedWorkflowJobNode'
@@ -1123,46 +966,4 @@
   })
 </script>
 
-<style scoped>
-  .run-detail-mini-dag-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .node-runs-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-sm);
-  }
-
-  .run-detail-mini-dag-header__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-  }
-
-  .run-detail__dag :deep(.mini-dag__graph) {
-    min-height: 20rem;
-  }
-
-  .node-execution-detail {
-    display: grid;
-    gap: var(--space-md);
-    padding: var(--space-md) var(--space-lg);
-  }
-
-  .node-execution-detail__heading {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-md);
-  }
-
-  .node-execution-detail__section {
-    display: grid;
-    gap: var(--space-sm);
-  }
-</style>
+<style scoped src="./WorkflowRunDetail.css"></style>

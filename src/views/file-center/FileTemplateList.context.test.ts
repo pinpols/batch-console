@@ -120,6 +120,7 @@ function setup(realJsonInput = false, realTabs = false) {
         PageContainer: { template: '<div><slot /></div>' },
         PageHeader: { template: '<div><slot name="actions" /></div>' },
         FileChannelDrawers: false,
+        FileTemplateFormDrawer: false,
         DetailDrawer: false,
         FormDrawer: false,
         FormSection: false,

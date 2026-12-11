@@ -1024,8 +1024,8 @@
     resolveAiReferenceRoute(referencedObject.value, Boolean(props.mobile)),
   )
   const copiedMessageId = ref('')
-  const visualViewportHeight = ref<number | null>(null)
   let copiedTimer: ReturnType<typeof setTimeout> | null = null
+  const visualViewportHeight = ref<number | null>(null)
 
   const mobileRef = computed(() => Boolean(props.mobile))
   const tenantIdRef = computed(() => tenant.tenantId ?? '')
@@ -1825,7 +1825,6 @@
   }
 
   onBeforeUnmount(() => {
-    if (copiedTimer) clearTimeout(copiedTimer)
     if (typeof window !== 'undefined') {
       window.removeEventListener('popstate', onMobileSheetPopState)
       if (

@@ -560,6 +560,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import { parseJsonSafe } from '@/utils/safeJson'
   import {
     Pencil as Edit,
     Play,
@@ -932,7 +933,7 @@
           inputValidator: (v: string) => {
             const text = v?.trim() || '{}'
             try {
-              JSON.parse(text)
+              parseJsonSafe(text)
               return true
             } catch {
               return t('jobDefinitionDetail.invalidJson')
@@ -949,7 +950,7 @@
     try {
       const workflowDefinitionId = sourceJob.defaultWorkflowDefinitionId ?? 0
       const requestTenantId = sourceJob.tenantId
-      const triggerPayload = JSON.parse(payloadText)
+      const triggerPayload = parseJsonSafe(payloadText) as Record<string, unknown>
       await jobApi.trigger(workflowDefinitionId, requestTenantId, triggerPayload)
       if (!isCurrent()) return
       ElMessage.success(t('jobDefinitionDetail.triggerSubmitted'))
@@ -1048,143 +1049,4 @@
   useTenantReload(load)
 </script>
 
-<style scoped>
-  .monitoring-summary {
-    margin-bottom: 16px;
-    padding: 12px 16px;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
-  }
-
-  .monitoring-summary header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 8px;
-  }
-
-  .monitoring-summary h3 {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: 600;
-  }
-
-  .monitoring-summary dl {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 8px 24px;
-    margin: 0;
-  }
-
-  .monitoring-summary dt {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-  }
-
-  .monitoring-summary dd {
-    margin: 2px 0 0;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .detail-pipeline {
-    margin-top: 16px;
-  }
-
-  .detail-pipeline h3 {
-    margin: 0 0 8px;
-    font-size: var(--font-size-md);
-    font-weight: 600;
-  }
-
-  .long-link-cell {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-  }
-
-  .long-link-cell > :first-child {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .detail-loading {
-    padding: 8px 0;
-  }
-
-  .detail-summary {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--color-border-light);
-  }
-
-  .summary-code {
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--color-text-primary);
-  }
-
-  .summary-name {
-    margin-top: 4px;
-    font-size: 13px;
-    color: var(--color-text-secondary);
-  }
-
-  .summary-tags {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-
-  .detail-tabs {
-    margin-top: 16px;
-  }
-
-  .tab-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .panel-actions,
-  .panel-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .panel-actions {
-    justify-content: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .panel-actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
-
-  .mono {
-    font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, monospace;
-    font-size: 12px;
-  }
-
-  .cell-link {
-    color: var(--color-primary);
-    cursor: pointer;
-  }
-
-  @media (max-width: 768px) {
-    .detail-summary {
-      flex-direction: column;
-    }
-
-    .summary-tags {
-      justify-content: flex-start;
-    }
-  }
-</style>
+<style scoped src="./JobDefinitionDetail.css"></style>

@@ -41,7 +41,7 @@ flowchart LR
 `check:docs`、`check:go-live-readiness`、`check:changelog` 三项文档治理，这些脚本只依赖
 Node 内置模块，因此跳过 `npm ci` 和构建。非 PR 事件或任何未识别路径回退完整门禁。
 
-静态阶段还包括 architecture、env、maintainability、CSS Token（`check:css-tokens`）、UI 反模式（`check:ui-antipatterns`）、workflow、shell、docs 和 SBOM 治理；对应入口为 `check:version`、`lint:check`、`gen:api:check`、`typecheck`、`check:i18n`。本地及按需回归可运行无后端多视口 DOM 几何与 axe 巡检 `npm run check:ui-harness`（全站路由用 `npm run check:ui-harness:full`）。后续阶段使用 `test:unit -- --coverage`、`build:fast`、`size` 和 `npm audit --omit=dev --audit-level=high`。
+静态阶段还包括 architecture（0 反向依赖例外）、env、maintainability（非语言包 1200 行上限与 90% 预警、语言包 4800 行上限）、可读性嵌套调用（`check:readability-calls`，全仓零存量）、UI 复杂度（`check:ui-complexity`）、CSS Token（`check:css-tokens`，全仓零存量含裸 `#hex` 与焦点环）、UI 反模式（`check:ui-antipatterns`，全仓零存量含 `:trigger-keys="[]"` 与业务视图 `JSON.parse`）、workflow、shell、docs 和 SBOM 治理；对应入口为 `check:version`、`lint:check`（`--max-warnings=0`，拦截 `any`/`@ts-ignore`/生产 `!.`/非 API 裸 `axios`/未净化 DOM HTML 写入/`Authorization` 头）、`gen:api:check`、`typecheck`、`check:i18n`。本地及按需回归可运行无后端多视口 DOM 几何与 axe 巡检 `npm run check:ui-harness`（全站路由用 `npm run check:ui-harness:full`）。后续阶段使用 `test:unit -- --coverage`、`build:fast`、`size` 和 `npm audit --omit=dev --audit-level=high`。
 
 类型检查覆盖 TS/Vue 应用源码及 Vite 配置。
 
@@ -163,7 +163,7 @@ E2E 使用 `test:e2e:all`（含 `@slow`），并运行 `smoke.spec.ts @cross-bro
 
 | 守护                                                                 | pr-gate                                 | full-ci-gate                            | staging-gate       | 本地 hook                                                                                                                                                                                                                |
 | -------------------------------------------------------------------- | --------------------------------------- | --------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `eslint --check`                                                     | ✅                                      | ✅                                      | —                  | `.husky/pre-commit` `lint-staged` + `preflight:changed`                                                                                                                                                                  |
+| `eslint --max-warnings=0`（含 `any` / `@ts-ignore` / 生产 `!.` / 裸 `axios` / DOM HTML 安全 / `Authorization` 头） | ✅                                      | ✅                                      | —                  | `.husky/pre-commit` `lint-staged` + `preflight:changed`                                                                                                                                                                  |
 | `prettier --check`                                                   | (lint 包含)                             | (lint 包含)                             | —                  | `.husky/pre-commit` `lint-staged`                                                                                                                                                                                        |
 | 应用与 Vite 配置 typecheck                                           | ✅                                      | ✅                                      | —                  | `preflight:changed`(src 变更)；显式使用 `tsconfig.app.json` 与 `tsconfig.node.json`                                                                                                                                      |
 | 类型检查范围正反例 (`test:typecheck`)                                | ✅ (`verify-governance.sh`)             | ✅ (`verify-governance.sh`)             | —                  | 独立临时项目验证合法源码通过、TS/Vue/Vite 类型错误分别阻断；结果行使用 `group=testing`                                                                                                                                   |
@@ -177,7 +177,9 @@ E2E 使用 `test:e2e:all`（含 `@slow`），并运行 `smoke.spec.ts @cross-bro
 | Lighthouse                                                           | —                                       | ✅ against preview                      | ✅ against staging | —                                                                                                                                                                                                                        |
 | Playwright e2e                                                       | —                                       | —                                       | ✅ against staging | —                                                                                                                                                                                                                        |
 | 架构/环境/文档/SBOM/许可证                                           | ✅                                      | ✅                                      | —                  | 按 staged 变更选择                                                                                                                                                                                                       |
-| 新增调用现场深层嵌套 (`check:readability-calls`)                     | ✅ (`verify-governance.sh`)             | ✅ (`verify-governance.sh`)             | —                  | PR/Full 检查相对 `origin/main`；本地检查包含暂存、未暂存和未跟踪文件。新增/修改生产表达式中实参或 return 连续 3 层方法/构造调用阻断；短 fluent 链、回调函数体、测试和生成类型排除                                        |
+| 调用现场深层嵌套 (`check:readability-calls`)                         | ✅ (`verify-governance.sh`)             | ✅ (`verify-governance.sh`)             | —                  | 默认全仓零存量校验（传 `--base=<ref>` 可切换增量模式）。生产表达式中实参或 return 连续 3 层方法/构造调用阻断；短 fluent 链、回调函数体、测试和生成类型排除                                                             |
+| CSS Token 与焦点环 (`check:css-tokens`)                              | ✅ (`verify-governance.sh`)             | ✅ (`verify-governance.sh`)             | —                  | 默认全仓零存量校验：未定义项目 Token、深色 `.pill-tabs` 泄漏、`--el-fill-color-light` 塌陷、非 Token/图表裸 `#hex`、无替代焦点环 `outline: none/0`；同步运行 `test:css-tokens` 正反例自测                             |
+| UI/交互反模式 (`check:ui-antipatterns`)                              | ✅ (`verify-governance.sh`)             | ✅ (`verify-governance.sh`)             | —                  | 默认全仓零存量校验：`show-overflow-tooltip` 内嵌 `CopyableText`、业务裸 `<el-pagination>`、移动端原生 `<select>` / 桌面 DAG 嵌入 / 叠卡漏 `:inert`、按钮 Tooltip 漏 `:trigger-keys="[]"`、业务视图原生 `JSON.parse`；同步运行 `test:ui-antipatterns` 自测 |
 | 测试与 locale 事实来源 (`check:test-fixture-sources` / `check:i18n`) | ✅ (`verify-governance.sh` / `FE_I18N`) | ✅ (`verify-governance.sh` / `FE_I18N`) | —                  | 普通 E2E 使用 `defaultLocale`，双语断言只放 i18n 专项；禁止重复持久化键、内联 storage 桩、重复 locale 声明、中英文任选断言和重复平台服务 origin；locale key 双向对齐。结果行使用 `group=testing` 或 `group=localization` |
 | Shell 语法 / ShellCheck warning                                      | ✅                                      | ✅                                      | —                  | `npm run check:shell`                                                                                                                                                                                                    |
 | Shell 跨平台兼容性 (`check:shell:portability`)                       | ✅                                      | ✅                                      | —                  | `verify-governance.sh`；含 Linux 工具回退与 Bash 3.2 语法                                                                                                                                                                |
@@ -239,17 +241,21 @@ npm run preflight:changed
 
 该脚本只读取 staged 文件,按变更范围选择检查:
 
-| 变更范围                                                     | 自动检查                                  |
-| ------------------------------------------------------------ | ----------------------------------------- |
-| `src/**/*.{vue,ts,tsx}`                                      | `lint:check` + `typecheck` + `check:i18n` |
-| `src/locales/**`                                             | `check:i18n`                              |
-| `src/api/**` / `src/types/api.generated.ts` / `src/types/**` | `gen:api:check`                           |
-| `src/**`                                                     | 架构边界 + 可维护性限制                   |
-| `.env*` / Docker / Compose / workflow                        | 环境变量治理                              |
-| `.github/workflows/**`                                       | workflow 安全检查                         |
-| `package.json` / `package-lock.json`                         | 版本对齐 + SBOM / 许可证漂移              |
-| `docs/**` / `tools/docs-bridge/**` / `scripts/docs-*`        | 文档链接检查 + 统一文档构建               |
-| 用户或部署影响文件                                           | Changelog 覆盖检查                        |
+| 变更范围                                                     | 自动检查                                                                          |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `src/**/*.{vue,ts,tsx}`                                      | `lint-staged`（`--max-warnings=0`）+ `typecheck` + `check:readability-calls` + `check:i18n`（独立跑 `preflight:changed` 或改动 `eslint.config.js`/`e2e` 时补跑全仓 `lint:check`） |
+| `src/**/*.{vue,css}`                                         | `check:ui-complexity` + `check:css-tokens` + `check:ui-antipatterns`（改守卫脚本时补跑对应 `test:*` 自测） |
+| `src/locales/**`                                             | `check:i18n`                                                                      |
+| `src/api/**` / `src/types/api.generated.ts` / `src/types/**` | `gen:api:check`                                                                   |
+| `src/**`                                                     | 架构边界（0 例外）+ 可维护性限制（1200 / 4800 行上限与 90% 预警）                 |
+| `**/*.{test,spec}.ts`                                        | `check:test:quarantine`（阻断 `.only` 与过期跳过）+ `check:test-fixture-sources`  |
+| `config/*baseline*.json`                                     | `check:baseline-expansion`                                                        |
+| `*.sh` / `.husky/*` / `scripts/**`                           | `check:shell` + `check:shell:portability` + `check:script:metadata`               |
+| `.env*` / Docker / Compose / workflow                        | 环境变量治理                                                                      |
+| `.github/workflows/**`                                       | workflow 安全检查                                                                 |
+| `package.json` / `package-lock.json`                         | 版本对齐 + SBOM / 许可证漂移                                                      |
+| `docs/**` / `tools/docs-bridge/**` / `scripts/docs-*`        | 文档链接检查 + 统一文档构建                                                       |
+| 用户或部署影响文件                                           | Changelog 覆盖检查                                                                |
 
 `preflight:changed` 只读取 staged 文件；`preflight:changed:all` 合并 working tree 与未跟踪文件，不再扫描全部 tracked 文件。UTF-8 与说明性注释检查只接收本次变更路径，不再扫描全仓。普通 `docs/**` 变更只执行链接、路径和上线准入检查；文档桥接、站点配置、构建脚本、`lib/docs-publication.mjs` 或其回归测试变化才在本地执行完整 `docs:build`，统一文档 CI 继续对所有文档交付做构建兜底。单测覆盖率、bundle size、audit 可通过 `npm run verify:local` 一次执行；Docker/Trivy、Lighthouse、staging e2e 仍由 CI 分层承担。
 

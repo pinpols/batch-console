@@ -680,15 +680,19 @@ export function useAiChatSession() {
       id: `${Date.now()}-u`,
       role: 'user',
       content,
-      images: sentImages
-        .filter((image) => image.id)
-        .map((image) => ({
-          id: image.id!,
-          mediaType: image.mediaType ?? 'image/png',
-          byteSize: image.size,
-          width: image.width ?? 0,
-          height: image.height ?? 0,
-        })),
+      images: sentImages.flatMap((image) =>
+        image.id
+          ? [
+              {
+                id: image.id,
+                mediaType: image.mediaType ?? 'image/png',
+                byteSize: image.size,
+                width: image.width ?? 0,
+                height: image.height ?? 0,
+              },
+            ]
+          : [],
+      ),
     }
     const pendingMessage: AiChatMessage = {
       id: `${Date.now()}-a`,
@@ -754,7 +758,7 @@ export function useAiChatSession() {
           ...(clientTurnId
             ? {
                 clientTurnId,
-                attachmentIds: sentImages.map((image) => image.id!),
+                attachmentIds: sentImages.flatMap((image) => (image.id ? [image.id] : [])),
               }
             : {}),
           ...(pageType || objectContext

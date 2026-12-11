@@ -392,6 +392,7 @@
   import { ref, reactive, computed, watch, onUnmounted } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { copyText } from '@/utils/clipboard'
+  import { parseJsonSafe } from '@/utils/safeJson'
   import { ElMessage } from 'element-plus'
   import { Info, RefreshCw as Refresh, Copy as DocumentCopy } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -500,6 +501,7 @@
       // 浅拷贝 + JSON 序列化往返,确保 snapshot 是纯净对象(去 proxy)
       try {
         const serializedSnapshot = JSON.stringify(live)
+        // json-parse-safe: 本地表单草稿 JSON.stringify 往返深拷贝，不含 64 位雪花 ID
         const plainSnapshot = JSON.parse(serializedSnapshot)
         draftSnapshots[taskType] = plainSnapshot
       } catch {
@@ -586,7 +588,7 @@
     )
     if (!selected || selected.taskType !== taskType || selected.tenantId !== tenant.tenantId) return
     try {
-      const parsed: unknown = JSON.parse(selected.parameters)
+      const parsed: unknown = parseJsonSafe(selected.parameters)
       if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
         throw new Error('invalid parameters')
       }

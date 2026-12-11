@@ -27,8 +27,12 @@ describe('palette 词条模块', () => {
 
   it('每条的插值占位符中英文一致', () => {
     for (const key of keysOf(zh)) {
-      const zhValue = key.split('.').reduce<unknown>((acc, part) => (acc as any)[part], zh)
-      const enValue = key.split('.').reduce<unknown>((acc, part) => (acc as any)[part], en)
+      const zhValue = key
+        .split('.')
+        .reduce<unknown>((acc, part) => (acc as Record<string, unknown>)[part], zh)
+      const enValue = key
+        .split('.')
+        .reduce<unknown>((acc, part) => (acc as Record<string, unknown>)[part], en)
       expect(placeholdersOf(String(zhValue)), `占位符不一致: ${key}`).toEqual(
         placeholdersOf(String(enValue)),
       )

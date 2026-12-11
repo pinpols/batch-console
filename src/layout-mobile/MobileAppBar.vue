@@ -603,7 +603,6 @@
     border-radius: 50%;
     background: transparent;
     color: var(--ios-label-primary, var(--color-text-primary));
-    outline: none;
     cursor: pointer;
     transition:
       background 0.16s ease,
@@ -611,7 +610,8 @@
       transform 0.12s var(--m-ease-spring);
   }
 
-  .mobile-appbar__search-btn:focus {
+  .mobile-appbar__search-btn:focus:not(:focus-visible) {
+    /* focus-ring-override: 仅隐藏非键盘焦点，紧邻 :focus-visible 保留焦点环 */
     outline: none;
   }
 
@@ -642,9 +642,13 @@
     border: none;
     border-radius: 50%;
     background: transparent;
-    outline: none;
     cursor: pointer;
     transition: transform 0.12s ease;
+  }
+
+  .mobile-appbar__avatar-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ios-blue) 60%, transparent);
+    outline-offset: 2px;
   }
 
   .mobile-appbar__avatar-btn:active {
@@ -660,7 +664,7 @@
     background: linear-gradient(
       135deg,
       var(--color-primary),
-      color-mix(in srgb, var(--color-primary) 72%, #4f46e5)
+      color-mix(in srgb, var(--color-primary) 72%, var(--m-ai-accent))
     );
     color: var(--button-primary-text);
     font-size: 11px;
@@ -918,7 +922,7 @@
   }
 
   html.dark .mobile-appbar__sheet {
-    background: #141923;
+    background: var(--m-surface-dark-glass);
     box-shadow:
       0 -14px 40px rgb(0 0 0 / 60%),
       inset 0 1px 0 rgb(255 255 255 / 10%);
