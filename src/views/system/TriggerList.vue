@@ -474,6 +474,8 @@
   }
 
   .trigger-stat-dot {
+    position: relative;
+    display: inline-block;
     width: 6px;
     height: 6px;
     border-radius: 50%;
@@ -482,6 +484,27 @@
 
   .trigger-stat-pill.is-running .trigger-stat-dot {
     background: var(--color-success);
+    animation: live-beacon-core 2.4s ease-in-out infinite;
+  }
+
+  .trigger-stat-pill.is-running .trigger-stat-dot::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--color-success);
+    animation: live-beacon-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .trigger-stat-pill.is-running .trigger-stat-dot,
+    .trigger-stat-pill.is-running .trigger-stat-dot::before {
+      animation: none;
+    }
+
+    .trigger-stat-pill.is-running .trigger-stat-dot::before {
+      display: none;
+    }
   }
 
   .trigger-stat-pill.is-running {

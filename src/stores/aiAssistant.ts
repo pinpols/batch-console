@@ -1,7 +1,25 @@
 import { ref } from 'vue'
 import type { AiCostSummary } from '@/api/ai'
 
-export type AiReferenceObjectType = 'WORKFLOW_RUN' | 'JOB_INSTANCE' | 'DEAD_LETTER'
+export type AiReferenceObjectType =
+  | 'WORKFLOW_RUN'
+  | 'JOB_INSTANCE'
+  | 'DEAD_LETTER'
+  | 'ALERT'
+  | 'FILE'
+  | 'OUTBOX'
+  | 'JOB_DEFINITION'
+  | 'APPROVAL'
+  | 'WORKER'
+  | 'QUEUE'
+  | 'FILE_TEMPLATE'
+
+/** 后端 ConsoleAiObjectContextResolver 白名单支持的对象类型。 */
+export function isServerObjectContextType(
+  type: AiReferenceObjectType | undefined,
+): type is 'WORKFLOW_RUN' | 'JOB_INSTANCE' | 'DEAD_LETTER' {
+  return type === 'WORKFLOW_RUN' || type === 'JOB_INSTANCE' || type === 'DEAD_LETTER'
+}
 export type AiAvailabilityState = 'available' | 'disabled' | 'quota_exhausted' | 'rate_limited'
 
 export interface AiObjectReference {
@@ -20,6 +38,8 @@ export interface AiFullPageHandoff {
   reference?: AiObjectReference | null
   sourcePath?: string
   sourceLabel?: string
+  /** 抽屉已有活跃消息流或正在生成时保持共享会话流不中断，跳过整页重置与重复拉取 */
+  preserveLiveStream?: boolean
 }
 
 const RATE_LIMIT_COOLDOWN_MS = 60_000
@@ -111,6 +131,22 @@ export function resolveAiReferenceRoute(
       return mobile ? `/m/jobs/${id}` : `/monitor/job-instances/${id}`
     case 'DEAD_LETTER':
       return mobile ? '/m/outbox' : `/observability/queries?tab=deadLetters&deadLetterId=${id}`
+    case 'ALERT':
+      return mobile ? '/m/alerts' : '/observability/alerts?status=OPEN'
+    case 'FILE':
+      return mobile ? '/m/files' : '/files/list'
+    case 'OUTBOX':
+      return mobile ? '/m/outbox' : '/observability/outbox?tab=delivery'
+    case 'JOB_DEFINITION':
+      return mobile ? '/m/jobs' : `/jobs/definitions/${id}`
+    case 'APPROVAL':
+      return mobile ? '/m/approvals' : '/approvals'
+    case 'WORKER':
+      return mobile ? '/m/workers' : '/workers/management'
+    case 'QUEUE':
+      return mobile ? '/m/workers' : '/governance/queues'
+    case 'FILE_TEMPLATE':
+      return mobile ? '/m/files' : '/files/templates'
     default:
       return undefined
   }

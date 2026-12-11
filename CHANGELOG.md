@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12 AI 会话分享、链接诊断与系统状态补齐
+
+- 新增 AI 会话只读分享：`AiShareDialog` 支持按 1/3/7/14/30 天生成链接并撤销，`AiSharedConversation` 按租户读取分享快照；同步后端 `conversations/{id}/shares`、`shares/{token}` 与知识库文档契约并重新生成 `src/types/api.generated.ts`。
+- 新增 `useAiLinkedDiagnosis` 统一抽屉与完整页的工作流/作业/容量诊断联动，`aiExport` 支持来源与消息导出，`aiCodeHighlight` 为回复代码块提供高亮，`aiStarterStrategy` 按页面与可用对象生成首屏技能起步项。
+- 新增移动端系统状态页 `MSystemStatus`、审计中心 AI 审计列表 `AiAuditList`，并同步系统状态、登录、布局、维护页及 AI `Chat`/`Composer`/`StreamSteps` 等交互样式。
+- 补齐并登记前端全量代码规约审查报告 `docs/reports/2026-12-11-frontend-convention-audit.md`，并补充移动端速问卡组与 AI 交互回归测试。
 ## 2026-12-11 前端代码规约存量清零与全仓零回归门禁升级
 
 - **存量规范清零**：

@@ -22,6 +22,25 @@ describe('AiTextAttachmentPicker', () => {
     mocks.read.mockReset()
   })
 
+  it('读取成功后提交单个文本附件', async () => {
+    mocks.read.mockResolvedValue({ name: 'a.log', text: 'line1' })
+    const wrapper = shallowMount(AiTextAttachmentPicker, {
+      props: { modelValue: null, contextRevision: 0 },
+    })
+    const input = wrapper.get('input')
+    Object.defineProperty(input.element, 'files', {
+      configurable: true,
+      value: [new File(['x'], 'a.log')],
+    })
+    await input.trigger('change')
+    await flushPromises()
+    expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual({
+      name: 'a.log',
+      text: 'line1',
+    })
+    wrapper.unmount()
+  })
+
   it('读取中取消切租户保留请求，确认后旧文件不会进入新租户', async () => {
     let resolve!: (value: { name: string; text: string }) => void
     mocks.read.mockReturnValue(
@@ -30,7 +49,7 @@ describe('AiTextAttachmentPicker', () => {
       }),
     )
     const wrapper = shallowMount(AiTextAttachmentPicker, {
-      props: { modelValue: [], contextRevision: 0 },
+      props: { modelValue: null, contextRevision: 0 },
     })
     const input = wrapper.get('input')
     Object.defineProperty(input.element, 'files', {
@@ -55,7 +74,7 @@ describe('AiTextAttachmentPicker', () => {
       }),
     )
     const wrapper = shallowMount(AiTextAttachmentPicker, {
-      props: { modelValue: [], contextRevision: 0 },
+      props: { modelValue: null, contextRevision: 0 },
     })
     const input = wrapper.get('input')
     Object.defineProperty(input.element, 'files', {
@@ -67,33 +86,6 @@ describe('AiTextAttachmentPicker', () => {
     resolve({ name: 'a.txt', text: 'old-session' })
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    wrapper.unmount()
-  })
-
-  it('支持一次添加多个短文本文件并在超出 3 个时提示上限', async () => {
-    mocks.read
-      .mockResolvedValueOnce({ name: 'a.log', text: 'line1' })
-      .mockResolvedValueOnce({ name: 'b.log', text: 'line2' })
-
-    const wrapper = shallowMount(AiTextAttachmentPicker, {
-      props: {
-        modelValue: [{ name: 'existing.txt', text: 'ok' }],
-        contextRevision: 0,
-      },
-    })
-    await (wrapper.vm as unknown as { addFiles: (files: File[]) => Promise<void> }).addFiles([
-      new File(['line1'], 'a.log'),
-      new File(['line2'], 'b.log'),
-      new File(['line3'], 'c.log'),
-    ])
-    await flushPromises()
-
-    expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual([
-      { name: 'existing.txt', text: 'ok' },
-      { name: 'a.log', text: 'line1' },
-      { name: 'b.log', text: 'line2' },
-    ])
-    expect(wrapper.find('.ai-attachment__error').text()).toBe('aiChat.attachmentError.count')
     wrapper.unmount()
   })
 })

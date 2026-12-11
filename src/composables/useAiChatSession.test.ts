@@ -734,12 +734,13 @@ describe('useAiChatSession', () => {
     expect(mockedChat).toHaveBeenCalledTimes(1)
   })
 
-  it('cancels the old stream and unlocks the composer when switching conversations', async () => {
+  it('detaches the old stream to background and unlocks the composer when switching conversations', async () => {
+    let finishStream!: (res: unknown) => void
     mockedChat.mockImplementation(
-      (_body, callbacks, signal) =>
-        new Promise((_resolve, reject) => {
+      (_body, callbacks) =>
+        new Promise((resolve) => {
           callbacks.onStarted('request-1')
-          signal.addEventListener('abort', () => reject(new DOMException('Stopped', 'AbortError')))
+          finishStream = resolve as (res: unknown) => void
         }),
     )
     const chat = useAiChatSession()
@@ -751,9 +752,64 @@ describe('useAiChatSession', () => {
     expect(chat.sessionId.value).toBe('new-session')
     expect(chat.sending.value).toBe(false)
     expect(chat.messages.value).toEqual([])
-    expect(mockedCancel).toHaveBeenCalledWith('request-1', 'ta')
-    expect(await pending).toBe(false)
+    expect(mockedCancel).not.toHaveBeenCalled()
+    expect(chat.backgroundStreams.value).toHaveLength(1)
+    expect(chat.backgroundStreams.value[0].status).toBe('streaming')
+
+    // 后台流完成后自动标记未读完成，切回后无损恢复
+    finishStream({
+      requestId: 'request-1',
+      sessionId: 'old-session',
+      promptDecision: 'APPROVED',
+      answer: 'Background completed answer',
+      sources: [],
+    })
+    expect(await pending).toBe(true)
     expect(chat.messages.value).toEqual([])
+    expect(chat.backgroundStreams.value[0].status).toBe('completed')
+    expect(chat.backgroundStreams.value[0].unread).toBe(true)
+
+    expect(chat.attachBackgroundStream('old-session')).toBe(true)
+    expect(chat.sessionId.value).toBe('old-session')
+    expect(chat.messages.value.at(-1)?.content).toBe('Background completed answer')
+  })
+
+  it('切走后在流式生成中途切回，仍能继续接收后续 delta 并正常完成收尾', async () => {
+    let emitDelta!: (text: string) => void
+    let finishStream!: (res: unknown) => void
+    mockedChat.mockImplementation(
+      (_body, callbacks) =>
+        new Promise((resolve) => {
+          callbacks.onStarted('request-live')
+          emitDelta = callbacks.onDelta
+          finishStream = resolve as (res: unknown) => void
+        }),
+    )
+    const chat = useAiChatSession()
+    chat.prompt.value = 'Live mid-stream question'
+    const pending = chat.send('Empty')
+
+    emitDelta('前半段')
+    // 切去其他会话，再立刻切回正在生成的会话
+    chat.restore('other-session', [], 'Empty')
+    const bgKey = chat.backgroundStreams.value[0].key
+    expect(chat.attachBackgroundStream(bgKey)).toBe(true)
+    expect(chat.sending.value).toBe(true)
+
+    // 切回后继续收到增量与完成事件，不能卡死光标
+    emitDelta('后半段')
+    finishStream({
+      requestId: 'request-live',
+      sessionId: 'live-session',
+      promptDecision: 'APPROVED',
+      answer: '前半段后半段',
+      sources: [],
+    })
+    expect(await pending).toBe(true)
+    expect(chat.sending.value).toBe(false)
+    expect(chat.sessionId.value).toBe('live-session')
+    expect(chat.messages.value.at(-1)?.content).toBe('前半段后半段')
+    expect(chat.messages.value.at(-1)?.status).toBe('COMPLETE')
   })
 
   it('records deduplicated stream status steps and regenerates the latest assistant answer', async () => {
@@ -802,5 +858,55 @@ describe('useAiChatSession', () => {
     expect(chat.messages.value).toHaveLength(2)
     expect(chat.messages.value[1].content).toBe('Answer 2')
     expect(mockedChat).toHaveBeenCalledTimes(2)
+  })
+
+  it('aborts an active stream immediately on abortStream so switching sessions is never blocked', async () => {
+    let abortSignal: AbortSignal | undefined
+    let rejectStream: ((error: unknown) => void) | undefined
+    mockedChat.mockImplementation(
+      (_body, callbacks, signal) =>
+        new Promise((_resolve, reject) => {
+          abortSignal = signal
+          rejectStream = reject
+          callbacks.onStarted('req-switch')
+          callbacks.onDelta('partial answer')
+        }),
+    )
+
+    const chat = useAiChatSession()
+    chat.prompt.value = 'Continue previous conversation'
+    const pending = chat.send('Empty')
+    expect(chat.sending.value).toBe(true)
+
+    chat.abortStream()
+    expect(chat.sending.value).toBe(false)
+    expect(abortSignal?.aborted).toBe(true)
+    expect(mockedCancel).toHaveBeenCalledWith('req-switch', 'ta')
+
+    chat.restore(
+      'sess-other',
+      [
+        {
+          turnNo: 1,
+          prompt: 'History question',
+          response: 'History answer\n\n参考来源: 06-failure-root-causes.md, 08-alert-triage.md',
+          promptDecision: 'APPROVED',
+          modelName: 'gpt-test',
+          status: 'COMPLETE',
+          attachments: [],
+        } as never,
+      ],
+      'Empty',
+    )
+
+    rejectStream?.(new DOMException('Aborted', 'AbortError'))
+    expect(await pending).toBe(false)
+    expect(chat.sessionId.value).toBe('sess-other')
+    expect(chat.sending.value).toBe(false)
+    expect(chat.messages.value[1]?.content).toBe('History answer')
+    expect(chat.messages.value[1]?.sources).toEqual([
+      { source: '06-failure-root-causes.md' },
+      { source: '08-alert-triage.md' },
+    ])
   })
 })

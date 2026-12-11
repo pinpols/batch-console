@@ -84,6 +84,7 @@
 
 | 日期       | 报告                                                                      | 关注点                              |
 | ---------- | ------------------------------------------------------------------------- | ----------------------------------- |
+| 2026-12-11 | [前端代码规约全量审查](./reports/2026-12-11-frontend-convention-audit.md) | 数据结构、状态规则重复、常量事实源与大文件治理建议 |
 | 2026-10-25 | [文档归档与 Skill 路由复核](./reports/2026-10-25-document-governance-and-skill-routing.md) | 前端文档分类、日期命名与脚本技能入口 |
 | 2026-05-23 | [code-change 影响范围](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/frontend-code-change-upgrade-scope-2026-05-23.md) | 升级影响范围评估                    |
 | 2026-05-23 | [依赖升级评估](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/frontend-dependency-upgrade-evaluation-2026-05-23.md)     | npm / Vite / TS 升级评估            |

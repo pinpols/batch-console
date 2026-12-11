@@ -60,6 +60,7 @@ const commonStubs = {
   ElTabPane: tabPane,
   OperationAuditList: { template: '<div class="op-audit" />' },
   AuditList: { template: '<div class="file-audit" />' },
+  AiAuditList: { template: '<div class="ai-audit" />' },
   JobMonitoringPolicies: { template: '<div class="job-monitoring" />' },
   AssetFreshnessPolicies: { template: '<div class="freshness" />' },
   UsageSummary: { template: '<div class="usage-summary" />' },
@@ -85,6 +86,7 @@ describe('IA 批次 2 合并页签中心与四角色可见性', () => {
     expect(wrapper.findAll('.tab-pane').map((el) => el.attributes('data-tab'))).toEqual([
       'operation',
       'file',
+      'ai',
     ])
 
     const logsBtn = wrapper.findAll('button').find((b) => b.text() === 'page.logs.title')!

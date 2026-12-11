@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest'
+import { buildLiveStarterStrategy } from './aiStarterStrategy'
+
+const healthyOps = {
+  tenantId: 'ta',
+  pendingApprovals: 0,
+  openAlerts: 0,
+  criticalAlerts: 0,
+  runningJobs: 3,
+  failedJobs: 0,
+  slaBreaches: 0,
+  onlineWorkers: 5,
+  drainingWorkers: 0,
+  offlineWorkers: 0,
+  outboxRetryBacklog: 0,
+  outboxDeliveryFailures: 0,
+}
+
+describe('buildLiveStarterStrategy', () => {
+  it('按 P0 到 P1 严重度对实时异常打分排序', () => {
+    const result = buildLiveStarterStrategy({
+      tenantId: 'ta',
+      opsSummary: {
+        ...healthyOps,
+        failedJobs: 2,
+        criticalAlerts: 1,
+        openAlerts: 4,
+        offlineWorkers: 3,
+        pendingApprovals: 2,
+      },
+      systemComponents: [
+        {
+          code: 'orchestrator',
+          group: 'CONTROL_PLANE',
+          status: 'OUTAGE',
+          circuitBreakerState: 'OPEN',
+          activeCount: null,
+          totalCount: null,
+          checkedAt: '2026-12-11T10:00:00Z',
+        },
+      ],
+    })
+
+    expect(result.statusTone).toBe('danger')
+    expect(result.liveIssueCount).toBe(5)
+    expect(result.deck.map((item) => item.key)).toEqual([
+      'live-outage',
+      'live-failed-jobs',
+      'live-alerts',
+      'live-workers',
+      'live-approvals',
+    ])
+  })
+
+  it('存在非致命阻塞时给出 warning 脉搏并按优先级排序', () => {
+    const result = buildLiveStarterStrategy({
+      tenantId: 'ta',
+      opsSummary: {
+        ...healthyOps,
+        openAlerts: 2,
+        outboxRetryBacklog: 6,
+      },
+    })
+
+    expect(result.statusTone).toBe('warning')
+    expect(result.liveIssueCount).toBe(2)
+    expect(result.deck.map((item) => item.key)).toEqual(['live-alerts', 'live-outbox'])
+  })
+
+  it('所有指标平稳时返回 healthy 脉搏与例行巡检卡，不硬推负向故障假设', () => {
+    const result = buildLiveStarterStrategy({
+      tenantId: 'ta',
+      opsSummary: healthyOps,
+    })
+
+    expect(result.statusTone).toBe('healthy')
+    expect(result.liveIssueCount).toBe(0)
+    expect(result.deck).toHaveLength(3)
+    expect(result.deck[0].key).toBe('routine-health')
+    expect(result.deck[0].badgeParams).toEqual({ running: 3, workers: 5 })
+  })
+})

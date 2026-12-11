@@ -57,8 +57,10 @@
   }
 
   .live-status-badge__dot {
-    width: 8px;
-    height: 8px;
+    position: relative;
+    display: inline-block;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: var(--color-text-placeholder);
     flex-shrink: 0;
@@ -78,36 +80,58 @@
 
   .live-status-badge--live .live-status-badge__dot {
     background: var(--color-success);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success) 18%, transparent);
+    animation: live-beacon-core 2.6s ease-in-out infinite;
+  }
+
+  .live-status-badge--live .live-status-badge__dot::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--color-success);
+    animation: live-beacon-ring 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   }
 
   .live-status-badge--connecting .live-status-badge__dot {
     background: var(--color-primary);
-    animation: live-status-pulse 1.4s ease-in-out infinite;
+    animation: live-beacon-core 1.8s ease-in-out infinite;
+  }
+
+  .live-status-badge--connecting .live-status-badge__dot::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--color-primary);
+    animation: live-beacon-ring 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   }
 
   .live-status-badge--reconnecting .live-status-badge__dot {
     background: var(--color-warning);
-    animation: live-status-pulse 1s ease-in-out infinite;
+    animation: live-beacon-core 1.4s ease-in-out infinite;
+  }
+
+  .live-status-badge--reconnecting .live-status-badge__dot::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--color-warning);
+    animation: live-beacon-ring 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   }
 
   .live-status-badge--polling .live-status-badge__dot {
     background: var(--color-text-tertiary);
   }
 
-  @keyframes live-status-pulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.35;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .live-status-badge__dot {
+    .live-status-badge__dot,
+    .live-status-badge__dot::before {
       animation: none !important;
+    }
+
+    .live-status-badge__dot::before {
+      display: none;
     }
   }
 </style>

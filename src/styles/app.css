@@ -329,7 +329,10 @@ html.dark .workspace-card__bar {
 
 /* 有第 1 段顶栏时，第 2 段（筛选栏）+ 第 3 段（表格本体）统一放入柔和圆角内框（兼容 div 与 SectionCard） */
 .workspace-card:not(.workspace-card--flat-body) > .workspace-card__bar + .workspace-card__body,
-.workspace-card:not(.workspace-card--flat-body) > .el-card__body > .workspace-card__bar + .workspace-card__body {
+.workspace-card:not(.workspace-card--flat-body)
+  > .el-card__body
+  > .workspace-card__bar
+  + .workspace-card__body {
   margin: 0 var(--workspace-body-px, 12px) var(--workspace-body-px, 12px);
   padding: var(--workspace-body-py, 6px) clamp(8px, 0.8vw, 10px) clamp(6px, 0.8dvh, 10px);
   border: 1px solid var(--color-border-light);
@@ -348,8 +351,14 @@ html.dark .workspace-card__bar {
 }
 
 /* 多 Tab 中心页（hub-tabs-shell + pill-tabs 或卡片内顶层 pill-tabs）：第 1 段为 Tab+右操作，第 2+3 段为统一圆角内框 */
-.workspace-card:not(.workspace-card--flat-tabs) .hub-tabs-shell > .el-tabs.pill-tabs:not(.pill-tabs--nav-only) > .el-tabs__content,
-.workspace-card:not(.workspace-card--flat-tabs) > .workspace-card__body > .el-tabs.pill-tabs:not(.pill-tabs--nav-only) > .el-tabs__content,
+.workspace-card:not(.workspace-card--flat-tabs)
+  .hub-tabs-shell
+  > .el-tabs.pill-tabs:not(.pill-tabs--nav-only)
+  > .el-tabs__content,
+.workspace-card:not(.workspace-card--flat-tabs)
+  > .workspace-card__body
+  > .el-tabs.pill-tabs:not(.pill-tabs--nav-only)
+  > .el-tabs__content,
 .workspace-card__panel {
   flex: 1 0 auto;
   display: flex;
@@ -386,7 +395,12 @@ html.dark .workspace-card__bar {
   .el-tabs.pill-tabs
   > .el-tabs__content
   > .el-tab-pane
-  > :is(div, section):not(.pipeline-workspace):has(.pro-table, .el-table, .table-pager-bar, .wk-grid),
+  > :is(div, section):not(.pipeline-workspace):has(
+    .pro-table,
+    .el-table,
+    .table-pager-bar,
+    .wk-grid
+  ),
 .workspace-card__panel > :is(div, section):has(.pro-table, .el-table, .table-pager-bar),
 .workspace-card .settings-general__content:has(.pro-table, .el-table),
 .workspace-card .settings-hub-pane > :is(div, section):has(.pro-table, .el-table),
@@ -394,7 +408,11 @@ html.dark .workspace-card__bar {
 .workspace-card .settings-hub-pane .tag-pane > div,
 .workspace-card .settings-hub-pane > .page-container:has(.pro-table, .el-table),
 .workspace-card .settings-hub-pane > .page-container > .el-card.section-card:has(.pro-table),
-.workspace-card .settings-hub-pane > .page-container > .el-card.section-card:has(.pro-table) > .el-card__body,
+.workspace-card
+  .settings-hub-pane
+  > .page-container
+  > .el-card.section-card:has(.pro-table)
+  > .el-card__body,
 .workspace-card .embedded-tab-pane:has(.pro-table, .el-table),
 .workspace-card .embedded-tab-pane > .el-card.section-card:has(.pro-table),
 .workspace-card .embedded-tab-pane > .el-card.section-card:has(.pro-table) > .el-card__body,
@@ -478,7 +496,11 @@ html.dark .workspace-card__bar {
 .workspace-card .el-tab-pane > :is(div, section) > .el-table > .el-table__inner-wrapper,
 .workspace-card .policy-table-wrap > .el-table > .el-table__inner-wrapper,
 .workspace-card .split-inspector__main > .el-table > .el-table__inner-wrapper,
-.page-container > .el-card.section-card:has(.pro-table) .pro-table__body > .el-table > .el-table__inner-wrapper {
+.page-container
+  > .el-card.section-card:has(.pro-table)
+  .pro-table__body
+  > .el-table
+  > .el-table__inner-wrapper {
   flex: 1 0 auto;
 }
 
@@ -686,7 +708,10 @@ html.dark .hub-tabs-shell:has(> .pill-tabs--nav-only) {
   margin: 0;
 }
 
-.hub-tabs-shell:has(> .pill-tabs--nav-only) > .pill-tabs--nav-only > .el-tabs__header .el-tabs__nav-wrap {
+.hub-tabs-shell:has(> .pill-tabs--nav-only)
+  > .pill-tabs--nav-only
+  > .el-tabs__header
+  .el-tabs__nav-wrap {
   background: transparent;
   padding: 0;
   padding-right: 0;
@@ -706,7 +731,10 @@ html.dark .hub-tabs-shell:has(> .pill-tabs--nav-only) {
     width: 100%;
   }
 
-  .hub-tabs-shell:has(.hub-tabs-shell__actions > *) > .el-tabs > .el-tabs__header .el-tabs__nav-wrap {
+  .hub-tabs-shell:has(.hub-tabs-shell__actions > *)
+    > .el-tabs
+    > .el-tabs__header
+    .el-tabs__nav-wrap {
     padding-right: 4px;
   }
 }
@@ -933,11 +961,7 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 .el-segmented.pill-segmented {
   --el-segmented-item-selected-color: var(--color-primary-text);
   --el-segmented-item-selected-bg-color: var(--color-bg-card);
-  --el-segmented-item-hover-bg-color: color-mix(
-    in srgb,
-    var(--color-text-primary) 5%,
-    transparent
-  );
+  --el-segmented-item-hover-bg-color: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
   --el-segmented-bg-color: var(--surface-recessed);
   --el-segmented-padding: 3px;
   --el-border-radius-base: var(--radius-button);
@@ -2437,4 +2461,53 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 
 .cell-range__sub {
   color: var(--color-text-tertiary);
+}
+
+/* ── 全局统一运行态动效原语（同心微光雷达波纹 + 柔光斜扫 + 呼吸光晕，仅用 GPU 合成属性） ── */
+@keyframes live-beacon-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.62;
+  }
+  72%,
+  100% {
+    transform: scale(2.45);
+    opacity: 0;
+  }
+}
+
+@keyframes live-beacon-core {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes live-pill-sheen {
+  0% {
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  52%,
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+@keyframes live-node-halo {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-primary) 16%, transparent),
+      var(--shadow-sm);
+  }
+  50% {
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--color-primary) 26%, transparent),
+      var(--shadow-sm);
+  }
 }
