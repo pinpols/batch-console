@@ -135,7 +135,8 @@
           <template #default="{ row }">
             <el-button
               v-if="row.syncDirection === 'IMPORT' && row.syncStatus === 'RUNNING'"
-              link
+              size="small"
+              plain
               type="primary"
               :loading="reconcilingId === row.id"
               :disabled="writesFrozen || loadingSyncLogs || reconcilingId !== null"

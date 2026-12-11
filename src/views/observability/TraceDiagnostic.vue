@@ -38,9 +38,11 @@
 
         <!-- 未查询前的引导 -->
         <div v-if="!hasSearched" class="trace-empty-frame">
-          <EmptyState :description="t('traceDiagnostic.emptyTip')" :image-size="112">
+          <EmptyState :description="t('traceDiagnostic.emptyTip')">
             <template #image>
-              <el-icon size="104" color="var(--color-text-tertiary)"><DataLine /></el-icon>
+              <div class="trace-empty-icon" aria-hidden="true">
+                <DataLine :size="22" :stroke-width="2" />
+              </div>
             </template>
             <template #action>
               <el-button

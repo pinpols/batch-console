@@ -115,11 +115,11 @@
         </template>
       </el-table-column>
       <DatetimeColumn prop="createdAt" :label="t('approvals.catchUpColCreatedAt')" width="174" />
-      <el-table-column :label="t('approvals.colActions')" width="96" fixed="right" align="center">
+      <el-table-column :label="t('approvals.colActions')" width="104" fixed="right" align="center">
         <template #default="{ row }">
           <el-button
             size="small"
-            text
+            plain
             type="primary"
             :icon="Eye"
             @click.stop="openDetail(row as ConsolePendingCatchUpResponse)"

@@ -13,7 +13,6 @@
             <el-button
               type="primary"
               :icon="Plus"
-              class="pretty-add-button"
               :disabled="!canCreateResourceTag"
               @click="openResourceCreate"
             >

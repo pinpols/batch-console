@@ -67,6 +67,7 @@
               size="small"
               type="primary"
               plain
+              :icon="RotateCcw"
               :loading="running"
               :disabled="writesFrozen"
               @click="onBulkReplay"
@@ -210,6 +211,7 @@
   import { useRoute } from 'vue-router'
   import { usePermission } from '@/composables/usePermission'
   import { useI18n } from 'vue-i18n'
+  import { RotateCcw } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import { queryDeadLetters, replayDeadLetter } from '@/api/observabilityQueries'

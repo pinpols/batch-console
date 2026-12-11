@@ -122,7 +122,7 @@
         </el-table-column>
         <el-table-column
           :label="t('common.actions')"
-          width="70"
+          width="76"
           align="center"
           :fixed="isMobile ? false : 'right'"
         >
@@ -132,7 +132,7 @@
                 size="small"
                 :icon="Edit"
                 :aria-label="t('jobMonitoringPolicy.editTitle', { jobCode: row.jobCode })"
-                text
+                plain
                 type="primary"
                 :disabled="!canMutateConfig || writesFrozen"
                 @click="openEdit(row as ConsoleJobDefinitionResponse)"

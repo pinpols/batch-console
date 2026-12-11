@@ -50,7 +50,7 @@
         :page-size="pageSize"
         :page-sizes="[pageSize]"
         :total="total"
-        layout="prev, pager, next, total"
+        layout="total, prev, pager, next"
         @update:page="onPageChange"
       />
     </div>

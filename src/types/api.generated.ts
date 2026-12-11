@@ -250,6 +250,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/system/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Aggregated platform service status matrix and recent status transitions */
+    get: operations['getSystemStatus']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/admin/system/maintenance': {
     parameters: {
       query?: never
@@ -7801,6 +7818,45 @@ export interface components {
     CommonResponseMaintenanceStatus: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['MaintenanceStatus']
     }
+    CommonResponseConsoleSystemStatus: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleSystemStatusResponse']
+    }
+    ConsoleSystemStatusResponse: {
+      /** @enum {string} */
+      overallStatus: 'OPERATIONAL' | 'DEGRADED' | 'PARTIAL_OUTAGE' | 'MAJOR_OUTAGE' | 'MAINTENANCE'
+      /** Format: date-time */
+      checkedAt: string
+      /** Format: int32 */
+      cacheTtlSeconds: number
+      maintenance: components['schemas']['MaintenanceStatus']
+      components: components['schemas']['SystemComponentStatus'][]
+      recentEvents: components['schemas']['SystemStatusEvent'][]
+    }
+    SystemComponentStatus: {
+      code: string
+      /** @enum {string} */
+      group: 'CONTROL_PLANE' | 'WORKERS' | 'INFRASTRUCTURE'
+      /** @enum {string} */
+      status: 'OPERATIONAL' | 'DEGRADED' | 'OUTAGE' | 'MAINTENANCE' | 'UNKNOWN'
+      circuitBreakerState?: string | null
+      /** Format: int32 */
+      activeCount?: number | null
+      /** Format: int32 */
+      totalCount?: number | null
+      /** Format: date-time */
+      checkedAt: string
+    }
+    SystemStatusEvent: {
+      id: string
+      componentCode: string
+      fromStatus: string
+      toStatus: string
+      /** @enum {string} */
+      severity: 'info' | 'warning' | 'danger'
+      summary: string
+      /** Format: date-time */
+      occurredAt: string
+    }
     CommonResponseWorkflowDefinitionDetailResponse: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['WorkflowDefinitionDetailResponse']
     }
@@ -14784,6 +14840,29 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CommonResponseMaintenanceStatus']
+        }
+      }
+    }
+  }
+  getSystemStatus: {
+    parameters: {
+      query?: {
+        tenantId?: string
+        refresh?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Platform service status payload */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleSystemStatus']
         }
       }
     }

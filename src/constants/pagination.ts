@@ -9,3 +9,9 @@
  */
 export const DEFAULT_PAGE_SIZE = 15
 export const DEFAULT_PAGE_SIZES: readonly number[] = [15, 30, 50, 100]
+
+/** 弹窗、抽屉与次级嵌入式表格固定每页条数，避免单页行数过多撑爆浮层或次级面板。 */
+export const EMBEDDED_PAGE_SIZE = 10
+
+/** 详情页次级主表（如节点执行明细）的紧凑分页档位，默认 10 条并限制最大 50 条。 */
+export const DETAIL_PAGE_SIZES: readonly number[] = [10, 20, 50]

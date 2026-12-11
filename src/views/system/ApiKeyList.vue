@@ -14,7 +14,6 @@
           <el-button
             type="primary"
             :icon="Plus"
-            class="pretty-add-button"
             v-track-click="'create API key'"
             :disabled="writesFrozen"
             @click="openCreate"

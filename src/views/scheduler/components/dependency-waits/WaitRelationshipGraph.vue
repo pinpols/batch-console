@@ -211,12 +211,12 @@
           </p>
         </li>
       </ol>
-      <div v-if="records.length > 15" class="wait-graph__pager">
+      <div v-if="records.length > pageSize" class="wait-graph__pager">
         <TablePagerBar
           v-model:page="page"
-          v-model:page-size="pageSize"
+          :page-size="pageSize"
+          :page-sizes="[pageSize]"
           :total="records.length"
-          @update:page-size="page = 1"
         />
       </div>
     </section>
@@ -230,6 +230,7 @@
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
+  import { EMBEDDED_PAGE_SIZE } from '@/constants/pagination'
   import { listWaitRelationships, type WaitRelationship } from '@/api/dependencyWaits'
   import { fmtDatetime } from '@/utils/datetime'
   import WorkflowMiniDag from '@/components/workflow/WorkflowMiniDag.vue'
@@ -264,7 +265,7 @@
   const bizDateTo = ref('')
   const records = ref<WaitRelationship[]>([])
   const page = ref(1)
-  const pageSize = ref(15)
+  const pageSize = EMBEDDED_PAGE_SIZE
   const loading = ref(false)
   const error = ref(false)
   let controller: AbortController | undefined
@@ -282,14 +283,12 @@
   })
 
   const visibleRows = computed(() =>
-    records.value
-      .slice((page.value - 1) * pageSize.value, page.value * pageSize.value)
-      .map((item) => ({
-        item,
-        dependencies: item.dependencySnapshotValid
-          ? relationshipDependencies(item.waitType, item.dependencySnapshot)
-          : { codes: [], unknown: true },
-      })),
+    records.value.slice((page.value - 1) * pageSize, page.value * pageSize).map((item) => ({
+      item,
+      dependencies: item.dependencySnapshotValid
+        ? relationshipDependencies(item.waitType, item.dependencySnapshot)
+        : { codes: [], unknown: true },
+    })),
   )
   const topology = computed(() => buildWaitTopology(loading.value ? [] : records.value))
   const mermaidText = computed(() =>

@@ -182,22 +182,12 @@
     </nav>
 
     <div class="sidebar-foot">
-      <el-tooltip
-        v-if="!app.sidebarCollapsed"
-        :content="t(sidebarStatus.descriptionKey)"
-        placement="right"
-        :trigger="['hover', 'focus', 'click']"
-      >
-        <span class="sidebar-foot__status" role="status" aria-live="polite" tabindex="0">
-          <span
-            class="sidebar-foot__dot"
-            :class="`sidebar-foot__dot--${sidebarStatus.tone}`"
-            aria-hidden="true"
-          />
-          {{ t(sidebarStatus.labelKey) }}
-          <span class="sidebar-foot__ver">· v{{ appVersion }}</span>
-        </span>
-      </el-tooltip>
+      <SidebarStatusPill
+        :status="sidebarStatus"
+        :app-version="appVersion"
+        :last-synced-at="app.maintenance.lastSyncedAt"
+        :collapsed="app.sidebarCollapsed"
+      />
       <button
         class="sidebar-foot__toggle"
         type="button"
@@ -227,6 +217,7 @@
     PanelLeftOpen,
   } from '@lucide/vue'
   import BatchMark from '@/components/common/BatchMark.vue'
+  import SidebarStatusPill from './components/SidebarStatusPill.vue'
   import { useAppStore } from '@/stores/app'
   import { usePermissionStore } from '@/stores/permission'
   import {
@@ -407,7 +398,11 @@
     permission.visibleGroups.filter((group) => group.children.some((item) => !item.hidden)),
   )
   const sidebarStatus = computed(() =>
-    resolveSidebarOperationalStatus(app.maintenance, app.isDegraded),
+    resolveSidebarOperationalStatus(
+      app.maintenance,
+      app.isDegraded,
+      app.systemStatus?.overallStatus,
+    ),
   )
 
   const activeMenu = computed(() =>
@@ -837,12 +832,12 @@
     background: var(--layout-sidebar-active-bg);
   }
 
-  /* ── footer:● 服务正常 · vX.Y + 折叠钮 ── */
+  /* ── footer:状态胶囊 + 折叠钮 ── */
   .sidebar-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
     height: var(--ui-sidebar-foot-h);
     padding: 0 var(--ui-sidebar-foot-px);
@@ -851,60 +846,6 @@
     color: var(--layout-sidebar-text-muted);
     font-size: var(--ui-sidebar-foot-size);
     transition: color 0.12s ease;
-  }
-
-  .sidebar-foot__status:hover,
-  .sidebar-foot__status:focus-visible {
-    color: var(--layout-sidebar-active-text);
-  }
-
-  .sidebar-foot__status {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    padding: 4px 2px 4px 2px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-
-  .sidebar-foot__dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
-    flex-shrink: 0;
-  }
-
-  .sidebar-foot__dot--normal {
-    background: var(--color-success);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success) 22%, transparent);
-  }
-
-  .sidebar-foot__dot--scheduled {
-    background: var(--color-info);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-info) 22%, transparent);
-  }
-
-  .sidebar-foot__dot--read-only,
-  .sidebar-foot__dot--admin-bypass,
-  .sidebar-foot__dot--degraded {
-    background: var(--color-warning);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-warning) 22%, transparent);
-  }
-
-  .sidebar-foot__dot--maintenance {
-    background: var(--color-danger);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 22%, transparent);
-  }
-
-  .sidebar-foot__dot--unknown {
-    background: var(--color-text-tertiary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-tertiary) 18%, transparent);
-  }
-
-  .sidebar-foot__ver {
-    font-family: var(--font-mono);
-    font-size: 11px;
   }
 
   .sidebar-foot__chevron {
@@ -937,8 +878,11 @@
 
   .layout-sidebar.is-collapsed .sidebar-foot,
   .layout-sidebar[style*='58px'] .sidebar-foot {
+    flex-direction: column;
     justify-content: center;
-    padding: 0;
+    gap: 4px;
+    height: auto;
+    padding: 8px 0;
   }
 
   .nav__hub-caret {

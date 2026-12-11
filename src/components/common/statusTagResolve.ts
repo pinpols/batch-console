@@ -4,6 +4,7 @@
  */
 import type { MetaOption } from '@/api/meta'
 import {
+  aiPromptDecisionColor,
   alertSeverityColor,
   alertStatusColor,
   approvalStatusColor,
@@ -70,6 +71,8 @@ export type StatusTagCategory =
   | 'triggerRequest'
   | 'fileDispatch'
   | 'fileReceipt'
+  | 'aiPromptDecision'
+  | 'aiPromptCategory'
 
 /**
  * 每个分类的解析配置。
@@ -128,6 +131,8 @@ export const STATUS_TAG_CATEGORIES: Record<StatusTagCategory, CategoryConfig> = 
   triggerRequest: { color: triggerRequestStatusColor, metaKeys: ['triggerRequestStatus'] },
   fileDispatch: { color: fileDispatchStatusColor, metaKeys: ['fileDispatchStatus'] },
   fileReceipt: { color: fileReceiptStatusColor, metaKeys: ['fileReceiptStatus'] },
+  aiPromptDecision: { color: aiPromptDecisionColor, metaKeys: ['aiPromptDecision'] },
+  aiPromptCategory: { color: {}, metaKeys: ['aiPromptCategory'] },
   // /meta/enums 未提供,label 由前端维护
   log: { color: {}, local: logLevelMeta },
   yn: { color: {}, local: ynStatusMeta },

@@ -1,5 +1,5 @@
 import { ElMessage } from 'element-plus'
-import { h } from 'vue'
+import { defineComponent, h, reactive } from 'vue'
 import { i18n } from '@/locales'
 
 type ErrorToastOptions = {
@@ -14,6 +14,25 @@ type ErrorToastOptions = {
   /** 提示显示时长（毫秒），默认值根据是否存在 traceId 决定 */
   duration?: number
 }
+
+interface ActiveErrorState {
+  title: string
+  message: string
+  suggestion: string
+  traceId: string
+  count: number
+}
+
+interface ActiveErrorEntry {
+  key: string
+  state: ActiveErrorState
+  close: () => void
+}
+
+/** 同屏最多同时展示 3 张不同报错卡片，避免并发接口异常铺满视口 */
+const MAX_ACTIVE_ERROR_TOASTS = 3
+
+const activeErrorToasts = new Map<string, ActiveErrorEntry>()
 
 async function copyText(text: string) {
   if (!text) return false
@@ -49,16 +68,28 @@ async function copyText(text: string) {
   return false
 }
 
-export function showErrorToast(opts: ErrorToastOptions) {
-  const trace = opts.traceId?.trim()
-  const duration = opts.duration ?? (trace ? 6500 : 4000)
-  const title = h('div', { class: 'error-toast__title' }, opts.title)
-  const message = h('div', { class: 'error-toast__message' }, opts.message)
-  const suggestion = opts.suggestion
-    ? h('div', { class: 'error-toast__suggestion' }, opts.suggestion)
+function buildErrorToastBody(state: ActiveErrorState) {
+  const titleEl = h('span', { class: 'error-toast__title' }, state.title)
+  const countBadge =
+    state.count > 1
+      ? h(
+          'span',
+          {
+            class: 'error-toast__count',
+            'aria-label': `×${state.count}`,
+          },
+          `×${state.count}`,
+        )
+      : null
+  const head = h('div', { class: 'error-toast__head' }, [titleEl, countBadge].filter(Boolean))
+  const message = h('div', { class: 'error-toast__message' }, state.message)
+  const suggestion = state.suggestion
+    ? h('div', { class: 'error-toast__suggestion' }, state.suggestion)
     : null
+
   let traceContent = null
-  if (trace) {
+  if (state.traceId) {
+    const trace = state.traceId
     const traceLabel = h(
       'span',
       { class: 'error-toast__trace-label' },
@@ -84,15 +115,92 @@ export function showErrorToast(opts: ErrorToastOptions) {
       },
       copyButtonLabel,
     )
-    const traceChildren = [traceLabel, traceCode, traceCopyButton]
-    traceContent = h('div', { class: 'error-toast__trace' }, traceChildren)
+    traceContent = h('div', { class: 'error-toast__trace' }, [
+      traceLabel,
+      traceCode,
+      traceCopyButton,
+    ])
   }
-  const toastChildren = [title, message, suggestion, traceContent].filter(Boolean)
-  const toastContent = h('div', { class: 'error-toast' }, toastChildren)
 
-  ElMessage.error({
+  return h(
+    'div',
+    { class: 'error-toast' },
+    [head, message, suggestion, traceContent].filter(Boolean),
+  )
+}
+
+const ErrorToastView = defineComponent({
+  name: 'ErrorToastView',
+  props: {
+    state: {
+      type: Object as () => ActiveErrorState,
+      required: true,
+    },
+  },
+  setup(props) {
+    return () => buildErrorToastBody(props.state)
+  },
+})
+
+/** 仅供单测清理活跃报错池 */
+export function resetErrorToastQueue(): void {
+  activeErrorToasts.clear()
+}
+
+export function showErrorToast(opts: ErrorToastOptions) {
+  const trace = opts.traceId?.trim() ?? ''
+  const suggestion = opts.suggestion?.trim() ?? ''
+  const duration = opts.duration ?? (trace ? 6500 : 4000)
+  const dedupKey = `${opts.title}\0${opts.message}`
+
+  // 相同标题与正文的报错仍在屏幕上时，原地递增 ×N 计数并刷新最新 traceId，不重复堆叠
+  const existing = activeErrorToasts.get(dedupKey)
+  if (existing) {
+    existing.state.count += 1
+    if (trace) existing.state.traceId = trace
+    if (suggestion) existing.state.suggestion = suggestion
+    return
+  }
+
+  // 超出同屏上限时，优先关闭最早一条报错卡片
+  while (activeErrorToasts.size >= MAX_ACTIVE_ERROR_TOASTS) {
+    const oldest = activeErrorToasts.values().next().value
+    if (!oldest) break
+    activeErrorToasts.delete(oldest.key)
+    oldest.close()
+  }
+
+  const state = reactive<ActiveErrorState>({
+    title: opts.title,
+    message: opts.message,
+    suggestion,
+    traceId: trace,
+    count: 1,
+  })
+
+  // 直接渲染静态树以兼容无挂载场景下的 VNode 断言，同时用响应式组件承接运行期 ×N 合并更新
+  const toastContent =
+    typeof window !== 'undefined' && typeof ElMessage.error === 'function'
+      ? h(ErrorToastView, { state })
+      : buildErrorToastBody(state)
+
+  const handle = ElMessage.error({
     duration,
     showClose: true,
+    grouping: false,
     message: toastContent,
-  })
+    onClose: () => {
+      if (activeErrorToasts.get(dedupKey)?.state === state) {
+        activeErrorToasts.delete(dedupKey)
+      }
+    },
+  }) as { close?: () => void } | undefined
+
+  if (handle && typeof handle.close === 'function') {
+    activeErrorToasts.set(dedupKey, {
+      key: dedupKey,
+      state,
+      close: handle.close,
+    })
+  }
 }

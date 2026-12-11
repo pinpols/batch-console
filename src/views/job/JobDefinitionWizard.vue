@@ -6,7 +6,7 @@
       back-to="/jobs/definitions"
     >
       <template #actions>
-        <el-button @click="bundlePrefillVisible = !bundlePrefillVisible">
+        <el-button :icon="Upload" @click="bundlePrefillVisible = !bundlePrefillVisible">
           {{ t('jobDefinitionWizard.importBundleJson') }}
         </el-button>
       </template>
@@ -389,7 +389,7 @@
   import { useRouter } from 'vue-router'
   import type { FormInstance } from 'element-plus'
   import { ElMessage } from 'element-plus'
-  import { ArrowLeft, ArrowRight, Check } from '@lucide/vue'
+  import { ArrowLeft, ArrowRight, Check, Upload } from '@lucide/vue'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
   import { jobApi, type JobBundlePayload } from '@/api/job'
   import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'

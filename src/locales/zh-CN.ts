@@ -1,3 +1,4 @@
+import systemStatus from './systemStatus.zh-CN.ts'
 import palette from './palette.zh-CN.ts'
 import jsonTools from './jsonTools.zh-CN.ts'
 import opsCharts from './opsCharts.zh-CN.ts'
@@ -1271,6 +1272,7 @@ export default {
     sourceWorkerAtomic: '原子执行器',
     sourceGrafana: '日志平台',
     sourceTempo: '链路平台',
+    viewStatusPage: '查看服务状态',
     autoClose: '{seconds} 秒后自动关闭',
   },
   copy: {
@@ -1455,6 +1457,10 @@ export default {
       title: '维护设置',
       description: '切换全冻结或只读维护，设置维护公告和预计恢复时间。',
     },
+    systemStatus: {
+      title: '服务状态',
+      description: '查看平台控制面、执行器集群与基础设施的实时健康状态与近期状态变更。',
+    },
     systemApiKeys: { title: 'API Key', description: '创建、查看和吊销控制台 API Key。' },
     systemAiChat: { title: 'AI 助手', description: '与 AI 助手对话，并追踪历史调用记录。' },
     opsDiagnostic: {
@@ -1537,12 +1543,12 @@ export default {
     ruleConfirmMismatch: '两次输入的密码不一致',
   },
   passwordNotice: {
-    updateTitle: '建议更新密码',
-    updateDescription: '密码为首次设置或已由管理员重置，建议尽快修改。',
+    updateTitle: '请更新登录密码',
+    updateDescription: '当前为初始密码或管理员重置密码，为保障账号安全请尽快更换。',
     expiringTitle: '密码将在 {days} 天后过期',
-    expiringDescription: '请在到期前更新密码，避免影响后续登录。',
-    action: '前往修改',
-    autoClose: '{seconds} 秒后自动关闭',
+    expiringDescription: '请提前更新登录密码，避免到期后影响正常访问。',
+    action: '立即修改',
+    autoClose: '{seconds}s 后关闭',
   },
   toast: {
     saveSuccess: '保存成功',
@@ -2060,10 +2066,33 @@ export default {
       PREEMPTIVE: '抢占式',
     },
     aiPromptCategory: {
+      PLATFORM: '平台调度',
+      WORKFLOW: '工作流',
+      FILE_GOVERNANCE: '文件治理',
+      OPERATIONS: '运维操作',
+      OUT_OF_SCOPE: '超出范围',
       DIAGNOSTIC: '诊断',
       OPS: '运维',
       ANALYSIS: '分析',
       EXPLAIN: '解读',
+      CAPACITY_FORECAST: '容量预测',
+      CRON_EXPLAIN: '定时解读',
+      AUDIT_SUMMARY: '审计摘要',
+      REPLAY_PLANNING: '重放规划',
+      SECRET_QUERY: '密钥查询',
+      CONFIG_REVIEW: '配置审查',
+      SLA_ANALYSIS: 'SLA 分析',
+    },
+    aiPromptDecision: {
+      APPROVED: '已通过',
+      ALLOW: '已通过',
+      REFUSE: '已拒绝',
+      REJECTED_SCOPE: '超出范围',
+      REJECTED_AUTH: '未授权',
+      REJECTED_DISABLED: '已禁用',
+      REJECTED_SAFETY: '安全拦截',
+      REJECTED_BUDGET: '预算限制',
+      FAILED: '处理失败',
     },
     fileDispatchStatus: {
       CREATED: '已创建',
@@ -4703,11 +4732,11 @@ export default {
     rulePassword: '请填写初始密码',
   },
   noTenantBanner: {
-    title: '当前未选择租户',
-    descAdmin: '租户选择为空，所有业务页将无数据。请在右上角切换器选择一个租户，或前往创建。',
-    descUser: '没有可用的租户上下文，请联系管理员为你分配租户。',
+    title: '请先选择租户',
+    descAdmin: '业务数据按租户隔离，选择租户后即可查看与操作；若尚未配置，可新建租户。',
+    descUser: '当前账号暂无可用租户，请联系管理员分配。',
     actionSelect: '选择租户',
-    actionCreate: '前往创建',
+    actionCreate: '新建租户',
   },
   tenantList: {
     pageDescription: '多租户实例与隔离配置',
@@ -5500,6 +5529,7 @@ export default {
     labelOutboxDeliveries: 'Outbox 投递',
     descOutboxDeliveries: '投递日志与下游响应',
   },
+  systemStatus,
   filePipelineObservability: {
     noLiveSample: '暂无实时样本',
     checkpointRows: '可续跑 {count} 行',
