@@ -19,7 +19,8 @@ const CHARSET = {
 function pickOne(charset: string): string {
   const buf = new Uint32Array(1)
   crypto.getRandomValues(buf)
-  return charset[buf[0]! % charset.length]!
+  const rand = buf[0] ?? 0
+  return charset.charAt(rand % charset.length)
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -28,8 +29,13 @@ function shuffle<T>(arr: T[]): T[] {
   for (let i = a.length - 1; i > 0; i--) {
     const buf = new Uint32Array(1)
     crypto.getRandomValues(buf)
-    const j = buf[0]! % (i + 1)
-    ;[a[i], a[j]] = [a[j]!, a[i]!]
+    const j = (buf[0] ?? 0) % (i + 1)
+    const itemI = a[i]
+    const itemJ = a[j]
+    if (itemI !== undefined && itemJ !== undefined) {
+      a[i] = itemJ
+      a[j] = itemI
+    }
   }
   return a
 }
@@ -90,5 +96,6 @@ const PASSWORD_STRENGTH_LABEL_KEYS = [
  */
 export function getPasswordStrengthLabel(score: number): string {
   const i = Math.min(Math.max(score | 0, 0), PASSWORD_STRENGTH_LABEL_KEYS.length - 1)
-  return i18n.global.t(PASSWORD_STRENGTH_LABEL_KEYS[i]!)
+  const key = PASSWORD_STRENGTH_LABEL_KEYS[i] ?? PASSWORD_STRENGTH_LABEL_KEYS[0]
+  return i18n.global.t(key)
 }

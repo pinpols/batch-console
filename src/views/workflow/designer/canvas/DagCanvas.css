@@ -3,8 +3,15 @@
   flex: 1 1 auto;
   width: 100%;
   height: 100%;
-  outline: none;
   transition: box-shadow 0.16s ease;
+}
+.dag-canvas:focus:not(:focus-visible) {
+  /* focus-ring-override: 仅隐藏鼠标点击画布的焦点框，键盘聚焦由 :focus-visible 提示 */
+  outline: none;
+}
+.dag-canvas:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+  outline-offset: -2px;
 }
 .dag-canvas--drag-over {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-primary) 55%, transparent);
@@ -63,7 +70,7 @@
   height: 18px;
   border: 2px solid var(--color-bg-card);
   background: var(--color-primary);
-  color: var(--color-on-primary, #fff);
+  color: var(--color-on-primary);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary) 35%, transparent);
   cursor: pointer;
 }

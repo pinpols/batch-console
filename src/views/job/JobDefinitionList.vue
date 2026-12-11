@@ -29,6 +29,7 @@
               canWriteSystem ? t('jobDefinitionList.headerBundleTip') : t('common.permissionDenied')
             "
             placement="bottom"
+            :trigger-keys="[]"
           >
             <span>
               <el-button :icon="Upload" :disabled="!canWriteSystem" @click="openBundleImport">
@@ -43,6 +44,7 @@
                 : t('common.permissionDenied')
             "
             placement="bottom"
+            :trigger-keys="[]"
           >
             <span>
               <el-button :icon="Plus" :disabled="!canMutateConfig" @click="openCreate">
@@ -56,6 +58,7 @@
               canWriteSystem ? t('jobDefinitionList.headerNewTip') : t('common.permissionDenied')
             "
             placement="bottom"
+            :trigger-keys="[]"
           >
             <span>
               <el-button
@@ -546,6 +549,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import { parseJsonSafe } from '@/utils/safeJson'
   import { ChevronDown, Plus, Upload } from '@lucide/vue'
   type ExecutionMode = 'FULL' | 'INCREMENTAL' | 'CDC'
   const { t, te } = useI18n({ useScope: 'global' })
@@ -911,7 +915,7 @@
           inputValidator: (v: string) => {
             const text = v?.trim() || '{}'
             try {
-              JSON.parse(text)
+              parseJsonSafe(text)
               return true
             } catch {
               return t('jobDefinitionList.triggerInvalidJson')
@@ -929,7 +933,7 @@
     try {
       const workflowDefinitionId = row.defaultWorkflowDefinitionId ?? 0
       const requestTenantId = filters.tenantId || tenant.tenantId
-      const triggerPayload = JSON.parse(payloadText)
+      const triggerPayload = parseJsonSafe(payloadText) as Record<string, unknown>
       await jobApi.trigger(workflowDefinitionId, requestTenantId, triggerPayload)
       // 替换"已触发"toast → 引导用户去监控页跟踪刚刚触发的实例
       // 体检"病根 2:做完就完事"——触发后最自然的下一步就是看新实例跑得怎样

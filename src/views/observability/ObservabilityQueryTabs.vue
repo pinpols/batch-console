@@ -6,7 +6,7 @@
         <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
           <!-- Trace 快搜直接融入 Tabs 右侧同一行，释放整行页头高度 -->
           <div class="hub-tabs-shell__actions">
-            <el-tooltip :content="t('observability.traceQuickHint')" placement="bottom">
+            <el-tooltip :content="t('observability.traceQuickHint')" placement="bottom" :trigger-keys="[]">
               <div class="obs-trace-quick">
                 <TraceIdInput
                   v-model="traceQuick"

@@ -22,6 +22,7 @@
   import { definitionToGraph } from '../codec/definitionToGraph'
   import { exportMermaid } from '../codec/mermaidExporter'
   import type { WorkflowDefinitionJson } from '../types'
+  import { parseJsonSafe } from '@/utils/safeJson'
 
   const props = withDefaults(
     defineProps<{
@@ -89,7 +90,7 @@
     if (!isCurrent() || props.readonly || !store.editable) return false
     let parsed: unknown
     try {
-      parsed = JSON.parse(raw)
+      parsed = parseJsonSafe(raw)
     } catch (e) {
       parseError.value = (e as Error).message ?? 'parse error'
       return false
@@ -300,7 +301,7 @@
         </button>
       </div>
       <div class="json-sync-panel__actions">
-        <el-tooltip :content="t('common.copy')" placement="bottom">
+        <el-tooltip :content="t('common.copy')" placement="bottom" :trigger-keys="[]">
           <el-button
             text
             circle

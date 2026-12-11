@@ -1,5 +1,5 @@
 <template>
-  <el-tooltip :content="t('workflowDesignerShortcuts.button')" placement="bottom">
+  <el-tooltip :content="t('workflowDesignerShortcuts.button')" placement="bottom" :trigger-keys="[]">
     <el-button
       v-bind="attrs"
       :icon="QuestionFilled"

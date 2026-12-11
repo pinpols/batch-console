@@ -281,6 +281,7 @@
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
   import { CircleCheck, CircleX } from '@lucide/vue'
+  import { safeParseJson } from '@/utils/safeJson'
 
   const { t, te } = useI18n({ useScope: 'global' })
 
@@ -380,11 +381,7 @@
   const detailPayload = computed(() => {
     const payload = detailRow.value?.payloadJson
     if (!payload) return {}
-    try {
-      return JSON.parse(payload) as unknown
-    } catch {
-      return payload
-    }
+    return safeParseJson(payload)
   })
   // 批量执行中:驱动 BulkActionBar 内动作按钮 loading + 禁用清除
   const batchRunning = ref(false)
@@ -638,11 +635,9 @@
       // 补偿类审批:从审批单 payloadJson 取出 compensationType 一并提交,
       // 否则 BE 执行补偿时拒为 400「必须指定补偿类型」。非补偿单解析不到则为 undefined,不影响。
       let compensationType: string | undefined
-      try {
-        compensationType = (JSON.parse(row.payloadJson || '{}') as { compensationType?: string })
-          .compensationType
-      } catch {
-        compensationType = undefined
+      const parsedPayload = safeParseJson(row.payloadJson || '{}')
+      if (parsedPayload && typeof parsedPayload === 'object') {
+        compensationType = (parsedPayload as { compensationType?: string }).compensationType
       }
       await approveOne(row.approvalNo, {
         tenantId: context.tenantId,

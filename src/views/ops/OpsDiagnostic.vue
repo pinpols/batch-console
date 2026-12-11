@@ -109,6 +109,7 @@
               <el-tooltip
                 :content="cleanupDisableReason || t('opsDiagnostic.cleanupTip')"
                 placement="top"
+                :trigger-keys="[]"
               >
                 <span class="diag-card__btn-wrap">
                   <el-button
@@ -128,6 +129,7 @@
               <el-tooltip
                 :content="republishDisableReason || t('opsDiagnostic.republishTip')"
                 placement="top"
+                :trigger-keys="[]"
               >
                 <span class="diag-card__btn-wrap">
                   <el-button

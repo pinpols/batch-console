@@ -254,7 +254,6 @@
     color: var(--color-text-primary);
     font-size: var(--font-size-md);
     font-family: inherit;
-    outline: none;
     transition:
       border-color var(--motion-duration-fast) var(--motion-ease-standard),
       box-shadow var(--motion-duration-sm) var(--motion-ease-standard);
@@ -263,6 +262,7 @@
     color: var(--color-text-placeholder);
   }
   .quick-palette__input:focus {
+    outline: none;
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
   }

@@ -112,6 +112,11 @@ run('FE_ENCODING', 'hygiene', 'UTF-8 文本编码', process.execPath, [
 ])
 
 const srcChanged = hasAny(files, [(f) => /^src\/.+\.(vue|ts|tsx)$/.test(f)])
+const eslintConfigChanged = hasAny(files, [
+  (f) => f === 'eslint.config.js',
+  (f) => /^e2e\/.+\.(ts|tsx)$/.test(f),
+])
+const lintStagedAlreadyDone = process.env.PREFLIGHT_LINT_STAGED_DONE === '1'
 const localeChanged = hasAny(files, [
   (f) => /^src\/locales\/.+\.(ts|json)$/.test(f),
   (f) => /^src\/.+\.(vue|ts|tsx)$/.test(f),
@@ -144,6 +149,29 @@ const uiGuardChanged = hasAny(files, [
   (f) => /^src\/.+\.(vue|css)$/.test(f),
   (f) => /^scripts\/(?:check-(?:css-tokens|ui-antipatterns)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(f),
   (f) => /^scripts\/tests\/(?:css-tokens|ui-antipatterns)\.test\.mjs$/.test(f),
+])
+const uiGuardScriptChanged = hasAny(files, [
+  (f) => /^scripts\/(?:check-(?:css-tokens|ui-antipatterns)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(f),
+  (f) => /^scripts\/tests\/(?:css-tokens|ui-antipatterns)\.test\.mjs$/.test(f),
+])
+const readabilityScriptChanged = hasAny(files, [
+  (f) => /^scripts\/(?:check-readability-calls|lib\/readability-callsite|tests\/readability-callsite\.test)\.mjs$/.test(f),
+])
+const shellChanged = hasAny(files, [
+  (f) => /\.sh$/.test(f),
+  (f) => /^\.husky\/(?:pre-commit|pre-push)$/.test(f),
+  (f) => /^scripts\/check-shell(?:-scripts\.sh|-portability\.mjs)$/.test(f),
+])
+const scriptMetaChanged = hasAny(files, [
+  (f) => /^scripts\//.test(f),
+])
+const testQuarantineChanged = hasAny(files, [
+  (f) => /\.(?:test|spec)\.(?:ts|tsx)$/.test(f),
+  (f) => f === 'scripts/check-test-quarantine.mjs',
+])
+const baselineChanged = hasAny(files, [
+  (f) => /^config\/(?:maintainability-baseline|ui-complexity-baseline|baseline-expansion-approvals)\.json$/.test(f),
+  (f) => f === 'scripts/check-governance-baseline-expansion.mjs',
 ])
 const testFixtureSourceChanged = hasAny(files, [
   (f) => /^src\/.+\.(vue|ts|tsx)$/.test(f),
@@ -204,10 +232,17 @@ if (packageChanged) {
   runNpm('FE_VERSION', 'configuration', '版本对齐', 'check:version')
 }
 
-if (srcChanged) {
+if (eslintConfigChanged || (srcChanged && !lintStagedAlreadyDone)) {
   runNpm('FE_LINT', 'quality', 'ESLint', 'lint:check')
+}
+
+if (srcChanged) {
   runNpm('FE_TYPECHECK', 'quality', 'TypeScript 类型检查', 'typecheck')
-  runNpm('FE_READABILITY_CALLS', 'quality', '新增调用现场深层嵌套', 'check:readability-calls')
+  runNpm('FE_READABILITY_CALLS', 'quality', '调用现场深层嵌套', 'check:readability-calls')
+}
+
+if (readabilityScriptChanged) {
+  runNpm('FE_READABILITY_CALLS_TEST', 'testing', '调用现场门禁正反例', 'test:readability-calls')
 }
 
 if (localeChanged) {
@@ -224,8 +259,31 @@ if (architectureChanged) {
 }
 
 if (uiGuardChanged) {
+  runNpm('FE_UI_COMPLEXITY', 'quality', 'UI 复杂度预算', 'check:ui-complexity')
   runNpm('FE_CSS_TOKENS', 'quality', 'CSS 设计 Token 与深色作用域', 'check:css-tokens')
   runNpm('FE_UI_ANTIPATTERNS', 'quality', '桌面与移动 UI 交互反模式', 'check:ui-antipatterns')
+}
+
+if (uiGuardScriptChanged) {
+  runNpm('FE_CSS_TOKENS_TEST', 'testing', 'CSS Token 门禁正反例', 'test:css-tokens')
+  runNpm('FE_UI_ANTIPATTERNS_TEST', 'testing', 'UI 反模式门禁正反例', 'test:ui-antipatterns')
+}
+
+if (testQuarantineChanged) {
+  runNpm('FE_TEST_QUARANTINE', 'testing', '测试隔离治理', 'check:test:quarantine')
+}
+
+if (baselineChanged) {
+  runNpm('FE_BASELINE_EXPANSION', 'governance', '治理基线扩张审批', 'check:baseline-expansion')
+}
+
+if (shellChanged) {
+  runNpm('FE_SHELL', 'governance', 'Shell 治理', 'check:shell')
+  runNpm('FE_SHELL_PORTABILITY', 'governance', 'Shell 跨平台兼容性', 'check:shell:portability')
+}
+
+if (scriptMetaChanged) {
+  runNpm('FE_SCRIPT_METADATA', 'governance', '脚本头与索引', 'check:script:metadata')
 }
 
 if (testFixtureSourceChanged) {

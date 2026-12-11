@@ -27,6 +27,20 @@
   --ios-on-accent: #ffffff;
   --ios-on-danger: #ffffff;
   --ios-yellow: var(--color-warning, #e6a23c);
+  --ios-indigo: #5856d6;
+  --m-ai-accent: #4f46e5;
+  --m-ai-accent-soft: #6366f1;
+  --m-surface-dark-glass: #141923;
+  --m-surface-dark-sheet: #181e28;
+  --m-surface-dark-elevated: #1c222d;
+  --m-danger-text-dark: #ff8a82;
+  --m-warning-text-deep: #78350f;
+  --m-action-sheet-accent: #005ebd;
+  --m-action-sheet-destructive: #b42318;
+  --m-hero-gradient-start: #f3f7ff;
+  --m-progress-blue-end: #60a5fa;
+  --m-progress-green-end: #34d399;
+  --m-progress-red-end: #f87171;
 
   --m-border: var(--color-border, rgb(15 23 42 / 8%));
   --m-border-subtle: var(--color-border-light, rgb(15 23 42 / 6%));
@@ -103,6 +117,12 @@ html.dark .mobile-layout {
   --ios-red: var(--button-danger-bg, #ef4444);
   --ios-on-accent: #ffffff;
   --ios-on-danger: #ffffff;
+  --ios-indigo: #818cf8;
+  --m-ai-accent: #818cf8;
+  --m-ai-accent-soft: #818cf8;
+  --m-action-sheet-accent: #5aa7ff;
+  --m-action-sheet-destructive: #ff6961;
+  --m-hero-gradient-start: var(--ios-bg-elevated);
   --ios-fill: var(--color-fill-light, #20262e);
   --ios-fill-quaternary: var(--color-fill-light, #20262e);
   --ios-fill-tertiary: var(--color-bg-elevated, #232a33);

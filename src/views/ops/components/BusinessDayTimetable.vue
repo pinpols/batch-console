@@ -140,6 +140,7 @@
               :key="segment.id"
               placement="top"
               :show-after="120"
+              :trigger-keys="[]"
             >
               <template #content>
                 <div class="tt-tip">
