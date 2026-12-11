@@ -134,7 +134,7 @@ export function useAiChatSession() {
   const sendErrorKey = ref<SendErrorKey>('aiChat.sendError')
   const sessionId = ref('')
   const messages = ref<AiChatMessage[]>([])
-  const attachment = ref<AiTextAttachment | null>(null)
+  const attachments = ref<AiTextAttachment[]>([])
   const images = ref<AiImageDraft[]>([])
   const imageCapabilities = ref<AiCapabilities | null>(null)
   const pendingTurnId = ref('')
@@ -144,7 +144,7 @@ export function useAiChatSession() {
     string,
     {
       prompt: string
-      attachment: AiTextAttachment | null
+      attachments: AiTextAttachment[]
       images: AiImageDraft[]
     }
   >()
@@ -169,7 +169,7 @@ export function useAiChatSession() {
   function rememberDraft() {
     drafts.set(sessionId.value, {
       prompt: prompt.value,
-      attachment: attachment.value,
+      attachments: attachments.value,
       images: images.value,
     })
     draftRevision.value += 1
@@ -179,7 +179,7 @@ export function useAiChatSession() {
   function hasUnsavedDraft() {
     if (
       prompt.value.trim() ||
-      attachment.value ||
+      attachments.value.length ||
       images.value.length ||
       sending.value ||
       pendingTurnId.value
@@ -188,14 +188,14 @@ export function useAiChatSession() {
     return [...drafts].some(
       ([id, draft]) =>
         id !== sessionId.value &&
-        Boolean(draft.prompt.trim() || draft.attachment || draft.images.length),
+        Boolean(draft.prompt.trim() || draft.attachments.length || draft.images.length),
     )
   }
 
   function tenantGuardState() {
     return {
       prompt: prompt.value,
-      attachment: attachment.value,
+      attachments: attachments.value,
       images: images.value,
       sending: sending.value,
       pendingTurnId: pendingTurnId.value,
@@ -341,7 +341,7 @@ export function useAiChatSession() {
       imageCapabilities.value = null
     }
     prompt.value = clearDrafts ? '' : (drafts.get('')?.prompt ?? '')
-    attachment.value = clearDrafts ? null : (drafts.get('')?.attachment ?? null)
+    attachments.value = clearDrafts ? [] : [...(drafts.get('')?.attachments ?? [])]
     images.value = clearDrafts ? [] : (drafts.get('')?.images ?? [])
     pendingTurnId.value = ''
     sending.value = false
@@ -395,7 +395,7 @@ export function useAiChatSession() {
     sessionId.value = id
     const draft = drafts.get(id)
     prompt.value = draft?.prompt ?? ''
-    attachment.value = draft?.attachment ?? null
+    attachments.value = [...(draft?.attachments ?? [])]
     images.value = draft?.images ?? []
     messages.value = turnMessages(turns, emptyAnswer)
     sendError.value = false
@@ -423,7 +423,7 @@ export function useAiChatSession() {
     }
     let requestPrompt: string
     try {
-      requestPrompt = aiPromptWithAttachment(content, attachment.value)
+      requestPrompt = aiPromptWithAttachment(content, attachments.value)
     } catch {
       sendError.value = true
       sendErrorKey.value = 'aiChat.attachmentTooLarge'
@@ -436,7 +436,7 @@ export function useAiChatSession() {
       requestGeneration === generation &&
       tenant.tenantId === tenantId &&
       tenant.revision === tenantRevision
-    const sentAttachment = attachment.value
+    const sentAttachments = [...attachments.value]
     const sentImages = images.value
     const releaseSentImages = () => {
       for (const image of sentImages) {
@@ -473,7 +473,7 @@ export function useAiChatSession() {
     const assistantMessage = messages.value[messages.value.length - 1]
     sending.value = true
     prompt.value = ''
-    attachment.value = null
+    attachments.value = []
     images.value = []
     activeController = new AbortController()
     activeRequestId = ''
@@ -556,10 +556,10 @@ export function useAiChatSession() {
         useAiAssistantStore().markUnavailable('quota_exhausted')
       }
       const shouldRestoreRejectedPromptDraft =
-        res.promptDecision !== 'APPROVED' && !prompt.value && !attachment.value
+        res.promptDecision !== 'APPROVED' && !prompt.value && !attachments.value.length
       if (shouldRestoreRejectedPromptDraft) {
         prompt.value = draft
-        attachment.value = sentAttachment
+        attachments.value = sentAttachments
       }
       releaseSentImages()
       return true
@@ -594,9 +594,9 @@ export function useAiChatSession() {
         assistantMessage.content = stoppedAnswer
         assistantMessage.decision = 'FAILED'
         assistantMessage.status = 'FAILED'
-        if (!prompt.value && !attachment.value) {
+        if (!prompt.value && !attachments.value.length) {
           prompt.value = draft
-          attachment.value = sentAttachment
+          attachments.value = sentAttachments
         }
         return false
       }
@@ -617,9 +617,9 @@ export function useAiChatSession() {
       } else if (resolvedErrorKey === 'aiChat.sendUnavailable') {
         useAiAssistantStore().markUnavailable('disabled')
       }
-      if (!prompt.value && !attachment.value) {
+      if (!prompt.value && !attachments.value.length) {
         prompt.value = draft
-        attachment.value = sentAttachment
+        attachments.value = sentAttachments
       }
       return false
     } finally {
@@ -696,7 +696,7 @@ export function useAiChatSession() {
     sendErrorKey,
     sessionId,
     messages,
-    attachment,
+    attachments,
     images,
     imageCapabilities,
     pendingTurnId,
