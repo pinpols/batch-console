@@ -99,7 +99,11 @@ PR 主门禁使用同一 `.node-version`，已覆盖版本检查、fixture 治�
 
 每周定时运行是低频 runner、依赖和门禁漂移检查，不是每日重复回归；日常代码变更由 PR 和 main push 覆盖。
 
-PR 进入 workflow 后先执行 `Detect change scope`。仅包含 Markdown、`docs/**` 或 `.agents/**` 的 PR 会跳过 `Static checks + Unit` 和 `Security audit (full)`；镜像构建、Trivy 和 Lighthouse 依赖静态检查成功，因此一并跳过。required check 以 skipped-success 状态回报，不改变 main push / 每周定时 / 手动运行的全量门禁。包含 workflow、脚本、配置、源码、依赖或部署文件的 PR 仍完整执行，包括 Docker build、Trivy 和 Lighthouse。
+PR 进入 workflow 后先执行 `Detect change scope`（输出 `docs-only` 与 `docker-relevant`）：
+- `Static checks + Unit` 在 PR 上跳过（同项静态检查、Vitest 覆盖率、增量覆盖率、生产构建与体积预算已由 `pr-gate` 执行，required check 以 skipped-success 状态满足分支保护），仅在 `main` push / 每周定时 / 手动触发时执行，且使用 `npm run build:fast` 避免重复执行 `vue-tsc` 和 `check:i18n`。
+- `Security audit (full)` 在所有非纯文档 PR、main push、定时和手动触发中执行，补齐含 devDependencies 的全量 `npm audit`。
+- `Docker build + Trivy` 在 `main` push / 定时 / 手动触发及涉及 Dockerfile、Nginx、依赖或 Vite 构建配置的 PR 中执行；普通业务 UI/TS PR 跳过以缩短等待。
+- `Lighthouse` 在 `main` push / 每周定时 / 手动触发时执行（PR 上跳过非阻断性 Lighthouse，避免额外构建等待）。
 
 ```mermaid
 %%{init: {"flowchart":{"curve":"linear","nodeSpacing":32,"rankSpacing":48},"sequence":{"mirrorActors":false}}}%%
