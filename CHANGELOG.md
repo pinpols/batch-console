@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 同步 AI 流式对话 SSE status 契约 OpenAPI 注释
+
+- 随配对后端 `feature/ai-stream-status-steps` 重新生成 `src/types/api.generated.ts`，同步 `/api/console/ai/chat/stream` 可选 `status` 事件说明。
+
 ## 2026-12-11 补齐 AI 流式排错步骤可视化、@ 快捷引用与回复重新生成
 
 - **流式排错过程可视化**：`src/api/aiStream.ts` 与 `useAiChatSession` 接入后端 SSE `event: status` 阶段事件（`CONTEXT_RESOLVE` / `TOOL_CALL` / `MODEL_GENERATING`），新增 `AiStreamSteps` 组件在流式等待态实时展示正在核对的工作流/作业/日志/集群工具步骤，并在回复结束后自动折叠为可展开核对记录条，接入桌面完整页、桌面抽屉与移动 Sheet。
