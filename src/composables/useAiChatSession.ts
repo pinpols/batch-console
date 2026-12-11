@@ -25,6 +25,7 @@ type SendErrorKey =
   | 'aiChat.sendTimeout'
   | 'aiChat.attachmentTooLarge'
   | 'aiChat.imageUploadFailed'
+  | 'aiChat.imageUploadForbidden'
   | 'aiChat.imageUploadRateLimited'
   | 'aiChat.imageInvalid'
   | 'aiChat.imageUploadUnavailable'
@@ -76,6 +77,7 @@ function imageUploadErrorKeyFor(error: unknown): SendErrorKey {
   const result = error as { response?: { status?: number; data?: { code?: string } } }
   const status = result.response?.status
   const code = result.response?.data?.code
+  if (status === 403 || code === 'FORBIDDEN') return 'aiChat.imageUploadForbidden'
   const isRateLimited = status === 429 || code === 'RATE_LIMITED'
   if (isRateLimited) return 'aiChat.imageUploadRateLimited'
   const isInvalidImage = status === 400 || code === 'INVALID_ARGUMENT'
@@ -118,6 +120,7 @@ export interface AiChatMessage {
   refusalReason?: string | null
   modelName?: string
   sources?: AiChatResponse['sources']
+  diagnosis?: AiChatResponse['diagnosis']
   status?: AiTurn['status']
   images?: AiAttachmentSummary[]
 }
@@ -517,7 +520,10 @@ export function useAiChatSession() {
       )
       if (!isCurrentRequest()) return false
       flushDelta(assistantMessage)
-      if (res.sessionId) sessionId.value = res.sessionId
+      if (res.sessionId) {
+        sessionId.value = res.sessionId
+        useAiAssistantStore().syncActiveSession(res.sessionId)
+      }
       assistantMessage.id = res.requestId
       const sources = res.sources ?? []
       assistantMessage.content = withoutInlineSources(res.answer || emptyAnswer, sources)
@@ -525,6 +531,7 @@ export function useAiChatSession() {
       assistantMessage.refusalReason = res.refusalReason
       assistantMessage.modelName = res.modelName ?? undefined
       assistantMessage.sources = sources
+      assistantMessage.diagnosis = res.diagnosis
       assistantMessage.status = res.promptDecision === 'APPROVED' ? 'COMPLETE' : 'FAILED'
       if (res.promptDecision === 'REJECTED_DISABLED') {
         useAiAssistantStore().markUnavailable('disabled')
