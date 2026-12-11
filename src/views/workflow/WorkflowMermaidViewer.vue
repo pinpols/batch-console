@@ -78,7 +78,11 @@
           </div>
           <!-- 工具栏:Airflow 风,Fit / Reset / Zoom / Fullscreen / Auto-refresh / Refresh / Download -->
           <div class="dag-header__tools">
-            <el-tooltip :content="t('workflowMermaidViewer.tipZoomIn')" placement="top" :trigger-keys="[]">
+            <el-tooltip
+              :content="t('workflowMermaidViewer.tipZoomIn')"
+              placement="top"
+              :trigger-keys="[]"
+            >
               <el-button
                 :icon="ZoomIn"
                 circle
@@ -87,7 +91,11 @@
                 @click="zoomIn"
               />
             </el-tooltip>
-            <el-tooltip :content="t('workflowMermaidViewer.tipZoomOut')" placement="top" :trigger-keys="[]">
+            <el-tooltip
+              :content="t('workflowMermaidViewer.tipZoomOut')"
+              placement="top"
+              :trigger-keys="[]"
+            >
               <el-button
                 :icon="ZoomOut"
                 circle
@@ -96,7 +104,11 @@
                 @click="zoomOut"
               />
             </el-tooltip>
-            <el-tooltip :content="t('workflowMermaidViewer.tipFit')" placement="top" :trigger-keys="[]">
+            <el-tooltip
+              :content="t('workflowMermaidViewer.tipFit')"
+              placement="top"
+              :trigger-keys="[]"
+            >
               <el-button
                 :icon="FullScreen"
                 circle
@@ -105,7 +117,11 @@
                 @click="fitGraph"
               />
             </el-tooltip>
-            <el-tooltip :content="t('workflowMermaidViewer.tipReset')" placement="top" :trigger-keys="[]">
+            <el-tooltip
+              :content="t('workflowMermaidViewer.tipReset')"
+              placement="top"
+              :trigger-keys="[]"
+            >
               <el-button
                 :icon="RefreshLeft"
                 circle
@@ -148,7 +164,11 @@
                 @click="refresh.run(reload)"
               />
             </el-tooltip>
-            <el-tooltip :content="t('workflowMermaidViewer.tipDownload')" placement="top" :trigger-keys="[]">
+            <el-tooltip
+              :content="t('workflowMermaidViewer.tipDownload')"
+              placement="top"
+              :trigger-keys="[]"
+            >
               <el-button
                 :icon="Download"
                 circle
@@ -459,27 +479,16 @@
   const totalNodes = computed(() => detail.value?.nodes?.length ?? 0)
   const statusCounts = computed(() => {
     const counts = { success: 0, running: 0, failed: 0, waiting: 0, cancelled: 0, pending: 0 }
-    const latest = new Map<string, string>()
-    for (const r of nodeRunsCache.value) {
-      const code = r.nodeCode
+    // 单次遍历取每个 nodeCode 的最新 run（id 最大），避免在循环内反复 find/filter。
+    const latestByCode = new Map<string, ConsoleWorkflowNodeRunResponse>()
+    for (const run of nodeRunsCache.value) {
+      const code = run.nodeCode
       if (!code) continue
-      const prior = latest.get(code)
-      const prevIdMatch = prior
-        ? nodeRunsCache.value.find((x) => x.nodeCode === code && x.nodeStatus === prior)
-        : null
-      void prevIdMatch
-      // 取该 nodeCode 最新 run(id 最大)
-      const nodeRunsForLatestSelection = nodeRunsCache.value.filter(
-        (x) => x.nodeCode === code && latest.has(code),
-      )
-      const prevRun = nodeRunsForLatestSelection.reduce<ConsoleWorkflowNodeRunResponse | null>(
-        (a, b) => ((a?.id ?? 0) > (b.id ?? 0) ? a : b),
-        null,
-      )
-      if (prevRun && (prevRun.id ?? 0) > (r.id ?? 0)) continue
-      latest.set(code, r.nodeStatus ?? '')
+      const current = latestByCode.get(code)
+      if (!current || (run.id ?? 0) >= (current.id ?? 0)) latestByCode.set(code, run)
     }
-    for (const status of latest.values()) {
+    for (const run of latestByCode.values()) {
+      const status = run.nodeStatus ?? ''
       const klass = workflowRunStatusClass(status)
       if (klass === 'success') counts.success++
       else if (klass === 'running') counts.running++
@@ -513,10 +522,11 @@
     return describeCrossDayDeps(selectedNodeMeta.value)
   })
 
-  const runStatusTagType = computed<'primary' | 'success' | 'danger' | 'info'>(() => {
+  const runStatusTagType = computed<'primary' | 'success' | 'warning' | 'danger' | 'info'>(() => {
     const s = (runStatus.value || '').toUpperCase()
     if (s === 'RUNNING') return 'primary'
     if (s === 'SUCCESS' || s === 'COMPLETED') return 'success'
+    if (s === 'PARTIAL_FAILED') return 'warning'
     if (s === 'FAILED' || s === 'TERMINATED') return 'danger'
     return 'info'
   })

@@ -264,6 +264,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { useRouter } from 'vue-router'
   import { ElMessage, ElMessageBox } from 'element-plus'
   // 还原设计:顶栏图标统一 Lucide 线性图标(与侧栏一致)
@@ -422,7 +423,7 @@
   const tenant = useTenantStore()
 
   const canOpenBatchDays = computed(() => canOpenPath('/scheduler/batch-days'))
-  const canOpenSnapshot = computed(() => canOpenPath('/scheduler/snapshot'))
+  const canOpenSnapshot = computed(() => canOpenPath(ROUTE_PATHS.schedulerSnapshot))
   const canOpenTriggers = computed(() => canOpenPath('/system/triggers'))
 
   const schedulerRawStatus = ref('')
@@ -536,7 +537,7 @@
       void router.push('/system/triggers')
       return
     }
-    if (canOpenSnapshot.value) void router.push('/scheduler/snapshot')
+    if (canOpenSnapshot.value) void router.push(ROUTE_PATHS.schedulerSnapshot)
   }
 
   onMounted(() => {

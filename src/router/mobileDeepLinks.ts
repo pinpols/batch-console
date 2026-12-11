@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import type { RouteLocationNormalized } from 'vue-router'
 
 /**
@@ -10,7 +11,7 @@ const MOBILE_CATCH_UP_APPROVALS = '/m/approvals?tab=catch-up'
  * 移动端覆盖 on-call 高频查看/审批路径。桌面其它路径默认保持桌面版；
  * 首次落到根路径 / /ops/summary 时会被判断为"首页场景"引导到 /m。
  */
-export const MOBILE_AUTO_REDIRECT_PATHS = new Set<string>(['/', '/ops/summary'])
+export const MOBILE_AUTO_REDIRECT_PATHS = new Set<string>(['/', ROUTE_PATHS.opsSummary])
 
 /**
  * 桌面深链 → 移动页的降级映射。
@@ -27,7 +28,7 @@ type MobileMapper = (to: RouteLocationNormalized) => string | null
 const MOBILE_DEEPLINK_MAP: { prefix: string; to: string | MobileMapper }[] = [
   // 作业实例：列表 + 详情（详情带 :id → /m/jobs/:id）
   {
-    prefix: '/monitor/job-instances',
+    prefix: ROUTE_PATHS.jobInstances,
     to: (to) => {
       const m = /^\/monitor\/job-instances\/([^/]+)/.exec(to.path)
       // 分片子页 /:id/partitions 等移动端无对应页，降级到作业详情
@@ -76,7 +77,7 @@ const MOBILE_DEEPLINK_MAP: { prefix: string; to: string | MobileMapper }[] = [
   // 个人账户与改密页保留在移动端壳层内
   { prefix: '/system/me', to: '/m/account' },
   // 运维快照/控制面板
-  { prefix: '/ops/summary', to: MOBILE_HOME },
+  { prefix: ROUTE_PATHS.opsSummary, to: MOBILE_HOME },
 ]
 
 /**

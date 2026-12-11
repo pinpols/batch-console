@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-12 前端规约审查整改：类型、查找、状态与常量收敛
+
+- 删除 11 个无消费方的手写实体类型；`WorkerStatus` 补齐 `DECOMMISSIONED` 并纳入中央色表。
+- 状态标签元数据、工作流设计器/移动查看器/Mermaid 状态计数改为一次索引或单次遍历；统一 RUNNING/PARTIAL_FAILED/WARNING 状态映射与移动速问卡组分层。
+- 状态色表收窄为有限键联合，`DataState` 改为内部判别联合。
+- 路由标题下沉到 `pageMeta` 单一事实源（移除 49 处重复 title/description），角色字面量改用 `AUTHORITY_ROLES`。
+- 新增高频路径常量并替换 33 个文件的重复字面量；分页默认档位统一为 15/30/50/100。
+- 移除 11 处 `as unknown as`；补充审查报告整改状态。F7 内联 tone 联合与 F13 大文件拆分仍按专项推进。
+
 ## 2026-12-12 AI 会话分享、链接诊断与系统状态补齐
 
 - 新增 AI 会话只读分享：`AiShareDialog` 支持按 1/3/7/14/30 天生成链接并撤销，`AiSharedConversation` 按租户读取分享快照；同步后端 `conversations/{id}/shares`、`shares/{token}` 与知识库文档契约并重新生成 `src/types/api.generated.ts`。

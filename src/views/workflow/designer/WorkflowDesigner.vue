@@ -395,7 +395,7 @@
       // attrs key(jobCode 等)之间走显式映射 + attrs 透传保底。
       const defJson = {
         nodes: (detail.nodes ?? []).map((n) => {
-          const raw = n as unknown as Record<string, unknown>
+          const raw = n as Record<string, unknown>
           const nodeParamsRaw = typeof raw.nodeParams === 'string' ? raw.nodeParams : ''
           let parsedParams: Record<string, unknown> = {}
           if (nodeParamsRaw) {
@@ -428,7 +428,7 @@
           }
         }),
         edges: (detail.edges ?? []).map((e) => {
-          const raw = e as unknown as Record<string, unknown>
+          const raw = e as Record<string, unknown>
           return {
             sourceNodeCode: typeof raw.fromNodeCode === 'string' ? raw.fromNodeCode : '',
             targetNodeCode: typeof raw.toNodeCode === 'string' ? raw.toNodeCode : '',
@@ -573,8 +573,9 @@
     if (ids.length === 0) return
     const newIds: string[] = []
     const suffixBase = String(Date.now()).slice(-4)
+    const nodeById = new Map(store.nodes.map((node) => [node.id, node]))
     for (const id of ids) {
-      const n = store.nodes.find((nn) => nn.id === id)
+      const n = nodeById.get(id)
       if (!n) continue
       const newCode = `${n.nodeCode}_dup_${suffixBase}`
       const sizeCenter = { x: n.x + 110, y: n.y + 90 }

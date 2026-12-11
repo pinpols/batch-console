@@ -30,7 +30,7 @@ const DEFAULT_SELECTOR = [
 ].join(', ')
 
 function getFormEl(formRef: Ref<FormInstance | undefined>): HTMLElement | null {
-  const inst = formRef.value as unknown as { $el?: HTMLElement } | undefined
+  const inst = formRef.value as { $el?: HTMLElement } | undefined
   return inst?.$el ?? null
 }
 

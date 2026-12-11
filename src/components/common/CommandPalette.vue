@@ -103,6 +103,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -219,7 +220,7 @@
     entityLoading.value = true
     try {
       const [jobs, wfs, files] = await Promise.all([
-        canOpenPath('/monitor/job-instances')
+        canOpenPath(ROUTE_PATHS.jobInstances)
           ? instanceApi
               .list({ tenantId, jobCode: term, page: 1, pageSize: 5 })
               .catch(() => ({ records: [] as ConsoleJobInstanceResponse[] }))

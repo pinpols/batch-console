@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import type { AuthorityRole } from '@/constants/role'
 import type { TenantReadinessResult } from '@/api/tenants'
 
@@ -188,7 +189,7 @@ function buildAuditorSteps(
     {
       id: 'inspect-run',
       status: runStatus,
-      route: '/monitor/job-instances',
+      route: ROUTE_PATHS.jobInstances,
       completion: 'evidence',
     },
     {

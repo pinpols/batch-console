@@ -938,7 +938,7 @@
     detailVisible.value = false
     const result = await getConfigRelease(row.id, scope.tenantId)
     if (!detailScope.isCurrent(scope)) return
-    detail.value = result as unknown as Record<string, unknown>
+    detail.value = result as Record<string, unknown>
     detailVisible.value = true
   }
 

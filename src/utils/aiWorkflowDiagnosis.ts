@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import type { WorkflowExecutionProgress } from '@/api/workflowRuns'
 import type { CalendarDependencyWait, JobDependencyWait } from '@/api/dependencyWaits'
 import { executionGraph, executionNodeDisplayStatus } from '@/utils/workflowExecutionGraph'
@@ -511,7 +512,9 @@ function buildEvidencesAndActions(
   const dagRoute = mobile ? `/m/workflow/${defId}` : `/workflow/viewer/${defId}`
   const outboxRoute = mobile ? '/m/outbox' : '/observability/outbox?tab=delivery&status=FAILED'
   const filesRoute = mobile ? '/m/files' : '/files/list'
-  const depWaitRoute = mobile ? `/m/workflow/run/${progress.workflowRunId}` : '/scheduler/snapshot'
+  const depWaitRoute = mobile
+    ? `/m/workflow/run/${progress.workflowRunId}`
+    : ROUTE_PATHS.schedulerSnapshot
   const deadLetterRoute = mobile ? '/m/outbox' : '/observability/queries?tab=deadLetters'
 
   const evidences: DiagnosisEvidenceLink[] = [

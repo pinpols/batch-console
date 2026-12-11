@@ -6,7 +6,7 @@
 import type { Component } from 'vue'
 import * as Lucide from '@lucide/vue'
 
-const lucide = Lucide as unknown as Record<string, Component>
+const lucide = Object.fromEntries(Object.entries(Lucide)) as Record<string, Component>
 
 /** 后端历史 EP 图标名 → 前端 Lucide 图标名(与 navigation.ts 别名一致) */
 const EP_TO_LUCIDE: Record<string, string> = {

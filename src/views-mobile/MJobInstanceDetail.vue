@@ -412,7 +412,7 @@
       const list = (await instanceApi.partitions(
         id,
         expectedTenant,
-      )) as unknown as ConsoleJobStepInstanceResponse[]
+      )) as ConsoleJobStepInstanceResponse[]
       if (isCurrentLoad(id, expectedTenant, generation))
         steps.value = Array.isArray(list) ? list : []
     } catch {

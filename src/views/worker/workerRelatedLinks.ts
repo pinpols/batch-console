@@ -1,7 +1,8 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 /** Worker 管理页跳转到相邻监控/容量页面的固定入口，由页面按权限过滤。 */
 export const WORKER_RELATED_LINKS = [
   {
-    path: '/monitor/job-instances',
+    path: ROUTE_PATHS.jobInstances,
     labelKey: 'workerManagement.goJobInstances',
     query: { fromPath: '/workers/management' },
   },
