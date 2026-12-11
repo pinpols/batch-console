@@ -41,6 +41,32 @@
                 <Sparkles :size="15" />
               </span>
               <span class="ai-drawer-head__title">{{ t('aiPanel.title') }}</span>
+              <el-tooltip
+                v-if="showQuotaWarnRing"
+                :content="t('aiPanel.quotaWarnTooltip', { percent: aiAssistantStore.quotaPercent })"
+                :trigger-keys="[]"
+                :disabled="Boolean(mobile)"
+                placement="bottom"
+              >
+                <span
+                  class="ai-drawer-head__quota-pill"
+                  :class="{ 'is-critical': (aiAssistantStore.quotaPercent ?? 0) >= 95 }"
+                  role="status"
+                >
+                  <svg class="ai-drawer-head__quota-svg" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle class="ai-drawer-head__quota-track" cx="10" cy="10" r="7" />
+                    <circle
+                      class="ai-drawer-head__quota-fill"
+                      cx="10"
+                      cy="10"
+                      r="7"
+                      :stroke-dasharray="DRAWER_QUOTA_CIRCUMFERENCE"
+                      :stroke-dashoffset="drawerQuotaOffset"
+                    />
+                  </svg>
+                  <span>{{ aiAssistantStore.quotaPercent }}%</span>
+                </span>
+              </el-tooltip>
             </div>
             <div class="ai-drawer-head__tools">
               <el-tooltip
@@ -131,6 +157,20 @@
           </el-button>
         </div>
 
+        <div v-if="canResumeRecentSession" class="ai-panel__context ai-panel__resume-bar">
+          <History :size="13" class="ai-panel__context-icon" aria-hidden="true" />
+          <span class="ai-panel__context-text">{{ t('aiPanel.resumeRecentHint') }}</span>
+          <el-button
+            size="small"
+            text
+            type="primary"
+            :loading="resumingSession"
+            @click="resumeRecentSession"
+          >
+            {{ t('aiPanel.resumeRecentAction') }}
+          </el-button>
+        </div>
+
         <div
           ref="messageList"
           class="ai-panel__messages"
@@ -188,6 +228,22 @@
             @select="applyStarter"
           />
 
+          <div
+            v-if="mobile && !chat.messages.value.length"
+            class="ai-panel__mobile-oncall"
+            :aria-label="t('aiPanel.mobileOnCallAria')"
+          >
+            <button
+              v-for="pill in mobileOnCallPills"
+              :key="pill.key"
+              type="button"
+              class="ai-panel__oncall-pill"
+              @click="applyStarter(pill.prompt)"
+            >
+              {{ pill.label }}
+            </button>
+          </div>
+
           <template v-else>
             <div
               v-for="message in chat.messages.value"
@@ -218,6 +274,13 @@
                     <span>{{ t('aiChat.bubbleAi') }}</span>
                   </div>
                   <span v-else class="ai-panel__sr">{{ t('aiChat.bubbleAi') }}</span>
+                  <AiServerDiagnosisCard
+                    v-if="message.diagnosis && message.status !== 'IN_PROGRESS'"
+                    :diagnosis="message.diagnosis"
+                    :mobile="mobile"
+                    @navigate="navigateFromAssistant"
+                    @prompt="applyStarter"
+                  />
                   <AiMessageContent
                     :content="aiMessageBody(message, t)"
                     role="assistant"
@@ -254,6 +317,15 @@
                         }}
                       </span>
                     </button>
+                    <button
+                      type="button"
+                      class="ai-panel__copy-btn"
+                      :aria-label="t('aiChat.copySummary')"
+                      @click="copyTroubleshootSummary(message)"
+                    >
+                      <ClipboardList :size="12" aria-hidden="true" />
+                      <span>{{ t('aiChat.copySummary') }}</span>
+                    </button>
                   </div>
                 </div>
               </template>
@@ -289,9 +361,17 @@
             :chat="chat"
             compact
             :mobile="mobile"
-            :disabled="writesFrozen"
+            :disabled="writesFrozen || !aiAssistantStore.available"
             @send="send"
-          />
+          >
+            <template #tools-extra>
+              <AiObjectReferencePicker
+                :disabled="chat.sending.value || writesFrozen || !aiAssistantStore.available"
+                :mobile="mobile"
+                @select="attachReferenceFromPicker"
+              />
+            </template>
+          </AiComposer>
         </div>
       </div>
     </el-drawer>
@@ -307,15 +387,20 @@
     ArrowDown,
     ArrowUpRight,
     Check,
+    ClipboardList,
     Compass,
     Copy,
+    History,
     Link2,
     Maximize2,
     Plus,
     Sparkles,
     X,
   } from '@lucide/vue'
+  import { listAiTurns } from '@/api/ai'
   import AiComposer from '@/components/common/AiComposer.vue'
+  import AiObjectReferencePicker from '@/components/common/AiObjectReferencePicker.vue'
+  import AiServerDiagnosisCard from '@/components/common/AiServerDiagnosisCard.vue'
   import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
   import AiMessageContent from '@/components/common/AiMessageContent.vue'
   import AiMessageEntityLinks from '@/components/common/AiMessageEntityLinks.vue'
@@ -333,11 +418,16 @@
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
   import { aiMessageBody } from '@/utils/aiMessagePresentation'
+  import { formatAiTroubleshootSummary } from '@/utils/aiTroubleshootSummary'
   import { copyText } from '@/utils/clipboard'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
-  import { resolveAiReferenceRoute, useAiAssistantStore } from '@/stores/aiAssistant'
+  import {
+    resolveAiReferenceRoute,
+    useAiAssistantStore,
+    type AiObjectReference,
+  } from '@/stores/aiAssistant'
   import {
     aiGuideScene,
     aiJobInstanceIdFromRoute,
@@ -571,6 +661,61 @@
     },
   )
 
+  const DRAWER_QUOTA_CIRCUMFERENCE = 2 * Math.PI * 7
+  const resumingSession = ref(false)
+  const showQuotaWarnRing = computed(
+    () => typeof aiAssistantStore.quotaPercent === 'number' && aiAssistantStore.quotaPercent >= 80,
+  )
+  const drawerQuotaOffset = computed(() => {
+    const pct = aiAssistantStore.quotaPercent ?? 0
+    return DRAWER_QUOTA_CIRCUMFERENCE * (1 - pct / 100)
+  })
+  const canResumeRecentSession = computed(
+    () =>
+      !chat.messages.value.length &&
+      !chat.sending.value &&
+      Boolean(aiAssistantStore.activeSessionId) &&
+      aiAssistantStore.activeSessionId !== chat.sessionId.value,
+  )
+  const mobileOnCallPills = computed(() => [
+    {
+      key: 'failed',
+      label: t('aiPanel.onCallFailed'),
+      prompt: t('aiPanel.onCallFailedPrompt'),
+    },
+    {
+      key: 'blocked',
+      label: t('aiPanel.onCallBlocked'),
+      prompt: t('aiPanel.onCallBlockedPrompt'),
+    },
+    {
+      key: 'deadLetters',
+      label: t('aiPanel.onCallDeadLetters'),
+      prompt: t('aiPanel.onCallDeadLettersPrompt'),
+    },
+  ])
+
+  function attachReferenceFromPicker(reference: AiObjectReference) {
+    aiAssistantStore.openWithReference(reference)
+  }
+
+  async function resumeRecentSession() {
+    const targetSessionId = aiAssistantStore.activeSessionId
+    if (!targetSessionId || resumingSession.value) return
+    resumingSession.value = true
+    try {
+      const turns = await listAiTurns(targetSessionId, { limit: 30 })
+      if (aiAssistantStore.activeSessionId !== targetSessionId) return
+      chat.restore(targetSessionId, turns, t('aiChat.emptyAnswer'))
+      followMessages(true)
+    } catch {
+      aiAssistantStore.syncActiveSession('')
+      ElMessage.error(t('aiChat.conversationUnavailable'))
+    } finally {
+      resumingSession.value = false
+    }
+  }
+
   function openFullPage() {
     let handoffReference = referencedObject.value
     if (!handoffReference && mode.value === 'page' && effectiveRunId.value) {
@@ -586,6 +731,15 @@
         objectType: 'JOB_INSTANCE',
         objectId: String(effectiveJobId.value),
         label: t('aiPanel.entityJobInstance', { id: effectiveJobId.value }),
+      }
+    } else if (
+      !handoffReference &&
+      mode.value === 'page' &&
+      capturedPageType.value === 'ops-summary'
+    ) {
+      handoffReference = {
+        pageType: 'ops-summary',
+        label: capturedPageLabel.value,
       }
     }
     aiAssistantStore.handoffToFullPage({
@@ -636,8 +790,19 @@
     }
   }
 
+  async function copyTroubleshootSummary(message: AiChatMessage) {
+    const summary = formatAiTroubleshootSummary(message, {
+      contextLabel: referencedObject.value?.label || capturedContextSummary.value,
+      mobile: Boolean(props.mobile),
+      t,
+    })
+    const ok = await copyText(summary)
+    if (ok) ElMessage.success(t('aiChat.summaryCopied'))
+    else ElMessage.error(t('aiChat.answerCopyFailed'))
+  }
+
   async function send() {
-    if (writesFrozen.value) return
+    if (writesFrozen.value || !aiAssistantStore.available) return
     followMessages()
     const explicitRef = referencedObject.value
     let objectContext: { objectType: string; objectId: string } | undefined

@@ -18,9 +18,9 @@ describe('extractAiMessageEntityLinks', () => {
     const content = '工作流运行 #1024 对应作业实例 #2048，死信 #88，traceId=trace-mobile-12345。'
     const mobile = extractAiMessageEntityLinks(content, { mobile: true })
     expect(mobile.map((item) => item.to)).toEqual([
-      '/m/workflow-runs/1024',
+      '/m/workflow/run/1024',
       '/m/jobs/2048',
-      '/m/logs',
+      '/m/outbox',
     ])
   })
 })

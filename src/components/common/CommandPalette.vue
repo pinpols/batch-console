@@ -121,6 +121,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useAuthStore } from '@/stores/auth'
+  import { useAiAssistantStore } from '@/stores/aiAssistant'
   import { COMMAND_SUB_ENTRIES } from '@/constants/commandSubEntries'
   import { parseCommandPaletteJump } from './commandPaletteJumps'
   import type {
@@ -257,9 +258,15 @@
   const hiddenOnly = ref(true)
   const activeIndex = ref(0)
 
+  const aiAssistantStore = useAiAssistantStore()
+
+  function isAiPathBlocked(path: string): boolean {
+    return !aiAssistantStore.available && displayPath(path) === '/system/ai-chat'
+  }
+
   const recentItems = computed((): Omit<PaletteItem, 'globalIndex'>[] => {
     const sorted = props.recentTabs
-      .filter((tab) => canOpenPath(tab.path))
+      .filter((tab) => !isAiPathBlocked(tab.path) && canOpenPath(tab.path))
       .sort((a, b) => (b.lastAccessAt ?? 0) - (a.lastAccessAt ?? 0))
     return sorted.slice(0, 8).map((tab) => {
       const key = `recent:${tab.key}`
@@ -281,6 +288,7 @@
     const out: Omit<PaletteItem, 'globalIndex'>[] = []
     for (const g of props.groups) {
       for (const c of g.children) {
+        if (isAiPathBlocked(c.path)) continue
         const groupKey = `nav.group.${g.key}`
         const titleKey = navigationItemTitleKey(c)
         out.push({
@@ -303,6 +311,9 @@
   const subEntryItems = computed((): Omit<PaletteItem, 'globalIndex'>[] => {
     const out: Omit<PaletteItem, 'globalIndex'>[] = []
     for (const entry of COMMAND_SUB_ENTRIES) {
+      if (isAiPathBlocked(entry.to) || isAiPathBlocked(entry.accessPath ?? entry.parentPath)) {
+        continue
+      }
       if (!canOpenPath(entry.accessPath ?? entry.parentPath)) continue
       if (
         entry.authorities &&

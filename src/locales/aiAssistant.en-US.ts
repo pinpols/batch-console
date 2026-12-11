@@ -17,7 +17,34 @@ export default {
     handoffSource: 'From page: {page}',
     entityLinksTitle: 'Quick links',
     entityJobInstance: 'Job instance #{id}',
+    entityDeadLetter: 'Dead letter #{id}',
     entityTrace: 'Trace {id}',
+    pickObjectTooltip: 'Reference system object (Workflow / Job / Dead Letter)',
+    pickObjectTitle: 'Reference abnormal object',
+    pickTabWorkflow: 'Workflows',
+    pickTabJob: 'Failed jobs',
+    pickTabDeadLetter: 'Dead letters',
+    pickObjectEmpty: 'No recent abnormal records for this tenant',
+    pickObjectLoadFailed: 'Failed to load candidates; click refresh to retry',
+    promptWorkflowRun:
+      'Diagnose workflow run #{id} ({code}): identify blocked nodes, confirmed evidence, and next steps.',
+    promptJobInstance:
+      'Diagnose job instance #{id} ({code}): explain failure root cause, key logs, and safe rerun steps.',
+    promptDeadLetter:
+      'Diagnose dead-letter task #{id}: explain root cause, replay safety, and downstream checks.',
+    quotaWarnTooltip: 'Monthly AI quota is {percent}% used (details in AI audit)',
+    resumeRecentHint: 'Continue your recent conversation from the full page',
+    resumeRecentAction: 'Resume',
+    mobileOnCallAria: 'On-call quick checks',
+    onCallFailed: 'Last failures',
+    onCallFailedPrompt:
+      'Summarize recent failed jobs and workflow runs for this tenant, ranked by business impact.',
+    onCallBlocked: 'Blocked runs',
+    onCallBlockedPrompt:
+      'List workflow runs currently stuck waiting on dependencies or at SLA risk, with root causes.',
+    onCallDeadLetters: 'Dead letters',
+    onCallDeadLettersPrompt:
+      'Inspect pending dead-letter tasks, group them by root cause, and advise which are safe to replay.',
     errorBannerLabel: 'Page error',
     importErrorLabel: 'Import preflight errors',
     promptTrace:
@@ -167,7 +194,20 @@ export default {
     copyCode: 'Copy code',
     copiedShort: 'Copied',
     copyAnswer: 'Copy answer',
+    copySummary: 'Copy summary',
+    summaryCopied: 'Troubleshooting summary copied',
+    summaryHeading: 'Batch Troubleshooting Summary',
+    summaryContext: 'Object',
+    summaryConclusion: 'Conclusion',
+    summaryCollectedAt: 'Collected at',
+    summaryEvidences: 'Verification links',
     answerCopied: 'Answer copied',
+    unavailableDisabled:
+      'AI assistant is currently disabled. You can still review existing conversation history.',
+    unavailableQuota:
+      'Monthly AI quota has been reached. Sending new prompts is temporarily paused (see AI audit).',
+    unavailableRateLimited:
+      'Rate limit reached. Cooling down briefly before accepting new requests.',
     answerCopyFailed: 'Could not copy; select the answer manually',
     followUpNext: 'What should I check next?',
     followUpEvidence: 'Which evidence should I verify?',
@@ -190,8 +230,11 @@ export default {
     removeImage: 'Remove image {name}',
     previewImage: 'Preview image {name}',
     imagePreviewTitle: 'Image preview',
-    imageProviderNotice: 'Images are sent to the configured model',
+    imageProviderNotice:
+      'Images are sent to the configured model (20/day limit; prefer referencing system objects)',
     imageUploadFailed: 'Image upload failed; remove it and try again',
+    imageUploadForbidden:
+      'Your role cannot upload images; reference a system object or ask in text instead',
     imageUploadRateLimited: 'Image upload limit reached; try again later or remove unused drafts',
     imageInvalid: 'Image format, size, resolution, or count exceeds the current limits',
     imageUploadUnavailable: 'Image uploads are temporarily unavailable',
@@ -244,6 +287,17 @@ export default {
   },
   aiDiag: {
     cardTitle: 'Live diagnosis · Run #{id}',
+    serverCardAria: 'Server-verified diagnosis summary',
+    serverCardBadge: 'System diagnosis',
+    collectedAt: 'Collected {time}',
+    bizDate: 'Biz date',
+    runStatusLabel: 'Status',
+    blockedNodes: 'Blocked nodes',
+    serverCat: {
+      DEAD_LETTER: 'Dead letter',
+      WORKFLOW_RUN: 'Workflow run',
+      JOB_INSTANCE: 'Job instance',
+    },
     collectedAtLabel: 'Snapshot collected at',
     fieldBizDate: 'Business date',
     fieldStatus: 'Run status',

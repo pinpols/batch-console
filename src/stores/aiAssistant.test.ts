@@ -35,13 +35,16 @@ describe('useAiAssistantStore', () => {
     ).toBe('/monitor/workflow-runs/1024')
     expect(
       resolveAiReferenceRoute({ objectType: 'WORKFLOW_RUN', objectId: '1024', label: 'r' }, true),
-    ).toBe('/m/workflow-runs/1024')
+    ).toBe('/m/workflow/run/1024')
     expect(
       resolveAiReferenceRoute({ objectType: 'JOB_INSTANCE', objectId: '2048', label: 'j' }, true),
     ).toBe('/m/jobs/2048')
     expect(
       resolveAiReferenceRoute({ objectType: 'DEAD_LETTER', objectId: '88', label: 'd' }, false),
     ).toBe('/observability/queries?tab=deadLetters&deadLetterId=88')
+    expect(
+      resolveAiReferenceRoute({ objectType: 'DEAD_LETTER', objectId: '88', label: 'd' }, true),
+    ).toBe('/m/outbox')
   })
 
   it('支持抽屉到完整页的一次性交接消费与切租户重置', () => {
@@ -85,9 +88,16 @@ describe('useAiAssistantStore', () => {
     })
     expect(store.available).toBe(false)
     expect(store.availability).toBe('quota_exhausted')
+    expect(store.quotaPercent).toBe(100)
 
     const before = store.requestSeq
     store.openWithReference({ objectType: 'JOB_INSTANCE', objectId: '1', label: 'j' })
     expect(store.requestSeq).toBe(before)
+
+    store.syncActiveSession('sess-resume-9')
+    expect(store.activeSessionId).toBe('sess-resume-9')
+    store.resetAll()
+    expect(store.activeSessionId).toBe('')
+    expect(store.quotaPercent).toBeNull()
   })
 })
