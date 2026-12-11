@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 同步 AI 结构化诊断契约 OpenAPI 类型
+
+- 从配对后端 OpenAPI 重新生成 `src/types/api.generated.ts`，同步 `AiChatResponse.diagnosis` 可选结构化诊断模型定义。
+
 ## 2026-12-11 报表导出中心扩展、配置版本叠卡与全站交互/加载态完善
 
 - 报表中心「导出中心」新增作业运行实例、工作流运行、操作审计、告警事件四类 Excel 报表，增加分类筛选、共享日期范围、源页面跳转与 `?report=` 深链高亮；操作审计与租户配置包按权限收敛。统一导出入口为共享 `ExportCenterLink`，各列表页不再重复实现下载逻辑。
