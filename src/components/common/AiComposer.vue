@@ -39,6 +39,41 @@
         </el-button>
       </div>
 
+      <div v-if="queuedPrompt" class="composer__queue" role="status">
+        <Clock :size="13" class="composer__queue-icon" aria-hidden="true" />
+        <span class="composer__queue-label">{{ t('aiChat.queuedLabel') }}</span>
+        <span class="composer__queue-text">{{ queuedPrompt }}</span>
+        <button type="button" class="composer__queue-btn" @click="emit('edit-queue')">
+          {{ t('aiChat.editQueued') }}
+        </button>
+        <button
+          type="button"
+          class="composer__quote-clear"
+          :aria-label="t('aiChat.clearQueued')"
+          @click="emit('clear-queue')"
+        >
+          <X :size="13" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div
+        v-if="quotedText"
+        class="composer__quote"
+        role="note"
+        :aria-label="t('aiChat.quotedExcerptLabel')"
+      >
+        <CornerDownRight :size="13" class="composer__quote-icon" aria-hidden="true" />
+        <span class="composer__quote-text">{{ quotedText }}</span>
+        <button
+          type="button"
+          class="composer__quote-clear"
+          :aria-label="t('aiChat.clearQuote')"
+          @click="emit('clear-quote')"
+        >
+          <X :size="13" aria-hidden="true" />
+        </button>
+      </div>
+
       <el-input
         ref="editorRef"
         v-model="chat.prompt.value"
@@ -54,7 +89,8 @@
       <div class="composer__toolbar">
         <div class="composer__tools-left">
           <AiTextAttachmentPicker
-            v-model="chat.attachment.value"
+            ref="textPicker"
+            v-model="chat.attachments.value"
             compact
             :disabled="chat.sending.value || disabled"
             :context-revision="chat.contextRevision.value"
@@ -81,23 +117,44 @@
           </span>
           <span v-if="!compact" class="composer__hint">{{ t('aiChat.composerHint') }}</span>
 
-          <el-tooltip
-            v-if="chat.sending.value"
-            :content="t('aiChat.btnStop')"
-            :trigger-keys="[]"
-            :disabled="mobile"
-            placement="top"
-          >
-            <el-button
-              class="composer__stop-btn"
-              type="danger"
-              plain
-              circle
-              :icon="Square"
-              :aria-label="t('aiChat.btnStop')"
-              @click="chat.stop()"
-            />
-          </el-tooltip>
+          <template v-if="chat.sending.value">
+            <el-tooltip
+              v-if="canQueue"
+              :content="t('aiChat.queueNextTooltip')"
+              :trigger-keys="[]"
+              :disabled="mobile"
+              placement="top"
+            >
+              <el-button
+                class="composer__queue-send-btn"
+                :class="{ 'composer__send-btn--circle': mobile }"
+                type="primary"
+                plain
+                :circle="mobile"
+                :icon="ArrowUp"
+                :aria-label="t('aiChat.btnQueue')"
+                @click="emit('queue')"
+              >
+                <span v-if="!mobile" class="composer__send-label">{{ t('aiChat.btnQueue') }}</span>
+              </el-button>
+            </el-tooltip>
+            <el-tooltip
+              :content="t('aiChat.btnStop')"
+              :trigger-keys="[]"
+              :disabled="mobile"
+              placement="top"
+            >
+              <el-button
+                class="composer__stop-btn"
+                type="danger"
+                plain
+                circle
+                :icon="Square"
+                :aria-label="t('aiChat.btnStop')"
+                @click="chat.stop()"
+              />
+            </el-tooltip>
+          </template>
 
           <el-button
             v-else
@@ -130,11 +187,11 @@
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import type { InputInstance } from 'element-plus'
-  import { AlertCircle, ArrowUp, Paperclip, Square } from '@lucide/vue'
+  import { AlertCircle, ArrowUp, Clock, CornerDownRight, Paperclip, Square, X } from '@lucide/vue'
   import AiImageAttachmentPicker from '@/components/common/AiImageAttachmentPicker.vue'
   import AiTextAttachmentPicker from '@/components/common/AiTextAttachmentPicker.vue'
   import type { useAiChatSession } from '@/composables/useAiChatSession'
-  import { aiPromptWithAttachment } from '@/utils/aiTextAttachment'
+  import { aiPromptCombinedLength, isSupportedAiTextFile } from '@/utils/aiTextAttachment'
 
   const MAX_PROMPT_CHARS = 4000
   const COUNTER_SHOW_THRESHOLD = 2400
@@ -145,13 +202,23 @@
       compact?: boolean
       mobile?: boolean
       disabled?: boolean
+      quotedText?: string
+      queuedPrompt?: string
     }>(),
-    { compact: false, mobile: false, disabled: false },
+    { compact: false, mobile: false, disabled: false, quotedText: '', queuedPrompt: '' },
   )
 
-  const emit = defineEmits<{ send: []; 'mention-trigger': [] }>()
+  const emit = defineEmits<{
+    send: []
+    queue: []
+    'edit-queue': []
+    'clear-queue': []
+    'mention-trigger': []
+    'clear-quote': []
+  }>()
   const { t } = useI18n({ useScope: 'global' })
   const editorRef = ref<InputInstance | null>(null)
+  const textPicker = ref<InstanceType<typeof AiTextAttachmentPicker> | null>(null)
   const imagePicker = ref<InstanceType<typeof AiImageAttachmentPicker> | null>(null)
   const isDragging = ref(false)
   let dragDepth = 0
@@ -161,9 +228,10 @@
     return props.compact ? { minRows: 2, maxRows: 5 } : { minRows: 2, maxRows: 8 }
   })
 
-  const combinedChars = computed(
-    () => aiPromptWithAttachment(props.chat.prompt.value, props.chat.attachment.value).length,
-  )
+  const combinedChars = computed(() => {
+    const base = aiPromptCombinedLength(props.chat.prompt.value, props.chat.attachments.value)
+    return props.quotedText ? base + props.quotedText.length + 4 : base
+  })
 
   const showCharCounter = computed(() => combinedChars.value >= COUNTER_SHOW_THRESHOLD)
 
@@ -175,8 +243,16 @@
       Boolean(props.chat.pendingTurnId.value),
   )
 
+  const canQueue = computed(
+    () =>
+      !props.disabled &&
+      props.chat.sending.value &&
+      Boolean(props.chat.prompt.value.trim()) &&
+      !props.chat.pendingTurnId.value,
+  )
+
   const disclaimerText = computed(() => {
-    if (props.chat.attachment.value) return t('aiChat.attachmentRetention')
+    if (props.chat.attachments.value.length > 0) return t('aiChat.attachmentRetention')
     if (props.chat.images.value.length > 0) return t('aiChat.imageProviderNotice')
     return t('aiChat.disclaimer')
   })
@@ -209,6 +285,10 @@
       !props.mobile && event.key === 'Enter' && !event.shiftKey && !event.altKey
     if (!isMetaSend && !isPlainEnterSend) return
     event.preventDefault()
+    if (canQueue.value) {
+      emit('queue')
+      return
+    }
     if (!sendDisabled.value) emit('send')
   }
 
@@ -230,13 +310,29 @@
   }
 
   function onDragOver(event: Event) {
-    imagePicker.value?.onDragOver(event as DragEvent)
+    const dragEvent = event as DragEvent
+    if (
+      !props.disabled &&
+      !props.chat.sending.value &&
+      dragEvent.dataTransfer?.types.includes('Files')
+    ) {
+      dragEvent.preventDefault()
+    }
+    imagePicker.value?.onDragOver(dragEvent)
   }
 
   function onDrop(event: Event) {
     dragDepth = 0
     isDragging.value = false
-    imagePicker.value?.onDrop(event as DragEvent)
+    const dragEvent = event as DragEvent
+    if (props.disabled || props.chat.sending.value) return
+    const files = Array.from(dragEvent.dataTransfer?.files ?? [])
+    const textFiles = files.filter(isSupportedAiTextFile)
+    if (textFiles.length) {
+      dragEvent.preventDefault()
+      void textPicker.value?.addFiles(textFiles)
+    }
+    imagePicker.value?.onDrop(dragEvent)
   }
 
   function focus() {
@@ -322,6 +418,115 @@
   .composer__reconcile {
     display: flex;
     justify-content: flex-end;
+  }
+
+  .composer__queue {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: var(--radius-control);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border-light));
+    background: var(--color-primary-soft);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-xs);
+  }
+
+  .composer__queue-icon {
+    flex: none;
+    color: var(--color-primary-text);
+  }
+
+  .composer__queue-label {
+    flex: none;
+    font-weight: 600;
+    color: var(--color-primary-text);
+  }
+
+  .composer__queue-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+  }
+
+  .composer__queue-btn {
+    flex: none;
+    padding: 2px 6px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-primary-text);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .composer__queue-btn:hover {
+    background: color-mix(in srgb, var(--color-bg-card) 75%, transparent);
+  }
+
+  .composer__queue-btn:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
+  }
+
+  .composer__quote {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: var(--radius-control);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--color-border-light));
+    background: var(--surface-recessed);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    line-height: 1.45;
+  }
+
+  .composer__quote-icon {
+    flex: none;
+    margin-top: 2px;
+    color: var(--color-primary-text);
+  }
+
+  .composer__quote-text {
+    flex: 1;
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .composer__quote-clear {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .composer__quote-clear:hover {
+    background: var(--color-bg-card);
+    color: var(--color-text-primary);
+  }
+
+  .composer__quote-clear:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
   }
 
   /* 去除嵌套内边框，避免与外层圆角胶囊形成框套框 */

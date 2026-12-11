@@ -1,9 +1,23 @@
 # Changelog
 
+## 2026-12-11 AI 助手双端界面与交互深度打磨（对标 Claude / ChatGPT 范式并收敛边界）
+
+- **流式 Markdown 实时渲染与步骤进度去重**：`AiMessageContent` 在流式输出期间直接渲染安全 Markdown（未闭合 `mermaid`/`diff` 代码围栏安全保留为代码块，闭合后自动升级为图表/差异视图），消除流式结束时的排版跳变；已有 `AiStreamSteps` 实时步骤条时自动隐藏重复的「思考中」跳点，并新增柔和耗时计数与无障碍焦点环。
+- **双端消息排队、划词引用与多文本附件**：
+  - 新增 `useAiMessageQueue` 并在 `AiComposer`、`AiChat`、`AiAssistantLauncher` 落地单条「下一条待发」队列：流式生成中按 `Enter` 或点击「排队」暂存下一条追问（支持编辑/取消），本轮成功结束后自动续发，失败/停止/只读时安全退回草稿箱；
+  - 新增 `useAiSelectionQuote` 与 `AiSelectionQuotePopover`：桌面端支持在助手回复正文划选片段一键「引用追问」挂入输入框顶部预览条（移动端自动避让原生选词菜单）；
+  - `aiTextAttachment` / `AiTextAttachmentPicker` / `useAiChatSession` 升级支持双端最多附加 3 个 `.txt/.md/.log` 短文本文件（继续受单文件 ≤ 8 KiB 与总字数 ≤ 4000 门禁保护），并补齐 `AiComposer` 拖放文本文件支持。
+- **桌面全页与移动 Sheet 交互升级及视觉收敛**：
+  - 拆分 `AiConversationSidebar` 并新增 `aiConversationGroups`：历史会话按「今天 / 昨天 / 近 7 天 / 更早」分组并改用骨架屏加载；支持 `Cmd/Ctrl + Shift + O` 新建会话、`Cmd/Ctrl + .` 切换侧栏与桌面抽屉 `Alt+Shift+A` 呼出；
+  - 新增 `AiDrawerHistoryPanel` 使桌面侧栏与移动端 Sheet 均可直接浏览切换历史会话；桌面侧栏新增标准/宽屏双宽切换（`520px ↔ 780px`），手机端顶部把手区支持下滑关闭手势；
+  - 用户气泡新增「复制提问 / 编辑重问」快捷操作；`@` 对象引用选择器新增关键词实时过滤、`↑↓ / Enter / Esc` 键盘导航、分类实时计数及按当前页面自动定位默认 Tab；
+  - 收敛 6 处视觉与功能冗余：合并抽屉顶部三层重复上下文条为单条、移除独立恢复横幅与手机首屏重复值班胶囊、移除每条消息模型盖章、「复制排障摘要」仅在含诊断或实体直链时展示、无页面上下文时自动隐藏模式切换条。
+
 ## 2026-12-11 系统状态与控制台交互更新
 
 - 新增系统状态页与侧栏状态提示，同步后端 OpenAPI。
 - 调整 AI 对话、登录、消息提示、表格分页、工作流模板预览与 PWA 图标。
+
 ## 2026-12-11 修复前端 label-automerge.yml 兼容 GitHub Ruleset
 
 - 将 `.github/workflows/label-automerge.yml` 对齐后端写法：移除返回 404 的旧版 `branches/main/protection` 查询与高权限 `workflow_run` 监听，改为仅在同仓非草稿 PR 贴 `automerge` 标签时调用 `gh pr merge --auto --squash` 登记 GitHub 原生 auto-merge（由 Ruleset `18222922` 托管必需检查），并同步更新 `docs/runbook/ci.md`。

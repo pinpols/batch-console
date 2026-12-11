@@ -1,9 +1,13 @@
 <template>
   <div
     class="ai-message-content"
+    :data-ai-quotable="role === 'assistant' && !streaming ? 'true' : undefined"
     :class="{
       'ai-message-content--plain': role === 'user',
       'ai-message-content--streaming': Boolean(streaming && content),
+      'ai-message-content--streaming-md': Boolean(
+        streaming && role === 'assistant' && content && hasRenderedSegments,
+      ),
     }"
     @click="onContentClick"
   >
@@ -16,7 +20,11 @@
       :aria-label="t('aiChat.copyAnswer')"
       @click.stop="copyAnswer"
     />
-    <div v-if="role === 'assistant' && streaming && !content" class="ai-thinking" role="status">
+    <div
+      v-if="role === 'assistant' && streaming && !content && !hasLiveSteps"
+      class="ai-thinking"
+      role="status"
+    >
       <span class="ai-thinking__dots" aria-hidden="true">
         <span />
         <span />
@@ -25,10 +33,10 @@
       <span class="ai-thinking__label">{{ t('aiChat.thinking') }}</span>
     </div>
     <div
-      v-else-if="role === 'assistant' && !streaming && hasRenderedSegments"
+      v-else-if="role === 'assistant' && content && hasRenderedSegments"
       class="ai-message-content__markdown"
     >
-      <template v-for="(segment, index) in renderedSegments" :key="index">
+      <template v-for="(segment, index) in renderedSegments" :key="`${segment.type}-${index}`">
         <AiMermaidBlock
           v-if="segment.type === 'mermaid'"
           :code="segment.code"
@@ -36,10 +44,10 @@
           :default-expanded="!mobile"
         />
         <AiDiffBlock v-else-if="segment.type === 'diff'" :code="segment.code" :mobile="mobile" />
-        <div v-else v-safe-html="segment.html" />
+        <div v-else class="ai-message-content__md-chunk" v-safe-html="segment.html" />
       </template>
     </div>
-    <span v-else class="ai-message-content__text">{{ content }}</span>
+    <span v-else-if="content" class="ai-message-content__text">{{ content }}</span>
   </div>
 </template>
 
@@ -62,10 +70,11 @@
       content: string
       role: 'user' | 'assistant'
       streaming?: boolean
+      hasLiveSteps?: boolean
       showCopyButton?: boolean
       mobile?: boolean
     }>(),
-    { streaming: false, showCopyButton: true, mobile: false },
+    { streaming: false, hasLiveSteps: false, showCopyButton: true, mobile: false },
   )
   const emit = defineEmits<{ navigate: [to: string] }>()
   const { t } = useI18n({ useScope: 'global' })
@@ -178,12 +187,30 @@
     white-space: pre-wrap;
   }
 
-  .ai-message-content--streaming .ai-message-content__text::after {
+  .ai-message-content--streaming .ai-message-content__text::after,
+  .ai-message-content--streaming-md
+    .ai-message-content__md-chunk:last-child
+    :deep(> p:last-child::after),
+  .ai-message-content--streaming-md
+    .ai-message-content__md-chunk:last-child
+    :deep(> ul:last-child > li:last-child::after),
+  .ai-message-content--streaming-md
+    .ai-message-content__md-chunk:last-child
+    :deep(> ol:last-child > li:last-child::after),
+  .ai-message-content--streaming-md
+    .ai-message-content__md-chunk:last-child
+    :deep(> h1:last-child::after),
+  .ai-message-content--streaming-md
+    .ai-message-content__md-chunk:last-child
+    :deep(> h2:last-child::after),
+  .ai-message-content--streaming-md
+    .ai-message-content__md-chunk:last-child
+    :deep(> h3:last-child::after) {
     content: '';
     display: inline-block;
     width: 2px;
     height: 1.05em;
-    margin-left: 2px;
+    margin-left: 3px;
     vertical-align: -0.15em;
     border-radius: 1px;
     background: var(--color-primary);
@@ -452,6 +479,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .ai-message-content--streaming .ai-message-content__text::after,
+    .ai-message-content--streaming-md .ai-message-content__md-chunk:last-child :deep(::after),
     .ai-thinking__dots span {
       animation: none;
       opacity: 0.7;

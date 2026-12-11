@@ -151,6 +151,11 @@
   flex: none;
 }
 
+.ai-drawer-head__btn.is-active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+}
+
 .ai-panel {
   display: flex;
   flex-direction: column;
@@ -256,11 +261,32 @@
 
 .ai-panel__message--user {
   align-self: flex-end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
   max-width: 86%;
+}
+
+.ai-panel__user-pill {
+  max-width: 100%;
   padding: 9px 13px;
   border-radius: 16px 16px 4px 16px;
   border: 1px solid color-mix(in srgb, var(--color-primary) 20%, var(--color-border-light));
   background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
+}
+
+.ai-panel__user-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ai-panel__message--user:hover .ai-panel__user-actions,
+.ai-panel__message--user:focus-within .ai-panel__user-actions {
+  opacity: 1;
 }
 
 .ai-panel__message--assistant {
@@ -278,8 +304,16 @@
 
 .ai-panel--mobile .ai-panel__message--user {
   max-width: 84%;
+}
+
+.ai-panel--mobile .ai-panel__user-pill {
   padding: 10px 14px;
   border-radius: 20px 20px 6px 20px;
+}
+
+.ai-panel--mobile .ai-panel__user-actions,
+.ai-panel--mobile .ai-panel__msg-footer {
+  opacity: 1;
 }
 
 .ai-panel__mobile-ai-eyebrow {
@@ -344,8 +378,17 @@
 .ai-panel__msg-footer {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 2px;
+  opacity: 0.52;
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ai-panel__msg-footer.is-latest,
+.ai-panel__message--assistant:hover .ai-panel__msg-footer,
+.ai-panel__message--assistant:focus-within .ai-panel__msg-footer {
+  opacity: 1;
 }
 
 .ai-panel__copy-btn {
@@ -462,30 +505,4 @@
   stroke: currentColor;
   stroke-width: 2.4;
   stroke-linecap: round;
-}
-
-.ai-panel__resume-bar {
-  margin-top: 2px;
-}
-
-.ai-panel__mobile-oncall {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  padding: 4px 2px 8px;
-}
-
-.ai-panel__oncall-pill {
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-pill);
-  background: var(--color-bg-card);
-  color: var(--color-text-primary);
-  font-size: var(--font-size-xs);
-  padding: 6px 12px;
-  cursor: pointer;
-}
-
-.ai-panel__oncall-pill:active {
-  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-  border-color: var(--color-primary);
 }

@@ -4,6 +4,7 @@
       <div class="ai-stream-steps__live" role="status" aria-live="polite">
         <span class="ai-stream-steps__pulse" aria-hidden="true" />
         <span class="ai-stream-steps__live-text">{{ stepLabel(currentStep) }}</span>
+        <span v-if="elapsedLabel" class="ai-stream-steps__elapsed">{{ elapsedLabel }}</span>
       </div>
       <ul v-if="completedLiveSteps.length" class="ai-stream-steps__list">
         <li
@@ -26,6 +27,7 @@
       >
         <CheckCircle2 :size="13" aria-hidden="true" />
         <span>{{ t('aiChat.stepsSummary', { count: realSteps.length }) }}</span>
+        <span v-if="elapsedLabel" class="ai-stream-steps__elapsed">{{ elapsedLabel }}</span>
         <ChevronDown :size="13" :class="{ 'is-open': expanded }" aria-hidden="true" />
       </button>
       <ul v-if="expanded" class="ai-stream-steps__list">
@@ -43,7 +45,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Check, CheckCircle2, ChevronDown } from '@lucide/vue'
   import type { AiStreamStatusEvent } from '@/api/aiStream'
@@ -58,6 +60,46 @@
 
   const { t, te } = useI18n({ useScope: 'global' })
   const expanded = ref(false)
+  const elapsedMs = ref(0)
+  let startedAtMs: number | null = null
+  let timer: ReturnType<typeof setInterval> | null = null
+
+  function clearTimer() {
+    if (timer) {
+      clearInterval(timer)
+      timer = null
+    }
+  }
+
+  watch(
+    () => props.streaming,
+    (active) => {
+      if (active) {
+        startedAtMs = Date.now()
+        elapsedMs.value = 0
+        clearTimer()
+        timer = setInterval(() => {
+          if (startedAtMs !== null) {
+            elapsedMs.value = Date.now() - startedAtMs
+          }
+        }, 200)
+      } else {
+        if (startedAtMs !== null) {
+          elapsedMs.value = Date.now() - startedAtMs
+          startedAtMs = null
+        }
+        clearTimer()
+      }
+    },
+    { immediate: true },
+  )
+
+  onBeforeUnmount(clearTimer)
+
+  const elapsedLabel = computed(() => {
+    if (elapsedMs.value < 300) return ''
+    return t('aiChat.stepsElapsed', { seconds: (elapsedMs.value / 1000).toFixed(1) })
+  })
 
   const realSteps = computed(() => props.steps.filter((item) => item.phase !== 'CONNECTING'))
   const visibleSteps = computed(() => (props.streaming ? props.steps : realSteps.value))
@@ -116,6 +158,12 @@
     font-weight: 500;
   }
 
+  .ai-stream-steps__elapsed {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
   .ai-stream-steps__toggle {
     display: inline-flex;
     align-items: center;
@@ -129,13 +177,18 @@
     font-size: var(--font-size-xs);
     cursor: pointer;
     transition:
-      border-color 0.15s ease,
-      color 0.15s ease;
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .ai-stream-steps__toggle:hover {
     border-color: var(--color-primary);
-    color: var(--color-primary);
+    color: var(--color-primary-text);
+  }
+
+  .ai-stream-steps__toggle:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
   }
 
   .ai-stream-steps__toggle .is-open {
@@ -173,6 +226,12 @@
     50% {
       opacity: 0.4;
       transform: scale(0.8);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ai-stream-steps__pulse {
+      animation: none;
     }
   }
 </style>
