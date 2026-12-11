@@ -9853,6 +9853,52 @@ export interface components {
       refusalReason: string | null
       /** @description 本次回答实际引用的知识库来源；拒绝、失败或未命中知识库时为空数组。 */
       sources: components['schemas']['AiSourceResponse'][]
+      /** @description 服务端二次授权读取实例上下文后生成的结构化诊断摘要；未绑定有效对象时为 null。 */
+      diagnosis?: components['schemas']['AiDiagnosisSummaryResponse']
+    }
+    /** @description 服务端基于真实已授权状态生成的结构化故障诊断摘要。 */
+    AiDiagnosisSummaryResponse: {
+      /** @description 诊断根因分类（如 NODE_FAILED / UPSTREAM_DEPENDENCY / RESULT_UNCONFIRMED / STEP_FAILED 等）。 */
+      category: string
+      /** @enum {string} */
+      objectType: 'WORKFLOW_RUN' | 'JOB_INSTANCE' | 'DEAD_LETTER'
+      objectId: string
+      bizDate?: string | null
+      status: string
+      blockedNodes: string[]
+      /** Format: int32 */
+      impactedCount: number
+      confirmedReason: string
+      /** Format: date-time */
+      collectedAt: string
+      evidences: components['schemas']['AiDiagnosisEvidenceResponse'][]
+      suggestedActions: components['schemas']['AiDiagnosisActionResponse'][]
+    }
+    AiDiagnosisEvidenceResponse: {
+      /** @enum {string} */
+      kind:
+        | 'WORKFLOW_RUN'
+        | 'JOB_INSTANCE'
+        | 'DEPENDENCY_WAIT'
+        | 'DEAD_LETTER'
+        | 'OUTBOX'
+        | 'TRACE'
+        | 'WORKFLOW_DAG'
+        | 'FILES'
+      targetId?: string | null
+      label: string
+      /** Format: date-time */
+      collectedAt: string
+    }
+    AiDiagnosisActionResponse: {
+      /** @enum {string} */
+      kind: 'NAVIGATE' | 'PROMPT'
+      targetKind?: string | null
+      targetId?: string | null
+      label: string
+      prompt?: string | null
+      /** @enum {string} */
+      verificationStatus: 'CONFIRMED' | 'UNVERIFIED' | 'EXCLUDED'
     }
     AiSourceResponse: {
       /** @description 知识库来源文件名；不包含知识片段正文或内部相似度。 */
