@@ -185,14 +185,14 @@
               />
               <el-table-column
                 :label="t('observability.outboxColActions')"
-                width="84"
+                width="104"
                 fixed="right"
               >
                 <template #default="{ row }">
                   <div class="table-actions">
                     <el-button
                       size="small"
-                      link
+                      plain
                       type="primary"
                       :icon="Eye"
                       @click="openDetail('retry', row as ConsoleOutboxRetryLogResponse)"
@@ -283,14 +283,14 @@
               />
               <el-table-column
                 :label="t('observability.outboxColActions')"
-                width="84"
+                width="104"
                 fixed="right"
               >
                 <template #default="{ row }">
                   <div class="table-actions">
                     <el-button
                       size="small"
-                      link
+                      plain
                       type="primary"
                       :icon="Eye"
                       @click="openDetail('delivery', row as ConsoleOutboxDeliveryLogResponse)"

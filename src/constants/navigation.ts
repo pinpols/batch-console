@@ -35,6 +35,7 @@ import {
   BookOpen as Reading,
   Search,
   Settings as Setting,
+  Sparkles,
   Stamp,
   Timer,
   Wrench as Tools,
@@ -449,8 +450,7 @@ const navigationGroupsByKey = {
         path: '/system/ai-chat',
         minRole: 'VIEWER',
         capabilities: ['AI_ASSISTANT_USE'],
-        icon: Document,
-        hidden: true,
+        icon: Sparkles,
       },
       {
         title: pageTitle('/system/api-keys'),

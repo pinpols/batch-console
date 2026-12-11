@@ -38,6 +38,7 @@
           <el-button
             size="small"
             text
+            :icon="RefreshCw"
             :loading="fileLoading"
             :aria-label="t('opsInsights.fileRefresh')"
             @click="loadFileSummary"
@@ -114,6 +115,7 @@
   import { computed, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import { RefreshCw } from '@lucide/vue'
   import VChart from 'vue-echarts'
   import { fileApi } from '@/api/file'
   import type { ConsolePeriodComparisonResponse, DashboardLineMetric } from '@/api/dashboard'

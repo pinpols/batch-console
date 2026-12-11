@@ -13,7 +13,9 @@
         >
           {{ dagCollapsed ? t('workflowProgress.expandDag') : t('workflowProgress.collapseDag') }}
         </el-button>
-        <el-button text :loading="loading" @click="refresh">{{ t('common.refresh') }}</el-button>
+        <el-button text :icon="RefreshCw" :loading="loading" @click="refresh">{{
+          t('common.refresh')
+        }}</el-button>
       </div>
     </template>
     <el-alert
@@ -145,7 +147,7 @@
 <script setup lang="ts">
   import { computed, ref, watch, type DeepReadonly } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { ChevronDown, ChevronUp } from '@lucide/vue'
+  import { ChevronDown, ChevronUp, RefreshCw } from '@lucide/vue'
   import { useTenantStore } from '@/stores/tenant'
   import SectionCard from '@/components/common/SectionCard.vue'
   import CopyableText from '@/components/common/CopyableText.vue'

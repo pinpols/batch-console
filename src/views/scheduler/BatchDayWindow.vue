@@ -404,7 +404,7 @@
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('batchDayWindow.occurrenceAction')" width="116" fixed="right">
+        <el-table-column :label="t('batchDayWindow.occurrenceAction')" width="160" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="
@@ -412,7 +412,8 @@
                   row as ConsoleBatchDayWindowResponse['scheduledOccurrences'][number],
                 )
               "
-              link
+              size="small"
+              plain
               type="primary"
               :disabled="writesFrozen"
               @click="

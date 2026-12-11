@@ -212,6 +212,10 @@ export const pageMetaByPath = {
     title: '维护设置',
     description: '切换全冻结或只读维护，设置维护公告和预计恢复时间。',
   },
+  '/system/status': {
+    title: '服务状态',
+    description: '查看平台控制面、执行器集群与基础设施的实时健康状态与近期状态变更。',
+  },
   '/system/api-keys': {
     title: 'API Key',
     description: '创建、查看和吊销控制台 API Key。',

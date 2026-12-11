@@ -97,8 +97,8 @@ describe('route inventory', () => {
     const navigationPaths = navigationItems.map((item) => item.path)
 
     expect(navigationPaths).toHaveLength(48)
-    expect(navigationItems.filter((item) => !item.hidden)).toHaveLength(30)
-    expect(navigationItems.filter((item) => item.hidden)).toHaveLength(18)
+    expect(navigationItems.filter((item) => !item.hidden)).toHaveLength(31)
+    expect(navigationItems.filter((item) => item.hidden)).toHaveLength(17)
     expect(navigationPaths).not.toContain('/runs')
     expect(navigationPaths.filter((path) => !routePaths.has(path))).toEqual([])
     expect(navigationPaths).not.toContain('/jobs/pipelines')

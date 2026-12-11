@@ -111,7 +111,9 @@
   ])
   const isLiveStatus = computed(() => LIVE_STATUSES.has((props.value || '').toUpperCase()))
 
-  const showDot = computed(() => !['executionMode', 'jobType'].includes(props.category))
+  const showDot = computed(
+    () => !['executionMode', 'jobType', 'aiPromptCategory'].includes(props.category),
+  )
   // 分类枚举不表达状态，统一中性色，避免类型标签按颜色区分
   const tagType = computed(() => (showDot.value ? meta.value.type : 'info'))
 </script>

@@ -66,21 +66,18 @@ export async function confirmDanger(opts: DangerConfirmOptions): Promise<string 
       ? t('dangerConfirm.reversibleNote')
       : null
 
-  // 富文本内容:用 h() 而非纯字符串,避免转义;红字突出后果
-  const content = h('div', { style: { lineHeight: '1.7' } }, [
-    consequence
-      ? h('div', { style: { marginBottom: reversibility ? '8px' : 0 } }, consequence)
-      : null,
+  // 富文本内容：使用语义 CSS 类呈现后果与可恢复性，不可恢复提示以危险浅底警示条强调
+  const content = h('div', { class: 'danger-confirm' }, [
+    consequence ? h('div', { class: 'danger-confirm__consequence' }, consequence) : null,
     reversibility === null
       ? null
       : h(
           'div',
           {
-            style: {
-              fontSize: '13px',
-              fontWeight: irreversible ? 600 : 400,
-              color: irreversible ? 'var(--color-danger-text)' : 'var(--color-text-tertiary)',
-            },
+            class: [
+              'danger-confirm__note',
+              irreversible ? 'danger-confirm__note--irreversible' : '',
+            ],
           },
           reversibility,
         ),
@@ -108,6 +105,9 @@ export async function confirmDanger(opts: DangerConfirmOptions): Promise<string 
   try {
     const result: unknown = await ElMessageBox.confirm(content, title, {
       type: irreversible ? 'error' : 'warning',
+      customClass: irreversible
+        ? 'confirm-dialog confirm-dialog--danger'
+        : 'confirm-dialog confirm-dialog--warning',
       confirmButtonText:
         confirmButtonText ??
         (irreversible ? t('dangerConfirm.confirmVerb', { verb }) : t('dangerConfirm.confirm')),

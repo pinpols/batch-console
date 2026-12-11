@@ -35,7 +35,7 @@
             t('common.delete')
           }}</el-button>
         </div>
-        <el-button @click="fields.push({ sourceColumn: '', destination: '' })">{{
+        <el-button :icon="Plus" @click="fields.push({ sourceColumn: '', destination: '' })">{{
           t('fileTemplateList.mappingAddField')
         }}</el-button>
         <el-button
@@ -74,6 +74,7 @@
 
 <script setup lang="ts">
   import { onScopeDispose, ref, watch } from 'vue'
+  import { Plus } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { useI18n } from 'vue-i18n'
   import JsonPreview from '@/components/common/JsonPreview.vue'

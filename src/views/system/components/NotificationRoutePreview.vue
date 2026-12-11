@@ -46,6 +46,7 @@
       <div class="route-sim__action">
         <el-button
           type="primary"
+          :icon="Play"
           native-type="submit"
           :loading="loading"
           :disabled="
@@ -144,6 +145,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { computed, ref, watch } from 'vue'
+  import { Play } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
   import { listEventTypes, type EventCatalogTypeRow } from '@/api/eventCatalog'
   import { previewNotificationRoute } from '@/api/notifications'

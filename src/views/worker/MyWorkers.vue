@@ -11,7 +11,7 @@
           />
         </div>
         <div class="workspace-card__bar-right">
-          <el-button :loading="loading" @click="loadData">
+          <el-button :icon="RefreshCw" :loading="loading" @click="loadData">
             {{ t('myWorkers.refresh') }}
           </el-button>
         </div>
@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
+  import { RefreshCw } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
 
   const { t } = useI18n({ useScope: 'global' })

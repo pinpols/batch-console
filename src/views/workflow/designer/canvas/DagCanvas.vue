@@ -675,7 +675,7 @@
               markerHeight="7"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--color-primary, #1668e3)" />
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--color-primary, #4a73b8)" />
             </marker>
           </defs>
           <path
@@ -692,7 +692,7 @@
               })[0]
             "
             fill="none"
-            stroke="var(--color-primary, #1668e3)"
+            stroke="var(--color-primary, #4a73b8)"
             stroke-width="2"
             stroke-dasharray="5 4"
             marker-end="url(#wf-drag-arrow)"

@@ -4,13 +4,7 @@
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
           <div class="hub-tabs-shell__actions">
-            <el-button
-              v-if="activeCreateAction"
-              type="primary"
-              :icon="Plus"
-              class="pretty-add-button"
-              @click="openCreate"
-            >
+            <el-button v-if="activeCreateAction" type="primary" :icon="Plus" @click="openCreate">
               {{ activeCreateAction.label }}
             </el-button>
           </div>

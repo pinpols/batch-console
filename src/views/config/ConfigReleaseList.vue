@@ -20,7 +20,6 @@
             v-if="canManageSystem"
             type="primary"
             :icon="Plus"
-            class="pretty-add-button"
             :disabled="writesFrozen"
             @click="openCreate"
           >
@@ -111,34 +110,40 @@
           </div>
 
           <aside v-if="selectedRow" class="cr-panel">
-            <div class="cr-panel__head">
-              <span class="cr-panel__key">{{ selectedRow.configKey }}</span>
-              <span
-                class="cr-pill"
-                :class="`cr-tone--${configReleaseStatusTone(selectedRow.configStatus)}`"
-              >
-                {{ statusLabel(selectedRow.configStatus) }}
-              </span>
-            </div>
-            <div class="cr-panel__name">{{ selectedRow.configName || selectedRow.configKey }}</div>
-            <div class="cr-panel__summary">
-              <div class="cr-panel__summary-item">
-                <span class="cr-panel__stat-label">{{ t('configReleaseList.colVersion') }}</span>
-                <span class="cr-panel__stat-num">v{{ selectedRow.versionNo }}</span>
+            <div class="cr-panel__body">
+              <div class="cr-panel__head">
+                <span class="cr-panel__key">{{ selectedRow.configKey }}</span>
+                <span
+                  class="cr-pill"
+                  :class="`cr-tone--${configReleaseStatusTone(selectedRow.configStatus)}`"
+                >
+                  {{ statusLabel(selectedRow.configStatus) }}
+                </span>
               </div>
-              <span class="cr-panel__summary-sep" aria-hidden="true" />
-              <div class="cr-panel__summary-item">
-                <span class="cr-panel__stat-label">{{ t('configReleaseList.colCreatedBy') }}</span>
-                <span class="cr-panel__stat-text">{{ selectedRow.createdBy || '—' }}</span>
+              <div class="cr-panel__name">
+                {{ selectedRow.configName || selectedRow.configKey }}
               </div>
+              <div class="cr-panel__summary">
+                <div class="cr-panel__summary-item">
+                  <span class="cr-panel__stat-label">{{ t('configReleaseList.colVersion') }}</span>
+                  <span class="cr-panel__stat-num">v{{ selectedRow.versionNo }}</span>
+                </div>
+                <span class="cr-panel__summary-sep" aria-hidden="true" />
+                <div class="cr-panel__summary-item">
+                  <span class="cr-panel__stat-label">{{
+                    t('configReleaseList.colCreatedBy')
+                  }}</span>
+                  <span class="cr-panel__stat-text">{{ selectedRow.createdBy || '—' }}</span>
+                </div>
+              </div>
+              <div class="cr-panel__section">{{ t('configReleaseList.panelInfoTitle') }}</div>
+              <dl class="cr-panel__kv">
+                <template v-for="item in panelInfoItems" :key="item.label">
+                  <dt>{{ item.label }}</dt>
+                  <dd>{{ item.value }}</dd>
+                </template>
+              </dl>
             </div>
-            <div class="cr-panel__section">{{ t('configReleaseList.panelInfoTitle') }}</div>
-            <dl class="cr-panel__kv">
-              <template v-for="item in panelInfoItems" :key="item.label">
-                <dt>{{ item.label }}</dt>
-                <dd>{{ item.value }}</dd>
-              </template>
-            </dl>
             <div class="cr-panel__actions">
               <el-button
                 v-if="canManageSystem && selectedRow.configStatus === 'DRAFT'"

@@ -129,6 +129,19 @@ describe('resolveStatusMeta — 后端新增 enum 值只靠颜色表兜底', () 
   })
 })
 
+describe('resolveStatusMeta — aiPromptDecision 与 aiPromptCategory 类别', () => {
+  it('按门禁决策映射语义颜色，并兼容历史 ALLOW / REFUSE 取值', () => {
+    expect(resolveStatusMeta('APPROVED', 'aiPromptDecision', null).type).toBe('success')
+    expect(resolveStatusMeta('ALLOW', 'aiPromptDecision', null).type).toBe('success')
+    expect(resolveStatusMeta('REJECTED_SCOPE', 'aiPromptDecision', null).type).toBe('warning')
+    expect(resolveStatusMeta('REJECTED_BUDGET', 'aiPromptDecision', null).type).toBe('warning')
+    expect(resolveStatusMeta('REJECTED_SAFETY', 'aiPromptDecision', null).type).toBe('danger')
+    expect(resolveStatusMeta('REFUSE', 'aiPromptDecision', null).type).toBe('danger')
+    expect(resolveStatusMeta('FAILED', 'aiPromptDecision', null).type).toBe('danger')
+    expect(resolveStatusMeta('PLATFORM', 'aiPromptCategory', null).type).toBe('info')
+  })
+})
+
 describe('STATUS_TAG_CATEGORIES —— 配置完整性', () => {
   it('every backend-backed category declares at least one metaKey', () => {
     const frontendOnly: string[] = ['log', 'yn', 'batchDay', 'sla', 'apiKey']

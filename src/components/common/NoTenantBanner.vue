@@ -1,7 +1,7 @@
 <template>
   <div v-if="visible && !autoSelecting" class="no-tenant-banner" role="status">
     <span class="no-tenant-banner__badge" aria-hidden="true">
-      <Building2 :size="13" />
+      <Building2 :size="14" />
     </span>
     <div class="no-tenant-banner__copy">
       <strong>{{ title }}</strong>
@@ -23,8 +23,8 @@
       <el-button
         v-if="canCreate"
         size="small"
-        text
-        :icon="ArrowRight"
+        plain
+        :icon="Plus"
         class="no-tenant-banner__action"
         @click="goCreate"
       >
@@ -41,7 +41,7 @@
   import { useRouter, useRoute } from 'vue-router'
   import { storeToRefs } from 'pinia'
   import { ElMessage } from 'element-plus'
-  import { ArrowRight, Building2 } from '@lucide/vue'
+  import { Building2, Plus } from '@lucide/vue'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantSwitch } from '@/composables/useTenantSwitch'
@@ -131,11 +131,11 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 36px;
-    padding: 5px 14px;
+    min-height: 40px;
+    padding: 6px 16px;
     border-bottom: 1px solid var(--color-border-light);
     border-left: 3px solid var(--color-warning);
-    background: var(--color-bg-subtle);
+    background: color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-subtle));
     font-size: var(--font-size-xs);
     line-height: 1.45;
   }
@@ -144,9 +144,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: var(--radius-button);
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-control);
     flex: none;
     color: var(--color-warning-text);
     background: color-mix(in srgb, var(--color-warning) 14%, transparent);
@@ -162,8 +162,10 @@
 
   .no-tenant-banner__copy strong {
     flex: none;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     color: var(--color-text-primary);
+    white-space: nowrap;
   }
 
   .no-tenant-banner__copy span {
@@ -174,8 +176,17 @@
   .no-tenant-banner__actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex: none;
+    margin-left: auto;
+  }
+
+  .no-tenant-banner__actions :deep(.el-button) {
+    height: 26px;
+    min-height: 26px;
+    padding: 0 10px;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
   }
 
   .no-tenant-banner__actions :deep(.el-button + .el-button) {
@@ -184,7 +195,9 @@
 
   .no-tenant-banner__action {
     color: var(--color-text-secondary);
-    transition: color var(--motion-duration-fast) var(--motion-ease-standard);
+    transition:
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      border-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .no-tenant-banner__action:hover {
@@ -205,7 +218,7 @@
 
     .no-tenant-banner__actions {
       width: 100%;
-      padding-left: 32px;
+      padding-left: 34px;
     }
   }
 </style>
