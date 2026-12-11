@@ -885,6 +885,13 @@
     }
   })
 
+  watch(
+    () => route.path,
+    (path) => {
+      if (path === '/system/ai-chat') open.value = false
+    },
+  )
+
   useTenantReload(() => {
     chat.reset(true)
     pickedRunId.value = undefined

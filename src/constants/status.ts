@@ -333,3 +333,16 @@ export const fileReceiptStatusColor: Record<string, StatusTagType> = {
   SUCCESS: 'success',
   FAILED: 'danger',
 }
+
+/** /meta/enums: `aiPromptDecision`（AI 提示词门禁决策；含历史记录 ALLOW / REFUSE 兼容值） */
+export const aiPromptDecisionColor: Record<string, StatusTagType> = {
+  APPROVED: 'success',
+  ALLOW: 'success',
+  REJECTED_SCOPE: 'warning',
+  REJECTED_BUDGET: 'warning',
+  REJECTED_DISABLED: 'info',
+  REJECTED_AUTH: 'danger',
+  REJECTED_SAFETY: 'danger',
+  REFUSE: 'danger',
+  FAILED: 'danger',
+}

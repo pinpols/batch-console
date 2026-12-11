@@ -12,14 +12,14 @@
      不再出现 Win 4K 全屏左右露 canvas 色带的不一致(原 1600 只够 macOS 有效视口)。 */
   --content-max-width: 2400px;
 
-  --color-primary: #1668e3;
+  --color-primary: #4a73b8;
   /* 语义色柔和化(2026-06-04):success/warning/danger 从 Ant 高饱和默认降一档,
      减少仪表盘指标卡 / StatusTag 的"刺眼"感,保持语义可辨 + 强调用对比度(非正文,
      accent/large 用途)。primary 与运行时设计交付主色保持一致。 */
   --color-success: #54a772;
   --color-warning: #e6a23c;
   --color-danger: #ef6a6c;
-  --color-info: #1668e3;
+  --color-info: #4a73b8;
 
   /**
    * Pipeline stage 调色板 — 17 个 stage 各自语义化色,用于 FilePipelineObservability 中
@@ -55,8 +55,8 @@
   --wf-node-start-light: #eef8f1;
   --wf-node-end: #ef6a6c;
   --wf-node-end-light: #fdeeee;
-  --wf-node-job: #1668e3;
-  --wf-node-job-light: #ecf3ff;
+  --wf-node-job: #4a73b8;
+  --wf-node-job-light: #eef3fa;
   --wf-node-gateway: #d97706;
   --wf-node-gateway-light: #fdf3e6;
   --wf-node-file-step: #0d9aa6;
@@ -75,15 +75,15 @@
    *      不再"消失"。Hover/active 跟着加深 1 阶。
    *  Hover/active 一律比 base 深 8-10% (HSL L),保持视觉一致的"按下感"。
    */
-  --button-primary-bg: #1668e3;
-  --button-primary-bg-hover: #0e63db;
-  --button-primary-bg-active: #0a52ba;
-  --button-primary-border: #1668e3;
+  --button-primary-bg: #4a73b8;
+  --button-primary-bg-hover: #3d64a6;
+  --button-primary-bg-active: #325591;
+  --button-primary-border: #4a73b8;
   --button-primary-text: #ffffff;
-  --button-primary-soft-bg: #eff6ff;
-  --button-primary-soft-bg-hover: #dbeafe;
-  --button-primary-soft-border: #93c5fd;
-  --button-primary-soft-text: #1d4ed8;
+  --button-primary-soft-bg: #eef3fa;
+  --button-primary-soft-bg-hover: #e1eaf6;
+  --button-primary-soft-border: #adc3e6;
+  --button-primary-soft-text: #3b61a3;
 
   --button-success-bg: #16a34a;
   --button-success-bg-hover: #15803d;
@@ -155,10 +155,10 @@
   /* 以下 5 个此前被组件引用但从未定义,只靠 inline 浅色 fallback → 暗色下错色/白卡,统一定义。 */
   --color-bg-base: #fafafa;
   --color-bg-elevated: #ffffff;
-  --color-bg-info: #ecf5ff;
+  --color-bg-info: #eef3fa;
   --color-bg-overlay: #ffffff;
   --color-fill-light: #f5f7fa;
-  --color-bg-hero: linear-gradient(135deg, #eef5ff 0%, #f7faff 42%, #ffffff 100%);
+  --color-bg-hero: linear-gradient(135deg, #eef3fa 0%, #f7f9fc 42%, #ffffff 100%);
   --color-border: #e5e6eb;
   --color-border-light: #f0f0f0;
 
@@ -251,26 +251,26 @@
   --layout-sidebar-subnav-bg: rgb(0 0 0 / 6%);
   --layout-sidebar-hover-bg: rgb(0 0 0 / 7%);
   --layout-sidebar-hover-text: var(--color-text-primary);
-  --layout-sidebar-active-bg: rgb(22 119 255 / 14%);
+  --layout-sidebar-active-bg: rgb(74 115 184 / 14%);
   --layout-sidebar-active-text: var(--color-primary);
-  --layout-sidebar-active-hover-bg: rgb(22 119 255 / 20%);
+  --layout-sidebar-active-hover-bg: rgb(74 115 184 / 20%);
 
   --layout-menu-popup-bg: #eef1f5;
   --layout-menu-popup-border: var(--color-border);
   --layout-menu-popup-text: var(--color-text-secondary);
   --layout-menu-popup-hover-bg: var(--el-fill-color-light, #f5f7fa);
-  --layout-menu-popup-active-bg: rgb(22 119 255 / 14%);
+  --layout-menu-popup-active-bg: rgb(74 115 184 / 14%);
   --layout-menu-popup-active-text: var(--color-primary);
 
   --login-page-bg:
-    radial-gradient(circle at top left, rgb(22 119 255 / 12%), transparent 36%),
+    radial-gradient(circle at top left, rgb(74 115 184 / 12%), transparent 36%),
     radial-gradient(circle at bottom right, rgb(84 167 114 / 12%), transparent 28%),
-    linear-gradient(180deg, #f8fbff 0%, #f5f7fa 100%);
+    linear-gradient(180deg, #f7f9fc 0%, #f5f7fa 100%);
 
   --table-header-bg: #f1f4f8;
   --table-stripe-bg: #f7f9fc;
-  --table-row-hover-bg: rgb(22 119 255 / 8%);
-  --table-current-row-bg: rgb(22 119 255 / 14%);
+  --table-row-hover-bg: rgb(74 115 184 / 8%);
+  --table-current-row-bg: rgb(74 115 184 / 14%);
   --table-fixed-shadow: 8px 0 14px -6px rgb(15 23 42 / 12%);
 }
 
@@ -296,15 +296,15 @@ html.dark {
   --color-border: #2d333b;
   --color-border-light: #252a32;
 
-  /* Dark mode 同步亮化(2026-05-14):与 light 对齐到统一基线,避免深色卡片下按钮发"黑"。 */
-  --button-primary-bg: #3b82f6;
-  --button-primary-bg-hover: #2563eb;
-  --button-primary-bg-active: #1d4ed8;
-  --button-primary-border: #3b82f6;
-  --button-primary-soft-bg: rgb(59 130 246 / 16%);
-  --button-primary-soft-bg-hover: rgb(59 130 246 / 24%);
-  --button-primary-soft-border: rgb(96 165 250 / 42%);
-  --button-primary-soft-text: #93c5fd;
+  /* Dark mode 同步雾霾蓝基线，与运行时设计 token 保持一致。 */
+  --button-primary-bg: #4a73b8;
+  --button-primary-bg-hover: #5882c9;
+  --button-primary-bg-active: #3d64a6;
+  --button-primary-border: #668fd4;
+  --button-primary-soft-bg: rgb(123 163 232 / 15%);
+  --button-primary-soft-bg-hover: rgb(123 163 232 / 23%);
+  --button-primary-soft-border: rgb(123 163 232 / 38%);
+  --button-primary-soft-text: #98baf2;
 
   --button-success-bg: #22c55e;
   --button-success-bg-hover: #16a34a;
@@ -361,27 +361,27 @@ html.dark {
   --layout-sidebar-subnav-bg: rgb(0 0 0 / 28%);
   --layout-sidebar-hover-bg: rgb(255 255 255 / 10%);
   --layout-sidebar-hover-text: #fff;
-  --layout-sidebar-active-bg: rgb(29 78 216 / 92%);
+  --layout-sidebar-active-bg: rgb(74 115 184 / 92%);
   --layout-sidebar-active-text: #fff;
-  --layout-sidebar-active-hover-bg: rgb(37 99 235 / 95%);
+  --layout-sidebar-active-hover-bg: rgb(88 130 201 / 95%);
 
   --layout-menu-popup-bg: #0f172a;
   --layout-menu-popup-border: rgb(255 255 255 / 12%);
   --layout-menu-popup-text: rgb(255 255 255 / 88%);
   --layout-menu-popup-hover-bg: rgb(255 255 255 / 12%);
-  --layout-menu-popup-active-bg: rgb(29 78 216 / 92%);
+  --layout-menu-popup-active-bg: rgb(74 115 184 / 92%);
   --layout-menu-popup-active-text: #ffffff;
 
   --login-page-bg:
-    radial-gradient(circle at top left, rgb(22 119 255 / 16%), transparent 38%),
+    radial-gradient(circle at top left, rgb(123 163 232 / 14%), transparent 38%),
     radial-gradient(circle at bottom right, rgb(84 167 114 / 8%), transparent 30%),
     linear-gradient(180deg, #121820 0%, #0f1419 100%);
 
   --table-header-bg: #1c222c;
   /** 与「白 4% 叠在卡片上」接近，但保持不透明，避免固定列下透出横向滚动内容 */
   --table-stripe-bg: color-mix(in srgb, var(--color-bg-card) 96%, #ffffff 4%);
-  --table-row-hover-bg: rgb(22 119 255 / 14%);
-  --table-current-row-bg: rgb(22 119 255 / 22%);
+  --table-row-hover-bg: rgb(123 163 232 / 11%);
+  --table-current-row-bg: rgb(123 163 232 / 17%);
   --table-fixed-shadow: 10px 0 20px -8px rgb(0 0 0 / 55%);
 
   --layout-panel-inset-highlight: rgb(255 255 255 / 8%);

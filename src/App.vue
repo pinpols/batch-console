@@ -3,10 +3,7 @@
        (Pagination / DatePicker / Dialog 等内置文案);imperative API
        (ElMessageBox / ElMessage)由 main.ts use(ElementPlus, { locale }) 提供。 -->
   <!-- message duration 2200ms = 设计 #states Toast 规范 -->
-  <ElConfigProvider
-    :locale="elementLocale"
-    :message="messageConfig"
-  >
+  <ElConfigProvider :locale="elementLocale" :message="messageConfig">
     <RouteProgressBar />
     <RouterView />
   </ElConfigProvider>
@@ -24,10 +21,11 @@
   const { locale } = useI18n({ useScope: 'global' })
   const { isMobile } = useResponsive()
   const elementLocale = computed(() => resolveElementPlusLocale(locale.value as Locale))
-  // 移动端底部有固定 TabBar，Toast 统一浮在顶部安全区下方，避免遮挡底部导航
+  // 桌面端放顶部居中并限制最多同时 3 条，避免遮挡底部吸底分页条及右下角提交区；
+  // 移动端放顶部安全区下方并限制最多 2 条，避免遮挡底部 TabBar。
   const messageConfig = computed(() =>
     isMobile.value
-      ? { duration: 2400, placement: 'top' as const, offset: 14 }
-      : { duration: 2200, placement: 'bottom' as const, offset: 36 },
+      ? { duration: 2400, placement: 'top' as const, offset: 14, max: 2 }
+      : { duration: 2600, placement: 'top' as const, offset: 16, max: 3 },
   )
 </script>

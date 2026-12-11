@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 系统状态与控制台交互更新
+
+- 新增系统状态页与侧栏状态提示，同步后端 OpenAPI。
+- 调整 AI 对话、登录、消息提示、表格分页、工作流模板预览与 PWA 图标。
 ## 2026-12-11 修复前端 label-automerge.yml 兼容 GitHub Ruleset
 
 - 将 `.github/workflows/label-automerge.yml` 对齐后端写法：移除返回 404 的旧版 `branches/main/protection` 查询与高权限 `workflow_run` 监听，改为仅在同仓非草稿 PR 贴 `automerge` 标签时调用 `gh pr merge --auto --squash` 登记 GitHub 原生 auto-merge（由 Ruleset `18222922` 托管必需检查），并同步更新 `docs/runbook/ci.md`。

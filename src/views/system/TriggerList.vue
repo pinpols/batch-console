@@ -131,7 +131,7 @@
           </el-table-column>
           <el-table-column
             :label="t('triggerList.colActions')"
-            width="204"
+            width="292"
             :fixed="isMobile ? false : 'right'"
           >
             <template #default="{ row }">
@@ -165,8 +165,7 @@
                 <el-button
                   v-if="row.workflowCode"
                   size="small"
-                  link
-                  type="primary"
+                  plain
                   :icon="SlidersHorizontal"
                   @click="openWorkflowScheduleSettings(String(row.workflowCode))"
                 >

@@ -39,13 +39,14 @@
   /* 整页表单与设置页在 2K/超宽屏下的舒适阅读上限，避免输入框拉满 2400px */
   --form-readable-max-w: 1120px;
 
-  --color-primary: #1f4fd1;
+  /* 全站主色：低饱和莫兰迪雾霾蓝（S=44%），与冷灰工作台自然融合，柔和克制且满足 WCAG AA */
+  --color-primary: #4a73b8;
 
   --color-success: #1e7a4f;
   --color-warning: #a8670a;
   --color-danger: #c2352e;
-  --color-info: #1f4fd1;
-  --color-brand-mark-bg: #1f4fd1;
+  --color-info: #4a73b8;
+  --color-brand-mark-bg: #4a73b8;
   /* 品牌标志底色：纯色，不用渐变与高光，与扁平的界面一致 */
   --brand-mark-fill: linear-gradient(var(--color-brand-mark-bg), var(--color-brand-mark-bg));
   --color-on-warning: #ffffff;
@@ -53,7 +54,7 @@
   --color-on-status: #ffffff;
   --color-on-primary: var(--color-on-status);
   /* 语义色前景文字：在浅底胶囊/标签/横幅上保证 WCAG AA ≥ 4.5:1 对比度 */
-  --color-primary-text: var(--color-primary);
+  --color-primary-text: #3b61a3;
   --color-success-text: #166840;
   --color-warning-text: #8a5005;
   --color-danger-text: #b42318;
@@ -103,7 +104,7 @@
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
   /* JSON 语法高亮语义色（明暗双主题各自平衡对比度，避免刺眼荧光色） */
-  --syntax-key: #1b44b0;
+  --syntax-key: #3b61a3;
   --syntax-string: #166840;
   --syntax-number: #9a5200;
   --syntax-boolean: #6d40c7;
@@ -310,10 +311,10 @@
   --layout-sidebar-subnav-bg: transparent;
   --layout-sidebar-hover-bg: rgba(19, 34, 50, 0.05);
   --layout-sidebar-hover-text: #132232;
-  --layout-sidebar-active-bg: #e3eafb;
-  --layout-sidebar-active-text: #1f4fd1;
-  --layout-sidebar-active-hover-bg: #d8e2fa;
-  --layout-sidebar-active-marker: #1f4fd1;
+  --layout-sidebar-active-bg: #e8eef8;
+  --layout-sidebar-active-text: #3b61a3;
+  --layout-sidebar-active-hover-bg: #dde6f5;
+  --layout-sidebar-active-marker: #4a73b8;
   --layout-sidebar-border: #d3dae2;
   --layout-sidebar-brand-text: #132232;
   --layout-header-bg: #ffffff;
@@ -347,11 +348,11 @@
   --button-disabled-border: #e5ebf1;
   --button-disabled-text: #8c9aad;
 
-  /* 全站语义按钮对齐时刻表色板并满足 WCAG AA ≥ 4.5:1 对比度 */
-  --button-primary-bg: #1f4fd1;
-  --button-primary-bg-hover: #1943b6;
-  --button-primary-bg-active: #143696;
-  --button-primary-border: #1f4fd1;
+  /* 全站语义按钮：莫兰迪雾霾蓝 #4a73b8（白字 4.73:1，悬停 #3d64a6 5.88:1，柔雅高级不刺眼） */
+  --button-primary-bg: #4a73b8;
+  --button-primary-bg-hover: #3d64a6;
+  --button-primary-bg-active: #325591;
+  --button-primary-border: #4a73b8;
   --button-primary-text: #ffffff;
   --button-primary-soft-bg: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
   --button-primary-soft-bg-hover: color-mix(in srgb, var(--color-primary) 16%, var(--color-bg-card));
@@ -408,13 +409,13 @@ html.dark {
   /* 深色主题状态色较亮，白字对比度不足（1.9–3.2），改用深色字 */
   --color-on-status: #111827;
   --color-on-primary: var(--color-on-status);
-  /* #5b8cff 在主色浅底上仅约 4.0:1，提亮到 #86a9ff（≥5.5:1） */
-  --color-primary-text: #86a9ff;
+  /* 暗色主题同步莫兰迪雾霾蓝体系：文本 #98baf2（≥8.5:1）、强调色 #7ba3e8（≥6.4:1）清晰可见 */
+  --color-primary-text: #98baf2;
   --color-success-text: #5cd49b;
   --color-warning-text: #f5be5b;
   --color-danger-text: #ff867e;
-  --color-primary: #5b8cff;
-  --color-brand-mark-bg: #3a68e0;
+  --color-primary: #7ba3e8;
+  --color-brand-mark-bg: #4a73b8;
   --brand-mark-fill: linear-gradient(var(--color-brand-mark-bg), var(--color-brand-mark-bg));
 
   --color-success: #4cc38a;
@@ -422,7 +423,7 @@ html.dark {
   /* 深色主题的警示底色偏亮，文字改回深色以满足 AA 对比度 */
   --color-on-warning: #1b1e26;
   --color-danger: #ff6b62;
-  --color-info: #5b8cff;
+  --color-info: #7ba3e8;
 
   --color-text-primary: #e6ebf2;
   --color-text-secondary: #b6c1d0;
@@ -443,7 +444,7 @@ html.dark {
   --color-border-light: #273242;
   --color-border-lighter: #212b39;
   --color-border-base: var(--color-border);
-  --syntax-key: #91b4ff;
+  --syntax-key: #98baf2;
   --syntax-string: #6dd49e;
   --syntax-number: #f0b05e;
   --syntax-boolean: #c09eff;
@@ -485,8 +486,8 @@ html.dark {
   --layout-sidebar-active-bg: #1d2531;
   --layout-sidebar-active-text: #ffffff;
   --layout-sidebar-active-hover-bg: #243041;
-  /* 深色侧栏比页面底更沉，选中指示用信号蓝 */
-  --layout-sidebar-active-marker: #5b8cff;
+  /* 深色侧栏比页面底更沉，选中指示与暗色主色雾霾蓝同源 */
+  --layout-sidebar-active-marker: #7ba3e8;
   --layout-sidebar-border: rgba(255, 255, 255, 0.09);
   --layout-sidebar-brand-text: #ffffff;
   --layout-header-bg: #1d2531;
@@ -519,12 +520,12 @@ html.dark {
   --button-disabled-border: #273242;
   --button-disabled-text: #64748b;
 
-  /* 深色语义实心按钮：沉稳宝石调深底 + 柔白字，克制不刺眼且全部满足 WCAG AA ≥ 4.5:1 */
-  --button-primary-bg: #2b5bd4;
-  --button-primary-bg-hover: #3668e3;
-  --button-primary-bg-active: #234cb8;
-  --button-primary-border: #3668e3;
-  --button-primary-text: #f8fafc;
+  /* 深色语义实心按钮：柔和雾霾蓝底 + 亮蓝细边提轮廓，在深卡片上清晰可辨且白字 ≥ 4.7:1 */
+  --button-primary-bg: #4a73b8;
+  --button-primary-bg-hover: #5882c9;
+  --button-primary-bg-active: #3d64a6;
+  --button-primary-border: #668fd4;
+  --button-primary-text: #ffffff;
   --button-primary-soft-bg: color-mix(in srgb, var(--color-primary) 15%, transparent);
   --button-primary-soft-bg-hover: color-mix(in srgb, var(--color-primary) 23%, transparent);
   --button-primary-soft-border: color-mix(in srgb, var(--color-primary) 38%, transparent);

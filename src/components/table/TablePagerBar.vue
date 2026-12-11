@@ -7,7 +7,7 @@
       :page-sizes="pageSizes"
       :disabled="disabled"
       size="small"
-      :layout="layout"
+      :layout="resolvedLayout"
       background
       @current-change="onPageChange"
       @size-change="onSizeChange"
@@ -34,9 +34,17 @@
       pageSizes: () => [...DEFAULT_PAGE_SIZES],
       hideWhenSinglePage: false,
       disabled: false,
-      layout: 'total, sizes, prev, pager, next, jumper',
+      layout: undefined,
     },
   )
+
+  const resolvedLayout = computed(() => {
+    if (props.layout) return props.layout
+    // 固定页大小（仅 1 个档位）时收起无意义的下拉与跳页，适配弹窗/抽屉/次级小表
+    return (props.pageSizes?.length ?? 0) <= 1
+      ? 'total, prev, pager, next'
+      : 'total, sizes, prev, pager, next, jumper'
+  })
 
   const emit = defineEmits<{
     (e: 'update:page', v: number): void

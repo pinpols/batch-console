@@ -7,7 +7,6 @@
     >
       <template #actions>
         <el-button
-          type="primary"
           :icon="Refresh"
           :loading="loading || refresh.loading.value"
           @click="refresh.run(load)"
@@ -39,6 +38,7 @@
         <el-button
           v-if="canCancelWorkflowExecution(run?.runStatus, canWriteSystem)"
           type="warning"
+          :icon="Ban"
           :disabled="writesFrozen"
           :loading="actionLoading"
           @click="confirmCancel"
@@ -48,6 +48,7 @@
         <el-button
           v-if="canTerminateWorkflowExecution(run?.runStatus, canWriteSystem)"
           type="danger"
+          :icon="Ban"
           :disabled="writesFrozen"
           :loading="actionLoading"
           @click="confirmTerminate"
@@ -458,6 +459,7 @@
         <TablePagerBar
           :page="nodePage"
           :page-size="nodePageSize"
+          :page-sizes="[...DETAIL_PAGE_SIZES]"
           :total="nodeTotal"
           @update:page="onNodePageChange"
           @update:page-size="
@@ -478,7 +480,7 @@
   import type { WorkflowExecutionProgress } from '@/api/workflowRuns'
   import { computed, h, ref, shallowRef, watch, reactive } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-  import { List, SkipForward, Eye as View, RefreshCw as Refresh, RotateCcw } from '@lucide/vue'
+  import { Ban, List, SkipForward, Eye as View, RefreshCw as Refresh, RotateCcw } from '@lucide/vue'
   import { useRefreshAction } from '@/composables/useRefreshAction'
 
   const refresh = useRefreshAction()
@@ -523,6 +525,7 @@
   import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
+  import { DETAIL_PAGE_SIZES, EMBEDDED_PAGE_SIZE } from '@/constants/pagination'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
@@ -608,7 +611,7 @@
   >({})
   const nodeTableVisible = ref(false)
   const nodePage = ref(1)
-  const nodePageSize = ref(15)
+  const nodePageSize = ref(EMBEDDED_PAGE_SIZE)
   const nodeTotal = ref(0)
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()

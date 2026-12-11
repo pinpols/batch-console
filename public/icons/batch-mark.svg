@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <!-- 时刻表标志：三条泳道上的作业运行，起止错开，与控制面板“业务日时刻轨道”同一意象 -->
-  <rect width="64" height="64" rx="16" fill="#1F4FD1"/>
+  <rect width="64" height="64" rx="16" fill="#4A73B8"/>
   <g stroke="#fff" stroke-width="6" stroke-linecap="round">
     <path d="M16 22h20"/>
     <path d="M24 32h24"/>

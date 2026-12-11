@@ -15,6 +15,12 @@ import {
   CONTENT_DENSITY_STORAGE_KEY,
   type ContentDensityMode,
 } from '@/constants/contentDensity'
+import type {
+  ConsoleSystemStatusResponse,
+  SystemComponentStatus,
+  SystemOverallStatus,
+  SystemStatusEvent,
+} from '@/types/systemStatus'
 
 const sidebarCollapsedKey = STORAGE_KEYS.sidebarCollapsed
 const focusModeKey = STORAGE_KEYS.focusMode
@@ -230,6 +236,50 @@ export const useAppStore = defineStore('app', () => {
   const activeDegradationSources = computed(() => Object.keys(degradation.value.sources))
   const isDegraded = computed(() => activeDegradationSources.value.length > 0)
 
+  // 平台服务状态总览 — 由 GET /api/console/system/status 驱动，主动反映控制面/执行器/基础设施健康度
+  const systemStatus = ref<{
+    overallStatus: SystemOverallStatus | null
+    checkedAt: string | null
+    cacheTtlSeconds: number
+    components: SystemComponentStatus[]
+    recentEvents: SystemStatusEvent[]
+    lastSyncedAt: string | null
+    syncError: string | null
+  }>({
+    overallStatus: null,
+    checkedAt: null,
+    cacheTtlSeconds: 10,
+    components: [],
+    recentEvents: [],
+    lastSyncedAt: null,
+    syncError: null,
+  })
+
+  function setSystemStatus(data: ConsoleSystemStatusResponse) {
+    systemStatus.value = {
+      overallStatus: data.overallStatus,
+      checkedAt: data.checkedAt,
+      cacheTtlSeconds: data.cacheTtlSeconds,
+      components: data.components,
+      recentEvents: data.recentEvents,
+      lastSyncedAt: new Date().toISOString(),
+      syncError: null,
+    }
+  }
+
+  function setSystemStatusError(error: string | null) {
+    systemStatus.value = {
+      ...systemStatus.value,
+      syncError: error,
+    }
+  }
+
+  const unhealthyComponents = computed(() =>
+    systemStatus.value.components.filter(
+      (c) => c.status === 'OUTAGE' || c.status === 'DEGRADED' || c.status === 'MAINTENANCE',
+    ),
+  )
+
   return {
     sidebarCollapsed,
     contentDensity,
@@ -254,5 +304,9 @@ export const useAppStore = defineStore('app', () => {
     pruneDegradationSources,
     activeDegradationSources,
     isDegraded,
+    systemStatus,
+    setSystemStatus,
+    setSystemStatusError,
+    unhealthyComponents,
   }
 })

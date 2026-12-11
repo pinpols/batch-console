@@ -5,7 +5,7 @@
       v-if="mode === 'page'"
       size="small"
       background
-      layout="total, prev, pager, next, sizes"
+      layout="total, sizes, prev, pager, next, jumper"
       :total="total ?? 0"
       :current-page="pageNo ?? 1"
       :page-size="pageSize"
@@ -14,14 +14,9 @@
       @size-change="onSizeChange"
     />
 
-    <!-- cursor 模式:上一页 / 下一页 + size 选择 -->
+    <!-- cursor 模式:右置对齐，按「提示 → 条数选择 → 上一页 / 下一页」排布，与标准分页条保持一致 -->
     <div v-else class="pro-pagination__cursor">
-      <el-button :disabled="!hasPrev" size="small" @click="$emit('prev')">
-        {{ t('proPagination.prev') }}
-      </el-button>
-      <el-button :disabled="!hasMore" size="small" @click="$emit('next')">
-        {{ t('proPagination.next') }}
-      </el-button>
+      <span class="pro-pagination__hint">{{ t('proPagination.cursorHint') }}</span>
       <el-select
         :model-value="pageSize"
         size="small"
@@ -36,7 +31,14 @@
           :value="size"
         />
       </el-select>
-      <span class="pro-pagination__hint">{{ t('proPagination.cursorHint') }}</span>
+      <div class="pro-pagination__nav">
+        <el-button :disabled="!hasPrev" size="small" @click="$emit('prev')">
+          {{ t('proPagination.prev') }}
+        </el-button>
+        <el-button :disabled="!hasMore" size="small" @click="$emit('next')">
+          {{ t('proPagination.next') }}
+        </el-button>
+      </div>
     </div>
   </div>
 </template>
@@ -49,6 +51,7 @@
    */
   import { useI18n } from 'vue-i18n'
   import type { PaginationMode } from '@/api/pagination'
+  import { DEFAULT_PAGE_SIZES } from '@/constants/pagination'
 
   const { t } = useI18n({ useScope: 'global' })
 
@@ -66,7 +69,7 @@
       pageNo: 1,
       total: 0,
       hasPrev: false,
-      pageSizes: () => [15, 30, 50, 100],
+      pageSizes: () => [...DEFAULT_PAGE_SIZES],
     },
   )
 
@@ -86,18 +89,45 @@
 </script>
 
 <style scoped>
+  .pro-pagination {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-sm, 8px);
+    width: 100%;
+    margin-top: var(--page-block-gap);
+    padding-top: var(--page-block-gap);
+    border-top: 1px solid var(--color-border-light);
+  }
+
   .pro-pagination__cursor {
     display: inline-flex;
     align-items: center;
+    justify-content: flex-end;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-sm, 8px);
+    margin-left: auto;
   }
+
+  .pro-pagination__nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pro-pagination__nav :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
+
   .pro-pagination__size {
-    width: 110px;
-    flex: 0 0 110px;
+    width: clamp(88px, 7.6vw, 110px);
+    flex: 0 0 auto;
   }
+
   .pro-pagination__hint {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
+    white-space: nowrap;
   }
 </style>

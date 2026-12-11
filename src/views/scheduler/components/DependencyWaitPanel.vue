@@ -13,7 +13,7 @@
           <span v-if="updatedAt" class="dependency-waits__updated">
             {{ t('dependencyWaits.updatedAt', { time: fmtDatetime(updatedAt) }) }}
           </span>
-          <el-button size="small" :loading="loading" @click="loadActive">{{
+          <el-button size="small" :icon="RefreshCw" :loading="loading" @click="loadActive">{{
             t('common.refresh')
           }}</el-button>
         </div>
@@ -199,6 +199,7 @@
   import { computed, inject, ref, watch } from 'vue'
   import { routeLocationKey, routerKey } from 'vue-router'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import { RefreshCw } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
   import {
     listCalendarDependencyWaits,

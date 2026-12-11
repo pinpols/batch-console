@@ -53,4 +53,19 @@ describe('resolveSidebarOperationalStatus', () => {
     ).toBe('admin-bypass')
     expect(resolveSidebarOperationalStatus(syncedAndDisabled, true).tone).toBe('degraded')
   })
+
+  it('surfaces active system outage and degradation from aggregated platform status', () => {
+    expect(resolveSidebarOperationalStatus(syncedAndDisabled, false, 'PARTIAL_OUTAGE').tone).toBe(
+      'outage',
+    )
+    expect(resolveSidebarOperationalStatus(syncedAndDisabled, false, 'MAJOR_OUTAGE').tone).toBe(
+      'outage',
+    )
+    expect(resolveSidebarOperationalStatus(syncedAndDisabled, false, 'DEGRADED').tone).toBe(
+      'degraded',
+    )
+    expect(resolveSidebarOperationalStatus(syncedAndDisabled, false, 'OPERATIONAL').tone).toBe(
+      'normal',
+    )
+  })
 })

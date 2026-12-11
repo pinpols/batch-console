@@ -304,15 +304,18 @@
   }
 
   /* Tab 切换：旧页立即退场杜绝重影，新页从 0.9 透明度柔和上浮，零黑屏闪烁 */
-  .page-fade-enter-active {
+  .mobile-layout__content :deep(.page-fade-enter-active) {
     transition:
       opacity 0.14s ease-out,
       transform 0.16s cubic-bezier(0.32, 0.72, 0, 1);
   }
-  .page-fade-leave-active {
-    display: none;
+  .mobile-layout__content :deep(.page-fade-leave-active),
+  .mobile-layout__content :deep(.page-fade-leave-from),
+  .mobile-layout__content :deep(.page-fade-leave-to) {
+    display: none !important;
+    transition: none !important;
   }
-  .page-fade-enter-from {
+  .mobile-layout__content :deep(.page-fade-enter-from) {
     opacity: 0.9;
     transform: translate3d(0, 3px, 0);
   }

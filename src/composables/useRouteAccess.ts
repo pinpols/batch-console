@@ -56,6 +56,7 @@ export function useRouteAccess(groups?: () => readonly NavigationGroup[]) {
     if (
       target.path === '/system/me' ||
       target.path === '/system/users' ||
+      target.path === '/system/status' ||
       target.path.startsWith('/m/')
     )
       return true

@@ -10,7 +10,7 @@ export const WORKFLOW_EDGE_TONES: Record<WorkflowEdgeType, string> = {
   SUCCESS: 'var(--color-success, #16a34a)',
   FAILURE: 'var(--color-danger, #dc2626)',
   CONDITION: 'var(--color-warning, #d97706)',
-  ALWAYS: 'var(--color-primary, #1668e3)',
+  ALWAYS: 'var(--color-primary, #4a73b8)',
 }
 
 export function normalizeWorkflowEdgeType(raw?: string | null): WorkflowEdgeType {

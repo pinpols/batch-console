@@ -8,23 +8,18 @@
   import StatusTag from '@/components/common/StatusTag.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
+  import { EMBEDDED_PAGE_SIZE } from '@/constants/pagination'
 
   const { t } = useI18n()
   const tenant = useTenantStore()
   const auth = useAuthStore()
   const page = ref(1)
-  const pageSize = ref(15)
+  const pageSize = EMBEDDED_PAGE_SIZE
   const requester = computed(() => auth.userInfo?.username || auth.userInfo?.userId)
   const requests = useQuery({
     queryKey: computed(
       () =>
-        [
-          'self-service-requests',
-          tenant.tenantId,
-          requester.value,
-          page.value,
-          pageSize.value,
-        ] as const,
+        ['self-service-requests', tenant.tenantId, requester.value, page.value, pageSize] as const,
     ),
     enabled: computed(() => Boolean(tenant.tenantId && requester.value)),
     queryFn: ({ queryKey: [, tenantId, requesterId, pageNo, size] }) => {
@@ -60,8 +55,9 @@
   </el-table>
   <TablePagerBar
     v-model:page="page"
-    v-model:page-size="pageSize"
+    :page-size="pageSize"
+    :page-sizes="[pageSize]"
     :total="requests.data.value?.total ?? 0"
-    @update:page-size="page = 1"
+    hide-when-single-page
   />
 </template>

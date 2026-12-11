@@ -27,7 +27,7 @@
           <el-button plain @click="copyVisible = true">
             {{ t('tenantList.headerCopyConfig') }}
           </el-button>
-          <el-button type="primary" :icon="Plus" class="pretty-add-button" @click="openCreate">
+          <el-button type="primary" :icon="Plus" @click="openCreate">
             {{ t('tenantList.headerCreate') }}
           </el-button>
         </div>

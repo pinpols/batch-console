@@ -136,8 +136,9 @@ describe('permission navigation filtering', () => {
     const visiblePaths = navigationGroups.flatMap((group) =>
       group.children.filter((item) => !item.hidden).map((item) => item.path),
     )
-    expect(visiblePaths).toHaveLength(30)
+    expect(visiblePaths).toHaveLength(31)
     expect(visiblePaths).toContain('/system/settings')
+    expect(visiblePaths).toContain('/system/ai-chat')
     expect(visiblePaths).toContain('/observability/audit')
     expect(visiblePaths).toContain('/ops/diagnostic')
     expect(visiblePaths).toContain('/governance/quota')
@@ -147,7 +148,7 @@ describe('permission navigation filtering', () => {
     const hiddenPaths = navigationGroups.flatMap((group) =>
       group.children.filter((item) => item.hidden).map((item) => item.path),
     )
-    expect(hiddenPaths).toHaveLength(18)
+    expect(hiddenPaths).toHaveLength(17)
   })
 
   it('AI 关闭或预算耗尽时自动从侧边栏菜单隐藏 /system/ai-chat', () => {

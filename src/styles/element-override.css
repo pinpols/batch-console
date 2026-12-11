@@ -970,7 +970,8 @@ html.dark .el-button--default:not(.is-link):not(.is-text):not(.is-plain):not(.is
   border-top: 1px solid var(--color-border-light);
 }
 
-.table-pager-bar .el-pagination {
+.table-pager-bar .el-pagination,
+.pro-pagination .el-pagination {
   --el-pagination-font-size: var(--font-size-xs);
   --el-pagination-button-width: var(--control-height-sm);
   --el-pagination-button-height: var(--control-height-sm);
@@ -980,20 +981,24 @@ html.dark .el-button--default:not(.is-link):not(.is-text):not(.is-plain):not(.is
   margin-left: auto;
 }
 
-.table-pager-bar .el-pagination .el-select {
+.table-pager-bar .el-pagination .el-select,
+.pro-pagination .el-pagination .el-select {
   width: clamp(82px, 7.2vw, 108px);
 }
 
-.table-pager-bar .el-pagination.is-background .el-pager li {
+.table-pager-bar .el-pagination.is-background .el-pager li,
+.pro-pagination .el-pagination.is-background .el-pager li {
   font-weight: 500;
 }
 
-.table-pager-bar .el-pagination.is-background .el-pager li.is-active {
+.table-pager-bar .el-pagination.is-background .el-pager li.is-active,
+.pro-pagination .el-pagination.is-background .el-pager li.is-active {
   font-weight: 600;
   box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
 }
 
-.table-pager-bar .el-pagination .el-pagination__jump .el-input__wrapper {
+.table-pager-bar .el-pagination .el-pagination__jump .el-input__wrapper,
+.pro-pagination .el-pagination .el-pagination__jump .el-input__wrapper {
   border-radius: var(--radius-input);
 }
 
@@ -1941,37 +1946,133 @@ a:focus-visible,
  *       主钮 accent-strong 实底白字(danger 操作= danger 实底,EP type 自带)。
  * Toast:底部居中胶囊 11 18 / r10 / bg-elev / border-strong / 彩点 8px / 文字 13 主色。
  * ──────────────────────────────────────────────────────────── */
+.el-overlay.is-message-box {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
 .el-message-box {
-  max-width: min(clamp(300px, 28vw, 380px), calc(100vw - 2 * var(--overlay-pad-x)));
+  max-width: min(432px, calc(100vw - 2 * var(--overlay-pad-x)));
   width: 92vw;
   border-radius: var(--radius-content);
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-pop);
-  padding: var(--overlay-pad-y) var(--overlay-pad-x);
+  padding: 0;
+  overflow: hidden;
+}
+
+.el-message-box.confirm-dialog--danger {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-danger) 6%, var(--color-bg-card)) 0%,
+    var(--color-bg-card) 72px
+  );
+}
+
+.el-message-box.confirm-dialog--warning {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-warning) 6%, var(--color-bg-card)) 0%,
+    var(--color-bg-card) 72px
+  );
 }
 
 .el-message-box__header {
-  padding: 0;
+  padding: 18px 44px 0 22px;
 }
 
 .el-message-box__title {
-  font-size: var(--font-size-lg);
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.el-message-box__headerbtn {
+  top: 14px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.el-message-box__headerbtn:hover {
+  background: var(--color-bg-subtle);
   color: var(--color-text-primary);
 }
 
 .el-message-box__content {
-  margin-top: var(--space-sm);
-  padding: 0;
+  margin-top: 0;
+  padding: 12px 22px 20px;
   font-size: var(--ui-font-base);
   color: var(--color-text-secondary);
-  line-height: 1.55;
+  line-height: 1.6;
+}
+
+.el-message-box__container {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.el-message-box__status {
+  position: static !important;
+  transform: none !important;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px !important;
+  margin-top: 1px;
+}
+
+.el-message-box-icon--warning {
+  color: var(--color-warning) !important;
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+}
+
+.el-message-box-icon--error {
+  color: var(--color-danger) !important;
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+}
+
+.el-message-box-icon--success {
+  color: var(--color-success) !important;
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+}
+
+.el-message-box-icon--info {
+  color: var(--color-info) !important;
+  background: color-mix(in srgb, var(--color-info) 12%, transparent);
+}
+
+.el-message-box__status + .el-message-box__message {
+  padding-left: 0 !important;
+  flex: 1;
+  min-width: 0;
+}
+
+.el-message-box__input {
+  padding-top: 12px;
 }
 
 .el-message-box__btns {
-  margin-top: var(--overlay-section-gap);
-  padding: 0;
+  margin-top: 0;
+  padding: 12px 22px;
+  border-top: 1px solid var(--color-border-light);
+  background: color-mix(in srgb, var(--color-bg-subtle) 55%, var(--color-bg-card));
   gap: var(--space-sm);
 }
 
@@ -1985,6 +2086,38 @@ a:focus-visible,
 .el-message-box__btns .el-button--primary {
   padding: 0 var(--button-px);
   font-weight: 500;
+}
+
+.danger-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.6;
+}
+
+.danger-confirm__consequence {
+  color: var(--color-text-secondary);
+}
+
+.danger-confirm__note {
+  font-size: 12.5px;
+  color: var(--color-text-tertiary);
+}
+
+.danger-confirm__note--irreversible {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border-left: 2.5px solid var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  color: var(--color-danger-text);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-overlay.is-message-box {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 /* 提示块：图标改为与 lucide 一致的线性图标（EP 自带为实心圆），只给图标上色，
@@ -2207,40 +2340,108 @@ html.dark .el-loading-mask:has(.circular) {
 
 /* Toast 位置与堆叠交给 ElConfigProvider，避免多条消息覆盖。 */
 .el-message {
-  padding: 11px 18px;
+  min-width: 0;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 10px 14px;
   border-radius: var(--radius-content);
   background: var(--color-bg-elevated) !important;
   border: 1px solid var(--color-border) !important;
   box-shadow: var(--shadow-pop);
-  gap: 9px;
+  gap: 10px;
+}
+
+.el-message--success {
+  border-color: color-mix(in srgb, var(--color-success) 32%, var(--color-border)) !important;
+}
+
+.el-message--warning {
+  border-color: color-mix(in srgb, var(--color-warning) 36%, var(--color-border)) !important;
+}
+
+.el-message--error {
+  border-color: color-mix(in srgb, var(--color-danger) 36%, var(--color-border)) !important;
 }
 
 .el-message .el-message__icon {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
-  font-size: 18px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font-size: 14px;
   margin-right: 0;
 }
 
 .el-message--info .el-message__icon {
   color: var(--color-info);
+  background: color-mix(in srgb, var(--color-info) 12%, transparent);
 }
 
 .el-message--success .el-message__icon {
   color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
 }
 
 .el-message--warning .el-message__icon {
   color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
 }
 
 .el-message--error .el-message__icon {
   color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
 }
 
 .el-message .el-message__content {
   font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
   color: var(--color-text-primary) !important;
+}
+
+.el-message .el-message__closeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--color-text-tertiary);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.el-message .el-message__closeBtn:hover {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+}
+
+.el-message .el-message__badge .el-badge__content {
+  height: 18px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--color-bg-elevated);
+  background: var(--color-text-primary);
+  color: var(--color-bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
+.el-message--error .el-message__badge .el-badge__content {
+  background: var(--color-danger);
+  color: var(--color-on-primary);
+}
+
+.el-message--warning .el-message__badge .el-badge__content {
+  background: var(--color-warning);
+  color: var(--color-on-primary);
 }
 
 /* Element Plus 派生色（标签、提示、浅底按钮）由语义 token 推导，避免回落 EP 默认色；

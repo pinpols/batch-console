@@ -131,8 +131,9 @@
           <el-table-column :label="t('oidcIdentityBindings.actions')" width="100" fixed="right">
             <template #default="{ row }">
               <el-button
+                size="small"
+                plain
                 type="danger"
-                link
                 :disabled="writesFrozen"
                 :loading="unbindingId === String(row.id)"
                 @click="unbindIdentity(row as ConsoleOidcIdentity)"

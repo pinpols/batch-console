@@ -2,11 +2,11 @@
 html {
   color-scheme: light;
   /* Vue 挂载前的回退需与运行时 token 一致。 */
-  --brand-mark-fill: linear-gradient(#1f4fd1, #1f4fd1);
+  --brand-mark-fill: linear-gradient(#4a73b8, #4a73b8);
 }
 html.dark {
   color-scheme: dark;
-  --brand-mark-fill: linear-gradient(#3a68e0, #3a68e0);
+  --brand-mark-fill: linear-gradient(#4a73b8, #4a73b8);
 }
 .app-startup {
   position: fixed;

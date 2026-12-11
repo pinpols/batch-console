@@ -1,5 +1,14 @@
+import type { SystemOverallStatus } from '@/api/system.status'
+
 export type SidebarOperationalTone =
-  'normal' | 'scheduled' | 'read-only' | 'maintenance' | 'admin-bypass' | 'degraded' | 'unknown'
+  | 'normal'
+  | 'scheduled'
+  | 'read-only'
+  | 'maintenance'
+  | 'admin-bypass'
+  | 'outage'
+  | 'degraded'
+  | 'unknown'
 
 export interface SidebarMaintenanceState {
   enabled: boolean
@@ -23,6 +32,7 @@ const STATUS_KEYS: Record<SidebarOperationalTone, string> = {
   'read-only': 'readOnly',
   maintenance: 'maintenance',
   'admin-bypass': 'adminBypass',
+  outage: 'outage',
   degraded: 'degraded',
   unknown: 'unknown',
 }
@@ -30,6 +40,7 @@ const STATUS_KEYS: Record<SidebarOperationalTone, string> = {
 export function resolveSidebarOperationalStatus(
   maintenance: SidebarMaintenanceState,
   isDegraded: boolean,
+  overallStatus?: SystemOverallStatus | null,
 ): SidebarOperationalStatus {
   let tone: SidebarOperationalTone
 
@@ -42,9 +53,11 @@ export function resolveSidebarOperationalStatus(
     tone = 'admin-bypass'
   } else if (maintenance.active && maintenance.readOnly) {
     tone = 'read-only'
-  } else if (maintenance.active) {
+  } else if (maintenance.active || overallStatus === 'MAINTENANCE') {
     tone = 'maintenance'
-  } else if (isDegraded) {
+  } else if (overallStatus === 'MAJOR_OUTAGE' || overallStatus === 'PARTIAL_OUTAGE') {
+    tone = 'outage'
+  } else if (isDegraded || overallStatus === 'DEGRADED') {
     tone = 'degraded'
   } else if (maintenance.enabled) {
     tone = 'scheduled'

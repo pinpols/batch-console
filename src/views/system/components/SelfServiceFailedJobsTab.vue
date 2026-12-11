@@ -42,10 +42,10 @@
       <el-table-column :label="t('selfServicePanel.colFinishedAt')" width="170">
         <template #default="{ row }">{{ fmtDatetime(row.finishedAt) }}</template>
       </el-table-column>
-      <el-table-column :label="t('common.actions')" width="144" align="right">
+      <el-table-column :label="t('common.actions')" width="148" align="right">
         <template #default="{ row }">
           <el-button
-            text
+            plain
             type="primary"
             size="small"
             :icon="RefreshRight"

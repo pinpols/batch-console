@@ -150,7 +150,7 @@
               <el-button
                 size="small"
                 :icon="Edit"
-                text
+                plain
                 type="primary"
                 :aria-label="t('assetFreshness.editPolicy', { code: row.assetCode })"
                 :disabled="writesFrozen"

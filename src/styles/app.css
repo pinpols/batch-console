@@ -484,13 +484,15 @@ html.dark .workspace-card__bar {
 
 /* 含分页条的卡片透传粘性滚动上下文（避免 el-card 默认 overflow:hidden 阻断 sticky） */
 .workspace-card .el-card.section-card:not(.ops-surface-card),
-.section-card.el-card:has(.table-pager-bar) {
+.section-card.el-card:has(.table-pager-bar, .pro-pagination) {
   overflow: visible;
 }
 
-/* 全站分页条吸底：非 ProTable 页面切到 30/50/100 条滚动时，底部分页条始终停驻可视区底部 */
+/* 全站分页条吸底：含标准分页与游标分页，切到多条滚动时始终停驻可视区底部 */
 .workspace-card .table-pager-bar,
-.section-card .table-pager-bar {
+.section-card .table-pager-bar,
+.workspace-card .pro-pagination,
+.section-card .pro-pagination {
   position: sticky;
   bottom: 0;
   z-index: 3;
@@ -840,35 +842,6 @@ html.dark .hub-tabs-shell:has(> .pill-tabs--nav-only) {
   box-shadow: none;
 }
 
-/* 统一“新增”按钮：浅蓝、轻渐变、微阴影（用于页面 actions / queryBar prepend） */
-.pretty-add-button.el-button {
-  --el-button-text-color: var(--button-primary-text);
-  --el-button-bg-color: transparent;
-  --el-button-border-color: transparent;
-  border: 1px solid var(--button-primary-border);
-  border-radius: var(--radius-button);
-  padding: 0 14px;
-  min-height: var(--control-height-md);
-  font-weight: 600;
-  letter-spacing: 0;
-  background: var(--button-primary-bg);
-  box-shadow:
-    0 1px 2px rgb(15 23 42 / 7%),
-    0 4px 10px color-mix(in srgb, var(--button-primary-bg) 14%, transparent);
-  transition:
-    transform var(--motion-duration-sm) var(--motion-ease-emphasized),
-    box-shadow var(--motion-duration-md) var(--motion-ease-standard),
-    filter var(--motion-duration-sm) var(--motion-ease-standard);
-}
-
-.pretty-add-button.el-button:hover {
-  background: var(--button-primary-bg-hover);
-  box-shadow:
-    0 2px 4px rgb(15 23 42 / 9%),
-    0 6px 14px color-mix(in srgb, var(--button-primary-bg) 16%, transparent);
-  filter: none;
-}
-
 /* 表单操作区：页面内嵌表单统一使用顶部弱分隔、右对齐和 8px 间距。
    el-form-item 使用 form-actions，普通容器使用 form-action-bar。 */
 .form-actions,
@@ -914,17 +887,6 @@ html.dark .hub-tabs-shell:has(> .pill-tabs--nav-only) {
   .form-action-bar .el-button {
     flex: 1 1 9rem;
   }
-}
-
-/* 小号“新增”按钮（用于弹窗/抽屉内工具条：如新增步骤） */
-.pretty-add-button--mini.el-button {
-  border-radius: var(--radius-button);
-  padding: 0 12px;
-  min-height: var(--control-height-sm);
-  font-size: 12px;
-  box-shadow:
-    0 1px 2px rgb(15 23 42 / 7%),
-    0 4px 10px color-mix(in srgb, var(--button-primary-bg) 14%, transparent);
 }
 
 .pill-tabs > .el-tabs__header .el-tabs__item:focus-visible {
@@ -1278,81 +1240,131 @@ html.dark .form-panel {
 .error-toast {
   display: grid;
   gap: 4px;
-  min-width: 220px;
+  min-width: 240px;
+}
+
+.error-toast__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .error-toast__title {
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--color-text-primary);
+  line-height: 1.35;
+}
+
+.error-toast__count {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 32%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+  color: var(--color-danger-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .error-toast__message {
-  color: var(--color-text-primary);
-  line-height: 1.45;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
   word-break: break-word;
 }
 
 .error-toast__suggestion {
   margin-top: 2px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
   line-height: 1.45;
   font-size: 12px;
+  font-weight: 400;
   word-break: break-word;
 }
 
 .error-toast__trace {
-  margin-top: 2px;
-  display: inline-flex;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-border-light);
+  display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--color-text-secondary);
-  font-size: 12px;
+  gap: 6px;
+  color: var(--color-text-tertiary);
+  font-size: 11.5px;
+  font-weight: 400;
 }
 
 .error-toast__trace-label {
-  opacity: 0.9;
+  flex-shrink: 0;
 }
 
 .error-toast__trace-code {
-  font-family: var(
-    --font-family-mono,
-    ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Monaco,
-    Consolas,
-    monospace
-  );
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: 5px;
   border: 1px solid var(--color-border-light);
-  background: color-mix(in srgb, var(--color-bg-card) 92%, var(--color-bg-canvas) 8%);
+  background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
   cursor: pointer;
   user-select: text;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.error-toast__trace-code:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
 }
 
 .error-toast__trace-copy {
+  flex-shrink: 0;
+  margin-left: auto;
   border: none;
-  background: transparent;
-  padding: 0;
-  color: color-mix(in srgb, var(--color-primary) 88%, var(--color-text-primary) 12%);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  padding: 2px 7px;
+  color: var(--color-primary-text);
+  font-size: 11.5px;
+  font-weight: 500;
   cursor: pointer;
-  font-weight: 600;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .error-toast__trace-copy:hover {
-  text-decoration: underline;
+  background: color-mix(in srgb, var(--color-primary) 18%, transparent);
 }
 
 .el-message:has(.error-toast) {
   align-items: flex-start;
+  min-width: 320px;
+  max-width: min(448px, calc(100vw - 32px));
   padding: 12px 38px 12px 14px;
+  border-left: 3px solid var(--color-danger) !important;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-danger) 7%, var(--color-bg-elevated)) 0%,
+    var(--color-bg-elevated) 44%
+  ) !important;
 }
 
 .el-message:has(.error-toast) .el-message__icon {
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .el-message:has(.error-toast) .el-message__content {
@@ -1362,8 +1374,8 @@ html.dark .form-panel {
 
 .el-message:has(.error-toast) .el-message__closeBtn {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
   margin-left: 0;
 }
 
@@ -2003,7 +2015,6 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   letter-spacing: 0;
 }
 
-.pretty-add-button.el-button,
 .section-title,
 .query-title,
 .page-section-title {
@@ -2110,15 +2121,20 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   padding: 0 !important;
 }
 
-/* ── 路由内容进场淡入：旧页立即让位避免 mode="out-in" 100ms 整屏白闪，新页轻微上浮柔和就位 ── */
+/* ── 路由内容进场淡入：旧页立即让位避免 mode="out-in" 100ms 整屏白闪，新页轻微上浮柔和就位 ──
+   必须带 !important 覆盖 PageContainer.vue 等组件的 scoped display:flex（[data-v-*] 特异度更高），
+   否则切页首帧旧页仍占满 100% 高度，新页顶栏与右上角操作按钮会被挤到右下角闪烁一帧。 */
 .page-fade-enter-active {
   will-change: transform, opacity;
   transition:
     opacity 0.14s ease-out,
     transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.page-fade-leave-active {
-  display: none;
+.page-fade-leave-active,
+.page-fade-leave-from,
+.page-fade-leave-to {
+  display: none !important;
+  transition: none !important;
 }
 .page-fade-enter-from {
   opacity: 0.9;

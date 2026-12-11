@@ -9,9 +9,10 @@ vi.mock('element-plus', () => ({
   },
 }))
 
-import { showErrorToast } from './errorToast'
+import { resetErrorToastQueue, showErrorToast } from './errorToast'
 
 beforeEach(() => {
+  resetErrorToastQueue()
   elMessageErrorMock.mockReset()
   elMessageSuccessMock.mockReset()
 })
@@ -96,5 +97,41 @@ describe('showErrorToast', () => {
     expect(elMessageErrorMock).toHaveBeenLastCalledWith(
       'Copy failed. Check browser clipboard permissions.',
     )
+  })
+
+  it('相同报错仍在展示时原地合并计数而不重复堆叠，关闭后可再次弹出', () => {
+    const onCloseList: Array<() => void> = []
+    elMessageErrorMock.mockImplementation((opts: { onClose?: () => void }) => {
+      if (opts.onClose) onCloseList.push(opts.onClose)
+      return { close: vi.fn() }
+    })
+
+    showErrorToast({ title: '请求失败', message: '服务暂不可用', traceId: 'trace-1' })
+    showErrorToast({ title: '请求失败', message: '服务暂不可用', traceId: 'trace-2' })
+    showErrorToast({ title: '请求失败', message: '服务暂不可用', traceId: 'trace-3' })
+    expect(elMessageErrorMock).toHaveBeenCalledTimes(1)
+
+    onCloseList[0]?.()
+    showErrorToast({ title: '请求失败', message: '服务暂不可用', traceId: 'trace-4' })
+    expect(elMessageErrorMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('同时触发超过 3 条不同报错时自动关闭最早一条，避免满屏叠加', () => {
+    const closeFns: Array<ReturnType<typeof vi.fn>> = []
+    elMessageErrorMock.mockImplementation(() => {
+      const close = vi.fn()
+      closeFns.push(close)
+      return { close }
+    })
+
+    showErrorToast({ title: '错误 1', message: '详情 1' })
+    showErrorToast({ title: '错误 2', message: '详情 2' })
+    showErrorToast({ title: '错误 3', message: '详情 3' })
+    expect(closeFns[0]).not.toHaveBeenCalled()
+
+    showErrorToast({ title: '错误 4', message: '详情 4' })
+    expect(elMessageErrorMock).toHaveBeenCalledTimes(4)
+    expect(closeFns[0]).toHaveBeenCalledTimes(1)
+    expect(closeFns[1]).not.toHaveBeenCalled()
   })
 })

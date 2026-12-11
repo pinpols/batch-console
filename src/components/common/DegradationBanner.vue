@@ -10,6 +10,16 @@
         {{ src }}
       </span>
     </div>
+    <el-button
+      v-if="canOpenStatusPage"
+      link
+      size="small"
+      type="warning"
+      class="degradation-banner__status-link"
+      @click="openStatusPage"
+    >
+      {{ t('degradation.viewStatusPage') }}
+    </el-button>
     <AutoDismissBannerActions
       :countdown-text="t('degradation.autoClose', { seconds: secondsLeft })"
       :close-label="t('common.close')"
@@ -22,23 +32,28 @@
   /**
    * 降级模式全局横幅 — 由 useAppStore.degradation 驱动。
    *
-   * BE Resilience4j circuit breaker fallback 触发时,响应头 X-Degraded-Source: <src> 透传降级源。
+   * BE Resilience4j circuit breaker fallback / fail-fast 触发时,响应头 X-Degraded-Source: <src> 透传降级源。
    * Interceptor 写进 store,本组件 reactive 展示。每 15s 清理 TTL(60s)过期的源,源全清空后
    * banner 自动隐藏(circuit closed 后流量恢复)。
    *
    * 桌面顶部(LayoutHeader 上方)+ 移动 MobileAppBar 下方共用本组件,与 MaintenanceBanner 同位置。
    */
   import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+  import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { TriangleAlert as WarningFilled } from '@lucide/vue'
   import { useAppStore } from '@/stores/app'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
   import AutoDismissBannerActions from './AutoDismissBannerActions.vue'
 
   const app = useAppStore()
+  const router = useRouter()
+  const { canOpenPath } = useRouteAccess()
   const { t, te } = useI18n({ useScope: 'global' })
   const dismissed = ref(false)
   const secondsLeft = ref(15)
   const visible = computed(() => app.isDegraded && !dismissed.value)
+  const canOpenStatusPage = computed(() => canOpenPath('/system/status'))
   const localizedSources = computed(() =>
     app.activeDegradationSources.map((source) => {
       const sourceParts = source.split(/[-_.]/)
@@ -50,6 +65,10 @@
       return te(key) ? t(key) : source
     }),
   )
+
+  function openStatusPage() {
+    void router.push('/system/status')
+  }
 
   // 每 15s 清理过期源(TTL 60s,15s 间隔保证最长 75s 后隐藏 banner)
   let countdownTimer: ReturnType<typeof setInterval> | null = null
@@ -73,14 +92,21 @@
     }, 1000)
   }
 
+  // 监听降级源集合变化：即使旧降级横幅已 15s 自动收起，新出现其它降级服务时仍会重新弹出提醒
+  const activeSourceSignature = computed(() => [...app.activeDegradationSources].sort().join(','))
   watch(
-    () => app.isDegraded,
-    (degraded) => {
-      if (degraded) startCountdown()
-      else {
+    activeSourceSignature,
+    (nextSig, prevSig) => {
+      if (!nextSig) {
         clearCountdown()
         secondsLeft.value = 15
         dismissed.value = false
+        return
+      }
+      const prevSet = new Set((prevSig ?? '').split(',').filter(Boolean))
+      const hasNewSource = nextSig.split(',').some((src) => !prevSet.has(src))
+      if (hasNewSource) {
+        startCountdown()
       }
     },
     { immediate: true },

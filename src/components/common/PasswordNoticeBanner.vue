@@ -1,7 +1,7 @@
 <template>
   <div v-if="visible" class="password-notice" role="status">
     <span class="password-notice__badge" aria-hidden="true">
-      <KeyRound :size="13" class="password-notice__icon" />
+      <KeyRound :size="14" class="password-notice__icon" />
     </span>
     <div class="password-notice__copy">
       <strong>{{ title }}</strong>
@@ -12,7 +12,13 @@
       :close-label="t('common.close')"
       @dismiss="dismiss"
     >
-      <el-button size="small" type="warning" plain :icon="ArrowRight" @click="openAccount">
+      <el-button
+        size="small"
+        type="warning"
+        plain
+        class="password-notice__cta"
+        @click="openAccount"
+      >
         {{ t('passwordNotice.action') }}
       </el-button>
     </AutoDismissBannerActions>
@@ -23,7 +29,7 @@
   import { computed, onUnmounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { ArrowRight, KeyRound } from '@lucide/vue'
+  import { KeyRound } from '@lucide/vue'
   import { useAuthStore } from '@/stores/auth'
   import { STORAGE_KEYS } from '@/constants/storageKeys'
   import AutoDismissBannerActions from './AutoDismissBannerActions.vue'
@@ -119,11 +125,11 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 36px;
-    padding: 5px 14px;
+    min-height: 40px;
+    padding: 6px 16px;
     border-bottom: 1px solid var(--color-border-light);
     border-left: 3px solid var(--color-warning);
-    background: var(--color-bg-subtle);
+    background: color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-subtle));
     font-size: var(--font-size-xs);
     line-height: 1.45;
   }
@@ -132,9 +138,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: var(--radius-button);
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-control);
     flex: none;
     color: var(--color-warning-text);
     background: color-mix(in srgb, var(--color-warning) 14%, transparent);
@@ -154,13 +160,23 @@
 
   .password-notice__copy strong {
     flex: none;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     color: var(--color-text-primary);
+    white-space: nowrap;
   }
 
   .password-notice__copy span {
     min-width: 0;
     color: var(--color-text-secondary);
+  }
+
+  .password-notice__cta {
+    height: 26px;
+    min-height: 26px;
+    padding: 0 10px;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
   }
 
   @media (max-width: 720px) {

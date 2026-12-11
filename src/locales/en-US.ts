@@ -1,3 +1,4 @@
+import systemStatus from './systemStatus.en-US.ts'
 import palette from './palette.en-US.ts'
 import jsonTools from './jsonTools.en-US.ts'
 import opsCharts from './opsCharts.en-US.ts'
@@ -1133,6 +1134,7 @@ const messages: Messages = {
     sourceWorkerAtomic: 'Atomic executor',
     sourceGrafana: 'Logging platform',
     sourceTempo: 'Tracing platform',
+    viewStatusPage: 'View service status',
     autoClose: 'Closes in {seconds}s',
   },
   copy: {
@@ -1352,6 +1354,11 @@ const messages: Messages = {
       description:
         'Set full freeze or read-only maintenance, with an announcement and recovery ETA.',
     },
+    systemStatus: {
+      title: 'Service status',
+      description:
+        'View real-time health of the control plane, worker fleet, and infrastructure along with recent status updates.',
+    },
     systemApiKeys: {
       title: 'API keys',
       description: 'Create, view and revoke console API keys.',
@@ -1453,11 +1460,12 @@ const messages: Messages = {
     ruleConfirmMismatch: 'Passwords do not match',
   },
   passwordNotice: {
-    updateTitle: 'Password update recommended',
-    updateDescription: 'This password was initially set or reset by an admin. Update it soon.',
+    updateTitle: 'Update your password',
+    updateDescription:
+      'Your password is initial or was reset by an administrator. Change it soon to keep your account secure.',
     expiringTitle: 'Password expires in {days} days',
-    expiringDescription: 'Update it before expiry to avoid a future sign-in interruption.',
-    action: 'Change password',
+    expiringDescription: 'Update your password before expiry to avoid sign-in interruption.',
+    action: 'Update now',
     autoClose: 'Closes in {seconds}s',
   },
   toast: {
@@ -1974,10 +1982,33 @@ const messages: Messages = {
       PREEMPTIVE: 'Preemptive',
     },
     aiPromptCategory: {
+      PLATFORM: 'Platform',
+      WORKFLOW: 'Workflow',
+      FILE_GOVERNANCE: 'File governance',
+      OPERATIONS: 'Operations',
+      OUT_OF_SCOPE: 'Out of scope',
       DIAGNOSTIC: 'Diagnostic',
       OPS: 'Operations',
       ANALYSIS: 'Analysis',
       EXPLAIN: 'Explain',
+      CAPACITY_FORECAST: 'Capacity forecast',
+      CRON_EXPLAIN: 'Cron explain',
+      AUDIT_SUMMARY: 'Audit summary',
+      REPLAY_PLANNING: 'Replay planning',
+      SECRET_QUERY: 'Secret query',
+      CONFIG_REVIEW: 'Config review',
+      SLA_ANALYSIS: 'SLA analysis',
+    },
+    aiPromptDecision: {
+      APPROVED: 'Approved',
+      ALLOW: 'Approved',
+      REFUSE: 'Refused',
+      REJECTED_SCOPE: 'Out of scope',
+      REJECTED_AUTH: 'Unauthorized',
+      REJECTED_DISABLED: 'Disabled',
+      REJECTED_SAFETY: 'Safety blocked',
+      REJECTED_BUDGET: 'Budget limit',
+      FAILED: 'Failed',
     },
     fileDispatchStatus: {
       CREATED: 'Created',
@@ -4676,12 +4707,12 @@ const messages: Messages = {
     rulePassword: 'Initial password is required',
   },
   noTenantBanner: {
-    title: 'No tenant selected',
+    title: 'Select a tenant',
     descAdmin:
-      'No tenant context. All business pages will be empty. Pick one in the top-right switcher or create a new one.',
-    descUser: 'No tenant context is available. Contact your administrator to assign one.',
+      'Data is isolated by tenant. Choose a tenant to view and manage resources, or create a new one.',
+    descUser: 'No tenant is assigned to your account. Contact an administrator for access.',
     actionSelect: 'Select tenant',
-    actionCreate: 'Create tenant',
+    actionCreate: 'New tenant',
   },
   tenantList: {
     pageDescription: 'Multi-tenant instances and isolation config',
@@ -5515,6 +5546,7 @@ const messages: Messages = {
     labelOutboxDeliveries: 'Outbox deliveries',
     descOutboxDeliveries: 'Delivery logs and downstream responses',
   },
+  systemStatus,
   filePipelineObservability: {
     noLiveSample: 'No live sample',
     checkpointRows: 'Checkpoint: {count} rows',
