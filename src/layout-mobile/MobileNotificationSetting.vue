@@ -1,5 +1,10 @@
 <template>
-  <button type="button" class="push-row" :disabled="busy || !username || !tenantId" @click="toggle">
+  <button
+    type="button"
+    class="push-row"
+    :disabled="writesFrozen || busy || !username || !tenantId"
+    @click="toggle"
+  >
     <span class="push-row__key">
       <Bell :size="16" class="push-row__icon" aria-hidden="true" />
       <span>{{ t('mobile.appBar.notifications') }}</span>
@@ -21,6 +26,7 @@
   import { onMounted, ref } from 'vue'
   import { Bell } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { STORAGE_KEYS } from '@/constants/storageKeys'
   import {
     isPushSubscribed,
@@ -30,6 +36,7 @@
   } from '@/composables/useWebPush'
   const props = defineProps<{ tenantId: string; username: string }>()
   const { t } = useI18n({ useScope: 'global' })
+  const { writesFrozen } = useWriteAvailability()
   const key = `${STORAGE_KEYS.devicePushBinding}:${JSON.stringify([props.tenantId, props.username])}`
   const state = ref<'off' | 'on' | 'denied' | 'unsupported'>('off')
   const hint = ref('')

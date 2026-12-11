@@ -104,6 +104,7 @@
                 type="warning"
                 plain
                 :loading="running"
+                :disabled="writesFrozen"
                 @click="onBulkRepublish"
               >
                 {{ t('observability.outboxBulkRepublish') }}
@@ -333,6 +334,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAuthStore } from '@/stores/auth'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { toPageResult } from '@/api/adapters'
@@ -362,6 +364,7 @@
   const tenant = useTenantStore()
   const auth = useAuthStore()
   const { canMutateConfig } = usePermission()
+  const { writesFrozen } = useWriteAvailability()
   const readScope = useTenantRequestScope()
   const actionScope = useTenantRequestScope()
   const route = useRoute()

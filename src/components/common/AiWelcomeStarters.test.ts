@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import AiWelcomeStarters from './AiWelcomeStarters.vue'
+
+vi.mock('vue-i18n', async (original) => ({
+  ...(await original<typeof import('vue-i18n')>()),
+  useI18n: () => ({
+    t: (key: string, params?: Record<string, string>) =>
+      params?.page ? `${key}:${params.page}` : key,
+  }),
+}))
+
+describe('AiWelcomeStarters', () => {
+  it('完整页展示 4 张预设卡，抽屉紧凑模式展示 3 张并支持当前页面上下文卡片置顶', async () => {
+    const full = mount(AiWelcomeStarters)
+    expect(full.findAll('.ai-starter-card')).toHaveLength(4)
+    full.unmount()
+
+    const drawer = mount(AiWelcomeStarters, {
+      props: { compact: true, pageLabel: '作业运行' },
+    })
+    const cards = drawer.findAll('.ai-starter-card')
+    expect(cards).toHaveLength(3)
+    expect(cards[0].text()).toContain('aiChat.starterPageTitle:作业运行')
+
+    await cards[0].trigger('click')
+    expect(drawer.emitted('select')?.[0]).toEqual(['aiChat.starterPagePrompt:作业运行'])
+    drawer.unmount()
+  })
+
+  it('移动端展示最多 3 张横向胶囊提问卡并隐藏副标题描述，工作流运行页优先展示「这次为什么没跑完」', async () => {
+    const mobile = mount(AiWelcomeStarters, {
+      props: {
+        compact: true,
+        mobile: true,
+        scene: 'workflow-run',
+        runId: 88,
+        pageLabel: '工作流运行',
+      },
+    })
+    expect(mobile.classes()).toContain('ai-welcome--mobile')
+    const cards = mobile.findAll('.ai-starter-card')
+    expect(cards).toHaveLength(3)
+    expect(mobile.find('.ai-starter-card__desc').exists()).toBe(false)
+    expect(cards[0].text()).toContain('aiChat.starterWfWhyTitle')
+
+    await cards[0].trigger('click')
+    expect(mobile.emitted('select')?.[0]).toEqual(['aiChat.starterWfWhyPromptWithId'])
+    mobile.unmount()
+  })
+})

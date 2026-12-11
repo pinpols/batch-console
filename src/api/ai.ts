@@ -43,8 +43,15 @@ export function deleteAiConversation(conversationId: string): Promise<void> {
   return del<void>(`/api/console/ai/conversations/${encodeURIComponent(conversationId)}`)
 }
 
-export function getAiCostSummary(month?: string): Promise<AiCostSummary> {
-  return get<AiCostSummary>('/api/console/ai/cost-summary', month ? { month } : {})
+export function getAiCostSummary(
+  month?: string,
+  options?: { silent?: boolean },
+): Promise<AiCostSummary> {
+  return get<AiCostSummary>(
+    '/api/console/ai/cost-summary',
+    month ? { month } : {},
+    options?.silent ? ({ _silent: true } as AxiosRequestConfig) : undefined,
+  )
 }
 
 export function getAiCapabilities(): Promise<AiCapabilities> {

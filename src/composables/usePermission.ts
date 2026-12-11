@@ -3,17 +3,33 @@ import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 import type { Role } from '@/types'
 
+function tryUseAuthStore(): ReturnType<typeof useAuthStore> | null {
+  try {
+    return useAuthStore()
+  } catch {
+    return null
+  }
+}
+
+function tryUseAppStore(): ReturnType<typeof useAppStore> | null {
+  try {
+    return useAppStore()
+  } catch {
+    return null
+  }
+}
+
 export function usePermission() {
-  const auth = useAuthStore()
-  const app = useAppStore()
-  const role = computed(() => auth.role)
+  const auth = tryUseAuthStore()
+  const app = tryUseAppStore()
+  const role = computed(() => auth?.role ?? ('VIEWER' as Role))
 
   function canAccess(minRole: Role) {
-    return auth.profileLoaded && auth.canAccess(minRole)
+    return Boolean(auth?.profileLoaded && auth.canAccess(minRole))
   }
 
   function hasPermission(permission: string) {
-    return auth.profileLoaded && auth.hasPermission(permission)
+    return Boolean(auth?.profileLoaded && auth.hasPermission(permission))
   }
 
   /**
@@ -25,14 +41,16 @@ export function usePermission() {
    */
   const canMutateConfig = computed(
     () =>
-      !app.writesFrozen &&
-      auth.profileLoaded &&
-      (auth.hasPermission('ROLE_ADMIN') || auth.hasPermission('ROLE_TENANT_ADMIN')),
+      !app?.writesFrozen &&
+      Boolean(auth?.profileLoaded) &&
+      Boolean(auth?.hasPermission('ROLE_ADMIN') || auth?.hasPermission('ROLE_TENANT_ADMIN')),
   )
 
   /** 仅 ADMIN 能做的高危操作(用户管理、租户管理等) */
-  const canManageSystem = computed(() => auth.profileLoaded && auth.hasPermission('ROLE_ADMIN'))
-  const canWriteSystem = computed(() => canManageSystem.value && !app.writesFrozen)
+  const canManageSystem = computed(() =>
+    Boolean(auth?.profileLoaded && auth.hasPermission('ROLE_ADMIN')),
+  )
+  const canWriteSystem = computed(() => canManageSystem.value && !app?.writesFrozen)
 
   return {
     role,

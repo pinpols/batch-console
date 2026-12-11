@@ -14,7 +14,12 @@
         >
           {{ t('monitor.runDetailRefresh') }}
         </el-button>
-        <el-button v-if="lifecycleAction" :loading="actionLoading" @click="changeLifecycle">
+        <el-button
+          v-if="lifecycleAction"
+          :disabled="writesFrozen"
+          :loading="actionLoading"
+          @click="changeLifecycle"
+        >
           {{ t(`runControl.${lifecycleAction}`) }}
         </el-button>
         <el-button v-if="run?.workflowDefinitionId" :icon="View" @click="openDag">
@@ -25,6 +30,7 @@
           type="danger"
           plain
           :icon="RotateCcw"
+          :disabled="writesFrozen"
           :loading="wholeReplayLoading"
           @click="confirmReplayWholeWorkflow"
         >
@@ -33,6 +39,7 @@
         <el-button
           v-if="canCancelWorkflowExecution(run?.runStatus, canWriteSystem)"
           type="warning"
+          :disabled="writesFrozen"
           :loading="actionLoading"
           @click="confirmCancel"
         >
@@ -41,11 +48,20 @@
         <el-button
           v-if="canTerminateWorkflowExecution(run?.runStatus, canWriteSystem)"
           type="danger"
+          :disabled="writesFrozen"
           :loading="actionLoading"
           @click="confirmTerminate"
         >
           {{ t('monitor.runDetailTerminate') }}
         </el-button>
+        <AiTroubleshootButton
+          v-if="run"
+          object-type="WORKFLOW_RUN"
+          :object-id="run.id"
+          page-type="workflow-run"
+          :label="t('aiDiag.evWorkflowRun', { id: run.id })"
+          :prompt="t('aiChat.starterWfWhyPromptWithId', { id: run.id })"
+        />
         <PrintButton />
       </template>
     </PageHeader>
@@ -490,6 +506,7 @@
   import { queryWorkflowNodeRunsPaged } from '@/api/workflowQueries'
   import { useTenantStore } from '@/stores/tenant'
   import { usePermission } from '@/composables/usePermission'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import {
     runLifecycleAction,
     canCancelWorkflowExecution,
@@ -503,6 +520,7 @@
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import PrintButton from '@/components/common/PrintButton.vue'
+  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
@@ -537,6 +555,7 @@
   const nodeScope = useTenantRequestScope()
   const actionScope = useTenantRequestScope()
   const { canWriteSystem } = usePermission()
+  const { writesFrozen } = useWriteAvailability()
   const lifecycleAction = computed(() =>
     runLifecycleAction(run.value?.runStatus, canWriteSystem.value),
   )

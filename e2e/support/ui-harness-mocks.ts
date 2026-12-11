@@ -111,7 +111,7 @@ export async function installUiHarnessMocks(
       displayName: 'UI Harness Admin',
       tenantId: TENANT_ID,
       authorities: ['ROLE_ADMIN'],
-      capabilities: ['AI_ASSISTANT', 'FORENSIC_EXPORT'],
+      capabilities: ['AI_ASSISTANT_USE', 'FORENSIC_EXPORT'],
       menus: adminMenus,
     }),
   )
@@ -140,6 +140,33 @@ export async function installUiHarnessMocks(
 
   await page.route('**/api/console/notifications/unread-count**', (route) =>
     ok(route, { count: 128, unreadCount: 128 }),
+  )
+
+  await page.route('**/api/console/ai/conversations**', (route) =>
+    ok(route, {
+      items: [
+        { id: 'conv-1', title: '排查日终结算作业失败原因', updatedAt: '2026-12-10T03:00:00Z' },
+        { id: 'conv-2', title: '链路 Trace 异常定位复盘', updatedAt: '2026-12-10T02:00:00Z' },
+        { id: 'conv-3', title: '今日 SLA 与告警趋势总结', updatedAt: '2026-12-10T01:00:00Z' },
+      ],
+      hasMore: false,
+      nextCursor: null,
+    }),
+  )
+
+  await page.route('**/api/console/ai/cost-summary**', (route) =>
+    ok(route, {
+      estimatedCostUsd: 0.42,
+      reservedCostUsd: 0.05,
+      monthlyBudgetUsd: 10,
+      requestCount: 18,
+      promptTokens: 12400,
+      completionTokens: 6800,
+    }),
+  )
+
+  await page.route('**/api/console/ai/capabilities**', (route) =>
+    ok(route, { imageInput: true, persistenceEnabled: true }),
   )
 
   // 4. 典型列表与看板数据，保证表格、筛选栏、分页条与状态标签真实渲染
