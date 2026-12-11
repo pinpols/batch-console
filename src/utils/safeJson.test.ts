@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { safeParseJson } from './safeJson'
+import { parseJsonSafe, safeParseJson } from './safeJson'
 
 describe('safeParseJson', () => {
   it('keeps safe-range numbers as number', () => {
@@ -57,5 +57,14 @@ describe('safeParseJson', () => {
     const out = safeParseJson(raw) as { data: { items: { id: string; name: string }[] } }
     expect(out.data.items[0].id).toBe('18014398509481984')
     expect(out.data.items[0].name).toBe('foo')
+  })
+})
+
+describe('parseJsonSafe', () => {
+  it('preserves >2^53 integers as strings and throws on invalid JSON', () => {
+    const out = parseJsonSafe('{"id":9007199254740993,"ok":true}') as { id: string; ok: boolean }
+    expect(out.id).toBe('9007199254740993')
+    expect(out.ok).toBe(true)
+    expect(() => parseJsonSafe('{invalid')).toThrow()
   })
 })

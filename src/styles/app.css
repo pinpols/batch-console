@@ -2062,7 +2062,7 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
     width: auto !important;
     margin: 0 !important;
     padding: 0 !important;
-    background: #fff !important;
+    background: var(--color-print-bg) !important;
     box-shadow: none !important;
   }
 
@@ -2072,9 +2072,9 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   .el-card,
   .pro-table,
   .query-form.el-form--inline {
-    background: #fff !important;
+    background: var(--color-print-bg) !important;
     box-shadow: none !important;
-    border-color: #ddd !important;
+    border-color: var(--color-print-border) !important;
   }
 
   /* 4) 表格不被截断,允许跨页 */
@@ -2092,7 +2092,7 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   /* 5) 强制还原为浅色文本(暗色模式下打印不至于满纸黑) */
   body,
   .layout-main__content {
-    color: #1a1a1a !important;
+    color: var(--color-print-text) !important;
   }
 
   @page {

@@ -146,6 +146,7 @@
                   <el-tooltip
                     :content="t('excelMaintenanceWizard.annotatedTooltip')"
                     placement="top"
+                    :trigger-keys="[]"
                   >
                     <el-button
                       :icon="Download"
@@ -572,7 +573,7 @@
         </div>
 
         <div class="excel-wizard__footer">
-          <el-tooltip :content="t('excelMaintenanceWizard.btnPrev')" placement="top">
+          <el-tooltip :content="t('excelMaintenanceWizard.btnPrev')" placement="top" :trigger-keys="[]">
             <button
               class="wizard-nav wizard-nav--prev"
               :disabled="step <= 0 || applyLoading"
@@ -583,7 +584,7 @@
             </button>
           </el-tooltip>
           <span class="wizard-nav__progress">{{ step + 1 }} / 3</span>
-          <el-tooltip :content="t('excelMaintenanceWizard.btnNext')" placement="top">
+          <el-tooltip :content="t('excelMaintenanceWizard.btnNext')" placement="top" :trigger-keys="[]">
             <button
               class="wizard-nav wizard-nav--next"
               :disabled="nextDisabled"

@@ -23,7 +23,7 @@ description: 修改或审查前端架构、完整代码规约与可维护性、�
 
 | 改动 | 必查项 |
 |---|---|
-| `src/**` | `check:comments`、`check:architecture`、`check:maintainability`、`check:css-tokens`、`check:ui-antipatterns` |
+| `src/**` | `lint:check`（零 warning + 禁 `any`/`@ts-ignore`/生产 `!.`/裸 `axios`/未净化 `innerHTML`/`Authorization` 头）、`check:comments`、`check:architecture`（零反向依赖例外）、`check:maintainability`（单文件 1200 / 语言包 4800 行上限与 90% 预警）、`check:readability-calls`、`check:ui-complexity`、`check:css-tokens`、`check:ui-antipatterns` |
 | `.env*`、Docker、Compose、workflow | `check:env` |
 | `.github/workflows/**` | `check:workflows`，可用时再跑 `actionlint` |
 | `package.json`、`package-lock.json` | `check:version`、`compliance:check` |
@@ -44,7 +44,7 @@ description: 修改或审查前端架构、完整代码规约与可维护性、�
 - `check:comments` 只要求解释性注释使用中文；API 路径、类型字段、命令、代码示例和工具指令保持权威原文。
 - `compliance:check` 发现漂移时运行 `npm run compliance:sbom` 并提交确定性生成结果，不手工编辑 SBOM 或许可证清单。
 - 报告区分 PASS、FAIL、SKIP 和未运行，并写明真实后端、mock、preview 或 staging 的证据边界。
-- 新增或修改门禁时，用 `scripts/ci/run-gate.sh` / `scripts/lib/gate-result.sh` 输出统一状态行，并给门禁分配稳定 `group`；同步 `docs/runbook/ci.md` 的触发与分组矩阵。脚本自测应覆盖会拦截和应放行的案例。
+- 新增或修改门禁时，用 `scripts/ci/run-gate.sh` / `scripts/lib/gate-result.sh` 输出统一状态行，并给门禁分配稳定 `group`；必须同步编码阶段约束（`AGENTS.md`）、检查阶段 Skill（`.agents/skills/`）、提交前预检（`scripts/local/preflight-changed.mjs`）与 `docs/runbook/ci.md` 的触发和分组矩阵，保证编码—检查—门禁三层一致。脚本自测应覆盖会拦截和应放行的案例。
 
 ## 脚本与守卫归属
 

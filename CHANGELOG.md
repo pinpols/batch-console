@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-11 前端代码规约存量清零与全仓零回归门禁升级
+
+- **存量规范清零**：
+  - 按领域拆分 `src/locales/zh-CN.ts`（5901 → 3938 行）与 `en-US.ts`（5904 → 4040 行），保持 7739 个 i18n key 双向 1:1 对齐；
+  - 清零全仓 61 处 `<el-tooltip>` 包裹按钮漏 `:trigger-keys="[]"`、19 处业务视图裸 `JSON.parse`（新增 `parseJsonSafe` 保大整数精度）、17 处无替代焦点环 `outline: none`、86 处硬编码 `#hex`（沉淀语义 Token 至 `tokens.css` 与 `mobile-tokens.css`）；
+  - 清零最后 2 条 ESLint 警告（`palette.test.ts`）、2 处生产 `@ts-ignore`（补充 `src/types/cronstrue-locales.d.ts`）、1 处架构反向依赖例外（`useLockManager` 迁入 `src/views/workflow/designer/composables/`）、28 处生产非空断言 `!.`；
+  - 拆分 8 个临近 1200 行上限的热点文件（`WorkerManagement.vue`、`useBatchDayReplay.ts`、`JobDefinitionDetail.vue`、`FileTemplateList.vue`、`AiChat.vue`、`AiAssistantLauncher.vue`、`JobInstanceDetail.vue`、`WorkflowRunDetail.vue`）。
+- **门禁升级与编码—检查—CI 三层对齐**：
+  - `check:css-tokens`、`check:ui-antipatterns` 与 `check:readability-calls` 默认升级为**全仓零存量强阻断**；`check:architecture` 删除 `pageLayerExceptions`；`check:maintainability` 将语言包上限收紧至 4800 行并新增 ≥90% 行数预警；
+  - `eslint.config.js` 与 `lint:check` 启用 `--max-warnings=0`，强制拦截 `any`、`@ts-ignore`/`@ts-nocheck`、生产非空断言 `!.`、非 `src/api/**` 运行时 `axios` 导入、未净化 `innerHTML` / `outerHTML` / `insertAdjacentHTML` / `document.write` 及自行构造/读取 `Authorization` 请求头；
+  - `scripts/local/preflight-changed.mjs` 补齐 `check:ui-complexity`，同步对齐 `AGENTS.md`、`docs/changelog.md`、`docs/runbook/ci.md` 及工程治理 / 无障碍 / 测试 CI Skill。
+
 ## 2026-12-11 AI 助手双端界面与交互深度打磨（对标 Claude / ChatGPT 范式并收敛边界）
 
 - **流式 Markdown 实时渲染与步骤进度去重**：`AiMessageContent` 在流式输出期间直接渲染安全 Markdown（未闭合 `mermaid`/`diff` 代码围栏安全保留为代码块，闭合后自动升级为图表/差异视图），消除流式结束时的排版跳变；已有 `AiStreamSteps` 实时步骤条时自动隐藏重复的「思考中」跳点，并新增柔和耗时计数与无障碍焦点环。

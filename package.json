@@ -63,7 +63,7 @@
     "prepreview": "npm run docs:build",
     "preview": "vite preview",
     "lint": "eslint . --ext .vue,.ts,.tsx --fix",
-    "lint:check": "eslint . --ext .vue,.ts,.tsx",
+    "lint:check": "eslint . --ext .vue,.ts,.tsx --max-warnings=0",
     "format": "prettier --write src/",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",

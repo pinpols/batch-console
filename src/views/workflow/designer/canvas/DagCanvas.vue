@@ -718,7 +718,7 @@
       :aria-label="t('workflowDesignerMvp.edgeLegendAria')"
     >
       <div class="dag-canvas__legend-trigger">
-        <el-tooltip :content="t('workflowDesignerMvp.edgeLegendAria')" placement="top">
+        <el-tooltip :content="t('workflowDesignerMvp.edgeLegendAria')" placement="top" :trigger-keys="[]">
           <el-button
             text
             circle
@@ -776,7 +776,7 @@
       </div>
       <div class="dag-canvas__dock-bar">
         <div class="dag-canvas__zoom">
-          <el-tooltip :content="t('workflowDesignerSpike.minimapAriaLabel')" placement="top">
+          <el-tooltip :content="t('workflowDesignerSpike.minimapAriaLabel')" placement="top" :trigger-keys="[]">
             <el-button
               text
               circle
@@ -794,7 +794,7 @@
           </el-tooltip>
           <template v-if="!props.focusMode || minimapOpen">
             <span class="dag-canvas__zoom-sep" aria-hidden="true" />
-            <el-tooltip :content="t('workflowDesignerMvp.layout.zoomOut')" placement="top">
+            <el-tooltip :content="t('workflowDesignerMvp.layout.zoomOut')" placement="top" :trigger-keys="[]">
               <el-button
                 text
                 circle
@@ -813,7 +813,7 @@
             >
               {{ zoomPercent }}%
             </button>
-            <el-tooltip :content="t('workflowDesignerMvp.layout.zoomIn')" placement="top">
+            <el-tooltip :content="t('workflowDesignerMvp.layout.zoomIn')" placement="top" :trigger-keys="[]">
               <el-button
                 text
                 circle
@@ -824,7 +824,7 @@
               />
             </el-tooltip>
             <span class="dag-canvas__zoom-sep" aria-hidden="true" />
-            <el-tooltip :content="t('workflowDesignerMvp.layout.fitCanvas')" placement="top">
+            <el-tooltip :content="t('workflowDesignerMvp.layout.fitCanvas')" placement="top" :trigger-keys="[]">
               <el-button
                 text
                 circle

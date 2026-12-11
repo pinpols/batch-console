@@ -207,7 +207,7 @@ if (packageChanged) {
 if (srcChanged) {
   runNpm('FE_LINT', 'quality', 'ESLint', 'lint:check')
   runNpm('FE_TYPECHECK', 'quality', 'TypeScript 类型检查', 'typecheck')
-  runNpm('FE_READABILITY_CALLS', 'quality', '新增调用现场深层嵌套', 'check:readability-calls')
+  runNpm('FE_READABILITY_CALLS', 'quality', '调用现场深层嵌套', 'check:readability-calls')
 }
 
 if (localeChanged) {
@@ -224,6 +224,7 @@ if (architectureChanged) {
 }
 
 if (uiGuardChanged) {
+  runNpm('FE_UI_COMPLEXITY', 'quality', 'UI 复杂度预算', 'check:ui-complexity')
   runNpm('FE_CSS_TOKENS', 'quality', 'CSS 设计 Token 与深色作用域', 'check:css-tokens')
   runNpm('FE_UI_ANTIPATTERNS', 'quality', '桌面与移动 UI 交互反模式', 'check:ui-antipatterns')
 }

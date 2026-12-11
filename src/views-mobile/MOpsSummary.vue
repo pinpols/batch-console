@@ -316,7 +316,7 @@
         color-mix(in srgb, var(--ios-blue) 14%, transparent) 0%,
         transparent 60%
       ),
-      linear-gradient(155deg, #f3f7ff 0%, #ffffff 100%);
+      linear-gradient(155deg, var(--m-hero-gradient-start) 0%, var(--ios-bg-elevated) 100%);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 80%),
       var(--m-card-shadow);
@@ -561,12 +561,12 @@
   }
 
   .m-quick__icon-badge--indigo {
-    background: color-mix(in srgb, #6366f1 14%, transparent);
-    color: #4f46e5;
+    background: color-mix(in srgb, var(--m-ai-accent-soft) 14%, transparent);
+    color: var(--m-ai-accent);
   }
 
   :global(html.dark .m-quick__icon-badge--indigo) {
-    color: #818cf8;
+    color: var(--m-ai-accent);
   }
 
   .m-quick:active {

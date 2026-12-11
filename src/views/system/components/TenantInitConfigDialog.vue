@@ -93,6 +93,7 @@
 
   const { t } = useI18n({ useScope: 'global' })
   import type { FormRules } from 'element-plus'
+  import { parseJsonSafe } from '@/utils/safeJson'
   import { batchInitTenantConfig, type ConfigType } from '@/api/ops'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
   import { ALL_CONFIG_TYPES } from './tenantConfigTypes'
@@ -142,7 +143,7 @@
             return cb(new Error(message))
           }
           try {
-            const parsed: unknown = JSON.parse(value)
+            const parsed: unknown = parseJsonSafe(value)
             if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
               cb(new Error(t('jsonTextareaInput.expectObject')))
               return
@@ -210,7 +211,7 @@
     lastDryRun.value = dryRun
     try {
       if (!(await validateInitForm()) || !isCurrent()) return
-      const spec: Record<string, unknown> = JSON.parse(form.specJson)
+      const spec = parseJsonSafe(form.specJson) as Record<string, unknown>
       const res = await batchInitTenantConfig({
         targetTenantIds: [form.targetTenantId],
         spec,

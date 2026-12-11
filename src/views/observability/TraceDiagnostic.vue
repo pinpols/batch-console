@@ -204,6 +204,7 @@
                         })
                       "
                       placement="top"
+                      :trigger-keys="[]"
                     >
                       <button
                         type="button"

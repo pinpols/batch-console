@@ -33,16 +33,8 @@ function walkVueFiles(dir, out = []) {
   return out
 }
 
-function resolveBase() {
-  const explicit = process.argv.find((arg) => arg.startsWith('--base='))?.slice(7)
-  if (explicit) return explicit
-  const branch = process.env.GITHUB_BASE_REF
-  const ref = branch ? `origin/${branch}` : 'origin/main'
-  try {
-    return git('merge-base', ref, 'HEAD').trim()
-  } catch {
-    return 'HEAD'
-  }
+function resolveExplicitBase() {
+  return process.argv.find((arg) => arg.startsWith('--base='))?.slice(7) ?? null
 }
 
 function collectChangedLineRanges(base) {
@@ -63,8 +55,9 @@ function collectChangedLineRanges(base) {
 }
 
 function main() {
-  const base = resolveBase()
-  const changedRanges = collectChangedLineRanges(base)
+  // 默认全仓零存量强校验；显式传 --base=<ref> 时仅按变更行过滤部分规则
+  const explicitBase = resolveExplicitBase()
+  const changedRanges = explicitBase ? collectChangedLineRanges(explicitBase) : null
   const vueFiles = walkVueFiles(join(root, 'src'))
   const findings = []
 
@@ -75,7 +68,7 @@ function main() {
       ...inspectUiAntipatternsInFile({
         file: rel,
         text,
-        changedLineRanges: changedRanges.get(rel) ?? null,
+        changedLineRanges: changedRanges ? (changedRanges.get(rel) ?? []) : null,
       }),
     )
   }
@@ -89,9 +82,8 @@ function main() {
     return
   }
 
-  console.log(
-    `[ui-antipatterns] 通过：共扫描 ${vueFiles.length} 个 Vue 文件（增量基线 ${base.slice(0, 12)}）`,
-  )
+  const scopeLabel = explicitBase ? `增量基线 ${explicitBase.slice(0, 12)}` : '全仓零存量模式'
+  console.log(`[ui-antipatterns] 通过：共扫描 ${vueFiles.length} 个 Vue 文件（${scopeLabel}）`)
 }
 
 main()

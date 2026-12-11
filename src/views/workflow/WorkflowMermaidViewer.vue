@@ -78,7 +78,7 @@
           </div>
           <!-- 工具栏:Airflow 风,Fit / Reset / Zoom / Fullscreen / Auto-refresh / Refresh / Download -->
           <div class="dag-header__tools">
-            <el-tooltip :content="t('workflowMermaidViewer.tipZoomIn')" placement="top">
+            <el-tooltip :content="t('workflowMermaidViewer.tipZoomIn')" placement="top" :trigger-keys="[]">
               <el-button
                 :icon="ZoomIn"
                 circle
@@ -87,7 +87,7 @@
                 @click="zoomIn"
               />
             </el-tooltip>
-            <el-tooltip :content="t('workflowMermaidViewer.tipZoomOut')" placement="top">
+            <el-tooltip :content="t('workflowMermaidViewer.tipZoomOut')" placement="top" :trigger-keys="[]">
               <el-button
                 :icon="ZoomOut"
                 circle
@@ -96,7 +96,7 @@
                 @click="zoomOut"
               />
             </el-tooltip>
-            <el-tooltip :content="t('workflowMermaidViewer.tipFit')" placement="top">
+            <el-tooltip :content="t('workflowMermaidViewer.tipFit')" placement="top" :trigger-keys="[]">
               <el-button
                 :icon="FullScreen"
                 circle
@@ -105,7 +105,7 @@
                 @click="fitGraph"
               />
             </el-tooltip>
-            <el-tooltip :content="t('workflowMermaidViewer.tipReset')" placement="top">
+            <el-tooltip :content="t('workflowMermaidViewer.tipReset')" placement="top" :trigger-keys="[]">
               <el-button
                 :icon="RefreshLeft"
                 circle
@@ -123,6 +123,7 @@
                   : t('workflowMermaidViewer.tipPausePoll', { n: pollCountdownSec })
               "
               placement="top"
+              :trigger-keys="[]"
             >
               <el-button
                 :icon="paused ? VideoPlay : VideoPause"
@@ -137,7 +138,7 @@
                 @click="togglePause"
               />
             </el-tooltip>
-            <el-tooltip :content="t('common.refresh')" placement="top">
+            <el-tooltip :content="t('common.refresh')" placement="top" :trigger-keys="[]">
               <el-button
                 :icon="Refresh"
                 circle
@@ -147,7 +148,7 @@
                 @click="refresh.run(reload)"
               />
             </el-tooltip>
-            <el-tooltip :content="t('workflowMermaidViewer.tipDownload')" placement="top">
+            <el-tooltip :content="t('workflowMermaidViewer.tipDownload')" placement="top" :trigger-keys="[]">
               <el-button
                 :icon="Download"
                 circle
@@ -164,6 +165,7 @@
                   : t('workflowMermaidViewer.tipFullscreen')
               "
               placement="top"
+              :trigger-keys="[]"
             >
               <el-button
                 :icon="isFullscreen ? Aim : Rank"

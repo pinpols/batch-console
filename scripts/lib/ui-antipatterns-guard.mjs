@@ -1,16 +1,14 @@
 /**
  * Vue 模板与桌面/移动端交互反模式静态守卫纯逻辑。
  *
- * 规则分层：
- * - 全量强制阻断（当前主干零存量）：
+ * 规则分层（全部升级为全仓零存量强制阻断；显式传入 changedLineRanges 时可降级为增量检查）：
  *   1. copyable-inside-overflow-tooltip：静态 show-overflow-tooltip 列内嵌 <CopyableText>
  *   2. bare-el-pagination：业务视图直接使用裸 <el-pagination>（应使用 TablePagerBar / ProTable）
  *   3. mobile-native-select：移动端视图使用原生 <select>（应使用 MPickerSheet）
  *   4. mobile-desktop-dag-embed：移动端视图直接嵌入桌面重型 DAG 画布
  *   5. mobile-wallet-missing-inert：移动端叠卡折叠容器缺少 :inert 或 :aria-hidden
- * - 增量变更阻断（新增/修改行）：
  *   6. tooltip-button-missing-trigger-keys：<el-tooltip> 包裹按钮时缺少 :trigger-keys="[]"
- *   7. raw-json-parse-in-view：桌面/移动业务视图直接使用原生 JSON.parse（应优先 safeParseJson）
+ *   7. raw-json-parse-in-view：桌面/移动业务视图直接使用原生 JSON.parse（应优先 safeParseJson / parseJsonSafe）
  */
 
 function stripHtmlCommentsPreserveLines(html) {
@@ -151,20 +149,18 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
       }
     }
 
-    // 5. 增量：<el-tooltip> 包裹按钮须声明 :trigger-keys="[]" 避免劫持 Enter/Space
-    if (changedLineRanges && changedLineRanges.length > 0) {
-      for (const tip of extractTagBlock(tpl, 'el-tooltip')) {
-        const line = lineNumberAt(tpl, tip.startIndex, templateSection.startLine)
-        if (!isLineInRanges(line, changedLineRanges)) continue
-        if (/<(?:el-button|button)\b/.test(tip.body) && !/trigger-keys/.test(tip.attrs)) {
-          findings.push({
-            rule: 'tooltip-button-missing-trigger-keys',
-            file,
-            line,
-            detail:
-              '<el-tooltip> 包裹按钮时须传 :trigger-keys="[]" 防止拦截按钮原生 Enter/Space 键盘激活',
-          })
-        }
+    // 5. 全量：<el-tooltip> 包裹按钮须声明 :trigger-keys="[]" 避免劫持 Enter/Space
+    for (const tip of extractTagBlock(tpl, 'el-tooltip')) {
+      const line = lineNumberAt(tpl, tip.startIndex, templateSection.startLine)
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+      if (/<(?:el-button|button)\b/.test(tip.body) && !/trigger-keys/.test(tip.attrs)) {
+        findings.push({
+          rule: 'tooltip-button-missing-trigger-keys',
+          file,
+          line,
+          detail:
+            '<el-tooltip> 包裹按钮时须传 :trigger-keys="[]" 防止拦截按钮原生 Enter/Space 键盘激活',
+        })
       }
     }
   }
@@ -181,23 +177,18 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
     }
   }
 
-  // 7. 增量：业务视图新增 JSON.parse 须改用 safeParseJson 保留 >2^53 大整数精度
-  if (
-    (isDesktopView || isMobileView) &&
-    scriptSection &&
-    changedLineRanges &&
-    changedLineRanges.length > 0
-  ) {
+  // 7. 全量：业务视图禁止直接使用原生 JSON.parse，须改用 safeParseJson / parseJsonSafe 保留 >2^53 大整数精度
+  if ((isDesktopView || isMobileView) && scriptSection) {
     for (const match of scriptSection.content.matchAll(/\bJSON\.parse\s*\(/g)) {
       const line = lineNumberAt(scriptSection.content, match.index, scriptSection.startLine)
-      if (!isLineInRanges(line, changedLineRanges)) continue
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
       if (hasExemptionComment(allLines, line - 1, 'json-parse-safe:')) continue
       findings.push({
         rule: 'raw-json-parse-in-view',
         file,
         line,
         detail:
-          '业务视图新增 JSON.parse 可能静默截断 >2^53 雪花 ID；请优先复用 safeParseJson / JsonPreview（确认无大整数请加 /* json-parse-safe: 原因 */）',
+          '业务视图禁止使用原生 JSON.parse（可能静默截断 >2^53 雪花 ID）；请改用 safeParseJson / parseJsonSafe（确认无大整数请加 /* json-parse-safe: 原因 */）',
       })
     }
   }

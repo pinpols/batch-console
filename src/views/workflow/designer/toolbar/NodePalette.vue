@@ -107,6 +107,7 @@
       :disabled="!collapsed"
       :content="`${t(item.labelKey)} · ${t('workflowDesignerSpike.paletteAddHint')}`"
       placement="right"
+      :trigger-keys="[]"
     >
       <button
         type="button"

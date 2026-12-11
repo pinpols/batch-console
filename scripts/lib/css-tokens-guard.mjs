@@ -1,10 +1,9 @@
 /**
  * CSS 设计 Token 存在性、深色嵌套作用域与增量样式异味守卫纯逻辑。
  *
- * 规则分层：
- * - 全量强制阻断（当前主干零存量）：未定义且无回退的项目 Token、深色 .pill-tabs 非直接子级泄漏、
- *   将 --el-fill-color-light 塌陷为卡片纯白。
- * - 增量变更阻断（新增/修改行）：业务样式硬编码 #hex、无替代焦点环的 outline: none/0。
+ * 规则分层（全部升级为全仓零存量强制阻断；显式传入 changedLineRanges 时可降级为增量检查）：
+ * - 未定义且无回退的项目 Token、深色 .pill-tabs 非直接子级泄漏、将 --el-fill-color-light 塌陷为卡片纯白
+ * - 业务样式硬编码 #hex、无替代焦点环的 outline: none/0
  */
 
 export const PROJECT_TOKEN_PREFIX =
@@ -142,37 +141,34 @@ export function inspectCssTokensInFile({
       })
     }
 
-    // 以下规则按变更行增量阻断，防止新增样式腐化且不制造存量噪音
-    if (!changedLineRanges || changedLineRanges.length === 0) continue
-
-    // 4. 增量：非 Token/图表文件禁止新增硬编码 #hex
+    // 4. 全量：非 Token/图表文件禁止硬编码 #hex（传入 changedLineRanges 时仅检查变更行）
     if (!isHexExemptFile(file)) {
       for (const match of stripped.matchAll(
         /(?<![a-zA-Z0-9_-])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g,
       )) {
         const line = lineNumberAt(stripped, match.index, block.startLine)
-        if (!isLineInRanges(line, changedLineRanges)) continue
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
         if (hasExemptionComment(allLines, line - 1, 'hex-exempt:')) continue
         findings.push({
           rule: 'raw-hex-color',
           file,
           line,
-          detail: `新增硬编码颜色 ${match[0]}；请改用 tokens-handoff.css / mobile-tokens.css 语义变量（确需例外请加 /* hex-exempt: 原因 */）`,
+          detail: `禁止硬编码颜色 ${match[0]}；请改用 tokens.css / mobile-tokens.css 语义变量（确需例外请加 /* hex-exempt: 原因 */）`,
         })
       }
     }
 
-    // 5. 增量：禁止新增无替代焦点指示的 outline: none / outline: 0
+    // 5. 全量：禁止无替代焦点指示的 outline: none / outline: 0
     for (const match of stripped.matchAll(/\boutline\s*:\s*(?:none|0)\b/gi)) {
       const line = lineNumberAt(stripped, match.index, block.startLine)
-      if (!isLineInRanges(line, changedLineRanges)) continue
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
       if (hasExemptionComment(allLines, line - 1, 'focus-ring-override:')) continue
       if (blockHasAlternativeFocusRing(stripped, match.index)) continue
       findings.push({
         rule: 'outline-none-without-ring',
         file,
         line,
-        detail: '新增 outline: none/0 但同规则块未提供替代焦点环（box-shadow/border-color）；请保留 :focus-visible 或注明 /* focus-ring-override: 原因 */',
+        detail: '禁止 outline: none/0 且同规则块未提供替代焦点环（box-shadow/border-color）；请保留 :focus-visible 或注明 /* focus-ring-override: 原因 */',
       })
     }
   }
