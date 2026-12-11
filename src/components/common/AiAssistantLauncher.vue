@@ -889,6 +889,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -1140,7 +1141,7 @@
       name === 'my-workers' ||
       path === '/approvals' ||
       path.startsWith('/files/templates') ||
-      path === '/scheduler/snapshot' ||
+      path === ROUTE_PATHS.schedulerSnapshot ||
       path.startsWith('/workers') ||
       path.startsWith('/governance/queues')
     ) {

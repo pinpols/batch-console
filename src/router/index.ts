@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import {
   createRouter,
   createWebHistory,
@@ -12,6 +13,7 @@ import { ElMessage } from 'element-plus'
 import { logError, logRoute } from '@/utils/logger'
 import { isMobile } from '@/layout-mobile/composables/useMobileDetect'
 import { applyPageMetaToRoutes } from '@/constants/pageMeta'
+import { AUTHORITY_ROLES } from '@/constants/role'
 import { i18n } from '@/locales'
 import type { Role } from '@/types'
 import { offlineStatusRedirect, permissionFallback } from './permissionFallback'
@@ -38,16 +40,14 @@ export const routes: RouteRecordRaw[] = [
     path: '/',
     component: () => import('@/layout/DefaultLayout.vue'),
     meta: { requiresAuth: true },
-    redirect: { path: '/ops/summary', query: { tab: 'daily' } },
+    redirect: { path: ROUTE_PATHS.opsSummary, query: { tab: 'daily' } },
     children: [
       {
         path: 'ops/summary',
         name: 'ops-summary',
         component: () => import('@/views/ops/OpsSummary.vue'),
         meta: {
-          title: '控制面板',
-          description: '控制面快照与快捷入口',
-          activeMenu: '/ops/summary',
+          activeMenu: ROUTE_PATHS.opsSummary,
           minRole: 'VIEWER',
           // 应用入口/首页:不展示返回按钮(向"上层"无可去)
           hideBackButton: true,
@@ -58,11 +58,9 @@ export const routes: RouteRecordRaw[] = [
         name: 'approvals',
         component: () => import('@/views/approvals/ApprovalList.vue'),
         meta: {
-          title: '审批中心',
-          description: '待办与批量审批',
           activeMenu: '/approvals',
           minRole: 'OPERATOR',
-          permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN'],
+          permissions: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.TENANT_ADMIN],
         },
       },
       {
@@ -70,10 +68,13 @@ export const routes: RouteRecordRaw[] = [
         name: 'config-releases',
         component: () => import('@/views/config/ConfigReleaseList.vue'),
         meta: {
-          title: '发布管理',
           activeMenu: '/config/releases',
           minRole: 'VIEWER',
-          permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_AUDITOR'],
+          permissions: [
+            AUTHORITY_ROLES.ADMIN,
+            AUTHORITY_ROLES.TENANT_ADMIN,
+            AUTHORITY_ROLES.AUDITOR,
+          ],
         },
       },
       {
@@ -81,7 +82,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'tenant-package-import',
         component: () => import('@/views/config/TenantPackageImportWizard.vue'),
         meta: {
-          title: '配置批量导入',
           activeMenu: '/config/tenant-package',
           minRole: 'OPERATOR',
         },
@@ -91,7 +91,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'reports',
         component: () => import('@/views/reports/ReportExportHub.vue'),
         meta: {
-          title: '报表中心',
           activeMenu: '/reports',
           minRole: 'VIEWER',
         },
@@ -129,8 +128,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'atomic-task-types',
         component: () => import('@/views/system/AtomicTaskTypeCenter.vue'),
         meta: {
-          title: '原子节点',
-          description: '查看内置 SQL / Shell / 存储过程 / HTTP 原子节点的参数结构与安全策略。',
           activeMenu: '/system/atomic-task-types',
           minRole: 'OPERATOR',
         },
@@ -141,8 +138,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'file-list',
         component: () => import('@/views/file-center/FileList.vue'),
         meta: {
-          title: '文件列表',
-          description: '文件中心的数据看板与检索入口',
           activeMenu: '/files/list',
           minRole: 'VIEWER',
         },
@@ -152,10 +147,13 @@ export const routes: RouteRecordRaw[] = [
         name: 'file-template-list',
         component: () => import('@/views/file-center/FileTemplateList.vue'),
         meta: {
-          title: '模板与渠道',
           activeMenu: '/files/templates',
           minRole: 'VIEWER',
-          permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_AUDITOR'],
+          permissions: [
+            AUTHORITY_ROLES.ADMIN,
+            AUTHORITY_ROLES.TENANT_ADMIN,
+            AUTHORITY_ROLES.AUDITOR,
+          ],
           mode: 'all',
         },
       },
@@ -164,11 +162,14 @@ export const routes: RouteRecordRaw[] = [
         name: 'file-channel-list',
         component: () => import('@/views/file-center/FileTemplateList.vue'),
         meta: {
-          title: '文件渠道',
           activeMenu: '/files/channels',
           menuAccessFallbacks: ['/files/templates'],
           minRole: 'VIEWER',
-          permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_AUDITOR'],
+          permissions: [
+            AUTHORITY_ROLES.ADMIN,
+            AUTHORITY_ROLES.TENANT_ADMIN,
+            AUTHORITY_ROLES.AUDITOR,
+          ],
           mode: 'channels',
         },
       },
@@ -177,7 +178,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'file-arrival',
         component: () => import('@/views/file-center/ArrivalGroupList.vue'),
         meta: {
-          title: '到达组治理',
           activeMenu: '/files/arrival-groups',
           minRole: 'VIEWER',
         },
@@ -187,7 +187,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'file-pipeline-obs',
         component: () => import('@/views/file-center/FilePipelineObservability.vue'),
         meta: {
-          title: '流水线观测',
           activeMenu: '/files/pipeline-obs',
           minRole: 'VIEWER',
         },
@@ -197,7 +196,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'job-definitions',
         component: () => import('@/views/job/JobDefinitionList.vue'),
         meta: {
-          title: '作业定义',
           activeMenu: '/jobs/definitions',
           minRole: 'VIEWER',
         },
@@ -211,7 +209,7 @@ export const routes: RouteRecordRaw[] = [
           // 向导提交走 /api/console/jobs/bundle/create，后端仅平台管理员可用
           activeMenu: '/jobs/definitions',
           minRole: 'OPERATOR',
-          permissions: ['ROLE_ADMIN'],
+          permissions: [AUTHORITY_ROLES.ADMIN],
         },
       },
       {
@@ -229,7 +227,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'workflow-definitions',
         component: () => import('@/views/workflow/WorkflowDefinitionList.vue'),
         meta: {
-          title: '工作流定义',
           activeMenu: '/workflow/definitions',
           minRole: 'VIEWER',
         },
@@ -269,12 +266,12 @@ export const routes: RouteRecordRaw[] = [
       },
       {
         path: 'monitor/instances',
-        redirect: () => (isMobile() ? '/m/jobs' : '/monitor/job-instances'),
+        redirect: () => (isMobile() ? '/m/jobs' : ROUTE_PATHS.jobInstances),
       },
       {
         path: 'runs',
         redirect: (to: RouteLocationNormalized) => ({
-          path: '/monitor/job-instances',
+          path: ROUTE_PATHS.jobInstances,
           query: { ...to.query },
         }),
       } as RouteRecordRaw,
@@ -283,8 +280,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'job-instance-list',
         component: () => import('@/views/monitor/JobInstanceList.vue'),
         meta: {
-          title: '作业运行',
-          activeMenu: '/monitor/job-instances',
+          activeMenu: ROUTE_PATHS.jobInstances,
           minRole: 'VIEWER',
         },
       },
@@ -294,7 +290,7 @@ export const routes: RouteRecordRaw[] = [
         component: () => import('@/views/monitor/JobInstanceDetail.vue'),
         meta: {
           title: '作业实例详情',
-          activeMenu: '/monitor/job-instances',
+          activeMenu: ROUTE_PATHS.jobInstances,
           minRole: 'VIEWER',
         },
       },
@@ -307,7 +303,7 @@ export const routes: RouteRecordRaw[] = [
         }),
         meta: {
           title: '作业分片',
-          activeMenu: '/monitor/job-instances',
+          activeMenu: ROUTE_PATHS.jobInstances,
           minRole: 'VIEWER',
         },
       },
@@ -316,7 +312,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'job-step-list',
         component: () => import('@/views/monitor/JobStepInstanceList.vue'),
         meta: {
-          title: '作业步骤',
           activeMenu: '/monitor/job-steps',
           minRole: 'VIEWER',
         },
@@ -326,7 +321,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'workflow-run-list',
         component: () => import('@/views/monitor/WorkflowRunList.vue'),
         meta: {
-          title: '工作流运行',
           activeMenu: '/monitor/workflow-runs',
           minRole: 'VIEWER',
         },
@@ -359,7 +353,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'job-monitoring-policies',
         component: () => import('@/views/observability/AlertPolicyCenter.vue'),
         meta: {
-          title: '告警策略',
           activeMenu: '/observability/job-monitoring-policies',
           menuAccessFallbacks: ['/ops/asset-freshness'],
           minRole: 'OPERATOR',
@@ -370,7 +363,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-alerts',
         component: () => import('@/views/observability/AlertList.vue'),
         meta: {
-          title: '告警事件',
           activeMenu: '/observability/alerts',
           minRole: 'VIEWER',
         },
@@ -380,7 +372,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-alert-routings',
         component: () => import('@/views/observability/AlertRoutingPanel.vue'),
         meta: {
-          title: '告警路由（预留）',
           activeMenu: '/observability/alerts',
           minRole: 'OPERATOR',
         },
@@ -390,9 +381,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-trace',
         component: () => import('@/views/observability/TraceDiagnostic.vue'),
         meta: {
-          title: '链路诊断',
-          description:
-            '按链路 ID 跨域聚合查询作业、工作流、文件流水线、执行日志、告警、Outbox、死信与审计记录。',
           activeMenu: '/observability/trace',
           minRole: 'VIEWER',
         },
@@ -402,8 +390,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-lineage',
         component: () => import('@/views/observability/LineageEvidence.vue'),
         meta: {
-          title: '血缘证据',
-          description: '按 result_version 或 businessKey 查询证据链与资产分区就绪状态。',
           activeMenu: '/observability/lineage',
           minRole: 'VIEWER',
         },
@@ -413,11 +399,14 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-audit',
         component: () => import('@/views/observability/AuditCenter.vue'),
         meta: {
-          title: '审计中心',
           activeMenu: '/observability/audit',
           menuAccessFallbacks: ['/observability/audits', '/observability/operation-audits'],
           minRole: 'VIEWER',
-          permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_AUDITOR'],
+          permissions: [
+            AUTHORITY_ROLES.ADMIN,
+            AUTHORITY_ROLES.TENANT_ADMIN,
+            AUTHORITY_ROLES.AUDITOR,
+          ],
         },
       },
       {
@@ -439,7 +428,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-usage',
         component: () => import('@/views/observability/UsageAnalyticsCenter.vue'),
         meta: {
-          title: '用量与容量',
           activeMenu: '/observability/usage',
           menuAccessFallbacks: ['/ops/capacity-profile'],
           minRole: 'VIEWER',
@@ -450,7 +438,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-outbox',
         component: () => import('@/views/observability/OutboxList.vue'),
         meta: {
-          title: 'Outbox',
           activeMenu: '/observability/outbox',
           minRole: 'OPERATOR',
         },
@@ -461,7 +448,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'worker-management',
         component: () => import('@/views/worker/WorkerManagement.vue'),
         meta: {
-          title: 'Worker 管理',
           activeMenu: '/workers/management',
           minRole: 'OPERATOR',
         },
@@ -483,8 +469,7 @@ export const routes: RouteRecordRaw[] = [
         name: 'scheduler-snapshot',
         component: () => import('@/views/scheduler/SchedulerSnapshot.vue'),
         meta: {
-          title: '调度快照',
-          activeMenu: '/scheduler/snapshot',
+          activeMenu: ROUTE_PATHS.schedulerSnapshot,
           minRole: 'VIEWER',
         },
       },
@@ -493,7 +478,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'batch-day-list',
         component: () => import('@/views/scheduler/BatchDayList.vue'),
         meta: {
-          title: '批次日管理',
           activeMenu: '/scheduler/batch-days',
           minRole: 'VIEWER',
         },
@@ -515,7 +499,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'quota-panel',
         component: () => import('@/views/governance/QuotaPanel.vue'),
         meta: {
-          title: '租户配额',
           activeMenu: '/governance/quota',
           // 后端 /api/console/quota-policies 仅平台管理员可用，租户管理员进入只会 403
           minRole: 'ADMIN',
@@ -526,7 +509,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'queue-config',
         component: () => import('@/views/governance/QueueConfig.vue'),
         meta: {
-          title: '资源队列',
           activeMenu: '/governance/queues',
           minRole: 'ADMIN',
           mode: 'queues',
@@ -537,7 +519,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'governance-windows',
         component: () => import('@/views/governance/QueueConfig.vue'),
         meta: {
-          title: '批次窗口',
           activeMenu: '/governance/windows',
           menuAccessFallbacks: ['/governance/queues'],
           minRole: 'ADMIN',
@@ -549,11 +530,10 @@ export const routes: RouteRecordRaw[] = [
         name: 'governance-calendars',
         component: () => import('@/views/governance/QueueConfig.vue'),
         meta: {
-          title: '业务日历',
           activeMenu: '/governance/calendars',
           menuAccessFallbacks: ['/governance/queues'],
           minRole: 'OPERATOR',
-          permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN'],
+          permissions: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.TENANT_ADMIN],
           mode: 'calendars',
         },
       },
@@ -562,7 +542,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'tenant-list',
         component: () => import('@/views/system/TenantList.vue'),
         meta: {
-          title: '租户实例',
           activeMenu: '/system/tenants',
           minRole: 'OPERATOR',
         },
@@ -572,10 +551,9 @@ export const routes: RouteRecordRaw[] = [
         name: 'user-account-list',
         component: () => import('@/views/system/UserAccountList.vue'),
         meta: {
-          title: '登录账户',
           activeMenu: '/system/user-accounts',
           minRole: 'OPERATOR',
-          permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN'],
+          permissions: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.TENANT_ADMIN],
         },
       },
       {
@@ -590,7 +568,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'platform-settings',
         component: () => import('@/views/system/PlatformSettingsHub.vue'),
         meta: {
-          title: '平台设置',
           activeMenu: '/system/settings',
           menuAccessFallbacks: [
             '/system/parameters',
@@ -608,7 +585,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'my-account',
         component: () => import('@/views/system/MyAccount.vue'),
         meta: {
-          title: '我的账户',
           activeMenu: '/system/me',
         },
       },
@@ -617,7 +593,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'ai-chat',
         component: () => import('@/views/system/AiChat.vue'),
         meta: {
-          title: 'AI 助手',
           activeMenu: '/system/ai-chat',
           minRole: 'VIEWER',
           capabilities: ['AI_ASSISTANT_USE'],
@@ -640,10 +615,13 @@ export const routes: RouteRecordRaw[] = [
         name: 'api-key-list',
         component: () => import('@/views/system/ApiKeyList.vue'),
         meta: {
-          title: 'API Key',
           activeMenu: '/system/api-keys',
           minRole: 'VIEWER',
-          permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_TENANT_USER'],
+          permissions: [
+            AUTHORITY_ROLES.ADMIN,
+            AUTHORITY_ROLES.TENANT_ADMIN,
+            AUTHORITY_ROLES.TENANT_USER,
+          ],
         },
       },
       {
@@ -651,7 +629,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'trigger-list',
         component: () => import('@/views/system/TriggerList.vue'),
         meta: {
-          title: '触发器',
           activeMenu: '/system/triggers',
           minRole: 'OPERATOR',
         },
@@ -661,7 +638,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'system-parameters',
         component: () => import('@/views/system/SystemParameterList.vue'),
         meta: {
-          title: '系统参数',
           activeMenu: '/system/parameters',
           minRole: 'ADMIN',
         },
@@ -671,11 +647,10 @@ export const routes: RouteRecordRaw[] = [
         name: 'system-maintenance',
         component: () => import('@/views/system/MaintenanceSettings.vue'),
         meta: {
-          title: '维护设置',
           activeMenu: '/system/maintenance',
           menuAccessFallbacks: ['/system/parameters'],
           minRole: 'ADMIN',
-          permissions: ['ROLE_ADMIN'],
+          permissions: [AUTHORITY_ROLES.ADMIN],
         },
       },
       {
@@ -683,8 +658,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'system-status',
         component: () => import('@/views/system/SystemStatusPage.vue'),
         meta: {
-          title: '服务状态',
-          description: '查看平台控制面、执行器集群与基础设施的实时健康状态与近期状态变更。',
           activeMenu: '/system/status',
         },
       },
@@ -694,7 +667,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'tag-management',
         component: () => import('@/views/system/TagManagement.vue'),
         meta: {
-          title: '标签管理',
           activeMenu: '/system/tags',
           minRole: 'OPERATOR',
         },
@@ -711,10 +683,13 @@ export const routes: RouteRecordRaw[] = [
         name: 'config-management',
         component: () => import('@/views/system/ConfigManagement.vue'),
         meta: {
-          title: '变更与同步',
           activeMenu: '/config/management',
           minRole: 'VIEWER',
-          permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_AUDITOR'],
+          permissions: [
+            AUTHORITY_ROLES.ADMIN,
+            AUTHORITY_ROLES.TENANT_ADMIN,
+            AUTHORITY_ROLES.AUDITOR,
+          ],
         },
       },
       {
@@ -736,7 +711,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'ops-diagnostic',
         component: () => import('@/views/ops/OpsDiagnostic.vue'),
         meta: {
-          title: '运维诊断',
           activeMenu: '/ops/diagnostic',
           minRole: 'ADMIN',
         },
@@ -746,7 +720,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'shard-catalog',
         component: () => import('@/views/ops/ShardManagementCenter.vue'),
         meta: {
-          title: '分片管理',
           activeMenu: '/ops/shard-catalog',
           menuAccessFallbacks: ['/ops/tenant-placements'],
           minRole: 'ADMIN',
@@ -766,7 +739,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'batch-day-replay',
         component: () => import('@/views/ops/BatchDayReplay.vue'),
         meta: {
-          title: '批次日重放',
           activeMenu: '/ops/batch-day-replay',
           // TENANT_ADMIN 可以提交+查看(本租户),ADMIN 可以审批
           minRole: 'OPERATOR',
@@ -777,7 +749,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'notification-management',
         component: () => import('@/views/system/NotificationManagement.vue'),
         meta: {
-          title: '通知投递',
           activeMenu: '/system/notifications',
           menuAccessFallbacks: ['/system/event-catalog'],
           minRole: 'VIEWER',
@@ -788,7 +759,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'observability-queries',
         component: () => import('@/views/observability/ObservabilityQueryTabs.vue'),
         meta: {
-          title: '综合查询',
           activeMenu: '/observability/queries',
           minRole: 'VIEWER',
         },
@@ -798,10 +768,13 @@ export const routes: RouteRecordRaw[] = [
         name: 'self-service-panel',
         component: () => import('@/views/system/SelfServicePanel.vue'),
         meta: {
-          title: '自助服务',
           activeMenu: '/self-service',
           minRole: 'VIEWER',
-          permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_TENANT_USER'],
+          permissions: [
+            AUTHORITY_ROLES.ADMIN,
+            AUTHORITY_ROLES.TENANT_ADMIN,
+            AUTHORITY_ROLES.TENANT_USER,
+          ],
         },
       },
       { path: 'self-service/tenant', redirect: '/self-service' },
@@ -840,7 +813,7 @@ export const routes: RouteRecordRaw[] = [
         meta: {
           title: '审批中心',
           minRole: 'OPERATOR',
-          permissions: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN'],
+          permissions: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.TENANT_ADMIN],
         },
       },
       {
@@ -975,7 +948,7 @@ router.beforeEach(async (to, from) => {
     !app.maintenance.readOnly &&
     to.name !== 'maintenance' &&
     to.name !== 'login' &&
-    (!auth.isLoggedIn || (auth.userInfo && !auth.hasPermission('ROLE_ADMIN')))
+    (!auth.isLoggedIn || (auth.userInfo && !auth.hasPermission(AUTHORITY_ROLES.ADMIN)))
   if (maintenanceRedirectRequiredBeforeAuthCheck) {
     return { name: 'maintenance', query: { redirect: to.fullPath } }
   }
@@ -1050,7 +1023,7 @@ router.beforeEach(async (to, from) => {
   const maintenanceRedirectRequiredAfterAuthCheck =
     app.maintenance.active &&
     !app.maintenance.readOnly &&
-    !auth.hasPermission('ROLE_ADMIN') &&
+    !auth.hasPermission(AUTHORITY_ROLES.ADMIN) &&
     to.name !== 'maintenance' &&
     to.name !== 'system-status' &&
     to.name !== 'm-system-status' &&
@@ -1065,7 +1038,7 @@ router.beforeEach(async (to, from) => {
   // 主动 invalidate。
   const administratorNeedsInitialTenantSetup =
     auth.profileLoaded &&
-    auth.hasPermission('ROLE_ADMIN') &&
+    auth.hasPermission(AUTHORITY_ROLES.ADMIN) &&
     to.path !== '/setup/initial-tenant' &&
     to.name !== 'login'
   if (administratorNeedsInitialTenantSetup) {
@@ -1088,7 +1061,7 @@ router.beforeEach(async (to, from) => {
   const deniedLanding = () =>
     permissionFallback(
       auth.profileLoaded,
-      permission.hasBackendMenuAccess('/ops/summary'),
+      permission.hasBackendMenuAccess(ROUTE_PATHS.opsSummary),
       permission.canAccessRole('VIEWER'),
     )
   if (minRole && !permission.canAccessRole(minRole as Role)) {
@@ -1126,7 +1099,7 @@ router.beforeEach(async (to, from) => {
     to.name === 'm-desktop-only' ||
     (to.name === 'initial-tenant-setup' &&
       auth.profileLoaded &&
-      auth.hasPermission('ROLE_ADMIN')) ||
+      auth.hasPermission(AUTHORITY_ROLES.ADMIN)) ||
     ((to.path === '/system/ai-chat' || to.name === 'ai-chat-shared') &&
       auth.profileLoaded &&
       auth.hasCapability('AI_ASSISTANT_USE'))

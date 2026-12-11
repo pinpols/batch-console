@@ -451,6 +451,7 @@
 </template>
 
 <script setup lang="ts">
+  import { ROUTE_PATHS } from '@/constants/routes'
   import { jobInstanceTriggerSource } from '@/utils/jobInstanceTrigger'
   import { ref, reactive, computed, onMounted, onActivated, watch } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
@@ -932,7 +933,7 @@
   }
 
   function syncFiltersToUrl() {
-    if (route.path && route.path !== '/monitor/job-instances') return
+    if (route.path && route.path !== ROUTE_PATHS.jobInstances) return
     const params: Record<string, string> = {}
     if (query.exactJobCode) params.exactJobCode = query.exactJobCode
     else if (query.jobCode) params.jobCode = query.jobCode
@@ -951,7 +952,7 @@
   }
 
   function syncQueryFromRoute() {
-    if (route.path && route.path !== '/monitor/job-instances') return
+    if (route.path && route.path !== ROUTE_PATHS.jobInstances) return
     const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
     const nextStatuses = typeof route.query.statuses === 'string' ? route.query.statuses.trim() : ''
     const nextStatus = typeof route.query.status === 'string' ? route.query.status.trim() : ''

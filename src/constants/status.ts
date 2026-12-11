@@ -21,6 +21,13 @@ export type ArrivalState = components['schemas']['ArrivalState']
 
 export type StatusTagType = 'primary' | 'success' | 'warning' | 'danger' | 'info'
 
+/** 把有限状态色表安全地按任意后端字符串键查询（导出表仍保留枚举键约束）。 */
+export function asStatusColor<K extends string>(
+  map: Record<K, StatusTagType>,
+): Record<string, StatusTagType> {
+  return map
+}
+
 // =====================================================================
 // 颜色映射 — 前端专属(UI 决策,后端无关)
 //
@@ -77,6 +84,7 @@ export const workerStatusColor: Record<WorkerStatus, StatusTagType> = {
   ONLINE: 'success',
   DRAINING: 'warning',
   OFFLINE: 'info',
+  DECOMMISSIONED: 'info',
 }
 
 /** /meta/enums: `workflowRunStatus` */
@@ -105,7 +113,10 @@ export const logTypeColor: Record<LogType, StatusTagType> = {
 }
 
 /** /meta/enums: `approvalStatus` */
-export const approvalStatusColor: Record<string, StatusTagType> = {
+export const approvalStatusColor: Record<
+  'PENDING' | 'APPROVED' | 'EXECUTED' | 'REJECTED' | 'CANCELLED' | 'CLOSED',
+  StatusTagType
+> = {
   PENDING: 'warning',
   APPROVED: 'success',
   EXECUTED: 'success',
@@ -115,7 +126,24 @@ export const approvalStatusColor: Record<string, StatusTagType> = {
 }
 
 /** /meta/enums: `outboxPublishStatus`(取值含别名) */
-export const outboxPublishStatusColor: Record<string, StatusTagType> = {
+export const outboxPublishStatusColor: Record<
+  | 'NEW'
+  | 'PUBLISHING'
+  | 'PUBLISHED'
+  | 'GIVE_UP'
+  | 'PENDING'
+  | 'SCHEDULED'
+  | 'RETRYING'
+  | 'SUCCEEDED'
+  | 'SUCCESS'
+  | 'FAILED'
+  | 'EXHAUSTED'
+  | 'DEAD_LETTER'
+  | 'DELIVERED'
+  | 'DISPATCHED'
+  | 'ACKED',
+  StatusTagType
+> = {
   // 后端 OutboxPublishStatus enum 实际取值
   NEW: 'warning',
   PUBLISHING: 'primary',
@@ -136,7 +164,10 @@ export const outboxPublishStatusColor: Record<string, StatusTagType> = {
 }
 
 /** /meta/enums: `severity` */
-export const alertSeverityColor: Record<string, StatusTagType> = {
+export const alertSeverityColor: Record<
+  'INFO' | 'WARNING' | 'WARN' | 'ERROR' | 'CRITICAL',
+  StatusTagType
+> = {
   INFO: 'info',
   WARNING: 'warning',
   WARN: 'warning',
@@ -145,7 +176,10 @@ export const alertSeverityColor: Record<string, StatusTagType> = {
 }
 
 /** /meta/enums: `alertStatus` */
-export const alertStatusColor: Record<string, StatusTagType> = {
+export const alertStatusColor: Record<
+  'OPEN' | 'ACKNOWLEDGED' | 'SILENCED' | 'CLOSED',
+  StatusTagType
+> = {
   OPEN: 'danger',
   ACKNOWLEDGED: 'primary',
   SILENCED: 'warning',
@@ -153,8 +187,18 @@ export const alertStatusColor: Record<string, StatusTagType> = {
 }
 
 /** /meta/enums: `arrivalState`;保留旧契约 PENDING/COMPLETED/FAILED 兼容别名 */
-export const arrivalStateColor: Record<ArrivalState, StatusTagType> &
-  Record<string, StatusTagType> = {
+export const arrivalStateColor: Record<
+  | 'WAITING'
+  | 'WAITING_ARRIVAL'
+  | 'PARTIAL'
+  | 'COMPLETE'
+  | 'TIMEOUT'
+  | 'TRIGGERED'
+  | 'PENDING'
+  | 'COMPLETED'
+  | 'FAILED',
+  StatusTagType
+> = {
   WAITING: 'warning',
   WAITING_ARRIVAL: 'warning',
   PARTIAL: 'info',
@@ -167,7 +211,10 @@ export const arrivalStateColor: Record<ArrivalState, StatusTagType> &
 }
 
 /** /meta/enums: `operationResult` */
-export const operationResultColor: Record<string, StatusTagType> = {
+export const operationResultColor: Record<
+  'SUCCESS' | 'SUCCEEDED' | 'OK' | 'FAILED' | 'FAILURE' | 'ERROR',
+  StatusTagType
+> = {
   SUCCESS: 'success',
   SUCCEEDED: 'success',
   OK: 'success',
@@ -177,7 +224,10 @@ export const operationResultColor: Record<string, StatusTagType> = {
 }
 
 /** /meta/enums: `configStatus` */
-export const configStatusColor: Record<string, StatusTagType> = {
+export const configStatusColor: Record<
+  'DRAFT' | 'PUBLISHED' | 'GRAY' | 'ROLLING_BACK' | 'ROLLED_BACK' | 'DEPRECATED',
+  StatusTagType
+> = {
   DRAFT: 'info',
   PUBLISHED: 'success',
   GRAY: 'warning',
@@ -187,7 +237,10 @@ export const configStatusColor: Record<string, StatusTagType> = {
 }
 
 /** /meta/enums: `tenantStatus` */
-export const tenantStatusColor: Record<string, StatusTagType> = {
+export const tenantStatusColor: Record<
+  'ACTIVE' | 'SUSPENDING' | 'SUSPENDED' | 'ACTIVATING',
+  StatusTagType
+> = {
   ACTIVE: 'success',
   SUSPENDING: 'warning',
   SUSPENDED: 'info',
@@ -238,7 +291,7 @@ export const deliveryStatusColor: Record<WebhookDeliveryStatus, StatusTagType> =
 }
 
 /** /meta/enums: `executionMode`(FULL=info / INCREMENTAL=primary / CDC=warning) */
-export const executionModeColor: Record<string, StatusTagType> = {
+export const executionModeColor: Record<'FULL' | 'INCREMENTAL' | 'CDC', StatusTagType> = {
   FULL: 'info',
   INCREMENTAL: 'primary',
   CDC: 'warning',
@@ -253,8 +306,15 @@ export interface LocalStatusMeta {
   type: StatusTagType
 }
 
+/** 把有限本地状态表安全地按任意后端字符串键查询。 */
+export function asLocalStatusMeta<K extends string>(
+  map: Record<K, LocalStatusMeta>,
+): Record<string, LocalStatusMeta> {
+  return map
+}
+
 /** 布尔 true/false 专用(UI 概念) */
-export const ynStatusMeta: Record<string, LocalStatusMeta> = {
+export const ynStatusMeta: Record<'true' | 'false', LocalStatusMeta> = {
   true: { label: '是', type: 'success' },
   false: { label: '否', type: 'info' },
 }
@@ -267,7 +327,10 @@ export const logLevelMeta: Record<LogLevel, LocalStatusMeta> = {
 }
 
 /** 批次日窗口(非标准 enum,控制台自定义状态) */
-export const batchDayStatusMeta: Record<string, LocalStatusMeta> = {
+export const batchDayStatusMeta: Record<
+  'OPEN' | 'CLOSED' | 'PROCESSING' | 'PENDING',
+  LocalStatusMeta
+> = {
   OPEN: { label: '开窗', type: 'success' },
   CLOSED: { label: '关窗', type: 'info' },
   PROCESSING: { label: '处理中', type: 'primary' },
@@ -275,7 +338,10 @@ export const batchDayStatusMeta: Record<string, LocalStatusMeta> = {
 }
 
 /** SLA 评估结果(派生状态,后端不建模) */
-export const slaStatusMeta: Record<string, LocalStatusMeta> = {
+export const slaStatusMeta: Record<
+  'OK' | 'HEALTHY' | 'WARNING' | 'BREACH' | 'VIOLATED',
+  LocalStatusMeta
+> = {
   OK: { label: '正常', type: 'success' },
   HEALTHY: { label: '正常', type: 'success' },
   WARNING: { label: '预警', type: 'warning' },
@@ -284,14 +350,26 @@ export const slaStatusMeta: Record<string, LocalStatusMeta> = {
 }
 
 /** API Key 状态(UI 概念,后端实体字段组合: enabled + revokedAt) */
-export const apiKeyStatusMeta: Record<string, LocalStatusMeta> = {
+export const apiKeyStatusMeta: Record<'ENABLED' | 'DISABLED' | 'REVOKED', LocalStatusMeta> = {
   ENABLED: { label: '启用', type: 'success' },
   DISABLED: { label: '停用', type: 'info' },
   REVOKED: { label: '已吊销', type: 'danger' },
 }
 
 /** /meta/enums: `taskStatus`（技术任务；Worker 认领任务列表） */
-export const taskStatusColor: Record<string, StatusTagType> = {
+export const taskStatusColor: Record<
+  | 'CREATED'
+  | 'READY'
+  | 'WAITING'
+  | 'RUNNING'
+  | 'SUCCESS'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'CANCELLED'
+  | 'SKIPPED'
+  | 'TERMINATED',
+  StatusTagType
+> = {
   CREATED: 'info',
   READY: 'primary',
   WAITING: 'warning',
@@ -305,7 +383,18 @@ export const taskStatusColor: Record<string, StatusTagType> = {
 }
 
 /** /meta/enums: `triggerRequestStatus`（触发请求；补跑审批列表） */
-export const triggerRequestStatusColor: Record<string, StatusTagType> = {
+export const triggerRequestStatusColor: Record<
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'ACCEPTED'
+  | 'WAITING'
+  | 'LAUNCHED'
+  | 'REJECTED'
+  | 'DUPLICATE'
+  | 'FORWARD_FAILED'
+  | 'GIVE_UP',
+  StatusTagType
+> = {
   PENDING: 'warning',
   PROCESSING: 'primary',
   ACCEPTED: 'primary',
@@ -318,7 +407,10 @@ export const triggerRequestStatusColor: Record<string, StatusTagType> = {
 }
 
 /** /meta/enums: `fileDispatchStatus`（渠道回执：派发） */
-export const fileDispatchStatusColor: Record<string, StatusTagType> = {
+export const fileDispatchStatusColor: Record<
+  'CREATED' | 'SENT' | 'ACKED' | 'FAILED' | 'COMPENSATED',
+  StatusTagType
+> = {
   CREATED: 'info',
   SENT: 'primary',
   ACKED: 'success',
@@ -327,7 +419,10 @@ export const fileDispatchStatusColor: Record<string, StatusTagType> = {
 }
 
 /** /meta/enums: `fileReceiptStatus`（渠道回执：回执） */
-export const fileReceiptStatusColor: Record<string, StatusTagType> = {
+export const fileReceiptStatusColor: Record<
+  'NONE' | 'PENDING' | 'SUCCESS' | 'FAILED',
+  StatusTagType
+> = {
   NONE: 'info',
   PENDING: 'warning',
   SUCCESS: 'success',
@@ -335,7 +430,18 @@ export const fileReceiptStatusColor: Record<string, StatusTagType> = {
 }
 
 /** /meta/enums: `aiPromptDecision`（AI 提示词门禁决策；含历史记录 ALLOW / REFUSE 兼容值） */
-export const aiPromptDecisionColor: Record<string, StatusTagType> = {
+export const aiPromptDecisionColor: Record<
+  | 'APPROVED'
+  | 'ALLOW'
+  | 'REJECTED_SCOPE'
+  | 'REJECTED_BUDGET'
+  | 'REJECTED_DISABLED'
+  | 'REJECTED_AUTH'
+  | 'REJECTED_SAFETY'
+  | 'REFUSE'
+  | 'FAILED',
+  StatusTagType
+> = {
   APPROVED: 'success',
   ALLOW: 'success',
   REJECTED_SCOPE: 'warning',

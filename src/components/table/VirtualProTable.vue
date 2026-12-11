@@ -83,6 +83,7 @@
    * loading / error / empty / 分页 三态行为跟 ProTable 完全一致。
    */
   import { computed } from 'vue'
+  import { DEFAULT_PAGE_SIZES } from '@/constants/pagination'
   import { useI18n } from 'vue-i18n'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { RefreshCw as Refresh, LoaderCircle as Loading } from '@lucide/vue'
@@ -121,7 +122,7 @@
       defaultHeight: 480,
       showPager: true,
       hidePagerWhenSinglePage: false,
-      pageSizes: () => [50, 100, 200, 500],
+      pageSizes: () => [...DEFAULT_PAGE_SIZES],
       skeletonRows: 8,
       error: undefined,
     },

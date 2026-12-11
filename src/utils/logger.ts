@@ -434,5 +434,5 @@ export function reinitLogger(): void {
 
 if (typeof window !== 'undefined') {
   // 暴露给 devtools，便于运维实时打开/关闭：window.__reinitLogger()
-  ;(window as unknown as { __reinitLogger?: () => void }).__reinitLogger = reinitLogger
+  ;(window as { __reinitLogger?: () => void }).__reinitLogger = reinitLogger
 }

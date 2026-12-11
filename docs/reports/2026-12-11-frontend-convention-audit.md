@@ -151,3 +151,9 @@
 - Vue 模板只做关键字与复杂表达式扫描，未逐页做 UI/交互语义验收（属 `frontend-ui-ia-review` 范围）。
 - 状态规则差异为静态映射对照，未在真实浏览器逐状态截图；如需发布级证据，应补真实后端/页面验收。
 - 本报告不替代 `verify:local`、真实后端验收或发布前治理。
+
+## 整改状态（2026-12-12）
+
+- 已完成：F1（删除 11 个无消费方类型，`MenuItem` 因 `MenuGroup` 仍在使用保留）、F2、F3、F4、F5、F6、F8（移除 49 处重复路由标题）、F9、F11、F12、F14。
+- 部分完成：F10 已为 `/ops/summary`、`/monitor/job-instances`、`/scheduler/snapshot` 建立常量并替换 33 个文件；模板内双引号路径仍保留，后续按页面收口。
+- 待专项推进：F7 仍有 67 处内联 tone 联合；F13 仍有 `AiAssistantLauncher.vue`、`AiChat.vue`、`SystemStatusPage.vue` 三个超 1200 行文件，已登记基线与审批，需按组件边界拆分。

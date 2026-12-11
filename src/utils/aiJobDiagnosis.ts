@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import type {
   ConsoleJobInstanceResponse,
   ConsoleJobStepInstanceResponse,
@@ -213,7 +214,7 @@ export function buildJobInstanceDiagnosis(
         kind: 'navigate',
         priority: 3,
         labelKey: 'aiDiag.actCheckQueueSnapshot',
-        to: '/scheduler/snapshot',
+        to: ROUTE_PATHS.schedulerSnapshot,
       })
     }
   } else if (primaryCategory === 'WAITING_OR_QUEUED') {
@@ -223,7 +224,7 @@ export function buildJobInstanceDiagnosis(
         kind: 'navigate',
         priority: 2,
         labelKey: 'aiDiag.actCheckQueueSnapshot',
-        to: '/scheduler/snapshot',
+        to: ROUTE_PATHS.schedulerSnapshot,
       })
     }
     nextActions.push({

@@ -1,3 +1,4 @@
+import { ROUTE_PATHS } from '@/constants/routes'
 import type { DashboardBundle } from '@/api/dashboard'
 import type {
   ConsoleOpsSummaryResponse,
@@ -211,7 +212,7 @@ export function buildOpsCapacityDiagnosis(
       kind: 'navigate',
       priority: 2,
       labelKey: mobile ? 'aiDiag.actOpenWorkers' : 'aiDiag.actCheckQueueSnapshot',
-      to: mobile ? '/m/workers' : '/scheduler/snapshot',
+      to: mobile ? '/m/workers' : ROUTE_PATHS.schedulerSnapshot,
     })
   }
   if (openAlerts > 0) {

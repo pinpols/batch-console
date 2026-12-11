@@ -336,7 +336,7 @@
 
   function severityTag(severity: string | undefined) {
     if (severity === 'CRITICAL' || severity === 'ERROR') return 'danger'
-    if (severity === 'WARN') return 'warning'
+    if (severity === 'WARN' || severity === 'WARNING') return 'warning'
     return 'info'
   }
 

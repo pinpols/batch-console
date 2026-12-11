@@ -1,26 +1,26 @@
 <template>
   <!-- loading 首屏(rows 都还没拿到):骨架 -->
-  <TableSkeleton v-if="loading && !hasData" :rows="skeletonRows" layout="content" />
+  <TableSkeleton v-if="view.kind === 'loading'" :rows="skeletonRows" layout="content" />
 
   <!-- error:用 EmptyState 'error' 变体 + 重试按钮 + 可选 AI 排查入口（禁用/限额期自动隐藏） -->
-  <EmptyState v-else-if="error" variant="error" :description="errorText">
+  <EmptyState v-else-if="view.kind === 'error'" variant="error" :description="view.message">
     <template #action>
       <el-button v-if="onRetry" type="primary" :icon="Refresh" @click="onRetry">
         {{ t('common.retry') }}
       </el-button>
       <AiTroubleshootButton
         :label="t('aiPanel.errorBannerLabel')"
-        :prompt="t('aiPanel.promptPageError', { message: errorText })"
+        :prompt="t('aiPanel.promptPageError', { message: view.message })"
       />
     </template>
   </EmptyState>
 
   <!-- 表格列表用 inline：无数据时仍渲染表格，空态放在表体内，列头保留 -->
-  <slot v-else-if="hasData || inline" />
+  <slot v-else-if="view.kind === 'data'" />
 
   <!-- empty:已加载但没数据 — 支持 5 类细分文案(filter-empty/tenant-empty/no-permission/...) -->
   <slot v-else name="empty">
-    <EmptyState :variant="emptyVariant" :description="emptyTextResolved || undefined" />
+    <EmptyState :variant="view.variant" :description="view.message || undefined" />
   </slot>
 </template>
 
@@ -90,4 +90,17 @@
   })
 
   const emptyTextResolved = computed(() => props.emptyText?.trim() || t('empty.default'))
+
+  type DataStateView =
+    | { kind: 'loading' }
+    | { kind: 'error'; message: string }
+    | { kind: 'data' }
+    | { kind: 'empty'; variant: EmptyVariant; message: string }
+
+  const view = computed<DataStateView>(() => {
+    if (props.loading && !props.hasData) return { kind: 'loading' }
+    if (props.error) return { kind: 'error', message: errorText.value }
+    if (props.hasData || props.inline) return { kind: 'data' }
+    return { kind: 'empty', variant: props.emptyVariant, message: emptyTextResolved.value }
+  })
 </script>
