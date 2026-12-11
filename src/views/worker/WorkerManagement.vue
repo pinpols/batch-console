@@ -880,7 +880,7 @@
   })
 
   function canMutateWorker(row: ConsoleWorkerRegistryResponse) {
-    if (writesFrozen.value) return false
+    if (writesFrozen?.value) return false
     return row.sharedFallback ? canWriteSystem.value : canMutateConfig.value
   }
 
