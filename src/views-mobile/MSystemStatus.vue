@@ -1,5 +1,13 @@
 <template>
-  <MPullRefresh :on-refresh="() => loadStatus(true)">
+  <SystemStatusOfflinePanel
+    v-if="isConsoleOffline"
+    :loading="loading"
+    :poll-seconds="OFFLINE_POLL_SECONDS"
+    :has-recovery-redirect="hasRecoveryRedirect"
+    :recovery-target="recoveryTarget"
+    @retry="loadStatus(true)"
+  />
+  <MPullRefresh v-else :on-refresh="() => loadStatus(true)">
     <div class="m-page m-status">
       <!-- 顶部总体状态卡：与桌面端一致的信标 + 语义标题 + 健康分布条 + 3 项指标 -->
       <section class="m-card m-status-hero" :class="`is-${heroTone}`" aria-live="polite">
@@ -41,6 +49,8 @@
             <ServerOff :size="15" aria-hidden="true" />
             <span>{{ t('systemStatus.offlinePanelTitle') }}</span>
           </div>
+          <p class="m-status-offline-box__line">{{ t('systemStatus.offlineScopeNotice') }}</p>
+          <p class="m-status-offline-box__line">{{ t('systemStatus.offlineSessionHint') }}</p>
           <p
             v-if="hasRecoveryRedirect && recoveryTarget !== '/m/ops/summary'"
             class="m-status-offline-box__line"
@@ -85,9 +95,6 @@
             <span>{{
               isOfflineEmpty ? t('systemStatus.retryNow') : t('systemStatus.refresh')
             }}</span>
-          </button>
-          <button v-if="isOfflineEmpty" type="button" class="m-status-btn" @click="goToLogin">
-            {{ t('systemStatus.backToLogin') }}
           </button>
         </div>
       </section>
@@ -272,6 +279,8 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { fmtDatetime } from '@/utils/datetime'
+  import { isConsoleServiceUnavailable } from '@/utils/serviceAvailability'
+  import SystemStatusOfflinePanel from '@/views/system/components/SystemStatusOfflinePanel.vue'
 
   const OFFLINE_POLL_SECONDS = 5
 
@@ -284,6 +293,7 @@
 
   const loading = ref(false)
   const loadError = ref(false)
+  const isOfflineError = ref(false)
   let offlinePollTimer: ReturnType<typeof setInterval> | null = null
 
   const isOfflineLanding = computed(() => route.query.offline === '1')
@@ -294,6 +304,12 @@
     const raw = sanitizeRecoveryRedirect(route.query.redirect)
     return raw.startsWith('/m/') ? raw : '/m/ops/summary'
   })
+  const isConsoleOffline = computed(
+    () =>
+      isOfflineLanding.value ||
+      app.systemStatus.syncError === 'offline' ||
+      (loadError.value && isOfflineError.value),
+  )
 
   const overallStatus = computed(() => app.systemStatus.overallStatus ?? 'OPERATIONAL')
   const components = computed(() => app.systemStatus.components)
@@ -479,6 +495,7 @@
         refresh: forceRefresh,
         silent: true,
       })
+      isOfflineError.value = false
       app.setSystemStatus(data)
       app.setMaintenance({
         ...data.maintenance,
@@ -489,9 +506,24 @@
       })
       stopOfflinePolling()
       await tryRecoverSessionAndReturn()
-    } catch {
+      if (route.query.offline === '1' && route.name === 'm-system-status') {
+        await router.replace({ name: 'm-system-status' })
+      }
+    } catch (error) {
+      const status = (error as { response?: { status?: number } } | null)?.response?.status
+      if (status === 401) {
+        isOfflineError.value = false
+        app.setSystemStatusError(null)
+        await goToLogin()
+        return
+      }
       loadError.value = true
-      if (hasRecoveryRedirect.value || !components.value.length) {
+      const offline = isConsoleServiceUnavailable(error)
+      isOfflineError.value = offline
+      if (offline) {
+        app.setSystemStatusError('offline')
+      }
+      if (offline || hasRecoveryRedirect.value || !components.value.length) {
         ensureOfflinePolling()
       }
     } finally {

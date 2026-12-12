@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12 控制台离线独立全屏服务状态页与登录跳转时机优化
+
+- `DefaultLayout` 与 `MobileLayout` 在 `console-api` 离线进入服务状态页时隐藏侧栏、顶栏、底栏、横幅与 AI 浮窗，改为双端一致的独立全屏状态页；服务恢复后自动还原完整控制台壳层或跳回原目标页。
+- 新增 `SystemStatusOfflinePanel`：离线时明确标记 `console-api` 为「服务中断」、其余 7 项服务/集群/基础设施为「状态未知」（不伪造离线），支持配置 `VITE_GRAFANA_URL` 后一键打开外部监控。
+- 优化返回登录页时机：离线期间不再展示无效的「前往登录页」按钮；仅当后端返回 `401`（含服务恢复后 `fetchMe` 校验会话过期）时自动跳转登录页并保留回跳目标。
+
 ## 2026-12-12 AI 审查 P1 整改与文档站预算修复
 
 - 清理 5 个无生产调用方的孤立 AI 模块及其单测（`FE-AI-REV-1`：`AiDrawerHistoryPanel`、`AiSelectionQuotePopover`、`useAiMessageQueue`、`useAiMessageActions`、`useAiSelectionQuote`）。

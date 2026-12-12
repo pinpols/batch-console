@@ -98,8 +98,13 @@ export default {
   offlinePanelTitle: 'Waiting for Console API to recover',
   offlinePanelDesc:
     'The backend service may be restarting or temporarily offline. Your destination has been saved and will reopen automatically once the service recovers.',
+  offlineScopeNotice:
+    'Console API is currently unreachable. Other services and infrastructure are shown as Unknown because the status probe path is unavailable — this does not mean they are offline.',
+  offlineSessionHint:
+    'Once the service recovers, your session will be verified automatically: valid sessions return to your page, while expired sessions redirect to sign-in.',
   offlineAutoRetry: 'Checking recovery automatically every {seconds}s',
   offlineReturnTarget: 'Will return to: {path}',
+  openExternalMonitoring: 'Open external monitoring (Grafana)',
   retryNow: 'Retry now',
   backToLogin: 'Go to sign-in',
 }
