@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12 作业实例详情独立运行诊断面板（AI 诊断 Harness 前端首期）
+
+- 新增 `src/api/aiDiagnosisHarness.ts` 与独立组件 `src/components/diagnosis/JobInstanceDiagnosisPanel.vue`，并最小挂载到 `JobInstanceDetail.vue`。
+- 支持无模型只读事实卡（`rankingRequested=false`）、严格区分 `KNOWN` 与 `MISSING`/`UNKNOWN`/`EXPIRED`（缺测不填 0）、必看检查项固定前置、切租户/切实例中止旧请求并丢弃迟到响应、取消与超时局部降级，全程纯文本安全渲染（零 `v-html`）与双语 i18n 对齐（FE-AI-H01～H06 前端基线）。
+
 ## 2026-12-12 登录页大屏布局恢复与 AI 助手交互优化
 
 - 恢复 `Login.vue` 全宽 58/42 左右分屏与 `>= 1800px` 大屏主视觉放大规则，保留主题切换按钮与服务不可用提示卡样式。
