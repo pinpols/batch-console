@@ -171,6 +171,24 @@
       "reason": "本地 AI/系统状态交付新增页面指标基线",
       "removalCondition": "拆分组件或指标降至阈值后移除该登记",
       "reviewBy": "2026-12-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/login/Login.vue#fixedPx",
+      "value": 149,
+      "owner": "frontend",
+      "reason": "登录页视觉重做使用固定 px 间距与字号，先登记复杂度基线",
+      "removalCondition": "改用 design token/rem 后移除该登记",
+      "reviewBy": "2026-12-31"
+    },
+    {
+      "baseline": "config/ui-complexity-baseline.json",
+      "item": "src/views/login/Login.vue#lines",
+      "value": 966,
+      "owner": "frontend",
+      "reason": "登录页视觉重做后行数登记",
+      "removalCondition": "拆分组件或降至阈值后移除该登记",
+      "reviewBy": "2026-12-31"
     }
   ]
 }

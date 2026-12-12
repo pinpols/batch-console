@@ -50,7 +50,7 @@
    * 桌面顶部(LayoutHeader 上方)+ 移动 MobileAppBar 下方共用本组件,与 MaintenanceBanner 同位置。
    */
   import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-  import { useRouter } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { TriangleAlert as WarningFilled } from '@lucide/vue'
   import { useAppStore } from '@/stores/app'
@@ -58,6 +58,7 @@
   import AutoDismissBannerActions from './AutoDismissBannerActions.vue'
 
   const app = useAppStore()
+  const route = useRoute()
   const router = useRouter()
   const { canOpenPath } = useRouteAccess()
   const { t, te } = useI18n({ useScope: 'global' })
@@ -78,7 +79,7 @@
   )
 
   function openStatusPage() {
-    void router.push('/system/status')
+    void router.push(route.path.startsWith('/m/') ? '/m/system/status' : '/system/status')
   }
 
   // 每 15s 清理过期源(TTL 60s,15s 间隔保证最长 75s 后隐藏 banner)
