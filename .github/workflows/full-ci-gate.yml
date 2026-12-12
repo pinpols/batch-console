@@ -29,7 +29,7 @@ jobs:
   # 保留分支规则依赖的 workflow/check 名称；纯文档 PR 不重复执行完整前端构建。
   # 非 PR 事件始终执行完整门禁。
   changes:
-    name: Detect change scope
+    name: Full checks / change scope
     runs-on: ubuntu-26.04
     timeout-minutes: 3
     outputs:
@@ -155,7 +155,7 @@ jobs:
   # ── Job 2:Docker 镜像 build + Trivy 漏洞扫描 ──────────────────────
   # main push / 定时 / 手动在静态检查通过后执行；PR 仅在涉及 Dockerfile/Nginx/依赖/构建配置时执行。
   docker-and-scan:
-    name: Docker build + Trivy
+    name: Full checks / Docker build and Trivy
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     needs: [changes, static-and-unit]
@@ -210,7 +210,7 @@ jobs:
   # ── Job 3:Lighthouse 性能 + a11y + seo ─────────────────────────────
   # 仅在 main push / 定时 / 手动且静态检查产出 dist 后运行（PR 不重复跑 informational Lighthouse）。
   lighthouse:
-    name: Lighthouse (perf / a11y / SEO)
+    name: Full checks / Lighthouse audit
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     needs: static-and-unit
