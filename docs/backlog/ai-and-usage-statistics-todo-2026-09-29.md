@@ -63,6 +63,23 @@
 - 补上原子节点参数预设保存按钮的统一维护写入保护。修复前用例证明冻结状态仍能看到可点击保存，修复后覆盖冻结无提交、恢复后按原草稿提交。原子配置、维护拦截器及其他代表性写页面定向测试共 66 项通过，两轮测试覆盖有重叠。
 - 真机软键盘、真实 provider 并发与限流/超时、受控试生产、生产用量对账、各角色全量写入口的实页复核继续保留。AI 写操作与人工审批仍按既有决策后置。
 
+## 2026-12-12 AI 设计与实现审查待办（前端）
+
+来源：[AI 助手前端设计（2026-12-12 基线）](../engineering/ai-frontend-design-2026-12-12.md) §14 与[AI 助手前后端设计与实现审查](../reports/2026-12-12-ai-design-review.md) 的 F1–F10。后端事项见配对 `docs/plans/todo-master.md` 的「2026-12-12：AI 设计审查待办」；本节只登记前端交付物，不重新定义后端契约。
+
+| ID | 优先级 | 交付物 | 状态 | 依赖 / 验收 |
+|---|---|---|---|---|
+| **FE-AI-REV-1** | P1 | 处理未接入的 AI 历史/队列/引用模块：`AiDrawerHistoryPanel`、`useAiMessageQueue`、`useAiMessageActions`、`useAiSelectionQuote`、`AiSelectionQuotePopover` | ⏳ 待决策 | 先确认接回 launcher/AiChat 或删除与其测试；验收要求生产引用清晰、`rg` 无孤立模块、typecheck/相关单测通过，避免“测试全绿但未接线” |
+| **FE-AI-REV-2** | P1 | 对象引用能力分级：选择器明确标注仅 `WORKFLOW_RUN/JOB_INSTANCE/DEAD_LETTER` 支持服务端上下文与诊断，其余 8 类仅为文本/站内引用 | ⏳ 待做 | 文案与分组走 i18n；桌面/移动键盘可达；测试覆盖说明文案与选择结果；若后端扩展能力再同步 |
+| **FE-AI-REV-3** | P2 | AI 页面卡片单一注册表：收敛“路由 → pageType → 场景 → starter → 文案 key”，减少新增页面多处同步 | ⏳ 待做 | 增加一致性测试（每路由有 pageType、每场景有 starter/文案、无孤儿 key）；保留现有排序算法 |
+| **FE-AI-REV-4** | P2 | 拆分前端 AI 大文件：`AiAssistantLauncher`、`AiChat`、`useAiChatSession`、`AiComposer`、`AiObjectReferencePicker` 按桌面/移动/历史/队列/附件/分享拆成组件或 composable | ⏳ 待做 | 单文件 ≤1200 行；拆分后现有行为测试、移动 Sheet、后台流与草稿不回归 |
+| **FE-AI-REV-5** | P2 | 移动 AI 历史与分享入口：接入或删除 `AiDrawerHistoryPanel`，评估 `/m/ai` 只读分享页或 Sheet 分享动作 | ⏳ 待做 | 跨租户、过期/撤销分享、返回原会话；无完整移动页时不得暗示有跨设备历史 |
+| **FE-AI-REV-6** | P2 | 历史会话诊断回放：后端持久化 `diagnosis/timeline/evidenceLinks/suggestedActions` 后，历史轮次优先渲染服务端结构，保留本地 REST 降级 | 🔒 等后端 | 依赖后端 BE-AI-REV-6；刷新/切会话后诊断卡可回放，旧数据无诊断时优雅降级 |
+| **FE-AI-REV-7** | P3 | 消费服务端 AI 配置：页面 starter、技能关键词、拦截规则与分享 TTL 由后端配置/版本下发时，前端改为配置驱动并保留内置默认回退 | 🔒 等后端 | 依赖 BE-AI-REV-3；缺接口/失败时不影响现有内置卡片；版本、租户切换与缓存失效有测试 |
+| **FE-AI-REV-8** | P3 | 技能命中可观测展示：仅 AI 审计页展示 `skillId`/命中原因，不进入普通聊天正文 | 🔒 等后端 | 依赖 BE-AI-REV-9；审计页权限、无数据空态与双语 |
+
+原有 FE-AI-1～FE-AI-4 的环境验收项继续有效；本表只补充 2026-12-12 静态审查新增的前端整改项。
+
 ## 决策锁定
 
 | 范围 | 状态 | 说明 |
