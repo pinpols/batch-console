@@ -1,5 +1,7 @@
 # Console AI 助手前端设计与验收边界
 
+> [流式协议](ai-chat-streaming.md) · [图片能力](ai-image-conversation.md) · [验收台账](../backlog/ai-and-usage-statistics-todo-2026-09-29.md) · [后端 AI 设计导航](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-integration-plan-2026-07-10.md#console-ai-设计导航)
+
 > 2026-12-12 综合设计基线见[Console AI 助手前端设计](ai-frontend-design-2026-12-12.md)；本文保留实现历史、阶段方案与验收证据。
 
 > 文档职责：持续维护的当前设计、契约与验收边界；原始形成基线为 2026-09-29，原批次验证仍按正文日期解释。当前实现修改时维护本文件，新的联测结果另存日期记录。
