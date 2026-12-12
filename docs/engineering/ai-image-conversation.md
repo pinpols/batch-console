@@ -1,5 +1,7 @@
 # AI 图片对话与回答复制
 
+> [前端综合设计](ai-frontend-design-2026-12-12.md) · [流式交互与取消](ai-chat-streaming.md) · [按需检索与 Token 预算](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)
+
 > 文档职责：持续维护的当前设计、契约与验收边界；原始形成基线为 2026-10-01，原批次验证仍按正文日期解释。当前实现修改时维护本文件，新的联测结果另存日期记录。
 
 状态：本地开发已收口，生产开关仍需环境验收。本文同时保留已交付实现、目标契约和验收边界，不是未完成施工清单；`design/` 是只读设计稿目录，不在本方案中修改。实现证据快照为 2026-10-01，本次文档复核日期为 2026-10-07，未重新宣称重跑真实供应商联测。

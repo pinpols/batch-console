@@ -1,5 +1,7 @@
 # AI 对话流式交互
 
+> [前端综合设计](ai-frontend-design-2026-12-12.md) · [图片附件](ai-image-conversation.md) · [会话与验收](ai-assistant-frontend.md) · [按需检索与 Token 预算](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)
+
 桌面 AI 页面与全局抽屉共用 `useAiChatSession`。发送采用 `POST /api/console/ai/chat/stream` 的 SSE：`started` 携带 requestId，`delta` 是增量纯文本，`completed` 携带权威的 `AiChatResponse`。只有收到 `completed` 才算本轮成功；断流、协议错误和 `failed` 事件均保留原问题供重试。生成中显示纯文本，结束后才使用安全 Markdown 渲染。停止按钮调用同一操作者限定的取消端点并关闭连接；服务端仍需结算和审计。
 
 浏览器原生 `EventSource` 不支持带 JSON 请求体的 POST，因此本链路使用 `fetch` + `eventsource-parser`，显式携带 HttpOnly Cookie、CSRF、租户、幂等键和语言头。旧 `/chat` JSON 接口已移除。`src/types/api.generated.ts` 只能由后端 OpenAPI 生成。
