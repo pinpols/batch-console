@@ -658,14 +658,6 @@ export const routes: RouteRecordRaw[] = [
         name: 'system-status',
         component: () => import('@/views/system/SystemStatusPage.vue'),
         meta: {
-          activeMenu: '/system/status',
-        },
-      },
-      {
-        path: 'system/status',
-        name: 'system-status',
-        component: () => import('@/views/system/SystemStatusPage.vue'),
-        meta: {
           title: '服务状态',
           description: '查看平台控制面、执行器集群与基础设施的实时健康状态与近期状态变更。',
           activeMenu: '/system/status',
