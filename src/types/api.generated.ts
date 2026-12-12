@@ -6570,6 +6570,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/ops/job-instances/{instanceId}/diagnosis-harness': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Single job instance read-only diagnosis harness
+     * @description 按认证租户与角色分级执行单作业实例只读诊断编排（默认零外部模型调用）。 返回结构化授权事实、确定性规则发现、必看/可选检查项与本地已审核知识引用；缺测字段显式标注状态不填零。
+     */
+    get: operations['diagnoseJobInstanceHarness']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/tenants': {
     parameters: {
       query?: never
@@ -25182,6 +25202,52 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CommonResponseInstanceDiagnosis']
+        }
+      }
+    }
+  }
+  diagnoseJobInstanceHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+        scenario?: 'JOB_FAILED' | 'JOB_STUCK'
+        rankingRequested?: boolean
+      }
+      header?: never
+      path: {
+        instanceId: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Read-only diagnosis harness outcome */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            code?: string
+            message?: string
+            data?: {
+              available?: boolean
+              schemaVersion?: string | null
+              scenario?: string | null
+              snapshotRef?: string | null
+              /** Format: date-time */
+              collectedAt?: string | null
+              /** Format: date-time */
+              validUntil?: string | null
+              facts?: Record<string, never>[]
+              findings?: Record<string, never>[]
+              orderedChecks?: Record<string, never>[]
+              matchedKnowledgeRefs?: string[]
+              degraded?: boolean
+              degradationReason?: string | null
+              modelInvoked?: boolean
+            }
+          }
         }
       }
     }
