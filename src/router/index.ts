@@ -658,7 +658,10 @@ export const routes: RouteRecordRaw[] = [
         name: 'system-status',
         component: () => import('@/views/system/SystemStatusPage.vue'),
         meta: {
+          title: '服务状态',
+          description: '查看平台控制面、执行器集群与基础设施的实时健康状态与近期状态变更。',
           activeMenu: '/system/status',
+          minRole: 'VIEWER',
         },
       },
       { path: 'system/webhooks', redirect: '/system/notifications' },
@@ -1026,7 +1029,6 @@ router.beforeEach(async (to, from) => {
     !auth.hasPermission(AUTHORITY_ROLES.ADMIN) &&
     to.name !== 'maintenance' &&
     to.name !== 'system-status' &&
-    to.name !== 'm-system-status' &&
     to.name !== 'login'
   if (maintenanceRedirectRequiredAfterAuthCheck) {
     return { name: 'maintenance', query: { redirect: to.fullPath } }
@@ -1093,7 +1095,6 @@ router.beforeEach(async (to, from) => {
   const allowWithoutMenu =
     to.path === '/system/me' ||
     to.path === '/system/status' ||
-    to.path === '/m/system/status' ||
     to.name === 'm-account' ||
     (to.path === '/system/users' && auth.profileLoaded) ||
     to.name === 'm-desktop-only' ||
