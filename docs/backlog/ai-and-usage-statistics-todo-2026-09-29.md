@@ -69,8 +69,8 @@
 
 | ID | 优先级 | 交付物 | 状态 | 依赖 / 验收 |
 |---|---|---|---|---|
-| **FE-AI-REV-1** | P1 | 处理未接入的 AI 历史/队列/引用模块：`AiDrawerHistoryPanel`、`useAiMessageQueue`、`useAiMessageActions`、`useAiSelectionQuote`、`AiSelectionQuotePopover` | ⏳ 待决策 | 先确认接回 launcher/AiChat 或删除与其测试；验收要求生产引用清晰、`rg` 无孤立模块、typecheck/相关单测通过，避免“测试全绿但未接线” |
-| **FE-AI-REV-2** | P1 | 对象引用能力分级：选择器明确标注仅 `WORKFLOW_RUN/JOB_INSTANCE/DEAD_LETTER` 支持服务端上下文与诊断，其余 8 类仅为文本/站内引用 | ⏳ 待做 | 文案与分组走 i18n；桌面/移动键盘可达；测试覆盖说明文案与选择结果；若后端扩展能力再同步 |
+| **FE-AI-REV-1** | P1 | 处理未接入的 AI 历史/队列/引用模块：`AiDrawerHistoryPanel`、`useAiMessageQueue`、`useAiMessageActions`、`useAiSelectionQuote`、`AiSelectionQuotePopover` | ✅ 已完成（2026-12-12） | 已按报告 §3.2 删除上述 5 个未接入生产调用方的死代码模块及其 4 个孤立单测；`rg` 无残余引用，typecheck/lint/unit 通过 |
+| **FE-AI-REV-2** | P1 | 对象引用能力分级：选择器明确标注仅 `WORKFLOW_RUN/JOB_INSTANCE/DEAD_LETTER` 支持服务端上下文与诊断，其余 8 类仅为文本/站内引用 | ✅ 已完成（2026-12-12） | 已在 `AiObjectReferencePicker.vue` 增加双语能力分级说明条与 Tab `data-capability`/`title` 标注，并补单测覆盖；若后端扩展能力再同步 |
 | **FE-AI-REV-3** | P2 | AI 页面卡片单一注册表：收敛“路由 → pageType → 场景 → starter → 文案 key”，减少新增页面多处同步 | ⏳ 待做 | 增加一致性测试（每路由有 pageType、每场景有 starter/文案、无孤儿 key）；保留现有排序算法 |
 | **FE-AI-REV-4** | P2 | 拆分前端 AI 大文件：`AiAssistantLauncher`、`AiChat`、`useAiChatSession`、`AiComposer`、`AiObjectReferencePicker` 按桌面/移动/历史/队列/附件/分享拆成组件或 composable | ⏳ 待做 | 单文件 ≤1200 行；拆分后现有行为测试、移动 Sheet、后台流与草稿不回归 |
 | **FE-AI-REV-5** | P2 | 移动 AI 历史与分享入口：接入或删除 `AiDrawerHistoryPanel`，评估 `/m/ai` 只读分享页或 Sheet 分享动作 | ⏳ 待做 | 跨租户、过期/撤销分享、返回原会话；无完整移动页时不得暗示有跨设备历史 |

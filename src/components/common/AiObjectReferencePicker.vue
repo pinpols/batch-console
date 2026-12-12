@@ -34,6 +34,12 @@
               class="ai-object-picker__tab"
               :class="{ 'is-active': activeTab === tab.value }"
               :aria-selected="activeTab === tab.value"
+              :data-capability="tab.supportsServerContext ? 'server-context' : 'text-reference'"
+              :title="
+                tab.supportsServerContext
+                  ? t('aiPanel.pickObjectCapabilityServerHint')
+                  : t('aiPanel.pickObjectCapabilityTextHint')
+              "
               @click="selectTab(tab.value)"
             >
               {{ tab.label }}
@@ -73,6 +79,27 @@
               <X :size="14" aria-hidden="true" />
             </button>
           </div>
+        </div>
+
+        <div
+          class="ai-object-picker__capability"
+          :class="activeTabSupportsServerContext ? 'is-server' : 'is-text-only'"
+          role="note"
+        >
+          <span class="ai-object-picker__capability-badge">
+            {{
+              activeTabSupportsServerContext
+                ? t('aiPanel.pickObjectCapabilityServerBadge')
+                : t('aiPanel.pickObjectCapabilityTextBadge')
+            }}
+          </span>
+          <span class="ai-object-picker__capability-text">
+            {{
+              activeTabSupportsServerContext
+                ? t('aiPanel.pickObjectCapabilityServerHint')
+                : t('aiPanel.pickObjectCapabilityTextHint')
+            }}
+          </span>
         </div>
 
         <div class="ai-object-picker__body">
@@ -145,6 +172,7 @@
   import { queryFileTemplates } from '@/api/system'
   import { useTenantStore } from '@/stores/tenant'
   import type { AiGuideScene } from '@/utils/aiPageContext'
+  import { isServerObjectContextType } from '@/stores/aiAssistant'
   import type { AiObjectReference, AiReferenceObjectType } from '@/stores/aiAssistant'
 
   type PickerTab =
@@ -304,8 +332,32 @@
     fileTemplate: t('aiPanel.pickTabFileTemplate'),
   }))
 
-  const tabOptions = computed<Array<{ label: string; value: PickerTab }>>(() =>
-    allowedTabs.value.map((value) => ({ label: tabLabelMap.value[value], value })),
+  const TAB_OBJECT_TYPE_MAP: Record<PickerTab, AiReferenceObjectType> = {
+    workflow: 'WORKFLOW_RUN',
+    job: 'JOB_INSTANCE',
+    deadLetter: 'DEAD_LETTER',
+    alert: 'ALERT',
+    file: 'FILE',
+    outbox: 'OUTBOX',
+    jobDef: 'JOB_DEFINITION',
+    approval: 'APPROVAL',
+    worker: 'WORKER',
+    queue: 'QUEUE',
+    fileTemplate: 'FILE_TEMPLATE',
+  }
+
+  const tabOptions = computed<
+    Array<{ label: string; value: PickerTab; supportsServerContext: boolean }>
+  >(() =>
+    allowedTabs.value.map((value) => ({
+      label: tabLabelMap.value[value],
+      value,
+      supportsServerContext: isServerObjectContextType(TAB_OBJECT_TYPE_MAP[value]),
+    })),
+  )
+
+  const activeTabSupportsServerContext = computed(() =>
+    isServerObjectContextType(TAB_OBJECT_TYPE_MAP[activeTab.value]),
   )
 
   const currentItems = computed(() => {
@@ -997,6 +1049,44 @@
   .ai-object-picker__tab:focus-visible {
     outline: 2px solid var(--button-focus-ring);
     outline-offset: 1px;
+  }
+
+  .ai-object-picker__capability {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border-light) 85%, transparent);
+    background: color-mix(in srgb, var(--surface-recessed) 55%, var(--color-bg-card));
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--color-text-secondary);
+  }
+
+  .ai-object-picker__capability-badge {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+
+  .ai-object-picker__capability.is-server .ai-object-picker__capability-badge {
+    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  }
+
+  .ai-object-picker__capability.is-text-only .ai-object-picker__capability-badge {
+    color: var(--color-text-secondary);
+    background: color-mix(in srgb, var(--color-border) 45%, transparent);
+  }
+
+  .ai-object-picker__capability-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .ai-object-picker__body {
