@@ -558,7 +558,46 @@
 }
 
 .conversation-list__more {
-  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 32px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--color-border) 78%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--surface-recessed) 65%, transparent);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.conversation-list__more:hover:not(:disabled) {
+  background: var(--surface-recessed);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.conversation-list__more:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.conversation-list__more:focus-visible {
+  outline: 2px solid var(--button-focus-ring);
+  outline-offset: 1px;
+}
+
+.conversation-list__more-icon {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
 }
 
 .conversation-list__fallback {
@@ -909,14 +948,33 @@
   border-top: 1px solid color-mix(in srgb, var(--color-border-light) 82%, transparent);
 }
 
-.bubble__user-pill {
+.bubble__user-col {
   grid-column: 2;
   justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
   max-width: min(78%, 740px);
+  min-width: 0;
+}
+
+.bubble__user-pill {
+  max-width: 100%;
   padding: 8px 14px;
   border-radius: 16px 4px 16px 16px;
   border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-border-light));
   background: color-mix(in srgb, var(--color-primary) 9%, var(--color-bg-subtle));
+}
+
+.bubble__footer--user {
+  justify-content: flex-end;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.bubble__footer--user .bubble__action-btn:first-child {
+  margin-left: 0;
 }
 
 .bubble--assistant {
@@ -1251,7 +1309,11 @@
   width: 100%;
   padding: 8px var(--chat-gutter) 8px;
   border-top: 1px solid color-mix(in srgb, var(--color-border-light) 72%, transparent);
-  background: color-mix(in srgb, var(--surface-recessed) 32%, color-mix(in srgb, var(--color-bg-card) 82%, transparent));
+  background: color-mix(
+    in srgb,
+    var(--surface-recessed) 32%,
+    color-mix(in srgb, var(--color-bg-card) 82%, transparent)
+  );
   backdrop-filter: blur(16px) saturate(145%);
   -webkit-backdrop-filter: blur(16px) saturate(145%);
   box-sizing: border-box;
