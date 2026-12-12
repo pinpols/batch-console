@@ -1,203 +1,200 @@
 <template>
-  <!-- 统一画布 + 居中双栏舞台：消除左右硬割裂与超宽屏边缘空带 -->
+  <!-- 还原设计(login 样张):左营销面板(标语+主视觉)+ 右通高表单分屏。 -->
   <div class="login-page">
-    <div class="login-shell">
-      <header class="login-topbar">
-        <div class="login-brand">
-          <BatchMark class="login-brand__logo" :size="38" />
-          <div>
-            <div class="login-brand__name">{{ t('nav.appTitle') }}</div>
-            <div class="login-brand__desc">{{ t('login.appDesc') }}</div>
-          </div>
+    <aside class="login-hero">
+      <div class="login-brand">
+        <BatchMark class="login-brand__logo" :size="40" />
+        <div>
+          <div class="login-brand__name">{{ t('nav.appTitle') }}</div>
+          <div class="login-brand__desc">{{ t('login.appDesc') }}</div>
         </div>
-
-        <div class="login-utilities">
-          <el-tooltip :content="themeToggleTooltip" placement="bottom-end" :trigger-keys="[]">
-            <button
-              type="button"
-              class="login-theme-toggle"
-              :aria-label="themeToggleTooltip"
-              @click="toggleLoginTheme"
-            >
-              <Sun v-if="isDarkTheme" :size="15" aria-hidden="true" />
-              <Moon v-else :size="15" aria-hidden="true" />
-            </button>
-          </el-tooltip>
-
-          <el-tooltip :content="localeToggleTooltip" placement="bottom-end" :trigger-keys="[]">
-            <button
-              type="button"
-              class="login-locale-toggle"
-              :aria-label="t('nav.switchLocale')"
-              @click="toggleLocale"
-            >
-              <span
-                class="login-locale-toggle__seg"
-                :class="{ 'is-active': currentLocale === 'zh-CN' }"
-                >中</span
-              >
-              <span
-                class="login-locale-toggle__seg"
-                :class="{ 'is-active': currentLocale !== 'zh-CN' }"
-                >EN</span
-              >
-            </button>
-          </el-tooltip>
-        </div>
-      </header>
-
-      <div class="login-stage">
-        <aside class="login-hero">
-          <div class="login-hero__body">
-            <h1 class="login-hero__title">{{ t('login.heroTitle') }}</h1>
-            <p class="login-hero__desc">{{ t('login.heroDesc') }}</p>
-          </div>
-
-          <div class="login-hero__visual" aria-hidden="true">
-            <img :src="heroVisualSrc" alt="" />
-          </div>
-        </aside>
-
-        <main class="login-card">
-          <header class="login-card__header">
-            <h2 class="login-card__title">{{ t('login.welcome') }}</h2>
-            <p class="login-card__subtitle">{{ t('login.subtitle') }}</p>
-          </header>
-
-          <el-alert
-            v-if="oidcLoginFailed"
-            class="login-oidc-error"
-            type="error"
-            :closable="false"
-            show-icon
-            :title="t('login.oidcFailed')"
-          />
-
-          <div
-            v-if="serviceUnavailable"
-            class="login-service-state"
-            role="alert"
-            aria-live="assertive"
-          >
-            <span class="login-service-state__badge" aria-hidden="true">
-              <el-icon class="login-service-state__icon"><ServerOff /></el-icon>
-            </span>
-            <div class="login-service-state__body">
-              <div class="login-service-state__head">
-                <strong>{{ t('login.serviceUnavailableTitle') }}</strong>
-                <el-button
-                  class="login-service-state__retry"
-                  size="small"
-                  plain
-                  type="danger"
-                  :loading="loading"
-                  @click="handleLogin"
-                >
-                  {{ t('login.retry') }}
-                </el-button>
-              </div>
-              <p class="login-service-state__desc">
-                {{ t('login.serviceUnavailableDescription') }}
-              </p>
-            </div>
-          </div>
-
-          <div v-if="loginTrace" class="login-trace" role="status" aria-live="polite">
-            <span class="login-trace__label">{{ t('login.traceLabel') }}</span>
-            <code class="login-trace__code" :title="loginTrace">{{ loginTrace }}</code>
-            <el-button size="small" link type="primary" @click="copyTrace">
-              {{ t('login.copy') }}
-            </el-button>
-          </div>
-
-          <el-form
-            ref="formRef"
-            :model="form"
-            :rules="rules"
-            class="login-form"
-            label-position="top"
-            @submit.prevent="handleLogin"
-          >
-            <el-form-item :label="t('login.usernameLabel')" prop="username">
-              <el-input
-                v-model="form.username"
-                :placeholder="t('login.usernamePlaceholder')"
-                size="large"
-                autocomplete="username"
-              >
-                <template #prefix>
-                  <el-icon><User /></el-icon>
-                </template>
-                <template #suffix>
-                  <button
-                    v-if="form.username"
-                    class="input-clear-btn"
-                    type="button"
-                    :aria-label="t('login.clearUsernameAria')"
-                    @click="form.username = ''"
-                  >
-                    <el-icon><CircleClose /></el-icon>
-                  </button>
-                </template>
-              </el-input>
-            </el-form-item>
-            <el-form-item :label="t('login.passwordLabel')" prop="password">
-              <el-input
-                v-model="form.password"
-                type="password"
-                :placeholder="t('login.passwordPlaceholder')"
-                size="large"
-                show-password
-                autocomplete="current-password"
-              >
-                <template #prefix>
-                  <el-icon><Lock /></el-icon>
-                </template>
-              </el-input>
-            </el-form-item>
-            <div v-if="captchaVisible" class="login-captcha" aria-live="polite">
-              <div id="login-captcha-hint" class="login-captcha__hint">
-                {{ t('login.captchaHint') }}
-              </div>
-              <CaptchaChallenge
-                :key="captchaKey"
-                :provider="captchaConfig.provider"
-                :site-key="captchaConfig.siteKey"
-                aria-describedby="login-captcha-hint"
-                @token="onCaptchaToken"
-              />
-            </div>
-
-            <el-button
-              type="primary"
-              native-type="submit"
-              :loading="loading"
-              :disabled="loading"
-              class="login-submit"
-              size="large"
-            >
-              {{ loading ? t('login.submitting') : t('login.submit') }}
-            </el-button>
-          </el-form>
-
-          <template v-if="oidcRegistrationId">
-            <div class="login-sso-divider">
-              <span>{{ t('login.alternative') }}</span>
-            </div>
-            <el-button
-              class="login-sso"
-              size="large"
-              :disabled="oidcRedirecting"
-              @click="startOidcLogin"
-            >
-              {{ oidcRedirecting ? t('login.redirecting') : t('login.enterpriseLogin') }}
-            </el-button>
-          </template>
-        </main>
       </div>
 
-      <footer class="login-foot">© 2026 Batch Console · v{{ appVersion }}</footer>
-    </div>
+      <div class="login-hero__body">
+        <h1 class="login-hero__title">{{ t('login.heroTitle') }}</h1>
+        <p class="login-hero__desc">{{ t('login.heroDesc') }}</p>
+      </div>
+
+      <div class="login-hero__visual" aria-hidden="true">
+        <img :src="heroVisualSrc" alt="" />
+      </div>
+
+      <div class="login-hero__foot">© 2026 Batch Console · v{{ appVersion }}</div>
+    </aside>
+
+    <main class="login-card">
+      <div class="login-utilities">
+        <el-tooltip :content="themeToggleTooltip" placement="bottom-end" :trigger-keys="[]">
+          <button
+            type="button"
+            class="login-theme-toggle"
+            :aria-label="themeToggleTooltip"
+            @click="toggleLoginTheme"
+          >
+            <Sun v-if="isDarkTheme" :size="15" aria-hidden="true" />
+            <Moon v-else :size="15" aria-hidden="true" />
+          </button>
+        </el-tooltip>
+
+        <el-tooltip :content="localeToggleTooltip" placement="bottom-end" :trigger-keys="[]">
+          <button
+            type="button"
+            class="login-locale-toggle"
+            :aria-label="t('nav.switchLocale')"
+            @click="toggleLocale"
+          >
+            <span
+              class="login-locale-toggle__seg"
+              :class="{ 'is-active': currentLocale === 'zh-CN' }"
+              >中</span
+            >
+            <span
+              class="login-locale-toggle__seg"
+              :class="{ 'is-active': currentLocale !== 'zh-CN' }"
+              >EN</span
+            >
+          </button>
+        </el-tooltip>
+      </div>
+
+      <div class="login-brand login-card__mobile-brand">
+        <BatchMark class="login-brand__logo" :size="40" />
+        <div>
+          <div class="login-brand__name">{{ t('nav.appTitle') }}</div>
+          <div class="login-brand__desc">{{ t('login.appDesc') }}</div>
+        </div>
+      </div>
+
+      <header class="login-card__header">
+        <h2 class="login-card__title">{{ t('login.welcome') }}</h2>
+        <p class="login-card__subtitle">{{ t('login.subtitle') }}</p>
+      </header>
+
+      <el-alert
+        v-if="oidcLoginFailed"
+        class="login-oidc-error"
+        type="error"
+        :closable="false"
+        show-icon
+        :title="t('login.oidcFailed')"
+      />
+
+      <div v-if="serviceUnavailable" class="login-service-state" role="alert" aria-live="assertive">
+        <span class="login-service-state__badge" aria-hidden="true">
+          <el-icon class="login-service-state__icon"><ServerOff /></el-icon>
+        </span>
+        <div class="login-service-state__body">
+          <div class="login-service-state__head">
+            <strong>{{ t('login.serviceUnavailableTitle') }}</strong>
+            <el-button
+              class="login-service-state__retry"
+              size="small"
+              plain
+              type="danger"
+              :loading="loading"
+              @click="handleLogin"
+            >
+              {{ t('login.retry') }}
+            </el-button>
+          </div>
+          <p class="login-service-state__desc">
+            {{ t('login.serviceUnavailableDescription') }}
+          </p>
+        </div>
+      </div>
+
+      <div v-if="loginTrace" class="login-trace" role="status" aria-live="polite">
+        <span class="login-trace__label">{{ t('login.traceLabel') }}</span>
+        <code class="login-trace__code" :title="loginTrace">{{ loginTrace }}</code>
+        <el-button size="small" link type="primary" @click="copyTrace">
+          {{ t('login.copy') }}
+        </el-button>
+      </div>
+
+      <el-form
+        ref="formRef"
+        :model="form"
+        :rules="rules"
+        class="login-form"
+        label-position="top"
+        @submit.prevent="handleLogin"
+      >
+        <el-form-item :label="t('login.usernameLabel')" prop="username">
+          <el-input
+            v-model="form.username"
+            :placeholder="t('login.usernamePlaceholder')"
+            size="large"
+            autocomplete="username"
+          >
+            <template #prefix>
+              <el-icon><User /></el-icon>
+            </template>
+            <template #suffix>
+              <button
+                v-if="form.username"
+                class="input-clear-btn"
+                type="button"
+                :aria-label="t('login.clearUsernameAria')"
+                @click="form.username = ''"
+              >
+                <el-icon><CircleClose /></el-icon>
+              </button>
+            </template>
+          </el-input>
+        </el-form-item>
+        <el-form-item :label="t('login.passwordLabel')" prop="password">
+          <el-input
+            v-model="form.password"
+            type="password"
+            :placeholder="t('login.passwordPlaceholder')"
+            size="large"
+            show-password
+            autocomplete="current-password"
+          >
+            <template #prefix>
+              <el-icon><Lock /></el-icon>
+            </template>
+          </el-input>
+        </el-form-item>
+        <div v-if="captchaVisible" class="login-captcha" aria-live="polite">
+          <div id="login-captcha-hint" class="login-captcha__hint">
+            {{ t('login.captchaHint') }}
+          </div>
+          <CaptchaChallenge
+            :key="captchaKey"
+            :provider="captchaConfig.provider"
+            :site-key="captchaConfig.siteKey"
+            aria-describedby="login-captcha-hint"
+            @token="onCaptchaToken"
+          />
+        </div>
+
+        <el-button
+          type="primary"
+          native-type="submit"
+          :loading="loading"
+          :disabled="loading"
+          class="login-submit"
+          size="large"
+        >
+          {{ loading ? t('login.submitting') : t('login.submit') }}
+        </el-button>
+      </el-form>
+
+      <template v-if="oidcRegistrationId">
+        <div class="login-sso-divider">
+          <span>{{ t('login.alternative') }}</span>
+        </div>
+        <el-button
+          class="login-sso"
+          size="large"
+          :disabled="oidcRedirecting"
+          @click="startOidcLogin"
+        >
+          {{ oidcRedirecting ? t('login.redirecting') : t('login.enterpriseLogin') }}
+        </el-button>
+      </template>
+    </main>
   </div>
 </template>
 
@@ -373,103 +370,57 @@
 </script>
 
 <style scoped>
-  /* 统一全屏画布 + 居中双栏舞台：无左右割裂硬边，所有屏幕保持整体平衡 */
+  /* 还原设计:左右分屏 —— 左营销面板(page 底)+ 右表单区(card 底),1px 分隔线。 */
   .login-page {
     min-height: 100vh;
     min-height: 100dvh;
     display: flex;
-    flex-direction: column;
-    background-color: var(--login-page-bg);
-    background-image:
-      radial-gradient(
-        circle at 18% 16%,
-        color-mix(in srgb, var(--color-primary) 10%, transparent) 0%,
-        transparent 46%
-      ),
-      radial-gradient(
-        circle at 84% 82%,
-        color-mix(in srgb, var(--color-info) 8%, transparent) 0%,
-        transparent 44%
-      ),
-      radial-gradient(
-        color-mix(in srgb, var(--color-text-tertiary) 15%, transparent) 1px,
-        transparent 1px
-      );
-    background-size:
-      100% 100%,
-      100% 100%,
-      24px 24px;
-  }
-
-  .login-shell {
-    flex: 1 1 auto;
-    width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: clamp(20px, 3dvh, 32px) clamp(20px, 3.5vw, 40px);
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .login-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-shrink: 0;
-  }
-
-  /* 中央双栏舞台：左品牌视觉与右悬浮登录卡在同一画布中共存 */
-  .login-stage {
-    flex: 1 1 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: clamp(32px, 5vw, 72px);
-    padding: clamp(16px, 3dvh, 36px) 0;
-    min-height: 0;
+    align-items: stretch;
+    background: var(--login-page-bg);
   }
 
   .login-hero {
-    flex: 1 1 0%;
-    min-width: 0;
-    max-width: 600px;
+    flex: 1 1 58%;
     display: flex;
     flex-direction: column;
+    justify-content: flex-start;
+    padding: clamp(28px, 4.5dvh, 48px) clamp(36px, 4.5vw, 72px) 24px;
+    min-width: 0;
   }
 
   .login-hero__body {
-    max-width: 560px;
+    max-width: 640px;
+    margin-top: auto;
+    padding-top: clamp(16px, 3dvh, 40px);
   }
 
   .login-hero__title {
-    margin: 0 0 12px;
-    font-size: clamp(24px, 2.5vw, 36px);
+    margin: 0 0 14px;
+    font-size: clamp(22px, 2.2vw, 32px);
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.36;
     color: var(--color-text-primary);
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
     white-space: pre-line;
   }
 
   .login-hero__desc {
-    margin: 0 0 clamp(20px, 3dvh, 28px);
-    font-size: clamp(13.5px, 1.05vw, 15px);
-    line-height: 1.68;
+    margin: 0 0 clamp(20px, 3.2dvh, 32px);
+    font-size: var(--font-size-md);
+    line-height: 1.7;
     color: var(--color-text-secondary);
   }
 
   .login-hero__visual {
-    width: min(100%, 600px, 72dvh);
+    width: min(100%, 760px, 72dvh);
     aspect-ratio: 2 / 1;
+    margin-top: clamp(8px, 1.6dvh, 20px);
+    margin-bottom: auto;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 16%, var(--color-border));
-    border-radius: 18px;
-    background: var(--color-bg-card);
-    box-shadow:
-      0 20px 44px -18px color-mix(in srgb, var(--color-text-primary) 16%, transparent),
-      0 2px 8px color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--color-border));
+    border-radius: var(--radius-content);
+    background: var(--color-bg-subtle);
+    box-shadow: var(--shadow-card);
   }
 
   .login-hero__visual img {
@@ -477,35 +428,53 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    opacity: 0.94;
   }
 
-  /* 右侧悬浮登录卡片：精致圆角、柔边与多层阴影，与左视觉图形成和谐呼应 */
-  .login-card {
-    flex: 0 0 clamp(368px, 36vw, 432px);
-    width: 100%;
-    max-width: 432px;
-    padding: clamp(28px, 3.6dvh, 36px) clamp(24px, 2.8vw, 34px);
-    border-radius: 20px;
-    background: var(--color-bg-card);
-    border: 1px solid color-mix(in srgb, var(--color-border) 88%, transparent);
-    box-shadow:
-      0 24px 56px -22px color-mix(in srgb, var(--color-text-primary) 16%, transparent),
-      0 4px 14px -4px color-mix(in srgb, var(--color-text-primary) 6%, transparent);
-  }
-
-  .login-foot {
-    flex-shrink: 0;
-    padding-top: 8px;
+  .login-hero__foot {
+    margin-top: auto;
+    padding-top: 16px;
     font-size: 12px;
     color: var(--color-text-tertiary);
     font-variant-numeric: tabular-nums;
   }
 
+  /* 右表单区:边到边面板,非浮卡 */
+  .login-card {
+    position: relative;
+    flex: 0 0 clamp(400px, 42vw, 640px);
+    max-width: 640px;
+    min-width: 380px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    padding: clamp(32px, 5dvh, 52px) clamp(32px, 4vw, 56px);
+    background: var(--color-bg-card);
+    border-left: 1px solid var(--color-border);
+  }
+
+  .login-card__header,
+  .login-oidc-error,
+  .login-service-state,
+  .login-trace,
+  .login-form,
+  .login-sso-divider,
+  .login-sso,
+  .login-card__mobile-brand {
+    width: 100%;
+    max-width: 420px;
+    align-self: center;
+  }
+
   .login-utilities {
+    position: absolute;
+    top: 24px;
+    right: 32px;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    flex-shrink: 0;
   }
 
   .login-theme-toggle {
@@ -516,7 +485,7 @@
     padding: 0;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-button);
-    background: var(--color-bg-card);
+    background: var(--color-bg-elevated);
     color: var(--color-text-secondary);
     cursor: pointer;
     transition:
@@ -545,7 +514,7 @@
     padding: 2px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-button);
-    background: var(--color-bg-card);
+    background: var(--color-bg-elevated);
     cursor: pointer;
     transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
@@ -571,12 +540,12 @@
 
   .login-locale-toggle__seg.is-active {
     color: var(--color-primary-text);
-    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 16%, transparent);
   }
 
   .login-card__subtitle {
     margin: 6px 0 0;
-    font-size: 13.5px;
+    font-size: 13px;
     line-height: 1.5;
     color: var(--color-text-secondary);
   }
@@ -585,11 +554,12 @@
   .login-brand {
     display: flex;
     align-items: center;
-    gap: 11px;
+    gap: 12px;
+    margin-bottom: 32px;
   }
 
   .login-brand__logo {
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--color-brand-mark-bg) 16%, transparent);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--color-brand-mark-bg) 8%, transparent);
   }
 
   .login-brand__name {
@@ -607,14 +577,19 @@
 
   /* 标题 */
   .login-card__header {
-    margin-bottom: 22px;
+    margin-bottom: 24px;
+  }
+
+  .login-card__mobile-brand {
+    display: none;
+    margin-bottom: 32px;
   }
 
   .login-card__title {
-    margin: 0;
-    font-size: 22px;
+    margin: 0 0 6px;
+    font-size: 24px;
     font-weight: 700;
-    letter-spacing: -0.015em;
+    letter-spacing: 0;
     color: var(--color-text-primary);
   }
 
@@ -862,32 +837,42 @@
     border-radius: var(--radius-control);
   }
 
-  /* 1280×720 / 1366×768 矮笔记本：收紧纵向留白，首屏一屏完整容纳 */
-  @media (max-height: 780px) and (min-width: 901px) {
-    .login-shell {
-      padding-block: 16px 14px;
-    }
-
-    .login-stage {
-      padding: 12px 0;
-    }
-
-    .login-hero__title {
-      margin-bottom: 8px;
-      font-size: clamp(22px, 2vw, 28px);
-    }
-
-    .login-hero__desc {
-      margin-bottom: 14px;
+  /* 2K / 超宽屏保持左对齐并适度放大主视觉图，避免左侧出现大块垂直空白带 */
+  @media (min-width: 1800px) {
+    .login-hero__body {
+      max-width: 720px;
     }
 
     .login-hero__visual {
-      width: min(100%, 480px, 56dvh);
-      border-radius: 14px;
+      width: min(100%, 840px, 76dvh);
+    }
+  }
+
+  /* 1280×720 / 1366×768 矮笔记本首屏完整容纳标语、插画与登录按钮 */
+  @media (max-height: 780px) and (min-width: 861px) {
+    .login-hero {
+      padding-block: 22px 16px;
+    }
+
+    .login-brand {
+      margin-bottom: 16px;
+    }
+
+    .login-hero__body {
+      margin-top: 12px;
+    }
+
+    .login-hero__desc {
+      margin-bottom: 16px;
+    }
+
+    .login-hero__visual {
+      width: min(100%, 440px, 56dvh);
+      margin-top: 10px;
     }
 
     .login-card {
-      padding: 24px 28px;
+      padding-block: 24px;
     }
 
     .login-card__header {
@@ -914,23 +899,26 @@
     }
   }
 
-  /* 平板竖屏与移动端：收起主视觉，居中呈现悬浮登录卡 */
-  @media (max-width: 900px) {
+  /* 窄屏:营销面板收起,只留表单 */
+  @media (max-width: 860px) {
     .login-hero {
       display: none;
     }
 
-    .login-stage {
-      justify-content: center;
-    }
-
     .login-card {
-      flex: 1 1 auto;
-      max-width: 420px;
+      flex: 1;
+      max-width: none;
+      min-width: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-y: auto;
+      border-left: none;
+      padding: 40px 28px;
     }
 
-    .login-foot {
-      text-align: center;
+    .login-card__mobile-brand {
+      display: flex;
+      padding-right: 112px;
     }
   }
 
@@ -939,26 +927,32 @@
     .login-form :deep(.el-input__inner) {
       font-size: 16px;
     }
+
+    .login-utilities {
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      right: max(16px, env(safe-area-inset-right, 0px));
+    }
   }
 
   @media (max-width: 480px) {
-    .login-shell {
-      padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px
-        calc(env(safe-area-inset-bottom, 0px) + 16px);
+    .login-card {
+      padding: calc(env(safe-area-inset-top, 0px) + 28px) 20px
+        calc(env(safe-area-inset-bottom, 0px) + 28px);
     }
 
-    .login-card {
-      padding: 24px 20px;
-      border-radius: 16px;
+    .login-utilities {
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      right: max(16px, env(safe-area-inset-right, 0px));
     }
 
     .login-card__title {
-      font-size: 20px;
+      font-size: 22px;
     }
   }
 
   @media (display-mode: standalone) {
-    .login-page {
+    .login-page,
+    .login-card {
       min-height: 100lvh;
     }
   }

@@ -942,6 +942,23 @@ export function useAiChatSession() {
     }
   }
 
+  function recallUserMessage(userMessageId: string): string | null {
+    const idx = messages.value.findIndex(
+      (item) => item.id === userMessageId && item.role === 'user',
+    )
+    if (idx < 0) return null
+    const target = messages.value[idx]
+    const recalledText = target.content.trim()
+    if (sending.value) {
+      stop()
+    }
+    messages.value = messages.value.slice(0, idx)
+    prompt.value = recalledText
+    contextRevision.value += 1
+    draftRevision.value += 1
+    return recalledText
+  }
+
   async function regenerate(
     assistantMessageId: string,
     emptyAnswer: string,
@@ -1029,6 +1046,7 @@ export function useAiChatSession() {
     restore,
     prepend,
     send,
+    recallUserMessage,
     regenerate,
     stop,
     abortStream,
