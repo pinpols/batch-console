@@ -1,5 +1,13 @@
 <template>
-  <PageContainer>
+  <SystemStatusOfflinePanel
+    v-if="isConsoleOffline"
+    :loading="loading"
+    :poll-seconds="OFFLINE_POLL_SECONDS"
+    :has-recovery-redirect="hasRecoveryRedirect"
+    :recovery-target="recoveryTarget"
+    @retry="loadStatus(true)"
+  />
+  <PageContainer v-else>
     <div class="workspace-card workspace-card--flat-body status-page">
       <div class="workspace-card__body status-page__body">
         <!-- 顶部总体状态横幅：左侧柔和信标 + 语义标题 + 健康分布条；右侧检测时间与快捷操作 -->
@@ -89,33 +97,6 @@
             <div v-if="loading && !components.length && !loadError" class="status-skeleton">
               <el-skeleton :rows="6" animated />
             </div>
-
-            <section v-else-if="isOfflineEmpty" class="status-offline" role="status">
-              <div class="status-offline__icon" aria-hidden="true">
-                <ServerOff :size="24" />
-              </div>
-              <h2 class="status-offline__title">{{ t('systemStatus.offlinePanelTitle') }}</h2>
-              <p class="status-offline__desc">{{ t('systemStatus.offlinePanelDesc') }}</p>
-              <p v-if="hasRecoveryRedirect" class="status-offline__target">
-                {{ t('systemStatus.offlineReturnTarget', { path: recoveryTarget }) }}
-              </p>
-              <p class="status-offline__hint">
-                {{ t('systemStatus.offlineAutoRetry', { seconds: OFFLINE_POLL_SECONDS }) }}
-              </p>
-              <div class="status-offline__actions">
-                <el-button
-                  type="primary"
-                  :icon="RefreshCw"
-                  :loading="loading"
-                  @click="loadStatus(true)"
-                >
-                  {{ t('systemStatus.retryNow') }}
-                </el-button>
-                <el-button @click="goToLogin">
-                  {{ t('systemStatus.backToLogin') }}
-                </el-button>
-              </div>
-            </section>
 
             <div v-else class="status-groups">
               <section v-for="group in groupedComponents" :key="group.key" class="status-group">
@@ -359,7 +340,6 @@
     Radio,
     RefreshCw,
     Server,
-    ServerOff,
     Workflow,
     Wrench,
     Zap,
@@ -377,7 +357,9 @@
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { fmtDatetime } from '@/utils/datetime'
+  import { isConsoleServiceUnavailable } from '@/utils/serviceAvailability'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import SystemStatusOfflinePanel from '@/views/system/components/SystemStatusOfflinePanel.vue'
 
   const OFFLINE_POLL_SECONDS = 5
 
@@ -391,6 +373,7 @@
 
   const loading = ref(false)
   const loadError = ref(false)
+  const isOfflineError = ref(false)
   let offlinePollTimer: ReturnType<typeof setInterval> | null = null
 
   const isOfflineLanding = computed(() => route.query.offline === '1')
@@ -398,9 +381,13 @@
     () => isOfflineLanding.value || typeof route.query.redirect === 'string',
   )
   const recoveryTarget = computed(() => sanitizeRecoveryRedirect(route.query.redirect))
-  const isOfflineEmpty = computed(
-    () => (loadError.value || isOfflineLanding.value) && !components.value.length,
+  const isConsoleOffline = computed(
+    () =>
+      isOfflineLanding.value ||
+      app.systemStatus.syncError === 'offline' ||
+      (loadError.value && isOfflineError.value),
   )
+  const isOfflineEmpty = computed(() => isConsoleOffline.value && !components.value.length)
 
   const canOpenDiagnostic = computed(() => canOpenPath('/ops/diagnostic'))
   const canOpenMaintenance = computed(() => canOpenPath('/system/settings'))
@@ -589,6 +576,7 @@
         refresh: forceRefresh,
         silent: true,
       })
+      isOfflineError.value = false
       app.setSystemStatus(data)
       app.setMaintenance({
         ...data.maintenance,
@@ -599,9 +587,24 @@
       })
       stopOfflinePolling()
       await tryRecoverSessionAndReturn()
-    } catch {
+      if (route.query.offline === '1' && route.name === 'system-status') {
+        await router.replace({ name: 'system-status' })
+      }
+    } catch (error) {
+      const status = (error as { response?: { status?: number } } | null)?.response?.status
+      if (status === 401) {
+        isOfflineError.value = false
+        app.setSystemStatusError(null)
+        await goToLogin()
+        return
+      }
       loadError.value = true
-      if (hasRecoveryRedirect.value || !components.value.length) {
+      const offline = isConsoleServiceUnavailable(error)
+      isOfflineError.value = offline
+      if (offline) {
+        app.setSystemStatusError('offline')
+      }
+      if (offline || hasRecoveryRedirect.value || !components.value.length) {
         ensureOfflinePolling()
       }
     } finally {
@@ -1332,73 +1335,6 @@
 
   .status-skeleton {
     flex: 1 1 auto;
-  }
-
-  .status-offline {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    min-height: 280px;
-    padding: 36px 24px;
-    border-radius: var(--radius-content);
-    border: 1px solid color-mix(in srgb, var(--color-danger) 24%, var(--color-border-light));
-    background: color-mix(in srgb, var(--color-danger) 4%, var(--color-bg-card));
-  }
-
-  .status-offline__icon {
-    display: inline-grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-    color: var(--color-danger-text);
-    background: color-mix(in srgb, var(--color-danger) 12%, var(--color-bg-card));
-    border: 1px solid color-mix(in srgb, var(--color-danger) 24%, var(--color-border-light));
-    margin-bottom: 14px;
-  }
-
-  .status-offline__title {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-
-  .status-offline__desc {
-    margin: 8px 0 0;
-    max-width: 460px;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-    line-height: 1.6;
-  }
-
-  .status-offline__target {
-    margin: 10px 0 0;
-    padding: 4px 10px;
-    border-radius: var(--radius-control);
-    background: var(--color-bg-subtle);
-    border: 1px solid var(--color-border-light);
-    font-family: var(--font-family-mono);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-  }
-
-  .status-offline__hint {
-    margin: 10px 0 0;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-  }
-
-  .status-offline__actions {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-sm);
-    margin-top: 18px;
-    flex-wrap: wrap;
   }
 
   @media (max-width: 1080px) {
