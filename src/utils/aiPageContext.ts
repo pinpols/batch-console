@@ -1,25 +1,3 @@
-const PAGE_TYPES: Record<string, string> = {
-  'ops-summary': 'ops-summary',
-  'm-ops-summary': 'ops-summary',
-  'job-definition-detail': 'job-definition',
-  'job-instance-detail': 'job-instance',
-  'm-job-detail': 'job-instance',
-  'workflow-viewer': 'workflow-definition',
-  'm-workflow-viewer': 'workflow-definition',
-  'workflow-run-detail': 'workflow-run',
-  'm-workflow-run': 'workflow-run',
-  'observability-trace': 'trace',
-}
-
-const PAGE_LABEL_KEYS: Record<string, string> = {
-  'ops-summary': 'page.opsSummary.title',
-  'job-definition': 'page.jobsDefinitions.title',
-  'job-instance': 'page.monitorJobInstances.title',
-  'workflow-definition': 'page.workflowViewer.title',
-  'workflow-run': 'page.monitorWorkflowRuns.title',
-  trace: 'page.observabilityTrace.title',
-}
-
 export type AiGuideScene =
   | 'workflow-run'
   | 'job-instance'
@@ -31,30 +9,104 @@ export type AiGuideScene =
   | 'alerts'
   | 'outbox'
 
-const GUIDE_SCENES: Record<string, AiGuideScene> = {
-  'workflow-run-detail': 'workflow-run',
-  'm-workflow-run': 'workflow-run',
-  'workflow-run-list': 'workflow-run',
-  'm-workflow-runs': 'workflow-run',
-  'job-instance-detail': 'job-instance',
-  'm-job-detail': 'job-instance',
-  'job-instance-list': 'job-instance',
-  'm-jobs': 'job-instance',
-  'ops-summary': 'ops-summary',
-  'm-ops-summary': 'ops-summary',
-  'workflow-viewer': 'workflow-definition',
-  'm-workflow-viewer': 'workflow-definition',
-  'observability-trace': 'trace',
-  'm-logs': 'trace',
-  'file-list': 'files',
-  'file-arrival': 'files',
-  'file-pipeline-obs': 'files',
-  'm-files': 'files',
-  'tenant-package-import': 'import-preflight',
-  'observability-alerts': 'alerts',
-  'm-alerts': 'alerts',
-  'observability-outbox': 'outbox',
-  'm-outbox': 'outbox',
+export interface AiPageRegistryEntry {
+  /** 匹配此场景/页面类型的桌面与移动端路由名。 */
+  readonly routeNames: readonly string[]
+  /** 发往后端实时诊断上下文的专有白名单标识（仅已评审页面配置）。 */
+  readonly pageType?: string
+  /** 专有页面标题 i18n key（与 pageType 一一对应）。 */
+  readonly labelKey?: string
+  /** 前端 L1 开场排查问法与快捷引用场景。 */
+  readonly scene: AiGuideScene
+}
+
+/**
+ * AI 页面上下文单一注册表：收敛「路由 → pageType → labelKey → 引导场景」事实源，
+ * 避免新增页面时在多张映射表之间漂移。
+ */
+export const AI_PAGE_REGISTRY: readonly AiPageRegistryEntry[] = [
+  {
+    routeNames: ['ops-summary', 'm-ops-summary'],
+    pageType: 'ops-summary',
+    labelKey: 'page.opsSummary.title',
+    scene: 'ops-summary',
+  },
+  {
+    routeNames: ['job-definition-detail'],
+    pageType: 'job-definition',
+    labelKey: 'page.jobsDefinitions.title',
+    scene: 'job-instance',
+  },
+  {
+    routeNames: ['job-instance-detail', 'm-job-detail'],
+    pageType: 'job-instance',
+    labelKey: 'page.monitorJobInstances.title',
+    scene: 'job-instance',
+  },
+  {
+    routeNames: ['job-instance-list', 'm-jobs'],
+    scene: 'job-instance',
+  },
+  {
+    routeNames: ['workflow-viewer', 'm-workflow-viewer'],
+    pageType: 'workflow-definition',
+    labelKey: 'page.workflowViewer.title',
+    scene: 'workflow-definition',
+  },
+  {
+    routeNames: ['workflow-run-detail', 'm-workflow-run'],
+    pageType: 'workflow-run',
+    labelKey: 'page.monitorWorkflowRuns.title',
+    scene: 'workflow-run',
+  },
+  {
+    routeNames: ['workflow-run-list', 'm-workflow-runs'],
+    scene: 'workflow-run',
+  },
+  {
+    routeNames: ['observability-trace'],
+    pageType: 'trace',
+    labelKey: 'page.observabilityTrace.title',
+    scene: 'trace',
+  },
+  {
+    routeNames: ['m-logs'],
+    scene: 'trace',
+  },
+  {
+    routeNames: ['file-list', 'file-arrival', 'file-pipeline-obs', 'm-files'],
+    scene: 'files',
+  },
+  {
+    routeNames: ['tenant-package-import'],
+    scene: 'import-preflight',
+  },
+  {
+    routeNames: ['observability-alerts', 'm-alerts'],
+    scene: 'alerts',
+  },
+  {
+    routeNames: ['observability-outbox', 'm-outbox'],
+    scene: 'outbox',
+  },
+] as const
+
+const PAGE_TYPES: Record<string, string> = {}
+const PAGE_LABEL_KEYS: Record<string, string> = {}
+const GUIDE_SCENES: Record<string, AiGuideScene> = {}
+
+for (const entry of AI_PAGE_REGISTRY) {
+  if (entry.pageType && entry.labelKey) {
+    PAGE_LABEL_KEYS[entry.pageType] = entry.labelKey
+  }
+  for (const routeName of entry.routeNames) {
+    if (entry.pageType) {
+      PAGE_TYPES[routeName] = entry.pageType
+    }
+    if (routeName !== 'job-definition-detail') {
+      GUIDE_SCENES[routeName] = entry.scene
+    }
+  }
 }
 
 export function aiPageType(routeName: unknown): string | undefined {

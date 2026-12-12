@@ -4,6 +4,7 @@
 
 - 清理 5 个无生产调用方的孤立 AI 模块及其单测（`FE-AI-REV-1`：`AiDrawerHistoryPanel`、`AiSelectionQuotePopover`、`useAiMessageQueue`、`useAiMessageActions`、`useAiSelectionQuote`）。
 - 对象引用选择器 `AiObjectReferencePicker` 明确区分服务端诊断上下文（`WORKFLOW_RUN`/`JOB_INSTANCE`/`DEAD_LETTER`）与其余 8 类仅文本引用（`FE-AI-REV-2`），补齐双语词条与单测。
+- 建立 `AI_PAGE_REGISTRY` 页面上下文单一注册表并补齐双语一致性测试（`FE-AI-REV-3`）；同步收口前端 AI 审查台账取舍结论。
 - 将统一文档站本地搜索索引体积预算调整为 raw 4.8MB / gzip 1.35MB，修复 `DOCS_BUNDLE_SIZE` 门禁。
 
 ## 2026-12-12 AI 助手前后端设计与实现审查

@@ -71,12 +71,12 @@
 |---|---|---|---|---|
 | **FE-AI-REV-1** | P1 | 处理未接入的 AI 历史/队列/引用模块：`AiDrawerHistoryPanel`、`useAiMessageQueue`、`useAiMessageActions`、`useAiSelectionQuote`、`AiSelectionQuotePopover` | ✅ 已完成（2026-12-12） | 已按报告 §3.2 删除上述 5 个未接入生产调用方的死代码模块及其 4 个孤立单测；`rg` 无残余引用，typecheck/lint/unit 通过 |
 | **FE-AI-REV-2** | P1 | 对象引用能力分级：选择器明确标注仅 `WORKFLOW_RUN/JOB_INSTANCE/DEAD_LETTER` 支持服务端上下文与诊断，其余 8 类仅为文本/站内引用 | ✅ 已完成（2026-12-12） | 已在 `AiObjectReferencePicker.vue` 增加双语能力分级说明条与 Tab `data-capability`/`title` 标注，并补单测覆盖；若后端扩展能力再同步 |
-| **FE-AI-REV-3** | P2 | AI 页面卡片单一注册表：收敛“路由 → pageType → 场景 → starter → 文案 key”，减少新增页面多处同步 | ⏳ 待做 | 增加一致性测试（每路由有 pageType、每场景有 starter/文案、无孤儿 key）；保留现有排序算法 |
-| **FE-AI-REV-4** | P2 | 拆分前端 AI 大文件：`AiAssistantLauncher`、`AiChat`、`useAiChatSession`、`AiComposer`、`AiObjectReferencePicker` 按桌面/移动/历史/队列/附件/分享拆成组件或 composable | ⏳ 待做 | 单文件 ≤1200 行；拆分后现有行为测试、移动 Sheet、后台流与草稿不回归 |
-| **FE-AI-REV-5** | P2 | 移动 AI 历史与分享入口：接入或删除 `AiDrawerHistoryPanel`，评估 `/m/ai` 只读分享页或 Sheet 分享动作 | ⏳ 待做 | 跨租户、过期/撤销分享、返回原会话；无完整移动页时不得暗示有跨设备历史 |
-| **FE-AI-REV-6** | P2 | 历史会话诊断回放：后端持久化 `diagnosis/timeline/evidenceLinks/suggestedActions` 后，历史轮次优先渲染服务端结构，保留本地 REST 降级 | 🔒 等后端 | 依赖后端 BE-AI-REV-6；刷新/切会话后诊断卡可回放，旧数据无诊断时优雅降级 |
-| **FE-AI-REV-7** | P3 | 消费服务端 AI 配置：页面 starter、技能关键词、拦截规则与分享 TTL 由后端配置/版本下发时，前端改为配置驱动并保留内置默认回退 | 🔒 等后端 | 依赖 BE-AI-REV-3；缺接口/失败时不影响现有内置卡片；版本、租户切换与缓存失效有测试 |
-| **FE-AI-REV-8** | P3 | 技能命中可观测展示：仅 AI 审计页展示 `skillId`/命中原因，不进入普通聊天正文 | 🔒 等后端 | 依赖 BE-AI-REV-9；审计页权限、无数据空态与双语 |
+| **FE-AI-REV-3** | P2 | AI 页面卡片单一注册表：收敛“路由 → pageType → 场景 → starter → 文案 key”，减少新增页面多处同步 | ✅ 已完成（2026-12-12） | 已在 `src/utils/aiPageContext.ts` 建立 `AI_PAGE_REGISTRY` 单一事实源并补充 `aiPageContext.test.ts` 一致性测试（路由唯一性、双语 `labelKey` 存在性、全场景覆盖） |
+| **FE-AI-REV-4** | P2 | 拆分前端 AI 大文件：`AiAssistantLauncher`、`AiChat`、`useAiChatSession`、`AiComposer`、`AiObjectReferencePicker` 按桌面/移动/历史/队列/附件/分享拆成组件或 composable | 🟡 暂缓（按需顺手拆） | 2026-12-12 复核结论：不为硬行数指标做无需求纯重构，改为后续触碰对应功能时顺手拆分 |
+| **FE-AI-REV-5** | P2 | 移动 AI 历史与分享入口：接入或删除 `AiDrawerHistoryPanel`，评估 `/m/ai` 只读分享页或 Sheet 分享动作 | ❌ 不做 | 2026-12-12 复核结论：`AiDrawerHistoryPanel` 已随 `FE-AI-REV-1` 删除；移动端定位为值班应急查看，不做重度历史/分享页 |
+| **FE-AI-REV-6** | P2 | 历史会话诊断回放：后端持久化 `diagnosis/timeline/evidenceLinks/suggestedActions` 后，历史轮次优先渲染服务端结构，保留本地 REST 降级 | 🟡 暂缓 | 2026-12-12 复核结论：结构化诊断快照很快过期，明确契约为「仅运行时展示，历史会话以正文回答为主」，除非真实反馈再做 |
+| **FE-AI-REV-7** | P3 | 消费服务端 AI 配置：页面 starter、技能关键词、拦截规则与分享 TTL 由后端配置/版本下发时，前端改为配置驱动并保留内置默认回退 | ❌ 不做 | 2026-12-12 复核结论：内部控制台内置助手不做 SaaS 级配置中台，保持代码内置与后端 `ConsoleAiProperties` 环境配置 |
+| **FE-AI-REV-8** | P3 | 技能命中可观测展示：仅 AI 审计页展示 `skillId`/命中原因，不进入普通聊天正文 | ❌ 不做 | 2026-12-12 复核结论：仅 7 个静态内置技能，不改审计 API/UI；后端排障日志已够用 |
 
 原有 FE-AI-1～FE-AI-4 的环境验收项继续有效；本表只补充 2026-12-12 静态审查新增的前端整改项。
 
@@ -89,6 +89,7 @@
 | AI 上线判定/受控试生产 | 🟡 暂缓 | 等后端质量、成本和权限证据 |
 | Phase 3 AI 直接写操作/HITL | 🟡 后置 | 继续链接到现有审批和运维页面，不新增 AI 写入口 |
 | 使用率 Kafka/ClickHouse/通用行为分析 | ❌ 不做 | 第一版采用后端 PostgreSQL 日聚合，避免越界和重复建设 |
+| AI 数据库配置中台 / 技能审计 UI / 移动端完整历史分享（2026-12-12 复核） | ❌ 不做 | AI 助手定位为内部控制台内置只读排障副驾驶，不建配置表/管理 API/移动重度历史页；保持代码内置 + `ConsoleAiProperties` 环境配置 |
 
 ## 前端验收门槛
 
