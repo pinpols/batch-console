@@ -1,5 +1,7 @@
 # 2026-12-12 AI 助手前后端设计与实现审查
 
+> [前端综合设计](../engineering/ai-frontend-design-2026-12-12.md) · [整改台账](../backlog/ai-and-usage-statistics-todo-2026-09-29.md) · [后端 AI 设计导航](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-integration-plan-2026-07-10.md#console-ai-设计导航)
+
 > 审查方式：只读静态审查，不执行运行时验收。
 > 前端基线：`batch-console` `main` @ `9f7651236`（#468 合入后）。
 > 后端基线：`file-batch-system` `main` @ `80d2a92d6`（#1569 合入后）。

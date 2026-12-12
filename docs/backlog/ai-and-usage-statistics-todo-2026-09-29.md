@@ -1,5 +1,9 @@
 # AI、使用率与服务降级验收台账
 
+> [ADR-045 实施边界](https://github.com/pinpols/file-batch-system/blob/main/docs/architecture/adr/ADR-045-console-ai-ops-assistant.md#诊断实施边界)限定新增诊断首期只做单实例失败与未推进事实卡。排序默认关闭，仅允许重排可选检查项。工作流等场景须另行决策。现有聊天保留原契约，诊断不新增工具、附件、历史或分享入口。
+>
+> [前端综合设计](../engineering/ai-frontend-design-2026-12-12.md) · [设计审查](../reports/2026-12-12-ai-design-review.md) · [后端 AI 设计导航](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-integration-plan-2026-07-10.md#console-ai-设计导航) · [按需检索与 Token 预算](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)
+
 > 验收证据快照：2026-10-01；2026-10-25 按 WDI 静态复核依赖与文档状态，未重跑真实环境验收。本文区分已接入的前端代码、真实本地联测和仍缺失的后端/环境证据；不以 mock 通过代替上线验收。
 
 ## 状态口径
