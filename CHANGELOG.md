@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12 作业实例详情诊断面板接入可选 AI 辅助排序与局部降级（Wave 2）
+
+- `JobInstanceDiagnosisPanel` 默认保持只读无模型事实卡（`rankingRequested=false`）；多候选检查项时新增主动触发的「AI 辅助排序」按钮、独立加载/取消控制与来源徽标（「服务端模板顺序」/「AI 辅助排序（已校验）」）。
+- 排序取消、超时、请求失败或后端返回受控降级码（`MODEL_RANKING_DISABLED`、`RANKING_CONCURRENCY_LIMITED`、`RANKING_CIRCUIT_OPEN`、`MODEL_RANKING_UNAVAILABLE`）时仅在检查项区局部提示，完整保留原事实卡与模板检查项；切租户/实例同步中止并丢弃迟到排序响应。
+
 ## 2026-12-12 作业实例详情独立运行诊断面板（AI 诊断 Harness 前端首期）
 
 - 同步后端诊断 Harness OpenAPI 生成类型 `src/types/api.generated.ts`（`GET /api/console/ops/job-instances/{instanceId}/diagnosis-harness`）。
