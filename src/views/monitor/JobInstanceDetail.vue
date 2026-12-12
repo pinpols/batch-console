@@ -184,6 +184,13 @@
 
     <JobExecutionPanel v-if="row" :job-id="instanceId" @snapshot="acceptExecutionProgress" />
 
+    <JobInstanceDiagnosisPanel
+      v-if="row"
+      :instance-id="instanceId"
+      :tenant-id="tenant.tenantId"
+      :instance-status="row.instanceStatus"
+    />
+
     <el-tabs v-if="row" v-model="activeTab" class="detail-tabs">
       <!-- Tab 1: 概览 -->
       <el-tab-pane name="overview" :label="t('monitor.detailTabOverview')">
@@ -429,6 +436,7 @@
     resolveInstanceCancelOutcome,
   } from '@/utils/instanceAction'
   import JobExecutionPanel from '@/components/job/JobExecutionPanel.vue'
+  import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import type { JobExecutionProgress } from '@/api/jobProgress'
   import type { DeepReadonly } from 'vue'
   import { useTenantStore } from '@/stores/tenant'

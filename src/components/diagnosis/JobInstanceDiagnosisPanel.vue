@@ -1,0 +1,731 @@
+<template>
+  <SectionCard
+    class="diag-harness-panel"
+    role="region"
+    :aria-label="t('aiDiag.harness.panelAria')"
+    data-testid="job-instance-diagnosis-panel"
+  >
+    <template #header>
+      <div class="diag-harness__header">
+        <div class="diag-harness__title-group">
+          <span class="diag-harness__title">{{ t('aiDiag.harness.title') }}</span>
+          <span class="diag-harness__badge diag-harness__badge--mode">
+            {{
+              result?.modelInvoked
+                ? t('aiDiag.harness.modelBadge')
+                : t('aiDiag.harness.noModelBadge')
+            }}
+          </span>
+          <span v-if="scenarioLabel" class="diag-harness__badge diag-harness__badge--scenario">
+            {{ scenarioLabel }}
+          </span>
+          <span
+            v-if="result?.degraded || errorKind"
+            class="diag-harness__badge diag-harness__badge--degraded"
+          >
+            {{ t('aiDiag.harness.degradedBadge') }}
+          </span>
+        </div>
+
+        <div class="diag-harness__actions">
+          <el-button
+            v-if="loading"
+            size="small"
+            data-testid="diag-harness-cancel-btn"
+            @click="cancelDiagnosis"
+          >
+            {{ t('aiDiag.harness.cancelBtn') }}
+          </el-button>
+          <el-button
+            size="small"
+            :loading="loading"
+            :disabled="!canLoad"
+            data-testid="diag-harness-refresh-btn"
+            @click="loadDiagnosis"
+          >
+            {{ t('aiDiag.harness.refreshBtn') }}
+          </el-button>
+        </div>
+      </div>
+    </template>
+
+    <div v-if="loading && !result" class="diag-harness__loading" data-testid="diag-harness-loading">
+      <el-skeleton :rows="3" animated />
+      <p class="diag-harness__hint">{{ t('aiDiag.harness.loadingHint') }}</p>
+    </div>
+
+    <div
+      v-else-if="errorKind"
+      class="diag-harness__notice diag-harness__notice--warning"
+      role="status"
+      data-testid="diag-harness-error"
+    >
+      {{ errorNoticeText }}
+    </div>
+
+    <div
+      v-else-if="result && !result.available"
+      class="diag-harness__notice diag-harness__notice--info"
+      role="status"
+      data-testid="diag-harness-unavailable"
+    >
+      <div class="diag-harness__notice-title">{{ t('aiDiag.harness.unavailableTitle') }}</div>
+      <div class="diag-harness__notice-desc">{{ t('aiDiag.harness.unavailableHint') }}</div>
+    </div>
+
+    <div v-else-if="result" class="diag-harness__body" data-testid="diag-harness-body">
+      <div
+        v-if="result.degraded"
+        class="diag-harness__notice diag-harness__notice--warning"
+        role="status"
+        data-testid="diag-harness-degraded"
+      >
+        {{
+          result.degradationReason
+            ? t('aiDiag.harness.degradedNotice', { reason: result.degradationReason })
+            : t('aiDiag.harness.degradedNoticeDefault')
+        }}
+      </div>
+
+      <div v-if="hasMetadata" class="diag-harness__meta" data-testid="diag-harness-meta">
+        <span v-if="result.snapshotRef" class="diag-harness__meta-item">
+          {{ t('aiDiag.harness.metaSnapshot') }}:
+          <strong class="diag-harness__mono">{{ result.snapshotRef }}</strong>
+        </span>
+        <span v-if="result.collectedAt" class="diag-harness__meta-item">
+          {{ t('aiDiag.harness.metaCollectedAt') }}:
+          <strong class="diag-harness__mono">{{ formatTimestamp(result.collectedAt) }}</strong>
+        </span>
+        <span v-if="result.validUntil" class="diag-harness__meta-item">
+          {{ t('aiDiag.harness.metaValidUntil') }}:
+          <strong class="diag-harness__mono">{{ formatTimestamp(result.validUntil) }}</strong>
+        </span>
+        <span v-if="result.schemaVersion" class="diag-harness__meta-item">
+          {{ t('aiDiag.harness.metaSchema') }}:
+          <strong class="diag-harness__mono">{{ result.schemaVersion }}</strong>
+        </span>
+      </div>
+
+      <section class="diag-harness__section" data-testid="diag-harness-facts">
+        <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.factsTitle') }}</h4>
+        <div v-if="result.facts.length === 0" class="diag-harness__empty">
+          {{ t('aiDiag.harness.factsEmpty') }}
+        </div>
+        <ul v-else class="diag-harness__fact-grid">
+          <li
+            v-for="fact in result.facts"
+            :key="fact.id"
+            class="diag-harness__fact-card"
+            :class="`diag-harness__fact-card--${factTone(fact.availability)}`"
+            :data-availability="fact.availability"
+          >
+            <div class="diag-harness__item-head">
+              <span class="diag-harness__code">{{ fact.code }}</span>
+              <span
+                class="diag-harness__pill"
+                :class="`diag-harness__pill--${factTone(fact.availability)}`"
+              >
+                {{ availabilityLabel(fact.availability) }}
+              </span>
+            </div>
+            <div class="diag-harness__fact-value">{{ formatFactValue(fact) }}</div>
+            <div v-if="fact.source || fact.observedAt" class="diag-harness__fact-sub">
+              <span v-if="fact.source">
+                {{ t('aiDiag.harness.factSource', { source: fact.source }) }}
+              </span>
+              <span v-if="fact.observedAt" class="diag-harness__mono">
+                {{ t('aiDiag.harness.factObservedAt', { time: formatTimestamp(fact.observedAt) }) }}
+              </span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="diag-harness__section" data-testid="diag-harness-findings">
+        <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.findingsTitle') }}</h4>
+        <div v-if="result.findings.length === 0" class="diag-harness__empty">
+          {{ t('aiDiag.harness.findingsEmpty') }}
+        </div>
+        <ul v-else class="diag-harness__list">
+          <li v-for="finding in result.findings" :key="finding.id" class="diag-harness__list-item">
+            <div class="diag-harness__item-head">
+              <span class="diag-harness__code">{{ finding.code }}</span>
+              <span
+                class="diag-harness__pill"
+                :class="
+                  finding.confirmed ? 'diag-harness__pill--success' : 'diag-harness__pill--warning'
+                "
+              >
+                {{
+                  finding.confirmed
+                    ? t('aiDiag.harness.findingConfirmed')
+                    : t('aiDiag.harness.findingUnconfirmed')
+                }}
+              </span>
+            </div>
+            <div v-if="finding.evidenceRefs.length" class="diag-harness__refs">
+              <span class="diag-harness__refs-label">
+                {{ t('aiDiag.harness.findingEvidenceLabel') }}:
+              </span>
+              <span
+                v-for="(refItem, idx) in finding.evidenceRefs"
+                :key="`${finding.id}-ev-${idx}`"
+                class="diag-harness__ref-chip"
+              >
+                {{ refItem }}
+              </span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="diag-harness__section" data-testid="diag-harness-checks">
+        <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.checksTitle') }}</h4>
+        <div v-if="sortedChecks.length === 0" class="diag-harness__empty">
+          {{ t('aiDiag.harness.checksEmpty') }}
+        </div>
+        <ul v-else class="diag-harness__list">
+          <li
+            v-for="check in sortedChecks"
+            :key="check.id"
+            class="diag-harness__list-item"
+            :class="{ 'diag-harness__list-item--mandatory': check.mandatory }"
+            :data-mandatory="check.mandatory ? 'true' : 'false'"
+          >
+            <div class="diag-harness__item-head">
+              <span class="diag-harness__code">{{ check.code }}</span>
+              <span
+                class="diag-harness__pill"
+                :class="
+                  check.mandatory ? 'diag-harness__pill--danger' : 'diag-harness__pill--neutral'
+                "
+              >
+                {{
+                  check.mandatory
+                    ? t('aiDiag.harness.checkMandatory')
+                    : t('aiDiag.harness.checkOptional')
+                }}
+              </span>
+            </div>
+            <div v-if="check.requiredRefs.length" class="diag-harness__refs">
+              <span class="diag-harness__refs-label">
+                {{ t('aiDiag.harness.checkRequiredRefsLabel') }}:
+              </span>
+              <span
+                v-for="(refItem, idx) in check.requiredRefs"
+                :key="`${check.id}-req-${idx}`"
+                class="diag-harness__ref-chip"
+              >
+                {{ refItem }}
+              </span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section
+        v-if="result.matchedKnowledgeRefs.length"
+        class="diag-harness__section"
+        data-testid="diag-harness-knowledge"
+      >
+        <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.knowledgeTitle') }}</h4>
+        <div class="diag-harness__refs">
+          <span
+            v-for="(refItem, idx) in result.matchedKnowledgeRefs"
+            :key="`kb-${idx}`"
+            class="diag-harness__ref-chip"
+          >
+            {{ refItem }}
+          </span>
+        </div>
+      </section>
+
+      <p class="diag-harness__readonly-foot">{{ t('aiDiag.harness.readOnlyNotice') }}</p>
+    </div>
+  </SectionCard>
+</template>
+
+<script setup lang="ts">
+  import { computed, onBeforeUnmount, ref, watch } from 'vue'
+  import { getActivePinia } from 'pinia'
+  import { useI18n } from 'vue-i18n'
+  import SectionCard from '@/components/common/SectionCard.vue'
+  import { useTenantStore } from '@/stores/tenant'
+  import {
+    getJobInstanceDiagnosisHarness,
+    type DiagnosisFactAvailability,
+    type DiagnosisHarnessFact,
+    type DiagnosisHarnessResponse,
+    type DiagnosisHarnessScenario,
+  } from '@/api/aiDiagnosisHarness'
+
+  const props = defineProps<{
+    instanceId: number | string
+    tenantId?: string
+    instanceStatus?: string | null
+    scenario?: DiagnosisHarnessScenario
+  }>()
+
+  const { t } = useI18n({ useScope: 'global' })
+  const tenantStore = getActivePinia() ? useTenantStore() : null
+
+  const loading = ref(false)
+  const result = ref<DiagnosisHarnessResponse | null>(null)
+  const errorKind = ref<'timeout' | 'cancelled' | 'failed' | null>(null)
+
+  const normalizedInstanceId = computed(() => {
+    const raw = String(props.instanceId ?? '').trim()
+    if (!raw || raw === '0' || raw === 'NaN') return ''
+    return raw
+  })
+
+  const effectiveTenantId = computed(() => {
+    if (props.tenantId !== undefined) return props.tenantId.trim()
+    return tenantStore?.tenantId.trim() ?? ''
+  })
+
+  const canLoad = computed(() => Boolean(normalizedInstanceId.value && effectiveTenantId.value))
+
+  const resolvedScenario = computed<DiagnosisHarnessScenario | undefined>(() => {
+    if (props.scenario) return props.scenario
+    const status = (props.instanceStatus ?? '').toUpperCase()
+    if (['FAILED', 'PARTIAL_FAILED', 'ERROR'].includes(status)) return 'JOB_FAILED'
+    if (['RUNNING', 'WAITING', 'QUEUED', 'PENDING', 'CLAIMED', 'DISPATCHED'].includes(status)) {
+      return 'JOB_STUCK'
+    }
+    return undefined
+  })
+
+  const scenarioLabel = computed(() => {
+    const raw = result.value?.scenario ?? resolvedScenario.value
+    if (raw === 'JOB_FAILED') return t('aiDiag.harness.scenarioJobFailed')
+    if (raw === 'JOB_STUCK') return t('aiDiag.harness.scenarioJobStuck')
+    return raw || ''
+  })
+
+  const hasMetadata = computed(() =>
+    Boolean(
+      result.value?.snapshotRef ||
+      result.value?.collectedAt ||
+      result.value?.validUntil ||
+      result.value?.schemaVersion,
+    ),
+  )
+
+  const sortedChecks = computed(() => {
+    const list = result.value?.orderedChecks ?? []
+    const mandatory = list.filter((item) => item.mandatory)
+    const optional = list.filter((item) => !item.mandatory)
+    return [...mandatory, ...optional]
+  })
+
+  const errorNoticeText = computed(() => {
+    if (errorKind.value === 'timeout') return t('aiDiag.harness.errorTimeout')
+    if (errorKind.value === 'cancelled') return t('aiDiag.harness.errorCancelled')
+    return t('aiDiag.harness.errorFailed')
+  })
+
+  let requestSeq = 0
+  let contextVersion = 0
+  let activeController: AbortController | null = null
+
+  function abortInFlight() {
+    if (activeController) {
+      activeController.abort()
+      activeController = null
+    }
+  }
+
+  function isAbortError(err: unknown): boolean {
+    if (!err || typeof err !== 'object') return false
+    const rec = err as { name?: unknown; code?: unknown }
+    return (
+      rec.name === 'CanceledError' ||
+      rec.name === 'AbortError' ||
+      rec.code === 'ERR_CANCELED' ||
+      rec.code === 'ABORT_ERR'
+    )
+  }
+
+  function isTimeoutError(err: unknown): boolean {
+    if (!err || typeof err !== 'object') return false
+    const rec = err as { code?: unknown; message?: unknown }
+    if (rec.code === 'ECONNABORTED' || rec.code === 'ETIMEDOUT') return true
+    return typeof rec.message === 'string' && rec.message.toLowerCase().includes('timeout')
+  }
+
+  function cancelDiagnosis() {
+    requestSeq += 1
+    abortInFlight()
+    loading.value = false
+    errorKind.value = 'cancelled'
+  }
+
+  async function loadDiagnosis() {
+    if (!canLoad.value) return
+    abortInFlight()
+    const seq = ++requestSeq
+    const capturedContextVersion = contextVersion
+    const capturedTenantId = effectiveTenantId.value
+    const capturedInstanceId = normalizedInstanceId.value
+    const controller = new AbortController()
+    activeController = controller
+
+    const isCurrent = () =>
+      seq === requestSeq &&
+      capturedContextVersion === contextVersion &&
+      capturedTenantId === effectiveTenantId.value &&
+      capturedInstanceId === normalizedInstanceId.value
+
+    loading.value = true
+    errorKind.value = null
+    try {
+      const response = await getJobInstanceDiagnosisHarness(
+        capturedInstanceId,
+        {
+          scenario: resolvedScenario.value,
+          rankingRequested: false,
+        },
+        controller.signal,
+      )
+      if (!isCurrent()) return
+      result.value = response
+    } catch (err) {
+      if (!isCurrent()) return
+      if (isAbortError(err)) {
+        errorKind.value = 'cancelled'
+      } else if (isTimeoutError(err)) {
+        errorKind.value = 'timeout'
+      } else {
+        errorKind.value = 'failed'
+      }
+    } finally {
+      if (activeController === controller) {
+        activeController = null
+      }
+      if (isCurrent()) {
+        loading.value = false
+      }
+    }
+  }
+
+  watch(
+    [normalizedInstanceId, effectiveTenantId],
+    () => {
+      contextVersion += 1
+      requestSeq += 1
+      abortInFlight()
+      result.value = null
+      errorKind.value = null
+      loading.value = false
+      if (canLoad.value) {
+        void loadDiagnosis()
+      }
+    },
+    { immediate: true, flush: 'sync' },
+  )
+
+  onBeforeUnmount(() => {
+    contextVersion += 1
+    requestSeq += 1
+    abortInFlight()
+  })
+
+  function factTone(availability: DiagnosisFactAvailability): 'success' | 'warning' | 'danger' {
+    if (availability === 'KNOWN') return 'success'
+    if (availability === 'EXPIRED') return 'danger'
+    return 'warning'
+  }
+
+  function availabilityLabel(availability: DiagnosisFactAvailability): string {
+    if (availability === 'KNOWN') return t('aiDiag.harness.availabilityKnown')
+    if (availability === 'MISSING') return t('aiDiag.harness.availabilityMissing')
+    if (availability === 'UNKNOWN') return t('aiDiag.harness.availabilityUnknown')
+    return t('aiDiag.harness.availabilityExpired')
+  }
+
+  function formatFactValue(fact: DiagnosisHarnessFact): string {
+    if (fact.availability === 'MISSING') return t('aiDiag.harness.factValueMissing')
+    if (fact.availability === 'UNKNOWN') return t('aiDiag.harness.factValueUnknown')
+    if (fact.availability === 'EXPIRED') return t('aiDiag.harness.factValueExpired')
+    if (fact.value === null || fact.value === '') return '—'
+    return fact.value
+  }
+
+  function formatTimestamp(iso: string): string {
+    const normalized = iso.replace('T', ' ').replace(/\.\d+/, '').replace(/Z$/, '')
+    return normalized.length >= 19 ? normalized.slice(0, 19) : normalized
+  }
+</script>
+
+<style scoped>
+  .diag-harness__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .diag-harness__title-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    flex-wrap: wrap;
+  }
+
+  .diag-harness__title {
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .diag-harness__badge,
+  .diag-harness__pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--space-sm);
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .diag-harness__badge--mode {
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-primary);
+  }
+
+  .diag-harness__badge--scenario {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border-light);
+  }
+
+  .diag-harness__badge--degraded {
+    background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+    color: var(--color-warning);
+  }
+
+  .diag-harness__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  .diag-harness__loading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .diag-harness__hint {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+
+  .diag-harness__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  .diag-harness__notice {
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border-light);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-base);
+  }
+
+  .diag-harness__notice--warning {
+    border-color: color-mix(in srgb, var(--color-warning) 40%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-warning) 8%, var(--color-bg-card));
+    color: var(--color-text-primary);
+  }
+
+  .diag-harness__notice--info {
+    border-color: color-mix(in srgb, var(--color-info) 32%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-info) 6%, var(--color-bg-card));
+    color: var(--color-text-primary);
+  }
+
+  .diag-harness__notice-title {
+    font-weight: 600;
+    margin-bottom: var(--space-xs);
+  }
+
+  .diag-harness__notice-desc {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+  }
+
+  .diag-harness__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-md);
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-subtle);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+  }
+
+  .diag-harness__mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .diag-harness__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .diag-harness__section-title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .diag-harness__empty {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+
+  .diag-harness__fact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-sm);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .diag-harness__fact-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--space-sm);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+  }
+
+  .diag-harness__fact-card--warning {
+    border-color: color-mix(in srgb, var(--color-warning) 35%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-card));
+  }
+
+  .diag-harness__fact-card--danger {
+    border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-danger) 5%, var(--color-bg-card));
+  }
+
+  .diag-harness__fact-value {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-primary);
+    word-break: break-word;
+  }
+
+  .diag-harness__fact-sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-sm);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+
+  .diag-harness__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .diag-harness__list-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--space-sm);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+  }
+
+  .diag-harness__list-item--mandatory {
+    border-color: color-mix(in srgb, var(--color-danger) 32%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-danger) 4%, var(--color-bg-card));
+  }
+
+  .diag-harness__item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    flex-wrap: wrap;
+  }
+
+  .diag-harness__code {
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--color-text-primary);
+    word-break: break-word;
+  }
+
+  .diag-harness__pill--success {
+    background: color-mix(in srgb, var(--color-success) 14%, transparent);
+    color: var(--color-success);
+  }
+
+  .diag-harness__pill--warning {
+    background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+    color: var(--color-warning);
+  }
+
+  .diag-harness__pill--danger {
+    background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+    color: var(--color-danger);
+  }
+
+  .diag-harness__pill--neutral {
+    background: var(--color-bg-card);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border-light);
+  }
+
+  .diag-harness__refs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .diag-harness__refs-label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+
+  .diag-harness__ref-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--space-sm);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    word-break: break-all;
+  }
+
+  .diag-harness__readonly-foot {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+</style>
