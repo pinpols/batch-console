@@ -5,9 +5,41 @@ import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 import { existsSync } from 'node:fs'
 import { docsStaticMiddleware } from './scripts/lib/docs-static.mjs'
+
+const projectRoot = fileURLToPath(new URL('.', import.meta.url))
+
+/** 本地默认从当前仓库读取 commit，CI 仍以 VITE_GIT_SHA 为准；无法读取时保留 local。 */
+function resolveGitSha(): string {
+  if (process.env.VITE_GIT_SHA) return process.env.VITE_GIT_SHA
+  try {
+    return (
+      execFileSync('git', ['rev-parse', 'HEAD'], {
+        cwd: projectRoot,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim() || 'local'
+    )
+  } catch {
+    return 'local'
+  }
+}
+
+const gitSha = resolveGitSha()
+
+/** 与构建产物 /version.json 共用同一份版本信息，避免 dev 和 build 展示不一致。 */
+function versionPayload() {
+  return {
+    version: process.env.npm_package_version || 'dev',
+    gitSha,
+    builtAt: process.env.SOURCE_DATE_EPOCH
+      ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString()
+      : null,
+  }
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -67,21 +99,18 @@ export default defineConfig(({ mode }) => {
       },
       {
         name: 'version-manifest',
+        // dev server 不产出构建物；直接提供同一份版本信息，便于本地核对 git 与包版本。
+        configureServer(server) {
+          server.middlewares.use('/version.json', (_request, response) => {
+            response.setHeader('Content-Type', 'application/json; charset=utf-8')
+            response.end(`${JSON.stringify(versionPayload(), null, 2)}\n`)
+          })
+        },
         generateBundle() {
           this.emitFile({
             type: 'asset',
             fileName: 'version.json',
-            source: `${JSON.stringify(
-              {
-                version: process.env.npm_package_version || 'dev',
-                gitSha: process.env.VITE_GIT_SHA || 'local',
-                builtAt: process.env.SOURCE_DATE_EPOCH
-                  ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString()
-                  : null,
-              },
-              null,
-              2,
-            )}\n`,
+            source: `${JSON.stringify(versionPayload(), null, 2)}\n`,
           })
         },
       },
