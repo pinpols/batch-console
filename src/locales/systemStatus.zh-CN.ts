@@ -97,8 +97,13 @@ export default {
   offlinePanelTitle: '等待控制台服务恢复',
   offlinePanelDesc:
     '后端服务可能正在重启或暂时离线，系统已保留你的访问目标并将在服务恢复后自动跳转返回。',
+  offlineScopeNotice:
+    '控制台服务（console-api）当前不可达；其余服务与基础设施因失去探测通道暂为「状态未知」，不代表其已离线。',
+  offlineSessionHint:
+    '服务恢复后将自动校验当前会话：会话有效直接返回原页面，会话已过期时再自动跳转登录页。',
   offlineAutoRetry: '每 {seconds} 秒自动检测一次恢复状态',
   offlineReturnTarget: '恢复后将返回：{path}',
+  openExternalMonitoring: '打开外部监控（Grafana）',
   retryNow: '立即重试',
   backToLogin: '前往登录页',
 }

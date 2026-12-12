@@ -1,9 +1,9 @@
 <template>
-  <div class="mobile-layout">
-    <MobileAppBar :scrolled="scrolled" :compact="chromeCompact" />
-    <MaintenanceBanner />
+  <div class="mobile-layout" :class="{ 'is-standalone-status': isStandaloneOfflineStatus }">
+    <MobileAppBar v-if="!isStandaloneOfflineStatus" :scrolled="scrolled" :compact="chromeCompact" />
+    <MaintenanceBanner v-if="!isStandaloneOfflineStatus" />
     <main ref="contentRef" class="mobile-layout__content" @scroll.passive="onScroll">
-      <div class="mobile-notification-stack" aria-live="polite">
+      <div v-if="!isStandaloneOfflineStatus" class="mobile-notification-stack" aria-live="polite">
         <DegradationBanner />
         <PasswordNoticeBanner />
       </div>
@@ -23,13 +23,14 @@
         </transition>
       </router-view>
     </main>
-    <MobileTabBar :compact="chromeCompact" />
+    <MobileTabBar v-if="!isStandaloneOfflineStatus" :compact="chromeCompact" />
     <CommandPalette
+      v-if="!isStandaloneOfflineStatus"
       v-model="paletteOpen"
       :groups="permission.visibleGroups"
       :recent-tabs="tabsStore.list"
     />
-    <MInstallHint />
+    <MInstallHint v-if="!isStandaloneOfflineStatus" />
     <SwUpdatePrompt />
   </div>
 </template>
@@ -48,6 +49,7 @@
   import { useMaintenancePolling } from '@/composables/useMaintenancePolling'
   import './styles/mobile-common.css'
   import { useMobileBadgesStore } from '@/stores/mobileBadges'
+  import { useAppStore } from '@/stores/app'
   import { useTenantStore } from '@/stores/tenant'
   import { usePermissionStore } from '@/stores/permission'
   import { useTabsStore } from '@/stores/tabs'
@@ -56,6 +58,7 @@
   import { getSchedulerStatus } from '@/api/scheduler'
 
   const badges = useMobileBadgesStore()
+  const app = useAppStore()
   const tenant = useTenantStore()
   const permission = usePermissionStore()
   const tabsStore = useTabsStore()
@@ -99,6 +102,12 @@
   //   - Level 4：最深作业实例详情页（/m/jobs/:id）
   const TAB_ROOT_PATHS = new Set(['/m/ops/summary', '/m/alerts', '/m/approvals', '/m/jobs'])
   const route = useRoute()
+  /** console-api 离线进入移动端服务状态页时隐藏顶栏与底栏，避免展示不可用导航。 */
+  const isStandaloneOfflineStatus = computed(
+    () =>
+      route.name === 'm-system-status' &&
+      (route.query.offline === '1' || app.systemStatus.syncError === 'offline'),
+  )
   const pageTransition = ref<'page-fade' | 'page-push' | 'page-pop'>('page-fade')
   let leavingScrollTop = 0
 
