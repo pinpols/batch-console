@@ -10,6 +10,16 @@
         {{ src }}
       </span>
     </div>
+    <el-button
+      v-if="canOpenStatusPage"
+      link
+      size="small"
+      type="warning"
+      class="degradation-banner__status-link"
+      @click="openStatusPage"
+    >
+      {{ t('degradation.viewStatusPage') }}
+    </el-button>
     <AutoDismissBannerActions
       :countdown-text="t('degradation.autoClose', { seconds: secondsLeft })"
       :close-label="t('common.close')"
@@ -54,11 +64,8 @@
   const { t, te } = useI18n({ useScope: 'global' })
   const dismissed = ref(false)
   const secondsLeft = ref(15)
-  const isOnStatusPage = computed(
-    () => route.path === '/system/status' || route.path === '/m/system/status',
-  )
-  const visible = computed(() => app.isDegraded && !dismissed.value && !isOnStatusPage.value)
-  const canOpenStatusPage = computed(() => !isOnStatusPage.value && canOpenPath('/system/status'))
+  const visible = computed(() => app.isDegraded && !dismissed.value)
+  const canOpenStatusPage = computed(() => canOpenPath('/system/status'))
   const localizedSources = computed(() =>
     app.activeDegradationSources.map((source) => {
       const sourceParts = source.split(/[-_.]/)
