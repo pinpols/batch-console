@@ -198,9 +198,241 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(checkItems[2].text()).toContain('CHECK_QUEUE_CONCURRENCY')
     expect(checkItems[2].text()).toContain('可选排查')
 
-    // 仅存在只读刷新操作，不提供重跑/重放等写操作按钮
+    // 默认展示服务端模板顺序，多候选时仅存在只读操作（刷新诊断 + AI 辅助排序），不提供重跑/重放等写操作按钮
+    expect(wrapper.get('[data-testid="diag-harness-ranking-source"]').text()).toBe('服务端模板顺序')
     const buttonTexts = wrapper.findAll('button').map((btn) => btn.text())
-    expect(buttonTexts).toEqual(['刷新诊断'])
+    expect(buttonTexts).toEqual(['刷新诊断', 'AI 辅助排序'])
+  })
+
+  it('仅 0 或 1 条检查项时不展示 AI 辅助排序按钮', async () => {
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        orderedChecks: [
+          {
+            id: 'chk-single',
+            code: 'CHECK_FAILED_PARTITION_LOGS',
+            requiredRefs: ['job_instance:1001'],
+            mandatory: true,
+          },
+        ],
+      }),
+    )
+
+    const wrapper = mountPanel({
+      instanceId: 1002,
+      tenantId: 'tenant-a',
+      instanceStatus: 'FAILED',
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="diag-harness-rank-btn"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="diag-harness-ranking-source"]').text()).toBe('服务端模板顺序')
+    expect(wrapper.findAll('button').map((btn) => btn.text())).toEqual(['刷新诊断'])
+  })
+
+  it('多候选点击 AI 辅助排序发送 rankingRequested=true，成功后展示已校验徽标并更新顺序', async () => {
+    mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload())
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        modelInvoked: true,
+        degraded: false,
+        orderedChecks: [
+          {
+            id: 'chk-mand-2',
+            code: 'CHECK_DEAD_LETTER_RECORDS',
+            requiredRefs: ['dead_letter:1001'],
+            mandatory: true,
+          },
+          {
+            id: 'chk-mand-1',
+            code: 'CHECK_FAILED_PARTITION_LOGS',
+            requiredRefs: ['job_instance:1001'],
+            mandatory: true,
+          },
+          {
+            id: 'chk-opt',
+            code: 'CHECK_QUEUE_CONCURRENCY',
+            requiredRefs: ['queue:default'],
+            mandatory: false,
+          },
+        ],
+      }),
+    )
+
+    const wrapper = mountPanel({
+      instanceId: 1003,
+      tenantId: 'tenant-a',
+      instanceStatus: 'FAILED',
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
+    await flushPromises()
+
+    expect(mockGetDiagnosisHarness).toHaveBeenCalledTimes(2)
+    expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
+      '1003',
+      { scenario: 'JOB_FAILED', rankingRequested: true },
+      expect.any(AbortSignal),
+    )
+
+    expect(wrapper.get('[data-testid="diag-harness-ranking-source"]').text()).toBe(
+      'AI 辅助排序（已校验）',
+    )
+    expect(wrapper.find('[data-testid="diag-harness-ranking-notice"]').exists()).toBe(false)
+
+    const checkItems = wrapper.findAll('[data-testid="diag-harness-checks"] li')
+    expect(checkItems[0].text()).toContain('CHECK_DEAD_LETTER_RECORDS')
+    expect(checkItems[1].text()).toContain('CHECK_FAILED_PARTITION_LOGS')
+  })
+
+  it('排序请求被取消或超时失败时保留完整事实卡与原模板检查项，仅显示局部降级提示', async () => {
+    const rankPending = createDeferred<DiagnosisHarnessResponse>()
+    let rankSignal: AbortSignal | undefined
+
+    mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload())
+    mockGetDiagnosisHarness.mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
+      rankSignal = signal
+      return rankPending.promise
+    })
+
+    const wrapper = mountPanel({
+      instanceId: 1004,
+      tenantId: 'tenant-a',
+      instanceStatus: 'FAILED',
+    })
+    await flushPromises()
+
+    // 触发排序，进入独立 loading 状态并显示“取消排序”按钮
+    await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
+    expect(wrapper.find('[data-testid="diag-harness-rank-cancel-btn"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="diag-harness-facts"]').exists()).toBe(true)
+
+    // 点击取消排序，中止请求并保留原事实卡与模板检查项
+    await wrapper.get('[data-testid="diag-harness-rank-cancel-btn"]').trigger('click')
+    expect(rankSignal?.aborted).toBe(true)
+    expect(wrapper.get('[data-testid="diag-harness-ranking-notice"]').text()).toContain(
+      '已取消 AI 辅助排序',
+    )
+    expect(wrapper.find('[data-testid="diag-harness-error"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('snap-20261212-01')
+    expect(wrapper.text()).toContain('PARTITION_EXECUTION_FAILED')
+    expect(wrapper.findAll('[data-testid="diag-harness-checks"] li')).toHaveLength(3)
+
+    // 迟到的排序响应必须被丢弃
+    rankPending.resolve(makePayload({ modelInvoked: true, snapshotRef: 'snap-late-rank' }))
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('snap-late-rank')
+    expect(wrapper.get('[data-testid="diag-harness-ranking-source"]').text()).toBe('服务端模板顺序')
+
+    // 再次排序遇到超时错误时仅局部降级，不清空整卡
+    const timeoutErr = Object.assign(new Error('timeout of 10000ms exceeded'), {
+      code: 'ECONNABORTED',
+    })
+    mockGetDiagnosisHarness.mockRejectedValueOnce(timeoutErr)
+    await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="diag-harness-ranking-notice"]').text()).toContain(
+      'AI 辅助排序超时',
+    )
+    expect(wrapper.find('[data-testid="diag-harness-error"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('snap-20261212-01')
+    expect(wrapper.findAll('[data-testid="diag-harness-checks"] li')).toHaveLength(3)
+  })
+
+  it('后端排序返回 degraded=true 时映射原因码为友好提示并保持服务端模板顺序', async () => {
+    mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload())
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        modelInvoked: false,
+        degraded: true,
+        degradationReason: 'MODEL_RANKING_DISABLED',
+      }),
+    )
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        modelInvoked: false,
+        degraded: true,
+        degradationReason: 'RANKING_CIRCUIT_OPEN',
+      }),
+    )
+
+    const wrapper = mountPanel({
+      instanceId: 1005,
+      tenantId: 'tenant-a',
+      instanceStatus: 'FAILED',
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="diag-harness-ranking-source"]').text()).toBe('服务端模板顺序')
+    expect(wrapper.get('[data-testid="diag-harness-ranking-notice"]').text()).toContain(
+      '服务端未启用 AI 辅助排序',
+    )
+    expect(wrapper.find('[data-testid="diag-harness-degraded"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('snap-20261212-01')
+
+    await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="diag-harness-ranking-notice"]').text()).toContain(
+      'AI 排序熔断保护已触发',
+    )
+    expect(wrapper.get('[data-testid="diag-harness-ranking-source"]').text()).toBe('服务端模板顺序')
+  })
+
+  it('排序过程中切换租户或实例时中止排序请求、清除降级提示并丢弃迟到响应', async () => {
+    const rankDeferred = createDeferred<DiagnosisHarnessResponse>()
+    const tenantBDeferred = createDeferred<DiagnosisHarnessResponse>()
+    const instanceDeferred = createDeferred<DiagnosisHarnessResponse>()
+    const rankSignals: AbortSignal[] = []
+
+    mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload({ snapshotRef: 'snap-a-init' }))
+    mockGetDiagnosisHarness.mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
+      rankSignals.push(signal)
+      return rankDeferred.promise
+    })
+    mockGetDiagnosisHarness.mockImplementationOnce(() => tenantBDeferred.promise)
+    mockGetDiagnosisHarness.mockImplementationOnce(() => instanceDeferred.promise)
+
+    const wrapper = mountPanel({
+      instanceId: 1006,
+      tenantId: 'tenant-a',
+      instanceStatus: 'FAILED',
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
+    expect(rankSignals).toHaveLength(1)
+    expect(rankSignals[0].aborted).toBe(false)
+
+    // 切换租户：必须中止在途排序请求
+    await wrapper.setProps({ tenantId: 'tenant-b' })
+    expect(rankSignals[0].aborted).toBe(true)
+
+    // 迟到的旧租户排序响应必须被丢弃
+    rankDeferred.resolve(makePayload({ modelInvoked: true, snapshotRef: 'snap-a-ranked-late' }))
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('snap-a-ranked-late')
+
+    tenantBDeferred.resolve(makePayload({ snapshotRef: 'snap-b-fresh' }))
+    await flushPromises()
+    expect(wrapper.text()).toContain('snap-b-fresh')
+    expect(wrapper.find('[data-testid="diag-harness-ranking-notice"]').exists()).toBe(false)
+
+    // 切换实例后同样正常切到新实例无模型快照
+    await wrapper.setProps({ instanceId: 1007 })
+    instanceDeferred.resolve(makePayload({ snapshotRef: 'snap-1007-fresh' }))
+    await flushPromises()
+    expect(wrapper.text()).toContain('snap-1007-fresh')
+    expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
+      '1007',
+      { scenario: 'JOB_FAILED', rankingRequested: false },
+      expect.any(AbortSignal),
+    )
   })
 
   it('切租户时立即清空旧视图、中止旧请求并丢弃迟到响应（防 A 切 B 回填）', async () => {

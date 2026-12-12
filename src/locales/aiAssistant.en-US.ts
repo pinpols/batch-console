@@ -791,6 +791,30 @@ export default {
       checkMandatory: 'Mandatory',
       checkOptional: 'Optional',
       checkRequiredRefsLabel: 'Required refs',
+      rankingBtn: 'AI-assisted ranking',
+      rankingCancelBtn: 'Cancel ranking',
+      rankingLoadingHint:
+        'Requesting AI-assisted ranking. Existing facts and template checks remain intact…',
+      rankingSourceAiVerified: 'AI-assisted ranking (verified)',
+      rankingSourceTemplate: 'Server template order',
+      rankingErrorCancelled:
+        'AI-assisted ranking cancelled. Server template order and diagnosis facts are preserved.',
+      rankingErrorTimeout:
+        'AI-assisted ranking timed out. Degraded locally while keeping server template order and facts.',
+      rankingErrorFailed:
+        'AI-assisted ranking is unavailable. Degraded locally while keeping server template order and facts.',
+      rankingReasonDisabled:
+        'AI-assisted ranking is disabled on the server. Using server template order.',
+      rankingReasonConcurrencyLimited:
+        'Ranking concurrency limit reached. Degraded locally to server template order.',
+      rankingReasonCircuitOpen:
+        'AI ranking circuit breaker is open. Degraded locally to server template order.',
+      rankingReasonUnavailable:
+        'AI ranking model is temporarily unavailable. Degraded locally to server template order.',
+      rankingDegradedWithReason:
+        'AI-assisted ranking degraded locally ({reason}). Keeping server template order.',
+      rankingDegradedDefault:
+        'AI-assisted ranking degraded locally. Keeping server template order.',
       knowledgeTitle: 'Related knowledge references',
       readOnlyNotice:
         'Read-only diagnosis facts and verification guidance only. No mutations, reruns, or configuration changes are triggered here.',

@@ -11,7 +11,7 @@
           <span class="diag-harness__title">{{ t('aiDiag.harness.title') }}</span>
           <span class="diag-harness__badge diag-harness__badge--mode">
             {{
-              result?.modelInvoked
+              isAiRanked
                 ? t('aiDiag.harness.modelBadge')
                 : t('aiDiag.harness.noModelBadge')
             }}
@@ -20,7 +20,7 @@
             {{ scenarioLabel }}
           </span>
           <span
-            v-if="result?.degraded || errorKind"
+            v-if="hasDegradedState"
             class="diag-harness__badge diag-harness__badge--degraded"
           >
             {{ t('aiDiag.harness.degradedBadge') }}
@@ -75,7 +75,7 @@
 
     <div v-else-if="result" class="diag-harness__body" data-testid="diag-harness-body">
       <div
-        v-if="result.degraded"
+        v-if="showTopDegradedNotice"
         class="diag-harness__notice diag-harness__notice--warning"
         role="status"
         data-testid="diag-harness-degraded"
@@ -180,7 +180,57 @@
       </section>
 
       <section class="diag-harness__section" data-testid="diag-harness-checks">
-        <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.checksTitle') }}</h4>
+        <div class="diag-harness__section-header">
+          <div class="diag-harness__section-title-group">
+            <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.checksTitle') }}</h4>
+            <span
+              class="diag-harness__badge"
+              :class="
+                isAiRanked
+                  ? 'diag-harness__badge--ai-verified'
+                  : 'diag-harness__badge--template'
+              "
+              data-testid="diag-harness-ranking-source"
+            >
+              {{ rankingSourceLabel }}
+            </span>
+          </div>
+          <div v-if="canRequestRanking" class="diag-harness__section-actions">
+            <el-button
+              v-if="rankingLoading"
+              size="small"
+              data-testid="diag-harness-rank-cancel-btn"
+              @click="cancelRanking"
+            >
+              {{ t('aiDiag.harness.rankingCancelBtn') }}
+            </el-button>
+            <el-button
+              size="small"
+              :loading="rankingLoading"
+              :disabled="loading || rankingLoading"
+              data-testid="diag-harness-rank-btn"
+              @click="requestAiRanking"
+            >
+              {{ t('aiDiag.harness.rankingBtn') }}
+            </el-button>
+          </div>
+        </div>
+        <p
+          v-if="rankingLoading"
+          class="diag-harness__hint"
+          role="status"
+          data-testid="diag-harness-ranking-loading"
+        >
+          {{ t('aiDiag.harness.rankingLoadingHint') }}
+        </p>
+        <div
+          v-if="rankingNoticeText"
+          class="diag-harness__notice diag-harness__notice--warning"
+          role="status"
+          data-testid="diag-harness-ranking-notice"
+        >
+          {{ rankingNoticeText }}
+        </div>
         <div v-if="sortedChecks.length === 0" class="diag-harness__empty">
           {{ t('aiDiag.harness.checksEmpty') }}
         </div>
@@ -269,9 +319,21 @@
   const { t } = useI18n({ useScope: 'global' })
   const tenantStore = getActivePinia() ? useTenantStore() : null
 
+  type RequestErrorKind = 'timeout' | 'cancelled' | 'failed'
+
+  const RANKING_DEGRADATION_REASON_KEYS: Record<string, string> = {
+    MODEL_RANKING_DISABLED: 'aiDiag.harness.rankingReasonDisabled',
+    RANKING_CONCURRENCY_LIMITED: 'aiDiag.harness.rankingReasonConcurrencyLimited',
+    RANKING_CIRCUIT_OPEN: 'aiDiag.harness.rankingReasonCircuitOpen',
+    MODEL_RANKING_UNAVAILABLE: 'aiDiag.harness.rankingReasonUnavailable',
+  }
+
   const loading = ref(false)
   const result = ref<DiagnosisHarnessResponse | null>(null)
-  const errorKind = ref<'timeout' | 'cancelled' | 'failed' | null>(null)
+  const errorKind = ref<RequestErrorKind | null>(null)
+  const rankingLoading = ref(false)
+  const rankingErrorKind = ref<RequestErrorKind | null>(null)
+  const rankingDegradedReason = ref<string | null>(null)
 
   const normalizedInstanceId = computed(() => {
     const raw = String(props.instanceId ?? '').trim()
@@ -319,6 +381,46 @@
     return [...mandatory, ...optional]
   })
 
+  const isAiRanked = computed(() =>
+    Boolean(result.value?.modelInvoked && !result.value?.degraded),
+  )
+
+  const canRequestRanking = computed(() =>
+    Boolean(result.value?.available && result.value.orderedChecks.length > 1),
+  )
+
+  const rankingSourceLabel = computed(() =>
+    isAiRanked.value
+      ? t('aiDiag.harness.rankingSourceAiVerified')
+      : t('aiDiag.harness.rankingSourceTemplate'),
+  )
+
+  function resolveRankingDegradationText(reason: string): string {
+    const normalized = reason.trim()
+    if (!normalized) return t('aiDiag.harness.rankingDegradedDefault')
+    const mappedKey = RANKING_DEGRADATION_REASON_KEYS[normalized]
+    if (mappedKey) return t(mappedKey)
+    return t('aiDiag.harness.rankingDegradedWithReason', { reason: normalized })
+  }
+
+  const rankingNoticeText = computed(() => {
+    if (rankingErrorKind.value === 'cancelled') return t('aiDiag.harness.rankingErrorCancelled')
+    if (rankingErrorKind.value === 'timeout') return t('aiDiag.harness.rankingErrorTimeout')
+    if (rankingErrorKind.value === 'failed') return t('aiDiag.harness.rankingErrorFailed')
+    if (rankingDegradedReason.value !== null) {
+      return resolveRankingDegradationText(rankingDegradedReason.value)
+    }
+    return ''
+  })
+
+  const showTopDegradedNotice = computed(() =>
+    Boolean(result.value?.degraded && rankingDegradedReason.value === null),
+  )
+
+  const hasDegradedState = computed(() =>
+    Boolean(result.value?.degraded || errorKind.value || rankingNoticeText.value),
+  )
+
   const errorNoticeText = computed(() => {
     if (errorKind.value === 'timeout') return t('aiDiag.harness.errorTimeout')
     if (errorKind.value === 'cancelled') return t('aiDiag.harness.errorCancelled')
@@ -326,14 +428,31 @@
   })
 
   let requestSeq = 0
+  let rankingSeq = 0
   let contextVersion = 0
   let activeController: AbortController | null = null
+  let rankingController: AbortController | null = null
 
   function abortInFlight() {
     if (activeController) {
       activeController.abort()
       activeController = null
     }
+  }
+
+  function abortRankingInFlight() {
+    if (rankingController) {
+      rankingController.abort()
+      rankingController = null
+    }
+  }
+
+  function resetRankingState() {
+    rankingSeq += 1
+    abortRankingInFlight()
+    rankingLoading.value = false
+    rankingErrorKind.value = null
+    rankingDegradedReason.value = null
   }
 
   function isAbortError(err: unknown): boolean {
@@ -354,6 +473,12 @@
     return typeof rec.message === 'string' && rec.message.toLowerCase().includes('timeout')
   }
 
+  function classifyRequestError(err: unknown): RequestErrorKind {
+    if (isAbortError(err)) return 'cancelled'
+    if (isTimeoutError(err)) return 'timeout'
+    return 'failed'
+  }
+
   function cancelDiagnosis() {
     requestSeq += 1
     abortInFlight()
@@ -361,9 +486,40 @@
     errorKind.value = 'cancelled'
   }
 
+  function cancelRanking() {
+    rankingSeq += 1
+    abortRankingInFlight()
+    rankingLoading.value = false
+    rankingErrorKind.value = 'cancelled'
+  }
+
+  function applyRankingResponse(response: DiagnosisHarnessResponse) {
+    if (!response.available) {
+      rankingErrorKind.value = 'failed'
+      return
+    }
+    if (response.degraded) {
+      rankingDegradedReason.value = response.degradationReason ?? ''
+    }
+    const hasContent = response.facts.length > 0 || response.orderedChecks.length > 0
+    if (hasContent) {
+      result.value = response
+      return
+    }
+    if (result.value) {
+      result.value = {
+        ...result.value,
+        degraded: response.degraded,
+        degradationReason: response.degradationReason,
+        modelInvoked: response.modelInvoked,
+      }
+    }
+  }
+
   async function loadDiagnosis() {
     if (!canLoad.value) return
     abortInFlight()
+    resetRankingState()
     const seq = ++requestSeq
     const capturedContextVersion = contextVersion
     const capturedTenantId = effectiveTenantId.value
@@ -392,13 +548,7 @@
       result.value = response
     } catch (err) {
       if (!isCurrent()) return
-      if (isAbortError(err)) {
-        errorKind.value = 'cancelled'
-      } else if (isTimeoutError(err)) {
-        errorKind.value = 'timeout'
-      } else {
-        errorKind.value = 'failed'
-      }
+      errorKind.value = classifyRequestError(err)
     } finally {
       if (activeController === controller) {
         activeController = null
@@ -409,12 +559,56 @@
     }
   }
 
+  async function requestAiRanking() {
+    if (!canLoad.value || !canRequestRanking.value || loading.value) return
+    abortRankingInFlight()
+    const seq = ++rankingSeq
+    const capturedContextVersion = contextVersion
+    const capturedTenantId = effectiveTenantId.value
+    const capturedInstanceId = normalizedInstanceId.value
+    const controller = new AbortController()
+    rankingController = controller
+
+    const isCurrentRanking = () =>
+      seq === rankingSeq &&
+      capturedContextVersion === contextVersion &&
+      capturedTenantId === effectiveTenantId.value &&
+      capturedInstanceId === normalizedInstanceId.value
+
+    rankingLoading.value = true
+    rankingErrorKind.value = null
+    rankingDegradedReason.value = null
+    try {
+      const response = await getJobInstanceDiagnosisHarness(
+        capturedInstanceId,
+        {
+          scenario: resolvedScenario.value,
+          rankingRequested: true,
+        },
+        controller.signal,
+      )
+      if (!isCurrentRanking()) return
+      applyRankingResponse(response)
+    } catch (err) {
+      if (!isCurrentRanking()) return
+      rankingErrorKind.value = classifyRequestError(err)
+    } finally {
+      if (rankingController === controller) {
+        rankingController = null
+      }
+      if (isCurrentRanking()) {
+        rankingLoading.value = false
+      }
+    }
+  }
+
   watch(
     [normalizedInstanceId, effectiveTenantId],
     () => {
       contextVersion += 1
       requestSeq += 1
       abortInFlight()
+      resetRankingState()
       result.value = null
       errorKind.value = null
       loading.value = false
@@ -428,7 +622,9 @@
   onBeforeUnmount(() => {
     contextVersion += 1
     requestSeq += 1
+    rankingSeq += 1
     abortInFlight()
+    abortRankingInFlight()
   })
 
   function factTone(availability: DiagnosisFactAvailability): 'success' | 'warning' | 'danger' {
@@ -508,6 +704,17 @@
     color: var(--color-warning);
   }
 
+  .diag-harness__badge--ai-verified {
+    background: color-mix(in srgb, var(--color-success) 14%, transparent);
+    color: var(--color-success);
+  }
+
+  .diag-harness__badge--template {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border-light);
+  }
+
   .diag-harness__actions {
     display: flex;
     align-items: center;
@@ -581,6 +788,28 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
+  }
+
+  .diag-harness__section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    flex-wrap: wrap;
+  }
+
+  .diag-harness__section-title-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    flex-wrap: wrap;
+  }
+
+  .diag-harness__section-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    flex-wrap: wrap;
   }
 
   .diag-harness__section-title {
