@@ -80,11 +80,7 @@
         role="status"
         data-testid="diag-harness-degraded"
       >
-        {{
-          result.degradationReason
-            ? t('aiDiag.harness.degradedNotice', { reason: result.degradationReason })
-            : t('aiDiag.harness.degradedNoticeDefault')
-        }}
+        {{ topDegradedNoticeText }}
       </div>
 
       <div v-if="hasMetadata" class="diag-harness__meta" data-testid="diag-harness-meta">
@@ -244,18 +240,30 @@
           >
             <div class="diag-harness__item-head">
               <span class="diag-harness__code">{{ check.code }}</span>
-              <span
-                class="diag-harness__pill"
-                :class="
-                  check.mandatory ? 'diag-harness__pill--danger' : 'diag-harness__pill--neutral'
-                "
-              >
-                {{
-                  check.mandatory
-                    ? t('aiDiag.harness.checkMandatory')
-                    : t('aiDiag.harness.checkOptional')
-                }}
-              </span>
+              <div class="diag-harness__item-head-actions">
+                <el-button
+                  v-if="isSafeInternalRoute(check.targetRoute)"
+                  size="small"
+                  link
+                  type="primary"
+                  :data-testid="`diag-harness-check-link-${check.id}`"
+                  @click="navigateToCheckRoute(check.targetRoute)"
+                >
+                  {{ t('aiDiag.harness.checkOpenRoute') }}
+                </el-button>
+                <span
+                  class="diag-harness__pill"
+                  :class="
+                    check.mandatory ? 'diag-harness__pill--danger' : 'diag-harness__pill--neutral'
+                  "
+                >
+                  {{
+                    check.mandatory
+                      ? t('aiDiag.harness.checkMandatory')
+                      : t('aiDiag.harness.checkOptional')
+                  }}
+                </span>
+              </div>
             </div>
             <div v-if="check.requiredRefs.length" class="diag-harness__refs">
               <span class="diag-harness__refs-label">
@@ -299,11 +307,13 @@
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { getActivePinia } from 'pinia'
   import { useI18n } from 'vue-i18n'
+  import { useRouter } from 'vue-router'
   import SectionCard from '@/components/common/SectionCard.vue'
   import { useTenantStore } from '@/stores/tenant'
   import {
     getJobInstanceDiagnosisHarness,
     type DiagnosisFactAvailability,
+    type DiagnosisHarnessCheck,
     type DiagnosisHarnessFact,
     type DiagnosisHarnessResponse,
     type DiagnosisHarnessScenario,
@@ -317,15 +327,133 @@
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
+  const router = useRouter()
   const tenantStore = getActivePinia() ? useTenantStore() : null
 
   type RequestErrorKind = 'timeout' | 'cancelled' | 'failed'
+  type DiagnosisCheckItem = DiagnosisHarnessCheck & { targetRoute?: string | null }
 
-  const RANKING_DEGRADATION_REASON_KEYS: Record<string, string> = {
-    MODEL_RANKING_DISABLED: 'aiDiag.harness.rankingReasonDisabled',
-    RANKING_CONCURRENCY_LIMITED: 'aiDiag.harness.rankingReasonConcurrencyLimited',
-    RANKING_CIRCUIT_OPEN: 'aiDiag.harness.rankingReasonCircuitOpen',
-    MODEL_RANKING_UNAVAILABLE: 'aiDiag.harness.rankingReasonUnavailable',
+  const RANKING_DEGRADATION_REASON_KEYS = new Map<string, string>([
+    ['MODEL_RANKING_DISABLED', 'aiDiag.harness.rankingReasonDisabled'],
+    ['RANKING_CONCURRENCY_LIMITED', 'aiDiag.harness.rankingReasonConcurrencyLimited'],
+    ['RANKING_CIRCUIT_OPEN', 'aiDiag.harness.rankingReasonCircuitOpen'],
+    ['MODEL_RANKING_UNAVAILABLE', 'aiDiag.harness.rankingReasonUnavailable'],
+  ])
+
+  const TOP_DEGRADATION_REASON_KEYS = new Map<string, string>([
+    ...RANKING_DEGRADATION_REASON_KEYS.entries(),
+    ['DIAGNOSIS_TIMEOUT', 'aiDiag.harness.degradedReasonTimeout'],
+    ['PARTIAL_FACT_COLLECTION', 'aiDiag.harness.degradedReasonPartial'],
+    ['SNAPSHOT_PARTIAL', 'aiDiag.harness.degradedReasonPartial'],
+  ])
+
+  /**
+   * 本控制台已登记的只读运维/作业路由前缀白名单（与 src/router/index.ts 精确对齐）。
+   * 仅允许导航至站内只读查看/排查视图，禁止跳往外部地址、协议相对地址或写操作向导。
+   */
+  const SAFE_INTERNAL_ROUTE_PREFIXES: readonly string[] = [
+    '/ops/summary',
+    '/ops/diagnostic',
+    '/ops/custom-task-types',
+    '/ops/worker-fingerprints',
+    '/ops/capacity-profile',
+    '/ops/asset-freshness',
+    '/ops/shard-catalog',
+    '/ops/tenant-placements',
+    '/monitor/job-instances',
+    '/monitor/job-steps',
+    '/monitor/workflow-runs',
+    '/monitor/instances',
+    '/runs',
+    '/observability/alerts',
+    '/observability/trace',
+    '/observability/lineage',
+    '/observability/audit',
+    '/observability/audits',
+    '/observability/operation-audits',
+    '/observability/usage',
+    '/observability/outbox',
+    '/observability/queries',
+    '/observability/job-monitoring-policies',
+    '/alerts',
+    '/logs',
+    '/jobs/definitions',
+    '/workflow/definitions',
+    '/workflow/viewer',
+    '/files',
+    '/workers',
+    '/scheduler/snapshot',
+    '/scheduler/batch-days',
+    '/reports',
+    '/system/status',
+    '/m/ops/summary',
+    '/m/alerts',
+    '/m/jobs',
+    '/m/workflow-runs',
+    '/m/workflow',
+    '/m/files',
+    '/m/workers',
+    '/m/outbox',
+    '/m/logs',
+    '/m/system/status',
+  ]
+
+  const DISALLOWED_INTERNAL_ROUTES = new Set<string>(['/jobs/definitions/new'])
+
+  function hasWhitespaceOrControl(value: string): boolean {
+    if (/\s/.test(value)) return true
+    for (let i = 0; i < value.length; i += 1) {
+      const code = value.charCodeAt(i)
+      if (code <= 0x1f || code === 0x7f) return true
+    }
+    return false
+  }
+
+  function hasUnsafePathSegment(pathname: string): boolean {
+    if (pathname.includes('..') || /%2e/i.test(pathname) || pathname.includes('\\')) {
+      return true
+    }
+    const segments = pathname.split('/')
+    return segments.some((seg) => seg === '.' || seg === '..')
+  }
+
+  function matchesAllowedRoutePrefix(pathname: string): boolean {
+    if (DISALLOWED_INTERNAL_ROUTES.has(pathname)) return false
+    return SAFE_INTERNAL_ROUTE_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    )
+  }
+
+  function isSafeInternalRoute(route: unknown): route is string {
+    if (typeof route !== 'string' || route.length === 0) return false
+    if (hasWhitespaceOrControl(route)) return false
+    if (!route.startsWith('/') || route.startsWith('//')) return false
+    const pathname = route.split(/[?#]/, 1)[0] ?? ''
+    if (!pathname || hasUnsafePathSegment(pathname)) return false
+    return matchesAllowedRoutePrefix(pathname)
+  }
+
+  function navigateToCheckRoute(route?: string | null) {
+    if (!isSafeInternalRoute(route) || !router) return
+    void router.push(route)
+  }
+
+  function createUnavailableResult(): DiagnosisHarnessResponse {
+    return {
+      available: false,
+      schemaVersion: null,
+      scenario: null,
+      snapshotRef: null,
+      collectedAt: null,
+      validUntil: null,
+      facts: [],
+      findings: [],
+      orderedChecks: [],
+      matchedKnowledgeRefs: [],
+      degraded: false,
+      degradationReason: null,
+      modelInvoked: false,
+    }
   }
 
   const loading = ref(false)
@@ -359,10 +487,11 @@
   })
 
   const scenarioLabel = computed(() => {
+    if (result.value && !result.value.available) return ''
     const raw = result.value?.scenario ?? resolvedScenario.value
     if (raw === 'JOB_FAILED') return t('aiDiag.harness.scenarioJobFailed')
     if (raw === 'JOB_STUCK') return t('aiDiag.harness.scenarioJobStuck')
-    return raw || ''
+    return ''
   })
 
   const hasMetadata = computed(() =>
@@ -374,15 +503,16 @@
     ),
   )
 
-  const sortedChecks = computed(() => {
-    const list = result.value?.orderedChecks ?? []
+  const sortedChecks = computed<DiagnosisCheckItem[]>(() => {
+    if (!result.value?.available) return []
+    const list = (result.value.orderedChecks ?? []) as DiagnosisCheckItem[]
     const mandatory = list.filter((item) => item.mandatory)
     const optional = list.filter((item) => !item.mandatory)
     return [...mandatory, ...optional]
   })
 
   const isAiRanked = computed(() =>
-    Boolean(result.value?.modelInvoked && !result.value?.degraded),
+    Boolean(result.value?.available && result.value.modelInvoked && !result.value.degraded),
   )
 
   const canRequestRanking = computed(() =>
@@ -395,13 +525,23 @@
       : t('aiDiag.harness.rankingSourceTemplate'),
   )
 
+  function resolveTopDegradationText(reason: string | null | undefined): string {
+    const normalized = (reason ?? '').trim()
+    const mappedKey = normalized ? TOP_DEGRADATION_REASON_KEYS.get(normalized) : undefined
+    if (mappedKey) return t(mappedKey)
+    return t('aiDiag.harness.degradedNoticeDefault')
+  }
+
   function resolveRankingDegradationText(reason: string): string {
     const normalized = reason.trim()
-    if (!normalized) return t('aiDiag.harness.rankingDegradedDefault')
-    const mappedKey = RANKING_DEGRADATION_REASON_KEYS[normalized]
+    const mappedKey = normalized ? RANKING_DEGRADATION_REASON_KEYS.get(normalized) : undefined
     if (mappedKey) return t(mappedKey)
-    return t('aiDiag.harness.rankingDegradedWithReason', { reason: normalized })
+    return t('aiDiag.harness.rankingDegradedDefault')
   }
+
+  const topDegradedNoticeText = computed(() =>
+    resolveTopDegradationText(result.value?.degradationReason),
+  )
 
   const rankingNoticeText = computed(() => {
     if (rankingErrorKind.value === 'cancelled') return t('aiDiag.harness.rankingErrorCancelled')
@@ -414,12 +554,13 @@
   })
 
   const showTopDegradedNotice = computed(() =>
-    Boolean(result.value?.degraded && rankingDegradedReason.value === null),
+    Boolean(result.value?.available && result.value.degraded && rankingDegradedReason.value === null),
   )
 
-  const hasDegradedState = computed(() =>
-    Boolean(result.value?.degraded || errorKind.value || rankingNoticeText.value),
-  )
+  const hasDegradedState = computed(() => {
+    if (result.value && !result.value.available) return false
+    return Boolean(result.value?.degraded || errorKind.value || rankingNoticeText.value)
+  })
 
   const errorNoticeText = computed(() => {
     if (errorKind.value === 'timeout') return t('aiDiag.harness.errorTimeout')
@@ -495,7 +636,8 @@
 
   function applyRankingResponse(response: DiagnosisHarnessResponse) {
     if (!response.available) {
-      rankingErrorKind.value = 'failed'
+      resetRankingState()
+      result.value = createUnavailableResult()
       return
     }
     if (response.degraded) {
@@ -545,6 +687,11 @@
         controller.signal,
       )
       if (!isCurrent()) return
+      if (!response.available) {
+        resetRankingState()
+        result.value = createUnavailableResult()
+        return
+      }
       result.value = response
     } catch (err) {
       if (!isCurrent()) return
@@ -652,6 +799,11 @@
     const normalized = iso.replace('T', ' ').replace(/\.\d+/, '').replace(/Z$/, '')
     return normalized.length >= 19 ? normalized.slice(0, 19) : normalized
   }
+
+  defineExpose({
+    isSafeInternalRoute,
+    navigateToCheckRoute,
+  })
 </script>
 
 <style scoped>
@@ -896,6 +1048,13 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-xs);
+    flex-wrap: wrap;
+  }
+
+  .diag-harness__item-head-actions {
+    display: inline-flex;
+    align-items: center;
     gap: var(--space-xs);
     flex-wrap: wrap;
   }

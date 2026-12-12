@@ -758,6 +758,10 @@ export default {
       degradedNotice: 'Diagnosis is running in degraded mode: {reason}',
       degradedNoticeDefault:
         'Some diagnosis facts are temporarily unavailable. Only confirmed read-only items are shown below.',
+      degradedReasonTimeout:
+        'Some diagnosis collectors timed out and degraded locally. Only confirmed read-only items are shown.',
+      degradedReasonPartial:
+        'Some diagnosis facts are incomplete and degraded locally. Only confirmed read-only items are shown.',
       errorTimeout:
         'Diagnosis request timed out and degraded locally. You can still inspect job details and logs.',
       errorCancelled: 'Diagnosis request was cancelled. Click Refresh to load again.',
@@ -790,6 +794,7 @@ export default {
       checksEmpty: 'No checks suggested',
       checkMandatory: 'Mandatory',
       checkOptional: 'Optional',
+      checkOpenRoute: 'Open view',
       checkRequiredRefsLabel: 'Required refs',
       rankingBtn: 'AI-assisted ranking',
       rankingCancelBtn: 'Cancel ranking',
