@@ -100,10 +100,10 @@ npm run preflight:changed:all
 PR 至少应通过：
 
 - `Lint / Typecheck / Unit / Build`
-- `Frontend documentation build`
+- `Docs & Compat / documentation build`
 - `Static checks + Unit`
 - `Security audit (full)`
-- `CodeQL JavaScript/TypeScript`
+- `CodeQL / JavaScript and TypeScript`
 
 `skipped` 只能按 workflow 条件解释，不能写成“已通过”。PR 场景中 Docker/Trivy 和 Lighthouse 会按设计跳过，因此涉及 Runner、Docker 或 Artifact 的升级还必须执行下一步。
 
