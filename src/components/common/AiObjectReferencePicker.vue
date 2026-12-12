@@ -34,6 +34,12 @@
               class="ai-object-picker__tab"
               :class="{ 'is-active': activeTab === tab.value }"
               :aria-selected="activeTab === tab.value"
+              :data-capability="tab.supportsServerContext ? 'server-context' : 'text-reference'"
+              :title="
+                tab.supportsServerContext
+                  ? t('aiPanel.pickObjectCapabilityServerHint')
+                  : t('aiPanel.pickObjectCapabilityTextHint')
+              "
               @click="selectTab(tab.value)"
             >
               {{ tab.label }}
@@ -73,6 +79,27 @@
               <X :size="14" aria-hidden="true" />
             </button>
           </div>
+        </div>
+
+        <div
+          class="ai-object-picker__capability"
+          :class="activeTabSupportsServerContext ? 'is-server' : 'is-text-only'"
+          role="note"
+        >
+          <span class="ai-object-picker__capability-badge">
+            {{
+              activeTabSupportsServerContext
+                ? t('aiPanel.pickObjectCapabilityServerBadge')
+                : t('aiPanel.pickObjectCapabilityTextBadge')
+            }}
+          </span>
+          <span class="ai-object-picker__capability-text">
+            {{
+              activeTabSupportsServerContext
+                ? t('aiPanel.pickObjectCapabilityServerHint')
+                : t('aiPanel.pickObjectCapabilityTextHint')
+            }}
+          </span>
         </div>
 
         <div class="ai-object-picker__body">
@@ -145,33 +172,14 @@
   import { queryFileTemplates } from '@/api/system'
   import { useTenantStore } from '@/stores/tenant'
   import type { AiGuideScene } from '@/utils/aiPageContext'
-  import type { AiObjectReference, AiReferenceObjectType } from '@/stores/aiAssistant'
-
-  type PickerTab =
-    | 'workflow'
-    | 'job'
-    | 'deadLetter'
-    | 'alert'
-    | 'file'
-    | 'outbox'
-    | 'jobDef'
-    | 'approval'
-    | 'worker'
-    | 'queue'
-    | 'fileTemplate'
-
-  interface PickerCandidate {
-    key: string
-    objectType: AiReferenceObjectType
-    objectId: string
-    pageType: string
-    label: string
-    meta: string
-    status: string
-    tone: 'danger' | 'warning' | 'info'
-    prompt: string
-    targetRoute?: string
-  }
+  import { isServerObjectContextType } from '@/stores/aiAssistant'
+  import type { AiObjectReference } from '@/stores/aiAssistant'
+  import {
+    TAB_OBJECT_TYPE_MAP,
+    tabsForContext,
+    type PickerCandidate,
+    type PickerTab,
+  } from '@/utils/aiObjectPickerTabs'
 
   const props = withDefaults(
     defineProps<{
@@ -204,64 +212,6 @@
   const anchorRef = ref<HTMLElement | null>(null)
   const panelRef = ref<HTMLElement | null>(null)
   const popoverOpen = ref(false)
-
-  const ALL_TABS: PickerTab[] = [
-    'workflow',
-    'job',
-    'deadLetter',
-    'alert',
-    'file',
-    'outbox',
-    'jobDef',
-  ]
-
-  // 单领域业务页只展示当前页对应对象；控制面板与完整 AI 助手页展示全局分组；无实体页返回空数组并隐藏 @ 按钮
-  function tabsForContext(
-    scene?: AiGuideScene,
-    routeName?: string,
-    routePath?: string,
-  ): PickerTab[] {
-    if (!scene && !routeName && !routePath) return ALL_TABS
-    if (routeName === 'ai-chat' || routePath === '/system/ai-chat' || scene === 'ops-summary') {
-      return ALL_TABS
-    }
-    if (routeName === 'job-definition-list' || routeName === 'job-definition-detail') {
-      return ['jobDef']
-    }
-    if (routeName === 'approvals' || routeName === 'm-approvals' || routePath === '/approvals') {
-      return ['approval']
-    }
-    if (routeName === 'file-template-list' || routePath?.startsWith('/files/templates')) {
-      return ['fileTemplate']
-    }
-    if (routeName === 'scheduler-snapshot' || routePath === ROUTE_PATHS.schedulerSnapshot) {
-      return ['worker', 'queue']
-    }
-    if (routeName === 'my-workers' || routePath?.startsWith('/workers')) {
-      return ['worker']
-    }
-    if (routePath?.startsWith('/governance/queues')) {
-      return ['queue']
-    }
-    switch (scene) {
-      case 'alerts':
-        return ['alert']
-      case 'files':
-      case 'import-preflight':
-        return ['file']
-      case 'outbox':
-        return ['outbox', 'deadLetter']
-      case 'job-instance':
-        return ['job']
-      case 'workflow-run':
-      case 'workflow-definition':
-        return ['workflow']
-      case 'trace':
-        return ['workflow', 'job', 'deadLetter']
-      default:
-        return []
-    }
-  }
 
   const allowedTabs = computed<PickerTab[]>(() =>
     tabsForContext(props.scene, props.routeName, props.routePath),
@@ -304,8 +254,18 @@
     fileTemplate: t('aiPanel.pickTabFileTemplate'),
   }))
 
-  const tabOptions = computed<Array<{ label: string; value: PickerTab }>>(() =>
-    allowedTabs.value.map((value) => ({ label: tabLabelMap.value[value], value })),
+  const tabOptions = computed<
+    Array<{ label: string; value: PickerTab; supportsServerContext: boolean }>
+  >(() =>
+    allowedTabs.value.map((value) => ({
+      label: tabLabelMap.value[value],
+      value,
+      supportsServerContext: isServerObjectContextType(TAB_OBJECT_TYPE_MAP[value]),
+    })),
+  )
+
+  const activeTabSupportsServerContext = computed(() =>
+    isServerObjectContextType(TAB_OBJECT_TYPE_MAP[activeTab.value]),
   )
 
   const currentItems = computed(() => {
@@ -997,6 +957,44 @@
   .ai-object-picker__tab:focus-visible {
     outline: 2px solid var(--button-focus-ring);
     outline-offset: 1px;
+  }
+
+  .ai-object-picker__capability {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border-light) 85%, transparent);
+    background: color-mix(in srgb, var(--surface-recessed) 55%, var(--color-bg-card));
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--color-text-secondary);
+  }
+
+  .ai-object-picker__capability-badge {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+
+  .ai-object-picker__capability.is-server .ai-object-picker__capability-badge {
+    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  }
+
+  .ai-object-picker__capability.is-text-only .ai-object-picker__capability-badge {
+    color: var(--color-text-secondary);
+    background: color-mix(in srgb, var(--color-border) 45%, transparent);
+  }
+
+  .ai-object-picker__capability-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .ai-object-picker__body {

@@ -739,7 +739,14 @@ export function useAiChatSession() {
     const isAlive = () => isForeground() || isDetached()
     let localDelta = ''
     let localFrame = 0
+    let localThrottleTimer: ReturnType<typeof setTimeout> | null = null
+    let lastFlushAt = 0
+    const STREAM_FLUSH_INTERVAL_MS = 60
     const flushLocalDelta = () => {
+      if (localThrottleTimer) {
+        clearTimeout(localThrottleTimer)
+        localThrottleTimer = null
+      }
       if (localFrame) {
         cancelAnimationFrame(localFrame)
         localFrame = 0
@@ -747,6 +754,21 @@ export function useAiChatSession() {
       if (!localDelta) return
       assistantMessage.content += localDelta
       localDelta = ''
+      lastFlushAt = Date.now()
+    }
+    const scheduleLocalFlush = () => {
+      if (localFrame || localThrottleTimer) return
+      const elapsed = Date.now() - lastFlushAt
+      if (lastFlushAt === 0 || elapsed >= STREAM_FLUSH_INTERVAL_MS) {
+        localFrame = requestAnimationFrame(flushLocalDelta)
+        return
+      }
+      localThrottleTimer = setTimeout(() => {
+        localThrottleTimer = null
+        if (!localFrame && localDelta) {
+          localFrame = requestAnimationFrame(flushLocalDelta)
+        }
+      }, STREAM_FLUSH_INTERVAL_MS - elapsed)
     }
     try {
       const res = await streamAiChat(
@@ -796,9 +818,7 @@ export function useAiChatSession() {
           onDelta(delta) {
             if (!isAlive()) return
             localDelta += delta
-            if (!localFrame) {
-              localFrame = requestAnimationFrame(flushLocalDelta)
-            }
+            scheduleLocalFlush()
           },
         },
         controller.signal,
