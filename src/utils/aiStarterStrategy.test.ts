@@ -79,4 +79,34 @@ describe('buildLiveStarterStrategy', () => {
     expect(result.deck[0].key).toBe('routine-health')
     expect(result.deck[0].badgeParams).toEqual({ running: 3, workers: 5 })
   })
+
+  it('按当前页面 scene 加权置顶对应异常卡，并对本会话已点击卡片自动降权', () => {
+    const onAlertsPage = buildLiveStarterStrategy({
+      tenantId: 'ta',
+      scene: 'alerts',
+      opsSummary: {
+        ...healthyOps,
+        failedJobs: 2,
+        criticalAlerts: 1,
+        openAlerts: 3,
+      },
+    })
+    // live-alerts (90 + 15 = 105) 高于 live-failed-jobs (95)
+    expect(onAlertsPage.deck[0].key).toBe('live-alerts')
+
+    const afterClicked = buildLiveStarterStrategy({
+      tenantId: 'ta',
+      scene: 'alerts',
+      recentlyClickedKeys: ['live-alerts'],
+      opsSummary: {
+        ...healthyOps,
+        failedJobs: 2,
+        criticalAlerts: 1,
+        openAlerts: 3,
+      },
+    })
+    // 已点击的 live-alerts (105 - 40 = 65) 降到 live-failed-jobs (95) 之后
+    expect(afterClicked.deck[0].key).toBe('live-failed-jobs')
+    expect(afterClicked.deck[1].key).toBe('live-alerts')
+  })
 })
