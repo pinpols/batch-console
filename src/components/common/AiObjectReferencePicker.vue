@@ -173,33 +173,13 @@
   import { useTenantStore } from '@/stores/tenant'
   import type { AiGuideScene } from '@/utils/aiPageContext'
   import { isServerObjectContextType } from '@/stores/aiAssistant'
-  import type { AiObjectReference, AiReferenceObjectType } from '@/stores/aiAssistant'
-
-  type PickerTab =
-    | 'workflow'
-    | 'job'
-    | 'deadLetter'
-    | 'alert'
-    | 'file'
-    | 'outbox'
-    | 'jobDef'
-    | 'approval'
-    | 'worker'
-    | 'queue'
-    | 'fileTemplate'
-
-  interface PickerCandidate {
-    key: string
-    objectType: AiReferenceObjectType
-    objectId: string
-    pageType: string
-    label: string
-    meta: string
-    status: string
-    tone: 'danger' | 'warning' | 'info'
-    prompt: string
-    targetRoute?: string
-  }
+  import type { AiObjectReference } from '@/stores/aiAssistant'
+  import {
+    TAB_OBJECT_TYPE_MAP,
+    tabsForContext,
+    type PickerCandidate,
+    type PickerTab,
+  } from '@/utils/aiObjectPickerTabs'
 
   const props = withDefaults(
     defineProps<{
@@ -232,64 +212,6 @@
   const anchorRef = ref<HTMLElement | null>(null)
   const panelRef = ref<HTMLElement | null>(null)
   const popoverOpen = ref(false)
-
-  const ALL_TABS: PickerTab[] = [
-    'workflow',
-    'job',
-    'deadLetter',
-    'alert',
-    'file',
-    'outbox',
-    'jobDef',
-  ]
-
-  // 单领域业务页只展示当前页对应对象；控制面板与完整 AI 助手页展示全局分组；无实体页返回空数组并隐藏 @ 按钮
-  function tabsForContext(
-    scene?: AiGuideScene,
-    routeName?: string,
-    routePath?: string,
-  ): PickerTab[] {
-    if (!scene && !routeName && !routePath) return ALL_TABS
-    if (routeName === 'ai-chat' || routePath === '/system/ai-chat' || scene === 'ops-summary') {
-      return ALL_TABS
-    }
-    if (routeName === 'job-definition-list' || routeName === 'job-definition-detail') {
-      return ['jobDef']
-    }
-    if (routeName === 'approvals' || routeName === 'm-approvals' || routePath === '/approvals') {
-      return ['approval']
-    }
-    if (routeName === 'file-template-list' || routePath?.startsWith('/files/templates')) {
-      return ['fileTemplate']
-    }
-    if (routeName === 'scheduler-snapshot' || routePath === ROUTE_PATHS.schedulerSnapshot) {
-      return ['worker', 'queue']
-    }
-    if (routeName === 'my-workers' || routePath?.startsWith('/workers')) {
-      return ['worker']
-    }
-    if (routePath?.startsWith('/governance/queues')) {
-      return ['queue']
-    }
-    switch (scene) {
-      case 'alerts':
-        return ['alert']
-      case 'files':
-      case 'import-preflight':
-        return ['file']
-      case 'outbox':
-        return ['outbox', 'deadLetter']
-      case 'job-instance':
-        return ['job']
-      case 'workflow-run':
-      case 'workflow-definition':
-        return ['workflow']
-      case 'trace':
-        return ['workflow', 'job', 'deadLetter']
-      default:
-        return []
-    }
-  }
 
   const allowedTabs = computed<PickerTab[]>(() =>
     tabsForContext(props.scene, props.routeName, props.routePath),
@@ -331,20 +253,6 @@
     queue: t('aiPanel.pickTabQueue'),
     fileTemplate: t('aiPanel.pickTabFileTemplate'),
   }))
-
-  const TAB_OBJECT_TYPE_MAP: Record<PickerTab, AiReferenceObjectType> = {
-    workflow: 'WORKFLOW_RUN',
-    job: 'JOB_INSTANCE',
-    deadLetter: 'DEAD_LETTER',
-    alert: 'ALERT',
-    file: 'FILE',
-    outbox: 'OUTBOX',
-    jobDef: 'JOB_DEFINITION',
-    approval: 'APPROVAL',
-    worker: 'WORKER',
-    queue: 'QUEUE',
-    fileTemplate: 'FILE_TEMPLATE',
-  }
 
   const tabOptions = computed<
     Array<{ label: string; value: PickerTab; supportsServerContext: boolean }>
