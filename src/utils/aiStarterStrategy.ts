@@ -1,5 +1,6 @@
 import type { ConsoleOpsSummaryResponse } from '@/types/console-api'
 import type { SystemComponentStatus } from '@/api/system.status'
+import type { AiGuideScene } from '@/utils/aiPageContext'
 
 export type StarterSeverity = 'danger' | 'warning' | 'info' | 'healthy'
 export type StarterIconKind =
@@ -20,7 +21,25 @@ export interface AiStarterLiveSignals {
   systemComponents?: readonly SystemComponentStatus[]
   degradedSources?: readonly string[]
   maintenanceActive?: boolean
+  /** 当前页面引导场景；匹配当前页的实时异常卡将获得优先级加权。 */
+  scene?: AiGuideScene
+  /** 本会话最近已点击的卡片 key；用于自动降权，优先露出下一张未探索卡片。 */
+  recentlyClickedKeys?: readonly string[]
+  /** 最多返回的卡组数量，默认 5。 */
+  maxDeckSize?: number
 }
+
+const SCENE_BOOST_KEYS: Partial<Record<AiGuideScene, readonly string[]>> = {
+  alerts: ['live-alerts'],
+  outbox: ['live-outbox'],
+  'job-instance': ['live-failed-jobs', 'live-sla', 'live-workers'],
+  'workflow-run': ['live-failed-jobs', 'live-sla', 'live-outage'],
+  trace: ['live-failed-jobs', 'live-alerts'],
+  'ops-summary': ['live-outage', 'live-failed-jobs'],
+}
+
+const SCENE_PRIORITY_BOOST = 15
+const RECENT_CLICK_PENALTY = 40
 
 export interface RankedStarterCandidate {
   key: string
@@ -220,7 +239,14 @@ export function buildLiveStarterStrategy(
     })
   }
 
-  liveItems.sort((a, b) => b.priority - a.priority)
+  const boostedKeys = new Set(signals?.scene ? (SCENE_BOOST_KEYS[signals.scene] ?? []) : [])
+  const clickedKeys = new Set(signals?.recentlyClickedKeys ?? [])
+  const rankScore = (item: RankedStarterCandidate) =>
+    item.priority +
+    (boostedKeys.has(item.key) ? SCENE_PRIORITY_BOOST : 0) -
+    (clickedKeys.has(item.key) ? RECENT_CLICK_PENALTY : 0)
+
+  liveItems.sort((a, b) => rankScore(b) - rankScore(a) || b.priority - a.priority)
 
   const liveIssueCount = liveItems.length
   const statusTone: 'danger' | 'warning' | 'healthy' = liveItems.some(
@@ -272,7 +298,9 @@ export function buildLiveStarterStrategy(
     },
   ]
 
-  const deck = liveItems.length > 0 ? liveItems.slice(0, 5) : healthyRoutine
+  healthyRoutine.sort((a, b) => rankScore(b) - rankScore(a) || b.priority - a.priority)
+  const deckLimit = Math.max(1, signals?.maxDeckSize ?? 5)
+  const deck = liveItems.length > 0 ? liveItems.slice(0, deckLimit) : healthyRoutine
   return {
     statusTone,
     liveIssueCount,

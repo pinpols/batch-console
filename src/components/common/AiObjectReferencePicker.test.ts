@@ -233,4 +233,46 @@ describe('AiObjectReferencePicker', () => {
     })
     expect(wrapper.find('.ai-object-picker__trigger').exists()).toBe(false)
   })
+
+  it('明确区分支持服务端诊断上下文的对象与仅文本引用对象', async () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'zh-CN',
+      messages: { 'zh-CN': { ...aiZh, common: { refresh: '刷新', close: '关闭' } } },
+    })
+    const wrapper = mount(AiObjectReferencePicker, {
+      global: {
+        plugins: [i18n],
+        directives: { loading: () => undefined },
+        stubs: {
+          ElButton: {
+            template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>',
+            emits: ['click'],
+          },
+          ElInput: {
+            props: ['modelValue'],
+            template: '<input :value="modelValue" />',
+          },
+        },
+      },
+    })
+
+    await wrapper.find('.ai-object-picker__trigger').trigger('click')
+    await flushPromises()
+
+    // 默认在 workflow（WORKFLOW_RUN），属于服务端诊断上下文
+    const tabs = wrapper.findAll('.ai-object-picker__tab')
+    expect(tabs[0].attributes('data-capability')).toBe('server-context')
+    expect(tabs[1].attributes('data-capability')).toBe('server-context')
+    expect(tabs[2].attributes('data-capability')).toBe('server-context')
+    expect(tabs[3].attributes('data-capability')).toBe('text-reference')
+    expect(wrapper.find('.ai-object-picker__capability').classes()).toContain('is-server')
+    expect(wrapper.find('.ai-object-picker__capability-badge').text()).toBe('服务端诊断上下文')
+
+    // 切换到告警（ALERT），切换为仅文本引用
+    await tabs[3].trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.ai-object-picker__capability').classes()).toContain('is-text-only')
+    expect(wrapper.find('.ai-object-picker__capability-badge').text()).toBe('仅文本引用')
+  })
 })

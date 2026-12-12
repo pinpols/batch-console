@@ -46,7 +46,7 @@
             ]"
             :tabindex="entry.depth === 0 ? 0 : -1"
             :aria-hidden="entry.depth > 0 ? 'true' : undefined"
-            @click="onDeckCardClick(entry.index, entry.depth, entry.item.prompt)"
+            @click="onDeckCardClick(entry.index, entry.depth, entry.item.key, entry.item.prompt)"
           >
             <div class="ai-deck-card__top">
               <div class="ai-deck-card__tags">
@@ -222,9 +222,34 @@
   const emit = defineEmits<{ select: [prompt: string] }>()
   const { t } = useI18n({ useScope: 'global' })
 
+  const CLICKED_STORAGE_KEY = 'ai:starter:clicked:v1'
+
+  function loadClickedStarterKeys(): string[] {
+    try {
+      const raw = globalThis.sessionStorage?.getItem(CLICKED_STORAGE_KEY)
+      if (!raw) return []
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+    } catch {
+      return []
+    }
+  }
+
+  const recentlyClickedKeys = ref<string[]>(loadClickedStarterKeys())
   const activeDeckIndex = ref(0)
 
-  const strategy = computed(() => buildLiveStarterStrategy(props.liveSignals))
+  const strategy = computed(() =>
+    buildLiveStarterStrategy(
+      props.liveSignals
+        ? {
+            ...props.liveSignals,
+            scene: props.liveSignals.scene ?? props.scene,
+            recentlyClickedKeys:
+              props.liveSignals.recentlyClickedKeys ?? recentlyClickedKeys.value,
+          }
+        : null,
+    ),
+  )
 
   // 仅在桌面完整页且挂载实时信号时启用优先级堆叠卡组，保持抽屉/移动端/既有单测契约不变
   const useDeckLayout = computed(() => !props.compact && !props.mobile && props.liveSignals != null)
@@ -441,10 +466,20 @@
     activeDeckIndex.value = (activeDeckIndex.value + delta + total) % total
   }
 
-  function onDeckCardClick(index: number, depth: number, prompt: string) {
+  function onDeckCardClick(index: number, depth: number, key: string, prompt: string) {
     if (depth > 0) {
       activeDeckIndex.value = index
       return
+    }
+    const nextClicked = [key, ...recentlyClickedKeys.value.filter((item) => item !== key)].slice(
+      0,
+      6,
+    )
+    recentlyClickedKeys.value = nextClicked
+    try {
+      globalThis.sessionStorage?.setItem(CLICKED_STORAGE_KEY, JSON.stringify(nextClicked))
+    } catch {
+      // sessionStorage 不可用时仅在内存内维持降权
     }
     emit('select', prompt)
   }

@@ -35,10 +35,10 @@ for (const name of files) {
   const gzipBytes = gzipSync(content).byteLength
   const isSearchIndex = name.includes('@localSearchIndex')
   // 单站索引覆盖两仓：产品指南保留全文，工程文档仅保留标题层级。
-  const rawBudget = isSearchIndex ? 4_500_000 : maxRawBytes
+  // 2026-12-12 新增 AI 前后端设计审查与基线文档把索引 raw 推到约 4.50MB（gzip 约 1.24MB），预算放宽到 raw 4.8MB / gzip 1.35MB。
+  const rawBudget = isSearchIndex ? 4_800_000 : maxRawBytes
   // VitePress 并发构建本地索引会改变记录顺序；相同 raw 大小的 gzip 结果实测可波动约 9 KB。
-  // 2026-12-06 设计器与移动端文档把索引 gzip 推到约 1.232MB，预算放到 1.25MB。
-  const gzipBudget = isSearchIndex ? 1_250_000 : maxGzipBytes
+  const gzipBudget = isSearchIndex ? 1_350_000 : maxGzipBytes
   if (content.byteLength > rawBudget || gzipBytes > gzipBudget) {
     violations.push(`${name.slice(assetDir.length)}: raw=${content.byteLength}, gzip=${gzipBytes}`)
   }
@@ -47,7 +47,7 @@ for (const name of files) {
 if (violations.length) {
   console.error(`❌ 不通过 | code=${gateCode} | gate=${gateName} | exit_code=1`)
   console.error(
-    '文档 JS chunk 超过通用预算(raw 850KB/gzip 220KB)或搜索索引预算(raw 4.5MB/gzip 1.25MB)',
+    '文档 JS chunk 超过通用预算(raw 850KB/gzip 220KB)或搜索索引预算(raw 4.8MB/gzip 1.35MB)',
   )
   violations.forEach((item) => console.error(`  - ${item}`))
   process.exit(1)

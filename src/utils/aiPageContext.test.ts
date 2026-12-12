@@ -1,11 +1,25 @@
 import { describe, expect, it } from 'vitest'
+import zhCN from '@/locales/zh-CN'
+import enUS from '@/locales/en-US'
 import {
+  AI_PAGE_REGISTRY,
   aiGuideScene,
   aiJobInstanceIdFromRoute,
   aiPageLabelKey,
   aiPageType,
   aiWorkflowRunIdFromRoute,
 } from './aiPageContext'
+
+function hasLocaleKey(root: Record<string, unknown>, dottedKey: string): boolean {
+  let current: unknown = root
+  for (const segment of dottedKey.split('.')) {
+    if (!current || typeof current !== 'object' || !(segment in current)) {
+      return false
+    }
+    current = (current as Record<string, unknown>)[segment]
+  }
+  return typeof current === 'string' && current.trim().length > 0
+}
 
 describe('aiPageType', () => {
   it('allows only reviewed route names', () => {
@@ -43,5 +57,38 @@ describe('aiGuideScene 与 aiWorkflowRunIdFromRoute', () => {
     expect(aiJobInstanceIdFromRoute('job-instance-detail', { id: '301' })).toBe(301)
     expect(aiJobInstanceIdFromRoute('m-job-detail', { id: '412' })).toBe(412)
     expect(aiJobInstanceIdFromRoute('m-workflow-run', { id: '412' })).toBeUndefined()
+  })
+})
+
+describe('AI_PAGE_REGISTRY 单一注册表一致性', () => {
+  it('每个路由不重复注册、专有 pageType 具备有效双语 labelKey 且所有引导场景均有覆盖', () => {
+    const seenRoutes = new Set<string>()
+    const seenScenes = new Set<string>()
+    for (const entry of AI_PAGE_REGISTRY) {
+      expect(entry.routeNames.length).toBeGreaterThan(0)
+      seenScenes.add(entry.scene)
+      if (entry.pageType) {
+        expect(entry.labelKey).toBeTruthy()
+        expect(hasLocaleKey(zhCN as unknown as Record<string, unknown>, entry.labelKey!)).toBe(true)
+        expect(hasLocaleKey(enUS as unknown as Record<string, unknown>, entry.labelKey!)).toBe(true)
+      }
+      for (const routeName of entry.routeNames) {
+        expect(seenRoutes.has(routeName)).toBe(false)
+        seenRoutes.add(routeName)
+      }
+    }
+    expect(seenScenes).toEqual(
+      new Set([
+        'workflow-run',
+        'job-instance',
+        'ops-summary',
+        'workflow-definition',
+        'trace',
+        'files',
+        'import-preflight',
+        'alerts',
+        'outbox',
+      ]),
+    )
   })
 })
