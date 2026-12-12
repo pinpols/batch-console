@@ -7,9 +7,16 @@ import type { DiagnosisHarnessResponse } from '@/api/aiDiagnosisHarness'
 import JobInstanceDiagnosisPanel from './JobInstanceDiagnosisPanel.vue'
 
 const mockGetDiagnosisHarness = vi.fn()
+const mockRouterPush = vi.fn()
 
 vi.mock('@/api/aiDiagnosisHarness', () => ({
   getJobInstanceDiagnosisHarness: (...args: unknown[]) => mockGetDiagnosisHarness(...args),
+}))
+
+vi.mock('vue-router', () => ({
+  useRouter: () => ({
+    push: (...args: unknown[]) => mockRouterPush(...args),
+  }),
 }))
 
 function makeI18n() {
@@ -147,6 +154,7 @@ function mountPanel(props: {
 describe('JobInstanceDiagnosisPanel', () => {
   beforeEach(() => {
     mockGetDiagnosisHarness.mockReset()
+    mockRouterPush.mockReset()
   })
 
   it('以 rankingRequested=false 渲染无模型事实卡、区分缺失/未知/过期态且不按 0 显示，必看检查项固定前置', async () => {
@@ -570,5 +578,311 @@ describe('JobInstanceDiagnosisPanel', () => {
 
     expect(wrapper.find('img').exists()).toBe(false)
     expect(wrapper.text()).toContain(xssText)
+  })
+
+  it('严格校验检查项 targetRoute 白名单：非法路由不渲染跳转按钮且二次保护绝不调用 router.push，合法内部路由正常跳转', async () => {
+    const checksWithRoutes = [
+      {
+        id: 'chk-safe-job',
+        code: 'CHECK_JOB_PARTITIONS',
+        requiredRefs: ['job_instance:1001'],
+        mandatory: true,
+        targetRoute: '/monitor/job-instances/1001?tab=partitions',
+      },
+      {
+        id: 'chk-safe-dlq',
+        code: 'CHECK_DEAD_LETTERS',
+        requiredRefs: ['dead_letter:9'],
+        mandatory: false,
+        targetRoute: '/observability/queries?tab=deadLetters&deadLetterId=9',
+      },
+      {
+        id: 'chk-js',
+        code: 'CHECK_EVIL_JS',
+        requiredRefs: [],
+        mandatory: false,
+        targetRoute: 'javascript:alert(1)',
+      },
+      {
+        id: 'chk-https',
+        code: 'CHECK_EVIL_HTTPS',
+        requiredRefs: [],
+        mandatory: false,
+        targetRoute: 'https://evil.example/phish',
+      },
+      {
+        id: 'chk-proto-rel',
+        code: 'CHECK_EVIL_PROTO_REL',
+        requiredRefs: [],
+        mandatory: false,
+        targetRoute: '//evil.example',
+      },
+      {
+        id: 'chk-unknown',
+        code: 'CHECK_EVIL_UNKNOWN',
+        requiredRefs: [],
+        mandatory: false,
+        targetRoute: '/unknown/evil',
+      },
+      {
+        id: 'chk-traversal',
+        code: 'CHECK_EVIL_TRAVERSAL',
+        requiredRefs: [],
+        mandatory: false,
+        targetRoute: '../admin',
+      },
+      {
+        id: 'chk-nested-traversal',
+        code: 'CHECK_EVIL_NESTED_TRAVERSAL',
+        requiredRefs: [],
+        mandatory: false,
+        targetRoute: '/monitor/job-instances/../admin',
+      },
+      {
+        id: 'chk-space',
+        code: 'CHECK_EVIL_SPACE',
+        requiredRefs: [],
+        mandatory: false,
+        targetRoute: '/ops/summary?a=1 b=2',
+      },
+      {
+        id: 'chk-wizard',
+        code: 'CHECK_DISALLOWED_WIZARD',
+        requiredRefs: [],
+        mandatory: false,
+        targetRoute: '/jobs/definitions/new',
+      },
+    ]
+
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        orderedChecks: checksWithRoutes as DiagnosisHarnessResponse['orderedChecks'],
+      }),
+    )
+
+    const wrapper = mountPanel({
+      instanceId: 6001,
+      tenantId: 'tenant-a',
+      instanceStatus: 'FAILED',
+    })
+    await flushPromises()
+
+    // 所有非法路由均不渲染跳转按钮
+    const forbiddenIds = [
+      'chk-js',
+      'chk-https',
+      'chk-proto-rel',
+      'chk-unknown',
+      'chk-traversal',
+      'chk-nested-traversal',
+      'chk-space',
+      'chk-wizard',
+    ]
+    for (const id of forbiddenIds) {
+      expect(wrapper.find(`[data-testid="diag-harness-check-link-${id}"]`).exists()).toBe(false)
+    }
+
+    // 直接调用点击保护函数也必须拦截非法路由，绝不触发 router.push
+    const vm = wrapper.vm as unknown as {
+      navigateToCheckRoute: (route?: string | null) => void
+    }
+    vm.navigateToCheckRoute('javascript:alert(1)')
+    vm.navigateToCheckRoute('https://evil.example/phish')
+    vm.navigateToCheckRoute('//evil.example')
+    vm.navigateToCheckRoute('/unknown/evil')
+    vm.navigateToCheckRoute('../admin')
+    vm.navigateToCheckRoute('data:text/html,<script>alert(1)</script>')
+    expect(mockRouterPush).not.toHaveBeenCalled()
+
+    // 合法内部只读路由渲染按钮并正常调用 router.push
+    await wrapper.get('[data-testid="diag-harness-check-link-chk-safe-job"]').trigger('click')
+    expect(mockRouterPush).toHaveBeenCalledTimes(1)
+    expect(mockRouterPush).toHaveBeenLastCalledWith('/monitor/job-instances/1001?tab=partitions')
+
+    await wrapper.get('[data-testid="diag-harness-check-link-chk-safe-dlq"]').trigger('click')
+    expect(mockRouterPush).toHaveBeenCalledTimes(2)
+    expect(mockRouterPush).toHaveBeenLastCalledWith(
+      '/observability/queries?tab=deadLetters&deadLetterId=9',
+    )
+  })
+
+  it('未知或伪造 degradedReason 及原始异常正文不泄露到 DOM，统一回退受控兜底文案', async () => {
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        degraded: true,
+        degradationReason: 'RAW_SQL_LEAK_SECRET: SELECT * FROM api_keys',
+      }),
+    )
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        degraded: true,
+        degradationReason: 'RAW_SQL_LEAK_SECRET_RANKING_STACK',
+        modelInvoked: false,
+      }),
+    )
+    mockGetDiagnosisHarness.mockRejectedValueOnce(
+      new Error('RAW_SQL_LEAK_SECRET_NET_ERR at internal.pool'),
+    )
+
+    const wrapper = mountPanel({
+      instanceId: 6002,
+      tenantId: 'tenant-a',
+      instanceStatus: 'FAILED',
+    })
+    await flushPromises()
+
+    // 顶部降级提示回退受控通用文案，不渲染原始 reason
+    const topNotice = wrapper.get('[data-testid="diag-harness-degraded"]').text()
+    expect(topNotice).toContain('部分诊断事实暂不可用')
+    expect(wrapper.text()).not.toContain('RAW_SQL_LEAK_SECRET')
+
+    // 排序返回未知降级原因码时同样回退受控兜底文案
+    await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
+    await flushPromises()
+    const rankNotice = wrapper.get('[data-testid="diag-harness-ranking-notice"]').text()
+    expect(rankNotice).toContain('AI 辅助排序已局部降级，当前保持服务端模板顺序')
+    expect(wrapper.text()).not.toContain('RAW_SQL_LEAK_SECRET_RANKING_STACK')
+
+    // 网络错误也不把原始 Error.message 渲染到 DOM
+    await wrapper.get('[data-testid="diag-harness-refresh-btn"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="diag-harness-error"]').text()).toContain('诊断服务暂不可用')
+    expect(wrapper.text()).not.toContain('RAW_SQL_LEAK_SECRET_NET_ERR')
+  })
+
+  it('切换到 available=false 时完整清空旧实例事实卡、检查项与排序状态，页面零残留', async () => {
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({ snapshotRef: 'snap-before-revoke' }),
+    )
+    // 先触发一次排序降级，确保排序降级提示存在
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        snapshotRef: 'snap-before-revoke',
+        degraded: true,
+        degradationReason: 'RANKING_CIRCUIT_OPEN',
+        modelInvoked: false,
+      }),
+    )
+    // 随后刷新返回 available=false（撤权/不可用）
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        available: false,
+        snapshotRef: 'snap-should-not-leak',
+        degraded: true,
+        degradationReason: 'RAW_SECRET_UNAVAILABLE',
+      }),
+    )
+
+    const wrapper = mountPanel({
+      instanceId: 6003,
+      tenantId: 'tenant-a',
+      instanceStatus: 'FAILED',
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('snap-before-revoke')
+
+    await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="diag-harness-ranking-notice"]').exists()).toBe(true)
+
+    // 刷新收到 available=false 后，仅显示统一不可用提示，所有旧态零残留
+    await wrapper.get('[data-testid="diag-harness-refresh-btn"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="diag-harness-unavailable"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="diag-harness-body"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="diag-harness-facts"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="diag-harness-findings"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="diag-harness-checks"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="diag-harness-ranking-notice"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="diag-harness-degraded"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('snap-before-revoke')
+    expect(wrapper.text()).not.toContain('snap-should-not-leak')
+    expect(wrapper.text()).not.toContain('PARTITION_EXECUTION_FAILED')
+    expect(wrapper.text()).not.toContain('CHECK_FAILED_PARTITION_LOGS')
+    expect(wrapper.text()).not.toContain('RAW_SECRET_UNAVAILABLE')
+
+    // 若在已有视图上点击排序时服务端返回 available=false，同样清空全部旧态
+    mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload({ snapshotRef: 'snap-restored' }))
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({ available: false, snapshotRef: 'snap-rank-revoked' }),
+    )
+    await wrapper.get('[data-testid="diag-harness-refresh-btn"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('snap-restored')
+
+    await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="diag-harness-unavailable"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="diag-harness-body"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('snap-restored')
+    expect(wrapper.text()).not.toContain('snap-rank-revoked')
+  })
+
+  it('手动连续刷新、排序与切租户并发竞态下，所有迟到响应全部丢弃', async () => {
+    const rankDeferred = createDeferred<DiagnosisHarnessResponse>()
+    const refresh1Deferred = createDeferred<DiagnosisHarnessResponse>()
+    const refresh2Deferred = createDeferred<DiagnosisHarnessResponse>()
+    const tenantBDeferred = createDeferred<DiagnosisHarnessResponse>()
+    const signals: AbortSignal[] = []
+
+    mockGetDiagnosisHarness
+      .mockResolvedValueOnce(makePayload({ snapshotRef: 'snap-init-a' }))
+      .mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
+        signals.push(signal)
+        return rankDeferred.promise
+      })
+      .mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
+        signals.push(signal)
+        return refresh1Deferred.promise
+      })
+      .mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
+        signals.push(signal)
+        return refresh2Deferred.promise
+      })
+      .mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
+        signals.push(signal)
+        return tenantBDeferred.promise
+      })
+
+    const wrapper = mountPanel({
+      instanceId: 6004,
+      tenantId: 'tenant-a',
+      instanceStatus: 'FAILED',
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('snap-init-a')
+
+    // 1. 发起排序
+    await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
+    // 2. 排序未完成时连续点击刷新 2 次
+    await wrapper.get('[data-testid="diag-harness-refresh-btn"]').trigger('click')
+    await wrapper.get('[data-testid="diag-harness-refresh-btn"]').trigger('click')
+    // 3. 在途刷新期间切换租户到 tenant-b
+    await wrapper.setProps({ tenantId: 'tenant-b' })
+
+    expect(signals).toHaveLength(4)
+    expect(signals[0].aborted).toBe(true)
+    expect(signals[1].aborted).toBe(true)
+    expect(signals[2].aborted).toBe(true)
+    expect(signals[3].aborted).toBe(false)
+
+    // 迟到的旧排序与两次旧刷新乱序返回，必须全部被丢弃
+    refresh2Deferred.resolve(makePayload({ snapshotRef: 'snap-stale-refresh-2' }))
+    rankDeferred.resolve(makePayload({ snapshotRef: 'snap-stale-rank', modelInvoked: true }))
+    refresh1Deferred.resolve(makePayload({ snapshotRef: 'snap-stale-refresh-1' }))
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('snap-stale-rank')
+    expect(wrapper.text()).not.toContain('snap-stale-refresh-1')
+    expect(wrapper.text()).not.toContain('snap-stale-refresh-2')
+
+    // 仅新租户响应生效
+    tenantBDeferred.resolve(makePayload({ snapshotRef: 'snap-tenant-b-winner' }))
+    await flushPromises()
+    expect(wrapper.text()).toContain('snap-tenant-b-winner')
+    expect(wrapper.text()).not.toContain('snap-stale-rank')
+    expect(wrapper.text()).not.toContain('snap-stale-refresh-1')
+    expect(wrapper.text()).not.toContain('snap-stale-refresh-2')
   })
 })
