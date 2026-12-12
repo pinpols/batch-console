@@ -57,7 +57,7 @@ env:
 
 jobs:
   nightly-sim-gate:
-    name: Nightly backend sim-strict gate
+    name: Release / nightly backend sim-strict
     if: github.event_name == 'schedule'
     runs-on: ubuntu-26.04
     timeout-minutes: 75
@@ -189,7 +189,7 @@ jobs:
           echo 'should_build=true' >> "$GITHUB_OUTPUT"
 
   release-acceptance:
-    name: Verify staging acceptance before release
+    name: Release / staging acceptance check
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-26.04
     timeout-minutes: 45
@@ -218,7 +218,7 @@ jobs:
           exit 1
 
   build:
-    name: Build and publish frontend image
+    name: Release / build and publish image
     needs: nightly-sim-gate
     outputs:
       image_digest: ${{ steps.image.outputs.digest }}
@@ -323,7 +323,7 @@ jobs:
           cache-to: type=gha,mode=max
 
   promote-release:
-    name: Promote validated release image
+    name: Release / promote release image
     if: startsWith(github.ref, 'refs/tags/v')
     needs: release-acceptance
     runs-on: ubuntu-26.04
@@ -343,7 +343,7 @@ jobs:
         run: docker buildx imagetools create --tag "$RELEASE_IMAGE" "$SOURCE_IMAGE"
 
   release-sourcemaps:
-    name: Upload release source maps
+    name: Release / upload source maps
     if: startsWith(github.ref, 'refs/tags/v')
     needs: promote-release
     runs-on: ubuntu-26.04
