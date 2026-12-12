@@ -1,19 +1,28 @@
 <template>
-  <el-container class="layout-root" :class="{ 'is-focus': app.focusMode }">
-    <LayoutSidebar />
+  <el-container
+    class="layout-root"
+    :class="{ 'is-focus': app.focusMode, 'is-standalone-status': isStandaloneOfflineStatus }"
+  >
+    <LayoutSidebar v-if="!isStandaloneOfflineStatus" />
 
     <el-container class="layout-shell">
-      <MaintenanceBanner />
-      <DegradationBanner />
-      <NoTenantBanner />
-      <PasswordNoticeBanner />
-      <LayoutHeader @open-palette="paletteOpen = true" />
+      <template v-if="!isStandaloneOfflineStatus">
+        <MaintenanceBanner />
+        <DegradationBanner />
+        <NoTenantBanner />
+        <PasswordNoticeBanner />
+        <LayoutHeader @open-palette="paletteOpen = true" />
+      </template>
 
       <el-main class="layout-main">
         <!-- 外层 surface 固定不缩放；内层 body 为实际纵向滚动层（整页不滚）。 -->
         <div class="layout-main__surface layout-panel">
-          <div v-if="app.focusMode" class="focus-fab">
-            <el-tooltip :content="t('layoutHeader.exitFullscreenTooltip')" placement="left" :trigger-keys="[]">
+          <div v-if="app.focusMode && !isStandaloneOfflineStatus" class="focus-fab">
+            <el-tooltip
+              :content="t('layoutHeader.exitFullscreenTooltip')"
+              placement="left"
+              :trigger-keys="[]"
+            >
               <el-button
                 circle
                 class="focus-fab__btn"
@@ -54,14 +63,19 @@
       </el-main>
     </el-container>
 
-    <AiAssistantLauncher />
-    <CommandPalette v-model="paletteOpen" :groups="visibleGroups" :recent-tabs="tabsStore.list" />
+    <AiAssistantLauncher v-if="!isStandaloneOfflineStatus" />
+    <CommandPalette
+      v-if="!isStandaloneOfflineStatus"
+      v-model="paletteOpen"
+      :groups="visibleGroups"
+      :recent-tabs="tabsStore.list"
+    />
     <SwUpdatePrompt />
   </el-container>
 </template>
 
 <script setup lang="ts">
-  import { ref, watch, onMounted, onUnmounted } from 'vue'
+  import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
   import { useRoute, type RouteLocationNormalizedLoaded } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { Maximize as FullScreen } from '@lucide/vue'
@@ -97,6 +111,12 @@
   const route = useRoute()
   const mainBodyRef = ref<HTMLElement | null>(null)
   const { app, tabsStore, paletteOpen, visibleGroups } = useHeaderLogic()
+  /** console-api 离线进入服务状态页时隐藏侧栏与顶栏，展示完整独立状态页。 */
+  const isStandaloneOfflineStatus = computed(
+    () =>
+      route.name === 'system-status' &&
+      (route.query.offline === '1' || app.systemStatus.syncError === 'offline'),
+  )
   // 全局网络状态监听:断网/恢复弹消息(配合 axios retry,短抖用户无感)
   useNetworkStatus()
   // 维护模式探活:30s 轮询 /system/maintenance,自动同步 banner / 写按钮 / 降级页
@@ -184,9 +204,16 @@
     display: none;
   }
 
-  .layout-root.is-focus .layout-shell {
+  .layout-root.is-focus .layout-shell,
+  .layout-root.is-standalone-status .layout-shell {
     min-height: 0;
     flex: 1;
+  }
+
+  .layout-root.is-standalone-status .layout-main__surface {
+    border: 0;
+    border-radius: 0;
+    background: var(--color-bg-page);
   }
 
   /* 全屏内容区：禁用 hover 放大，避免干扰阅读与遮挡 */
