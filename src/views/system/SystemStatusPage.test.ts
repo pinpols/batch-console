@@ -174,9 +174,9 @@ describe('SystemStatusPage', () => {
     })
     await flushPromises()
 
-    expect(wrapper.find('.status-hero').classes()).toContain('is-danger')
-    expect(wrapper.find('.status-hero__title').text()).toBe('systemStatus.overall.OFFLINE')
-    expect(wrapper.find('.status-offline').exists()).toBe(true)
+    expect(wrapper.find('.offline-status').exists()).toBe(true)
+    expect(wrapper.find('.offline-status__title').text()).toBe('systemStatus.overall.OFFLINE')
+    expect(wrapper.findAll('.offline-row')).toHaveLength(8)
 
     mocks.getSystemStatus.mockResolvedValueOnce({
       overallStatus: 'OPERATIONAL',
@@ -210,7 +210,7 @@ describe('SystemStatusPage', () => {
       mocks.auth.profileLoaded = true
     })
 
-    const retryBtn = wrapper.find('.status-offline__actions button')
+    const retryBtn = wrapper.find('.offline-status__actions button')
     await retryBtn.trigger('click')
     await flushPromises()
 
