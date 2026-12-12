@@ -264,16 +264,20 @@
                       </div>
                     </div>
                   </section>
-                  <el-button
+                  <button
                     v-if="historyHasMore && !historySearch.trim()"
-                    size="small"
-                    text
+                    type="button"
                     class="conversation-list__more"
-                    :loading="historyMoreLoading"
+                    :disabled="historyMoreLoading"
                     @click="loadMoreConversations"
                   >
-                    {{ t('aiChat.loadOlderConversations') }}
-                  </el-button>
+                    <ChevronDown
+                      :size="13"
+                      class="conversation-list__more-icon"
+                      aria-hidden="true"
+                    />
+                    <span>{{ t('aiChat.loadOlderConversations') }}</span>
+                  </button>
                   <p v-if="historyPageError" class="conversation-list__empty" role="alert">
                     {{ t('aiChat.historyLoadError') }}
                   </p>
@@ -498,15 +502,23 @@
                       :class="`bubble--${item.role}`"
                     >
                       <template v-if="item.role === 'user'">
-                        <div class="bubble__user-pill">
-                          <span class="bubble__meta-sr">{{ t('aiChat.bubbleMe') }}</span>
-                          <AiMessageContent
-                            class="bubble__body"
+                        <div class="bubble__user-col">
+                          <div class="bubble__user-pill">
+                            <span class="bubble__meta-sr">{{ t('aiChat.bubbleMe') }}</span>
+                            <AiMessageContent
+                              class="bubble__body"
+                              :content="messageBody(item)"
+                              role="user"
+                              :show-copy-button="false"
+                            />
+                            <AiMessageImages :images="item.images ?? []" />
+                          </div>
+                          <AiUserMessageActions
                             :content="messageBody(item)"
-                            role="user"
-                            :show-copy-button="false"
+                            :can-recall="!writesFrozen && aiAssistantStore.available"
+                            variant="chat"
+                            @recall="recallUserMessage(item.id)"
                           />
-                          <AiMessageImages :images="item.images ?? []" />
                         </div>
                         <span
                           class="bubble__avatar bubble__avatar--user"
@@ -802,7 +814,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+  import { computed, nextTick, onActivated, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { ElMessage, ElMessageBox } from 'element-plus'
@@ -846,7 +858,14 @@
     useAiAssistantStore,
     type AiObjectReference,
   } from '@/stores/aiAssistant'
-  import { aiMessageBody } from '@/utils/aiMessagePresentation'
+  import {
+    aiMessageBody,
+    displayAiConversationTitle,
+    formatAiConversationTime,
+    formatAiModelBadge,
+    formatAiRelativeAge,
+    inferAiConversationPageGroup,
+  } from '@/utils/aiMessagePresentation'
   import type { AiGuideScene } from '@/utils/aiPageContext'
   import type { DiagnosisNextAction, WorkflowRunDiagnosis } from '@/utils/aiWorkflowDiagnosis'
   import { copyText } from '@/utils/clipboard'
@@ -876,6 +895,7 @@
   import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
   import AiShareDialog from '@/components/common/AiShareDialog.vue'
   import AiMessageContent from '@/components/common/AiMessageContent.vue'
+  import AiUserMessageActions from '@/components/common/AiUserMessageActions.vue'
   import AiMessageEntityLinks from '@/components/common/AiMessageEntityLinks.vue'
   import AiMessageImages from '@/components/common/AiMessageImages.vue'
   import AiFollowUpSuggestions from '@/components/common/AiFollowUpSuggestions.vue'
@@ -1207,15 +1227,7 @@
   type HistoryGroupKey = 'today' | 'thisWeek' | 'thisMonth' | 'older'
 
   function inferPageGroupLabel(item: AiConversation): string {
-    const recorded = sessionPageLabels.get(item.id)
-    if (recorded) return recorded
-    const text = (item.title || '').toLowerCase()
-    if (/工作流|workflow|dag/.test(text)) return t('aiChat.historyPageWorkflow')
-    if (/告警|alert|outbox|死信|dead|链路|trace/.test(text)) return t('aiChat.historyPageAlerts')
-    if (/文件|file|模板|导入|import/.test(text)) return t('aiChat.historyPageFiles')
-    if (/作业|job|分片|批次日|队列|worker|调度/.test(text)) return t('aiChat.historyPageJobs')
-    if (/控制面板|日批|今日|ops/.test(text)) return t('aiChat.historyPageOps')
-    return t('aiChat.historyPageGeneral')
+    return sessionPageLabels.get(item.id) ?? inferAiConversationPageGroup(item.title, t)
   }
 
   const groupedConversations = computed(() => {
@@ -1297,33 +1309,8 @@
     groupExpandOverrides.value = nextOverrides
   }
 
-  /** 极简相对时间（刚刚 / 4m / 13h / 7d），贴合参考图右列紧凑扫读 */
-  function formatRelativeAge(iso?: string | null): string {
-    if (!iso) return ''
-    const ts = Date.parse(iso)
-    if (Number.isNaN(ts)) return ''
-    const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60_000))
-    if (diffMin < 1) return t('aiChat.historyTimeJustNow')
-    if (diffMin < 60) return `${diffMin}m`
-    const diffHour = Math.floor(diffMin / 60)
-    if (diffHour < 24) return `${diffHour}h`
-    const diffDay = Math.floor(diffHour / 24)
-    return `${diffDay}d`
-  }
-
-  function formatConversationTime(iso?: string | null): string {
-    if (!iso) return ''
-    const d = new Date(iso)
-    if (Number.isNaN(d.getTime())) return ''
-    const now = new Date()
-    const sameDay =
-      d.getFullYear() === now.getFullYear() &&
-      d.getMonth() === now.getMonth() &&
-      d.getDate() === now.getDate()
-    const pad = (n: number) => String(n).padStart(2, '0')
-    if (sameDay) return `${pad(d.getHours())}:${pad(d.getMinutes())}`
-    return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-  }
+  const formatRelativeAge = (iso?: string | null) => formatAiRelativeAge(iso, t)
+  const formatConversationTime = formatAiConversationTime
 
   function cancelInProgressTurn(item: AiChatMessage) {
     if (sending.value) {
@@ -1333,21 +1320,12 @@
     // 针对刷新/热更新或历史加载遗留的未结束 IN_PROGRESS 消息，允许用户直接终止等待并恢复重试入口
     item.status = 'FAILED'
     item.stoppedByUser = true
-    if (!item.content.trim()) {
-      item.content = t('aiChat.stopped')
-    }
+    if (!item.content.trim()) item.content = t('aiChat.stopped')
   }
 
-  function formatModelBadge(raw: string): string {
-    const withoutProvider = raw.includes(':') ? raw.slice(raw.indexOf(':') + 1) : raw
-    return withoutProvider.replace(/-\d{6,}$/, '').replace(/-economy$/i, '')
-  }
-
-  function displayConversationTitle(rawTitle?: string | null): string {
-    const trimmed = rawTitle?.trim()
-    if (!trimmed || trimmed === 'AI conversation') return t('aiChat.tabChat')
-    return trimmed
-  }
+  const formatModelBadge = formatAiModelBadge
+  const displayConversationTitle = (rawTitle?: string | null) =>
+    displayAiConversationTitle(rawTitle, t)
 
   function conversationItemTooltip(conversation: {
     title?: string | null
@@ -1475,6 +1453,11 @@
   function applyStarter(value: string) {
     prompt.value = value
     void nextTick(() => composerRef.value?.focus())
+  }
+
+  function recallUserMessage(messageId: string) {
+    if (writesFrozen.value || !aiAssistantStore.available) return
+    if (chat.recallUserMessage(messageId) !== null) void nextTick(() => composerRef.value?.focus())
   }
 
   async function copyAssistantMessage(item: AiChatMessage) {
@@ -1828,7 +1811,7 @@
       Boolean(
         aiAssistantStore.pendingHandoff?.preserveLiveStream ||
         chat.sending.value ||
-        (isInitialMount && chat.messages.value.length > 0),
+        chat.messages.value.length > 0,
       )
 
     if (!keepSharedLiveStream) {
@@ -1911,6 +1894,12 @@
     if ((wasSending && !isSending) || chat.backgroundCompletedSeq.value > 0) {
       if (historyAvailable.value) void loadConversations()
     }
+  })
+
+  onActivated(() => {
+    applyPendingHandoff()
+    if (chat.sending.value || messages.value.length > 0) void nextTick(() => followChat(true))
+    if (historyAvailable.value) void loadConversations()
   })
 
   watch(

@@ -909,4 +909,30 @@ describe('useAiChatSession', () => {
       { source: '08-alert-triage.md' },
     ])
   })
+
+  it('recalls a user message into the draft and stops an in-flight stream', async () => {
+    let rejectStream: ((error: unknown) => void) | undefined
+    mockedChat.mockImplementation(
+      (_body, callbacks) =>
+        new Promise((_resolve, reject) => {
+          rejectStream = reject
+          callbacks.onStarted('req-recall')
+        }),
+    )
+
+    const chat = useAiChatSession()
+    expect(chat.recallUserMessage('missing-id')).toBeNull()
+
+    chat.prompt.value = '  Why did job 88 fail?  '
+    const pending = chat.send('Empty')
+    const userMessageId = chat.messages.value[0].id
+
+    const recalled = chat.recallUserMessage(userMessageId)
+    expect(recalled).toBe('Why did job 88 fail?')
+    expect(chat.prompt.value).toBe('Why did job 88 fail?')
+    expect(chat.messages.value).toHaveLength(0)
+
+    rejectStream?.(new DOMException('Aborted', 'AbortError'))
+    expect(await pending).toBe(false)
+  })
 })

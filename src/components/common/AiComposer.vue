@@ -5,21 +5,10 @@
       :class="{
         'composer--compact': compact,
         'composer--mobile': mobile,
-        'composer--dragging': isDragging,
         'composer--error': Boolean(chat.sendError.value),
       }"
       @submit.prevent
-      @paste="onPaste"
-      @drop="onDrop"
-      @dragover="onDragOver"
-      @dragenter="onDragEnter"
-      @dragleave="onDragLeave"
     >
-      <div v-if="isDragging" class="composer__drop-mask" aria-hidden="true">
-        <Paperclip :size="16" />
-        <span>{{ t('aiChat.dropHint') }}</span>
-      </div>
-
       <div v-if="chat.sendError.value" class="history-error composer__alert" role="alert">
         <AlertCircle :size="14" class="composer__alert-icon" aria-hidden="true" />
         <span class="composer__alert-text">{{ t(chat.sendErrorKey.value) }}</span>
@@ -146,7 +135,7 @@
             showTabGhost
               ? ''
               : mobile
-                ? t('aiChat.mobileInputPlaceholder')
+                ? t('aiChat.mobileInputPlaceholderTextOnly')
                 : t('aiChat.inputPlaceholder')
           "
           class="composer__editor"
@@ -170,14 +159,6 @@
 
       <div class="composer__toolbar">
         <div class="composer__tools-left">
-          <AiImageAttachmentPicker
-            v-if="allowAttachment && !disabled"
-            ref="imagePicker"
-            compact
-            :show-label="!compact && !mobile"
-            :chat="chat"
-            :disabled="disabled"
-          />
           <AiTextAttachmentPicker
             v-if="!mobile && allowAttachment && !disabled"
             v-model="chat.attachment.value"
@@ -300,7 +281,6 @@
     Stamp,
     X,
   } from '@lucide/vue'
-  import AiImageAttachmentPicker from '@/components/common/AiImageAttachmentPicker.vue'
   import AiTextAttachmentPicker from '@/components/common/AiTextAttachmentPicker.vue'
   import type { useAiChatSession } from '@/composables/useAiChatSession'
   import type { AiObjectReference } from '@/stores/aiAssistant'
@@ -377,9 +357,6 @@
   )
   const { t } = useI18n({ useScope: 'global' })
   const editorRef = ref<InputInstance | null>(null)
-  const imagePicker = ref<InstanceType<typeof AiImageAttachmentPicker> | null>(null)
-  const isDragging = ref(false)
-  let dragDepth = 0
 
   const autosizeConfig = computed(() => {
     if (props.mobile) return { minRows: 1, maxRows: 5 }
@@ -480,37 +457,6 @@
       return
     }
     if (!sendDisabled.value) emit('send')
-  }
-
-  function onPaste(event: Event) {
-    if (!props.allowAttachment || props.disabled) return
-    imagePicker.value?.onPaste(event as ClipboardEvent)
-  }
-
-  function onDragEnter(event: Event) {
-    const dragEvent = event as DragEvent
-    if (!props.allowAttachment || props.disabled) return
-    if (!dragEvent.dataTransfer?.types.includes('Files')) return
-    dragDepth += 1
-    isDragging.value = true
-  }
-
-  function onDragLeave() {
-    if (!props.allowAttachment) return
-    dragDepth = Math.max(0, dragDepth - 1)
-    if (dragDepth === 0) isDragging.value = false
-  }
-
-  function onDragOver(event: Event) {
-    if (!props.allowAttachment || props.disabled) return
-    imagePicker.value?.onDragOver(event as DragEvent)
-  }
-
-  function onDrop(event: Event) {
-    dragDepth = 0
-    isDragging.value = false
-    if (!props.allowAttachment || props.disabled) return
-    imagePicker.value?.onDrop(event as DragEvent)
   }
 
   function focus() {

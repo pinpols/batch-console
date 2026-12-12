@@ -193,6 +193,12 @@
                       />
                       <AiMessageImages :images="message.images ?? []" />
                     </div>
+                    <AiUserMessageActions
+                      :content="aiMessageBody(message, t)"
+                      :can-recall="!writesFrozen && aiAssistantStore.available"
+                      variant="mobile"
+                      @recall="recallUserQuestion(message.id)"
+                    />
                   </template>
                   <template v-else>
                     <AiStreamSteps
@@ -684,15 +690,23 @@
               :class="`ai-panel__message--${message.role}`"
             >
               <template v-if="message.role === 'user'">
-                <div class="ai-panel__user-pill">
-                  <span class="ai-panel__sr">{{ t('aiChat.bubbleMe') }}</span>
-                  <AiMessageContent
+                <div class="ai-panel__user-col">
+                  <div class="ai-panel__user-pill">
+                    <span class="ai-panel__sr">{{ t('aiChat.bubbleMe') }}</span>
+                    <AiMessageContent
+                      :content="aiMessageBody(message, t)"
+                      role="user"
+                      :mobile="mobile"
+                      :show-copy-button="false"
+                    />
+                    <AiMessageImages :images="message.images ?? []" />
+                  </div>
+                  <AiUserMessageActions
                     :content="aiMessageBody(message, t)"
-                    role="user"
-                    :mobile="mobile"
-                    :show-copy-button="false"
+                    :can-recall="!writesFrozen && aiAssistantStore.available"
+                    variant="panel"
+                    @recall="recallUserQuestion(message.id)"
                   />
-                  <AiMessageImages :images="message.images ?? []" />
                 </div>
                 <span
                   v-if="!mobile"
@@ -857,7 +871,7 @@
             :mobile="mobile"
             :disabled="writesFrozen || !aiAssistantStore.available"
             :can-mention="!mobile && canMentionCurrentPage"
-            :allow-attachment="mobile ? true : canUploadCurrentPage"
+            :allow-attachment="true"
             :reference="mobile ? null : referencedObject"
             :reference-route="mobile ? '' : referencedObjectRoute"
             @send="send"
@@ -924,6 +938,7 @@
   import AiStreamSteps from '@/components/common/AiStreamSteps.vue'
   import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
   import AiMessageContent from '@/components/common/AiMessageContent.vue'
+  import AiUserMessageActions from '@/components/common/AiUserMessageActions.vue'
   import AiMessageEntityLinks from '@/components/common/AiMessageEntityLinks.vue'
   import AiMessageImages from '@/components/common/AiMessageImages.vue'
   import AiFollowUpSuggestions from '@/components/common/AiFollowUpSuggestions.vue'
@@ -939,7 +954,7 @@
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
   import { resolveMobileDeckIcon, useAiMobileDeck } from '@/composables/useAiMobileDeck'
-  import { aiMessageBody } from '@/utils/aiMessagePresentation'
+  import { aiMessageBody, resolveAiLauncherHandoffReference } from '@/utils/aiMessagePresentation'
   import { copyText } from '@/utils/clipboard'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAuthStore } from '@/stores/auth'
@@ -1149,20 +1164,6 @@
     }
     return Boolean(currentScene.value)
   })
-  const canUploadCurrentPage = computed(() => {
-    // 仅在文件处理、导入预检、作业/工作流排错、链路追踪、告警、Outbox 与控制面板页开放日志/截图附件上传
-    const scene = currentScene.value
-    return (
-      scene === 'ops-summary' ||
-      scene === 'workflow-run' ||
-      scene === 'job-instance' ||
-      scene === 'files' ||
-      scene === 'import-preflight' ||
-      scene === 'trace' ||
-      scene === 'alerts' ||
-      scene === 'outbox'
-    )
-  })
   const currentPageTitle = computed(() =>
     resolveAiRoutePageLabel(route, {
       exists: (key: string) => te(key),
@@ -1343,31 +1344,16 @@
   }
 
   function openFullPage() {
-    let handoffReference = referencedObject.value
-    if (!handoffReference && mode.value === 'page' && effectiveRunId.value) {
-      handoffReference = {
-        pageType: 'workflow-run',
-        objectType: 'WORKFLOW_RUN',
-        objectId: String(effectiveRunId.value),
-        label: t('aiDiag.evWorkflowRun', { id: effectiveRunId.value }),
-      }
-    } else if (!handoffReference && mode.value === 'page' && effectiveJobId.value) {
-      handoffReference = {
-        pageType: 'job-instance',
-        objectType: 'JOB_INSTANCE',
-        objectId: String(effectiveJobId.value),
-        label: t('aiPanel.entityJobInstance', { id: effectiveJobId.value }),
-      }
-    } else if (
-      !handoffReference &&
-      mode.value === 'page' &&
-      capturedPageType.value === 'ops-summary'
-    ) {
-      handoffReference = {
-        pageType: 'ops-summary',
-        label: capturedPageLabel.value,
-      }
-    }
+    const handoffReference = resolveAiLauncherHandoffReference({
+      referencedObject: referencedObject.value,
+      mode: mode.value,
+      effectiveRunId: effectiveRunId.value,
+      effectiveJobId: effectiveJobId.value,
+      capturedPageType: capturedPageType.value,
+      capturedPageLabel: capturedPageLabel.value,
+      translate: t,
+    })
+    if (chat.sessionId.value) aiAssistantStore.syncActiveSession(chat.sessionId.value)
     aiAssistantStore.handoffToFullPage({
       sessionId: chat.sessionId.value,
       prompt: chat.prompt.value,
@@ -1705,6 +1691,11 @@
     })
   }
 
+  function recallUserQuestion(messageId: string) {
+    if (writesFrozen.value || !aiAssistantStore.available) return
+    if (chat.recallUserMessage(messageId) !== null) void nextTick(() => composerRef.value?.focus())
+  }
+
   async function copyAnswer(message: AiChatMessage) {
     const ok = await copyText(aiMessageBody(message, t))
     if (ok) {
@@ -1934,6 +1925,7 @@
     ([path]) => {
       if (path === '/system/ai-chat') {
         open.value = false
+        activePageSessionKey = path
         return
       }
       if (path !== activePageSessionKey) {
