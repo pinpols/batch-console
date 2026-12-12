@@ -157,4 +157,11 @@ describe('route inventory', () => {
     const root = routes.find((route) => route.path === '/')
     expect(root?.redirect).toEqual({ path: '/ops/summary', query: { tab: 'daily' } })
   })
+
+  it('系统状态页路由可懒加载', async () => {
+    const target = flatten(routes).find((item) => item.path === '/system/status')?.route
+    const loader = target?.component as (() => Promise<unknown>) | undefined
+    expect(typeof loader).toBe('function')
+    await loader?.()
+  })
 })
