@@ -17,7 +17,7 @@ GitHub Security 告警的分类、修复、误报处理和合并后验证遵循[
 | `prepare-platform-release`       | 配对后端 `.github/workflows/prepare-platform-release.yml` | 后端仓库手动选择 bump 类型                                              | 校验版本并创建双仓 Release PR；不合并/发布，需 GitHub App                                                                                                                                                                                                                                            | ≤15 min   |
 | `codeql`                         | `.github/workflows/codeql.yml`                            | PR / main / 每周 / 手动                                                 | JavaScript/TypeScript 静态安全分析                                                                                                                                                                                                                                                                   | 5-10 min  |
 | `build-image`                    | `.github/workflows/build-image.yml`                       | main / tag / 每日 19:00 UTC（北京时间 03:00）/ 手动 / reusable workflow | main 构建不可变镜像；定时任务按本次 19:00 UTC 档所属的北京时间前一日检查前后端代码变更，无变更跳过；后端有变更时只接受该日后端 13:31 UTC 档期（含跨 UTC/北京时间午夜的延迟启动）或该北京时间当日的手动重跑，`sim-and-strict` 成功且覆盖目标提交后才构建，更早的成功、失败或未执行都不能放行；验证目标固定到该日结束前的后端主干提交；调度延迟时可采用同档实际成功验证且覆盖该目标的主干提交，需后端验证时的镜像固定到该次实际验证的 SHA；tag 在 staging 通过后晋级同一 digest；供后端 Compose CD 调用时固定前端与后端 docs SHA，并返回 frontend image digest | 10-75 min |
-| `Quarterly dependency inventory` | `.github/workflows/renovate.yml`                          | 每季度 / 手动                                                           | 只生成 Renovate dry-run 盘点和一张 Issue，不创建 PR                                                                                                                                                                                                                                                  | 5-15 min  |
+| `Quarterly dependency inventory` | `.github/workflows/quarterly-dependency-review.yml` | 每季度 / 手动 | 只生成 Renovate dry-run 盘点和一张 Issue，不创建 PR | 5-15 min |
 
 Actions 页面使用 `Frontend / ...` 展示工作流用途；本手册中的 `pr-gate` 等名称指工作流文件标识。`label-automerge.yml` 在贴上 `automerge` 标签后直接登记 GitHub 原生 auto-merge，由 Ruleset 托管必需检查并自动 squash merge。Ruleset 必需检查名保持不变。
 
@@ -99,16 +99,16 @@ PR 主门禁使用同一 `.node-version`，已覆盖版本检查、fixture 治�
 
 每周定时运行是低频 runner、依赖和门禁漂移检查，不是每日重复回归；日常代码变更由 PR 和 main push 覆盖。
 
-PR 进入 workflow 后先执行 `Detect change scope`（输出 `docs-only` 与 `docker-relevant`）：
-- `Static checks + Unit` 在 PR 上跳过（同项静态检查、Vitest 覆盖率、增量覆盖率、生产构建与体积预算已由 `pr-gate` 执行，required check 以 skipped-success 状态满足分支保护），仅在 `main` push / 每周定时 / 手动触发时执行，且使用 `npm run build:fast` 避免重复执行 `vue-tsc` 和 `check:i18n`。
-- `Security audit (full)` 在所有非纯文档 PR、main push、定时和手动触发中执行，补齐含 devDependencies 的全量 `npm audit`。
-- `Docker build + Trivy` 在 `main` push / 定时 / 手动触发及涉及 Dockerfile、Nginx、依赖或 Vite 构建配置的 PR 中执行；普通业务 UI/TS PR 跳过以缩短等待。
-- `Lighthouse` 在 `main` push / 每周定时 / 手动触发时执行（PR 上跳过非阻断性 Lighthouse，避免额外构建等待）。
+PR 进入 workflow 后先执行 `Full checks / change scope`（输出 `docs-only` 与 `docker-relevant`）：
+- `Gate / Full Static & Unit` 在 PR 上跳过（同项静态检查、Vitest 覆盖率、增量覆盖率、生产构建与体积预算已由 `Gate / PR Lint & Build` 执行，required check 以 skipped-success 状态满足分支保护），仅在 `main` push / 每周定时 / 手动触发时执行，且使用 `npm run build:fast` 避免重复执行 `vue-tsc` 和 `check:i18n`。
+- `Gate / Security Audit` 在所有非纯文档 PR、main push、定时和手动触发中执行，补齐含 devDependencies 的全量 `npm audit`。
+- `Full checks / Docker build and Trivy` 在 `main` push / 定时 / 手动触发及涉及 Dockerfile、Nginx、依赖或 Vite 构建配置的 PR 中执行；普通业务 UI/TS PR 跳过以缩短等待。
+- `Full checks / Lighthouse audit` 在 `main` push / 每周定时 / 手动触发时执行（PR 上跳过非阻断性 Lighthouse，避免额外构建等待）。
 
 ```mermaid
 %%{init: {"flowchart":{"curve":"linear","nodeSpacing":32,"rankSpacing":48},"sequence":{"mirrorActors":false}}}%%
 flowchart TB
-  EVENT["PR / main push / 每周 / 手动"] --> SCOPE["Detect change scope"]
+  EVENT["PR / main push / 每周 / 手动"] --> SCOPE["Full checks / change scope"]
   SCOPE -->|"需要完整检查"| STATIC["static-and-unit<br/>静态检查 / 单测 / 完整构建"]
   SCOPE -->|"需要完整检查"| SECURITY["security-audit<br/>全量 npm audit / 报告"]
   STATIC --> DIST["dist artifact"]
