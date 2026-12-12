@@ -70,9 +70,7 @@ export function getJobInstanceDiagnosisHarness(
     _silent: true,
     ...(signal ? { signal } : {}),
   } as AxiosRequestConfig
-  return get<DiagnosisHarnessResponse>(
-    `/api/console/ops/job-instances/${encodeURIComponent(String(instanceId))}/diagnosis-harness`,
-    params,
-    config,
-  )
+  const encodedInstanceId = encodeURIComponent(String(instanceId))
+  const url = `/api/console/ops/job-instances/${encodedInstanceId}/diagnosis-harness`
+  return get<DiagnosisHarnessResponse>(url, params, config)
 }
