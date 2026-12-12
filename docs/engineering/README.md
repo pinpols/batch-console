@@ -17,6 +17,7 @@
 | 文档 | 用途 |
 |---|---|
 | [Console AI 助手前端设计与验收边界](./ai-assistant-frontend.md) | AI 助手当前实现与契约 |
+| [Console AI 助手前端综合设计（2026-12-12 基线）](./ai-frontend-design-2026-12-12.md) | 入口、会话状态、SSE、上下文诊断、分享、权限与缺口 |
 | [AI 对话流式交互](./ai-chat-streaming.md) | AI SSE、取消与保留边界 |
 | [AI 图片对话与回答复制](./ai-image-conversation.md) | 图片消息当前行为与接口 |
 | [Console 使用率统计](./console-usage-statistics.md) | 使用率页面、埋点和证据边界 |

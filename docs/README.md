@@ -43,6 +43,7 @@
 | [文档治理](./engineering/document-governance.md)                                      | 当前文档、阶段报告、日期命名、历史归档与文档 Skill 路由           |
 | [前端可观测性方案](engineering/frontend-observability.md)                                  | 操作日志 / 行为埋点 / Sentry / 错误追踪                           |
 | [Console AI 助手前端实施方案](engineering/ai-assistant-frontend.md) | 全局入口、页面上下文、会话 UI、移动端与前后端契约                 |
+| [Console AI 助手前端综合设计](./engineering/ai-frontend-design-2026-12-12.md) | 2026-12-12 基线的入口、状态、SSE、诊断、分享与缺口 |
 | [AI 对话流式交互](./engineering/ai-chat-streaming.md)                       | SSE 协议、停止生成、文本附件及数据保留边界                        |
 | [AI 图片对话与回答复制方案](engineering/ai-image-conversation.md) | 截图粘贴、图片历史、模型能力、附件治理与复制验收                 |
 | [AI、使用率与降级交付记录](./backlog/ai-and-usage-statistics-todo-2026-09-29.md)             | AI、使用率与降级交付状态、联测证据和暂缓/不做边界                         |
