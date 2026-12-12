@@ -29,7 +29,7 @@ concurrency:
 jobs:
   # 发布验收必须有真实环境和测试账号；缺少配置属于发布阻断，不允许静默跳过。
   precheck:
-    name: Validate staging environment and release version
+    name: Staging / environment precheck
     runs-on: ubuntu-26.04
     timeout-minutes: 2
     outputs:
@@ -90,7 +90,7 @@ jobs:
           fi
 
   e2e-against-staging:
-    name: Playwright e2e (full, against staging)
+    name: Staging / Playwright E2E
     needs: precheck
     runs-on: ubuntu-26.04
     timeout-minutes: 45
@@ -191,7 +191,7 @@ jobs:
           retention-days: 30
 
   lighthouse-against-staging:
-    name: Lighthouse (against staging)
+    name: Staging / Lighthouse audit
     needs: precheck
     runs-on: ubuntu-26.04
     timeout-minutes: 15

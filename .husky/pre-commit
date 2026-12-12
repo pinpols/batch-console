@@ -2,10 +2,14 @@
 set -eu
 
 failure_file="$(mktemp "${TMPDIR:-/tmp}/batch-console-pre-commit.XXXXXX")"
-trap 'rm -f "$failure_file"' EXIT HUP INT TERM
+stats_file="$(mktemp "${TMPDIR:-/tmp}/batch-console-pre-commit-stats.XXXXXX")"
+trap 'rm -f "$failure_file" "$stats_file"' EXIT HUP INT TERM
 export BATCH_GATE_COLLECT=1
 export BATCH_GATE_FAILURE_FILE="$failure_file"
+export BATCH_GATE_STATS_FILE="$stats_file"
+export BATCH_GATE_SUMMARY_TITLE="前端 pre-commit 门禁汇总"
 
+bash -c '. scripts/lib/gate-result.sh; gate_section 01 "前端 pre-commit 提交前门禁"'
 bash scripts/ci/run-gate.sh --group quality FE_LINT_STAGED "lint-staged 提交检查" -- npx lint-staged
 # lint-staged 已对本次暂存的 src/**/*.{vue,ts,tsx} 执行 --max-warnings=0，
 # 通知 preflight:changed 在未改 eslint.config.js / e2e 时跳过重复全仓 ESLint 以提速。
