@@ -424,7 +424,7 @@ export default withMermaid({
         ) {
           const path = env.relativePath || ''
           if (
-            /^(backend\/(?:analysis|archive|audit|backlog|compliance|plans|qa|review|sdk|spike|stats|test-data|testing|verifications)|frontend\/(?:archive|reports|redesign|verifications))\//.test(
+            /^(backend\/(?:analysis|archive|audit|backlog|compliance|plans|qa|review|sdk|spike|stats|test-data|testing|verifications)|frontend\/(?:archive|audits|backlog|reports|redesign|verifications))\//.test(
               path,
             )
           ) {

@@ -43,6 +43,7 @@
 | [文档治理](./engineering/document-governance.md)                                      | 当前文档、阶段报告、日期命名、历史归档与文档 Skill 路由           |
 | [前端可观测性方案](engineering/frontend-observability.md)                                  | 操作日志 / 行为埋点 / Sentry / 错误追踪                           |
 | [Console AI 助手前端实施方案](engineering/ai-assistant-frontend.md) | 全局入口、页面上下文、会话 UI、移动端与前后端契约                 |
+| [Console AI 助手前端综合设计](./engineering/ai-frontend-design-2026-12-12.md) | 2026-12-12 基线的入口、状态、SSE、诊断、分享与缺口 |
 | [AI 对话流式交互](./engineering/ai-chat-streaming.md)                       | SSE 协议、停止生成、文本附件及数据保留边界                        |
 | [AI 图片对话与回答复制方案](engineering/ai-image-conversation.md) | 截图粘贴、图片历史、模型能力、附件治理与复制验收                 |
 | [AI、使用率与降级交付记录](./backlog/ai-and-usage-statistics-todo-2026-09-29.md)             | AI、使用率与降级交付状态、联测证据和暂缓/不做边界                         |
@@ -84,6 +85,7 @@
 
 | 日期       | 报告                                                                      | 关注点                              |
 | ---------- | ------------------------------------------------------------------------- | ----------------------------------- |
+| 2026-12-12 | [AI 助手前后端设计与实现审查](./reports/2026-12-12-ai-design-review.md)  | 推荐卡/技能/拦截词配置分层、死代码、附件误杀、对象引用契约与分享审计 |
 | 2026-12-11 | [前端代码规约全量审查](./reports/2026-12-11-frontend-convention-audit.md) | 数据结构、状态规则重复、常量事实源与大文件治理建议 |
 | 2026-10-25 | [文档归档与 Skill 路由复核](./reports/2026-10-25-document-governance-and-skill-routing.md) | 前端文档分类、日期命名与脚本技能入口 |
 | 2026-05-23 | [code-change 影响范围](https://github.com/pinpols/batch-console/blob/main/docs/archive/reports/frontend-code-change-upgrade-scope-2026-05-23.md) | 升级影响范围评估                    |

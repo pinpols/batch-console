@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12 AI 助手前后端设计与实现审查
+
+- 新增 [AI 助手前后端设计与实现审查](docs/reports/2026-12-12-ai-design-review.md)，覆盖推荐卡/技能/拦截词配置分层、并行实现死代码、附件误杀、对象引用契约与分享审计，并登记到文档与报告索引。
+- 新增 [Console AI 助手前端综合设计（2026-12-12 基线）](docs/engineering/ai-frontend-design-2026-12-12.md)，并在 [AI/使用率/降级台账](docs/backlog/ai-and-usage-statistics-todo-2026-09-29.md) 登记前端 8 项审查待办（`FE-AI-REV-1`～`FE-AI-REV-8`）。
+
 ## 2026-12-12 系统状态入口与登录页更新
 
 - 降级横幅新增「查看服务状态」入口，桌面与移动端分别跳转 `/system/status` 与 `/m/system/status`。
