@@ -45,6 +45,8 @@ function hasAny(files, predicates) {
 
 let gateTempDir
 let failureFile
+let statsFile
+let ownsStatsFile = false
 let runnerErrors = 0
 
 function run(code, group, label, command, commandArgs) {
@@ -65,6 +67,7 @@ function run(code, group, label, command, commandArgs) {
       ...process.env,
       BATCH_GATE_COLLECT: '1',
       BATCH_GATE_FAILURE_FILE: failureFile,
+      BATCH_GATE_STATS_FILE: statsFile,
     },
   })
   if (res.status !== 0) runnerErrors += 1
@@ -81,7 +84,12 @@ function assertCollected() {
     {
       stdio: 'inherit',
       shell: false,
-      env: { ...process.env, BATCH_GATE_FAILURE_FILE: failureFile },
+      env: {
+        ...process.env,
+        BATCH_GATE_FAILURE_FILE: failureFile,
+        BATCH_GATE_STATS_FILE: ownsStatsFile ? statsFile : '',
+        BATCH_GATE_SUMMARY_TITLE: '前端 preflight 按需门禁汇总',
+      },
     },
   )
   rmSync(gateTempDir, { recursive: true, force: true })
@@ -104,6 +112,13 @@ if (files.length === 0) {
 
 gateTempDir = mkdtempSync(join(tmpdir(), 'batch-console-preflight-'))
 failureFile = join(gateTempDir, 'failures.tsv')
+if (process.env.BATCH_GATE_STATS_FILE) {
+  statsFile = process.env.BATCH_GATE_STATS_FILE
+  ownsStatsFile = false
+} else {
+  statsFile = join(gateTempDir, 'stats.tsv')
+  ownsStatsFile = true
+}
 
 run('FE_ENCODING', 'hygiene', 'UTF-8 文本编码', process.execPath, [
   'scripts/check-text-encoding.mjs',

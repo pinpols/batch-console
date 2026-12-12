@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   changes:
-    name: Detect change scope
+    name: Docs & Compat / change scope
     runs-on: ubuntu-26.04
     timeout-minutes: 3
     outputs:
@@ -50,7 +50,7 @@ jobs:
           echo "docs-only=${docs_only}" >> "${GITHUB_OUTPUT}"
 
   validate:
-    name: Node 24 compatibility
+    name: Docs & Compat / Node 24 compatibility
     needs: changes
     if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
@@ -103,7 +103,7 @@ jobs:
           gate_assert_collected
 
   frontend-docs:
-    name: Frontend documentation build
+    name: Docs & Compat / documentation build
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
