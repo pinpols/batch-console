@@ -54,7 +54,7 @@ jobs:
   # 故 pull_request 跳过此 job（以 skipped-success 满足分支保护 required check），
   # main push / 每周定时 / 手动触发仍完整执行并产出 dist 供 Lighthouse 消费。
   static-and-unit:
-    name: Static checks + Unit
+    name: Gate / Full Static & Unit
     needs: changes
     if: github.event_name != 'pull_request' && needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
@@ -252,7 +252,7 @@ jobs:
 
   # ── Job 4:完整 npm audit(所有依赖 + 详细报告) ────────────────────
   security-audit:
-    name: Security audit (full)
+    name: Gate / Security Audit
     needs: changes
     if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04

@@ -100,8 +100,8 @@ PR 主门禁使用同一 `.node-version`，已覆盖版本检查、fixture 治�
 每周定时运行是低频 runner、依赖和门禁漂移检查，不是每日重复回归；日常代码变更由 PR 和 main push 覆盖。
 
 PR 进入 workflow 后先执行 `Full checks / change scope`（输出 `docs-only` 与 `docker-relevant`）：
-- `Static checks + Unit` 在 PR 上跳过（同项静态检查、Vitest 覆盖率、增量覆盖率、生产构建与体积预算已由 `pr-gate` 执行，required check 以 skipped-success 状态满足分支保护），仅在 `main` push / 每周定时 / 手动触发时执行，且使用 `npm run build:fast` 避免重复执行 `vue-tsc` 和 `check:i18n`。
-- `Security audit (full)` 在所有非纯文档 PR、main push、定时和手动触发中执行，补齐含 devDependencies 的全量 `npm audit`。
+- `Gate / Full Static & Unit` 在 PR 上跳过（同项静态检查、Vitest 覆盖率、增量覆盖率、生产构建与体积预算已由 `Gate / PR Lint & Build` 执行，required check 以 skipped-success 状态满足分支保护），仅在 `main` push / 每周定时 / 手动触发时执行，且使用 `npm run build:fast` 避免重复执行 `vue-tsc` 和 `check:i18n`。
+- `Gate / Security Audit` 在所有非纯文档 PR、main push、定时和手动触发中执行，补齐含 devDependencies 的全量 `npm audit`。
 - `Full checks / Docker build and Trivy` 在 `main` push / 定时 / 手动触发及涉及 Dockerfile、Nginx、依赖或 Vite 构建配置的 PR 中执行；普通业务 UI/TS PR 跳过以缩短等待。
 - `Full checks / Lighthouse audit` 在 `main` push / 每周定时 / 手动触发时执行（PR 上跳过非阻断性 Lighthouse，避免额外构建等待）。
 
