@@ -1,11 +1,11 @@
 name: Frontend / Pull request gate
 
-# PR 必过门禁 — fast feedback(代码 PR < 10 min,纯文档 PR 目标 < 2 min)
-# 内容:lint / typecheck / OpenAPI drift / i18n / unit / build / npm audit
+# PR 必过门禁 — fast feedback(代码 PR < 5 min,纯文档 PR 目标 < 2 min)
+# 结构：changes 范围探测 → 并行执行「Checks / 01 Lint & Typecheck」与「Unit & Build / 01 Vitest & Vite Build」
+#       → 轻量汇总门禁「Gate / PR Lint & Build」（Ruleset 必需检查）。
 # 纯文档 PR 复用与 Full CI 相同的范围判定，只保留 workflow 语法、密钥扫描和文档治理；
 # 与应用、构建输入或契约相关的改动仍走完整门禁。分类逻辑见 scripts/ci/classify-pr-scope.sh。
 # **不跑**:Playwright e2e(慢 + 需 BE),交 staging-gate 真环境跑
-# 对齐 BE 仓 pr-gate.yml 角色定位
 
 on:
   push:
@@ -23,19 +23,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pr-gate:
-    name: Gate / PR Lint & Build
+  changes:
+    name: Checks / 00 Change Scope
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    env:
-      BATCH_GATE_COLLECT: '1'
-
+    timeout-minutes: 5
+    outputs:
+      docs-only: ${{ steps.scope.outputs.docs-only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
-
       - name: Classify change scope
         id: scope
         env:
@@ -44,20 +42,33 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: bash scripts/ci/classify-pr-scope.sh
 
+  pr-checks:
+    name: Checks / 01 Lint & Typecheck
+    needs: changes
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      BATCH_GATE_COLLECT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Validate GitHub Actions workflows
         id: actionlint
         continue-on-error: true
         uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 
       - name: Setup Node
-        if: steps.scope.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version-file: '.node-version'
           cache: npm
 
       - name: Install deps
-        if: steps.scope.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true'
         run: npm ci --no-audit --no-fund
 
       - name: Secret scan
@@ -80,7 +91,7 @@ jobs:
 
       # 纯文档 PR 只执行文档治理三项；这些脚本仅使用 Node 内置模块，不需要安装依赖。
       - name: Documentation governance (docs-only)
-        if: steps.scope.outputs.docs-only == 'true'
+        if: needs.changes.outputs.docs-only == 'true'
         shell: bash
         run: |
           bash scripts/ci/run-gate.sh --group governance FE_DOCS "文档治理" -- npm run check:docs
@@ -88,17 +99,17 @@ jobs:
           bash scripts/ci/run-gate.sh FE_CHANGELOG "Changelog 同步" -- npm run check:changelog
 
       - name: Check Chinese explanatory comments
-        if: steps.scope.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true'
         run: bash scripts/ci/run-gate.sh FE_COMMENTS "中文解释性注释" -- npm run check:comments
 
       - name: ESLint（check 模式，不 auto-fix）
-        if: steps.scope.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true'
         run: bash scripts/ci/run-gate.sh FE_LINT "ESLint" -- npm run lint:check
 
       # 配对 PR 优先使用同名后端分支契约；没有配对分支时检查后端 main。
       - name: Resolve backend OpenAPI contract
         id: backend-openapi
-        if: steps.scope.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true'
         env:
           BACKEND_API_REF: ${{ github.event.pull_request.head.ref }}
           BE_OPENAPI_URL_OVERRIDE: ${{ secrets.BE_OPENAPI_URL }}
@@ -106,69 +117,33 @@ jobs:
         run: bash scripts/ci/resolve-backend-openapi.sh "$RUNNER_TEMP/console-api.openapi.yaml" "$GITHUB_OUTPUT"
 
       - name: Check OpenAPI drift
-        if: steps.scope.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true'
         env:
           BE_OPENAPI_PATH: ${{ steps.backend-openapi.outputs.path }}
         run: bash scripts/ci/run-gate.sh FE_API_DRIFT "OpenAPI 漂移" -- npm run gen:api:check
 
       - name: Engineering governance
-        if: steps.scope.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true'
         env:
           BASELINE_BASE_REF: ${{ github.event.pull_request.base.sha || 'origin/main' }}
         run: bash scripts/verify-governance.sh
 
       - name: TypeCheck
-        if: steps.scope.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true'
         run: bash scripts/ci/run-gate.sh FE_TYPECHECK "TypeScript 类型检查" -- npm run typecheck
 
       # zh-CN ↔ en-US 1:1 对齐检查 — build 隐含会跑,这里前置以便快失败
       - name: i18n consistency
-        if: steps.scope.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true'
         run: bash scripts/ci/run-gate.sh --group localization FE_I18N "国际化词条一致性" -- npm run check:i18n
-
-      - name: Unit tests (Vitest) + coverage gate
-        id: unit-tests
-        if: steps.scope.outputs.docs-only != 'true'
-        run: |
-          mkdir -p build/ci-test-reports
-          bash scripts/ci/run-gate.sh FE_UNIT "Vitest 单测与覆盖率" -- npm run test:unit -- --coverage --coverage.reporter=json --coverage.reportsDirectory=build/ci-test-reports/coverage --reporter=default --reporter=json --outputFile.json=build/ci-test-reports/vitest.json
-
-      - name: Diff coverage (changed lines)
-        if: steps.scope.outputs.docs-only != 'true'
-        run: bash scripts/ci/run-gate.sh --group testing FE_DIFF_COVERAGE "增量覆盖率" -- node scripts/check-diff-coverage.mjs --coverage build/ci-test-reports/coverage/coverage-final.json
-
-
-      - name: Build (Vite 生产产物,跳重复 typecheck/i18n)
-        if: steps.scope.outputs.docs-only != 'true'
-        run: bash scripts/ci/run-gate.sh FE_BUILD "Vite 生产构建" -- npm run build:fast
-
-      # Bundle size budget — vendor-element-plus 340KB / vendor-vue 60KB / index 200KB
-      # (brotli;实测 247/40/139KB,约 30% headroom)。超阈值 PR 直接 fail,
-      # 防 vendor 渐进膨胀。配置在 package.json#size-limit。
-      - name: Bundle size budget
-        if: steps.scope.outputs.docs-only != 'true'
-        run: bash scripts/ci/run-gate.sh FE_BUNDLE_SIZE "Bundle 体积预算" -- npm run size
 
       # 只挡 high+critical 严重度,low/moderate 噪音忽略
       # --omit=dev 跳 devDep(eslint/playwright/vitest 等 dev-time vuln 不影响产物)
       - name: npm audit (prod deps, high+critical only)
-        if: steps.scope.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true'
         run: bash scripts/ci/run-gate.sh FE_NPM_AUDIT "生产依赖漏洞审计" -- npm audit --audit-level=high --omit=dev
 
-      - name: 'PR tests / consolidated report'
-        if: always() && steps.scope.outputs.docs-only != 'true'
-        env:
-          TEST_OUTCOME: ${{ steps.unit-tests.outcome }}
-        run: node scripts/ci/report-test-summary.mjs vitest
-      - name: Upload PR test report
-        if: always() && steps.scope.outputs.docs-only != 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: frontend-pr-test-report
-          path: build/ci-test-reports/
-          retention-days: 14
-
-      - name: Report all gate failures
+      - name: Report all static check failures
         if: always()
         env:
           ACTIONLINT_OUTCOME: ${{ steps.actionlint.outcome }}
@@ -180,3 +155,87 @@ jobs:
             gate_record_failure FE_ACTIONLINT "GitHub Actions 语法" 1
           fi
           gate_assert_collected
+
+  pr-unit-build:
+    name: Unit & Build / 01 Vitest & Vite Build
+    needs: changes
+    if: needs.changes.outputs.docs-only != 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      BATCH_GATE_COLLECT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+
+      - name: Install deps
+        run: npm ci --no-audit --no-fund
+
+      - name: Unit tests (Vitest) + coverage gate
+        id: unit-tests
+        run: |
+          mkdir -p build/ci-test-reports
+          bash scripts/ci/run-gate.sh FE_UNIT "Vitest 单测与覆盖率" -- npm run test:unit -- --coverage --coverage.reporter=json --coverage.reportsDirectory=build/ci-test-reports/coverage --reporter=default --reporter=json --outputFile.json=build/ci-test-reports/vitest.json
+
+      - name: Diff coverage (changed lines)
+        run: bash scripts/ci/run-gate.sh --group testing FE_DIFF_COVERAGE "增量覆盖率" -- node scripts/check-diff-coverage.mjs --coverage build/ci-test-reports/coverage/coverage-final.json
+
+      - name: Build (Vite 生产产物,跳重复 typecheck/i18n)
+        run: bash scripts/ci/run-gate.sh FE_BUILD "Vite 生产构建" -- npm run build:fast
+
+      # Bundle size budget — vendor-element-plus 340KB / vendor-vue 60KB / index 200KB
+      # (brotli;实测 247/40/139KB,约 30% headroom)。超阈值 PR 直接 fail,
+      # 防 vendor 渐进膨胀。配置在 package.json#size-limit。
+      - name: Bundle size budget
+        run: bash scripts/ci/run-gate.sh FE_BUNDLE_SIZE "Bundle 体积预算" -- npm run size
+
+      - name: Report / Test Summary
+        if: always()
+        env:
+          TEST_OUTCOME: ${{ steps.unit-tests.outcome }}
+        run: node scripts/ci/report-test-summary.mjs vitest
+
+      - name: Upload PR test report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: frontend-pr-test-report
+          path: build/ci-test-reports/
+          retention-days: 14
+
+      - name: Report all unit/build failures
+        if: always()
+        shell: bash
+        run: |
+          source scripts/lib/gate-result.sh
+          gate_assert_collected
+
+  pr-gate:
+    name: Gate / PR Lint & Build
+    needs: [changes, pr-checks, pr-unit-build]
+    if: always()
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify split PR gate results
+        env:
+          SCOPE_RESULT: ${{ needs.changes.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs-only }}
+          CHECKS_RESULT: ${{ needs.pr-checks.result }}
+          UNIT_BUILD_RESULT: ${{ needs.pr-unit-build.result }}
+        run: |
+          [[ "$SCOPE_RESULT" == "success" ]]
+          [[ "$CHECKS_RESULT" == "success" ]]
+          if [[ "$DOCS_ONLY" == "true" ]]; then
+            [[ "$UNIT_BUILD_RESULT" == "skipped" || "$UNIT_BUILD_RESULT" == "success" ]]
+          else
+            [[ "$UNIT_BUILD_RESULT" == "success" ]]
+          fi
