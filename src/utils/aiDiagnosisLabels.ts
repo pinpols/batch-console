@@ -36,6 +36,18 @@ const FACT_LABELS: Record<string, LocalizedLabel> = {
   WORKFLOW_SKIPPED_NODE_COUNT: { zh: '已跳过节点数', en: 'Skipped nodes' },
   WORKFLOW_FAILED_NODE_CODE: { zh: '首个失败节点', en: 'First failed node' },
   WORKFLOW_FAILED_NODE_ERROR_CODE: { zh: '失败节点错误码', en: 'Failed node error code' },
+  DLQ_SOURCE_TYPE: { zh: '死信来源类型', en: 'Dead letter source type' },
+  DLQ_REPLAY_STATUS: { zh: '重放状态', en: 'Replay status' },
+  DLQ_REPLAY_COUNT: { zh: '已重放次数', en: 'Replay attempts' },
+  DLQ_ERROR_CLASS: { zh: '异常分类', en: 'Error class' },
+  DLQ_HAS_LAST_REPLAY_RESULT: { zh: '存在上次重放回执', en: 'Has last replay result' },
+  DLQ_PAYLOAD_AVAILABLE: { zh: '重放载荷引用就绪', en: 'Payload reference available' },
+  FILE_STATUS: { zh: '文件流水线状态', en: 'File pipeline status' },
+  FILE_STORAGE_TYPE: { zh: '存储介质类型', en: 'Storage type' },
+  FILE_BIZ_TYPE: { zh: '业务文件分类', en: 'Business file type' },
+  FILE_CHECKSUM_STATUS: { zh: '校验和核验状态', en: 'Checksum verification' },
+  FILE_DQ_REJECTED_COUNT: { zh: 'DQ 拒收行数', en: 'DQ rejected rows' },
+  FILE_QUARANTINE_REASON_CODE: { zh: '隔离原因码', en: 'Quarantine reason code' },
 }
 
 const FINDING_LABELS: Record<string, LocalizedLabel> = {
@@ -120,6 +132,22 @@ const FINDING_LABELS: Record<string, LocalizedLabel> = {
     zh: '工作流已处于非失败终态',
     en: 'Workflow run is already in a non-failed terminal state',
   },
+  DLQ_PENDING_REPLAY: { zh: '死信待重放，请先核查幂等前置条件', en: 'Dead letter pending replay' },
+  DLQ_REPLAY_IN_PROGRESS: { zh: '死信正在重放执行中', en: 'Dead letter replay in progress' },
+  DLQ_REPLAY_GIVE_UP: { zh: '死信已放弃重试，需排查源端根因', en: 'Dead letter replay gave up' },
+  DLQ_REPLAY_ALREADY_SUCCEEDED: { zh: '死信已成功重放完结', en: 'Dead letter replay succeeded' },
+  DLQ_REPEATED_REPLAY_ATTEMPTS: {
+    zh: '多次重放仍未恢复',
+    en: 'Repeated dead letter replay attempts',
+  },
+  FILE_PIPELINE_FAILED: { zh: '文件流水线处理失败', en: 'File pipeline processing failed' },
+  FILE_CHECKSUM_MISMATCH: { zh: '文件校验和不匹配或损坏', en: 'File checksum mismatch' },
+  FILE_DQ_VIOLATIONS_PRESENT: {
+    zh: '存在数据质量（DQ）拒收行',
+    en: 'Data quality violations present',
+  },
+  FILE_QUARANTINED: { zh: '文件已进入隔离区', en: 'File quarantined' },
+  FILE_STILL_PROCESSING: { zh: '文件仍在流转或已就绪', en: 'File in pipeline or ready' },
 }
 
 const CHECK_LABELS: Record<string, LocalizedLabel> = {
@@ -224,6 +252,38 @@ const CHECK_LABELS: Record<string, LocalizedLabel> = {
     zh: '核实工作流当前最新运行状态',
     en: 'Verify current workflow run status',
   },
+  INSPECT_DLQ_SOURCE_EXECUTION: {
+    zh: '排查死信来源任务与失败根因日志',
+    en: 'Inspect dead letter source execution logs',
+  },
+  CHECK_DLQ_REPLAY_PREREQUISITES: {
+    zh: '核查重放幂等与外部副作用前置条件',
+    en: 'Check replay idempotency and external side-effect prerequisites',
+  },
+  CHECK_DLQ_REPLAY_PROGRESS: {
+    zh: '跟进当前重放任务进度与结果回执',
+    en: 'Check ongoing replay progress and receipt',
+  },
+  VERIFY_DLQ_REPLAY_STATUS: {
+    zh: '核实死信重放终态与下游一致性',
+    en: 'Verify dead letter replay terminal status',
+  },
+  INSPECT_FILE_PIPELINE_LOGS: {
+    zh: '排查文件导入/解析流水线执行日志',
+    en: 'Inspect file pipeline execution logs',
+  },
+  VERIFY_FILE_CHECKSUM_AND_ARRIVAL: {
+    zh: '核对文件到达回执与校验和完整性',
+    en: 'Verify file arrival receipt and checksum integrity',
+  },
+  INSPECT_FILE_DQ_VIOLATIONS: {
+    zh: '查看数据质量（DQ）拒收明细与规则阈值',
+    en: 'Inspect data quality violation details and thresholds',
+  },
+  VERIFY_FILE_RECORD_STATUS: {
+    zh: '核实文件当前流水线状态与下游消费',
+    en: 'Verify current file pipeline status',
+  },
 }
 
 const KNOWLEDGE_LABELS: Record<string, LocalizedLabel> = {
@@ -268,6 +328,30 @@ const KNOWLEDGE_LABELS: Record<string, LocalizedLabel> = {
     zh: '工作流节点等待阻塞排查指南',
     en: 'Workflow waiting node troubleshooting guide',
   },
+  'KB-09-DLQ-GIVE-UP': {
+    zh: '死信放弃重试根因排查指南',
+    en: 'Dead letter give-up troubleshooting guide',
+  },
+  'KB-09-DLQ-PENDING': {
+    zh: '死信安全重放前置核查指南',
+    en: 'Dead letter safe replay checklist',
+  },
+  'KB-09-DLQ-REPLAYING': {
+    zh: '死信重放中状态跟进指南',
+    en: 'Dead letter replaying status guide',
+  },
+  'KB-10-FILE-CHECKSUM': {
+    zh: '文件校验和不匹配排查指南',
+    en: 'File checksum mismatch troubleshooting guide',
+  },
+  'KB-10-FILE-DQ-VIOLATION': {
+    zh: '数据质量（DQ）拒收异常排查指南',
+    en: 'Data quality violation troubleshooting guide',
+  },
+  'KB-10-FILE-QUARANTINED': {
+    zh: '文件隔离与人工放行排查指南',
+    en: 'File quarantine troubleshooting guide',
+  },
 }
 
 const SOURCE_LABELS: Record<string, LocalizedLabel> = {
@@ -278,6 +362,8 @@ const SOURCE_LABELS: Record<string, LocalizedLabel> = {
   dependency_wait: { zh: '依赖等待', en: 'Dependency wait' },
   workflow_run: { zh: '工作流运行', en: 'Workflow run' },
   workflow_node_run: { zh: '工作流节点', en: 'Workflow node' },
+  dead_letter_task: { zh: '死信任务', en: 'Dead letter task' },
+  file_record: { zh: '文件记录', en: 'File record' },
 }
 
 function pickLocalized(map: Record<string, LocalizedLabel>, key: string, locale: string): string {

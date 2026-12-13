@@ -49,6 +49,15 @@
       :raw="detailRow"
       :meta-rows="detailMetaRows"
     >
+      <template #detail-extra>
+        <JobInstanceDiagnosisPanel
+          v-if="detailRow?.id"
+          target-type="DEAD_LETTER"
+          :instance-id="detailRow.id"
+          :tenant-id="detailRow.tenantId ?? tenant.tenantId"
+          :instance-status="detailRow.replayStatus"
+        />
+      </template>
       <DataState
         inline
         :loading="loadingDL"
@@ -206,6 +215,7 @@
 
 <script setup lang="ts">
   import FormDialog from '@/components/common/FormDialog.vue'
+  import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { ref, reactive, computed, onMounted, onActivated, onUnmounted, watch } from 'vue'
   import { useRoute } from 'vue-router'

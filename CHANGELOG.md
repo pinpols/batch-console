@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 补齐死信任务与文件/DQ 确定性诊断面板（FE-AI-H07 完结）
+
+- `aiDiagnosisHarness` 新增 `getDeadLetterDiagnosisHarness` / `requestDeadLetterDiagnosisRanking` 与 `getFileRecordDiagnosisHarness` / `requestFileRecordDiagnosisRanking`，同步 OpenAPI 生成类型与 `aiDiagnosisLabels` 死信/文件/DQ 全量中英文字典。
+- `JobInstanceDiagnosisPanel` 扩展 `targetType="DEAD_LETTER" | "FILE_RECORD"`，通过 `SplitDetailInspector` 新增的 `#detail-extra` 插槽挂载至 `DeadLettersTab.vue` 死信详情，并挂载至 `FileDetailDrawer.vue` 文件详情抽屉；同步更新 `FE-AI-H07` 验收台账。
+
 ## 2026-12-14 工作流运行诊断面板接入与侧栏收缩体验优化
 
 - 接入工作流运行只读诊断 Harness（`FE-AI-H07`）：`aiDiagnosisHarness` 新增 `getWorkflowRunDiagnosisHarness` / `requestWorkflowRunDiagnosisRanking`，同步 OpenAPI 生成类型与 `aiDiagnosisLabels` 工作流字典，`JobInstanceDiagnosisPanel` 扩展 `targetType="WORKFLOW_RUN"` 复用并挂载至 `WorkflowRunDetail.vue`；同步更新 `FE-AI-H01`～`FE-AI-H07` 验收台账。

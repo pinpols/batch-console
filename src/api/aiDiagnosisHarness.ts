@@ -3,9 +3,11 @@ import { get, post } from './client'
 import { createIdempotencyKey } from '@/utils/idempotency'
 import { readActiveTenantId } from '@/utils/tenantContext'
 
-export type DiagnosisHarnessScenario = 'JOB_FAILED' | 'JOB_STUCK' | 'WORKFLOW_RUN'
+export type DiagnosisHarnessScenario =
+  'JOB_FAILED' | 'JOB_STUCK' | 'WORKFLOW_RUN' | 'DEAD_LETTER' | 'FILE_PIPELINE'
 
-export type DiagnosisHarnessTargetType = 'JOB_INSTANCE' | 'WORKFLOW_RUN'
+export type DiagnosisHarnessTargetType =
+  'JOB_INSTANCE' | 'WORKFLOW_RUN' | 'DEAD_LETTER' | 'FILE_RECORD'
 
 export type DiagnosisFactAvailability =
   | 'KNOWN'
@@ -66,6 +68,8 @@ export interface DiagnosisHarnessRequestOptions {
 
 const HARNESS_URL_PREFIX = '/api/console/ops/job-instances'
 const WORKFLOW_HARNESS_URL_PREFIX = '/api/console/ops/workflow-runs'
+const DEAD_LETTER_HARNESS_URL_PREFIX = '/api/console/ops/dead-letters'
+const FILE_HARNESS_URL_PREFIX = '/api/console/ops/files'
 
 function resolveActiveTenantId(): string {
   try {
@@ -159,5 +163,69 @@ export function requestWorkflowRunDiagnosisRanking(
     ...(signal ? { signal } : {}),
   } as AxiosRequestConfig
   const url = `${WORKFLOW_HARNESS_URL_PREFIX}/${encodeURIComponent(String(workflowRunId))}/diagnosis-harness/ranking`
+  return post<DiagnosisHarnessResponse>(url, null, config)
+}
+
+/** 拉取死信任务的只读诊断 Harness 快照（零模型调用、零预算预留）。 */
+export function getDeadLetterDiagnosisHarness(
+  deadLetterId: number | string,
+  options: DiagnosisHarnessRequestOptions = {},
+  signal?: AbortSignal,
+): Promise<DiagnosisHarnessResponse> {
+  const params = buildHarnessParams({ tenantId: options.tenantId })
+  const config = {
+    _silent: true,
+    ...(signal ? { signal } : {}),
+  } as AxiosRequestConfig
+  const url = `${DEAD_LETTER_HARNESS_URL_PREFIX}/${encodeURIComponent(String(deadLetterId))}/diagnosis-harness`
+  return get<DiagnosisHarnessResponse>(url, params, config)
+}
+
+/** 触发死信任务诊断的可选 AI 辅助排序（POST，CSRF 双提交保护 + 幂等键 fail-closed）。 */
+export function requestDeadLetterDiagnosisRanking(
+  deadLetterId: number | string,
+  options: DiagnosisHarnessRequestOptions = {},
+  signal?: AbortSignal,
+): Promise<DiagnosisHarnessResponse> {
+  const params = buildHarnessParams({ tenantId: options.tenantId })
+  const config = {
+    params,
+    _silent: true,
+    headers: { 'Idempotency-Key': createIdempotencyKey() },
+    ...(signal ? { signal } : {}),
+  } as AxiosRequestConfig
+  const url = `${DEAD_LETTER_HARNESS_URL_PREFIX}/${encodeURIComponent(String(deadLetterId))}/diagnosis-harness/ranking`
+  return post<DiagnosisHarnessResponse>(url, null, config)
+}
+
+/** 拉取文件流水线与数据质量的只读诊断 Harness 快照（零模型调用、零预算预留）。 */
+export function getFileRecordDiagnosisHarness(
+  fileId: number | string,
+  options: DiagnosisHarnessRequestOptions = {},
+  signal?: AbortSignal,
+): Promise<DiagnosisHarnessResponse> {
+  const params = buildHarnessParams({ tenantId: options.tenantId })
+  const config = {
+    _silent: true,
+    ...(signal ? { signal } : {}),
+  } as AxiosRequestConfig
+  const url = `${FILE_HARNESS_URL_PREFIX}/${encodeURIComponent(String(fileId))}/diagnosis-harness`
+  return get<DiagnosisHarnessResponse>(url, params, config)
+}
+
+/** 触发文件流水线诊断的可选 AI 辅助排序（POST，CSRF 双提交保护 + 幂等键 fail-closed）。 */
+export function requestFileRecordDiagnosisRanking(
+  fileId: number | string,
+  options: DiagnosisHarnessRequestOptions = {},
+  signal?: AbortSignal,
+): Promise<DiagnosisHarnessResponse> {
+  const params = buildHarnessParams({ tenantId: options.tenantId })
+  const config = {
+    params,
+    _silent: true,
+    headers: { 'Idempotency-Key': createIdempotencyKey() },
+    ...(signal ? { signal } : {}),
+  } as AxiosRequestConfig
+  const url = `${FILE_HARNESS_URL_PREFIX}/${encodeURIComponent(String(fileId))}/diagnosis-harness/ranking`
   return post<DiagnosisHarnessResponse>(url, null, config)
 }
