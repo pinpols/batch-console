@@ -115,6 +115,17 @@ const tenantPackageImportWizard = {
   colUpdated: '更新',
   dropHintDrop: '拖入',
   dropHintOr: '或',
+  prepareStepTitle: '1. 准备配置包',
+  uploadStepTitle: '2. 上传并校验',
+  exportCurrentTitle: '导出当前租户配置包',
+  exportCurrentTenantBadge: '当前租户：{tenantId}',
+  btnClearFile: '移除已选文件',
+  btnGoToApply: '前往确认并应用',
+  flaggedFieldsTitle: '涉错字段（优先修正）',
+  otherFieldsToggle: '展开其余 {count} 个字段',
+  otherFieldsCollapse: '收起其余字段',
+  flaggedBadge: '涉错',
+  selectPlaceholder: '选择或输入有效值',
 } as const
 
 export default tenantPackageImportWizard
