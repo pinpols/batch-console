@@ -6610,6 +6610,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/ops/workflow-runs/{workflowRunId}/diagnosis-harness': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Workflow run read-only diagnosis harness
+     * @description 按认证租户执行工作流运行只读诊断编排，保证零外部模型调用、零计费预留与零业务状态变更。 返回工作流运行状态与节点聚合事实、确定性规则发现、必看/可选只读检查项与本地已审核知识引用；缺测字段显式标注状态不填零。 需要候选检查排序时改用 `POST /api/console/ops/workflow-runs/{workflowRunId}/diagnosis-harness/ranking`。
+     */
+    get: operations['diagnoseWorkflowRunHarness']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ops/workflow-runs/{workflowRunId}/diagnosis-harness/ranking': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Workflow run diagnosis candidate ranking
+     * @description 在工作流运行事实卡基础上触发一次受门控的候选检查项排序（最多一次外部模型调用），并预留租户月度预算。 固定使用 CSRF 双提交保护的 POST 且必须携带 `Idempotency-Key`；未开启、单候选、预算不足、并发受限、熔断打开或排序结果校验失败时安全回退确定性模板。
+     */
+    post: operations['rankWorkflowRunDiagnosisHarness']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/tenants': {
     parameters: {
       query?: never
@@ -25288,6 +25328,96 @@ export interface operations {
     requestBody?: never
     responses: {
       /** @description Diagnosis harness outcome with optional ranking */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            code?: string
+            message?: string
+            data?: {
+              available?: boolean
+              schemaVersion?: string | null
+              scenario?: string | null
+              snapshotRef?: string | null
+              /** Format: date-time */
+              collectedAt?: string | null
+              /** Format: date-time */
+              validUntil?: string | null
+              facts?: Record<string, never>[]
+              findings?: Record<string, never>[]
+              orderedChecks?: Record<string, never>[]
+              matchedKnowledgeRefs?: string[]
+              degraded?: boolean
+              degradationReason?: string | null
+              modelInvoked?: boolean
+            }
+          }
+        }
+      }
+    }
+  }
+  diagnoseWorkflowRunHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+      }
+      header?: never
+      path: {
+        workflowRunId: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Read-only workflow run diagnosis harness outcome */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            code?: string
+            message?: string
+            data?: {
+              available?: boolean
+              schemaVersion?: string | null
+              scenario?: string | null
+              snapshotRef?: string | null
+              /** Format: date-time */
+              collectedAt?: string | null
+              /** Format: date-time */
+              validUntil?: string | null
+              facts?: Record<string, never>[]
+              findings?: Record<string, never>[]
+              orderedChecks?: Record<string, never>[]
+              matchedKnowledgeRefs?: string[]
+              degraded?: boolean
+              degradationReason?: string | null
+              modelInvoked?: boolean
+            }
+          }
+        }
+      }
+    }
+  }
+  rankWorkflowRunDiagnosisHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+      }
+      header: {
+        'Idempotency-Key': components['parameters']['IdempotencyKeyHeader']
+      }
+      path: {
+        workflowRunId: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Workflow run diagnosis harness outcome with optional ranking */
       200: {
         headers: {
           [name: string]: unknown

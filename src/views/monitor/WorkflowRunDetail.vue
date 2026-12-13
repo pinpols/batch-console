@@ -110,6 +110,14 @@
       </el-descriptions>
     </SectionCard>
 
+    <JobInstanceDiagnosisPanel
+      v-if="run"
+      target-type="WORKFLOW_RUN"
+      :instance-id="run.id"
+      :tenant-id="run.tenantId"
+      :instance-status="run.runStatus"
+    />
+
     <SectionCard>
       <template #header>
         <div class="node-runs-header">
@@ -365,6 +373,7 @@
   import PageHeader from '@/components/common/PageHeader.vue'
   import PrintButton from '@/components/common/PrintButton.vue'
   import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { DETAIL_PAGE_SIZES, EMBEDDED_PAGE_SIZE } from '@/constants/pagination'

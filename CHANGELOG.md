@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 工作流运行诊断面板接入与侧栏收缩体验优化
+
+- 接入工作流运行只读诊断 Harness（`FE-AI-H07`）：`aiDiagnosisHarness` 新增 `getWorkflowRunDiagnosisHarness` / `requestWorkflowRunDiagnosisRanking`，同步 OpenAPI 生成类型与 `aiDiagnosisLabels` 工作流字典，`JobInstanceDiagnosisPanel` 扩展 `targetType="WORKFLOW_RUN"` 复用并挂载至 `WorkflowRunDetail.vue`；同步更新 `FE-AI-H01`～`FE-AI-H07` 验收台账。
+- 优化 `LayoutSidebar` 左右收缩体验：侧栏折叠为窄图标栏时自动收起所有上下分组并移除冗余的折叠态双箭头与组右侧小箭头，点击分组图标自动展开侧栏并展开对应分组。
+
 ## 2026-12-13 运行诊断面板联调修复与 UI 信息架构打磨
 
 - `aiDiagnosisHarness` 请求自动透传当前活跃租户 `tenantId`（支持显式覆盖），修复平台管理员/审计员切换租户后请求诊断接口报 `400 租户参数缺失` 的联调问题；同时补齐后端 `FactAvailability` 全量枚举（`NOT_COLLECTED` / `UNAUTHORIZED` / `TIMED_OUT` / `STALE` / `CONFLICT`），避免将未采集事实误显为「已过期」。

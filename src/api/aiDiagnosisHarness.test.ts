@@ -10,7 +10,9 @@ vi.mock('./client', () => ({
 
 import {
   getJobInstanceDiagnosisHarness,
+  getWorkflowRunDiagnosisHarness,
   requestJobInstanceDiagnosisRanking,
+  requestWorkflowRunDiagnosisRanking,
   type DiagnosisHarnessResponse,
 } from './aiDiagnosisHarness'
 
@@ -114,6 +116,50 @@ describe('requestJobInstanceDiagnosisRanking', () => {
       null,
       {
         params: {},
+        _silent: true,
+        headers: { 'Idempotency-Key': expect.any(String) },
+      },
+    )
+  })
+})
+
+describe('workflowRunDiagnosisHarness', () => {
+  beforeEach(() => {
+    mockGet.mockReset()
+    mockPost.mockReset()
+  })
+
+  it('以只读 GET 调用工作流诊断接口并透传 tenantId 与 AbortSignal', async () => {
+    const payload = makeResponse({ scenario: 'WORKFLOW_RUN' })
+    mockGet.mockResolvedValueOnce(payload)
+    const controller = new AbortController()
+
+    const result = await getWorkflowRunDiagnosisHarness(
+      991207,
+      { tenantId: 'ta' },
+      controller.signal,
+    )
+
+    expect(result).toEqual(payload)
+    expect(mockGet).toHaveBeenCalledWith(
+      '/api/console/ops/workflow-runs/991207/diagnosis-harness',
+      { tenantId: 'ta' },
+      { _silent: true, signal: controller.signal },
+    )
+  })
+
+  it('以 CSRF 保护的 POST 调用工作流诊断排序子路径并携带 Idempotency-Key', async () => {
+    const payload = makeResponse({ scenario: 'WORKFLOW_RUN', modelInvoked: true })
+    mockPost.mockResolvedValueOnce(payload)
+
+    const result = await requestWorkflowRunDiagnosisRanking(991207, { tenantId: 'ta' })
+
+    expect(result).toEqual(payload)
+    expect(mockPost).toHaveBeenCalledWith(
+      '/api/console/ops/workflow-runs/991207/diagnosis-harness/ranking',
+      null,
+      {
+        params: { tenantId: 'ta' },
         _silent: true,
         headers: { 'Idempotency-Key': expect.any(String) },
       },

@@ -3,7 +3,9 @@ import { get, post } from './client'
 import { createIdempotencyKey } from '@/utils/idempotency'
 import { readActiveTenantId } from '@/utils/tenantContext'
 
-export type DiagnosisHarnessScenario = 'JOB_FAILED' | 'JOB_STUCK'
+export type DiagnosisHarnessScenario = 'JOB_FAILED' | 'JOB_STUCK' | 'WORKFLOW_RUN'
+
+export type DiagnosisHarnessTargetType = 'JOB_INSTANCE' | 'WORKFLOW_RUN'
 
 export type DiagnosisFactAvailability =
   | 'KNOWN'
@@ -63,6 +65,7 @@ export interface DiagnosisHarnessRequestOptions {
 }
 
 const HARNESS_URL_PREFIX = '/api/console/ops/job-instances'
+const WORKFLOW_HARNESS_URL_PREFIX = '/api/console/ops/workflow-runs'
 
 function resolveActiveTenantId(): string {
   try {
@@ -120,5 +123,41 @@ export function requestJobInstanceDiagnosisRanking(
     ...(signal ? { signal } : {}),
   } as AxiosRequestConfig
   const url = `${HARNESS_URL_PREFIX}/${encodeURIComponent(String(instanceId))}/diagnosis-harness/ranking`
+  return post<DiagnosisHarnessResponse>(url, null, config)
+}
+
+/**
+ * 拉取工作流运行的只读诊断 Harness 快照（零模型调用、零预算预留）。
+ */
+export function getWorkflowRunDiagnosisHarness(
+  workflowRunId: number | string,
+  options: DiagnosisHarnessRequestOptions = {},
+  signal?: AbortSignal,
+): Promise<DiagnosisHarnessResponse> {
+  const params = buildHarnessParams({ tenantId: options.tenantId })
+  const config = {
+    _silent: true,
+    ...(signal ? { signal } : {}),
+  } as AxiosRequestConfig
+  const url = `${WORKFLOW_HARNESS_URL_PREFIX}/${encodeURIComponent(String(workflowRunId))}/diagnosis-harness`
+  return get<DiagnosisHarnessResponse>(url, params, config)
+}
+
+/**
+ * 触发工作流运行诊断的可选 AI 辅助排序（POST，CSRF 双提交保护 + 幂等键 fail-closed）。
+ */
+export function requestWorkflowRunDiagnosisRanking(
+  workflowRunId: number | string,
+  options: DiagnosisHarnessRequestOptions = {},
+  signal?: AbortSignal,
+): Promise<DiagnosisHarnessResponse> {
+  const params = buildHarnessParams({ tenantId: options.tenantId })
+  const config = {
+    params,
+    _silent: true,
+    headers: { 'Idempotency-Key': createIdempotencyKey() },
+    ...(signal ? { signal } : {}),
+  } as AxiosRequestConfig
+  const url = `${WORKFLOW_HARNESS_URL_PREFIX}/${encodeURIComponent(String(workflowRunId))}/diagnosis-harness/ranking`
   return post<DiagnosisHarnessResponse>(url, null, config)
 }

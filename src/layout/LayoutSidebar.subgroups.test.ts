@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LayoutSidebar from './LayoutSidebar.vue'
 import { navigationGroups, type NavigationGroup } from '@/constants/navigation'
 
+const collapsedRef = ref(false)
 const state = vi.hoisted(() => ({
-  collapsed: false,
   visibleGroups: [] as NavigationGroup[],
 }))
 
@@ -28,13 +28,13 @@ vi.mock('@/composables/useResponsive', () => ({
 vi.mock('@/stores/app', () => ({
   useAppStore: () => ({
     get sidebarCollapsed() {
-      return state.collapsed
+      return collapsedRef.value
     },
     setSidebarCollapsed: (v: boolean) => {
-      state.collapsed = v
+      collapsedRef.value = v
     },
     toggleSidebar: () => {
-      state.collapsed = !state.collapsed
+      collapsedRef.value = !collapsedRef.value
     },
     maintenance: { active: false, readOnly: false },
     isDegraded: false,
@@ -67,7 +67,7 @@ function mountSidebar() {
 
 describe('LayoutSidebar 调度资源分组小标题', () => {
   beforeEach(() => {
-    state.collapsed = false
+    collapsedRef.value = false
     state.visibleGroups = navigationGroups
   })
 
@@ -127,5 +127,23 @@ describe('LayoutSidebar 调度资源分组小标题', () => {
 
     await hubLink.trigger('keydown', { key: 'Escape' })
     expect(hubLink.attributes('aria-expanded')).toBe('false')
+  })
+
+  it('侧栏左右收缩时自动收起全部分组并隐藏组箭头，点击分组图标自动展开侧栏与该组', async () => {
+    const wrapper = mountSidebar()
+    await wrapper.get('.sidebar-foot__toggle').trigger('click')
+
+    expect(collapsedRef.value).toBe(true)
+    expect(wrapper.find('.nav__collapsed-groups-toggle').exists()).toBe(false)
+    expect(wrapper.findAll('.nav__chevron')).toHaveLength(0)
+    const groupButtons = wrapper.findAll('.nav__group-hd')
+    expect(groupButtons.length).toBeGreaterThan(0)
+    for (const btn of groupButtons) {
+      expect(btn.attributes('aria-expanded')).toBe('false')
+    }
+
+    await groupButtons[0].trigger('click')
+    expect(collapsedRef.value).toBe(false)
+    expect(wrapper.findAll('.nav__group-hd')[0].attributes('aria-expanded')).toBe('true')
   })
 })
