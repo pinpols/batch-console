@@ -945,4 +945,106 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(wrapper.text()).not.toContain('snap-stale-refresh-1')
     expect(wrapper.text()).not.toContain('snap-stale-refresh-2')
   })
+
+  it('准确映射后端 NOT_COLLECTED / TIMED_OUT / STALE / CONFLICT 状态并展示可读中文标签与引用解析', async () => {
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        facts: [
+          {
+            id: 'E3',
+            code: 'FAILURE_CLASS',
+            availability: 'KNOWN',
+            value: 'UNKNOWN',
+            source: 'job_instance',
+            observedAt: '2026-12-13T15:00:00Z',
+            collectedAt: '2026-12-13T15:00:00Z',
+            validUntil: '2026-12-13T15:01:00Z',
+          },
+          {
+            id: 'E10',
+            code: 'EXPIRED_LEASE_COUNT',
+            availability: 'NOT_COLLECTED',
+            value: null,
+            source: 'cluster_diagnostic',
+            observedAt: '2026-12-13T15:00:00Z',
+            collectedAt: '2026-12-13T15:00:00Z',
+            validUntil: '2026-12-13T15:01:00Z',
+          },
+          {
+            id: 'E11',
+            code: 'OUTBOX_PENDING_COUNT',
+            availability: 'TIMED_OUT',
+            value: null,
+            source: 'cluster_diagnostic',
+            observedAt: '2026-12-13T15:00:00Z',
+            collectedAt: '2026-12-13T15:00:00Z',
+            validUntil: '2026-12-13T15:01:00Z',
+          },
+          {
+            id: 'E12',
+            code: 'OUTBOX_FAILED_COUNT',
+            availability: 'CONFLICT',
+            value: null,
+            source: 'cluster_diagnostic',
+            observedAt: '2026-12-13T15:00:00Z',
+            collectedAt: '2026-12-13T15:00:00Z',
+            validUntil: '2026-12-13T15:01:00Z',
+          },
+        ],
+        findings: [
+          {
+            id: 'F1',
+            code: 'FAILURE_CLASS_EXPLICIT_UNKNOWN',
+            evidenceRefs: ['E3'],
+            confirmed: true,
+          },
+        ],
+        orderedChecks: [
+          {
+            id: 'C1',
+            code: 'INSPECT_EXECUTION_LOGS',
+            requiredRefs: ['F1', 'E3'],
+            mandatory: true,
+          },
+        ],
+        matchedKnowledgeRefs: ['KB-06-UNKNOWN'],
+      }),
+    )
+
+    const wrapper = mountPanel({
+      instanceId: 7001,
+      tenantId: 'dev-console-demo',
+      instanceStatus: 'FAILED',
+    })
+    await flushPromises()
+
+    const notCollectedCard = wrapper.get('[data-availability="NOT_COLLECTED"]')
+    expect(notCollectedCard.text()).toContain('未采集')
+    expect(notCollectedCard.text()).not.toContain('已过期')
+    expect(notCollectedCard.find('.diag-harness__fact-value').text()).toContain('当前场景未采集')
+
+    const timedOutCard = wrapper.get('[data-availability="TIMED_OUT"]')
+    expect(timedOutCard.text()).toContain('采集超时')
+    expect(timedOutCard.find('.diag-harness__fact-value').text()).toContain('采集超时')
+
+    const conflictCard = wrapper.get('[data-availability="CONFLICT"]')
+    expect(conflictCard.text()).toContain('状态冲突')
+
+    // 规则发现、检查项、知识引用及 E3/F1 芯片均展示可读中文标题
+    expect(wrapper.get('[data-testid="diag-harness-findings"]').text()).toContain(
+      '失败分类标记为未知，需结合日志定位',
+    )
+    expect(wrapper.get('[data-testid="diag-harness-findings"]').text()).toContain(
+      'E3 · 失败分类: UNKNOWN',
+    )
+    expect(wrapper.get('[data-testid="diag-harness-checks"]').text()).toContain(
+      '排查执行日志与错误堆栈',
+    )
+    expect(wrapper.get('[data-testid="diag-harness-checks"]').text()).toContain(
+      'F1 · 失败分类标记为未知，需结合日志定位',
+    )
+    expect(wrapper.get('[data-testid="diag-harness-knowledge"]').text()).toContain(
+      '未知失败分类排查指南',
+    )
+  })
 })
