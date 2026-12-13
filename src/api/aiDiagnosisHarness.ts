@@ -1,5 +1,5 @@
 import type { AxiosRequestConfig } from 'axios'
-import { get } from './client'
+import { get, post } from './client'
 
 export type DiagnosisHarnessScenario = 'JOB_FAILED' | 'JOB_STUCK'
 
@@ -48,11 +48,12 @@ export interface DiagnosisHarnessResponse {
 
 export interface DiagnosisHarnessRequestOptions {
   scenario?: DiagnosisHarnessScenario
-  rankingRequested?: boolean
 }
 
+const HARNESS_URL_PREFIX = '/api/console/ops/job-instances'
+
 /**
- * 拉取作业实例的只读诊断 Harness 快照（默认 rankingRequested=false，零模型调用）。
+ * 拉取作业实例的只读诊断 Harness 快照（零模型调用、零预算预留）。
  * 支持通过 AbortSignal 取消在途请求；使用 _silent 抑制全局错误弹窗，由面板局部降级展示。
  */
 export function getJobInstanceDiagnosisHarness(
@@ -60,9 +61,7 @@ export function getJobInstanceDiagnosisHarness(
   options: DiagnosisHarnessRequestOptions = {},
   signal?: AbortSignal,
 ): Promise<DiagnosisHarnessResponse> {
-  const params: Record<string, string | boolean> = {
-    rankingRequested: options.rankingRequested ?? false,
-  }
+  const params: Record<string, string> = {}
   if (options.scenario) {
     params.scenario = options.scenario
   }
@@ -70,7 +69,28 @@ export function getJobInstanceDiagnosisHarness(
     _silent: true,
     ...(signal ? { signal } : {}),
   } as AxiosRequestConfig
-  const encodedInstanceId = encodeURIComponent(String(instanceId))
-  const url = `/api/console/ops/job-instances/${encodedInstanceId}/diagnosis-harness`
+  const url = `${HARNESS_URL_PREFIX}/${encodeURIComponent(String(instanceId))}/diagnosis-harness`
   return get<DiagnosisHarnessResponse>(url, params, config)
+}
+
+/**
+ * 触发受门控的候选检查项排序（POST，CSRF 双提交保护）。
+ * 该请求会外发模型并预留租户月度预算，禁止改为 GET；失败或降级时由后端返回模板事实卡。
+ */
+export function requestJobInstanceDiagnosisRanking(
+  instanceId: number | string,
+  options: DiagnosisHarnessRequestOptions = {},
+  signal?: AbortSignal,
+): Promise<DiagnosisHarnessResponse> {
+  const params: Record<string, string> = {}
+  if (options.scenario) {
+    params.scenario = options.scenario
+  }
+  const config = {
+    params,
+    _silent: true,
+    ...(signal ? { signal } : {}),
+  } as AxiosRequestConfig
+  const url = `${HARNESS_URL_PREFIX}/${encodeURIComponent(String(instanceId))}/diagnosis-harness/ranking`
+  return post<DiagnosisHarnessResponse>(url, null, config)
 }

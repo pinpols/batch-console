@@ -6579,11 +6579,31 @@ export interface paths {
     }
     /**
      * Single job instance read-only diagnosis harness
-     * @description 按认证租户与角色分级执行单作业实例只读诊断编排（默认零外部模型调用）。 返回结构化授权事实、确定性规则发现、必看/可选检查项与本地已审核知识引用；缺测字段显式标注状态不填零。
+     * @description 按认证租户与角色分级执行单作业实例只读诊断编排，保证零外部模型调用、零计费预留与零业务状态变更。 返回结构化授权事实、确定性规则发现、必看/可选检查项与本地已审核知识引用；缺测字段显式标注状态不填零。 需要候选检查排序时改用 `POST /api/console/ops/job-instances/{instanceId}/diagnosis-harness/ranking`。
      */
     get: operations['diagnoseJobInstanceHarness']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ops/job-instances/{instanceId}/diagnosis-harness/ranking': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Single job instance diagnosis candidate ranking
+     * @description 在事实卡基础上触发一次受门控的候选检查项排序（最多一次外部模型调用），并预留租户月度预算。 该入口会消耗预算并产生外部模型外发，属于状态变更动作，因此固定使用 CSRF 双提交保护的 POST； 未开启、单候选、预算不足、并发受限、熔断打开或排序结果校验失败时安全回退确定性模板。
+     */
+    post: operations['rankJobInstanceDiagnosisHarness']
     delete?: never
     options?: never
     head?: never
@@ -25211,7 +25231,6 @@ export interface operations {
       query?: {
         tenantId?: components['parameters']['TenantIdQuery']
         scenario?: 'JOB_FAILED' | 'JOB_STUCK'
-        rankingRequested?: boolean
       }
       header?: never
       path: {
@@ -25222,6 +25241,51 @@ export interface operations {
     requestBody?: never
     responses: {
       /** @description Read-only diagnosis harness outcome */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            code?: string
+            message?: string
+            data?: {
+              available?: boolean
+              schemaVersion?: string | null
+              scenario?: string | null
+              snapshotRef?: string | null
+              /** Format: date-time */
+              collectedAt?: string | null
+              /** Format: date-time */
+              validUntil?: string | null
+              facts?: Record<string, never>[]
+              findings?: Record<string, never>[]
+              orderedChecks?: Record<string, never>[]
+              matchedKnowledgeRefs?: string[]
+              degraded?: boolean
+              degradationReason?: string | null
+              modelInvoked?: boolean
+            }
+          }
+        }
+      }
+    }
+  }
+  rankJobInstanceDiagnosisHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+        scenario?: 'JOB_FAILED' | 'JOB_STUCK'
+      }
+      header?: never
+      path: {
+        instanceId: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Diagnosis harness outcome with optional ranking */
       200: {
         headers: {
           [name: string]: unknown

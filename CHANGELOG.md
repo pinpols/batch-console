@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 诊断面板排序改走 CSRF 保护的 POST 接口
+
+- `aiDiagnosisHarness` 拆分只读事实卡与排序调用：`getJobInstanceDiagnosisHarness` 不再携带 `rankingRequested`（后端 `GET` 已收敛为零模型外发、零预算预留的只读入口），新增 `requestJobInstanceDiagnosisRanking` 调用 `POST /api/console/ops/job-instances/{instanceId}/diagnosis-harness/ranking`，复用场景参数与取消信号。
+- `JobInstanceDiagnosisPanel` 的「AI 辅助排序」改为请求 POST 排序接口，保持取消、超时、受控降级与迟到响应丢弃语义；同步重新生成 `src/types/api.generated.ts` 并更新单测。
+
 ## 2026-12-13 作业实例诊断面板状态切换刷新与干跑失败对齐
 
 - `JobInstanceDiagnosisPanel` 将实例状态与有效诊断场景纳入 `watch` 上下文版本控制，同一实例从 `RUNNING` 推进为 `FAILED` 时立即中止旧请求、清理旧诊断与排序态并重新拉取 `JOB_FAILED` 事实（P2-04）。

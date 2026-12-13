@@ -7,10 +7,12 @@ import type { DiagnosisHarnessResponse } from '@/api/aiDiagnosisHarness'
 import JobInstanceDiagnosisPanel from './JobInstanceDiagnosisPanel.vue'
 
 const mockGetDiagnosisHarness = vi.fn()
+const mockRankDiagnosisHarness = vi.fn()
 const mockRouterPush = vi.fn()
 
 vi.mock('@/api/aiDiagnosisHarness', () => ({
   getJobInstanceDiagnosisHarness: (...args: unknown[]) => mockGetDiagnosisHarness(...args),
+  requestJobInstanceDiagnosisRanking: (...args: unknown[]) => mockRankDiagnosisHarness(...args),
 }))
 
 vi.mock('vue-router', () => ({
@@ -154,10 +156,11 @@ function mountPanel(props: {
 describe('JobInstanceDiagnosisPanel', () => {
   beforeEach(() => {
     mockGetDiagnosisHarness.mockReset()
+    mockRankDiagnosisHarness.mockReset()
     mockRouterPush.mockReset()
   })
 
-  it('以 rankingRequested=false 渲染无模型事实卡、区分缺失/未知/过期态且不按 0 显示，必看检查项固定前置', async () => {
+  it('以只读 GET 渲染无模型事实卡、区分缺失/未知/过期态且不按 0 显示，必看检查项固定前置', async () => {
     mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload())
 
     const wrapper = mountPanel({
@@ -170,9 +173,10 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(mockGetDiagnosisHarness).toHaveBeenCalledTimes(1)
     expect(mockGetDiagnosisHarness).toHaveBeenCalledWith(
       '1001',
-      { scenario: 'JOB_FAILED', rankingRequested: false },
+      { scenario: 'JOB_FAILED' },
       expect.any(AbortSignal),
     )
+    expect(mockRankDiagnosisHarness).not.toHaveBeenCalled()
 
     expect(wrapper.text()).toContain('无模型规则 · 只读')
     expect(wrapper.text()).toContain('snap-20261212-01')
@@ -238,9 +242,9 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(wrapper.findAll('button').map((btn) => btn.text())).toEqual(['刷新诊断'])
   })
 
-  it('多候选点击 AI 辅助排序发送 rankingRequested=true，成功后展示已校验徽标并更新顺序', async () => {
+  it('多候选点击 AI 辅助排序调用 CSRF 保护的 POST 排序入口，成功后展示已校验徽标并更新顺序', async () => {
     mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload())
-    mockGetDiagnosisHarness.mockResolvedValueOnce(
+    mockRankDiagnosisHarness.mockResolvedValueOnce(
       makePayload({
         modelInvoked: true,
         degraded: false,
@@ -277,10 +281,11 @@ describe('JobInstanceDiagnosisPanel', () => {
     await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
     await flushPromises()
 
-    expect(mockGetDiagnosisHarness).toHaveBeenCalledTimes(2)
-    expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
+    expect(mockGetDiagnosisHarness).toHaveBeenCalledTimes(1)
+    expect(mockRankDiagnosisHarness).toHaveBeenCalledTimes(1)
+    expect(mockRankDiagnosisHarness).toHaveBeenLastCalledWith(
       '1003',
-      { scenario: 'JOB_FAILED', rankingRequested: true },
+      { scenario: 'JOB_FAILED' },
       expect.any(AbortSignal),
     )
 
@@ -299,7 +304,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     let rankSignal: AbortSignal | undefined
 
     mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload())
-    mockGetDiagnosisHarness.mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
+    mockRankDiagnosisHarness.mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
       rankSignal = signal
       return rankPending.promise
     })
@@ -337,7 +342,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     const timeoutErr = Object.assign(new Error('timeout of 10000ms exceeded'), {
       code: 'ECONNABORTED',
     })
-    mockGetDiagnosisHarness.mockRejectedValueOnce(timeoutErr)
+    mockRankDiagnosisHarness.mockRejectedValueOnce(timeoutErr)
     await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
     await flushPromises()
 
@@ -351,14 +356,14 @@ describe('JobInstanceDiagnosisPanel', () => {
 
   it('后端排序返回 degraded=true 时映射原因码为友好提示并保持服务端模板顺序', async () => {
     mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload())
-    mockGetDiagnosisHarness.mockResolvedValueOnce(
+    mockRankDiagnosisHarness.mockResolvedValueOnce(
       makePayload({
         modelInvoked: false,
         degraded: true,
         degradationReason: 'MODEL_RANKING_DISABLED',
       }),
     )
-    mockGetDiagnosisHarness.mockResolvedValueOnce(
+    mockRankDiagnosisHarness.mockResolvedValueOnce(
       makePayload({
         modelInvoked: false,
         degraded: true,
@@ -399,7 +404,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     const rankSignals: AbortSignal[] = []
 
     mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload({ snapshotRef: 'snap-a-init' }))
-    mockGetDiagnosisHarness.mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
+    mockRankDiagnosisHarness.mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
       rankSignals.push(signal)
       return rankDeferred.promise
     })
@@ -438,7 +443,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(wrapper.text()).toContain('snap-1007-fresh')
     expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
       '1007',
-      { scenario: 'JOB_FAILED', rankingRequested: false },
+      { scenario: 'JOB_FAILED' },
       expect.any(AbortSignal),
     )
   })
@@ -500,7 +505,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(signals[0].aborted).toBe(true)
     expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
       '3002',
-      { scenario: 'JOB_STUCK', rankingRequested: false },
+      { scenario: 'JOB_STUCK' },
       expect.any(AbortSignal),
     )
 
@@ -533,7 +538,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     })
     expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
       '3099',
-      { scenario: 'JOB_STUCK', rankingRequested: false },
+      { scenario: 'JOB_STUCK' },
       expect.any(AbortSignal),
     )
 
@@ -542,7 +547,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(signals[0].aborted).toBe(true)
     expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
       '3099',
-      { scenario: 'JOB_FAILED', rankingRequested: false },
+      { scenario: 'JOB_FAILED' },
       expect.any(AbortSignal),
     )
 
@@ -560,7 +565,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     await wrapper.setProps({ instanceStatus: 'FAILED_DRY_RUN' })
     expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
       '3099',
-      { scenario: 'JOB_FAILED', rankingRequested: false },
+      { scenario: 'JOB_FAILED' },
       expect.any(AbortSignal),
     )
     reqDryRun.resolve(makePayload({ snapshotRef: 'snap-dry-run-fresh', scenario: 'JOB_FAILED' }))
@@ -768,7 +773,7 @@ describe('JobInstanceDiagnosisPanel', () => {
         degradationReason: 'RAW_SQL_LEAK_SECRET: SELECT * FROM api_keys',
       }),
     )
-    mockGetDiagnosisHarness.mockResolvedValueOnce(
+    mockRankDiagnosisHarness.mockResolvedValueOnce(
       makePayload({
         degraded: true,
         degradationReason: 'RAW_SQL_LEAK_SECRET_RANKING_STACK',
@@ -810,7 +815,7 @@ describe('JobInstanceDiagnosisPanel', () => {
       makePayload({ snapshotRef: 'snap-before-revoke' }),
     )
     // 先触发一次排序降级，确保排序降级提示存在
-    mockGetDiagnosisHarness.mockResolvedValueOnce(
+    mockRankDiagnosisHarness.mockResolvedValueOnce(
       makePayload({
         snapshotRef: 'snap-before-revoke',
         degraded: true,
@@ -859,7 +864,7 @@ describe('JobInstanceDiagnosisPanel', () => {
 
     // 若在已有视图上点击排序时服务端返回 available=false，同样清空全部旧态
     mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload({ snapshotRef: 'snap-restored' }))
-    mockGetDiagnosisHarness.mockResolvedValueOnce(
+    mockRankDiagnosisHarness.mockResolvedValueOnce(
       makePayload({ available: false, snapshotRef: 'snap-rank-revoked' }),
     )
     await wrapper.get('[data-testid="diag-harness-refresh-btn"]').trigger('click')
@@ -885,10 +890,6 @@ describe('JobInstanceDiagnosisPanel', () => {
       .mockResolvedValueOnce(makePayload({ snapshotRef: 'snap-init-a' }))
       .mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
         signals.push(signal)
-        return rankDeferred.promise
-      })
-      .mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
-        signals.push(signal)
         return refresh1Deferred.promise
       })
       .mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
@@ -899,6 +900,10 @@ describe('JobInstanceDiagnosisPanel', () => {
         signals.push(signal)
         return tenantBDeferred.promise
       })
+    mockRankDiagnosisHarness.mockImplementationOnce((_id, _opts, signal: AbortSignal) => {
+      signals.push(signal)
+      return rankDeferred.promise
+    })
 
     const wrapper = mountPanel({
       instanceId: 6004,
