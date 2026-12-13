@@ -777,6 +777,8 @@ export default {
       scenarioJobFailed: 'Job failed',
       scenarioJobStuck: 'Job stuck',
       scenarioWorkflowRun: 'Workflow run',
+      scenarioDeadLetter: 'Dead letter',
+      scenarioFilePipeline: 'File / DQ',
       factsTitle: 'Observed facts',
       factsEmpty: 'No observed facts collected yet',
       factSource: 'Source: {source}',
