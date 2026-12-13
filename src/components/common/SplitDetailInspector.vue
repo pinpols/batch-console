@@ -28,6 +28,7 @@
             </div>
           </div>
         </template>
+        <slot name="detail-extra" />
         <JsonPreview v-if="raw !== undefined" class="split-inspector__raw" :data="raw" />
       </div>
     </aside>
@@ -41,6 +42,7 @@
       :meta-rows="metaRows"
     >
       <slot v-if="$slots.detail" name="detail" />
+      <slot name="detail-extra" />
     </DetailDrawer>
   </div>
 </template>

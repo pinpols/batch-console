@@ -6650,6 +6650,86 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/ops/dead-letters/{deadLetterId}/diagnosis-harness': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Dead letter task read-only diagnosis harness
+     * @description 按认证租户执行死信任务只读诊断编排，保证零外部模型调用、零计费预留与零业务状态变更。 返回死信重放状态、来源类型与重放次数等受控事实、确定性规则发现、必看/可选只读检查项与本地已审核知识引用；缺测字段显式标注状态不填零。
+     */
+    get: operations['diagnoseDeadLetterHarness']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ops/dead-letters/{deadLetterId}/diagnosis-harness/ranking': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Dead letter task diagnosis candidate ranking
+     * @description 在死信事实卡基础上触发受门控的候选检查项排序（CSRF 双提交保护 + 必填 `Idempotency-Key`）；未开启或门控拒绝时安全回退模板。
+     */
+    post: operations['rankDeadLetterDiagnosisHarness']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ops/files/{fileId}/diagnosis-harness': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * File pipeline and DQ read-only diagnosis harness
+     * @description 按认证租户执行文件流水线与数据质量只读诊断编排，保证零外部模型调用、零计费预留与零业务状态变更。 返回文件状态、存储类型、校验和状态与 DQ 拒收计数等受控事实、确定性规则发现、只读检查项与本地已审核知识引用。
+     */
+    get: operations['diagnoseFileRecordHarness']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ops/files/{fileId}/diagnosis-harness/ranking': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * File pipeline diagnosis candidate ranking
+     * @description 在文件流水线事实卡基础上触发受门控的候选检查项排序（CSRF 双提交保护 + 必填 `Idempotency-Key`）；未开启或门控拒绝时安全回退模板。
+     */
+    post: operations['rankFileRecordDiagnosisHarness']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/tenants': {
     parameters: {
       query?: never
@@ -25418,6 +25498,186 @@ export interface operations {
     requestBody?: never
     responses: {
       /** @description Workflow run diagnosis harness outcome with optional ranking */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            code?: string
+            message?: string
+            data?: {
+              available?: boolean
+              schemaVersion?: string | null
+              scenario?: string | null
+              snapshotRef?: string | null
+              /** Format: date-time */
+              collectedAt?: string | null
+              /** Format: date-time */
+              validUntil?: string | null
+              facts?: Record<string, never>[]
+              findings?: Record<string, never>[]
+              orderedChecks?: Record<string, never>[]
+              matchedKnowledgeRefs?: string[]
+              degraded?: boolean
+              degradationReason?: string | null
+              modelInvoked?: boolean
+            }
+          }
+        }
+      }
+    }
+  }
+  diagnoseDeadLetterHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+      }
+      header?: never
+      path: {
+        deadLetterId: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Read-only dead letter diagnosis harness outcome */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            code?: string
+            message?: string
+            data?: {
+              available?: boolean
+              schemaVersion?: string | null
+              scenario?: string | null
+              snapshotRef?: string | null
+              /** Format: date-time */
+              collectedAt?: string | null
+              /** Format: date-time */
+              validUntil?: string | null
+              facts?: Record<string, never>[]
+              findings?: Record<string, never>[]
+              orderedChecks?: Record<string, never>[]
+              matchedKnowledgeRefs?: string[]
+              degraded?: boolean
+              degradationReason?: string | null
+              modelInvoked?: boolean
+            }
+          }
+        }
+      }
+    }
+  }
+  rankDeadLetterDiagnosisHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+      }
+      header: {
+        'Idempotency-Key': components['parameters']['IdempotencyKeyHeader']
+      }
+      path: {
+        deadLetterId: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Dead letter diagnosis harness outcome with optional ranking */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            code?: string
+            message?: string
+            data?: {
+              available?: boolean
+              schemaVersion?: string | null
+              scenario?: string | null
+              snapshotRef?: string | null
+              /** Format: date-time */
+              collectedAt?: string | null
+              /** Format: date-time */
+              validUntil?: string | null
+              facts?: Record<string, never>[]
+              findings?: Record<string, never>[]
+              orderedChecks?: Record<string, never>[]
+              matchedKnowledgeRefs?: string[]
+              degraded?: boolean
+              degradationReason?: string | null
+              modelInvoked?: boolean
+            }
+          }
+        }
+      }
+    }
+  }
+  diagnoseFileRecordHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+      }
+      header?: never
+      path: {
+        fileId: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Read-only file pipeline diagnosis harness outcome */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            code?: string
+            message?: string
+            data?: {
+              available?: boolean
+              schemaVersion?: string | null
+              scenario?: string | null
+              snapshotRef?: string | null
+              /** Format: date-time */
+              collectedAt?: string | null
+              /** Format: date-time */
+              validUntil?: string | null
+              facts?: Record<string, never>[]
+              findings?: Record<string, never>[]
+              orderedChecks?: Record<string, never>[]
+              matchedKnowledgeRefs?: string[]
+              degraded?: boolean
+              degradationReason?: string | null
+              modelInvoked?: boolean
+            }
+          }
+        }
+      }
+    }
+  }
+  rankFileRecordDiagnosisHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+      }
+      header: {
+        'Idempotency-Key': components['parameters']['IdempotencyKeyHeader']
+      }
+      path: {
+        fileId: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description File pipeline diagnosis harness outcome with optional ranking */
       200: {
         headers: {
           [name: string]: unknown

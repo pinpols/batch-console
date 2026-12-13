@@ -9,8 +9,12 @@ vi.mock('./client', () => ({
 }))
 
 import {
+  getDeadLetterDiagnosisHarness,
+  getFileRecordDiagnosisHarness,
   getJobInstanceDiagnosisHarness,
   getWorkflowRunDiagnosisHarness,
+  requestDeadLetterDiagnosisRanking,
+  requestFileRecordDiagnosisRanking,
   requestJobInstanceDiagnosisRanking,
   requestWorkflowRunDiagnosisRanking,
   type DiagnosisHarnessResponse,
@@ -160,6 +164,51 @@ describe('workflowRunDiagnosisHarness', () => {
       null,
       {
         params: { tenantId: 'ta' },
+        _silent: true,
+        headers: { 'Idempotency-Key': expect.any(String) },
+      },
+    )
+  })
+
+  it('以只读 GET 与 POST ranking 分别调用死信与文件/DQ 诊断接口', async () => {
+    mockGet.mockResolvedValueOnce(makeResponse({ scenario: 'DEAD_LETTER' }))
+    mockPost.mockResolvedValueOnce(makeResponse({ scenario: 'DEAD_LETTER', modelInvoked: true }))
+    mockGet.mockResolvedValueOnce(makeResponse({ scenario: 'FILE_PIPELINE' }))
+    mockPost.mockResolvedValueOnce(makeResponse({ scenario: 'FILE_PIPELINE', modelInvoked: true }))
+
+    await getDeadLetterDiagnosisHarness(189, { tenantId: 'ta' })
+    await requestDeadLetterDiagnosisRanking(189, { tenantId: 'ta' })
+    await getFileRecordDiagnosisHarness(15713, { tenantId: 'default-tenant' })
+    await requestFileRecordDiagnosisRanking(15713, { tenantId: 'default-tenant' })
+
+    expect(mockGet).toHaveBeenNthCalledWith(
+      1,
+      '/api/console/ops/dead-letters/189/diagnosis-harness',
+      { tenantId: 'ta' },
+      { _silent: true },
+    )
+    expect(mockPost).toHaveBeenNthCalledWith(
+      1,
+      '/api/console/ops/dead-letters/189/diagnosis-harness/ranking',
+      null,
+      {
+        params: { tenantId: 'ta' },
+        _silent: true,
+        headers: { 'Idempotency-Key': expect.any(String) },
+      },
+    )
+    expect(mockGet).toHaveBeenNthCalledWith(
+      2,
+      '/api/console/ops/files/15713/diagnosis-harness',
+      { tenantId: 'default-tenant' },
+      { _silent: true },
+    )
+    expect(mockPost).toHaveBeenNthCalledWith(
+      2,
+      '/api/console/ops/files/15713/diagnosis-harness/ranking',
+      null,
+      {
+        params: { tenantId: 'default-tenant' },
         _silent: true,
         headers: { 'Idempotency-Key': expect.any(String) },
       },

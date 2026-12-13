@@ -381,8 +381,12 @@
     resolveDiagnosisSourceLabel,
   } from '@/utils/aiDiagnosisLabels'
   import {
+    getDeadLetterDiagnosisHarness,
+    getFileRecordDiagnosisHarness,
     getJobInstanceDiagnosisHarness,
     getWorkflowRunDiagnosisHarness,
+    requestDeadLetterDiagnosisRanking,
+    requestFileRecordDiagnosisRanking,
     requestJobInstanceDiagnosisRanking,
     requestWorkflowRunDiagnosisRanking,
     type DiagnosisFactAvailability,
@@ -559,6 +563,8 @@
 
   const resolvedScenario = computed<DiagnosisHarnessScenario | undefined>(() => {
     if (effectiveTargetType.value === 'WORKFLOW_RUN') return 'WORKFLOW_RUN'
+    if (effectiveTargetType.value === 'DEAD_LETTER') return 'DEAD_LETTER'
+    if (effectiveTargetType.value === 'FILE_RECORD') return 'FILE_PIPELINE'
     if (props.scenario) return props.scenario
     const status = normalizedInstanceStatus.value
     if (['FAILED', 'PARTIAL_FAILED', 'FAILED_DRY_RUN', 'ERROR'].includes(status))
@@ -575,6 +581,8 @@
     if (raw === 'JOB_FAILED') return t('aiDiag.harness.scenarioJobFailed')
     if (raw === 'JOB_STUCK') return t('aiDiag.harness.scenarioJobStuck')
     if (raw === 'WORKFLOW_RUN') return t('aiDiag.harness.scenarioWorkflowRun')
+    if (raw === 'DEAD_LETTER') return t('aiDiag.harness.scenarioDeadLetter')
+    if (raw === 'FILE_PIPELINE') return t('aiDiag.harness.scenarioFilePipeline')
     return ''
   })
 
@@ -744,6 +752,44 @@
     }
   }
 
+  function fetchDiagnosisByTarget(
+    targetId: string,
+    tenantId: string,
+    signal: AbortSignal,
+  ): Promise<DiagnosisHarnessResponse> {
+    if (effectiveTargetType.value === 'WORKFLOW_RUN') {
+      return getWorkflowRunDiagnosisHarness(targetId, { tenantId }, signal)
+    }
+    if (effectiveTargetType.value === 'DEAD_LETTER') {
+      return getDeadLetterDiagnosisHarness(targetId, { tenantId }, signal)
+    }
+    if (effectiveTargetType.value === 'FILE_RECORD') {
+      return getFileRecordDiagnosisHarness(targetId, { tenantId }, signal)
+    }
+    return getJobInstanceDiagnosisHarness(targetId, { scenario: resolvedScenario.value }, signal)
+  }
+
+  function rankDiagnosisByTarget(
+    targetId: string,
+    tenantId: string,
+    signal: AbortSignal,
+  ): Promise<DiagnosisHarnessResponse> {
+    if (effectiveTargetType.value === 'WORKFLOW_RUN') {
+      return requestWorkflowRunDiagnosisRanking(targetId, { tenantId }, signal)
+    }
+    if (effectiveTargetType.value === 'DEAD_LETTER') {
+      return requestDeadLetterDiagnosisRanking(targetId, { tenantId }, signal)
+    }
+    if (effectiveTargetType.value === 'FILE_RECORD') {
+      return requestFileRecordDiagnosisRanking(targetId, { tenantId }, signal)
+    }
+    return requestJobInstanceDiagnosisRanking(
+      targetId,
+      { scenario: resolvedScenario.value },
+      signal,
+    )
+  }
+
   async function loadDiagnosis() {
     if (!canLoad.value) return
     abortInFlight()
@@ -764,18 +810,11 @@
     loading.value = true
     errorKind.value = null
     try {
-      const response =
-        effectiveTargetType.value === 'WORKFLOW_RUN'
-          ? await getWorkflowRunDiagnosisHarness(
-              capturedInstanceId,
-              { tenantId: capturedTenantId },
-              controller.signal,
-            )
-          : await getJobInstanceDiagnosisHarness(
-              capturedInstanceId,
-              { scenario: resolvedScenario.value },
-              controller.signal,
-            )
+      const response = await fetchDiagnosisByTarget(
+        capturedInstanceId,
+        capturedTenantId,
+        controller.signal,
+      )
       if (!isCurrent()) return
       if (!response.available) {
         resetRankingState()
@@ -816,18 +855,11 @@
     rankingErrorKind.value = null
     rankingDegradedReason.value = null
     try {
-      const response =
-        effectiveTargetType.value === 'WORKFLOW_RUN'
-          ? await requestWorkflowRunDiagnosisRanking(
-              capturedInstanceId,
-              { tenantId: capturedTenantId },
-              controller.signal,
-            )
-          : await requestJobInstanceDiagnosisRanking(
-              capturedInstanceId,
-              { scenario: resolvedScenario.value },
-              controller.signal,
-            )
+      const response = await rankDiagnosisByTarget(
+        capturedInstanceId,
+        capturedTenantId,
+        controller.signal,
+      )
       if (!isCurrentRanking()) return
       applyRankingResponse(response)
     } catch (err) {
