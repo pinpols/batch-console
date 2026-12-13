@@ -1,5 +1,6 @@
 import type { AxiosRequestConfig } from 'axios'
 import { get, post } from './client'
+import { createIdempotencyKey } from '@/utils/idempotency'
 
 export type DiagnosisHarnessScenario = 'JOB_FAILED' | 'JOB_STUCK'
 
@@ -74,8 +75,9 @@ export function getJobInstanceDiagnosisHarness(
 }
 
 /**
- * 触发受门控的候选检查项排序（POST，CSRF 双提交保护）。
- * 该请求会外发模型并预留租户月度预算，禁止改为 GET；失败或降级时由后端返回模板事实卡。
+ * 触发受门控的候选检查项排序（POST，CSRF 双提交保护 + 幂等键 fail-closed）。
+ * 该请求会外发模型并预留租户月度预算，禁止改为 GET；每次点击生成新的 Idempotency-Key，网络重试须复用同一键。
+ * 失败或降级时由后端返回模板事实卡。
  */
 export function requestJobInstanceDiagnosisRanking(
   instanceId: number | string,
@@ -89,6 +91,7 @@ export function requestJobInstanceDiagnosisRanking(
   const config = {
     params,
     _silent: true,
+    headers: { 'Idempotency-Key': createIdempotencyKey() },
     ...(signal ? { signal } : {}),
   } as AxiosRequestConfig
   const url = `${HARNESS_URL_PREFIX}/${encodeURIComponent(String(instanceId))}/diagnosis-harness/ranking`

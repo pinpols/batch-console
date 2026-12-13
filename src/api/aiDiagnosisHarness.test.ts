@@ -90,7 +90,12 @@ describe('requestJobInstanceDiagnosisRanking', () => {
     expect(mockPost).toHaveBeenCalledWith(
       '/api/console/ops/job-instances/inst%2F77/diagnosis-harness/ranking',
       null,
-      { params: { scenario: 'JOB_FAILED' }, _silent: true, signal: controller.signal },
+      {
+        params: { scenario: 'JOB_FAILED' },
+        _silent: true,
+        headers: { 'Idempotency-Key': expect.any(String) },
+        signal: controller.signal,
+      },
     )
     expect(mockGet).not.toHaveBeenCalled()
   })
@@ -103,7 +108,11 @@ describe('requestJobInstanceDiagnosisRanking', () => {
     expect(mockPost).toHaveBeenCalledWith(
       '/api/console/ops/job-instances/42/diagnosis-harness/ranking',
       null,
-      { params: {}, _silent: true },
+      {
+        params: {},
+        _silent: true,
+        headers: { 'Idempotency-Key': expect.any(String) },
+      },
     )
   })
 })

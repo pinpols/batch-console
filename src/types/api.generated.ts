@@ -6601,7 +6601,7 @@ export interface paths {
     put?: never
     /**
      * Single job instance diagnosis candidate ranking
-     * @description 在事实卡基础上触发一次受门控的候选检查项排序（最多一次外部模型调用），并预留租户月度预算。 该入口会消耗预算并产生外部模型外发，属于状态变更动作，因此固定使用 CSRF 双提交保护的 POST； 未开启、单候选、预算不足、并发受限、熔断打开或排序结果校验失败时安全回退确定性模板。
+     * @description 在事实卡基础上触发一次受门控的候选检查项排序（最多一次外部模型调用），并预留租户月度预算。 该入口会消耗预算并产生外部模型外发，属于状态变更动作，因此固定使用 CSRF 双提交保护的 POST， 且必须携带 `Idempotency-Key`（缺失返回 400，同键重试复用首次结果，避免重复计费）； 未开启、单候选、预算不足、并发受限、熔断打开或排序结果校验失败时安全回退确定性模板。
      */
     post: operations['rankJobInstanceDiagnosisHarness']
     delete?: never
@@ -25277,7 +25277,9 @@ export interface operations {
         tenantId?: components['parameters']['TenantIdQuery']
         scenario?: 'JOB_FAILED' | 'JOB_STUCK'
       }
-      header?: never
+      header: {
+        'Idempotency-Key': components['parameters']['IdempotencyKeyHeader']
+      }
       path: {
         instanceId: number
       }
