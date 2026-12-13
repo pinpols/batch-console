@@ -95,6 +95,199 @@
         </span>
       </div>
 
+      <div class="diag-harness__summary" data-testid="diag-harness-summary">
+        <span class="diag-harness__summary-item diag-harness__summary-item--success">
+          {{ t('aiDiag.harness.summaryFactsConfirmed', { count: summaryStats.confirmedFacts }) }}
+        </span>
+        <span
+          v-if="summaryStats.unavailableFacts > 0"
+          class="diag-harness__summary-item diag-harness__summary-item--muted"
+        >
+          {{
+            t('aiDiag.harness.summaryFactsUnavailable', { count: summaryStats.unavailableFacts })
+          }}
+        </span>
+        <span class="diag-harness__summary-item diag-harness__summary-item--info">
+          {{ t('aiDiag.harness.summaryFindings', { count: result.findings.length }) }}
+        </span>
+        <span
+          class="diag-harness__summary-item"
+          :class="
+            summaryStats.mandatoryChecks > 0
+              ? 'diag-harness__summary-item--danger'
+              : 'diag-harness__summary-item--muted'
+          "
+        >
+          {{ t('aiDiag.harness.summaryMandatoryChecks', { count: summaryStats.mandatoryChecks }) }}
+        </span>
+      </div>
+
+      <div class="diag-harness__primary-grid">
+        <section class="diag-harness__section" data-testid="diag-harness-findings">
+          <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.findingsTitle') }}</h4>
+          <div v-if="result.findings.length === 0" class="diag-harness__empty">
+            {{ t('aiDiag.harness.findingsEmpty') }}
+          </div>
+          <ul v-else class="diag-harness__list">
+            <li
+              v-for="finding in result.findings"
+              :key="finding.id"
+              class="diag-harness__list-item"
+            >
+              <div class="diag-harness__item-head">
+                <div class="diag-harness__label-stack">
+                  <span class="diag-harness__label">
+                    {{ findingLabel(finding.code) || finding.code }}
+                  </span>
+                  <span v-if="findingLabel(finding.code)" class="diag-harness__code-sub">
+                    {{ finding.code }}
+                  </span>
+                </div>
+                <span
+                  class="diag-harness__pill"
+                  :class="
+                    finding.confirmed
+                      ? 'diag-harness__pill--success'
+                      : 'diag-harness__pill--warning'
+                  "
+                >
+                  {{
+                    finding.confirmed
+                      ? t('aiDiag.harness.findingConfirmed')
+                      : t('aiDiag.harness.findingUnconfirmed')
+                  }}
+                </span>
+              </div>
+              <div v-if="finding.evidenceRefs.length" class="diag-harness__refs">
+                <span class="diag-harness__refs-label">
+                  {{ t('aiDiag.harness.findingEvidenceLabel') }}:
+                </span>
+                <span
+                  v-for="(refItem, idx) in finding.evidenceRefs"
+                  :key="`${finding.id}-ev-${idx}`"
+                  class="diag-harness__ref-chip"
+                  :title="refTooltip(refItem)"
+                >
+                  {{ formatRefChip(refItem) }}
+                </span>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="diag-harness__section" data-testid="diag-harness-checks">
+          <div class="diag-harness__section-header">
+            <div class="diag-harness__section-title-group">
+              <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.checksTitle') }}</h4>
+              <span
+                class="diag-harness__badge"
+                :class="
+                  isAiRanked ? 'diag-harness__badge--ai-verified' : 'diag-harness__badge--template'
+                "
+                data-testid="diag-harness-ranking-source"
+              >
+                {{ rankingSourceLabel }}
+              </span>
+            </div>
+            <div v-if="canRequestRanking" class="diag-harness__section-actions">
+              <el-button
+                v-if="rankingLoading"
+                size="small"
+                data-testid="diag-harness-rank-cancel-btn"
+                @click="cancelRanking"
+              >
+                {{ t('aiDiag.harness.rankingCancelBtn') }}
+              </el-button>
+              <el-button
+                size="small"
+                :loading="rankingLoading"
+                :disabled="loading || rankingLoading"
+                data-testid="diag-harness-rank-btn"
+                @click="requestAiRanking"
+              >
+                {{ t('aiDiag.harness.rankingBtn') }}
+              </el-button>
+            </div>
+          </div>
+          <p
+            v-if="rankingLoading"
+            class="diag-harness__hint"
+            role="status"
+            data-testid="diag-harness-ranking-loading"
+          >
+            {{ t('aiDiag.harness.rankingLoadingHint') }}
+          </p>
+          <div
+            v-if="rankingNoticeText"
+            class="diag-harness__notice diag-harness__notice--warning"
+            role="status"
+            data-testid="diag-harness-ranking-notice"
+          >
+            {{ rankingNoticeText }}
+          </div>
+          <div v-if="sortedChecks.length === 0" class="diag-harness__empty">
+            {{ t('aiDiag.harness.checksEmpty') }}
+          </div>
+          <ul v-else class="diag-harness__list">
+            <li
+              v-for="check in sortedChecks"
+              :key="check.id"
+              class="diag-harness__list-item"
+              :class="{ 'diag-harness__list-item--mandatory': check.mandatory }"
+              :data-mandatory="check.mandatory ? 'true' : 'false'"
+            >
+              <div class="diag-harness__item-head">
+                <div class="diag-harness__label-stack">
+                  <span class="diag-harness__label">
+                    {{ checkLabel(check.code) || check.code }}
+                  </span>
+                  <span v-if="checkLabel(check.code)" class="diag-harness__code-sub">
+                    {{ check.code }}
+                  </span>
+                </div>
+                <div class="diag-harness__item-head-actions">
+                  <el-button
+                    v-if="isSafeInternalRoute(check.targetRoute)"
+                    size="small"
+                    link
+                    type="primary"
+                    :data-testid="`diag-harness-check-link-${check.id}`"
+                    @click="navigateToCheckRoute(check.targetRoute)"
+                  >
+                    {{ t('aiDiag.harness.checkOpenRoute') }}
+                  </el-button>
+                  <span
+                    class="diag-harness__pill"
+                    :class="
+                      check.mandatory ? 'diag-harness__pill--danger' : 'diag-harness__pill--neutral'
+                    "
+                  >
+                    {{
+                      check.mandatory
+                        ? t('aiDiag.harness.checkMandatory')
+                        : t('aiDiag.harness.checkOptional')
+                    }}
+                  </span>
+                </div>
+              </div>
+              <div v-if="check.requiredRefs.length" class="diag-harness__refs">
+                <span class="diag-harness__refs-label">
+                  {{ t('aiDiag.harness.checkRequiredRefsLabel') }}:
+                </span>
+                <span
+                  v-for="(refItem, idx) in check.requiredRefs"
+                  :key="`${check.id}-req-${idx}`"
+                  class="diag-harness__ref-chip"
+                  :title="refTooltip(refItem)"
+                >
+                  {{ formatRefChip(refItem) }}
+                </span>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+
       <section class="diag-harness__section" data-testid="diag-harness-facts">
         <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.factsTitle') }}</h4>
         <div v-if="result.facts.length === 0" class="diag-harness__empty">
@@ -108,8 +301,19 @@
             :class="`diag-harness__fact-card--${factTone(fact.availability)}`"
             :data-availability="fact.availability"
           >
-            <div class="diag-harness__item-head">
-              <span class="diag-harness__code">{{ fact.code }}</span>
+            <div class="diag-harness__fact-head">
+              <div class="diag-harness__label-stack diag-harness__label-stack--compact">
+                <span class="diag-harness__label" :title="factLabel(fact.code) || fact.code">
+                  {{ factLabel(fact.code) || fact.code }}
+                </span>
+                <span
+                  v-if="factLabel(fact.code)"
+                  class="diag-harness__code-sub diag-harness__code-sub--truncate"
+                  :title="`${fact.id} · ${fact.code}`"
+                >
+                  {{ fact.id }} · {{ fact.code }}
+                </span>
+              </div>
               <span
                 class="diag-harness__pill"
                 :class="`diag-harness__pill--${factTone(fact.availability)}`"
@@ -117,155 +321,18 @@
                 {{ availabilityLabel(fact.availability) }}
               </span>
             </div>
-            <div class="diag-harness__fact-value">{{ formatFactValue(fact) }}</div>
+            <div
+              class="diag-harness__fact-value"
+              :class="{ 'diag-harness__fact-value--muted': fact.availability !== 'KNOWN' }"
+            >
+              {{ formatFactValue(fact) }}
+            </div>
             <div v-if="fact.source || fact.observedAt" class="diag-harness__fact-sub">
               <span v-if="fact.source">
-                {{ t('aiDiag.harness.factSource', { source: fact.source }) }}
+                {{ t('aiDiag.harness.factSource', { source: formatSource(fact.source) }) }}
               </span>
               <span v-if="fact.observedAt" class="diag-harness__mono">
                 {{ t('aiDiag.harness.factObservedAt', { time: formatTimestamp(fact.observedAt) }) }}
-              </span>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <section class="diag-harness__section" data-testid="diag-harness-findings">
-        <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.findingsTitle') }}</h4>
-        <div v-if="result.findings.length === 0" class="diag-harness__empty">
-          {{ t('aiDiag.harness.findingsEmpty') }}
-        </div>
-        <ul v-else class="diag-harness__list">
-          <li v-for="finding in result.findings" :key="finding.id" class="diag-harness__list-item">
-            <div class="diag-harness__item-head">
-              <span class="diag-harness__code">{{ finding.code }}</span>
-              <span
-                class="diag-harness__pill"
-                :class="
-                  finding.confirmed ? 'diag-harness__pill--success' : 'diag-harness__pill--warning'
-                "
-              >
-                {{
-                  finding.confirmed
-                    ? t('aiDiag.harness.findingConfirmed')
-                    : t('aiDiag.harness.findingUnconfirmed')
-                }}
-              </span>
-            </div>
-            <div v-if="finding.evidenceRefs.length" class="diag-harness__refs">
-              <span class="diag-harness__refs-label">
-                {{ t('aiDiag.harness.findingEvidenceLabel') }}:
-              </span>
-              <span
-                v-for="(refItem, idx) in finding.evidenceRefs"
-                :key="`${finding.id}-ev-${idx}`"
-                class="diag-harness__ref-chip"
-              >
-                {{ refItem }}
-              </span>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <section class="diag-harness__section" data-testid="diag-harness-checks">
-        <div class="diag-harness__section-header">
-          <div class="diag-harness__section-title-group">
-            <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.checksTitle') }}</h4>
-            <span
-              class="diag-harness__badge"
-              :class="
-                isAiRanked ? 'diag-harness__badge--ai-verified' : 'diag-harness__badge--template'
-              "
-              data-testid="diag-harness-ranking-source"
-            >
-              {{ rankingSourceLabel }}
-            </span>
-          </div>
-          <div v-if="canRequestRanking" class="diag-harness__section-actions">
-            <el-button
-              v-if="rankingLoading"
-              size="small"
-              data-testid="diag-harness-rank-cancel-btn"
-              @click="cancelRanking"
-            >
-              {{ t('aiDiag.harness.rankingCancelBtn') }}
-            </el-button>
-            <el-button
-              size="small"
-              :loading="rankingLoading"
-              :disabled="loading || rankingLoading"
-              data-testid="diag-harness-rank-btn"
-              @click="requestAiRanking"
-            >
-              {{ t('aiDiag.harness.rankingBtn') }}
-            </el-button>
-          </div>
-        </div>
-        <p
-          v-if="rankingLoading"
-          class="diag-harness__hint"
-          role="status"
-          data-testid="diag-harness-ranking-loading"
-        >
-          {{ t('aiDiag.harness.rankingLoadingHint') }}
-        </p>
-        <div
-          v-if="rankingNoticeText"
-          class="diag-harness__notice diag-harness__notice--warning"
-          role="status"
-          data-testid="diag-harness-ranking-notice"
-        >
-          {{ rankingNoticeText }}
-        </div>
-        <div v-if="sortedChecks.length === 0" class="diag-harness__empty">
-          {{ t('aiDiag.harness.checksEmpty') }}
-        </div>
-        <ul v-else class="diag-harness__list">
-          <li
-            v-for="check in sortedChecks"
-            :key="check.id"
-            class="diag-harness__list-item"
-            :class="{ 'diag-harness__list-item--mandatory': check.mandatory }"
-            :data-mandatory="check.mandatory ? 'true' : 'false'"
-          >
-            <div class="diag-harness__item-head">
-              <span class="diag-harness__code">{{ check.code }}</span>
-              <div class="diag-harness__item-head-actions">
-                <el-button
-                  v-if="isSafeInternalRoute(check.targetRoute)"
-                  size="small"
-                  link
-                  type="primary"
-                  :data-testid="`diag-harness-check-link-${check.id}`"
-                  @click="navigateToCheckRoute(check.targetRoute)"
-                >
-                  {{ t('aiDiag.harness.checkOpenRoute') }}
-                </el-button>
-                <span
-                  class="diag-harness__pill"
-                  :class="
-                    check.mandatory ? 'diag-harness__pill--danger' : 'diag-harness__pill--neutral'
-                  "
-                >
-                  {{
-                    check.mandatory
-                      ? t('aiDiag.harness.checkMandatory')
-                      : t('aiDiag.harness.checkOptional')
-                  }}
-                </span>
-              </div>
-            </div>
-            <div v-if="check.requiredRefs.length" class="diag-harness__refs">
-              <span class="diag-harness__refs-label">
-                {{ t('aiDiag.harness.checkRequiredRefsLabel') }}:
-              </span>
-              <span
-                v-for="(refItem, idx) in check.requiredRefs"
-                :key="`${check.id}-req-${idx}`"
-                class="diag-harness__ref-chip"
-              >
-                {{ refItem }}
               </span>
             </div>
           </li>
@@ -278,14 +345,19 @@
         data-testid="diag-harness-knowledge"
       >
         <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.knowledgeTitle') }}</h4>
-        <div class="diag-harness__refs">
-          <span
+        <div class="diag-harness__kb-list">
+          <div
             v-for="(refItem, idx) in result.matchedKnowledgeRefs"
             :key="`kb-${idx}`"
-            class="diag-harness__ref-chip"
+            class="diag-harness__kb-card"
           >
-            {{ refItem }}
-          </span>
+            <span class="diag-harness__kb-title">
+              {{ knowledgeLabel(refItem) || refItem }}
+            </span>
+            <span v-if="knowledgeLabel(refItem)" class="diag-harness__code-sub">
+              {{ refItem }}
+            </span>
+          </div>
         </div>
       </section>
 
@@ -301,6 +373,13 @@
   import { useRouter } from 'vue-router'
   import SectionCard from '@/components/common/SectionCard.vue'
   import { useTenantStore } from '@/stores/tenant'
+  import {
+    resolveDiagnosisCheckLabel,
+    resolveDiagnosisFactLabel,
+    resolveDiagnosisFindingLabel,
+    resolveDiagnosisKnowledgeLabel,
+    resolveDiagnosisSourceLabel,
+  } from '@/utils/aiDiagnosisLabels'
   import {
     getJobInstanceDiagnosisHarness,
     requestJobInstanceDiagnosisRanking,
@@ -318,7 +397,7 @@
     scenario?: DiagnosisHarnessScenario
   }>()
 
-  const { t } = useI18n({ useScope: 'global' })
+  const { t, locale } = useI18n({ useScope: 'global' })
   const router = useRouter()
   const tenantStore = getActivePinia() ? useTenantStore() : null
 
@@ -765,23 +844,115 @@
     abortRankingInFlight()
   })
 
-  function factTone(availability: DiagnosisFactAvailability): 'success' | 'warning' | 'danger' {
+  const summaryStats = computed(() => {
+    const facts = result.value?.available ? (result.value.facts ?? []) : []
+    const confirmedFacts = facts.filter((item) => item.availability === 'KNOWN').length
+    const unavailableFacts = facts.length - confirmedFacts
+    const mandatoryChecks = sortedChecks.value.filter((item) => item.mandatory).length
+    return {
+      confirmedFacts,
+      unavailableFacts,
+      mandatoryChecks,
+    }
+  })
+
+  const factById = computed(() => {
+    const map = new Map<string, DiagnosisHarnessFact>()
+    for (const fact of result.value?.facts ?? []) {
+      map.set(fact.id, fact)
+    }
+    return map
+  })
+
+  const findingCodeById = computed(() => {
+    const map = new Map<string, string>()
+    for (const finding of result.value?.findings ?? []) {
+      map.set(finding.id, finding.code)
+    }
+    return map
+  })
+
+  function factLabel(code: string): string {
+    return resolveDiagnosisFactLabel(code, String(locale.value))
+  }
+
+  function findingLabel(code: string): string {
+    return resolveDiagnosisFindingLabel(code, String(locale.value))
+  }
+
+  function checkLabel(code: string): string {
+    return resolveDiagnosisCheckLabel(code, String(locale.value))
+  }
+
+  function knowledgeLabel(ref: string): string {
+    return resolveDiagnosisKnowledgeLabel(ref, String(locale.value))
+  }
+
+  function formatSource(source: string): string {
+    return resolveDiagnosisSourceLabel(source, String(locale.value))
+  }
+
+  function formatRefChip(refId: string): string {
+    const fact = factById.value.get(refId)
+    if (fact) {
+      const label = factLabel(fact.code) || fact.code
+      if (fact.availability === 'KNOWN' && fact.value !== null && fact.value !== '') {
+        return `${refId} · ${label}: ${fact.value}`
+      }
+      return `${refId} · ${label}`
+    }
+    const findingCode = findingCodeById.value.get(refId)
+    if (findingCode) {
+      const label = findingLabel(findingCode) || findingCode
+      return `${refId} · ${label}`
+    }
+    return refId
+  }
+
+  function refTooltip(refId: string): string {
+    const fact = factById.value.get(refId)
+    if (fact) {
+      return `${fact.id} (${fact.code}) = ${formatFactValue(fact)}`
+    }
+    const findingCode = findingCodeById.value.get(refId)
+    if (findingCode) {
+      return `${refId} (${findingCode})`
+    }
+    return refId
+  }
+
+  function factTone(
+    availability: DiagnosisFactAvailability,
+  ): 'success' | 'muted' | 'warning' | 'danger' {
     if (availability === 'KNOWN') return 'success'
-    if (availability === 'EXPIRED') return 'danger'
+    if (availability === 'NOT_COLLECTED' || availability === 'UNAUTHORIZED') return 'muted'
+    if (availability === 'EXPIRED' || availability === 'STALE' || availability === 'CONFLICT') {
+      return 'danger'
+    }
     return 'warning'
   }
 
   function availabilityLabel(availability: DiagnosisFactAvailability): string {
     if (availability === 'KNOWN') return t('aiDiag.harness.availabilityKnown')
+    if (availability === 'NOT_COLLECTED') return t('aiDiag.harness.availabilityNotCollected')
+    if (availability === 'UNAUTHORIZED') return t('aiDiag.harness.availabilityUnauthorized')
+    if (availability === 'TIMED_OUT') return t('aiDiag.harness.availabilityTimedOut')
+    if (availability === 'CONFLICT') return t('aiDiag.harness.availabilityConflict')
     if (availability === 'MISSING') return t('aiDiag.harness.availabilityMissing')
     if (availability === 'UNKNOWN') return t('aiDiag.harness.availabilityUnknown')
     return t('aiDiag.harness.availabilityExpired')
   }
 
   function formatFactValue(fact: DiagnosisHarnessFact): string {
+    if (fact.availability === 'NOT_COLLECTED') return t('aiDiag.harness.factValueNotCollected')
+    if (fact.availability === 'UNAUTHORIZED') return t('aiDiag.harness.factValueUnauthorized')
+    if (fact.availability === 'TIMED_OUT') return t('aiDiag.harness.factValueTimedOut')
+    if (fact.availability === 'CONFLICT') return t('aiDiag.harness.factValueConflict')
     if (fact.availability === 'MISSING') return t('aiDiag.harness.factValueMissing')
     if (fact.availability === 'UNKNOWN') return t('aiDiag.harness.factValueUnknown')
-    if (fact.availability === 'EXPIRED') return t('aiDiag.harness.factValueExpired')
+    if (fact.availability === 'EXPIRED' || fact.availability === 'STALE') {
+      return t('aiDiag.harness.factValueExpired')
+    }
     if (fact.value === null || fact.value === '') return '—'
     return fact.value
   }
@@ -797,314 +968,4 @@
   })
 </script>
 
-<style scoped>
-  .diag-harness__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-    width: 100%;
-  }
-
-  .diag-harness__title-group {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    flex-wrap: wrap;
-  }
-
-  .diag-harness__title {
-    font-size: var(--font-size-md);
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-
-  .diag-harness__badge,
-  .diag-harness__pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px var(--space-sm);
-    border-radius: var(--radius-pill);
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    line-height: 1.4;
-  }
-
-  .diag-harness__badge--mode {
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary);
-  }
-
-  .diag-harness__badge--scenario {
-    background: var(--color-bg-subtle);
-    color: var(--color-text-secondary);
-    border: 1px solid var(--color-border-light);
-  }
-
-  .diag-harness__badge--degraded {
-    background: color-mix(in srgb, var(--color-warning) 16%, transparent);
-    color: var(--color-warning);
-  }
-
-  .diag-harness__badge--ai-verified {
-    background: color-mix(in srgb, var(--color-success) 14%, transparent);
-    color: var(--color-success);
-  }
-
-  .diag-harness__badge--template {
-    background: var(--color-bg-subtle);
-    color: var(--color-text-secondary);
-    border: 1px solid var(--color-border-light);
-  }
-
-  .diag-harness__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-  }
-
-  .diag-harness__loading {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-  }
-
-  .diag-harness__hint {
-    margin: 0;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-  }
-
-  .diag-harness__body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-md);
-  }
-
-  .diag-harness__notice {
-    padding: var(--space-sm) var(--space-md);
-    border-radius: var(--radius-card);
-    border: 1px solid var(--color-border-light);
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height-base);
-  }
-
-  .diag-harness__notice--warning {
-    border-color: color-mix(in srgb, var(--color-warning) 40%, var(--color-border-light));
-    background: color-mix(in srgb, var(--color-warning) 8%, var(--color-bg-card));
-    color: var(--color-text-primary);
-  }
-
-  .diag-harness__notice--info {
-    border-color: color-mix(in srgb, var(--color-info) 32%, var(--color-border-light));
-    background: color-mix(in srgb, var(--color-info) 6%, var(--color-bg-card));
-    color: var(--color-text-primary);
-  }
-
-  .diag-harness__notice-title {
-    font-weight: 600;
-    margin-bottom: var(--space-xs);
-  }
-
-  .diag-harness__notice-desc {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-  }
-
-  .diag-harness__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-md);
-    padding: var(--space-xs) var(--space-sm);
-    border-radius: var(--radius-sm);
-    background: var(--color-bg-subtle);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-  }
-
-  .diag-harness__mono {
-    font-variant-numeric: tabular-nums;
-  }
-
-  .diag-harness__section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-  }
-
-  .diag-harness__section-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-xs);
-    flex-wrap: wrap;
-  }
-
-  .diag-harness__section-title-group {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    flex-wrap: wrap;
-  }
-
-  .diag-harness__section-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    flex-wrap: wrap;
-  }
-
-  .diag-harness__section-title {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-
-  .diag-harness__empty {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-  }
-
-  .diag-harness__fact-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: var(--space-sm);
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .diag-harness__fact-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    padding: var(--space-sm);
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
-  }
-
-  .diag-harness__fact-card--warning {
-    border-color: color-mix(in srgb, var(--color-warning) 35%, var(--color-border-light));
-    background: color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-card));
-  }
-
-  .diag-harness__fact-card--danger {
-    border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-border-light));
-    background: color-mix(in srgb, var(--color-danger) 5%, var(--color-bg-card));
-  }
-
-  .diag-harness__fact-value {
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    color: var(--color-text-primary);
-    word-break: break-word;
-  }
-
-  .diag-harness__fact-sub {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-sm);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-  }
-
-  .diag-harness__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .diag-harness__list-item {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    padding: var(--space-sm);
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-subtle);
-  }
-
-  .diag-harness__list-item--mandatory {
-    border-color: color-mix(in srgb, var(--color-danger) 32%, var(--color-border-light));
-    background: color-mix(in srgb, var(--color-danger) 4%, var(--color-bg-card));
-  }
-
-  .diag-harness__item-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-xs);
-    flex-wrap: wrap;
-  }
-
-  .diag-harness__item-head-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-    flex-wrap: wrap;
-  }
-
-  .diag-harness__code {
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    color: var(--color-text-primary);
-    word-break: break-word;
-  }
-
-  .diag-harness__pill--success {
-    background: color-mix(in srgb, var(--color-success) 14%, transparent);
-    color: var(--color-success);
-  }
-
-  .diag-harness__pill--warning {
-    background: color-mix(in srgb, var(--color-warning) 16%, transparent);
-    color: var(--color-warning);
-  }
-
-  .diag-harness__pill--danger {
-    background: color-mix(in srgb, var(--color-danger) 14%, transparent);
-    color: var(--color-danger);
-  }
-
-  .diag-harness__pill--neutral {
-    background: var(--color-bg-card);
-    color: var(--color-text-secondary);
-    border: 1px solid var(--color-border-light);
-  }
-
-  .diag-harness__refs {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-xs);
-  }
-
-  .diag-harness__refs-label {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-  }
-
-  .diag-harness__ref-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px var(--space-sm);
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-    word-break: break-all;
-  }
-
-  .diag-harness__readonly-foot {
-    margin: 0;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-  }
-</style>
+<style scoped src="./jobInstanceDiagnosisPanel.css"></style>

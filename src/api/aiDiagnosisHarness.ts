@@ -1,10 +1,20 @@
 import type { AxiosRequestConfig } from 'axios'
 import { get, post } from './client'
 import { createIdempotencyKey } from '@/utils/idempotency'
+import { readActiveTenantId } from '@/utils/tenantContext'
 
 export type DiagnosisHarnessScenario = 'JOB_FAILED' | 'JOB_STUCK'
 
-export type DiagnosisFactAvailability = 'KNOWN' | 'MISSING' | 'UNKNOWN' | 'EXPIRED'
+export type DiagnosisFactAvailability =
+  | 'KNOWN'
+  | 'NOT_COLLECTED'
+  | 'UNAUTHORIZED'
+  | 'TIMED_OUT'
+  | 'STALE'
+  | 'CONFLICT'
+  | 'MISSING'
+  | 'UNKNOWN'
+  | 'EXPIRED'
 
 export interface DiagnosisHarnessFact {
   id: string
@@ -48,10 +58,31 @@ export interface DiagnosisHarnessResponse {
 }
 
 export interface DiagnosisHarnessRequestOptions {
+  tenantId?: string
   scenario?: DiagnosisHarnessScenario
 }
 
 const HARNESS_URL_PREFIX = '/api/console/ops/job-instances'
+
+function resolveActiveTenantId(): string {
+  try {
+    return readActiveTenantId()?.trim() ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function buildHarnessParams(options: DiagnosisHarnessRequestOptions): Record<string, string> {
+  const params: Record<string, string> = {}
+  const resolvedTenantId = options.tenantId?.trim() || resolveActiveTenantId()
+  if (resolvedTenantId) {
+    params.tenantId = resolvedTenantId
+  }
+  if (options.scenario) {
+    params.scenario = options.scenario
+  }
+  return params
+}
 
 /**
  * 拉取作业实例的只读诊断 Harness 快照（零模型调用、零预算预留）。
@@ -62,10 +93,7 @@ export function getJobInstanceDiagnosisHarness(
   options: DiagnosisHarnessRequestOptions = {},
   signal?: AbortSignal,
 ): Promise<DiagnosisHarnessResponse> {
-  const params: Record<string, string> = {}
-  if (options.scenario) {
-    params.scenario = options.scenario
-  }
+  const params = buildHarnessParams(options)
   const config = {
     _silent: true,
     ...(signal ? { signal } : {}),
@@ -84,10 +112,7 @@ export function requestJobInstanceDiagnosisRanking(
   options: DiagnosisHarnessRequestOptions = {},
   signal?: AbortSignal,
 ): Promise<DiagnosisHarnessResponse> {
-  const params: Record<string, string> = {}
-  if (options.scenario) {
-    params.scenario = options.scenario
-  }
+  const params = buildHarnessParams(options)
   const config = {
     params,
     _silent: true,
