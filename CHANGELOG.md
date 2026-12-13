@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 作业实例诊断面板状态切换刷新与干跑失败对齐
+
+- `JobInstanceDiagnosisPanel` 将实例状态与有效诊断场景纳入 `watch` 上下文版本控制，同一实例从 `RUNNING` 推进为 `FAILED` 时立即中止旧请求、清理旧诊断与排序态并重新拉取 `JOB_FAILED` 事实（P2-04）。
+- 将 `FAILED_DRY_RUN` 纳入 `JOB_FAILED` 场景映射，与后端 `JobInstanceStatus` 失败状态口径保持一致，并补齐单元测试（P2-03）。
+
 ## 2026-12-12 作业实例诊断面板路由白名单与展示安全硬化（Wave 3）
 
 - `JobInstanceDiagnosisPanel` 新增严格内部只读路由白名单校验（阻断外链、危险协议、协议相对路径与路径穿越，点击处理二次拦截），不合法 `targetRoute` 不渲染跳转入口。
