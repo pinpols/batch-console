@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 租户配置包导入向导支持失败行在线编辑与导出增强
+
+- `TenantPackageImportWizard` 新增 `TenantPackageErrorRowEditor` 与 `tenantPackageErrorEditor` 逻辑模块，支持导入校验失败行在线修正并重新提交；同步更新 `tenantPackageExcel` 客户端与中英文词条并补齐 30 条单元测试。
+
 ## 2026-12-14 补齐死信任务与文件/DQ 确定性诊断面板（FE-AI-H07 完结）
 
 - `aiDiagnosisHarness` 新增 `getDeadLetterDiagnosisHarness` / `requestDeadLetterDiagnosisRanking` 与 `getFileRecordDiagnosisHarness` / `requestFileRecordDiagnosisRanking`，同步 OpenAPI 生成类型与 `aiDiagnosisLabels` 死信/文件/DQ 全量中英文字典。
