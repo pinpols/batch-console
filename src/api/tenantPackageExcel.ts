@@ -3,6 +3,41 @@ import { readActiveTenantId } from '@/utils/tenantContext'
 import type { components } from '@/types/api.generated'
 
 const TENANT_PKG_BASE = '/api/console/config/tenant-package/excel'
+const downloadedFilenames = new WeakMap<Blob, string>()
+
+/**
+ * 从响应头 Content-Disposition 解析服务端建议的下载文件名（支持 RFC 5987 filename* 与普通 filename）。
+ */
+export function parseContentDispositionFilename(header: unknown): string | null {
+  if (typeof header !== 'string' || !header.trim()) return null
+  const utf8Match = /filename\*\s*=\s*UTF-8''([^;\r\n]+)/i.exec(header)
+  if (utf8Match?.[1]) {
+    try {
+      const decoded = decodeURIComponent(utf8Match[1].trim().replace(/^["']|["']$/g, ''))
+      if (decoded) return decoded
+    } catch {
+      // 回落到普通 filename 解析
+    }
+  }
+  const plainMatch = /filename\s*=\s*(?:"([^"]+)"|([^;\r\n]+))/i.exec(header)
+  const candidate = (plainMatch?.[1] ?? plainMatch?.[2] ?? '').trim()
+  return candidate || null
+}
+
+/** 读取 Blob 关联的服务端下载文件名；若未附带响应头则使用回退名。 */
+export function resolveDownloadedFilename(blob: Blob, fallback: string): string {
+  return downloadedFilenames.get(blob) ?? fallback
+}
+
+function rememberBlobFilename(blob: Blob, headers: unknown): Blob {
+  if (headers && typeof headers === 'object') {
+    const record = headers as Record<string, unknown>
+    const rawHeader = record['content-disposition'] ?? record['Content-Disposition']
+    const parsed = parseContentDispositionFilename(rawHeader)
+    if (parsed) downloadedFilenames.set(blob, parsed)
+  }
+  return blob
+}
 
 export type TenantPackageUploadResponse =
   components['schemas']['TenantConfigPackageExcelUploadResponse']
@@ -73,7 +108,7 @@ export async function tenantPackageDownloadTemplate(
     params,
     responseType: 'blob',
   })
-  return res.data as Blob
+  return rememberBlobFilename(res.data as Blob, res.headers)
 }
 
 /** GET …/sample-template — 下载场景化示例配置包模板 */
@@ -91,7 +126,7 @@ export async function tenantPackageDownloadSampleTemplate(
     params,
     responseType: 'blob',
   })
-  return res.data as Blob
+  return rememberBlobFilename(res.data as Blob, res.headers)
 }
 
 /** GET …/export — 导出当前租户全量配置包 */
@@ -100,7 +135,7 @@ export async function tenantPackageExport(): Promise<Blob> {
     params: currentTenantParams(),
     responseType: 'blob',
   })
-  return res.data as Blob
+  return rememberBlobFilename(res.data as Blob, res.headers)
 }
 
 /** GET …/guide — 读取当前配置包各 Sheet 的字段填写说明 */
@@ -144,7 +179,7 @@ export async function tenantPackageDownloadPreviewWorkbook(uploadToken: string):
     `${TENANT_PKG_BASE}/preview/${encodeURIComponent(uploadToken)}/workbook`,
     { responseType: 'blob' },
   )
-  return res.data as Blob
+  return rememberBlobFilename(res.data as Blob, res.headers)
 }
 
 /** POST …/apply/{token} — 单事务应用合包导入结果 */

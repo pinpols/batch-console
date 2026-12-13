@@ -31,10 +31,57 @@
               @drop.prevent="onZoneDrop"
             >
               <div class="upload-zone__toolbar">
-                <div class="upload-zone__toolbar-right">
+                <div class="upload-zone__prepare-col">
+                  <div class="upload-zone__step-head">
+                    <p class="upload-zone__title">
+                      {{ t('tenantPackageImportWizard.prepareStepTitle') }}
+                    </p>
+                  </div>
+                  <div class="upload-zone__export-card">
+                    <div class="upload-zone__export-head">
+                      <span class="upload-zone__export-title">
+                        {{ t('tenantPackageImportWizard.exportCurrentTitle') }}
+                      </span>
+                      <el-tag v-if="tenant.tenantId" size="small" type="info" effect="plain">
+                        {{
+                          t('tenantPackageImportWizard.exportCurrentTenantBadge', {
+                            tenantId: tenant.tenantId,
+                          })
+                        }}
+                      </el-tag>
+                    </div>
+                    <p class="upload-zone__baseline-hint">
+                      {{ t('tenantPackageImportWizard.exportCurrentHint') }}
+                    </p>
+                    <div class="upload-zone__secondary-actions">
+                      <el-button
+                        plain
+                        size="small"
+                        type="primary"
+                        :icon="Download"
+                        :loading="exportLoading"
+                        @click="doExport"
+                      >
+                        {{ t('tenantPackageImportWizard.btnExportCurrent') }}
+                      </el-button>
+                      <el-button plain size="small" :icon="BookOpen" @click="openGuideDrawer">
+                        {{ t('tenantPackageImportWizard.btnFieldGuide') }}
+                      </el-button>
+                    </div>
+                  </div>
+                  <div class="upload-zone__template-box">
+                    <TenantPackageScenarioSelector
+                      v-model="selectedScenarios"
+                      :loading="tplLoading"
+                      @download="doDownloadTemplate"
+                    />
+                  </div>
+                </div>
+
+                <div class="upload-zone__upload-col">
                   <div class="upload-zone__intro">
                     <p class="upload-zone__title">
-                      {{ t('tenantPackageImportWizard.uploadTitle') }}
+                      {{ t('tenantPackageImportWizard.uploadStepTitle') }}
                     </p>
                     <p class="upload-zone__desc">
                       {{ t('tenantPackageImportWizard.uploadDesc') }}
@@ -63,6 +110,22 @@
                       </div>
                     </div>
                   </el-upload>
+                  <div v-if="file" class="upload-zone__file">
+                    <el-icon class="upload-zone__file-icon"><Document /></el-icon>
+                    <span class="upload-zone__file-name">{{ file.name }}</span>
+                    <span class="upload-zone__file-size">{{
+                      formatWorkbookFileSize(file.size)
+                    }}</span>
+                    <button
+                      type="button"
+                      class="upload-zone__file-clear"
+                      :disabled="upLoading || applyLoading"
+                      :aria-label="t('tenantPackageImportWizard.btnClearFile')"
+                      @click="clearSelectedFile"
+                    >
+                      <X :size="14" aria-hidden="true" />
+                    </button>
+                  </div>
                   <el-button
                     class="upload-zone__primary-btn"
                     type="primary"
@@ -74,37 +137,6 @@
                   >
                     {{ t('excelMaintenanceWizard.btnStartUpload') }}
                   </el-button>
-                  <div v-if="file" class="upload-zone__file">
-                    <el-icon><Document /></el-icon>
-                    <span class="upload-zone__file-name">{{ file.name }}</span>
-                  </div>
-                </div>
-                <div class="upload-zone__toolbar-left">
-                  <TenantPackageScenarioSelector
-                    v-model="selectedScenarios"
-                    :loading="tplLoading"
-                    @download="doDownloadTemplate"
-                  />
-                  <div class="upload-zone__baseline-box">
-                    <p class="upload-zone__baseline-hint">
-                      {{ t('tenantPackageImportWizard.exportCurrentHint') }}
-                    </p>
-                    <div class="upload-zone__secondary-actions">
-                      <el-button
-                        plain
-                        size="small"
-                        type="primary"
-                        :icon="Download"
-                        :loading="exportLoading"
-                        @click="doExport"
-                      >
-                        {{ t('tenantPackageImportWizard.btnExportCurrent') }}
-                      </el-button>
-                      <el-button plain size="small" :icon="BookOpen" @click="openGuideDrawer">
-                        {{ t('tenantPackageImportWizard.btnFieldGuide') }}
-                      </el-button>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
@@ -165,7 +197,7 @@
               <el-descriptions
                 v-if="previewStats"
                 class="excel-wizard__desc"
-                :column="2"
+                :column="3"
                 border
                 :title="t('excelMaintenanceWizard.descTitleSummary')"
               >
@@ -312,7 +344,17 @@
                   {{ t('tenantPackageImportWizard.previewReadyTitle', { n: previewStats.valid }) }}
                 </template>
                 <template #default>
-                  {{ t('tenantPackageImportWizard.previewReadyBody') }}
+                  <div class="preview-ready-body">
+                    <span>{{ t('tenantPackageImportWizard.previewReadyBody') }}</span>
+                    <el-button
+                      type="primary"
+                      size="small"
+                      :disabled="nextDisabled"
+                      @click="step = 2"
+                    >
+                      {{ t('tenantPackageImportWizard.btnGoToApply') }}
+                    </el-button>
+                  </div>
                 </template>
               </el-alert>
               <div v-if="errorRows.length" class="excel-wizard__table-block error-rows-block">
@@ -342,47 +384,15 @@
                 >
                   <el-table-column type="expand">
                     <template #default="{ row }">
-                      <div class="error-row-editor">
-                        <el-alert
-                          v-for="(msg, mi) in row.messages"
-                          :key="mi"
-                          type="error"
-                          :closable="false"
-                          show-icon
-                          class="error-row-editor__msg"
-                          :title="msg"
-                        />
-                        <el-form label-position="top" class="error-row-editor__form">
-                          <el-form-item
-                            v-for="col in columnsOf(row as PreviewErrorRow)"
-                            :key="col"
-                            :label="col"
-                            class="error-row-editor__field"
-                          >
-                            <el-input
-                              v-model="draftFor(row as PreviewErrorRow)[col]"
-                              clearable
-                              :placeholder="t('tenantPackageImportWizard.cellPlaceholder')"
-                            />
-                          </el-form-item>
-                        </el-form>
-                        <div class="form-action-bar">
-                          <el-button
-                            :disabled="patchSaving !== null || pvLoading || applyLoading"
-                            @click="resetDraft(row as PreviewErrorRow)"
-                          >
-                            {{ t('tenantPackageImportWizard.btnResetRow') }}
-                          </el-button>
-                          <el-button
-                            type="primary"
-                            :loading="patchSaving === rowKeyOf(row as PreviewErrorRow)"
-                            :disabled="patchSaving !== null || pvLoading || applyLoading"
-                            @click="saveRow(row as PreviewErrorRow)"
-                          >
-                            {{ t('tenantPackageImportWizard.btnSaveRow') }}
-                          </el-button>
-                        </div>
-                      </div>
+                      <TenantPackageErrorRowEditor
+                        :row="row as PreviewErrorRow"
+                        :draft="draftFor(row as PreviewErrorRow)"
+                        :sheet-guides="guideColumnIndex.get((row as PreviewErrorRow).sheetName)"
+                        :saving="patchSaving === rowKeyOf(row as PreviewErrorRow)"
+                        :disabled="patchSaving !== null || pvLoading || applyLoading"
+                        @reset="resetDraft(row as PreviewErrorRow)"
+                        @save="saveRow(row as PreviewErrorRow)"
+                      />
                     </template>
                   </el-table-column>
                   <el-table-column
@@ -573,35 +583,30 @@
         </div>
 
         <div class="excel-wizard__footer">
-          <el-tooltip
-            :content="t('excelMaintenanceWizard.btnPrev')"
-            placement="top"
-            :trigger-keys="[]"
+          <el-button
+            class="wizard-nav-btn wizard-nav--prev"
+            :icon="ArrowLeft"
+            :disabled="step <= 0 || applyLoading"
+            @click="step--"
           >
-            <button
-              class="wizard-nav wizard-nav--prev"
-              :disabled="step <= 0 || applyLoading"
-              :aria-label="t('excelMaintenanceWizard.btnPrev')"
-              @click="step--"
-            >
-              <el-icon><ArrowLeft /></el-icon>
-            </button>
-          </el-tooltip>
+            {{ t('excelMaintenanceWizard.btnPrev') }}
+          </el-button>
           <span class="wizard-nav__progress">{{ step + 1 }} / 3</span>
-          <el-tooltip
-            :content="t('excelMaintenanceWizard.btnNext')"
-            placement="top"
-            :trigger-keys="[]"
+          <el-button
+            class="wizard-nav-btn wizard-nav--next"
+            :type="nextDisabled ? 'default' : 'primary'"
+            :disabled="nextDisabled"
+            @click="step++"
           >
-            <button
-              class="wizard-nav wizard-nav--next"
-              :disabled="nextDisabled"
-              :aria-label="t('excelMaintenanceWizard.btnNext')"
-              @click="step++"
-            >
-              <el-icon><ArrowRight /></el-icon>
-            </button>
-          </el-tooltip>
+            <span>
+              {{
+                step === 1
+                  ? t('tenantPackageImportWizard.btnGoToApply')
+                  : t('excelMaintenanceWizard.btnNext')
+              }}
+            </span>
+            <el-icon class="wizard-nav-btn__icon-right"><ArrowRight /></el-icon>
+          </el-button>
         </div>
       </div>
     </SectionCard>
@@ -624,6 +629,7 @@
     Upload,
     Upload as UploadFilled,
     TriangleAlert as WarningFilled,
+    X,
   } from '@lucide/vue'
   import { ElMessage, type UploadFile, type UploadInstance, type UploadRawFile } from 'element-plus'
 
@@ -633,13 +639,16 @@
     tenantPackageDownloadTemplate,
     tenantPackageDownloadSampleTemplate,
     tenantPackageExport,
+    tenantPackageGuide,
     tenantPackageUpload,
     tenantPackagePreview,
     tenantPackageDownloadPreviewWorkbook,
     tenantPackagePatchRow,
     tenantPackageApply,
     refreshTenantPackagePreviewOnConflict,
+    resolveDownloadedFilename,
     type TenantPackageApplyResponse,
+    type TenantPackageColumnGuide,
     type TenantPackageSampleScenario,
   } from '@/api/tenantPackageExcel'
   import {
@@ -661,6 +670,7 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import TenantPackageScenarioSelector from './TenantPackageScenarioSelector.vue'
+  import TenantPackageErrorRowEditor from './TenantPackageErrorRowEditor.vue'
   import {
     buildApplyBreakdownRows,
     collectFailingSheets,
@@ -668,6 +678,7 @@
     computeDownstreamAtRisk,
     normalizeSheetName,
   } from './tenantPackageSheetImpact'
+  import { formatWorkbookFileSize, indexColumnGuides } from './tenantPackageErrorEditor'
 
   const auth = useAuthStore()
   const tenant = useTenantStore()
@@ -739,8 +750,16 @@
     if (!selectWorkbookFile(selectedFile)) setRawFile(null)
   }
 
+  function clearSelectedFile() {
+    if (upLoading.value || applyLoading.value) return
+    uploadRef.value?.clearFiles()
+    setRawFile(null)
+  }
+
   // 出错行内联编辑:每行一份草稿(按 sheet#rowNo 键),保存调 patch 端点回写 + 重校验
   const rowDrafts = reactive<Record<string, Record<string, string>>>({})
+  const guideColumnIndex = shallowRef<Map<string, Map<string, TenantPackageColumnGuide>>>(new Map())
+  let guideLoaded = false
   const patchSaving = ref<string | null>(null)
   const showOnlyInvalidSheets = ref(false)
   const guideDrawerVisible = ref(false)
@@ -749,12 +768,22 @@
     guideDrawerVisible.value = true
   }
 
-  function rowKeyOf(row: PreviewErrorRow): string {
-    return `${row.sheetName}#${row.rowNo}`
+  function ensureGuideIndexLoaded() {
+    if (guideLoaded) return
+    guideLoaded = true
+    const req = tenantPackageGuide()
+    if (!req || typeof req.then !== 'function') return
+    req
+      .then((res) => {
+        guideColumnIndex.value = indexColumnGuides(res?.sheets ?? [])
+      })
+      .catch(() => {
+        guideLoaded = false
+      })
   }
 
-  function columnsOf(row: PreviewErrorRow): string[] {
-    return Object.keys(row.values)
+  function rowKeyOf(row: PreviewErrorRow): string {
+    return `${row.sheetName}#${row.rowNo}`
   }
 
   /** 懒初始化该行草稿(从后端 values 拷贝);返回可双向绑定的对象 */
@@ -968,7 +997,8 @@
       const download = sample ? tenantPackageDownloadSampleTemplate : tenantPackageDownloadTemplate
       const blob = await download(scenarios)
       const scenarioName = scenarios.join('-').toLowerCase()
-      triggerBlobDownload(blob, `tenant-package-${sample ? 'sample-' : ''}${scenarioName}.xlsx`)
+      const fallback = `tenant-package-${sample ? 'sample-' : ''}${scenarioName}.xlsx`
+      triggerBlobDownload(blob, resolveDownloadedFilename(blob, fallback))
       ElMessage.success(t('tenantPackageImportWizard.templateDownloadedToast'))
     } finally {
       tplLoading.value = false
@@ -982,7 +1012,7 @@
     try {
       const blob = await tenantPackageExport()
       if (!exportScope.isCurrent(scope)) return
-      triggerBlobDownload(blob, 'tenant-package-export.xlsx')
+      triggerBlobDownload(blob, resolveDownloadedFilename(blob, 'tenant-package-export.xlsx'))
       ElMessage.success(t('tenantPackageImportWizard.exportedToast'))
     } catch (error) {
       if (exportScope.isCurrent(scope)) throw error
@@ -1023,6 +1053,7 @@
       if (generation !== workbookGeneration || sequence !== previewGeneration) return
       previewRaw.value = data as Record<string, unknown>
       showOnlyInvalidSheets.value = hasInvalidSheets.value
+      if (errorRows.value.length > 0) ensureGuideIndexLoaded()
     } finally {
       if (generation === workbookGeneration && sequence === previewGeneration)
         pvLoading.value = false
@@ -1037,7 +1068,8 @@
     try {
       const blob = await tenantPackageDownloadPreviewWorkbook(currentUploadToken)
       if (generation !== workbookGeneration) return
-      triggerBlobDownload(blob, `tenant-package-preview-${currentUploadToken}.xlsx`)
+      const fallback = `tenant-package-preview-${currentUploadToken}.xlsx`
+      triggerBlobDownload(blob, resolveDownloadedFilename(blob, fallback))
       ElMessage.success(t('excelMaintenanceWizard.annotatedDownloadedToast'))
     } finally {
       if (generation === workbookGeneration) wbLoading.value = false
