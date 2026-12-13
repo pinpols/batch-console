@@ -182,7 +182,7 @@ psql -h localhost -p 15432 -U batch -d batch_console \
 cd 10-rbac-users && ./seed-users.sh
 
 # 4. 跑全量
-cd /Users/dengchao/Downloads/batch-console
+cd "$(git rev-parse --show-toplevel)" || exit 1
 npx playwright test --workers=2
 
 # 5. 收尾

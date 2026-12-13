@@ -16,11 +16,11 @@ Run:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\tools\download-list-manager.ps1 `
   -InputPath .\tools\download-list-example.txt `
-  -OutputDir C:\Users\aa\Downloads\Video `
-  -OutScript C:\Users\aa\Downloads\Video\idm-import.cmd
+  -OutputDir "$env:USERPROFILE\Downloads\Video" `
+  -OutScript "$env:USERPROFILE\Downloads\Video\idm-import.cmd"
 ```
 
-Then double-click `C:\Users\aa\Downloads\Video\idm-import.cmd` to add the tasks to IDM.
+Then double-click `"$env:USERPROFILE\Downloads\Video\idm-import.cmd"` to add the tasks to IDM.
 
 ## CSV input
 
