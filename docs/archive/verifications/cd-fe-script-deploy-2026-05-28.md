@@ -16,7 +16,7 @@ PR merge → main
 
 ## 预期
 
-- 此 PR squash merge 到 main 后 60-120s 内,`C:\Users\aa\logs\deploy-fe.log` 出现:
+- 此 PR squash merge 到 main 后 60-120s 内,`$env:USERPROFILE\logs\deploy-fe.log` 出现:
   - `UPDATE detected: <old-sha> -> <new-sha>`
   - `git pull` Fast-forward
   - `docker compose build + up start`

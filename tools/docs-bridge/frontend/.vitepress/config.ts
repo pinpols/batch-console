@@ -57,7 +57,7 @@ export default withMermaid({
     //      所以 README 路径不存在,要去掉
     //   2. ./xxx.md / ./xxx.md#anchor → ./xxx / ./xxx#anchor
     //      cleanUrls=true 模式下后缀 .md 会 404,要剥掉
-    //   3. /Users/dengchao/Downloads/file-batch-system/xxx.java(本机绝对路径)
+    //   3. <absolute-path>/file-batch-system/xxx.java(本机绝对路径)
     //      → https://github.com/pinpols/file-batch-system/blob/main/xxx.java
     //      浏览器没法读本机路径,转 GitHub 源码链接
     config(md) {

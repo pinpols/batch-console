@@ -113,7 +113,7 @@ Node 20 → 22 升级风险:**低**,Vite 6 / TS 5 / Vue 3 全兼容。CI workflo
 
 | 文件 | 改动 |
 |---|---|
-| `LICENSE` | 新建,Apache 2.0 short notice + 2026 Dengchao(与 BE 对齐) |
+| `LICENSE` | 新建,Apache 2.0 short notice + 2026 pinpols(与 BE 对齐) |
 | `package.json` | 加 `"license": "Apache-2.0"` 字段 |
 | `package.json` | `npm update`:vue 3.5.31→3.5.34 / element-plus 2.13→2.14 / @tanstack/vue-query 5.96→5.100 / @sentry/vue 10.52→10.53 / echarts 6.0→6.1 / dompurify 3.4→3.4.5 / @codemirror/view 6.42→6.43 / @typescript-eslint/* 8.57→8.59 / openapi-typescript 7.4→7.13 等 patch/minor |
 | `package.json` | **lint-staged** 15.5.2 → 17.0.5(config 字段兼容,零改动) |
@@ -149,7 +149,7 @@ Node 20 → 22 升级风险:**低**,Vite 6 / TS 5 / Vue 3 全兼容。CI workflo
 ### 6.4 回退命令
 
 ```bash
-cd /Users/dengchao/Downloads/batch-console
+cd "$(git rev-parse --show-toplevel)" || exit 1
 git checkout -- Dockerfile package.json package-lock.json vite.config.ts
 npm ci   # 把 node_modules 恢复到 lock 状态
 # LICENSE 是 untracked,如需删除:rm LICENSE
