@@ -4,14 +4,20 @@ import {
   tenantPackageApply,
   tenantPackageDownloadSampleTemplate,
   tenantPackageDownloadTemplate,
+  tenantPackageExport,
   tenantPackagePatchRow,
+  parseContentDispositionFilename,
   refreshTenantPackagePreviewOnConflict,
+  resolveDownloadedFilename,
 } from './tenantPackageExcel'
 
 vi.mock('@/api/client', () => ({
   apiClient: { get: vi.fn() },
   get: vi.fn(),
   post: vi.fn(),
+}))
+vi.mock('@/utils/tenantContext', () => ({
+  readActiveTenantId: () => 'acme',
 }))
 
 describe('tenant package scenario template download', () => {
@@ -58,14 +64,13 @@ describe('tenant package scenario template download', () => {
     const workbook = new Blob(['xlsx'])
     vi.mocked(apiClient.get).mockResolvedValue({ data: workbook })
 
-    await expect(tenantPackageDownloadTemplate(['IMPORT_EXCEL', 'EXPORT_FIXED_WIDTH']))
-      .resolves.toBe(workbook)
+    await expect(
+      tenantPackageDownloadTemplate(['IMPORT_EXCEL', 'EXPORT_FIXED_WIDTH']),
+    ).resolves.toBe(workbook)
     expect(apiClient.get).toHaveBeenCalledWith(
       '/api/console/config/tenant-package/excel/scenario-template',
       expect.objectContaining({
-        params: new URLSearchParams(
-          'scenarios=IMPORT_EXCEL&scenarios=EXPORT_FIXED_WIDTH',
-        ),
+        params: new URLSearchParams('scenarios=IMPORT_EXCEL&scenarios=EXPORT_FIXED_WIDTH'),
         responseType: 'blob',
       }),
     )
@@ -105,10 +110,9 @@ describe('tenant package apply confirmation', () => {
 
     await tenantPackageApply('upload-1', { previewToken: 'preview-1' })
 
-    expect(post).toHaveBeenCalledWith(
-      '/api/console/config/tenant-package/excel/apply/upload-1',
-      { previewToken: 'preview-1' },
-    )
+    expect(post).toHaveBeenCalledWith('/api/console/config/tenant-package/excel/apply/upload-1', {
+      previewToken: 'preview-1',
+    })
   })
 
   it('sends the current preview token when patching a row', async () => {
@@ -131,5 +135,37 @@ describe('tenant package apply confirmation', () => {
         values: { job_name: 'daily-import' },
       },
     )
+  })
+})
+
+describe('tenant package download filename resolution', () => {
+  it('parses quoted, plain, and RFC 5987 Content-Disposition filenames', () => {
+    expect(
+      parseContentDispositionFilename(
+        'attachment; filename="tenant-config-package-t1-20261214.xlsx"',
+      ),
+    ).toBe('tenant-config-package-t1-20261214.xlsx')
+    expect(
+      parseContentDispositionFilename(
+        'attachment; filename="fallback.xlsx"; filename*=UTF-8\'\'tenant-%E9%85%8D%E7%BD%AE.xlsx',
+      ),
+    ).toBe('tenant-配置.xlsx')
+    expect(parseContentDispositionFilename('')).toBeNull()
+  })
+
+  it('remembers server filename from export response headers and falls back when absent', async () => {
+    const exported = new Blob(['xlsx'])
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: exported,
+      headers: {
+        'content-disposition': 'attachment; filename="tenant-config-package-acme-20261214.xlsx"',
+      },
+    })
+
+    const blob = await tenantPackageExport()
+    expect(resolveDownloadedFilename(blob, 'tenant-package-export.xlsx')).toBe(
+      'tenant-config-package-acme-20261214.xlsx',
+    )
+    expect(resolveDownloadedFilename(new Blob(['other']), 'fallback.xlsx')).toBe('fallback.xlsx')
   })
 })

@@ -126,6 +126,17 @@ const tenantPackageImportWizard = {
   colUpdated: 'Updated',
   dropHintDrop: 'Drop',
   dropHintOr: 'or',
+  prepareStepTitle: '1. Prepare package',
+  uploadStepTitle: '2. Upload & validate',
+  exportCurrentTitle: 'Export current tenant package',
+  exportCurrentTenantBadge: 'Tenant: {tenantId}',
+  btnClearFile: 'Remove selected file',
+  btnGoToApply: 'Proceed to apply',
+  flaggedFieldsTitle: 'Flagged fields (fix first)',
+  otherFieldsToggle: 'Show {count} other fields',
+  otherFieldsCollapse: 'Hide other fields',
+  flaggedBadge: 'Error',
+  selectPlaceholder: 'Select or enter a value',
 } as const
 
 export default tenantPackageImportWizard

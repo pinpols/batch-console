@@ -59,6 +59,7 @@ vi.mock('@/api/tenantPackageExcel', () => ({
   tenantPackageDownloadPreviewWorkbook: vi.fn(),
   tenantPackagePatchRow: vi.fn(),
   refreshTenantPackagePreviewOnConflict: vi.fn(),
+  resolveDownloadedFilename: (_blob: Blob, fallback: string) => fallback,
 }))
 const container = { template: '<div><slot /></div>' }
 const stubs = {
