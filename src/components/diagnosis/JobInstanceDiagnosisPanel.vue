@@ -10,19 +10,12 @@
         <div class="diag-harness__title-group">
           <span class="diag-harness__title">{{ t('aiDiag.harness.title') }}</span>
           <span class="diag-harness__badge diag-harness__badge--mode">
-            {{
-              isAiRanked
-                ? t('aiDiag.harness.modelBadge')
-                : t('aiDiag.harness.noModelBadge')
-            }}
+            {{ isAiRanked ? t('aiDiag.harness.modelBadge') : t('aiDiag.harness.noModelBadge') }}
           </span>
           <span v-if="scenarioLabel" class="diag-harness__badge diag-harness__badge--scenario">
             {{ scenarioLabel }}
           </span>
-          <span
-            v-if="hasDegradedState"
-            class="diag-harness__badge diag-harness__badge--degraded"
-          >
+          <span v-if="hasDegradedState" class="diag-harness__badge diag-harness__badge--degraded">
             {{ t('aiDiag.harness.degradedBadge') }}
           </span>
         </div>
@@ -182,9 +175,7 @@
             <span
               class="diag-harness__badge"
               :class="
-                isAiRanked
-                  ? 'diag-harness__badge--ai-verified'
-                  : 'diag-harness__badge--template'
+                isAiRanked ? 'diag-harness__badge--ai-verified' : 'diag-harness__badge--template'
               "
               data-testid="diag-harness-ranking-source"
             >
@@ -476,10 +467,13 @@
 
   const canLoad = computed(() => Boolean(normalizedInstanceId.value && effectiveTenantId.value))
 
+  const normalizedInstanceStatus = computed(() => (props.instanceStatus ?? '').trim().toUpperCase())
+
   const resolvedScenario = computed<DiagnosisHarnessScenario | undefined>(() => {
     if (props.scenario) return props.scenario
-    const status = (props.instanceStatus ?? '').toUpperCase()
-    if (['FAILED', 'PARTIAL_FAILED', 'ERROR'].includes(status)) return 'JOB_FAILED'
+    const status = normalizedInstanceStatus.value
+    if (['FAILED', 'PARTIAL_FAILED', 'FAILED_DRY_RUN', 'ERROR'].includes(status))
+      return 'JOB_FAILED'
     if (['RUNNING', 'WAITING', 'QUEUED', 'PENDING', 'CLAIMED', 'DISPATCHED'].includes(status)) {
       return 'JOB_STUCK'
     }
@@ -554,7 +548,9 @@
   })
 
   const showTopDegradedNotice = computed(() =>
-    Boolean(result.value?.available && result.value.degraded && rankingDegradedReason.value === null),
+    Boolean(
+      result.value?.available && result.value.degraded && rankingDegradedReason.value === null,
+    ),
   )
 
   const hasDegradedState = computed(() => {
@@ -750,7 +746,7 @@
   }
 
   watch(
-    [normalizedInstanceId, effectiveTenantId],
+    [normalizedInstanceId, effectiveTenantId, normalizedInstanceStatus, resolvedScenario],
     () => {
       contextVersion += 1
       requestSeq += 1
