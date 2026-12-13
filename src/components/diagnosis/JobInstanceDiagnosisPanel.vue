@@ -382,12 +382,15 @@
   } from '@/utils/aiDiagnosisLabels'
   import {
     getJobInstanceDiagnosisHarness,
+    getWorkflowRunDiagnosisHarness,
     requestJobInstanceDiagnosisRanking,
+    requestWorkflowRunDiagnosisRanking,
     type DiagnosisFactAvailability,
     type DiagnosisHarnessCheck,
     type DiagnosisHarnessFact,
     type DiagnosisHarnessResponse,
     type DiagnosisHarnessScenario,
+    type DiagnosisHarnessTargetType,
   } from '@/api/aiDiagnosisHarness'
 
   const props = defineProps<{
@@ -395,6 +398,7 @@
     tenantId?: string
     instanceStatus?: string | null
     scenario?: DiagnosisHarnessScenario
+    targetType?: DiagnosisHarnessTargetType
   }>()
 
   const { t, locale } = useI18n({ useScope: 'global' })
@@ -549,7 +553,12 @@
 
   const normalizedInstanceStatus = computed(() => (props.instanceStatus ?? '').trim().toUpperCase())
 
+  const effectiveTargetType = computed<DiagnosisHarnessTargetType>(
+    () => props.targetType ?? 'JOB_INSTANCE',
+  )
+
   const resolvedScenario = computed<DiagnosisHarnessScenario | undefined>(() => {
+    if (effectiveTargetType.value === 'WORKFLOW_RUN') return 'WORKFLOW_RUN'
     if (props.scenario) return props.scenario
     const status = normalizedInstanceStatus.value
     if (['FAILED', 'PARTIAL_FAILED', 'FAILED_DRY_RUN', 'ERROR'].includes(status))
@@ -565,6 +574,7 @@
     const raw = result.value?.scenario ?? resolvedScenario.value
     if (raw === 'JOB_FAILED') return t('aiDiag.harness.scenarioJobFailed')
     if (raw === 'JOB_STUCK') return t('aiDiag.harness.scenarioJobStuck')
+    if (raw === 'WORKFLOW_RUN') return t('aiDiag.harness.scenarioWorkflowRun')
     return ''
   })
 
@@ -754,11 +764,18 @@
     loading.value = true
     errorKind.value = null
     try {
-      const response = await getJobInstanceDiagnosisHarness(
-        capturedInstanceId,
-        { scenario: resolvedScenario.value },
-        controller.signal,
-      )
+      const response =
+        effectiveTargetType.value === 'WORKFLOW_RUN'
+          ? await getWorkflowRunDiagnosisHarness(
+              capturedInstanceId,
+              { tenantId: capturedTenantId },
+              controller.signal,
+            )
+          : await getJobInstanceDiagnosisHarness(
+              capturedInstanceId,
+              { scenario: resolvedScenario.value },
+              controller.signal,
+            )
       if (!isCurrent()) return
       if (!response.available) {
         resetRankingState()
@@ -799,11 +816,18 @@
     rankingErrorKind.value = null
     rankingDegradedReason.value = null
     try {
-      const response = await requestJobInstanceDiagnosisRanking(
-        capturedInstanceId,
-        { scenario: resolvedScenario.value },
-        controller.signal,
-      )
+      const response =
+        effectiveTargetType.value === 'WORKFLOW_RUN'
+          ? await requestWorkflowRunDiagnosisRanking(
+              capturedInstanceId,
+              { tenantId: capturedTenantId },
+              controller.signal,
+            )
+          : await requestJobInstanceDiagnosisRanking(
+              capturedInstanceId,
+              { scenario: resolvedScenario.value },
+              controller.signal,
+            )
       if (!isCurrentRanking()) return
       applyRankingResponse(response)
     } catch (err) {
