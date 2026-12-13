@@ -303,6 +303,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import {
     getJobInstanceDiagnosisHarness,
+    requestJobInstanceDiagnosisRanking,
     type DiagnosisFactAvailability,
     type DiagnosisHarnessCheck,
     type DiagnosisHarnessFact,
@@ -676,10 +677,7 @@
     try {
       const response = await getJobInstanceDiagnosisHarness(
         capturedInstanceId,
-        {
-          scenario: resolvedScenario.value,
-          rankingRequested: false,
-        },
+        { scenario: resolvedScenario.value },
         controller.signal,
       )
       if (!isCurrent()) return
@@ -722,12 +720,9 @@
     rankingErrorKind.value = null
     rankingDegradedReason.value = null
     try {
-      const response = await getJobInstanceDiagnosisHarness(
+      const response = await requestJobInstanceDiagnosisRanking(
         capturedInstanceId,
-        {
-          scenario: resolvedScenario.value,
-          rankingRequested: true,
-        },
+        { scenario: resolvedScenario.value },
         controller.signal,
       )
       if (!isCurrentRanking()) return
