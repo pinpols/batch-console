@@ -513,6 +513,61 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(wrapper.text()).toContain('snap-new-3002')
   })
 
+  it('同一实例状态从 RUNNING 变为 FAILED 时中止旧请求、清空旧诊断并重新拉取 JOB_FAILED', async () => {
+    const reqRunning = createDeferred<DiagnosisHarnessResponse>()
+    const reqFailed = createDeferred<DiagnosisHarnessResponse>()
+    const reqDryRun = createDeferred<DiagnosisHarnessResponse>()
+    const signals: AbortSignal[] = []
+
+    mockGetDiagnosisHarness.mockImplementation((_id, _opts, signal: AbortSignal) => {
+      signals.push(signal)
+      if (signals.length === 1) return reqRunning.promise
+      if (signals.length === 2) return reqFailed.promise
+      return reqDryRun.promise
+    })
+
+    const wrapper = mountPanel({
+      instanceId: 3099,
+      tenantId: 'tenant-a',
+      instanceStatus: 'RUNNING',
+    })
+    expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
+      '3099',
+      { scenario: 'JOB_STUCK', rankingRequested: false },
+      expect.any(AbortSignal),
+    )
+
+    // 同一实例状态推进为 FAILED，必须立即中止旧 RUNNING 请求并重新拉取 JOB_FAILED
+    await wrapper.setProps({ instanceStatus: 'FAILED' })
+    expect(signals[0].aborted).toBe(true)
+    expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
+      '3099',
+      { scenario: 'JOB_FAILED', rankingRequested: false },
+      expect.any(AbortSignal),
+    )
+
+    // 旧 RUNNING 响应迟到必须被丢弃
+    reqRunning.resolve(makePayload({ snapshotRef: 'snap-running-stale', scenario: 'JOB_STUCK' }))
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('snap-running-stale')
+
+    // 新 FAILED 响应正常展示
+    reqFailed.resolve(makePayload({ snapshotRef: 'snap-failed-fresh', scenario: 'JOB_FAILED' }))
+    await flushPromises()
+    expect(wrapper.text()).toContain('snap-failed-fresh')
+
+    // FAILED_DRY_RUN 同样映射到 JOB_FAILED 场景
+    await wrapper.setProps({ instanceStatus: 'FAILED_DRY_RUN' })
+    expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
+      '3099',
+      { scenario: 'JOB_FAILED', rankingRequested: false },
+      expect.any(AbortSignal),
+    )
+    reqDryRun.resolve(makePayload({ snapshotRef: 'snap-dry-run-fresh', scenario: 'JOB_FAILED' }))
+    await flushPromises()
+    expect(wrapper.text()).toContain('snap-dry-run-fresh')
+  })
+
   it('支持手动取消在途请求与超时局部降级提示', async () => {
     const pending = createDeferred<DiagnosisHarnessResponse>()
     let capturedSignal: AbortSignal | undefined
