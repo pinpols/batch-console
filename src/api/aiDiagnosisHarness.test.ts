@@ -54,16 +54,20 @@ describe('getJobInstanceDiagnosisHarness', () => {
     expect(mockPost).not.toHaveBeenCalled()
   })
 
-  it('透传 scenario 与 AbortSignal 并对 instanceId 编码', async () => {
+  it('透传 tenantId、scenario 与 AbortSignal 并对 instanceId 编码', async () => {
     const payload = makeResponse({ scenario: 'JOB_STUCK' })
     mockGet.mockResolvedValueOnce(payload)
     const controller = new AbortController()
 
-    await getJobInstanceDiagnosisHarness('inst/99', { scenario: 'JOB_STUCK' }, controller.signal)
+    await getJobInstanceDiagnosisHarness(
+      'inst/99',
+      { tenantId: 'dev-console-demo', scenario: 'JOB_STUCK' },
+      controller.signal,
+    )
 
     expect(mockGet).toHaveBeenCalledWith(
       '/api/console/ops/job-instances/inst%2F99/diagnosis-harness',
-      { scenario: 'JOB_STUCK' },
+      { tenantId: 'dev-console-demo', scenario: 'JOB_STUCK' },
       { _silent: true, signal: controller.signal },
     )
   })

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 运行诊断面板联调修复与 UI 信息架构打磨
+
+- `aiDiagnosisHarness` 请求自动透传当前活跃租户 `tenantId`（支持显式覆盖），修复平台管理员/审计员切换租户后请求诊断接口报 `400 租户参数缺失` 的联调问题；同时补齐后端 `FactAvailability` 全量枚举（`NOT_COLLECTED` / `UNAUTHORIZED` / `TIMED_OUT` / `STALE` / `CONFLICT`），避免将未采集事实误显为「已过期」。
+- 新增 `src/utils/aiDiagnosisLabels.ts` 字典映射并重构 `JobInstanceDiagnosisPanel` 视觉与信息层级：顶部展示诊断摘要芯片，双栏优先呈现「规则发现」与「建议只读检查项」，证据引用自动解析为可读标签，事实卡片统一单行防换行错位，样式拆分为 `jobInstanceDiagnosisPanel.css` 满足单文件可维护性门禁。
+
 ## 2026-12-13 诊断面板排序改走 CSRF 保护的 POST 接口
 
 - `aiDiagnosisHarness` 拆分只读事实卡与排序调用：`getJobInstanceDiagnosisHarness` 不再携带 `rankingRequested`（后端 `GET` 已收敛为零模型外发、零预算预留的只读入口），新增 `requestJobInstanceDiagnosisRanking` 调用 `POST /api/console/ops/job-instances/{instanceId}/diagnosis-harness/ranking`，复用场景参数与取消信号，并按后端 fail-closed 要求携带 `Idempotency-Key`。
