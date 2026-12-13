@@ -776,6 +776,7 @@ export default {
       scenarioLabel: 'Scenario',
       scenarioJobFailed: 'Job failed',
       scenarioJobStuck: 'Job stuck',
+      scenarioWorkflowRun: 'Workflow run',
       factsTitle: 'Observed facts',
       factsEmpty: 'No observed facts collected yet',
       factSource: 'Source: {source}',

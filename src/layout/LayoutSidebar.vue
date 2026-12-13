@@ -42,19 +42,6 @@
       }"
       @scroll.passive="updateScrollCue"
     >
-      <div v-if="app.sidebarCollapsed" class="nav__collapsed-groups-toggle">
-        <button
-          type="button"
-          class="brand__groups-toggle"
-          :aria-label="t(hasOpenGroups ? 'nav.collapseAllGroups' : 'nav.expandAllGroups')"
-          :title="t(hasOpenGroups ? 'nav.collapseAllGroups' : 'nav.expandAllGroups')"
-          @click="toggleAllGroups"
-        >
-          <el-icon>
-            <component :is="hasOpenGroups ? ChevronsUp : ChevronsDown" />
-          </el-icon>
-        </button>
-      </div>
       <div v-for="group in visibleGroups" :key="group.key" class="nav__group">
         <button
           type="button"
@@ -72,7 +59,11 @@
             <component :is="group.icon" />
           </el-icon>
           <span v-else class="nav__group-title">{{ resolveGroupTitle(group) }}</span>
-          <el-icon class="nav__chevron" :class="{ 'is-open': isOpen(group.key) }">
+          <el-icon
+            v-if="!app.sidebarCollapsed"
+            class="nav__chevron"
+            :class="{ 'is-open': isOpen(group.key) }"
+          >
             <ChevronRight />
           </el-icon>
         </button>
@@ -456,6 +447,7 @@
       visibleGroups.value[0]?.key,
   )
   function isOpen(key: string): boolean {
+    if (app.sidebarCollapsed) return false
     return manualOpen.value[key] ?? key === activeGroupKey.value
   }
   const openGroupCount = computed(
@@ -463,12 +455,28 @@
   )
   const hasOpenGroups = computed(() => openGroupCount.value > 0)
   function toggleGroup(key: string) {
+    if (app.sidebarCollapsed) {
+      app.setSidebarCollapsed(false)
+      for (const group of visibleGroups.value) {
+        manualOpen.value[group.key] = group.key === key
+      }
+      return
+    }
     manualOpen.value[key] = !isOpen(key)
   }
   function toggleAllGroups() {
     const open = !hasOpenGroups.value
     for (const group of visibleGroups.value) manualOpen.value[group.key] = open
   }
+  // 侧栏左右收缩时自动收起浮层并保持上下分组收起，避免窄栏铺开大量纯图标子菜单
+  watch(
+    () => app.sidebarCollapsed,
+    (collapsed) => {
+      if (collapsed) {
+        closeFlyout()
+      }
+    },
+  )
   // 路由切到别的组时,让新活动组自然展开(清掉对它的手动收起标记)
   watch(activeGroupKey, (k) => {
     if (k && manualOpen.value[k] === false) delete manualOpen.value[k]
@@ -653,12 +661,6 @@
     font-size: 16px;
   }
 
-  .nav__collapsed-groups-toggle {
-    display: flex;
-    justify-content: center;
-    margin: 0 auto 4px;
-  }
-
   /* 组间距随视口高度平滑拉伸，行高固定不随开合跳变 */
   .nav__group + .nav__group {
     margin-top: var(--ui-sidebar-group-gap);
@@ -705,11 +707,11 @@
   }
 
   .nav__group-hd.is-collapsed {
-    justify-content: space-between;
+    justify-content: center;
     width: 40px;
     height: var(--ui-sidebar-item-h);
     margin: 0 auto;
-    padding: 0 2px;
+    padding: 0;
     border-radius: 7px;
   }
 

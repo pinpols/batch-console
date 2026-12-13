@@ -27,6 +27,15 @@ const FACT_LABELS: Record<string, LocalizedLabel> = {
     en: 'Shared pool fallback workers',
   },
   UPSTREAM_UNMET_COUNT: { zh: '未就绪上游依赖数', en: 'Unmet upstream dependencies' },
+  WORKFLOW_RUN_STATUS: { zh: '工作流运行状态', en: 'Workflow run status' },
+  WORKFLOW_CURRENT_NODE_CODE: { zh: '当前节点编码', en: 'Current node' },
+  WORKFLOW_TOTAL_NODE_COUNT: { zh: '节点运行总数', en: 'Total node runs' },
+  WORKFLOW_FAILED_NODE_COUNT: { zh: '失败节点数', en: 'Failed nodes' },
+  WORKFLOW_RUNNING_NODE_COUNT: { zh: '运行中节点数', en: 'Running nodes' },
+  WORKFLOW_WAITING_NODE_COUNT: { zh: '等待/暂停节点数', en: 'Waiting nodes' },
+  WORKFLOW_SKIPPED_NODE_COUNT: { zh: '已跳过节点数', en: 'Skipped nodes' },
+  WORKFLOW_FAILED_NODE_CODE: { zh: '首个失败节点', en: 'First failed node' },
+  WORKFLOW_FAILED_NODE_ERROR_CODE: { zh: '失败节点错误码', en: 'Failed node error code' },
 }
 
 const FINDING_LABELS: Record<string, LocalizedLabel> = {
@@ -92,6 +101,25 @@ const FINDING_LABELS: Record<string, LocalizedLabel> = {
   },
   READY_TASKS_WAITING: { zh: '存在待派发任务等待执行', en: 'Ready tasks waiting for dispatch' },
   TASKS_CURRENTLY_RUNNING: { zh: '仍有任务正在执行中', en: 'Tasks currently running' },
+  WORKFLOW_RUN_FAILED: { zh: '工作流运行已失败', en: 'Workflow run failed' },
+  WORKFLOW_FAILED_NODES_PRESENT: { zh: '存在失败工作流节点', en: 'Failed workflow nodes present' },
+  WORKFLOW_NODE_ERROR_CODE_RECORDED: {
+    zh: '失败节点已记录明确错误码',
+    en: 'Failed node recorded an explicit error code',
+  },
+  WORKFLOW_RUN_PAUSED: {
+    zh: '工作流已暂停，等待人工介入或恢复',
+    en: 'Workflow run is paused awaiting operator action',
+  },
+  WORKFLOW_NODES_WAITING: { zh: '存在等待中的工作流节点', en: 'Workflow nodes waiting' },
+  WORKFLOW_NODES_RUNNING: {
+    zh: '仍有工作流节点正在执行中',
+    en: 'Workflow nodes currently running',
+  },
+  WORKFLOW_RUN_ALREADY_TERMINAL: {
+    zh: '工作流已处于非失败终态',
+    en: 'Workflow run is already in a non-failed terminal state',
+  },
 }
 
 const CHECK_LABELS: Record<string, LocalizedLabel> = {
@@ -176,6 +204,26 @@ const CHECK_LABELS: Record<string, LocalizedLabel> = {
     zh: '核查运行中任务心跳与进度',
     en: 'Check running task progress',
   },
+  INSPECT_WORKFLOW_FAILED_NODES: {
+    zh: '排查失败工作流节点明细与错误码',
+    en: 'Inspect failed workflow nodes and error codes',
+  },
+  INSPECT_WORKFLOW_NODE_JOB_INSTANCE: {
+    zh: '下钻失败节点关联的作业实例详情',
+    en: 'Inspect job instance linked to failed node',
+  },
+  CHECK_WORKFLOW_PAUSE_OR_GATE: {
+    zh: '核查工作流暂停状态与审批/人工门控',
+    en: 'Check workflow pause state and manual gate',
+  },
+  CHECK_WORKFLOW_RUNNING_NODES: {
+    zh: '核查运行中节点进度与关联作业',
+    en: 'Check running workflow node progress',
+  },
+  VERIFY_WORKFLOW_RUN_STATUS: {
+    zh: '核实工作流当前最新运行状态',
+    en: 'Verify current workflow run status',
+  },
 }
 
 const KNOWLEDGE_LABELS: Record<string, LocalizedLabel> = {
@@ -208,6 +256,18 @@ const KNOWLEDGE_LABELS: Record<string, LocalizedLabel> = {
     zh: '上游依赖阻塞排查指南',
     en: 'Upstream dependency wait guide',
   },
+  'KB-08-WORKFLOW-FAILED': {
+    zh: '工作流节点失败排查指南',
+    en: 'Workflow failed node troubleshooting guide',
+  },
+  'KB-08-WORKFLOW-PAUSED': {
+    zh: '工作流暂停与人工门控排查指南',
+    en: 'Workflow pause and manual gate guide',
+  },
+  'KB-08-WORKFLOW-WAITING': {
+    zh: '工作流节点等待阻塞排查指南',
+    en: 'Workflow waiting node troubleshooting guide',
+  },
 }
 
 const SOURCE_LABELS: Record<string, LocalizedLabel> = {
@@ -216,6 +276,8 @@ const SOURCE_LABELS: Record<string, LocalizedLabel> = {
   job_attempt: { zh: '重跑记录', en: 'Attempt history' },
   cluster_diagnostic: { zh: '集群诊断', en: 'Cluster diagnostic' },
   dependency_wait: { zh: '依赖等待', en: 'Dependency wait' },
+  workflow_run: { zh: '工作流运行', en: 'Workflow run' },
+  workflow_node_run: { zh: '工作流节点', en: 'Workflow node' },
 }
 
 function pickLocalized(map: Record<string, LocalizedLabel>, key: string, locale: string): string {

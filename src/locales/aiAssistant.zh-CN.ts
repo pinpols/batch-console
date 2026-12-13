@@ -719,6 +719,7 @@ export default {
       scenarioLabel: '场景',
       scenarioJobFailed: '作业失败',
       scenarioJobStuck: '作业卡滞',
+      scenarioWorkflowRun: '工作流运行',
       factsTitle: '已确认事实',
       factsEmpty: '暂无已采集的事实条目',
       factSource: '来源：{source}',
