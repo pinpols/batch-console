@@ -6,6 +6,8 @@ CI 由 3 个核心门禁、兼容/安全检查和发布辅助 workflow 组成。
 
 GitHub Security 告警的分类、修复、误报处理和合并后验证遵循[安全告警治理](./security-alert-governance.md)。CodeQL workflow 成功不等于开放告警已关闭。
 
+夜间镜像门禁按后端 `Daily / 02 sim and strict` 的实际任务结果和目标提交覆盖关系放行，同时兼容历史任务名。范围判断、镜像构建成功均不能替代验证。若出现 `SIM_NOT_EXECUTED`，核对后端任务是否缺失、跳过或改名，并运行 `npm run check:workflows`。
+
 ## Workflow 全景
 
 | Workflow                         | 文件                                                      | 触发                                                                    | 角色                                                                                                                                                                                                                                                                                                 | 预估耗时  |

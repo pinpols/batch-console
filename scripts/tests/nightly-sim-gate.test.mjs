@@ -209,6 +209,17 @@ test('排队、进行中和等待中的最新候选继续等待，超时失败',
   }
 })
 
+test('按后端当前任务名识别 sim 验证，不能用范围判断或镜像构建代替验证', () => {
+  const scope = { name: 'Daily / 01 change scope', status: 'completed', conclusion: 'success' }
+  const image = { ...scope, name: 'Daily / 03 nightly image / Release / build backend image' }
+  const job = { ...scope, name: 'Daily / 02 sim and strict' }
+  const check = (jobs) => decide({ runs: [simRun({ createdAt: '2026-11-23T13:40:00Z', jobs })] })
+  assert.equal(check([scope, job, image]).code, 'SIM_COVERS')
+  assert.equal(check([scope, image]).code, 'SIM_NOT_EXECUTED')
+  assert.equal(check([{ ...job, conclusion: 'skipped' }]).code, 'SIM_NOT_EXECUTED')
+  assert.equal(check([{ ...job, conclusion: 'failure' }]).code, 'SIM_FAILED')
+})
+
 test('跳过的 sim 与启动失败都不算成功验证', () => {
   const skipped = decide({
     now: '2026-11-23T19:00:00Z',

@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url'
 export const FRONTEND_CRON = '0 19 * * *'
 export const BACKEND_CRON = '31 13 * * *'
 export const SIM_JOB_NAMES = new Set([
+  'Daily / 02 sim and strict',
   'sim-and-strict',
   'Run simulation and strict validation',
 ])
