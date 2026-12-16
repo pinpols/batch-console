@@ -1,5 +1,5 @@
 <template>
-  <div v-if="visible && !autoSelecting" class="no-tenant-banner" role="status">
+  <div v-if="visible && !autoSelecting && !dismissed" class="no-tenant-banner" role="status">
     <span class="no-tenant-banner__badge" aria-hidden="true">
       <Building2 :size="14" />
     </span>
@@ -7,10 +7,15 @@
       <strong>{{ title }}</strong>
       <span>{{ description }}</span>
     </div>
-    <div class="no-tenant-banner__actions">
-      <!-- 只保留顶栏一个租户搜索框：按钮直接展开顶栏切换器，紧凑一致 -->
+    <AutoDismissBannerActions
+      class="no-tenant-banner__actions"
+      countdown-text=""
+      :close-label="t('common.close')"
+      @dismiss="dismissed = true"
+    >
+      <!-- 只保留顶栏一个租户搜索框：仅在存在可选业务租户时显示「选择租户」按钮 -->
       <el-button
-        v-if="canSwitch"
+        v-if="canSwitch && hasUsableTenants"
         type="warning"
         plain
         size="small"
@@ -22,6 +27,7 @@
       </el-button>
       <el-button
         v-if="canCreate"
+        :type="hasUsableTenants ? 'default' : 'warning'"
         size="small"
         plain
         :icon="Plus"
@@ -30,13 +36,13 @@
       >
         {{ t('noTenantBanner.actionCreate') }}
       </el-button>
-    </div>
+    </AutoDismissBannerActions>
   </div>
 </template>
 
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
-  import { computed, onMounted, ref } from 'vue'
+  import { computed, onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRouter, useRoute } from 'vue-router'
   import { storeToRefs } from 'pinia'
@@ -48,6 +54,7 @@
   import { canSwitchTenant as checkCanSwitchTenant } from '@/utils/tenantAccess'
   import { listTenants } from '@/api/tenants'
   import { currentAuthSession } from '@/api/authSession'
+  import AutoDismissBannerActions from './AutoDismissBannerActions.vue'
 
   const { t } = useI18n({ useScope: 'global' })
   const router = useRouter()
@@ -100,24 +107,65 @@
     if (canCreate.value) goCreate()
   }
 
-  // 冷启动自愈:仅一个可选租户时自动选中,用户无需任何操作即可进入业务页,
-  // 避免"登录即满屏空数据 + 需自己去右上角找切换器"的首屏摩擦。
+  // 冷启动自愈:
+  // 1) 无已选租户且仅一个可选业务租户时自动选中;
+  // 2) 若 localStorage 缓存的旧租户已不存在于后端库(如换库/删租户后残留 ta),自动回退到首个可用租户或清空,
+  //    避免所有业务页持续带着过期 X-Tenant-Id 报 404 tenant not found。
   const autoSelecting = ref(true)
-  onMounted(async () => {
+  const hasUsableTenants = ref(true)
+  const dismissed = ref(false)
+  let checkedOnce = false
+
+  async function healTenantSelection() {
+    if (checkedOnce) return
+    if (!auth.isLoggedIn || !canSwitch.value) {
+      autoSelecting.value = false
+      return
+    }
+    const currentTid = tenantId.value
+    if (!currentTid && !visible.value) {
+      autoSelecting.value = false
+      return
+    }
+    checkedOnce = true
+    autoSelecting.value = true
     try {
-      if (!visible.value || !canSwitch.value) return
       const session = currentAuthSession()
       const res = await listTenants({ pageNo: 1, pageSize: 50 })
-      if (currentAuthSession() !== session || !visible.value || !canSwitch.value) return
+      if (currentAuthSession() !== session || !canSwitch.value) return
+      if (tenantId.value !== currentTid) return
+      const hasMore = res.pageNo * res.pageSize < res.total
       const usable = res.items.filter((it) => !HIDDEN_TENANTS.has(it.tenantId))
-      if (usable.length === 1) {
-        const applied = await applyTenant(usable[0].tenantId)
-        if (applied) ElMessage.success(`${t('nav.switchTenant')}: ${usable[0].tenantId}`)
+      hasUsableTenants.value = usable.length > 0 || hasMore
+      if (!currentTid) {
+        if (visible.value && !hasMore && usable.length === 1) {
+          const applied = await applyTenant(usable[0].tenantId)
+          if (applied) ElMessage.success(`${t('nav.switchTenant')}: ${usable[0].tenantId}`)
+        }
+        return
+      }
+      if (!hasMore && !res.items.some((it) => it.tenantId === currentTid)) {
+        if (usable.length > 0) {
+          const applied = await applyTenant(usable[0].tenantId)
+          if (applied) ElMessage.success(`${t('nav.switchTenant')}: ${usable[0].tenantId}`)
+        } else {
+          tenant.setTenantId('')
+        }
       }
     } catch {
       // 拉取失败不阻断:用户仍可用横幅按钮打开顶栏选择器手动选
     } finally {
       autoSelecting.value = false
+    }
+  }
+
+  onMounted(() => {
+    void healTenantSelection()
+  })
+
+  watch(visible, (nowVisible) => {
+    if (nowVisible && !checkedOnce) {
+      void healTenantSelection()
     }
   })
 
@@ -181,7 +229,7 @@
     margin-left: auto;
   }
 
-  .no-tenant-banner__actions :deep(.el-button) {
+  .no-tenant-banner__actions :deep(.el-button:not(.auto-dismiss-actions__close)) {
     height: 26px;
     min-height: 26px;
     padding: 0 10px;
@@ -189,18 +237,14 @@
     font-weight: 500;
   }
 
-  .no-tenant-banner__actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
-
-  .no-tenant-banner__action {
+  .no-tenant-banner__action:not(.el-button--warning) {
     color: var(--color-text-secondary);
     transition:
       color var(--motion-duration-fast) var(--motion-ease-standard),
       border-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  .no-tenant-banner__action:hover {
+  .no-tenant-banner__action:not(.el-button--warning):hover {
     color: var(--color-text-primary);
   }
 

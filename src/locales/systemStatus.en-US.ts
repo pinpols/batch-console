@@ -67,6 +67,7 @@ export default {
   passiveDegradedBadge: 'Recent fallback',
   lastChecked: 'Last checked: {time}',
   cacheHint: 'Cached for {seconds}s to prevent probe storms; manual refresh supported',
+  kpiOverviewAria: 'Status overview',
   kpiHealthy: 'Healthy',
   kpiImpacted: 'Impacted',
   kpiCacheTtl: 'Probe TTL',
@@ -103,7 +104,24 @@ export default {
   offlineSessionHint:
     'Once the service recovers, your session will be verified automatically: valid sessions return to your page, while expired sessions redirect to sign-in.',
   offlineAutoRetry: 'Checking recovery automatically every {seconds}s',
+  offlineAutoRetryShort: 'Auto-probing every {seconds}s',
   offlineReturnTarget: 'Will return to: {path}',
+  offlineReturnTargetLabel: 'Recovery destination',
+  offlineKpiUnknown: 'Unknown',
+  offlineKpiInterval: 'Probe interval',
+  offlineGroupOutageCount: '{n} outage',
+  offlineStepProbeTitle: 'Probing Console API reachability',
+  offlineStepRestoreTitle: 'Verify session & return',
+  offlineGuideTitle: 'Impact & Troubleshooting',
+  offlineGuideProbeTitle: 'Status probe path unavailable',
+  offlineGuideProbeDesc:
+    'Other components show Unknown only because Console API cannot aggregate probes—not because they are down.',
+  offlineGuideRuntimeTitle: 'Scheduling runs independently',
+  offlineGuideRuntimeDesc:
+    'Orchestrator, trigger, and workers operate independently; active jobs continue running normally.',
+  offlineGuideCheckTitle: 'What to check',
+  offlineGuideCheckDesc:
+    'Verify the console-api process, reverse proxy, or network connectivity; this page returns automatically on recovery.',
   openExternalMonitoring: 'Open external monitoring (Grafana)',
   retryNow: 'Retry now',
   backToLogin: 'Go to sign-in',

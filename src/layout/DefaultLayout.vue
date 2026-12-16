@@ -39,8 +39,8 @@
             <div class="layout-main__content">
               <RouterView v-slot="{ Component, route: r }">
                 <ErrorBoundary :route-key="r.fullPath">
-                  <Transition name="page-fade">
-                    <!-- 设计器使用单一图状态和远端编辑锁，离页时必须销毁，不能缓存多个画布实例。 -->
+                  <Transition name="page-fade" mode="out-in">
+                    <!-- 设计器与实时健康页离页时必须销毁，避免残留画布锁或离线轮询节点。 -->
                     <KeepAlive
                       :max="20"
                       :exclude="[
@@ -50,6 +50,7 @@
                         'WorkflowRunDetail',
                         'WorkflowMermaidViewer',
                         'PartitionView',
+                        'SystemStatusPage',
                       ]"
                     >
                       <component :is="Component" :key="resolveRouteComponentKey(r)" />
