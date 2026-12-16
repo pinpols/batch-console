@@ -1,8 +1,8 @@
 <template>
   <div v-if="visible" class="degradation-banner" role="status">
-    <el-icon class="degradation-banner__icon">
-      <WarningFilled />
-    </el-icon>
+    <span class="degradation-banner__badge" aria-hidden="true">
+      <WarningFilled :size="14" />
+    </span>
     <div class="degradation-banner__text">
       <strong>{{ t('degradation.bannerHeadline') }}</strong>
       <span class="degradation-banner__msg">{{ t('degradation.bannerMessage') }}</span>
@@ -10,17 +10,8 @@
         {{ src }}
       </span>
     </div>
-    <el-button
-      v-if="canOpenStatusPage"
-      link
-      size="small"
-      type="warning"
-      class="degradation-banner__status-link"
-      @click="openStatusPage"
-    >
-      {{ t('degradation.viewStatusPage') }}
-    </el-button>
     <AutoDismissBannerActions
+      class="degradation-banner__actions"
       :countdown-text="t('degradation.autoClose', { seconds: secondsLeft })"
       :close-label="t('common.close')"
       @dismiss="dismissed = true"
@@ -140,34 +131,70 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 16px;
-    font-size: 13px;
-    line-height: 1.4;
-    background: color-mix(in srgb, var(--color-warning) 10%, var(--color-bg-card));
+    min-height: 40px;
+    padding: 6px 16px;
+    font-size: var(--font-size-xs);
+    line-height: 1.45;
+    background: color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-subtle));
     color: var(--color-text-primary);
-    border-bottom: 1px solid var(--color-warning);
+    border-bottom: 1px solid var(--color-border-light);
+    border-left: 3px solid var(--color-warning);
   }
-  .degradation-banner__icon {
-    flex-shrink: 0;
-    font-size: 18px;
-    color: var(--color-warning);
+  .degradation-banner__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-control);
+    flex: none;
+    color: var(--color-warning-text);
+    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
   }
   .degradation-banner__text {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 8px;
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  .degradation-banner__text strong {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-primary);
+    white-space: nowrap;
+  }
   .degradation-banner__msg {
-    margin-left: 6px;
+    color: var(--color-text-secondary);
     font-weight: 400;
   }
   .degradation-banner__chip {
     display: inline-block;
-    margin-left: 6px;
-    padding: 1px 8px;
+    padding: 1px 7px;
     border-radius: var(--radius-button);
-    background: var(--color-fill-light);
+    background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+    color: var(--color-warning-text);
     font-size: 11px;
     font-weight: 600;
+  }
+  .degradation-banner__actions :deep(.el-button:not(.auto-dismiss-actions__close)) {
+    height: 26px;
+    min-height: 26px;
+    padding: 0 10px;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+  }
+  @media (max-width: 720px) {
+    .degradation-banner {
+      align-items: flex-start;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+    }
+    .degradation-banner__actions {
+      width: 100%;
+      padding-left: 34px;
+    }
   }
 </style>
