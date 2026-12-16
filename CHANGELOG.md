@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 顶栏提示横幅自愈修复与系统状态离线面板改版
+
+- `NoTenantBanner.vue` 修复按 `res.pageNo * res.pageSize < res.total` 判定分页尾页（消除超过 50 租户时误判篡改租户与 `TS2339`），补充异步切租户竞态校验、`applyTenant` 草稿守卫与免租户页冷启动懒加载；同步精简 `DegradationBanner` / `AutoDismissBannerActions` 横幅交互。
+- `SystemStatusPage.vue` 排除 `KeepAlive` 缓存并重构 `SystemStatusOfflinePanel.vue` 离线诊断面板，补齐状态概览 `aria-label` 国际化词条（`systemStatus.kpiOverviewAria`）与 `@media (prefers-reduced-motion: reduce)` 动效降级。
+
 ## 2026-12-14 租户配置包导入向导支持失败行在线编辑与导出增强
 
 - `TenantPackageImportWizard` 新增 `TenantPackageErrorRowEditor` 与 `tenantPackageErrorEditor` 逻辑模块，支持导入校验失败行在线修正并重新提交；同步更新 `tenantPackageExcel` 客户端与中英文词条并补齐 30 条单元测试。
