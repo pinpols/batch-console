@@ -247,6 +247,7 @@ function handoffToFullPage(payload: AiFullPageHandoff) {
     reference: payload.reference ? { ...payload.reference } : null,
     sourcePath: payload.sourcePath,
     sourceLabel: payload.sourceLabel,
+    preserveLiveStream: Boolean(payload.preserveLiveStream),
   }
   handoffSeq.value += 1
 }

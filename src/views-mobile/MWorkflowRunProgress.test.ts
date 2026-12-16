@@ -70,12 +70,14 @@ describe('移动 Workflow 运行页', () => {
               '<div><button data-test="refresh" @click="onRefresh">refresh</button><slot /></div>',
           },
           RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
+          JobInstanceDiagnosisPanel: true,
         },
       },
     })
     expect(wrapper.text()).toContain('#42')
     expect(wrapper.text()).toContain('日终清算')
     expect(wrapper.find('a[href="/m/jobs/901"]').exists()).toBe(true)
+    expect(wrapper.find('job-instance-diagnosis-panel-stub').exists()).toBe(true)
     await wrapper.get('[data-test="refresh"]').trigger('click')
     expect(state.refresh).toHaveBeenCalledOnce()
 

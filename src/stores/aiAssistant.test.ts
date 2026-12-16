@@ -60,11 +60,13 @@ describe('useAiAssistantStore', () => {
       sourcePath: '/monitor/workflow-runs/1024',
       sourceLabel: '工作流运行 #1024',
       reference: { objectType: 'WORKFLOW_RUN', objectId: '1024', label: '工作流运行 #1024' },
+      preserveLiveStream: true,
     })
 
     const handoff = store.consumeFullPageHandoff()
     expect(handoff?.sessionId).toBe('sess-1')
     expect(handoff?.sourcePath).toBe('/monitor/workflow-runs/1024')
+    expect(handoff?.preserveLiveStream).toBe(true)
     expect(store.consumeFullPageHandoff()).toBeNull()
   })
 

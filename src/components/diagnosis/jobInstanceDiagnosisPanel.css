@@ -112,51 +112,66 @@
   color: var(--color-text-secondary);
 }
 
+.diag-harness__overview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-light);
+}
+
 .diag-harness__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs) var(--space-md);
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-subtle);
-  border: 1px solid var(--color-border-light);
-  font-size: var(--font-size-xs);
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 11.5px;
+  color: var(--color-text-tertiary);
+}
+
+.diag-harness__meta strong {
+  font-weight: 500;
   color: var(--color-text-secondary);
 }
 
 .diag-harness__summary {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  align-items: center;
+  gap: 6px;
 }
 
 .diag-harness__summary-item {
   display: inline-flex;
   align-items: center;
-  padding: 4px var(--space-sm);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-xs);
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
   font-weight: 600;
   border: 1px solid var(--color-border-light);
-  background: var(--color-bg-subtle);
+  background: var(--color-bg-card);
   color: var(--color-text-secondary);
 }
 
 .diag-harness__summary-item--success {
-  border-color: color-mix(in srgb, var(--color-success) 28%, var(--color-border-light));
-  background: color-mix(in srgb, var(--color-success) 8%, var(--color-bg-card));
+  border-color: color-mix(in srgb, var(--color-success) 26%, transparent);
+  background: color-mix(in srgb, var(--color-success) 10%, var(--color-bg-card));
   color: var(--color-success);
 }
 
 .diag-harness__summary-item--info {
-  border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border-light));
-  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
+  border-color: color-mix(in srgb, var(--color-primary) 26%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
   color: var(--color-primary);
 }
 
 .diag-harness__summary-item--danger {
-  border-color: color-mix(in srgb, var(--color-danger) 32%, var(--color-border-light));
-  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-bg-card));
+  border-color: color-mix(in srgb, var(--color-danger) 28%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-bg-card));
   color: var(--color-danger);
 }
 
@@ -166,9 +181,15 @@
 
 .diag-harness__primary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--space-md);
-  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+@media (max-width: 860px) {
+  .diag-harness__primary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .diag-harness__mono {
@@ -188,6 +209,7 @@
   justify-content: space-between;
   gap: var(--space-xs);
   flex-wrap: wrap;
+  min-height: 24px;
 }
 
 .diag-harness__section-title-group {
@@ -206,7 +228,10 @@
 
 .diag-harness__section-title {
   margin: 0;
-  font-size: var(--font-size-sm);
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-text-primary);
 }
@@ -218,23 +243,40 @@
 
 .diag-harness__fact-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
-  gap: var(--space-sm);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+@media (max-width: 1180px) {
+  .diag-harness__fact-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .diag-harness__fact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .diag-harness__fact-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-xs);
-  padding: var(--space-sm);
-  border-radius: var(--radius-sm);
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border-light);
-  background: var(--color-bg-card);
+  background: var(--color-bg-subtle);
   min-width: 0;
+  transition: border-color 0.15s ease;
+}
+
+.diag-harness__fact-card:hover {
+  border-color: var(--color-border);
 }
 
 .diag-harness__fact-card--muted {
@@ -262,11 +304,15 @@
 
 .diag-harness__fact-head .diag-harness__pill {
   flex-shrink: 0;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  font-weight: 500;
 }
 
 .diag-harness__fact-value {
-  font-size: var(--font-size-md);
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
   color: var(--color-text-primary);
   word-break: break-word;
   font-variant-numeric: tabular-nums;
@@ -282,36 +328,39 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 2px var(--space-sm);
-  font-size: var(--font-size-xs);
+  gap: 2px 8px;
+  font-size: 11px;
   color: var(--color-text-tertiary);
-  padding-top: 2px;
-  border-top: 1px dashed var(--color-border-light);
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--color-border-light) 65%, transparent);
 }
 
 .diag-harness__list {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: 8px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .diag-harness__list-item {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-sm);
-  border-radius: var(--radius-sm);
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border-light);
   background: var(--color-bg-subtle);
 }
 
 .diag-harness__list-item--mandatory {
-  border-color: color-mix(in srgb, var(--color-danger) 36%, var(--color-border-light));
+  border-color: color-mix(in srgb, var(--color-danger) 28%, var(--color-border-light));
   border-left: 3px solid var(--color-danger);
-  background: color-mix(in srgb, var(--color-danger) 5%, var(--color-bg-card));
+  background: color-mix(in srgb, var(--color-danger) 4%, var(--color-bg-subtle));
 }
 
 .diag-harness__item-head {
@@ -438,9 +487,7 @@
 }
 
 .diag-harness__readonly-foot {
-  margin: 0;
-  padding-top: var(--space-xs);
-  border-top: 1px solid var(--color-border-light);
-  font-size: var(--font-size-xs);
+  margin: -6px 0 0;
+  font-size: 11.5px;
   color: var(--color-text-tertiary);
 }
