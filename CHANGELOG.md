@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 升级 Vite 修复安全漏洞并补齐移动端与三租户导入向导 E2E
+
+- 升级 `vite`（`^8.3.8`，锁至安全补丁）及 `overrides.vitepress.vite`（`^6.4.6`），修复 `GHSA-p4f5-76q4-ffq7` 严重漏洞并同步 `docs/compliance/sbom.json` 与 `docs/compliance/THIRD-PARTY-LICENSES.md`。
+- 补齐 `MUI-01` / `MUI-03` / `MUI-08` 移动端 E2E 回归（`e2e/mobile-accessibility.spec.ts`）与 `ta` / `tb` / `tc` 三租户配置包浏览器导入向导 E2E（`e2e/excel-import.spec.ts`），同步更新 `docs/backlog/frontend-ui-acceptance-2026-11-02.md` 并新增 `.rgignore` 降低归档文档检索噪声。
+
 ## 2026-12-16 补齐配置发布/运行日报诊断、结构化反馈与单租户 AI 治理汇总（FE-AI-H08～H11）
 
 - `aiDiagnosisHarness` 新增配置发布差异/Dry-run（`getConfigReleaseDiagnosisHarness` / `requestConfigReleaseDiagnosisRanking`）、运行日报交接（`getDailyHandoverDiagnosisHarness` / `requestDailyHandoverDiagnosisRanking`）、结构化有效性反馈（`submitDiagnosisFeedback`）与单租户 AI 治理汇总（`getDiagnosisGovernanceSummary`），同步 OpenAPI 生成类型与 `aiDiagnosisLabels` 中英文词典。
