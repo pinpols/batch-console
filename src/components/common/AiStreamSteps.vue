@@ -109,6 +109,7 @@
       hasContent?: boolean
       failed?: boolean
       stoppedByUser?: boolean
+      startedAt?: number
     }>(),
     { streaming: false, hasContent: false, failed: false, stoppedByUser: false },
   )
@@ -173,7 +174,8 @@
     () => runState.value === 'running',
     (running) => {
       if (running) {
-        if (!startedAt) startedAt = Date.now()
+        if (!startedAt) startedAt = props.startedAt || Date.now()
+        elapsedMs.value = Math.max(0, Date.now() - startedAt)
         stopTimer()
         timer = setInterval(() => {
           elapsedMs.value = Date.now() - startedAt

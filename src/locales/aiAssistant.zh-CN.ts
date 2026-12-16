@@ -788,7 +788,6 @@ export default {
       reasonOther: '其他',
       recordedHint: '已记录反馈（{reason}），感谢协助持续改进诊断质量。',
       failedHint: '反馈暂未提交成功，不影响继续查看本页诊断内容。',
-      changeBtn: '修改',
     },
     governance: {
       title: 'AI 费用、诊断质量与降级治理（本租户月度聚合）',
@@ -798,6 +797,7 @@ export default {
       metricEstimatedCost: '月度估算费用',
       metricBudget: '月度预算上限',
       metricReserved: '当前预留额度',
+      metricTokens: '输入 {prompt} / 输出 {completion} tokens',
       metricRequests: '累计请求 / Token',
       metricFeedbackQuality: '诊断反馈有效率',
       metricFeedbackTotal: '累计评价 {total} 条（有帮助 {helpful} · 降级 {degraded}）',

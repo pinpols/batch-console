@@ -47,7 +47,7 @@
     </div>
 
     <div
-      v-if="recordedReasonLabel"
+      v-if="recordedReasonLabel && !showReasonPicker"
       class="diag-feedback__status diag-feedback__status--ok"
       role="status"
       data-testid="diag-feedback-recorded"

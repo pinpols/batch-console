@@ -857,7 +857,6 @@ export default {
       recordedHint:
         'Feedback recorded ({reason}). Thank you for helping improve diagnosis quality.',
       failedHint: 'Could not save feedback. You can continue reading this diagnosis normally.',
-      changeBtn: 'Change',
     },
     governance: {
       title: 'AI Cost, Diagnosis Quality & Degradation Summary (Tenant Monthly)',
@@ -867,6 +866,7 @@ export default {
       metricEstimatedCost: 'Estimated monthly cost',
       metricBudget: 'Monthly budget cap',
       metricReserved: 'Active reserved quota',
+      metricTokens: 'Prompt {prompt} / Completion {completion} tokens',
       metricRequests: 'Requests / Tokens',
       metricFeedbackQuality: 'Diagnosis helpful rate',
       metricFeedbackTotal: '{total} ratings ({helpful} helpful · {degraded} degraded)',

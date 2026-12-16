@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
 import aiZh from '@/locales/aiAssistant.zh-CN'
 import type { DiagnosisHarnessResponse } from '@/api/aiDiagnosisHarness'
@@ -19,8 +20,8 @@ vi.mock('@/api/aiDiagnosisHarness', () => ({
   requestWorkflowRunDiagnosisRanking: vi.fn(),
   getDeadLetterDiagnosisHarness: vi.fn(),
   requestDeadLetterDiagnosisRanking: vi.fn(),
-  getFileArrivalDiagnosisHarness: vi.fn(),
-  requestFileArrivalDiagnosisRanking: vi.fn(),
+  getFileRecordDiagnosisHarness: vi.fn(),
+  requestFileRecordDiagnosisRanking: vi.fn(),
   getConfigReleaseDiagnosisHarness: (...args: unknown[]) => mockGetConfigReleaseDiagnosis(...args),
   requestConfigReleaseDiagnosisRanking: (...args: unknown[]) =>
     mockRankConfigReleaseDiagnosis(...args),
@@ -53,7 +54,7 @@ function makePayload(overrides: Partial<DiagnosisHarnessResponse> = {}): Diagnos
     facts: [
       {
         id: 'E1',
-        code: 'CONFIG_DRY_RUN_PASSED',
+        code: 'CONFIG_DRY_RUN_VALIDATION_PASSED',
         availability: 'KNOWN',
         value: 'false',
         source: 'config_release',
@@ -87,7 +88,7 @@ function makePayload(overrides: Partial<DiagnosisHarnessResponse> = {}): Diagnos
     matchedKnowledgeRefs: ['KB-11-CONFIG-DRY-RUN-FAILED'],
     modelInvoked: false,
     degraded: false,
-    degradeReason: null,
+    degradationReason: null,
     ...overrides,
   }
 }
@@ -96,7 +97,7 @@ function mountPanel(props: Record<string, unknown>) {
   return mount(JobInstanceDiagnosisPanel, {
     props: props as never,
     global: {
-      plugins: [makeI18n()],
+      plugins: [createPinia(), makeI18n()],
       stubs: {
         ElAlert: {
           props: ['title', 'type'],
@@ -232,6 +233,6 @@ describe('JobInstanceDiagnosisPanel H08/H09/H10 集成', () => {
       },
       'tenant-a',
     )
-    expect(wrapper.get('[data-testid="diag-feedback-recorded"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="diag-feedback-recorded"]').exists()).toBe(true)
   })
 })

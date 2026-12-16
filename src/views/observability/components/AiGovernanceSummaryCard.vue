@@ -48,7 +48,12 @@
           <span class="ai-gov-card__kpi-label">{{ t('aiDiag.governance.metricRequests') }}</span>
           <strong class="ai-gov-card__kpi-value">{{ summary.cost.requestCount }}</strong>
           <span class="ai-gov-card__kpi-sub">
-            Prompt {{ summary.cost.promptTokens }} / Completion {{ summary.cost.completionTokens }}
+            {{
+              t('aiDiag.governance.metricTokens', {
+                prompt: summary.cost.promptTokens,
+                completion: summary.cost.completionTokens,
+              })
+            }}
           </span>
         </div>
 
