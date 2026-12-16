@@ -3,8 +3,14 @@
     <div v-if="$slots.default" class="auto-dismiss-actions__primary">
       <slot />
     </div>
-    <div class="auto-dismiss-actions__meta" :class="{ 'has-divider': Boolean($slots.default) }">
-      <span class="auto-dismiss-actions__countdown">{{ countdownText }}</span>
+    <div
+      class="auto-dismiss-actions__meta"
+      :class="{
+        'has-divider': Boolean($slots.default),
+        'has-countdown': Boolean(countdownText),
+      }"
+    >
+      <span v-if="countdownText" class="auto-dismiss-actions__countdown">{{ countdownText }}</span>
       <el-button
         text
         circle
@@ -49,8 +55,13 @@
   .auto-dismiss-actions__meta {
     display: inline-flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 6px;
     flex: none;
+  }
+
+  .auto-dismiss-actions__meta.has-countdown {
+    min-width: 96px;
   }
 
   .auto-dismiss-actions__meta.has-divider {
@@ -94,6 +105,7 @@
     }
 
     .auto-dismiss-actions__meta.has-divider {
+      min-width: 0;
       padding-left: 0;
       border-left: none;
     }

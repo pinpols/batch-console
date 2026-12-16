@@ -10,35 +10,55 @@
       </div>
       <span class="offline-status__pill">
         <span class="offline-status__dot" aria-hidden="true" />
-        <span>{{ t('systemStatus.overall.OFFLINE') }}</span>
+        <span>{{ t('systemStatus.offlineAutoRetryShort', { seconds: pollSeconds }) }}</span>
       </span>
     </header>
 
     <section class="offline-status__hero" role="status" aria-live="polite">
-      <div class="offline-status__hero-main">
-        <span class="offline-status__icon" aria-hidden="true">
-          <ServerOff :size="20" />
-        </span>
-        <div class="offline-status__hero-copy">
-          <h1 class="offline-status__title">{{ t('systemStatus.overall.OFFLINE') }}</h1>
-          <p class="offline-status__subtitle">{{ t('systemStatus.offlineScopeNotice') }}</p>
+      <div class="offline-status__hero-top">
+        <div class="offline-status__hero-main">
+          <span class="offline-status__icon" aria-hidden="true">
+            <ServerOff :size="20" />
+          </span>
+          <div class="offline-status__hero-copy">
+            <h1 class="offline-status__title">{{ t('systemStatus.overall.OFFLINE') }}</h1>
+            <p class="offline-status__subtitle">{{ t('systemStatus.offlineScopeNotice') }}</p>
+          </div>
+        </div>
+
+        <div class="offline-status__actions">
+          <el-button
+            size="small"
+            type="primary"
+            :icon="RefreshCw"
+            :loading="loading"
+            @click="emit('retry')"
+          >
+            {{ t('systemStatus.retryNow') }}
+          </el-button>
+          <a
+            v-if="grafanaUrl"
+            class="offline-status__ext-link"
+            :href="grafanaUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ExternalLink :size="14" aria-hidden="true" />
+            <span>{{ t('systemStatus.openExternalMonitoring') }}</span>
+          </a>
         </div>
       </div>
 
-      <div class="offline-status__actions">
-        <el-button type="primary" :icon="RefreshCw" :loading="loading" @click="emit('retry')">
-          {{ t('systemStatus.retryNow') }}
-        </el-button>
-        <a
-          v-if="grafanaUrl"
-          class="offline-status__ext-link"
-          :href="grafanaUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <ExternalLink :size="14" aria-hidden="true" />
-          <span>{{ t('systemStatus.openExternalMonitoring') }}</span>
-        </a>
+      <!-- 分段状态条：直观展示 1 项中断 + 7 项未知，与在线态服务状态页保持一致语言 -->
+      <div class="offline-status__bars" role="list" :aria-label="t('systemStatus.healthBarLabel')">
+        <div
+          v-for="code in ALL_COMPONENT_CODES"
+          :key="code"
+          role="listitem"
+          class="offline-status__tick"
+          :class="code === 'console-api' ? 'is-danger' : 'is-muted'"
+          :title="`${t(`systemStatus.components.${code}.name`)} · ${t(code === 'console-api' ? 'systemStatus.componentState.OUTAGE' : 'systemStatus.componentState.UNKNOWN')}`"
+        />
       </div>
     </section>
 
@@ -47,9 +67,21 @@
         <section v-for="group in OFFLINE_GROUPS" :key="group.key" class="offline-group">
           <header class="offline-group__head">
             <h2>{{ t(`systemStatus.groups.${group.key}`) }}</h2>
+            <span class="offline-group__pill" :class="group.hasOutage ? 'is-danger' : 'is-muted'">
+              {{
+                group.hasOutage
+                  ? t('systemStatus.offlineGroupOutageCount', { n: 1 })
+                  : t('systemStatus.componentState.UNKNOWN')
+              }}
+            </span>
           </header>
           <div class="offline-group__list">
-            <div v-for="code in group.codes" :key="code" class="offline-row">
+            <div
+              v-for="code in group.codes"
+              :key="code"
+              class="offline-row"
+              :class="{ 'is-outage': code === 'console-api' }"
+            >
               <span
                 class="offline-row__icon"
                 :class="code === 'console-api' ? 'is-danger' : 'is-muted'"
@@ -86,17 +118,92 @@
       </div>
 
       <aside class="offline-status__rail">
+        <!-- 右侧顶部 3 栏核心指标，与在线态右侧栏视觉结构一致 -->
+        <section class="offline-kpis" :aria-label="t('systemStatus.kpiOverviewAria')">
+          <div class="offline-kpi">
+            <span class="offline-kpi__label">{{ t('systemStatus.kpiImpacted') }}</span>
+            <strong class="offline-kpi__val is-danger">1</strong>
+          </div>
+          <div class="offline-kpi">
+            <span class="offline-kpi__label">{{ t('systemStatus.offlineKpiUnknown') }}</span>
+            <strong class="offline-kpi__val is-muted">
+              {{ ALL_COMPONENT_CODES.length - 1 }}
+            </strong>
+          </div>
+          <div class="offline-kpi">
+            <span class="offline-kpi__label">{{ t('systemStatus.offlineKpiInterval') }}</span>
+            <strong class="offline-kpi__val">
+              {{ t('systemStatus.kpiSeconds', { seconds: pollSeconds }) }}
+            </strong>
+          </div>
+        </section>
+
+        <!-- 恢复机制与目标卡片 -->
         <section class="offline-card">
-          <h2 class="offline-card__title">{{ t('systemStatus.offlinePanelTitle') }}</h2>
+          <div class="offline-card__head">
+            <h2 class="offline-card__title">{{ t('systemStatus.offlinePanelTitle') }}</h2>
+          </div>
           <p class="offline-card__desc">{{ t('systemStatus.offlinePanelDesc') }}</p>
-          <p class="offline-card__desc">{{ t('systemStatus.offlineSessionHint') }}</p>
-          <p v-if="hasRecoveryRedirect" class="offline-card__target">
-            {{ t('systemStatus.offlineReturnTarget', { path: recoveryTarget }) }}
-          </p>
-          <p class="offline-card__hint">
-            <Clock :size="13" aria-hidden="true" />
-            <span>{{ t('systemStatus.offlineAutoRetry', { seconds: pollSeconds }) }}</span>
-          </p>
+
+          <div v-if="hasRecoveryRedirect" class="offline-target">
+            <span class="offline-target__label">{{
+              t('systemStatus.offlineReturnTargetLabel')
+            }}</span>
+            <code class="offline-target__path">{{ recoveryTarget }}</code>
+          </div>
+
+          <ol class="offline-steps">
+            <li class="offline-step is-active">
+              <span class="offline-step__dot" aria-hidden="true" />
+              <div class="offline-step__body">
+                <strong>{{ t('systemStatus.offlineStepProbeTitle') }}</strong>
+                <span>{{ t('systemStatus.offlineAutoRetry', { seconds: pollSeconds }) }}</span>
+              </div>
+            </li>
+            <li class="offline-step">
+              <span class="offline-step__dot" aria-hidden="true" />
+              <div class="offline-step__body">
+                <strong>{{ t('systemStatus.offlineStepRestoreTitle') }}</strong>
+                <span>{{ t('systemStatus.offlineSessionHint') }}</span>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <!-- 影响范围与排查建议卡片，补齐右栏信息密度并消除底部留白 -->
+        <section class="offline-card">
+          <div class="offline-card__head">
+            <h2 class="offline-card__title">{{ t('systemStatus.offlineGuideTitle') }}</h2>
+          </div>
+          <div class="offline-guide-list">
+            <div class="offline-guide-item">
+              <span class="offline-guide-item__icon" aria-hidden="true">
+                <Radio :size="14" />
+              </span>
+              <div class="offline-guide-item__copy">
+                <strong>{{ t('systemStatus.offlineGuideProbeTitle') }}</strong>
+                <p>{{ t('systemStatus.offlineGuideProbeDesc') }}</p>
+              </div>
+            </div>
+            <div class="offline-guide-item">
+              <span class="offline-guide-item__icon is-success" aria-hidden="true">
+                <ShieldCheck :size="14" />
+              </span>
+              <div class="offline-guide-item__copy">
+                <strong>{{ t('systemStatus.offlineGuideRuntimeTitle') }}</strong>
+                <p>{{ t('systemStatus.offlineGuideRuntimeDesc') }}</p>
+              </div>
+            </div>
+            <div class="offline-guide-item">
+              <span class="offline-guide-item__icon is-info" aria-hidden="true">
+                <Wrench :size="14" />
+              </span>
+              <div class="offline-guide-item__copy">
+                <strong>{{ t('systemStatus.offlineGuideCheckTitle') }}</strong>
+                <p>{{ t('systemStatus.offlineGuideCheckDesc') }}</p>
+              </div>
+            </div>
+          </div>
         </section>
       </aside>
     </div>
@@ -116,7 +223,9 @@
     RefreshCw,
     Server,
     ServerOff,
+    ShieldCheck,
     Workflow,
+    Wrench,
     Zap,
   } from '@lucide/vue'
   import BatchMark from '@/components/common/BatchMark.vue'
@@ -138,10 +247,16 @@
   })
 
   const OFFLINE_GROUPS = [
-    { key: 'CONTROL_PLANE', codes: ['console-api', 'orchestrator', 'trigger'] },
-    { key: 'WORKERS', codes: ['workers'] },
-    { key: 'INFRASTRUCTURE', codes: ['database', 'redis', 'kafka', 'object-store'] },
+    { key: 'CONTROL_PLANE', codes: ['console-api', 'orchestrator', 'trigger'], hasOutage: true },
+    { key: 'WORKERS', codes: ['workers'], hasOutage: false },
+    {
+      key: 'INFRASTRUCTURE',
+      codes: ['database', 'redis', 'kafka', 'object-store'],
+      hasOutage: false,
+    },
   ] as const
+
+  const ALL_COMPONENT_CODES = OFFLINE_GROUPS.flatMap((group) => group.codes)
 
   const COMPONENT_ICONS: Record<string, Component> = {
     'console-api': Server,
@@ -160,10 +275,10 @@
     width: 100%;
     max-width: 1120px;
     margin: 0 auto;
-    padding: clamp(20px, 3.5dvh, 36px) clamp(16px, 3vw, 32px) clamp(28px, 4dvh, 48px);
+    padding: clamp(18px, 3dvh, 32px) clamp(16px, 3vw, 28px) clamp(24px, 3.5dvh, 40px);
     display: flex;
     flex-direction: column;
-    gap: var(--space-md);
+    gap: 14px;
   }
 
   .offline-status__brandbar {
@@ -172,7 +287,7 @@
     justify-content: space-between;
     gap: var(--space-md);
     flex-wrap: wrap;
-    padding-bottom: var(--space-sm);
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--color-border-light);
   }
 
@@ -185,7 +300,7 @@
   .offline-status__brand-copy {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
   }
 
   .offline-status__brand-copy strong {
@@ -203,13 +318,14 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 4px 10px;
+    padding: 4px 11px;
     border-radius: 999px;
     font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--color-danger-text);
-    background: color-mix(in srgb, var(--color-danger) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-danger) 28%, transparent);
+    background: color-mix(in srgb, var(--color-danger) 10%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--color-danger) 24%, transparent);
+    font-variant-numeric: tabular-nums;
   }
 
   .offline-status__dot {
@@ -217,28 +333,54 @@
     height: 7px;
     border-radius: 50%;
     background: var(--color-danger);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 22%, transparent);
+    animation: offline-pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes offline-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(0.85);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .offline-status__dot {
+      animation: none;
+    }
   }
 
   .offline-status__hero {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 20px;
+    border-radius: var(--radius-content);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 26%, var(--color-border-light));
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-danger) 7%, var(--color-bg-card)) 0%,
+      var(--color-bg-card) 55%
+    );
+  }
+
+  .offline-status__hero-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-md);
     flex-wrap: wrap;
-    padding: 18px 20px;
-    border-radius: var(--radius-content);
-    border: 1px solid color-mix(in srgb, var(--color-danger) 28%, var(--color-border-light));
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--color-danger) 8%, var(--color-bg-card)) 0%,
-      var(--color-bg-card) 58%
-    );
   }
 
   .offline-status__hero-main {
     display: flex;
-    align-items: flex-start;
-    gap: 14px;
+    align-items: center;
+    gap: 13px;
     min-width: 0;
     flex: 1 1 360px;
   }
@@ -247,38 +389,39 @@
     flex: none;
     display: inline-grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-content);
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-control);
     color: var(--color-danger-text);
-    background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+    background: color-mix(in srgb, var(--color-danger) 13%, transparent);
   }
 
   .offline-status__hero-copy {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
   }
 
   .offline-status__title {
     margin: 0;
-    font-size: clamp(18px, 1.8vw, 22px);
+    font-size: clamp(17px, 1.6vw, 20px);
     font-weight: 700;
+    line-height: 1.3;
     color: var(--color-text-primary);
   }
 
   .offline-status__subtitle {
     margin: 0;
     font-size: var(--font-size-sm);
-    line-height: 1.6;
+    line-height: 1.55;
     color: var(--color-text-secondary);
   }
 
   .offline-status__actions {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
   }
 
@@ -286,13 +429,13 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 32px;
-    padding: 0 12px;
+    height: 28px;
+    padding: 0 11px;
     border-radius: var(--radius-button);
     border: 1px solid var(--color-border);
     background: var(--color-bg-card);
     color: var(--color-text-primary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     font-weight: 500;
     text-decoration: none;
     transition:
@@ -310,17 +453,37 @@
     outline-offset: 2px;
   }
 
+  .offline-status__bars {
+    display: flex;
+    gap: 5px;
+  }
+
+  .offline-status__tick {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--color-border);
+  }
+
+  .offline-status__tick.is-danger {
+    background: var(--color-danger);
+  }
+
+  .offline-status__tick.is-muted {
+    background: color-mix(in srgb, var(--color-text-tertiary) 26%, var(--color-border-light));
+  }
+
   .offline-status__grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
-    gap: var(--space-md);
-    align-items: start;
+    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.95fr);
+    gap: 14px;
+    align-items: stretch;
   }
 
   .offline-status__groups {
     display: flex;
     flex-direction: column;
-    gap: var(--space-sm);
+    gap: 12px;
   }
 
   .offline-group {
@@ -331,7 +494,11 @@
   }
 
   .offline-group__head {
-    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 14px;
     border-bottom: 1px solid var(--color-border-light);
     background: var(--surface-recessed);
   }
@@ -342,6 +509,24 @@
     font-weight: 600;
     color: var(--color-text-secondary);
     letter-spacing: 0.02em;
+  }
+
+  .offline-group__pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .offline-group__pill.is-danger {
+    color: var(--color-danger-text);
+    background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  }
+
+  .offline-group__pill.is-muted {
+    color: var(--color-text-tertiary);
+    background: color-mix(in srgb, var(--color-text-tertiary) 10%, transparent);
   }
 
   .offline-group__list {
@@ -359,6 +544,10 @@
 
   .offline-row:first-child {
     border-top: 0;
+  }
+
+  .offline-row.is-outage {
+    background: color-mix(in srgb, var(--color-danger) 4%, transparent);
   }
 
   .offline-row__icon {
@@ -428,47 +617,219 @@
     background: currentColor;
   }
 
-  .offline-card {
+  .offline-status__rail {
     display: flex;
     flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .offline-status__rail > .offline-card:last-child {
+    flex: 1 1 auto;
+  }
+
+  .offline-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
-    padding: 16px 18px;
+  }
+
+  .offline-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-card);
   }
 
+  .offline-kpi__label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+
+  .offline-kpi__val {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .offline-kpi__val.is-danger {
+    color: var(--color-danger-text);
+  }
+
+  .offline-kpi__val.is-muted {
+    color: var(--color-text-secondary);
+  }
+
+  .offline-card {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 15px 16px;
+    border-radius: var(--radius-content);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+  }
+
+  .offline-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
   .offline-card__title {
     margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
     color: var(--color-text-primary);
   }
 
   .offline-card__desc {
     margin: 0;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     line-height: 1.6;
     color: var(--color-text-secondary);
   }
 
-  .offline-card__target {
-    margin: 0;
-    padding: 8px 10px;
+  .offline-target {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px 11px;
     border-radius: var(--radius-control);
     background: var(--surface-recessed);
+    border: 1px solid color-mix(in srgb, var(--color-border-light) 80%, transparent);
+  }
+
+  .offline-target__label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-tertiary);
+  }
+
+  .offline-target__path {
     font-family: var(--font-mono);
     font-size: var(--font-size-xs);
     color: var(--color-text-primary);
     word-break: break-all;
   }
 
-  .offline-card__hint {
+  .offline-steps {
+    list-style: none;
     margin: 2px 0 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .offline-step {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .offline-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 14px;
+    bottom: -10px;
+    width: 1px;
+    background: var(--color-border-light);
+  }
+
+  .offline-step__dot {
+    width: 9px;
+    height: 9px;
+    margin-top: 4px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--color-border-strong);
+  }
+
+  .offline-step.is-active .offline-step__dot {
+    background: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
+  }
+
+  .offline-step__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .offline-step__body strong {
     font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .offline-step__body span {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-text-tertiary);
+  }
+
+  .offline-guide-list {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1 1 auto;
+    gap: 11px;
+  }
+
+  .offline-guide-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .offline-guide-item__icon {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: inline-grid;
+    place-items: center;
+    background: var(--surface-recessed);
+    color: var(--color-text-secondary);
+  }
+
+  .offline-guide-item__icon.is-success {
+    background: color-mix(in srgb, var(--color-success) 12%, transparent);
+    color: var(--color-success-text);
+  }
+
+  .offline-guide-item__icon.is-info {
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-primary);
+  }
+
+  .offline-guide-item__copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .offline-guide-item__copy strong {
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .offline-guide-item__copy p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
     color: var(--color-text-tertiary);
   }
 

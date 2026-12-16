@@ -326,6 +326,8 @@
 </template>
 
 <script setup lang="ts">
+  defineOptions({ name: 'SystemStatusPage' })
+
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
