@@ -1,6 +1,6 @@
 import { devices } from '@playwright/test'
 import { test, expect } from './support/fixtures'
-import { e2eText, installE2eLocale } from './support/i18n'
+import { E2E_LOCALES, e2eText, installE2eLocale } from './support/i18n'
 import { FIXTURES, installMobileMocks } from './support/mobile-mocks'
 import { seedBrowserStorage } from './support/storage'
 
@@ -49,7 +49,9 @@ test.beforeEach(async ({ page }) => {
               '/files/list',
               '/workflow/definitions',
               '/monitor/workflow-runs',
+              '/monitor/job-instances',
               '/observability/alerts',
+              '/observability/queries',
               '/approvals',
             ].map((path) => ({ path, title: path })),
           },
@@ -336,4 +338,159 @@ test('expanded approval cards preserve keyboard activation of their copy button'
   await copy.press('Enter')
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(approvalNo)
   await expect(copy).toBeVisible()
+})
+
+for (const locale of E2E_LOCALES) {
+  for (const { route, endpoint, countPayload, lastButtonKey } of [
+    {
+      route: '/m/alerts',
+      endpoint: '**/api/console/queries/alerts*',
+      countPayload: {
+        items: [],
+        total: 150,
+        page: 1,
+        pageSize: 20,
+      },
+      lastButtonKey: 'mobile.alerts.filterAll',
+    },
+    {
+      route: '/m/approvals',
+      endpoint: '**/api/console/queries/approvals*',
+      countPayload: {
+        items: [],
+        total: 150,
+        page: 1,
+        pageSize: 20,
+      },
+      lastButtonKey: 'mobile.approvals.filterAll',
+    },
+  ]) {
+    test(`MUI-01 · ${route} (${locale}) 320px filters remain reachable with 99+ badges`, async ({
+      page,
+    }) => {
+      await installE2eLocale(page, locale)
+      await page.setViewportSize({ width: 320, height: 640 })
+      await page.route(endpoint, (routeReq) => routeReq.fulfill(result(countPayload)))
+      await page.goto(route)
+
+      const group = page.getByRole('group', { name: e2eText('common.status', locale), exact: true })
+      await expect(group).toBeVisible()
+      // 确认多个选项同时显示 99+ 徽章
+      await expect(group.locator('.m-tab__badge', { hasText: '99+' }).first()).toBeVisible()
+      // 页面整体不发生横向溢出
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= 320)).toBe(true)
+
+      const buttons = group.getByRole('button')
+      const count = await buttons.count()
+      expect(count).toBeGreaterThanOrEqual(4)
+
+      const lastBtn = group.getByRole('button', { name: e2eText(lastButtonKey, locale) })
+      await lastBtn.scrollIntoViewIfNeeded()
+      await lastBtn.click()
+      await expect(lastBtn).toHaveAttribute('aria-pressed', 'true')
+      await expect(lastBtn).toHaveClass(/m-tab--active/)
+    })
+  }
+}
+
+test('MUI-03 · alert and job detail navigate to mobile logs with full traceId and clean return', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  const alertRow = {
+    id: 501,
+    alertType: 'JOB_FAILED',
+    severity: 'CRITICAL',
+    status: 'OPEN',
+    occurrenceCount: 3,
+    lastSeenAt: '2026-12-03T10:00:00Z',
+    traceId,
+    message: 'Job failed in test',
+  }
+  const jobRow = {
+    ...FIXTURES.instances[0],
+    traceId,
+  }
+  await page.route('**/api/console/queries/alerts*', (route) =>
+    route.fulfill(result({ items: [alertRow], total: 1, page: 1, pageSize: 20 })),
+  )
+  await page.route('**/api/console/queries/instances/1001*', (route) =>
+    route.fulfill(result(jobRow)),
+  )
+  await page.route('**/api/console/queries/execution-logs*', (route) =>
+    route.fulfill(
+      result({
+        items: [
+          {
+            id: 801,
+            operationType: 'JOB_EXECUTE',
+            operationResult: 'FAILED',
+            traceId,
+            createdAt: '2026-12-03T10:00:00Z',
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 20,
+      }),
+    ),
+  )
+
+  // 1) 从告警进入移动端日志再返回
+  await page.goto('/m/alerts')
+  const alertTraceBtn = page.locator('.m-trace-row__id').first()
+  await expect(alertTraceBtn).toHaveText(traceId)
+  await page.getByRole('button', { name: e2eText('mobile.alerts.viewLogs') }).click()
+  await expect(page).toHaveURL(new RegExp(`/m/logs\\?traceId=${traceId}`))
+  await expect(
+    page.getByRole('textbox', { name: e2eText('mobile.executionLog.placeholderTrace') }),
+  ).toHaveValue(traceId)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/m\/alerts/)
+
+  // 2) 从作业详情进入移动端日志再返回
+  await page.goto('/m/jobs/1001')
+  await expect(page.getByText(traceId)).toBeVisible()
+  await page.getByRole('button', { name: e2eText('mobile.jobDetail.viewLogs') }).click()
+  await expect(page).toHaveURL(new RegExp(`/m/logs\\?traceId=${traceId}`))
+  await expect(
+    page.getByRole('textbox', { name: e2eText('mobile.executionLog.placeholderTrace') }),
+  ).toHaveValue(traceId)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/m\/jobs\/1001/)
+})
+
+test('MUI-08 · file list shows skeleton while loading and does not flash 0 count', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  let releaseFiles!: () => void
+  const filesGate = new Promise<void>((resolve) => {
+    releaseFiles = resolve
+  })
+
+  await page.route('**/api/console/queries/files?*', async (route) => {
+    await filesGate
+    const url = new URL(route.request().url())
+    const pageSize = url.searchParams.get('pageSize')
+    if (pageSize === '1') {
+      await route.fulfill(result({ items: [], total: 4, page: 1, pageSize: 1 }))
+      return
+    }
+    await route.fulfill(
+      result({ items: FIXTURES.files, total: FIXTURES.files.length, page: 1, pageSize: 20 }),
+    )
+  })
+
+  await page.goto('/m/files')
+  // 首屏加载中：应展示骨架屏，不展示到达统计条（不闪 0），不展示空态
+  await expect(page.locator('.m-skel')).toBeVisible()
+  await expect(page.locator('.m-arrival-strip')).toHaveCount(0)
+  await expect(page.locator('.m-empty')).toHaveCount(0)
+
+  // 释放响应后展示真实计数和文件卡片
+  releaseFiles()
+  await expect(page.locator('.m-arrival-strip')).toBeVisible()
+  await expect(page.locator('.m-arrival-pill__val').first()).toHaveText('4')
+  await expect(page.locator('.m-card').filter({ hasText: FIXTURES.files[0].fileName })).toBeVisible()
 })
