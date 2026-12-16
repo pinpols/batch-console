@@ -5,6 +5,16 @@ const tenantPackageImportWizard = {
   uploadLimitHint: '.xlsx · one file up to 50 MB',
   uploadDesc:
     'Upload a full .xlsx configuration package up to 50 MB or download a focused template for selected job scenarios. Scenario templates include relevant business settings and exclude platform resource allocation. Omitted configuration is not deleted; blank optional fields keep their current values. Delete items from their configuration pages. Review validation before applying.',
+  uploadChecklistTitle: 'Preflight & safety guarantees',
+  uploadCheckIncrementalTitle: 'Incremental merge without accidental deletion',
+  uploadCheckIncrementalDesc:
+    'Only items present in the workbook are created or updated; omitted items and blank optional fields stay unchanged.',
+  uploadCheckPreviewTitle: 'Read-only preview before applying',
+  uploadCheckPreviewDesc:
+    'Uploading only runs validation and builds a change summary; nothing is written until you explicitly apply.',
+  uploadCheckFixTitle: 'Inline error location & revision',
+  uploadCheckFixDesc:
+    'Any field or reference errors can be pinpointed by sheet and edited inline before re-validating.',
   downloadNeedsScope: 'Select at least one template scope first',
   btnDownloadTemplate: 'Download blank template',
   btnDownloadSample: 'Download example with sample data',

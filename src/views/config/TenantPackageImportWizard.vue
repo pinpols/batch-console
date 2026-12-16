@@ -87,56 +87,63 @@
                       {{ t('tenantPackageImportWizard.uploadDesc') }}
                     </p>
                   </div>
-                  <el-upload
-                    ref="uploadRef"
-                    drag
-                    :auto-upload="false"
-                    :limit="1"
-                    accept=".xlsx"
-                    :on-change="onWorkbookFile"
-                    :on-exceed="onWorkbookExceed"
-                    :show-file-list="false"
-                    class="upload-zone__dropzone"
-                  >
-                    <el-icon class="upload-zone__icon"><UploadFilled /></el-icon>
-                    <div class="upload-zone__hint">
-                      <strong>{{ t('tenantPackageImportWizard.dropHintDrop') }}</strong>
-                      {{ t('tenantPackageImportWizard.dropHintOr') }}
-                      <el-link type="primary" underline="never">
-                        {{ t('excelMaintenanceWizard.btnPickFile') }}
-                      </el-link>
-                      <div class="upload-zone__sub">
-                        {{ t('tenantPackageImportWizard.uploadLimitHint') }}
-                      </div>
-                    </div>
-                  </el-upload>
-                  <div v-if="file" class="upload-zone__file">
-                    <el-icon class="upload-zone__file-icon"><Document /></el-icon>
-                    <span class="upload-zone__file-name">{{ file.name }}</span>
-                    <span class="upload-zone__file-size">{{
-                      formatWorkbookFileSize(file.size)
-                    }}</span>
-                    <button
-                      type="button"
-                      class="upload-zone__file-clear"
-                      :disabled="upLoading || applyLoading"
-                      :aria-label="t('tenantPackageImportWizard.btnClearFile')"
-                      @click="clearSelectedFile"
+
+                  <div class="upload-zone__surface">
+                    <el-upload
+                      ref="uploadRef"
+                      drag
+                      :auto-upload="false"
+                      :limit="1"
+                      accept=".xlsx"
+                      :on-change="onWorkbookFile"
+                      :on-exceed="onWorkbookExceed"
+                      :show-file-list="false"
+                      class="upload-zone__dropzone"
                     >
-                      <X :size="14" aria-hidden="true" />
-                    </button>
+                      <span class="upload-zone__icon-badge" aria-hidden="true">
+                        <el-icon class="upload-zone__icon"><UploadFilled /></el-icon>
+                      </span>
+                      <div class="upload-zone__hint">
+                        <strong>{{ t('tenantPackageImportWizard.dropHintDrop') }}</strong>
+                        {{ t('tenantPackageImportWizard.dropHintOr') }}
+                        <el-link type="primary" underline="never">
+                          {{ t('excelMaintenanceWizard.btnPickFile') }}
+                        </el-link>
+                        <div class="upload-zone__sub">
+                          {{ t('tenantPackageImportWizard.uploadLimitHint') }}
+                        </div>
+                      </div>
+                    </el-upload>
+                    <div v-if="file" class="upload-zone__file">
+                      <el-icon class="upload-zone__file-icon"><Document /></el-icon>
+                      <span class="upload-zone__file-name">{{ file.name }}</span>
+                      <span class="upload-zone__file-size">{{
+                        formatWorkbookFileSize(file.size)
+                      }}</span>
+                      <button
+                        type="button"
+                        class="upload-zone__file-clear"
+                        :disabled="upLoading || applyLoading"
+                        :aria-label="t('tenantPackageImportWizard.btnClearFile')"
+                        @click="clearSelectedFile"
+                      >
+                        <X :size="14" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <el-button
+                      class="upload-zone__primary-btn"
+                      type="primary"
+                      :icon="Upload"
+                      :disabled="!file || writesFrozen || !canApplyPackage"
+                      :loading="upLoading"
+                      size="large"
+                      @click="doUpload"
+                    >
+                      {{ t('excelMaintenanceWizard.btnStartUpload') }}
+                    </el-button>
                   </div>
-                  <el-button
-                    class="upload-zone__primary-btn"
-                    type="primary"
-                    :icon="Upload"
-                    :disabled="!file || writesFrozen || !canApplyPackage"
-                    :loading="upLoading"
-                    size="large"
-                    @click="doUpload"
-                  >
-                    {{ t('excelMaintenanceWizard.btnStartUpload') }}
-                  </el-button>
+
+                  <TenantPackageUploadChecklist />
                 </div>
               </div>
             </div>
@@ -632,6 +639,7 @@
     X,
   } from '@lucide/vue'
   import { ElMessage, type UploadFile, type UploadInstance, type UploadRawFile } from 'element-plus'
+  import TenantPackageUploadChecklist from './TenantPackageUploadChecklist.vue'
 
   const { t } = useI18n({ useScope: 'global' })
   import { confirmDanger } from '@/composables/useDangerConfirm'

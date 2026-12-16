@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 租户配置包导入向导上传区视觉优化与预检清单子组件拆分
+
+- 优化 `TenantPackageImportWizard` 与 `TenantPackageScenarioSelector` Step 1 上传与场景选择视觉层级，补充中英文引导词条。
+- 抽取上传前预检清单为独立子组件 `TenantPackageUploadChecklist.vue`，使 `TenantPackageImportWizard.vue` 回落至 1171/1200 行维护性预算内。
+
 ## 2026-12-16 顶栏提示横幅自愈修复与系统状态离线面板改版
 
 - `NoTenantBanner.vue` 修复按 `res.pageNo * res.pageSize < res.total` 判定分页尾页（消除超过 50 租户时误判篡改租户与 `TS2339`），补充异步切租户竞态校验、`applyTenant` 草稿守卫与免租户页冷启动懒加载；同步精简 `DegradationBanner` / `AutoDismissBannerActions` 横幅交互。
