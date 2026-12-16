@@ -51,7 +51,7 @@
     </SectionCard>
 
     <SectionCard v-else-if="!snap && !tenant.tenantId" class="mt">
-      <EmptyState :description="t('common.selectTenantFirst')" />
+      <EmptyState :description="t('apiError.selectTenantFirst')" />
     </SectionCard>
 
     <div v-if="snap" class="workspace-card workspace-card--flat-body snapshot-workbench">

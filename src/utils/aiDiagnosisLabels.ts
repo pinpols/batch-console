@@ -48,6 +48,26 @@ const FACT_LABELS: Record<string, LocalizedLabel> = {
   FILE_CHECKSUM_STATUS: { zh: '校验和核验状态', en: 'Checksum verification' },
   FILE_DQ_REJECTED_COUNT: { zh: 'DQ 拒收行数', en: 'DQ rejected rows' },
   FILE_QUARANTINE_REASON_CODE: { zh: '隔离原因码', en: 'Quarantine reason code' },
+  CONFIG_RELEASE_STATUS: { zh: '发布单状态', en: 'Release status' },
+  CONFIG_TYPE: { zh: '配置类型', en: 'Config type' },
+  CONFIG_VERSION_NO: { zh: '配置版本号', en: 'Version number' },
+  CONFIG_ACTIVATION_MODE: { zh: '生效方式', en: 'Activation mode' },
+  CONFIG_RESTART_REQUIRED: { zh: '是否需要重启生效', en: 'Restart required' },
+  CONFIG_APPLY_CONFIRMATION_STATUS: { zh: '应用确认状态', en: 'Apply confirmation' },
+  CONFIG_PAYLOAD_CHANGED: { zh: '载荷内容是否变更', en: 'Payload changed' },
+  CONFIG_GRAY_SCOPE_CHANGED: { zh: '灰度范围是否变更', en: 'Gray scope changed' },
+  CONFIG_STATUS_CHANGED: { zh: '发布状态是否变更', en: 'Status changed' },
+  CONFIG_DRY_RUN_VALIDATION_PASSED: { zh: 'Dry-run 校验是否通过', en: 'Dry-run validation passed' },
+  DAILY_SCHEDULED_DEFINITIONS: { zh: '当日计划定义数', en: 'Scheduled definitions' },
+  DAILY_UNCOVERED_DEFINITIONS: { zh: '当日未覆盖定义数', en: 'Uncovered definitions' },
+  DAILY_FAILED_JOBS: { zh: '当日失败作业数', en: 'Failed jobs' },
+  DAILY_RUNNING_JOBS: { zh: '当前运行中作业数', en: 'Running jobs' },
+  DAILY_SLA_BREACHES: { zh: 'SLA 违约数', en: 'SLA breaches' },
+  DAILY_OPEN_ALERTS: { zh: '未关闭告警数', en: 'Open alerts' },
+  DAILY_CRITICAL_ALERTS: { zh: '严重告警数', en: 'Critical alerts' },
+  DAILY_PENDING_APPROVALS: { zh: '待审批数', en: 'Pending approvals' },
+  DAILY_OFFLINE_WORKERS: { zh: '离线 Worker 数', en: 'Offline workers' },
+  DAILY_OUTBOX_FAILURES: { zh: 'Outbox 投递失败数', en: 'Outbox delivery failures' },
 }
 
 const FINDING_LABELS: Record<string, LocalizedLabel> = {
@@ -148,6 +168,62 @@ const FINDING_LABELS: Record<string, LocalizedLabel> = {
   },
   FILE_QUARANTINED: { zh: '文件已进入隔离区', en: 'File quarantined' },
   FILE_STILL_PROCESSING: { zh: '文件仍在流转或已就绪', en: 'File in pipeline or ready' },
+  CONFIG_DRY_RUN_VALIDATION_FAILED: {
+    zh: '配置 Dry-run 契约校验未通过',
+    en: 'Config dry-run validation failed',
+  },
+  CONFIG_RESTART_WINDOW_REQUIRED: {
+    zh: '该配置变更需要安排重启窗口生效',
+    en: 'Config change requires a restart window',
+  },
+  CONFIG_GRAY_SCOPE_CHANGED: {
+    zh: '灰度放量范围发生变更',
+    en: 'Gray rollout scope changed',
+  },
+  CONFIG_PAYLOAD_MODIFIED: {
+    zh: '配置载荷内容存在差异',
+    en: 'Config payload diff detected',
+  },
+  CONFIG_APPLY_UNCONFIRMED: {
+    zh: '配置应用确认尚未完成',
+    en: 'Config apply confirmation pending or failed',
+  },
+  CONFIG_READY_FOR_REVIEW: {
+    zh: '配置发布单基础校验通过，可进入常规复核',
+    en: 'Config release passed baseline checks for review',
+  },
+  DAILY_CRITICAL_ALERTS_OPEN: {
+    zh: '当日存在未关闭严重告警',
+    en: 'Open critical alerts detected',
+  },
+  DAILY_FAILED_JOBS_PRESENT: {
+    zh: '当日存在失败作业实例',
+    en: 'Failed job instances present',
+  },
+  DAILY_SLA_BREACHES_PRESENT: {
+    zh: '当日存在 SLA 违约风险/记录',
+    en: 'SLA breaches detected',
+  },
+  DAILY_UNCOVERED_DEFINITIONS_PRESENT: {
+    zh: '当日存在尚未触发的计划定义',
+    en: 'Scheduled definitions not yet covered',
+  },
+  DAILY_OUTBOX_FAILURES_PRESENT: {
+    zh: '当日存在 Outbox 投递失败记录',
+    en: 'Outbox delivery failures detected',
+  },
+  DAILY_PENDING_APPROVALS_PRESENT: {
+    zh: '存在待人工处理的审批单',
+    en: 'Pending approvals awaiting action',
+  },
+  DAILY_OFFLINE_WORKERS_PRESENT: {
+    zh: '存在离线执行器节点',
+    en: 'Offline worker nodes detected',
+  },
+  DAILY_HANDOVER_NOMINAL: {
+    zh: '当前业务日未检出显著阻塞或故障，运行平稳',
+    en: 'Business day is nominal with no major blockers',
+  },
 }
 
 const CHECK_LABELS: Record<string, LocalizedLabel> = {
@@ -284,6 +360,62 @@ const CHECK_LABELS: Record<string, LocalizedLabel> = {
     zh: '核实文件当前流水线状态与下游消费',
     en: 'Verify current file pipeline status',
   },
+  INSPECT_CONFIG_DRY_RUN_VALIDATION: {
+    zh: '逐项核对 Dry-run 校验报错与字段契约',
+    en: 'Inspect dry-run validation errors and schema rules',
+  },
+  VERIFY_CONFIG_RESTART_WINDOW: {
+    zh: '确认非热更新配置对应的重启窗口与影响范围',
+    en: 'Confirm restart window and blast radius',
+  },
+  REVIEW_CONFIG_GRAY_SCOPE: {
+    zh: '复核灰度范围变更覆盖的租户与作业边界',
+    en: 'Review updated gray rollout scope boundaries',
+  },
+  REVIEW_CONFIG_PAYLOAD_DIFF: {
+    zh: '逐字段复核配置载荷差异与回滚预案',
+    en: 'Review payload diff and rollback plan',
+  },
+  VERIFY_CONFIG_APPLY_CONFIRMATION: {
+    zh: '核查配置应用确认回执与同步日志',
+    en: 'Verify config apply confirmation and sync logs',
+  },
+  VERIFY_CONFIG_RELEASE_VERSION: {
+    zh: '确认目标版本号与审批上下文一致',
+    en: 'Verify release version matches approval context',
+  },
+  TRIAGE_DAILY_CRITICAL_ALERTS: {
+    zh: '优先处置未关闭的严重告警并核对根因',
+    en: 'Triage open critical alerts first',
+  },
+  INSPECT_DAILY_FAILED_JOBS: {
+    zh: '核查当日失败作业实例的失败分类与重跑前置条件',
+    en: 'Inspect failed job instances and rerun prerequisites',
+  },
+  VERIFY_DAILY_SLA_DEADLINES: {
+    zh: '复核 SLA 违约作业的下游截止时间与通知状态',
+    en: 'Verify SLA deadlines and downstream impact',
+  },
+  CHECK_DAILY_UNCOVERED_SCHEDULE: {
+    zh: '核对未覆盖计划定义是否属于延迟触发或窗口未开',
+    en: 'Check whether uncovered definitions are waiting on windows or missed',
+  },
+  CHECK_DAILY_OUTBOX_FAILURES: {
+    zh: '核查 Outbox 投递失败记录与下游回调完整性',
+    en: 'Check outbox delivery failures and callbacks',
+  },
+  REVIEW_DAILY_PENDING_APPROVALS: {
+    zh: '跟进待审批单据避免阻塞发布或补跑流程',
+    en: 'Review pending approvals before shift handover',
+  },
+  CHECK_DAILY_WORKER_AVAILABILITY: {
+    zh: '核实离线 Worker 节点状态与可用槽位余量',
+    en: 'Verify offline worker status and slot capacity',
+  },
+  CONFIRM_DAILY_HANDOVER_SUMMARY: {
+    zh: '核对当日关键指标并完成平稳值班交接',
+    en: 'Confirm key metrics and complete nominal handover',
+  },
 }
 
 const KNOWLEDGE_LABELS: Record<string, LocalizedLabel> = {
@@ -352,6 +484,34 @@ const KNOWLEDGE_LABELS: Record<string, LocalizedLabel> = {
     zh: '文件隔离与人工放行排查指南',
     en: 'File quarantine troubleshooting guide',
   },
+  'KB-11-CONFIG-DRY-RUN-FAILED': {
+    zh: '配置发布 Dry-run 预检失败核查指南',
+    en: 'Config release dry-run failure review guide',
+  },
+  'KB-11-CONFIG-RESTART-WINDOW': {
+    zh: '配置重启生效窗口与发布顺序指南',
+    en: 'Config restart window and rollout guide',
+  },
+  'KB-11-CONFIG-GRAY-SCOPE': {
+    zh: '灰度配置放量范围复核指南',
+    en: 'Gray rollout scope review guide',
+  },
+  'KB-12-DAILY-CRITICAL-ALERTS': {
+    zh: '值班交接严重告警优先处置指南',
+    en: 'Shift handover critical alert triage guide',
+  },
+  'KB-12-DAILY-FAILED-AND-SLA': {
+    zh: '日批失败作业与 SLA 风险核查指南',
+    en: 'Daily failed jobs and SLA risk guide',
+  },
+  'KB-12-DAILY-UNCOVERED-SCHEDULE': {
+    zh: '当日未覆盖计划定义与窗口核对指南',
+    en: 'Uncovered daily schedule verification guide',
+  },
+  'KB-12-DAILY-OUTBOX-AND-WORKERS': {
+    zh: 'Outbox 失败与离线 Worker 交接核查指南',
+    en: 'Outbox failure and offline worker handover guide',
+  },
 }
 
 const SOURCE_LABELS: Record<string, LocalizedLabel> = {
@@ -364,6 +524,9 @@ const SOURCE_LABELS: Record<string, LocalizedLabel> = {
   workflow_node_run: { zh: '工作流节点', en: 'Workflow node' },
   dead_letter_task: { zh: '死信任务', en: 'Dead letter task' },
   file_record: { zh: '文件记录', en: 'File record' },
+  config_release: { zh: '配置发布单', en: 'Config release' },
+  daily_progress: { zh: '业务日进度', en: 'Daily progress' },
+  ops_summary: { zh: '运行态势摘要', en: 'Ops summary' },
 }
 
 function pickLocalized(map: Record<string, LocalizedLabel>, key: string, locale: string): string {
