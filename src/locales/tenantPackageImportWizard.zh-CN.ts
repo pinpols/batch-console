@@ -5,6 +5,13 @@ const tenantPackageImportWizard = {
   uploadLimitHint: '.xlsx · 单文件不超过 50 MB',
   uploadDesc:
     '支持上传不超过 50 MB 的 .xlsx 完整配置包或场景模板；仅增量新增或更新所提供项，未列出配置保持不变。',
+  uploadChecklistTitle: '预检与变更保障',
+  uploadCheckIncrementalTitle: '增量合并、不误删',
+  uploadCheckIncrementalDesc: '仅新增或更新表格中出现的配置项，未列出项与留空可选字段保持原值。',
+  uploadCheckPreviewTitle: '先校验预览、后确认写入',
+  uploadCheckPreviewDesc: '上传后仅执行只读预检并生成变更摘要，点击应用前不会修改任何线上配置。',
+  uploadCheckFixTitle: '校验异常支持定位与修订',
+  uploadCheckFixDesc: '若存在字段或引用错误，可在下一步按工作表逐行定位并在线修正后重检。',
   downloadNeedsScope: '请至少勾选一项模板范围',
   btnDownloadTemplate: '下载空白模板',
   btnDownloadSample: '下载填写示例（含示例数据）',
