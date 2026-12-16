@@ -741,6 +741,7 @@
                     :steps="message.traceSteps ?? []"
                     :streaming="message.status === 'IN_PROGRESS'"
                     :has-content="Boolean(message.content)"
+                    :started-at="message.startedAt"
                     :failed="
                       !message.stoppedByUser &&
                       (message.status === 'FAILED' || message.decision === 'FAILED')
@@ -946,7 +947,12 @@
   import AiWorkflowDiagnosisCard from '@/components/common/AiWorkflowDiagnosisCard.vue'
   import AiJobDiagnosisCard from '@/components/common/AiJobDiagnosisCard.vue'
   import AiOpsCapacityCard from '@/components/common/AiOpsCapacityCard.vue'
-  import { useSharedAiChatSession, type AiChatMessage } from '@/composables/useAiChatSession'
+  import { useSharedAiChatSession } from '@/composables/useAiChatSession'
+  import { useAiChatInteractions, useAiUserAvatar } from '@/composables/useAiChatInteractions'
+  import {
+    useAiPageSessionBridge,
+    type AiPageSessionSnapshot,
+  } from '@/composables/useAiSessionHandoff'
   import { useAiWorkflowDiagnosis } from '@/composables/useAiWorkflowDiagnosis'
   import { useAiJobDiagnosis } from '@/composables/useAiJobDiagnosis'
   import { useAiOpsCapacityDiagnosis } from '@/composables/useAiOpsCapacityDiagnosis'
@@ -955,11 +961,8 @@
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
   import { resolveMobileDeckIcon, useAiMobileDeck } from '@/composables/useAiMobileDeck'
   import { aiMessageBody, resolveAiLauncherHandoffReference } from '@/utils/aiMessagePresentation'
-  import { copyText } from '@/utils/clipboard'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAuthStore } from '@/stores/auth'
-  import { AUTHORITY_ROLES, resolveAuthorityRole } from '@/constants/role'
-  import { formatUserInitials } from '@/utils/text'
   import { useTenantStore } from '@/stores/tenant'
   import {
     isServerObjectContextType,
@@ -980,20 +983,13 @@
   const props = defineProps<{ mobile?: boolean }>()
   const { t, te } = useI18n({ useScope: 'global' })
   const auth = useAuthStore()
-  const userInitial = computed(() => formatUserInitials(auth.userInfo?.username))
-  const userDisplayName = computed(() => auth.userInfo?.username || t('aiChat.bubbleMe'))
-  const userAvatarTone = computed<'admin' | 'tenant-admin' | 'auditor' | 'user'>(() => {
-    const role = resolveAuthorityRole(auth.userInfo?.permissions ?? [])
-    if (role === AUTHORITY_ROLES.ADMIN) return 'admin'
-    if (role === AUTHORITY_ROLES.TENANT_ADMIN) return 'tenant-admin'
-    if (role === AUTHORITY_ROLES.AUDITOR) return 'auditor'
-    return 'user'
-  })
+  const { userInitial, userDisplayName, userAvatarTone } = useAiUserAvatar(t)
   const tenant = useTenantStore()
   const aiAssistantStore = useAiAssistantStore()
   const route = useRoute()
   const router = useRouter()
   const chat = useSharedAiChatSession()
+  const pageSessionBridge = useAiPageSessionBridge({ chat, route, router })
   const { writesFrozen } = useWriteAvailability()
   useTenantChangeGuard(chat.hasUnsavedDraft, chat.tenantGuardState)
 
@@ -1039,8 +1035,6 @@
   const referencedObjectRoute = computed(() =>
     resolveAiReferenceRoute(referencedObject.value, Boolean(props.mobile)),
   )
-  const copiedMessageId = ref('')
-  let copiedTimer: ReturnType<typeof setTimeout> | null = null
   const visualViewportHeight = ref<number | null>(null)
 
   const mobileRef = computed(() => Boolean(props.mobile))
@@ -1353,17 +1347,12 @@
       capturedPageLabel: capturedPageLabel.value,
       translate: t,
     })
-    if (chat.sessionId.value) aiAssistantStore.syncActiveSession(chat.sessionId.value)
-    aiAssistantStore.handoffToFullPage({
-      sessionId: chat.sessionId.value,
-      prompt: chat.prompt.value,
+    open.value = false
+    pageSessionBridge.handoffToFullPage({
       reference: handoffReference,
       sourcePath: route.fullPath,
       sourceLabel: capturedContextSummary.value,
-      preserveLiveStream: chat.sending.value || chat.messages.value.length > 0,
     })
-    open.value = false
-    void router.push('/system/ai-chat')
   }
 
   async function navigateFromAssistant(to: string) {
@@ -1378,22 +1367,9 @@
 
   function resetDrawerSession() {
     if (props.mobile && chat.messages.value.length > 0) {
-      if (chat.sending.value) {
-        chat.detachActiveStream()
-      }
-      const bgJob = chat.backgroundStreams.value.find(
-        (job) =>
-          (Boolean(chat.sessionId.value) && job.sessionId === chat.sessionId.value) ||
-          job.messages === chat.messages.value,
-      )
-      previousMobileSession.value = {
-        sessionId: chat.sessionId.value,
-        messages: [...chat.messages.value],
-        prompt: chat.prompt.value,
-        streamKey: bgJob?.key,
-      }
+      previousMobileSession.value = pageSessionBridge.captureSessionSnapshot()
     }
-    pageSessions.delete(activePageSessionKey)
+    pageSessionBridge.clearCurrentPageSession()
     chat.reset()
     clearReferencedObject()
     // 移动端新建会话后展示欢迎屏与底部快捷提问胶囊，不自动拉起软键盘遮挡首屏
@@ -1679,11 +1655,6 @@
     await send()
   }
 
-  function applyStarter(value: string) {
-    chat.prompt.value = value
-    void nextTick(() => composerRef.value?.focus())
-  }
-
   function restoreLauncherFocus() {
     // Element Plus 在离场过渡后才关闭焦点陷阱；延迟到后续绘制再恢复焦点，避免陷阱拆除时将焦点抢回。
     requestAnimationFrame(() => {
@@ -1691,24 +1662,25 @@
     })
   }
 
-  function recallUserQuestion(messageId: string) {
-    if (writesFrozen.value || !aiAssistantStore.available) return
-    if (chat.recallUserMessage(messageId) !== null) void nextTick(() => composerRef.value?.focus())
-  }
-
-  async function copyAnswer(message: AiChatMessage) {
-    const ok = await copyText(aiMessageBody(message, t))
-    if (ok) {
-      copiedMessageId.value = message.id
-      if (copiedTimer) clearTimeout(copiedTimer)
-      copiedTimer = setTimeout(() => {
-        copiedMessageId.value = ''
-      }, 1800)
-      ElMessage.success(t('aiChat.answerCopied'))
-    } else {
-      ElMessage.error(t('aiChat.answerCopyFailed'))
-    }
-  }
+  const {
+    copiedMessageId,
+    copyAnswer,
+    applyStarter,
+    recallUserMessage: recallUserQuestion,
+    queueFollowUp,
+    editQueuedPrompt,
+    steerQueuedPrompt,
+    drainQueuedPrompt,
+  } = useAiChatInteractions({
+    chat,
+    t,
+    canSubmit: () => !writesFrozen.value && aiAssistantStore.available,
+    getReference: () => referencedObject.value,
+    onReferenceQueued: () => aiAssistantStore.clearReference(),
+    onApplyReference: (reference) => aiAssistantStore.openWithReference(reference),
+    focusComposer: () => composerRef.value?.focus(),
+    onSend: send,
+  })
 
   async function regenerateAnswer(messageId: string) {
     if (writesFrozen.value || !aiAssistantStore.available) return
@@ -1733,59 +1705,6 @@
       t('aiChat.stopped'),
       objectContext,
     )
-  }
-
-  function queueFollowUp() {
-    if (writesFrozen.value || !aiAssistantStore.available) return
-    if (chat.enqueuePrompt(undefined, referencedObject.value)) {
-      aiAssistantStore.clearReference()
-    }
-  }
-
-  function applyQueuedPayload(queued: {
-    text: string
-    attachment?: typeof chat.attachment.value
-    images?: typeof chat.images.value
-    reference?: AiObjectReference | null
-  }) {
-    chat.prompt.value = queued.text
-    chat.attachment.value = queued.attachment ?? null
-    chat.images.value = [...(queued.images ?? [])]
-    if (queued.reference) {
-      aiAssistantStore.openWithReference(queued.reference)
-    }
-  }
-
-  function editQueuedPrompt(queuedId: string) {
-    const queued = chat.takeQueuedPrompt(queuedId)
-    if (!queued) return
-    applyQueuedPayload(queued)
-    void nextTick(() => composerRef.value?.focus())
-  }
-
-  async function steerQueuedPrompt(queuedId: string) {
-    if (writesFrozen.value || !aiAssistantStore.available) return
-    const queued = chat.takeQueuedPrompt(queuedId)
-    if (!queued) return
-    if (chat.sending.value) {
-      chat.stop()
-      await nextTick()
-      let waitTicks = 0
-      while (chat.sending.value && waitTicks < 10) {
-        await new Promise((resolve) => setTimeout(resolve, 25))
-        waitTicks += 1
-      }
-    }
-    applyQueuedPayload(queued)
-    await send()
-  }
-
-  async function drainQueuedPrompt() {
-    if (chat.sending.value || writesFrozen.value || !aiAssistantStore.available) return
-    const nextQueued = chat.shiftQueuedPrompt()
-    if (!nextQueued) return
-    applyQueuedPayload(nextQueued)
-    await send()
   }
 
   async function send() {
@@ -1838,14 +1757,7 @@
     }
   })
 
-  interface PageSessionSnapshot {
-    sessionId: string
-    messages: AiChatMessage[]
-    prompt: string
-    streamKey?: string
-  }
-
-  const previousMobileSession = ref<PageSessionSnapshot | null>(null)
+  const previousMobileSession = ref<AiPageSessionSnapshot | null>(null)
   const canReturnPreviousMobileSession = computed(
     () =>
       Boolean(props.mobile) &&
@@ -1875,86 +1787,41 @@
     }
   }
 
-  const pageSessions = new Map<string, PageSessionSnapshot>()
-  let activePageSessionKey = route.path
-
-  function snapshotCurrentPageSession(pageKey: string) {
-    if (!pageKey || pageKey === '/system/ai-chat') return
-    if (chat.sending.value) {
-      chat.detachActiveStream()
-    }
-    const bgJob = chat.backgroundStreams.value.find(
-      (job) =>
-        (Boolean(chat.sessionId.value) && job.sessionId === chat.sessionId.value) ||
-        job.messages === chat.messages.value,
-    )
-    if (!chat.messages.value.length && !chat.prompt.value.trim() && !bgJob) {
-      pageSessions.delete(pageKey)
-      return
-    }
-    pageSessions.set(pageKey, {
-      sessionId: chat.sessionId.value,
-      messages: [...chat.messages.value],
-      prompt: chat.prompt.value,
-      streamKey: bgJob?.key,
-    })
-  }
-
-  function restorePageSession(pageKey: string) {
-    const saved = pageSessions.get(pageKey)
-    if (!saved) {
-      chat.reset(false)
-      chat.sessionId.value = ''
-      chat.messages.value = []
-      chat.prompt.value = ''
-      return
-    }
-    const reattachTarget = saved.streamKey || saved.sessionId
-    if (reattachTarget && chat.attachBackgroundStream(reattachTarget)) {
-      if (saved.prompt) chat.prompt.value = saved.prompt
-      return
-    }
-    chat.reset(false)
-    chat.sessionId.value = saved.sessionId
-    chat.messages.value = [...saved.messages]
-    chat.prompt.value = saved.prompt
-  }
-
   watch(
     () => [route.path, route.name] as const,
     ([path]) => {
-      if (path === '/system/ai-chat') {
-        open.value = false
-        activePageSessionKey = path
-        return
-      }
-      if (path !== activePageSessionKey) {
-        // 移动端底层路由切换时自动关闭 AI 弹层，避免返回或跳转后弹层悬停遮挡目标页
-        if (props.mobile && open.value) {
-          activeMobileHistoryToken = 0
-          closingForNavigation = true
+      pageSessionBridge.handleRouteChange(path, {
+        onEnterFullPage: () => {
           open.value = false
-          closingForNavigation = false
-        }
-        snapshotCurrentPageSession(activePageSessionKey)
-        activePageSessionKey = path
-        restorePageSession(path)
-        previousMobileSession.value = null
-        clearReferencedObject()
-        capturePage()
-        return
-      }
-      // 尚未发出消息时，左侧切换页面自动跟随更新上下文与当前页推荐卡片，无需手动点「更新页面」
-      if (open.value && !chat.messages.value.length && !referencedObject.value) {
-        capturePage()
-      }
+        },
+        onBeforePageSwitch: () => {
+          // 移动端底层路由切换时自动关闭 AI 弹层，避免返回或跳转后弹层悬停遮挡目标页
+          if (props.mobile && open.value) {
+            activeMobileHistoryToken = 0
+            closingForNavigation = true
+            open.value = false
+            closingForNavigation = false
+          }
+        },
+        shouldKeepOpenDesktopStream: () => !props.mobile && open.value && chat.sending.value,
+        onPageSwitched: () => {
+          previousMobileSession.value = null
+          clearReferencedObject()
+          capturePage()
+        },
+        onIdleSamePage: () => {
+          // 尚未发出消息时，左侧切换页面自动跟随更新上下文与当前页推荐卡片，无需手动点「更新页面」
+          if (open.value && !chat.messages.value.length && !referencedObject.value) {
+            capturePage()
+          }
+        },
+      })
     },
   )
 
   useTenantReload(() => {
-    pageSessions.clear()
+    pageSessionBridge.resetAllPageSessions(route.path)
     previousMobileSession.value = null
-    activePageSessionKey = route.path
     chat.reset(true)
     pickedRunId.value = undefined
     pickedJobId.value = undefined

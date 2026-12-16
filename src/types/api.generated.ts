@@ -6730,6 +6730,126 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/ops/config-releases/{releaseId}/diagnosis-harness': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Config release diff and dry-run read-only diagnosis harness
+     * @description 针对配置发布单及其可选对比版本返回确定性只读事实卡、dry-run 校验发现与核查清单（零模型调用、不修改审批或发布判定）。
+     */
+    get: operations['getConfigReleaseDiagnosisHarness']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ops/config-releases/{releaseId}/diagnosis-harness/ranking': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Config release diagnosis candidate ranking
+     * @description 在配置发布单事实卡基础上触发受门控的候选检查项排序（CSRF 双提交保护 + 必填 `Idempotency-Key`）；解释失败不影响审批与发布判定。
+     */
+    post: operations['rankConfigReleaseDiagnosisHarness']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ops/daily-handover/diagnosis-harness': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Daily run report and handover read-only diagnosis harness
+     * @description 聚合当前租户指定业务日的排班覆盖、失败/SLA/告警/审批/Worker/Outbox 确定性事实卡与值班交接核查清单（零模型调用、独立于报表交付文件）。
+     */
+    get: operations['getDailyHandoverDiagnosisHarness']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ops/daily-handover/diagnosis-harness/ranking': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Daily handover diagnosis candidate ranking
+     * @description 在运行日报交接事实卡基础上触发受门控的候选检查项排序（CSRF 双提交保护 + 必填 `Idempotency-Key`）；不写入任何报表导出文件。
+     */
+    post: operations['rankDailyHandoverDiagnosisHarness']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ops/diagnosis-harness/feedback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Submit structured diagnosis feedback
+     * @description 提交诊断有效性反馈（仅接受受控评级、有限原因码与脱敏 `snapshotRef`，不采集任何自由文本或业务原文；按租户与操作员幂等 upsert）。
+     */
+    post: operations['submitDiagnosisHarnessFeedback']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ops/diagnosis-harness/summary': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Tenant-scoped AI cost, diagnosis quality and degradation summary
+     * @description 仅对管理员/租户管理员/审计员开放的单租户月度聚合视图：展示估算费用与预算、诊断反馈有效率、场景分布与审计决策计数；区分估算与供应商实际账单，不含提示正文、技能路由或跨租户数据。
+     */
+    get: operations['getDiagnosisHarnessSummary']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/tenants': {
     parameters: {
       query?: never
@@ -9282,6 +9402,15 @@ export interface components {
     CommonResponseConsoleAiSharedConversation: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsoleAiSharedConversation']
     }
+    CommonResponseConsoleAiDiagnosisHarness: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleAiDiagnosisHarnessResponse']
+    }
+    CommonResponseConsoleAiDiagnosisFeedback: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleAiDiagnosisFeedbackResponse']
+    }
+    CommonResponseConsoleAiDiagnosisSummary: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleAiDiagnosisSummaryResponse']
+    }
     CommonResponseFileArrivalGroupList: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['PageResponse']
     }
@@ -10335,6 +10464,137 @@ export interface components {
       reservedCostUsd: number
       /** Format: double */
       monthlyBudgetUsd: number
+    }
+    ConsoleAiDiagnosisHarnessResponse: {
+      available: boolean
+      schemaVersion?: string | null
+      scenario?: string | null
+      snapshotRef?: string | null
+      /** Format: date-time */
+      collectedAt?: string | null
+      /** Format: date-time */
+      validUntil?: string | null
+      facts: Record<string, never>[]
+      findings: Record<string, never>[]
+      orderedChecks: Record<string, never>[]
+      matchedKnowledgeRefs: string[]
+      degraded: boolean
+      degradationReason?: string | null
+      modelInvoked: boolean
+    }
+    ConsoleAiDiagnosisFeedbackRequest: {
+      /** @enum {string} */
+      scenario:
+        | 'JOB_FAILED'
+        | 'JOB_STUCK'
+        | 'WORKFLOW_RUN'
+        | 'DEAD_LETTER'
+        | 'FILE_PIPELINE'
+        | 'CONFIG_RELEASE_DIFF'
+        | 'DAILY_HANDOVER'
+      /** @enum {string} */
+      targetType:
+        | 'JOB_INSTANCE'
+        | 'WORKFLOW_RUN'
+        | 'DEAD_LETTER'
+        | 'FILE_RECORD'
+        | 'CONFIG_RELEASE'
+        | 'DAILY_REPORT'
+      snapshotRef: string
+      /** @enum {string} */
+      rating: 'HELPFUL' | 'NOT_HELPFUL'
+      /** @enum {string} */
+      reasonCode:
+        | 'ACCURATE_ROOT_CAUSE'
+        | 'USEFUL_CHECK_ORDER'
+        | 'MISSED_EVIDENCE'
+        | 'INCORRECT_RANKING'
+        | 'STALE_SNAPSHOT'
+        | 'OTHER'
+      modelInvoked: boolean
+      degraded: boolean
+    }
+    ConsoleAiDiagnosisFeedbackResponse: {
+      recorded: boolean
+      snapshotRef: string
+      /** @enum {string} */
+      rating: 'HELPFUL' | 'NOT_HELPFUL'
+      /** @enum {string} */
+      reasonCode:
+        | 'ACCURATE_ROOT_CAUSE'
+        | 'USEFUL_CHECK_ORDER'
+        | 'MISSED_EVIDENCE'
+        | 'INCORRECT_RANKING'
+        | 'STALE_SNAPSHOT'
+        | 'OTHER'
+      /** Format: date-time */
+      recordedAt: string
+    }
+    ConsoleAiDiagnosisSummaryResponse: {
+      month: string
+      cost: {
+        month: string
+        /** Format: int64 */
+        requestCount: number
+        /** Format: int64 */
+        promptTokens: number
+        /** Format: int64 */
+        completionTokens: number
+        /** Format: double */
+        estimatedCostUsd: number
+        /** Format: double */
+        reservedCostUsd: number
+        /** Format: double */
+        monthlyBudgetUsd: number
+        costBasis: string
+      }
+      feedback: {
+        /** Format: int64 */
+        totalFeedback: number
+        /** Format: int64 */
+        helpfulCount: number
+        /** Format: int64 */
+        notHelpfulCount: number
+        /** Format: double */
+        helpfulRate?: number | null
+        /** Format: int64 */
+        modelInvokedCount: number
+        /** Format: int64 */
+        degradedCount: number
+        byScenario: {
+          scenario: string
+          /** Format: int64 */
+          totalFeedback: number
+          /** Format: int64 */
+          helpfulCount: number
+          /** Format: int64 */
+          notHelpfulCount: number
+          /** Format: int64 */
+          modelInvokedCount: number
+          /** Format: int64 */
+          degradedCount: number
+        }[]
+        topReasons: {
+          reasonCode: string
+          /** Format: int64 */
+          count: number
+        }[]
+      }
+      audit: {
+        /** Format: int64 */
+        totalEvents: number
+        /** Format: int64 */
+        approvedCount: number
+        /** Format: int64 */
+        rejectedCount: number
+        /** Format: int64 */
+        failedCount: number
+        byDecision: {
+          decision: string
+          /** Format: int64 */
+          count: number
+        }[]
+      }
     }
     ConsoleAiKnowledgeDocument: {
       source: string
@@ -25704,6 +25964,160 @@ export interface operations {
               modelInvoked?: boolean
             }
           }
+        }
+      }
+    }
+  }
+  getConfigReleaseDiagnosisHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+        /** @description 可选基准发布单 ID；传入时对比 payload/灰度范围/状态变更。 */
+        compareReleaseId?: number
+      }
+      header?: never
+      path: {
+        releaseId: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Config release diagnosis harness outcome */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAiDiagnosisHarness']
+        }
+      }
+    }
+  }
+  rankConfigReleaseDiagnosisHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+        compareReleaseId?: number
+      }
+      header: {
+        'Idempotency-Key': components['parameters']['IdempotencyKeyHeader']
+      }
+      path: {
+        releaseId: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Config release diagnosis harness outcome with optional ranking */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAiDiagnosisHarness']
+        }
+      }
+    }
+  }
+  getDailyHandoverDiagnosisHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+        /** @description 业务日（YYYY-MM-DD，默认当天 UTC）。 */
+        bizDate?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Daily handover diagnosis harness outcome */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAiDiagnosisHarness']
+        }
+      }
+    }
+  }
+  rankDailyHandoverDiagnosisHarness: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+        bizDate?: string
+      }
+      header: {
+        'Idempotency-Key': components['parameters']['IdempotencyKeyHeader']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Daily handover diagnosis harness outcome with optional ranking */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAiDiagnosisHarness']
+        }
+      }
+    }
+  }
+  submitDiagnosisHarnessFeedback: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+      }
+      header: {
+        'Idempotency-Key': components['parameters']['IdempotencyKeyHeader']
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsoleAiDiagnosisFeedbackRequest']
+      }
+    }
+    responses: {
+      /** @description Feedback recorded */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAiDiagnosisFeedback']
+        }
+      }
+    }
+  }
+  getDiagnosisHarnessSummary: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+        /** @description UTC 账期月份（YYYY-MM，默认当前 UTC 月）。 */
+        month?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Tenant-scoped AI diagnosis governance summary */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAiDiagnosisSummary']
         }
       }
     }

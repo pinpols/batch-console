@@ -617,6 +617,7 @@
                                 :steps="item.traceSteps ?? []"
                                 :streaming="item.status === 'IN_PROGRESS'"
                                 :has-content="Boolean(item.content)"
+                                :started-at="item.startedAt"
                                 :failed="!item.stoppedByUser && item.status === 'FAILED'"
                                 :stopped-by-user="Boolean(item.stoppedByUser)"
                               />
@@ -814,7 +815,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, nextTick, onActivated, onBeforeUnmount, ref, watch } from 'vue'
+  import { computed, nextTick, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { ElMessage, ElMessageBox } from 'element-plus'
@@ -849,6 +850,8 @@
     listAiTurns,
   } from '@/api/ai'
   import { useSharedAiChatSession } from '@/composables/useAiChatSession'
+  import { useAiChatInteractions, useAiUserAvatar } from '@/composables/useAiChatInteractions'
+  import { useAiFullPageHandoffReceiver } from '@/composables/useAiSessionHandoff'
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
@@ -878,10 +881,7 @@
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useAppStore } from '@/stores/app'
   import { useTenantStore } from '@/stores/tenant'
-  import { useAuthStore } from '@/stores/auth'
   import type { AiStarterLiveSignals } from '@/utils/aiStarterStrategy'
-  import { AUTHORITY_ROLES, resolveAuthorityRole } from '@/constants/role'
-  import { formatUserInitials } from '@/utils/text'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
   import AiComposer from '@/components/common/AiComposer.vue'
@@ -986,12 +986,10 @@
   }
   const composerRef = ref<InstanceType<typeof AiComposer> | null>(null)
   const objectPickerRef = ref<InstanceType<typeof AiObjectReferencePicker> | null>(null)
-  const copiedMessageId = ref('')
   const linkedReference = ref<AiObjectReference | null>(null)
   const handoffSourcePath = ref<string | undefined>()
   const handoffSourceLabel = ref<string | undefined>()
   const diagnosisCardOpen = ref(true)
-  let copiedTimer: ReturnType<typeof setTimeout> | null = null
 
   const {
     workflowDiagnosis: linkedWorkflowDiagnosis,
@@ -1079,31 +1077,6 @@
     handoffSourceLabel.value = undefined
     diagnosisCardOpen.value = true
     aiAssistantStore.clearReference()
-  }
-
-  function applyPendingHandoff() {
-    const handoff = aiAssistantStore.consumeFullPageHandoff()
-    if (!handoff) return
-    const keepLive = Boolean(handoff.preserveLiveStream || chat.sending.value)
-    if (handoff.reference) {
-      linkedReference.value = handoff.reference
-      // 仅空会话时默认展开实态诊断卡；若同时携带既有会话或活跃流则默认收起到顶栏胶囊，避免挤占对话阅读区
-      diagnosisCardOpen.value = !handoff.sessionId && !keepLive && !messages.value.length
-    }
-    if (handoff.sourcePath) {
-      handoffSourcePath.value = handoff.sourcePath
-      handoffSourceLabel.value = handoff.sourceLabel
-    }
-    if (handoff.prompt && !keepLive) {
-      prompt.value = handoff.prompt
-    }
-    if (keepLive) {
-      followChat(true)
-      return
-    }
-    if (handoff.sessionId) {
-      void openConversation(handoff.sessionId)
-    }
   }
 
   const chat = useSharedAiChatSession()
@@ -1337,16 +1310,7 @@
     return time ? `${title} · ${time}` : title
   }
 
-  const authStore = useAuthStore()
-  const userInitial = computed(() => formatUserInitials(authStore.userInfo?.username))
-  const userDisplayName = computed(() => authStore.userInfo?.username || t('aiChat.bubbleMe'))
-  const userAvatarTone = computed<'admin' | 'tenant-admin' | 'auditor' | 'user'>(() => {
-    const role = resolveAuthorityRole(authStore.userInfo?.permissions ?? [])
-    if (role === AUTHORITY_ROLES.ADMIN) return 'admin'
-    if (role === AUTHORITY_ROLES.TENANT_ADMIN) return 'tenant-admin'
-    if (role === AUTHORITY_ROLES.AUDITOR) return 'auditor'
-    return 'user'
-  })
+  const { userInitial, userDisplayName, userAvatarTone } = useAiUserAvatar(t)
 
   const hasActiveConversation = computed(
     () => messages.value.length > 0 || Boolean(sessionId.value),
@@ -1450,32 +1414,29 @@
     return aiMessageBody(message, t)
   }
 
-  function applyStarter(value: string) {
-    prompt.value = value
-    void nextTick(() => composerRef.value?.focus())
-  }
-
-  function recallUserMessage(messageId: string) {
-    if (writesFrozen.value || !aiAssistantStore.available) return
-    if (chat.recallUserMessage(messageId) !== null) void nextTick(() => composerRef.value?.focus())
-  }
-
-  async function copyAssistantMessage(item: AiChatMessage) {
-    const ok = await copyText(messageBody(item))
-    if (ok) {
-      copiedMessageId.value = item.id
-      if (copiedTimer) clearTimeout(copiedTimer)
-      copiedTimer = setTimeout(() => {
-        copiedMessageId.value = ''
-      }, 1800)
-      ElMessage.success(t('aiChat.answerCopied'))
-    } else {
-      ElMessage.error(t('aiChat.answerCopyFailed'))
-    }
-  }
-
-  onBeforeUnmount(() => {
-    if (copiedTimer) clearTimeout(copiedTimer)
+  const {
+    copiedMessageId,
+    copyAnswer: copyAssistantMessage,
+    applyStarter,
+    recallUserMessage,
+    queueFollowUp,
+    editQueuedPrompt,
+    steerQueuedPrompt,
+    drainQueuedPrompt,
+  } = useAiChatInteractions({
+    chat,
+    t,
+    canSubmit: () =>
+      !historyTurnsLoading.value && !writesFrozen.value && aiAssistantStore.available,
+    getReference: () => linkedReference.value,
+    onReferenceQueued: () => {
+      linkedReference.value = null
+    },
+    onApplyReference: (reference) => {
+      linkedReference.value = reference
+    },
+    focusComposer: () => composerRef.value?.focus(),
+    onSend: send,
   })
 
   function resetSession(clearDrafts = false) {
@@ -1710,67 +1671,6 @@
     }
   }
 
-  function queueFollowUp() {
-    if (historyTurnsLoading.value || writesFrozen.value || !aiAssistantStore.available) return
-    if (chat.enqueuePrompt(undefined, linkedReference.value)) {
-      linkedReference.value = null
-    }
-  }
-
-  function applyQueuedPayload(queued: {
-    text: string
-    attachment?: typeof chat.attachment.value
-    images?: typeof chat.images.value
-    reference?: AiObjectReference | null
-  }) {
-    prompt.value = queued.text
-    chat.attachment.value = queued.attachment ?? null
-    chat.images.value = [...(queued.images ?? [])]
-    if (queued.reference) {
-      linkedReference.value = queued.reference
-    }
-  }
-
-  function editQueuedPrompt(queuedId: string) {
-    const queued = chat.takeQueuedPrompt(queuedId)
-    if (!queued) return
-    applyQueuedPayload(queued)
-    void nextTick(() => composerRef.value?.focus())
-  }
-
-  async function steerQueuedPrompt(queuedId: string) {
-    if (historyTurnsLoading.value || writesFrozen.value || !aiAssistantStore.available) return
-    const queued = chat.takeQueuedPrompt(queuedId)
-    if (!queued) return
-    if (sending.value) {
-      chat.stop()
-      await nextTick()
-      // 等当前 aborted 流退出 finally 释放 sending 后立即续发
-      let waitTicks = 0
-      while (sending.value && waitTicks < 10) {
-        await new Promise((resolve) => setTimeout(resolve, 25))
-        waitTicks += 1
-      }
-    }
-    applyQueuedPayload(queued)
-    await send()
-  }
-
-  async function drainQueuedPrompt() {
-    if (
-      sending.value ||
-      historyTurnsLoading.value ||
-      writesFrozen.value ||
-      !aiAssistantStore.available
-    ) {
-      return
-    }
-    const nextQueued = chat.shiftQueuedPrompt()
-    if (!nextQueued) return
-    applyQueuedPayload(nextQueued)
-    await send()
-  }
-
   async function send() {
     if (historyTurnsLoading.value || writesFrozen.value || !aiAssistantStore.available) return
     // 开始提问后自动收起实态诊断卡到顶栏状态胶囊，让整个对话区完整展示问答流
@@ -1793,6 +1693,21 @@
     }
   }
 
+  const { applyPendingHandoff, shouldKeepLiveOnReload } = useAiFullPageHandoffReceiver({
+    chat,
+    route,
+    router,
+    linkedReference,
+    handoffSourcePath,
+    handoffSourceLabel,
+    diagnosisCardOpen,
+    followChat,
+    openConversation,
+    onActivatedReload: () => {
+      if (historyAvailable.value) void loadConversations()
+    },
+  })
+
   // 兼容旧链接 `/system/ai-chat?tab=audits`：有审计权限时自动归位至审计中心 AI 审计标签
   if (route.query.tab === 'audits' && canOpenAiAudit.value) {
     void router.replace({ path: '/observability/audit', query: { tab: 'ai' } })
@@ -1806,13 +1721,7 @@
     const isInitialMount = !lastLoadedTenantKey
     const isTenantChanged = !isInitialMount && lastLoadedTenantKey !== tenantKey
     lastLoadedTenantKey = tenantKey
-    const keepSharedLiveStream =
-      !isTenantChanged &&
-      Boolean(
-        aiAssistantStore.pendingHandoff?.preserveLiveStream ||
-        chat.sending.value ||
-        chat.messages.value.length > 0,
-      )
+    const keepSharedLiveStream = shouldKeepLiveOnReload(isTenantChanged)
 
     if (!keepSharedLiveStream) {
       resetSession(true)
@@ -1876,38 +1785,12 @@
     }
   }
 
-  // 同步当前会话 ID 到 URL 查询参数，支持书签收藏与刷新直达原会话
-  watch(sessionId, (id) => {
-    if (route.path !== '/system/ai-chat') return
-    const current = typeof route.query.session === 'string' ? route.query.session : ''
-    if (id && id !== current) {
-      void router.replace({ path: '/system/ai-chat', query: { ...route.query, session: id } })
-    } else if (!id && current) {
-      const rest = { ...route.query }
-      delete rest.session
-      void router.replace({ path: '/system/ai-chat', query: rest })
-    }
-  })
-
   // 若从抽屉带着进行中的流式回答切到完整页，或后台托管流结束时，自动刷新历史列表
   watch([sending, () => chat.backgroundCompletedSeq.value], ([isSending], [wasSending]) => {
     if ((wasSending && !isSending) || chat.backgroundCompletedSeq.value > 0) {
       if (historyAvailable.value) void loadConversations()
     }
   })
-
-  onActivated(() => {
-    applyPendingHandoff()
-    if (chat.sending.value || messages.value.length > 0) void nextTick(() => followChat(true))
-    if (historyAvailable.value) void loadConversations()
-  })
-
-  watch(
-    () => aiAssistantStore.handoffSeq,
-    () => {
-      applyPendingHandoff()
-    },
-  )
 
   watch(
     () => route.query.tab,

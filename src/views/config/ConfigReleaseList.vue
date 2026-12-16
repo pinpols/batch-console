@@ -455,6 +455,13 @@
             <JsonPreview class="release-json" :data="diffData" />
           </el-collapse-item>
         </el-collapse>
+        <JobInstanceDiagnosisPanel
+          v-if="diffData.releaseB?.id"
+          target-type="CONFIG_RELEASE"
+          :instance-id="diffData.releaseB.id"
+          :compare-release-id="diffData.releaseA?.id ?? null"
+          :version-key="diffData.releaseB.versionNo ?? null"
+        />
       </div>
     </el-dialog>
 
@@ -481,6 +488,12 @@
           fmtDatetime(typeof detail.publishedAt === 'string' ? detail.publishedAt : undefined)
         }}</el-descriptions-item>
       </el-descriptions>
+      <JobInstanceDiagnosisPanel
+        v-if="detail && detail.id != null"
+        target-type="CONFIG_RELEASE"
+        :instance-id="String(detail.id)"
+        :version-key="detail.versionNo == null ? null : String(detail.versionNo)"
+      />
       <el-collapse v-if="detail" class="cr-detail-raw">
         <el-collapse-item :title="t('configReleaseList.detailRawResponse')" name="raw">
           <JsonPreview :data="detail" />
@@ -493,6 +506,7 @@
 <script setup lang="ts">
   import { ref, watch, computed, reactive } from 'vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
+  import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import { useI18n } from 'vue-i18n'
   import type { components } from '@/types/api.generated'
   import { releaseDiffPaths } from './releaseDiffPaths'

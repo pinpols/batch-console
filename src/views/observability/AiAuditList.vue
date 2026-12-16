@@ -2,6 +2,8 @@
   <component :is="embedded ? 'div' : PageContainer" :class="{ 'embedded-tab-pane': embedded }">
     <PageHeader v-if="!embedded" />
 
+    <AiGovernanceSummaryCard />
+
     <SectionCard>
       <ProTable
         class="audit-table-shell"
@@ -149,6 +151,7 @@
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import AiAuditDetailDrawer from '@/views/system/components/AiAuditDetailDrawer.vue'
+  import AiGovernanceSummaryCard from './components/AiGovernanceSummaryCard.vue'
 
   defineProps<{ embedded?: boolean }>()
 

@@ -76,50 +76,56 @@
         {{ topDegradedNoticeText }}
       </div>
 
-      <div v-if="hasMetadata" class="diag-harness__meta" data-testid="diag-harness-meta">
-        <span v-if="result.snapshotRef" class="diag-harness__meta-item">
-          {{ t('aiDiag.harness.metaSnapshot') }}:
-          <strong class="diag-harness__mono">{{ result.snapshotRef }}</strong>
-        </span>
-        <span v-if="result.collectedAt" class="diag-harness__meta-item">
-          {{ t('aiDiag.harness.metaCollectedAt') }}:
-          <strong class="diag-harness__mono">{{ formatTimestamp(result.collectedAt) }}</strong>
-        </span>
-        <span v-if="result.validUntil" class="diag-harness__meta-item">
-          {{ t('aiDiag.harness.metaValidUntil') }}:
-          <strong class="diag-harness__mono">{{ formatTimestamp(result.validUntil) }}</strong>
-        </span>
-        <span v-if="result.schemaVersion" class="diag-harness__meta-item">
-          {{ t('aiDiag.harness.metaSchema') }}:
-          <strong class="diag-harness__mono">{{ result.schemaVersion }}</strong>
-        </span>
-      </div>
+      <div class="diag-harness__overview-bar">
+        <div class="diag-harness__summary" data-testid="diag-harness-summary">
+          <span class="diag-harness__summary-item diag-harness__summary-item--success">
+            {{ t('aiDiag.harness.summaryFactsConfirmed', { count: summaryStats.confirmedFacts }) }}
+          </span>
+          <span
+            v-if="summaryStats.unavailableFacts > 0"
+            class="diag-harness__summary-item diag-harness__summary-item--muted"
+          >
+            {{
+              t('aiDiag.harness.summaryFactsUnavailable', {
+                count: summaryStats.unavailableFacts,
+              })
+            }}
+          </span>
+          <span class="diag-harness__summary-item diag-harness__summary-item--info">
+            {{ t('aiDiag.harness.summaryFindings', { count: result.findings.length }) }}
+          </span>
+          <span
+            class="diag-harness__summary-item"
+            :class="
+              summaryStats.mandatoryChecks > 0
+                ? 'diag-harness__summary-item--danger'
+                : 'diag-harness__summary-item--muted'
+            "
+          >
+            {{
+              t('aiDiag.harness.summaryMandatoryChecks', { count: summaryStats.mandatoryChecks })
+            }}
+          </span>
+        </div>
 
-      <div class="diag-harness__summary" data-testid="diag-harness-summary">
-        <span class="diag-harness__summary-item diag-harness__summary-item--success">
-          {{ t('aiDiag.harness.summaryFactsConfirmed', { count: summaryStats.confirmedFacts }) }}
-        </span>
-        <span
-          v-if="summaryStats.unavailableFacts > 0"
-          class="diag-harness__summary-item diag-harness__summary-item--muted"
-        >
-          {{
-            t('aiDiag.harness.summaryFactsUnavailable', { count: summaryStats.unavailableFacts })
-          }}
-        </span>
-        <span class="diag-harness__summary-item diag-harness__summary-item--info">
-          {{ t('aiDiag.harness.summaryFindings', { count: result.findings.length }) }}
-        </span>
-        <span
-          class="diag-harness__summary-item"
-          :class="
-            summaryStats.mandatoryChecks > 0
-              ? 'diag-harness__summary-item--danger'
-              : 'diag-harness__summary-item--muted'
-          "
-        >
-          {{ t('aiDiag.harness.summaryMandatoryChecks', { count: summaryStats.mandatoryChecks }) }}
-        </span>
+        <div v-if="hasMetadata" class="diag-harness__meta" data-testid="diag-harness-meta">
+          <span v-if="result.snapshotRef" class="diag-harness__meta-item">
+            {{ t('aiDiag.harness.metaSnapshot') }}:
+            <strong class="diag-harness__mono">{{ result.snapshotRef }}</strong>
+          </span>
+          <span v-if="result.collectedAt" class="diag-harness__meta-item">
+            {{ t('aiDiag.harness.metaCollectedAt') }}:
+            <strong class="diag-harness__mono">{{ formatTimestamp(result.collectedAt) }}</strong>
+          </span>
+          <span v-if="result.validUntil" class="diag-harness__meta-item">
+            {{ t('aiDiag.harness.metaValidUntil') }}:
+            <strong class="diag-harness__mono">{{ formatTimestamp(result.validUntil) }}</strong>
+          </span>
+          <span v-if="result.schemaVersion" class="diag-harness__meta-item">
+            {{ t('aiDiag.harness.metaSchema') }}:
+            <strong class="diag-harness__mono">{{ result.schemaVersion }}</strong>
+          </span>
+        </div>
       </div>
 
       <div class="diag-harness__primary-grid">
@@ -361,6 +367,16 @@
         </div>
       </section>
 
+      <DiagnosisFeedbackBar
+        v-if="result.available && result.snapshotRef && feedbackScenario"
+        :scenario="feedbackScenario"
+        :target-type="effectiveTargetType"
+        :snapshot-ref="result.snapshotRef"
+        :tenant-id="effectiveTenantId"
+        :model-invoked="result.modelInvoked"
+        :degraded="result.degraded"
+      />
+
       <p class="diag-harness__readonly-foot">{{ t('aiDiag.harness.readOnlyNotice') }}</p>
     </div>
   </SectionCard>
@@ -372,6 +388,7 @@
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
   import SectionCard from '@/components/common/SectionCard.vue'
+  import DiagnosisFeedbackBar from './DiagnosisFeedbackBar.vue'
   import { useTenantStore } from '@/stores/tenant'
   import {
     resolveDiagnosisCheckLabel,
@@ -381,10 +398,14 @@
     resolveDiagnosisSourceLabel,
   } from '@/utils/aiDiagnosisLabels'
   import {
+    getConfigReleaseDiagnosisHarness,
+    getDailyHandoverDiagnosisHarness,
     getDeadLetterDiagnosisHarness,
     getFileRecordDiagnosisHarness,
     getJobInstanceDiagnosisHarness,
     getWorkflowRunDiagnosisHarness,
+    requestConfigReleaseDiagnosisRanking,
+    requestDailyHandoverDiagnosisRanking,
     requestDeadLetterDiagnosisRanking,
     requestFileRecordDiagnosisRanking,
     requestJobInstanceDiagnosisRanking,
@@ -403,6 +424,9 @@
     instanceStatus?: string | null
     scenario?: DiagnosisHarnessScenario
     targetType?: DiagnosisHarnessTargetType
+    compareReleaseId?: number | string | null
+    bizDate?: string | null
+    versionKey?: number | string | null
   }>()
 
   const { t, locale } = useI18n({ useScope: 'global' })
@@ -565,6 +589,8 @@
     if (effectiveTargetType.value === 'WORKFLOW_RUN') return 'WORKFLOW_RUN'
     if (effectiveTargetType.value === 'DEAD_LETTER') return 'DEAD_LETTER'
     if (effectiveTargetType.value === 'FILE_RECORD') return 'FILE_PIPELINE'
+    if (effectiveTargetType.value === 'CONFIG_RELEASE') return 'CONFIG_RELEASE_DIFF'
+    if (effectiveTargetType.value === 'DAILY_REPORT') return 'DAILY_HANDOVER'
     if (props.scenario) return props.scenario
     const status = normalizedInstanceStatus.value
     if (['FAILED', 'PARTIAL_FAILED', 'FAILED_DRY_RUN', 'ERROR'].includes(status))
@@ -575,6 +601,22 @@
     return undefined
   })
 
+  const feedbackScenario = computed<DiagnosisHarnessScenario | null>(() => {
+    const raw = result.value?.scenario ?? resolvedScenario.value
+    if (
+      raw === 'JOB_FAILED' ||
+      raw === 'JOB_STUCK' ||
+      raw === 'WORKFLOW_RUN' ||
+      raw === 'DEAD_LETTER' ||
+      raw === 'FILE_PIPELINE' ||
+      raw === 'CONFIG_RELEASE_DIFF' ||
+      raw === 'DAILY_HANDOVER'
+    ) {
+      return raw
+    }
+    return null
+  })
+
   const scenarioLabel = computed(() => {
     if (result.value && !result.value.available) return ''
     const raw = result.value?.scenario ?? resolvedScenario.value
@@ -583,6 +625,8 @@
     if (raw === 'WORKFLOW_RUN') return t('aiDiag.harness.scenarioWorkflowRun')
     if (raw === 'DEAD_LETTER') return t('aiDiag.harness.scenarioDeadLetter')
     if (raw === 'FILE_PIPELINE') return t('aiDiag.harness.scenarioFilePipeline')
+    if (raw === 'CONFIG_RELEASE_DIFF') return t('aiDiag.harness.scenarioConfigReleaseDiff')
+    if (raw === 'DAILY_HANDOVER') return t('aiDiag.harness.scenarioDailyHandover')
     return ''
   })
 
@@ -766,6 +810,19 @@
     if (effectiveTargetType.value === 'FILE_RECORD') {
       return getFileRecordDiagnosisHarness(targetId, { tenantId }, signal)
     }
+    if (effectiveTargetType.value === 'CONFIG_RELEASE') {
+      return getConfigReleaseDiagnosisHarness(
+        targetId,
+        { tenantId, compareReleaseId: props.compareReleaseId },
+        signal,
+      )
+    }
+    if (effectiveTargetType.value === 'DAILY_REPORT') {
+      return getDailyHandoverDiagnosisHarness(
+        { tenantId, bizDate: props.bizDate || targetId },
+        signal,
+      )
+    }
     return getJobInstanceDiagnosisHarness(targetId, { scenario: resolvedScenario.value }, signal)
   }
 
@@ -782,6 +839,19 @@
     }
     if (effectiveTargetType.value === 'FILE_RECORD') {
       return requestFileRecordDiagnosisRanking(targetId, { tenantId }, signal)
+    }
+    if (effectiveTargetType.value === 'CONFIG_RELEASE') {
+      return requestConfigReleaseDiagnosisRanking(
+        targetId,
+        { tenantId, compareReleaseId: props.compareReleaseId },
+        signal,
+      )
+    }
+    if (effectiveTargetType.value === 'DAILY_REPORT') {
+      return requestDailyHandoverDiagnosisRanking(
+        { tenantId, bizDate: props.bizDate || targetId },
+        signal,
+      )
     }
     return requestJobInstanceDiagnosisRanking(
       targetId,
@@ -876,7 +946,15 @@
   }
 
   watch(
-    [normalizedInstanceId, effectiveTenantId, normalizedInstanceStatus, resolvedScenario],
+    [
+      normalizedInstanceId,
+      effectiveTenantId,
+      normalizedInstanceStatus,
+      resolvedScenario,
+      () => props.compareReleaseId,
+      () => props.bizDate,
+      () => props.versionKey,
+    ],
     () => {
       contextVersion += 1
       requestSeq += 1

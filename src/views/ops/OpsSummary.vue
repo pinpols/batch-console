@@ -34,7 +34,12 @@
         </div>
         <div class="workspace-card__bar-right">
           <RelatedPageLinks :paths="['/reports', '/observability/usage']" />
-          <el-tooltip v-if="showOnboardingTrigger" :content="onboardingTooltip" placement="bottom" :trigger-keys="[]">
+          <el-tooltip
+            v-if="showOnboardingTrigger"
+            :content="onboardingTooltip"
+            placement="bottom"
+            :trigger-keys="[]"
+          >
             <button
               type="button"
               class="ops-onboarding-trigger"
@@ -133,10 +138,17 @@
                     :weekly-jobs-trend="weeklyJobsTrend"
                     :weekly-comparison="dailyComparison"
                   />
+                  <!-- FE-AI-H09: 业务日运行日报与值班交接只读诊断（独立于报表导出与交付文件） -->
+                  <JobInstanceDiagnosisPanel
+                    v-if="dailyBizDate"
+                    target-type="DAILY_REPORT"
+                    :instance-id="dailyBizDate"
+                    :biz-date="dailyBizDate"
+                  />
                 </template>
               </div>
             </template>
-            <EmptyState v-else :description="t('common.selectTenantFirst')" />
+            <EmptyState v-else :description="t('apiError.selectTenantFirst')" />
           </div>
 
           <OpsTrendPanel
@@ -194,7 +206,7 @@
         </SectionCard>
 
         <SectionCard v-else-if="!tenant.tenantId">
-          <EmptyState :description="t('common.selectTenantFirst')" />
+          <EmptyState :description="t('apiError.selectTenantFirst')" />
         </SectionCard>
 
         <SectionCard v-else-if="loadError">
@@ -263,6 +275,7 @@
   import { computed, defineAsyncComponent, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ListChecks, RefreshCw as Refresh } from '@lucide/vue'
+  import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import { useRefreshAction } from '@/composables/useRefreshAction'
   import { useOnboardingChecklist } from '@/composables/useOnboardingChecklist'
   import PageContainer from '@/components/common/PageContainer.vue'

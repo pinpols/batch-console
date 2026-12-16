@@ -32,9 +32,9 @@
 | ID | 交付物 | 状态 | 依赖 |
 |---|---|---|---|
 | **FE-AI-1** | 对齐版本化聊天请求、页面上下文白名单、稳定错误码和来源引用 DTO | ✅ 已验证 | `contextVersion=v1`、页面类型白名单、SSE 流式回复、服务端取消及 `/auth/me` 的 `AI_ASSISTANT_USE` 能力已接；完成事件同步返回去重后的结构化来源标识，前端只显示来源名称，不展示检索片段或相似度 |
-| **FE-AI-2** | 桌面/移动全局入口、非持久化面板、键盘焦点、租户切换清理 | 🔒 环境验收 | 双端入口、租户清理和焦点返回已实现；390px 浏览器已验证移动抽屉输入聚焦、输入区可见和关闭后焦点返回，仅真实软键盘待人工验收 |
-| **FE-AI-3** | 服务端会话列表、分页恢复、过期/删除/并发发送状态 | 🔒 环境验收 | 前端已接列表、游标翻页、历史、删除和成本摘要；安全模式后端 + 本地模型桩已通过浏览器创建、刷新恢复和删除；历史拒答/预算决策可恢复，发送中编辑的新草稿不会被清空；独立后端真实 HTTP + 浏览器已验证 23 条会话分成 20+3 两页、无重复、末页收起按钮，非法游标返回 400，联调数据已清理；真实过期会话的读取和续写均返回 `404/NOT_FOUND`，前端移除过期列表项、提示新建并保留发送草稿；真实后端创建的两条持久化会话已通过浏览器乱序响应回归，切到 B 后迟到的 A 历史不会覆盖 B，加载中删除 B 后迟到的 B 历史不会恢复；长会话标题与删除按钮的侧栏边界已加几何断言；仅真实模型并发发送待受控环境验收 |
-| **FE-AI-4** | 国际化、可访问性、越权/拒答/限流/超时/跨租户 Playwright 和单测 | 🔒 环境验收 | 双语、历史预算拒答、HTTP 限流/拒绝/不可用/超时的页面错误映射和真实安全模式 CSRF 已测；双端回复已共用安全 Markdown 渲染与代码复制，浏览器验证危险内容不渲染及 390px 布局；真实前端+非 bypass 后端+PostgreSQL 已验证同租户非本人及跨租户会话不出现在列表，历史和续写均返回 `404/NOT_FOUND`，过期会话用例复跑通过，临时记录已清理；外部 DeepSeek provider 本地联测和本地无响应模型桩超时恢复已通过，仅真实 provider 主动限流/超时待受控环境验收；外部 provider CI 接入按下方决策明确不做 |
+| **FE-AI-2** | 桌面/移动全局入口、非持久化面板、键盘焦点、租户切换清理 | 🔒 环境验收 | 双端入口、租户清理和焦点返回已实现；390px 浏览器已验证移动抽屉输入聚焦、输入区可见和关闭后焦点返回，仅真机物理软键盘待人工复核（见下方「FE-AI-2 真机软键盘人工复核清单」） |
+| **FE-AI-3** | 服务端会话列表、分页恢复、过期/删除/并发发送状态 | 🔒 环境验收 | 前端已接列表、游标翻页、历史、删除和成本摘要；安全模式后端 + 本地模型桩已通过浏览器创建、刷新恢复和删除；历史拒答/预算决策可恢复，发送中编辑的新草稿不会被清空；独立后端真实 HTTP + 浏览器已验证 23 条会话分成 20+3 两页、无重复、末页收起按钮，非法游标返回 400，联调数据已清理；真实过期会话的读取和续写均返回 `404/NOT_FOUND`，前端移除过期列表项、提示新建并保留发送草稿；真实后端创建的两条持久化会话已通过浏览器乱序响应回归，切到 B 后迟到的 A 历史不会覆盖 B，加载中删除 B 后迟到的 B 历史不会恢复；长会话标题与删除按钮的侧栏边界已加几何断言；2026-12-16 已通过 `e2e/ai-live-concurrency-and-ratelimit.spec.ts`（`E2E_AI_CONCURRENCY_RATELIMIT=1`，隔离 Console API + PostgreSQL + 受控回环模型桩）实测双会话并发流式发送、后台流隔离落库与刷新恢复零串台；仅真实外部模型并发留待目标环境按需抽验 |
+| **FE-AI-4** | 国际化、可访问性、越权/拒答/限流/超时/跨租户 Playwright 和单测 | 🔒 环境验收 | 双语、历史预算拒答、HTTP 限流/拒绝/不可用/超时的页面错误映射和真实安全模式 CSRF 已测；双端回复已共用安全 Markdown 渲染与代码复制，浏览器验证危险内容不渲染及 390px 布局；真实前端+非 bypass 后端+PostgreSQL 已验证同租户非本人及跨租户会话不出现在列表，历史和续写均返回 `404/NOT_FOUND`，过期会话用例复跑通过，临时记录已清理；外部 DeepSeek provider 本地联测和本地无响应模型桩超时恢复已通过；2026-12-16 已通过 `e2e/ai-live-concurrency-and-ratelimit.spec.ts`（`E2E_AI_CONCURRENCY_RATELIMIT=1`）实测受控回环模型桩返回 HTTP 429 `rate_limit_exceeded` 后的失败态提示、草稿保留与同会话后续恢复；仅真实外部 provider 线上主动限流/超时待受控环境验收；外部 provider CI 接入按下方决策明确不做 |
 
 ## 使用率统计
 
@@ -69,7 +69,7 @@
 
 ## AI 诊断 Harness 验收矩阵
 
-2026-12-13 更新：`FE-AI-H01`–`FE-AI-H06` 已随 #477/#479/#480/#481/#484/#485 完成首期面板、OpenAPI 类型同步、CSRF POST 排序、只读路由白名单、全量 `FactAvailability` 映射、UI 信息架构打磨及本机全栈双租户/多角色真机联测（含临时开启 `ranking-enabled=true` 的真实模型排序试点验收）；`FE-AI-H07` 已完成作业实例详情与工作流运行详情（`WorkflowRunDetail`）双入口接入，其余（`H08`–`H11`）按分批决策推进。交互与失败路径见[前端综合设计 §14.1](../engineering/ai-frontend-design-2026-12-12.md#141-诊断-harness-交互方案)。后端批次见[统一待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)。下表列前端验收责任，不重复计入原 FE-AI-REV 整改。
+2026-12-16 更新：`FE-AI-H01`–`FE-AI-H06` 已随 #477/#479/#480/#481/#484/#485 完成首期面板、OpenAPI 类型同步、CSRF POST 排序、只读路由白名单、全量 `FactAvailability` 映射、UI 信息架构打磨及本机全栈双租户/多角色真机联测（含临时开启 `ranking-enabled=true` 的真实模型排序试点验收）；`FE-AI-H07` 已随 #488 完成作业实例、工作流运行、死信任务与文件详情四入口全齐；`FE-AI-H08`–`FE-AI-H11` 已完成双仓契约（含 Flyway `V401` 强制租户 RLS 反馈表）、前端组件接入及本机真实 PostgreSQL + Console API + Chromium 全链路 E2E（`e2e/ai-live-diagnosis-h08-h11.spec.ts`）。交互与失败路径见[前端综合设计 §14.1](../engineering/ai-frontend-design-2026-12-12.md#141-诊断-harness-交互方案)。后端批次见[统一待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)。下表列前端验收责任，不重复计入原 FE-AI-REV 整改。
 
 | 编号 | 优先级 / 状态 | 页面与交付内容 | 后端依赖 | 最小验收 |
 |---|---|---|---|---|
@@ -79,11 +79,11 @@
 | FE-AI-H04 | ✅ P0 已验收（#477/#480/#484/#485 真机已验） | 独立加载、取消、手动重新分析与局部降级 | REL-01 至 03 | 模型挂起、429、超时、断流时原查询、统计、报表和下载可完成，不自动重试或重复出数 |
 | FE-AI-H05 | ✅ P0 已验收（#477/#480/#481/#485 真机已验） | 切租户、切对象、撤权与缓存隔离 | SEC-01、02、06 至 08 | A 切 B 后迟到结果不回填，撤权后历史、链接、浏览器返回和缓存不重现旧内容 |
 | FE-AI-H06 | ✅ P0 已验收（#481/#485 真机已验） | 诊断 SSE 与展示安全 | SEC-03 至 05、09、10 | 逐帧核查无未校验正文和敏感字段，错误、复制、分享、导出均无越权数据 |
-| FE-AI-H07 | ✅ P1 已验收（作业/工作流/死信/文件详情全齐） | 作业、工作流、死信与文件详情的场景入口 | H03、H05 | 作业实例详情、工作流运行详情（`WorkflowRunDetail`）、死信详情（`DeadLettersTab`）与文件详情（`FileDetailDrawer`）均已接入只读诊断面板，不从聊天触发重跑或重放 |
-| FE-AI-H08 | P1 待评审 | 配置差异与 dry-run 风险解读 | H05、配置域 | 展示原校验结果和版本，解释失败不改变审批与发布判定，版本变化作废旧解释 |
-| FE-AI-H09 | P1 待评审 | 运行日报与交接摘要 | H05、报表域 | 原业务日口径、汇总、导出和交付不依赖解释，附注独立显示且不写入交付文件 |
-| FE-AI-H10 | P2 待评审 | 诊断反馈与有效性评价 | H04、反馈契约 | 仅提交授权引用和有限原因码，不采集业务原文，失败不影响阅读 |
-| FE-AI-H11 | P2 待评审 | 复用现有费用和审计入口查看成本、质量与降级 | H04、SEC-11 | 只展示授权聚合，区分估算与实际费用，不展示提示正文、技能路由细节或其他租户数据 |
+| FE-AI-H07 | ✅ P1 已验收（桌面 4 入口 + 移动作业/工作流详情全齐） | 作业、工作流、死信与文件详情的场景入口 | H03、H05 | 桌面作业实例详情、工作流运行详情（`WorkflowRunDetail`）、死信详情（`DeadLettersTab`）、文件详情（`FileDetailDrawer`）及移动端 `MJobInstanceDetail` / `MWorkflowRunProgress` 均已接入只读诊断面板，不从聊天触发重跑或重放 |
+| FE-AI-H08 | ✅ P1 本机全栈已验收（2026-12-16） | 配置差异与 dry-run 风险解读（`ConfigReleaseList.vue` 差异弹窗与详情抽屉） | H05、配置域（`GET/POST .../config-releases/{id}/diagnosis-harness`） | 展示原校验结果和版本，`versionKey` 变更作废旧诊断，解释失败不改变审批与发布判定；已通过真实 PostgreSQL + Console API + Chromium E2E（`e2e/ai-live-diagnosis-h08-h11.spec.ts`） |
+| FE-AI-H09 | ✅ P1 本机全栈已验收（2026-12-16） | 运行日报与交接摘要（`OpsSummary.vue` 今日运行页签） | H05、报表域（`GET/POST .../daily-handover/diagnosis-harness`） | 原业务日口径、汇总、导出和交付不依赖解释，附注独立显示且不写入交付文件；已通过真实 PostgreSQL + Console API + Chromium E2E |
+| FE-AI-H10 | ✅ P2 本机全栈已验收（2026-12-16） | 诊断反馈与有效性评价（`DiagnosisFeedbackBar.vue` 内嵌诊断面板底部） | H04、反馈契约（`V401` RLS + `POST .../diagnosis-harness/feedback`） | 仅提交受控评级与有限原因码枚举及脱敏 `snapshotRef`，零自由文本输入，失败不阻塞阅读；已通过真实 PostgreSQL V401 + Console API + Chromium E2E |
+| FE-AI-H11 | ✅ P2 本机全栈已验收（2026-12-16） | 复用 AI 审计页查看单租户成本、质量与审计裁决（`AiGovernanceSummaryCard.vue`） | H04、SEC-11（`GET .../diagnosis-harness/summary`） | 仅展示当前租户授权聚合，显式标注本地费率估算而非实际账单，不展示提示正文、技能路由细节或其他租户数据；已通过真实 PostgreSQL + Console API + Chromium E2E |
 
 **验收顺序**：H01–H06 先完成无模型基线和安全联测，再按场景开放 H07–H09。H10–H11 仅在反馈和统计口径获批后评估。每批记录双仓 SHA、角色与租户组合、桌面与移动用例、请求与事件证据、实际结果、未覆盖项及回退结果。模拟、真实后端和真实模型分开记录。
 
@@ -137,6 +137,19 @@ npm run gen:api:check
 移动端真实降级浏览器回归为显式 opt-in：`E2E_REAL_DEGRADATION=1`，连接本机 Console API 且 Trigger 下游不可用；提供 `E2E_DEGRADATION_USERNAME/PASSWORD`。用例先要求后端 `/scheduler/status` 返回 `X-Degraded-Source: trigger`，再断言移动端页面自动探测并显示横幅；默认 E2E 套件跳过它。
 
 受控下游恢复回归为显式 opt-in：`E2E_DEGRADATION_RECOVERY=1`。隔离 Console API 的 `BATCH_TRIGGER_BASE_URL` 指向尚未启动的本机桩端口；用例确认首次降级后启动桩，验证恢复响应无降级头及移动横幅在 TTL 后消失。它不启动真实 Trigger，不替代调度器恢复验收。
+
+`FE-AI-H08`–`FE-AI-H11` 实端全链路回归为显式 opt-in：`E2E_AI_HARNESS_LIVE=1` 运行 `e2e/ai-live-diagnosis-h08-h11.spec.ts`（配合 `E2E_PG_CONTAINER` 清理测试数据），验证真实 PostgreSQL（含 V401 RLS）与 Console API 下的运行日报交接诊断、受控枚举反馈落库、配置发布差异/Dry-run 诊断及 AI 审计单租户治理汇总。
+
+并发多会话与 429 限流恢复回归为显式 opt-in：`E2E_AI_CONCURRENCY_RATELIMIT=1` 运行 `e2e/ai-live-concurrency-and-ratelimit.spec.ts`（连接指向回环受控 OpenAI 兼容模型桩 `E2E_AI_MODEL_STUB_PORT` 的隔离 Console API），验证双会话并发后台流零串台、刷新落库恢复及上游 429 限流失败后的草稿保留与同会话恢复。该回归验证的是本机受控模型桩路径，不替代真实外部 Provider 线上主动限流验收。
+
+### FE-AI-2 真机软键盘人工复核清单
+
+以下项目无法由桌面 Chromium 390px 模拟替代，请在真机（iOS Safari + Android Chrome）完成勾选并记录设备型号与系统版本：
+
+1. 在 `/m/ops/summary` 点击 AI 助手入口展开底部 Sheet，点击输入框唤起系统软键盘后，输入框与发送按钮完整位于键盘上方，不被遮挡或顶出可视区。
+2. 使用中文拼音/五笔输入法组合态输入（IME composing）按回车确认候选词时不误触发送；仅非组合态点击发送或确认提交才发请求。
+3. 软键盘展开状态下滚动历史回答区域顺滑无卡死；收起键盘后页面底部无空白残留或视口错位。
+4. 关闭 AI Sheet 后焦点返回原触发按钮，原移动页面可正常点击返回/切换底部导航（无残留 `inert` 或遮罩拦截）。
 
 真实 Trigger 恢复回归为显式 opt-in：`E2E_REAL_TRIGGER_RECOVERY=1`。隔离 Console API 的 `BATCH_TRIGGER_BASE_URL` 指向空闲的本机 Trigger 端口，前端 dev proxy 指向该 API；用例在本机 PostgreSQL 新建随机独立数据库，启动已构建的真实 Trigger JAR，验证调度状态由降级转为 `STARTED`、恢复响应无降级头及移动横幅 TTL 后消失。用例退出时停止 Trigger 并删除独立数据库；不触碰现有业务库，不验证已有作业恢复。运行命令见[测试指南](../testing/README.md)。
 

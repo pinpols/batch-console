@@ -162,6 +162,7 @@ export interface AiChatMessage {
   sources?: AiChatResponse['sources']
   diagnosis?: AiChatResponse['diagnosis']
   traceSteps?: AiStreamStatusEvent[]
+  startedAt?: number
   status?: AiTurn['status']
   images?: AiAttachmentSummary[]
 }
@@ -403,9 +404,9 @@ export function useAiChatSession() {
     backgroundStreams.value = []
   }
 
-  /** 将当前正在生成的会话托管到后台继续接收 SSE，不中断流式生成。 */
-  function detachActiveStream() {
-    if (!activeStreamJob || activeStreamJob.status !== 'streaming') return
+  /** 将当前正在生成的会话托管到后台继续接收 SSE，不中断流式生成，并返回后台任务 key。 */
+  function detachActiveStream(): string | null {
+    if (!activeStreamJob || activeStreamJob.status !== 'streaming') return null
     const job = activeStreamJob
     activeStreamJob = null
     if (!backgroundStreams.value.some((item) => item.key === job.key)) {
@@ -419,6 +420,7 @@ export function useAiChatSession() {
     activeRequestId = ''
     activeTenantId = ''
     sending.value = false
+    return job.key
   }
 
   /** 切回正在后台运行或刚完成的会话，无缝重新挂载消息流。 */
@@ -699,6 +701,7 @@ export function useAiChatSession() {
       role: 'assistant',
       content: '',
       status: 'IN_PROGRESS',
+      startedAt: Date.now(),
       traceSteps: [{ phase: 'CONNECTING', step: 'connecting' }],
     }
     messages.value.push(userMessage, pendingMessage)
