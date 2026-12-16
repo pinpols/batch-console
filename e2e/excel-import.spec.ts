@@ -23,9 +23,16 @@ const SEED_SUITE_DIR = path.resolve(
   '../../file-batch-system/test-data/tenant-config-packages',
 )
 
+const COVERAGE_SUITE_DIR = path.join(SEED_SUITE_DIR, 'coverage-examples')
+
 const FIXTURES = {
   tenantPackage: path.resolve(__dirname, '../test-excel-abc/tenant-package-export.xlsx'),
   seedA: path.join(SEED_SUITE_DIR, 'ta-tenant-config-package-test.xlsx'),
+  coverage: {
+    ta: path.join(COVERAGE_SUITE_DIR, 'ta-coverage-example.xlsx'),
+    tb: path.join(COVERAGE_SUITE_DIR, 'tb-coverage-example.xlsx'),
+    tc: path.join(COVERAGE_SUITE_DIR, 'tc-coverage-example.xlsx'),
+  },
 }
 
 async function uploadTenantPackage(page: import('@playwright/test').Page) {
@@ -60,7 +67,9 @@ test.describe('合并导入 — 租户配置包', () => {
     await seedStorageForConfiguredOrigin(page)
     await enterDemoApp(page)
     await page.goto('/config/tenant-package')
-    await expect(page.locator('.page-header .title').first()).toHaveText(/配置批量导入/, {
+    await expect(
+      page.getByRole('navigation', { name: '面包屑' }).getByText(/配置批量导入/),
+    ).toBeVisible({
       timeout: 15_000,
     })
   })
@@ -272,7 +281,9 @@ test.describe('合并导入 — 文件选择交互', () => {
     await seedStorageForConfiguredOrigin(page)
     await enterDemoApp(page)
     await page.goto('/config/tenant-package')
-    await expect(page.locator('.page-header .title').first()).toHaveText(/配置批量导入/, {
+    await expect(
+      page.getByRole('navigation', { name: '面包屑' }).getByText(/配置批量导入/),
+    ).toBeVisible({
       timeout: 15_000,
     })
   })
@@ -307,7 +318,9 @@ test.describe('合并导入 — 完整上传链路（依赖后端）', () => {
     clearConsoleRateLimitKeys()
     await enterDemoApp(page)
     await page.goto('/config/tenant-package')
-    await expect(page.locator('.page-header .title').first()).toHaveText(/配置批量导入/, {
+    await expect(
+      page.getByRole('navigation', { name: '面包屑' }).getByText(/配置批量导入/),
+    ).toBeVisible({
       timeout: 15_000,
     })
   })
@@ -397,7 +410,9 @@ test.describe('租户管理员 — 配置包导出回导', () => {
     clearConsoleRateLimitKeys()
     await enterDemoApp(page)
     await page.goto('/config/tenant-package')
-    await expect(page.locator('.page-header .title').first()).toHaveText(/配置批量导入/, {
+    await expect(
+      page.getByRole('navigation', { name: '面包屑' }).getByText(/配置批量导入/),
+    ).toBeVisible({
       timeout: 15_000,
     })
 
@@ -461,7 +476,9 @@ test.describe('平台管理员 — 配置包导出', () => {
     clearConsoleRateLimitKeys()
     await enterDemoApp(page)
     await page.goto('/config/tenant-package')
-    await expect(page.locator('.page-header .title').first()).toHaveText(/配置批量导入/, {
+    await expect(
+      page.getByRole('navigation', { name: '面包屑' }).getByText(/配置批量导入/),
+    ).toBeVisible({
       timeout: 15_000,
     })
 
@@ -480,4 +497,97 @@ test.describe('平台管理员 — 配置包导出', () => {
     if (!exportedPath) throw new Error('Platform admin export did not produce a local workbook')
     expect(fs.statSync(exportedPath).size).toBeGreaterThan(0)
   })
+})
+
+test.describe('三租户覆盖包浏览器向导路径（ta / tb / tc）', () => {
+  test.use({ serviceWorkers: 'block', storageState: 'e2e/.auth/role-admin.json' })
+
+  for (const tenantId of ['ta', 'tb', 'tc'] as const) {
+    test(`租户 ${tenantId} 覆盖包经浏览器向导上传 → 预览 → 应用并回读`, async ({ page }) => {
+      const workbookPath = FIXTURES.coverage[tenantId]
+      test.skip(!fs.existsSync(workbookPath), `coverage workbook missing: ${workbookPath}`)
+
+      clearConsoleRateLimitKeys()
+      await enterDemoApp(page)
+      // 在浏览器内显式切换至目标租户（ta / tb / tc），确保走真实前端租户上下文
+      if (tenantId !== 'ta') {
+        const switcher = page.getByRole('combobox', { name: '切换租户' })
+        await switcher.click()
+        await page.locator('.el-select-dropdown__item', { hasText: tenantId }).first().click()
+        await expect(page.getByRole('group', { name: '当前租户切换器' })).toContainText(tenantId)
+      }
+      await page.goto('/config/tenant-package')
+      await expect(
+        page.getByRole('navigation', { name: '面包屑' }).getByText(/配置批量导入/),
+      ).toBeVisible({
+        timeout: 15_000,
+      })
+
+      const [fileChooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.getByText(e2eText('excelMaintenanceWizard.btnPickFile'), { exact: true }).click(),
+      ])
+      await fileChooser.setFiles(workbookPath)
+
+      const uploadResp = await uploadTenantPackage(page)
+      expect(uploadResp.status(), `${tenantId} upload status=${uploadResp.status()}`).toBeLessThan(
+        400,
+      )
+      expect(new URL(uploadResp.url()).searchParams.get('tenantId')).toBe(tenantId)
+
+      await expect(
+        page.getByRole('button', {
+          name: e2eText('excelMaintenanceWizard.btnFetchPreview'),
+          exact: true,
+        }),
+      ).toBeVisible({ timeout: 15_000 })
+      await expect(page.locator('.excel-wizard__desc, .el-table__body').first()).toBeVisible({
+        timeout: 15_000,
+      })
+
+      const nextBtn = page.getByRole('button', { name: '前往确认并应用' }).first()
+      await expect(nextBtn).toBeEnabled({ timeout: 10_000 })
+      await nextBtn.click()
+
+      const applyButton = page.getByRole('button', { name: '确认应用变更' })
+      await expect(applyButton).toBeEnabled({ timeout: 10_000 })
+      await applyButton.click()
+
+      const box = page.locator('.el-message-box').first()
+      await expect(box).toBeVisible({ timeout: 5_000 })
+      await expect(box).toContainText(tenantId)
+      await expect(box).toContainText(path.basename(workbookPath))
+
+      clearConsoleRateLimitKeys()
+      const applyCall = page.waitForResponse(
+        (r) =>
+          r.url().includes('/api/console/config/tenant-package/excel/apply/') &&
+          r.request().method() === 'POST',
+        { timeout: 60_000 },
+      )
+      await box
+        .getByRole('button', { name: /确认应用/ })
+        .first()
+        .click()
+      const applyResp = await applyCall
+      expect(applyResp.status(), `${tenantId} apply status=${applyResp.status()}`).toBeLessThan(400)
+      const applyPayload = await applyResp.json()
+      expect(applyPayload).toMatchObject({
+        code: 'SUCCESS',
+        data: { tenantId, jobInserted: expect.any(Number), jobUpdated: expect.any(Number) },
+      })
+      expect(applyPayload.data.jobInserted + applyPayload.data.jobUpdated).toBeGreaterThan(0)
+      await expect(
+        page.locator('.apply-zone__block.el-alert--success, .apply-result-table').first(),
+      ).toBeVisible({ timeout: 15_000 })
+
+      // 读回确认该租户下存在覆盖包作业与工作流
+      const workflows = await page.request.get('/api/console/queries/workflow-definitions', {
+        params: { tenantId, pageNo: 1, pageSize: 20 },
+      })
+      expect(workflows.ok(), `${tenantId} workflow readback status=${workflows.status()}`).toBe(true)
+      const wfBody = await workflows.json()
+      expect(wfBody.data?.items?.length ?? 0).toBeGreaterThan(0)
+    })
+  }
 })
