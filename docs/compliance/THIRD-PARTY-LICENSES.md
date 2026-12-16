@@ -13,7 +13,7 @@
 |---|---:|
 | Runtime direct dependencies | 36 |
 | Development direct dependencies | 37 |
-| Resolved lockfile components | 934 |
+| Resolved lockfile components | 936 |
 
 ## 许可证分布
 
@@ -30,7 +30,7 @@
 | CC0-1.0 | 2 |
 | FSL-1.1-MIT | 9 |
 | ISC | 57 |
-| MIT | 783 |
+| MIT | 785 |
 | MIT-0 | 2 |
 | MPL-2.0 | 14 |
 | OFL-1.1 | 2 |
@@ -112,7 +112,7 @@
 | `typescript` | `^6.0.3` |
 | `unplugin-auto-import` | `^21.1.0` |
 | `unplugin-vue-components` | `^32.1.0` |
-| `vite` | `^8.3.4` |
+| `vite` | `^8.3.8` |
 | `vite-plugin-pwa` | `^1.3.0` |
 | `vitepress` | `^1.6.4` |
 | `vitepress-plugin-mermaid` | `^2.0.17` |

@@ -51,13 +51,30 @@
 
 本轮使用桌面 Chromium 的移动视口与模拟响应。真机、真实后端和目标环境推送尚未验证。MUI-01、MUI-03、MUI-08 继续按统一索引安排复验。
 
+### 手机端本地复验补充（2026-12-17）
+
+基线为前端 `5488725ea`（分支 `feat/todo-9-batch-20261217`）。在 `e2e/mobile-accessibility.spec.ts` 补齐 `MUI-01`、`MUI-03`、`MUI-08` 自动化复验用例，以 Chromium Pixel 5 参数运行整文件 **15/15 通过**（18.7s）：
+
+| 编号 | 已验证结果 |
+| --- | --- |
+| MUI-01 | `/m/alerts` 与 `/m/approvals` 在 320 × 640 中英文（`zh-CN` / `en-US`）视口下、多个选项同时显示 `99+` 徽章时，页面无横向溢出（`scrollWidth <= 320`），全部筛选项均可滚动触达并切换选中态（`aria-pressed="true"` + `.m-tab--active`）。 |
+| MUI-03 | `/m/alerts` 与 `/m/jobs/1001` 均完整展示 Trace ID，点击查看日志后在移动端跳转到 `/m/logs?traceId=<完整TraceID>`（不再跳桌面 Trace 页），日志页自动填入完整 Trace ID，浏览器返回可准确回到原告警或作业详情页。 |
+| MUI-08 | `/m/files` 在请求挂起期间展示 `.m-skel` 骨架屏，到达统计条（`.m-arrival-strip`）与空态均不渲染（不闪 `0`）；响应返回后展示真实计数与文件卡片。 |
+
+边界说明：本轮仍为桌面 Chromium 移动视口 + 模拟响应，真机物理手势与目标环境推送验收保持原边界。
+
 ### 补跑审批环境验证
 
 | 事项             | 需要的动作                                                                                                                                                                                                                                         |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 补跑审批真实数据 | 还需在具备可执行工作流和批量日补跑、且已有 `CATCH_UP` 审批单的环境，核对普通审批排除、补跑页签展示与审批写入。本地已确认接口受理排除参数，四角色路由及自助服务已联调，证据见[信息架构整改记录](../engineering/product-ia-remediation-plan-2026-11-06.md#进度)。 |
+| 补跑审批真实数据 | ✅ 2026-12-17 本机真实后端（PostgreSQL 17 + `console-api` + Chromium）已复验：写入真实 `CATCH_UP` 请求与待审单（`requester_id=op-ta`）后，确认普通审批接口与普通审批页签（`excludeApprovalTypes=CATCH_UP`）正确排除，补跑审批页签与详情抽屉准确展示 `requestId`/`workflowCode`/`bizDate`/`approvalNo`/`PENDING`，移动端补跑页签执行拒绝写入返回 HTTP 200 且数据库落库为 `REJECTED`（`approver_id=admin`），验毕已清理测试行。目标环境发布验收仍保持原边界。 |
 
 ### 待用户验收
+
+2026-12-17 本地自动化复核（分支 `feat/todo-9-batch-20261217`）：
+- 空态与筛选：`e2e/readonly-empty-state-actions.spec.ts` 2/2 通过，`e2e/console-navigation-run-filters.spec.ts` 工作流运行表内空态/重置用例通过。
+- 真实后端四角色菜单与权限：`e2e/rbac-matrix.spec.ts` 41/45 通过（四角色全部 36 项写接口权限与 4 项租户切换器边界全绿；其余 4 项仅因 `#1482` 精简菜单后真实返回菜单数少于旧用例硬编码计数，分别为 `TENANT_ADMIN=46`、`AUDITOR=25`、`TENANT_USER=20`）。
+- 统一文档站：`npm run docs:build`（含 `test:docs-publication` 17/17、`docs:prepare`、`vitepress build` 与 `docs:size` `DOCS_BUNDLE_SIZE` 体积/搜索预算门禁）全绿通过；Chromium 访问 `http://localhost:5173/docs/` 返回 HTTP 200，标题、31 条导航链接与搜索按钮正常渲染。
 
 2026-12-10：桌面端完成全局 UI/UX 配色过渡与质感打磨、全站图表优化、JSON 查看/编辑/Diff 重构、高溢出桌面端表格列精简以及笔记本/2K 大屏适配（移动端按要求未改动）；同期沉淀首页可图表化数据评估方案待用户决策。详情与本地验证边界见[桌面端 UI/UX 深度审查与修复报告（2026-12-10）](../audits/ui-ux/frontend-ui-ux-responsive-audit-2026-12-10.md)。
 
