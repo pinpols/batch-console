@@ -170,6 +170,12 @@
           </div>
         </div>
 
+        <JobInstanceDiagnosisPanel
+          v-if="row?.id"
+          :instance-id="row.id"
+          :instance-status="row.instanceStatus"
+        />
+
         <div class="m-card">
           <div class="m-card__title m-section-title">
             {{ t('mobile.jobDetail.sectionSteps') }}
@@ -277,6 +283,7 @@
   import { useI18n } from 'vue-i18n'
   import { OctagonX, Pause, Play, RotateCcw, ScrollText, Share2 } from '@lucide/vue'
   import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useMobileShare } from '@/layout-mobile/useMobileShare'

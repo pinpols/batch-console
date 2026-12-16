@@ -9,14 +9,20 @@ vi.mock('./client', () => ({
 }))
 
 import {
+  getConfigReleaseDiagnosisHarness,
+  getDailyHandoverDiagnosisHarness,
   getDeadLetterDiagnosisHarness,
+  getDiagnosisGovernanceSummary,
   getFileRecordDiagnosisHarness,
   getJobInstanceDiagnosisHarness,
   getWorkflowRunDiagnosisHarness,
+  requestConfigReleaseDiagnosisRanking,
+  requestDailyHandoverDiagnosisRanking,
   requestDeadLetterDiagnosisRanking,
   requestFileRecordDiagnosisRanking,
   requestJobInstanceDiagnosisRanking,
   requestWorkflowRunDiagnosisRanking,
+  submitDiagnosisFeedback,
   type DiagnosisHarnessResponse,
 } from './aiDiagnosisHarness'
 
@@ -212,6 +218,98 @@ describe('workflowRunDiagnosisHarness', () => {
         _silent: true,
         headers: { 'Idempotency-Key': expect.any(String) },
       },
+    )
+  })
+
+  it('以只读 GET 与 POST ranking 调用 H08 配置发布单与 H09 日报交接接口，以及 H10 反馈与 H11 治理聚合接口', async () => {
+    mockGet.mockResolvedValueOnce(makeResponse({ scenario: 'CONFIG_RELEASE_DIFF' }))
+    mockPost.mockResolvedValueOnce(
+      makeResponse({ scenario: 'CONFIG_RELEASE_DIFF', modelInvoked: true }),
+    )
+    mockGet.mockResolvedValueOnce(makeResponse({ scenario: 'DAILY_HANDOVER' }))
+    mockPost.mockResolvedValueOnce(makeResponse({ scenario: 'DAILY_HANDOVER', modelInvoked: true }))
+    mockPost.mockResolvedValueOnce({
+      recorded: true,
+      snapshotRef: 'S-abcdef012345',
+      rating: 'HELPFUL',
+      reasonCode: 'ACCURATE_ROOT_CAUSE',
+      recordedAt: '2026-12-16T12:00:00Z',
+    })
+    mockGet.mockResolvedValueOnce({ month: '2026-12' })
+
+    await getConfigReleaseDiagnosisHarness(202, { tenantId: 'ta', compareReleaseId: 201 })
+    await requestConfigReleaseDiagnosisRanking(202, { tenantId: 'ta', compareReleaseId: 201 })
+    await getDailyHandoverDiagnosisHarness({ tenantId: 'ta', bizDate: '2026-12-16' })
+    await requestDailyHandoverDiagnosisRanking({ tenantId: 'ta', bizDate: '2026-12-16' })
+    await submitDiagnosisFeedback(
+      {
+        scenario: 'JOB_FAILED',
+        targetType: 'JOB_INSTANCE',
+        snapshotRef: 'S-abcdef012345',
+        rating: 'HELPFUL',
+        reasonCode: 'ACCURATE_ROOT_CAUSE',
+        modelInvoked: false,
+        degraded: false,
+      },
+      'ta',
+    )
+    await getDiagnosisGovernanceSummary({ tenantId: 'ta', month: '2026-12' })
+
+    expect(mockGet).toHaveBeenNthCalledWith(
+      1,
+      '/api/console/ops/config-releases/202/diagnosis-harness',
+      { tenantId: 'ta', compareReleaseId: '201' },
+      { _silent: true },
+    )
+    expect(mockPost).toHaveBeenNthCalledWith(
+      1,
+      '/api/console/ops/config-releases/202/diagnosis-harness/ranking',
+      null,
+      {
+        params: { tenantId: 'ta', compareReleaseId: '201' },
+        _silent: true,
+        headers: { 'Idempotency-Key': expect.any(String) },
+      },
+    )
+    expect(mockGet).toHaveBeenNthCalledWith(
+      2,
+      '/api/console/ops/daily-handover/diagnosis-harness',
+      { tenantId: 'ta', bizDate: '2026-12-16' },
+      { _silent: true },
+    )
+    expect(mockPost).toHaveBeenNthCalledWith(
+      2,
+      '/api/console/ops/daily-handover/diagnosis-harness/ranking',
+      null,
+      {
+        params: { tenantId: 'ta', bizDate: '2026-12-16' },
+        _silent: true,
+        headers: { 'Idempotency-Key': expect.any(String) },
+      },
+    )
+    expect(mockPost).toHaveBeenNthCalledWith(
+      3,
+      '/api/console/ops/diagnosis-harness/feedback',
+      {
+        scenario: 'JOB_FAILED',
+        targetType: 'JOB_INSTANCE',
+        snapshotRef: 'S-abcdef012345',
+        rating: 'HELPFUL',
+        reasonCode: 'ACCURATE_ROOT_CAUSE',
+        modelInvoked: false,
+        degraded: false,
+      },
+      {
+        params: { tenantId: 'ta' },
+        _silent: true,
+        headers: { 'Idempotency-Key': expect.any(String) },
+      },
+    )
+    expect(mockGet).toHaveBeenNthCalledWith(
+      3,
+      '/api/console/ops/diagnosis-harness/summary',
+      { tenantId: 'ta', month: '2026-12' },
+      { _silent: true },
     )
   })
 })

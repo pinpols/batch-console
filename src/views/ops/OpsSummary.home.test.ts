@@ -228,6 +228,7 @@ function mountHome() {
         PrintButton: true,
         BusinessDayTimetable: timetableStub,
         OpsDailyInsights: true,
+        JobInstanceDiagnosisPanel: true,
         OpsTrendPanel: true,
         OpsDistPanel: true,
         OpsExtraPanel: true,

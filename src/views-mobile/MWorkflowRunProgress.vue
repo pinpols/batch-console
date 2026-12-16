@@ -135,6 +135,13 @@
             </div>
           </section>
 
+          <JobInstanceDiagnosisPanel
+            v-if="validRunId"
+            target-type="WORKFLOW_RUN"
+            :instance-id="runId"
+            :instance-status="progress.runStatus"
+          />
+
           <!-- 仅节点较多（>6）或存在异常/运行中节点时才展示筛选胶囊，简单全成功流程一屏直出不堆多余条 -->
           <div
             v-if="showNodeFilter"
@@ -317,6 +324,7 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
   import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import { fmtDatetime } from '@/utils/datetime'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useMobileShare } from '@/layout-mobile/useMobileShare'

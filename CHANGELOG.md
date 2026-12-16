@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-16 补齐配置发布/运行日报诊断、结构化反馈与单租户 AI 治理汇总（FE-AI-H08～H11）
+
+- `aiDiagnosisHarness` 新增配置发布差异/Dry-run（`getConfigReleaseDiagnosisHarness` / `requestConfigReleaseDiagnosisRanking`）、运行日报交接（`getDailyHandoverDiagnosisHarness` / `requestDailyHandoverDiagnosisRanking`）、结构化有效性反馈（`submitDiagnosisFeedback`）与单租户 AI 治理汇总（`getDiagnosisGovernanceSummary`），同步 OpenAPI 生成类型与 `aiDiagnosisLabels` 中英文词典。
+- `JobInstanceDiagnosisPanel` 扩展 `CONFIG_RELEASE`（支持 `compareReleaseId` 与 `versionKey` 版本变更作废旧诊断）与 `DAILY_REPORT`（独立于报表导出），并内嵌 `DiagnosisFeedbackBar` 受控枚举反馈条（零自由文本输入，失败不阻塞阅读）；挂载至桌面 `ConfigReleaseList.vue`（差异弹窗与详情抽屉）、`OpsSummary.vue`（今日运行页签）及移动端 `MJobInstanceDetail.vue`、`MWorkflowRunProgress.vue`。
+- 新增 `AiGovernanceSummaryCard.vue` 并挂载至 `AiAuditList.vue`（AI 审计页），按月展示当前租户本地费率估算费用、预算/预占、诊断反馈有效率与审计裁决分布，严格区分估算费用与实际账单且不暴露提示正文、技能路由或其他租户数据。
+- 新增显式 opt-in 实端 E2E：`e2e/ai-live-diagnosis-h08-h11.spec.ts`（`E2E_AI_HARNESS_LIVE=1`）覆盖 H08–H11 真实后端与 PostgreSQL 全链路，`e2e/ai-live-concurrency-and-ratelimit.spec.ts`（`E2E_AI_CONCURRENCY_RATELIMIT=1`）覆盖受控回环模型桩下的并发多会话后台流隔离（`FE-AI-3`）与 429 限流故障恢复（`FE-AI-4`）；同步拆分 AI 会话交接/交互 composable 并完成双仓复核问题修复（`CONV-FE-01`、`CONV-FE-02`）。
+
 ## 2026-12-16 租户配置包导入向导上传区视觉优化与预检清单子组件拆分
 
 - 优化 `TenantPackageImportWizard` 与 `TenantPackageScenarioSelector` Step 1 上传与场景选择视觉层级，补充中英文引导词条。
