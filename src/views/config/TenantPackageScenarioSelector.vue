@@ -81,11 +81,9 @@
           {{ t('tenantPackageImportWizard.btnDownloadSample') }}
         </el-button>
       </div>
-      <div class="scenario-template-control__reason-slot">
-        <span v-if="model.length === 0" class="scenario-template-control__reason">
-          {{ t('tenantPackageImportWizard.downloadNeedsScope') }}
-        </span>
-      </div>
+      <span v-if="model.length === 0" class="scenario-template-control__reason">
+        {{ t('tenantPackageImportWizard.downloadNeedsScope') }}
+      </span>
     </div>
   </div>
 </template>
@@ -231,6 +229,7 @@
 
 <style scoped>
   .scenario-template-control {
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -280,7 +279,7 @@
 
   .scenario-template-control__groups {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
@@ -288,8 +287,8 @@
     min-width: 0;
     padding: 10px 12px 12px;
     border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-sm, 8px);
-    background: var(--color-bg-subtle);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-card);
     transition: border-color 0.16s ease;
   }
 
@@ -306,20 +305,20 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding-bottom: 8px;
-    margin-bottom: 10px;
+    padding-bottom: 7px;
+    margin-bottom: 9px;
     border-bottom: 1px solid var(--color-border-light);
   }
 
   .scenario-template-control__group-check :deep(.el-checkbox__label) {
     color: var(--color-text-primary);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
   }
 
   .scenario-template-control__group-title {
     color: var(--color-text-primary);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
     line-height: 1.4;
   }
@@ -330,14 +329,14 @@
     color: var(--color-text-tertiary);
     padding: 1px 6px;
     border-radius: 999px;
-    background: var(--color-bg-card);
+    background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
   }
 
   .scenario-template-control__options {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
   }
 
   .scenario-template-control :deep(.el-checkbox) {
@@ -347,12 +346,12 @@
     white-space: normal;
   }
 
-  /* 子项以轻胶囊承载，选中态淡主色高亮，层级清晰且与父级分组头拉开对比 */
+  /* 子项以紧凑轻胶囊承载，文件导入 5 项自然排成 2 行与文件导出齐平 */
   .scenario-template-control__options :deep(.el-checkbox.scenario-template-control__chip) {
-    padding: 5px 10px;
+    padding: 4px 9px;
     border: 1px solid var(--color-border-light);
     border-radius: 6px;
-    background: var(--color-bg-card);
+    background: var(--color-bg-subtle);
     transition:
       border-color 0.15s ease,
       background-color 0.15s ease;
@@ -366,7 +365,7 @@
   .scenario-template-control__options
     :deep(.el-checkbox.scenario-template-control__chip.is-checked) {
     border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
-    background: color-mix(in srgb, var(--color-primary) 9%, var(--color-bg-card));
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
   }
 
   /* 选中态仅变色不改字重，避免文字略微加宽触发 flex-wrap 换行抖动 */
@@ -375,34 +374,33 @@
   }
 
   .scenario-template-control__download {
+    margin-top: auto;
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    padding-top: 2px;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border-light);
   }
 
   .scenario-template-control__download-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
     gap: 8px;
-  }
-
-  /* 固定提示位高度，勾选/取消勾选时下方区域与底部分页不上下跳动 */
-  .scenario-template-control__reason-slot {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 18px;
-    line-height: 18px;
   }
 
   .scenario-template-control__reason {
     color: var(--color-text-tertiary);
     font-size: var(--font-size-xs);
-    line-height: 18px;
+    line-height: 1.4;
+  }
+
+  @media (max-width: 680px) {
+    .scenario-template-control__groups {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .scenario-template-control__options :deep(.el-checkbox.is-disabled) {
