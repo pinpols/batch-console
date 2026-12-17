@@ -396,7 +396,13 @@
                         :draft="draftFor(row as PreviewErrorRow)"
                         :sheet-guides="guideColumnIndex.get((row as PreviewErrorRow).sheetName)"
                         :saving="patchSaving === rowKeyOf(row as PreviewErrorRow)"
-                        :disabled="patchSaving !== null || pvLoading || applyLoading"
+                        :disabled="
+                          patchSaving !== null ||
+                          pvLoading ||
+                          applyLoading ||
+                          writesFrozen ||
+                          !canApplyPackage
+                        "
                         @reset="resetDraft(row as PreviewErrorRow)"
                         @save="saveRow(row as PreviewErrorRow)"
                       />
@@ -806,7 +812,15 @@
   }
 
   async function saveRow(row: PreviewErrorRow) {
-    if (!uploadToken.value || applyLoading.value || pvLoading.value || patchSaving.value) return
+    if (
+      !uploadToken.value ||
+      applyLoading.value ||
+      pvLoading.value ||
+      patchSaving.value ||
+      writesFrozen.value ||
+      !canApplyPackage.value
+    )
+      return
     const key = rowKeyOf(row)
     const generation = workbookGeneration
     const sequence = ++previewGeneration
@@ -828,6 +842,19 @@
       ElMessage.success(t('tenantPackageImportWizard.rowSavedToast'))
     } catch (err: unknown) {
       if (generation !== workbookGeneration || sequence !== previewGeneration) return
+      const recovery = await refreshTenantPackagePreviewOnConflict(err, async () => {
+        patchSaving.value = null
+        await doPreview()
+      })
+      if (generation !== workbookGeneration) return
+      if (recovery === 'refreshed' || recovery === 'refresh-failed') {
+        const previewWasRefreshed = recovery === 'refreshed'
+        if (previewWasRefreshed) delete rowDrafts[key]
+        const recoveryMessageType = previewWasRefreshed ? 'warning' : 'error'
+        const recoveryMessageKey = `tenantPackageImportWizard.conflictPreview${previewWasRefreshed ? 'Refreshed' : 'Failed'}`
+        ElMessage[recoveryMessageType](t(recoveryMessageKey))
+        return
+      }
       const fallbackMessage = t('tenantPackageImportWizard.rowSaveFailedToast')
       const displayMessage = userErrorMessage(err, fallbackMessage)
       ElMessage.error(displayMessage)

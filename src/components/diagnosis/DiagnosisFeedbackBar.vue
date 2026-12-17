@@ -8,7 +8,7 @@
           :type="selectedRating === 'HELPFUL' ? 'success' : 'default'"
           plain
           :loading="submitting && pendingRating === 'HELPFUL'"
-          :disabled="submitting"
+          :disabled="submitting || writesFrozen"
           data-testid="diag-feedback-helpful"
           @click="onPickRating('HELPFUL')"
         >
@@ -19,7 +19,7 @@
           :type="selectedRating === 'NOT_HELPFUL' ? 'warning' : 'default'"
           plain
           :loading="submitting && pendingRating === 'NOT_HELPFUL'"
-          :disabled="submitting"
+          :disabled="submitting || writesFrozen"
           data-testid="diag-feedback-not-helpful"
           @click="onPickRating('NOT_HELPFUL')"
         >
@@ -37,7 +37,7 @@
           type="button"
           class="diag-feedback__chip"
           :class="{ 'is-active': selectedReason === item.code }"
-          :disabled="submitting"
+          :disabled="submitting || writesFrozen"
           :data-testid="`diag-feedback-reason-${item.code}`"
           @click="submitWithReason(item.code)"
         >
@@ -69,6 +69,7 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import {
     submitDiagnosisFeedback,
     type DiagnosisFeedbackRating,
@@ -87,6 +88,7 @@
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
+  const { writesFrozen } = useWriteAvailability()
 
   interface ReasonOption {
     code: DiagnosisFeedbackReasonCode
@@ -138,6 +140,7 @@
   )
 
   function onPickRating(rating: DiagnosisFeedbackRating) {
+    if (writesFrozen.value || submitting.value) return
     selectedRating.value = rating
     submitFailed.value = false
     showReasonPicker.value = true
@@ -145,7 +148,7 @@
 
   async function submitWithReason(reasonCode: DiagnosisFeedbackReasonCode) {
     const rating = selectedRating.value
-    if (!rating || submitting.value) return
+    if (!rating || submitting.value || writesFrozen.value) return
     pendingRating.value = rating
     selectedReason.value = reasonCode
     submitting.value = true
@@ -255,10 +258,27 @@
     color: var(--color-primary-text);
   }
 
+  .diag-feedback__chip:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .diag-feedback__chip:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
   .diag-feedback__chip.is-active {
     border-color: var(--color-primary);
     background: var(--color-primary-soft);
     color: var(--color-primary-text);
+  }
+
+  @media (pointer: coarse), (max-width: 768px) {
+    .diag-feedback__chip {
+      min-height: 36px;
+      padding: 6px 12px;
+    }
   }
 
   .diag-feedback__status {

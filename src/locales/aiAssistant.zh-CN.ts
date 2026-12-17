@@ -767,6 +767,14 @@ export default {
       rankingErrorTimeout: 'AI 辅助排序超时，已局部降级并保留服务端模板顺序与原有事实卡。',
       rankingErrorFailed: 'AI 辅助排序暂不可用，已局部降级并保留服务端模板顺序与原有事实卡。',
       rankingReasonDisabled: '服务端未启用 AI 辅助排序，已自动回退为服务端模板顺序。',
+      rankingReasonAssistantDisabled: 'AI 助手服务未启用，已自动回退为服务端模板顺序。',
+      rankingReasonAccessNotGranted:
+        '当前账号或租户未开通 AI 助手权限，已自动回退为服务端模板顺序。',
+      rankingReasonMonthlyBudgetExceeded:
+        '当前租户本月 AI 预算已用尽，已自动回退为服务端模板顺序。',
+      rankingReasonBudgetUnavailable: 'AI 预算服务暂不可用，已局部降级并保持服务端模板顺序。',
+      rankingReasonAttemptConflictRefreshRequired:
+        '检测到更新的执行轮次或状态变更，请刷新诊断快照后重试。',
       rankingReasonConcurrencyLimited: '当前排序并发已达上限，已局部降级并保持服务端模板顺序。',
       rankingReasonCircuitOpen: 'AI 排序熔断保护已触发，已局部降级并保持服务端模板顺序。',
       rankingReasonUnavailable: 'AI 排序模型暂不可用，已局部降级并保持服务端模板顺序。',
