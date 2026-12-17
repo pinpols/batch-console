@@ -2,33 +2,40 @@
   <component :is="embedded ? 'div' : PageContainer" :class="{ 'embedded-tab-pane': embedded }">
     <PageHeader v-if="!embedded" />
 
-    <div class="catalog-toolbar">
-      <div class="catalog-toolbar__tabs-group">
-        <el-tabs
-          v-model="activeTab"
-          class="catalog-subtabs sub-tabs-underline sub-tabs-underline--nav-only"
-        >
-          <el-tab-pane name="eventTypes">
-            <template #label>
-              <span class="catalog-tab-label">
-                <span>{{ t('observability.eventCatalogTabEventTypes') }}</span>
-                <span class="catalog-tab-count">{{ filteredEventTypes.length }}</span>
-              </span>
-            </template>
-          </el-tab-pane>
-          <el-tab-pane name="topics">
-            <template #label>
-              <span class="catalog-tab-label">
-                <span>{{ t('observability.eventCatalogTabTopics') }}</span>
-                <span class="catalog-tab-count">{{ filteredTopics.length }}</span>
-              </span>
-            </template>
-          </el-tab-pane>
-        </el-tabs>
+    <ListPageQueryBar
+      class="catalog-query-bar"
+      :filter-busy="activeFilterBusy"
+      :refresh-busy="activeLoading"
+      @search="runActiveSearch"
+      @reset="runActiveReset"
+      @refresh="refreshActive"
+    >
+      <template #leading>
+        <div class="subview-leading">
+          <StatusSegment
+            role-mode="tablist"
+            :model-value="activeTab"
+            :items="catalogTabItems"
+            :aria-label="t('notificationManagement.tabEventCatalog')"
+            @update:model-value="onCatalogTabSelect"
+          />
+          <span class="subview-leading__sep" aria-hidden="true" />
+        </div>
+      </template>
+      <el-form-item :label="t('notificationCommon.keywordLabel')">
+        <el-input
+          v-model="activeKeyword"
+          class="query-w-240"
+          clearable
+          :placeholder="activePlaceholder"
+          @clear="runActiveReset"
+        />
+      </el-form-item>
+      <template #prepend>
         <el-tooltip
           v-if="activeTab === 'eventTypes'"
           :content="t('notificationCommon.slaAlertHint')"
-          placement="right"
+          placement="bottom-end"
           :show-after="120"
           :trigger-keys="[]"
         >
@@ -40,31 +47,8 @@
             <Info :size="14" aria-hidden="true" />
           </button>
         </el-tooltip>
-      </div>
-
-      <div class="catalog-toolbar__controls">
-        <el-input
-          v-model="activeKeyword"
-          size="small"
-          class="catalog-search"
-          clearable
-          :prefix-icon="Search"
-          :placeholder="activePlaceholder"
-          @keyup.enter="runActiveSearch"
-          @clear="runActiveReset"
-        />
-        <el-tooltip :content="t('common.refresh')" placement="top" :trigger-keys="[]">
-          <el-button
-            size="small"
-            class="query-icon-btn"
-            :icon="RefreshCw"
-            :loading="activeLoading"
-            :aria-label="t('common.refresh')"
-            @click="refreshActive"
-          />
-        </el-tooltip>
-      </div>
-    </div>
+      </template>
+    </ListPageQueryBar>
 
     <section class="catalog-surface" :aria-label="activeTabLabel">
       <div v-if="activeLoading && activeRows.length === 0" class="catalog-skeleton">
@@ -219,7 +203,7 @@
 
 <script setup lang="ts">
   defineProps<{ embedded?: boolean }>()
-  import { Eye, Info, RefreshCw, Search } from '@lucide/vue'
+  import { Eye, Info } from '@lucide/vue'
   import { computed, inject, ref, watch } from 'vue'
   import { routeLocationKey, routerKey } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -234,6 +218,8 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useListLoadState } from '@/composables/useListLoadState'
   import { filterCatalogRows, hasCatalogSchema } from './eventCatalogPresentation'
@@ -267,11 +253,13 @@
   const { loading: loadingTypes, error: loadTypesError, run: runLoadTypes } = useListLoadState()
   const { loading: loadingTopics, error: loadTopicsError, run: runLoadTopics } = useListLoadState()
   const {
+    filterBusy: typesFilterBusy,
     runSearch: runTypesSearch,
     runReset: runTypesReset,
     runRefresh: runTypesRefresh,
   } = useListFilterFeedback(loadingTypes)
   const {
+    filterBusy: topicsFilterBusy,
     runSearch: runTopicsSearch,
     runReset: runTopicsReset,
     runRefresh: runTopicsRefresh,
@@ -320,6 +308,21 @@
       ? t('observability.eventCatalogTabEventTypes')
       : t('observability.eventCatalogTabTopics'),
   )
+  const catalogTabItems = computed<StatusSegmentItem[]>(() => [
+    {
+      value: 'eventTypes',
+      label: t('observability.eventCatalogTabEventTypes'),
+      count: filteredEventTypes.value.length,
+    },
+    {
+      value: 'topics',
+      label: t('observability.eventCatalogTabTopics'),
+      count: filteredTopics.value.length,
+    },
+  ])
+  function onCatalogTabSelect(next: string) {
+    activeTab.value = resolveCatalogTab(next)
+  }
   const activePlaceholder = computed(() =>
     activeTab.value === 'eventTypes'
       ? t('observability.eventCatalogEventTypesPlaceholder')
@@ -327,6 +330,9 @@
   )
   const activeLoading = computed(() =>
     activeTab.value === 'eventTypes' ? loadingTypes.value : loadingTopics.value,
+  )
+  const activeFilterBusy = computed(() =>
+    activeTab.value === 'eventTypes' ? typesFilterBusy.value : topicsFilterBusy.value,
   )
   const activeError = computed(() =>
     activeTab.value === 'eventTypes' ? loadTypesError.value : loadTopicsError.value,
@@ -416,28 +422,16 @@
 </script>
 
 <style scoped>
-  .catalog-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-    margin-bottom: 12px;
-    border-bottom: 1px solid var(--color-border-light);
-  }
-
-  .catalog-toolbar__tabs-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+  .catalog-query-bar {
+    margin-bottom: 0 !important;
   }
 
   .catalog-scope-info {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     padding: 0;
     border: none;
     border-radius: 999px;
@@ -457,57 +451,8 @@
     outline: none;
   }
 
-  .catalog-subtabs {
-    min-width: 0;
-  }
-
-  .catalog-subtabs :deep(.el-tabs__header) {
-    margin-bottom: -1px;
-  }
-
-  .catalog-subtabs :deep(.el-tabs__nav-wrap::after) {
-    display: none;
-  }
-
-  .catalog-subtabs :deep(.el-tabs__item) {
-    height: 36px;
-    font-size: 13px;
-  }
-
-  .catalog-tab-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .catalog-tab-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 20px;
-    height: 18px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: var(--color-bg-subtle);
-    border: 1px solid var(--color-border-light);
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--color-text-secondary);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .catalog-toolbar__controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-bottom: 6px;
-  }
-
-  .catalog-search {
-    width: 220px;
-  }
-
   .catalog-surface {
+    margin-top: var(--page-block-gap, 6px);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
@@ -642,15 +587,6 @@
   }
 
   @media (max-width: 640px) {
-    .catalog-toolbar__controls {
-      width: 100%;
-    }
-
-    .catalog-search {
-      flex: 1;
-      width: auto;
-    }
-
     .catalog-table__col-code,
     .catalog-table__col-topic {
       width: auto;

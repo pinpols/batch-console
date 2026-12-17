@@ -26,47 +26,68 @@
       >
         {{ t('common.create') }}
       </el-button>
-      <el-button :icon="Refresh" :loading="loading" @click="load">
-        {{ t('common.refresh') }}
-      </el-button>
     </Teleport>
 
-    <SectionCard>
-      <template #header>
-        <div class="tpl__header">
-          <div class="tpl__title">
-            <HelpLabel :tip="t('tenantPlacementList.introBody')">
-              {{ t('tenantPlacementList.sectionTitle') }}
-            </HelpLabel>
-            <el-tag size="small" type="info" effect="plain">
-              {{ t('tenantPlacementList.total', { n: rows.length }) }}
-            </el-tag>
-          </div>
-          <div class="tpl__header-right">
-            <el-segmented
-              v-model="viewMode"
-              size="small"
-              :options="viewModeOptions"
+    <component
+      :is="embedded && hubActionsTarget ? 'div' : SectionCard"
+      :class="{ 'tpl-embedded-shell': embedded && hubActionsTarget }"
+    >
+      <ListPageQueryBar
+        class="tpl-query-bar"
+        :filter-busy="filterBusy"
+        :refresh-busy="loading"
+        @search="applyFilter"
+        @reset="resetFilter"
+        @refresh="() => runRefresh(load)"
+      >
+        <template #leading>
+          <div class="subview-leading">
+            <StatusSegment
+              role-mode="tablist"
+              :model-value="viewMode"
+              :items="viewModeItems"
               :aria-label="t('tenantPlacementList.viewSwitchAria')"
+              @update:model-value="onViewModeSelect"
             />
-            <div v-if="embedded && !hubActionsTarget" class="tpl__actions">
-              <el-button
-                v-if="canManage"
-                size="small"
-                type="primary"
-                :icon="Plus"
-                :disabled="writesFrozen"
-                @click="openCreate"
-              >
-                {{ t('common.create') }}
-              </el-button>
-              <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
-                {{ t('common.refresh') }}
-              </el-button>
-            </div>
+            <span class="subview-leading__sep" aria-hidden="true" />
           </div>
-        </div>
-      </template>
+        </template>
+        <el-form-item :label="t('systemParameterList.keywordLabel')">
+          <el-input
+            v-model="kwDraft"
+            class="query-w-240"
+            clearable
+            :placeholder="t('tenantPlacementList.keywordPlaceholder')"
+            @clear="resetFilter"
+          />
+        </el-form-item>
+        <template #prepend>
+          <el-tooltip
+            :content="t('tenantPlacementList.introBody')"
+            placement="bottom-end"
+            :show-after="120"
+            :trigger-keys="[]"
+          >
+            <button
+              type="button"
+              class="tpl__info-btn"
+              :aria-label="t('tenantPlacementList.introBody')"
+            >
+              <Info :size="14" aria-hidden="true" />
+            </button>
+          </el-tooltip>
+          <el-button
+            v-if="embedded && !hubActionsTarget && canManage"
+            size="small"
+            type="primary"
+            :icon="Plus"
+            :disabled="writesFrozen"
+            @click="openCreate"
+          >
+            {{ t('common.create') }}
+          </el-button>
+        </template>
+      </ListPageQueryBar>
 
       <!-- 分片分布快览条：点击分片可快速筛选表格，再次点击清除 -->
       <div v-if="shardGroups.length > 0 && viewMode === 'table'" class="tpl__shard-strip">
@@ -150,14 +171,14 @@
       <ProTable
         v-else
         :data="pagedRows"
-        :loading="loading"
+        :loading="tableBlocking"
         :total="filteredRows.length"
         v-model:page="page"
         v-model:page-size="pageSize"
-        :has-active-filters="!!selectedShard"
+        :has-active-filters="Boolean(selectedShard || keyword)"
         :error="loadError"
         :on-retry="load"
-        @reset="selectShard('')"
+        @reset="resetFilter"
       >
         <template #empty>
           <EmptyState :description="t('tenantPlacementList.empty')" :image-size="80">
@@ -204,7 +225,7 @@
           </template>
         </el-table-column>
       </ProTable>
-    </SectionCard>
+    </component>
 
     <FormDrawer
       v-model:visible="dialogVisible"
@@ -256,17 +277,19 @@
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
   import { ref, reactive, computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh, Plus } from '@lucide/vue'
+  import { RefreshCw as Refresh, Plus, Info } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
-  import HelpLabel from '@/components/common/HelpLabel.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { fmtDatetime } from '@/utils/datetime'
   import { toPageResult } from '@/api/adapters'
   import { groupPlacementsByShard } from './tenantPlacementGrouping'
@@ -291,21 +314,61 @@
   const rows = ref<TenantPlacementRow[]>([])
   const loading = ref(false)
   const loadError = ref<unknown>(null)
+  const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
+    useListFilterFeedback(loading)
   const page = ref(1)
   const pageSize = ref(15)
-  const viewMode = ref<'table' | 'swimlane'>('table')
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { useLocalEnumPreference } from '@/composables/useLocalPreference'
+
+  const viewMode = useLocalEnumPreference<'table' | 'swimlane'>(
+    STORAGE_KEYS.tenantPlacementViewMode,
+    ['table', 'swimlane'],
+    'table',
+  )
   const selectedShard = ref('')
+  const kwDraft = ref('')
+  const keyword = ref('')
   const placementKeyOptions = ref<string[]>([])
 
-  const viewModeOptions = computed(() => [
-    { label: t('tenantPlacementList.viewTable'), value: 'table' },
-    { label: t('tenantPlacementList.viewSwimlane'), value: 'swimlane' },
+  const viewModeItems = computed<StatusSegmentItem[]>(() => [
+    {
+      label: t('tenantPlacementList.viewTable'),
+      value: 'table',
+      count: rows.value.length,
+    },
+    {
+      label: t('tenantPlacementList.viewSwimlane'),
+      value: 'swimlane',
+      count: shardGroups.value.length,
+    },
   ])
+  function onViewModeSelect(next: string) {
+    viewMode.value = next === 'swimlane' ? 'swimlane' : 'table'
+  }
+  function applyFilter() {
+    return runSearch(() => {
+      keyword.value = kwDraft.value.trim().toLowerCase()
+      page.value = 1
+    })
+  }
+  function resetFilter() {
+    return runReset(() => {
+      kwDraft.value = ''
+      keyword.value = ''
+      selectedShard.value = ''
+      page.value = 1
+    })
+  }
   const shardGroups = computed(() => groupPlacementsByShard(rows.value))
   const filteredRows = computed(() =>
-    selectedShard.value
-      ? rows.value.filter((row) => row.placementKey === selectedShard.value)
-      : rows.value,
+    rows.value.filter((row) => {
+      if (selectedShard.value && row.placementKey !== selectedShard.value) return false
+      if (!keyword.value) return true
+      const hay =
+        `${row.tenantId ?? ''} ${row.placementKey ?? ''} ${row.updatedBy ?? ''}`.toLowerCase()
+      return hay.includes(keyword.value)
+    }),
   )
   const pagedRows = computed(
     () => toPageResult(filteredRows.value, page.value, pageSize.value).records,
@@ -329,7 +392,8 @@
     loading.value = true
     loadError.value = null
     try {
-      rows.value = (await listTenantPlacements()) ?? []
+      const data = await listTenantPlacements()
+      rows.value = Array.isArray(data) ? data : []
     } catch (err) {
       loadError.value = err
       rows.value = []
@@ -341,7 +405,8 @@
 
   async function loadPlacementOptions() {
     try {
-      const catalog = (await listShardCatalog()) ?? []
+      const data = await listShardCatalog()
+      const catalog = Array.isArray(data) ? data : []
       placementKeyOptions.value = catalog.filter((c) => c.enabled).map((c) => c.placementKey)
     } catch {
       placementKeyOptions.value = [] // 目录拉不到时退化为自由输入
@@ -429,21 +494,41 @@
 </script>
 
 <style scoped>
-  .tpl__header {
+  .tpl-embedded-shell {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
+    flex-direction: column;
+    flex: 1 0 auto;
+    min-width: 0;
+    max-width: 100%;
   }
 
-  .tpl__title,
-  .tpl__header-right,
-  .tpl__actions {
+  .tpl-query-bar {
+    margin-bottom: var(--page-block-gap, 6px) !important;
+  }
+
+  .tpl__info-btn {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .tpl__info-btn:hover,
+  .tpl__info-btn:focus-visible {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 35%, transparent);
+    outline: none;
   }
 
   .tpl__shard-strip {

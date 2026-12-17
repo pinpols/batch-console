@@ -152,6 +152,25 @@
 - **弹层与编辑输入框**：`JsonPreviewPopover` 统一使用 `trigger="click"`（避免悬停与点击冲突）、单层清晰边框与视口高度上限（如 `65dvh`）；`JsonTextareaInput` 提供格式化/压缩/复制、错误描边、`@drop.prevent.stop`（防止外层容器重复读文件并绕过校验）、子节点 `dragleave` 防抖与清理过期文件名。
 - **Workflow 设计器与 Diff**：保存前应提交当前检查器和 JSON 草稿；输入法组合期间或 JSON 不合法时提示并阻止保存。JSON 草稿与画布都已改变时保留两份内容，由用户选择保留画布或确认覆盖。应用 JSON 清除原有画布撤销历史，但不得将未保存的图标记为已保存。版本 Diff 视图必须完整呈现节点修改关键字段快照与边差异行，删除项使用危险语义色。
 
+## 工作流编排设计器布局与专注模式
+
+- **默认进入态**：
+  - 左侧节点库（`NodePalette`）默认展开，直接展示节点名称与语义分组，避免新手面对纯图标猜测含义；用户手动折叠/展开的偏好通过 `STORAGE_KEYS.designerPaletteCollapsed` 持久化。
+  - 顶栏（`DesignerToolbar`）保留核心高频操作（返回、模板、校验、保存）在宽桌面（`> 1180px`）直显图标与文字，窄桌面自动收敛为图标；工作流标识、节点/边统计与布局方向合并至顶栏居中插槽，属性检查器开关收口至顶栏右侧，画布不再叠放孤立状态胶囊或右上角悬浮按钮；节点数为 0 时禁用节点搜索入口。
+  - 左下角连线语义图例与右下角小地图默认收起，保持画布最大可视面积；小地图支持 `M` 键切换并记忆用户偏好（`STORAGE_KEYS.designerMinimapOpen`），未手动设置偏好且节点数达到 8 个及以上时自动展开。
+  - 右下角缩放与小地图停靠坞在常规态预留 `72px` 右侧避让，避免与全局 AI 助手悬浮球重叠；右侧属性检查器或代码面板展开时分别避让 `354px` / `474px`。
+- **画图与编辑动态联动**：
+  - 宽屏（`>= 1366px`）允许左侧节点库与右侧属性检查器同时展开；窄屏（`< 1366px`）自动互斥，优先保证中间画布操作区。
+  - 单击节点或连线自动展开右侧属性检查器（并与代码面板互斥），点击画布空白处或按 `Esc` 收起并取消选中。
+  - 拖拽节点或拖出连线期间，画布进入交互态（`.dag-canvas--interacting`），左下角图例与右下角停靠坞自动降透明度并关闭指针拦截，避免误触或遮挡落点。
+- **沉浸专注模式**：
+  - 编排设计器进入专注模式时联动全局 `useAppStore().setFocusMode(true)`，同步收起控制台顶栏、侧栏、常规设计器工具栏与 AI 悬浮球（同时在设计器路由隐藏外壳重复的全屏悬浮按钮），将画布扩展至近 100% 视口并自动适配缩放。
+  - 专注态在画布顶部居中提供极简悬浮胶囊（工作流标识、撤销/重做、自动布局、保存及未保存提示点、退出专注 `Esc`）；单击选中不打断浏览，双击节点或连线临时唤起右侧属性检查器，按 `Esc` 优先关闭临时检查器，再次按 `Esc` 退出专注模式。
+  - 退出专注模式或离开设计器页面时，必须完整还原进入前的节点库展开状态与全局 `app.focusMode`。
+- **本地草稿暂存与校验定位**：
+  - 未保存改动按 `STORAGE_KEYS.designerLocalDraftPrefix + tenantId + workflowId/new` 隔离暂存至本地浏览器，不直接写入未校验通过的后端定义；点击返回离开确认后自动保留本地草稿，再次进入同页顶部展示轻提示支持一键「恢复草稿」或「丢弃」，成功保存至服务端后自动清理对应草稿。
+  - 校验错误抽屉优先展示作业名 / 画布节点名（并在名称与编码不同时以浅色小字附带编码），边错误解析为 `上游节点名 → 下游节点名`，与画布所见保持一致。
+
 ## 全局提示与侧栏
 
 - Toast、成功反馈等短暂提示应脱离页面正常布局流，不推动主体内容上下跳动；位置需避开顶栏、浮动入口和关键操作，并在窄屏与安全区内可见。持续性、需要用户决策的告警使用横幅或页面内提示，不用短暂 Toast 替代。
@@ -163,6 +182,22 @@
 - 所有新增用户可见文案、按钮、tooltip、图表轴/图例、日历标签、空态和状态名称都使用 `t()`；`zh-CN` 与 `en-US` 的键保持一致。
 - 切换语言应更新当前页面的动态标题、格式化日期、下拉选项、图表和弹层，不只更新静态模板；异步数据的展示映射应依赖当前 locale，而不是在加载时缓存旧语言文案。
 - 验收至少覆盖桌面常见宽度与窄屏、长文本、空/加载/错误/有数据状态，以及关键筛选、重置、分页和操作反馈。验证文档或组件存在不等于所有页面都已完成巡检。
+
+## 浏览器本地状态与草稿持久化
+
+- **统一底座**：页面级偏好与长表单本地草稿统一复用 `src/composables/useLocalPreference.ts`（`useLocalBooleanPreference` / `useLocalEnumPreference` / `useFormLocalDraft`）与 `src/components/common/DraftRecoveryBanner.vue`，禁止在业务页面散落手写 `localStorage` 读写或裸 `JSON.parse`；所有键名必须集中登记在 `src/constants/storageKeys.json` 并通过 `STORAGE_KEYS` 引用。
+- **长表单与多步向导草稿**：
+  - 编排设计器（`useDesignerLocalDraft`）、作业定义向导（`JobDefinitionWizard`）、文件模板抽屉（`FileTemplateFormDrawer`）、配置包导入向导（`TenantPackageImportWizard`）与首次初始化页（`InitialTenantSetup`）按 `tenantId + 业务对象标识` 隔离自动防抖暂存非敏感字段。
+  - 重新进入同页若检测到与当前基线不同的草稿，顶部展示 `DraftRecoveryBanner` 支持一键「恢复草稿」或「丢弃」；提交成功后立即清理对应草稿。
+  - 严禁将密码、密钥、Token、权限或审批结论写入浏览器本地存储（`InitialTenantSetup` 显式剔除管理员密码字段）。
+- **高频操作偏好记忆**：
+  - 命令面板最近访问页面（`tabsStore.recentHistory`，最多保留 8 条，跨刷新保留）、执行日志自动轮询开关（`ExecutionLog`）、租户分片「表格/泳道」视图（`TenantPlacementList`）、工作流实例详情 DAG 折叠态（`WorkflowExecutionPanel`）、`JsonPreview` 树形/原文模式，以及作业实例/工作流运行列表的实时自动刷新暂停态，统一按个人浏览器偏好持久化。
+- **缓存生命周期治理**：
+  - **有效期（TTL）**：所有表单/设计器草稿默认有效期 7 天（`DEFAULT_DRAFT_TTL_MS`），读取时过期自动清理并返回空，避免陈旧草稿误导用户。
+  - **协议版本（Schema Version）**：草稿信封携带 `version` 字段，数据结构演进升级版本时自动淘汰旧版不兼容草稿。
+  - **容量上限与配额降级**：按前缀隔离的草稿每类最多保留 20 份（`MAX_DRAFTS_PER_PREFIX`），写入时按 `savedAt` 自动 LRU 淘汰最旧条目；若触发浏览器存储配额异常，先清扫所有过期草稿后重试一次，仍受限时静默降级内存态。
+  - **登出隔离清理**：`useAuthStore().logout()` 调用 `clearUserScopedBrowserCache()` 统一清除业务草稿与最近访问记录，防止多账号共用浏览器串数据，同时保留主题、语言、密度、视图模式等纯展示偏好。
+- **不落本地存储的边界**：强时效查询条件（具体批次日、Trace ID、筛选关键字）继续走 URL Query 以便分享和浏览器前进后退；大体积日志/文件正文不落 `localStorage`。
 
 ## 共享实现入口
 
@@ -177,6 +212,8 @@
 - 列表空态（表体内图标说明；筛选无结果 / 还没有数据）：`src/components/common/ListEmptyState.vue`、`src/components/common/EmptyState.vue`
 - 列表筛选工具栏：`src/components/table/OpsFilterToolbar.vue`（若页面采用）
 - 次要筛选：`ListPageQueryBar` 的 `advanced` 插槽，配合 `advanced-active` 传入已生效数；主筛选超过一行时使用
+- 浏览器偏好与长表单草稿底座：`src/composables/useLocalPreference.ts`、`src/components/common/DraftRecoveryBanner.vue`、`src/constants/storageKeys.json`
+- 设计器布局与专注模式状态机：`src/views/workflow/designer/composables/useDesignerLayout.ts`、`src/views/workflow/designer/composables/useDesignerLocalDraft.ts`
 - 设计变量：`src/styles/tokens-handoff.css`，规则见 `docs/engineering/design-tokens.md`
 
 如果共享组件的能力或实际目录发生变化，应先更新实现并同步修订本节引用，避免文档指向过期入口。

@@ -650,7 +650,8 @@ html.dark .lang-toggle__seg.is-active {
   box-shadow: none !important;
 }
 
-.tenant-chip--switch :deep(.el-select__selected-item) {
+.tenant-chip--switch :deep(.el-select__selected-item),
+.tenant-chip--switch :deep(.el-select__input) {
   font-size: 13px;
   font-weight: 650;
   color: var(--color-text-primary);

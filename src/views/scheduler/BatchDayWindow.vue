@@ -201,7 +201,7 @@
           />
         </el-form-item>
       </ListPageQueryBar>
-      <el-table :data="filteredJobs" stripe border size="small" class="console-table">
+      <el-table :data="pagedJobs" stripe border size="small" class="console-table">
         <template #empty>
           <ListEmptyState
             v-if="jobKeyword.trim()"
@@ -250,6 +250,11 @@
           width="88"
         />
       </el-table>
+      <TablePagerBar
+        v-model:page="jobsPage"
+        v-model:page-size="jobsPageSize"
+        :total="filteredJobs.length"
+      />
     </SectionCard>
 
     <SectionCard v-if="window">
@@ -327,7 +332,7 @@
           <template v-else> · {{ timelineLabel(event.kind) }}</template>
         </el-timeline-item>
       </el-timeline>
-      <el-table :data="filteredOccurrences" stripe border size="small" class="console-table">
+      <el-table :data="pagedOccurrences" stripe border size="small" class="console-table">
         <template #empty>
           <EmptyState
             variant="empty"
@@ -430,6 +435,11 @@
           </template>
         </el-table-column>
       </el-table>
+      <TablePagerBar
+        v-model:page="occurrencesPage"
+        v-model:page-size="occurrencesPageSize"
+        :total="filteredOccurrences.length"
+      />
     </SectionCard>
 
     <SectionCard v-else-if="loading">
@@ -577,6 +587,8 @@
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
+  import { toPageResult } from '@/api/adapters'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import type { ConsoleBatchDayWindowResponse } from '@/types/console-api'
   import {
@@ -625,6 +637,16 @@
   const filteredOccurrences = computed(() =>
     filterScheduledOccurrences(occurrences.value, occurrenceWorkflow.value, occurrenceStatus.value),
   )
+  const occurrencesPage = ref(1)
+  const occurrencesPageSize = ref(15)
+  const pagedOccurrences = computed(
+    () =>
+      toPageResult(filteredOccurrences.value, occurrencesPage.value, occurrencesPageSize.value)
+        .records,
+  )
+  watch(filteredOccurrences, () => {
+    occurrencesPage.value = 1
+  })
   const timeline = computed(() =>
     window.value
       ? batchDayTimeline(window.value, filteredOccurrences.value)
@@ -657,6 +679,14 @@
       const normalizedJobCode = jobCodeText.toLowerCase()
       return normalizedJobCode.includes(k)
     })
+  })
+  const jobsPage = ref(1)
+  const jobsPageSize = ref(15)
+  const pagedJobs = computed(
+    () => toPageResult(filteredJobs.value, jobsPage.value, jobsPageSize.value).records,
+  )
+  watch(filteredJobs, () => {
+    jobsPage.value = 1
   })
 
   function occurrenceStatusLabel(status: string) {

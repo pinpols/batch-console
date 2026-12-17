@@ -14,6 +14,12 @@
         :title="t('initialSetup.intro')"
       />
 
+      <DraftRecoveryBanner
+        :saved-at="setupDraft.pendingSavedAt.value"
+        @restore="onRestoreSetupDraft"
+        @discard="setupDraft.discardDraft()"
+      />
+
       <el-form
         ref="formRef"
         :model="form"
@@ -76,13 +82,16 @@
 </template>
 
 <script setup lang="ts">
-  import { reactive, computed } from 'vue'
+  import { computed, onMounted, reactive } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
   import { ElMessage } from 'element-plus'
   import type { FormRules } from 'element-plus'
+  import DraftRecoveryBanner from '@/components/common/DraftRecoveryBanner.vue'
   import StrongPasswordInput from '@/components/common/StrongPasswordInput.vue'
   import TenantIdInput from '@/components/common/TenantIdInput.vue'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { useFormLocalDraft } from '@/composables/useLocalPreference'
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import { useAsyncAction } from '@/composables/useAsyncAction'
   import { createTenant } from '@/api/tenants'
@@ -101,6 +110,40 @@
     description: '',
     username: '',
     password: '',
+  })
+
+  // 仅持久化非敏感初始化字段，严禁将管理员密码写入浏览器本地存储
+  const setupDraftKey = computed(() => STORAGE_KEYS.initialSetupDraft)
+  const setupDraft = useFormLocalDraft({
+    storageKey: setupDraftKey,
+    capture: () => ({
+      tenantId: form.tenantId,
+      tenantName: form.tenantName,
+      description: form.description,
+      username: form.username,
+    }),
+    apply: (data) => {
+      form.tenantId = data.tenantId ?? ''
+      form.tenantName = data.tenantName ?? ''
+      form.description = data.description ?? ''
+      form.username = data.username ?? ''
+    },
+    isEmpty: (data) =>
+      !data.tenantId.trim() &&
+      !data.tenantName.trim() &&
+      !data.description.trim() &&
+      !data.username.trim(),
+    autoSaveSource: () => [form.tenantId, form.tenantName, form.description, form.username],
+  })
+
+  function onRestoreSetupDraft() {
+    if (setupDraft.restoreDraft()) {
+      ElMessage.success(t('dirtyForm.draftRestored'))
+    }
+  }
+
+  onMounted(() => {
+    setupDraft.checkDraft()
   })
 
   const { formRef, validate } = useFormValidate()
@@ -129,6 +172,7 @@
         username: form.username.trim(),
         password: form.password,
       })
+      setupDraft.clearDraft()
       invalidateSystemHasTenantsCache()
       tenantStore.setTenantId(tenantId)
       ElMessage.success(t('initialSetup.toastCreated'))

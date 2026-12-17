@@ -13,10 +13,6 @@
       </div>
     </template>
 
-    <p class="result-version-governance__hint">
-      {{ t('batchDayReplay.resultGovernanceHint') }}
-    </p>
-
     <el-alert
       v-if="!tenant.tenantId"
       :title="t('batchDayReplay.resultGovernanceSelectTenant')"
@@ -24,11 +20,24 @@
       :closable="false"
     />
     <template v-else>
-      <el-form inline class="result-version-governance__form" @submit.prevent="search">
-        <el-form-item
-          class="result-version-governance__key-item"
-          :label="t('batchDayReplay.resultGovernanceBusinessKey')"
-        >
+      <ListPageQueryBar
+        :cols="2"
+        :filter-busy="loading"
+        :refresh-busy="loading"
+        :disabled="Boolean(actionVersionId)"
+        @search="search"
+        @reset="resetSearch"
+        @refresh="refresh"
+      >
+        <template v-if="$slots.leading" #leading>
+          <slot name="leading" />
+        </template>
+        <el-form-item class="result-version-governance__key-item">
+          <template #label>
+            <HelpLabel :tip="t('batchDayReplay.resultGovernanceHint')">
+              {{ t('batchDayReplay.resultGovernanceBusinessKey') }}
+            </HelpLabel>
+          </template>
           <el-input
             v-model="businessKey"
             class="result-version-governance__business-key"
@@ -38,15 +47,7 @@
             :placeholder="t('batchDayReplay.resultGovernanceBusinessKeyPlaceholder')"
           />
         </el-form-item>
-        <el-form-item class="result-version-governance__actions">
-          <el-button type="primary" :icon="Search" native-type="submit" :loading="loading">
-            {{ t('batchDayReplay.resultGovernanceSearch') }}
-          </el-button>
-          <el-button v-if="embedded" :icon="RefreshCw" :loading="loading" @click="refresh">
-            {{ t('common.refresh') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
+      </ListPageQueryBar>
 
       <el-alert
         v-if="loadError"
@@ -83,9 +84,13 @@
         :closable="false"
       />
 
+      <p v-if="!canMutateConfig && versions.length" class="result-version-governance__hint">
+        {{ t('batchDayReplay.resultGovernanceReadOnly') }}
+      </p>
+
       <el-table
         v-loading="loading"
-        :data="versions"
+        :data="pagedVersions.records"
         row-key="id"
         stripe
         border
@@ -165,9 +170,12 @@
         </el-table-column>
       </el-table>
 
-      <p v-if="!canMutateConfig && versions.length" class="result-version-governance__hint">
-        {{ t('batchDayReplay.resultGovernanceReadOnly') }}
-      </p>
+      <TablePagerBar
+        v-model:page="versionPage"
+        v-model:page-size="versionPageSize"
+        :total="pagedVersions.total"
+        @update:page-size="versionPage = 1"
+      />
     </template>
   </component>
 
@@ -236,9 +244,13 @@
   import { computed, ref, watch } from 'vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw, Search } from '@lucide/vue'
+  import { RefreshCw } from '@lucide/vue'
+  import { toPageResult } from '@/api/adapters'
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
+  import HelpLabel from '@/components/common/HelpLabel.vue'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { batchDayReplayApi, type ResultVersion } from '@/api/batchDayReplay'
   import { usePermission } from '@/composables/usePermission'
   import { useResponsive } from '@/composables/useResponsive'
@@ -252,6 +264,11 @@
   const { isMobile } = useResponsive()
   const businessKey = ref('')
   const versions = ref<ResultVersion[]>([])
+  const versionPage = ref(1)
+  const versionPageSize = ref(15)
+  const pagedVersions = computed(() =>
+    toPageResult(versions.value, versionPage.value, versionPageSize.value),
+  )
   const effectiveVersion = ref<ResultVersion | null>(null)
   const loading = ref(false)
   const loadError = ref(false)
@@ -272,6 +289,18 @@
 
   function refresh() {
     void load()
+  }
+
+  function resetSearch() {
+    ++requestId
+    businessKey.value = ''
+    versions.value = []
+    versionPage.value = 1
+    effectiveVersion.value = null
+    queried.value = false
+    loadError.value = false
+    effectiveError.value = false
+    loading.value = false
   }
 
   watch(
@@ -296,6 +325,7 @@
   watch(businessKey, () => {
     ++requestId
     versions.value = []
+    versionPage.value = 1
     effectiveVersion.value = null
     queried.value = false
     loadError.value = false
@@ -304,6 +334,7 @@
   })
 
   async function search() {
+    versionPage.value = 1
     const key = businessKey.value.trim()
     if (!key || !tenant.tenantId) {
       if (!key) ElMessage.warning(t('batchDayReplay.resultGovernanceEmpty'))
@@ -448,6 +479,20 @@
 </script>
 
 <style scoped>
+  .result-version-governance--embedded {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .result-version-governance--embedded > .el-table {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
   .result-version-governance__header {
     display: flex;
     align-items: center;
@@ -457,42 +502,14 @@
   }
 
   .result-version-governance__hint {
-    margin: 0 0 12px;
+    margin: 0 0 8px;
     color: var(--color-text-secondary);
-    font-size: 13px;
-  }
-
-  .result-version-governance__form {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    width: 100%;
-    margin-bottom: 12px;
-  }
-
-  .result-version-governance__form :deep(.el-form-item) {
-    margin-bottom: 0;
-    margin-right: 0;
-  }
-
-  .result-version-governance__key-item {
-    flex: 1 1 320px;
-    min-width: 0;
-  }
-
-  .result-version-governance__key-item :deep(.el-form-item__content) {
-    flex: 1 1 auto;
-    min-width: 0;
+    font-size: var(--font-size-xs);
   }
 
   .result-version-governance__business-key {
-    width: 100%;
-    max-width: 560px;
-  }
-
-  .result-version-governance__actions {
-    margin-left: auto;
+    width: clamp(260px, 32vw, 440px);
+    max-width: 100%;
   }
 
   .result-version-governance__effective,

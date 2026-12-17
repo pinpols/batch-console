@@ -100,6 +100,7 @@ describe('LayoutHeader theme control', () => {
           ElBreadcrumb: { template: '<div><slot /></div>' },
           ElBreadcrumbItem: { template: '<div><slot /></div>' },
           ElIcon: { template: '<span><slot /></span>' },
+          AiAssistantLauncher: true,
           NotificationCenter: true,
           TenantSelect: true,
         },

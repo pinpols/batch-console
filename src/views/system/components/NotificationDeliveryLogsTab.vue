@@ -173,7 +173,8 @@
   const filteredDeliveryLogs = computed(() => {
     const k = normalize(logFilterApplied.keyword)
     const s = normalize(logFilterApplied.status)
-    return deliveryLogs.value.filter((row) => {
+    const list = Array.isArray(deliveryLogs.value) ? deliveryLogs.value : []
+    return list.filter((row) => {
       const okStatus = !s ? true : normalize(row.deliveryStatus) === s
       if (!okStatus) return false
       if (!k) return true

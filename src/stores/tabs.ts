@@ -1,6 +1,8 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
+import { STORAGE_KEYS } from '@/constants/storageKeys'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/composables/useLocalPreference'
 
 /**
  * 标签栏容量参数。
@@ -15,6 +17,21 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 export const PAGE_TABS_MAX_TOTAL = 12
 /** 主标签栏最多平铺展示数量,其余收入左侧「更多」popover。 */
 export const PAGE_TABS_MAX_VISIBLE = 6
+/** 命令面板持久化的最近访问页面上限。 */
+export const RECENT_PAGES_MAX_TOTAL = 8
+
+function isPageTabList(raw: unknown): raw is PageTab[] {
+  if (!Array.isArray(raw)) return false
+  return raw.every(
+    (item) =>
+      item &&
+      typeof item === 'object' &&
+      typeof (item as PageTab).key === 'string' &&
+      typeof (item as PageTab).path === 'string' &&
+      typeof (item as PageTab).title === 'string' &&
+      typeof (item as PageTab).lastAccessAt === 'number',
+  )
+}
 
 export interface PageTab {
   /** 逻辑页签 key：按 route.path 去重，避免 query 变化开出重复页签 */
@@ -28,11 +45,21 @@ export interface PageTab {
 
 export const useTabsStore = defineStore('tabs', () => {
   const list = ref<PageTab[]>([])
+  const recentHistory = ref<PageTab[]>(
+    readLocalStorageJson<PageTab[]>(STORAGE_KEYS.commandRecentPages, isPageTabList) ?? [],
+  )
   /** 主栏只展示最后打开的 N 个，新打开的固定追加在末尾 */
   const visibleTabs = computed(() => list.value.slice(-PAGE_TABS_MAX_VISIBLE))
 
   /** 更早打开的标签收入左侧「更多」 */
   const overflowTabs = computed(() => list.value.slice(0, -PAGE_TABS_MAX_VISIBLE))
+
+  function recordRecentHistory(entry: PageTab) {
+    const filtered = recentHistory.value.filter((item) => item.key !== entry.key)
+    filtered.unshift({ ...entry })
+    recentHistory.value = filtered.slice(0, RECENT_PAGES_MAX_TOTAL)
+    writeLocalStorageJson(STORAGE_KEYS.commandRecentPages, recentHistory.value)
+  }
 
   function addFromRoute(route: RouteLocationNormalizedLoaded) {
     if (route.path === '/login' || route.name === 'login') return
@@ -40,6 +67,8 @@ export const useTabsStore = defineStore('tabs', () => {
     const key = route.path
     const title = (route.meta.title as string) || String(route.name ?? '页面')
     const now = Date.now()
+    const entry: PageTab = { key, path: route.fullPath, title, lastAccessAt: now }
+    recordRecentHistory(entry)
     const i = list.value.findIndex((t) => t.key === key)
 
     // 已存在: 冒泡到末尾(MRU),并刷新 path / title / 时间戳
@@ -53,7 +82,7 @@ export const useTabsStore = defineStore('tabs', () => {
     }
 
     // 新打开: 追加 + 超容量从最左侧淘汰
-    list.value.push({ key, path: route.fullPath, title, lastAccessAt: now })
+    list.value.push(entry)
     while (list.value.length > PAGE_TABS_MAX_TOTAL) list.value.shift()
   }
 
@@ -107,6 +136,7 @@ export const useTabsStore = defineStore('tabs', () => {
 
   return {
     list,
+    recentHistory,
     visibleTabs,
     overflowTabs,
     addFromRoute,

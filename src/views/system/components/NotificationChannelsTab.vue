@@ -430,7 +430,8 @@
   const filteredChannels = computed(() => {
     const k = normalize(channelFilterApplied.keyword)
     const en = channelFilterApplied.enabled
-    return channels.value.filter((row) => {
+    const list = Array.isArray(channels.value) ? channels.value : []
+    return list.filter((row) => {
       const okEnabled = en === undefined ? true : !!row.enabled === en
       if (!okEnabled) return false
       if (!k) return true

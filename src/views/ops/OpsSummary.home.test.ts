@@ -295,15 +295,15 @@ describe('首页收敛 5 页签结构与角标提示', () => {
     tabState.tab = 'daily'
     const wrapper = mountHome()
     const panels = wrapper.get('.ops-panels')
-    const subTabs = panels.findAll('.ops-daily-subtabs .el-tab-pane-stub')
-    expect(subTabs.map((node) => node.attributes('data-name'))).toEqual(['progress', 'timetable'])
+    const subTabs = panels.findAll('.ops-daily-subtabs [role="tab"]')
+    expect(subTabs.map((node) => node.attributes('data-tab'))).toEqual(['progress', 'timetable'])
     expect(panels.find('.timetable-stub').exists()).toBe(false)
     expect(panels.find('.daily-progress-card').exists()).toBe(true)
     expect(panels.find('.el-card__header').exists()).toBe(false)
     await nextTick()
     expect(panels.find('.ops-daily-subbar__date .ops-daily-subbar__live').exists()).toBe(true)
 
-    await panels.findComponent(elTabsStub).vm.$emit('update:modelValue', 'timetable')
+    await panels.get('[data-tab="timetable"]').trigger('click')
     expect(panels.find('.timetable-stub').exists()).toBe(true)
     expect(panels.find('.ops-daily-subbar__date .ops-daily-subbar__live').exists()).toBe(false)
     expect(panels.get('.ops-daily-panel').find('.el-card__header').exists()).toBe(false)
@@ -396,10 +396,7 @@ describe('首页我的待办双层看板与顶部刷新分发', () => {
     expect(refreshSpies.summary).toHaveBeenCalledTimes(1)
     expect(wrapper.get('.daily-diagnosis-stub').attributes('data-version-key')).toBe('1')
 
-    await wrapper
-      .get('.ops-panels')
-      .findComponent(elTabsStub)
-      .vm.$emit('update:modelValue', 'timetable')
+    await wrapper.get('.ops-panels [data-tab="timetable"]').trigger('click')
     await topRefresh!.trigger('click')
     expect(refreshSpies.timetable).toHaveBeenCalledTimes(1)
     expect(refreshSpies.summary).toHaveBeenCalledTimes(2)

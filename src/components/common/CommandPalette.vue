@@ -88,6 +88,7 @@
             ><el-icon aria-hidden="true"><Hide /></el-icon
           ></span>
           <span class="cp-item__meta">{{ it.subtitle || it.meta }}</span>
+          <kbd v-if="it.shortcut" class="cp-item__kbd">{{ it.shortcut }}</kbd>
         </button>
       </div>
     </div>
@@ -120,6 +121,13 @@
   import { workflowApi } from '@/api/workflow'
   import { fileApi } from '@/api/file'
   import { useTenantStore } from '@/stores/tenant'
+  import { useAppStore } from '@/stores/app'
+  import { useLocale } from '@/composables/useLocale'
+  import {
+    formatShortcutLabel,
+    shortcutModalOpen,
+    triggerAiLauncherToggle,
+  } from '@/composables/useKeyboardShortcuts'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useAuthStore } from '@/stores/auth'
   import { useAiAssistantStore } from '@/stores/aiAssistant'
@@ -159,7 +167,7 @@
     return path.split(/[?#]/, 1)[0] || path
   }
 
-  type PaletteSource = 'recent' | 'menu' | 'subentry' | 'jump' | 'entity'
+  type PaletteSource = 'recent' | 'menu' | 'subentry' | 'jump' | 'entity' | 'action'
 
   type PaletteItem = {
     key: string
@@ -168,6 +176,8 @@
     searchText?: string
     meta: string
     path: string
+    shortcut?: string
+    action?: () => void
     icon?: Component
     sidebarHidden?: boolean
     source: PaletteSource
@@ -185,9 +195,11 @@
   }>()
 
   const router = useRouter()
+  const app = useAppStore()
+  const { current: currentLocale, setLocale } = useLocale()
   const tenant = useTenantStore()
   const auth = useAuthStore()
-  const shortcutLabel = /Mac|iPhone|iPod|iPad/i.test(navigator.platform ?? '') ? '⌘K' : 'Ctrl+K'
+  const shortcutLabel = formatShortcutLabel('mod+k')
   const { canOpenPath, permittedPaths } = useRouteAccess(() => props.groups)
 
   // ─── 实体匹配(BE 服务端搜) ─────────────────────────────
@@ -404,6 +416,69 @@
     return out
   })
 
+  const actionItems = computed((): Omit<PaletteItem, 'globalIndex'>[] => [
+    {
+      key: 'action:shortcuts',
+      title: t('palette.actionShortcuts'),
+      searchText: '快捷键 keyboard shortcut help 帮助 ?',
+      meta: t('palette.metaAction'),
+      path: '__action:shortcuts',
+      shortcut: '?',
+      source: 'action',
+      action: () => {
+        shortcutModalOpen.value = true
+      },
+    },
+    {
+      key: 'action:theme',
+      title: t('palette.actionToggleTheme'),
+      subtitle: t('palette.actionToggleThemeHint'),
+      searchText: '主题 浅色 深色 暗黑 theme dark light system mode',
+      meta: t('palette.metaAction'),
+      path: '__action:theme',
+      source: 'action',
+      action: () => {
+        app.toggleTheme()
+      },
+    },
+    {
+      key: 'action:locale',
+      title: t('palette.actionToggleLocale'),
+      subtitle: t('palette.actionToggleLocaleHint'),
+      searchText: '语言 中文 英文 language locale zh en english',
+      meta: t('palette.metaAction'),
+      path: '__action:locale',
+      source: 'action',
+      action: () => {
+        setLocale(currentLocale.value === 'zh-CN' ? 'en-US' : 'zh-CN')
+      },
+    },
+    {
+      key: 'action:sidebar',
+      title: t('palette.actionToggleSidebar'),
+      searchText: '侧栏 侧边栏 收缩 折叠 展开 sidebar collapse toggle',
+      meta: t('palette.metaAction'),
+      path: '__action:sidebar',
+      shortcut: formatShortcutLabel('mod+b'),
+      source: 'action',
+      action: () => {
+        app.toggleSidebar()
+      },
+    },
+    {
+      key: 'action:ai',
+      title: t('palette.actionToggleAi'),
+      searchText: 'ai 助手 抽屉 assistant copilot chat',
+      meta: t('palette.metaAction'),
+      path: '__action:ai',
+      shortcut: formatShortcutLabel('mod+i'),
+      source: 'action',
+      action: () => {
+        triggerAiLauncherToggle()
+      },
+    },
+  ])
+
   const flatItems = computed(() => {
     const rawTerm = q.value.trim()
     const term = rawTerm.toLowerCase()
@@ -413,12 +488,13 @@
     if (term && isJump) {
       base.push(...jumpItems.value, ...recentItems.value, ...menuItems.value)
     } else if (term) {
-      // 有搜索词时纳入子功能直达入口，支持搜别名（如 kafka、取证、webhook、分片）一键直达目标子 Tab
+      // 有搜索词时纳入子功能直达入口与全局快捷操作，支持搜主题/语言/快捷键一键执行
       base.push(
         ...entityItems.value,
         ...recentItems.value,
         ...menuItems.value,
         ...subEntryItems.value,
+        ...actionItems.value,
       )
     } else {
       base.push(...entityItems.value, ...recentItems.value, ...menuItems.value)
@@ -457,12 +533,14 @@
     const rec = flatItems.value.filter((x) => x.source === 'recent')
     const menu = flatItems.value.filter((x) => x.source === 'menu')
     const subentry = flatItems.value.filter((x) => x.source === 'subentry')
+    const actions = flatItems.value.filter((x) => x.source === 'action')
     return [
       { key: 'jump', title: t('palette.sectionJump'), items: jump },
       { key: 'entity', title: t('palette.sectionEntity'), items: entity },
       { key: 'recent', title: t('palette.sectionRecent'), items: rec },
       { key: 'menu', title: t('palette.sectionMenu'), items: menu },
       { key: 'subentry', title: t('palette.sectionSubEntries'), items: subentry },
+      { key: 'action', title: t('palette.sectionActions'), items: actions },
     ].filter((s) => s.items.length)
   })
 
@@ -482,8 +560,12 @@
   }
 
   function go(it: PaletteItem) {
-    void router.push(it.path)
     open.value = false
+    if (it.action) {
+      it.action()
+      return
+    }
+    void router.push(it.path)
   }
 
   function onOpened() {
@@ -711,6 +793,24 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .cp-item__kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 5px;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    color: var(--color-text-tertiary);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    flex-shrink: 0;
   }
 
   .cp-item:hover,

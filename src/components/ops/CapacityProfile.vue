@@ -14,7 +14,7 @@
         @refresh="load"
       >
         <el-form-item :label="t('capacityProfile.groupByLabel')">
-          <el-segmented v-model="query.groupBy" :options="groupByOptions" />
+          <el-segmented v-model="query.groupBy" :options="groupByOptions" @change="load" />
         </el-form-item>
         <el-form-item :label="t('capacityProfile.limitLabel')">
           <el-input-number
@@ -148,7 +148,7 @@
         <el-collapse-item name="rows" :title="t('capacityProfile.detailToggle')">
           <el-table
             v-loading="loading"
-            :data="report.rows ?? []"
+            :data="pagedReportRows"
             stripe
             border
             size="small"
@@ -224,6 +224,11 @@
               align="right"
             />
           </el-table>
+          <TablePagerBar
+            v-model:page="detailPage"
+            v-model:page-size="detailPageSize"
+            :total="report.rows?.length ?? 0"
+          />
         </el-collapse-item>
         <el-collapse-item
           v-if="report?.coverage"
@@ -267,6 +272,8 @@
   import { displayTimezone } from '@/constants/timezone'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
+  import { toPageResult } from '@/api/adapters'
   import { useChartTheme } from '@/composables/useChartTheme'
   import {
     buildGroupedBarOption,
@@ -292,6 +299,11 @@
   const trendReports = ref<Array<CapacityProfileReport | null>>([])
   const trendIncomplete = computed(() => trendReports.value.some((item) => item === null))
   const detailSections = ref<string[]>([])
+  const detailPage = ref(1)
+  const detailPageSize = ref(15)
+  const pagedReportRows = computed(
+    () => toPageResult(report.value?.rows ?? [], detailPage.value, detailPageSize.value).records,
+  )
   // 默认最近 7 天窗口:后端 capacity-profile 端点缺省 from/to 会 500,首屏必须带窗口。
   function defaultWindow(): [string, string] {
     const now = new Date()
@@ -323,7 +335,15 @@
       return emptyOption(t('common.noData'))
     }
     const pointLabels = points.map((point) => point.label)
-    const xAxisLabelFormatter = (value: string) => value.replace(' - ', '\n')
+    // 轴标签只保留紧凑日期（跨天桶取结束日 MM/DD，同日桶取时分 HH:mm），完整起止区间保留在 tooltip
+    const xAxisLabelFormatter = (value: string) => {
+      if (value.includes(' - ')) {
+        const endPart = value.split(' - ').at(-1)?.trim() ?? value
+        return endPart.split(/\s+/)[0] ?? endPart
+      }
+      const parts = value.trim().split(/\s+/)
+      return parts.length > 1 ? (parts.at(-1) ?? value) : value
+    }
     const instanceName = t('capacityProfile.metricInstances')
     const instanceCounts = points.map((point) => point.instanceCount)
     const taskName = t('capacityProfile.metricTasks')
@@ -347,8 +367,15 @@
       ],
     })
   })
+  const activeGroupBy = computed<CapacityProfileGroupBy>(
+    () => (report.value?.groupBy as CapacityProfileGroupBy) || query.groupBy,
+  )
   const rankingOption = computed(() => {
-    const items = buildThroughputRanking(report.value?.rows ?? [], query.groupBy, tenant.tenantId)
+    const items = buildThroughputRanking(
+      report.value?.rows ?? [],
+      activeGroupBy.value,
+      tenant.tenantId,
+    )
     return items.length
       ? buildHorizontalTopNOption(
           items,
@@ -359,11 +386,17 @@
   })
   const latencyOption = computed(() => {
     const palette = chartPalette.value
-    const latency = buildLatencyComparison(report.value?.rows ?? [], query.groupBy, tenant.tenantId)
+    const latency = buildLatencyComparison(
+      report.value?.rows ?? [],
+      activeGroupBy.value,
+      tenant.tenantId,
+      6,
+    )
     return latency.labels.length
       ? buildGroupedBarOption({
           x: latency.labels,
           yAxisName: 'ms',
+          xAxisRotate: latency.labels.length > 3 ? 22 : 0,
           series: [
             {
               name: t('capacityProfile.colAvg'),
@@ -381,18 +414,18 @@
   })
 
   const dimensionLabel = computed(() => {
-    if (query.groupBy === 'JOB') return t('capacityProfile.dimensionJob')
-    if (query.groupBy === 'WORKER') return t('capacityProfile.dimensionWorker')
+    if (activeGroupBy.value === 'JOB') return t('capacityProfile.dimensionJob')
+    if (activeGroupBy.value === 'WORKER') return t('capacityProfile.dimensionWorker')
     return t('capacityProfile.dimensionTenant')
   })
 
   function dimensionValue(row: CapacityProfileRow): string {
-    return capacityDimensionValue(row, query.groupBy, tenant.tenantId)
+    return capacityDimensionValue(row, activeGroupBy.value, tenant.tenantId)
   }
 
   function secondaryDimensionValue(row: CapacityProfileRow): string {
-    if (query.groupBy === 'WORKER') return row.workerGroup || row.tenantId || '—'
-    if (query.groupBy === 'JOB') return row.tenantId || tenant.tenantId || '—'
+    if (activeGroupBy.value === 'WORKER') return row.workerGroup || row.tenantId || '—'
+    if (activeGroupBy.value === 'JOB') return row.tenantId || tenant.tenantId || '—'
     return report.value?.window?.from && report.value?.window?.to
       ? `${report.value.window.from} ~ ${report.value.window.to}`
       : '—'
@@ -452,6 +485,7 @@
         settledBucketReportRequest,
       ])
       report.value = mainReport
+      detailPage.value = 1
       trendBuckets.value = buckets
       trendReports.value = bucketResults.map((result) =>
         result.status === 'fulfilled' ? result.value : null,

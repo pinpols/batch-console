@@ -2,42 +2,72 @@
   <component :is="embedded ? 'div' : PageContainer" :class="{ 'embedded-tab-pane': embedded }">
     <PageHeader v-if="!embedded">
       <template #actions>
-        <el-switch
-          v-model="autoRefreshOn"
-          :active-text="t('workerFingerprintBoard.autoRefreshOn')"
-          :inactive-text="t('workerFingerprintBoard.autoRefreshOff')"
-          inline-prompt
-        />
+        <label class="wfb-auto-switch">
+          <span class="wfb-auto-switch__label">
+            {{
+              autoRefreshOn
+                ? t('workerFingerprintBoard.autoRefreshOn')
+                : t('workerFingerprintBoard.autoRefreshOff')
+            }}
+          </span>
+          <el-switch v-model="autoRefreshOn" size="small" />
+        </label>
         <el-button :icon="Refresh" :loading="loading" @click="load">
           {{ t('common.refresh') }}
         </el-button>
       </template>
     </PageHeader>
     <Teleport v-else-if="hubActionsTarget" :to="hubActionsTarget">
-      <el-switch
-        v-model="autoRefreshOn"
-        :active-text="t('workerFingerprintBoard.autoRefreshOn')"
-        :inactive-text="t('workerFingerprintBoard.autoRefreshOff')"
-        inline-prompt
-      />
-      <el-button :icon="Refresh" :loading="loading" @click="load">
+      <el-tooltip
+        :content="t('workerFingerprintBoard.fingerprintTermTip')"
+        placement="bottom"
+        :trigger-keys="[]"
+      >
+        <button
+          type="button"
+          class="wfb-info-btn"
+          :aria-label="t('workerFingerprintBoard.fingerprintTermTip')"
+        >
+          <Info :size="14" aria-hidden="true" />
+        </button>
+      </el-tooltip>
+      <label class="wfb-auto-switch">
+        <span class="wfb-auto-switch__label">
+          {{
+            autoRefreshOn
+              ? t('workerFingerprintBoard.autoRefreshOn')
+              : t('workerFingerprintBoard.autoRefreshOff')
+          }}
+        </span>
+        <el-switch v-model="autoRefreshOn" size="small" />
+      </label>
+      <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
         {{ t('common.refresh') }}
       </el-button>
     </Teleport>
     <div v-else class="embedded-tab-actions">
-      <el-switch
-        v-model="autoRefreshOn"
-        :active-text="t('workerFingerprintBoard.autoRefreshOn')"
-        :inactive-text="t('workerFingerprintBoard.autoRefreshOff')"
-        inline-prompt
-      />
-      <el-button :icon="Refresh" :loading="loading" @click="load">
+      <label class="wfb-auto-switch">
+        <span class="wfb-auto-switch__label">
+          {{
+            autoRefreshOn
+              ? t('workerFingerprintBoard.autoRefreshOn')
+              : t('workerFingerprintBoard.autoRefreshOff')
+          }}
+        </span>
+        <el-switch v-model="autoRefreshOn" size="small" />
+      </label>
+      <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
         {{ t('common.refresh') }}
       </el-button>
     </div>
 
-    <SectionCard>
-      <template #header>
+    <SectionCard
+      class="wfb-summary-card"
+      :class="{
+        'wfb-summary-card--fill': !(loading || loadError || rows.length > 0 || !!activeFilter),
+      }"
+    >
+      <template v-if="!embedded" #header>
         <div class="wfb__header">
           <HelpLabel :tip="t('workerFingerprintBoard.fingerprintTermTip')">
             {{ t('workerFingerprintBoard.summaryTitle') }}
@@ -233,7 +263,7 @@
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
   const hubActionsTarget = inject(PAGE_HEADER_HUB_ACTIONS_KEY, null)
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh } from '@lucide/vue'
+  import { Info, RefreshCw as Refresh } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
@@ -369,14 +399,14 @@
       getWorkerFingerprintSummary(tenant.tenantId),
     ])
     if (listRes.status === 'fulfilled') {
-      rows.value = listRes.value ?? []
+      rows.value = Array.isArray(listRes.value) ? listRes.value : []
     } else {
       loadError.value = listRes.reason
       rows.value = []
       ElMessage.error(t('workerFingerprintBoard.loadError'))
     }
     if (summaryRes.status === 'fulfilled') {
-      summary.value = summaryRes.value ?? []
+      summary.value = Array.isArray(summaryRes.value) ? summaryRes.value : []
     } else {
       summaryError.value = summaryRes.reason
       summary.value = []
@@ -399,6 +429,70 @@
 </script>
 
 <style scoped>
+  .wfb-auto-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-button);
+    background: var(--color-bg-card);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .wfb-auto-switch__label {
+    white-space: nowrap;
+  }
+
+  .wfb-info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-button);
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .wfb-info-btn:hover {
+    color: var(--color-text-secondary);
+    background: var(--color-bg-hover);
+  }
+
+  .wfb-info-btn:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
+  }
+
+  .wfb-summary-card--fill {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wfb-summary-card--fill :deep(.el-card__body) {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wfb-summary-card--fill :deep(.empty-state) {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
   .wfb__header {
     display: flex;
     align-items: center;

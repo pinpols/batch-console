@@ -2,7 +2,8 @@
   <PageContainer>
     <div class="workspace-card">
       <div class="workspace-card__body">
-        <div class="trace-search-header">
+        <!-- 已发起查询时，顶部固定紧凑查询条 -->
+        <div v-if="hasSearched" class="trace-search-header">
           <div class="trace-search">
             <el-input
               v-model="traceIdInput"
@@ -31,24 +32,56 @@
               </el-button>
             </div>
           </div>
-          <p class="trace-search__hint">
-            {{ t('traceDiagnostic.hint') }}
-          </p>
         </div>
 
-        <!-- 未查询前的引导 -->
-        <div v-if="!hasSearched" class="trace-empty-frame">
-          <EmptyState :description="t('traceDiagnostic.emptyTip')">
-            <template #image>
-              <div class="trace-empty-icon" aria-hidden="true">
-                <DataLine :size="22" :stroke-width="2" />
-              </div>
-            </template>
-            <template #action>
+        <!-- 未查询前：统一聚焦式诊断入口卡片，避免上下割裂与空白大屏 -->
+        <section
+          v-if="!hasSearched"
+          class="trace-landing"
+          :aria-label="t('traceDiagnostic.heroTitle')"
+        >
+          <div class="trace-landing__inner">
+            <div class="trace-landing__badge" aria-hidden="true">
+              <DataLine :size="22" :stroke-width="2" />
+            </div>
+            <h2 class="trace-landing__title">{{ t('traceDiagnostic.heroTitle') }}</h2>
+            <p class="trace-landing__desc">{{ t('traceDiagnostic.hint') }}</p>
+
+            <div class="trace-hero-search">
+              <el-input
+                v-model="traceIdInput"
+                size="large"
+                :placeholder="t('traceDiagnostic.placeholder')"
+                :maxlength="128"
+                clearable
+                class="trace-hero-search__input"
+                @keyup.enter="search"
+              >
+                <template #prefix>
+                  <el-icon><Search /></el-icon>
+                </template>
+              </el-input>
               <el-button
-                v-if="canOpenPath(ROUTE_PATHS.jobInstances)"
                 type="primary"
-                plain
+                size="large"
+                :icon="Search"
+                :loading="loading"
+                :disabled="!traceIdInput.trim()"
+                class="trace-hero-search__btn"
+                @click="search"
+              >
+                {{ t('traceDiagnostic.search') }}
+              </el-button>
+            </div>
+
+            <div
+              v-if="canOpenPath(ROUTE_PATHS.jobInstances) || canOpenPath('/observability/alerts')"
+              class="trace-landing__shortcuts"
+            >
+              <button
+                v-if="canOpenPath(ROUTE_PATHS.jobInstances)"
+                type="button"
+                class="trace-shortcut-card"
                 @click="
                   router.push({
                     path: ROUTE_PATHS.jobInstances,
@@ -60,11 +93,20 @@
                   })
                 "
               >
-                {{ t('traceDiagnostic.quickFailedJobs') }}
-              </el-button>
-              <el-button
+                <span class="trace-shortcut-card__icon is-danger" aria-hidden="true">
+                  <CircleX :size="17" />
+                </span>
+                <span class="trace-shortcut-card__body">
+                  <strong>{{ t('traceDiagnostic.quickFailedJobs') }}</strong>
+                  <span>{{ t('traceDiagnostic.quickFailedJobsDesc') }}</span>
+                </span>
+                <ArrowRight :size="15" class="trace-shortcut-card__arrow" aria-hidden="true" />
+              </button>
+
+              <button
                 v-if="canOpenPath('/observability/alerts')"
-                plain
+                type="button"
+                class="trace-shortcut-card"
                 @click="
                   router.push({
                     path: '/observability/alerts',
@@ -72,11 +114,29 @@
                   })
                 "
               >
-                {{ t('traceDiagnostic.quickOpenAlerts') }}
-              </el-button>
-            </template>
-          </EmptyState>
-        </div>
+                <span class="trace-shortcut-card__icon is-warning" aria-hidden="true">
+                  <Bell :size="17" />
+                </span>
+                <span class="trace-shortcut-card__body">
+                  <strong>{{ t('traceDiagnostic.quickOpenAlerts') }}</strong>
+                  <span>{{ t('traceDiagnostic.quickOpenAlertsDesc') }}</span>
+                </span>
+                <ArrowRight :size="15" class="trace-shortcut-card__arrow" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div class="trace-landing__domains">
+              <span class="trace-landing__domains-label">
+                {{ t('traceDiagnostic.coverageDomainsLabel') }}
+              </span>
+              <div class="trace-landing__domain-pills">
+                <span v-for="label in landingDomainLabels" :key="label" class="trace-domain-pill">
+                  {{ label }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <!-- 查询中 -->
         <div v-else-if="loading" class="trace-loading">
@@ -103,7 +163,7 @@
           </el-result>
         </div>
 
-        <!-- 命中：摘要条 + 时间线 + 命中领域卡片 + 折叠的未命中列表 -->
+        <!-- 命中：精简摘要条 + 左右分栏（时间线 | 命中领域明细） -->
         <div v-else class="trace-result">
           <section class="trace-summary-card">
             <div class="trace-summary-card__top">
@@ -111,17 +171,17 @@
                 <span class="trace-summary-card__trace">
                   <CopyableText :text="lastSearchedTrace" />
                 </span>
-                <div class="trace-summary-card__kpis">
-                  <span class="trace-kpi-pill trace-kpi-pill--primary">
-                    {{ t('traceDiagnostic.summaryHits', { n: totalHits }) }}
-                  </span>
-                  <span class="trace-kpi-pill">
-                    {{ t('traceDiagnostic.summaryDomains', { n: hitDomains.length }) }}
-                  </span>
-                  <span v-if="timeline.events.length" class="trace-kpi-pill">
-                    {{ t('traceDiagnostic.summaryEvents', { n: timeline.events.length }) }}
-                  </span>
-                </div>
+                <span class="trace-summary-card__meta">
+                  <span>{{ t('traceDiagnostic.summaryHits', { n: totalHits }) }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ t('traceDiagnostic.summaryDomains', { n: hitDomains.length }) }}</span>
+                  <template v-if="timeline.events.length">
+                    <span aria-hidden="true">·</span>
+                    <span>{{
+                      t('traceDiagnostic.summaryEvents', { n: timeline.events.length })
+                    }}</span>
+                  </template>
+                </span>
               </div>
               <div class="trace-summary-card__external">
                 <AiTroubleshootButton
@@ -141,19 +201,6 @@
                 </el-button>
               </div>
             </div>
-
-            <div v-if="hitDomains.length" class="trace-summary-card__domains">
-              <button
-                v-for="d in hitDomains"
-                :key="d.domain"
-                type="button"
-                class="trace-quick-domain"
-                @click="openTimelineDomain(d.domain)"
-              >
-                <span>{{ d.label }}</span>
-                <span class="trace-quick-domain__count">{{ d.rows.length }}</span>
-              </button>
-            </div>
           </section>
 
           <el-alert
@@ -165,216 +212,230 @@
             :title="t('traceDiagnostic.truncatedWarning', { domains: truncatedDomainLabels })"
           />
 
-          <section class="trace-timeline" :aria-label="t('traceDiagnostic.timelineTitle')">
-            <div class="trace-timeline__header">
-              <div class="trace-timeline__title-row">
-                <h2>{{ t('traceDiagnostic.timelineTitle') }}</h2>
-                <span v-if="timeline.events.length" class="trace-timeline__count">
-                  {{ t('traceDiagnostic.hitCount', { n: timeline.events.length }) }}
-                </span>
-              </div>
-              <p class="trace-timeline__hint">{{ t('traceDiagnostic.timelineHint') }}</p>
-            </div>
-
-            <p v-if="!timeline.available" class="trace-timeline__empty">
-              {{ t('traceDiagnostic.timelineUnavailable') }}
-            </p>
-            <p v-else-if="!timeline.events.length" class="trace-timeline__empty">
-              {{ t('traceDiagnostic.timelineEmpty') }}
-            </p>
-            <el-timeline v-else class="trace-timeline__list">
-              <el-timeline-item
-                v-for="(event, index) in visibleTimeline"
-                :key="index"
-                :type="timelineDotType(event.status)"
-                :timestamp="
-                  event.occurredAt
-                    ? fmtDatetime(event.occurredAt)
-                    : t('traceDiagnostic.timelineFieldUnavailable')
-                "
-                placement="top"
-              >
-                <div class="trace-event-card">
-                  <div class="trace-event-card__head">
-                    <el-tooltip
-                      v-if="timelineTargetRoute(event)"
-                      :content="
-                        t('traceDiagnostic.timelineJumpTooltip', {
-                          domain: timelineSourceLabel(event.source),
-                        })
-                      "
-                      placement="top"
-                      :trigger-keys="[]"
-                    >
-                      <button
-                        type="button"
-                        class="trace-source-chip"
-                        @click="jumpFromTimeline(event)"
-                      >
-                        <span class="trace-source-chip__label">{{
-                          timelineSourceLabel(event.source)
-                        }}</span>
-                        <el-icon class="trace-source-chip__arrow"><ArrowUpRight /></el-icon>
-                      </button>
-                    </el-tooltip>
-                    <strong v-else class="trace-source-static">{{
-                      event.source || t('traceDiagnostic.timelineFieldUnavailable')
-                    }}</strong>
-
-                    <span class="trace-event-card__type">
-                      {{ event.eventType || t('traceDiagnostic.timelineFieldUnavailable') }}
-                    </span>
-
-                    <span v-if="event.referenceId" class="trace-event-card__ref">
-                      #{{ event.referenceId }}
-                    </span>
-
-                    <span
-                      v-if="event.status"
-                      class="trace-status-pill"
-                      :class="`trace-status-pill--${resolveTimelineStatusTone(event.status)}`"
-                    >
-                      <span class="trace-status-pill__dot" aria-hidden="true" />
-                      {{ event.status }}
-                    </span>
-
-                    <button
-                      v-if="timelineDomain(event.source)"
-                      type="button"
-                      class="trace-event-card__locate"
-                      @click="openTimelineDomain(timelineDomain(event.source)!)"
-                    >
-                      <span>{{ t('traceDiagnostic.timelineLocateDetail') }}</span>
-                      <el-icon><ArrowDown /></el-icon>
-                    </button>
-                  </div>
-
-                  <div v-if="event.message" class="trace-event-card__msg" :title="event.message">
-                    {{ formatTimelineMessage(event.message) }}
-                  </div>
-                </div>
-              </el-timeline-item>
-            </el-timeline>
-            <el-button
-              v-if="!showAllTimeline && timeline.events.length > visibleTimeline.length"
-              link
-              type="primary"
-              @click="showAllTimeline = true"
-            >
-              {{
-                t('traceDiagnostic.timelineLimited', {
-                  count: timeline.events.length - visibleTimeline.length,
-                })
-              }}
-            </el-button>
-          </section>
-
-          <el-collapse
-            v-if="hitDomains.length"
-            v-model="expanded"
-            class="trace-domains"
-            @change="onCollapseChange"
+          <div
+            class="trace-result-grid"
+            :class="{ 'trace-result-grid--single': !hitDomains.length && !emptyDomains.length }"
           >
-            <el-collapse-item
-              v-for="d in hitDomains"
-              :key="d.domain"
-              :name="d.domain"
-              :class="{ 'trace-domain--focused': focusedDomain === d.domain }"
-            >
-              <template #title>
-                <div :ref="(el) => setDomainEl(d.domain, el)" class="trace-domain__title">
-                  <span class="trace-domain__name">{{ d.label }}</span>
-                  <el-tag type="success" size="small" effect="plain" round>
-                    {{ t('traceDiagnostic.hitCount', { n: d.rows.length }) }}
-                  </el-tag>
-                  <span v-if="d.error" class="trace-domain__err">
-                    <el-icon><WarningFilled /></el-icon>
-                    {{ t('traceDiagnostic.domainErr') }}
+            <section class="trace-timeline" :aria-label="t('traceDiagnostic.timelineTitle')">
+              <div class="trace-timeline__header">
+                <div class="trace-timeline__title-row">
+                  <h2>
+                    <HelpLabel :tip="t('traceDiagnostic.timelineHint')">
+                      {{ t('traceDiagnostic.timelineTitle') }}
+                    </HelpLabel>
+                  </h2>
+                  <span v-if="timeline.events.length" class="trace-timeline__count">
+                    {{ t('traceDiagnostic.hitCount', { n: timeline.events.length }) }}
                   </span>
-                  <button
-                    v-if="domainTargetRoute(d.domain)"
-                    type="button"
-                    class="trace-domain__jump"
-                    @click.stop="jumpToDomain(d.domain)"
-                  >
-                    <span>{{ t('traceDiagnostic.domainOpenPage') }}</span>
-                    <el-icon class="trace-domain__jump-icon"><ArrowUpRight /></el-icon>
-                  </button>
-                </div>
-              </template>
-              <div class="trace-domain__body">
-                <div class="trace-table-wrap">
-                  <el-table
-                    :ref="(el: unknown) => setTableRef(d.domain, el)"
-                    :data="d.rows"
-                    stripe
-                    size="small"
-                    table-layout="fixed"
-                    class="console-table trace-domain__table"
-                  >
-                    <el-table-column
-                      v-for="col in d.columns"
-                      :key="col.prop"
-                      :prop="col.prop"
-                      :label="col.label"
-                      :width="col.width"
-                      :show-overflow-tooltip="
-                        !col.inspect &&
-                        !col.status &&
-                        ![
-                          'id',
-                          'bizDate',
-                          'retryCount',
-                          'sourceId',
-                          'workflowDefinitionId',
-                          'jobInstanceId',
-                        ].includes(col.prop)
-                      "
-                    >
-                      <template #default="{ row }">
-                        <span
-                          v-if="col.status && hasCellValue(row[col.prop])"
-                          class="trace-status-pill"
-                          :class="`trace-status-pill--${resolveTimelineStatusTone(String(row[col.prop]))}`"
-                        >
-                          <span class="trace-status-pill__dot" aria-hidden="true" />
-                          {{ formatCell(row[col.prop], col.prop) }}
-                        </span>
-                        <CopyableText
-                          v-else-if="col.inspect && hasCellValue(row[col.prop])"
-                          :text="formatCell(row[col.prop], col.prop)"
-                          :copyable="false"
-                        >
-                          <router-link v-if="col.linkTo" :to="col.linkTo(row)" class="cell-link">
-                            {{ formatCell(row[col.prop], col.prop) }}
-                          </router-link>
-                          <span v-else>{{ formatCell(row[col.prop], col.prop) }}</span>
-                        </CopyableText>
-                        <router-link
-                          v-else-if="col.linkTo && hasCellValue(row[col.prop])"
-                          :to="col.linkTo(row)"
-                          class="cell-link"
-                        >
-                          {{ formatCell(row[col.prop], col.prop) }}
-                        </router-link>
-                        <span v-else>{{ formatCell(row[col.prop], col.prop) }}</span>
-                      </template>
-                    </el-table-column>
-                  </el-table>
                 </div>
               </div>
-            </el-collapse-item>
-          </el-collapse>
 
-          <!-- 未命中领域收敛为单行紧凑标签条，避免大片 0 条折叠行挤压视野 -->
-          <div v-if="emptyDomains.length" class="trace-unmatched">
-            <span class="trace-unmatched__label">
-              {{ t('traceDiagnostic.unmatchedDomainsTitle', { n: emptyDomains.length }) }}
-            </span>
-            <div class="trace-unmatched__chips">
-              <span v-for="d in emptyDomains" :key="d.domain" class="trace-unmatched__chip">
-                {{ d.label }}
-              </span>
+              <p v-if="!timeline.available" class="trace-timeline__empty">
+                {{ t('traceDiagnostic.timelineUnavailable') }}
+              </p>
+              <p v-else-if="!timeline.events.length" class="trace-timeline__empty">
+                {{ t('traceDiagnostic.timelineEmpty') }}
+              </p>
+              <el-timeline v-else class="trace-timeline__list">
+                <el-timeline-item
+                  v-for="(event, index) in visibleTimeline"
+                  :key="index"
+                  :type="timelineDotType(event.status)"
+                  :timestamp="
+                    event.occurredAt
+                      ? fmtDatetime(event.occurredAt)
+                      : t('traceDiagnostic.timelineFieldUnavailable')
+                  "
+                  placement="top"
+                >
+                  <div class="trace-event-card">
+                    <div class="trace-event-card__head">
+                      <el-tooltip
+                        v-if="timelineTargetRoute(event)"
+                        :content="
+                          t('traceDiagnostic.timelineJumpTooltip', {
+                            domain: timelineSourceLabel(event.source),
+                          })
+                        "
+                        placement="top"
+                        :trigger-keys="[]"
+                      >
+                        <button
+                          type="button"
+                          class="trace-source-chip"
+                          @click="jumpFromTimeline(event)"
+                        >
+                          <span class="trace-source-chip__label">{{
+                            timelineSourceLabel(event.source)
+                          }}</span>
+                          <el-icon class="trace-source-chip__arrow"><ArrowUpRight /></el-icon>
+                        </button>
+                      </el-tooltip>
+                      <strong v-else class="trace-source-static">{{
+                        event.source || t('traceDiagnostic.timelineFieldUnavailable')
+                      }}</strong>
+
+                      <span class="trace-event-card__type">
+                        {{ event.eventType || t('traceDiagnostic.timelineFieldUnavailable') }}
+                      </span>
+
+                      <span v-if="event.referenceId" class="trace-event-card__ref">
+                        #{{ event.referenceId }}
+                      </span>
+
+                      <span
+                        v-if="event.status"
+                        class="trace-status-pill"
+                        :class="`trace-status-pill--${resolveTimelineStatusTone(event.status)}`"
+                      >
+                        <span class="trace-status-pill__dot" aria-hidden="true" />
+                        {{ event.status }}
+                      </span>
+
+                      <button
+                        v-if="timelineDomain(event.source)"
+                        type="button"
+                        class="trace-event-card__locate"
+                        @click="openTimelineDomain(timelineDomain(event.source)!)"
+                      >
+                        <span>{{ t('traceDiagnostic.timelineLocateDetail') }}</span>
+                        <el-icon><ArrowDown /></el-icon>
+                      </button>
+                    </div>
+
+                    <div v-if="event.message" class="trace-event-card__msg" :title="event.message">
+                      {{ formatTimelineMessage(event.message) }}
+                    </div>
+                  </div>
+                </el-timeline-item>
+              </el-timeline>
+              <el-button
+                v-if="!showAllTimeline && timeline.events.length > visibleTimeline.length"
+                link
+                type="primary"
+                @click="showAllTimeline = true"
+              >
+                {{
+                  t('traceDiagnostic.timelineLimited', {
+                    count: timeline.events.length - visibleTimeline.length,
+                  })
+                }}
+              </el-button>
+            </section>
+
+            <div v-if="hitDomains.length || emptyDomains.length" class="trace-details-col">
+              <el-collapse
+                v-if="hitDomains.length"
+                v-model="expanded"
+                class="trace-domains"
+                @change="onCollapseChange"
+              >
+                <el-collapse-item
+                  v-for="d in hitDomains"
+                  :key="d.domain"
+                  :name="d.domain"
+                  :class="{ 'trace-domain--focused': focusedDomain === d.domain }"
+                >
+                  <template #title>
+                    <div :ref="(el) => setDomainEl(d.domain, el)" class="trace-domain__title">
+                      <span class="trace-domain__name">{{ d.label }}</span>
+                      <el-tag type="success" size="small" effect="plain" round>
+                        {{ t('traceDiagnostic.hitCount', { n: d.rows.length }) }}
+                      </el-tag>
+                      <span v-if="d.error" class="trace-domain__err">
+                        <el-icon><WarningFilled /></el-icon>
+                        {{ t('traceDiagnostic.domainErr') }}
+                      </span>
+                      <button
+                        v-if="domainTargetRoute(d.domain)"
+                        type="button"
+                        class="trace-domain__jump"
+                        @click.stop="jumpToDomain(d.domain)"
+                      >
+                        <span>{{ t('traceDiagnostic.domainOpenPage') }}</span>
+                        <el-icon class="trace-domain__jump-icon"><ArrowUpRight /></el-icon>
+                      </button>
+                    </div>
+                  </template>
+                  <div class="trace-domain__body">
+                    <div class="trace-table-wrap">
+                      <el-table
+                        :ref="(el: unknown) => setTableRef(d.domain, el)"
+                        :data="d.rows"
+                        stripe
+                        size="small"
+                        table-layout="fixed"
+                        class="console-table detail-table trace-domain__table"
+                      >
+                        <el-table-column
+                          v-for="col in d.columns"
+                          :key="col.prop"
+                          :prop="col.prop"
+                          :label="col.label"
+                          :width="col.width"
+                          :show-overflow-tooltip="
+                            !col.inspect &&
+                            !col.status &&
+                            ![
+                              'id',
+                              'bizDate',
+                              'retryCount',
+                              'sourceId',
+                              'workflowDefinitionId',
+                              'jobInstanceId',
+                            ].includes(col.prop)
+                          "
+                        >
+                          <template #default="{ row }">
+                            <span
+                              v-if="col.status && hasCellValue(row[col.prop])"
+                              class="trace-status-pill"
+                              :class="`trace-status-pill--${resolveTimelineStatusTone(String(row[col.prop]))}`"
+                            >
+                              <span class="trace-status-pill__dot" aria-hidden="true" />
+                              {{ formatCell(row[col.prop], col.prop) }}
+                            </span>
+                            <CopyableText
+                              v-else-if="col.inspect && hasCellValue(row[col.prop])"
+                              :text="formatCell(row[col.prop], col.prop)"
+                              :copyable="false"
+                            >
+                              <router-link
+                                v-if="col.linkTo"
+                                :to="col.linkTo(row)"
+                                class="cell-link"
+                              >
+                                {{ formatCell(row[col.prop], col.prop) }}
+                              </router-link>
+                              <span v-else>{{ formatCell(row[col.prop], col.prop) }}</span>
+                            </CopyableText>
+                            <router-link
+                              v-else-if="col.linkTo && hasCellValue(row[col.prop])"
+                              :to="col.linkTo(row)"
+                              class="cell-link"
+                            >
+                              {{ formatCell(row[col.prop], col.prop) }}
+                            </router-link>
+                            <span v-else>{{ formatCell(row[col.prop], col.prop) }}</span>
+                          </template>
+                        </el-table-column>
+                      </el-table>
+                    </div>
+                  </div>
+                </el-collapse-item>
+              </el-collapse>
+
+              <!-- 未命中领域收敛为单行紧凑标签条，避免大片 0 条折叠行挤压视野 -->
+              <div v-if="emptyDomains.length" class="trace-unmatched">
+                <span class="trace-unmatched__label">
+                  {{ t('traceDiagnostic.unmatchedDomainsTitle', { n: emptyDomains.length }) }}
+                </span>
+                <div class="trace-unmatched__chips">
+                  <span v-for="d in emptyDomains" :key="d.domain" class="trace-unmatched__chip">
+                    {{ d.label }}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -398,10 +459,13 @@
     TriangleAlert as WarningFilled,
     ArrowUpRight,
     ArrowDown,
+    ArrowRight,
+    Bell,
+    CircleX,
   } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import EmptyState from '@/components/common/EmptyState.vue'
+  import HelpLabel from '@/components/common/HelpLabel.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { useTenantStore } from '@/stores/tenant'
@@ -424,6 +488,17 @@
   const { canOpenPath } = useRouteAccess()
   const tenant = useTenantStore()
   const requestScope = useTenantRequestScope()
+
+  const landingDomainLabels = computed(() => [
+    t('traceDiagnostic.domainJobInstance'),
+    t('traceDiagnostic.domainWorkflowRun'),
+    t('traceDiagnostic.domainFile'),
+    t('traceDiagnostic.domainFilePipeline'),
+    t('traceDiagnostic.domainExecLog'),
+    t('traceDiagnostic.domainAlert'),
+    t('traceDiagnostic.domainOperationAudit'),
+    t('traceDiagnostic.domainOutbox'),
+  ])
 
   const traceIdInput = ref<string>('')
   const lastSearchedTrace = ref<string>('')
@@ -615,8 +690,8 @@
     truncatedDomains.value = snapshot.truncatedDomains ?? []
     results.value = buildTraceDomainResults(snapshot, trace, t)
 
-    // 自动展开所有有结果的域
-    expanded.value = hitDomains.value.map((d) => d.domain)
+    // 默认仅展开首个命中领域，避免多张明细表同时铺开造成视觉过载；点击时间线定位或领域标题可按需展开
+    expanded.value = hitDomains.value.length ? [hitDomains.value[0].domain] : []
     relayoutTables(expanded.value)
     if (isTraceRoute() && readRouteTraceId() !== trace) {
       void router.replace({ query: { ...route.query, traceId: trace } })

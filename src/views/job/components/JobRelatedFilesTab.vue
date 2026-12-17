@@ -14,11 +14,20 @@
       :closable="false"
     />
 
-    <el-table v-loading="loading" :data="rows" size="small" class="related-table console-table">
+    <el-table
+      v-loading="loading"
+      :data="rows"
+      size="small"
+      border
+      stripe
+      class="related-table console-table detail-table"
+    >
       <template #empty>
-        <p v-if="tenantId && jobCode && !loading && !loadError" class="related-empty">
-          {{ t('jobRelatedFiles.empty') }}
-        </p>
+        <EmptyState
+          v-if="tenantId && jobCode && !loading && !loadError"
+          :description="t('jobRelatedFiles.empty')"
+          :image-size="64"
+        />
       </template>
       <el-table-column prop="fileName" :label="t('jobRelatedFiles.colFileName')" min-width="240">
         <template #default="{ row }">
@@ -44,16 +53,13 @@
       <DatetimeColumn prop="createdAt" :label="t('jobRelatedFiles.colCreatedAt')" width="180" />
     </el-table>
 
-    <div v-if="total > pageSize" class="related-pagination">
-      <TablePagerBar
-        :page="page"
-        :page-size="pageSize"
-        :page-sizes="[pageSize]"
-        :total="total"
-        layout="total, prev, pager, next"
-        @update:page="onPageChange"
-      />
-    </div>
+    <TablePagerBar
+      :page="page"
+      :page-size="pageSize"
+      :total="total"
+      @update:page="onPageChange"
+      @update:page-size="onPageSizeChange"
+    />
   </div>
 </template>
 
@@ -76,6 +82,7 @@
   import { fileApi } from '@/api/file'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import type { ConsoleFileRecordResponse } from '@/types/console-api'
@@ -92,7 +99,7 @@
   const rows = ref<ConsoleFileRecordResponse[]>([])
   const total = ref(0)
   const page = ref(1)
-  const pageSize = 5
+  const pageSize = ref(15)
   let requestSequence = 0
 
   async function load() {
@@ -111,7 +118,7 @@
         props.tenantId,
         props.jobCode,
         page.value,
-        pageSize,
+        pageSize.value,
       )
       if (sequence !== requestSequence) return
       rows.value = res.items ?? []
@@ -128,6 +135,12 @@
 
   function onPageChange(nextPage: number) {
     page.value = nextPage
+    void load()
+  }
+
+  function onPageSizeChange(nextSize: number) {
+    pageSize.value = nextSize
+    page.value = 1
     void load()
   }
 

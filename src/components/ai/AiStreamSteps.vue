@@ -8,7 +8,10 @@
           <span class="ai-stream-steps__beacon-core" />
         </span>
         <span class="ai-stream-steps__live-text">{{ activeStepLabel(currentStep) }}</span>
-        <span v-if="elapsedText" class="ai-stream-steps__elapsed">{{ elapsedText }}</span>
+        <span v-if="elapsedText" class="ai-stream-steps__elapsed">
+          <Timer :size="11" class="ai-stream-steps__timer-ico" aria-hidden="true" />
+          <span>{{ elapsedText }}</span>
+        </span>
       </div>
       <ul v-if="completedLiveSteps.length" class="ai-stream-steps__timeline">
         <li
@@ -57,7 +60,10 @@
         <span :class="{ 'ai-stream-steps__live-text': runState === 'running' }">
           {{ summaryLabel }}
         </span>
-        <span v-if="elapsedText" class="ai-stream-steps__toggle-time">{{ elapsedText }}</span>
+        <span v-if="elapsedText" class="ai-stream-steps__toggle-time">
+          <Timer :size="11" class="ai-stream-steps__timer-ico" aria-hidden="true" />
+          <span>{{ elapsedText }}</span>
+        </span>
         <ChevronDown
           :size="13"
           class="ai-stream-steps__chevron"
@@ -97,7 +103,7 @@
 <script setup lang="ts">
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { Check, CheckCircle2, ChevronDown, Loader2, Square, X, XCircle } from '@lucide/vue'
+  import { Check, CheckCircle2, ChevronDown, Loader2, Square, Timer, X, XCircle } from '@lucide/vue'
   import type { AiStreamStatusEvent } from '@/api/aiStream'
 
   type RunState = 'running' | 'done' | 'stopped' | 'failed'
@@ -282,10 +288,22 @@
   }
 
   .ai-stream-steps__elapsed {
-    font-size: 11.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--surface-recessed);
+    border: 1px solid color-mix(in srgb, var(--color-border-light) 80%, transparent);
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
     color: var(--color-text-tertiary);
     flex: none;
+  }
+
+  .ai-stream-steps__timer-ico {
+    flex: none;
+    opacity: 0.78;
   }
 
   .ai-stream-steps__skeleton {
@@ -380,6 +398,9 @@
   }
 
   .ai-stream-steps__toggle-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
     font-size: 11px;
     font-variant-numeric: tabular-nums;
     color: var(--color-text-tertiary);

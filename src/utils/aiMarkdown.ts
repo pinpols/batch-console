@@ -355,6 +355,115 @@ export function splitAiMarkdownSegments(
   return segments
 }
 
+/**
+ * 将普通 Markdown 文本按顶级逻辑块（空行分隔的段落、标题、列表、表格、围栏代码块）拆分：
+ * - 围栏代码块（``` / ~~~）内部的空行不会错误切分代码块；
+ * - 供流式渲染对已定稿块做 `v-memo` 冻结与 HTML 缓存，避免每帧全量重建整段 DOM 引发闪烁。
+ */
+export function splitMarkdownBlocks(content: string): string[] {
+  if (!content) return []
+  const lines = content.split(/\r?\n/)
+  const blocks: string[] = []
+  let current: string[] = []
+  let activeFence: { char: string; len: number } | null = null
+
+  const flush = () => {
+    const joined = current.join('\n')
+    if (joined.trim()) {
+      blocks.push(joined)
+    }
+    current = []
+  }
+
+  for (const line of lines) {
+    const fenceMatch = /^[ \t]{0,3}(`{3,}|~{3,})/.exec(line)
+    if (activeFence) {
+      current.push(line)
+      if (
+        fenceMatch &&
+        fenceMatch[1][0] === activeFence.char &&
+        fenceMatch[1].length >= activeFence.len &&
+        /^[ \t]*$/.test(line.slice(fenceMatch[0].length))
+      ) {
+        activeFence = null
+      }
+      continue
+    }
+
+    if (fenceMatch) {
+      if (current.length) flush()
+      activeFence = { char: fenceMatch[1][0], len: fenceMatch[1].length }
+      current.push(line)
+      continue
+    }
+
+    if (!line.trim()) {
+      if (current.length) flush()
+      continue
+    }
+
+    current.push(line)
+  }
+
+  if (current.length) flush()
+  return blocks
+}
+
+/**
+ * 仅用于流式输出末尾活跃块的无副作用语法预补全（类似 Vercel remend）：
+ * 防止半截未闭合的围栏代码块、行内代码、加粗或链接先暴露原始符号再突变重排。
+ */
+export function healStreamingMarkdown(raw: string): string {
+  if (!raw) return raw
+  const lines = raw.split(/\r?\n/)
+  let activeFence: { char: string; len: number } | null = null
+  for (const line of lines) {
+    const fenceMatch = /^[ \t]{0,3}(`{3,}|~{3,})/.exec(line)
+    if (!fenceMatch) continue
+    if (!activeFence) {
+      activeFence = { char: fenceMatch[1][0], len: fenceMatch[1].length }
+    } else if (
+      fenceMatch[1][0] === activeFence.char &&
+      fenceMatch[1].length >= activeFence.len &&
+      /^[ \t]*$/.test(line.slice(fenceMatch[0].length))
+    ) {
+      activeFence = null
+    }
+  }
+  // 1) 未闭合围栏代码块：补齐对应围栏，流式期间立即以代码块高亮呈现
+  if (activeFence) {
+    return `${raw}\n${activeFence.char.repeat(activeFence.len)}`
+  }
+
+  // 2) 仅对最后一行补齐未闭合的行内语法
+  const lastIdx = lines.length - 1
+  let lastLine = lines[lastIdx]
+
+  // 未闭合 Markdown 链接 `[标签](https://...` 暂以纯文本标签显示，避免 URL 半截闪烁
+  lastLine = lastLine.replace(/\[([^\]\n]+)\]\([^)\n]*$/, '$1')
+
+  // 未闭合行内代码 `` `code ``
+  const singleBackticks = lastLine.match(/(?<!`)`(?!`)/g)
+  if (singleBackticks && singleBackticks.length % 2 === 1) {
+    lastLine += '`'
+  } else {
+    // 排除行内代码后检查未闭合加粗 `**` 与删除线 `~~`
+    // 若末尾已出现半个闭合符（如 `**根因*`），仅补 1 个 `*` 避免拼出 `***` 引发斜体闪烁
+    const outsideCode = lastLine.replace(/`[^`]*`/g, '')
+    const boldTokens = outsideCode.match(/\*\*/g)
+    if (boldTokens && boldTokens.length % 2 === 1 && !/\*\*\s*$/.test(lastLine)) {
+      lastLine += /[^*]\*$/.test(lastLine) ? '*' : '**'
+    }
+    const strikeTokens = outsideCode.match(/~~/g)
+    if (strikeTokens && strikeTokens.length % 2 === 1 && !/~~\s*$/.test(lastLine)) {
+      lastLine += /[^~]~$/.test(lastLine) ? '~' : '~~'
+    }
+  }
+
+  lines[lastIdx] = lastLine
+  return lines.join('\n')
+}
+
 export function renderAiMarkdown(
   content: string,
   copyLabel: string,

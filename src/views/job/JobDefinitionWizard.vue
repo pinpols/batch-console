@@ -27,6 +27,11 @@
 
     <SectionCard>
       <div class="wizard-layout">
+        <DraftRecoveryBanner
+          :saved-at="wizardDraft.pendingSavedAt.value"
+          @restore="onRestoreWizardDraft"
+          @discard="wizardDraft.discardDraft()"
+        />
         <JobBundlePrefillDialog
           v-model="bundlePrefillVisible"
           v-model:json="bundlePrefillJson"
@@ -384,13 +389,16 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, reactive, ref, watch } from 'vue'
+  import { computed, onMounted, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
   import type { FormInstance } from 'element-plus'
   import { ElMessage } from 'element-plus'
   import { ArrowLeft, ArrowRight, Check, Upload } from '@lucide/vue'
+  import DraftRecoveryBanner from '@/components/common/DraftRecoveryBanner.vue'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { useFormLocalDraft } from '@/composables/useLocalPreference'
   import { jobApi, type JobBundlePayload } from '@/api/job'
   import { parseJsonSafe } from '@/utils/safeJson'
   import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
@@ -616,7 +624,85 @@
     markPristine()
   }
 
-  watch(() => tenant.tenantId, resetWizardDraft, { flush: 'sync' })
+  const wizardDraftKey = computed(
+    () => `${STORAGE_KEYS.jobWizardDraftPrefix}${tenant.tenantId || 'default'}`,
+  )
+  const wizardDraft = useFormLocalDraft({
+    storageKey: wizardDraftKey,
+    capture: () => ({
+      step: step.value,
+      form: { ...form },
+      selectedChannelIds: [...selectedChannelIds.value],
+      selectedTemplateIds: [...selectedTemplateIds.value],
+      selectedWorkflowIds: [...selectedWorkflowIds.value],
+      selectedAlertRoutingIds: [...selectedAlertRoutingIds.value],
+      fileChannelsJson: fileChannelsJson.value,
+      fileTemplatesJson: fileTemplatesJson.value,
+      workflowDefinitionsJson: workflowDefinitionsJson.value,
+      alertRoutingsJson: alertRoutingsJson.value,
+    }),
+    apply: (data) => {
+      Object.assign(form, data.form)
+      selectedChannelIds.value = Array.isArray(data.selectedChannelIds)
+        ? [...data.selectedChannelIds]
+        : []
+      selectedTemplateIds.value = Array.isArray(data.selectedTemplateIds)
+        ? [...data.selectedTemplateIds]
+        : []
+      selectedWorkflowIds.value = Array.isArray(data.selectedWorkflowIds)
+        ? [...data.selectedWorkflowIds]
+        : []
+      selectedAlertRoutingIds.value = Array.isArray(data.selectedAlertRoutingIds)
+        ? [...data.selectedAlertRoutingIds]
+        : []
+      fileChannelsJson.value = data.fileChannelsJson ?? ''
+      fileTemplatesJson.value = data.fileTemplatesJson ?? ''
+      workflowDefinitionsJson.value = data.workflowDefinitionsJson ?? ''
+      alertRoutingsJson.value = data.alertRoutingsJson ?? ''
+      step.value = Math.min(Math.max(0, data.step ?? 0), steps.value.length - 1)
+    },
+    isEmpty: (data) =>
+      !data.form.jobCode.trim() &&
+      !data.form.jobName.trim() &&
+      !data.fileChannelsJson.trim() &&
+      !data.fileTemplatesJson.trim() &&
+      !data.workflowDefinitionsJson.trim() &&
+      !data.alertRoutingsJson.trim() &&
+      data.selectedChannelIds.length === 0 &&
+      data.selectedTemplateIds.length === 0,
+    autoSaveSource: () => [
+      step.value,
+      { ...form },
+      selectedChannelIds.value,
+      selectedTemplateIds.value,
+      selectedWorkflowIds.value,
+      selectedAlertRoutingIds.value,
+      fileChannelsJson.value,
+      fileTemplatesJson.value,
+      workflowDefinitionsJson.value,
+      alertRoutingsJson.value,
+    ],
+    canAutoSave: () => !saving.value && Boolean(tenant.tenantId),
+  })
+
+  function onRestoreWizardDraft() {
+    if (wizardDraft.restoreDraft()) {
+      ElMessage.success(t('dirtyForm.draftRestored'))
+    }
+  }
+
+  onMounted(() => {
+    wizardDraft.checkDraft()
+  })
+
+  watch(
+    () => tenant.tenantId,
+    () => {
+      resetWizardDraft()
+      wizardDraft.checkDraft()
+    },
+    { flush: 'sync' },
+  )
 
   watch(
     [() => tenant.tenantId, actor],
@@ -769,8 +855,7 @@
       const parsed = parseJsonSafe(bundlePrefillJson.value) as Record<string, unknown> | null
       const dataField = parsed?.data as Record<string, unknown> | undefined
       const payload = (parsed?.bundle ?? dataField?.bundle ?? parsed) as
-        | Record<string, unknown>
-        | undefined
+        Record<string, unknown> | undefined
       const job = Array.isArray(payload?.jobDefinitions) ? payload.jobDefinitions[0] : null
       if (job && typeof job === 'object') {
         Object.assign(form, createEmptyJobEditForm(), job)
@@ -940,6 +1025,7 @@
           ? t('jobDefinitionWizard.createBundleSuccess')
           : t('jobDefinitionWizard.createBundleSuccessDisabled'),
       )
+      wizardDraft.clearDraft()
       markPristine()
       await router.push({ path: '/jobs/definitions', query: { jobCode: submittedJobCode } })
     } catch (error) {

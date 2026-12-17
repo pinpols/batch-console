@@ -77,13 +77,14 @@
     :aria-label="t('workflowDesignerSpike.paletteAriaLabel')"
   >
     <div class="node-palette__header">
-      <div v-if="!collapsed" class="node-palette__title">
+      <div class="node-palette__title" :aria-hidden="collapsed">
         {{ t('workflowDesignerSpike.paletteTitle') }}
       </div>
       <el-button
         text
         circle
         size="small"
+        class="node-palette__toggle"
         :icon="collapsed ? PanelLeftOpen : PanelLeftClose"
         :title="
           collapsed
@@ -98,8 +99,10 @@
         @click="emit('toggle')"
       />
     </div>
-    <div v-if="!collapsed" class="node-palette__hint">
-      {{ t('workflowDesignerSpike.paletteAddHint') }}
+    <div class="node-palette__hint-wrap" :aria-hidden="collapsed">
+      <div class="node-palette__hint">
+        {{ t('workflowDesignerSpike.paletteAddHint') }}
+      </div>
     </div>
     <el-tooltip
       v-for="item in items"
@@ -128,7 +131,7 @@
             :fill="item.filled ? 'currentColor' : 'none'"
           />
         </span>
-        <span v-if="!collapsed" class="palette-item__label">{{ t(item.labelKey) }}</span>
+        <span class="palette-item__label" :aria-hidden="collapsed">{{ t(item.labelKey) }}</span>
       </button>
     </el-tooltip>
   </div>
@@ -138,47 +141,81 @@
   .node-palette {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
     min-width: 0;
-    padding: 8px;
+    padding: 8px 6px;
     border: 1px solid var(--color-border);
     border-radius: 10px;
     background: var(--color-bg-card);
     box-shadow: var(--shadow-sm);
-  }
-  .node-palette--collapsed {
-    align-items: center;
-    gap: 6px;
-    padding: 6px 4px;
+    box-sizing: border-box;
+    overflow: hidden;
   }
   .node-palette__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    min-height: 28px;
+    height: 30px;
+    padding-left: 4px;
+    overflow: hidden;
   }
   .node-palette--collapsed .node-palette__header {
+    padding-left: 0;
     justify-content: center;
   }
   .node-palette__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
     font-size: 13px;
     font-weight: 700;
     color: var(--color-text-primary);
     margin-bottom: 0;
+    transition: opacity 120ms ease;
+  }
+  .node-palette--collapsed .node-palette__title {
+    flex: 0 0 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .node-palette__toggle {
+    flex-shrink: 0;
+  }
+  /* 使用定宽内容 + grid-template-rows 收折，避免宽度过渡期间文案频繁重排闪烁 */
+  .node-palette__hint-wrap {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    overflow: hidden;
+    transition:
+      grid-template-rows 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 120ms ease,
+      margin-top 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .node-palette--collapsed .node-palette__hint-wrap {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    margin-top: -6px;
+    pointer-events: none;
   }
   .node-palette__hint {
+    min-height: 0;
+    width: 168px;
+    padding: 0 4px 2px;
     font-size: 12px;
     color: var(--color-text-secondary);
     line-height: 1.5;
+    overflow: hidden;
   }
   .palette-item {
     --palette-accent: var(--color-text-tertiary);
 
     position: relative;
-    min-height: 42px;
-    padding: 6px 10px 6px 6px;
+    height: 38px;
+    padding: 0 8px 0 1px;
     border-radius: 10px;
     font-size: 13px;
     font-weight: 600;
@@ -190,10 +227,10 @@
     border: 1px solid transparent;
     background: transparent;
     color: var(--color-text-primary);
-    overflow-wrap: anywhere;
     display: flex;
     align-items: center;
     gap: 10px;
+    overflow: hidden;
     transition:
       border-color 140ms ease,
       background-color 140ms ease,
@@ -201,11 +238,8 @@
   }
 
   .node-palette--collapsed .palette-item {
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    min-height: 34px;
-    padding: 0;
+    padding-right: 1px;
+    gap: 0;
     border-radius: 9px;
   }
 
@@ -224,11 +258,6 @@
       transform 140ms ease;
   }
 
-  .node-palette--collapsed .palette-item__badge {
-    width: 34px;
-    height: 34px;
-  }
-
   .palette-item__icon {
     flex: 0 0 auto;
     width: 15px;
@@ -241,6 +270,25 @@
   }
   .palette-item__label {
     min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    opacity: 1;
+    transition: opacity 120ms ease;
+  }
+  .node-palette--collapsed .palette-item__label {
+    opacity: 0;
+    width: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .node-palette__title,
+    .node-palette__hint-wrap,
+    .palette-item,
+    .palette-item__badge,
+    .palette-item__label {
+      transition: none;
+    }
   }
 
   .palette-item:hover {

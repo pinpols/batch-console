@@ -17,7 +17,10 @@
       <el-main class="layout-main">
         <!-- 外层 surface 固定不缩放；内层 body 为实际纵向滚动层（整页不滚）。 -->
         <div class="layout-main__surface layout-panel">
-          <div v-if="app.focusMode && !isStandaloneOfflineStatus" class="focus-fab">
+          <div
+            v-if="app.focusMode && !isStandaloneOfflineStatus && route.name !== 'workflow-designer'"
+            class="focus-fab"
+          >
             <el-tooltip
               :content="t('layoutHeader.exitFullscreenTooltip')"
               placement="left"
@@ -64,13 +67,13 @@
       </el-main>
     </el-container>
 
-    <AiAssistantLauncher v-if="!isStandaloneOfflineStatus" />
     <CommandPalette
       v-if="!isStandaloneOfflineStatus"
       v-model="paletteOpen"
       :groups="visibleGroups"
-      :recent-tabs="tabsStore.list"
+      :recent-tabs="tabsStore.recentHistory"
     />
+    <KeyboardShortcutsModal v-if="!isStandaloneOfflineStatus" v-model="shortcutModalOpen" />
     <SwUpdatePrompt />
   </el-container>
 </template>
@@ -82,7 +85,7 @@
   import { Maximize as FullScreen } from '@lucide/vue'
   const { t } = useI18n({ useScope: 'global' })
   import CommandPalette from '@/components/common/CommandPalette.vue'
-  import AiAssistantLauncher from '@/components/ai/AiAssistantLauncher.vue'
+  import KeyboardShortcutsModal from '@/components/common/KeyboardShortcutsModal.vue'
   import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
   import MaintenanceBanner from '@/components/common/MaintenanceBanner.vue'
   import DegradationBanner from '@/components/common/DegradationBanner.vue'
@@ -94,6 +97,18 @@
   import { useHeaderLogic } from '@/layout/composables/useHeaderLogic'
   import { useNetworkStatus } from '@/composables/useNetworkStatus'
   import { useMaintenancePolling } from '@/composables/useMaintenancePolling'
+  import {
+    focusPrimarySearchInput,
+    hasBlockingOverlay,
+    shortcutModalOpen,
+    submitActiveFormOverlay,
+    toggleShortcutModal,
+    triggerAiLauncherToggle,
+    triggerNotificationToggle,
+    triggerPrimaryCreate,
+    triggerPrimaryRefresh,
+    useKeyboardShortcuts,
+  } from '@/composables/useKeyboardShortcuts'
 
   const SHARED_ROUTE_COMPONENT_KEYS: Record<string, string> = {
     'workflow-designer': 'workflow-designer',
@@ -123,28 +138,84 @@
   // 维护模式探活:30s 轮询 /system/maintenance,自动同步 banner / 写按钮 / 降级页
   useMaintenancePolling()
 
-  function onGlobalKeydown(e: KeyboardEvent) {
-    const isCommandPaletteShortcut = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'
-    if (isCommandPaletteShortcut) {
-      const target = e.target as HTMLElement | null
-      if (target?.isContentEditable) return
-      e.preventDefault()
-      paletteOpen.value = true
-      return
-    }
-    if (!app.focusMode) return
-    if (e.key === 'Escape') app.setFocusMode(false)
-  }
+  // 全局键盘快捷键中枢：所有面板型快捷键均支持同键二次按压 Toggle 关闭
+  useKeyboardShortcuts([
+    {
+      combo: 'mod+k',
+      allowInInput: true,
+      when: () => !isStandaloneOfflineStatus.value,
+      handler: () => {
+        paletteOpen.value = !paletteOpen.value
+      },
+    },
+    {
+      combo: 'mod+b',
+      allowInInput: true,
+      when: () => !isStandaloneOfflineStatus.value && !app.focusMode,
+      handler: () => {
+        app.toggleSidebar()
+      },
+    },
+    {
+      combo: 'mod+i',
+      allowInInput: true,
+      when: () => !isStandaloneOfflineStatus.value && !app.focusMode,
+      handler: () => {
+        triggerAiLauncherToggle()
+      },
+    },
+    {
+      combo: 'alt+n',
+      allowInInput: true,
+      when: () => !isStandaloneOfflineStatus.value && !app.focusMode,
+      handler: () => {
+        triggerNotificationToggle()
+      },
+    },
+    {
+      combo: '?',
+      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value,
+      handler: () => {
+        toggleShortcutModal()
+      },
+    },
+    {
+      combo: '/',
+      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value && !hasBlockingOverlay(),
+      handler: () => focusPrimarySearchInput(),
+    },
+    {
+      combo: 'r',
+      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value && !hasBlockingOverlay(),
+      handler: () => triggerPrimaryRefresh(),
+    },
+    {
+      combo: 'c',
+      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value && !hasBlockingOverlay(),
+      handler: () => triggerPrimaryCreate(),
+    },
+    {
+      combo: 'mod+enter',
+      allowInInput: true,
+      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value,
+      handler: () => submitActiveFormOverlay(),
+    },
+    {
+      combo: 'escape',
+      when: () => app.focusMode && !hasBlockingOverlay(),
+      handler: () => {
+        app.setFocusMode(false)
+      },
+    },
+  ])
 
   const LAYOUT_SHELL_LOCK_CLASS = 'layout-shell-lock'
 
   onMounted(() => {
     document.documentElement.classList.add(LAYOUT_SHELL_LOCK_CLASS)
-    window.addEventListener('keydown', onGlobalKeydown)
   })
   onUnmounted(() => {
     document.documentElement.classList.remove(LAYOUT_SHELL_LOCK_CLASS)
-    window.removeEventListener('keydown', onGlobalKeydown)
   })
 
   watch(
