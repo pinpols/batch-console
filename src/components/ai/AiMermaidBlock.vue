@@ -76,7 +76,11 @@
         <div v-if="rendering" class="ai-mermaid__loading" role="status">
           {{ t('common.loading') }}
         </div>
-        <div ref="svgHost" class="ai-mermaid__canvas" />
+        <div
+          ref="svgHost"
+          class="ai-mermaid__canvas"
+          :class="{ 'is-horizontal': effectiveDirection === 'LR' }"
+        />
       </div>
     </div>
   </div>
@@ -128,12 +132,17 @@
   const { t } = useI18n({ useScope: 'global' })
   const directionOverride = ref<MermaidDirection | null>(null)
   const baseNormalizedCode = computed(() => normalizeMermaidSource(props.code))
-  const effectiveDirection = computed<MermaidDirection | null>(
-    () => directionOverride.value ?? detectMermaidDirection(baseNormalizedCode.value),
+  const detectedDirection = computed<MermaidDirection | null>(() =>
+    detectMermaidDirection(baseNormalizedCode.value),
   )
+  // 流程图默认强制横向（LR），用户仍可按需手动切换为纵向（TD）
+  const effectiveDirection = computed<MermaidDirection | null>(() => {
+    if (!detectedDirection.value) return null
+    return directionOverride.value ?? 'LR'
+  })
   const normalizedCode = computed(() => {
     const base = baseNormalizedCode.value
-    return directionOverride.value ? setMermaidDirection(base, directionOverride.value) : base
+    return effectiveDirection.value ? setMermaidDirection(base, effectiveDirection.value) : base
   })
   const expanded = ref(props.defaultExpanded)
   const showSource = ref(false)
@@ -355,6 +364,12 @@
     height: auto;
     margin: 0 auto;
     font-family: var(--font-sans);
+  }
+
+  /* 横向多节点流程图保持可读字号并支持横向滚动，避免被强行压成极小文字 */
+  .ai-mermaid__canvas.is-horizontal :deep(svg) {
+    max-width: none;
+    max-height: 440px;
   }
 
   /* 安全净化会移除 Mermaid 内嵌 <style>，此处使用项目可信 Design Token 渲染矢量图形（适配亮/暗色模式） */

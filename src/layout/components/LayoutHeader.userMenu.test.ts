@@ -66,6 +66,7 @@ function mountHeader() {
         ElBreadcrumb: { template: '<div><slot /></div>' },
         ElBreadcrumbItem: { template: '<div><slot /></div>' },
         ElIcon: { template: '<span><slot /></span>' },
+        AiAssistantLauncher: true,
         NotificationCenter: true,
         TenantSelect: true,
         DisplayTimezoneMenu: true,

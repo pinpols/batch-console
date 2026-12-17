@@ -32,17 +32,29 @@
           @can-create-change="resourceCanCreate = $event"
         >
           <template #mode>
-            <div class="tag-mode-leading">
-              <el-segmented v-model="activeTab" :options="modeOptions" class="tag-mode-seg" />
-              <span class="tag-mode-sep" aria-hidden="true" />
+            <div class="subview-leading">
+              <StatusSegment
+                role-mode="tablist"
+                :model-value="activeTab"
+                :items="modeItems"
+                :aria-label="t('page.systemTags.title')"
+                @update:model-value="onModeSelect"
+              />
+              <span class="subview-leading__sep" aria-hidden="true" />
             </div>
           </template>
         </TagResourceTab>
         <TagSearchTab v-else>
           <template #mode>
-            <div class="tag-mode-leading">
-              <el-segmented v-model="activeTab" :options="modeOptions" class="tag-mode-seg" />
-              <span class="tag-mode-sep" aria-hidden="true" />
+            <div class="subview-leading">
+              <StatusSegment
+                role-mode="tablist"
+                :model-value="activeTab"
+                :items="modeItems"
+                :aria-label="t('page.systemTags.title')"
+                @update:model-value="onModeSelect"
+              />
+              <span class="subview-leading__sep" aria-hidden="true" />
             </div>
           </template>
         </TagSearchTab>
@@ -60,6 +72,7 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import TagResourceTab from './components/TagResourceTab.vue'
   import TagSearchTab from './components/TagSearchTab.vue'
 
@@ -74,10 +87,13 @@
     defaultTab: 'resource',
     queryKey: queryTabKey,
   })
-  const modeOptions = computed(() => [
-    { label: t('tagManagement.tabResource'), value: 'resource' as const },
-    { label: t('tagManagement.tabSearch'), value: 'search' as const },
+  const modeItems = computed<StatusSegmentItem[]>(() => [
+    { label: t('tagManagement.tabResource'), value: 'resource' },
+    { label: t('tagManagement.tabSearch'), value: 'search' },
   ])
+  function onModeSelect(next: string) {
+    activeTab.value = next === 'search' ? 'search' : 'resource'
+  }
   const resourceTabRef = ref<{
     openNewDialog: () => void
     canCreate: ComputedRef<boolean>
@@ -99,22 +115,6 @@
 <style scoped>
   .tag-pane {
     min-width: 0;
-  }
-
-  .tag-mode-leading {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    flex: 0 0 auto;
-    align-self: center;
-  }
-
-  .tag-mode-sep {
-    display: inline-block;
-    width: 1px;
-    height: 18px;
-    background: var(--color-border-light);
-    flex-shrink: 0;
   }
 
   /* tooltip wrap:disabled button 不接收 pointer events,只能 wrap span 兜 hover */

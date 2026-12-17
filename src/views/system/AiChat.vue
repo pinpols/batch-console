@@ -868,6 +868,7 @@
     formatAiModelBadge,
     formatAiRelativeAge,
     inferAiConversationPageGroup,
+    refineAiConversationTitle,
   } from '@/utils/aiMessagePresentation'
   import type { AiGuideScene } from '@/utils/aiPageContext'
   import type { DiagnosisNextAction, WorkflowRunDiagnosis } from '@/utils/aiWorkflowDiagnosis'
@@ -878,6 +879,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import type { AiStarterLiveSignals } from '@/utils/aiStarterStrategy'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
   import PageContainer from '@/components/common/PageContainer.vue'
   import AiComposer from '@/components/ai/AiComposer.vue'
   import AiChatContextBanner from '@/components/ai/AiChatContextBanner.vue'
@@ -1316,16 +1318,14 @@
     const current = conversations.value.find((item) => item.id === sessionId.value)
     if (current) {
       const stored = displayConversationTitle(current.title)
-      // 后端列表摘要标题在 24~48 字符处截断，顶部宽栏优先还原当前会话完整首句（由 CSS 弹性省略）
+      // 后端列表摘要标题较短时，顶部宽栏优先对首句做同等提炼并放宽至 36 字
       if (firstUserMsg?.content && (stored.endsWith('...') || stored.endsWith('…'))) {
-        const full = firstUserMsg.content.replace(/\s+/g, ' ').trim()
-        return full.length > 72 ? `${full.slice(0, 72)}…` : full
+        return refineAiConversationTitle(firstUserMsg.content, 36) || stored
       }
       return stored
     }
     if (firstUserMsg?.content) {
-      const text = firstUserMsg.content.replace(/\s+/g, ' ').trim()
-      return text.length > 72 ? `${text.slice(0, 72)}…` : text
+      return refineAiConversationTitle(firstUserMsg.content, 36) || t('aiChat.btnNewSession')
     }
     return t('aiChat.btnNewSession')
   })
@@ -1447,6 +1447,42 @@
     historyErrorKey.value = 'aiChat.historyLoadError'
     void nextTick(() => composerRef.value?.focus())
   }
+
+  useKeyboardShortcuts([
+    {
+      combo: 'mod+i',
+      priority: 10,
+      allowInInput: true,
+      handler: () => {
+        composerRef.value?.focus()
+      },
+    },
+    {
+      combo: 'mod+shift+o',
+      priority: 10,
+      allowInInput: true,
+      handler: () => {
+        resetSession(true)
+      },
+    },
+    {
+      combo: 'mod+shift+s',
+      priority: 10,
+      allowInInput: true,
+      handler: () => {
+        sidebarOpen.value = !sidebarOpen.value
+      },
+    },
+    {
+      combo: 'escape',
+      priority: 20,
+      allowInInput: true,
+      when: () => chat.sending.value,
+      handler: () => {
+        chat.stop()
+      },
+    },
+  ])
 
   function isMissingConversation(error: unknown): boolean {
     if (!error || typeof error !== 'object') return false

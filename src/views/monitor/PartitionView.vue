@@ -18,154 +18,156 @@
       </template>
     </PageHeader>
 
-    <SectionCard>
-      <el-alert
-        v-if="loadError"
-        :title="userErrorMessage(loadError)"
-        type="error"
-        :closable="false"
-      />
-      <ListPageQueryBar
-        :filter-busy="filterBusy"
-        :refresh-busy="loading"
-        @search="applyFilter"
-        @reset="resetFilter"
-        @refresh="() => runRefresh(load)"
-      >
-        <el-form-item :label="t('monitor.partitionStatusLabel')">
-          <MetaSelect
-            class="query-w-200"
-            v-model="filterDraft.partitionStatus"
-            clearable
-            filterable
-            enum-key="partitionStatus"
-            :placeholder="t('monitor.partitionStatusPlaceholder')"
-            :options="partitionStatusOptions"
-          />
-        </el-form-item>
-      </ListPageQueryBar>
-      <el-table
-        v-loading="loading"
-        :data="rows"
-        stripe
-        border
-        size="small"
-        :empty-text="t('common.noData')"
-        class="console-table"
-      >
-        <template #empty>
-          <EmptyState
-            :variant="filterApplied.partitionStatus ? 'filter-empty' : 'empty'"
-            :description="t('common.noData')"
-            :image-size="72"
-          >
-            <template v-if="filterApplied.partitionStatus" #action>
-              <el-button plain @click="resetFilter">{{ t('common.reset') }}</el-button>
+    <SectionCard :class="{ 'workspace-card': !embedded }">
+      <div :class="{ 'workspace-card__body': !embedded }">
+        <el-alert
+          v-if="loadError"
+          :title="userErrorMessage(loadError)"
+          type="error"
+          :closable="false"
+        />
+        <ListPageQueryBar
+          :filter-busy="filterBusy"
+          :refresh-busy="loading"
+          @search="applyFilter"
+          @reset="resetFilter"
+          @refresh="() => runRefresh(load)"
+        >
+          <el-form-item :label="t('monitor.partitionStatusLabel')">
+            <MetaSelect
+              class="query-w-200"
+              v-model="filterDraft.partitionStatus"
+              clearable
+              filterable
+              enum-key="partitionStatus"
+              :placeholder="t('monitor.partitionStatusPlaceholder')"
+              :options="partitionStatusOptions"
+            />
+          </el-form-item>
+        </ListPageQueryBar>
+        <el-table
+          v-loading="loading"
+          :data="rows"
+          stripe
+          border
+          size="small"
+          :empty-text="t('common.noData')"
+          :class="['console-table', { 'detail-table': embedded }]"
+        >
+          <template #empty>
+            <EmptyState
+              :variant="filterApplied.partitionStatus ? 'filter-empty' : 'empty'"
+              :description="t('common.noData')"
+              :image-size="72"
+            >
+              <template v-if="filterApplied.partitionStatus" #action>
+                <el-button plain @click="resetFilter">{{ t('common.reset') }}</el-button>
+              </template>
+            </EmptyState>
+          </template>
+          <el-table-column :label="t('monitor.partColNo')" width="78">
+            <template #default="{ row }">
+              <div class="cell-stack">
+                <span class="mono">#{{ row.partitionNo }}</span>
+                <span v-if="row.jobInstanceId" class="cell-sub mono">#{{ row.jobInstanceId }}</span>
+              </div>
             </template>
-          </EmptyState>
-        </template>
-        <el-table-column :label="t('monitor.partColNo')" width="78">
-          <template #default="{ row }">
-            <div class="cell-stack">
-              <span class="mono">#{{ row.partitionNo }}</span>
-              <span v-if="row.jobInstanceId" class="cell-sub mono">#{{ row.jobInstanceId }}</span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('monitor.partColKeyPair')" min-width="148">
-          <template #default="{ row }">
-            <div class="cell-stack">
-              <CopyableText
-                v-if="row.partitionKey"
-                :text="String(row.partitionKey)"
-                :copyable="false"
-              />
-              <span v-else>—</span>
-              <span v-if="row.businessKey" class="cell-sub" :title="String(row.businessKey)">
-                {{ row.businessKey }}
-              </span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column prop="partitionStatus" :label="t('monitor.partColStatus')" width="112">
-          <template #default="{ row }">
-            <div class="cell-stack">
-              <StatusTag :value="String(row.partitionStatus ?? '')" category="partition" />
-              <span v-if="row.retryCount" class="cell-sub"
-                >{{ t('monitor.partColRetry') }} {{ row.retryCount }}</span
-              >
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('monitor.partColWorkerPair')" width="132">
-          <template #default="{ row }">
-            <div class="cell-stack">
-              <CopyableText
-                v-if="row.workerCode"
-                :text="String(row.workerCode)"
-                :copy-on-click="false"
-              >
-                <router-link
-                  class="cell-link"
-                  :to="`/workers/management?workerCode=${row.workerCode}`"
+          </el-table-column>
+          <el-table-column :label="t('monitor.partColKeyPair')" min-width="148">
+            <template #default="{ row }">
+              <div class="cell-stack">
+                <CopyableText
+                  v-if="row.partitionKey"
+                  :text="String(row.partitionKey)"
+                  :copyable="false"
+                />
+                <span v-else>—</span>
+                <span v-if="row.businessKey" class="cell-sub" :title="String(row.businessKey)">
+                  {{ row.businessKey }}
+                </span>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="partitionStatus" :label="t('monitor.partColStatus')" width="112">
+            <template #default="{ row }">
+              <div class="cell-stack">
+                <StatusTag :value="String(row.partitionStatus ?? '')" category="partition" />
+                <span v-if="row.retryCount" class="cell-sub"
+                  >{{ t('monitor.partColRetry') }} {{ row.retryCount }}</span
                 >
-                  {{ row.workerCode }}
-                </router-link>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('monitor.partColWorkerPair')" width="132">
+            <template #default="{ row }">
+              <div class="cell-stack">
+                <CopyableText
+                  v-if="row.workerCode"
+                  :text="String(row.workerCode)"
+                  :copy-on-click="false"
+                >
+                  <router-link
+                    class="cell-link"
+                    :to="`/workers/management?workerCode=${row.workerCode}`"
+                  >
+                    {{ row.workerCode }}
+                  </router-link>
+                </CopyableText>
+                <span v-else class="cell-empty">—</span>
+                <span v-if="row.workerGroup" class="cell-sub" :title="String(row.workerGroup)">
+                  {{ row.workerGroup }}
+                </span>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('monitor.partColError')" min-width="148">
+            <template #default="{ row }">
+              <CopyableText
+                v-if="row.errorCode || row.errorMessage"
+                :text="`${row.errorCode ? `[${row.errorCode}]` : ''}${row.errorMessage || ''}`"
+                :copyable="false"
+              >
+                <span v-if="row.errorCode" class="mono">[{{ row.errorCode }}]</span>
+                <span v-if="row.errorMessage">{{ row.errorMessage }}</span>
               </CopyableText>
               <span v-else class="cell-empty">—</span>
-              <span v-if="row.workerGroup" class="cell-sub" :title="String(row.workerGroup)">
-                {{ row.workerGroup }}
-              </span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('monitor.partColError')" min-width="148">
-          <template #default="{ row }">
-            <CopyableText
-              v-if="row.errorCode || row.errorMessage"
-              :text="`${row.errorCode ? `[${row.errorCode}]` : ''}${row.errorMessage || ''}`"
-              :copyable="false"
-            >
-              <span v-if="row.errorCode" class="mono">[{{ row.errorCode }}]</span>
-              <span v-if="row.errorMessage">{{ row.errorMessage }}</span>
-            </CopyableText>
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('monitor.partColTimeRange')" width="168">
-          <template #default="{ row }">
-            <div v-if="row.startedAt || row.finishedAt" class="cell-range">
-              <span><DatetimeText :value="row.startedAt" /></span>
-              <span class="cell-range__sub"><DatetimeText :value="row.finishedAt" /></span>
-            </div>
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="t('monitor.partColActions')"
-          width="176"
-          :fixed="isMobile ? false : 'right'"
-        >
-          <template #default="{ row }">
-            <div class="table-actions">
-              <RowActions :actions="partitionRowActions(row as ConsoleJobPartitionResponse)" />
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
-      <TablePagerBar
-        :page="page"
-        :page-size="pageSize"
-        :total="total"
-        @update:page="onPageChange"
-        @update:page-size="
-          (s: number) => {
-            pageSize = s
-            page = 1
-            void loadForNavigation()
-          }
-        "
-      />
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('monitor.partColTimeRange')" width="168">
+            <template #default="{ row }">
+              <div v-if="row.startedAt || row.finishedAt" class="cell-range">
+                <span><DatetimeText :value="row.startedAt" /></span>
+                <span class="cell-range__sub"><DatetimeText :value="row.finishedAt" /></span>
+              </div>
+              <span v-else class="cell-empty">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column
+            :label="t('monitor.partColActions')"
+            width="176"
+            :fixed="isMobile ? false : 'right'"
+          >
+            <template #default="{ row }">
+              <div class="table-actions">
+                <RowActions :actions="partitionRowActions(row as ConsoleJobPartitionResponse)" />
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+        <TablePagerBar
+          :page="page"
+          :page-size="pageSize"
+          :total="total"
+          @update:page="onPageChange"
+          @update:page-size="
+            (s: number) => {
+              pageSize = s
+              page = 1
+              void loadForNavigation()
+            }
+          "
+        />
+      </div>
     </SectionCard>
   </component>
 </template>

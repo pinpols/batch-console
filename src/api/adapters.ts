@@ -6,11 +6,16 @@ import type { PageResponse, PageResult } from '@/types'
 const truncationNotified = new Set<string>()
 
 /** OpenAPI 多为数组返回时，列表页前端分页用 */
-export function toPageResult<T>(items: T[], page: number, pageSize: number): PageResult<T> {
-  const total = items.length
+export function toPageResult<T>(
+  items: readonly T[] | null | undefined,
+  page: number,
+  pageSize: number,
+): PageResult<T> {
+  const list = Array.isArray(items) ? items : []
+  const total = list.length
   const start = (page - 1) * pageSize
   return {
-    records: items.slice(start, start + pageSize),
+    records: list.slice(start, start + pageSize),
     total,
     page,
     pageSize,
@@ -44,8 +49,7 @@ export async function fetchAllPageItems<T>(
   const batch0 = (pr0.items ?? []) as T[]
   const out: T[] = [...batch0]
   const total = Number(pr0.total ?? 0)
-  const firstPageIsComplete =
-    batch0.length < pageSize || (total > 0 && out.length >= total)
+  const firstPageIsComplete = batch0.length < pageSize || (total > 0 && out.length >= total)
   if (firstPageIsComplete) {
     return out
   }

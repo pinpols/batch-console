@@ -11,163 +11,171 @@
       </template>
     </PageHeader>
     <Teleport v-else-if="hubActionsTarget" :to="hubActionsTarget">
-      <el-button :icon="Refresh" :loading="loading" @click="load">
-        {{ t('assetFreshness.refresh') }}
-      </el-button>
       <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
         {{ t('assetFreshness.create') }}
       </el-button>
     </Teleport>
     <div v-else class="embedded-tab-actions">
-      <el-button :icon="Refresh" :loading="loading" @click="load">
-        {{ t('assetFreshness.refresh') }}
-      </el-button>
       <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
         {{ t('assetFreshness.create') }}
       </el-button>
     </div>
 
-    <!-- 还原设计:查询区与表格直铺底色,无卡片壳 -->
-    <div>
-      <ListPageQueryBar
-        :cols="2"
-        :filter-busy="loading"
-        :refresh-busy="loading"
-        :disabled="loading"
-        @search="onSearch"
-        @reset="resetFilters"
-        @refresh="load"
-      >
-        <el-form-item :label="t('assetFreshness.assetCode')">
-          <el-input
-            v-model="query.assetCode"
-            class="query-w-240"
-            clearable
-            :placeholder="t('assetFreshness.assetCodePlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item :label="t('assetFreshness.enabled')">
-          <EnabledStatusFilter
-            v-model="query.enabled"
-            :ariaLabel="t('assetFreshness.enabled')"
-            @update:model-value="onSearch"
-          />
-        </el-form-item>
-      </ListPageQueryBar>
-    </div>
-
-    <div class="mt">
-      <EmptyState v-if="loadError && rows.length === 0" variant="error" :description="loadError">
-        <template #action>
-          <el-button type="primary" :icon="Refresh" :loading="loading" @click="load">
-            {{ t('assetFreshness.refresh') }}
-          </el-button>
-        </template>
-      </EmptyState>
-      <el-table
-        v-else
-        v-loading="loading"
-        :data="rows"
-        row-key="id"
-        stripe
-        border
-        size="small"
-        class="console-table"
-      >
-        <template #empty>
-          <ListEmptyState
-            v-if="query.assetCode.trim() || query.enabled !== undefined"
-            filtered
-            @reset="resetFilters"
-          />
-          <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
-        </template>
-        <el-table-column prop="assetCode" :label="t('assetFreshness.assetCode')" min-width="220">
-          <template #default="{ row }">
-            <CopyableText v-if="row.assetCode" :text="row.assetCode" />
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="expectedByLocalTime"
-          :label="t('assetFreshness.expectedBy')"
-          min-width="116"
-          align="center"
-        />
-        <el-table-column
-          prop="timezone"
-          :label="t('assetFreshness.timezone')"
-          min-width="140"
-          align="center"
+    <div :class="{ 'workspace-card': !embedded, 'freshness-body': embedded }">
+      <div :class="{ 'workspace-card__body': !embedded, 'freshness-body__inner': embedded }">
+        <ListPageQueryBar
+          :cols="2"
+          :filter-busy="loading"
+          :refresh-busy="loading"
+          :disabled="loading"
+          @search="onSearch"
+          @reset="resetFilters"
+          @refresh="load"
         >
-          <template #default="{ row }">
-            <CopyableText v-if="row.timezone" :text="row.timezone" />
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('assetFreshness.staleAfter')" min-width="110" align="right">
-          <template #default="{ row }">{{ formatSeconds(row.staleAfterSeconds) }}</template>
-        </el-table-column>
-        <el-table-column
-          prop="lookbackDays"
-          :label="t('assetFreshness.lookbackDays')"
-          width="96"
-          align="right"
-        />
-        <el-table-column
-          prop="severity"
-          :label="t('assetFreshness.severity')"
-          width="96"
-          align="center"
-        >
-          <template #default="{ row }">
-            <el-tag size="small" :type="severityTag(row.severity)" effect="plain">{{
-              te(`enum.severity.${row.severity}`)
-                ? t(`enum.severity.${row.severity}`)
-                : row.severity
-            }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="enabled"
-          :label="t('assetFreshness.enabled')"
-          width="80"
-          align="center"
-        >
-          <template #default="{ row }">
-            <el-switch
-              size="small"
-              :model-value="!!row.enabled"
-              :loading="togglingId === row.id"
-              :disabled="writesFrozen"
-              @change="(value: unknown) => toggle(row as AssetFreshnessPolicy, Boolean(value))"
+          <el-form-item :label="t('assetFreshness.assetCode')">
+            <el-input
+              v-model="query.assetCode"
+              class="query-w-240"
+              clearable
+              :placeholder="t('assetFreshness.assetCodePlaceholder')"
             />
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('common.actions')" width="84" align="center" fixed="right">
-          <template #default="{ row }">
-            <el-tooltip :content="t('common.edit')" placement="top" :trigger-keys="[]">
-              <el-button
-                size="small"
-                :icon="Edit"
-                plain
-                type="primary"
-                :aria-label="t('assetFreshness.editPolicy', { code: row.assetCode })"
-                :disabled="writesFrozen"
-                @click="openEdit(row as AssetFreshnessPolicy)"
+          </el-form-item>
+          <el-form-item :label="t('assetFreshness.enabled')">
+            <EnabledStatusFilter
+              v-model="query.enabled"
+              :ariaLabel="t('assetFreshness.enabled')"
+              @update:model-value="onSearch"
+            />
+          </el-form-item>
+        </ListPageQueryBar>
+
+        <div class="policy-table-wrap">
+          <EmptyState
+            v-if="loadError && rows.length === 0"
+            variant="error"
+            :description="loadError"
+          >
+            <template #action>
+              <el-button type="primary" :icon="Refresh" :loading="loading" @click="load">
+                {{ t('assetFreshness.refresh') }}
+              </el-button>
+            </template>
+          </EmptyState>
+          <el-table
+            v-else
+            v-loading="loading"
+            :data="rows"
+            row-key="id"
+            stripe
+            border
+            size="small"
+            class="console-table"
+          >
+            <template #empty>
+              <ListEmptyState
+                v-if="query.assetCode.trim() || query.enabled !== undefined"
+                filtered
+                @reset="resetFilters"
               />
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
-      <TablePagerBar
-        :page="pageNo"
-        :page-size="pageSize"
-        :total="total"
-        :disabled="loading"
-        @update:page="onPageChange"
-        @update:page-size="onPageSizeChange"
-      />
+              <EmptyState
+                v-else
+                variant="empty"
+                :description="t('common.noData')"
+                :image-size="80"
+              />
+            </template>
+            <el-table-column
+              prop="assetCode"
+              :label="t('assetFreshness.assetCode')"
+              min-width="220"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.assetCode" :text="row.assetCode" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              prop="expectedByLocalTime"
+              :label="t('assetFreshness.expectedBy')"
+              min-width="116"
+              align="center"
+            />
+            <el-table-column
+              prop="timezone"
+              :label="t('assetFreshness.timezone')"
+              min-width="140"
+              align="center"
+            >
+              <template #default="{ row }">
+                <CopyableText v-if="row.timezone" :text="row.timezone" />
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('assetFreshness.staleAfter')" min-width="110" align="right">
+              <template #default="{ row }">{{ formatSeconds(row.staleAfterSeconds) }}</template>
+            </el-table-column>
+            <el-table-column
+              prop="lookbackDays"
+              :label="t('assetFreshness.lookbackDays')"
+              width="96"
+              align="right"
+            />
+            <el-table-column
+              prop="severity"
+              :label="t('assetFreshness.severity')"
+              width="96"
+              align="center"
+            >
+              <template #default="{ row }">
+                <el-tag size="small" :type="severityTag(row.severity)" effect="plain">{{
+                  te(`enum.severity.${row.severity}`)
+                    ? t(`enum.severity.${row.severity}`)
+                    : row.severity
+                }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column
+              prop="enabled"
+              :label="t('assetFreshness.enabled')"
+              width="80"
+              align="center"
+            >
+              <template #default="{ row }">
+                <el-switch
+                  size="small"
+                  :model-value="!!row.enabled"
+                  :loading="togglingId === row.id"
+                  :disabled="writesFrozen"
+                  @change="(value: unknown) => toggle(row as AssetFreshnessPolicy, Boolean(value))"
+                />
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('common.actions')" width="84" align="center" fixed="right">
+              <template #default="{ row }">
+                <el-tooltip :content="t('common.edit')" placement="top" :trigger-keys="[]">
+                  <el-button
+                    size="small"
+                    :icon="Edit"
+                    plain
+                    type="primary"
+                    :aria-label="t('assetFreshness.editPolicy', { code: row.assetCode })"
+                    :disabled="writesFrozen"
+                    @click="openEdit(row as AssetFreshnessPolicy)"
+                  />
+                </el-tooltip>
+              </template>
+            </el-table-column>
+          </el-table>
+          <TablePagerBar
+            :page="pageNo"
+            :page-size="pageSize"
+            :total="total"
+            :disabled="loading"
+            @update:page="onPageChange"
+            @update:page-size="onPageSizeChange"
+          />
+        </div>
+      </div>
     </div>
 
     <FormDrawer
@@ -436,8 +444,13 @@
 </script>
 
 <style scoped>
-  .mt {
-    margin-top: var(--page-block-gap);
+  .freshness-body,
+  .freshness-body__inner {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
   }
 
   #asset-freshness-form :deep(.el-date-editor),

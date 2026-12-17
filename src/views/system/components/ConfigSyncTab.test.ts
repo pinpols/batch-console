@@ -205,8 +205,12 @@ describe('配置同步确认与输入快照一致', () => {
       await wrapper.get('textarea').setValue('{"key":"original"}')
       await click(wrapper, 'configSyncTab.btnImport')
       if (field === 'payload') await wrapper.get('textarea').setValue('{"key":"new"}')
-      else {
-        const index = field === 'source' ? 0 : field === 'target' ? 1 : 2
+      else if (field === 'source') {
+        const prodPill = wrapper.findAll('.sync__env-pill').find((el) => el.text() === 'prod')
+        await prodPill!.trigger('click')
+        await flushPromises()
+      } else {
+        const index = field === 'target' ? 0 : 1
         wrapper
           .findAllComponents({ name: 'ElSelect' })
           [index]!.vm.$emit('update:modelValue', field === 'tenants' ? ['tenant-b'] : 'prod')
@@ -262,7 +266,8 @@ describe('配置同步确认与输入快照一致', () => {
     const wrapper = render()
     await flushPromises()
     await click(wrapper, 'configSyncTab.btnExport')
-    wrapper.findAllComponents({ name: 'ElSelect' })[0]!.vm.$emit('update:modelValue', 'prod')
+    const prodPill = wrapper.findAll('.sync__env-pill').find((el) => el.text() === 'prod')
+    await prodPill!.trigger('click')
     await flushPromises()
     expect(
       wrapper.findAll('button').some((button) => button.text() === 'configSyncTab.btnCopyToTarget'),

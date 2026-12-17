@@ -21,14 +21,12 @@
     showOverflowTooltip?: boolean
   }
 
-  const props = withDefaults(defineProps<Props>(), {
-    width: 160,
-  })
+  const props = defineProps<Props>()
 
   const colProps = computed(() => ({
     prop: props.prop,
     label: props.label,
-    width: props.width,
+    width: props.width ?? (props.minWidth != null ? undefined : 160),
     minWidth: props.minWidth,
     sortable: props.sortable,
     fixed: props.fixed,

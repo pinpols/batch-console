@@ -326,7 +326,7 @@
     padding: 1px 4px;
     border-radius: 4px;
     background: color-mix(in srgb, var(--layout-sidebar-border) 55%, transparent);
-    color: var(--layout-sidebar-text-muted);
+    color: var(--layout-sidebar-text);
     font-family: var(--font-mono);
     font-size: 10px;
     font-weight: 500;

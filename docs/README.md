@@ -35,6 +35,7 @@
 | [设计 Token 治理](./engineering/design-tokens.md)                                       | 运行时 token 权威源；根目录 `design/` 是不发布到文档站的本地只读参考 |
 | [控制台视觉重设计：时刻表方向](engineering/console-visual-redesign-timetable-2026-11-03.md) | 2026-11-03 选定的色板、字号、首页时刻轨道与分期范围；第一期实施中 |
 | [控制台交互约定](./engineering/ui-interaction-conventions.md)                             | 筛选提交时机、状态分段、列表操作、日历、图表空态、JSON、提示和国际化 |
+| [桌面端键盘快捷键规范](./engineering/keyboard-shortcuts.md)                               | 全局 Toggle 快捷键、列表/详情/设计器/AI 键位矩阵、输入态守卫与速查弹窗约定 |
 | [移动端 UI、信息架构与交互开发范式](./engineering/mobile-ui-paradigm.md)                   | `/m/*` 4-Tab 导航、卡片排版密度、物理叠放抽文件、通知横幅与无障碍规范 |
 | [wrapper 迁移记录](engineering/fe-wrapper-migration-plan-2026-06-02.md)                         | 已完成批次、剩余边界与后续迁移规则                                  |
 | [页面命名约定](./engineering/page-naming-convention.md)                                | URL / 代码目录 / 侧边栏分组三者一致规则                           |
@@ -85,6 +86,7 @@
 
 | 日期       | 报告                                                                      | 关注点                              |
 | ---------- | ------------------------------------------------------------------------- | ----------------------------------- |
+| 2026-12-18 | [前端字体版权与合规审查报告](./reports/2026-12-18-frontend-font-compliance-audit.md) | 打包字体许可证（OFL-1.1）、CSP/CDN、SVG 导出与 `Microsoft YaHei` 合规排查 |
 | 2026-12-12 | [AI 助手前后端设计与实现审查](./reports/2026-12-12-ai-design-review.md)  | 推荐卡/技能/拦截词配置分层、死代码、附件误杀、对象引用契约与分享审计 |
 | 2026-12-11 | [前端代码规约全量审查](./reports/2026-12-11-frontend-convention-audit.md) | 数据结构、状态规则重复、常量事实源与大文件治理建议 |
 | 2026-10-25 | [文档归档与 Skill 路由复核](./reports/2026-10-25-document-governance-and-skill-routing.md) | 前端文档分类、日期命名与脚本技能入口 |

@@ -28,6 +28,11 @@
                   :status="live.status.value"
                   :last-refreshed-at="live.lastRefreshedAt.value"
                 />
+                <el-button link size="small" @click="autoRefresh = !autoRefresh">
+                  {{
+                    autoRefresh ? t('jobInstanceList.livePause') : t('jobInstanceList.liveResume')
+                  }}
+                </el-button>
                 <SavedFiltersMenu
                   :sets="savedFilters.sets.value"
                   :on-save="savedFilters.save"
@@ -258,6 +263,8 @@
   import { queryWorkflowDefinitions } from '@/api/workflowQueries'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { useSseAutoReload } from '@/composables/useSseAutoReload'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { useLocalBooleanPreference } from '@/composables/useLocalPreference'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { useTenantStore } from '@/stores/tenant'
   import { fmtDuration } from '@/utils/datetime'
@@ -440,8 +447,10 @@
     router.push(`/monitor/workflow-runs/${row.id}`)
   }
 
+  const autoRefresh = useLocalBooleanPreference(STORAGE_KEYS.workflowRunAutoRefresh, true)
   const live = useSseAutoReload({
     domain: 'workflow-runs',
+    enabled: autoRefresh,
     reload: load,
     scope: () => tenant.tenantId,
   })

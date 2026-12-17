@@ -438,7 +438,8 @@
   const filteredWebhooks = computed(() => {
     const k = normalize(webhookFilterApplied.keyword)
     const en = webhookFilterApplied.enabled
-    return webhookRows.value.filter((row) => {
+    const list = Array.isArray(webhookRows.value) ? webhookRows.value : []
+    return list.filter((row) => {
       const okEnabled = en === undefined ? true : !!row.enabled === en
       if (!okEnabled) return false
       if (!k) return true

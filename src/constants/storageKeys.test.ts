@@ -26,6 +26,20 @@ describe('STORAGE_KEYS', () => {
       configSyncRecoveryPrefix: 'batch-console:config-sync-recovery:',
       configBatchRecoveryPrefix: 'batch-console:config-batch-recovery:',
       devicePushBinding: 'batch-console:device-push-binding',
+      commandRecentPages: 'batch-console:command-recent-pages',
+      designerLocalDraftPrefix: 'batch-console:designer-draft:',
+      designerMinimapOpen: 'batch-console:designer-minimap-open',
+      designerPaletteCollapsed: 'batch-console:designer-palette-collapsed',
+      executionLogAutoPoll: 'batch-console:execution-log-auto-poll',
+      fileTemplateDraftPrefix: 'batch-console:file-template-draft:',
+      initialSetupDraft: 'batch-console:initial-setup-draft',
+      jobInstanceAutoRefresh: 'batch-console:job-instance-auto-refresh',
+      jobWizardDraftPrefix: 'batch-console:job-wizard-draft:',
+      jsonPreviewViewMode: 'batch-console:json-preview-view-mode',
+      tenantPackageDraftPrefix: 'batch-console:tenant-package-draft:',
+      tenantPlacementViewMode: 'batch-console:tenant-placement-view-mode',
+      workflowRunAutoRefresh: 'batch-console:workflow-run-auto-refresh',
+      workflowRunDagCollapsed: 'batch-console:workflow-run-dag-collapsed',
     })
   })
 })

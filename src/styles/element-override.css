@@ -194,62 +194,98 @@ html.dark {
 /* 一级页面主列表统一稳定外框：由外层 workspace-card → pro-table 的 flex 链自然吃满剩余视口高度，
    不再写死 calc(100dvh - 235px) 魔法数，彻底消除 1440×900 下连 0/1 行表也溢出的右侧滚动条；
    无数据时表头保留、空白大框中央居中展示 EmptyState / ListEmptyState */
-.layout-main__content :is(
-  .pro-table .console-table,
-  .page-container > .console-table,
-  .workspace-card__body .console-table,
-  .el-tab-pane > .console-table,
-  .el-tab-pane > div > .console-table
-):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__inner-wrapper {
+.layout-main__content
+  :is(
+    .pro-table .console-table,
+    .page-container > .console-table,
+    .workspace-card .console-table,
+    .workspace-card__body .console-table,
+    .el-tab-pane > .console-table,
+    .el-tab-pane > div > .console-table
+  ):not(.el-dialog *):not(.el-drawer *):not(
+    .section-card:not(.workspace-card):not(.workspace-card *):not(:has(.pro-table)) *
+  ):not(.detail-table)
+  .el-table__inner-wrapper {
   min-height: 200px;
   background-color: var(--color-bg-card);
 }
 
-.layout-main__content :is(
-  .pro-table .console-table,
-  .page-container > .console-table,
-  .workspace-card__body .console-table,
-  .el-tab-pane > .console-table,
-  .el-tab-pane > div > .console-table
-):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__body-wrapper {
+.layout-main__content
+  :is(
+    .pro-table .console-table,
+    .page-container > .console-table,
+    .workspace-card .console-table,
+    .workspace-card__body .console-table,
+    .el-tab-pane > .console-table,
+    .el-tab-pane > div > .console-table
+  ):not(.el-dialog *):not(.el-drawer *):not(
+    .section-card:not(.workspace-card):not(.workspace-card *):not(:has(.pro-table)) *
+  ):not(.detail-table)
+  .el-table__body-wrapper {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
 }
 
-.layout-main__content :is(
-  .pro-table .console-table,
-  .page-container > .console-table,
-  .workspace-card__body .console-table,
-  .el-tab-pane > .console-table,
-  .el-tab-pane > div > .console-table
-):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__body-wrapper > .el-scrollbar,
-.layout-main__content :is(
-  .pro-table .console-table,
-  .page-container > .console-table,
-  .workspace-card__body .console-table,
-  .el-tab-pane > .console-table,
-  .el-tab-pane > div > .console-table
-):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__body-wrapper > .el-scrollbar > .el-scrollbar__wrap,
-.layout-main__content :is(
-  .pro-table .console-table,
-  .page-container > .console-table,
-  .workspace-card__body .console-table,
-  .el-tab-pane > .console-table,
-  .el-tab-pane > div > .console-table
-):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__body-wrapper > .el-scrollbar > .el-scrollbar__wrap > .el-scrollbar__view:has(> .el-table__empty-block) {
+.layout-main__content
+  :is(
+    .pro-table .console-table,
+    .page-container > .console-table,
+    .workspace-card .console-table,
+    .workspace-card__body .console-table,
+    .el-tab-pane > .console-table,
+    .el-tab-pane > div > .console-table
+  ):not(.el-dialog *):not(.el-drawer *):not(
+    .section-card:not(.workspace-card):not(.workspace-card *):not(:has(.pro-table)) *
+  ):not(.detail-table)
+  .el-table__body-wrapper
+  > .el-scrollbar,
+.layout-main__content
+  :is(
+    .pro-table .console-table,
+    .page-container > .console-table,
+    .workspace-card .console-table,
+    .workspace-card__body .console-table,
+    .el-tab-pane > .console-table,
+    .el-tab-pane > div > .console-table
+  ):not(.el-dialog *):not(.el-drawer *):not(
+    .section-card:not(.workspace-card):not(.workspace-card *):not(:has(.pro-table)) *
+  ):not(.detail-table)
+  .el-table__body-wrapper
+  > .el-scrollbar
+  > .el-scrollbar__wrap,
+.layout-main__content
+  :is(
+    .pro-table .console-table,
+    .page-container > .console-table,
+    .workspace-card .console-table,
+    .workspace-card__body .console-table,
+    .el-tab-pane > .console-table,
+    .el-tab-pane > div > .console-table
+  ):not(.el-dialog *):not(.el-drawer *):not(
+    .section-card:not(.workspace-card):not(.workspace-card *):not(:has(.pro-table)) *
+  ):not(.detail-table)
+  .el-table__body-wrapper
+  > .el-scrollbar
+  > .el-scrollbar__wrap
+  > .el-scrollbar__view:has(> .el-table__empty-block) {
   flex: 1 1 auto;
   display: flex !important;
   flex-direction: column;
 }
 
-.layout-main__content :is(
-  .pro-table .console-table,
-  .page-container > .console-table,
-  .workspace-card__body .console-table,
-  .el-tab-pane > .console-table,
-  .el-tab-pane > div > .console-table
-):not(.el-dialog *):not(.el-drawer *):not(.section-card:not(.workspace-card) *):not(.detail-table) .el-table__empty-block {
+.layout-main__content
+  :is(
+    .pro-table .console-table,
+    .page-container > .console-table,
+    .workspace-card .console-table,
+    .workspace-card__body .console-table,
+    .el-tab-pane > .console-table,
+    .el-tab-pane > div > .console-table
+  ):not(.el-dialog *):not(.el-drawer *):not(
+    .section-card:not(.workspace-card):not(.workspace-card *):not(:has(.pro-table)) *
+  ):not(.detail-table)
+  .el-table__empty-block {
   flex: 1 1 auto;
   min-height: 180px !important;
   display: flex;
@@ -1078,7 +1114,9 @@ html.dark .el-button--default:not(.is-link):not(.is-text):not(.is-plain):not(.is
 }
 
 /* 选中态统一走语义主按钮色阶，避免深色主题下亮蓝底配白字对比度不足 */
-.el-radio-button.is-active .el-radio-button__original-radio:not(:disabled) + .el-radio-button__inner,
+.el-radio-button.is-active
+  .el-radio-button__original-radio:not(:disabled)
+  + .el-radio-button__inner,
 .el-radio-button__original-radio:checked + .el-radio-button__inner {
   background-color: var(--button-primary-bg);
   border-color: var(--button-primary-border);
@@ -1338,6 +1376,16 @@ html.dark .el-drawer__footer {
 
 .el-form--label-top:not(.el-form--inline) .el-form-item__label {
   margin-bottom: var(--overlay-label-gap);
+}
+
+/* 单值日期/时间选择器最大宽度对齐 322px 日历面板（窄屏仍按 100% 自适应），
+   避免在宽表单/弹窗里被拉成 500px+ 导致输入框与日历弹窗宽度悬殊；范围选择器不限制。 */
+.el-date-editor.el-date-editor--date,
+.el-date-editor.el-date-editor--datetime,
+.el-date-editor.el-date-editor--week,
+.el-date-editor.el-date-editor--month,
+.el-date-editor.el-date-editor--year {
+  max-width: 322px;
 }
 
 /* 日期范围双月历弹层：窄屏/分屏下限制最大宽度并允许横向微调，避免裁切溢出视口 */
@@ -1622,12 +1670,13 @@ html.dark .el-popper.is-dark .el-popper__arrow::before {
   border-color: var(--color-border);
 }
 
-/* 顶栏页面说明气泡：轻盈浅色浮层卡片，右侧紧凑两行排版，贴合顶栏高度且不遮挡下方页签 */
-.el-popper.is-light.page-meta-tooltip {
-  max-width: 260px;
-  padding: 5px 11px;
+/* 顶栏页面说明与全站 HelpLabel 气泡：轻盈浅色浮层卡片，自动折行不跨栏溢出 */
+.el-popper.is-light.page-meta-tooltip,
+.el-popper.is-light.help-label-tooltip {
+  max-width: 280px;
+  padding: 7px 12px;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.5;
   white-space: normal;
   text-wrap: pretty;
   color: var(--color-text-secondary);
@@ -1636,7 +1685,8 @@ html.dark .el-popper.is-dark .el-popper__arrow::before {
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-pop);
 }
-.el-popper.is-light.page-meta-tooltip .el-popper__arrow::before {
+.el-popper.is-light.page-meta-tooltip .el-popper__arrow::before,
+.el-popper.is-light.help-label-tooltip .el-popper__arrow::before {
   background: var(--color-bg-elevated);
   border-color: var(--color-border-light);
 }
@@ -2106,9 +2156,9 @@ a:focus-visible,
 }
 
 .danger-confirm__note--irreversible {
-  padding: 7px 10px;
-  border-radius: var(--radius-sm);
-  border-left: 2.5px solid var(--color-danger);
+  padding: 7px 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 28%, transparent);
   background: color-mix(in srgb, var(--color-danger) 8%, transparent);
   color: var(--color-danger-text);
   font-weight: 500;

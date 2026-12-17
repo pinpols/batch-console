@@ -1,6 +1,6 @@
 <template>
   <!-- 在聚合中心页（如平台设置）内作为子页渲染时，将主操作按钮统一 Teleport 到中心页右上角，不重复占行 -->
-  <Teleport v-if="teleportToHub && hubActionsTarget && $slots.actions" :to="hubActionsTarget">
+  <Teleport v-if="teleportToHub && hubActionsTarget && hasSlotActions" :to="hubActionsTarget">
     <slot name="actions" />
   </Teleport>
   <!--
@@ -32,7 +32,7 @@
         </el-tooltip>
       </div>
     </div>
-    <div v-if="$slots.actions || showBackButton || showForwardButton" class="actions">
+    <div v-if="hasSlotActions || showBackButton || showForwardButton" class="actions">
       <slot name="actions" />
       <div v-if="showBackButton || showForwardButton" class="nav-arrows">
         <button
@@ -65,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, inject, ref, useSlots, watch } from 'vue'
+  import { Comment, Fragment, Text, computed, inject, ref, useSlots, watch, type VNode } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { ArrowLeft, ArrowRight, Info } from '@lucide/vue'
@@ -189,10 +189,28 @@
   )
   const forwardDisabled = computed(() => !historyForwardPath.value)
 
+  function hasRenderableVNode(nodes: VNode[] | undefined): boolean {
+    if (!nodes || nodes.length === 0) return false
+    for (const node of nodes) {
+      if (node.type === Comment) continue
+      if (node.type === Text && String(node.children ?? '').trim() === '') continue
+      if (node.type === Fragment) {
+        if (Array.isArray(node.children) && hasRenderableVNode(node.children as VNode[])) {
+          return true
+        }
+        continue
+      }
+      return true
+    }
+    return false
+  }
+
+  const hasSlotActions = computed(() => hasRenderableVNode(slots.actions?.()))
+
   // 当全局顶栏已展示相同页面标题且本页无操作按钮与返回导航时，整行归零，消灭空白灰带
   const shouldRenderHeader = computed(() => {
     if (teleportToHub.value) return false
-    const hasActions = Boolean(slots.actions) || showBackButton.value || showForwardButton.value
+    const hasActions = hasSlotActions.value || showBackButton.value || showForwardButton.value
     if (!hasActions && hideDuplicateTitle.value) return false
     return true
   })

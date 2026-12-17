@@ -7,19 +7,9 @@
         </el-button>
       </template>
     </PageHeader>
-    <Teleport v-else-if="hubActionsTarget" :to="hubActionsTarget">
-      <el-button :icon="Refresh" :loading="loading" @click="load">
-        {{ t('common.refresh') }}
-      </el-button>
-    </Teleport>
-    <div v-else class="embedded-tab-actions">
-      <el-button :icon="Refresh" :loading="loading" @click="load">
-        {{ t('common.refresh') }}
-      </el-button>
-    </div>
 
     <SectionCard>
-      <template #header>
+      <template v-if="!embedded" #header>
         <div class="ctt__header">
           <HelpLabel :tip="t('customTaskTypeList.taskTypeTermTip')">
             {{ t('customTaskTypeList.sectionTitle') }}
@@ -30,17 +20,53 @@
         </div>
       </template>
 
-      <!-- 去掉常驻大说明条(密度):同样信息已在标题 HelpLabel 的悬浮提示里 -->
       <ProTable
-        :data="rows"
+        :data="pagedRows.records"
         :loading="loading"
-        :total="rows.length"
+        :total="pagedRows.total"
         v-model:page="page"
         v-model:page-size="pageSize"
+        :has-active-filters="!!keywordApplied"
         :error="loadError"
         :on-retry="load"
+        @reset="resetFilter"
       >
-        <template #empty>
+        <template #query>
+          <ListPageQueryBar
+            :cols="2"
+            :filter-busy="loading"
+            :refresh-busy="loading"
+            :disabled="loading"
+            @search="applyFilter"
+            @reset="resetFilter"
+            @refresh="load"
+          >
+            <template v-if="embedded" #prepend>
+              <el-tooltip
+                :content="t('customTaskTypeList.taskTypeTermTip')"
+                placement="top"
+                :trigger-keys="[]"
+              >
+                <button
+                  type="button"
+                  class="ctt__info-btn"
+                  :aria-label="t('customTaskTypeList.taskTypeTermTip')"
+                >
+                  <Info :size="14" aria-hidden="true" />
+                </button>
+              </el-tooltip>
+            </template>
+            <el-form-item :label="t('workerManagement.keywordLabel')">
+              <el-input
+                v-model="keywordDraft"
+                class="query-w-260"
+                clearable
+                :placeholder="`${t('customTaskTypeList.colCode')} / ${t('customTaskTypeList.colDisplayName')}`"
+              />
+            </el-form-item>
+          </ListPageQueryBar>
+        </template>
+        <template v-if="!keywordApplied" #empty>
           <EmptyState :description="t('customTaskTypeList.emptyDescription')" :image-size="80" />
         </template>
 
@@ -105,7 +131,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('customTaskTypeList.colLastDeclared')" width="148">
+        <el-table-column :label="t('customTaskTypeList.colLastDeclared')" width="164">
           <template #default="{ row }">{{ fmtDatetime(row.lastDeclaredAt) }}</template>
         </el-table-column>
       </ProTable>
@@ -185,17 +211,17 @@
 <script setup lang="ts">
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   defineProps<{ embedded?: boolean }>()
-  import { ref, computed, inject } from 'vue'
-  import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
-  const hubActionsTarget = inject(PAGE_HEADER_HUB_ACTIONS_KEY, null)
+  import { ref, computed } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh } from '@lucide/vue'
+  import { Info, RefreshCw as Refresh } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
+  import { toPageResult } from '@/api/adapters'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import HelpLabel from '@/components/common/HelpLabel.vue'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
@@ -213,6 +239,40 @@
   const loadError = ref<unknown>(null)
   const page = ref(1)
   const pageSize = ref(15)
+  const keywordDraft = ref('')
+  const keywordApplied = ref('')
+
+  const filteredRows = computed(() => {
+    const kw = keywordApplied.value.trim().toLowerCase()
+    if (!kw) return rows.value
+    return rows.value.filter(
+      (item) =>
+        String(item.taskTypeCode ?? '')
+          .toLowerCase()
+          .includes(kw) ||
+        String(item.displayName ?? '')
+          .toLowerCase()
+          .includes(kw) ||
+        String(item.declaredByWorkerCode ?? '')
+          .toLowerCase()
+          .includes(kw) ||
+        String(item.source ?? '')
+          .toLowerCase()
+          .includes(kw),
+    )
+  })
+  const pagedRows = computed(() => toPageResult(filteredRows.value, page.value, pageSize.value))
+
+  function applyFilter() {
+    keywordApplied.value = keywordDraft.value.trim()
+    page.value = 1
+  }
+
+  function resetFilter() {
+    keywordDraft.value = ''
+    keywordApplied.value = ''
+    page.value = 1
+  }
 
   const detailOpen = ref(false)
   const detailRow = ref<CustomTaskType | null>(null)
@@ -224,7 +284,8 @@
     try {
       // 该端点 tenantId 是 @RequestParam(query 必填),interceptor 只注入 X-Tenant-Id header
       // 不够 → 必须显式带 query tenantId,否则 BE 400「租户参数缺失」。
-      rows.value = (await listCustomTaskTypes(tenant.tenantId)) ?? []
+      const res = await listCustomTaskTypes(tenant.tenantId)
+      rows.value = Array.isArray(res) ? res : []
     } catch (err) {
       loadError.value = err
       rows.value = []
@@ -263,6 +324,33 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .ctt__info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-button);
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ctt__info-btn:hover {
+    color: var(--color-text-secondary);
+    background: var(--color-bg-hover);
+  }
+
+  .ctt__info-btn:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
   }
 
   .ctt__intro {

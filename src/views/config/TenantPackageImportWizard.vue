@@ -21,6 +21,11 @@
         </div>
 
         <div class="excel-wizard__body">
+          <DraftRecoveryBanner
+            :saved-at="pkgDraft.pendingSavedAt.value"
+            @restore="onRestorePkgDraft"
+            @discard="pkgDraft.discardDraft()"
+          />
           <div v-show="step === 0" class="excel-wizard__panel">
             <div
               class="upload-zone"
@@ -502,7 +507,10 @@
 
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
-  import { computed, reactive, ref, shallowRef, watch, onScopeDispose } from 'vue'
+  import { computed, onMounted, reactive, ref, shallowRef, watch, onScopeDispose } from 'vue'
+  import DraftRecoveryBanner from '@/components/common/DraftRecoveryBanner.vue'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { useFormLocalDraft } from '@/composables/useLocalPreference'
   import { useI18n } from 'vue-i18n'
   import {
     ArrowLeft,
@@ -651,6 +659,44 @@
   const showOnlyInvalidSheets = ref(false)
   const guideDrawerVisible = ref(false)
   const selectedScenarios = ref<TenantPackageSampleScenario[]>([])
+
+  const pkgDraftKey = computed(
+    () => `${STORAGE_KEYS.tenantPackageDraftPrefix}${tenant.tenantId || 'default'}`,
+  )
+  const pkgDraft = useFormLocalDraft({
+    storageKey: pkgDraftKey,
+    capture: () => ({
+      selectedScenarios: [...selectedScenarios.value],
+      showOnlyInvalidSheets: showOnlyInvalidSheets.value,
+      rowDrafts: { ...rowDrafts },
+    }),
+    apply: (data) => {
+      selectedScenarios.value = Array.isArray(data.selectedScenarios)
+        ? [...data.selectedScenarios]
+        : []
+      showOnlyInvalidSheets.value = Boolean(data.showOnlyInvalidSheets)
+      for (const key of Object.keys(rowDrafts)) Reflect.deleteProperty(rowDrafts, key)
+      if (data.rowDrafts && typeof data.rowDrafts === 'object') {
+        Object.assign(rowDrafts, data.rowDrafts)
+      }
+    },
+    isEmpty: (data) =>
+      data.selectedScenarios.length === 0 &&
+      !data.showOnlyInvalidSheets &&
+      Object.keys(data.rowDrafts).length === 0,
+    autoSaveSource: () => [selectedScenarios.value, showOnlyInvalidSheets.value, { ...rowDrafts }],
+    canAutoSave: () => Boolean(tenant.tenantId) && !applyResult.value,
+  })
+
+  function onRestorePkgDraft() {
+    if (pkgDraft.restoreDraft()) {
+      ElMessage.success(t('dirtyForm.draftRestored'))
+    }
+  }
+
+  onMounted(() => {
+    pkgDraft.checkDraft()
+  })
   function openGuideDrawer() {
     guideDrawerVisible.value = true
   }
@@ -1044,6 +1090,7 @@
       if (generation !== workbookGeneration) return
       // 后端 apply 返每实体 insert/update 拆分,放进 applyResult 让 I10 面板展示完整 breakdown
       applyResult.value = res
+      pkgDraft.clearDraft()
       ElMessage.success(t('tenantPackageImportWizard.appliedToast'))
     } catch (err: unknown) {
       if (generation !== workbookGeneration) return

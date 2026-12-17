@@ -13,140 +13,149 @@
       </template>
     </PageHeader>
 
-    <SectionCard>
-      <el-alert
-        class="reserved-alert"
-        type="warning"
-        show-icon
-        :closable="false"
-        :title="t('alertRoutingPanel.reservedTitle')"
-        :description="t('alertRoutingPanel.reservedDescription')"
-      />
+    <SectionCard class="workspace-card">
+      <div class="workspace-card__body">
+        <el-alert
+          class="reserved-alert"
+          type="warning"
+          show-icon
+          :closable="false"
+          :title="`${t('alertRoutingPanel.reservedTitle')} — ${t('alertRoutingPanel.reservedDescription')}`"
+        />
 
-      <ListPageQueryBar
-        class="query"
-        :filter-busy="filterBusy"
-        :refresh-busy="loading"
-        @search="onSearch"
-        @reset="onReset"
-        @refresh="onRefresh"
-      >
-        <el-form-item :label="t('alertRoutingPanel.enabledLabel')">
-          <el-select v-model="enabledDraft" clearable class="query__select">
-            <el-option :label="t('alertRoutingPanel.optEnabled')" :value="true" />
-            <el-option :label="t('alertRoutingPanel.optDisabled')" :value="false" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('alertRoutingPanel.keywordLabel')">
-          <el-input
-            v-model="kwDraft"
-            :placeholder="t('alertRoutingPanel.keywordPlaceholder')"
-            clearable
-            class="query__search"
-          />
-        </el-form-item>
-      </ListPageQueryBar>
+        <ListPageQueryBar
+          class="query"
+          :filter-busy="filterBusy"
+          :refresh-busy="loading"
+          @search="onSearch"
+          @reset="onReset"
+          @refresh="onRefresh"
+        >
+          <el-form-item :label="t('alertRoutingPanel.enabledLabel')">
+            <el-select v-model="enabledDraft" clearable class="query__select">
+              <el-option :label="t('alertRoutingPanel.optEnabled')" :value="true" />
+              <el-option :label="t('alertRoutingPanel.optDisabled')" :value="false" />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('alertRoutingPanel.keywordLabel')">
+            <el-input
+              v-model="kwDraft"
+              :placeholder="t('alertRoutingPanel.keywordPlaceholder')"
+              clearable
+              class="query__search"
+            />
+          </el-form-item>
+        </ListPageQueryBar>
 
-      <el-table
-        v-loading="loading"
-        :data="rows"
-        stripe
-        border
-        size="small"
-        class="console-table routing-table"
-      >
-        <template #empty>
-          <ListEmptyState
-            v-if="kwApplied.trim() || enabledApplied !== undefined"
-            filtered
-            @reset="onReset"
-          />
-          <EmptyState
-            v-else
-            variant="tenant-empty"
-            :title="t('alertRoutingPanel.emptyTitle')"
-            :description="t('alertRoutingPanel.emptyDescription')"
-            :image-size="80"
+        <el-table
+          v-loading="loading"
+          :data="rows"
+          stripe
+          border
+          size="small"
+          class="console-table routing-table"
+        >
+          <template #empty>
+            <ListEmptyState
+              v-if="kwApplied.trim() || enabledApplied !== undefined"
+              filtered
+              @reset="onReset"
+            />
+            <EmptyState
+              v-else
+              variant="tenant-empty"
+              :title="t('alertRoutingPanel.emptyTitle')"
+              :description="t('alertRoutingPanel.emptyDescription')"
+              :image-size="80"
+            >
+              <template v-if="canMutateConfig && routingRuntimeEnabled" #action>
+                <el-button type="primary" :icon="Plus" @click="openCreate">
+                  {{ t('alertRoutingPanel.actionCreate') }}
+                </el-button>
+              </template>
+            </EmptyState>
+          </template>
+          <el-table-column
+            prop="routeCode"
+            :label="t('alertRoutingPanel.colRouteName')"
+            min-width="220"
           >
-            <template v-if="canMutateConfig && routingRuntimeEnabled" #action>
-              <el-button type="primary" :icon="Plus" @click="openCreate">
-                {{ t('alertRoutingPanel.actionCreate') }}
+            <template #default="{ row }">
+              <span class="cell-inline-pair">
+                <CopyableText
+                  v-if="row.routeName || row.routeCode"
+                  :text="String(row.routeName || row.routeCode)"
+                />
+                <span
+                  v-if="row.routeName && row.routeCode && row.routeName !== row.routeCode"
+                  class="cell-inline-pair__sub mono"
+                  >· {{ row.routeCode }}</span
+                >
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="team" :label="t('alertRoutingPanel.fieldTeam')" min-width="104">
+            <template #default="{ row }"
+              ><CopyableText v-if="row.team" :text="row.team" :copyable="false"
+            /></template>
+          </el-table-column>
+          <el-table-column
+            prop="severity"
+            :label="t('alertRoutingPanel.fieldSeverity')"
+            width="96"
+          />
+          <el-table-column
+            prop="receiver"
+            :label="t('alertRoutingPanel.fieldReceiver')"
+            min-width="140"
+          >
+            <template #default="{ row }"
+              ><CopyableText v-if="row.receiver" :text="row.receiver" :copyable="false"
+            /></template>
+          </el-table-column>
+          <el-table-column :label="t('alertRoutingPanel.fieldEnabled')" width="84" align="center">
+            <template #default="{ row }">
+              <el-switch
+                size="small"
+                :model-value="row.enabled"
+                inline-prompt
+                :active-text="t('alertRoutingPanel.switchOn')"
+                :inactive-text="t('alertRoutingPanel.switchOff')"
+                :loading="togglingId === row.id"
+                :disabled="!routingRuntimeEnabled"
+                @change="toggleRouting(row as GovernanceAlertRoutingRow)"
+              />
+            </template>
+          </el-table-column>
+          <DatetimeColumn
+            prop="updatedAt"
+            :label="t('alertRoutingPanel.colUpdatedAt')"
+            width="164"
+          />
+          <el-table-column :label="t('alertRoutingPanel.actions')" width="92" fixed="right">
+            <template #default="{ row }">
+              <el-button
+                type="primary"
+                plain
+                size="small"
+                :icon="Edit"
+                :disabled="!routingRuntimeEnabled || !row?.routeCode"
+                @click="openEdit(row as GovernanceAlertRoutingRow)"
+              >
+                {{ t('alertRoutingPanel.actionEdit') }}
               </el-button>
             </template>
-          </EmptyState>
-        </template>
-        <el-table-column
-          prop="routeCode"
-          :label="t('alertRoutingPanel.colRouteName')"
-          min-width="220"
-        >
-          <template #default="{ row }">
-            <span class="cell-inline-pair">
-              <CopyableText
-                v-if="row.routeName || row.routeCode"
-                :text="String(row.routeName || row.routeCode)"
-              />
-              <span
-                v-if="row.routeName && row.routeCode && row.routeName !== row.routeCode"
-                class="cell-inline-pair__sub mono"
-                >· {{ row.routeCode }}</span
-              >
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="team" :label="t('alertRoutingPanel.fieldTeam')" min-width="104">
-          <template #default="{ row }"
-            ><CopyableText v-if="row.team" :text="row.team" :copyable="false"
-          /></template>
-        </el-table-column>
-        <el-table-column prop="severity" :label="t('alertRoutingPanel.fieldSeverity')" width="96" />
-        <el-table-column
-          prop="receiver"
-          :label="t('alertRoutingPanel.fieldReceiver')"
-          min-width="140"
-        >
-          <template #default="{ row }"
-            ><CopyableText v-if="row.receiver" :text="row.receiver" :copyable="false"
-          /></template>
-        </el-table-column>
-        <el-table-column :label="t('alertRoutingPanel.fieldEnabled')" width="84" align="center">
-          <template #default="{ row }">
-            <el-switch
-              size="small"
-              :model-value="row.enabled"
-              inline-prompt
-              :active-text="t('alertRoutingPanel.switchOn')"
-              :inactive-text="t('alertRoutingPanel.switchOff')"
-              :loading="togglingId === row.id"
-              :disabled="!routingRuntimeEnabled"
-              @change="toggleRouting(row as GovernanceAlertRoutingRow)"
-            />
-          </template>
-        </el-table-column>
-        <DatetimeColumn prop="updatedAt" :label="t('alertRoutingPanel.colUpdatedAt')" width="164" />
-        <el-table-column :label="t('alertRoutingPanel.actions')" width="92" fixed="right">
-          <template #default="{ row }">
-            <el-button
-              type="primary"
-              plain
-              size="small"
-              :icon="Edit"
-              :disabled="!routingRuntimeEnabled || !row?.routeCode"
-              @click="openEdit(row as GovernanceAlertRoutingRow)"
-            >
-              {{ t('alertRoutingPanel.actionEdit') }}
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <TablePagerBar
-        :page="pageNo"
-        :page-size="pageSize"
-        :total="total"
-        :disabled="loading"
-        @update:page="onPageChange"
-        @update:page-size="onPageSizeChange"
-      />
+          </el-table-column>
+        </el-table>
+        <TablePagerBar
+          :page="pageNo"
+          :page-size="pageSize"
+          :total="total"
+          :disabled="loading"
+          @update:page="onPageChange"
+          @update:page-size="onPageSizeChange"
+        />
+      </div>
     </SectionCard>
 
     <FormDrawer

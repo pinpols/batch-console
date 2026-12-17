@@ -5,6 +5,7 @@ import { authApi, mapProfileToUserInfo, type ConsoleAuthProfilePayload } from '@
 import { useTenantStore } from '@/stores/tenant'
 import { roleOrder } from '@/constants/role'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
+import { clearUserScopedBrowserCache } from '@/composables/useLocalPreference'
 import type { UserInfo, Role, MenuGroup } from '@/types'
 import {
   acceptSharedAuthRevision,
@@ -158,6 +159,8 @@ export const useAuthStore = defineStore('auth', () => {
     sessionStorage.removeItem(PASSWORD_NOTICE_KEY)
     // 退出后重新登录仍应看到改密提示
     sessionStorage.removeItem(STORAGE_KEYS.passwordNoticeDismissed)
+    // 清理业务草稿与最近访问记录，防止多账号共用浏览器时串数据（保留纯展示偏好）
+    clearUserScopedBrowserCache()
     return true
   }
 

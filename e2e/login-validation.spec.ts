@@ -60,7 +60,7 @@ test.describe('login form validation', () => {
     await context.clearCookies()
     await page.goto('/login', { waitUntil: 'networkidle' })
     await page
-      .getByPlaceholder(/用户名/)
+      .getByPlaceholder(/租户账号|用户名/)
       .first()
       .fill('admin')
     await page
@@ -86,13 +86,13 @@ test.describe('login form validation', () => {
 
     const localeToggle = page.getByRole('button', { name: '切换语言' })
     await expect(localeToggle).toBeVisible({ timeout: 8000 })
-    await page.getByRole('button', { name: 'Switch language' }).click()
+    await localeToggle.click()
 
     await expect(page.getByRole('heading', { name: 'Sign in to the console' })).toBeVisible()
     await expect(page.getByPlaceholder('Enter tenant username')).toBeVisible()
     await expect(page.getByPlaceholder('Enter tenant password')).toBeVisible()
 
-    await localeToggle.click()
+    await page.getByRole('button', { name: 'Switch language' }).click()
     await expect(page.getByRole('heading', { name: '登录控制台' })).toBeVisible()
     await expect(page.getByPlaceholder('请输入租户账号')).toBeVisible()
     await expect(page.getByPlaceholder('请输入租户密码')).toBeVisible()

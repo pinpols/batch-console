@@ -3,15 +3,6 @@
     <section class="workspace-card">
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
-          <div class="hub-tabs-shell__actions">
-            <el-button
-              :icon="Refresh"
-              :loading="loadingEvidence || loadingReadiness"
-              @click="reload"
-            >
-              {{ t('lineageEvidence.refresh') }}
-            </el-button>
-          </div>
           <el-tabs v-model="activeTab" class="pill-tabs">
             <el-tab-pane :label="t('lineageEvidence.tabEvidence')" name="evidence">
               <ListPageQueryBar
@@ -40,6 +31,17 @@
                   <el-input-number v-model="resultVersionId" :min="1" controls-position="right" />
                 </el-form-item>
               </ListPageQueryBar>
+
+              <div v-if="!evidence && loadingEvidence" class="lineage-placeholder">
+                <el-skeleton :rows="5" animated />
+              </div>
+              <div v-else-if="!evidence" class="lineage-placeholder lineage-placeholder--empty">
+                <EmptyState
+                  variant="empty"
+                  :description="t('lineageEvidence.emptyHint')"
+                  :image-size="76"
+                />
+              </div>
 
               <div v-if="evidence" class="evidence-grid">
                 <MetricCard
@@ -278,6 +280,17 @@
                 </el-form-item>
               </ListPageQueryBar>
 
+              <div v-if="!readiness && loadingReadiness" class="lineage-placeholder">
+                <el-skeleton :rows="4" animated />
+              </div>
+              <div v-else-if="!readiness" class="lineage-placeholder lineage-placeholder--empty">
+                <EmptyState
+                  variant="empty"
+                  :description="t('lineageEvidence.readinessEmptyHint')"
+                  :image-size="76"
+                />
+              </div>
+
               <section v-if="readiness" class="lineage-section">
                 <div class="lineage-section__header readiness-header">
                   <span>{{ t('lineageEvidence.readinessTitle') }}</span>
@@ -332,7 +345,6 @@
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElTable, ElTableColumn } from 'element-plus'
-  import { RefreshCw as Refresh } from '@lucide/vue'
   import {
     getAssetPartitionReadiness,
     getLineageEvidenceByBusinessKey,
@@ -346,11 +358,14 @@
   import { useRouteTab } from '@/composables/useRouteTab'
   import { useResponsive } from '@/composables/useResponsive'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import MetricCard from '@/components/common/MetricCard.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import LineageRelationExplorer from './LineageRelationExplorer.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
+  import { toPageResult } from '@/api/adapters'
   import { todayBusinessDate } from '@/utils/datetime'
 
   const { t } = useI18n({ useScope: 'global' })
@@ -474,11 +489,6 @@
     readiness.value = null
   }
 
-  function reload() {
-    if (activeTab.value === 'readiness') void loadReadiness()
-    else void loadEvidence()
-  }
-
   watch(
     [evidenceMode, businessKey, resultVersionId],
     () => {
@@ -560,6 +570,15 @@
         if (/At$|Time$/.test(key)) return { width: 168, longText: false }
         return { minWidth: 152, longText: true }
       }
+      const page = ref(1)
+      const pageSize = ref(15)
+      watch(
+        () => props.rows,
+        () => {
+          page.value = 1
+        },
+      )
+      const pagedRows = computed(() => toPageResult(props.rows, page.value, pageSize.value).records)
       const columns = computed(() => {
         const keys = new Set<string>()
         for (const row of props.rows.slice(0, 10)) {
@@ -568,44 +587,58 @@
         return [...keys].slice(0, 6)
       })
       return () =>
-        h(
-          ElTable,
-          {
-            data: props.rows,
-            border: true,
-            stripe: true,
-            size: 'small',
-            class: 'console-table generic-el-table',
-            emptyText: t('common.noData'),
-          },
-          () =>
-            columns.value.map((key) => {
-              const sizing = evidenceColumnWidth(key)
-              return h(
-                ElTableColumn,
-                {
-                  key,
-                  label: key,
-                  width: sizing.width,
-                  minWidth: sizing.minWidth,
-                  showOverflowTooltip: sizing.longText && !inspectableEvidenceFields.has(key),
-                },
-                {
-                  default: ({ row }: { row: Record<string, unknown> }) => {
-                    const value = row[key]
-                    if (
-                      inspectableEvidenceFields.has(key) &&
-                      typeof value === 'string' &&
-                      value !== ''
-                    ) {
-                      return h(CopyableText, { text: value, copyable: false })
-                    }
-                    return formatGenericCell(value)
+        h('div', [
+          h(
+            ElTable,
+            {
+              data: pagedRows.value,
+              border: true,
+              stripe: true,
+              size: 'small',
+              class: 'console-table generic-el-table',
+              emptyText: t('common.noData'),
+            },
+            () =>
+              columns.value.map((key) => {
+                const sizing = evidenceColumnWidth(key)
+                return h(
+                  ElTableColumn,
+                  {
+                    key,
+                    label: key,
+                    width: sizing.width,
+                    minWidth: sizing.minWidth,
+                    showOverflowTooltip: sizing.longText && !inspectableEvidenceFields.has(key),
                   },
-                },
-              )
-            }),
-        )
+                  {
+                    default: ({ row }: { row: Record<string, unknown> }) => {
+                      const value = row[key]
+                      if (
+                        inspectableEvidenceFields.has(key) &&
+                        typeof value === 'string' &&
+                        value !== ''
+                      ) {
+                        return h(CopyableText, { text: value, copyable: false })
+                      }
+                      return formatGenericCell(value)
+                    },
+                  },
+                )
+              }),
+          ),
+          h(TablePagerBar, {
+            page: page.value,
+            pageSize: pageSize.value,
+            total: props.rows.length,
+            'onUpdate:page': (next: number) => {
+              page.value = next
+            },
+            'onUpdate:pageSize': (next: number) => {
+              pageSize.value = next
+              page.value = 1
+            },
+          }),
+        ])
     },
   })
 </script>
@@ -688,6 +721,20 @@
 
   .generic-el-table {
     width: 100%;
+  }
+
+  .lineage-placeholder {
+    margin-top: var(--space-md);
+    padding: var(--space-lg);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-subtle);
+  }
+
+  .lineage-placeholder--empty {
+    display: grid;
+    place-items: center;
+    min-height: 220px;
   }
 
   @media (max-width: 1080px) {

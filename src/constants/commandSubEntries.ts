@@ -302,7 +302,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   {
     id: 'settings-shard-placements',
     parentPath: '/system/settings',
-    accessPath: '/ops/tenant-placements',
+    accessPath: '/ops/shard-catalog',
     to: '/system/settings?tab=general&section=shard-placements',
     titleKey: 'shardManagementCenter.tabPlacements',
     breadcrumbKeys: ['page.systemSettings.title', 'platformSettingsHub.tabGeneral'],
@@ -418,7 +418,6 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   {
     id: 'alert-policy-freshness',
     parentPath: '/observability/job-monitoring-policies',
-    accessPath: '/ops/asset-freshness-policies',
     to: '/observability/job-monitoring-policies?tab=freshness',
     titleKey: 'alertPolicyCenter.tabFreshness',
     breadcrumbKeys: ['nav.menuJobMonitoring'],
@@ -437,7 +436,6 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   {
     id: 'usage-capacity-tab',
     parentPath: '/observability/usage',
-    accessPath: '/ops/capacity-profile',
     to: '/observability/usage?tab=capacity',
     titleKey: 'page.opsCapacityProfile.title',
     breadcrumbKeys: ['page.observabilityUsage.title'],
@@ -711,10 +709,52 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   {
     id: 'ai-chat-audits',
     parentPath: '/system/ai-chat',
-    to: '/system/ai-chat?tab=audits',
+    accessPath: '/observability/audit',
+    authorities: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.TENANT_ADMIN, AUTHORITY_ROLES.AUDITOR],
+    to: '/observability/audit?tab=ai',
     titleKey: 'aiChat.tabAudits',
     breadcrumbKeys: ['page.systemAiChat.title'],
     keywords: ['ai', 'audit', 'AI 审计', '模型审计', '调用记录'],
+  },
+
+  // ── 独立业务/账号入口（不占侧栏菜单，但在 ⌘K 权限范围内可直达） ──
+  {
+    id: 'job-definition-wizard',
+    parentPath: '/jobs/definitions',
+    accessPath: '/jobs/definitions/new',
+    authorities: [AUTHORITY_ROLES.ADMIN],
+    to: '/jobs/definitions/new',
+    titleKey: 'jobDefinitionWizard.pageTitle',
+    breadcrumbKeys: ['page.jobsDefinitions.title'],
+    keywords: ['job', 'new', 'wizard', 'create', '新建作业', '新建作业向导', '作业向导'],
+    showInSidebar: false,
+  },
+  {
+    id: 'system-me-profile',
+    parentPath: '/system/me',
+    to: '/system/me',
+    titleKey: 'nav.profile',
+    breadcrumbKeys: ['nav.group.system'],
+    keywords: ['me', 'profile', 'account', 'password', '个人中心', '我的账号', '修改密码'],
+    showInSidebar: false,
+  },
+  {
+    id: 'system-me-permissions',
+    parentPath: '/system/me',
+    to: '/system/me?tab=permissions',
+    titleKey: 'page.systemUsers.title',
+    breadcrumbKeys: ['nav.profile'],
+    keywords: ['permission', 'role', 'self-check', '权限自查', '我的权限', '角色'],
+    showInSidebar: false,
+  },
+  {
+    id: 'system-status-page',
+    parentPath: '/system/status',
+    to: '/system/status',
+    titleKey: 'page.systemStatus.title',
+    breadcrumbKeys: ['nav.group.system'],
+    keywords: ['status', 'health', 'service', 'uptime', '服务状态', '系统状态', '健康检查'],
+    showInSidebar: false,
   },
 ]
 

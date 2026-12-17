@@ -1,8 +1,8 @@
 import type { ObjectDirective } from 'vue'
-import { purifyHtml } from '@/utils/safeHtml'
+import { clearSanitizedHtmlCache, patchSanitizedHtml } from '@/utils/safeDomPatch'
 
 /**
- * 安全版 `v-html`。使用 DOMPurify 过滤，然后再赋给 `innerHTML`。
+ * 安全版 `v-html`。使用 DOMPurify 过滤，更新时通过原地 DOM Diff + WeakMap 短路复用既有节点，消除流式重绘闪烁。
  *
  * 项目已通过 ESLint `vue/no-v-html: error` 禁用原生 `v-html`；
  * 任何需要以 HTML 形式渲染的字符串，请统一用 `v-safe-html="content"`。
@@ -11,13 +11,14 @@ import { purifyHtml } from '@/utils/safeHtml'
  */
 export const safeHtmlDirective: ObjectDirective<HTMLElement, unknown> = {
   mounted(el, binding) {
-    el.innerHTML = purifyHtml(binding.value)
+    patchSanitizedHtml(el, binding.value)
   },
   updated(el, binding) {
     if (binding.value === binding.oldValue) return
-    el.innerHTML = purifyHtml(binding.value)
+    patchSanitizedHtml(el, binding.value)
   },
   beforeUnmount(el) {
+    clearSanitizedHtmlCache(el)
     el.innerHTML = ''
   },
 }

@@ -47,7 +47,6 @@ const mobileTabs: Array<{ path: string; allowed: Role[] }> = [
   { path: '/m/approvals', allowed: ['ADMIN', 'TENANT_ADMIN'] },
   { path: '/m/ops/summary', allowed: roles },
   { path: '/m/jobs', allowed: roles },
-  { path: '/m/workers', allowed: ['ADMIN', 'TENANT_ADMIN'] },
 ]
 
 /** 独立回读夹具不覆盖的认证审计和租户日用量；不改写 system 租户的共享聚合。 */
@@ -179,9 +178,11 @@ async function checkNavigation(
     const search = page.getByRole('combobox', { name: e2eText('palette.placeholder') })
     const title = e2eText(pageTitleKey(route.path))
     await search.fill(title)
-    const result = page.getByRole('option').filter({
-      has: page.locator('.cp-item__title', { hasText: title }),
-    })
+    const result = route.searchOnly
+      ? page.getByRole('option', { name: new RegExp(`${title}.*${e2eText('palette.sidebarHidden')}`) })
+      : page.getByRole('option').filter({
+          has: page.locator('.cp-item__title', { hasText: title }),
+        })
     if (allowed) await expect.soft(result, `${role} 搜索 ${route.path}`).toBeVisible()
     else await expect.soft(result, `${role} 搜索 ${route.path}`).toHaveCount(0)
     checks.push({

@@ -16,10 +16,10 @@
         :image-size="80"
       />
     </template>
-    <el-table-column :label="t('dependencyWaits.waitType')" width="96">
+    <el-table-column :label="t('dependencyWaits.waitType')" min-width="112">
       <template #default="{ row }">{{ t(`dependencyWaits.waitTypes.${row.waitType}`) }}</template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.workflowCalendar')" min-width="152">
+    <el-table-column :label="t('dependencyWaits.workflowCalendar')" min-width="168">
       <template #default="{ row }">
         <span class="cell-inline-pair">
           <CopyableText v-if="row.workflowCode" :text="String(row.workflowCode)" />
@@ -34,8 +34,8 @@
         </span>
       </template>
     </el-table-column>
-    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" width="98" />
-    <el-table-column :label="t('dependencyWaits.status')" width="118">
+    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" min-width="124" />
+    <el-table-column :label="t('dependencyWaits.status')" min-width="132">
       <template #default="{ row }">
         <span class="cell-inline-pair">
           <el-tag size="small" :type="persistentWaitStatusTone(row.waitStatus)">
@@ -47,7 +47,7 @@
         </span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.blockedReason')" min-width="116">
+    <el-table-column :label="t('dependencyWaits.blockedReason')" min-width="148">
       <template #default="{ row }">
         <CopyableText
           v-if="row.reasonCode || row.lastErrorCode"
@@ -60,14 +60,14 @@
     <el-table-column
       prop="dependencyJobCodes"
       :label="t('dependencyWaits.dependencies')"
-      min-width="116"
+      min-width="172"
     >
       <template #default="{ row }">
         <CopyableText v-if="row.dependencyJobCodes" :text="String(row.dependencyJobCodes)" />
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.waitScheduleWindow')" width="176">
+    <el-table-column :label="t('dependencyWaits.waitScheduleWindow')" min-width="184">
       <template #default="{ row }">
         <span class="cell-inline-pair">
           <span class="cell-inline-pair__main">{{ fmtDatetime(row.deferredSince) }}</span>
@@ -77,7 +77,7 @@
         </span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.deadline')" width="138">
+    <el-table-column :label="t('dependencyWaits.deadline')" min-width="180">
       <template #default="{ row }">
         <span class="cell-range">{{ fmtDatetime(row.deadline || row.nextAttemptAt) }}</span>
       </template>

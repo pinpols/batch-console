@@ -935,4 +935,21 @@ describe('useAiChatSession', () => {
     rejectStream?.(new DOMException('Aborted', 'AbortError'))
     expect(await pending).toBe(false)
   })
+
+  it('多轮对话中撤销中间或首轮提问时，仅移除该轮问答并保留其余轮次', () => {
+    const chat = useAiChatSession()
+    chat.messages.value = [
+      { id: 'u1', role: 'user', content: '第一问' },
+      { id: 'a1', role: 'assistant', content: '第一答' },
+      { id: 'u2', role: 'user', content: '第二问' },
+      { id: 'a2', role: 'assistant', content: '第二答' },
+      { id: 'u3', role: 'user', content: '第三问' },
+      { id: 'a3', role: 'assistant', content: '第三答' },
+    ]
+
+    const recalled = chat.recallUserMessage('u2')
+    expect(recalled).toBe('第二问')
+    expect(chat.prompt.value).toBe('第二问')
+    expect(chat.messages.value.map((item) => item.id)).toEqual(['u1', 'a1', 'u3', 'a3'])
+  })
 })

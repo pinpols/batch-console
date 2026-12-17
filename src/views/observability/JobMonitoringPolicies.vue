@@ -2,155 +2,179 @@
   <component :is="embedded ? 'div' : PageContainer" :class="{ 'embedded-tab-pane': embedded }">
     <PageHeader v-if="!embedded" />
 
-    <ListPageQueryBar
-      :cols="3"
-      :filter-busy="loading"
-      :refresh-busy="loading"
-      :disabled="loading"
-      @search="search"
-      @reset="resetFilters"
-      @refresh="load"
-    >
-      <el-form-item :label="t('jobMonitoringPolicy.jobCode')">
-        <el-input
-          v-model="filters.jobCode"
-          class="query-w-260"
-          clearable
-          :placeholder="t('jobMonitoringPolicy.jobCodePlaceholder')"
-        />
-      </el-form-item>
-      <el-form-item :label="t('jobMonitoringPolicy.jobStatus')">
-        <el-select v-model="filters.enabled">
-          <el-option :label="t('jobMonitoringPolicy.enabledOnly')" :value="true" />
-          <el-option :label="t('jobMonitoringPolicy.disabledOnly')" :value="false" />
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="t('jobMonitoringPolicy.monitoringCategory')">
-        <el-select
-          v-model="filters.monitoringCategory"
-          clearable
-          :placeholder="t('jobMonitoringPolicy.allMonitoringCategories')"
+    <div :class="{ 'workspace-card': !embedded, 'policy-body': embedded }">
+      <div :class="{ 'workspace-card__body': !embedded, 'policy-body__inner': embedded }">
+        <ListPageQueryBar
+          :cols="3"
+          :filter-busy="loading"
+          :refresh-busy="loading"
+          :disabled="loading"
+          @search="search"
+          @reset="resetFilters"
+          @refresh="load"
         >
-          <el-option
-            v-for="category in monitoringCategories"
-            :key="category.value"
-            :label="category.label"
-            :value="category.value"
-          />
-        </el-select>
-      </el-form-item>
-    </ListPageQueryBar>
-
-    <div class="policy-table-wrap">
-      <EmptyState v-if="loadError && rows.length === 0" variant="error" :description="loadError">
-        <template #action>
-          <el-button type="primary" :icon="Refresh" :loading="loading" @click="load">
-            {{ t('common.refresh') }}
-          </el-button>
-        </template>
-      </EmptyState>
-      <el-table
-        v-else
-        v-loading="loading"
-        :data="rows"
-        row-key="id"
-        stripe
-        border
-        size="small"
-        class="console-table"
-      >
-        <template #empty>
-          <ListEmptyState
-            v-if="filters.jobCode.trim() || filters.monitoringCategory || filters.enabled !== true"
-            filtered
-            @reset="resetFilters"
-          />
-          <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
-        </template>
-        <el-table-column :label="t('jobMonitoringPolicy.jobName')" min-width="206">
-          <template #default="{ row }">
-            <div class="job-cell" :title="`${row.jobName} (${row.jobCode})`">
-              <span class="job-cell__name">{{ row.jobName }}</span>
-              <code class="job-cell__code">{{ row.jobCode }}</code>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('jobMonitoringPolicy.scheduleType')" width="86" align="center">
-          <template #default="{ row }">
-            <el-tag
-              size="small"
-              :type="hasStartDeadline(row as ConsoleJobDefinitionResponse) ? 'success' : 'info'"
-              effect="plain"
+          <el-form-item :label="t('jobMonitoringPolicy.jobCode')">
+            <el-input
+              v-model="filters.jobCode"
+              class="query-w-260"
+              clearable
+              :placeholder="t('jobMonitoringPolicy.jobCodePlaceholder')"
+            />
+          </el-form-item>
+          <el-form-item :label="t('jobMonitoringPolicy.jobStatus')">
+            <el-select v-model="filters.enabled">
+              <el-option :label="t('jobMonitoringPolicy.enabledOnly')" :value="true" />
+              <el-option :label="t('jobMonitoringPolicy.disabledOnly')" :value="false" />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('jobMonitoringPolicy.monitoringCategory')">
+            <el-select
+              v-model="filters.monitoringCategory"
+              clearable
+              :placeholder="t('jobMonitoringPolicy.allMonitoringCategories')"
             >
-              {{ scheduleTypeLabel(row.scheduleType) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="t('jobMonitoringPolicy.monitoringCategory')"
-          width="108"
-          align="center"
-        >
-          <template #default="{ row }">
-            <el-tag
-              size="small"
-              :type="categoryTagType(row as ConsoleJobDefinitionResponse)"
-              effect="plain"
-            >
-              {{ monitoringCategoryLabel(row as ConsoleJobDefinitionResponse) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('jobMonitoringPolicy.softRuntime')" width="118">
-          <template #default="{ row }">
-            <PolicyValue :seconds="row.softRuntimeSeconds" :severity="row.softRuntimeSeverity" />
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('jobMonitoringPolicy.scheduledDeadlines')" min-width="290">
-          <template #default="{ row }">
-            <ScheduledPolicySummary :job="row as ConsoleJobDefinitionResponse" />
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('jobMonitoringPolicy.jobStatus')" width="84" align="center">
-          <template #default="{ row }">
-            <el-tag size="small" :type="row.enabled ? 'success' : 'info'" effect="plain">
-              {{
-                row.enabled ? t('jobMonitoringPolicy.enabled') : t('jobMonitoringPolicy.disabled')
-              }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="t('common.actions')"
-          width="76"
-          align="center"
-          :fixed="isMobile ? false : 'right'"
-        >
-          <template #default="{ row }">
-            <el-tooltip :content="t('common.edit')" placement="top" :trigger-keys="[]">
-              <el-button
-                size="small"
-                :icon="Edit"
-                :aria-label="t('jobMonitoringPolicy.editTitle', { jobCode: row.jobCode })"
-                plain
-                type="primary"
-                :disabled="!canMutateConfig || writesFrozen"
-                @click="openEdit(row as ConsoleJobDefinitionResponse)"
+              <el-option
+                v-for="category in monitoringCategories"
+                :key="category.value"
+                :label="category.label"
+                :value="category.value"
               />
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
+            </el-select>
+          </el-form-item>
+        </ListPageQueryBar>
 
-    <TablePagerBar
-      v-model:page="pageNo"
-      v-model:page-size="pageSize"
-      class="policy-pagination"
-      :total="total"
-      @update:page="load"
-      @update:page-size="changePageSize"
-    />
+        <div class="policy-table-wrap">
+          <EmptyState
+            v-if="loadError && rows.length === 0"
+            variant="error"
+            :description="loadError"
+          >
+            <template #action>
+              <el-button type="primary" :icon="Refresh" :loading="loading" @click="load">
+                {{ t('common.refresh') }}
+              </el-button>
+            </template>
+          </EmptyState>
+          <el-table
+            v-else
+            v-loading="loading"
+            :data="rows"
+            row-key="id"
+            stripe
+            border
+            size="small"
+            class="console-table"
+          >
+            <template #empty>
+              <ListEmptyState
+                v-if="
+                  filters.jobCode.trim() || filters.monitoringCategory || filters.enabled !== true
+                "
+                filtered
+                @reset="resetFilters"
+              />
+              <EmptyState
+                v-else
+                variant="empty"
+                :description="t('common.noData')"
+                :image-size="80"
+              />
+            </template>
+            <el-table-column :label="t('jobMonitoringPolicy.jobName')" min-width="206">
+              <template #default="{ row }">
+                <div class="job-cell" :title="`${row.jobName} (${row.jobCode})`">
+                  <span class="job-cell__name">{{ row.jobName }}</span>
+                  <code class="job-cell__code">{{ row.jobCode }}</code>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('jobMonitoringPolicy.scheduleType')"
+              width="86"
+              align="center"
+            >
+              <template #default="{ row }">
+                <el-tag
+                  size="small"
+                  :type="hasStartDeadline(row as ConsoleJobDefinitionResponse) ? 'success' : 'info'"
+                  effect="plain"
+                >
+                  {{ scheduleTypeLabel(row.scheduleType) }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('jobMonitoringPolicy.monitoringCategory')"
+              width="108"
+              align="center"
+            >
+              <template #default="{ row }">
+                <el-tag
+                  size="small"
+                  :type="categoryTagType(row as ConsoleJobDefinitionResponse)"
+                  effect="plain"
+                >
+                  {{ monitoringCategoryLabel(row as ConsoleJobDefinitionResponse) }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('jobMonitoringPolicy.softRuntime')" width="118">
+              <template #default="{ row }">
+                <PolicyValue
+                  :seconds="row.softRuntimeSeconds"
+                  :severity="row.softRuntimeSeverity"
+                />
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('jobMonitoringPolicy.scheduledDeadlines')" min-width="290">
+              <template #default="{ row }">
+                <ScheduledPolicySummary :job="row as ConsoleJobDefinitionResponse" />
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('jobMonitoringPolicy.jobStatus')" width="84" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.enabled ? 'success' : 'info'" effect="plain">
+                  {{
+                    row.enabled
+                      ? t('jobMonitoringPolicy.enabled')
+                      : t('jobMonitoringPolicy.disabled')
+                  }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('common.actions')"
+              width="76"
+              align="center"
+              :fixed="isMobile ? false : 'right'"
+            >
+              <template #default="{ row }">
+                <el-tooltip :content="t('common.edit')" placement="top" :trigger-keys="[]">
+                  <el-button
+                    size="small"
+                    :icon="Edit"
+                    :aria-label="t('jobMonitoringPolicy.editTitle', { jobCode: row.jobCode })"
+                    plain
+                    type="primary"
+                    :disabled="!canMutateConfig || writesFrozen"
+                    @click="openEdit(row as ConsoleJobDefinitionResponse)"
+                  />
+                </el-tooltip>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+
+        <TablePagerBar
+          v-model:page="pageNo"
+          v-model:page-size="pageSize"
+          class="policy-pagination"
+          :total="total"
+          @update:page="load"
+          @update:page-size="changePageSize"
+        />
+      </div>
+    </div>
 
     <FormDrawer
       v-model:visible="drawerOpen"
@@ -496,6 +520,15 @@
     flex-shrink: 0;
   }
 
+  .policy-body,
+  .policy-body__inner {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .policy-table-wrap {
     margin-top: 0;
   }
@@ -503,7 +536,6 @@
   .policy-pagination {
     display: flex;
     justify-content: flex-end;
-    margin-top: var(--page-block-gap);
   }
 
   .job-identity {

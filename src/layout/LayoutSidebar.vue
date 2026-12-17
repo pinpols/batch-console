@@ -183,8 +183,8 @@
         class="sidebar-foot__toggle"
         type="button"
         data-onboarding="sidebar-toggle"
-        :aria-label="t('nav.collapseToggle')"
-        :title="t('nav.collapseToggle')"
+        :aria-label="`${t('nav.collapseToggle')} (${sidebarShortcutLabel})`"
+        :title="`${t('nav.collapseToggle')} (${sidebarShortcutLabel})`"
         @click="app.toggleSidebar()"
       >
         <el-icon class="sidebar-foot__chevron">
@@ -218,10 +218,12 @@
   } from '@/constants/navigation'
   import { subEntriesForSidebarPath, type CommandSubEntry } from '@/constants/commandSubEntries'
   import { useResponsive } from '@/composables/useResponsive'
+  import { formatShortcutLabel } from '@/composables/useKeyboardShortcuts'
   import { resolveSidebarOperationalStatus } from './sidebarOperationalStatus'
   import { resolveSidebarActiveMenu } from './sidebarActiveMenu'
 
   const app = useAppStore()
+  const sidebarShortcutLabel = formatShortcutLabel('mod+b')
 
   // ≤1024 (isCompact) 才自动 collapse 侧栏(真·平板/窄屏),桌面/笔电一律展开还原设计。
   // 首帧以视口为准,覆盖历史 localStorage 残留;之后仅跨阈值切换,session 内手动切换保留。

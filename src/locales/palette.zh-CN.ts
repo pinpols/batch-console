@@ -24,4 +24,13 @@ export default {
   jumpDetail: '打开详情页',
   jumpTrace: '链路诊断 {trace}',
   jumpTraceSubtitle: '按链路 ID 聚合查询',
+  sectionActions: '快捷操作',
+  metaAction: '操作',
+  actionToggleTheme: '切换明暗主题',
+  actionToggleThemeHint: '在跟随系统 / 浅色 / 深色间循环切换',
+  actionToggleLocale: '切换界面语言（中 / EN）',
+  actionToggleLocaleHint: '切换中文与英文界面',
+  actionToggleSidebar: '展开 / 收起左侧边栏',
+  actionToggleAi: '打开 / 收起 AI 助手',
+  actionShortcuts: '查看键盘快捷键',
 }

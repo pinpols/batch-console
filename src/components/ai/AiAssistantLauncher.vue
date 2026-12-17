@@ -5,7 +5,7 @@
     :class="{ 'ai-launcher--open': open, 'ai-launcher--mobile': mobile }"
   >
     <el-tooltip
-      :content="t('aiPanel.open')"
+      :content="`${t('aiPanel.open')} (${aiShortcutLabel})`"
       :trigger-keys="[]"
       :disabled="Boolean(mobile)"
       placement="bottom"
@@ -14,10 +14,13 @@
         ref="trigger"
         type="button"
         class="ai-launcher__button"
+        :class="{ 'is-open': open, 'is-busy': isAiBusy }"
         :aria-label="t('aiPanel.open')"
-        @click="openPanel"
+        :aria-expanded="open"
+        @click="togglePanel"
       >
-        <Sparkles :size="mobile ? 16 : 18" aria-hidden="true" />
+        <Sparkles :size="mobile ? 16 : 15" class="ai-launcher__icon" aria-hidden="true" />
+        <span v-if="isAiBusy && !mobile" class="ai-launcher__busy-dot" aria-hidden="true" />
       </button>
     </el-tooltip>
 
@@ -202,10 +205,16 @@
                   </template>
                   <template v-else>
                     <AiStreamSteps
-                      v-if="message.status === 'IN_PROGRESS'"
+                      v-if="message.status === 'IN_PROGRESS' || message.traceSteps?.length"
                       :steps="message.traceSteps ?? []"
-                      streaming
+                      :streaming="message.status === 'IN_PROGRESS'"
                       :has-content="Boolean(message.content)"
+                      :started-at="message.startedAt"
+                      :failed="
+                        !message.stoppedByUser &&
+                        (message.status === 'FAILED' || message.decision === 'FAILED')
+                      "
+                      :stopped-by-user="Boolean(message.stoppedByUser)"
                     />
                     <div
                       v-if="
@@ -258,10 +267,10 @@
                         >
                           <Check
                             v-if="copiedMessageId === message.id"
-                            :size="13"
+                            :size="12"
                             aria-hidden="true"
                           />
-                          <Copy v-else :size="13" aria-hidden="true" />
+                          <Copy v-else :size="12" aria-hidden="true" />
                           <span>
                             {{
                               copiedMessageId === message.id
@@ -277,7 +286,7 @@
                           :aria-label="t('aiChat.regenerate')"
                           @click="regenerateAnswer(message.id)"
                         >
-                          <RefreshCw :size="13" aria-hidden="true" />
+                          <RefreshCw :size="12" aria-hidden="true" />
                           <span>{{ t('aiChat.regenerate') }}</span>
                         </button>
                       </div>
@@ -961,8 +970,14 @@
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
   import { resolveMobileDeckIcon, useAiMobileDeck } from '@/composables/useAiMobileDeck'
   import { useMobileSheetGesture } from '@/composables/useMobileSheetGesture'
+  import { isAiMentionableRoute, useMobileSheetViewport } from './useMobileSheetViewport'
   import { aiMessageBody, resolveAiLauncherHandoffReference } from '@/utils/aiMessagePresentation'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import {
+    aiLauncherToggleSeq,
+    formatShortcutLabel,
+    useKeyboardShortcuts,
+  } from '@/composables/useKeyboardShortcuts'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
   import {
@@ -1036,7 +1051,9 @@
   const referencedObjectRoute = computed(() =>
     resolveAiReferenceRoute(referencedObject.value, Boolean(props.mobile)),
   )
-  const visualViewportHeight = ref<number | null>(null)
+  const { visualViewportHeight, mobileSheetSize } = useMobileSheetViewport(
+    () => Boolean(props.mobile) && open.value,
+  )
 
   const mobileRef = computed(() => Boolean(props.mobile))
   const tenantIdRef = computed(() => tenant.tenantId ?? '')
@@ -1086,33 +1103,6 @@
     return null
   })
 
-  // 移动端弹起软键盘时跟随 visualViewport 收缩抽屉高度，确保底部输入栏始终贴紧键盘上方
-  const mobileSheetSize = computed(() => {
-    if (visualViewportHeight.value && visualViewportHeight.value > 240) {
-      return `${Math.round(visualViewportHeight.value * 0.94)}px`
-    }
-    return '92dvh'
-  })
-
-  function syncVisualViewport() {
-    if (typeof window === 'undefined' || !window.visualViewport) return
-    visualViewportHeight.value = window.visualViewport.height
-  }
-
-  watch(
-    () => props.mobile && open.value,
-    (active) => {
-      if (typeof window === 'undefined' || !window.visualViewport) return
-      if (active) {
-        syncVisualViewport()
-        window.visualViewport.addEventListener('resize', syncVisualViewport)
-      } else {
-        window.visualViewport.removeEventListener('resize', syncVisualViewport)
-        visualViewportHeight.value = null
-      }
-    },
-  )
-
   function onDrawerOpened() {
     // 移动端不自动拉起软键盘，先让用户看到完整欢迎语、诊断卡与快捷提问胶囊；桌面端自动聚焦输入
     if (!props.mobile) composerRef.value?.focus()
@@ -1138,27 +1128,9 @@
   )
   const currentPageType = computed(() => aiEffectivePageType(route.name))
   const currentScene = computed(() => aiGuideScene(route.name))
-  const canMentionCurrentPage = computed(() => {
-    const name = typeof route.name === 'string' ? route.name : ''
-    const path = route.path ?? ''
-    if (
-      name === 'job-definition-list' ||
-      name === 'job-definition-detail' ||
-      name === 'approvals' ||
-      name === 'm-approvals' ||
-      name === 'file-template-list' ||
-      name === 'scheduler-snapshot' ||
-      name === 'my-workers' ||
-      path === '/approvals' ||
-      path.startsWith('/files/templates') ||
-      path === ROUTE_PATHS.schedulerSnapshot ||
-      path.startsWith('/workers') ||
-      path.startsWith('/governance/queues')
-    ) {
-      return true
-    }
-    return Boolean(currentScene.value)
-  })
+  const canMentionCurrentPage = computed(() =>
+    isAiMentionableRoute(route.name, route.path, Boolean(currentScene.value)),
+  )
   const currentPageTitle = computed(() =>
     resolveAiRoutePageLabel(route, {
       exists: (key: string) => te(key),
@@ -1229,6 +1201,44 @@
     if (referencedObjectRoute.value) {
       navigateFromAssistant(referencedObjectRoute.value)
     }
+  }
+
+  // 顶栏 AI 入口忙态标识：当前会话或后台挂起流式任务进行中时展示柔和呼吸提示
+  const isAiBusy = computed(() => chat.sending.value || chat.backgroundStreams.value.length > 0)
+  const aiShortcutLabel = formatShortcutLabel('mod+i')
+
+  watch(aiLauncherToggleSeq, () => {
+    if (props.mobile || !visible.value) return
+    togglePanel()
+  })
+
+  useKeyboardShortcuts([
+    {
+      combo: 'escape',
+      priority: 20,
+      allowInInput: true,
+      when: () => !props.mobile && open.value && chat.sending.value,
+      handler: () => {
+        chat.stop()
+      },
+    },
+    {
+      combo: 'mod+shift+o',
+      priority: 10,
+      allowInInput: true,
+      when: () => !props.mobile && open.value,
+      handler: () => {
+        resetDrawerSession()
+      },
+    },
+  ])
+
+  function togglePanel() {
+    if (!props.mobile && open.value) {
+      open.value = false
+      return
+    }
+    openPanel()
   }
 
   function openPanel() {
@@ -1499,6 +1509,20 @@
     })
   }
 
+  function focusActiveComposer() {
+    if (props.mobile) {
+      autoResizeMobileInput()
+      const el = mobileInputRef.value
+      if (el) {
+        el.focus()
+        const end = el.value.length
+        el.setSelectionRange?.(end, end)
+      }
+      return
+    }
+    composerRef.value?.focus()
+  }
+
   const {
     copiedMessageId,
     copyAnswer,
@@ -1515,32 +1539,37 @@
     getReference: () => referencedObject.value,
     onReferenceQueued: () => aiAssistantStore.clearReference(),
     onApplyReference: (reference) => aiAssistantStore.openWithReference(reference),
-    focusComposer: () => composerRef.value?.focus(),
+    focusComposer: focusActiveComposer,
     onSend: send,
   })
 
-  async function regenerateAnswer(messageId: string) {
-    if (writesFrozen.value || !aiAssistantStore.available) return
-    followMessages()
+  function resolveActiveObjectContext(): { objectType: string; objectId: string } | undefined {
     const explicitRef = referencedObject.value
-    let objectContext: { objectType: string; objectId: string } | undefined
     if (
       explicitRef?.objectType &&
       explicitRef.objectId &&
       isServerObjectContextType(explicitRef.objectType)
     ) {
-      objectContext = { objectType: explicitRef.objectType, objectId: explicitRef.objectId }
-    } else if (mode.value === 'page' && effectiveRunId.value) {
-      objectContext = { objectType: 'WORKFLOW_RUN', objectId: String(effectiveRunId.value) }
-    } else if (mode.value === 'page' && effectiveJobId.value) {
-      objectContext = { objectType: 'JOB_INSTANCE', objectId: String(effectiveJobId.value) }
+      return { objectType: explicitRef.objectType, objectId: explicitRef.objectId }
     }
+    if (mode.value === 'page' && effectiveRunId.value) {
+      return { objectType: 'WORKFLOW_RUN', objectId: String(effectiveRunId.value) }
+    }
+    if (mode.value === 'page' && effectiveJobId.value) {
+      return { objectType: 'JOB_INSTANCE', objectId: String(effectiveJobId.value) }
+    }
+    return undefined
+  }
+
+  async function regenerateAnswer(messageId: string) {
+    if (writesFrozen.value || !aiAssistantStore.available) return
+    followMessages()
     await chat.regenerate(
       messageId,
       t('aiChat.emptyAnswer'),
       mode.value === 'page' ? capturedPageType.value : undefined,
       t('aiChat.stopped'),
-      objectContext,
+      resolveActiveObjectContext(),
     )
   }
 
@@ -1548,24 +1577,11 @@
     if (writesFrozen.value || !aiAssistantStore.available) return
     previousMobileSession.value = null
     followMessages(true)
-    const explicitRef = referencedObject.value
-    let objectContext: { objectType: string; objectId: string } | undefined
-    if (
-      explicitRef?.objectType &&
-      explicitRef.objectId &&
-      isServerObjectContextType(explicitRef.objectType)
-    ) {
-      objectContext = { objectType: explicitRef.objectType, objectId: explicitRef.objectId }
-    } else if (mode.value === 'page' && effectiveRunId.value) {
-      objectContext = { objectType: 'WORKFLOW_RUN', objectId: String(effectiveRunId.value) }
-    } else if (mode.value === 'page' && effectiveJobId.value) {
-      objectContext = { objectType: 'JOB_INSTANCE', objectId: String(effectiveJobId.value) }
-    }
     const ok = await chat.send(
       t('aiChat.emptyAnswer'),
       mode.value === 'page' ? capturedPageType.value : undefined,
       t('aiChat.stopped'),
-      objectContext,
+      resolveActiveObjectContext(),
     )
     if (ok) {
       await drainQueuedPrompt()
@@ -1574,9 +1590,6 @@
 
   onBeforeUnmount(() => {
     cleanupMobileSheetHistory()
-    if (typeof window !== 'undefined' && window.visualViewport) {
-      window.visualViewport.removeEventListener('resize', syncVisualViewport)
-    }
   })
 
   const previousMobileSession = ref<AiPageSessionSnapshot | null>(null)

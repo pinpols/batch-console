@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   adaptAiInternalRouteForDevice,
   decodeSafeDisplayEntities,
+  healStreamingMarkdown,
   normalizeMermaidSource,
   quoteMermaidNodeLabels,
   renderAiMarkdown,
   splitAiMarkdownSegments,
+  splitMarkdownBlocks,
 } from './aiMarkdown'
 
 describe('renderAiMarkdown', () => {
@@ -138,5 +140,29 @@ describe('adaptAiInternalRouteForDevice', () => {
     )
     expect(adaptAiInternalRouteForDevice('/ops/summary?tab=daily', true)).toBe('/m/ops/summary')
     expect(adaptAiInternalRouteForDevice('/ops/summary', false)).toBe('/ops/summary')
+  })
+})
+
+describe('splitMarkdownBlocks & healStreamingMarkdown', () => {
+  it('按空行拆分顶级块且保留围栏代码块内部空行不被误切', () => {
+    const md = '## 结论\n\n第一段说明\n\n```sql\nSELECT 1;\n\nSELECT 2;\n```\n\n收尾建议'
+    expect(splitMarkdownBlocks(md)).toEqual([
+      '## 结论',
+      '第一段说明',
+      '```sql\nSELECT 1;\n\nSELECT 2;\n```',
+      '收尾建议',
+    ])
+  })
+
+  it('流式输出末尾未闭合围栏、行内代码、加粗与链接时自动无副作用补全', () => {
+    expect(healStreamingMarkdown('```sql\nSELECT * FROM batch.job')).toBe(
+      '```sql\nSELECT * FROM batch.job\n```',
+    )
+    expect(healStreamingMarkdown('排查字段 `job_code')).toBe('排查字段 `job_code`')
+    expect(healStreamingMarkdown('当前 **根因位于触发器')).toBe('当前 **根因位于触发器**')
+    expect(healStreamingMarkdown('点击 [作业详情](/monitor/job-in')).toBe('点击 作业详情')
+    expect(healStreamingMarkdown('已经 **闭合** 的 `代码` 保持原样')).toBe(
+      '已经 **闭合** 的 `代码` 保持原样',
+    )
   })
 })

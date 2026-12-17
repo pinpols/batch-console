@@ -1,5 +1,12 @@
 <template>
-  <section v-if="canRead" class="atomic-runtime" data-testid="atomic-runtime-panel">
+  <section
+    v-if="canRead"
+    class="atomic-runtime"
+    :class="{
+      'atomic-runtime--compact': !loading && !loadError && Boolean(runtime && !runtime.available),
+    }"
+    data-testid="atomic-runtime-panel"
+  >
     <div class="atomic-runtime__head">
       <div class="atomic-runtime__title-group">
         <h3 class="atomic-runtime__title">{{ t('atomicRuntime.title') }}</h3>
@@ -17,6 +24,14 @@
             <Info :size="14" aria-hidden="true" />
           </button>
         </el-tooltip>
+        <span
+          v-if="!loading && !loadError && runtime && !runtime.available"
+          class="atomic-runtime__unavailable-pill"
+          role="status"
+        >
+          <span class="atomic-runtime__status-dot" aria-hidden="true" />
+          <span>{{ unavailableText }}</span>
+        </span>
       </div>
       <div class="atomic-runtime__head-right">
         <span v-if="runtime?.available" class="atomic-runtime__meta-pill">
@@ -44,22 +59,16 @@
     </div>
 
     <DataState
+      v-if="loading || loadError || !runtime || runtime.available"
       :loading="loading"
       :error="loadError"
       :error-text="t('atomicRuntime.loadError')"
       :has-data="Boolean(runtime)"
       :on-retry="load"
     >
-      <template v-if="runtime">
-        <el-alert
-          v-if="!runtime.available"
-          :title="unavailableText"
-          type="warning"
-          show-icon
-          :closable="false"
-        />
+      <template v-if="runtime && runtime.available">
         <div
-          v-else-if="rows.length > 0"
+          v-if="rows.length > 0"
           class="atomic-runtime__grid"
           :aria-label="t('atomicRuntime.title')"
         >
@@ -188,11 +197,15 @@
 
 <style scoped>
   .atomic-runtime {
-    padding: 12px 14px;
-    margin-bottom: 14px;
+    padding: 10px 12px;
+    margin-bottom: var(--page-block-gap, 8px);
     border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
-    background: var(--color-bg-subtle);
+    border-radius: var(--radius-button);
+    background: var(--surface-recessed);
+  }
+
+  .atomic-runtime--compact {
+    padding: 6px 10px;
   }
 
   .atomic-runtime__head {
@@ -204,10 +217,33 @@
     margin-bottom: 10px;
   }
 
+  .atomic-runtime--compact .atomic-runtime__head {
+    margin-bottom: 0;
+  }
+
   .atomic-runtime__title-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .atomic-runtime__unavailable-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-height: 22px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-warning-text);
+    background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-warning) 28%, transparent);
+  }
+
+  .atomic-runtime__unavailable-pill .atomic-runtime__status-dot {
+    background: var(--color-warning);
   }
 
   .atomic-runtime__title {

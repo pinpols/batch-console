@@ -135,6 +135,8 @@
           </button>
         </el-tooltip>
 
+        <AiAssistantLauncher />
+
         <NotificationCenter
           class="layout-header__bell"
           :pending-approvals="badges.pendingApprovals"
@@ -142,7 +144,13 @@
           :critical-alerts="badges.criticalAlerts"
           :failed-jobs="badges.failedJobs"
         />
-        <el-tooltip :content="localeToggleTooltip" :trigger-keys="[]" placement="bottom">
+        <el-tooltip
+          :content="localeToggleTooltip"
+          :trigger-keys="[]"
+          :enterable="false"
+          popper-style="pointer-events: none"
+          placement="bottom"
+        >
           <button
             type="button"
             class="lang-toggle"
@@ -238,6 +246,16 @@
                   {{ t('nav.operationsToolkit') }}
                 </el-dropdown-item>
                 <el-dropdown-item
+                  command="keyboard-shortcuts"
+                  :icon="Keyboard"
+                  :aria-label="t('nav.keyboardShortcuts')"
+                >
+                  <span class="user-menu__shortcut-row">
+                    <span>{{ t('nav.keyboardShortcuts') }}</span>
+                    <kbd class="user-menu__kbd">?</kbd>
+                  </span>
+                </el-dropdown-item>
+                <el-dropdown-item
                   command="docs"
                   :icon="BookOpen"
                   :aria-label="t('nav.openDocs')"
@@ -275,6 +293,7 @@
     BookOpen,
     Calendar,
     Info,
+    Keyboard,
     KeyRound as Key,
     Monitor,
     Moon,
@@ -285,6 +304,7 @@
     Wrench,
   } from '@lucide/vue'
   import TenantSelect from '@/components/common/TenantSelect.vue'
+  import AiAssistantLauncher from '@/components/ai/AiAssistantLauncher.vue'
   import DisplayTimezoneMenu from './DisplayTimezoneMenu.vue'
   import NotificationCenter from './NotificationCenter.vue'
   import { useHeaderLogic } from '@/layout/composables/useHeaderLogic'
@@ -306,6 +326,7 @@
   import { checkDocsAvailability } from '@/utils/serviceAvailability'
   import { formatUserInitials } from '@/utils/text'
   import { currentAuthSession } from '@/api/authSession'
+  import { shortcutModalOpen } from '@/composables/useKeyboardShortcuts'
 
   const { t } = useI18n({ useScope: 'global' })
   const { current: currentLocale, setLocale } = useLocale()
@@ -565,6 +586,10 @@
       toolkitVisible.value = true
       return
     }
+    if (command === 'keyboard-shortcuts') {
+      shortcutModalOpen.value = true
+      return
+    }
     if (command === 'docs') {
       void openDocs()
       return
@@ -720,5 +745,30 @@
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     border: 1px solid var(--color-border-light);
+  }
+
+  .user-menu-popper .user-menu__shortcut-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .user-menu-popper .user-menu__kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 4px;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-tertiary);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
   }
 </style>

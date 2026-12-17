@@ -70,6 +70,7 @@ function mountDesigner(extraStubs: Record<string, unknown> = {}) {
       plugins: [[VueQueryPlugin, { queryClient }]],
       directives: { loading: () => {} },
       stubs: {
+        DesignerToolbar: { template: '<div><slot name="center" /></div>' },
         ElTooltip: true,
         ElDialog: true,
         ElDrawer: true,
