@@ -131,13 +131,13 @@
         :selectable="isPending"
         :reserve-selection="true"
       />
-      <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" min-width="200">
+      <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" min-width="156">
         <template #default="{ row }">
           <!-- dump:审批单号 mono + accent 蓝 -->
           <CopyableText class="ap-no" :text="row.approvalNo" @click.stop />
         </template>
       </el-table-column>
-      <el-table-column prop="approvalType" :label="t('approvals.colType')" width="148">
+      <el-table-column prop="approvalType" :label="t('approvals.colType')" width="124">
         <template #default="{ row }">
           <span class="cell-inline-pair">
             <span class="cell-inline-pair__main">{{ resolveType(row.approvalType) }}</span>
@@ -151,7 +151,7 @@
           </span>
         </template>
       </el-table-column>
-      <el-table-column :label="t('approvals.colTarget')" min-width="200">
+      <el-table-column :label="t('approvals.colTarget')" min-width="160">
         <template #default="{ row }">
           <div class="target-cell">
             <span class="target-cell__type">{{ resolveTargetType(row.targetType) || '—' }}</span>
@@ -167,26 +167,26 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="requesterId" :label="t('approvals.colRequester')" width="128">
+      <el-table-column prop="requesterId" :label="t('approvals.colRequester')" width="108">
         <template #default="{ row }">
           <CopyableText v-if="row.requesterId" :text="String(row.requesterId)" @click.stop />
           <span v-else>—</span>
         </template>
       </el-table-column>
       <!-- dump 列序:目标/申请人之后是「申请时间」,相对格式(今天 13:52 / 昨天 18:03) -->
-      <el-table-column prop="createdAt" :label="requestedAtLabel" width="120">
+      <el-table-column prop="createdAt" :label="requestedAtLabel" width="106">
         <template #default="{ row }">
           <span class="ap-mono ap-time" :title="String(row.createdAt ?? '')">
             {{ relativeDayTime(row.createdAt) }}
           </span>
         </template>
       </el-table-column>
-      <el-table-column prop="approvalStatus" :label="t('approvals.colStatus')" width="108">
+      <el-table-column prop="approvalStatus" :label="t('approvals.colStatus')" width="94">
         <template #default="{ row }">
           <StatusTag :value="String(row.approvalStatus ?? '')" category="approval" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('approvals.colActions')" width="200" fixed="right" align="center">
+      <el-table-column :label="t('approvals.colActions')" width="212" fixed="right" align="center">
         <template #default="{ row }">
           <RowActions :actions="approvalRowActions(row as ConsoleApprovalCommandResponse)" />
         </template>

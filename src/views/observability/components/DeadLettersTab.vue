@@ -159,7 +159,7 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('observability.dlqColActions')" width="166" fixed="right">
+          <el-table-column :label="t('observability.dlqColActions')" width="232" fixed="right">
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
                 <RowActions :actions="deadLetterRowActions(row as ConsoleDeadLetterTaskResponse)" />

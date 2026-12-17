@@ -183,7 +183,7 @@
               </template>
               <el-table-column
                 :label="t('schedulerSnapshot.colPolicy')"
-                :min-width="isMobile ? 160 : 210"
+                :min-width="isMobile ? 160 : 180"
               >
                 <template #default="{ row }">
                   <div class="cell-inline-pair">
@@ -217,7 +217,7 @@
               />
               <el-table-column
                 :label="t('schedulerSnapshot.colActiveSummary')"
-                width="112"
+                width="96"
                 align="right"
               >
                 <template #default="{ row }">
@@ -228,7 +228,7 @@
               </el-table-column>
               <el-table-column
                 :label="t('schedulerSnapshot.colCapSummary')"
-                width="176"
+                width="156"
                 align="right"
               >
                 <template #default="{ row }">
@@ -250,7 +250,7 @@
               </el-table-column>
               <el-table-column
                 :label="t('schedulerSnapshot.colBurstSummary')"
-                width="196"
+                width="172"
                 align="right"
               >
                 <template #default="{ row }">
@@ -273,17 +273,17 @@
               <el-table-column
                 prop="groupSharedMaxRunningJobs"
                 :label="t('schedulerSnapshot.colGroupSharedMax')"
-                width="86"
+                width="82"
                 align="right"
               />
               <DatetimeColumn
                 prop="quotaResetWindowExpiresAt"
                 :label="t('schedulerSnapshot.colQuotaWindow')"
-                width="164"
+                width="160"
               />
               <el-table-column
                 :label="t('schedulerSnapshot.colActions')"
-                width="96"
+                width="88"
                 :fixed="isMobile ? false : 'right'"
               >
                 <template #default="{ row }">
