@@ -63,7 +63,7 @@
   import { useI18n } from 'vue-i18n'
   import type { GovernanceCalendarHolidayRow } from '@/api/governance'
   import { businessCalendarDate } from '@/utils/datetime'
-  import { monthGridDates, toLocalDateKey } from '@/views/scheduler/batchDayPresentation'
+  import { monthGridDates, toLocalDateKey } from '@/utils/batchDayPresentation'
 
   const props = defineProps<{ records: GovernanceCalendarHolidayRow[] }>()
   const { t, te, locale } = useI18n({ useScope: 'global' })

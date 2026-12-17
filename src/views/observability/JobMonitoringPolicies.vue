@@ -216,7 +216,7 @@
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
-  import JobMonitoringFields from '@/views/job/components/JobMonitoringFields.vue'
+  import JobMonitoringFields from '@/components/job/JobMonitoringFields.vue'
   import ScheduledPolicySummary from './components/ScheduledPolicySummary.vue'
   import PolicyValue from './components/JobMonitoringPolicyValue.vue'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'

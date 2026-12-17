@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTimetable, type TimetableInstance } from './timetable'
+import { buildTimetable, type TimetableInstance } from '@/utils/timetable'
 
 const HOUR = 3_600_000
 // 业务日 2026-11-03 在 Asia/Shanghai 的零点

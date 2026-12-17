@@ -1,6 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { ConsoleTraceSnapshotResponse } from '@/types/console-api'
-import { jobLineageEvidenceLink } from './lineageLinks'
+import { jobLineageEvidenceLink } from '@/utils/lineageLinks'
 import type { TraceDomainKey } from './traceNavigation'
 
 export interface DomainColumn {

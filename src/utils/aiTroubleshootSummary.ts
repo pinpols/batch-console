@@ -1,5 +1,5 @@
 import type { AiChatMessage } from '@/composables/useAiChatSession'
-import { resolveAiDiagnosisTargetRoute } from '@/stores/aiAssistant'
+import { resolveAiDiagnosisTargetRoute } from '@/utils/aiDiagnosisRoute'
 import { extractAiMessageEntityLinks } from '@/utils/aiMessageLinks'
 
 export interface AiTroubleshootSummaryOptions {

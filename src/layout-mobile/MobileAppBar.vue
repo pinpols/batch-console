@@ -278,7 +278,7 @@
   import { useMobileTopSearchState } from './useMobileTopSearch'
   import { useMobileDialogFocus } from './useMobileDialogFocus'
   import BatchMark from '@/components/common/BatchMark.vue'
-  import AiAssistantLauncher from '@/components/common/AiAssistantLauncher.vue'
+  import AiAssistantLauncher from '@/components/ai/AiAssistantLauncher.vue'
   import { authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
   import { formatUserInitials, truncateDisplayText } from '@/utils/text'
   import { currentAuthSession } from '@/api/authSession'

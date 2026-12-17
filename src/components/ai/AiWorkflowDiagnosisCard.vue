@@ -198,7 +198,7 @@
     Link2,
     RefreshCw,
   } from '@lucide/vue'
-  import AiMermaidBlock from '@/components/common/AiMermaidBlock.vue'
+  import AiMermaidBlock from '@/components/ai/AiMermaidBlock.vue'
   import type { DiagnosisNextAction, WorkflowRunDiagnosis } from '@/utils/aiWorkflowDiagnosis'
 
   const props = withDefaults(

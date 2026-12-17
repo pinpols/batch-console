@@ -93,7 +93,7 @@
   import NotificationDeliveryLogsTab from './components/NotificationDeliveryLogsTab.vue'
   import NotificationTerminalDeliveriesTab from './components/NotificationTerminalDeliveriesTab.vue'
   import NotificationRoutePreview from './components/NotificationRoutePreview.vue'
-  import EventCatalog from '@/views/observability/EventCatalog.vue'
+  import EventCatalog from '@/components/observability/EventCatalog.vue'
   import { useAuthStore } from '@/stores/auth'
   import { usePermissionStore } from '@/stores/permission'
 

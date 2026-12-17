@@ -82,7 +82,7 @@
   import { Maximize as FullScreen } from '@lucide/vue'
   const { t } = useI18n({ useScope: 'global' })
   import CommandPalette from '@/components/common/CommandPalette.vue'
-  import AiAssistantLauncher from '@/components/common/AiAssistantLauncher.vue'
+  import AiAssistantLauncher from '@/components/ai/AiAssistantLauncher.vue'
   import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
   import MaintenanceBanner from '@/components/common/MaintenanceBanner.vue'
   import DegradationBanner from '@/components/common/DegradationBanner.vue'

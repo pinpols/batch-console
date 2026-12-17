@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { registerTenantContextReader } from '@/utils/tenantContext'
 import { ref, watch } from 'vue'
 import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
@@ -98,4 +99,9 @@ export const useTenantStore = defineStore('tenant', () => {
     registerTenantChangeGuard,
     requestTenantSwitch,
   }
+})
+
+registerTenantContextReader((pinia) => {
+  const store = useTenantStore(pinia)
+  return { tenantId: store.tenantId, revision: store.revision }
 })

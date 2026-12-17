@@ -205,7 +205,7 @@
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useChartTheme } from '@/composables/useChartTheme'
-  import { buildLineOption } from '@/views/ops/composables/useChartOptions'
+  import { buildLineOption } from '@/composables/useChartOptions'
   import { useTenantStore } from '@/stores/tenant'
   import { presetDateRange, readBusinessTimezone } from '@/utils/datetime'
   import { usageDailyTrend, usageTotals } from './usageSummary'

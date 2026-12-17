@@ -332,7 +332,7 @@
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
   import BatchDayGovernanceDrawer from './components/BatchDayGovernanceDrawer.vue'
-  import BatchDayReplay from '@/views/ops/BatchDayReplay.vue'
+  import BatchDayReplay from '@/components/ops/BatchDayReplay.vue'
   import { CalendarDays } from '@lucide/vue'
   import { ref, reactive, computed, watch } from 'vue'
   import { useRouter } from 'vue-router'
@@ -372,7 +372,7 @@
     monthGridDates,
     summarizeBatchDays,
     toLocalDateKey,
-  } from './batchDayPresentation'
+  } from '@/utils/batchDayPresentation'
 
   const router = useRouter()
   const { canOpenPath } = useRouteAccess()

@@ -87,7 +87,7 @@ ConfigManagement 对多个角色开放入口，ConfigSyncTab 未读取权限并�
 在现有重放或血缘页面增加结果版本详情与可选治理抽屉；不必为每个端点新建菜单。当前能选择重放版本，不等于能查看有效版本明细或提升/拒绝候选。
 
 - 后端证据：[源码](https://github.com/pinpols/file-batch-system/blob/main/batch-console-api/src/main/java/io/github/pinpols/batch/console/domain/job/web/ConsoleResultVersionController.java)。
-- 前端证据：[batchDayReplay.ts](../../src/api/batchDayReplay.ts)、[useBatchDayReplay.ts](../../src/views/ops/composables/useBatchDayReplay.ts)。
+- 前端证据：[batchDayReplay.ts](../../src/api/batchDayReplay.ts)、[useBatchDayReplay.ts](../../src/components/ops/composables/useBatchDayReplay.ts)。
 - 实施/验收条件：权限、幂等和 PENDING 等合法状态；写后确认 EFFECTIVE 唯一及审计；payload 脱敏。是否开放人工 promote/reject 按产品操作范围确定。
 
 ### G07 Atomic 已保存配置复用
