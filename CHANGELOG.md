@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 补齐全站 30 处缺失的国际化词条并新增静态引用存在性门禁
+
+- 补齐 `ShardCatalogList`、`TenantPlacementList`、`workerRelatedLinks`、`TenantList`、`ConfigSecretsTab`、`JobDefinitionDetail`、`JobDefinitionTaxonomy*`、`BatchDayReplay`、`SelfServicePanel`、`StrongPasswordInput`、`useCopy` 与 `Calendar/Window` 表单校验等 30 处缺失的中英文词条（21 个新 key，中英文 1:1 对齐），消除按钮、列头与状态胶囊裸露原始 key 的问题。
+- 强化 `scripts/check-i18n-messages.mjs`（`npm run check:i18n`），新增对 `src/` 静态 `t('...')` / `labelKey` / `titleKey` / `descriptionKey` / `emptyKey` 引用的存在性校验，防止缺失词条回流。
+
 ## 2026-12-17 全站表格列宽实测巡检修复（零横向溢出、零按钮与胶囊裁切）
 
 - 基于 `dev-console-demo-ui` 真实数据对全站 64 个桌面路由/56 张表格在 `1280×720` 与 `1440×900`（中英文）下做实测 DOM 巡检，修复 7 处列宽与裁切问题：

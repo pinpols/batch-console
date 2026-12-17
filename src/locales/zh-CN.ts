@@ -132,6 +132,10 @@ export default {
   },
   common: {
     totalCount: '共 {n} 项',
+    type: '类型',
+    copyFailed: '复制失败',
+    passwordHint: '请输入密码',
+    maxLength: '长度不能超过 {max} 个字符',
     selectTenantBeforeAction: '请先在顶部选择租户，再执行此操作。',
     datetime: {
       today: '今天',
@@ -2057,6 +2061,8 @@ export default {
   userAccountList,
   workerManagement: {
     statOnline: '在线',
+    goJobInstances: '作业实例',
+    goCapacityProfile: '容量画像',
     loadBarTitle: '负载为当前执行中的任务数；条形长度按本页执行器峰值归一化展示',
     statOffline: '离线',
     idempotent: '可幂等重试',
@@ -2157,6 +2163,7 @@ export default {
   },
   configReleaseList,
   jobDefinitionDetail: {
+    btnTrigger: '手动触发',
     monitoringTitle: '监控规则',
     monitoringEdit: '去监控策略页修改',
     monitoringSeconds: '{n} 秒',
@@ -2795,6 +2802,7 @@ export default {
   workerFingerprintBoard,
   shardCatalogList: {
     sectionTitle: '分片目录',
+    btnCreate: '新建分片',
     total: '共 {n} 片',
     introTitle: '业务分片目录',
     introBody: '维护业务库分片地址与状态（凭据通过密钥引用配置），变更后需重启 Worker 生效。',
@@ -2820,6 +2828,7 @@ export default {
   },
   tenantPlacementList: {
     sectionTitle: '租户分片映射',
+    btnCreate: '新建映射',
     total: '共 {n} 条',
     introTitle: '租户分片映射',
     introBody: '管理租户分片指派与迁移；取消指派后恢复默认哈希路由，迁移在缓存周期内生效。',
@@ -2908,6 +2917,7 @@ export default {
   },
   tenantList: {
     pageDescription: '多租户实例与隔离配置',
+    moreStatuses: '更多状态',
     keywordLabelProto: '租户 ID / 名称',
     statusPlaceholderProto: '全部',
     keyword: '关键字',
@@ -3319,6 +3329,7 @@ export default {
     keywordPlaceholder: '搜索密钥标识或名称',
     statusPlaceholder: '全部状态',
     optActive: '有效版本',
+    tagRevoked: '已吊销',
     colSecret: '密钥',
     colVersion: '版本',
     colCurrent: '当前',

@@ -133,6 +133,10 @@ const messages: Messages = {
   },
   common: {
     totalCount: '{n} items',
+    type: 'Type',
+    copyFailed: 'Copy failed',
+    passwordHint: 'Enter password',
+    maxLength: 'Must be at most {max} characters',
     selectTenantBeforeAction: 'Select a tenant at the top before doing this.',
     datetime: {
       today: 'Today',
@@ -2094,6 +2098,8 @@ const messages: Messages = {
   userAccountList,
   workerManagement: {
     statOnline: 'Online',
+    goJobInstances: 'Job instances',
+    goCapacityProfile: 'Capacity profile',
     loadBarTitle:
       'Load is the current in-flight task count; bar length is normalized against the peak among listed workers.',
     statOffline: 'Offline',
@@ -2200,6 +2206,7 @@ const messages: Messages = {
   },
   configReleaseList,
   jobDefinitionDetail: {
+    btnTrigger: 'Trigger now',
     monitoringTitle: 'Monitoring rules',
     monitoringEdit: 'Edit on the monitoring policies page',
     monitoringSeconds: '{n} s',
@@ -2868,6 +2875,7 @@ const messages: Messages = {
   workerFingerprintBoard,
   shardCatalogList: {
     sectionTitle: 'Shard catalog',
+    btnCreate: 'New shard',
     total: '{n} shard(s)',
     introTitle: 'biz shard topology registry (platform ADMIN)',
     introBody:
@@ -2894,6 +2902,7 @@ const messages: Messages = {
   },
   tenantPlacementList: {
     sectionTitle: 'Tenant placements',
+    btnCreate: 'New placement',
     total: '{n} placement(s)',
     introTitle: 'Tenant placement (platform ADMIN, cross-tenant)',
     introBody:
@@ -2992,6 +3001,7 @@ const messages: Messages = {
   },
   tenantList: {
     pageDescription: 'Multi-tenant instances and isolation config',
+    moreStatuses: 'More statuses',
     keywordLabelProto: 'Tenant ID / name',
     statusPlaceholderProto: 'All',
     keyword: 'Keyword',
@@ -3429,6 +3439,7 @@ const messages: Messages = {
     keywordPlaceholder: 'Search secret ref or name',
     statusPlaceholder: 'All statuses',
     optActive: 'Active',
+    tagRevoked: 'Revoked',
     colSecret: 'Secret',
     colVersion: 'Version',
     colCurrent: 'Current',
