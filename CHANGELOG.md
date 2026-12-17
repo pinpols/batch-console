@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 优化首页待办关注队列卡片布局并精简中英文 README
+
+- 优化 `AttentionQueue.vue` 卡片与单项横排布局（左侧色条、单项横向紧凑排列、操作胶囊背景与移动端响应回退）。
+- 按克制产品风格重构根 `README.md` 与 `README.en.md`，突出定位、核心能力、快速开始与文档导航。
+
 ## 2026-12-17 前端架构边界治理与大组件拆分（FE-1～FE-5）
 
 - 将 38 个 AI 业务组件/样式/单测从 `src/components/common/` 迁至 `src/components/ai/`，并将 `AiAuditDetailDrawer.vue` 从 `src/views/system/components/` 迁至 `src/components/ai/`；将 11 处跨视图直引的共享组件与纯工具下沉至 `src/components/<domain>/`、`src/composables/` 与 `src/utils/`，实现 `views/*` 跨目录零直引。

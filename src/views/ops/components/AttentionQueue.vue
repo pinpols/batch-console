@@ -22,7 +22,12 @@
         </div>
       </div>
 
-      <ul v-else class="attention__list" :style="{ '--attention-cols': String(attentionCols) }">
+      <ul
+        v-else
+        class="attention__list"
+        :class="{ 'is-single': items.length === 1 }"
+        :style="{ '--attention-cols': String(attentionCols) }"
+      >
         <li v-for="item in items" :key="item.key">
           <button
             type="button"
@@ -194,30 +199,19 @@
 
 <style scoped>
   .ops-board {
-    flex: 1 0 auto;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
-    gap: clamp(12px, 1.8dvh, 20px);
+    gap: clamp(12px, 1.6dvh, 18px);
   }
 
   .ops-board__section {
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     background: var(--color-bg-card);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
-  }
-
-  .ops-board__section--attention {
-    flex: 1.55 1 auto;
-  }
-
-  .ops-board.is-quiet .ops-board__section--attention {
-    flex: 0 0 auto;
-  }
-
-  .ops-board__section--baseline {
-    flex: 1 1 auto;
   }
 
   .ops-board__head {
@@ -311,31 +305,35 @@
   }
 
   .attention__list {
-    flex: 1 1 auto;
     display: grid;
     grid-template-columns: repeat(var(--attention-cols, 3), minmax(0, 1fr));
-    grid-auto-rows: minmax(clamp(120px, 17dvh, 204px), 1fr);
-    gap: clamp(12px, 1.35vw, 18px);
+    grid-auto-rows: minmax(110px, auto);
+    gap: clamp(12px, 1.25vw, 16px);
     align-items: stretch;
     margin: 0;
-    padding: clamp(12px, 1.6dvh, 22px) clamp(14px, 1.4vw, 22px) clamp(14px, 1.9dvh, 24px);
+    padding: clamp(12px, 1.5dvh, 18px) clamp(14px, 1.4vw, 22px) clamp(14px, 1.7dvh, 20px);
     list-style: none;
+  }
+
+  .attention__list.is-single {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
   }
 
   .attention__item {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: clamp(18px, 2.4dvh, 28px);
+    gap: 16px;
     width: 100%;
     height: 100%;
-    padding: clamp(16px, 2.2dvh, 24px) clamp(18px, 1.6vw, 24px);
+    padding: 16px 18px;
     border: 1px solid var(--color-border-light);
-    border-top: 2px solid var(--attention-tone, transparent);
+    border-left: 3px solid var(--attention-tone, transparent);
     border-radius: var(--radius-content);
     background-color: color-mix(
       in srgb,
-      var(--attention-tone, transparent) 5%,
+      var(--attention-tone, transparent) 3.5%,
       var(--color-bg-subtle)
     );
     color: var(--color-text-primary);
@@ -348,15 +346,44 @@
       box-shadow var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
+  .attention__list.is-single .attention__item {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 72px;
+    padding: 15px 20px;
+  }
+
+  .attention__list.is-single .attention__top {
+    width: auto;
+    justify-content: flex-start;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .attention__list.is-single .attention__bottom {
+    width: auto;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 18px;
+    margin-top: 0;
+  }
+
+  .attention__list.is-single .attention__count {
+    font-size: clamp(26px, 3dvh, 32px);
+  }
+
   .attention__item:hover {
     border-color: color-mix(
       in srgb,
-      var(--attention-tone, var(--color-primary)) 38%,
+      var(--attention-tone, var(--color-primary)) 36%,
       var(--color-border)
     );
+    border-left-color: var(--attention-tone, var(--color-primary));
     background-color: color-mix(
       in srgb,
-      var(--attention-tone, var(--color-primary)) 8%,
+      var(--attention-tone, var(--color-primary)) 6.5%,
       var(--color-bg-subtle)
     );
     box-shadow: var(--shadow-surface-hover);
@@ -369,12 +396,12 @@
 
   .attention__item.is-danger {
     --attention-tone: var(--color-danger);
-    border-top-color: var(--color-danger);
+    border-left-color: var(--color-danger);
   }
 
   .attention__item.is-warning {
     --attention-tone: var(--color-warning);
-    border-top-color: var(--color-warning);
+    border-left-color: var(--color-warning);
   }
 
   .attention__top {
@@ -456,10 +483,20 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
     color: var(--color-primary-text);
-    font-size: clamp(12.5px, 1.4dvh, 13.5px);
+    font-size: clamp(12px, 1.35dvh, 13px);
     font-weight: 600;
     white-space: nowrap;
+    transition:
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      color var(--motion-duration-sm) var(--motion-ease-standard);
+  }
+
+  .attention__item:hover .attention__action {
+    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
   }
 
   .attention__arrow {
@@ -471,14 +508,13 @@
   }
 
   .baseline__list {
-    flex: 1 1 auto;
     display: grid;
     grid-template-columns: repeat(var(--baseline-cols, 5), minmax(0, 1fr));
-    grid-auto-rows: minmax(clamp(92px, 13.2dvh, 160px), 1fr);
-    gap: clamp(10px, 1.15vw, 16px);
+    grid-auto-rows: minmax(88px, auto);
+    gap: clamp(10px, 1.1vw, 14px);
     align-items: stretch;
     margin: 0;
-    padding: clamp(12px, 1.6dvh, 22px) clamp(14px, 1.4vw, 22px) clamp(14px, 1.9dvh, 24px);
+    padding: clamp(12px, 1.5dvh, 18px) clamp(14px, 1.4vw, 22px) clamp(14px, 1.7dvh, 20px);
     list-style: none;
   }
 
@@ -486,10 +522,10 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: clamp(14px, 1.8dvh, 22px);
+    gap: 12px;
     width: 100%;
     height: 100%;
-    padding: clamp(14px, 1.9dvh, 22px) clamp(15px, 1.3vw, 20px);
+    padding: 13px 15px;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-subtle);
@@ -619,13 +655,31 @@
   @media (max-width: 1040px) {
     .attention__list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-rows: minmax(118px, auto);
+      grid-auto-rows: minmax(110px, auto);
+    }
+
+    .attention__list.is-single {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: auto;
     }
   }
 
   @media (max-width: 640px) {
     .attention__list {
       grid-template-columns: 1fr;
+    }
+
+    .attention__list.is-single .attention__item {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      padding: 15px 16px;
+    }
+
+    .attention__list.is-single .attention__top,
+    .attention__list.is-single .attention__bottom {
+      width: 100%;
+      justify-content: space-between;
     }
   }
 
