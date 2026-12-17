@@ -127,4 +127,13 @@ export default {
   queueGoCreate: '+ 新建队列',
   fileTabNotApplicable: '当前作业类型不涉及文件管道（仅导入与导出作业适用）',
   jobCodeRule: '字母开头，仅含字母/数字/下划线/连字符，长度 ≤ 128（不允许空格 / 中文 / 特殊符号）',
+  colTriggerMode: '触发方式',
+  colDependency: '前置依赖',
+  triggerModeLabel: '触发方式',
+  triggerModePlaceholder: '全部触发方式',
+  triggerModeTip: '按作业的调度或事件触发模式筛选',
+  dependencyLabel: '前置依赖',
+  dependencyTip: '筛选是否声明了上游作业依赖',
+  hasDependency: '有依赖',
+  noDependency: '无依赖',
 } as const

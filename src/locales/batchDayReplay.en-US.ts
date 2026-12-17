@@ -172,6 +172,7 @@ const batchDayReplay = {
   autoApproveOffHint: 'Submit waits for administrator approval',
   colId: 'ID',
   colBizDate: 'Biz date',
+  colDate: 'Biz date',
   colMode: 'Mode',
   colScope: 'Scope',
   colStatus: 'Status',
