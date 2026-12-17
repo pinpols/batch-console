@@ -16,7 +16,7 @@
         }}</el-button>
       </div>
     </template>
-    <el-table-column prop="eventType" :label="t('terminalNotifications.eventType')" min-width="196">
+    <el-table-column prop="eventType" :label="t('terminalNotifications.eventType')" min-width="176">
       <template #default="{ row }">
         <span class="cell-inline-pair">
           <CopyableText v-if="row.eventType" :text="String(row.eventType)" />
@@ -28,7 +28,7 @@
     <el-table-column
       prop="terminalEventKey"
       :label="t('terminalNotifications.eventKey')"
-      min-width="156"
+      min-width="144"
     >
       <template #default="{ row }">
         <CopyableText
@@ -39,7 +39,7 @@
         <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
-    <el-table-column prop="deliveryStatus" :label="t('terminalNotifications.status')" width="136">
+    <el-table-column prop="deliveryStatus" :label="t('terminalNotifications.status')" width="126">
       <template #default="{ row }">
         <span class="cell-inline-pair">
           <el-tag
@@ -54,14 +54,14 @@
         </span>
       </template>
     </el-table-column>
-    <el-table-column prop="errorMessage" :label="t('terminalNotifications.error')" min-width="148">
+    <el-table-column prop="errorMessage" :label="t('terminalNotifications.error')" min-width="140">
       <template #default="{ row }">
         <CopyableText v-if="row.errorMessage" :text="String(row.errorMessage)" :copyable="false" />
         <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
-    <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" width="156" />
-    <el-table-column :label="t('terminalNotifications.actions')" width="256" fixed="right">
+    <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" width="160" />
+    <el-table-column :label="t('terminalNotifications.actions')" width="244" fixed="right">
       <template #default="{ row }">
         <div class="table-actions">
           <el-button

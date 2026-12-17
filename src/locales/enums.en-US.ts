@@ -423,6 +423,8 @@ export default {
     FILE_GOVERNANCE: 'File governance',
     OPERATIONS: 'Operations',
     OUT_OF_SCOPE: 'Out of scope',
+    DIAGNOSIS_RANKING: 'Diagnosis rank',
+    CHAT_OPS: 'Ops chat',
     DIAGNOSTIC: 'Diagnostic',
     OPS: 'Operations',
     ANALYSIS: 'Analysis',

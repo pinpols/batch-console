@@ -117,7 +117,7 @@
         </template>
 
         <DatetimeColumn prop="createdAt" :label="t('operationAuditList.colTime')" width="152" />
-        <el-table-column prop="action" :label="t('operationAuditList.colAction')" width="124">
+        <el-table-column prop="action" :label="t('operationAuditList.colAction')" width="156">
           <template #default="{ row }">
             <el-tooltip
               v-if="row.action"
@@ -195,7 +195,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="traceId" :label="t('operationAuditList.colTrace')" min-width="180">
+        <el-table-column prop="traceId" :label="t('operationAuditList.colTrace')" min-width="156">
           <template #default="{ row }">
             <span v-if="row.traceId" class="trace-value">
               <RouterLink
@@ -212,7 +212,7 @@
         <el-table-column
           prop="params"
           :label="t('operationAuditList.colParams')"
-          width="68"
+          width="76"
           align="center"
         >
           <template #default="{ row }">
