@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterCatalogRows, hasCatalogSchema, parseCatalogSchema } from './eventCatalogPresentation'
+import { filterCatalogRows, hasCatalogSchema, parseCatalogSchema } from '@/components/observability/eventCatalogPresentation'
 
 describe('eventCatalogPresentation', () => {
   it('filters across the visible catalog row fields', () => {

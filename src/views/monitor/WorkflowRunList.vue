@@ -248,7 +248,7 @@
 
 <script setup lang="ts">
   import { Eye } from '@lucide/vue'
-  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { ref, reactive, computed, watch, onActivated } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'

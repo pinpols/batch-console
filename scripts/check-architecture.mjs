@@ -21,6 +21,7 @@ walk(srcRoot)
 
 const errors = []
 const graph = new Map()
+const viewFeatureGraph = new Map()
 const importPattern =
   /^\s*(?:import|export)\s+(?:type\s+)?(?:[^'";]+?\s+from\s+)?['"]([^'"]+)['"]/gm
 
@@ -41,12 +42,19 @@ function resolveSource(from, specifier) {
 
 for (const file of files) {
   const rel = relative(root, file).replaceAll('\\', '/')
+  if (/^src\/components\/common\/Ai[^/]+$/.test(rel)) {
+    errors.push(`${rel}: AI 业务组件禁止放入 src/components/common/，请归入 src/components/ai/`)
+  }
   const text = readFileSync(file, 'utf8')
   const imports = []
+  const srcViewMatch = rel.match(/^src\/views\/([^/]+)\//)
   for (const match of text.matchAll(importPattern)) {
     const specifier = match[1]
     if (specifier === '@/api/client' && !rel.startsWith('src/api/')) {
       errors.push(`${rel}: 禁止绕过领域 API 直接导入 @/api/client`)
+    }
+    if ((rel.startsWith('src/utils/') || rel.startsWith('src/api/')) && specifier.startsWith('@/stores/')) {
+      errors.push(`${rel}: 基础层禁止反向依赖 Store ${specifier}，请通过类型下沉或桥接回调解耦`)
     }
     if (
       (rel.startsWith('src/api/') ||
@@ -59,9 +67,32 @@ for (const file of files) {
       errors.push(`${rel}: 基础层禁止反向依赖页面层 ${specifier}`)
     }
     const target = resolveSource(file, specifier)
-    if (target) imports.push(target)
+    if (target) {
+      imports.push(target)
+      if (srcViewMatch) {
+        const tgtRel = relative(root, target).replaceAll('\\', '/')
+        const tgtViewMatch = tgtRel.match(/^src\/views\/([^/]+)\//)
+        if (tgtViewMatch && tgtViewMatch[1] !== srcViewMatch[1]) {
+          errors.push(
+            `${rel}: 禁止跨视图目录直接依赖 ${tgtRel}，请将共享组件/工具提升至 src/components/、src/composables/ 或 src/utils/`,
+          )
+        }
+      }
+    }
   }
   graph.set(file, imports)
+}
+const seenViewPairs = new Set()
+for (const [srcFeature, targets] of viewFeatureGraph.entries()) {
+  for (const tgtFeature of targets) {
+    const pairKey = [srcFeature, tgtFeature].sort().join('<->')
+    if (viewFeatureGraph.get(tgtFeature)?.has(srcFeature) && !seenViewPairs.has(pairKey)) {
+      seenViewPairs.add(pairKey)
+      errors.push(
+        `跨视图双向耦合: src/views/${srcFeature} <-> src/views/${tgtFeature}，请将共享组件/工具提升至 src/components/ 或 src/utils/`,
+      )
+    }
+  }
 }
 
 const state = new Map()

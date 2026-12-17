@@ -212,7 +212,7 @@
     buildHorizontalTopNOption,
     buildStatusBarOption,
     buildStatusColumnOption,
-  } from '../composables/useChartOptions'
+  } from '@/composables/useChartOptions'
   import { slaAttainmentRows } from './slaAttainment'
   import { ElMessage } from 'element-plus'
 

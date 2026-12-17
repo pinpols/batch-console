@@ -273,7 +273,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import type { ConsoleJobInstanceResponse } from '@/types/console-api'
   import { businessDayStartMs, fmtClockTime, todayBusinessDate } from '@/utils/datetime'
-  import { buildTimetable, type TimetableSegment, type TimetableTone } from '../timetable'
+  import { buildTimetable, type TimetableSegment, type TimetableTone } from '@/utils/timetable'
 
   const PAGE_LIMIT = 200
 

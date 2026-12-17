@@ -32,7 +32,7 @@ import {
   summarizeAttention,
   type OpsTab,
 } from '../attention'
-import { emptyOption } from './useChartOptions'
+import { emptyOption } from '@/composables/useChartOptions'
 import {
   buildDistributionAndGaugeOptions,
   buildSchedulerHistoryChartOption,

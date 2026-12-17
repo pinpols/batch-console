@@ -1,5 +1,5 @@
 import type { AiChatMessage } from '@/composables/useAiChatSession'
-import type { AiObjectReference } from '@/stores/aiAssistant'
+import type { AiObjectReference } from '@/types/aiAssistant'
 
 const REJECTION_KEYS = {
   REJECTED_SCOPE: 'aiChat.rejection.scope',

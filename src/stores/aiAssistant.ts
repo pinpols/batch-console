@@ -1,47 +1,21 @@
 import { ROUTE_PATHS } from '@/constants/routes'
 import { ref } from 'vue'
 import type { AiCostSummary } from '@/api/ai'
+import type {
+  AiAvailabilityState,
+  AiFullPageHandoff,
+  AiObjectReference,
+  AiReferenceObjectType,
+} from '@/types/aiAssistant'
 
-export type AiReferenceObjectType =
-  | 'WORKFLOW_RUN'
-  | 'JOB_INSTANCE'
-  | 'DEAD_LETTER'
-  | 'ALERT'
-  | 'FILE'
-  | 'OUTBOX'
-  | 'JOB_DEFINITION'
-  | 'APPROVAL'
-  | 'WORKER'
-  | 'QUEUE'
-  | 'FILE_TEMPLATE'
-
-/** 后端 ConsoleAiObjectContextResolver 白名单支持的对象类型。 */
-export function isServerObjectContextType(
-  type: AiReferenceObjectType | undefined,
-): type is 'WORKFLOW_RUN' | 'JOB_INSTANCE' | 'DEAD_LETTER' {
-  return type === 'WORKFLOW_RUN' || type === 'JOB_INSTANCE' || type === 'DEAD_LETTER'
-}
-export type AiAvailabilityState = 'available' | 'disabled' | 'quota_exhausted' | 'rate_limited'
-
-export interface AiObjectReference {
-  pageType?: string
-  objectType?: AiReferenceObjectType
-  objectId?: string
-  label: string
-  prompt?: string
-  targetRoute?: string
-  sourcePath?: string
-}
-
-export interface AiFullPageHandoff {
-  sessionId?: string | null
-  prompt?: string
-  reference?: AiObjectReference | null
-  sourcePath?: string
-  sourceLabel?: string
-  /** 抽屉已有活跃消息流或正在生成时保持共享会话流不中断，跳过整页重置与重复拉取 */
-  preserveLiveStream?: boolean
-}
+export { isServerObjectContextType } from '@/types/aiAssistant'
+export type {
+  AiAvailabilityState,
+  AiFullPageHandoff,
+  AiObjectReference,
+  AiReferenceObjectType,
+} from '@/types/aiAssistant'
+export { resolveAiDiagnosisTargetRoute } from '@/utils/aiDiagnosisRoute'
 
 const RATE_LIMIT_COOLDOWN_MS = 60_000
 
@@ -73,45 +47,6 @@ export function isAiQuotaExhausted(summary: AiCostSummary | null | undefined): b
       ? summary.reservedCostUsd
       : 0
   return used + reserved >= budget
-}
-
-/** 将后端 AiDiagnosisSummaryResponse 的证据/动作目标类型解析为站内白名单路由（自动适配桌面与移动端）。 */
-export function resolveAiDiagnosisTargetRoute(
-  targetKind: string | null | undefined,
-  targetId: string | null | undefined,
-  mobile = false,
-): string | undefined {
-  const kind = targetKind?.trim().toUpperCase()
-  const id = targetId?.trim()
-  switch (kind) {
-    case 'WORKFLOW_RUN':
-      if (!id || !/^\d+$/.test(id)) return mobile ? '/m/workflow-runs' : '/monitor/workflow-runs'
-      return mobile ? `/m/workflow/run/${id}` : `/monitor/workflow-runs/${id}`
-    case 'JOB_INSTANCE':
-      if (!id || !/^\d+$/.test(id)) return mobile ? '/m/jobs' : ROUTE_PATHS.jobInstances
-      return mobile ? `/m/jobs/${id}` : `/monitor/job-instances/${id}`
-    case 'DEAD_LETTER':
-      if (mobile) return '/m/outbox'
-      return id && /^\d+$/.test(id)
-        ? `/observability/queries?tab=deadLetters&deadLetterId=${id}`
-        : '/observability/queries?tab=deadLetters'
-    case 'TRACE':
-      if (!id) return mobile ? '/m/logs' : '/observability/trace'
-      return mobile
-        ? `/m/logs?traceId=${encodeURIComponent(id)}`
-        : `/observability/trace?traceId=${encodeURIComponent(id)}`
-    case 'WORKFLOW_DAG':
-      if (!id || !/^\d+$/.test(id)) return mobile ? '/m/workflow-runs' : '/workflow/definitions'
-      return mobile ? `/m/workflow/${id}` : `/workflow/viewer/${id}`
-    case 'DEPENDENCY_WAIT':
-      return mobile ? '/m/workflow-runs' : ROUTE_PATHS.schedulerSnapshot
-    case 'OUTBOX':
-      return mobile ? '/m/outbox' : '/observability/outbox'
-    case 'FILES':
-      return mobile ? '/m/files' : '/files/list'
-    default:
-      return undefined
-  }
 }
 
 /** 解析系统对象的规范详情跳转路由（仅限白名单站内路径），桌面与移动端自动适配。 */

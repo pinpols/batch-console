@@ -1,6 +1,15 @@
-import { getActivePinia } from 'pinia'
+import { getActivePinia, type Pinia } from 'pinia'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
-import { useTenantStore } from '@/stores/tenant'
+
+export type TenantContextSnapshot = { tenantId: string; revision: number | null }
+export type TenantContextReader = (pinia: Pinia) => TenantContextSnapshot
+
+let registeredReader: TenantContextReader | null = null
+
+/** 由 stores/tenant 模块加载时注册，避免 utils 反向依赖 Pinia Store。 */
+export function registerTenantContextReader(reader: TenantContextReader): void {
+  registeredReader = reader
+}
 
 /** 当前标签的租户；尚未初始化 Pinia 时才读取持久化的默认值。 */
 export function readActiveTenantId(): string {
@@ -8,11 +17,21 @@ export function readActiveTenantId(): string {
 }
 
 /** revision 用于阻止异步重试跨越同一标签的租户切换，包括切回原租户。 */
-export function readTenantContext(): { tenantId: string; revision: number | null } {
+export function readTenantContext(): TenantContextSnapshot {
   const pinia = getActivePinia()
   if (pinia) {
-    const tenant = useTenantStore(pinia)
-    return { tenantId: tenant.tenantId, revision: tenant.revision }
+    if (registeredReader) {
+      return registeredReader(pinia)
+    }
+    const rawState = (pinia.state.value as Record<string, unknown>).tenant as
+      | { tenantId?: unknown; revision?: unknown }
+      | undefined
+    if (rawState) {
+      return {
+        tenantId: typeof rawState.tenantId === 'string' ? rawState.tenantId : '',
+        revision: typeof rawState.revision === 'number' ? rawState.revision : null,
+      }
+    }
   }
   return { tenantId: localStorage.getItem(STORAGE_KEYS.tenantId) ?? '', revision: null }
 }

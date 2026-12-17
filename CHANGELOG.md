@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 前端架构边界治理与大组件拆分（FE-1～FE-5）
+
+- 将 38 个 AI 业务组件/样式/单测从 `src/components/common/` 迁至 `src/components/ai/`，并将 `AiAuditDetailDrawer.vue` 从 `src/views/system/components/` 迁至 `src/components/ai/`；将 11 处跨视图直引的共享组件与纯工具下沉至 `src/components/<domain>/`、`src/composables/` 与 `src/utils/`，实现 `views/*` 跨目录零直引。
+- 抽取 `src/types/aiAssistant.ts`、`src/utils/aiDiagnosisRoute.ts`、`src/api/appRuntimeBridge.ts` 与 `src/utils/tenantContext.ts` 桥接回调，彻底清零 `src/api/` 与 `src/utils/` 对 `@/stores/` 的反向依赖，并在 `scripts/check-architecture.mjs` 补齐 3 条静态架构守卫防回流。
+- 拆分 `SystemStatusPage.css`（`SystemStatusPage.vue` 1,347 → 626 行并退出 `maintainability-baseline.json`）、`TenantPackageApplyResult.vue`（`TenantPackageImportWizard.vue` 1,197 → 1,070 行）、`useMobileSheetGesture.ts`（`AiAssistantLauncher.vue` 1,842 → 1,659 行并收紧基线至 1,680）与 `useAiChatExport.ts`（`AiChat.vue` 1,807 → 1,770 行）。
+
 ## 2026-12-17 修复最近 15 次 PR 复核发现的 AI 诊断、会话深链、配置包向导与横幅问题
 
 - 修复 `JobInstanceDiagnosisPanel` 默认 `JOB_INSTANCE` 诊断/排序漏传 `tenantId` 与「AI 辅助排序」按钮未按可选检查项数量判断的问题（`FE-PR15-AI-01`），以及 `KeepAlive` 下 `/system/ai-chat?session=` 深链被旧缓存会话覆盖的问题（`FE-PR15-AI-02`）。

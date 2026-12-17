@@ -43,7 +43,7 @@
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh } from '@lucide/vue'
   import EmptyState from '@/components/common/EmptyState.vue'
-  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import TableSkeleton from '@/components/table/TableSkeleton.vue'
 

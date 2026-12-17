@@ -1141,4 +1141,4 @@
   })
 </script>
 
-<style scoped src="./BatchDayReplay.css"></style>
+<style scoped src="@/components/ops/BatchDayReplay.css"></style>

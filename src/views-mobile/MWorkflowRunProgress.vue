@@ -324,7 +324,7 @@
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
-  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import { fmtDatetime } from '@/utils/datetime'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
