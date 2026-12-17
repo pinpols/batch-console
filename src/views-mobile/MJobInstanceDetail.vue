@@ -174,6 +174,7 @@
           v-if="row?.id"
           :instance-id="row.id"
           :instance-status="row.instanceStatus"
+          mobile
         />
 
         <div class="m-card">

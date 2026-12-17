@@ -140,6 +140,7 @@
             target-type="WORKFLOW_RUN"
             :instance-id="runId"
             :instance-status="progress.runStatus"
+            mobile
           />
 
           <!-- 仅节点较多（>6）或存在异常/运行中节点时才展示筛选胶囊，简单全成功流程一屏直出不堆多余条 -->

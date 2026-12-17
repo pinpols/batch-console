@@ -228,7 +228,11 @@ function mountHome() {
         PrintButton: true,
         BusinessDayTimetable: timetableStub,
         OpsDailyInsights: true,
-        JobInstanceDiagnosisPanel: true,
+        JobInstanceDiagnosisPanel: {
+          props: ['targetType', 'instanceId', 'bizDate', 'versionKey'],
+          template:
+            '<div class="daily-diagnosis-stub" :data-target-type="targetType" :data-version-key="String(versionKey ?? \'\')" />',
+        },
         OpsTrendPanel: true,
         OpsDistPanel: true,
         OpsExtraPanel: true,
@@ -384,11 +388,13 @@ describe('首页我的待办双层看板与顶部刷新分发', () => {
   it('顶部刷新在今日运行页签按当前子页签分发刷新并同步刷新待办汇总', async () => {
     tabState.tab = 'daily'
     const wrapper = mountHome()
+    expect(wrapper.get('.daily-diagnosis-stub').attributes('data-version-key')).toBe('0')
     const topRefresh = wrapper.findAll('button').find((button) => button.text() === '刷新')
     await topRefresh!.trigger('click')
     expect(refreshSpies.daily).toHaveBeenCalledTimes(1)
     expect(refreshSpies.timetable).not.toHaveBeenCalled()
     expect(refreshSpies.summary).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('.daily-diagnosis-stub').attributes('data-version-key')).toBe('1')
 
     await wrapper
       .get('.ops-panels')

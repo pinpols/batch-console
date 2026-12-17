@@ -28,9 +28,8 @@
           v-if="allowedValuesFor(col).length > 0"
           v-model="draft[col]"
           filterable
-          allow-create
-          default-first-option
-          clearable
+          :disabled="isColumnDisabled(col)"
+          :clearable="!isColumnDisabled(col)"
           class="wizard-stretch"
           :placeholder="t('tenantPackageImportWizard.selectPlaceholder')"
         >
@@ -39,7 +38,8 @@
         <el-input
           v-else
           v-model="draft[col]"
-          clearable
+          :disabled="isColumnDisabled(col)"
+          :clearable="!isColumnDisabled(col)"
           :placeholder="t('tenantPackageImportWizard.cellPlaceholder')"
         />
       </el-form-item>
@@ -103,5 +103,13 @@
 
   function allowedValuesFor(columnName: string): string[] {
     return props.sheetGuides?.get(columnName)?.allowedValues ?? []
+  }
+
+  function isReadOnlyColumn(columnName: string): boolean {
+    return Boolean(props.sheetGuides?.get(columnName)?.readOnly)
+  }
+
+  function isColumnDisabled(columnName: string): boolean {
+    return props.disabled || isReadOnlyColumn(columnName)
   }
 </script>

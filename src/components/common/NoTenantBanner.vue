@@ -169,6 +169,12 @@
     }
   })
 
+  watch(tenantId, (next, prev) => {
+    if (prev && !next) {
+      dismissed.value = false
+    }
+  })
+
   function goCreate() {
     void router.push('/system/tenants')
   }

@@ -253,7 +253,7 @@
                 </div>
                 <div class="diag-harness__item-head-actions">
                   <el-button
-                    v-if="isSafeInternalRoute(check.targetRoute)"
+                    v-if="resolveCheckTargetRoute(check.targetRoute)"
                     size="small"
                     link
                     type="primary"
@@ -391,12 +391,17 @@
   import DiagnosisFeedbackBar from './DiagnosisFeedbackBar.vue'
   import { useTenantStore } from '@/stores/tenant'
   import {
+    RANKING_DEGRADATION_REASON_KEYS,
+    TOP_DEGRADATION_REASON_KEYS,
+    isSafeDiagnosisInternalRoute,
     resolveDiagnosisCheckLabel,
+    resolveDiagnosisCheckRoute,
     resolveDiagnosisFactLabel,
     resolveDiagnosisFindingLabel,
     resolveDiagnosisKnowledgeLabel,
     resolveDiagnosisSourceLabel,
   } from '@/utils/aiDiagnosisLabels'
+  import { fmtDatetime } from '@/utils/datetime'
   import {
     getConfigReleaseDiagnosisHarness,
     getDailyHandoverDiagnosisHarness,
@@ -427,6 +432,7 @@
     compareReleaseId?: number | string | null
     bizDate?: string | null
     versionKey?: number | string | null
+    mobile?: boolean
   }>()
 
   const { t, locale } = useI18n({ useScope: 'global' })
@@ -436,109 +442,24 @@
   type RequestErrorKind = 'timeout' | 'cancelled' | 'failed'
   type DiagnosisCheckItem = DiagnosisHarnessCheck & { targetRoute?: string | null }
 
-  const RANKING_DEGRADATION_REASON_KEYS = new Map<string, string>([
-    ['MODEL_RANKING_DISABLED', 'aiDiag.harness.rankingReasonDisabled'],
-    ['RANKING_CONCURRENCY_LIMITED', 'aiDiag.harness.rankingReasonConcurrencyLimited'],
-    ['RANKING_CIRCUIT_OPEN', 'aiDiag.harness.rankingReasonCircuitOpen'],
-    ['MODEL_RANKING_UNAVAILABLE', 'aiDiag.harness.rankingReasonUnavailable'],
-  ])
-
-  const TOP_DEGRADATION_REASON_KEYS = new Map<string, string>([
-    ...RANKING_DEGRADATION_REASON_KEYS.entries(),
-    ['DIAGNOSIS_TIMEOUT', 'aiDiag.harness.degradedReasonTimeout'],
-    ['PARTIAL_FACT_COLLECTION', 'aiDiag.harness.degradedReasonPartial'],
-    ['SNAPSHOT_PARTIAL', 'aiDiag.harness.degradedReasonPartial'],
-  ])
-
-  /**
-   * 本控制台已登记的只读运维/作业路由前缀白名单（与 src/router/index.ts 精确对齐）。
-   * 仅允许导航至站内只读查看/排查视图，禁止跳往外部地址、协议相对地址或写操作向导。
-   */
-  const SAFE_INTERNAL_ROUTE_PREFIXES: readonly string[] = [
-    '/ops/summary',
-    '/ops/diagnostic',
-    '/ops/custom-task-types',
-    '/ops/worker-fingerprints',
-    '/ops/capacity-profile',
-    '/ops/asset-freshness',
-    '/ops/shard-catalog',
-    '/ops/tenant-placements',
-    '/monitor/job-instances',
-    '/monitor/job-steps',
-    '/monitor/workflow-runs',
-    '/monitor/instances',
-    '/runs',
-    '/observability/alerts',
-    '/observability/trace',
-    '/observability/lineage',
-    '/observability/audit',
-    '/observability/audits',
-    '/observability/operation-audits',
-    '/observability/usage',
-    '/observability/outbox',
-    '/observability/queries',
-    '/observability/job-monitoring-policies',
-    '/alerts',
-    '/logs',
-    '/jobs/definitions',
-    '/workflow/definitions',
-    '/workflow/viewer',
-    '/files',
-    '/workers',
-    '/scheduler/snapshot',
-    '/scheduler/batch-days',
-    '/reports',
-    '/system/status',
-    '/m/ops/summary',
-    '/m/alerts',
-    '/m/jobs',
-    '/m/workflow-runs',
-    '/m/workflow',
-    '/m/files',
-    '/m/workers',
-    '/m/outbox',
-    '/m/logs',
-    '/m/system/status',
-  ]
-
-  const DISALLOWED_INTERNAL_ROUTES = new Set<string>(['/jobs/definitions/new'])
-
-  function hasWhitespaceOrControl(value: string): boolean {
-    if (/\s/.test(value)) return true
-    for (let i = 0; i < value.length; i += 1) {
-      const code = value.charCodeAt(i)
-      if (code <= 0x1f || code === 0x7f) return true
-    }
-    return false
-  }
-
-  function hasUnsafePathSegment(pathname: string): boolean {
-    if (pathname.includes('..') || /%2e/i.test(pathname) || pathname.includes('\\')) {
-      return true
-    }
-    const segments = pathname.split('/')
-    return segments.some((seg) => seg === '.' || seg === '..')
-  }
-
-  function matchesAllowedRoutePrefix(pathname: string): boolean {
-    if (DISALLOWED_INTERNAL_ROUTES.has(pathname)) return false
-    return SAFE_INTERNAL_ROUTE_PREFIXES.some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    )
-  }
+  const isMobileShell = computed(() => {
+    if (props.mobile) return true
+    const currentPath = router?.currentRoute?.value?.path ?? ''
+    return currentPath.startsWith('/m/')
+  })
 
   function isSafeInternalRoute(route: unknown): route is string {
-    if (typeof route !== 'string' || route.length === 0) return false
-    if (hasWhitespaceOrControl(route)) return false
-    if (!route.startsWith('/') || route.startsWith('//')) return false
-    const pathname = route.split(/[?#]/, 1)[0] ?? ''
-    if (!pathname || hasUnsafePathSegment(pathname)) return false
-    return matchesAllowedRoutePrefix(pathname)
+    return isSafeDiagnosisInternalRoute(route)
+  }
+
+  function resolveCheckTargetRoute(route: unknown): string | null {
+    return resolveDiagnosisCheckRoute(route, isMobileShell.value)
   }
 
   function navigateToCheckRoute(route?: string | null) {
-    if (!isSafeInternalRoute(route) || !router) return
-    void router.push(route)
+    const resolved = resolveCheckTargetRoute(route)
+    if (!resolved || !router) return
+    void router.push(resolved)
   }
 
   function createUnavailableResult(): DiagnosisHarnessResponse {
@@ -652,7 +573,10 @@
   )
 
   const canRequestRanking = computed(() =>
-    Boolean(result.value?.available && result.value.orderedChecks.length > 1),
+    Boolean(
+      result.value?.available &&
+      result.value.orderedChecks.filter((item) => !item.mandatory).length > 1,
+    ),
   )
 
   const rankingSourceLabel = computed(() =>
@@ -823,7 +747,11 @@
         signal,
       )
     }
-    return getJobInstanceDiagnosisHarness(targetId, { scenario: resolvedScenario.value }, signal)
+    return getJobInstanceDiagnosisHarness(
+      targetId,
+      { tenantId, scenario: resolvedScenario.value },
+      signal,
+    )
   }
 
   function rankDiagnosisByTarget(
@@ -855,7 +783,7 @@
     }
     return requestJobInstanceDiagnosisRanking(
       targetId,
-      { scenario: resolvedScenario.value },
+      { tenantId, scenario: resolvedScenario.value },
       signal,
     )
   }
@@ -1092,12 +1020,12 @@
   }
 
   function formatTimestamp(iso: string): string {
-    const normalized = iso.replace('T', ' ').replace(/\.\d+/, '').replace(/Z$/, '')
-    return normalized.length >= 19 ? normalized.slice(0, 19) : normalized
+    return fmtDatetime(iso)
   }
 
   defineExpose({
     isSafeInternalRoute,
+    resolveCheckTargetRoute,
     navigateToCheckRoute,
   })
 </script>
