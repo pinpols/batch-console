@@ -4,17 +4,46 @@
     :loading="loading"
     :error="error"
     :on-retry="load"
-    :total="rows.length"
+    :total="filteredRows.length"
     v-model:page="page"
     v-model:page-size="pageSize"
+    :has-active-filters="hasActiveFilters"
     @change="() => {}"
+    @reset="resetFilter"
   >
-    <template #toolbar>
-      <div class="terminal-toolbar">
-        <el-button size="small" :icon="RefreshCw" :loading="loading" @click="load">{{
-          t('terminalNotifications.refresh')
-        }}</el-button>
-      </div>
+    <template #query>
+      <ListPageQueryBar
+        :cols="2"
+        :filter-busy="loading"
+        :refresh-busy="loading"
+        @search="applyFilter"
+        @reset="resetFilter"
+        @refresh="load"
+      >
+        <el-form-item :label="t('notificationDeliveryLogsTab.kwLabel')">
+          <el-input
+            v-model="filterDraft.keyword"
+            class="query-w-260"
+            clearable
+            :placeholder="`${t('terminalNotifications.eventType')} / ${t('terminalNotifications.eventKey')}`"
+          />
+        </el-form-item>
+        <el-form-item :label="t('terminalNotifications.status')">
+          <el-select
+            v-model="filterDraft.status"
+            class="query-w-180"
+            clearable
+            :placeholder="t('notificationDeliveryLogsTab.statusPlaceholder')"
+          >
+            <el-option
+              v-for="opt in statusOptions"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
+          </el-select>
+        </el-form-item>
+      </ListPageQueryBar>
     </template>
     <el-table-column prop="eventType" :label="t('terminalNotifications.eventType')" min-width="176">
       <template #default="{ row }">
@@ -121,9 +150,8 @@
   import { AUTHORITY_ROLES } from '@/constants/role'
   import FormDialog from '@/components/common/FormDialog.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import { computed, ref } from 'vue'
+  import { computed, reactive, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw } from '@lucide/vue'
   import { RouterLink } from 'vue-router'
   import { ElMessage } from 'element-plus'
   import {
@@ -135,6 +163,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import {
@@ -171,7 +200,59 @@
       !!reference.value.trim() &&
       !submitting.value,
   )
-  const pagedRows = computed(() => toPageResult(rows.value, page.value, pageSize.value).records)
+  const filterDraft = reactive({ keyword: '', status: '' })
+  const filterApplied = reactive({ keyword: '', status: '' })
+  const hasActiveFilters = computed(() =>
+    Boolean(filterApplied.keyword.trim() || filterApplied.status.trim()),
+  )
+  const statusOptions = computed(() => {
+    const seen = new Map<string, string>()
+    for (const item of rows.value) {
+      const code = String(item.deliveryStatus ?? '').trim()
+      if (!code || seen.has(code)) continue
+      seen.set(code, displayStatus(item))
+    }
+    return Array.from(seen, ([value, label]) => ({ value, label }))
+  })
+  const filteredRows = computed(() => {
+    const kw = filterApplied.keyword.trim().toLowerCase()
+    const st = filterApplied.status.trim()
+    return rows.value.filter((item) => {
+      if (st && String(item.deliveryStatus ?? '') !== st) return false
+      if (!kw) return true
+      return (
+        String(item.eventType ?? '')
+          .toLowerCase()
+          .includes(kw) ||
+        String(item.terminalEventKey ?? '')
+          .toLowerCase()
+          .includes(kw) ||
+        String(item.errorMessage ?? '')
+          .toLowerCase()
+          .includes(kw) ||
+        String(item.source ?? '')
+          .toLowerCase()
+          .includes(kw)
+      )
+    })
+  })
+  const pagedRows = computed(
+    () => toPageResult(filteredRows.value, page.value, pageSize.value).records,
+  )
+
+  function applyFilter() {
+    filterApplied.keyword = filterDraft.keyword.trim()
+    filterApplied.status = filterDraft.status.trim()
+    page.value = 1
+  }
+
+  function resetFilter() {
+    filterDraft.keyword = ''
+    filterDraft.status = ''
+    filterApplied.keyword = ''
+    filterApplied.status = ''
+    page.value = 1
+  }
 
   function displayStatus(row: TerminalDelivery): string {
     const statusKey = terminalDeliveryStatusKey(row)
@@ -186,7 +267,9 @@
     error.value = ''
     try {
       const result = await listTerminalDeliveries(expectedTenant)
-      if (current === generation && expectedTenant === tenant.tenantId) rows.value = result
+      if (current === generation && expectedTenant === tenant.tenantId) {
+        rows.value = Array.isArray(result) ? result : []
+      }
     } catch {
       if (current === generation && expectedTenant === tenant.tenantId) {
         rows.value = []
@@ -235,15 +318,11 @@
     visible.value = false
     selected.value = null
     rows.value = []
+    filterDraft.keyword = ''
+    filterDraft.status = ''
+    filterApplied.keyword = ''
+    filterApplied.status = ''
     page.value = 1
     return load()
   })
 </script>
-
-<style scoped>
-  .terminal-toolbar {
-    display: flex;
-    justify-content: flex-end;
-    width: 100%;
-  }
-</style>

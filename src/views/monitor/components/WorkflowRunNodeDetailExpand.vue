@@ -38,7 +38,14 @@
             ({{ detail.partitions.length }}/{{ detail.partitionTotal }})
           </span>
         </strong>
-        <el-table :data="detail.partitions" size="small" stripe :empty-text="t('common.noData')">
+        <el-table
+          :data="detail.partitions"
+          size="small"
+          stripe
+          border
+          class="console-table detail-table"
+          :empty-text="t('common.noData')"
+        >
           <el-table-column
             prop="partitionNo"
             :label="t('monitor.nodeExecutionPartitionNo')"
@@ -81,7 +88,14 @@
           {{ t('monitor.nodeExecutionStages') }}
           <span v-if="detail.stepTotal"> ({{ detail.steps.length }}/{{ detail.stepTotal }}) </span>
         </strong>
-        <el-table :data="detail.steps" size="small" stripe :empty-text="t('common.noData')">
+        <el-table
+          :data="detail.steps"
+          size="small"
+          stripe
+          border
+          class="console-table detail-table"
+          :empty-text="t('common.noData')"
+        >
           <el-table-column prop="stepCode" :label="t('monitor.nodeExecutionStage')" min-width="140">
             <template #default="{ row: step }">
               <CopyableText v-if="step.stepCode" :text="String(step.stepCode)" />

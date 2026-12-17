@@ -382,6 +382,10 @@ html.dark .workspace-card__bar {
 .workspace-card
   > .workspace-card__body
   > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right),
+.workspace-card--flat-tabs
+  > .workspace-card__body
+  > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right)
+  > .el-tabs__content,
 .workspace-card__panel
   > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right),
 .workspace-card__panel
@@ -390,22 +394,49 @@ html.dark .workspace-card__bar {
 .workspace-card
   .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right)
   > .el-tabs__content
-  > .el-tab-pane:has(.pro-table, .el-table, .table-pager-bar, .wk-grid),
+  > .el-tab-pane:has(.pro-table, .el-table, .table-pager-bar, .wk-grid, .catalog-surface),
 .workspace-card
   .el-tabs.pill-tabs
   > .el-tabs__content
   > .el-tab-pane
-  > :is(div, section):not(.pipeline-workspace):has(
+  > :is(div, section):not(.pipeline-workspace):not(.settings-general):has(
     .pro-table,
     .el-table,
     .table-pager-bar,
-    .wk-grid
+    .wk-grid,
+    .catalog-surface
   ),
+.workspace-card
+  .el-tabs.sub-tabs-underline:not(.sub-tabs-underline--nav-only):not(.atc__tabs):not(
+    :has(.detail-table)
+  ),
+.workspace-card
+  .el-tabs.sub-tabs-underline:not(.sub-tabs-underline--nav-only):not(.atc__tabs):not(
+    :has(.detail-table)
+  )
+  > .el-tabs__content,
+.workspace-card
+  .el-tabs.sub-tabs-underline:not(.sub-tabs-underline--nav-only):not(.atc__tabs):not(
+    :has(.detail-table)
+  )
+  > .el-tabs__content
+  > .el-tab-pane:has(.pro-table, .el-table:not(.detail-table), .table-pager-bar),
+.workspace-card
+  .el-tabs.sub-tabs-underline:not(.sub-tabs-underline--nav-only):not(.atc__tabs):not(
+    :has(.detail-table)
+  )
+  > .el-tabs__content
+  > .el-tab-pane
+  > :is(div, section):has(.pro-table, .el-table:not(.detail-table), .table-pager-bar),
 .workspace-card__panel > :is(div, section):has(.pro-table, .el-table, .table-pager-bar),
+.workspace-card
+  .detail-pane
+  > :is(div, section):has(.pro-table, .el-table:not(.detail-table), .table-pager-bar),
 .workspace-card .settings-general__content:has(.pro-table, .el-table),
 .workspace-card .settings-hub-pane > :is(div, section):has(.pro-table, .el-table),
 .workspace-card .settings-hub-pane .tag-pane,
 .workspace-card .settings-hub-pane .tag-pane > div,
+.workspace-card .settings-hub-pane .tag-pane > div > div,
 .workspace-card .settings-hub-pane > .page-container:has(.pro-table, .el-table),
 .workspace-card .settings-hub-pane > .page-container > .el-card.section-card:has(.pro-table),
 .workspace-card
@@ -413,9 +444,25 @@ html.dark .workspace-card__bar {
   > .page-container
   > .el-card.section-card:has(.pro-table)
   > .el-card__body,
-.workspace-card .embedded-tab-pane:has(.pro-table, .el-table),
+.workspace-card .embedded-tab-pane:has(.pro-table, .el-table, .catalog-surface),
+.workspace-card .embedded-tab-pane > .catalog-surface,
 .workspace-card .embedded-tab-pane > .el-card.section-card:has(.pro-table),
 .workspace-card .embedded-tab-pane > .el-card.section-card:has(.pro-table) > .el-card__body,
+.workspace-card
+  .embedded-tab-pane
+  > :is(div, section):not(.el-card):has(
+    > .el-table:not(.detail-table),
+    > .pro-table,
+    > .table-pager-bar
+  ),
+.workspace-card .subview-table-pane,
+.workspace-card
+  .subview-table-pane
+  > :is(div, section):not(.el-card):has(
+    > .el-table:not(.detail-table),
+    > .pro-table,
+    > .table-pager-bar
+  ),
 .workspace-card .policy-table-wrap,
 .workspace-card .split-inspector__main:has(.el-table),
 .workspace-card .pro-table,
@@ -427,10 +474,28 @@ html.dark .workspace-card__bar {
   max-width: 100%;
 }
 
-.workspace-card .split-inspector:has(.el-table) {
+.workspace-card .split-inspector:has(.el-table),
+.workspace-card .settings-general:has(.pro-table, .el-table) {
   flex: 1 0 auto;
   min-width: 0;
   max-width: 100%;
+}
+
+/* 筛选栏首部内嵌二级视图分段器（替代双层横向 Tab 叠放） */
+.subview-leading {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  align-self: center;
+}
+
+.subview-leading__sep {
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  background: var(--color-border-light);
+  flex-shrink: 0;
 }
 
 .workspace-card .pro-table__body,
@@ -446,8 +511,17 @@ html.dark .workspace-card__bar {
 .workspace-card__body > .el-table,
 .workspace-card__panel > .el-table,
 .workspace-card .detail-pane > .el-table,
-.workspace-card .el-tab-pane > .el-table,
-.workspace-card .el-tab-pane > :is(div, section) > .el-table,
+.workspace-card .detail-pane > :is(div, section) > .el-table:not(.detail-table),
+.workspace-card .el-tab-pane > .el-table:not(.detail-table),
+.workspace-card .el-tab-pane > :is(div, section) > .el-table:not(.detail-table),
+.workspace-card .embedded-tab-pane > .el-table:not(.detail-table),
+.workspace-card .embedded-tab-pane > :is(div, section):not(.el-card) > .el-table:not(.detail-table),
+.workspace-card .subview-table-pane > .el-table:not(.detail-table),
+.workspace-card
+  .subview-table-pane
+  > :is(div, section):not(.el-card)
+  > .el-table:not(.detail-table),
+.workspace-card .tag-pane > div > div > .el-table:not(.detail-table),
 .workspace-card .policy-table-wrap > .el-table,
 .workspace-card .split-inspector__main > .el-table,
 .page-container > .el-card.section-card:has(.pro-table) .pro-table__body > .el-table {
@@ -492,8 +566,30 @@ html.dark .workspace-card__bar {
 .workspace-card__body > .el-table > .el-table__inner-wrapper,
 .workspace-card__panel > .el-table > .el-table__inner-wrapper,
 .workspace-card .detail-pane > .el-table > .el-table__inner-wrapper,
-.workspace-card .el-tab-pane > .el-table > .el-table__inner-wrapper,
-.workspace-card .el-tab-pane > :is(div, section) > .el-table > .el-table__inner-wrapper,
+.workspace-card
+  .detail-pane
+  > :is(div, section)
+  > .el-table:not(.detail-table)
+  > .el-table__inner-wrapper,
+.workspace-card .el-tab-pane > .el-table:not(.detail-table) > .el-table__inner-wrapper,
+.workspace-card
+  .el-tab-pane
+  > :is(div, section)
+  > .el-table:not(.detail-table)
+  > .el-table__inner-wrapper,
+.workspace-card .embedded-tab-pane > .el-table:not(.detail-table) > .el-table__inner-wrapper,
+.workspace-card
+  .embedded-tab-pane
+  > :is(div, section):not(.el-card)
+  > .el-table:not(.detail-table)
+  > .el-table__inner-wrapper,
+.workspace-card .subview-table-pane > .el-table:not(.detail-table) > .el-table__inner-wrapper,
+.workspace-card
+  .subview-table-pane
+  > :is(div, section):not(.el-card)
+  > .el-table:not(.detail-table)
+  > .el-table__inner-wrapper,
+.workspace-card .tag-pane > div > div > .el-table:not(.detail-table) > .el-table__inner-wrapper,
 .workspace-card .policy-table-wrap > .el-table > .el-table__inner-wrapper,
 .workspace-card .split-inspector__main > .el-table > .el-table__inner-wrapper,
 .page-container

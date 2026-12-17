@@ -490,6 +490,8 @@
   import { instanceApi } from '@/api/instance'
   import { jobApi } from '@/api/job'
   import { useSseAutoReload } from '@/composables/useSseAutoReload'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { useLocalBooleanPreference } from '@/composables/useLocalPreference'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
@@ -1063,10 +1065,17 @@
     return `${s}s`
   }
 
-  // 设计实时条右侧「暂停」:暂停期间自动刷新直接跳过(手动搜索/刷新不受影响)
-  const livePaused = ref(false)
+  // 设计实时条右侧「暂停」:暂停期间自动刷新直接跳过(手动搜索/刷新不受影响)，并持久化个人偏好
+  const autoRefresh = useLocalBooleanPreference(STORAGE_KEYS.jobInstanceAutoRefresh, true)
+  const livePaused = computed({
+    get: () => !autoRefresh.value,
+    set: (paused: boolean) => {
+      autoRefresh.value = !paused
+    },
+  })
   const live = useSseAutoReload({
     domain: 'job-instances',
+    enabled: autoRefresh,
     reload: async () => {
       if (livePaused.value) return
       await loadData(true)

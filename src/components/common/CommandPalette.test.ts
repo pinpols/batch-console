@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick, reactive } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import CommandPalette from './CommandPalette.vue'
 
 const mocks = vi.hoisted(() => ({
   tenant: { tenantId: '' },
+  permissions: ['ROLE_ADMIN'] as string[],
   jobs: vi.fn(),
   workflows: vi.fn(),
   files: vi.fn(),
@@ -19,10 +20,23 @@ vi.mock('vue-i18n', () => ({
   }),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.tenant }))
+vi.mock('@/stores/app', () => ({
+  useAppStore: () => ({ toggleTheme: vi.fn(), toggleSidebar: vi.fn() }),
+}))
+vi.mock('@/composables/useLocale', () => ({
+  useLocale: () => ({ current: ref('zh-CN'), setLocale: vi.fn() }),
+}))
+vi.mock('@/stores/tabs', () => ({ useTabsStore: () => ({ recentHistory: [] }) }))
+vi.mock('@/stores/aiAssistant', () => ({ useAiAssistantStore: () => ({ available: true }) }))
 vi.mock('@/stores/permission', () => ({
   usePermissionStore: () => ({ canAccessRole: () => true, canAccessPermissions: () => true }),
 }))
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ hasCapability: () => true }) }))
+vi.mock('@/stores/auth', () => ({
+  useAuthStore: () => ({
+    hasCapability: () => true,
+    hasPermission: (role: string) => mocks.permissions.includes(role),
+  }),
+}))
 vi.mock('@/api/instance', () => ({ instanceApi: { list: mocks.jobs } }))
 vi.mock('@/api/workflow', () => ({ workflowApi: { listDefinitions: mocks.workflows } }))
 vi.mock('@/api/file', () => ({ fileApi: { list: mocks.files } }))
@@ -35,7 +49,9 @@ vi.mock('vue-router', () => ({
         ? '/monitor/job-instances'
         : path === '/files/channels'
           ? '/files/templates'
-          : path
+          : path === '/jobs/definitions/new'
+            ? '/jobs/definitions'
+            : path
       return { path, matched: [{}], meta: { activeMenu } }
     },
   }),
@@ -66,6 +82,7 @@ describe('CommandPalette', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     mocks.tenant = reactive({ tenantId: 'A' })
+    mocks.permissions = ['ROLE_ADMIN']
     mocks.translations = {}
     mocks.jobs.mockReset()
     mocks.workflows.mockReset()
@@ -294,5 +311,67 @@ describe('CommandPalette', () => {
     await wrapper.get('input').setValue('分片目录')
     expect(wrapper.text()).not.toContain('shardManagementCenter.tabCatalog')
     wrapper.unmount()
+  })
+
+  it('无审计权限时不会泄漏 AI 审计入口，且权限内二级页与个人/状态页均可搜到', async () => {
+    mocks.permissions = ['ROLE_TENANT_USER']
+    const wrapper = render([])
+    await wrapper.setProps({
+      groups: [
+        ...groups,
+        {
+          key: 'system',
+          title: 'System',
+          icon: { render: () => null },
+          children: [{ path: '/system/ai-chat', title: 'AI' }],
+        },
+      ],
+    })
+
+    await wrapper.get('input').setValue('AI 审计')
+    expect(wrapper.text()).not.toContain('aiChat.tabAudits')
+
+    await wrapper.get('input').setValue('个人中心')
+    expect(wrapper.text()).toContain('nav.profile')
+
+    await wrapper.get('input').setValue('服务状态')
+    expect(wrapper.text()).toContain('page.systemStatus.title')
+
+    await wrapper.get('input').setValue('新建作业向导')
+    expect(wrapper.text()).not.toContain('jobDefinitionWizard.pageTitle')
+    wrapper.unmount()
+
+    // 管理员权限下：曾因无效/重定向 accessPath 漏搜的页面均可搜到
+    mocks.permissions = ['ROLE_ADMIN']
+    const adminWrapper = render([])
+    await adminWrapper.setProps({
+      groups: [
+        ...groups,
+        {
+          key: 'all',
+          title: 'All',
+          icon: { render: () => null },
+          children: [
+            { path: '/ops/shard-catalog', title: 'Shard' },
+            { path: '/observability/job-monitoring-policies', title: 'Policies' },
+            { path: '/observability/usage', title: 'Usage' },
+            { path: '/jobs/definitions', title: 'JobDefs' },
+          ],
+        },
+      ],
+    })
+
+    await adminWrapper.get('input').setValue('租户分片')
+    expect(adminWrapper.text()).toContain('shardManagementCenter.tabPlacements')
+
+    await adminWrapper.get('input').setValue('资产新鲜度')
+    expect(adminWrapper.text()).toContain('alertPolicyCenter.tabFreshness')
+
+    await adminWrapper.get('input').setValue('容量画像')
+    expect(adminWrapper.text()).toContain('page.opsCapacityProfile.title')
+
+    await adminWrapper.get('input').setValue('新建作业向导')
+    expect(adminWrapper.text()).toContain('jobDefinitionWizard.pageTitle')
+    adminWrapper.unmount()
   })
 })

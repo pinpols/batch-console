@@ -4,6 +4,7 @@
     filterable
     remote
     reserve-keyword
+    default-first-option
     :popper-class="resolvedPopperClass"
     :fit-input-width="fitInputWidth"
     clearable
@@ -15,7 +16,10 @@
     :class="resolvedSelectClass"
     :style="selectStyleNormalized"
     :disabled="disabled"
-    @update:model-value="$emit('update:modelValue', $event)"
+    @update:model-value="onSelectValue"
+    @visible-change="onVisibleChange"
+    @input="onNativeInput"
+    @compositionstart="hasQuery = true"
     @clear="onClear"
   >
     <template v-if="$slots.prefix" #prefix>
@@ -81,18 +85,23 @@
   const { t } = useI18n({ useScope: 'global' })
   const { resolveEnumLabel } = useEnumLabel()
 
-  defineEmits<{
+  const emit = defineEmits<{
     'update:modelValue': [value: string]
   }>()
 
-  const resolvedSelectClass = computed(() => props.selectClass?.trim() || undefined)
+  const hasQuery = ref(false)
+  const resolvedSelectClass = computed(() =>
+    [props.selectClass?.trim(), !hasQuery.value ? 'tenant-select--idle-caret' : '']
+      .filter(Boolean)
+      .join(' '),
+  )
   const resolvedPopperClass = computed(() =>
     ['tenant-select-popper', props.popperClass?.trim()].filter(Boolean).join(' '),
   )
 
   const selectStyleNormalized = computed(() => {
     // 调用方使用宽度工具类时，内联 `width` 会覆盖类样式，因此这里不再写入内联宽度。
-    if (resolvedSelectClass.value) return undefined
+    if (props.selectClass?.trim()) return undefined
     return props.selectStyle?.trim() ? props.selectStyle : undefined
   })
 
@@ -125,6 +134,7 @@
   }
 
   function search(query: string) {
+    hasQuery.value = query.length > 0
     if (searchTimer) clearTimeout(searchTimer)
     searchTimer = setTimeout(() => {
       searchTimer = null
@@ -132,7 +142,26 @@
     }, 180)
   }
 
+  function onNativeInput(event: Event) {
+    const target = event.target
+    if (target instanceof HTMLInputElement) {
+      hasQuery.value = target.value.length > 0
+    }
+  }
+
+  function onVisibleChange(visible: boolean) {
+    if (!visible) {
+      hasQuery.value = false
+    }
+  }
+
+  function onSelectValue(value: string) {
+    hasQuery.value = false
+    emit('update:modelValue', value)
+  }
+
   function onClear() {
+    hasQuery.value = false
     if (searchTimer) {
       clearTimeout(searchTimer)
       searchTimer = null
@@ -201,6 +230,11 @@
 
   :deep(.el-select__selected-item .tenant-option__id) {
     max-width: 100%;
+  }
+
+  /* 仅点击展开尚未输入筛选词时隐藏输入光标，避免光标落在已选租户文本左侧造成错位感 */
+  .tenant-select--idle-caret :deep(.el-select__input) {
+    caret-color: transparent;
   }
 
   :global(.tenant-select-popper) {

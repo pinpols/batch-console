@@ -1,9 +1,23 @@
 <template>
   <span class="help-label">
     <slot>{{ label }}</slot>
-    <el-tooltip v-if="tip" :content="tip" placement="top" :show-after="240" :trigger-keys="[]">
+    <el-tooltip
+      v-if="tip"
+      :content="tip"
+      effect="light"
+      popper-class="help-label-tooltip"
+      placement="top-start"
+      :offset="8"
+      :show-after="200"
+      :trigger-keys="[]"
+    >
       <button type="button" class="help-label__trigger" :aria-label="tip">
-        <el-icon class="help-label__icon" aria-hidden="true"><QuestionFilled /></el-icon>
+        <QuestionFilled
+          :size="13.5"
+          :stroke-width="1.9"
+          class="help-label__icon"
+          aria-hidden="true"
+        />
       </button>
     </el-tooltip>
   </span>
@@ -22,20 +36,23 @@
   .help-label {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
   }
 
   .help-label__trigger {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 2px;
-    margin: -2px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    margin: 0;
     border: none;
     border-radius: var(--radius-pill);
     background: transparent;
     color: var(--color-text-tertiary);
     cursor: help;
+    flex-shrink: 0;
     transition:
       color var(--motion-duration-sm) var(--motion-ease-standard),
       background-color var(--motion-duration-sm) var(--motion-ease-standard);
@@ -53,7 +70,7 @@
   }
 
   .help-label__icon {
-    font-size: 14px;
+    display: block;
     color: currentColor;
   }
 

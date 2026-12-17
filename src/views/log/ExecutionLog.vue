@@ -135,6 +135,8 @@
   import StatusTag from '@/components/common/StatusTag.vue'
   import type { ConsoleAuditLogResponse } from '@/types/console-api'
   import { trimmedText } from '@/utils/trimmedText'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { useLocalBooleanPreference } from '@/composables/useLocalPreference'
 
   const route = useRoute()
   const tenant = useTenantStore()
@@ -153,7 +155,7 @@
   const traceApplied = ref('')
   const opApplied = ref('')
   const opResultApplied = ref('')
-  const poll = ref(false)
+  const poll = useLocalBooleanPreference(STORAGE_KEYS.executionLogAutoPoll, false)
   let timer: ReturnType<typeof setInterval> | null = null
 
   const page = ref(1)

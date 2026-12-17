@@ -12,14 +12,14 @@
     <template #empty>
       <EmptyState variant="empty" :description="t('dependencyWaits.noJobWaits')" :image-size="80" />
     </template>
-    <el-table-column prop="jobCode" :label="t('dependencyWaits.jobCode')" min-width="156">
+    <el-table-column prop="jobCode" :label="t('dependencyWaits.jobCode')" min-width="160">
       <template #default="{ row }">
         <CopyableText v-if="row.jobCode" :text="String(row.jobCode)" />
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" width="106" />
-    <el-table-column :label="t('dependencyWaits.status')" width="144">
+    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" min-width="124" />
+    <el-table-column :label="t('dependencyWaits.status')" min-width="144">
       <template #default="{ row }">
         <span class="cell-inline-pair">
           <el-tag size="small" :type="waitStatusTone(row.waitStatus)">
@@ -31,7 +31,7 @@
         </span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.dependencies')" min-width="156">
+    <el-table-column :label="t('dependencyWaits.dependencies')" min-width="172">
       <template #default="{ row }">
         <CopyableText
           v-if="dependencySnapshotText(row.dependencySnapshot) !== '—'"
@@ -44,7 +44,7 @@
     <el-table-column
       prop="lastNotReadyReason"
       :label="t('dependencyWaits.blockedReason')"
-      min-width="156"
+      min-width="164"
     >
       <template #default="{ row }">
         <CopyableText
@@ -55,7 +55,7 @@
         <span v-else>—</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.lastCheckedAt')" width="168">
+    <el-table-column :label="t('dependencyWaits.lastCheckedAt')" min-width="172">
       <template #default="{ row }">{{ fmtDatetime(row.lastCheckedAt) }}</template>
     </el-table-column>
   </el-table>

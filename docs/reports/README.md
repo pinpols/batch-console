@@ -4,6 +4,7 @@
 
 ## 2026-12
 
+- [前端字体版权与合规审查报告](2026-12-18-frontend-font-compliance-audit.md) — 基于 `batch-console@92f3e8891` 的只读审查：核实打包产物仅含 `Barlow` 与 `IBM Plex Mono`（均为 SIL OFL-1.1）、零外部 CDN 与零含字图标；标出 `Microsoft YaHei` 等显式系统字体名合规敏感点与手写 `font-family` 收口建议。
 - [AI 助手前后端设计与实现审查](2026-12-12-ai-design-review.md) — 基于 `batch-console@9f7651236` 与 `file-batch-system@80d2a92d6` 的只读审查：推荐卡/技能/拦截词配置分散、并行实现死代码、附件误杀、对象引用契约分层与分享审计缺口；给出配置分层和整改优先级。
 - [前端代码规约全量审查](2026-12-11-frontend-convention-audit.md) — 基于 origin/main 8ff9e85fc 的只读审查：数据结构与类型事实、状态规则重复、路由/权限/路径常量、大文件与类型逃逸；门禁全绿，建议分批整改。
 - [开发环境：本地业务场景与测试用户浏览器记录](2026-12-06-local-business-role-acceptance.md) — 本机联调，不是生产上线验收。租户用户、租户管理员和审计员的登录、菜单、作业与文件列表；接口矩阵在配对后端同日验证记录。

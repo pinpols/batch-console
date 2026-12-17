@@ -49,7 +49,7 @@
   const copied = ref(false)
   let copiedTimer: ReturnType<typeof setTimeout> | null = null
 
-  const iconSize = computed(() => (props.variant === 'panel' ? 12 : 13))
+  const iconSize = computed(() => (props.variant === 'chat' ? 13 : 12))
 
   async function handleCopy() {
     const ok = await copyText(props.content)
@@ -85,8 +85,8 @@
 
   .ai-user-actions--mobile {
     display: flex;
-    gap: 6px;
-    margin-top: 4px;
+    gap: 4px;
+    margin-top: 2px;
   }
 
   .ai-user-actions__btn {
@@ -107,9 +107,10 @@
   }
 
   .ai-user-actions--mobile .ai-user-actions__btn {
-    height: 28px;
-    padding: 0 9px;
-    font-size: var(--font-size-xs);
+    height: 24px;
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 11.5px;
   }
 
   .ai-user-actions__btn:hover {

@@ -4,6 +4,10 @@
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
           <div class="hub-tabs-shell__actions">
+            <HelpLabel
+              v-if="activeTab === 'rules' || activeTab === 'webhooks'"
+              :tip="t('notificationCommon.slaAlertHint')"
+            />
             <el-button v-if="activeCreateAction" type="primary" :icon="Plus" @click="openCreate">
               {{ activeCreateAction.label }}
             </el-button>
@@ -21,13 +25,6 @@
               :label="t('notificationManagement.tabRules')"
               name="rules"
             >
-              <el-alert
-                class="notification-scope-alert"
-                :title="t('notificationCommon.slaAlertHint')"
-                type="info"
-                show-icon
-                :closable="false"
-              />
               <NotificationRulesTab ref="rulesTabRef" />
             </el-tab-pane>
             <el-tab-pane
@@ -35,13 +32,6 @@
               :label="t('notificationManagement.tabWebhooks')"
               name="webhooks"
             >
-              <el-alert
-                class="notification-scope-alert"
-                :title="t('notificationCommon.slaAlertHint')"
-                type="info"
-                show-icon
-                :closable="false"
-              />
               <NotificationWebhooksTab ref="webhooksTabRef" />
             </el-tab-pane>
             <el-tab-pane
@@ -87,6 +77,7 @@
   import { useI18n } from 'vue-i18n'
   import { Plus } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import HelpLabel from '@/components/common/HelpLabel.vue'
   import NotificationChannelsTab from './components/NotificationChannelsTab.vue'
   import NotificationRulesTab from './components/NotificationRulesTab.vue'
   import NotificationWebhooksTab from './components/NotificationWebhooksTab.vue'
@@ -185,15 +176,5 @@
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
-  }
-
-  .notification-scope-alert {
-    margin-bottom: 6px;
-    padding: 2px 10px;
-  }
-
-  .notification-scope-alert :deep(.el-alert__title) {
-    font-size: 12px;
-    line-height: 1.35;
   }
 </style>

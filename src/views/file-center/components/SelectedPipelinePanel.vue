@@ -1,30 +1,38 @@
 <template>
-  <SectionCard class="pipeline-focus">
+  <SectionCard class="pipeline-focus ops-surface-card">
     <template #header>
       <div class="pipeline-focus__header">
         <span>{{ t('filePipelineObservability.selectedRun', { id: pipeline.id }) }}</span>
         <StatusTag :value="String(pipeline.runStatus ?? '')" category="workflow" />
       </div>
     </template>
-    <div class="pipeline-focus__links">
-      <span>{{ pipeline.jobCode }}</span>
+    <div class="pipeline-focus__meta">
+      <code v-if="pipeline.jobCode" class="pipeline-focus__code">{{ pipeline.jobCode }}</code>
+      <el-tag v-if="pipeline.pipelineType" size="small" type="info" effect="plain">
+        {{ pipeline.pipelineType }}
+      </el-tag>
+    </div>
+    <div
+      v-if="pipeline.fileId || pipeline.relatedJobInstanceId || pipeline.traceId"
+      class="pipeline-focus__links"
+    >
       <router-link
         v-if="pipeline.fileId"
-        class="cell-link"
+        class="pipeline-focus__link"
         :to="`/files/list?fileId=${pipeline.fileId}`"
       >
         {{ t('filePipelineObservability.relatedFile', { id: pipeline.fileId }) }}
       </router-link>
       <router-link
         v-if="pipeline.relatedJobInstanceId"
-        class="cell-link"
+        class="pipeline-focus__link"
         :to="`/monitor/job-instances/${pipeline.relatedJobInstanceId}`"
       >
         {{ t('filePipelineObservability.relatedInstance', { id: pipeline.relatedJobInstanceId }) }}
       </router-link>
       <router-link
         v-if="pipeline.traceId"
-        class="cell-link"
+        class="pipeline-focus__link"
         :to="`/observability/trace?traceId=${pipeline.traceId}`"
       >
         {{ t('filePipelineObservability.relatedTrace') }}
@@ -104,74 +112,126 @@
 </script>
 
 <style scoped>
-  .pipeline-focus__header,
-  .pipeline-focus__links {
+  .pipeline-focus__header {
     display: flex;
     align-items: center;
-    gap: var(--space-md);
+    justify-content: space-between;
+    gap: var(--space-sm);
     flex-wrap: wrap;
   }
 
   .pipeline-focus {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
+    min-height: 0;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
   }
 
   .pipeline-focus :deep(.el-card__header) {
-    padding: 8px 12px;
+    flex: 0 0 auto;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: var(--surface-recessed);
   }
 
   .pipeline-focus :deep(.el-card__body) {
-    padding: 8px 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 12px 14px;
+    overflow-y: auto;
+  }
+
+  .pipeline-focus__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+    min-width: 0;
+  }
+
+  .pipeline-focus__code {
+    padding: 2px 7px;
+    border-radius: var(--radius-control);
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
+    color: var(--color-text-primary);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   /* 长作业编码和链接在窄列内换行，避免溢出卡片右侧被截断 */
   .pipeline-focus__links {
-    margin-bottom: 6px;
-    color: var(--color-text-secondary);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--color-border-light);
     font-size: var(--font-size-xs);
-    overflow-wrap: anywhere;
   }
 
-  .pipeline-focus__links > * {
-    min-width: 0;
+  .pipeline-focus__link {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    color: var(--color-primary-text);
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .pipeline-focus__link:hover {
+    background: color-mix(in srgb, var(--color-primary) 15%, transparent);
   }
 
   .pipeline-stages {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 0;
+    gap: 4px;
   }
 
   .pipeline-stage {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
     min-width: 0;
     width: 100%;
-    padding: 3.5px 4px;
-    border: 0;
-    border-bottom: 1px solid var(--color-border-light);
-    border-radius: 0;
+    padding: 8px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
     background: transparent;
     color: inherit;
     font: inherit;
     cursor: pointer;
     text-align: left;
-    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
-  }
-
-  .pipeline-stage:last-child {
-    border-bottom: 0;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      border-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .pipeline-stage:hover {
     background: var(--color-bg-subtle);
+    border-color: var(--color-border-light);
   }
 
-  .pipeline-stage--selected,
+  .pipeline-stage--selected {
+    background: color-mix(in srgb, var(--color-primary) 7%, var(--color-bg-subtle));
+    border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border-light));
+  }
+
   .pipeline-stage:focus-visible {
     outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 
   .pipeline-stage__index {

@@ -89,13 +89,14 @@
               />
 
               <div class="ops-daily-subbar">
-                <el-tabs
-                  v-model="dailySubTab"
-                  class="sub-tabs-underline sub-tabs-underline--nav-only ops-daily-subtabs"
-                >
-                  <el-tab-pane :label="t('opsToday.tabProgress')" name="progress" />
-                  <el-tab-pane :label="t('opsToday.tabTimetable')" name="timetable" />
-                </el-tabs>
+                <StatusSegment
+                  role-mode="tablist"
+                  class="ops-daily-subtabs"
+                  :model-value="dailySubTab"
+                  :items="dailySubTabItems"
+                  :aria-label="t('opsSummary.tabDaily')"
+                  @update:model-value="onDailySubTabSelect"
+                />
                 <div class="ops-daily-subbar__date">
                   <LiveStatusBadge
                     v-if="dailySubTab === 'progress' && dailyProgressLiveStatus"
@@ -285,6 +286,7 @@
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import TenantDailyProgress from './components/TenantDailyProgress.vue'
   import OpsDailyPulseBar from './components/OpsDailyPulseBar.vue'
   import OnboardingCenter from '@/components/onboarding/OnboardingCenter.vue'
@@ -362,6 +364,13 @@
 
   const tenant = useTenantStore()
   const dailySubTab = ref<'timetable' | 'progress'>('progress')
+  const dailySubTabItems = computed<StatusSegmentItem[]>(() => [
+    { value: 'progress', label: t('opsToday.tabProgress') },
+    { value: 'timetable', label: t('opsToday.tabTimetable') },
+  ])
+  function onDailySubTabSelect(next: string) {
+    dailySubTab.value = next === 'timetable' ? 'timetable' : 'progress'
+  }
   const dailyBizDate = ref(todayBusinessDate())
   const dailyDiagnosisRefreshKey = ref(0)
   const timetableRef = ref<InstanceType<typeof BusinessDayTimetable> | null>(null)
@@ -496,19 +505,10 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px 16px;
-    border-bottom: 1px solid var(--color-border-light);
   }
 
   .ops-daily-subtabs {
     min-width: 0;
-  }
-
-  .ops-daily-subtabs :deep(.el-tabs__header) {
-    margin-bottom: 0;
-  }
-
-  .ops-daily-subtabs :deep(.el-tabs__nav-wrap::after) {
-    display: none;
   }
 
   .ops-daily-subbar__date {
@@ -516,7 +516,6 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    padding-bottom: 4px;
   }
 
   .ops-daily-subbar__live {

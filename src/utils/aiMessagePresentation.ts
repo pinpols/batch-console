@@ -27,13 +27,80 @@ export function formatAiModelBadge(raw: string): string {
   return withoutProvider.replace(/-\d{6,}$/, '').replace(/-economy$/i, '')
 }
 
+/**
+ * 从首轮提问或后端原始截断标题中提炼简洁易扫读的会话标题：
+ * - 剥离「请结合当前/控制台「页面名」页面，...」等模板客套前缀，将页面名提炼为前置标签；
+ * - 对长链路 ID 仅保留前 8 位摘要；
+ * - 按自然语义标点截断，避免整列历史会话全部以「请结合当前…」开头难以区分。
+ */
+export function refineAiConversationTitle(rawTitle: string, maxChars = 24): string {
+  const normalized = rawTitle
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/[#*`>]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+  if (!normalized) return ''
+
+  let prefix = ''
+  let body = normalized
+
+  // 1) 提取「请结合当前/控制台「页面名」页面，...」中的页面主题
+  const pageMatch =
+    /^(?:请)?(?:结合|基于|针对|围绕)(?:当前|控制台)?(?:的)?[「『"']([^」』"']{2,16})[」』"'](?:页面|视图|模块)?[，,：:\s]*(.*)$/.exec(
+      body,
+    )
+  if (pageMatch) {
+    prefix = pageMatch[1].trim()
+    body = pageMatch[2].trim()
+  } else {
+    // 2) 提取长链路 ID（如 32 位 traceId），压缩为前 8 位
+    const traceMatch =
+      /^(?:请)?(?:结合|排查|查看|分析)?(?:链路\s*ID|traceId|trace_id)\s*[=:：]?\s*([A-Za-z0-9_-]{8,64})[，,：:\s]*(.*)$/i.exec(
+        body,
+      )
+    if (traceMatch) {
+      prefix = `链路 ${traceMatch[1].slice(0, 8)}`
+      body = traceMatch[2].trim()
+    }
+  }
+
+  // 3) 去掉常见客套引导词，让核心意图直出
+  body = body
+    .replace(
+      /^(?:请)?(?:帮我|帮忙)?(?:结合当前租户|针对当前租户|结合当前状态|结合实时数据)?(?:汇总|梳理|分析|说明|解释|排查|检查|查看|列出|总结)(?:一下|当前租户)?(?:最常见的|最近的|当前的|一下)?\s*/,
+      '',
+    )
+    .replace(/^(?:当前租户有?\s*)?/, '')
+    .replace(/[。？！?!]+$/, '')
+    .trim()
+
+  const combined =
+    prefix && body && !body.startsWith(prefix)
+      ? `${prefix} · ${body}`
+      : prefix || body || normalized
+
+  if (combined.length <= maxChars) return combined
+  // 优先在自然标点处截断，减少半截断词
+  const slice = combined.slice(0, maxChars)
+  const punctIdx = Math.max(
+    slice.lastIndexOf('，'),
+    slice.lastIndexOf('、'),
+    slice.lastIndexOf('；'),
+    slice.lastIndexOf(','),
+  )
+  if (punctIdx >= Math.floor(maxChars * 0.55)) {
+    return `${slice.slice(0, punctIdx).trim()}…`
+  }
+  return `${slice.trim()}…`
+}
+
 export function displayAiConversationTitle(
   rawTitle: string | null | undefined,
   translate: (key: string) => string,
 ): string {
   const trimmed = rawTitle?.trim()
   if (!trimmed || trimmed === 'AI conversation') return translate('aiChat.tabChat')
-  return trimmed
+  return refineAiConversationTitle(trimmed, 24) || trimmed
 }
 
 export function inferAiConversationPageGroup(

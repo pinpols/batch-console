@@ -742,14 +742,18 @@ export function useAiChatSession() {
     const isAlive = () => isForeground() || isDetached()
     let localDelta = ''
     let localFrame = 0
-    let localThrottleTimer: ReturnType<typeof setTimeout> | null = null
-    let lastFlushAt = 0
-    const STREAM_FLUSH_INTERVAL_MS = 60
+    let lastDrainAt = 0
+    // 32ms 节拍（~30fps）+ 动态步长：在 120Hz 高刷屏上避免每帧触发 DOMPurify/Markdown 解析掉帧，
+    // 同时抹平网络分片抖动，保持顺滑连贯的打字机节奏。
+    const SMOOTH_STEP_INTERVAL_MS = 32
+    const computeSmoothStep = (bufferedLength: number): number => {
+      if (bufferedLength <= 6) return bufferedLength
+      if (bufferedLength <= 24) return 5
+      if (bufferedLength <= 72) return Math.ceil(bufferedLength / 5)
+      if (bufferedLength <= 200) return Math.ceil(bufferedLength / 4)
+      return Math.ceil(bufferedLength / 3)
+    }
     const flushLocalDelta = () => {
-      if (localThrottleTimer) {
-        clearTimeout(localThrottleTimer)
-        localThrottleTimer = null
-      }
       if (localFrame) {
         cancelAnimationFrame(localFrame)
         localFrame = 0
@@ -757,21 +761,39 @@ export function useAiChatSession() {
       if (!localDelta) return
       assistantMessage.content += localDelta
       localDelta = ''
-      lastFlushAt = Date.now()
     }
-    const scheduleLocalFlush = () => {
-      if (localFrame || localThrottleTimer) return
-      const elapsed = Date.now() - lastFlushAt
-      if (lastFlushAt === 0 || elapsed >= STREAM_FLUSH_INTERVAL_MS) {
-        localFrame = requestAnimationFrame(flushLocalDelta)
+    const drainSmoothStep = (now: number) => {
+      localFrame = 0
+      if (!localDelta) return
+      // 后台标签页或切走挂起流直接全量落盘，避免无谓的动画帧调度
+      const isHidden = typeof document !== 'undefined' && document.hidden
+      if (isHidden || !isForeground()) {
+        assistantMessage.content += localDelta
+        localDelta = ''
         return
       }
-      localThrottleTimer = setTimeout(() => {
-        localThrottleTimer = null
-        if (!localFrame && localDelta) {
-          localFrame = requestAnimationFrame(flushLocalDelta)
+      if (lastDrainAt > 0 && now - lastDrainAt < SMOOTH_STEP_INTERVAL_MS) {
+        localFrame = requestAnimationFrame(drainSmoothStep)
+        return
+      }
+      lastDrainAt = now
+      let step = computeSmoothStep(localDelta.length)
+      // 避免把 UTF-16 代理对（如 emoji / 生僻字）截断成半个字符
+      if (step < localDelta.length) {
+        const boundaryCode = localDelta.charCodeAt(step - 1)
+        if (boundaryCode >= 0xd800 && boundaryCode <= 0xdbff) {
+          step += 1
         }
-      }, STREAM_FLUSH_INTERVAL_MS - elapsed)
+      }
+      assistantMessage.content += localDelta.slice(0, step)
+      localDelta = localDelta.slice(step)
+      if (localDelta) {
+        localFrame = requestAnimationFrame(drainSmoothStep)
+      }
+    }
+    const scheduleLocalFlush = () => {
+      if (localFrame) return
+      localFrame = requestAnimationFrame(drainSmoothStep)
     }
     try {
       const res = await streamAiChat(
@@ -952,10 +974,14 @@ export function useAiChatSession() {
     if (idx < 0) return null
     const target = messages.value[idx]
     const recalledText = target.content.trim()
-    if (sending.value) {
+    const nextItem = messages.value[idx + 1]
+    const pairedAssistant = nextItem?.role === 'assistant' ? nextItem : null
+    // 仅当撤销的正是当前流式输出中的那一轮时才终止在途请求
+    if (sending.value && pairedAssistant?.status === 'IN_PROGRESS') {
       stop()
     }
-    messages.value = messages.value.slice(0, idx)
+    const removeCount = pairedAssistant ? 2 : 1
+    messages.value = [...messages.value.slice(0, idx), ...messages.value.slice(idx + removeCount)]
     prompt.value = recalledText
     contextRevision.value += 1
     draftRevision.value += 1

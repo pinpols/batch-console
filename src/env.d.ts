@@ -51,3 +51,9 @@ declare module 'virtual:pwa-register' {
 
 /** vite define 注入的构建期版本号(见 vite.config.ts define）。全局环境常量。 */
 declare const __APP_VERSION__: string
+
+declare module 'element-plus/es/locale/lang/*.mjs' {
+  import type { Language } from 'element-plus/es/locale'
+  const locale: Language
+  export default locale
+}

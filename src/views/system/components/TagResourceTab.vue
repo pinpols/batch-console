@@ -38,7 +38,7 @@
     >
       <el-table
         v-loading="loadingTags"
-        :data="tagRows"
+        :data="pagedTagRows.records"
         stripe
         border
         size="small"
@@ -96,6 +96,12 @@
         </el-table-column>
       </el-table>
     </DataState>
+    <TablePagerBar
+      v-model:page="tagPage"
+      v-model:page-size="tagPageSize"
+      :total="pagedTagRows.total"
+      @update:page-size="tagPage = 1"
+    />
 
     <FormDialog
       v-model:visible="newDialogVisible"
@@ -139,7 +145,9 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
+  import { toPageResult } from '@/api/adapters'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useListLoadState } from '@/composables/useListLoadState'
   import DataState from '@/components/common/DataState.vue'
@@ -169,6 +177,16 @@
   const savingKey = ref('')
   const deletingKey = ref('')
   const tagRows = ref<Record<string, unknown>[]>([])
+  const tagPage = ref(1)
+  const tagPageSize = ref(15)
+  const pagedTagRows = computed(() => toPageResult(tagRows.value, tagPage.value, tagPageSize.value))
+  watch(
+    () => tagRows.value.length,
+    (len) => {
+      const maxPage = Math.max(1, Math.ceil(len / tagPageSize.value))
+      if (tagPage.value > maxPage) tagPage.value = maxPage
+    },
+  )
   const loadedIdentity = ref<TagResourceIdentity | null>(null)
   let loadGeneration = 0
   const currentIdentity = (): TagResourceIdentity => ({

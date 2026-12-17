@@ -85,7 +85,14 @@
           </div>
         </template>
         <el-alert v-else :title="t('jobProgress.noGraph')" type="info" :closable="false" />
-        <el-table v-if="progress.stages.length" :data="visibleStages" size="small">
+        <el-table
+          v-if="progress.stages.length"
+          :data="visibleStages"
+          size="small"
+          border
+          stripe
+          class="console-table detail-table"
+        >
           <el-table-column prop="stageCode" :label="t('jobProgress.stage')" min-width="140">
             <template #default="{ row }"
               ><CopyableText v-if="row.stageCode" :text="row.stageCode" /><span v-else

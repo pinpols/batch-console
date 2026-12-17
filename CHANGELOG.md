@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-17 AI 流式渲染、滚动跟随、Mermaid 横向流程图与诊断面板对比度优化
+
+- **块级增量流式 Markdown 渲染与语法自愈**：`AiMessageContent.vue` 与 `src/utils/aiMarkdown.ts`（含 `aiMarkdown.test.ts`）新增 `splitMarkdownBlocks` + `blockHtmlCache` + `v-memo` 冻结已闭合块 DOM，并对末尾流式残段执行 `healStreamingMarkdown` 自动补齐未闭合代码围栏与行内语法，消除流式输出期间整段重绘闪烁与半截露码。
+- **动态步长平滑吐字与零延迟滚动让权**：`useAiChatSession.ts` 引入 `computeSmoothStep` 按缓冲长度自适应释放字符；`useAiAutoScroll.ts` 与 `AiChat.vue` 绑定 `wheel` / `touchstart` / `touchmove` 及 `scrollTop` 上移检测，用户主动回看历史时 0ms 释放贴底跟随，滑回底部 `48px` 内自动恢复。
+- **Mermaid 流程图默认横向与可读性优化**：`AiMermaidBlock.vue` 对含方向声明的流程图默认强制转为横向（`LR`，保留手动「切为纵向」切换），横向模式下解除 `max-width: 100%` 强压并配合容器横向滚动，保证多节点流程图文字清晰可读。
+- **进度计时与诊断面板可读性打磨**：`AiStreamSteps.vue` 为耗时展示补齐 `Timer` 图标，`aiMessagePresentation.ts` 优化消息结构化呈现，`jobInstanceDiagnosisPanel.css` 将状态文字统一校准为高对比度语义文字令牌（`--color-primary-text` / `--color-warning-text` / `--color-success-text`）。
+
 ## 2026-12-17 补齐全站 30 处缺失的国际化词条并新增静态引用存在性门禁
 
 - 补齐 `ShardCatalogList`、`TenantPlacementList`、`workerRelatedLinks`、`TenantList`、`ConfigSecretsTab`、`JobDefinitionDetail`、`JobDefinitionTaxonomy*`、`BatchDayReplay`、`SelfServicePanel`、`StrongPasswordInput`、`useCopy` 与 `Calendar/Window` 表单校验等 30 处缺失的中英文词条（21 个新 key，中英文 1:1 对齐），消除按钮、列头与状态胶囊裸露原始 key 的问题。

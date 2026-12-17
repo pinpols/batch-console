@@ -97,7 +97,14 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const copied = ref(false)
-  const viewMode = ref<'tree' | 'raw'>('tree')
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { useLocalEnumPreference } from '@/composables/useLocalPreference'
+
+  const viewMode = useLocalEnumPreference<'tree' | 'raw'>(
+    STORAGE_KEYS.jsonPreviewViewMode,
+    ['tree', 'raw'],
+    'tree',
+  )
   const dataVersion = ref(0)
   const allExpanded = ref(false)
   const expandCommand = ref<JsonExpandCommand>({ version: 0, expanded: props.initiallyOpen })

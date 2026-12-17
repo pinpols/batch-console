@@ -58,6 +58,20 @@
       <div class="workspace-card__body">
         <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
           <div class="hub-tabs-shell__actions">
+            <span class="sr-only">{{
+              t('schedulerSnapshot.tenantLabel', { id: snap.tenantId })
+            }}</span>
+            <span v-if="snap.generatedAt" class="snapshot-meta-bar__time">
+              {{ fmtDatetime(snap.generatedAt) }}
+            </span>
+            <el-tag
+              v-if="schedulerState !== 'unknown'"
+              size="small"
+              effect="plain"
+              :type="schedulerStateTagType"
+            >
+              {{ schedulerStateLabel }}
+            </el-tag>
             <template v-if="Array.isArray(snap.workers)">
               <button
                 type="button"
@@ -153,16 +167,6 @@
         </div>
 
         <div class="workspace-card__panel">
-          <div class="snapshot-inline-meta">
-            <span class="snapshot-meta-bar__time">{{ fmtDatetime(snap.generatedAt) }}</span>
-            <el-tag size="small" effect="plain" :type="schedulerStateTagType">
-              {{ schedulerStateLabel }}
-            </el-tag>
-            <el-tag size="small" effect="plain" type="info">
-              {{ t('schedulerSnapshot.tenantLabel', { id: snap.tenantId }) }}
-            </el-tag>
-          </div>
-
           <div
             v-show="activePanel === 'policies'"
             id="snapshot-panel-policies"
@@ -183,7 +187,7 @@
               </template>
               <el-table-column
                 :label="t('schedulerSnapshot.colPolicy')"
-                :min-width="isMobile ? 160 : 180"
+                :min-width="isMobile ? 160 : 200"
               >
                 <template #default="{ row }">
                   <div class="cell-inline-pair">
@@ -212,12 +216,12 @@
               <el-table-column
                 prop="fairShareWeight"
                 :label="t('schedulerSnapshot.colWeight')"
-                width="54"
+                min-width="76"
                 align="right"
               />
               <el-table-column
                 :label="t('schedulerSnapshot.colActiveSummary')"
-                width="96"
+                min-width="148"
                 align="right"
               >
                 <template #default="{ row }">
@@ -228,7 +232,7 @@
               </el-table-column>
               <el-table-column
                 :label="t('schedulerSnapshot.colCapSummary')"
-                width="156"
+                min-width="184"
                 align="right"
               >
                 <template #default="{ row }">
@@ -250,7 +254,7 @@
               </el-table-column>
               <el-table-column
                 :label="t('schedulerSnapshot.colBurstSummary')"
-                width="172"
+                min-width="188"
                 align="right"
               >
                 <template #default="{ row }">
@@ -273,17 +277,17 @@
               <el-table-column
                 prop="groupSharedMaxRunningJobs"
                 :label="t('schedulerSnapshot.colGroupSharedMax')"
-                width="82"
+                min-width="144"
                 align="right"
               />
               <DatetimeColumn
                 prop="quotaResetWindowExpiresAt"
                 :label="t('schedulerSnapshot.colQuotaWindow')"
-                width="160"
+                min-width="168"
               />
               <el-table-column
                 :label="t('schedulerSnapshot.colActions')"
-                width="88"
+                width="104"
                 :fixed="isMobile ? false : 'right'"
               >
                 <template #default="{ row }">
@@ -346,34 +350,51 @@
               </template>
               <el-table-column
                 :label="t('schedulerSnapshot.colWorker')"
-                :min-width="isMobile ? 200 : 320"
+                :min-width="isMobile ? 160 : 200"
               >
                 <template #default="{ row }">
-                  <div class="cell-inline-pair">
-                    <CopyableText :text="String(row.workerCode ?? '')" :copyable="false">
-                      <el-tag size="small" effect="plain" type="info">{{ row.workerCode }}</el-tag>
-                    </CopyableText>
-                    <CopyableText :text="String(row.workerGroup ?? '')" :copyable="false">
-                      <el-tag size="small" effect="plain" :type="tagTypeForKey(row.workerGroup)">
-                        {{ row.workerGroup }}
-                      </el-tag>
-                    </CopyableText>
-                    <StatusTag :value="row.status" category="worker" />
-                    <span class="cell-inline-pair__sub">
-                      · {{ t('schedulerSnapshot.heartbeatLabel') }}:
-                      {{ fmtDatetime(row.heartbeatAt) }}
-                    </span>
-                  </div>
+                  <CopyableText
+                    v-if="row.workerCode"
+                    :text="String(row.workerCode)"
+                    :copyable="false"
+                  >
+                    <el-tag size="small" effect="plain" type="info">{{ row.workerCode }}</el-tag>
+                  </CopyableText>
+                  <span v-else>—</span>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('schedulerSnapshot.colCurrentLoad')" width="140">
+              <el-table-column :label="t('schedulerSnapshot.colWorkerGroup')" min-width="150">
                 <template #default="{ row }">
-                  <span>{{ row.currentLoad ?? '—' }}</span>
+                  <CopyableText
+                    v-if="row.workerGroup"
+                    :text="String(row.workerGroup)"
+                    :copyable="false"
+                  >
+                    <el-tag size="small" effect="plain" :type="tagTypeForKey(row.workerGroup)">
+                      {{ row.workerGroup }}
+                    </el-tag>
+                  </CopyableText>
+                  <span v-else>—</span>
                 </template>
               </el-table-column>
+              <el-table-column :label="t('myWorkers.colStatus')" min-width="116">
+                <template #default="{ row }">
+                  <StatusTag :value="row.status" category="worker" />
+                </template>
+              </el-table-column>
+              <el-table-column :label="t('schedulerSnapshot.colCurrentLoad')" min-width="132">
+                <template #default="{ row }">
+                  <span class="snap-num-pair">{{ row.currentLoad ?? '—' }}</span>
+                </template>
+              </el-table-column>
+              <DatetimeColumn
+                prop="heartbeatAt"
+                :label="t('schedulerSnapshot.heartbeatLabel')"
+                min-width="168"
+              />
               <el-table-column
                 :label="t('schedulerSnapshot.colActions')"
-                width="120"
+                width="124"
                 :fixed="isMobile ? false : 'right'"
               >
                 <template #default="{ row }">
@@ -420,11 +441,11 @@
                 v-if="!isMobile"
                 prop="snapshotAt"
                 :label="t('schedulerSnapshot.colTime')"
-                width="156"
+                min-width="164"
               />
               <el-table-column
                 :label="t('schedulerSnapshot.colPolicyGroup')"
-                :min-width="isMobile ? 160 : 188"
+                :min-width="isMobile ? 160 : 196"
               >
                 <template #default="{ row }">
                   <div class="cell-inline-pair">
@@ -454,54 +475,54 @@
                 v-if="isMobile"
                 prop="snapshotAt"
                 :label="t('schedulerSnapshot.colTime')"
-                width="164"
+                min-width="164"
               />
               <el-table-column
                 prop="activeJobs"
                 :label="t('schedulerSnapshot.colActiveJobs')"
-                width="72"
+                min-width="108"
                 align="right"
               />
               <el-table-column
                 prop="activePartitions"
                 :label="t('schedulerSnapshot.colActivePartitions')"
-                width="72"
+                min-width="148"
                 align="right"
               />
               <el-table-column
                 prop="effectiveJobCap"
                 :label="t('schedulerSnapshot.colEffectiveJobCap')"
-                width="86"
+                min-width="150"
                 align="right"
               />
               <el-table-column
                 prop="maxJobsBase"
                 :label="t('schedulerSnapshot.colMaxJobsBase')"
-                width="72"
+                min-width="136"
                 align="right"
               />
               <el-table-column
                 prop="burstLimit"
                 :label="t('schedulerSnapshot.colBurstLimit')"
-                width="72"
+                min-width="108"
                 align="right"
               />
               <el-table-column
                 prop="groupActiveJobs"
                 :label="t('schedulerSnapshot.colGroupActiveJobs')"
-                width="78"
+                min-width="150"
                 align="right"
               />
               <el-table-column
                 prop="groupMaxJobs"
                 :label="t('schedulerSnapshot.colGroupMaxJobs')"
-                width="72"
+                min-width="130"
                 align="right"
               />
               <el-table-column
                 prop="onlineWorkers"
                 :label="t('schedulerSnapshot.colOnlineWorkers')"
-                width="80"
+                min-width="130"
                 align="right"
               />
             </el-table>
@@ -646,8 +667,8 @@
 
   const schedulerState = computed<'running' | 'paused' | 'unknown'>(() => {
     const status = schedulerStatus.value.toUpperCase()
-    if (status === 'ALL_PAUSED' || status === 'PAUSED') return 'paused'
-    if (status === 'RUNNING' || status === 'ALL_RESUMED') return 'running'
+    if (['ALL_PAUSED', 'PAUSED', 'STANDBY', 'SHUTDOWN'].includes(status)) return 'paused'
+    if (['STARTED', 'RUNNING', 'ALL_RESUMED'].includes(status)) return 'running'
     return 'unknown'
   })
   const schedulerStateLabel = computed(() =>
@@ -983,24 +1004,8 @@
     margin-top: 0;
   }
 
-  .snapshot-inline-meta {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: var(--page-block-gap, 6px);
-    padding: 5px 10px;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-button);
-    background: var(--surface-recessed);
-  }
-
   .snapshot-primary-tabs :deep(.el-tabs__content) {
     display: none !important;
-  }
-
-  .snapshot-primary-tabs :deep(.el-tabs__header) {
-    margin-bottom: 14px;
   }
 
   .snapshot-tab-label {

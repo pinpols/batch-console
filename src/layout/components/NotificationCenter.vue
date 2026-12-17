@@ -1,5 +1,6 @@
 <template>
   <el-popover
+    v-model:visible="popoverVisible"
     :width="320"
     trigger="click"
     placement="bottom-end"
@@ -11,6 +12,8 @@
         class="notif-center__trigger"
         :class="{ 'has-count': total > 0, [`is-${severity}`]: total > 0 }"
         :aria-label="bellAria"
+        :title="`${t('notificationCenter.title')} (${shortcutLabel})`"
+        :aria-expanded="popoverVisible"
       >
         <el-icon class="notif-center__bell"><Bell /></el-icon>
         <span v-if="total > 0" class="notif-center__count">{{ badgeText }}</span>
@@ -89,9 +92,10 @@
 
 <script setup lang="ts">
   import { ROUTE_PATHS } from '@/constants/routes'
-  import { computed } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import { formatShortcutLabel, notificationToggleSeq } from '@/composables/useKeyboardShortcuts'
   import {
     Bell,
     Stamp,
@@ -109,6 +113,12 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const router = useRouter()
+  const popoverVisible = ref(false)
+  const shortcutLabel = formatShortcutLabel('alt+n')
+
+  watch(notificationToggleSeq, () => {
+    popoverVisible.value = !popoverVisible.value
+  })
 
   // 失败任务是运维摘要中的历史计数，不能与待审批/未关闭告警相加后伪装成待办数量。
   const total = computed(() => props.pendingApprovals + props.openAlerts)
@@ -128,6 +138,7 @@
   )
 
   function go(path: string, query?: Record<string, string>) {
+    popoverVisible.value = false
     void router.push({ path, query })
   }
 </script>

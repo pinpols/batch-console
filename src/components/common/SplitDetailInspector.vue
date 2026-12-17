@@ -115,8 +115,8 @@
   .split-inspector {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 16px;
-    align-items: start;
   }
 
   .split-inspector--open {
@@ -128,6 +128,7 @@
   }
 
   .split-inspector__panel {
+    align-self: start;
     position: sticky;
     top: var(--space-sm);
     display: flex;

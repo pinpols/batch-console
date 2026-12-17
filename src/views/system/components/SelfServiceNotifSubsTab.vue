@@ -9,15 +9,14 @@
     />
 
     <ProTable
-      :data="rules"
+      :data="pagedRules"
       :loading="loading"
       :error="error"
       :error-text="t('selfServicePanel.listError')"
       :on-retry="load"
       :total="rules.length"
-      :page="1"
-      :page-size="10"
-      :show-pager="false"
+      v-model:page="page"
+      v-model:page-size="pageSize"
       :auto-fill-height="false"
       :persist-page-size="false"
       :empty-text="t('selfServicePanel.listEmpty')"
@@ -73,10 +72,11 @@
 
 <script setup lang="ts">
   import CopyableText from '@/components/common/CopyableText.vue'
-  import { ref, watch } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ArrowUpRight as TopRight } from '@lucide/vue'
+  import { toPageResult } from '@/api/adapters'
   import ProTable from '@/components/table/ProTable.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { useTenantStore } from '@/stores/tenant'
@@ -93,6 +93,9 @@
   const loading = ref(false)
   const error = ref(false)
   const rules = ref<NotificationRule[]>([])
+  const page = ref(1)
+  const pageSize = ref(15)
+  const pagedRules = computed(() => toPageResult(rules.value, page.value, pageSize.value).records)
 
   function severityType(s?: string): 'danger' | 'warning' | 'info' {
     if (s === 'CRITICAL') return 'danger'
@@ -110,6 +113,7 @@
       const list = await listNotificationRules(request.tenantId)
       if (!loadScope.isCurrent(request)) return
       rules.value = list ?? []
+      page.value = 1
     } catch {
       if (loadScope.isCurrent(request)) error.value = true
     } finally {

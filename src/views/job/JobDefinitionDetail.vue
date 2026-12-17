@@ -259,6 +259,8 @@
                 :data="workflowRows"
                 size="small"
                 stripe
+                border
+                class="console-table detail-table"
                 :empty-text="t('jobDefinitionDetail.emptyWorkflows')"
                 @row-click="goWorkflowDesigner"
               >
@@ -364,6 +366,8 @@
                 :data="alertRows"
                 size="small"
                 stripe
+                border
+                class="console-table detail-table"
                 :empty-text="t('jobDefinitionDetail.emptyAlerts')"
               >
                 <template #empty>
@@ -441,6 +445,8 @@
                 :data="runs"
                 size="small"
                 stripe
+                border
+                class="console-table detail-table"
                 :empty-text="t('jobDefinitionDetail.emptyRuns')"
                 @row-click="goRunDetail"
               >
@@ -504,6 +510,8 @@
                 :data="auditRows"
                 size="small"
                 stripe
+                border
+                class="console-table detail-table"
                 :empty-text="t('jobDefinitionDetail.emptyAudit')"
               >
                 <template #empty>
