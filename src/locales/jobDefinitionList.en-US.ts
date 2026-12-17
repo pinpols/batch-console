@@ -132,4 +132,13 @@ export default {
   fileTabNotApplicable: 'This job type has no file pipeline (IMPORT / EXPORT jobs only)',
   jobCodeRule:
     'Start with a letter; letters/digits/underscore/hyphen only; max 128 (no spaces / CJK / special chars)',
+  colTriggerMode: 'Trigger mode',
+  colDependency: 'Dependency',
+  triggerModeLabel: 'Trigger mode',
+  triggerModePlaceholder: 'All trigger modes',
+  triggerModeTip: 'Filter jobs by schedule or event trigger mode',
+  dependencyLabel: 'Dependency',
+  dependencyTip: 'Filter by whether an upstream job dependency is configured',
+  hasDependency: 'Has dependency',
+  noDependency: 'No dependency',
 }

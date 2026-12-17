@@ -14,6 +14,7 @@
  * 退出码:发现错误 1,否则 0。
  */
 import { baseCompile } from '@intlify/message-compiler'
+import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import path from 'node:path'
 
@@ -79,10 +80,59 @@ function checkMessages(flat) {
   return bad
 }
 
+function walkSourceFiles(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      if (entry.name === 'locales' || entry.name === 'types') continue
+      walkSourceFiles(full, out)
+    } else if (
+      (entry.name.endsWith('.vue') || entry.name.endsWith('.ts')) &&
+      !entry.name.endsWith('.test.ts')
+    ) {
+      out.push(full)
+    }
+  }
+  return out
+}
+
+function checkStaticReferences(validKeys) {
+  const srcRoot = path.resolve('src')
+  const files = walkSourceFiles(srcRoot)
+  const refRegex =
+    /(?:\bt\(|labelKey:\s*|titleKey:\s*|descriptionKey:\s*|emptyKey:\s*)['"]([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)['"]/g
+  const missing = []
+
+  for (const file of files) {
+    const rel = path.relative(process.cwd(), file)
+    const content = fs.readFileSync(file, 'utf8')
+    let match
+    while ((match = refRegex.exec(content)) !== null) {
+      const key = match[1]
+      if (key.endsWith('.') || key.includes('${')) continue
+      if (!validKeys.has(key)) {
+        const line = content.slice(0, match.index).split('\n').length
+        missing.push(`${rel}:${line} -> ${key}`)
+      }
+    }
+  }
+
+  if (!missing.length) {
+    console.log(`✓ i18n static references: 0 missing across ${files.length} source files`)
+    return 0
+  }
+
+  console.error(`✗ i18n static references: ${missing.length} missing key(s)`)
+  for (const item of missing) console.error(`  ${item}`)
+  return missing.length
+}
+
 const entriesByFile = new Map()
 for (const file of FILES) entriesByFile.set(file, await load(file))
 
 const parityBad = checkKeyParity(entriesByFile)
+const zhKeySet = new Set(entriesByFile.get(FILES[0]).map(([key]) => key))
+const refBad = checkStaticReferences(zhKeySet)
 let messageBad = 0
 for (const f of FILES) {
   const bad = checkMessages(entriesByFile.get(f))
@@ -106,4 +156,4 @@ if (messageBad > 0) {
   console.error('  - 悬挂 | / @ 后接非 key → 重写,避免触发 vue-i18n linked 语法')
 }
 
-if (parityBad + messageBad > 0) process.exit(1)
+if (parityBad + refBad + messageBad > 0) process.exit(1)

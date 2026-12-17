@@ -151,6 +151,7 @@ const batchDayReplay = {
   autoApproveOffHint: '提交后进入待审批队列，等待管理员审核',
   colId: 'ID',
   colBizDate: '业务日',
+  colDate: '业务日期',
   colMode: '模式',
   colScope: '范围',
   colStatus: '状态',
