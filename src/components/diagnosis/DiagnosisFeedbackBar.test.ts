@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { useAppStore } from '@/stores/app'
 import DiagnosisFeedbackBar from './DiagnosisFeedbackBar.vue'
 
 const mockSubmitFeedback = vi.fn()
@@ -83,6 +85,36 @@ describe('DiagnosisFeedbackBar', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="diag-feedback-failed"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('维护期 writesFrozen 生效时禁用反馈按钮并阻止提交', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const app = useAppStore()
+    app.maintenance.active = true
+    app.maintenance.readOnly = true
+
+    const wrapper = mount(DiagnosisFeedbackBar, {
+      props: {
+        scenario: 'JOB_FAILED',
+        targetType: 'JOB_INSTANCE',
+        snapshotRef: 'S-frozen-1',
+        tenantId: 'ta',
+        modelInvoked: false,
+        degraded: false,
+      },
+      global: { plugins: [pinia] },
+    })
+
+    const helpfulBtn = wrapper.get('[data-testid="diag-feedback-helpful"]')
+    const notHelpfulBtn = wrapper.get('[data-testid="diag-feedback-not-helpful"]')
+    expect(helpfulBtn.attributes('disabled')).toBeDefined()
+    expect(notHelpfulBtn.attributes('disabled')).toBeDefined()
+
+    await helpfulBtn.trigger('click')
+    expect(wrapper.find('[data-testid="diag-feedback-reasons"]').exists()).toBe(false)
+    expect(mockSubmitFeedback).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

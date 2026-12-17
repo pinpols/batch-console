@@ -69,6 +69,15 @@
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 补跑审批真实数据 | ✅ 2026-12-17 本机真实后端（PostgreSQL 17 + `console-api` + Chromium）已复验：写入真实 `CATCH_UP` 请求与待审单（`requester_id=op-ta`）后，确认普通审批接口与普通审批页签（`excludeApprovalTypes=CATCH_UP`）正确排除，补跑审批页签与详情抽屉准确展示 `requestId`/`workflowCode`/`bizDate`/`approvalNo`/`PENDING`，移动端补跑页签执行拒绝写入返回 HTTP 200 且数据库落库为 `REJECTED`（`approver_id=admin`），验毕已清理测试行。目标环境发布验收仍保持原边界。 |
 
+### 2026-12-17 最近 15 次 PR（#480–#495）界面与配置包复核待办
+
+针对前端 `a7df04b8d^..c119e8b22`（`#480`–`#495`）中非 AI 界面、配置包向导与全局横幅改动的逐文件静态复核发现；AI 相关前端事项登记在[前端 AI 台账](./ai-and-usage-statistics-todo-2026-09-29.md#2026-12-17-最近-15-次-pr480495ai-相关复核待办)。
+
+| ID | 类别 / 优先级 | 关联 PR 与代码位置 | 问题机制与影响 | 状态 / 验收条件 |
+| --- | --- | --- | --- | --- |
+| **FE-PR15-UI-01** | 功能缺陷 · P1 | `#490`、`#493`<br>`src/views/config/TenantPackageImportWizard.vue`（`saveRow`、错误行展开列）、`src/views/config/TenantPackageErrorRowEditor.vue` | 1. 预览令牌冲突未自愈：`saveRow` 调用 `tenantPackagePatchRow` 提交一次性 `previewToken`，当租户配置版本并发变化返回 `409 STATE_CONFLICT` 时，`catch` 分支未像 `doApply` 那样调用 `refreshTenantPackagePreviewOnConflict(err, doPreview)` 刷新预览令牌，导致当前上传会话后续所有在线保存持续失败，只能重传文件。<br>2. 写冻结与权限门禁遗漏：传给 `TenantPackageErrorRowEditor` 的 `:disabled` 及 `saveRow` 入口均未包含 `writesFrozen \|\| !canApplyPackage`，且编辑器内 `<el-select>` / `<el-input>` 未绑定 `:disabled`。<br>3. 列契约约束缺失：`TenantPackageErrorRowEditor` 未读取 `TenantConfigPackageColumnGuide.readOnly`（只读列仍可编辑或一键清空），且对含固定 `allowedValues` 的枚举下拉开启了 `allow-create`，输入过滤词按回车会写入非法自由文本枚举值。 | ✅ 已完成（2026-12-17）<br>1. `saveRow` 已接入 `refreshTenantPackagePreviewOnConflict` 自动重拉预览。<br>2. `TenantPackageErrorRowEditor` 与 `saveRow` 已叠加 `writesFrozen \|\| !canApplyPackage` 禁用保护并绑定控件 `:disabled`。<br>3. 已锁定 `guide?.readOnly` 只读列编辑与清空，移除固定枚举列 `allow-create`，并补齐组件单测。 |
+| **FE-PR15-UI-02** | 交互边界 · P3 | `#492`<br>`src/components/common/NoTenantBanner.vue` | 用户点击关闭按钮使 `dismissed = true` 后，组件未监听 `tenantId` 从有效租户重新变为空串（例如当前选定租户在会话内被删除或失效清空），同布局实例存续期间再次落入无租户状态时横幅不会重新出现。 | ✅ 已完成（2026-12-17）<br>`NoTenantBanner.vue` 已监听 `tenantId` 由非空变为空串时重置 `dismissed = false`，并补齐单测验证。 |
+
 ### 待用户验收
 
 2026-12-17 本地自动化复核（分支 `feat/todo-9-batch-20261217`）：

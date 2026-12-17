@@ -11,11 +11,13 @@ const state = vi.hoisted(() => ({
   upload: vi.fn(),
   preview: vi.fn(),
   apply: vi.fn(),
+  patchRow: vi.fn(),
   confirm: vi.fn(),
   exportPackage: vi.fn(),
   download: vi.fn(),
   blank: vi.fn(),
   sample: vi.fn(),
+  hasPermission: true,
   tenant: null as unknown as { tenantId: string },
   useRealTenant: false,
 }))
@@ -37,7 +39,9 @@ vi.mock('vue-i18n', async (original) => ({
       params ? `${key}: ${Object.values(params).join(' ')}` : key,
   }),
 }))
-vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ hasPermission: () => true }) }))
+vi.mock('@/stores/auth', () => ({
+  useAuthStore: () => ({ hasPermission: () => state.hasPermission }),
+}))
 vi.mock('@/stores/tenant', async (original) => {
   const actual = await original<typeof import('@/stores/tenant')>()
   return {
@@ -48,19 +52,22 @@ vi.mock('@/stores/tenant', async (original) => {
   }
 })
 vi.mock('@/composables/useDangerConfirm', () => ({ confirmDanger: state.confirm }))
-vi.mock('@/api/tenantPackageExcel', () => ({
-  tenantPackageUpload: state.upload,
-  tenantPackagePreview: state.preview,
-  tenantPackageApply: state.apply,
-  tenantPackageGuide: vi.fn(),
-  tenantPackageDownloadTemplate: state.blank,
-  tenantPackageDownloadSampleTemplate: state.sample,
-  tenantPackageExport: state.exportPackage,
-  tenantPackageDownloadPreviewWorkbook: vi.fn(),
-  tenantPackagePatchRow: vi.fn(),
-  refreshTenantPackagePreviewOnConflict: vi.fn(),
-  resolveDownloadedFilename: (_blob: Blob, fallback: string) => fallback,
-}))
+vi.mock('@/api/tenantPackageExcel', async (original) => {
+  const actual = await original<typeof import('@/api/tenantPackageExcel')>()
+  return {
+    tenantPackageUpload: state.upload,
+    tenantPackagePreview: state.preview,
+    tenantPackageApply: state.apply,
+    tenantPackageGuide: vi.fn(),
+    tenantPackageDownloadTemplate: state.blank,
+    tenantPackageDownloadSampleTemplate: state.sample,
+    tenantPackageExport: state.exportPackage,
+    tenantPackageDownloadPreviewWorkbook: vi.fn(),
+    tenantPackagePatchRow: state.patchRow,
+    refreshTenantPackagePreviewOnConflict: actual.refreshTenantPackagePreviewOnConflict,
+    resolveDownloadedFilename: (_blob: Blob, fallback: string) => fallback,
+  }
+})
 const container = { template: '<div><slot /></div>' }
 const stubs = {
   PageContainer: container,
@@ -98,12 +105,14 @@ describe('tenant package workbook identity', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     state.useRealTenant = false
+    state.hasPermission = true
     state.tenant = reactive({ tenantId: 'tenant-a' })
     state.upload.mockReset().mockResolvedValue({ uploadToken: 'upload-a' })
     state.preview
       .mockReset()
       .mockResolvedValue({ previewToken: 'preview-a', stats: { total: 1, valid: 1, invalid: 0 } })
     state.apply.mockReset().mockResolvedValue({})
+    state.patchRow.mockReset()
     state.confirm.mockReset().mockResolvedValue(undefined)
     state.exportPackage.mockReset()
     state.download.mockReset()
@@ -550,5 +559,114 @@ describe('tenant package workbook identity', () => {
     await flushPromises()
     expect(state.preview).not.toHaveBeenCalled()
     expect(state.wizard!.uploadToken.value).toBe('')
+  })
+
+  it('saveRow 遇到 409 STATE_CONFLICT 时自动重拉预览并清理陈旧草稿', async () => {
+    state.preview
+      .mockResolvedValueOnce({
+        previewToken: 'preview-v1',
+        errorRows: [
+          { sheetName: 'jobs', rowNo: 2, values: { jobCode: 'old' }, messages: ['invalid'] },
+        ],
+      })
+      .mockResolvedValueOnce({
+        previewToken: 'preview-v2',
+        errorRows: [
+          {
+            sheetName: 'jobs',
+            rowNo: 2,
+            values: { jobCode: 'server-latest' },
+            messages: ['still'],
+          },
+        ],
+      })
+    state.patchRow.mockRejectedValueOnce({
+      response: { status: 409, data: { code: 'STATE_CONFLICT' } },
+    })
+
+    const wrapper = mount(TenantPackageImportWizard, {
+      global: { stubs, directives: { loading: () => {} } },
+    })
+    state.wizard!.setRawFile(createFile('a.xlsx'))
+    await flushPromises()
+    await uploadButton(wrapper).trigger('click')
+    await flushPromises()
+
+    const setup = (
+      wrapper.vm.$ as unknown as {
+        setupState: {
+          draftFor: (row: unknown) => Record<string, string>
+          saveRow: (row: unknown) => Promise<void>
+          rowDrafts: Record<string, Record<string, string>>
+        }
+      }
+    ).setupState
+    const row = state.wizard!.errorRows.value[0]
+    setup.draftFor(row).jobCode = 'edited'
+
+    await setup.saveRow(row)
+    await flushPromises()
+
+    expect(state.patchRow).toHaveBeenCalledTimes(1)
+    expect(state.preview).toHaveBeenCalledTimes(2)
+    expect(state.wizard!.previewRaw.value?.previewToken).toBe('preview-v2')
+    expect(setup.rowDrafts['jobs#2']).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('维护冻结或无导入权限时 saveRow 拒绝发起回写请求', async () => {
+    const { useAppStore } = await import('@/stores/app')
+    state.preview.mockResolvedValueOnce({
+      previewToken: 'preview-v1',
+      errorRows: [{ sheetName: 'jobs', rowNo: 2, values: { jobCode: 'old' }, messages: ['err'] }],
+    })
+
+    const wrapper = mount(TenantPackageImportWizard, {
+      global: { stubs, directives: { loading: () => {} } },
+    })
+    state.wizard!.setRawFile(createFile('a.xlsx'))
+    await flushPromises()
+    await uploadButton(wrapper).trigger('click')
+    await flushPromises()
+
+    const setup = (
+      wrapper.vm.$ as unknown as {
+        setupState: {
+          saveRow: (row: unknown) => Promise<void>
+        }
+      }
+    ).setupState
+    const row = state.wizard!.errorRows.value[0]
+
+    const app = useAppStore()
+    app.maintenance.active = true
+    app.maintenance.readOnly = true
+    await setup.saveRow(row)
+    expect(state.patchRow).not.toHaveBeenCalled()
+
+    app.maintenance.active = false
+    app.maintenance.readOnly = false
+    state.hasPermission = false
+    wrapper.unmount()
+
+    const readOnlyWrapper = mount(TenantPackageImportWizard, {
+      global: { stubs, directives: { loading: () => {} } },
+    })
+    state.wizard!.uploadToken.value = 'upload-a'
+    state.wizard!.previewRaw.value = {
+      previewToken: 'preview-v1',
+      errorRows: [{ sheetName: 'jobs', rowNo: 2, values: { jobCode: 'old' }, messages: ['err'] }],
+    }
+    await flushPromises()
+    const roSetup = (
+      readOnlyWrapper.vm.$ as unknown as {
+        setupState: {
+          saveRow: (row: unknown) => Promise<void>
+        }
+      }
+    ).setupState
+    await roSetup.saveRow(state.wizard!.errorRows.value[0])
+    expect(state.patchRow).not.toHaveBeenCalled()
+    readOnlyWrapper.unmount()
   })
 })

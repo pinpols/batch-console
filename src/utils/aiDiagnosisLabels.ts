@@ -554,3 +554,160 @@ export function resolveDiagnosisKnowledgeLabel(ref: string, locale: string): str
 export function resolveDiagnosisSourceLabel(source: string, locale: string): string {
   return pickLocalized(SOURCE_LABELS, source, locale) || source
 }
+
+/**
+ * 排序降级 / 门控 / 状态冲突原因码到 i18n key 的映射。
+ */
+export const RANKING_DEGRADATION_REASON_KEYS = new Map<string, string>([
+  ['MODEL_RANKING_DISABLED', 'aiDiag.harness.rankingReasonDisabled'],
+  ['AI_ASSISTANT_DISABLED', 'aiDiag.harness.rankingReasonAssistantDisabled'],
+  ['AI_ASSISTANT_ACCESS_NOT_GRANTED', 'aiDiag.harness.rankingReasonAccessNotGranted'],
+  ['AI_MONTHLY_BUDGET_EXCEEDED', 'aiDiag.harness.rankingReasonMonthlyBudgetExceeded'],
+  ['AI_BUDGET_UNAVAILABLE', 'aiDiag.harness.rankingReasonBudgetUnavailable'],
+  [
+    'ATTEMPT_CONFLICT_REFRESH_REQUIRED',
+    'aiDiag.harness.rankingReasonAttemptConflictRefreshRequired',
+  ],
+  ['RANKING_CONCURRENCY_LIMITED', 'aiDiag.harness.rankingReasonConcurrencyLimited'],
+  ['RANKING_CIRCUIT_OPEN', 'aiDiag.harness.rankingReasonCircuitOpen'],
+  ['MODEL_RANKING_UNAVAILABLE', 'aiDiag.harness.rankingReasonUnavailable'],
+])
+
+/**
+ * 顶部诊断降级原因码到 i18n key 的映射。
+ */
+export const TOP_DEGRADATION_REASON_KEYS = new Map<string, string>([
+  ...RANKING_DEGRADATION_REASON_KEYS.entries(),
+  ['DIAGNOSIS_TIMEOUT', 'aiDiag.harness.degradedReasonTimeout'],
+  ['PARTIAL_FACT_COLLECTION', 'aiDiag.harness.degradedReasonPartial'],
+  ['SNAPSHOT_PARTIAL', 'aiDiag.harness.degradedReasonPartial'],
+])
+
+/**
+ * 本控制台已登记的只读运维/作业路由前缀白名单（与 src/router/index.ts 精确对齐）。
+ * 仅允许导航至站内只读查看/排查视图，禁止跳往外部地址、协议相对地址或写操作向导。
+ */
+const SAFE_INTERNAL_ROUTE_PREFIXES: readonly string[] = [
+  '/ops/summary',
+  '/ops/diagnostic',
+  '/ops/custom-task-types',
+  '/ops/worker-fingerprints',
+  '/ops/capacity-profile',
+  '/ops/asset-freshness',
+  '/ops/shard-catalog',
+  '/ops/tenant-placements',
+  '/monitor/job-instances',
+  '/monitor/job-steps',
+  '/monitor/workflow-runs',
+  '/monitor/instances',
+  '/runs',
+  '/observability/alerts',
+  '/observability/trace',
+  '/observability/lineage',
+  '/observability/audit',
+  '/observability/audits',
+  '/observability/operation-audits',
+  '/observability/usage',
+  '/observability/outbox',
+  '/observability/queries',
+  '/observability/job-monitoring-policies',
+  '/alerts',
+  '/logs',
+  '/jobs/definitions',
+  '/workflow/definitions',
+  '/workflow/viewer',
+  '/files',
+  '/workers',
+  '/scheduler/snapshot',
+  '/scheduler/batch-days',
+  '/reports',
+  '/system/status',
+  '/m/ops/summary',
+  '/m/alerts',
+  '/m/jobs',
+  '/m/workflow-runs',
+  '/m/workflow',
+  '/m/files',
+  '/m/workers',
+  '/m/outbox',
+  '/m/logs',
+  '/m/system/status',
+]
+
+const DISALLOWED_INTERNAL_ROUTES = new Set<string>(['/jobs/definitions/new'])
+
+const DESKTOP_TO_MOBILE_EXACT_ROUTES: Record<string, string> = {
+  '/ops/summary': '/m/ops/summary',
+  '/monitor/job-instances': '/m/jobs',
+  '/monitor/instances': '/m/jobs',
+  '/monitor/workflow-runs': '/m/workflow-runs',
+  '/observability/alerts': '/m/alerts',
+  '/alerts': '/m/alerts',
+  '/observability/outbox': '/m/outbox',
+  '/logs': '/m/logs',
+  '/files': '/m/files',
+  '/workers': '/m/workers',
+  '/system/status': '/m/system/status',
+}
+
+function hasWhitespaceOrControl(value: string): boolean {
+  if (/\s/.test(value)) return true
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i)
+    if (code <= 0x1f || code === 0x7f) return true
+  }
+  return false
+}
+
+function hasUnsafePathSegment(pathname: string): boolean {
+  if (pathname.includes('..') || /%2e/i.test(pathname) || pathname.includes('\\')) {
+    return true
+  }
+  const segments = pathname.split('/')
+  return segments.some((seg) => seg === '.' || seg === '..')
+}
+
+function matchesAllowedRoutePrefix(pathname: string): boolean {
+  if (DISALLOWED_INTERNAL_ROUTES.has(pathname)) return false
+  return SAFE_INTERNAL_ROUTE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )
+}
+
+export function isSafeDiagnosisInternalRoute(route: unknown): route is string {
+  if (typeof route !== 'string' || route.length === 0) return false
+  if (hasWhitespaceOrControl(route)) return false
+  if (!route.startsWith('/') || route.startsWith('//')) return false
+  const pathname = route.split(/[?#]/, 1)[0] ?? ''
+  if (!pathname || hasUnsafePathSegment(pathname)) return false
+  return matchesAllowedRoutePrefix(pathname)
+}
+
+function mapDesktopPathnameToMobile(pathname: string): string | null {
+  if (pathname.startsWith('/m/')) return pathname
+  const exact = DESKTOP_TO_MOBILE_EXACT_ROUTES[pathname]
+  if (exact) return exact
+  const jobMatch = /^\/monitor\/(?:job-instances|instances)\/([^/]+)$/.exec(pathname)
+  if (jobMatch?.[1]) return `/m/jobs/${jobMatch[1]}`
+  const wfRunMatch = /^\/monitor\/workflow-runs\/([^/]+)$/.exec(pathname)
+  if (wfRunMatch?.[1]) return `/m/workflow/run/${wfRunMatch[1]}`
+  const wfViewerMatch = /^\/workflow\/viewer\/([^/]+)$/.exec(pathname)
+  if (wfViewerMatch?.[1]) return `/m/workflow/${wfViewerMatch[1]}`
+  return null
+}
+
+/**
+ * 解析诊断检查项的目标路由：
+ * - 桌面端返回经白名单校验的原内部路径；
+ * - 移动端优先映射至对应的 `/m/*` 路由，无移动等价页时返回 `null` 以隐藏跳转按钮，避免跳出移动壳层。
+ */
+export function resolveDiagnosisCheckRoute(route: unknown, isMobile: boolean): string | null {
+  if (!isSafeDiagnosisInternalRoute(route)) return null
+  if (!isMobile) return route
+  const splitIndex = route.search(/[?#]/)
+  const pathname = splitIndex >= 0 ? route.slice(0, splitIndex) : route
+  const suffix = splitIndex >= 0 ? route.slice(splitIndex) : ''
+  const mappedPathname = mapDesktopPathnameToMobile(pathname)
+  if (!mappedPathname) return null
+  return `${mappedPathname}${suffix}`
+}
