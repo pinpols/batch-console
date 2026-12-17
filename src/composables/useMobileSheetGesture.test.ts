@@ -24,20 +24,20 @@ describe('useMobileSheetGesture', () => {
     open.value = true
     await nextTick()
 
-    // Swipe up to expand fullscreen
+    // 上滑展开全屏
     gesture.onMobileSheetTouchStart(touchEvent(300))
     gesture.onMobileSheetTouchMove(touchEvent(250))
     expect(gesture.mobileSheetStyle.value?.transform).toContain('translateY')
     gesture.onMobileSheetTouchEnd()
     expect(gesture.mobileFullscreen.value).toBe(true)
 
-    // Swipe down slightly to restore normal height
+    // 小幅下滑恢复标准高度
     gesture.onMobileSheetTouchStart(touchEvent(100))
     gesture.onMobileSheetTouchMove(touchEvent(160))
     gesture.onMobileSheetTouchEnd()
     expect(gesture.mobileFullscreen.value).toBe(false)
 
-    // Swipe down far to close
+    // 大幅下滑关闭抽屉
     gesture.onMobileSheetTouchStart(touchEvent(100))
     gesture.onMobileSheetTouchMove(touchEvent(200))
     gesture.onMobileSheetTouchEnd()
