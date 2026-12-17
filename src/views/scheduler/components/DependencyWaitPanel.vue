@@ -3,7 +3,10 @@
     :is="embedded ? 'div' : SectionCard"
     v-if="canRead"
     class="dependency-waits"
-    :class="{ 'dependency-waits--embedded': embedded }"
+    :class="{
+      'dependency-waits--embedded': embedded,
+      'subview-table-pane': embedded && activeKind !== 'graph',
+    }"
     data-testid="dependency-waits-panel"
   >
     <template v-if="!embedded" #header>
@@ -27,168 +30,267 @@
       :closable="false"
     />
     <template v-else>
-      <div v-if="embedded && updatedAt" class="dependency-waits__embedded-bar">
-        <span class="dependency-waits__updated">
-          {{ t('dependencyWaits.updatedAt', { time: fmtDatetime(updatedAt) }) }}
-        </span>
-      </div>
-      <el-tabs v-model="activeKind" class="sub-tabs-underline" @tab-change="onTabChange">
-        <el-tab-pane :label="t('dependencyWaits.graph.title')" name="graph">
-          <WaitRelationshipGraph
-            v-if="activeKind === 'graph'"
-            ref="graphRef"
-            :tenant-id="tenant.tenantId"
-          />
-        </el-tab-pane>
-        <el-tab-pane :label="t('dependencyWaits.calendarTab')" name="calendar">
-          <ListPageQueryBar
-            :filter-busy="calendarLoading"
-            :refresh-busy="calendarLoading"
-            @search="loadCalendar"
-            @reset="resetCalendarFilters"
-            @refresh="loadCalendar"
-          >
-            <el-form-item :label="t('dependencyWaits.calendarCode')">
-              <el-input v-model="calendarCode" class="query-w-200" clearable maxlength="128" />
-            </el-form-item>
-            <el-form-item :label="t('dependencyWaits.status')">
-              <el-select v-model="calendarStatus" class="query-w-140">
-                <el-option
-                  v-for="status in calendarStatuses"
-                  :key="status"
-                  :label="t(`dependencyWaits.states.${status}`)"
-                  :value="status"
-                />
-              </el-select>
-            </el-form-item>
-          </ListPageQueryBar>
-          <el-alert
-            v-if="calendarError"
-            :title="t('dependencyWaits.loadError')"
-            type="error"
-            :closable="false"
-            show-icon
-          />
-          <CalendarDependencyWaitTable
-            v-if="!calendarError"
-            :waits="calendarWaits"
-            :loading="calendarLoading"
-            :can-write-system="canWriteSystem"
-            :pending-action-id="pendingActionId"
-            @request-action="requestAction"
-          />
-          <p class="dependency-waits__hint">{{ t('dependencyWaits.limitHint') }}</p>
-        </el-tab-pane>
-
-        <el-tab-pane :label="t('dependencyWaits.jobTab')" name="job">
-          <ListPageQueryBar
-            :filter-busy="jobLoading"
-            :refresh-busy="jobLoading"
-            @search="loadJobs"
-            @reset="resetJobFilters"
-            @refresh="loadJobs"
-          >
-            <el-form-item :label="t('dependencyWaits.jobCode')">
-              <el-input v-model="jobCode" class="query-w-200" clearable maxlength="128" />
-            </el-form-item>
-            <el-form-item :label="t('dependencyWaits.status')">
-              <el-select v-model="jobStatus" class="query-w-140">
-                <el-option
-                  v-for="status in jobStatuses"
-                  :key="status"
-                  :label="status ? t(`dependencyWaits.states.${status}`) : t('dependencyWaits.all')"
-                  :value="status"
-                />
-              </el-select>
-            </el-form-item>
-          </ListPageQueryBar>
-          <el-alert
-            v-if="jobError"
-            :title="t('dependencyWaits.loadError')"
-            type="error"
-            :closable="false"
-            show-icon
-          />
-          <JobDependencyWaitTable v-if="!jobError" :waits="jobWaits" :loading="jobLoading" />
-          <p class="dependency-waits__hint">
-            {{ t('dependencyWaits.noJobActionHint') }} {{ t('dependencyWaits.limitHint') }}
-          </p>
-        </el-tab-pane>
-
-        <el-tab-pane :label="t('dependencyWaits.persistentTab')" name="persistent">
-          <ListPageQueryBar
-            :filter-busy="persistentLoading"
-            :refresh-busy="persistentLoading"
-            @search="loadPersistentWaits(true)"
-            @reset="resetPersistentFilters"
-            @refresh="loadPersistentWaits(false)"
-          >
-            <el-form-item :label="t('dependencyWaits.waitType')">
-              <el-select v-model="persistentWaitType" clearable class="query-w-140">
-                <el-option :label="t('dependencyWaits.all')" value="" />
-                <el-option
-                  v-for="waitType in persistentWaitTypes"
-                  :key="waitType"
-                  :label="t(`dependencyWaits.waitTypes.${waitType}`)"
-                  :value="waitType"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item :label="t('dependencyWaits.workflowDefinitionId')">
-              <el-input-number
-                v-model="persistentWorkflowDefinitionId"
-                class="query-w-140"
-                :min="1"
-                :precision="0"
-                controls-position="right"
-                clearable
+      <template v-if="activeKind === 'graph'">
+        <WaitRelationshipGraph ref="graphRef" :tenant-id="tenant.tenantId">
+          <template #leading>
+            <div class="subview-leading">
+              <StatusSegment
+                role-mode="tablist"
+                :model-value="activeKind"
+                :items="waitKindItems"
+                :aria-label="t('dependencyWaits.title')"
+                @update:model-value="selectWaitKind"
               />
-            </el-form-item>
-            <el-form-item :label="t('dependencyWaits.status')">
-              <el-select v-model="persistentWaitStatus" clearable class="query-w-140">
-                <el-option :label="t('dependencyWaits.all')" value="" />
-                <el-option
-                  v-for="status in persistentWaitStatuses"
-                  :key="status"
-                  :label="t(`dependencyWaits.states.${status}`)"
-                  :value="status"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item :label="t('dependencyWaits.fromDate')">
-              <el-date-picker
-                v-model="persistentBizDateFrom"
-                class="query-w-150"
-                type="date"
-                value-format="YYYY-MM-DD"
-                :placeholder="t('dependencyWaits.fromDate')"
+              <span class="subview-leading__sep" aria-hidden="true" />
+            </div>
+          </template>
+        </WaitRelationshipGraph>
+      </template>
+
+      <template v-else-if="activeKind === 'calendar'">
+        <ListPageQueryBar
+          :filter-busy="calendarLoading"
+          :refresh-busy="calendarLoading"
+          @search="onSearchCalendar"
+          @reset="resetCalendarFilters"
+          @refresh="loadCalendar"
+        >
+          <template #leading>
+            <div class="subview-leading">
+              <StatusSegment
+                role-mode="tablist"
+                :model-value="activeKind"
+                :items="waitKindItems"
+                :aria-label="t('dependencyWaits.title')"
+                @update:model-value="selectWaitKind"
               />
-            </el-form-item>
-          </ListPageQueryBar>
-          <el-alert
-            v-if="persistentError"
-            :title="t('dependencyWaits.loadError')"
-            type="error"
-            :closable="false"
-            show-icon
-          />
-          <PersistentWaitTable
-            v-if="!persistentError"
-            :waits="persistentWaits"
-            :loading="persistentLoading"
-          />
-          <TablePagerBar
-            v-if="!persistentError"
-            v-model:page="persistentPageNo"
-            v-model:page-size="persistentPageSize"
-            class="dependency-waits__pagination"
-            :total="persistentTotal"
-            @update:page="loadPersistentWaits()"
-            @update:page-size="onPersistentPageSizeChange"
-          />
-          <p class="dependency-waits__hint">{{ t('dependencyWaits.persistentSafeHint') }}</p>
-        </el-tab-pane>
-      </el-tabs>
+              <span class="subview-leading__sep" aria-hidden="true" />
+            </div>
+          </template>
+          <template #prepend>
+            <el-tooltip
+              :content="t('dependencyWaits.limitHint')"
+              placement="top"
+              :trigger-keys="[]"
+            >
+              <button
+                type="button"
+                class="dependency-waits__info-btn"
+                :aria-label="t('dependencyWaits.limitHint')"
+              >
+                <Info :size="14" aria-hidden="true" />
+              </button>
+            </el-tooltip>
+          </template>
+          <el-form-item :label="t('dependencyWaits.calendarCode')">
+            <el-input v-model="calendarCode" class="query-w-200" clearable maxlength="128" />
+          </el-form-item>
+          <el-form-item :label="t('dependencyWaits.status')">
+            <el-select v-model="calendarStatus" class="query-w-140">
+              <el-option
+                v-for="status in calendarStatuses"
+                :key="status"
+                :label="t(`dependencyWaits.states.${status}`)"
+                :value="status"
+              />
+            </el-select>
+          </el-form-item>
+        </ListPageQueryBar>
+        <el-alert
+          v-if="calendarError"
+          :title="t('dependencyWaits.loadError')"
+          type="error"
+          :closable="false"
+          show-icon
+        />
+        <CalendarDependencyWaitTable
+          v-if="!calendarError"
+          :waits="pagedCalendarWaits.records"
+          :loading="calendarLoading"
+          :can-write-system="canWriteSystem"
+          :pending-action-id="pendingActionId"
+          @request-action="requestAction"
+        />
+        <TablePagerBar
+          v-if="!calendarError"
+          v-model:page="calendarPageNo"
+          v-model:page-size="calendarPageSize"
+          class="dependency-waits__pagination"
+          :total="pagedCalendarWaits.total"
+          @update:page-size="calendarPageNo = 1"
+        />
+      </template>
+
+      <template v-else-if="activeKind === 'job'">
+        <ListPageQueryBar
+          :filter-busy="jobLoading"
+          :refresh-busy="jobLoading"
+          @search="onSearchJobs"
+          @reset="resetJobFilters"
+          @refresh="loadJobs"
+        >
+          <template #leading>
+            <div class="subview-leading">
+              <StatusSegment
+                role-mode="tablist"
+                :model-value="activeKind"
+                :items="waitKindItems"
+                :aria-label="t('dependencyWaits.title')"
+                @update:model-value="selectWaitKind"
+              />
+              <span class="subview-leading__sep" aria-hidden="true" />
+            </div>
+          </template>
+          <template #prepend>
+            <el-tooltip
+              :content="`${t('dependencyWaits.noJobActionHint')} ${t('dependencyWaits.limitHint')}`"
+              placement="top"
+              :trigger-keys="[]"
+            >
+              <button
+                type="button"
+                class="dependency-waits__info-btn"
+                :aria-label="`${t('dependencyWaits.noJobActionHint')} ${t('dependencyWaits.limitHint')}`"
+              >
+                <Info :size="14" aria-hidden="true" />
+              </button>
+            </el-tooltip>
+          </template>
+          <el-form-item :label="t('dependencyWaits.jobCode')">
+            <el-input v-model="jobCode" class="query-w-200" clearable maxlength="128" />
+          </el-form-item>
+          <el-form-item :label="t('dependencyWaits.status')">
+            <el-select v-model="jobStatus" class="query-w-140">
+              <el-option
+                v-for="status in jobStatuses"
+                :key="status"
+                :label="status ? t(`dependencyWaits.states.${status}`) : t('dependencyWaits.all')"
+                :value="status"
+              />
+            </el-select>
+          </el-form-item>
+        </ListPageQueryBar>
+        <el-alert
+          v-if="jobError"
+          :title="t('dependencyWaits.loadError')"
+          type="error"
+          :closable="false"
+          show-icon
+        />
+        <JobDependencyWaitTable
+          v-if="!jobError"
+          :waits="pagedJobWaits.records"
+          :loading="jobLoading"
+        />
+        <TablePagerBar
+          v-if="!jobError"
+          v-model:page="jobPageNo"
+          v-model:page-size="jobPageSize"
+          class="dependency-waits__pagination"
+          :total="pagedJobWaits.total"
+          @update:page-size="jobPageNo = 1"
+        />
+      </template>
+
+      <template v-else>
+        <ListPageQueryBar
+          :filter-busy="persistentLoading"
+          :refresh-busy="persistentLoading"
+          @search="loadPersistentWaits(true)"
+          @reset="resetPersistentFilters"
+          @refresh="loadPersistentWaits(false)"
+        >
+          <template #leading>
+            <div class="subview-leading">
+              <StatusSegment
+                role-mode="tablist"
+                :model-value="activeKind"
+                :items="waitKindItems"
+                :aria-label="t('dependencyWaits.title')"
+                @update:model-value="selectWaitKind"
+              />
+              <span class="subview-leading__sep" aria-hidden="true" />
+            </div>
+          </template>
+          <template #prepend>
+            <el-tooltip
+              :content="t('dependencyWaits.persistentSafeHint')"
+              placement="top"
+              :trigger-keys="[]"
+            >
+              <button
+                type="button"
+                class="dependency-waits__info-btn"
+                :aria-label="t('dependencyWaits.persistentSafeHint')"
+              >
+                <Info :size="14" aria-hidden="true" />
+              </button>
+            </el-tooltip>
+          </template>
+          <el-form-item :label="t('dependencyWaits.waitType')">
+            <el-select v-model="persistentWaitType" clearable class="query-w-140">
+              <el-option :label="t('dependencyWaits.all')" value="" />
+              <el-option
+                v-for="waitType in persistentWaitTypes"
+                :key="waitType"
+                :label="t(`dependencyWaits.waitTypes.${waitType}`)"
+                :value="waitType"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('dependencyWaits.workflowDefinitionId')">
+            <el-input-number
+              v-model="persistentWorkflowDefinitionId"
+              class="query-w-140"
+              :min="1"
+              :precision="0"
+              controls-position="right"
+              clearable
+            />
+          </el-form-item>
+          <el-form-item :label="t('dependencyWaits.status')">
+            <el-select v-model="persistentWaitStatus" clearable class="query-w-140">
+              <el-option :label="t('dependencyWaits.all')" value="" />
+              <el-option
+                v-for="status in persistentWaitStatuses"
+                :key="status"
+                :label="t(`dependencyWaits.states.${status}`)"
+                :value="status"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('dependencyWaits.fromDate')">
+            <el-date-picker
+              v-model="persistentBizDateFrom"
+              class="query-w-150"
+              type="date"
+              value-format="YYYY-MM-DD"
+              :placeholder="t('dependencyWaits.fromDate')"
+            />
+          </el-form-item>
+        </ListPageQueryBar>
+        <el-alert
+          v-if="persistentError"
+          :title="t('dependencyWaits.loadError')"
+          type="error"
+          :closable="false"
+          show-icon
+        />
+        <PersistentWaitTable
+          v-if="!persistentError"
+          :waits="persistentWaits"
+          :loading="persistentLoading"
+        />
+        <TablePagerBar
+          v-if="!persistentError"
+          v-model:page="persistentPageNo"
+          v-model:page-size="persistentPageSize"
+          class="dependency-waits__pagination"
+          :total="persistentTotal"
+          @update:page="loadPersistentWaits()"
+          @update:page-size="onPersistentPageSizeChange"
+        />
+      </template>
     </template>
   </component>
 </template>
@@ -199,8 +301,9 @@
   import { computed, inject, ref, watch } from 'vue'
   import { routeLocationKey, routerKey } from 'vue-router'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import { RefreshCw } from '@lucide/vue'
+  import { Info, RefreshCw } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
+  import { toPageResult } from '@/api/adapters'
   import {
     listCalendarDependencyWaits,
     listJobDependencyWaits,
@@ -222,6 +325,7 @@
   import WaitRelationshipGraph from './dependency-waits/WaitRelationshipGraph.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { canRequestCalendarDependencyAction } from '../dependencyWaitsPresentation'
 
@@ -246,6 +350,18 @@
       : 'calendar'
   }
   const activeKind = ref<WaitTabKind>(resolveWaitKind(injectedRoute?.query.waitTab))
+  const waitKindItems = computed<StatusSegmentItem[]>(() => [
+    { value: 'graph', label: t('dependencyWaits.graph.title') },
+    { value: 'calendar', label: t('dependencyWaits.calendarTab') },
+    { value: 'job', label: t('dependencyWaits.jobTab') },
+    { value: 'persistent', label: t('dependencyWaits.persistentTab') },
+  ])
+  function selectWaitKind(next: string) {
+    const kind = resolveWaitKind(next)
+    if (kind === activeKind.value) return
+    activeKind.value = kind
+    onTabChange()
+  }
   if (injectedRoute) {
     watch(
       () => injectedRoute.query.waitTab,
@@ -271,7 +387,17 @@
   const jobCode = ref('')
   const jobStatus = ref<'WAITING' | 'RELEASED' | 'CANCELLED' | ''>('WAITING')
   const calendarWaits = ref<CalendarDependencyWait[]>([])
+  const calendarPageNo = ref(1)
+  const calendarPageSize = ref(15)
+  const pagedCalendarWaits = computed(() =>
+    toPageResult(calendarWaits.value, calendarPageNo.value, calendarPageSize.value),
+  )
   const jobWaits = ref<JobDependencyWait[]>([])
+  const jobPageNo = ref(1)
+  const jobPageSize = ref(15)
+  const pagedJobWaits = computed(() =>
+    toPageResult(jobWaits.value, jobPageNo.value, jobPageSize.value),
+  )
   const persistentWaits = ref<PersistentWait[]>([])
   const persistentWaitType = ref<PersistentWait['waitType'] | ''>('')
   const persistentWaitStatus = ref<PersistentWait['waitStatus'] | ''>('')
@@ -316,8 +442,11 @@
       ++persistentRequest
       pendingActionId.value = ''
       calendarWaits.value = []
+      calendarPageNo.value = 1
       jobWaits.value = []
+      jobPageNo.value = 1
       persistentWaits.value = []
+      persistentPageNo.value = 1
       persistentTotal.value = 0
       updatedAt.value = null
       calendarError.value = false
@@ -459,15 +588,27 @@
     void loadPersistentWaits()
   }
 
+  function onSearchCalendar() {
+    calendarPageNo.value = 1
+    void loadCalendar()
+  }
+
+  function onSearchJobs() {
+    jobPageNo.value = 1
+    void loadJobs()
+  }
+
   function resetCalendarFilters() {
     calendarCode.value = ''
     calendarStatus.value = 'WAITING'
+    calendarPageNo.value = 1
     void loadCalendar()
   }
 
   function resetJobFilters() {
     jobCode.value = ''
     jobStatus.value = 'WAITING'
+    jobPageNo.value = 1
     void loadJobs()
   }
 
@@ -557,17 +698,6 @@
     position: relative;
   }
 
-  .dependency-waits__embedded-bar {
-    position: absolute;
-    top: 10px;
-    right: 0;
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    pointer-events: none;
-  }
-
   .dependency-waits__header {
     display: flex;
     align-items: center;
@@ -609,15 +739,40 @@
     margin-bottom: 0;
   }
 
-  .dependency-waits__updated,
-  .dependency-waits__hint {
+  .dependency-waits__updated {
     color: var(--color-text-tertiary);
     font-size: var(--font-size-xs);
   }
 
+  .dependency-waits__info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-button);
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .dependency-waits__info-btn:hover {
+    color: var(--color-text-secondary);
+    background: var(--color-bg-hover);
+  }
+
+  .dependency-waits__info-btn:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
+  }
+
   .dependency-waits__pagination {
     justify-content: flex-end;
-    margin-top: var(--space-md);
   }
 
   .dependency-waits__status {
@@ -626,10 +781,6 @@
 
   .dependency-waits :deep(.el-table__empty-text) {
     line-height: 1.5;
-  }
-
-  .dependency-waits__hint {
-    margin-block: var(--space-xs) 0;
   }
 
   .dependency-waits--embedded :deep(.el-tabs__header) {
@@ -642,9 +793,5 @@
 
   .dependency-waits--embedded :deep(.empty-state) {
     padding: clamp(12px, 2dvh, 28px) 16px;
-  }
-
-  .dependency-waits--embedded :deep(.table-pager-bar) {
-    margin-top: 6px;
   }
 </style>

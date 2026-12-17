@@ -21,7 +21,7 @@ const slot = defineComponent({
   setup:
     (_, { slots }) =>
     () =>
-      h('div', slots.default?.()),
+      h('div', [slots.leading?.(), slots.default?.(), slots.prepend?.()]),
 })
 const empty = defineComponent({
   props: ['variant', 'title'],
@@ -37,20 +37,6 @@ const button = defineComponent({
     () =>
       h('button', { onClick: () => emit('click') }, slots.default?.()),
 })
-const tabs = defineComponent({
-  emits: ['update:modelValue'],
-  setup:
-    (_, { slots, emit }) =>
-    () =>
-      h('div', [
-        h(
-          'button',
-          { 'data-tab': 'topics', onClick: () => emit('update:modelValue', 'topics') },
-          'topics',
-        ),
-        slots.default?.(),
-      ]),
-})
 
 function renderCatalog() {
   return mount(EventCatalog, {
@@ -60,8 +46,6 @@ function renderCatalog() {
         PageHeader: slot,
         ListPageQueryBar: slot,
         EmptyState: empty,
-        ElTabs: tabs,
-        ElTabPane: true,
         ElSegmented: true,
         ElAlert: true,
         ElFormItem: slot,

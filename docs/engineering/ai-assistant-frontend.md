@@ -35,6 +35,7 @@
 - `src/types/api.generated.ts` 由后端 OpenAPI 生成，契约变化必须先更新后端 OpenAPI，再执行 `npm run gen:api`，禁止手改生成类型。
 - AI 助手新增本会话只读分享（`AiShareDialog` / `AiSharedConversation`）与链接诊断（`useAiLinkedDiagnosis`）：分享只允许本人有效会话生成带有效期的链接，打开页按当前租户读取只读快照；链接诊断在抽屉与完整页复用同一组合逻辑，不重复请求或跨租户缓存。
 - 回复渲染新增代码高亮（`aiCodeHighlight`）、来源/消息导出（`aiExport`）与首屏技能起步策略（`aiStarterStrategy`）；导出在浏览器内完成，不额外上传会话正文。
+- 流式体验与可视化呈现持续优化（2026-12-17）：`AiMessageContent.vue` + `aiMarkdown.ts` 实现块级增量 Markdown 缓存（`splitMarkdownBlocks` + `v-memo` 冻结已闭合块）与末尾未闭合语法自愈（`healStreamingMarkdown`）；`useAiChatSession.ts` 采用动态步长平滑吐字（`computeSmoothStep`）；`useAiAutoScroll.ts` 支持滚轮/触控/滚动条上移 0ms 解除贴底跟随；`AiMermaidBlock.vue` 对含方向声明的流程图默认强制横向（`LR`，保留手动「切为纵向」切换）并在横向模式下启用容器横向滚动防止多节点文字压缩；`AiStreamSteps.vue` 补充耗时 `Timer` 图标锚点、`aiMessagePresentation.ts` 增强结构化展示，`jobInstanceDiagnosisPanel.css` 校准高对比度语义文字令牌（`--color-*-text`）。
 
 ## 3. 目标交互
 

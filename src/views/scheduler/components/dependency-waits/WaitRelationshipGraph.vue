@@ -7,6 +7,9 @@
       @reset="resetFilters"
       @refresh="load"
     >
+      <template v-if="$slots.leading" #leading>
+        <slot name="leading" />
+      </template>
       <el-form-item :label="t('dependencyWaits.waitType')">
         <el-select v-model="waitType" clearable class="query-w-160">
           <el-option :label="t('dependencyWaits.graph.allTypes')" value="" />
@@ -147,7 +150,7 @@
       </div>
     </section>
 
-    <section class="wait-graph__card">
+    <section class="wait-graph__card wait-graph__card--details">
       <div v-if="records.length" class="wait-graph__card-head">
         <h3>{{ t('dependencyWaits.graph.detailsTitle') }}</h3>
         <span class="wait-graph__badge">{{ records.length }}</span>
@@ -211,15 +214,13 @@
           </p>
         </li>
       </ol>
-      <div v-if="records.length > pageSize" class="wait-graph__pager">
-        <TablePagerBar
-          v-model:page="page"
-          :page-size="pageSize"
-          :page-sizes="[pageSize]"
-          :total="records.length"
-        />
-      </div>
     </section>
+    <TablePagerBar
+      v-model:page="page"
+      v-model:page-size="pageSize"
+      :total="records.length"
+      @update:page-size="page = 1"
+    />
   </div>
 </template>
 
@@ -230,7 +231,6 @@
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
-  import { EMBEDDED_PAGE_SIZE } from '@/constants/pagination'
   import { listWaitRelationships, type WaitRelationship } from '@/api/dependencyWaits'
   import { fmtDatetime } from '@/utils/datetime'
   import WorkflowMiniDag from '@/components/workflow/WorkflowMiniDag.vue'
@@ -265,7 +265,7 @@
   const bizDateTo = ref('')
   const records = ref<WaitRelationship[]>([])
   const page = ref(1)
-  const pageSize = EMBEDDED_PAGE_SIZE
+  const pageSize = ref(15)
   const loading = ref(false)
   const error = ref(false)
   let controller: AbortController | undefined
@@ -283,12 +283,14 @@
   })
 
   const visibleRows = computed(() =>
-    records.value.slice((page.value - 1) * pageSize, page.value * pageSize).map((item) => ({
-      item,
-      dependencies: item.dependencySnapshotValid
-        ? relationshipDependencies(item.waitType, item.dependencySnapshot)
-        : { codes: [], unknown: true },
-    })),
+    records.value
+      .slice((page.value - 1) * pageSize.value, page.value * pageSize.value)
+      .map((item) => ({
+        item,
+        dependencies: item.dependencySnapshotValid
+          ? relationshipDependencies(item.waitType, item.dependencySnapshot)
+          : { codes: [], unknown: true },
+      })),
   )
   const topology = computed(() => buildWaitTopology(loading.value ? [] : records.value))
   const mermaidText = computed(() =>
@@ -553,6 +555,17 @@
     border-radius: var(--radius-sm, 8px);
     background: var(--color-bg-card);
     overflow: hidden;
+  }
+
+  .wait-graph__card--details {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wait-graph__card--details :deep(.empty-state) {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .wait-graph__card-head {

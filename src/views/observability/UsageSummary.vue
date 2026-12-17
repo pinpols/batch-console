@@ -118,7 +118,6 @@
         stripe
         border
         size="small"
-        max-height="clamp(200px, calc(100dvh - 510px), 560px)"
         class="console-table usage-table"
       >
         <template #empty>
@@ -441,7 +440,6 @@
   }
   .usage-pagination {
     justify-content: flex-end;
-    margin-top: 6px;
   }
   .usage-note {
     color: var(--color-text-tertiary);

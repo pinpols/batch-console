@@ -82,7 +82,14 @@
               t('workflowProgress.clearSelection')
             }}</el-button>
           </div>
-          <el-table :data="tableNodes" row-key="nodeCode" size="small">
+          <el-table
+            :data="tableNodes"
+            row-key="nodeCode"
+            size="small"
+            border
+            stripe
+            class="console-table detail-table"
+          >
             <el-table-column :label="t('workflowProgress.node')" min-width="160">
               <template #default="{ row }">
                 <span class="wrap-cell">{{ row.nodeName || row.nodeCode }}</span
@@ -157,6 +164,8 @@
   import ExecutionAttentionLinks from './ExecutionAttentionLinks.vue'
   import { useWorkflowExecutionProgress } from '@/composables/useWorkflowExecutionProgress'
   import { executionNodeDisplayStatus, executionTotals } from '@/utils/workflowExecutionGraph'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { useLocalBooleanPreference } from '@/composables/useLocalPreference'
   import type { components } from '@/types/api.generated'
   type Node = components['schemas']['WorkflowExecutionNodeProgress']
   const props = defineProps<{ runId: number }>()
@@ -166,7 +175,7 @@
   const tenant = useTenantStore()
   const { t, te } = useI18n()
   const selectedNode = ref<string | null>(null)
-  const dagCollapsed = ref(false)
+  const dagCollapsed = useLocalBooleanPreference(STORAGE_KEYS.workflowRunDagCollapsed, false)
   const { progress, status, error, loading, lastRefreshedAt, refresh } =
     useWorkflowExecutionProgress(
       () => tenant.tenantId,

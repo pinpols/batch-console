@@ -1,13 +1,20 @@
 <template>
-  <div ref="groupRef" class="status-segment" role="radiogroup" :aria-label="ariaLabel">
+  <div
+    ref="groupRef"
+    class="status-segment"
+    :role="roleMode === 'tablist' ? 'tablist' : 'radiogroup'"
+    :aria-label="ariaLabel"
+  >
     <button
       v-for="(item, idx) in items"
       :key="item.value"
       type="button"
       class="status-segment__item"
       :class="[`is-${item.tone ?? 'neutral'}`, { 'is-active': modelValue === item.value }]"
-      role="radio"
-      :aria-checked="modelValue === item.value"
+      :role="roleMode === 'tablist' ? 'tab' : 'radio'"
+      :aria-selected="roleMode === 'tablist' ? modelValue === item.value : undefined"
+      :aria-checked="roleMode === 'tablist' ? undefined : modelValue === item.value"
+      :data-tab="roleMode === 'tablist' ? item.value : undefined"
       :tabindex="isFocusable(idx) ? 0 : -1"
       @click="emit('update:modelValue', item.value)"
       @keydown="onKeydown($event, idx)"
@@ -37,11 +44,17 @@
 
   export type StatusSegmentTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'muted'
 
-  const props = defineProps<{
-    modelValue: string
-    items: readonly StatusSegmentItem[]
-    ariaLabel?: string
-  }>()
+  const props = withDefaults(
+    defineProps<{
+      modelValue: string
+      items: readonly StatusSegmentItem[]
+      ariaLabel?: string
+      roleMode?: 'radiogroup' | 'tablist'
+    }>(),
+    {
+      roleMode: 'radiogroup',
+    },
+  )
 
   const emit = defineEmits<{
     (event: 'update:modelValue', value: string): void
@@ -73,7 +86,9 @@
     if (!target) return
     emit('update:modelValue', target.value)
     void nextTick(() => {
-      const buttons = groupRef.value?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+      const buttons = groupRef.value?.querySelectorAll<HTMLButtonElement>(
+        '[role="radio"], [role="tab"]',
+      )
       buttons?.[nextIndex]?.focus()
     })
   }

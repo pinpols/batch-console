@@ -77,7 +77,7 @@
           <el-table-column
             prop="relatedType"
             :label="t('observability.retryColRelatedType')"
-            min-width="180"
+            min-width="176"
           >
             <template #default="{ row }">
               <span class="cell-inline-pair">
@@ -91,21 +91,47 @@
           <el-table-column
             prop="retryStatus"
             :label="t('observability.retryColStatus')"
-            width="116"
-          />
+            width="124"
+          >
+            <template #default="{ row }">
+              <el-tag
+                v-if="row.retryStatus"
+                size="small"
+                effect="plain"
+                :type="retryStatusTagType(row.retryStatus)"
+              >
+                {{ row.retryStatus }}
+              </el-tag>
+              <span v-else class="cell-empty">—</span>
+            </template>
+          </el-table-column>
           <el-table-column
             :label="`${t('observability.retryColRetryCount')} / ${t('observability.retryColMaxRetry')}`"
-            width="104"
+            min-width="148"
             align="right"
           >
             <template #default="{ row }">
               <span class="mono">{{ row.retryCount ?? 0 }} / {{ row.maxRetryCount ?? '—' }}</span>
             </template>
           </el-table-column>
+          <el-table-column
+            prop="lastErrorMessage"
+            :label="t('observability.chanColError')"
+            min-width="240"
+          >
+            <template #default="{ row }">
+              <CopyableText
+                v-if="row.lastErrorCode || row.lastErrorMessage"
+                :text="formatRetryError(row as ConsoleRetryScheduleResponse)"
+                :copyable="false"
+              />
+              <span v-else class="cell-empty">—</span>
+            </template>
+          </el-table-column>
           <DatetimeColumn
             prop="nextRetryAt"
             :label="t('observability.retryColNextRetry')"
-            width="156"
+            width="164"
           />
           <el-table-column :label="t('observability.retryColActions')" width="100" fixed="right">
             <template #default="{ row }">
@@ -148,6 +174,8 @@
   import SplitDetailInspector from '@/components/common/SplitDetailInspector.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useListLoadState } from '@/composables/useListLoadState'
+  import CopyableText from '@/components/common/CopyableText.vue'
+  import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import DataState from '@/components/common/DataState.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
@@ -234,6 +262,28 @@
   function onPageSizeChange(s: number) {
     retryPageSize.value = s
     retryPage.value = 1
+  }
+
+  function retryStatusTagType(
+    status: string | null | undefined,
+  ): 'success' | 'warning' | 'danger' | 'info' | 'primary' {
+    const normalized = String(status ?? '').toUpperCase()
+    if (normalized === 'SUCCEEDED' || normalized === 'COMPLETED') return 'success'
+    if (normalized === 'FAILED' || normalized === 'EXHAUSTED' || normalized === 'DEAD') {
+      return 'danger'
+    }
+    if (normalized === 'PENDING' || normalized === 'SCHEDULED' || normalized === 'WAITING') {
+      return 'warning'
+    }
+    if (normalized === 'RUNNING' || normalized === 'RETRYING') return 'primary'
+    return 'info'
+  }
+
+  function formatRetryError(row: ConsoleRetryScheduleResponse): string {
+    const code = trimmedText(row.lastErrorCode)
+    const msg = trimmedText(row.lastErrorMessage)
+    if (code && msg) return `[${code}] ${msg}`
+    return code || msg
   }
 
   function openDetail(row: ConsoleRetryScheduleResponse) {

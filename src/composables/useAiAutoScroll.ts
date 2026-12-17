@@ -2,8 +2,9 @@ import { nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 
 /**
  * AI 对话消息列表自动贴底滚动：
- * - 新提问或流式回答输出时自动平滑贴底，并保护程序滚动期间不被中间 scroll 事件误判为用户上滑；
- * - 用户主动上滑阅读历史时暂停跟随，暴露 `isAtBottom`、`isAtTop`、`canScroll` 以按需展示回顶/回底小图标。
+ * - 新提问或流式回答输出时自动贴底，但任何用户主动上滚（滚轮、触控拖拽、拖动滚动条）都会在 0ms 内立即释放锁定，
+ *   绝不与用户抢滚动条；
+ * - 用户滑回底部阈值内（或点击回底按钮）后自动恢复跟随。
  */
 export function useAiAutoScroll(content: Ref<unknown>) {
   const element = ref<HTMLElement | null>(null)
@@ -11,15 +12,33 @@ export function useAiAutoScroll(content: Ref<unknown>) {
   const isAtTop = ref(true)
   const canScroll = ref(false)
   let frame = 0
-  let programmaticUntil = 0
+  let smoothUntil = 0
+  let lastScrollTop = 0
+  let touchStartY = 0
   let resizeObserver: ResizeObserver | null = null
+  let cleanupListeners: (() => void) | null = null
+
+  function releaseFollow() {
+    following.value = false
+    smoothUntil = 0
+  }
 
   function syncScrollMetrics(target: HTMLElement) {
     const scrollable = target.scrollHeight - target.clientHeight
+    const currentTop = target.scrollTop
     canScroll.value = scrollable > 80
-    isAtTop.value = target.scrollTop <= 60
-    const nearBottom = scrollable - target.scrollTop <= 64
-    if (performance.now() < programmaticUntil) {
+    isAtTop.value = currentTop <= 60
+    const nearBottom = scrollable - currentTop <= 48
+
+    // 只要检测到页面相对上次明显上移，视为用户主动回看历史，立即解除贴底锁定
+    if (currentTop < lastScrollTop - 4 && !nearBottom) {
+      releaseFollow()
+      lastScrollTop = currentTop
+      return
+    }
+    lastScrollTop = currentTop
+
+    if (performance.now() < smoothUntil) {
       if (nearBottom) following.value = true
       return
     }
@@ -39,18 +58,20 @@ export function useAiAutoScroll(content: Ref<unknown>) {
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    programmaticUntil = performance.now() + (smooth && !prefersReduced ? 520 : 140)
     if (smooth && !prefersReduced && typeof target.scrollTo === 'function') {
+      smoothUntil = performance.now() + 420
       target.scrollTo({ top: target.scrollHeight, behavior: 'smooth' })
     } else {
+      smoothUntil = 0
       target.scrollTop = target.scrollHeight
+      lastScrollTop = target.scrollTop
     }
     syncScrollMetrics(target)
   }
 
   function follow(smooth = false) {
     following.value = true
-    programmaticUntil = performance.now() + (smooth ? 520 : 180)
+    if (smooth) smoothUntil = performance.now() + 420
     void nextTick(() => {
       scrollToBottomNow(smooth)
     })
@@ -59,8 +80,7 @@ export function useAiAutoScroll(content: Ref<unknown>) {
   function scrollToTop(smooth = true) {
     const target = element.value
     if (!target) return
-    following.value = false
-    programmaticUntil = 0
+    releaseFollow()
     const prefersReduced =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
@@ -69,6 +89,7 @@ export function useAiAutoScroll(content: Ref<unknown>) {
       target.scrollTo({ top: 0, behavior: 'smooth' })
     } else {
       target.scrollTop = 0
+      lastScrollTop = 0
     }
     isAtTop.value = true
   }
@@ -80,11 +101,37 @@ export function useAiAutoScroll(content: Ref<unknown>) {
       const target = element.value
       if (!target) return
       if (following.value) {
-        programmaticUntil = performance.now() + 120
         target.scrollTop = target.scrollHeight
+        lastScrollTop = target.scrollTop
       }
       syncScrollMetrics(target)
     })
+  }
+
+  function bindUserScrollInterrupts(el: HTMLElement) {
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY < 0) {
+        releaseFollow()
+      }
+    }
+    const onTouchStart = (event: TouchEvent) => {
+      touchStartY = event.touches[0]?.clientY ?? 0
+    }
+    const onTouchMove = (event: TouchEvent) => {
+      const currentY = event.touches[0]?.clientY ?? touchStartY
+      // 手指向下划代表内容向上滚动（回看历史），立即解除贴底
+      if (currentY - touchStartY > 6) {
+        releaseFollow()
+      }
+    }
+    el.addEventListener('wheel', onWheel, { passive: true })
+    el.addEventListener('touchstart', onTouchStart, { passive: true })
+    el.addEventListener('touchmove', onTouchMove, { passive: true })
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('touchstart', onTouchStart)
+      el.removeEventListener('touchmove', onTouchMove)
+    }
   }
 
   watch(
@@ -98,7 +145,11 @@ export function useAiAutoScroll(content: Ref<unknown>) {
   watch(element, (el) => {
     resizeObserver?.disconnect()
     resizeObserver = null
+    cleanupListeners?.()
+    cleanupListeners = null
     if (!el) return
+    lastScrollTop = el.scrollTop
+    cleanupListeners = bindUserScrollInterrupts(el)
     syncScrollMetrics(el)
     if (typeof ResizeObserver === 'undefined') return
     resizeObserver = new ResizeObserver(() => {
@@ -114,6 +165,8 @@ export function useAiAutoScroll(content: Ref<unknown>) {
     if (frame) cancelAnimationFrame(frame)
     resizeObserver?.disconnect()
     resizeObserver = null
+    cleanupListeners?.()
+    cleanupListeners = null
   })
 
   return {

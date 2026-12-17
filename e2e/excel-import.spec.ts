@@ -81,8 +81,10 @@ test.describe('合并导入 — 租户配置包', () => {
     await expect(page.getByRole('button', { name: '字段填写说明' })).toBeVisible()
     await page.getByRole('button', { name: '字段填写说明' }).click()
     const guide = page.locator('.tenant-pkg-guide-drawer')
-    await expect(guide.getByText('文件导入 · Excel', { exact: true })).toBeVisible()
-    await expect(guide.getByText('文件导出 · 定长文本', { exact: true })).toBeVisible()
+    await expect(guide).toBeVisible()
+    await guide.locator('.guide__scenario').click()
+    await expect(page.getByRole('option', { name: '文件导入 · Excel', exact: true })).toBeVisible()
+    await expect(page.getByRole('option', { name: '文件导出 · 定长文本', exact: true })).toBeVisible()
   })
 
   test('下载配置包模板按钮可见', async ({ page }) => {
@@ -119,7 +121,7 @@ test.describe('合并导入 — 租户配置包', () => {
     expect(response.headers()['content-type']).toContain(
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     )
-    expect(downloadedFile.suggestedFilename()).toBe('tenant-package-import_excel-process.xlsx')
+    expect(downloadedFile.suggestedFilename()).toBe('tenant-config-package-import_excel-process.xlsx')
     const downloadedPath = await downloadedFile.path()
     expect(downloadedPath).not.toBeNull()
     expect(fs.statSync(downloadedPath!).size).toBeGreaterThan(0)
@@ -210,7 +212,7 @@ test.describe('合并导入 — 租户配置包', () => {
       }),
     ).toBeVisible()
     await expect(page.getByText('预览通过，可应用 1 条有效行')).toBeVisible()
-    await page.getByRole('button', { name: '下一步' }).click()
+    await page.locator('.wizard-nav--next').click()
 
     await page.getByRole('button', { name: '确认应用变更' }).click()
     const confirmBox = page.locator('.el-message-box').first()
@@ -229,7 +231,7 @@ test.describe('合并导入 — 租户配置包', () => {
         exact: true,
       }),
     ).toBeVisible()
-    await expect(page.getByRole('button', { name: '下一步' })).toBeVisible()
+    await expect(page.locator('.wizard-nav--next')).toBeVisible()
     expect(previewRequests).toBe(2)
   })
 
@@ -347,7 +349,7 @@ test.describe('合并导入 — 完整上传链路（依赖后端）', () => {
     await expect(previewResult).toBeVisible({ timeout: 10_000 })
 
     // 进入应用步骤
-    const nextBtnStep2 = page.getByRole('button', { name: '下一步' })
+    const nextBtnStep2 = page.locator('.wizard-nav--next')
     await expect(nextBtnStep2).toBeEnabled({ timeout: 5_000 })
     await nextBtnStep2.click()
 
@@ -396,7 +398,7 @@ test.describe('合并导入 — 完整上传链路（依赖后端）', () => {
       code: 'SUCCESS',
       data: {
         items: expect.arrayContaining([
-          expect.objectContaining({ jobCode, jobType: 'IMPORT', queueCode: 'ta-import-queue' }),
+          expect.objectContaining({ jobCode, jobType: 'IMPORT', queueCode: 'ta_import_queue' }),
         ]),
       },
     })
@@ -465,7 +467,7 @@ test.describe('租户管理员 — 配置包导出回导', () => {
     await expect(page.locator('.excel-wizard__desc, .el-table__body').first()).toBeVisible({
       timeout: 10_000,
     })
-    await expect(page.getByRole('button', { name: '下一步' })).toBeEnabled()
+    await expect(page.locator('.wizard-nav--next')).toBeEnabled()
   })
 })
 

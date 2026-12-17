@@ -1,7 +1,7 @@
 import { createApp, shallowReactive, watch } from 'vue'
 import { createPinia } from 'pinia'
 import { VueQueryPlugin } from '@tanstack/vue-query'
-import ElementPlus, { ElSelect } from 'element-plus'
+import ElementPlus, { ElDatePicker, ElSelect } from 'element-plus'
 import 'element-plus/dist/index.css'
 import '@fontsource/barlow/400.css'
 import '@fontsource/barlow/500.css'
@@ -47,6 +47,12 @@ import '@/styles/app.css'
 const selectProps = ElSelect.props as Record<string, unknown> | undefined
 if (selectProps) {
   selectProps.fitInputWidth = { type: Boolean, default: true }
+}
+
+/** 日期/时间选择器默认左对齐输入框弹出（避免宽输入框下日历弹窗居中悬空） */
+const datePickerProps = ElDatePicker.props as Record<string, Record<string, unknown>> | undefined
+if (datePickerProps?.placement) {
+  datePickerProps.placement = { ...datePickerProps.placement, default: 'bottom-start' }
 }
 
 const app = createApp(App)

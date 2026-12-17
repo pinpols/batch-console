@@ -1,12 +1,12 @@
 <template>
   <div class="route-sim">
-    <el-alert :title="t('notificationRoutePreview.hint')" type="info" show-icon :closable="false" />
-    <el-form class="route-sim__form" label-position="top" @submit.prevent="runPreview">
-      <el-form-item
-        class="route-sim__field route-sim__field--event"
-        :label="t('notificationRoutePreview.eventType')"
-        required
-      >
+    <el-form inline label-position="left" class="route-sim__form" @submit.prevent="runPreview">
+      <el-form-item class="route-sim__field route-sim__field--event" required>
+        <template #label>
+          <HelpLabel :tip="t('notificationRoutePreview.hint')">
+            {{ t('notificationRoutePreview.eventType') }}
+          </HelpLabel>
+        </template>
         <el-select
           v-model="eventType"
           filterable
@@ -93,7 +93,7 @@
             <h3>{{ t('notificationRoutePreview.rules') }}</h3>
             <span class="route-sim__count">{{ result.rules.length }}</span>
           </header>
-          <el-table :data="result.rules" size="small" class="console-table">
+          <el-table :data="result.rules" size="small" border class="console-table detail-table">
             <template #empty>
               <EmptyState :description="t('notificationRoutePreview.empty')" :image-size="48" />
             </template>
@@ -121,7 +121,7 @@
             <h3>{{ t('notificationRoutePreview.webhooks') }}</h3>
             <span class="route-sim__count">{{ result.webhooks.length }}</span>
           </header>
-          <el-table :data="result.webhooks" size="small" class="console-table">
+          <el-table :data="result.webhooks" size="small" border class="console-table detail-table">
             <template #empty>
               <EmptyState :description="t('notificationRoutePreview.empty')" :image-size="48" />
             </template>
@@ -135,15 +135,20 @@
         </div>
       </div>
     </section>
-    <p v-else-if="!loading && !error" class="route-sim__idle">
-      {{ t('notificationRoutePreview.idle') }}
-    </p>
+    <div v-else-if="!loading && !error" class="route-sim__idle">
+      <EmptyState
+        variant="empty"
+        :description="t('notificationRoutePreview.idle')"
+        :image-size="72"
+      />
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
   import CopyableText from '@/components/common/CopyableText.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
+  import HelpLabel from '@/components/common/HelpLabel.vue'
   import { computed, ref, watch } from 'vue'
   import { Play } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
@@ -242,26 +247,47 @@
     gap: var(--page-block-gap, 16px);
   }
 
-  /* 条件区：字段横排，按钮与输入框底边对齐，避免整行拉满与按钮孤立 */
+  /* 与相邻页签的 ListPageQueryBar 使用完全相同的内边距、圆角与间距 token，切换页签零跳动 */
   .route-sim__form {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 0 16px;
-    padding: 16px 20px 0;
-    background: var(--color-bg-subtle);
+    align-items: center;
+    gap: var(--query-gap-y) var(--query-gap-x);
+    padding: var(--query-pad-y) var(--query-pad-x);
+    background: var(--surface-recessed);
     border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
+    border-radius: var(--radius-button);
+  }
+
+  .route-sim__form :deep(.el-form-item) {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 0;
+    margin-right: 0;
+  }
+
+  .route-sim__form :deep(.el-form-item__label) {
+    display: inline-flex;
+    align-items: center;
+    height: auto;
+    line-height: 1.4;
+    padding-right: 10px;
+    white-space: nowrap;
+  }
+
+  .route-sim__form :deep(.el-form-item__content) {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .route-sim__field {
-    flex: 0 1 240px;
-    min-width: 200px;
-    margin-bottom: 16px;
+    flex: 0 1 260px;
+    min-width: 210px;
   }
 
   .route-sim__field--event {
-    flex-basis: 320px;
+    flex: 0 1 360px;
+    min-width: 260px;
   }
 
   .route-sim__field :deep(.el-select) {
@@ -269,7 +295,8 @@
   }
 
   .route-sim__action {
-    margin-bottom: 16px;
+    margin-left: auto;
+    flex-shrink: 0;
   }
 
   .route-sim__summary {
@@ -323,13 +350,13 @@
   }
 
   .route-sim__idle {
-    margin: 0;
-    padding: 28px 20px;
-    border: 1px dashed var(--color-border);
+    display: grid;
+    place-items: center;
+    min-height: 240px;
+    padding: 24px 20px;
+    border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
-    color: var(--color-text-tertiary);
-    font-size: var(--font-size-sm);
-    text-align: center;
+    background: var(--color-bg-subtle);
   }
 
   @media (max-width: 960px) {

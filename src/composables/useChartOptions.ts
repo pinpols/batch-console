@@ -319,16 +319,22 @@ export function buildGroupedBarOption(params: {
   yAxisName?: string
   showLabel?: boolean
   labelSuffix?: string
+  xAxisRotate?: number
 }) {
   const singleSeries = params.series.length <= 1
+  const rotate = params.xAxisRotate ?? 0
   return {
-    ...baseGridOption({ top: params.yAxisName || !singleSeries ? 36 : 22, bottom: 10 }),
+    ...baseGridOption({
+      top: params.yAxisName || !singleSeries ? 36 : 22,
+      right: 16,
+      bottom: rotate > 0 ? 14 : 10,
+    }),
     tooltip: { trigger: 'axis', confine: true, axisPointer: { type: 'shadow' } },
     legend: singleSeries
       ? { show: false }
       : {
           top: 2,
-          right: 4,
+          right: 10,
           type: 'scroll',
           icon: 'roundRect',
           itemWidth: 10,
@@ -339,7 +345,16 @@ export function buildGroupedBarOption(params: {
     xAxis: {
       type: 'category',
       data: params.x,
-      axisLabel: { fontSize: 11, margin: 10, overflow: 'truncate', width: 88, hideOverlap: true },
+      axisLabel: {
+        fontSize: 11,
+        margin: 10,
+        interval: rotate > 0 ? 0 : 'auto',
+        rotate,
+        overflow: 'truncate',
+        ellipsis: '…',
+        width: rotate > 0 ? 84 : 88,
+        hideOverlap: rotate === 0,
+      },
     },
     yAxis: {
       type: 'value',
@@ -481,9 +496,10 @@ export function buildHorizontalTopNOption(
   color: string,
   valueAxisName = '',
   valueSuffix = '',
+  maxItems = 8,
 ) {
   const sortedItems = [...items].sort((a, b) => b.value - a.value)
-  const rows = sortedItems.slice(0, 10)
+  const rows = sortedItems.slice(0, maxItems)
   const names = rows.map((x) => x.name).reverse()
   const vals = rows
     .map((x) => ({
@@ -494,9 +510,9 @@ export function buildHorizontalTopNOption(
   return {
     backgroundColor: 'transparent',
     grid: {
-      left: 10,
-      right: valueSuffix ? 44 : 36,
-      top: 12,
+      left: 8,
+      right: valueSuffix ? 44 : 38,
+      top: 10,
       bottom: valueAxisName ? 32 : 12,
       containLabel: true,
     },
@@ -512,7 +528,7 @@ export function buildHorizontalTopNOption(
     yAxis: {
       type: 'category',
       data: names,
-      axisLabel: { fontSize: 11.5, overflow: 'truncate', width: 120 },
+      axisLabel: { fontSize: 11, overflow: 'truncate', ellipsis: '…', width: 146 },
     },
     series: [
       {

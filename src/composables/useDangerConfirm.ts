@@ -54,9 +54,11 @@ export async function confirmDanger(opts: DangerConfirmOptions): Promise<string 
     note,
   } = opts
 
+  // 清洗动词尾部的问号，避免拼接出「覆盖当前画布？（不可恢复）」或「确认覆盖当前画布？」
+  const cleanVerb = verb.trim().replace(/[?？]+$/, '')
   // 英文动词与英文/引号目标拼接时自动补空格，避免出现 "DeleteJob" / "Archive\"foo\""
-  const needsGap = /[A-Za-z0-9]$/.test(verb) && /^[\w"'«「『([]/.test(target)
-  const actionTarget = needsGap ? `${verb} ${target}` : `${verb}${target}`
+  const needsGap = /[A-Za-z0-9]$/.test(cleanVerb) && /^[\w"'«「『([]/.test(target)
+  const actionTarget = needsGap ? `${cleanVerb} ${target}` : `${cleanVerb}${target}`
   const title = irreversible
     ? `${actionTarget}${t('dangerConfirm.irreversibleSuffix')}`
     : actionTarget
@@ -110,7 +112,9 @@ export async function confirmDanger(opts: DangerConfirmOptions): Promise<string 
         : 'confirm-dialog confirm-dialog--warning',
       confirmButtonText:
         confirmButtonText ??
-        (irreversible ? t('dangerConfirm.confirmVerb', { verb }) : t('dangerConfirm.confirm')),
+        (irreversible
+          ? t('dangerConfirm.confirmVerb', { verb: cleanVerb })
+          : t('dangerConfirm.confirm')),
       cancelButtonText,
       confirmButtonClass: irreversible ? 'el-button--danger' : '',
       // 不可恢复操作:不让点 mask 关闭(避免误操作)

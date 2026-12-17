@@ -24,4 +24,13 @@ export default {
   jumpDetail: 'Open detail page',
   jumpTrace: 'Diagnose trace {trace}',
   jumpTraceSubtitle: 'Cross-domain query by traceId',
+  sectionActions: 'Quick actions',
+  metaAction: 'Action',
+  actionToggleTheme: 'Cycle color theme',
+  actionToggleThemeHint: 'Switch between System / Light / Dark',
+  actionToggleLocale: 'Switch language (中文 / EN)',
+  actionToggleLocaleHint: 'Toggle Chinese and English interface',
+  actionToggleSidebar: 'Toggle sidebar',
+  actionToggleAi: 'Toggle AI Assistant',
+  actionShortcuts: 'View keyboard shortcuts',
 }

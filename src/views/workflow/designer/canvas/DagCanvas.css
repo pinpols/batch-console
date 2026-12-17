@@ -80,8 +80,7 @@
   :deep(.vue-flow__node.selected .wf-handle--plus .wf-handle__plus) {
   opacity: 1;
 }
-.dag-canvas:not(.dag-canvas--connecting):not(.dag-canvas--readonly)
-  :deep(.wf-handle--plus:hover) {
+.dag-canvas:not(.dag-canvas--connecting):not(.dag-canvas--readonly) :deep(.wf-handle--plus:hover) {
   scale: 1.16;
 }
 /* 拖线过程中：全局亮起所有合法可连接目标节点的绿色圆点，非法节点保持隐藏 */
@@ -150,6 +149,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  transition: opacity 0.16s ease;
+}
+.dag-canvas--interacting .dag-canvas__legend-dock,
+.dag-canvas--interacting .dag-canvas__dock {
+  opacity: 0.4;
+  pointer-events: none;
 }
 .dag-canvas__legend-trigger {
   display: inline-flex;

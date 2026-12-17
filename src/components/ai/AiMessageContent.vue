@@ -56,7 +56,12 @@
           ><code>{{ segment.code }}</code></pre>
         </div>
         <AiDiffBlock v-else-if="segment.type === 'diff'" :code="segment.code" :mobile="mobile" />
-        <div v-else class="ai-message-content__segment" v-safe-html="segment.html" />
+        <div
+          v-else
+          v-memo="[segment.memoKey]"
+          class="ai-message-content__segment"
+          v-safe-html="segment.html"
+        />
       </template>
     </div>
     <span v-else class="ai-message-content__text">{{ content }}</span>
@@ -73,9 +78,11 @@
   import AiDiffBlock from '@/components/ai/AiDiffBlock.vue'
   import {
     adaptAiInternalRouteForDevice,
+    healStreamingMarkdown,
     isAllowedInternalAiRoute,
     renderAiMarkdown,
     splitAiMarkdownSegments,
+    splitMarkdownBlocks,
   } from '@/utils/aiMarkdown'
 
   const props = withDefaults(
@@ -92,17 +99,55 @@
   const emit = defineEmits<{ navigate: [to: string] }>()
   const { t } = useI18n({ useScope: 'global' })
 
-  const renderedSegments = computed(() => {
+  type RenderedSegment =
+    | { type: 'markdown'; memoKey: string; html: string }
+    | { type: 'mermaid'; code: string }
+    | { type: 'mermaid-pending'; code: string }
+    | { type: 'diff'; code: string }
+
+  // 块级 HTML 渲染缓存：流式期间已闭合块直接复用上次结果并由 v-memo 冻结 DOM，杜绝整段重绘闪烁
+  const blockHtmlCache = new Map<string, string>()
+
+  function renderCachedBlock(rawBlock: string, copyLabel: string, mobile: boolean): string {
+    const cacheKey = `${mobile ? '1' : '0'}:${copyLabel}:${rawBlock}`
+    const hit = blockHtmlCache.get(cacheKey)
+    if (hit !== undefined) return hit
+    const html = renderAiMarkdown(rawBlock, copyLabel, { mobile })
+    if (blockHtmlCache.size > 200) {
+      blockHtmlCache.clear()
+    }
+    blockHtmlCache.set(cacheKey, html)
+    return html
+  }
+
+  const renderedSegments = computed<RenderedSegment[]>(() => {
     if (props.role !== 'assistant' || !props.content) return []
     const copyLabel = t('aiChat.copyCode')
-    return splitAiMarkdownSegments(props.content, { streaming: props.streaming }).map((segment) =>
-      segment.type === 'markdown'
-        ? {
-            type: 'markdown' as const,
-            html: renderAiMarkdown(segment.content, copyLabel, { mobile: props.mobile }),
-          }
-        : segment,
-    )
+    const rawSegments = splitAiMarkdownSegments(props.content, { streaming: props.streaming })
+    const result: RenderedSegment[] = []
+    for (let segIdx = 0; segIdx < rawSegments.length; segIdx += 1) {
+      const segment = rawSegments[segIdx]
+      if (segment.type !== 'markdown') {
+        result.push(segment)
+        continue
+      }
+      const blocks = splitMarkdownBlocks(segment.content)
+      const isLastSegment = segIdx === rawSegments.length - 1
+      for (let blockIdx = 0; blockIdx < blocks.length; blockIdx += 1) {
+        const isStreamingTail =
+          Boolean(props.streaming) && isLastSegment && blockIdx === blocks.length - 1
+        const effectiveRaw = isStreamingTail
+          ? healStreamingMarkdown(blocks[blockIdx])
+          : blocks[blockIdx]
+        const memoKey = `${props.mobile ? '1' : '0'}:${copyLabel}:${effectiveRaw}`
+        result.push({
+          type: 'markdown',
+          memoKey,
+          html: renderCachedBlock(effectiveRaw, copyLabel, props.mobile),
+        })
+      }
+    }
+    return result
   })
 
   const hasRenderedSegments = computed(() => renderedSegments.value.length > 0)
@@ -201,7 +246,7 @@
     vertical-align: -0.15em;
     border-radius: 1px;
     background: var(--color-primary);
-    animation: ai-cursor-blink 0.9s steps(2, start) infinite;
+    animation: ai-cursor-blink 1.05s ease-in-out infinite;
   }
 
   .ai-mermaid-pending {

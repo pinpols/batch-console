@@ -12,34 +12,40 @@
               :name="tab.name"
               :lazy="activeTab !== tab.name"
             >
-              <!-- 基础配置：将系统参数、标签管理、分片目录、租户分片收纳为底部滑动条二级 Tab，全宽展示内容 -->
+              <!-- 基础配置：左侧垂直分组导航 + 右侧全高内容区，彻底消除双层/三层横向 Tab 叠放 -->
               <div
                 v-if="tab.name === 'general' && activeTab === 'general'"
                 class="settings-general"
+                :class="{ 'settings-general--single': visibleGeneralSections.length <= 1 }"
               >
-                <el-tabs
+                <nav
                   v-if="visibleGeneralSections.length > 1"
-                  :model-value="activeGeneralSection"
-                  class="sub-tabs-underline sub-tabs-underline--nav-only settings-general__tabs"
-                  @update:model-value="
-                    (name: string | number) =>
-                      selectGeneralSection(String(name) as GeneralSectionKey)
-                  "
+                  class="settings-general__nav"
+                  role="tablist"
+                  aria-orientation="vertical"
+                  :aria-label="t('platformSettingsHub.tabGeneral')"
                 >
-                  <el-tab-pane
+                  <button
                     v-for="section in visibleGeneralSections"
                     :key="section.key"
-                    :name="section.key"
+                    type="button"
+                    role="tab"
+                    :data-tab="section.key"
+                    class="settings-general__nav-item"
+                    :class="{ 'is-active': activeGeneralSection === section.key }"
+                    :aria-selected="activeGeneralSection === section.key"
+                    @click="selectGeneralSection(section.key)"
                   >
-                    <template #label>
-                      <span class="settings-general__tab-label">
-                        <component :is="section.icon" :size="14" aria-hidden="true" />
-                        <span>{{ t(section.titleKey) }}</span>
-                      </span>
-                    </template>
-                  </el-tab-pane>
-                </el-tabs>
-                <div class="settings-general__content settings-hub-pane">
+                    <component
+                      :is="section.icon"
+                      :size="15"
+                      class="settings-general__nav-icon"
+                      aria-hidden="true"
+                    />
+                    <span class="settings-general__nav-text">{{ t(section.titleKey) }}</span>
+                  </button>
+                </nav>
+                <div class="settings-general__content settings-hub-pane subview-table-pane">
                   <component
                     :is="currentGeneralSection.component"
                     v-if="currentGeneralSection"
@@ -269,20 +275,77 @@
   }
 
   .settings-general {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 14px;
+    min-width: 0;
+    align-items: stretch;
+  }
+
+  .settings-general--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 左侧采用无外框的细竖线设置导轨（替代到底部多出一截的内嵌圆角盒），顶部与右侧筛选条齐平、左下角零错位 */
+  .settings-general__nav {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    min-width: 0;
+    gap: 4px;
+    padding: 0 12px 0 0;
+    border-right: 1px solid var(--color-border-lighter);
+    align-self: stretch;
   }
 
-  .settings-general__tabs :deep(.el-tabs__header) {
-    margin-bottom: 0;
-  }
-
-  .settings-general__tab-label {
-    display: inline-flex;
+  .settings-general__nav-item {
+    display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    width: 100%;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-button);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 0.14s ease,
+      color 0.14s ease,
+      border-color 0.14s ease;
+  }
+
+  .settings-general__nav-item:hover {
+    background: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
+
+  .settings-general__nav-item:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
+  }
+
+  .settings-general__nav-item.is-active {
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg-subtle));
+    border-color: color-mix(in srgb, var(--color-primary) 26%, var(--color-border-light));
+    color: var(--color-primary-text);
+    font-weight: 600;
+  }
+
+  .settings-general__nav-icon {
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+
+  .settings-general__nav-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .settings-hub-pane {
@@ -295,5 +358,40 @@
     min-height: 0;
     max-width: 100%;
     box-sizing: border-box;
+  }
+
+  /* 消除子视图内层无头 SectionCard 的双重卡片边框与内边距，使 4 个分栏的筛选栏与表格边缘严格齐平 */
+  .settings-general__content
+    :deep(> .page-container > .el-card.section-card:not(:has(> .el-card__header))) {
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .settings-general__content
+    :deep(
+      > .page-container > .el-card.section-card:not(:has(> .el-card__header)) > .el-card__body
+    ) {
+    padding: 0;
+  }
+
+  @media (max-width: 900px) {
+    .settings-general {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .settings-general__nav {
+      flex-direction: row;
+      flex-wrap: wrap;
+      padding: 0 0 8px;
+      border-right: none;
+      border-bottom: 1px solid var(--color-border-lighter);
+    }
+
+    .settings-general__nav-item {
+      width: auto;
+      flex: 0 0 auto;
+    }
   }
 </style>

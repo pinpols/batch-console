@@ -389,7 +389,8 @@
   const filteredRules = computed(() => {
     const k = normalize(ruleFilterApplied.keyword)
     const en = ruleFilterApplied.enabled
-    return rules.value.filter((row) => {
+    const list = Array.isArray(rules.value) ? rules.value : []
+    return list.filter((row) => {
       const okEnabled = en === undefined ? true : !!row.enabled === en
       if (!okEnabled) return false
       if (!k) return true

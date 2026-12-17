@@ -12,6 +12,11 @@
     @update:visible="emit('update:visible', $event)"
     @submit="emit('submit')"
   >
+    <DraftRecoveryBanner
+      :saved-at="templateDraft.pendingSavedAt.value"
+      @restore="onRestoreDraft"
+      @discard="templateDraft.discardDraft()"
+    />
     <el-form :model="form" label-position="top">
       <!-- 基本信息 -->
       <FormSection :title="t('fileTemplateList.sectionBasic')" :columns="3">
@@ -101,7 +106,10 @@
 </template>
 
 <script setup lang="ts">
+  import { computed, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { ElMessage } from 'element-plus'
+  import DraftRecoveryBanner from '@/components/common/DraftRecoveryBanner.vue'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
   import CodeNameBuilder from '@/components/common/CodeNameBuilder.vue'
@@ -109,10 +117,12 @@
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
   import FileTemplateFormatFields from './FileTemplateFormatFields.vue'
   import MappingDraftAssistant from './MappingDraftAssistant.vue'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { useFormLocalDraft } from '@/composables/useLocalPreference'
   import type { FileTemplateMappingDraftResponse } from '@/api/system'
   import type { createFileTemplateForm } from './fileTemplateForm'
 
-  defineProps<{
+  const props = defineProps<{
     visible: boolean
     editingId: number | null
     saving: boolean
@@ -131,4 +141,40 @@
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
+
+  const draftKey = computed(
+    () =>
+      `${STORAGE_KEYS.fileTemplateDraftPrefix}${props.tenantId || 'default'}:${props.editingId ?? 'new'}`,
+  )
+  const templateDraft = useFormLocalDraft({
+    storageKey: draftKey,
+    capture: () => ({ ...props.form }),
+    apply: (data) => {
+      Object.assign(props.form, data)
+    },
+    isEmpty: (data) =>
+      !data.templateCode.trim() &&
+      !data.templateName.trim() &&
+      !data.fieldMappingsJson.trim() &&
+      !data.description.trim(),
+    autoSaveSource: () => ({ ...props.form }),
+    canAutoSave: () => props.visible && !props.saving,
+  })
+
+  watch(
+    () => props.visible,
+    (open) => {
+      if (open) templateDraft.checkDraft()
+    },
+  )
+
+  function onRestoreDraft() {
+    if (templateDraft.restoreDraft()) {
+      ElMessage.success(t('dirtyForm.draftRestored'))
+    }
+  }
+
+  defineExpose({
+    clearDraft: templateDraft.clearDraft,
+  })
 </script>

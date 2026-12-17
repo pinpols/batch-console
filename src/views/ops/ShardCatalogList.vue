@@ -27,51 +27,68 @@
       >
         {{ t('common.create') }}
       </el-button>
-      <el-button :icon="Refresh" :loading="loading" @click="load">
-        {{ t('common.refresh') }}
-      </el-button>
     </Teleport>
 
-    <SectionCard>
-      <template #header>
-        <div class="scl__header">
-          <div class="scl__title">
-            <HelpLabel :tip="t('shardCatalogList.introBody')">
-              {{ t('shardCatalogList.sectionTitle') }}
-            </HelpLabel>
-            <el-tag size="small" type="info" effect="plain">
-              {{ t('shardCatalogList.total', { n: rows.length }) }}
-            </el-tag>
-          </div>
-          <div v-if="embedded && !hubActionsTarget" class="scl__actions">
-            <el-button
-              v-if="canManage"
-              size="small"
-              type="primary"
-              :icon="Plus"
-              :disabled="writesFrozen"
-              @click="openCreate"
-            >
-              {{ t('common.create') }}
-            </el-button>
-            <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
-              {{ t('common.refresh') }}
-            </el-button>
-          </div>
-        </div>
-      </template>
-
-      <!-- 说明搬进标题 HelpLabel 悬浮提示,去掉常驻大说明条(密度) -->
-
+    <component
+      :is="embedded && hubActionsTarget ? 'div' : SectionCard"
+      :class="{ 'scl-embedded-shell': embedded && hubActionsTarget }"
+    >
       <ProTable
-        :data="rows"
-        :loading="loading"
-        :total="rows.length"
+        :data="pagedRows.records"
+        :loading="tableBlocking"
+        :total="pagedRows.total"
         v-model:page="page"
         v-model:page-size="pageSize"
+        :has-active-filters="Boolean(keyword)"
         :error="loadError"
         :on-retry="load"
+        @reset="resetFilter"
       >
+        <template #query>
+          <ListPageQueryBar
+            :filter-busy="filterBusy"
+            :refresh-busy="loading"
+            @search="applyFilter"
+            @reset="resetFilter"
+            @refresh="() => runRefresh(load)"
+          >
+            <el-form-item :label="t('systemParameterList.keywordLabel')">
+              <el-input
+                v-model="kwDraft"
+                class="query-w-260"
+                clearable
+                :placeholder="t('shardCatalogList.keywordPlaceholder')"
+                @clear="resetFilter"
+              />
+            </el-form-item>
+            <template #prepend>
+              <el-tooltip
+                :content="t('shardCatalogList.introBody')"
+                placement="bottom-end"
+                :show-after="120"
+                :trigger-keys="[]"
+              >
+                <button
+                  type="button"
+                  class="scl__info-btn"
+                  :aria-label="t('shardCatalogList.introBody')"
+                >
+                  <Info :size="14" aria-hidden="true" />
+                </button>
+              </el-tooltip>
+              <el-button
+                v-if="embedded && !hubActionsTarget && canManage"
+                size="small"
+                type="primary"
+                :icon="Plus"
+                :disabled="writesFrozen"
+                @click="openCreate"
+              >
+                {{ t('common.create') }}
+              </el-button>
+            </template>
+          </ListPageQueryBar>
+        </template>
         <template #empty>
           <EmptyState :description="t('shardCatalogList.empty')" :image-size="80">
             <template v-if="canManage" #action>
@@ -82,13 +99,13 @@
           </EmptyState>
         </template>
 
-        <el-table-column prop="placementKey" :label="t('shardCatalogList.colKey')" min-width="132">
+        <el-table-column prop="placementKey" :label="t('shardCatalogList.colKey')" min-width="116">
           <template #default="{ row }">
             <CopyableText v-if="row.placementKey" :text="row.placementKey" />
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('shardCatalogList.colEndpoint')" min-width="200">
+        <el-table-column :label="t('shardCatalogList.colEndpoint')" min-width="168">
           <template #default="{ row }"
             ><CopyableText :text="`${row.host}:${row.port}/${row.dbName}`"
           /></template>
@@ -96,17 +113,17 @@
         <el-table-column
           prop="secretRef"
           :label="t('shardCatalogList.colSecretRef')"
-          min-width="160"
+          min-width="128"
         >
           <template #default="{ row }">
             <CopyableText v-if="row.secretRef" :text="String(row.secretRef)" />
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('shardCatalogList.colPool')" width="76">
+        <el-table-column :label="t('shardCatalogList.colPool')" width="104" align="right">
           <template #default="{ row }">{{ row.poolMaxSize ?? '—' }}</template>
         </el-table-column>
-        <el-table-column :label="t('shardCatalogList.colEnabled')" width="76">
+        <el-table-column :label="t('shardCatalogList.colEnabled')" width="84" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="row.enabled ? 'success' : 'info'" effect="plain">
               {{ row.enabled ? t('common.enabled') : t('common.disabled') }}
@@ -116,13 +133,13 @@
         <el-table-column :label="t('common.updatedAt')" width="146">
           <template #default="{ row }">{{ fmtDatetime(row.updatedAt) }}</template>
         </el-table-column>
-        <el-table-column v-if="canManage" :label="t('common.actions')" width="164" fixed="right">
+        <el-table-column v-if="canManage" :label="t('common.actions')" width="132" align="center">
           <template #default="{ row }">
             <RowActions :actions="rowActions(row as ShardCatalogRow)" />
           </template>
         </el-table-column>
       </ProTable>
-    </SectionCard>
+    </component>
 
     <FormDrawer
       v-model:visible="dialogVisible"
@@ -205,17 +222,19 @@
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
   import { ref, reactive, computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh, Plus } from '@lucide/vue'
+  import { RefreshCw as Refresh, Plus, Info } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
+  import { toPageResult } from '@/api/adapters'
+  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
-  import HelpLabel from '@/components/common/HelpLabel.vue'
+  import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { fmtDatetime } from '@/utils/datetime'
   import { useAuthStore } from '@/stores/auth'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -237,8 +256,35 @@
   const rows = ref<ShardCatalogRow[]>([])
   const loading = ref(false)
   const loadError = ref<unknown>(null)
+  const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
+    useListFilterFeedback(loading)
   const page = ref(1)
   const pageSize = ref(15)
+  const kwDraft = ref('')
+  const keyword = ref('')
+  const filteredRows = computed(() => {
+    if (!keyword.value) return rows.value
+    return rows.value.filter((row) => {
+      const hay =
+        `${row.placementKey ?? ''} ${row.host ?? ''}:${row.port ?? ''}/${row.dbName ?? ''} ${row.secretRef ?? ''} ${row.description ?? ''}`.toLowerCase()
+      return hay.includes(keyword.value)
+    })
+  })
+  const pagedRows = computed(() => toPageResult(filteredRows.value, page.value, pageSize.value))
+
+  function applyFilter() {
+    return runSearch(() => {
+      keyword.value = kwDraft.value.trim().toLowerCase()
+      page.value = 1
+    })
+  }
+  function resetFilter() {
+    return runReset(() => {
+      kwDraft.value = ''
+      keyword.value = ''
+      page.value = 1
+    })
+  }
 
   const dialogVisible = ref(false)
   const editing = ref(false)
@@ -274,7 +320,8 @@
     loading.value = true
     loadError.value = null
     try {
-      rows.value = (await listShardCatalog()) ?? []
+      const data = await listShardCatalog()
+      rows.value = Array.isArray(data) ? data : []
     } catch (err) {
       loadError.value = err
       rows.value = []
@@ -379,26 +426,40 @@
 </script>
 
 <style scoped>
+  .scl-embedded-shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .shard-form :deep(.el-input-number) {
     width: 100%;
   }
 
-  .scl__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-  }
-
-  .scl__title,
-  .scl__actions {
+  .scl__info-btn {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
   }
 
-  .scl__intro {
-    margin-bottom: var(--space-md, 16px);
+  .scl__info-btn:hover,
+  .scl__info-btn:focus-visible {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 35%, transparent);
+    outline: none;
   }
 </style>

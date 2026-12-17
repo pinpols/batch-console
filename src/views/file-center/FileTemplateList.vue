@@ -327,6 +327,7 @@
     <FileTemplateDetailDrawer v-model="detailVisible" :detail="detail" />
 
     <FileTemplateFormDrawer
+      ref="templateDrawerRef"
       v-model:visible="templateDialogVisible"
       v-model:show-format-advanced="showFormatAdvanced"
       :editing-id="templateEditingId"
@@ -575,6 +576,7 @@
     void onSearch()
   }
 
+  const templateDrawerRef = ref<{ clearDraft?: () => void } | null>(null)
   const templateForm = reactive(createFileTemplateForm())
 
   // 渐进式披露:分隔符/行分隔符仅对分隔符格式(DELIMITED)相关;其余格式隐藏(值仍保留在 model,提交语义不变)。
@@ -821,6 +823,7 @@
       else await updateFileTemplate(templateEditingId.value, payload)
       if (!editorIsCurrent(scope, 'template')) return
       ElMessage.success(t('fileTemplateList.saveSuccess'))
+      templateDrawerRef.value?.clearDraft?.()
       templateDialogVisible.value = false
       await load()
     } catch (err) {

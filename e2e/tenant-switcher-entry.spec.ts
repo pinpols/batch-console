@@ -10,7 +10,7 @@ test.use({ storageState: 'e2e/.auth/role-admin.json' })
 
 test('未选租户时横幅按钮展开顶栏切换器，完全匹配的租户排第一', async ({ page }) => {
   await page.goto('/ops/summary', { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('.page-header').first()).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('.workspace-card').first()).toBeVisible({ timeout: 15_000 })
   await page.evaluate((key) => window.localStorage.removeItem(key), STORAGE_KEYS.tenantId)
   await page.reload()
 

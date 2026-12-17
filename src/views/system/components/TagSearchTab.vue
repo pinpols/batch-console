@@ -1,12 +1,11 @@
 <template>
   <div>
     <ProTable
-      :data="filteredSearchResults"
+      :data="pagedSearchResults.records"
       :loading="searching"
       :error="searchError"
       :on-retry="doSearch"
-      :total="filteredSearchResults.length"
-      :show-pager="false"
+      :total="pagedSearchResults.total"
       v-model:page="searchPage"
       v-model:page-size="searchPageSize"
     >
@@ -118,6 +117,7 @@
   import { ElMessage } from 'element-plus'
 
   const { t } = useI18n({ useScope: 'global' })
+  import { toPageResult } from '@/api/adapters'
   import { searchByTag, listTagKeys } from '@/api/tags'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -164,6 +164,16 @@
     if (rt) rows = rows.filter((x) => String(x.resourceType ?? '') === rt)
     return rows
   })
+  const pagedSearchResults = computed(() =>
+    toPageResult(filteredSearchResults.value, searchPage.value, searchPageSize.value),
+  )
+  watch(
+    () => filteredSearchResults.value.length,
+    (len) => {
+      const maxPage = Math.max(1, Math.ceil(len / searchPageSize.value))
+      if (searchPage.value > maxPage) searchPage.value = maxPage
+    },
+  )
 
   function onResetTagSearch() {
     void runTagSearchReset(() => {

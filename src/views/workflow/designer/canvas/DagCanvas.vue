@@ -29,6 +29,7 @@
   import '@vue-flow/core/dist/style.css'
   import '@vue-flow/core/dist/theme-default.css'
   import type { DesignerEdge, DesignerNode, DesignerNodeType } from '../types'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
   import { useDesignerStore } from '../store/useDesignerStore'
   import DagCanvasQuickMenu from './DagCanvasQuickMenu.vue'
   import { automaticNodeCenter, createUniqueNodeCode } from './automaticConnection'
@@ -55,13 +56,44 @@
     },
   )
 
+  const emit = defineEmits<{
+    (e: 'doubleClickElement'): void
+  }>()
+
   const { t } = useI18n()
   const store = useDesignerStore()
   const canvasRootRef = ref<HTMLDivElement | null>(null)
-  const normalLegendOpen = ref(true)
-  const normalMinimapOpen = ref(true)
+  const AUTO_MINIMAP_NODE_THRESHOLD = 8
+
+  function readMinimapPref(): boolean | null {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.designerMinimapOpen)
+      if (raw === 'true') return true
+      if (raw === 'false') return false
+      return null
+    } catch {
+      return null
+    }
+  }
+
+  function writeMinimapPref(open: boolean) {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return
+    try {
+      localStorage.setItem(STORAGE_KEYS.designerMinimapOpen, String(open))
+    } catch {
+      // 存储受限时忽略持久化
+    }
+  }
+
+  const storedMinimapPref = readMinimapPref()
+  const userToggledMinimap = ref(storedMinimapPref !== null)
+  /** 图例与小地图默认收缩，避免在空画布/小图上抢占视野；大图（≥8 节点）未手动关闭时自动展开小地图 */
+  const normalLegendOpen = ref(false)
+  const normalMinimapOpen = ref(storedMinimapPref ?? false)
   const focusedLegendOpen = ref(false)
   const focusedMinimapOpen = ref(false)
+  const isDraggingNode = ref(false)
   watch(
     () => props.focusMode,
     () => {
@@ -69,12 +101,30 @@
       focusedMinimapOpen.value = false
     },
   )
+  watch(
+    () => store.nodes.length,
+    (count) => {
+      if (userToggledMinimap.value) return
+      normalMinimapOpen.value = count >= AUTO_MINIMAP_NODE_THRESHOLD
+    },
+    { immediate: true },
+  )
   const legendOpen = computed(() =>
     props.focusMode ? focusedLegendOpen.value : normalLegendOpen.value,
   )
   const minimapOpen = computed(() =>
     props.focusMode ? focusedMinimapOpen.value : normalMinimapOpen.value,
   )
+
+  function toggleMinimap() {
+    if (props.focusMode) {
+      focusedMinimapOpen.value = !focusedMinimapOpen.value
+      return
+    }
+    userToggledMinimap.value = true
+    normalMinimapOpen.value = !normalMinimapOpen.value
+    writeMinimapPref(normalMinimapOpen.value)
+  }
   const isDragOver = ref(false)
   /** 当前正在拖线的源节点 ID，用于拖线过程中高亮所有合法目标节点的连接桩 */
   const connectingFromNodeId = ref<string | null>(null)
@@ -405,7 +455,12 @@
     }
   }
 
+  function onNodeDragStart() {
+    isDraggingNode.value = true
+  }
+
   function onNodeDragStop({ node }: NodeDragEvent) {
+    isDraggingNode.value = false
     if (!store.editable) {
       ElMessage.warning(t('workflowDesignerMvp.lock.readonlyGuard'))
       return
@@ -429,9 +484,21 @@
     store.setSelection([node.id])
   }
 
+  function onNodeDoubleClick({ node }: NodeMouseEvent) {
+    quickAddMenu.value = null
+    store.setSelection([node.id])
+    emit('doubleClickElement')
+  }
+
   function onEdgeClick({ edge }: EdgeMouseEvent) {
     quickAddMenu.value = null
     store.setSelection([edge.id])
+  }
+
+  function onEdgeDoubleClick({ edge }: EdgeMouseEvent) {
+    quickAddMenu.value = null
+    store.setSelection([edge.id])
+    emit('doubleClickElement')
   }
 
   function onPaneClick() {
@@ -579,10 +646,22 @@
     getViewportCenter,
   })
 
-  // ── 画布键盘快捷键（Delete / Undo / Redo / Esc） ─────────────────────────
+  // ── 画布键盘快捷键（Delete / Undo / Redo / M / Esc） ─────────────────────
   function onKeyDown(ev: KeyboardEvent) {
     if (ev.key === 'Escape' && quickAddMenu.value) {
       quickAddMenu.value = null
+      return
+    }
+    const isMod = ev.ctrlKey || ev.metaKey
+    const keyLower = ev.key.toLowerCase()
+    const target = ev.target as HTMLElement | null
+    const inEditableField =
+      target?.tagName === 'INPUT' ||
+      target?.tagName === 'TEXTAREA' ||
+      target?.isContentEditable === true
+    if (!inEditableField && !isMod && !ev.altKey && keyLower === 'm') {
+      ev.preventDefault()
+      toggleMinimap()
       return
     }
     if (!store.editable) {
@@ -600,8 +679,6 @@
       }
       return
     }
-    const isMod = ev.ctrlKey || ev.metaKey
-    const keyLower = ev.key.toLowerCase()
     if (isMod && keyLower === 'z' && ev.shiftKey) {
       ev.preventDefault()
       store.redo()
@@ -626,6 +703,7 @@
     :class="{
       'dag-canvas--drag-over': isDragOver,
       'dag-canvas--connecting': connectingFromNodeId !== null,
+      'dag-canvas--interacting': isDraggingNode || connectingFromNodeId !== null,
       'dag-canvas--readonly': !store.editable,
     }"
     tabindex="0"
@@ -656,9 +734,12 @@
       @connect-start="onConnectStart"
       @connect="onConnect"
       @connect-end="onConnectEnd"
+      @node-drag-start="onNodeDragStart"
       @node-drag-stop="onNodeDragStop"
       @node-click="onNodeClick"
+      @node-double-click="onNodeDoubleClick"
       @edge-click="onEdgeClick"
+      @edge-double-click="onEdgeDoubleClick"
       @pane-click="onPaneClick"
     >
       <Background pattern-color="var(--color-border-strong)" :gap="20" :size="1.2" />
@@ -718,7 +799,11 @@
       :aria-label="t('workflowDesignerMvp.edgeLegendAria')"
     >
       <div class="dag-canvas__legend-trigger">
-        <el-tooltip :content="t('workflowDesignerMvp.edgeLegendAria')" placement="top" :trigger-keys="[]">
+        <el-tooltip
+          :content="t('workflowDesignerMvp.edgeLegendAria')"
+          placement="top"
+          :trigger-keys="[]"
+        >
           <el-button
             text
             circle
@@ -776,7 +861,11 @@
       </div>
       <div class="dag-canvas__dock-bar">
         <div class="dag-canvas__zoom">
-          <el-tooltip :content="t('workflowDesignerSpike.minimapAriaLabel')" placement="top" :trigger-keys="[]">
+          <el-tooltip
+            :content="t('workflowDesignerSpike.minimapAriaLabel')"
+            placement="top"
+            :trigger-keys="[]"
+          >
             <el-button
               text
               circle
@@ -785,16 +874,16 @@
               :type="minimapOpen ? 'primary' : undefined"
               :aria-expanded="minimapOpen"
               :aria-label="t('workflowDesignerSpike.minimapAriaLabel')"
-              @click="
-                props.focusMode
-                  ? (focusedMinimapOpen = !minimapOpen)
-                  : (normalMinimapOpen = !minimapOpen)
-              "
+              @click="toggleMinimap"
             />
           </el-tooltip>
           <template v-if="!props.focusMode || minimapOpen">
             <span class="dag-canvas__zoom-sep" aria-hidden="true" />
-            <el-tooltip :content="t('workflowDesignerMvp.layout.zoomOut')" placement="top" :trigger-keys="[]">
+            <el-tooltip
+              :content="t('workflowDesignerMvp.layout.zoomOut')"
+              placement="top"
+              :trigger-keys="[]"
+            >
               <el-button
                 text
                 circle
@@ -813,7 +902,11 @@
             >
               {{ zoomPercent }}%
             </button>
-            <el-tooltip :content="t('workflowDesignerMvp.layout.zoomIn')" placement="top" :trigger-keys="[]">
+            <el-tooltip
+              :content="t('workflowDesignerMvp.layout.zoomIn')"
+              placement="top"
+              :trigger-keys="[]"
+            >
               <el-button
                 text
                 circle
@@ -824,7 +917,11 @@
               />
             </el-tooltip>
             <span class="dag-canvas__zoom-sep" aria-hidden="true" />
-            <el-tooltip :content="t('workflowDesignerMvp.layout.fitCanvas')" placement="top" :trigger-keys="[]">
+            <el-tooltip
+              :content="t('workflowDesignerMvp.layout.fitCanvas')"
+              placement="top"
+              :trigger-keys="[]"
+            >
               <el-button
                 text
                 circle

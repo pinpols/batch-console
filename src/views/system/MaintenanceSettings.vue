@@ -2,25 +2,43 @@
   <PageContainer>
     <PageHeader />
 
-    <!-- 状态头：先回答“现在用户能不能用”，再给出版本与更新时间 -->
+    <!-- 状态与操作顶栏：与服务状态页统一控制栏形态，状态、版本与保存操作一屏收口，消除底部空条 -->
     <section class="mt-status" :class="`is-${statusTone}`" aria-live="polite">
       <span class="mt-status__lamp" aria-hidden="true" />
       <div class="mt-status__main">
-        <p class="mt-status__eyebrow">{{ t('maintenanceSettings.currentState') }}</p>
-        <h2 class="mt-status__headline">{{ statusHeadline }}</h2>
-        <p v-if="isDirty" class="mt-status__dirty">{{ t('maintenanceSettings.unsavedChanges') }}</p>
+        <div class="mt-status__headline-row">
+          <h2 class="mt-status__headline">{{ statusHeadline }}</h2>
+          <span v-if="state?.version != null" class="mt-status__ver">v{{ state.version }}</span>
+          <span v-if="isDirty" class="mt-status__dirty">{{
+            t('maintenanceSettings.unsavedChanges')
+          }}</span>
+        </div>
         <p class="mt-status__effect">{{ statusEffect }}</p>
+        <p v-if="state?.updatedAt" class="mt-status__updated">
+          {{ t('maintenanceSettings.updatedAtLabel') }} · {{ formatTimestamp(state.updatedAt) }}
+        </p>
       </div>
-      <dl v-if="state" class="mt-status__meta">
-        <div>
-          <dt>{{ t('maintenanceSettings.versionLabel') }}</dt>
-          <dd>{{ state.version ?? '—' }}</dd>
-        </div>
-        <div>
-          <dt>{{ t('maintenanceSettings.updatedAtLabel') }}</dt>
-          <dd>{{ formatTimestamp(state.updatedAt) }}</dd>
-        </div>
-      </dl>
+      <div class="mt-status__actions">
+        <el-button
+          size="small"
+          :icon="RefreshCw"
+          :loading="loading"
+          :disabled="saving"
+          @click="load"
+        >
+          {{ t('maintenanceSettings.reload') }}
+        </el-button>
+        <el-button
+          size="small"
+          type="primary"
+          :icon="Check"
+          :loading="saving"
+          :disabled="loading || !state"
+          @click="save"
+        >
+          {{ t('maintenanceSettings.save') }}
+        </el-button>
+      </div>
 
       <div v-if="windowBar" class="mt-window" :aria-label="t('maintenanceSettings.windowTitle')">
         <div class="mt-window__track">
@@ -42,7 +60,7 @@
       </div>
     </section>
 
-    <SectionCard class="mt-card">
+    <SectionCard class="mt-card ops-surface-card">
       <el-form label-position="top" class="mt-form" @submit.prevent>
         <section class="mt-section">
           <header class="mt-section__head">
@@ -136,15 +154,6 @@
           </div>
         </section>
       </el-form>
-
-      <div class="mt-actions">
-        <el-button :loading="loading" :disabled="saving" @click="load">
-          {{ t('maintenanceSettings.reload') }}
-        </el-button>
-        <el-button type="primary" :loading="saving" :disabled="loading || !state" @click="save">
-          {{ t('maintenanceSettings.save') }}
-        </el-button>
-      </div>
     </SectionCard>
   </PageContainer>
 </template>
@@ -154,6 +163,7 @@
   import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
+  import { Check, RefreshCw } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
@@ -369,22 +379,26 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 4px 14px;
-    align-items: start;
+    align-items: center;
     box-sizing: border-box;
     width: 100%;
-    margin: 0 0 clamp(10px, 1.35dvh, 16px);
-    padding: clamp(12px, 1.45dvh, 18px) clamp(16px, 1.8vw, 24px);
-    border: 1px solid var(--color-border-light);
+    margin: 0 0 14px;
+    padding: 16px 20px;
+    border: 1px solid color-mix(in srgb, var(--mt-tone) 24%, var(--color-border-light));
     border-radius: var(--radius-content);
-    background: var(--color-bg-card);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--mt-tone) 6%, var(--color-bg-card)) 0%,
+      var(--color-bg-card) 52%
+    );
   }
 
   .mt-status::before {
     content: '';
     position: absolute;
     left: 0;
-    top: 10px;
-    bottom: 10px;
+    top: 12px;
+    bottom: 12px;
     width: 3px;
     border-radius: 0 3px 3px 0;
     background: var(--mt-tone);
@@ -403,59 +417,73 @@
   }
 
   .mt-status__lamp {
-    width: 12px;
-    height: 12px;
-    margin-top: 16px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
     background: var(--mt-tone);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--mt-tone) 18%, transparent);
   }
 
-  .mt-status__eyebrow {
-    margin: 0;
-    color: var(--color-text-tertiary);
-    font-size: var(--font-size-sm);
+  .mt-status__headline-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .mt-status__headline {
-    margin: 2px 0 4px;
-    font-size: var(--font-size-xl);
-    font-weight: 600;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
     line-height: 1.3;
+    color: var(--color-text-primary);
+  }
+
+  .mt-status__ver {
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-light);
+    background: var(--surface-recessed);
+    color: var(--color-text-tertiary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
   }
 
   .mt-status__dirty {
-    display: inline-block;
-    margin: 0 0 6px;
+    display: inline-flex;
+    align-items: center;
     padding: 1px 8px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+    background: color-mix(in srgb, var(--color-warning) 16%, transparent);
     color: var(--color-warning-text);
-    font-size: var(--font-size-xs);
+    font-size: 11px;
     font-weight: 600;
   }
 
   .mt-status__effect {
     max-width: 72ch;
-    margin: 0;
+    margin: 4px 0 0;
+    font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
   }
 
-  .mt-status__meta {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-    font-size: var(--font-size-sm);
-    text-align: right;
-  }
-
-  .mt-status__meta dt {
+  .mt-status__updated {
+    margin: 4px 0 0;
+    font-size: 11.5px;
     color: var(--color-text-tertiary);
+    font-variant-numeric: tabular-nums;
   }
 
-  .mt-status__meta dd {
-    margin: 0;
-    font-variant-numeric: tabular-nums;
+  .mt-status__actions {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mt-status__actions :deep(.el-button + .el-button) {
+    margin-left: 0;
   }
 
   .mt-window {
@@ -617,13 +645,22 @@
   }
 
   .mt-modes :deep(.mt-mode.is-disabled) {
-    opacity: 0.72;
+    opacity: 0.78;
     border-color: var(--color-border-light);
     background: color-mix(in srgb, var(--color-bg-subtle) 72%, var(--color-bg-card));
   }
 
+  .mt-modes :deep(.mt-mode.is-disabled .el-radio__inner) {
+    border-color: var(--color-border-strong);
+    background: var(--color-bg-card);
+  }
+
+  .mt-modes :deep(.mt-mode.is-disabled.is-checked .el-radio__inner::after) {
+    background: var(--color-text-secondary);
+  }
+
   .mt-modes :deep(.mt-mode.is-disabled.is-checked) {
-    border-color: color-mix(in srgb, var(--color-border-strong) 62%, var(--color-border-light));
+    border-color: color-mix(in srgb, var(--color-border-strong) 72%, var(--color-border-light));
   }
 
   .mt-mode__title {
@@ -646,21 +683,6 @@
     line-height: 1.4;
   }
 
-  .mt-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-sm);
-    padding: clamp(8px, 1.1dvh, 13px) 20px;
-    border-top: 1px solid var(--color-border-light);
-    background: var(--color-bg-subtle);
-    border-radius: 0 0 var(--radius-content) var(--radius-content);
-  }
-
-  .mt-actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
-
   @media (max-width: 960px) {
     .mt-section {
       grid-template-columns: minmax(0, 1fr);
@@ -672,9 +694,9 @@
       grid-template-columns: auto minmax(0, 1fr);
     }
 
-    .mt-status__meta {
-      grid-column: 2;
-      text-align: left;
+    .mt-status__actions {
+      grid-column: 1 / -1;
+      padding-top: 8px;
     }
 
     .mt-window {
@@ -686,7 +708,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .mt-actions :deep(.el-button) {
+    .mt-status__actions :deep(.el-button) {
       flex: 1 1 auto;
     }
   }

@@ -1,5 +1,8 @@
 <template>
   <component :is="embedded ? 'div' : PageContainer" :class="{ 'arrival-group-embedded': embedded }">
+    <div v-if="!embedded" class="arrival-related-bar">
+      <RelatedPageLinks :paths="['/files/list', '/files/pipeline-obs']" />
+    </div>
     <div class="arrival-summary">
       <MetricCard
         :label="t('arrivalGroupList.metricRecords')"
@@ -47,34 +50,9 @@
           @change="slicePage"
           :error="loadError"
           :on-retry="load"
-          :has-active-filters="!!kwApplied.trim()"
+          :has-active-filters="!!kwApplied.trim() || !!stateApplied.trim()"
           @reset="onReset"
         >
-          <template #toolbar>
-            <el-button
-              v-if="canOpenPath('/files/list')"
-              size="small"
-              plain
-              @click="
-                router.push({ path: '/files/list', query: { fromPath: '/files/arrival-groups' } })
-              "
-            >
-              {{ t('arrivalGroupList.goFiles') }}
-            </el-button>
-            <el-button
-              v-if="canOpenPath('/files/pipeline-obs')"
-              size="small"
-              plain
-              @click="
-                router.push({
-                  path: '/files/pipeline-obs',
-                  query: { fromPath: '/files/arrival-groups' },
-                })
-              "
-            >
-              {{ t('arrivalGroupList.goPipelineObs') }}
-            </el-button>
-          </template>
           <template #query>
             <ListPageQueryBar
               :filter-busy="queryActionBusy"
@@ -93,12 +71,20 @@
                 />
               </el-form-item>
               <el-form-item :label="t('arrivalGroupList.stateLabel')">
-                <el-input
+                <el-select
                   class="query-w-160"
                   v-model="stateDraft"
                   clearable
+                  filterable
                   :placeholder="t('arrivalGroupList.statePlaceholder')"
-                />
+                >
+                  <el-option
+                    v-for="opt in arrivalStateOptions"
+                    :key="opt.value"
+                    :label="opt.label"
+                    :value="opt.value"
+                  />
+                </el-select>
               </el-form-item>
             </ListPageQueryBar>
           </template>
@@ -150,28 +136,28 @@
               v-if="isColVisible('arrivedCount')"
               prop="arrivedCount"
               :label="t('arrivalGroupList.colArrived')"
-              width="68"
+              width="86"
               align="right"
             />
             <el-table-column
               v-if="isColVisible('waitingCount')"
               prop="waitingCount"
               :label="t('arrivalGroupList.colWaiting')"
-              width="62"
+              width="74"
               align="right"
             />
             <el-table-column
               v-if="isColVisible('timeoutCount')"
               prop="timeoutCount"
               :label="t('arrivalGroupList.colTimeout')"
-              width="56"
+              width="68"
               align="right"
             />
             <el-table-column
               v-if="isColVisible('triggeredCount')"
               prop="triggeredCount"
               :label="t('arrivalGroupList.colTriggered')"
-              width="62"
+              width="74"
               align="right"
             />
             <DatetimeColumn
@@ -223,12 +209,25 @@
 <script setup lang="ts">
   import { CircleCheck } from '@lucide/vue'
   import { computed, ref } from 'vue'
-  import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { useRouteAccess } from '@/composables/useRouteAccess'
   import { ElMessageBox } from 'element-plus'
 
   const { t, te } = useI18n({ useScope: 'global' })
+  const ARRIVAL_STATES = [
+    'WAITING',
+    'WAITING_ARRIVAL',
+    'PARTIAL',
+    'COMPLETED',
+    'TIMEOUT',
+    'TRIGGERED',
+    'FAILED',
+  ] as const
+  const arrivalStateOptions = computed(() =>
+    ARRIVAL_STATES.map((code) => ({
+      value: code,
+      label: te(`enum.arrivalState.${code}`) ? t(`enum.arrivalState.${code}`) : code,
+    })),
+  )
   const columnDefs = computed(() => [
     { key: 'waitFileGroupMode', label: t('arrivalGroupList.colWaitMode'), defaultHidden: true },
     { key: 'requiredFileSet', label: t('arrivalGroupList.colRequired') },
@@ -252,6 +251,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { usePermission } from '@/composables/usePermission'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import RelatedPageLinks from '@/components/common/RelatedPageLinks.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
@@ -264,8 +264,6 @@
   const emit = defineEmits<{ changed: [] }>()
 
   const tenant = useTenantStore()
-  const router = useRouter()
-  const { canOpenPath } = useRouteAccess()
   const { canMutateConfig } = usePermission()
   const loading = ref(false)
   const loadError = ref<unknown>(null)
@@ -394,6 +392,12 @@
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
+  }
+
+  .arrival-related-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: var(--space-sm);
   }
 
   .arrival-summary {

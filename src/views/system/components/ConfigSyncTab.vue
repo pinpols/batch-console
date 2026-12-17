@@ -15,8 +15,8 @@
             <strong>{{ targetTenantsSubtitle }}</strong>
             <span class="sync__route-env">{{ targetEnv || 'default' }}</span>
           </span>
+          <HelpLabel :tip="t('configSyncTab.hint')" />
         </div>
-        <p class="sync__hint">{{ t('configSyncTab.hint') }}</p>
       </div>
       <div class="sync__stepper" role="list">
         <span
@@ -86,30 +86,17 @@
         <div class="sync__body">
           <el-form label-position="top" size="default" @submit.prevent>
             <el-form-item :label="t('configSyncTab.sourceEnvLabel')">
-              <div class="sync__env-bar">
-                <div class="sync__env-pills">
-                  <button
-                    v-for="env in ENV_PRESETS"
-                    :key="env"
-                    type="button"
-                    class="sync__env-pill"
-                    :class="{ 'is-active': sourceEnv === env }"
-                    @click="sourceEnv = env"
-                  >
-                    {{ env }}
-                  </button>
-                </div>
-                <el-select
-                  v-model="sourceEnv"
-                  filterable
-                  allow-create
-                  default-first-option
-                  size="small"
-                  class="query-w-full"
-                  :placeholder="t('configSyncTab.sourceEnvPlaceholder')"
+              <div class="sync__env-pills">
+                <button
+                  v-for="env in ENV_PRESETS"
+                  :key="env"
+                  type="button"
+                  class="sync__env-pill"
+                  :class="{ 'is-active': sourceEnv === env }"
+                  @click="sourceEnv = env"
                 >
-                  <el-option v-for="e in ENV_PRESETS" :key="e" :label="e" :value="e" />
-                </el-select>
+                  {{ env }}
+                </button>
               </div>
             </el-form-item>
 
@@ -145,17 +132,21 @@
           </el-form>
         </div>
 
-        <footer class="sync__foot">
-          <span class="sync__foot-note">
-            {{
-              selectedExportTypes.length > 0
-                ? t('configSyncTab.bundleSummaryItems', { n: selectedExportTypes.length })
-                : t('configSyncTab.typesDescAll')
-            }}
-          </span>
-          <div class="sync__foot-actions">
+        <footer class="sync__foot sync__foot--source">
+          <el-button
+            type="primary"
+            class="sync__foot-primary"
+            :loading="exporting || previewing"
+            :disabled="writesFrozen"
+            :icon="ArrowRight"
+            @click="loadSourceAndPreview"
+          >
+            {{ t('configSyncTab.btnLoadToTarget') }}
+          </el-button>
+          <div class="sync__foot-secondary">
             <el-button
               plain
+              size="small"
               :loading="exporting"
               :disabled="writesFrozen"
               :icon="Download"
@@ -164,17 +155,8 @@
             >
               {{ t('configSyncTab.btnExport') }}
             </el-button>
-            <el-button v-if="exportResult" :icon="Right" plain @click="copyToTarget">
+            <el-button v-if="exportResult" size="small" :icon="Right" plain @click="copyToTarget">
               {{ t('configSyncTab.btnCopyToTarget') }}
-            </el-button>
-            <el-button
-              type="primary"
-              :loading="exporting || previewing"
-              :disabled="writesFrozen"
-              :icon="ArrowRight"
-              @click="loadSourceAndPreview"
-            >
-              {{ t('configSyncTab.btnLoadToTarget') }}
             </el-button>
           </div>
         </footer>
@@ -255,56 +237,53 @@
                   type="info"
                   effect="plain"
                 >
-                  {{ stat.key }} · {{ t('configSyncTab.bundleSummaryItems', { n: stat.count }) }}
+                  {{ bundleStatLabel(stat.key) }} ·
+                  {{ t('configSyncTab.bundleSummaryItems', { n: stat.count }) }}
                 </el-tag>
               </div>
 
               <div class="sync__code-body">
                 <JsonTextareaInput
                   v-model="importPayload"
-                  :rows="8"
+                  :rows="6"
                   :initialize-default="false"
                   expect="object"
                   :placeholder="t('configSyncTab.payloadPlaceholder')"
-                >
-                  <template #actions>
-                    <el-button
-                      :loading="previewing"
-                      :disabled="writesFrozen || !importPayload.trim()"
-                      :icon="View"
-                      v-track-click="t('configSyncTab.trackPreview')"
-                      @click="doPreview"
-                    >
-                      {{ t('configSyncTab.btnPreview') }}
-                    </el-button>
-                    <el-button
-                      type="primary"
-                      :loading="importing"
-                      :disabled="
-                        !canWriteSystem ||
-                        writesFrozen ||
-                        !!pendingCommand ||
-                        recoveryBlocked ||
-                        checkingOutcome ||
-                        alreadyApplied ||
-                        !importPayload.trim()
-                      "
-                      :icon="alreadyApplied ? Check : Upload"
-                      v-track-click="t('configSyncTab.trackImport')"
-                      @click="doImport(false)"
-                    >
-                      {{
-                        alreadyApplied
-                          ? t('configSyncTab.btnApplied')
-                          : t('configSyncTab.btnImport')
-                      }}
-                    </el-button>
-                  </template>
-                </JsonTextareaInput>
+                />
               </div>
             </div>
           </el-form>
         </div>
+
+        <footer class="sync__foot sync__foot--target">
+          <el-button
+            :loading="previewing"
+            :disabled="writesFrozen || !importPayload.trim()"
+            :icon="View"
+            v-track-click="t('configSyncTab.trackPreview')"
+            @click="doPreview"
+          >
+            {{ t('configSyncTab.btnPreview') }}
+          </el-button>
+          <el-button
+            type="primary"
+            :loading="importing"
+            :disabled="
+              !canWriteSystem ||
+              writesFrozen ||
+              !!pendingCommand ||
+              recoveryBlocked ||
+              checkingOutcome ||
+              alreadyApplied ||
+              !importPayload.trim()
+            "
+            :icon="alreadyApplied ? Check : Upload"
+            v-track-click="t('configSyncTab.trackImport')"
+            @click="doImport(false)"
+          >
+            {{ alreadyApplied ? t('configSyncTab.btnApplied') : t('configSyncTab.btnImport') }}
+          </el-button>
+        </footer>
       </section>
     </div>
 
@@ -369,12 +348,29 @@
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import type { ConfigSyncExportResponse } from '@/types/console-api'
+  import HelpLabel from '@/components/common/HelpLabel.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
   import { localizeConfigSyncTypeOptions, type ConfigSyncType } from './configSyncTypeOptions'
   import { summarizeConfigBundle } from './configSyncSummary'
 
   const ENV_PRESETS = ['default', 'dev', 'staging', 'prod']
+  const BUNDLE_STAT_LABEL_KEYS: Record<string, string> = {
+    jobDefinitions: 'configSyncTab.typeJob',
+    workflowDefinitions: 'configSyncTab.typeWorkflow',
+    fileChannels: 'configSyncTab.typeFileChannel',
+    fileTemplates: 'configSyncTab.typeFileTemplate',
+    resourceQueues: 'configSyncTab.typeResourceQueue',
+    batchWindows: 'configSyncTab.typeBatchWindow',
+    businessCalendars: 'configSyncTab.typeBusinessCalendar',
+    quotaPolicies: 'configSyncTab.typeQuotaPolicy',
+    alertRouting: 'configSyncTab.typeAlertRouting',
+  }
+
+  function bundleStatLabel(key: string): string {
+    const i18nKey = BUNDLE_STAT_LABEL_KEYS[key]
+    return i18nKey ? t(i18nKey) : key
+  }
 
   const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()

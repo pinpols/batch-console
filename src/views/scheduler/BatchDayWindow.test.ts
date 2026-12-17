@@ -1038,6 +1038,7 @@ function mountBatchDayWindow() {
     global: {
       plugins: [i18n],
       stubs: {
+        TablePagerBar: true,
         ElTable: ElTableStub,
         ElTableColumn: ElTableColumnStub,
         ElButton: ElButtonStub,

@@ -26,11 +26,23 @@
   import { computed, nextTick, onMounted, onBeforeUnmount, provide, ref, watch } from 'vue'
   import { useQuery } from '@tanstack/vue-query'
   import { jobApi } from '@/api/job'
-  import { designerJobNames } from './nodeDisplay'
+  import { designerJobNames, resolveValidationErrorTarget } from './nodeDisplay'
   import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import { ChevronLeft, Files, Layers, PanelRightOpen, Play } from '@lucide/vue'
+  import {
+    AlertCircle,
+    Check,
+    ChevronRight,
+    Files,
+    History,
+    Layers,
+    LayoutGrid,
+    Minimize2,
+    Play,
+    RotateCcw,
+    RotateCw,
+  } from '@lucide/vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useDesignerStore } from './store/useDesignerStore'
   import type { DesignerNodeType, DesignerSnapshot } from './types'
@@ -41,6 +53,8 @@
   import { workflowDesignerApi } from '@/api/workflowDesigner'
   import { workflowApi } from '@/api/workflow'
   import { useLockManager } from './composables/useLockManager'
+  import { useDesignerLayout } from './composables/useDesignerLayout'
+  import { formatDraftTime, useDesignerLocalDraft } from './composables/useDesignerLocalDraft'
   import { useTenantChangeGuard } from '@/composables/useTenantChangeGuard'
   import { logRoute } from '@/utils/logger'
   import { userErrorMessage } from '@/utils/userErrorMessage'
@@ -124,15 +138,23 @@
     jsonPanelRef.value?.getDraftState?.(),
   ])
 
-  /** 路由离开会销毁当前画布；用户取消时保留草稿、编辑锁和续租。 */
+  /** 路由离开会销毁当前画布；确认离开时自动暂存本地草稿，取消时保留草稿、编辑锁和续租。 */
   async function confirmCanvasDiscard(): Promise<boolean> {
     if (!hasUnsavedChanges()) return true
     try {
-      await ElMessageBox.confirm(t('dirtyForm.confirmMessage'), t('dirtyForm.confirmTitle'), {
-        type: 'warning',
-        confirmButtonText: t('dirtyForm.confirmDiscard'),
-        cancelButtonText: t('dirtyForm.cancelDiscard'),
-      })
+      await ElMessageBox.confirm(
+        t('workflowDesignerMvp.localDraft.leaveMessage'),
+        t('workflowDesignerMvp.localDraft.leaveTitle'),
+        {
+          type: 'warning',
+          confirmButtonText: t('workflowDesignerMvp.localDraft.leaveConfirm'),
+          cancelButtonText: t('workflowDesignerMvp.localDraft.leaveCancel'),
+        },
+      )
+      inspectorRef.value?.flushDraft?.()
+      if (localDraft.saveCurrentDraft()) {
+        ElMessage.info(t('workflowDesignerMvp.localDraft.savedToast'))
+      }
       return true
     } catch {
       return false
@@ -167,6 +189,10 @@
   function localizeError(e: { messageKey: string; args?: Record<string, unknown> }): string {
     return t(e.messageKey, e.args ?? {})
   }
+
+  function errorTargetOf(e: { nodeId?: string; edgeId?: string }) {
+    return resolveValidationErrorTarget(e, store.nodes, store.edges, jobNames.value)
+  }
   const readonlyBanner = computed(() => {
     const lock = store.lock
     return lock && !lock.isMine && lock.lockedBy ? lock : null
@@ -177,58 +203,38 @@
   const templateLibraryVisible = ref(false)
   const layoutDirection = ref<'TB' | 'LR'>('LR')
   const canvasCenter = ref<{ x: number; y: number }>({ x: 320, y: 200 })
-  const jsonPanelCollapsed = ref(true)
-  const paletteCollapsed = ref(true)
-  const statusCollapsed = ref(false)
-  const inspectorExpanded = ref(false)
-  const focusMode = ref(false)
 
-  const statusSummaryTooltip = computed(() => {
-    const title = store.meta.workflowCode || t('workflowDesignerMvp.untitledWorkflow')
-    const stats = t('workflowDesignerMvp.graphStats', {
-      nodes: store.nodes.length,
-      edges: store.edges.length,
-    })
-    return `${title} · ${stats} · ${layoutDirection.value}`
+  const activeTenantId = computed(() => tenantStore.tenantId)
+  const localDraft = useDesignerLocalDraft({
+    tenantId: activeTenantId,
+    workflowId,
+    layoutDirection,
+    store,
+    onRestored: () => {
+      ElMessage.success(t('workflowDesignerMvp.localDraft.restoredToast'))
+      void nextTick(() => canvasRef.value?.fitToViewport())
+    },
   })
+  const pendingDraft = localDraft.pendingDraft
 
   const selectedElementKey = computed(() => Array.from(store.selectedIds).sort().join('|'))
-  const inspectorVisible = computed(() => inspectorExpanded.value)
-  /** 右侧属性面板或代码面板展开时，通知画布右下角缩略图停靠坞平滑左移避让 */
-  const rightPanelInset = computed(() => {
-    if (!jsonPanelCollapsed.value) return '474px'
-    if (inspectorVisible.value) return '354px'
-    return '0px'
+  const {
+    paletteCollapsed,
+    jsonPanelCollapsed,
+    inspectorExpanded,
+    inspectorVisible,
+    focusMode,
+    rightPanelInset,
+    togglePalette,
+    toggleInspector,
+    openInspectorInFocus,
+    toggleJsonPanel,
+    setFocusMode,
+    toggleFocusMode,
+  } = useDesignerLayout({
+    selectedElementKey,
+    onFitViewport: () => canvasRef.value?.fitToViewport(),
   })
-
-  watch(selectedElementKey, (key) => {
-    inspectorExpanded.value = key.length > 0 && !focusMode.value
-    if (key.length > 0) paletteCollapsed.value = true
-  })
-
-  function toggleJsonPanel() {
-    jsonPanelCollapsed.value = !jsonPanelCollapsed.value
-  }
-
-  function toggleFocusMode() {
-    focusMode.value = !focusMode.value
-    if (focusMode.value) {
-      jsonPanelCollapsed.value = true
-      paletteCollapsed.value = true
-      inspectorExpanded.value = false
-    } else inspectorExpanded.value = selectedElementKey.value.length > 0
-    nextTick(() => canvasRef.value?.fitToViewport())
-  }
-
-  function togglePalette() {
-    paletteCollapsed.value = !paletteCollapsed.value
-    if (!paletteCollapsed.value) inspectorExpanded.value = false
-  }
-
-  function openInspector() {
-    paletteCollapsed.value = true
-    inspectorExpanded.value = true
-  }
 
   /** 从画布读取当前视口中心(画布逻辑坐标),graph 未就绪时保持上次值。 */
   function refreshCanvasCenter() {
@@ -379,6 +385,7 @@
         expiresAt: '',
       })
       logRoute('[designer] mounted (new)', { tenantId: tenantStore.tenantId })
+      localDraft.checkPendingDraft()
       loading.value = false
       return
     }
@@ -457,6 +464,9 @@
       store.markClean()
       canvasRef.value?.fitToViewport()
       await lockMgr.acquire(id, tenantId)
+      if (generation === loadGeneration && store.editable) {
+        localDraft.checkPendingDraft()
+      }
     } catch (err) {
       if (generation !== loadGeneration) return
       logRoute('[designer] load failed', { err: String(err) })
@@ -524,23 +534,74 @@
   }
 
   /**
-   * 全局键盘快捷键(Polish 阶段)。
-   * - Ctrl+K / Cmd+K → 打开 QuickPalette(拦截浏览器默认 chrome search)
-   * - Ctrl+S / Cmd+S → 触发保存(prevent 浏览器原生保存对话框)
-   * - Ctrl+A / Cmd+A → 全选所有节点(画布上下文)
-   * - Ctrl+D / Cmd+D → 复制选中节点(右下偏移 40px)
+   * 编排设计器上下文键盘快捷键（与全局 ⌘K 命令面板解耦）：
+   * - Ctrl+/ / Cmd+/ → 开关 QuickPalette（同键再按收起）
+   * - Ctrl+S / Cmd+S → 触发保存（拦截浏览器原生保存对话框）
+   * - Ctrl+A / Cmd+A → 全选所有节点（画布上下文）
+   * - Ctrl+D / Cmd+D → 复制选中节点（右下偏移 40px）
+   * - Ctrl+0 / Cmd+0 → 画布适配视口
+   * - F → 开关专注模式（非输入态且无弹层时）
+   * - L → 一键自动布局（非输入态且无弹层时）
    *
-   * 注:Ctrl+Z/Y 由 DagCanvas 内部处理(画布编辑上下文),保持兼容。
+   * 注：Ctrl+Z/Y 由 DagCanvas 内部处理（画布编辑上下文），保持兼容。
    */
   function onGlobalKeyDown(ev: KeyboardEvent) {
+    const target = ev.target as HTMLElement | null
+    const tag = target?.tagName ?? ''
+    const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable === true
+    const hasDrawerOpen =
+      quickPaletteVisible.value ||
+      templateLibraryVisible.value ||
+      errorDrawerVisible.value ||
+      scheduleVisible.value ||
+      monitoringVisible.value
+
+    if (ev.key === 'Escape' && !inInput && !hasDrawerOpen) {
+      if (focusMode.value) {
+        if (inspectorExpanded.value) {
+          inspectorExpanded.value = false
+          store.setSelection([])
+        } else {
+          setFocusMode(false)
+        }
+        return
+      }
+      if (inspectorExpanded.value) {
+        inspectorExpanded.value = false
+        store.setSelection([])
+        return
+      }
+    }
+
     const meta = ev.ctrlKey || ev.metaKey
-    if (!meta) return
     const key = ev.key.toLowerCase()
-    const tag = (ev.target as HTMLElement | null)?.tagName ?? ''
-    const inInput = tag === 'INPUT' || tag === 'TEXTAREA'
-    if (key === 'k') {
+
+    if (!meta && !ev.altKey && !ev.shiftKey && !inInput && !hasDrawerOpen) {
+      if (key === 'f') {
+        ev.preventDefault()
+        toggleFocusMode()
+        return
+      }
+      if (key === 'l') {
+        ev.preventDefault()
+        onAutoLayout()
+        return
+      }
+    }
+
+    if (!meta) return
+    if (key === '/' || ev.code === 'Slash') {
       ev.preventDefault()
-      openQuickPalette()
+      if (quickPaletteVisible.value) {
+        quickPaletteVisible.value = false
+      } else {
+        openQuickPalette()
+      }
+      return
+    }
+    if (key === '0' || ev.code === 'Digit0') {
+      ev.preventDefault()
+      canvasRef.value?.fitToViewport()
       return
     }
     if (key === 's') {
@@ -701,6 +762,8 @@
     store.setMeta({ id: created.id, version: created.version, workflowCode, workflowName })
     createdWorkflowId = created.id
     store.markClean(savedSnapshot)
+    localDraft.clearDraftForScope('new')
+    localDraft.clearDraftForScope(created.id)
     ElMessage.success(t('workflowDesignerMvp.saveOk'))
     // 同一设计器实例切到已创建定义；加载监听保留草稿并获取真实编辑锁。
     await router.replace({ path: `/workflow/designer/${created.id}` })
@@ -720,9 +783,8 @@
     }
     inspectorRef.value?.flushDraft?.()
     if (!store.applyInspectorDrafts()) {
+      setFocusMode(false)
       inspectorExpanded.value = true
-      paletteCollapsed.value = true
-      focusMode.value = false
       ElMessage.warning(t('workflowDesignerMvp.drafts.resolveBeforeSave'))
       return
     }
@@ -772,6 +834,7 @@
       if (generation !== loadGeneration) return
       store.setMeta({ version: updated.version })
       store.markClean(savedSnapshot)
+      localDraft.clearCurrentDraft()
       ElMessage.success(t('workflowDesignerMvp.saveOk'))
     } catch (err) {
       if (generation !== loadGeneration) return
@@ -812,10 +875,12 @@
 <template>
   <div v-loading="loading" class="workflow-designer">
     <DesignerToolbar
+      v-show="!focusMode"
       :saving="saving"
       :can-save="store.editable"
       :layout-direction="layoutDirection"
       :json-panel-open="!jsonPanelCollapsed"
+      :inspector-open="inspectorVisible"
       :focus-mode="focusMode"
       :settings-available="!isNewWorkflow"
       @open-schedule="scheduleVisible = true"
@@ -829,9 +894,36 @@
       @open-template-library="openTemplateLibrary"
       @toggle-layout-direction="toggleLayoutDirection"
       @toggle-json="toggleJsonPanel"
+      @toggle-inspector="toggleInspector"
       @focus-node="locateNode"
       @toggle-focus-mode="toggleFocusMode"
-    />
+    >
+      <template #center>
+        <div class="workflow-designer__toolbar-meta">
+          <Layers :size="14" class="workflow-designer__toolbar-icon" aria-hidden="true" />
+          <span class="workflow-designer__toolbar-name">
+            {{ store.meta.workflowCode || t('workflowDesignerMvp.untitledWorkflow') }}
+          </span>
+          <CopyableText
+            v-if="store.meta.workflowCode"
+            :text="store.meta.workflowCode"
+            icon-only
+            :copyable="false"
+          />
+          <i class="workflow-designer__toolbar-sep" aria-hidden="true" />
+          <span class="workflow-designer__toolbar-stats">
+            {{
+              t('workflowDesignerMvp.graphStats', {
+                nodes: store.nodes.length,
+                edges: store.edges.length,
+              })
+            }}
+          </span>
+          <i class="workflow-designer__toolbar-sep" aria-hidden="true" />
+          <span class="workflow-designer__toolbar-dir">{{ layoutDirection }}</span>
+        </div>
+      </template>
+    </DesignerToolbar>
     <WorkflowScheduleDialog
       v-model="scheduleVisible"
       :workflow-id="workflowId"
@@ -852,6 +944,31 @@
       {{ t('workflowDesignerMvp.lock.readonlyBanner', { who: readonlyBanner.lockedBy }) }}
     </div>
     <div
+      v-if="pendingDraft && store.editable"
+      class="workflow-designer__banner workflow-designer__banner--draft"
+      role="status"
+    >
+      <span class="workflow-designer__banner-main">
+        <History :size="14" class="workflow-designer__banner-icon" aria-hidden="true" />
+        <span>
+          {{
+            t('workflowDesignerMvp.localDraft.banner', {
+              time: formatDraftTime(pendingDraft.savedAt),
+              nodes: pendingDraft.snapshot.nodes.length,
+            })
+          }}
+        </span>
+      </span>
+      <span class="workflow-designer__banner-actions">
+        <el-button size="small" type="primary" @click="localDraft.restorePendingDraft()">
+          {{ t('workflowDesignerMvp.localDraft.restore') }}
+        </el-button>
+        <el-button size="small" text @click="localDraft.discardPendingDraft()">
+          {{ t('workflowDesignerMvp.localDraft.discard') }}
+        </el-button>
+      </span>
+    </div>
+    <div
       v-if="errorCount > 0"
       class="workflow-designer__banner workflow-designer__banner--error"
       role="button"
@@ -860,7 +977,14 @@
       @click="errorDrawerVisible = true"
       @keydown.enter="errorDrawerVisible = true"
     >
-      {{ t('workflowDesignerMvp.errorBanner', { count: errorCount }) }}
+      <span class="workflow-designer__banner-main">
+        <AlertCircle :size="14" class="workflow-designer__banner-icon" aria-hidden="true" />
+        <span>{{ t('workflowDesignerMvp.errorBanner', { count: errorCount }) }}</span>
+      </span>
+      <span class="workflow-designer__banner-action">
+        <span>{{ t('workflowDesignerMvp.errorBannerAction') }}</span>
+        <ChevronRight :size="14" aria-hidden="true" />
+      </span>
     </div>
     <div
       class="workflow-designer__body"
@@ -881,72 +1005,92 @@
       />
       <NodePalette :collapsed="paletteCollapsed" @toggle="togglePalette" @add="onPaletteAdd" />
       <section class="workflow-designer__canvas-shell">
-        <div
-          class="workflow-designer__canvas-status"
-          :class="{ 'workflow-designer__canvas-status--collapsed': statusCollapsed }"
-        >
+        <div v-if="focusMode" class="workflow-designer__focus-bar" role="toolbar">
+          <span class="workflow-designer__focus-title">
+            {{ store.meta.workflowCode || t('workflowDesignerMvp.untitledWorkflow') }}
+          </span>
+          <i class="workflow-designer__toolbar-sep" aria-hidden="true" />
           <el-tooltip
-            :disabled="!statusCollapsed"
-            :content="statusSummaryTooltip"
-            placement="right"
+            :content="t('workflowDesignerSpike.actionUndo')"
+            placement="bottom"
             :trigger-keys="[]"
           >
-            <button
-              type="button"
-              class="workflow-designer__status-toggle"
-              :aria-expanded="!statusCollapsed"
-              :aria-label="statusSummaryTooltip"
-              @click="statusCollapsed = !statusCollapsed"
-            >
-              <Layers :size="14" aria-hidden="true" />
-            </button>
+            <span class="workflow-designer__focus-trigger">
+              <el-button
+                text
+                circle
+                size="small"
+                :icon="RotateCcw"
+                :disabled="!store.editable || !store.canUndo"
+                :aria-label="t('workflowDesignerSpike.actionUndo')"
+                @click="onUndo"
+              />
+            </span>
           </el-tooltip>
-          <template v-if="!statusCollapsed">
-            <span class="workflow-designer__status-name">
-              {{ store.meta.workflowCode || t('workflowDesignerMvp.untitledWorkflow') }}
+          <el-tooltip
+            :content="t('workflowDesignerSpike.actionRedo')"
+            placement="bottom"
+            :trigger-keys="[]"
+          >
+            <span class="workflow-designer__focus-trigger">
+              <el-button
+                text
+                circle
+                size="small"
+                :icon="RotateCw"
+                :disabled="!store.editable || !store.canRedo"
+                :aria-label="t('workflowDesignerSpike.actionRedo')"
+                @click="onRedo"
+              />
             </span>
-            <CopyableText
-              v-if="store.meta.workflowCode"
-              :text="store.meta.workflowCode"
-              icon-only
-              :copyable="false"
-            />
-            <i class="workflow-designer__status-sep" aria-hidden="true" />
-            <span class="workflow-designer__status-stats">
-              {{
-                t('workflowDesignerMvp.graphStats', {
-                  nodes: store.nodes.length,
-                  edges: store.edges.length,
-                })
-              }}
+          </el-tooltip>
+          <el-tooltip
+            :content="t('workflowDesignerSpike.actionAutoLayout')"
+            placement="bottom"
+            :trigger-keys="[]"
+          >
+            <span class="workflow-designer__focus-trigger">
+              <el-button
+                text
+                circle
+                size="small"
+                :icon="LayoutGrid"
+                :disabled="!store.editable"
+                :aria-label="t('workflowDesignerSpike.actionAutoLayout')"
+                @click="onAutoLayout"
+              />
             </span>
-            <i class="workflow-designer__status-sep" aria-hidden="true" />
-            <span class="workflow-designer__status-dir">{{ layoutDirection }}</span>
-            <button
-              type="button"
-              class="workflow-designer__status-collapse"
-              :aria-label="statusSummaryTooltip"
-              @click="statusCollapsed = true"
-            >
-              <ChevronLeft :size="13" aria-hidden="true" />
-            </button>
-          </template>
-        </div>
-        <DagCanvas ref="canvasRef" :layout-direction="layoutDirection" :focus-mode="focusMode" />
-        <el-tooltip
-          v-if="!inspectorVisible"
-          :content="t('workflowDesignerMvp.layout.openInspector')"
-          placement="left"
-          :trigger-keys="[]"
-        >
+          </el-tooltip>
+          <i class="workflow-designer__toolbar-sep" aria-hidden="true" />
           <el-button
-            class="workflow-designer__open-inspector"
-            circle
-            :icon="PanelRightOpen"
-            :aria-label="t('workflowDesignerMvp.layout.openInspector')"
-            @click="openInspector"
-          />
-        </el-tooltip>
+            type="primary"
+            size="small"
+            class="workflow-designer__focus-save"
+            :icon="Check"
+            :loading="saving"
+            :disabled="!store.editable"
+            @click="onSave"
+          >
+            {{ t('workflowDesignerSpike.actionSave') }}
+            <span v-if="store.dirty" class="workflow-designer__focus-dirty" aria-hidden="true" />
+          </el-button>
+          <el-button
+            text
+            size="small"
+            class="workflow-designer__focus-exit"
+            :icon="Minimize2"
+            @click="setFocusMode(false)"
+          >
+            <span>{{ t('workflowDesignerMvp.layout.exitFocusMode') }}</span>
+            <kbd class="workflow-designer__focus-kbd">Esc</kbd>
+          </el-button>
+        </div>
+        <DagCanvas
+          ref="canvasRef"
+          :layout-direction="layoutDirection"
+          :focus-mode="focusMode"
+          @double-click-element="focusMode && openInspectorInFocus()"
+        />
         <div v-if="store.nodes.length === 0" class="workflow-designer__empty-canvas">
           <div class="workflow-designer__empty-title">
             {{ t('workflowDesignerMvp.canvasEmptyTitle') }}
@@ -994,9 +1138,21 @@
           @click="e.nodeId ? locateNode(e.nodeId) : e.edgeId && locateEdge(e.edgeId)"
           @keydown.enter="e.nodeId ? locateNode(e.nodeId) : e.edgeId && locateEdge(e.edgeId)"
         >
-          <span v-if="e.nodeId" class="error-list__node">[{{ e.nodeId }}]</span>
-          <span v-else-if="e.edgeId" class="error-list__node">[{{ e.edgeId }}]</span>
-          {{ localizeError(e) }}
+          <div class="error-list__body">
+            <div v-if="errorTargetOf(e)" class="error-list__head">
+              <span class="error-list__node">{{ errorTargetOf(e)?.label }}</span>
+              <span v-if="errorTargetOf(e)?.code" class="error-list__code">
+                {{ errorTargetOf(e)?.code }}
+              </span>
+            </div>
+            <div class="error-list__msg">{{ localizeError(e) }}</div>
+          </div>
+          <ChevronRight
+            v-if="e.nodeId || e.edgeId"
+            :size="14"
+            class="error-list__chevron"
+            aria-hidden="true"
+          />
         </li>
       </ul>
     </DetailDrawer>

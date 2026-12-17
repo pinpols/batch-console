@@ -20,28 +20,34 @@
 }
 
 .pipeline-workspace {
+  flex: 1 1 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 23.5rem);
+  align-items: stretch;
   gap: var(--page-block-gap);
   min-width: 0;
+  min-height: 0;
 }
 
 .pipeline-workspace__master,
 .pipeline-workspace__hint,
 .pipeline-workspace__detail {
   min-width: 0;
+  min-height: 0;
 }
 
-/* 详情列随页面滚动保持可见，选中下方行时不必回滚到顶部 */
+.pipeline-workspace__master {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 详情列与左侧主列表等高对齐，内部独立卡片呈现 */
 .pipeline-workspace__detail {
-  position: sticky;
-  top: var(--page-block-gap);
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  max-height: calc(100dvh - 150px);
-  overflow-y: auto;
+  min-height: 0;
 }
 
 .pipeline-row-select {
