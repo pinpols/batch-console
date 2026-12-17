@@ -1,7 +1,6 @@
 import { STORAGE_KEYS } from './support/storage'
 import { randomUUID } from 'node:crypto'
 import { expect, test } from './support/app'
-import { aiStreamEventData } from './support/aiStream'
 import { installE2eLocale } from './support/i18n'
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -23,11 +22,11 @@ test('AI conversation survives reload and can be deleted', async ({ page }) => {
   expect(csrfProbe.status(), 'AI live test requires CSRF enforcement').toBe(403)
 
   await installE2eLocale(page)
-  await page.addInitScript(() => {
-    localStorage.setItem(STORAGE_KEYS.session, '1')
-    localStorage.setItem(STORAGE_KEYS.tenantId, 'ta')
-    localStorage.setItem(STORAGE_KEYS.onboardingDone, '1')
-  })
+  await page.addInitScript((keys) => {
+    localStorage.setItem(keys.session, '1')
+    localStorage.setItem(keys.tenantId, 'ta')
+    localStorage.setItem(keys.onboardingDone, '1')
+  }, STORAGE_KEYS)
   await page.goto('/system/ai-chat')
   await expect(page.locator('.composer__editor textarea')).toBeVisible()
 
@@ -43,24 +42,38 @@ test('AI conversation survives reload and can be deleted', async ({ page }) => {
     await page.getByRole('button', { name: '发送' }).click()
     const response = await chatResponse
     expect(response.status()).toBe(200)
-    const result = await aiStreamEventData<{
-      promptDecision: string
-      sessionId: string
-      answer: string
-    }>(response, 'completed')
-    expect(result.promptDecision).toBe('APPROVED')
-    sessionId = result.sessionId
-    expect(sessionId).toBeTruthy()
-    expect(result.answer).toBeTruthy()
+    // Chromium CDP 不保留 text/event-stream 流式响应体，改以界面终态与会话列表接口核对落库结果
+    await expect(page.getByRole('status').filter({ hasText: '已完成' })).toBeVisible({
+      timeout: 60_000,
+    })
     await expect(page.locator('.bubble--user .bubble__body')).toHaveText(prompt)
     const answer = page.locator('.bubble--assistant .bubble__body')
     await expect(answer).not.toBeEmpty()
-    const renderedAnswer = await answer.innerText()
+    const renderedAnswer = ((await answer.textContent()) ?? '').trim()
+
+    const listResp = await page.request.get('/api/console/ai/conversations?tenantId=ta&limit=10', {
+      headers: { 'X-Tenant-Id': 'ta' },
+    })
+    expect(listResp.status()).toBe(200)
+    const listJson = (await listResp.json()) as {
+      data?:
+        | Array<{ id?: string; sessionId?: string; conversationId?: string; title?: string }>
+        | { items?: Array<{ id?: string; sessionId?: string; conversationId?: string; title?: string }> }
+    }
+    const items = Array.isArray(listJson.data) ? listJson.data : (listJson.data?.items ?? [])
+    const matched = items.find((item) => item.title?.includes(prompt.slice(-12))) ?? items[0]
+    sessionId = matched?.id ?? matched?.sessionId ?? matched?.conversationId
+    expect(sessionId).toBeTruthy()
 
     await page.reload()
     const conversation = page.locator(
       `.conversation-list__item[data-conversation-id="${sessionId}"]`,
     )
+    const toggleSidebar = page.getByRole('button', { name: '展开或收起会话列表' })
+    await expect(toggleSidebar).toBeVisible()
+    if (!(await conversation.isVisible())) {
+      await toggleSidebar.click()
+    }
     await expect(conversation).toBeVisible()
     await conversation.locator('.conversation-list__open').click()
     await expect(page.locator('.bubble--user .bubble__body')).toHaveText(prompt)

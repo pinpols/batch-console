@@ -82,11 +82,11 @@ test('AI history excludes another owner and another tenant', async ({ page, netw
       (entry) => entry.status === 404 && entry.url.includes('/api/console/ai/conversations/'),
     )
     await installE2eLocale(page)
-    await page.addInitScript(() => {
-      localStorage.setItem(STORAGE_KEYS.session, '1')
-      localStorage.setItem(STORAGE_KEYS.tenantId, 'ta')
-      localStorage.setItem(STORAGE_KEYS.onboardingDone, '1')
-    })
+    await page.addInitScript((keys) => {
+      localStorage.setItem(keys.session, '1')
+      localStorage.setItem(keys.tenantId, 'ta')
+      localStorage.setItem(keys.onboardingDone, '1')
+    }, STORAGE_KEYS)
     await page.goto('/system/ai-chat')
     await expect(
       page.locator(`.conversation-list__item[data-conversation-id="${ownId}"]`),
@@ -175,11 +175,11 @@ test('switching and deleting conversations ignore older real history responses',
     const olderId = await create(olderPrompt)
     const newerId = await create(newerPrompt)
     await installE2eLocale(page)
-    await page.addInitScript(() => {
-      localStorage.setItem(STORAGE_KEYS.session, '1')
-      localStorage.setItem(STORAGE_KEYS.tenantId, 'ta')
-      localStorage.setItem(STORAGE_KEYS.onboardingDone, '1')
-    })
+    await page.addInitScript((keys) => {
+      localStorage.setItem(keys.session, '1')
+      localStorage.setItem(keys.tenantId, 'ta')
+      localStorage.setItem(keys.onboardingDone, '1')
+    }, STORAGE_KEYS)
     await page.goto('/system/ai-chat')
     const olderConversation = page.locator(
       `.conversation-list__item[data-conversation-id="${olderId}"]`,

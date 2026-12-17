@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 修复 Playwright E2E `addInitScript` 闭包引用 `STORAGE_KEYS` 与 AI 持久化实测兼容
+
+- 修复 11 个 Playwright E2E 文件共 12 处 `page.addInitScript` 直接闭包引用模块变量 `STORAGE_KEYS`（浏览器上下文报错 `_storage is not defined`）的问题，统一改为显式参数传入 `addInitScript((keys) => ..., STORAGE_KEYS)`。
+- 修复 `e2e/ai-live-persistence.spec.ts` 在真实 Chromium 下的 SSE 响应体读取兼容（改为校验界面终态与会话列表接口获取 `sessionId`）、刷新后自动展开收起的会话侧栏以及 `textContent` 口径对齐，并在最新前后端主干实测通过。
+
 ## 2026-12-17 AI 流式渲染、滚动跟随、Mermaid 横向流程图与诊断面板对比度优化
 
 - **块级增量流式 Markdown 渲染与语法自愈**：`AiMessageContent.vue` 与 `src/utils/aiMarkdown.ts`（含 `aiMarkdown.test.ts`）新增 `splitMarkdownBlocks` + `blockHtmlCache` + `v-memo` 冻结已闭合块 DOM，并对末尾流式残段执行 `healStreamingMarkdown` 自动补齐未闭合代码围栏与行内语法，消除流式输出期间整段重绘闪烁与半截露码。
