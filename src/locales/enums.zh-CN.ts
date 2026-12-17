@@ -423,6 +423,8 @@ export default {
     FILE_GOVERNANCE: '文件治理',
     OPERATIONS: '运维操作',
     OUT_OF_SCOPE: '超出范围',
+    DIAGNOSIS_RANKING: '诊断排序',
+    CHAT_OPS: '运维对话',
     DIAGNOSTIC: '诊断',
     OPS: '运维',
     ANALYSIS: '分析',

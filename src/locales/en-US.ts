@@ -2025,7 +2025,7 @@ const messages: Messages = {
     colOperator: 'Operator',
     colResult: 'Result',
     colTrace: 'Trace ID',
-    colParams: 'Params snapshot',
+    colParams: 'Params',
     colError: 'Error',
   },
   apiKeyList: {

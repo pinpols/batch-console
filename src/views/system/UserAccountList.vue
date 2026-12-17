@@ -80,7 +80,7 @@
             <el-table-column
               prop="username"
               :label="t('userAccountList.colUsername')"
-              min-width="180"
+              min-width="160"
             >
               <template #default="{ row }">
                 <div class="cell-inline-pair">
@@ -103,7 +103,7 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column :label="t('userAccountList.colRoles')" min-width="160">
+            <el-table-column :label="t('userAccountList.colRoles')" min-width="216">
               <template #default="{ row }">
                 <div class="role-tags">
                   <el-tag
@@ -143,7 +143,7 @@
             />
             <el-table-column
               :label="t('userAccountList.colActions')"
-              width="226"
+              width="218"
               align="center"
               fixed="right"
             >
