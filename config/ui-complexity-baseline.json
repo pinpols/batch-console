@@ -1,11 +1,11 @@
 {
-  "src/components/common/AiAssistantLauncher.vue": {
+  "src/components/ai/AiAssistantLauncher.vue": {
     "fixedPx": 2,
     "lines": 1984,
     "overlays": 1,
     "tableTags": 0
   },
-  "src/components/common/AiComposer.vue": {
+  "src/components/ai/AiComposer.vue": {
     "fixedPx": 135,
     "lines": 1117,
     "overlays": 0,

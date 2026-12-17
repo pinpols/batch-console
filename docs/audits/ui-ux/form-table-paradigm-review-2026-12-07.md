@@ -13,8 +13,8 @@
 | 初评议题 | 复核结论与排期依据 |
 | --- | --- |
 | 日历与时间窗 | [批次日](../../../src/views/scheduler/BatchDayList.vue)默认打开月历，可切换表格；[窗口编辑器](../../../src/views/governance/GovernanceWindowEditor.vue)已有支持跨日的单窗口 24 小时预览。可单独评估多窗口重叠对照。[节假日维护](../../../src/views/governance/QueueConfig.vue)确实一次只选一天，[前端调用](../../../src/api/governance.ts)把单条记录封装为数组，后端支持批量导入。先验证同一日历下、同类型日期的一次录入；法定假日预设还需明确地区、年份、调休与已有日期冲突的处理方式。 |
-| 文件流水线、队列与 Worker | [文件流水线](../../../src/views/file-center/FilePipelineObservability.vue)的 40 个列声明分属运行、步骤、投递、错误四表，各 6、13、13、8 列，选中运行已有右侧阶段详情。[调度队列](../../../src/views/scheduler/components/SchedulerQueueTable.vue)已有分区容量进度条；[租户日进度](../../../src/views/ops/components/TenantDailyProgress.vue)已有图表与数字明细，完成率高也不等于容量告警。[Worker 指纹](../../../src/views/ops/WorkerFingerprintBoard.vue)已有构建版本及 SDK 分组卡、占比和主版本标记。剩余可验证的是能否从异常版本快速定位实例。 |
-| 长表单与 JSON | [作业创建向导](../../../src/views/job/JobDefinitionWizard.vue)按步骤加载字段，[文件模板](../../../src/views/file-center/FileTemplateList.vue)默认收起高级格式选项，[批次日重放](../../../src/views/ops/BatchDayReplay.vue)含多份表单、条件字段和折叠区。源码字段总数不能代表首次打开时可见的输入框数。[JSON 输入组件](../../../src/components/common/JsonTextareaInput.vue)编辑时已有语法反馈，对业务键名的约束需另看对应结构定义。 |
+| 文件流水线、队列与 Worker | [文件流水线](../../../src/views/file-center/FilePipelineObservability.vue)的 40 个列声明分属运行、步骤、投递、错误四表，各 6、13、13、8 列，选中运行已有右侧阶段详情。[调度队列](../../../src/views/scheduler/components/SchedulerQueueTable.vue)已有分区容量进度条；[租户日进度](../../../src/views/ops/components/TenantDailyProgress.vue)已有图表与数字明细，完成率高也不等于容量告警。[Worker 指纹](../../../src/components/ops/WorkerFingerprintBoard.vue)已有构建版本及 SDK 分组卡、占比和主版本标记。剩余可验证的是能否从异常版本快速定位实例。 |
+| 长表单与 JSON | [作业创建向导](../../../src/views/job/JobDefinitionWizard.vue)按步骤加载字段，[文件模板](../../../src/views/file-center/FileTemplateList.vue)默认收起高级格式选项，[批次日重放](../../../src/components/ops/BatchDayReplay.vue)含多份表单、条件字段和折叠区。源码字段总数不能代表首次打开时可见的输入框数。[JSON 输入组件](../../../src/components/common/JsonTextareaInput.vue)编辑时已有语法反馈，对业务键名的约束需另看对应结构定义。 |
 | 系统参数、审计与配置差异 | [系统参数](../../../src/views/system/SystemParameterList.vue)确为键、值、操作三列，编辑时键只读，可试行单值就地编辑并保留多行值、校验及写冻结保护。按前缀分组的收益取决于实际键分布。[执行日志](../../../src/views/observability/components/ExecutionLogsTab.vue)已有分栏检视；[配置变更记录](../../../src/views/system/components/ConfigChangeLogsTab.vue)展示摘要 JSON，当前列表契约未保证两份完整版本快照。逐字段差异须先取得可比较的版本。 |
 
 **优先顺序。** 先验证节假日批量录入，再用实际参数样本试点行内编辑。大批量排障、分片泳道、凭证卡片和规则命中模拟需补充典型数据规模、任务频次或接口依据后再排期。运行实例、文件、审批等需要筛选和横向比较的台账可继续使用表格。
@@ -24,7 +24,7 @@
 12 月 7 日按 `f0e3c479e` 及当时工作区源码复核。两个页头按钮均直接跳转独立路由。建议从父页面执行局部任务时保留筛选与浏览位置，跨组比较和重放历史仍支持独立访问。以下为交互建议，尚未进行浏览器验证。
 
 - [文件列表](../../../src/views/file-center/FileList.vue)的「到达组治理」建议打开右侧宽抽屉，优先展示组、到达状态、等待数和超时数；从具体文件进入时可预选其所属组。跨组核对预计到达时间、最迟容忍时间等完整字段时，提供「查看全部」进入[治理台账](../../../src/views/file-center/ArrivalGroupList.vue)。人工确认继续使用标明目标组的短确认框。
-- [批次日](../../../src/views/scheduler/BatchDayList.vue)的「批次日重放」建议在原页直接发起重放，带入当前日历；仅在用户明确选中某日时带入业务日。复用[已有重放表单](../../../src/views/ops/BatchDayReplay.vue)的单日宽弹窗、范围抽屉与预览。历史会话、跨日操作和后续重试仍在独立工作台中查询。
+- [批次日](../../../src/views/scheduler/BatchDayList.vue)的「批次日重放」建议在原页直接发起重放，带入当前日历；仅在用户明确选中某日时带入业务日。复用[已有重放表单](../../../src/components/ops/BatchDayReplay.vue)的单日宽弹窗、范围抽屉与预览。历史会话、跨日操作和后续重试仍在独立工作台中查询。
 
 ### 2026-12-07 前三批前端实施记录
 

@@ -281,7 +281,7 @@
     Stamp,
     X,
   } from '@lucide/vue'
-  import AiTextAttachmentPicker from '@/components/common/AiTextAttachmentPicker.vue'
+  import AiTextAttachmentPicker from '@/components/ai/AiTextAttachmentPicker.vue'
   import type { useAiChatSession } from '@/composables/useAiChatSession'
   import type { AiObjectReference } from '@/stores/aiAssistant'
   import { aiPromptCombinedLength } from '@/utils/aiTextAttachment'

@@ -273,7 +273,7 @@
     buildHorizontalTopNOption,
     buildLineOption,
     emptyOption,
-  } from './composables/useChartOptions'
+  } from '@/composables/useChartOptions'
   import {
     buildCapacityBuckets,
     buildCapacityTrend,

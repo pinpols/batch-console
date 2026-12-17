@@ -271,7 +271,7 @@
   import { fmtDatetime } from '@/utils/datetime'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { usePermission } from '@/composables/usePermission'
-  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()

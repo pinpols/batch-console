@@ -445,8 +445,8 @@
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import { useQueryClient } from '@tanstack/vue-query'
   import { useRoute, useRouter } from 'vue-router'
-  import WorkerFingerprintBoard from '@/views/ops/WorkerFingerprintBoard.vue'
-  import CustomTaskTypeList from '@/views/ops/CustomTaskTypeList.vue'
+  import WorkerFingerprintBoard from '@/components/ops/WorkerFingerprintBoard.vue'
+  import CustomTaskTypeList from '@/components/ops/CustomTaskTypeList.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useResponsive } from '@/composables/useResponsive'
 

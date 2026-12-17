@@ -150,7 +150,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
-  import AiAuditDetailDrawer from '@/views/system/components/AiAuditDetailDrawer.vue'
+  import AiAuditDetailDrawer from '@/components/ai/AiAuditDetailDrawer.vue'
   import AiGovernanceSummaryCard from './components/AiGovernanceSummaryCard.vue'
 
   defineProps<{ embedded?: boolean }>()
