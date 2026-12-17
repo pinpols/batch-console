@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
+import { registerAppRuntimeBridge } from '@/api/appRuntimeBridge'
 import { defineStore } from 'pinia'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import {
@@ -309,4 +310,10 @@ export const useAppStore = defineStore('app', () => {
     setSystemStatusError,
     unhealthyComponents,
   }
+})
+
+registerAppRuntimeBridge({
+  isWritesFrozen: (pinia) => useAppStore(pinia).writesFrozen,
+  setMaintenance: (notice) => useAppStore().setMaintenance(notice),
+  addDegradationSource: (source) => useAppStore().addDegradationSource(source),
 })

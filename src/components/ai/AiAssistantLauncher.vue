@@ -933,20 +933,20 @@
   import { buildLiveStarterStrategy, type StarterIconKind } from '@/utils/aiStarterStrategy'
   import { useAppStore } from '@/stores/app'
   import type { ConsoleOpsSummaryResponse } from '@/types/console-api'
-  import AiComposer from '@/components/common/AiComposer.vue'
-  import AiObjectReferencePicker from '@/components/common/AiObjectReferencePicker.vue'
-  import AiServerDiagnosisCard from '@/components/common/AiServerDiagnosisCard.vue'
-  import AiStreamSteps from '@/components/common/AiStreamSteps.vue'
-  import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
-  import AiMessageContent from '@/components/common/AiMessageContent.vue'
-  import AiUserMessageActions from '@/components/common/AiUserMessageActions.vue'
-  import AiMessageEntityLinks from '@/components/common/AiMessageEntityLinks.vue'
-  import AiMessageImages from '@/components/common/AiMessageImages.vue'
-  import AiFollowUpSuggestions from '@/components/common/AiFollowUpSuggestions.vue'
-  import AiSourceReferences from '@/components/common/AiSourceReferences.vue'
-  import AiWorkflowDiagnosisCard from '@/components/common/AiWorkflowDiagnosisCard.vue'
-  import AiJobDiagnosisCard from '@/components/common/AiJobDiagnosisCard.vue'
-  import AiOpsCapacityCard from '@/components/common/AiOpsCapacityCard.vue'
+  import AiComposer from '@/components/ai/AiComposer.vue'
+  import AiObjectReferencePicker from '@/components/ai/AiObjectReferencePicker.vue'
+  import AiServerDiagnosisCard from '@/components/ai/AiServerDiagnosisCard.vue'
+  import AiStreamSteps from '@/components/ai/AiStreamSteps.vue'
+  import AiWelcomeStarters from '@/components/ai/AiWelcomeStarters.vue'
+  import AiMessageContent from '@/components/ai/AiMessageContent.vue'
+  import AiUserMessageActions from '@/components/ai/AiUserMessageActions.vue'
+  import AiMessageEntityLinks from '@/components/ai/AiMessageEntityLinks.vue'
+  import AiMessageImages from '@/components/ai/AiMessageImages.vue'
+  import AiFollowUpSuggestions from '@/components/ai/AiFollowUpSuggestions.vue'
+  import AiSourceReferences from '@/components/ai/AiSourceReferences.vue'
+  import AiWorkflowDiagnosisCard from '@/components/ai/AiWorkflowDiagnosisCard.vue'
+  import AiJobDiagnosisCard from '@/components/ai/AiJobDiagnosisCard.vue'
+  import AiOpsCapacityCard from '@/components/ai/AiOpsCapacityCard.vue'
   import { useSharedAiChatSession } from '@/composables/useAiChatSession'
   import { useAiChatInteractions, useAiUserAvatar } from '@/composables/useAiChatInteractions'
   import {
@@ -960,6 +960,7 @@
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAiAutoScroll } from '@/composables/useAiAutoScroll'
   import { resolveMobileDeckIcon, useAiMobileDeck } from '@/composables/useAiMobileDeck'
+  import { useMobileSheetGesture } from '@/composables/useMobileSheetGesture'
   import { aiMessageBody, resolveAiLauncherHandoffReference } from '@/utils/aiMessagePresentation'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAuthStore } from '@/stores/auth'
@@ -1356,12 +1357,7 @@
   }
 
   async function navigateFromAssistant(to: string) {
-    if (props.mobile) {
-      closingForNavigation = true
-      open.value = false
-      closingForNavigation = false
-      await popMobileSheetHistory()
-    }
+    await closeAndPopForNavigation()
     void router.push(to)
   }
 
@@ -1378,180 +1374,21 @@
 
   const mobileInputRef = ref<HTMLTextAreaElement | null>(null)
   const mobileImageInputRef = ref<HTMLInputElement | null>(null)
-  const mobileFullscreen = ref(false)
-  const mobileDragOffset = ref(0)
-  let mobileDragStartY = 0
-  let mobileDragging = false
-
-  // 移动端弹层使用历史栈哨兵拦截系统返回键/右滑返回，确保“返回”先关闭 AI 弹层而非让底层页面暗中回退
-  const MOBILE_SHEET_HISTORY_KEY = '__aiMobileSheet'
-  let mobileHistorySeq = 0
-  let activeMobileHistoryToken = 0
-  let closingFromPopState = false
-  let closingForNavigation = false
-
-  function pushMobileSheetHistory() {
-    if (!props.mobile || typeof window === 'undefined' || !window.history?.pushState) return
-    const rawState =
-      window.history.state && typeof window.history.state === 'object'
-        ? (window.history.state as Record<string, unknown>)
-        : {}
-    const { [MOBILE_SHEET_HISTORY_KEY]: _ignored, ...baseState } = rawState
-    const token = ++mobileHistorySeq
-    activeMobileHistoryToken = token
-    window.history.pushState(
-      { ...baseState, [MOBILE_SHEET_HISTORY_KEY]: token },
-      '',
-      window.location.href,
-    )
-  }
-
-  function popMobileSheetHistory(): Promise<void> {
-    if (
-      !props.mobile ||
-      !activeMobileHistoryToken ||
-      typeof window === 'undefined' ||
-      (window.history.state as Record<string, unknown> | null)?.[MOBILE_SHEET_HISTORY_KEY] !==
-        activeMobileHistoryToken
-    ) {
-      activeMobileHistoryToken = 0
-      return Promise.resolve()
-    }
-    activeMobileHistoryToken = 0
-    return new Promise((resolve) => {
-      let settled = false
-      const finish = () => {
-        if (settled) return
-        settled = true
-        window.removeEventListener('popstate', onPop)
-        resolve()
-      }
-      const onPop = () => finish()
-      window.addEventListener('popstate', onPop, { once: true })
-      window.history.back()
-      setTimeout(finish, 120)
-    })
-  }
-
-  function onMobileSheetPopState() {
-    if (!props.mobile) return
-    const stateToken = (window.history.state as Record<string, unknown> | null)?.[
-      MOBILE_SHEET_HISTORY_KEY
-    ]
-    if (open.value && activeMobileHistoryToken > 0 && stateToken !== activeMobileHistoryToken) {
-      activeMobileHistoryToken = 0
-      closingFromPopState = true
-      open.value = false
-      closingFromPopState = false
-    }
-  }
-
-  if (typeof window !== 'undefined') {
-    window.addEventListener('popstate', onMobileSheetPopState)
-  }
-
-  watch(open, (isOpen, wasOpen) => {
-    if (!props.mobile) return
-    if (isOpen && !wasOpen) {
-      mobileFullscreen.value = false
-      mobileDragOffset.value = 0
-      pushMobileSheetHistory()
-    } else if (!isOpen && wasOpen) {
-      mobileFullscreen.value = false
-      mobileDragOffset.value = 0
-      if (!closingFromPopState && !closingForNavigation) {
-        const token = activeMobileHistoryToken
-        activeMobileHistoryToken = 0
-        if (
-          token > 0 &&
-          typeof window !== 'undefined' &&
-          (window.history.state as Record<string, unknown> | null)?.[MOBILE_SHEET_HISTORY_KEY] ===
-            token
-        ) {
-          window.history.back()
-        }
-      }
-    }
+  const {
+    mobileFullscreen,
+    mobileDragOffset,
+    mobileSheetStyle,
+    onMobileSheetTouchStart,
+    onMobileSheetTouchMove,
+    onMobileSheetTouchEnd,
+    closeAndPopForNavigation,
+    closeOnRouteSwitch,
+    cleanupMobileSheetHistory,
+  } = useMobileSheetGesture({
+    mobile: () => Boolean(props.mobile),
+    open,
+    visualViewportHeight,
   })
-
-  const mobileSheetStyle = computed(() => {
-    const style: Record<string, string> = {}
-    // 移动端软键盘抬起缩小 visualViewport 时收紧弹窗高度，确保顶部关闭与新会话按钮始终留在可视区内
-    if (
-      props.mobile &&
-      visualViewportHeight.value &&
-      visualViewportHeight.value > 240 &&
-      typeof window !== 'undefined' &&
-      window.innerHeight - visualViewportHeight.value > 80
-    ) {
-      const capped = `${Math.round(visualViewportHeight.value)}px`
-      style.height = capped
-      style.maxHeight = capped
-    }
-    if (mobileDragOffset.value) {
-      // 向下拖动跟随位移；向上拖动在非全屏态给轻量阻尼回弹预览
-      const y =
-        mobileDragOffset.value > 0
-          ? mobileDragOffset.value
-          : Math.max(-32, mobileDragOffset.value * 0.35)
-      style.transform = `translateY(${y}px)`
-    }
-    return Object.keys(style).length ? style : undefined
-  })
-
-  function onMobileSheetTouchStart(event: TouchEvent) {
-    const target = event.target as HTMLElement | null
-    // 顶部操作按钮（关闭 / 新会话 / 返回上次会话 / 回到顶部）直接响应点击，不进入拖拽手势，避免手指微移吞掉 click
-    if (target?.closest('button:not(.ai-mobile-sheet__handle-btn), a, input, textarea')) {
-      mobileDragging = false
-      return
-    }
-    const touch = event.touches[0]
-    if (!touch) return
-    mobileDragStartY = touch.clientY
-    mobileDragging = true
-    mobileDragOffset.value = 0
-  }
-
-  function onMobileSheetTouchMove(event: TouchEvent) {
-    if (!mobileDragging) return
-    const touch = event.touches[0]
-    if (!touch) return
-    const deltaY = touch.clientY - mobileDragStartY
-    // 全屏态仅允许下拉；非全屏态允许上拉展开或下拉关闭
-    if (mobileFullscreen.value && deltaY < 0) {
-      mobileDragOffset.value = 0
-      return
-    }
-    if (Math.abs(deltaY) > 6) {
-      event.preventDefault()
-    }
-    mobileDragOffset.value = deltaY
-  }
-
-  function onMobileSheetTouchEnd() {
-    if (!mobileDragging) return
-    mobileDragging = false
-    const deltaY = mobileDragOffset.value
-    mobileDragOffset.value = 0
-    if (!mobileFullscreen.value && deltaY <= -36) {
-      mobileFullscreen.value = true
-      return
-    }
-    // 全屏态大幅下拉直接关闭，轻幅下拉还原标准高度
-    if (mobileFullscreen.value && deltaY >= 140) {
-      mobileFullscreen.value = false
-      open.value = false
-      return
-    }
-    if (mobileFullscreen.value && deltaY >= 44) {
-      mobileFullscreen.value = false
-      return
-    }
-    if (!mobileFullscreen.value && deltaY >= 80) {
-      open.value = false
-    }
-  }
 
   function onMobilePlusClick() {
     if (!chat.imageCapabilities.value?.imageInput) {
@@ -1736,24 +1573,9 @@
   }
 
   onBeforeUnmount(() => {
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('popstate', onMobileSheetPopState)
-      if (
-        props.mobile &&
-        activeMobileHistoryToken > 0 &&
-        (window.history.state as Record<string, unknown> | null)?.[MOBILE_SHEET_HISTORY_KEY] ===
-          activeMobileHistoryToken
-      ) {
-        const { [MOBILE_SHEET_HISTORY_KEY]: _ignored, ...rest } = window.history.state as Record<
-          string,
-          unknown
-        >
-        window.history.replaceState(rest, '', window.location.href)
-      }
-      activeMobileHistoryToken = 0
-      if (window.visualViewport) {
-        window.visualViewport.removeEventListener('resize', syncVisualViewport)
-      }
+    cleanupMobileSheetHistory()
+    if (typeof window !== 'undefined' && window.visualViewport) {
+      window.visualViewport.removeEventListener('resize', syncVisualViewport)
     }
   })
 
@@ -1795,13 +1617,7 @@
           open.value = false
         },
         onBeforePageSwitch: () => {
-          // 移动端底层路由切换时自动关闭 AI 弹层，避免返回或跳转后弹层悬停遮挡目标页
-          if (props.mobile && open.value) {
-            activeMobileHistoryToken = 0
-            closingForNavigation = true
-            open.value = false
-            closingForNavigation = false
-          }
+          closeOnRouteSwitch()
         },
         shouldKeepOpenDesktopStream: () => !props.mobile && open.value && chat.sending.value,
         onPageSwitched: () => {

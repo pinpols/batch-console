@@ -283,7 +283,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { OctagonX, Pause, Play, RotateCcw, ScrollText, Share2 } from '@lucide/vue'
-  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'

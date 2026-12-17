@@ -336,7 +336,7 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
-  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import { alertSeverityMeta as sevMeta } from './alertSeverity'

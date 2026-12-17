@@ -740,7 +740,7 @@ export const routes: RouteRecordRaw[] = [
       {
         path: 'ops/batch-day-replay',
         name: 'batch-day-replay',
-        component: () => import('@/views/ops/BatchDayReplay.vue'),
+        component: () => import('@/components/ops/BatchDayReplay.vue'),
         meta: {
           activeMenu: '/ops/batch-day-replay',
           // TENANT_ADMIN 可以提交+查看(本租户),ADMIN 可以审批

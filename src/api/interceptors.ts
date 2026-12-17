@@ -8,7 +8,11 @@ import { showErrorToast } from '@/utils/errorToast'
 import { suggestionForBizKey } from '@/utils/errorCatalog'
 import { i18n } from '@/locales'
 import { getActivePinia } from 'pinia'
-import { useAppStore } from '@/stores/app'
+import {
+  isAppWritesFrozen,
+  notifyAppDegradationSource,
+  notifyAppMaintenance,
+} from './appRuntimeBridge'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { LOCALE_STORAGE_KEY } from '@/constants/locale'
 import { readActiveTenantId, readTenantContext } from '@/utils/tenantContext'
@@ -50,10 +54,7 @@ function trackDegradationHeader(value: unknown) {
   const headerSources = value.split(',').map((source) => source.trim())
   const sources = headerSources.filter((source) => /^[a-z0-9._-]{1,64}$/i.test(source))
   if (!sources.length) return
-  void import('@/stores/app').then(({ useAppStore }) => {
-    const app = useAppStore()
-    for (const source of sources) app.addDegradationSource(source)
-  })
+  for (const source of sources) notifyAppDegradationSource(source)
 }
 
 /**
@@ -149,8 +150,7 @@ export function applyApiInterceptors(client: AxiosInstance): void {
       const isMutatingMethod = MUTATING.has(method)
       const maintenanceGuardApplies = isMutatingMethod && !isMaintenanceWriteAllowed(config.url)
       if (maintenanceGuardApplies && pinia) {
-        const app = useAppStore(pinia)
-        if (app.writesFrozen) {
+        if (isAppWritesFrozen(pinia)) {
           loggable._silent = true
           ElMessage.warning(i18n.global.t('maintenance.writeBlocked'))
           const errorMessage = i18n.global.t('maintenance.writeBlocked')
@@ -199,15 +199,12 @@ export function applyApiInterceptors(client: AxiosInstance): void {
       const xMaint = response.headers?.['x-maintenance']
       const xMaintVersion = Number(response.headers?.['x-maintenance-version'])
       if (xMaint === 'admin-bypass' || xMaint === 'read-only') {
-        void import('@/stores/app').then(({ useAppStore }) => {
-          const app = useAppStore()
-          app.setMaintenance({
-            enabled: true,
-            active: true,
-            readOnly: xMaint === 'read-only',
-            adminBypass: xMaint === 'admin-bypass',
-            version: Number.isFinite(xMaintVersion) ? xMaintVersion : null,
-          })
+        notifyAppMaintenance({
+          enabled: true,
+          active: true,
+          readOnly: xMaint === 'read-only',
+          adminBypass: xMaint === 'admin-bypass',
+          version: Number.isFinite(xMaintVersion) ? xMaintVersion : null,
         })
       }
       // X-Degraded-Source:BE Resilience4j 触发 fallback 时透传降级源(如 trigger / push)。
@@ -371,32 +368,28 @@ export function applyApiInterceptors(client: AxiosInstance): void {
           | undefined
         const xMaint = error.response?.headers?.['x-maintenance']
         if (maint?.maintenance === true || xMaint) {
-          // 动态 import 避开循环依赖(interceptors → store → api → interceptors)
-          void import('@/stores/app').then(({ useAppStore }) => {
-            const app = useAppStore()
-            const readOnly = !!maint?.readOnly || xMaint === 'read-only'
-            app.setMaintenance({
-              enabled: true,
-              active: true,
-              readOnly,
-              message: maint?.message ?? null,
-              etaAt: maint?.etaAt ?? null,
-              affectedServices: Array.isArray(maint?.affectedServices)
-                ? maint.affectedServices
-                : [],
-              version: maint?.version ?? null,
-              updatedAt: maint?.updatedAt ?? null,
-              adminBypass: false,
-            })
-            if (!readOnly && typeof window !== 'undefined') {
-              const redirect = `${window.location.pathname}${window.location.search}${window.location.hash}`
-              void import('@/router').then(({ default: router }) => {
-                if (router.currentRoute.value.name !== 'maintenance') {
-                  void router.replace({ name: 'maintenance', query: { redirect } })
-                }
-              })
-            }
+          const readOnly = !!maint?.readOnly || xMaint === 'read-only'
+          notifyAppMaintenance({
+            enabled: true,
+            active: true,
+            readOnly,
+            message: maint?.message ?? null,
+            etaAt: maint?.etaAt ?? null,
+            affectedServices: Array.isArray(maint?.affectedServices)
+              ? maint.affectedServices
+              : [],
+            version: maint?.version ?? null,
+            updatedAt: maint?.updatedAt ?? null,
+            adminBypass: false,
           })
+          if (!readOnly && typeof window !== 'undefined') {
+            const redirect = `${window.location.pathname}${window.location.search}${window.location.hash}`
+            void import('@/router').then(({ default: router }) => {
+              if (router.currentRoute.value.name !== 'maintenance') {
+                void router.replace({ name: 'maintenance', query: { redirect } })
+              }
+            })
+          }
           const maintenanceError = Object.assign(error as object, {
             maintenance: true,
             silenced: true,

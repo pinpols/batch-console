@@ -38,7 +38,7 @@
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
   import { useRouteTab } from '@/composables/useRouteTab'
   import JobMonitoringPolicies from './JobMonitoringPolicies.vue'
-  import AssetFreshnessPolicies from '@/views/ops/AssetFreshnessPolicies.vue'
+  import AssetFreshnessPolicies from '@/components/ops/AssetFreshnessPolicies.vue'
   import { useAuthStore } from '@/stores/auth'
   import { usePermissionStore } from '@/stores/permission'
 

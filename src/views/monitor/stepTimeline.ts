@@ -1,4 +1,4 @@
-import { toneOf, type TimetableTone } from '@/views/ops/timetable'
+import { toneOf, type TimetableTone } from '@/utils/timetable'
 
 /** 极短步骤（毫秒级）在整段时间轴上不足 1px，保留最小可见宽度 */
 const MIN_BAR_PERCENT = 0.8

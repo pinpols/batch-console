@@ -37,7 +37,7 @@
   import PageHeader from '@/components/common/PageHeader.vue'
   import { useRouteTab } from '@/composables/useRouteTab'
   import UsageSummary from './UsageSummary.vue'
-  import CapacityProfile from '@/views/ops/CapacityProfile.vue'
+  import CapacityProfile from '@/components/ops/CapacityProfile.vue'
   import { useAuthStore } from '@/stores/auth'
   import { usePermissionStore } from '@/stores/permission'
 

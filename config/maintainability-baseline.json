@@ -1,5 +1,4 @@
 {
-  "src/components/common/AiAssistantLauncher.vue": 1984,
-  "src/views/system/AiChat.vue": 1936,
-  "src/views/system/SystemStatusPage.vue": 1410
+  "src/components/ai/AiAssistantLauncher.vue": 1680,
+  "src/views/system/AiChat.vue": 1936
 }

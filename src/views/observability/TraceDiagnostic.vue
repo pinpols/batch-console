@@ -403,7 +403,7 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import AiTroubleshootButton from '@/components/common/AiTroubleshootButton.vue'
+  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { queryTraceSnapshot } from '@/api/observabilityQueries'

@@ -871,12 +871,7 @@
   } from '@/utils/aiMessagePresentation'
   import type { AiGuideScene } from '@/utils/aiPageContext'
   import type { DiagnosisNextAction, WorkflowRunDiagnosis } from '@/utils/aiWorkflowDiagnosis'
-  import { copyText } from '@/utils/clipboard'
-  import {
-    buildAnswerMarkdown,
-    buildConversationMarkdown,
-    downloadTextFile,
-  } from '@/utils/aiExport'
+  import { useAiChatExport } from '@/composables/useAiChatExport'
   import { formatAiUsd } from '@/utils/formatAiUsd'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useAppStore } from '@/stores/app'
@@ -884,22 +879,22 @@
   import type { AiStarterLiveSignals } from '@/utils/aiStarterStrategy'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import AiComposer from '@/components/common/AiComposer.vue'
-  import AiChatContextBanner from '@/components/common/AiChatContextBanner.vue'
-  import AiJobDiagnosisCard from '@/components/common/AiJobDiagnosisCard.vue'
-  import AiOpsCapacityCard from '@/components/common/AiOpsCapacityCard.vue'
-  import AiWorkflowDiagnosisCard from '@/components/common/AiWorkflowDiagnosisCard.vue'
-  import AiObjectReferencePicker from '@/components/common/AiObjectReferencePicker.vue'
-  import AiServerDiagnosisCard from '@/components/common/AiServerDiagnosisCard.vue'
-  import AiStreamSteps from '@/components/common/AiStreamSteps.vue'
-  import AiWelcomeStarters from '@/components/common/AiWelcomeStarters.vue'
-  import AiShareDialog from '@/components/common/AiShareDialog.vue'
-  import AiMessageContent from '@/components/common/AiMessageContent.vue'
-  import AiUserMessageActions from '@/components/common/AiUserMessageActions.vue'
-  import AiMessageEntityLinks from '@/components/common/AiMessageEntityLinks.vue'
-  import AiMessageImages from '@/components/common/AiMessageImages.vue'
-  import AiFollowUpSuggestions from '@/components/common/AiFollowUpSuggestions.vue'
-  import AiSourceReferences from '@/components/common/AiSourceReferences.vue'
+  import AiComposer from '@/components/ai/AiComposer.vue'
+  import AiChatContextBanner from '@/components/ai/AiChatContextBanner.vue'
+  import AiJobDiagnosisCard from '@/components/ai/AiJobDiagnosisCard.vue'
+  import AiOpsCapacityCard from '@/components/ai/AiOpsCapacityCard.vue'
+  import AiWorkflowDiagnosisCard from '@/components/ai/AiWorkflowDiagnosisCard.vue'
+  import AiObjectReferencePicker from '@/components/ai/AiObjectReferencePicker.vue'
+  import AiServerDiagnosisCard from '@/components/ai/AiServerDiagnosisCard.vue'
+  import AiStreamSteps from '@/components/ai/AiStreamSteps.vue'
+  import AiWelcomeStarters from '@/components/ai/AiWelcomeStarters.vue'
+  import AiShareDialog from '@/components/ai/AiShareDialog.vue'
+  import AiMessageContent from '@/components/ai/AiMessageContent.vue'
+  import AiUserMessageActions from '@/components/ai/AiUserMessageActions.vue'
+  import AiMessageEntityLinks from '@/components/ai/AiMessageEntityLinks.vue'
+  import AiMessageImages from '@/components/ai/AiMessageImages.vue'
+  import AiFollowUpSuggestions from '@/components/ai/AiFollowUpSuggestions.vue'
+  import AiSourceReferences from '@/components/ai/AiSourceReferences.vue'
   import { useAiLinkedDiagnosis } from '@/composables/useAiLinkedDiagnosis'
   import PageHeader from '@/components/common/PageHeader.vue'
   import type { ConsoleOpsSummaryResponse } from '@/types/console-api'
@@ -1744,46 +1739,13 @@
     await Promise.all([loadConversations(), chat.loadImageCapabilities(), loadWelcomeOpsSummary()])
   })
 
-  function exportAssistantMessage(item: AiChatMessage) {
-    const body = messageBody(item)
-    if (!body) return
-    const idx = messages.value.findIndex((m) => m.id === item.id)
-    const prevUser =
-      idx > 0 && messages.value[idx - 1]?.role === 'user' ? messages.value[idx - 1] : null
-    const md = buildAnswerMarkdown({
-      question: prevUser?.content,
-      answer: body,
-      modelName: item.modelName,
-      sources: item.sources,
-    })
-    const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)
-    if (downloadTextFile(`ai-answer-${stamp}.md`, md, 'text/markdown;charset=utf-8')) {
-      ElMessage.success(t('aiChat.answerExported'))
-    }
-  }
-
-  function exportConversationMarkdown() {
-    if (!messages.value.length) return
-    const md = buildConversationMarkdown({
-      title: activeConversationTitle.value,
-      messages: messages.value,
-    })
-    const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)
-    if (downloadTextFile(`ai-chat-${stamp}.md`, md, 'text/markdown;charset=utf-8')) {
-      ElMessage.success(t('aiChat.answerExported'))
-    }
-  }
-
-  async function copySessionLink() {
-    if (!sessionId.value || typeof window === 'undefined') return
-    const url = `${window.location.origin}/system/ai-chat?session=${encodeURIComponent(sessionId.value)}`
-    const ok = await copyText(url)
-    if (ok) {
-      ElMessage.success(t('aiChat.sessionLinkCopied'))
-    } else {
-      ElMessage.error(t('aiChat.sessionLinkCopyFailed'))
-    }
-  }
+  const { exportAssistantMessage, exportConversationMarkdown, copySessionLink } = useAiChatExport({
+    messages,
+    sessionId,
+    activeConversationTitle,
+    messageBody,
+    t,
+  })
 
   // 若从抽屉带着进行中的流式回答切到完整页，或后台托管流结束时，自动刷新历史列表
   watch([sending, () => chat.backgroundCompletedSeq.value], ([isSending], [wasSending]) => {

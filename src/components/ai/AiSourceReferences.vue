@@ -78,7 +78,7 @@
   import { ElMessage } from 'element-plus'
   import { ArrowUpRight, Check, Copy, Download, FileText } from '@lucide/vue'
   import { getAiKnowledgeDocument, type AiKnowledgeDocument } from '@/api/ai'
-  import AiMessageContent from '@/components/common/AiMessageContent.vue'
+  import AiMessageContent from '@/components/ai/AiMessageContent.vue'
   import { downloadTextFile } from '@/utils/aiExport'
   import { copyText } from '@/utils/clipboard'
   import type { AiChatResponse } from '@/types/console-api'

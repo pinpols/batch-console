@@ -1,6 +1,6 @@
 import { ROUTE_PATHS } from '@/constants/routes'
 import type { AiGuideScene } from '@/utils/aiPageContext'
-import type { AiReferenceObjectType } from '@/stores/aiAssistant'
+import type { AiReferenceObjectType } from '@/types/aiAssistant'
 
 export type PickerTab =
   | 'workflow'

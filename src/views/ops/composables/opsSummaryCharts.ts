@@ -22,7 +22,7 @@ import {
   buildStatusColumnOption,
   emptyOption,
   getOpsChartColors,
-} from './useChartOptions'
+} from '@/composables/useChartOptions'
 
 export type OpsTrendRangeKey = '1h' | '6h' | '24h' | '7d' | '14d' | '30d'
 

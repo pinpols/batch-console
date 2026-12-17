@@ -69,8 +69,8 @@
   import { ElMessage } from 'element-plus'
   import { useI18n } from 'vue-i18n'
   import { Check, Copy, GitBranch } from '@lucide/vue'
-  import AiMermaidBlock from '@/components/common/AiMermaidBlock.vue'
-  import AiDiffBlock from '@/components/common/AiDiffBlock.vue'
+  import AiMermaidBlock from '@/components/ai/AiMermaidBlock.vue'
+  import AiDiffBlock from '@/components/ai/AiDiffBlock.vue'
   import {
     adaptAiInternalRouteForDevice,
     isAllowedInternalAiRoute,
