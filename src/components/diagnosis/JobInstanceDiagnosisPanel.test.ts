@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import aiZh from '@/locales/aiAssistant.zh-CN'
 import type { DiagnosisHarnessResponse } from '@/api/aiDiagnosisHarness'
+import { fmtDatetime } from '@/utils/datetime'
 import JobInstanceDiagnosisPanel from './JobInstanceDiagnosisPanel.vue'
 
 const mockGetDiagnosisHarness = vi.fn()
@@ -105,6 +106,12 @@ function makePayload(overrides: Partial<DiagnosisHarnessResponse> = {}): Diagnos
         mandatory: false,
       },
       {
+        id: 'chk-opt-2',
+        code: 'CHECK_WORKER_GROUP_CAPACITY',
+        requiredRefs: ['worker_group:default'],
+        mandatory: false,
+      },
+      {
         id: 'chk-mand-1',
         code: 'CHECK_FAILED_PARTITION_LOGS',
         requiredRefs: ['job_instance:1001'],
@@ -129,6 +136,7 @@ function mountPanel(props: {
   instanceId: number | string
   tenantId?: string
   instanceStatus?: string | null
+  mobile?: boolean
 }) {
   return mount(JobInstanceDiagnosisPanel, {
     props,
@@ -173,14 +181,14 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(mockGetDiagnosisHarness).toHaveBeenCalledTimes(1)
     expect(mockGetDiagnosisHarness).toHaveBeenCalledWith(
       '1001',
-      { scenario: 'JOB_FAILED' },
+      { tenantId: 'tenant-a', scenario: 'JOB_FAILED' },
       expect.any(AbortSignal),
     )
     expect(mockRankDiagnosisHarness).not.toHaveBeenCalled()
 
     expect(wrapper.text()).toContain('无模型规则 · 只读')
     expect(wrapper.text()).toContain('snap-20261212-01')
-    expect(wrapper.text()).toContain('2026-12-12 08:30:00')
+    expect(wrapper.text()).toContain(fmtDatetime('2026-12-12T08:30:00Z'))
     expect(wrapper.text()).toContain('PARTITION_EXECUTION_FAILED')
     expect(wrapper.text()).toContain('kb/job-failed-triage.md')
 
@@ -200,7 +208,7 @@ describe('JobInstanceDiagnosisPanel', () => {
 
     // 必看检查项固定排在可选检查项之前
     const checkItems = wrapper.findAll('[data-testid="diag-harness-checks"] li')
-    expect(checkItems).toHaveLength(3)
+    expect(checkItems).toHaveLength(4)
     expect(checkItems[0].attributes('data-mandatory')).toBe('true')
     expect(checkItems[0].text()).toContain('CHECK_FAILED_PARTITION_LOGS')
     expect(checkItems[0].text()).toContain('必看项')
@@ -209,6 +217,8 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(checkItems[2].attributes('data-mandatory')).toBe('false')
     expect(checkItems[2].text()).toContain('CHECK_QUEUE_CONCURRENCY')
     expect(checkItems[2].text()).toContain('可选排查')
+    expect(checkItems[3].attributes('data-mandatory')).toBe('false')
+    expect(checkItems[3].text()).toContain('CHECK_WORKER_GROUP_CAPACITY')
 
     // 默认展示服务端模板顺序，多候选时仅存在只读操作（刷新诊断 + AI 辅助排序）与结构化反馈按钮，不提供重跑/重放等写操作按钮
     expect(wrapper.get('[data-testid="diag-harness-ranking-source"]').text()).toBe('服务端模板顺序')
@@ -289,7 +299,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(mockRankDiagnosisHarness).toHaveBeenCalledTimes(1)
     expect(mockRankDiagnosisHarness).toHaveBeenLastCalledWith(
       '1003',
-      { scenario: 'JOB_FAILED' },
+      { tenantId: 'tenant-a', scenario: 'JOB_FAILED' },
       expect.any(AbortSignal),
     )
 
@@ -334,7 +344,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(wrapper.find('[data-testid="diag-harness-error"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('snap-20261212-01')
     expect(wrapper.text()).toContain('PARTITION_EXECUTION_FAILED')
-    expect(wrapper.findAll('[data-testid="diag-harness-checks"] li')).toHaveLength(3)
+    expect(wrapper.findAll('[data-testid="diag-harness-checks"] li')).toHaveLength(4)
 
     // 迟到的排序响应必须被丢弃
     rankPending.resolve(makePayload({ modelInvoked: true, snapshotRef: 'snap-late-rank' }))
@@ -355,7 +365,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     )
     expect(wrapper.find('[data-testid="diag-harness-error"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('snap-20261212-01')
-    expect(wrapper.findAll('[data-testid="diag-harness-checks"] li')).toHaveLength(3)
+    expect(wrapper.findAll('[data-testid="diag-harness-checks"] li')).toHaveLength(4)
   })
 
   it('后端排序返回 degraded=true 时映射原因码为友好提示并保持服务端模板顺序', async () => {
@@ -447,7 +457,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(wrapper.text()).toContain('snap-1007-fresh')
     expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
       '1007',
-      { scenario: 'JOB_FAILED' },
+      { tenantId: 'tenant-b', scenario: 'JOB_FAILED' },
       expect.any(AbortSignal),
     )
   })
@@ -509,7 +519,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(signals[0].aborted).toBe(true)
     expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
       '3002',
-      { scenario: 'JOB_STUCK' },
+      { tenantId: 'tenant-a', scenario: 'JOB_STUCK' },
       expect.any(AbortSignal),
     )
 
@@ -542,7 +552,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     })
     expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
       '3099',
-      { scenario: 'JOB_STUCK' },
+      { tenantId: 'tenant-a', scenario: 'JOB_STUCK' },
       expect.any(AbortSignal),
     )
 
@@ -551,7 +561,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(signals[0].aborted).toBe(true)
     expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
       '3099',
-      { scenario: 'JOB_FAILED' },
+      { tenantId: 'tenant-a', scenario: 'JOB_FAILED' },
       expect.any(AbortSignal),
     )
 
@@ -569,7 +579,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     await wrapper.setProps({ instanceStatus: 'FAILED_DRY_RUN' })
     expect(mockGetDiagnosisHarness).toHaveBeenLastCalledWith(
       '3099',
-      { scenario: 'JOB_FAILED' },
+      { tenantId: 'tenant-a', scenario: 'JOB_FAILED' },
       expect.any(AbortSignal),
     )
     reqDryRun.resolve(makePayload({ snapshotRef: 'snap-dry-run-fresh', scenario: 'JOB_FAILED' }))
@@ -1050,5 +1060,121 @@ describe('JobInstanceDiagnosisPanel', () => {
     expect(wrapper.get('[data-testid="diag-harness-knowledge"]').text()).toContain(
       '未知失败分类排查指南',
     )
+  })
+
+  it('仅有 1 必看 + 1 可选检查项时不渲染无效的 AI 辅助排序按钮', async () => {
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        orderedChecks: [
+          {
+            id: 'chk-mand-only',
+            code: 'INSPECT_EXECUTION_LOGS',
+            requiredRefs: ['E1'],
+            mandatory: true,
+          },
+          {
+            id: 'chk-opt-only',
+            code: 'CHECK_QUEUE_CONCURRENCY',
+            requiredRefs: ['E2'],
+            mandatory: false,
+          },
+        ],
+      }),
+    )
+
+    const wrapper = mountPanel({
+      instanceId: 7101,
+      tenantId: 'tenant-a',
+      instanceStatus: 'FAILED',
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="diag-harness-rank-btn"]').exists()).toBe(false)
+    expect(mockRankDiagnosisHarness).not.toHaveBeenCalled()
+  })
+
+  it('将后端新增的 5 个降级/门控/冲突原因码映射为可读中文提示', async () => {
+    const cases: Array<[string, string]> = [
+      ['AI_ASSISTANT_DISABLED', 'AI 助手服务未启用'],
+      ['AI_ASSISTANT_ACCESS_NOT_GRANTED', '未开通 AI 助手权限'],
+      ['AI_MONTHLY_BUDGET_EXCEEDED', '本月 AI 预算已用尽'],
+      ['AI_BUDGET_UNAVAILABLE', 'AI 预算服务暂不可用'],
+      ['ATTEMPT_CONFLICT_REFRESH_REQUIRED', '刷新诊断快照后重试'],
+    ]
+
+    for (const [reasonCode, expectedSnippet] of cases) {
+      mockGetDiagnosisHarness.mockResolvedValueOnce(makePayload())
+      mockRankDiagnosisHarness.mockResolvedValueOnce(
+        makePayload({
+          degraded: true,
+          degradationReason: reasonCode,
+          modelInvoked: false,
+        }),
+      )
+
+      const wrapper = mountPanel({
+        instanceId: 7102,
+        tenantId: 'tenant-a',
+        instanceStatus: 'FAILED',
+      })
+      await flushPromises()
+      await wrapper.get('[data-testid="diag-harness-rank-btn"]').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.get('[data-testid="diag-harness-ranking-notice"]').text()).toContain(
+        expectedSnippet,
+      )
+      wrapper.unmount()
+    }
+  })
+
+  it('移动端嵌入模式下将桌面路由安全映射为 /m/*，无对应移动页的桌面路由隐藏跳转按钮', async () => {
+    const checksWithRoutes = [
+      {
+        id: 'chk-job-route',
+        code: 'INSPECT_LATEST_ATTEMPT',
+        requiredRefs: [],
+        mandatory: true,
+        targetRoute: '/monitor/job-instances/2048?tab=steps',
+      },
+      {
+        id: 'chk-wf-route',
+        code: 'INSPECT_WORKFLOW_FAILED_NODES',
+        requiredRefs: [],
+        mandatory: false,
+        targetRoute: '/monitor/workflow-runs/99',
+      },
+      {
+        id: 'chk-desktop-only',
+        code: 'VERIFY_JOB_AND_CHANNEL_CONFIG',
+        requiredRefs: [],
+        mandatory: false,
+        targetRoute: '/observability/trace?traceId=tr-1',
+      },
+    ]
+    mockGetDiagnosisHarness.mockResolvedValueOnce(
+      makePayload({
+        orderedChecks: checksWithRoutes as DiagnosisHarnessResponse['orderedChecks'],
+      }),
+    )
+
+    const wrapper = mountPanel({
+      instanceId: 7103,
+      tenantId: 'tenant-a',
+      instanceStatus: 'FAILED',
+      mobile: true,
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="diag-harness-check-link-chk-job-route"]').trigger('click')
+    expect(mockRouterPush).toHaveBeenLastCalledWith('/m/jobs/2048?tab=steps')
+
+    await wrapper.get('[data-testid="diag-harness-check-link-chk-wf-route"]').trigger('click')
+    expect(mockRouterPush).toHaveBeenLastCalledWith('/m/workflow/run/99')
+
+    expect(wrapper.find('[data-testid="diag-harness-check-link-chk-desktop-only"]').exists()).toBe(
+      false,
+    )
+    wrapper.unmount()
   })
 })

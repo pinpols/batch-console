@@ -829,6 +829,16 @@ export default {
         'AI-assisted ranking is unavailable. Degraded locally while keeping server template order and facts.',
       rankingReasonDisabled:
         'AI-assisted ranking is disabled on the server. Using server template order.',
+      rankingReasonAssistantDisabled:
+        'AI assistant is disabled on the server. Using server template order.',
+      rankingReasonAccessNotGranted:
+        'AI assistant access is not granted for this account or tenant. Using server template order.',
+      rankingReasonMonthlyBudgetExceeded:
+        'Monthly AI budget for this tenant is exhausted. Using server template order.',
+      rankingReasonBudgetUnavailable:
+        'AI budget service is temporarily unavailable. Degraded locally to server template order.',
+      rankingReasonAttemptConflictRefreshRequired:
+        'A newer attempt or state change was detected. Refresh the diagnosis snapshot before retrying.',
       rankingReasonConcurrencyLimited:
         'Ranking concurrency limit reached. Degraded locally to server template order.',
       rankingReasonCircuitOpen:

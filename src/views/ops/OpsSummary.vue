@@ -144,6 +144,7 @@
                     target-type="DAILY_REPORT"
                     :instance-id="dailyBizDate"
                     :biz-date="dailyBizDate"
+                    :version-key="dailyDiagnosisRefreshKey"
                   />
                 </template>
               </div>
@@ -362,6 +363,7 @@
   const tenant = useTenantStore()
   const dailySubTab = ref<'timetable' | 'progress'>('progress')
   const dailyBizDate = ref(todayBusinessDate())
+  const dailyDiagnosisRefreshKey = ref(0)
   const timetableRef = ref<InstanceType<typeof BusinessDayTimetable> | null>(null)
   const dailyProgressRef = ref<InstanceType<typeof TenantDailyProgress> | null>(null)
 
@@ -449,6 +451,7 @@
         void timetableRef.value?.refresh()
       } else {
         dailyProgressRef.value?.refresh()
+        dailyDiagnosisRefreshKey.value += 1
       }
       // 同步刷新汇总，确保页签角标与待办状态保持最新
       void load()

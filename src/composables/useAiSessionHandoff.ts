@@ -1,4 +1,4 @@
-import { nextTick, onActivated, watch, type Ref } from 'vue'
+import { nextTick, onActivated, onDeactivated, watch, type Ref } from 'vue'
 import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
 import {
   useAiAssistantStore,
@@ -8,6 +8,23 @@ import {
 import type { AiChatMessage, AiChatSession } from '@/composables/useAiChatSession'
 
 export const AI_FULL_PAGE_PATH = '/system/ai-chat'
+
+function readRouteQuerySessionId(
+  query: RouteLocationNormalizedLoaded['query'] | undefined,
+  fullPath?: string,
+): string {
+  const raw = query?.session
+  if (typeof raw === 'string') return raw.trim()
+  if (Array.isArray(raw) && typeof raw[0] === 'string') return raw[0].trim()
+  if (fullPath) {
+    const queryIdx = fullPath.indexOf('?')
+    if (queryIdx >= 0) {
+      const params = new URLSearchParams(fullPath.slice(queryIdx + 1))
+      return params.get('session')?.trim() ?? ''
+    }
+  }
+  return ''
+}
 
 export interface AiPageSessionSnapshot {
   sessionId: string
@@ -37,7 +54,9 @@ export function shouldKeepLiveAiHandoff(
  */
 export function useAiPageSessionBridge(options: {
   chat: AiChatSession
-  route: Pick<RouteLocationNormalizedLoaded, 'path' | 'fullPath'>
+  route: Pick<RouteLocationNormalizedLoaded, 'path' | 'fullPath'> & {
+    query?: RouteLocationNormalizedLoaded['query']
+  }
   router: Pick<Router, 'push'>
 }) {
   const { chat, route, router } = options
@@ -138,9 +157,18 @@ export function useAiPageSessionBridge(options: {
       hooks.onEnterFullPage()
       const isHandoff = handingOffToFullPage || Boolean(aiAssistantStore.pendingHandoff)
       handingOffToFullPage = false
+      const querySessionId = readRouteQuerySessionId(route.query, route.fullPath)
       if (!isHandoff && activePageSessionKey && activePageSessionKey !== AI_FULL_PAGE_PATH) {
         snapshotPageSession(activePageSessionKey)
-        if (pageSessions.has(AI_FULL_PAGE_PATH)) {
+        const savedFullPage = pageSessions.get(AI_FULL_PAGE_PATH)
+        if (querySessionId && querySessionId !== savedFullPage?.sessionId) {
+          // URL 明确指定了与旧缓存不同的 session 时优先清理旧页快照，避免用旧会话反向覆盖目标会话
+          pageSessions.delete(AI_FULL_PAGE_PATH)
+          chat.reset(false)
+          chat.sessionId.value = ''
+          chat.messages.value = []
+          chat.prompt.value = ''
+        } else if (savedFullPage) {
           restorePageSession(AI_FULL_PAGE_PATH)
         } else {
           chat.reset(false)
@@ -209,10 +237,11 @@ export function useAiFullPageHandoffReceiver(options: {
     onActivatedReload,
   } = options
   const aiAssistantStore = useAiAssistantStore()
+  let isActive = true
 
   function syncSessionQuery(id: string) {
-    if (route.path !== AI_FULL_PAGE_PATH) return
-    const current = typeof route.query.session === 'string' ? route.query.session : ''
+    if (!isActive || route.path !== AI_FULL_PAGE_PATH) return
+    const current = readRouteQuerySessionId(route.query)
     if (id && id !== current) {
       void router.replace({ path: AI_FULL_PAGE_PATH, query: { ...route.query, session: id } })
     } else if (!id && current) {
@@ -264,14 +293,36 @@ export function useAiFullPageHandoffReceiver(options: {
     syncSessionQuery(id)
   })
 
+  onDeactivated(() => {
+    isActive = false
+  })
+
   onActivated(() => {
+    isActive = true
+    const hadPendingHandoff = Boolean(aiAssistantStore.pendingHandoff)
     applyPendingHandoff()
-    if (chat.sessionId.value) syncSessionQuery(chat.sessionId.value)
+    const querySessionId = readRouteQuerySessionId(route.query)
+    if (!hadPendingHandoff && querySessionId && querySessionId !== chat.sessionId.value) {
+      void openConversation(querySessionId)
+    } else if (chat.sessionId.value) {
+      syncSessionQuery(chat.sessionId.value)
+    }
     if (chat.sending.value || chat.messages.value.length > 0) {
       void nextTick(() => followChat(true))
     }
     onActivatedReload()
   })
+
+  watch(
+    () => readRouteQuerySessionId(route.query),
+    (querySessionId) => {
+      if (!isActive || route.path !== AI_FULL_PAGE_PATH) return
+      if (aiAssistantStore.pendingHandoff) return
+      if (querySessionId && querySessionId !== chat.sessionId.value) {
+        void openConversation(querySessionId)
+      }
+    },
+  )
 
   watch(
     () => aiAssistantStore.handoffSeq,

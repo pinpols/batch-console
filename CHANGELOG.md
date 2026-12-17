@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 修复最近 15 次 PR 复核发现的 AI 诊断、会话深链、配置包向导与横幅问题
+
+- 修复 `JobInstanceDiagnosisPanel` 默认 `JOB_INSTANCE` 诊断/排序漏传 `tenantId` 与「AI 辅助排序」按钮未按可选检查项数量判断的问题（`FE-PR15-AI-01`），以及 `KeepAlive` 下 `/system/ai-chat?session=` 深链被旧缓存会话覆盖的问题（`FE-PR15-AI-02`）。
+- 补齐 `DiagnosisFeedbackBar` 写冻结守卫、焦点环与移动端触控热区，补全 5 个后端降级/门控原因码中英文词条，`formatTimestamp` 复用 `fmtDatetime`，`OpsSummary` 刷新联动日报诊断面板，移动端自动映射或隐藏桌面 `targetRoute`（`FE-PR15-AI-03`）。
+- 修复 `TenantPackageImportWizard` 失败行在线保存缺少 `409 STATE_CONFLICT` 预览令牌自愈与写冻结/权限守卫，`TenantPackageErrorRowEditor` 锁定 `readOnly` 列并移除固定枚举下拉的 `allow-create`（`FE-PR15-UI-01`）；修复 `NoTenantBanner` 选定租户再清空后未重置关闭状态的问题（`FE-PR15-UI-02`）。
+
 ## 2026-12-17 升级 Vite 修复安全漏洞并补齐移动端与三租户导入向导 E2E
 
 - 升级 `vite`（`^8.3.8`，锁至安全补丁）及 `overrides.vitepress.vite`（`^6.4.6`），修复 `GHSA-p4f5-76q4-ffq7` 严重漏洞并同步 `docs/compliance/sbom.json` 与 `docs/compliance/THIRD-PARTY-LICENSES.md`。
