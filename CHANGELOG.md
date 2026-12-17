@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-17 全站表格列宽实测巡检修复（零横向溢出、零按钮与胶囊裁切）
+
+- 基于 `dev-console-demo-ui` 真实数据对全站 64 个桌面路由/56 张表格在 `1280×720` 与 `1440×900`（中英文）下做实测 DOM 巡检，修复 7 处列宽与裁切问题：
+  - `DeadLettersTab.vue` 放宽操作列宽避免右侧按钮裁切；`AiAuditList.vue` 补齐 `DIAGNOSIS_RANKING` / `CHAT_OPS` 中英文枚举词条并收口列宽消除 1280px 横向溢出与分类胶囊裁切。
+  - `OperationAuditList.vue` 优化英文 `Params` 表头折行与动作标签列宽；`UserAccountList.vue` 放宽角色列避免长角色胶囊溢出。
+  - `GeneralApprovalsTab.vue`、`SchedulerSnapshot.vue`（策略页签）与 `NotificationTerminalDeliveriesTab.vue` 收口默认列宽总和至 `1280×720` 无横向滚动条。
+
 ## 2026-12-17 优化首页待办关注队列卡片布局并精简中英文 README
 
 - 优化 `AttentionQueue.vue` 卡片与单项横排布局（左侧色条、单项横向紧凑排列、操作胶囊背景与移动端响应回退）。
