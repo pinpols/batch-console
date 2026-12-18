@@ -14,6 +14,7 @@ export function useAiAutoScroll(content: Ref<unknown>) {
   let frame = 0
   let smoothUntil = 0
   let lastScrollTop = 0
+  let lastScrollHeight = 0
   let touchStartY = 0
   let resizeObserver: ResizeObserver | null = null
   let cleanupListeners: (() => void) | null = null
@@ -24,14 +25,18 @@ export function useAiAutoScroll(content: Ref<unknown>) {
   }
 
   function syncScrollMetrics(target: HTMLElement) {
-    const scrollable = target.scrollHeight - target.clientHeight
+    const currentHeight = target.scrollHeight
+    const scrollable = currentHeight - target.clientHeight
     const currentTop = target.scrollTop
+    const heightShrank = currentHeight < lastScrollHeight - 2
+    lastScrollHeight = currentHeight
+
     canScroll.value = scrollable > 80
     isAtTop.value = currentTop <= 60
     const nearBottom = scrollable - currentTop <= 48
 
-    // 只要检测到页面相对上次明显上移，视为用户主动回看历史，立即解除贴底锁定
-    if (currentTop < lastScrollTop - 4 && !nearBottom) {
+    // 仅在内容高度未收缩时，将明显上移判定为用户主动回看历史，避免思考条折叠导致误解绑贴底
+    if (!heightShrank && currentTop < lastScrollTop - 4 && !nearBottom) {
       releaseFollow()
       lastScrollTop = currentTop
       return
@@ -101,8 +106,12 @@ export function useAiAutoScroll(content: Ref<unknown>) {
       const target = element.value
       if (!target) return
       if (following.value) {
-        target.scrollTop = target.scrollHeight
+        const targetBottom = Math.max(0, target.scrollHeight - target.clientHeight)
+        if (Math.abs(target.scrollTop - targetBottom) >= 2) {
+          target.scrollTop = target.scrollHeight
+        }
         lastScrollTop = target.scrollTop
+        lastScrollHeight = target.scrollHeight
       }
       syncScrollMetrics(target)
     })

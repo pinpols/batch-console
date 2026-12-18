@@ -16,13 +16,7 @@
   </el-alert>
 
   <!-- I11: Apply 失败 → 错误 alert + 一键 Retry -->
-  <el-alert
-    v-if="applyError"
-    type="error"
-    :closable="false"
-    show-icon
-    class="apply-zone__block"
-  >
+  <el-alert v-if="applyError" type="error" :closable="false" show-icon class="apply-zone__block">
     <template #title>{{ t('tenantPackageImportWizard.applyFailedTitle') }}</template>
     <template #default>
       <div class="apply-fail-body">
@@ -41,13 +35,7 @@
   </el-alert>
 
   <!-- I10: Apply 成功 → 完整 entity-level breakdown -->
-  <el-alert
-    v-if="applyResult"
-    type="success"
-    :closable="false"
-    show-icon
-    class="apply-zone__block"
-  >
+  <el-alert v-if="applyResult" type="success" :closable="false" show-icon class="apply-zone__block">
     <template #title>{{ t('tenantPackageImportWizard.applySucceededTitle') }}</template>
     <template #default>
       <div v-if="showApplyNoChanges" class="apply-no-change">
@@ -115,9 +103,7 @@
       v-if="!applyResult && canApplyPackage"
       type="danger"
       size="large"
-      :disabled="
-        writesFrozen || !uploadToken || !previewToken || hasBlockingIssues || applyLoading
-      "
+      :disabled="writesFrozen || !uploadToken || !previewToken || hasBlockingIssues || applyLoading"
       :loading="applyLoading"
       @click="emit('apply')"
     >
@@ -169,3 +155,42 @@
 
   const { t } = useI18n()
 </script>
+
+<style scoped>
+  .apply-zone__block {
+    width: 100%;
+    margin: 12px 0;
+  }
+
+  .apply-fail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .apply-fail-err {
+    margin: 0;
+    padding: 8px;
+    background: var(--color-danger-soft);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--color-danger-text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 200px;
+    overflow: auto;
+  }
+
+  .apply-result-table {
+    margin-top: 8px;
+    max-width: 480px;
+  }
+
+  .count-success {
+    color: var(--color-success-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

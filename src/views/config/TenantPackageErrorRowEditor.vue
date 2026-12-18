@@ -113,3 +113,29 @@
     return props.disabled || isReadOnlyColumn(columnName)
   }
 </script>
+
+<style scoped>
+  .error-row-editor__msg {
+    margin-bottom: 10px;
+  }
+
+  .error-row-editor__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .error-row-editor__field--flagged :deep(.el-input__wrapper),
+  .error-row-editor__field--flagged :deep(.el-select__wrapper) {
+    box-shadow: 0 0 0 1px var(--color-danger) inset;
+    background: color-mix(in srgb, var(--color-danger) 4%, var(--color-bg-card));
+  }
+
+  .error-row-editor__more {
+    margin: 4px 0 8px;
+  }
+
+  .wizard-stretch {
+    width: 100%;
+  }
+</style>
