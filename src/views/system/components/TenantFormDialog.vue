@@ -54,15 +54,14 @@
             show-word-limit
           />
         </el-form-item>
-        <el-form-item
-          class="form-block__full"
-          :label="t('tenantFormDialog.fieldSharedWorkerFallback')"
-        >
-          <el-switch v-model="form.allowSharedWorkerFallback" />
+        <div class="form-block__full">
+          <el-form-item :label="t('tenantFormDialog.fieldSharedWorkerFallback')">
+            <el-switch v-model="form.allowSharedWorkerFallback" />
+          </el-form-item>
           <div class="field-hint">
             {{ t('tenantFormDialog.sharedWorkerFallbackHint') }}
           </div>
-        </el-form-item>
+        </div>
       </FormSection>
 
       <FormSection

@@ -154,10 +154,11 @@
       </div>
     </div>
 
-    <DetailDrawer
+    <FormDrawer
       v-model:visible="rangeDrawerOpen"
       :title="t('batchDayReplay.rangeSubmitTitle')"
-      size="560px"
+      size="lg"
+      :saving="rangeSubmitting"
     >
       <p class="replay-flow-hint">{{ t('batchDayReplay.submitFlowHint') }}</p>
       <el-form label-position="top" @submit.prevent>
@@ -191,7 +192,11 @@
           <el-form-item :label="t('batchDayReplay.fieldCalendar')" required>
             <el-input v-model="rangeForm.calendarCode" />
           </el-form-item>
-          <el-form-item :label="t('batchDayReplay.fieldDateRange')" required>
+          <el-form-item
+            class="form-block__full"
+            :label="t('batchDayReplay.fieldDateRange')"
+            required
+          >
             <el-date-picker
               v-model="rangeDates"
               type="daterange"
@@ -347,7 +352,7 @@
           @submit="submitRange"
         />
       </template>
-    </DetailDrawer>
+    </FormDrawer>
 
     <DetailDrawer
       v-model:visible="operationDrawerOpen"
@@ -963,6 +968,7 @@
 
 <script setup lang="ts">
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import FormDrawer from '@/components/common/FormDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
   import { RefreshCw as Refresh, Plus, ScanSearch } from '@lucide/vue'
   import StepActionFooter from '@/components/common/StepActionFooter.vue'
