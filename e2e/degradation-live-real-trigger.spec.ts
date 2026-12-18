@@ -71,11 +71,11 @@ test('mobile degradation clears when a real isolated Trigger starts', async ({ p
   })
   expect(login.status()).toBe(200)
   await installE2eLocale(page)
-  await page.addInitScript(() => {
-    localStorage.setItem(STORAGE_KEYS.session, '1')
-    localStorage.setItem(STORAGE_KEYS.tenantId, 'ta')
-    localStorage.setItem(STORAGE_KEYS.onboardingDone, '1')
-  })
+  await page.addInitScript((keys) => {
+    localStorage.setItem(keys.session, '1')
+    localStorage.setItem(keys.tenantId, 'ta')
+    localStorage.setItem(keys.onboardingDone, '1')
+  }, STORAGE_KEYS)
   await page.clock.install()
 
   const dbName = `e2e_trigger_${randomUUID().replaceAll('-', '').slice(0, 20)}`

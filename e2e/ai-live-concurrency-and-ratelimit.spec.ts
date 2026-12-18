@@ -175,10 +175,10 @@ test('FE-AI-3 & FE-AI-4 controlled local stub: concurrent multi-session streamin
   const createdSessionIds: string[] = []
   try {
     await installE2eLocale(page)
-    await page.addInitScript(() => {
-      localStorage.setItem(STORAGE_KEYS.tenantId, 'ta')
-      localStorage.setItem(STORAGE_KEYS.onboardingDone, '1')
-    })
+    await page.addInitScript((keys) => {
+      localStorage.setItem(keys.tenantId, 'ta')
+      localStorage.setItem(keys.onboardingDone, '1')
+    }, STORAGE_KEYS)
 
     // 通过浏览器登录表单认证，避免 JWT UA 绑定漂移
     await page.goto('/login')
