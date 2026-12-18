@@ -411,18 +411,18 @@
         <el-table-column
           prop="instanceNo"
           :label="t('jobInstanceList.colInstanceNo')"
-          min-width="150"
+          min-width="130"
         />
-        <el-table-column prop="jobCode" :label="t('jobInstanceList.colJobCode')" min-width="150">
+        <el-table-column prop="jobCode" :label="t('jobInstanceList.colJobCode')" min-width="130">
           <template #default="{ row }">
             <CopyableText v-if="row.jobCode" :text="String(row.jobCode)" />
             <span v-else>—</span>
           </template>
         </el-table-column>
         <el-table-column prop="bizDate" :label="t('jobInstanceList.colBizDate')" width="120" />
-        <el-table-column :label="t('jobInstanceList.bulkResultStatus')" width="100">
+        <el-table-column :label="t('jobInstanceList.bulkResultStatus')" width="96">
           <template #default="{ row }">
-            <el-tag :type="row.succeeded ? 'success' : 'danger'">
+            <el-tag size="small" :type="row.succeeded ? 'success' : 'danger'">
               {{
                 row.succeeded
                   ? t('jobInstanceList.bulkResultSucceeded')
@@ -434,7 +434,7 @@
         <el-table-column
           prop="message"
           :label="t('jobInstanceList.bulkResultReason')"
-          min-width="220"
+          min-width="180"
         >
           <template #default="{ row }">
             <CopyableText v-if="row.message" :text="String(row.message)" :copyable="false" />

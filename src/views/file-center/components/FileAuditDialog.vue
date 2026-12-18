@@ -1,11 +1,10 @@
 <template>
-  <el-dialog v-model="visible" :title="t('fileList.auditTitle')" width="var(--dialog-w-lg)">
+  <el-dialog v-model="visible" :title="t('fileList.auditTitle')" width="var(--dialog-w-xl)">
     <el-table
       v-loading="loading"
       :data="pagedRows.records"
       border
       size="small"
-      height="420"
       :empty-text="t('fileList.auditEmpty')"
       highlight-current-row
       class="console-table"

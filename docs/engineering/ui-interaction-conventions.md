@@ -207,6 +207,9 @@
   - **主内容列（编码/名称/描述/起止区间）**：每张桌面表保留 2～3 个 `min-width` 弹性列按比例分摊大屏余量，避免单列拉宽至 `1000px+` 或全表定宽留白。
   - **操作列**：单按钮定宽 `>= 100px`（推荐 `112–140px`），双按钮 `>= 156px`（推荐 `176–196px`），3+ 操作统一走 `RowActions` 折叠溢出并固定在右侧。
 - **自动化防退化门禁**：通过 `npm run check:table-widths`（[check-table-widths.mjs](../../scripts/check-table-widths.mjs)）全仓扫描桌面表格，零违规放行。
+- **浮层（抽屉 / 弹窗）紧凑排版与防多重滚动条**：
+  - `.el-dialog__body` 与 `.el-drawer__body` 统一禁用外层横向溢出（`overflow-x: hidden`）并约束直接子元素 `min-width: 0; max-width: 100%`，防止单表格、描述列表或 `<pre>` 把整个浮层撑出外层横向滚动条。
+  - 浮层内正文、表格（`12px` / 表头 `11.5px` / 紧凑单元格内边距）、`el-descriptions`（`table-layout: fixed` + 长字段自动折行）、标签与按钮统一采用紧凑字号与小巧行高；含 5+ 列或宽内容表的抽屉/弹窗应选用与列总宽匹配的宽度档位（如 `FormDialog size="xl"` 或 `DetailDrawer` 660–920px），避免在已分页或由浮层正文统一滚动的表格上叠加多余 `height` 制造双层纵向滚动条。
 
 ## 浏览器本地状态与草稿持久化
 
