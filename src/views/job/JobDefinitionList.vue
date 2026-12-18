@@ -481,7 +481,11 @@
               show-word-limit
             />
           </el-form-item>
-          <el-form-item :label="t('jobDefinitionList.enabledLabel')" prop="enabled">
+          <el-form-item
+            :class="{ 'form-block__full': createForm.executionMode === 'INCREMENTAL' }"
+            :label="t('jobDefinitionList.enabledLabel')"
+            prop="enabled"
+          >
             <el-switch v-model="createForm.enabled" />
           </el-form-item>
         </FormSection>
@@ -510,7 +514,6 @@
             allow-create
             default-first-option
             :placeholder="t('jobDefinitionList.bundleImportTargetPlaceholder')"
-            style="width: 100%"
           />
         </el-form-item>
         <el-form-item :label="t('jobDefinitionList.bundleImportModeLabel')">

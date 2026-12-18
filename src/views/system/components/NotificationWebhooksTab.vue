@@ -95,6 +95,7 @@
           : t('notificationWebhooksTab.dialogTitleCreate')
       "
       :description="t('notificationWebhooksTab.formDescription')"
+      size="lg"
       :saving="savingWebhook"
       @submit="saveWebhook"
     >
