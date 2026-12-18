@@ -179,6 +179,7 @@
 }
 
 .upload-zone__surface {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -186,6 +187,18 @@
   border-radius: var(--radius-content);
   border: 1px solid var(--color-border-light);
   background: var(--color-bg-subtle);
+}
+
+.upload-zone__dropzone {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.upload-zone__dropzone :deep(.el-upload) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
 }
 
 /* drag 模式 dropzone */
@@ -254,81 +267,6 @@
   font-weight: 650;
   padding: 0 18px;
   width: 100%;
-}
-
-.upload-zone__checklist {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 13px 14px;
-  border-radius: var(--radius-content);
-  border: 1px solid var(--color-border-light);
-  background: var(--color-bg-subtle);
-}
-
-.upload-zone__checklist-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-}
-
-.upload-zone__checklist-items {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.upload-zone__check-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.upload-zone__check-icon {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  display: inline-grid;
-  place-items: center;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border-light);
-  color: var(--color-text-secondary);
-}
-
-.upload-zone__check-icon.is-success {
-  background: color-mix(in srgb, var(--color-success) 12%, transparent);
-  border-color: color-mix(in srgb, var(--color-success) 24%, transparent);
-  color: var(--color-success-text);
-}
-
-.upload-zone__check-icon.is-info {
-  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-  border-color: color-mix(in srgb, var(--color-primary) 24%, transparent);
-  color: var(--color-primary);
-}
-
-.upload-zone__check-copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.upload-zone__check-copy strong {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  line-height: 1.35;
-}
-
-.upload-zone__check-copy span {
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--color-text-tertiary);
 }
 
 .upload-zone__ghost-btn {

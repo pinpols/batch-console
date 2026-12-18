@@ -147,10 +147,10 @@
                       {{ t('excelMaintenanceWizard.btnStartUpload') }}
                     </el-button>
                   </div>
-
-                  <TenantPackageUploadChecklist />
                 </div>
               </div>
+
+              <TenantPackageUploadChecklist />
             </div>
 
             <el-alert

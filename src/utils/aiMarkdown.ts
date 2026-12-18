@@ -435,9 +435,46 @@ export function healStreamingMarkdown(raw: string): string {
     return `${raw}\n${activeFence.char.repeat(activeFence.len)}`
   }
 
-  // 2) 仅对最后一行补齐未闭合的行内语法
+  // 2) 未闭合 Markdown 表格预补全：避免先渲染成纯文本 `| a | b |` 再突变为 `<table>` 闪烁
+  if (lines.length >= 2 && /^\s*\|.+\|\s*$/.test(lines[0])) {
+    const headerCells = lines[0]
+      .trim()
+      .replace(/^\|/, '')
+      .replace(/\|$/, '')
+      .split('|')
+    const colCount = headerCells.length
+    if (colCount >= 2) {
+      const sepLine = lines[1].trim()
+      const isPartialSep = /^\|?[\s:|-]+$/.test(sepLine) && sepLine.includes('-')
+      const isCompleteSep = /^\|(?:\s*:?-{3,}:?\s*\|)+$/.test(sepLine)
+      if (lines.length === 2 && isPartialSep && !isCompleteSep) {
+        lines[1] = `| ${Array.from({ length: colCount }, () => '---').join(' | ')} |`
+        return lines.join('\n')
+      }
+      if (isCompleteSep && lines.length >= 3) {
+        const tailIdx = lines.length - 1
+        const tailRow = lines[tailIdx].trim()
+        if (tailRow.startsWith('|') && !tailRow.endsWith('|')) {
+          lines[tailIdx] = `${lines[tailIdx]} |`
+        }
+      }
+    }
+  }
+
+  // 3) 仅对最后一行补齐或隐藏未闭合的行内语法，避免原始符号（### / ** / ` / [）闪现一帧
   const lastIdx = lines.length - 1
   let lastLine = lines[lastIdx]
+
+  // 行首孤立标题井号（如 `###` 尚未输出空格与正文）暂不暴露原始 `#`
+  if (/^[ \t]{0,3}#{1,6}$/.test(lastLine)) {
+    lines[lastIdx] = ''
+    return lines.join('\n')
+  }
+
+  // 行尾孤立起始标记（如末尾刚吐出 `**`、`~~`、`` ` `` 或 `[`）暂缓渲染
+  lastLine = lastLine.replace(/(?:^|\s)(?:\*\*|~~|`|\[)$/, (match) =>
+    match.startsWith(' ') || match.startsWith('\t') ? match[0] : '',
+  )
 
   // 未闭合 Markdown 链接 `[标签](https://...` 暂以纯文本标签显示，避免 URL 半截闪烁
   lastLine = lastLine.replace(/\[([^\]\n]+)\]\([^)\n]*$/, '$1')

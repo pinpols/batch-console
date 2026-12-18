@@ -43,3 +43,91 @@
     },
   ] as const
 </script>
+
+<style scoped>
+  .upload-zone__checklist {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: var(--radius-content);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .upload-zone__checklist-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--color-text-secondary);
+  }
+
+  .upload-zone__checklist-items {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .upload-zone__check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--color-border-light) 85%, transparent);
+    background: color-mix(in srgb, var(--color-bg-card) 72%, transparent);
+  }
+
+  .upload-zone__check-icon {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-grid;
+    place-items: center;
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
+    color: var(--color-text-secondary);
+  }
+
+  .upload-zone__check-icon.is-success {
+    background: color-mix(in srgb, var(--color-success) 12%, transparent);
+    border-color: color-mix(in srgb, var(--color-success) 24%, transparent);
+    color: var(--color-success-text);
+  }
+
+  .upload-zone__check-icon.is-info {
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    border-color: color-mix(in srgb, var(--color-primary) 24%, transparent);
+    color: var(--color-primary-text);
+  }
+
+  .upload-zone__check-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .upload-zone__check-copy strong {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    line-height: 1.35;
+  }
+
+  .upload-zone__check-copy span {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-text-tertiary);
+  }
+
+  @media (max-width: 960px) {
+    .upload-zone__checklist-items {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+  }
+</style>
