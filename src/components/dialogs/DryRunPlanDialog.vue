@@ -1,12 +1,13 @@
 <template>
-  <el-dialog
-    v-model="visible"
-    append-to-body
+  <FormDialog
+    v-model:visible="visible"
     :title="t('dryRunDialog.title', { code: jobCode })"
-    width="var(--dialog-w-md)"
-    :close-on-click-modal="false"
-    :close-on-press-escape="!running"
-    :show-close="!running"
+    size="md"
+    :saving="running"
+    :submit-disabled="writesFrozen"
+    :cancel-text="t('common.close')"
+    :submit-text="t('dryRunDialog.submit')"
+    @submit="runDryRun"
     @closed="onClosed"
   >
     <el-form label-position="top">
@@ -88,18 +89,12 @@
         </el-table-column>
       </el-table>
     </div>
-
-    <template #footer>
-      <el-button :disabled="running" @click="visible = false">{{ t('common.close') }}</el-button>
-      <el-button type="primary" :loading="running" :disabled="writesFrozen" @click="runDryRun">
-        {{ t('dryRunDialog.submit') }}
-      </el-button>
-    </template>
-  </el-dialog>
+  </FormDialog>
 </template>
 
 <script setup lang="ts">
   import CopyableText from '@/components/common/CopyableText.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import { ref, computed, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'

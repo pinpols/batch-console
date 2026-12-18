@@ -152,6 +152,7 @@
       :title="
         editingId == null ? t('quotaPanel.drawerCreateTitle') : t('quotaPanel.drawerEditTitle')
       "
+      size="lg"
       destroy-on-close
       :saving="submitAction.loading.value"
       @submit="submitForm"

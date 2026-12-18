@@ -2787,6 +2787,7 @@ html.dark {
   background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-subtle));
 }
 
+.el-form--label-top:not(.el-form--inline) .el-form-item__error,
 .el-dialog__body
   .el-form:not(.el-form--inline):not(.form-preserve-label-position)
   .el-form-item__error,

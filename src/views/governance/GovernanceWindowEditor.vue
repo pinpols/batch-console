@@ -22,7 +22,7 @@
         <el-form-item :label="t('queueConfig.fieldWindowName')">
           <el-input v-model="windowForm.windowName" maxlength="256" />
         </el-form-item>
-        <el-form-item :label="t('queueConfig.fieldEnabled')">
+        <el-form-item class="form-block__full" :label="t('queueConfig.fieldEnabled')">
           <el-switch v-model="windowForm.enabled" />
         </el-form-item>
       </FormSection>

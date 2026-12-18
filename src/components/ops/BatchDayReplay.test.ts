@@ -49,6 +49,11 @@ const drawerStub = {
   template:
     '<section v-if="modelValue" :data-title="title"><slot /><footer><slot name="footer" /></footer></section>',
 }
+const formDrawerStub = {
+  props: ['visible', 'title'],
+  template:
+    '<section v-if="visible" :data-title="title"><slot /><footer><slot name="footer" /></footer></section>',
+}
 const inputStub = defineComponent({
   props: ['modelValue', 'type'],
   emits: ['update:modelValue'],
@@ -134,6 +139,7 @@ function renderPage(renderRows = false) {
         DatetimeColumn: true,
         StatusSegment: true,
         ElDrawer: drawerStub,
+        FormDrawer: formDrawerStub,
         ElDialog: drawerStub,
         ElInput: inputStub,
         ElDatePicker: datePickerStub,
@@ -599,6 +605,7 @@ describe('BatchDayReplay range interaction', () => {
           DatetimeColumn: true,
           StatusSegment: true,
           ElDrawer: drawerStub,
+          FormDrawer: formDrawerStub,
           ElDialog: drawerStub,
           ElInput: inputStub,
           ElDatePicker: datePickerStub,
