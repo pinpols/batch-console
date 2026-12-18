@@ -99,11 +99,11 @@ test('usage page matches the tenant daily aggregate in PostgreSQL', async ({ pag
   })
   expect(login.status()).toBe(200)
   await installE2eLocale(page)
-  await page.addInitScript(() => {
-    localStorage.setItem(STORAGE_KEYS.session, '1')
-    localStorage.setItem(STORAGE_KEYS.tenantId, 'ta')
-    localStorage.setItem(STORAGE_KEYS.onboardingDone, '1')
-  })
+  await page.addInitScript((keys) => {
+    localStorage.setItem(keys.session, '1')
+    localStorage.setItem(keys.tenantId, 'ta')
+    localStorage.setItem(keys.onboardingDone, '1')
+  }, STORAGE_KEYS)
 
   const usageResponse = page.waitForResponse(
     (response) =>
