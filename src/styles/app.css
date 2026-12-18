@@ -1391,6 +1391,19 @@ html.dark .form-panel {
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
+  animation: error-toast-count-pop 0.22s var(--motion-ease-standard);
+}
+
+@keyframes error-toast-count-pop {
+  0% {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .error-toast__message {
@@ -1401,11 +1414,40 @@ html.dark .form-panel {
   word-break: break-word;
 }
 
+.error-toast__message.is-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.error-toast__expand {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary-text);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.error-toast__expand:hover {
+  text-decoration: underline;
+}
+
+.error-toast__expand:focus-visible {
+  outline: 2px solid var(--button-focus-ring);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 .error-toast__suggestion {
   margin-top: 2px;
-  padding: 5px 8px;
+  padding: 6px 9px;
   border-radius: var(--radius-sm);
-  background: var(--color-bg-subtle);
+  border: 1px solid color-mix(in srgb, var(--color-border-light) 80%, transparent);
+  background: color-mix(in srgb, var(--color-bg-subtle) 85%, transparent);
   color: var(--color-text-secondary);
   line-height: 1.45;
   font-size: 12px;
@@ -1416,7 +1458,7 @@ html.dark .form-panel {
 .error-toast__trace {
   margin-top: 4px;
   padding-top: 6px;
-  border-top: 1px solid var(--color-border-light);
+  border-top: 1px solid color-mix(in srgb, var(--color-border-light) 75%, transparent);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1437,14 +1479,17 @@ html.dark .form-panel {
   white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 5px;
+  padding: 2px 6px;
+  border-radius: 6px;
   border: 1px solid var(--color-border-light);
   background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
   cursor: pointer;
   user-select: text;
-  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .error-toast__trace-code:hover {
@@ -1452,39 +1497,69 @@ html.dark .form-panel {
   color: var(--color-text-primary);
 }
 
+.error-toast__trace-code.is-copied {
+  border-color: color-mix(in srgb, var(--color-success) 45%, transparent);
+  background: color-mix(in srgb, var(--color-success) 10%, var(--color-bg-subtle));
+  color: var(--color-success-text, var(--color-success));
+}
+
 .error-toast__trace-copy {
   flex-shrink: 0;
   margin-left: auto;
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  padding: 2px 7px;
+  padding: 3px 8px;
   color: var(--color-primary-text);
   font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .error-toast__trace-copy:hover {
   background: color-mix(in srgb, var(--color-primary) 18%, transparent);
 }
 
+.error-toast__trace-copy:active {
+  transform: scale(0.96);
+}
+
+.error-toast__trace-copy:focus-visible {
+  outline: 2px solid var(--button-focus-ring);
+  outline-offset: 2px;
+}
+
+.error-toast__trace-copy.is-copied {
+  background: color-mix(in srgb, var(--color-success) 16%, transparent);
+  color: var(--color-success-text, var(--color-success));
+}
+
 .el-message:has(.error-toast) {
   align-items: flex-start;
   min-width: 320px;
-  max-width: min(448px, calc(100vw - 32px));
-  padding: 12px 38px 12px 14px;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 13px 40px 13px 15px;
+  border-radius: 12px !important;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 24%, var(--color-border-light)) !important;
   border-left: 3px solid var(--color-danger) !important;
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--color-danger) 7%, var(--color-bg-elevated)) 0%,
-    var(--color-bg-elevated) 44%
+    color-mix(in srgb, var(--color-bg-elevated) 92%, transparent) 46%
   ) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    0 10px 28px -8px rgba(15, 23, 42, 0.18),
+    0 2px 8px -2px rgba(15, 23, 42, 0.08) !important;
 }
 
 .el-message:has(.error-toast) .el-message__icon {
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .el-message:has(.error-toast) .el-message__content {
@@ -1494,9 +1569,25 @@ html.dark .form-panel {
 
 .el-message:has(.error-toast) .el-message__closeBtn {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 9px;
+  right: 9px;
   margin-left: 0;
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.el-message:has(.error-toast) .el-message__closeBtn:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .error-toast__count {
+    animation: none;
+  }
 }
 
 @media (max-width: 767px) {
@@ -1510,7 +1601,7 @@ html.dark .form-panel {
     width: calc(100vw - 24px);
     min-width: 0;
     max-width: 480px;
-    padding: 12px 36px 12px 14px;
+    padding: 12px 38px 12px 14px;
   }
 
   .error-toast {

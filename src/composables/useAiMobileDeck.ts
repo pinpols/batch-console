@@ -1,5 +1,5 @@
 import { ref, type Ref } from 'vue'
-import { AlertTriangle, Clock, Inbox, Sparkles } from '@lucide/vue'
+import { TriangleAlert, Clock, Inbox, Sparkles } from '@lucide/vue'
 import type { StarterIconKind } from '@/utils/aiStarterStrategy'
 
 interface MobileDeckDragOffset {
@@ -154,7 +154,7 @@ export function resolveMobileDeckIcon(kind: StarterIconKind) {
     case 'outage':
     case 'job':
     case 'alert':
-      return AlertTriangle
+      return TriangleAlert
     case 'sla':
     case 'window':
       return Clock

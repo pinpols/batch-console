@@ -243,6 +243,8 @@ const messages: Messages = {
     copyTraceTitle: 'Click to copy TraceId',
     copySuccess: 'TraceId copied',
     copyFailed: 'Copy failed. Check browser clipboard permissions.',
+    expand: 'Show more',
+    collapse: 'Show less',
   },
   fetchAllPageItems: {
     truncated:

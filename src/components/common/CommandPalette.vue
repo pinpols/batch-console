@@ -45,7 +45,7 @@
           :aria-pressed="hiddenOnly"
           @click="hiddenOnly = !hiddenOnly"
         >
-          <el-icon aria-hidden="true"><Hide /></el-icon>
+          <el-icon aria-hidden="true"><EyeOff /></el-icon>
         </button>
         <button
           type="button"
@@ -85,7 +85,7 @@
             role="img"
             :aria-label="t('palette.sidebarHidden')"
             :title="t('palette.sidebarHidden')"
-            ><el-icon aria-hidden="true"><Hide /></el-icon
+            ><el-icon aria-hidden="true"><EyeOff /></el-icon
           ></span>
           <span class="cp-item__meta">{{ it.subtitle || it.meta }}</span>
           <kbd v-if="it.shortcut" class="cp-item__kbd">{{ it.shortcut }}</kbd>
@@ -109,7 +109,7 @@
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import type { Component } from 'vue'
-  import { Hide } from '@element-plus/icons-vue'
+  import { EyeOff } from '@lucide/vue'
   import {
     navigationGroups,
     navigationItemTitleKey,

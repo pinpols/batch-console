@@ -44,7 +44,7 @@
           <span class="ai-stream-steps__beacon-ring" />
           <span class="ai-stream-steps__beacon-core" />
         </span>
-        <CheckCircle2
+        <CircleCheck
           v-else-if="runState === 'done'"
           :size="13"
           class="ai-stream-steps__state-ico"
@@ -56,7 +56,7 @@
           class="ai-stream-steps__state-ico"
           aria-hidden="true"
         />
-        <XCircle v-else :size="13" class="ai-stream-steps__state-ico" aria-hidden="true" />
+        <CircleX v-else :size="13" class="ai-stream-steps__state-ico" aria-hidden="true" />
         <span :class="{ 'ai-stream-steps__live-text': runState === 'running' }">
           {{ summaryLabel }}
         </span>
@@ -103,7 +103,7 @@
 <script setup lang="ts">
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { Check, CheckCircle2, ChevronDown, Loader2, Square, Timer, X, XCircle } from '@lucide/vue'
+  import { Check, CircleCheck, ChevronDown, Loader2, Square, Timer, X, CircleX } from '@lucide/vue'
   import type { AiStreamStatusEvent } from '@/api/aiStream'
 
   type RunState = 'running' | 'done' | 'stopped' | 'failed'

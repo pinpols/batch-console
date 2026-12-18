@@ -30,7 +30,7 @@
         <el-button
           size="small"
           type="primary"
-          :icon="Refresh"
+          :icon="RefreshCw"
           :disabled="writesFrozen || !canApplyPackage"
           @click="emit('apply')"
         >
@@ -136,7 +136,7 @@
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
-  import { Refresh } from '@element-plus/icons-vue'
+  import { RefreshCw } from '@lucide/vue'
   import CopyableText from '@/components/common/CopyableText.vue'
 
   export interface TenantPackageApplyBreakdownRow {

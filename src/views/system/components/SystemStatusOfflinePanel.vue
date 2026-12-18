@@ -43,7 +43,7 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            <ExternalLink :size="14" aria-hidden="true" />
+            <ArrowUpRight :size="14" aria-hidden="true" />
             <span>{{ t('systemStatus.openExternalMonitoring') }}</span>
           </a>
         </div>
@@ -217,7 +217,7 @@
     Clock,
     Cpu,
     Database,
-    ExternalLink,
+    ArrowUpRight,
     HardDrive,
     Radio,
     RefreshCw,

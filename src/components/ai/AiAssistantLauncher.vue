@@ -7,6 +7,8 @@
     <el-tooltip
       :content="`${t('aiPanel.open')} (${aiShortcutLabel})`"
       :trigger-keys="[]"
+      :enterable="false"
+      popper-style="pointer-events: none"
       :disabled="Boolean(mobile)"
       placement="bottom"
     >
@@ -109,7 +111,6 @@
             <div
               ref="messageList"
               class="ai-mobile-sheet__messages"
-              aria-live="polite"
               @scroll="onMessageScroll"
             >
               <div
@@ -318,8 +319,12 @@
                 </div>
               </div>
               <!-- 仿 iOS ChatGPT / Claude 一体化圆角胶囊输入栏：点击 + 直呼系统原生相册/拍照选择器 -->
-              <div class="ai-mobile-composer">
+              <div
+                class="ai-mobile-composer"
+                :class="{ 'ai-mobile-composer--text-only': !chat.imageCapabilities.value?.imageInput }"
+              >
                 <input
+                  v-if="chat.imageCapabilities.value?.imageInput"
                   ref="mobileImageInputRef"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
@@ -328,6 +333,7 @@
                   @change="onMobileImageChange"
                 />
                 <button
+                  v-if="chat.imageCapabilities.value?.imageInput"
                   type="button"
                   class="ai-mobile-composer__plus"
                   :disabled="writesFrozen || !aiAssistantStore.available"
@@ -359,6 +365,16 @@
                 >
                   <X :size="14" aria-hidden="true" />
                 </button>
+                <span
+                  v-if="chat.prompt.value.length >= 3400"
+                  class="ai-mobile-composer__counter"
+                  :class="{
+                    'is-warn': chat.prompt.value.length >= 3400 && chat.prompt.value.length <= 4000,
+                    'is-over': chat.prompt.value.length > 4000,
+                  }"
+                >
+                  {{ chat.prompt.value.length }}/4000
+                </span>
                 <button
                   v-if="chat.sending.value"
                   type="button"
@@ -374,6 +390,7 @@
                   class="ai-mobile-composer__send"
                   :disabled="
                     !chat.prompt.value.trim() ||
+                    chat.prompt.value.length > 4000 ||
                     writesFrozen ||
                     !aiAssistantStore.available ||
                     chat.images.value.some((img) => img.status === 'uploading')
@@ -418,6 +435,8 @@
                 v-if="showQuotaWarnRing"
                 :content="t('aiPanel.quotaWarnTooltip', { percent: aiAssistantStore.quotaPercent })"
                 :trigger-keys="[]"
+                :enterable="false"
+                popper-style="pointer-events: none"
                 :disabled="Boolean(mobile)"
                 placement="bottom"
               >
@@ -445,6 +464,8 @@
               <el-tooltip
                 :content="t('aiChat.btnNewSession')"
                 :trigger-keys="[]"
+                :enterable="false"
+                popper-style="pointer-events: none"
                 :disabled="Boolean(mobile)"
                 placement="bottom"
               >
@@ -462,6 +483,8 @@
                 v-if="!mobile"
                 :content="expanded ? t('aiPanel.restoreDrawer') : t('aiPanel.expandDrawer')"
                 :trigger-keys="[]"
+                :enterable="false"
+                popper-style="pointer-events: none"
                 placement="bottom"
               >
                 <el-button
@@ -477,6 +500,8 @@
                 v-if="!mobile"
                 :content="t('aiPanel.fullPage')"
                 :trigger-keys="[]"
+                :enterable="false"
+                popper-style="pointer-events: none"
                 placement="bottom"
               >
                 <el-button
@@ -919,7 +944,7 @@
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   import {
-    AlertTriangle,
+    TriangleAlert,
     ArrowDown,
     ArrowUp,
     Check,

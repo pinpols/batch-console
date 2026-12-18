@@ -240,6 +240,8 @@ export default {
     copyTraceTitle: '点击复制链路 ID',
     copySuccess: '链路 ID 已复制',
     copyFailed: '复制失败，请检查浏览器剪贴板权限',
+    expand: '展开详情',
+    collapse: '收起',
   },
   fetchAllPageItems: {
     truncated: '当前仅显示前 {shown} / {total} 条。请缩小筛选范围。',
