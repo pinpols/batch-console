@@ -111,7 +111,7 @@
                 <el-table-column
                   prop="runStatus"
                   :label="t('filePipelineObservability.colStatus')"
-                  width="84"
+                  width="120"
                 >
                   <template #default="{ row }">
                     <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
@@ -128,7 +128,6 @@
                 <DatetimeColumn
                   prop="startedAt"
                   :label="t('filePipelineObservability.colStart')"
-                  width="152"
                 />
               </ProTable>
               <aside v-if="selectedPipeline" class="pipeline-workspace__detail">
@@ -235,7 +234,7 @@
               <el-table-column
                 prop="stepStatus"
                 :label="t('filePipelineObservability.colStatus')"
-                width="92"
+                width="120"
               >
                 <template #default="{ row }">
                   <StatusTag :value="String(row.stepStatus ?? '')" category="partition" />
@@ -273,7 +272,7 @@
                   />
                 </template>
               </el-table-column>
-              <el-table-column :label="t('filePipelineObservability.colStepWindow')" width="216">
+              <el-table-column :label="t('filePipelineObservability.colStepWindow')" min-width="244">
                 <template #default="{ row }">
                   <span v-if="row.startedAt || row.finishedAt" class="cell-inline-pair">
                     <span class="cell-inline-pair__main"

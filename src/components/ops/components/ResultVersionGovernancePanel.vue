@@ -133,7 +133,7 @@
         <el-table-column
           prop="dqGateStatus"
           :label="t('batchDayReplay.resultGovernanceColumns.dqGate')"
-          min-width="124"
+          width="132"
         />
         <el-table-column
           :label="t('batchDayReplay.resultGovernanceColumns.actions')"

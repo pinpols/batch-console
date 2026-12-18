@@ -29,6 +29,7 @@
     "check:css-tokens": "node scripts/check-css-tokens.mjs",
     "test:css-tokens": "node --test scripts/tests/css-tokens.test.mjs",
     "check:ui-antipatterns": "node scripts/check-ui-antipatterns.mjs",
+    "check:table-widths": "node scripts/check-table-widths.mjs",
     "test:ui-antipatterns": "node --test scripts/tests/ui-antipatterns.test.mjs",
     "check:ui-harness": "node scripts/run-playwright.mjs test --config playwright.ui-harness.config.cjs",
     "check:ui-harness:full": "UI_HARNESS_FULL=1 node scripts/run-playwright.mjs test --config playwright.ui-harness.config.cjs",

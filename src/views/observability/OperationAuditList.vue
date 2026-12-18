@@ -116,7 +116,7 @@
           </ListPageQueryBar>
         </template>
 
-        <DatetimeColumn prop="createdAt" :label="t('operationAuditList.colTime')" width="152" />
+        <DatetimeColumn prop="createdAt" :label="t('operationAuditList.colTime')" />
         <el-table-column prop="action" :label="t('operationAuditList.colAction')" width="156">
           <template #default="{ row }">
             <el-tooltip

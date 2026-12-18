@@ -83,7 +83,7 @@
             <span v-else>{{ t(`enum.configStatus.${row.secretStatus}`, row.secretStatus) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSecretsTab.colEffectiveWindow')" width="236">
+        <el-table-column :label="t('configSecretsTab.colEffectiveWindow')" min-width="244">
           <template #default="{ row }">
             <span v-if="row.effectiveFromAt || row.effectiveToAt" class="cell-inline-pair">
               <span class="cell-inline-pair__main"

@@ -231,24 +231,24 @@
               :has-active-filters="!!(filters.from || filters.to)"
               @reset="reset"
             >
-              <el-table-column prop="bizDate" :label="t('batchDayList.colBizDate')" width="104">
+              <el-table-column prop="bizDate" :label="t('batchDayList.colBizDate')" width="120">
                 <template #default="{ row }">
                   <router-link class="cell-link mono" :to="`/scheduler/batch-days/${row.bizDate}`">
                     {{ row.bizDate }}
                   </router-link>
                 </template>
               </el-table-column>
-              <el-table-column prop="dayStatus" :label="t('batchDayList.colDayStatus')" width="100">
+              <el-table-column prop="dayStatus" :label="t('batchDayList.colDayStatus')" width="124">
                 <template #default="{ row }">
                   <StatusTag :value="String(row.dayStatus ?? '')" category="batchDay" />
                 </template>
               </el-table-column>
-              <el-table-column prop="slaStatus" :label="t('batchDayList.colSlaStatus')" width="112">
+              <el-table-column prop="slaStatus" :label="t('batchDayList.colSlaStatus')" width="116">
                 <template #default="{ row }">
                   <StatusTag :value="String(row.slaStatus ?? '')" category="sla" />
                 </template>
               </el-table-column>
-              <el-table-column :label="t('batchDayList.colTotal')" min-width="196">
+              <el-table-column :label="t('batchDayList.colTotal')" min-width="156">
                 <template #default="{ row }">
                   <div class="bd-counts">
                     <span class="bd-counts__main mono"
@@ -275,8 +275,8 @@
               </el-table-column>
               <el-table-column
                 :label="`${t('batchDayList.colLate')} / ${t('batchDayList.colCatchup')}`"
-                width="100"
-                align="right"
+                width="112"
+                align="center"
               >
                 <template #default="{ row }">
                   <span class="mono">{{ row.lateCount ?? 0 }} / {{ row.catchupCount ?? 0 }}</span>
@@ -284,7 +284,7 @@
               </el-table-column>
               <el-table-column
                 :label="`${t('batchDayList.colOpen')} / ${t('batchDayList.colCutoff')}`"
-                width="208"
+                min-width="244"
               >
                 <template #default="{ row }">
                   <span class="cell-inline-pair">
@@ -295,7 +295,7 @@
                   </span>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('batchDayList.colActions')" width="136" fixed="right">
+              <el-table-column :label="t('batchDayList.colActions')" width="140" fixed="right">
                 <template #default="{ row }">
                   <div class="table-actions">
                     <el-button

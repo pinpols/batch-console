@@ -316,7 +316,7 @@
         </p>
         <el-table :data="rangePreview.days" size="small" max-height="300">
           <el-table-column prop="bizDate" :label="t('batchDayReplay.colBizDate')" width="120" />
-          <el-table-column :label="t('batchDayReplay.colStatus')" width="170">
+          <el-table-column :label="t('batchDayReplay.colStatus')" min-width="170">
             <template #default="{ row }">
               {{
                 te(`batchDayReplay.rangeDisposition.${row.disposition}`)
@@ -325,7 +325,12 @@
               }}
             </template>
           </el-table-column>
-          <el-table-column prop="candidateCount" :label="t('batchDayReplay.rangeCandidates')" />
+          <el-table-column
+            prop="candidateCount"
+            :label="t('batchDayReplay.rangeCandidates')"
+            width="120"
+            align="right"
+          />
         </el-table>
       </el-alert>
       <template #footer>

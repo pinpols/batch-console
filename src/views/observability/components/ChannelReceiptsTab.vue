@@ -101,7 +101,7 @@
           <el-table-column
             prop="dispatchStatus"
             :label="t('observability.chanColDispatchStatus')"
-            width="92"
+            width="120"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
@@ -110,7 +110,7 @@
           <el-table-column
             prop="receiptStatus"
             :label="t('observability.chanColReceiptStatus')"
-            width="92"
+            width="120"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.receiptStatus ?? '')" category="fileReceipt" />
@@ -133,7 +133,6 @@
           <DatetimeColumn
             prop="dispatchedAt"
             :label="t('observability.chanColDispatchedAt')"
-            width="156"
           />
           <el-table-column :label="t('observability.chanColActions')" width="100" fixed="right">
             <template #default="{ row }">

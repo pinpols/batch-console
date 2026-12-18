@@ -124,7 +124,7 @@
           <el-table-column
             prop="sourceType"
             :label="t('observability.dlqColSourceType')"
-            min-width="188"
+            width="172"
           >
             <template #default="{ row }">
               <span class="cell-inline-pair">
@@ -141,7 +141,7 @@
             min-width="200"
             show-overflow-tooltip
           />
-          <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" width="156" />
+          <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" />
           <el-table-column
             prop="replayStatus"
             :label="t('observability.dlqColStatus')"

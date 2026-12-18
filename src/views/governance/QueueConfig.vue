@@ -136,7 +136,7 @@
                     />
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('fileTemplateList.colActions')" width="98" fixed="right">
+                <el-table-column :label="t('fileTemplateList.colActions')" width="112" fixed="right">
                   <template #default="{ row }">
                     <el-button
                       v-if="canMutateConfig"
@@ -260,7 +260,6 @@
                 <DatetimeColumn
                   prop="updatedAt"
                   :label="t('queueConfig.colUpdatedAt')"
-                  width="154"
                 />
                 <el-table-column :label="t('queueConfig.colEnabled')" width="72">
                   <template #default="{ row }">
@@ -275,7 +274,7 @@
                     />
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('fileTemplateList.colActions')" width="92" fixed="right">
+                <el-table-column :label="t('fileTemplateList.colActions')" width="112" fixed="right">
                   <template #default="{ row }">
                     <el-button
                       v-if="canMutateConfig"
@@ -365,7 +364,6 @@
                 <DatetimeColumn
                   prop="updatedAt"
                   :label="t('queueConfig.colUpdatedAt')"
-                  width="156"
                 />
                 <el-table-column :label="t('queueConfig.colHolidays')" width="136">
                   <template #default="{ row }">
@@ -395,7 +393,7 @@
                     />
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('fileTemplateList.colActions')" width="96" fixed="right">
+                <el-table-column :label="t('fileTemplateList.colActions')" width="112" fixed="right">
                   <template #default="{ row }">
                     <el-button
                       v-if="canMutateConfig"
@@ -488,7 +486,7 @@
         <el-table-column
           prop="holidayType"
           :label="t('queueConfig.holidayColType')"
-          min-width="120"
+          width="140"
         >
           <template #default="{ row }">
             {{ row.holidayType ? t(`enum.dayType.${row.holidayType}`, row.holidayType) : '—' }}
