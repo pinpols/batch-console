@@ -8,6 +8,9 @@
     v-bind="$attrs"
     @closed="emit('closed')"
   >
+    <template v-if="$slots.header" #header>
+      <slot name="header" />
+    </template>
     <slot v-if="$slots.default" />
     <template v-else-if="metaRows && metaRows.length">
       <div class="detail-drawer__meta">

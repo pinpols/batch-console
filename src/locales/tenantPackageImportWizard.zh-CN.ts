@@ -68,7 +68,7 @@ const tenantPackageImportWizard = {
   guideColDescription: '说明',
   guideColAllowed: '可选值',
   guideColExample: '示例',
-  guideColFillExample: '可复制填写示例',
+  guideColFillExample: '填写示例',
   guideCopyExample: '复制示例',
   guideCopiedToast: '填写示例已复制',
   guideCopyFailedToast: '复制失败，请手动复制',
