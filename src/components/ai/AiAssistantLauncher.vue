@@ -6,9 +6,9 @@
   >
     <el-tooltip
       :content="`${t('aiPanel.open')} (${aiShortcutLabel})`"
+      v-bind="NO_HOVER_TOOLTIP"
       :trigger-keys="[]"
       :disabled="Boolean(mobile)"
-      placement="bottom"
     >
       <button
         ref="trigger"
@@ -109,7 +109,6 @@
             <div
               ref="messageList"
               class="ai-mobile-sheet__messages"
-              aria-live="polite"
               @scroll="onMessageScroll"
             >
               <div
@@ -318,8 +317,12 @@
                 </div>
               </div>
               <!-- 仿 iOS ChatGPT / Claude 一体化圆角胶囊输入栏：点击 + 直呼系统原生相册/拍照选择器 -->
-              <div class="ai-mobile-composer">
+              <div
+                class="ai-mobile-composer"
+                :class="{ 'ai-mobile-composer--text-only': !chat.imageCapabilities.value?.imageInput }"
+              >
                 <input
+                  v-if="chat.imageCapabilities.value?.imageInput"
                   ref="mobileImageInputRef"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
@@ -328,6 +331,7 @@
                   @change="onMobileImageChange"
                 />
                 <button
+                  v-if="chat.imageCapabilities.value?.imageInput"
                   type="button"
                   class="ai-mobile-composer__plus"
                   :disabled="writesFrozen || !aiAssistantStore.available"
@@ -359,6 +363,13 @@
                 >
                   <X :size="14" aria-hidden="true" />
                 </button>
+                <span
+                  v-if="chat.prompt.value.length >= 3400"
+                  class="ai-mobile-composer__counter"
+                  :class="chat.prompt.value.length > 4000 ? 'is-over' : 'is-warn'"
+                >
+                  {{ chat.prompt.value.length }}/4000
+                </span>
                 <button
                   v-if="chat.sending.value"
                   type="button"
@@ -374,6 +385,7 @@
                   class="ai-mobile-composer__send"
                   :disabled="
                     !chat.prompt.value.trim() ||
+                    chat.prompt.value.length > 4000 ||
                     writesFrozen ||
                     !aiAssistantStore.available ||
                     chat.images.value.some((img) => img.status === 'uploading')
@@ -417,9 +429,8 @@
               <el-tooltip
                 v-if="showQuotaWarnRing"
                 :content="t('aiPanel.quotaWarnTooltip', { percent: aiAssistantStore.quotaPercent })"
-                :trigger-keys="[]"
+                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
                 :disabled="Boolean(mobile)"
-                placement="bottom"
               >
                 <span
                   class="ai-drawer-head__quota-pill"
@@ -444,9 +455,8 @@
             <div class="ai-drawer-head__tools">
               <el-tooltip
                 :content="t('aiChat.btnNewSession')"
-                :trigger-keys="[]"
+                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
                 :disabled="Boolean(mobile)"
-                placement="bottom"
               >
                 <el-button
                   class="ai-drawer-head__btn"
@@ -461,8 +471,7 @@
               <el-tooltip
                 v-if="!mobile"
                 :content="expanded ? t('aiPanel.restoreDrawer') : t('aiPanel.expandDrawer')"
-                :trigger-keys="[]"
-                placement="bottom"
+                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
               >
                 <el-button
                   class="ai-drawer-head__btn"
@@ -476,8 +485,7 @@
               <el-tooltip
                 v-if="!mobile"
                 :content="t('aiPanel.fullPage')"
-                :trigger-keys="[]"
-                placement="bottom"
+                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
               >
                 <el-button
                   class="ai-drawer-head__btn"
@@ -919,7 +927,7 @@
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   import {
-    AlertTriangle,
+    TriangleAlert,
     ArrowDown,
     ArrowUp,
     Check,
@@ -1588,9 +1596,7 @@
     }
   }
 
-  onBeforeUnmount(() => {
-    cleanupMobileSheetHistory()
-  })
+  onBeforeUnmount(() => cleanupMobileSheetHistory())
 
   const previousMobileSession = ref<AiPageSessionSnapshot | null>(null)
   const canReturnPreviousMobileSession = computed(
@@ -1626,12 +1632,8 @@
     () => [route.path, route.name] as const,
     ([path]) => {
       pageSessionBridge.handleRouteChange(path, {
-        onEnterFullPage: () => {
-          open.value = false
-        },
-        onBeforePageSwitch: () => {
-          closeOnRouteSwitch()
-        },
+        onEnterFullPage: () => { open.value = false },
+        onBeforePageSwitch: () => closeOnRouteSwitch(),
         shouldKeepOpenDesktopStream: () => !props.mobile && open.value && chat.sending.value,
         onPageSwitched: () => {
           previousMobileSession.value = null
@@ -1640,13 +1642,13 @@
         },
         onIdleSamePage: () => {
           // 尚未发出消息时，左侧切换页面自动跟随更新上下文与当前页推荐卡片，无需手动点「更新页面」
-          if (open.value && !chat.messages.value.length && !referencedObject.value) {
-            capturePage()
-          }
+          if (open.value && !chat.messages.value.length && !referencedObject.value) capturePage()
         },
       })
     },
   )
+
+  const NO_HOVER_TOOLTIP = { enterable: false, popperStyle: 'pointer-events: none', placement: 'bottom' as const }
 
   useTenantReload(() => {
     pageSessionBridge.resetAllPageSessions(route.path)

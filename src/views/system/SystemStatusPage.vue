@@ -310,7 +310,7 @@
 
               <div v-else class="status-events__empty">
                 <span class="status-events__empty-badge" aria-hidden="true">
-                  <CheckCircle2 :size="16" />
+                  <CircleCheck :size="16" />
                 </span>
                 <div class="status-events__empty-copy">
                   <p>{{ t('systemStatus.eventsEmpty') }}</p>
@@ -334,7 +334,7 @@
   import { useI18n } from 'vue-i18n'
   import {
     Activity,
-    CheckCircle2,
+    CircleCheck,
     Clock,
     Cpu,
     Database,

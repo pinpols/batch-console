@@ -82,7 +82,7 @@
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import {
-    AlertTriangle,
+    TriangleAlert,
     ArrowLeft,
     ArrowUpRight,
     BellRing,
@@ -138,7 +138,7 @@
       case 'JOB_INSTANCE':
         return Cpu
       case 'DEAD_LETTER':
-        return AlertTriangle
+        return TriangleAlert
       case 'ALERT':
         return BellRing
       case 'FILE':

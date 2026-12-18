@@ -2,6 +2,9 @@
   <EmptyState v-if="error" variant="error" :title="t('error.boundary')" :description="errorText">
     <template #action>
       <el-button type="primary" :icon="Refresh" @click="retry">{{ t('common.refresh') }}</el-button>
+      <el-button :icon="copied ? Check : Copy" @click="copyDetails">
+        {{ copied ? t('common.copied') : t('common.copy') }}
+      </el-button>
       <el-button :icon="HomeFilled" @click="goHome">{{ t('common.backToHome') }}</el-button>
     </template>
   </EmptyState>
@@ -26,7 +29,7 @@
   import { ref, onErrorCaptured, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh, House as HomeFilled } from '@lucide/vue'
+  import { RefreshCw as Refresh, House as HomeFilled, Copy, Check } from '@lucide/vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { logError } from '@/utils/logger'
 
@@ -40,6 +43,7 @@
   const error = ref<unknown>(null)
 
   const errorText = ref('')
+  const copied = ref(false)
 
   /**
    * 是否为 API / 网络错误(axios)。这类错误应由各页自身的 loadError / 空态 / toast 处理,
@@ -101,6 +105,23 @@
 
   function goHome() {
     error.value = null
+    copied.value = false
     void router.push('/')
+  }
+
+  async function copyDetails() {
+    const detail = [props.routeKey ? `Route: ${props.routeKey}` : '', errorText.value]
+      .filter(Boolean)
+      .join('\n')
+    if (!detail || !navigator.clipboard?.writeText) return
+    try {
+      await navigator.clipboard.writeText(detail)
+      copied.value = true
+      setTimeout(() => {
+        copied.value = false
+      }, 1600)
+    } catch {
+      // 忽略剪贴板权限拒绝
+    }
   }
 </script>

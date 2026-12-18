@@ -16,7 +16,7 @@ type CreateRequest = components['schemas']['JobDefinitionCreateRequest']
 export type JobDefinitionTemplate = {
   /** 模板 key,i18n 用前缀拼: `jobDefinitionList.template.<key>.title / .desc` */
   key: 'dailyFull' | 'incremental' | 'longRunning' | 'oneShot' | 'custom'
-  /** 推荐图标(@element-plus/icons-vue 组件名) */
+  /** 推荐图标（@lucide/vue 图标名） */
   icon: string
   /** 推荐徽章颜色(对照 el-tag type) */
   badge: 'primary' | 'success' | 'warning' | 'info' | 'danger'
