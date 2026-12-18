@@ -64,8 +64,8 @@
           type="primary"
           plain
           :icon="Download"
-          :loading="loading"
-          :disabled="model.length === 0"
+          :loading="isBlankLoading"
+          :disabled="model.length === 0 || isSampleLoading"
           @click="$emit('download', 'blank')"
         >
           {{ t('tenantPackageImportWizard.btnDownloadTemplate') }}
@@ -75,7 +75,8 @@
           size="small"
           plain
           :icon="Download"
-          :disabled="loading || model.length === 0"
+          :loading="isSampleLoading"
+          :disabled="model.length === 0 || isBlankLoading"
           @click="$emit('download', 'sample')"
         >
           {{ t('tenantPackageImportWizard.btnDownloadSample') }}
@@ -106,9 +107,17 @@
   }
 
   const model = defineModel<TenantPackageSampleScenario[]>({ required: true })
-  defineProps<{ loading: boolean }>()
+  const props = defineProps<{
+    loading: boolean
+    loadingKind?: 'blank' | 'sample' | null
+  }>()
   defineEmits<{ download: [kind: 'blank' | 'sample'] }>()
   const { t } = useI18n({ useScope: 'global' })
+
+  const isBlankLoading = computed(
+    () => props.loadingKind === 'blank' || (props.loading && props.loadingKind == null),
+  )
+  const isSampleLoading = computed(() => props.loadingKind === 'sample')
 
   const groupedOptions = computed<ScenarioGroup[]>(() => [
     {

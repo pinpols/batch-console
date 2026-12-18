@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { mount, flushPromises } from '@vue/test-utils'
-import { reactive } from 'vue'
+import { nextTick, reactive } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TenantPackageImportWizard from './TenantPackageImportWizard.vue'
@@ -137,6 +137,33 @@ describe('tenant package workbook identity', () => {
         `tenant-package-${prefix}import_excel-process.xlsx`,
       )
     }
+  })
+
+  it('下载示例或空白模板时仅对应按钮展示加载态', async () => {
+    const wrapper = mount(TenantPackageImportWizard, {
+      global: { stubs, directives: { loading: () => {} } },
+    })
+    const picker = wrapper.findComponent({ name: 'TenantPackageScenarioSelector' })
+    picker.vm.$emit('update:modelValue', ['IMPORT_EXCEL'])
+    await nextTick()
+
+    let resolveSample!: (value: Blob) => void
+    state.sample.mockReturnValueOnce(
+      new Promise<Blob>((resolve) => {
+        resolveSample = resolve
+      }),
+    )
+    picker.vm.$emit('download', 'sample')
+    await nextTick()
+
+    expect(picker.props('loading')).toBe(true)
+    expect(picker.props('loadingKind')).toBe('sample')
+
+    resolveSample(new Blob(['sample']))
+    await flushPromises()
+
+    expect(picker.props('loading')).toBe(false)
+    expect(picker.props('loadingKind')).toBeNull()
   })
 
   it('切租户后旧导出不下载，也不解除新租户导出的加载状态', async () => {
