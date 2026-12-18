@@ -141,9 +141,9 @@
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    width: calc(100% + 2 * var(--space-sm));
-    padding: var(--space-xs) var(--space-sm);
-    margin: calc(var(--space-xs) * -1) calc(var(--space-sm) * -1);
+    width: 100%;
+    padding: var(--space-xs) var(--space-xs);
+    margin: calc(var(--space-xs) * -1) 0;
     border: 0;
     border-radius: var(--radius-control);
     background: transparent;
@@ -225,13 +225,9 @@
     gap: var(--overlay-form-gap) var(--space-md);
   }
 
-  /* 多列时整行字段（如说明、JSON）用 .form-block__full 占满；三列内较宽字段可用 .form-block__span-2 跨两列 */
+  /* 多列时整行字段（如说明、JSON、独占整行的开关）显式使用 .form-block__full 占满；三列内较宽字段可用 .form-block__span-2 跨两列 */
   .form-block__body--pair :deep(.form-block__full),
-  .form-block__body--triple :deep(.form-block__full),
-  .form-block__body--pair
-    :deep(
-      .el-form-item:has(> .el-form-item__content > .el-switch:only-child):last-child:nth-child(odd)
-    ) {
+  .form-block__body--triple :deep(.form-block__full) {
     grid-column: 1 / -1;
   }
 

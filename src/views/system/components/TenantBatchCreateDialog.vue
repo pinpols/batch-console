@@ -15,80 +15,82 @@
       label-position="top"
       class="batch-create-form"
     >
-      <el-form-item :label="t('tenantBatchCreateDialog.fieldTenants')" prop="tenantsText">
-        <el-input
-          v-model="form.tenantsText"
-          type="textarea"
-          :autosize="{ minRows: 4, maxRows: 10 }"
-          :placeholder="t('tenantBatchCreateDialog.tenantsPlaceholder')"
-        />
-        <div class="field-hint">{{ t('tenantBatchCreateDialog.tenantsHint') }}</div>
-      </el-form-item>
-      <el-table v-if="previewRows.length" :data="previewRows" size="small" max-height="220">
-        <el-table-column prop="tenantId" :label="t('tenantFormDialog.fieldTenantId')" />
-        <el-table-column prop="tenantName" :label="t('tenantFormDialog.fieldTenantName')" />
-        <el-table-column prop="description" :label="t('tenantFormDialog.fieldDescription')" />
-      </el-table>
-      <el-form-item :label="t('tenantBatchCreateDialog.fieldPrefix')" prop="usernamePrefix">
-        <el-input
-          v-model="form.usernamePrefix"
-          :placeholder="t('tenantBatchCreateDialog.prefixPlaceholder')"
-          maxlength="32"
-        />
-      </el-form-item>
-      <el-form-item :label="t('tenantBatchCreateDialog.fieldPassword')" prop="password">
-        <StrongPasswordInput
-          v-model="form.password"
-          :placeholder="t('tenantBatchCreateDialog.passwordPlaceholder')"
-        />
-        <div class="field-hint">{{ t('tenantBatchCreateDialog.passwordHint') }}</div>
-      </el-form-item>
-      <el-divider content-position="left">
-        {{ t('tenantBatchCreateDialog.sectionInitConfig') }}
-      </el-divider>
-      <el-form-item :label="t('tenantBatchCreateDialog.fieldSource')">
-        <el-select
-          class="query-w-full"
-          v-model="form.initConfigFrom"
-          clearable
-          filterable
-          :placeholder="t('tenantBatchCreateDialog.sourcePlaceholder')"
-        >
-          <template #empty>
-            <div class="empty-hint">{{ t('tenantBatchCreateDialog.sourceEmpty') }}</div>
-          </template>
-          <el-option
-            v-for="ten in sourceableItems"
-            :key="ten.tenantId"
-            :label="`${ten.tenantId} — ${ten.tenantName}`"
-            :value="ten.tenantId"
+      <FormSection>
+        <el-form-item :label="t('tenantBatchCreateDialog.fieldTenants')" prop="tenantsText">
+          <el-input
+            v-model="form.tenantsText"
+            type="textarea"
+            :autosize="{ minRows: 4, maxRows: 10 }"
+            :placeholder="t('tenantBatchCreateDialog.tenantsPlaceholder')"
+          />
+          <div class="field-hint">{{ t('tenantBatchCreateDialog.tenantsHint') }}</div>
+        </el-form-item>
+        <el-table v-if="previewRows.length" :data="previewRows" size="small" max-height="220">
+          <el-table-column prop="tenantId" :label="t('tenantFormDialog.fieldTenantId')" />
+          <el-table-column prop="tenantName" :label="t('tenantFormDialog.fieldTenantName')" />
+          <el-table-column prop="description" :label="t('tenantFormDialog.fieldDescription')" />
+        </el-table>
+        <el-form-item :label="t('tenantBatchCreateDialog.fieldPrefix')" prop="usernamePrefix">
+          <el-input
+            v-model="form.usernamePrefix"
+            :placeholder="t('tenantBatchCreateDialog.prefixPlaceholder')"
+            maxlength="32"
+          />
+        </el-form-item>
+        <el-form-item :label="t('tenantBatchCreateDialog.fieldPassword')" prop="password">
+          <StrongPasswordInput
+            v-model="form.password"
+            :placeholder="t('tenantBatchCreateDialog.passwordPlaceholder')"
+          />
+          <div class="field-hint">{{ t('tenantBatchCreateDialog.passwordHint') }}</div>
+        </el-form-item>
+      </FormSection>
+      <FormSection :title="t('tenantBatchCreateDialog.sectionInitConfig')">
+        <el-form-item :label="t('tenantBatchCreateDialog.fieldSource')">
+          <el-select
+            class="query-w-full"
+            v-model="form.initConfigFrom"
+            clearable
+            filterable
+            :placeholder="t('tenantBatchCreateDialog.sourcePlaceholder')"
           >
-            <span>{{ ten.tenantId }} — {{ ten.tenantName }}</span>
-            <el-tag
-              v-if="isTemplateTenant(ten.tenantId)"
-              size="small"
-              type="primary"
-              effect="plain"
-              class="u-ml-8"
+            <template #empty>
+              <div class="empty-hint">{{ t('tenantBatchCreateDialog.sourceEmpty') }}</div>
+            </template>
+            <el-option
+              v-for="ten in sourceableItems"
+              :key="ten.tenantId"
+              :label="`${ten.tenantId} — ${ten.tenantName}`"
+              :value="ten.tenantId"
             >
-              {{ t('tenantConfigShared.templateTag') }}
-            </el-tag>
-          </el-option>
-        </el-select>
-        <div class="field-hint">{{ t('tenantBatchCreateDialog.sourceHint') }}</div>
-      </el-form-item>
-      <el-form-item v-if="form.initConfigFrom" :label="t('tenantConfigShared.initModeLabel')">
-        <el-radio-group v-model="form.initMode">
-          <el-radio value="SKIP_EXISTING">{{ t('tenantConfigShared.modeSkipExisting') }}</el-radio>
-          <el-radio value="UPSERT">{{ t('tenantConfigShared.modeUpsert') }}</el-radio>
-        </el-radio-group>
-      </el-form-item>
+              <span>{{ ten.tenantId }} — {{ ten.tenantName }}</span>
+              <el-tag
+                v-if="isTemplateTenant(ten.tenantId)"
+                size="small"
+                type="primary"
+                effect="plain"
+                class="u-ml-8"
+              >
+                {{ t('tenantConfigShared.templateTag') }}
+              </el-tag>
+            </el-option>
+          </el-select>
+          <div class="field-hint">{{ t('tenantBatchCreateDialog.sourceHint') }}</div>
+        </el-form-item>
+        <el-form-item v-if="form.initConfigFrom" :label="t('tenantConfigShared.initModeLabel')">
+          <el-radio-group v-model="form.initMode">
+            <el-radio value="SKIP_EXISTING">{{ t('tenantConfigShared.modeSkipExisting') }}</el-radio>
+            <el-radio value="UPSERT">{{ t('tenantConfigShared.modeUpsert') }}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+      </FormSection>
     </el-form>
   </FormDrawer>
 </template>
 
 <script setup lang="ts">
   import FormDrawer from '@/components/common/FormDrawer.vue'
+  import FormSection from '@/components/common/FormSection.vue'
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
