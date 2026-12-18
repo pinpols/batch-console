@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18 新增 AI 助手用户指南并同步文档站侧栏与帮助注册表
+
+- 新增面向所有控制台用户的 `docs/user-guide/ai-assistant.md`（覆盖使用方式、能力边界、数据脱敏与租户权限隔离说明），并在 `docs/user-guide/README.md`、VitePress 侧栏配置 `tools/docs-bridge/frontend/.vitepress/config.ts` 与 `src/components/common/docsRegistry.ts` 中登记入口。
+
 ## 2026-12-18 修复 Playwright E2E `addInitScript` 闭包引用 `STORAGE_KEYS` 与 AI 持久化实测兼容
 
 - 修复 11 个 Playwright E2E 文件共 12 处 `page.addInitScript` 直接闭包引用模块变量 `STORAGE_KEYS`（浏览器上下文报错 `_storage is not defined`）的问题，统一改为显式参数传入 `addInitScript((keys) => ..., STORAGE_KEYS)`。
