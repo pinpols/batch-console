@@ -165,4 +165,15 @@ describe('splitMarkdownBlocks & healStreamingMarkdown', () => {
       '已经 **闭合** 的 `代码` 保持原样',
     )
   })
+
+  it('流式输出半截表格与孤立标题/强调起始符时预补全或暂缓暴露原始符号', () => {
+    expect(healStreamingMarkdown('| 指标 | 当前值 |\n| --')).toBe(
+      '| 指标 | 当前值 |\n| --- | --- |',
+    )
+    expect(healStreamingMarkdown('| 指标 | 当前值 |\n| --- | --- |\n| CPU | 82%')).toBe(
+      '| 指标 | 当前值 |\n| --- | --- |\n| CPU | 82% |',
+    )
+    expect(healStreamingMarkdown('第一段\n###')).toBe('第一段\n')
+    expect(healStreamingMarkdown('状态正常 **')).toBe('状态正常 ')
+  })
 })

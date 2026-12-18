@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 深度打磨 AI 流式输出平滑度并修复配置包导入向导布局与子组件样式
+
+- **AI 流式输出深度去闪烁（桌面端 + 移动端共享）**：`aiMarkdown.ts` 新增流式表格表头/分隔线预补全与孤立 Markdown 起始符（`###` / `**` / `~~` / `` ` `` / `[`）暂缓渲染；`AiMessageContent.vue` 将复制按钮改为绝对定位悬浮渐显消除结束瞬间首行回流、精准定位列表末项呼吸圆点光标并对历史段落启用 `contain: layout style`；`useAiChatSession.ts` 升级至 `16ms`（~60fps）渐进平滑步长；`useAiAutoScroll.ts` 追踪 `lastScrollHeight` 防止步骤条收缩误解绑贴底跟随。
+- **租户配置包导入向导布局与样式修复**：将 `TenantPackageUploadChecklist.vue` 调整为底部通栏三列保障卡片并让右侧上传区全宽等高撑满；为 `TenantPackageUploadChecklist.vue`、`TenantPackageErrorRowEditor.vue`、`TenantPackageApplyResult.vue` 补齐遗失的 `<style scoped>` 样式。
+
 ## 2026-12-18 修复全站表单布局、抽屉溢出与校验报错遮挡（P1/P2 治理）
 
 - 修复 `FormSection` 双列奇偶选择器在含整行字段节下误推末尾开关、折叠分节标题负外边距导致横向溢出、`NotificationWebhooksTab`/`QuotaPanel`/`AlertRoutingPanel` 3 列抽屉宽度不足折列及 `BatchDayReplay` 区间重跑表单改用 `FormDrawer size="lg"` 等 4 项 P1 问题。
@@ -183,6 +188,7 @@
 - 新增 `useAiLinkedDiagnosis` 统一抽屉与完整页的工作流/作业/容量诊断联动，`aiExport` 支持来源与消息导出，`aiCodeHighlight` 为回复代码块提供高亮，`aiStarterStrategy` 按页面与可用对象生成首屏技能起步项。
 - 新增移动端系统状态页 `MSystemStatus`、审计中心 AI 审计列表 `AiAuditList`，并同步系统状态、登录、布局、维护页及 AI `Chat`/`Composer`/`StreamSteps` 等交互样式。
 - 补齐并登记前端全量代码规约审查报告 `docs/reports/2026-12-11-frontend-convention-audit.md`，并补充移动端速问卡组与 AI 交互回归测试。
+
 ## 2026-12-11 前端代码规约存量清零与全仓零回归门禁升级
 
 - **存量规范清零**：
