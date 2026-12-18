@@ -425,7 +425,7 @@
     <DetailDrawer
       v-model:visible="holidayDrawerVisible"
       :title="holidayDrawerTitle"
-      size="480px"
+      size="680px"
       destroy-on-close
     >
       <div class="config-toolbar">

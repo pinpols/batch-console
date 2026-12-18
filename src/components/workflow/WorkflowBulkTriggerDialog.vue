@@ -2,7 +2,7 @@
   <FormDialog
     v-model:visible="visible"
     :title="t('workflowDefinitionList.bulk.title')"
-    size="lg"
+    :size="hasSubmitted ? 'xl' : 'lg'"
     :saving="bulk.running.value"
   >
     <div class="bulk-trigger">
@@ -116,7 +116,7 @@
           <el-table-column
             prop="workflowCode"
             :label="t('workflowDefinitionList.colCode')"
-            min-width="200"
+            min-width="160"
           >
             <template #default="{ row }">
               <CopyableText v-if="row.workflowCode" :text="row.workflowCode" />
@@ -126,13 +126,13 @@
           <el-table-column
             prop="bizDate"
             :label="t('workflowDefinitionList.triggerBizDate')"
-            width="136"
+            width="120"
           >
             <template #default="{ row }">
               <span class="bulk-trigger__mono">{{ row.bizDate || '—' }}</span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('workflowDefinitionList.bulk.stateLabel')" width="150">
+          <el-table-column :label="t('workflowDefinitionList.bulk.stateLabel')" width="132">
             <template #default="{ row }">
               <!-- Element Plus 注册列时用空行探测插槽，此时没有业务状态。 -->
               <el-tag v-if="row.state" size="small" effect="plain" :type="stateTagType(row.state)">
@@ -147,7 +147,7 @@
             v-if="hasSubmitted"
             prop="receipt"
             :label="t('workflowDefinitionList.bulk.receipt')"
-            min-width="140"
+            min-width="120"
           >
             <template #default="{ row }">
               <span class="wrap-cell">{{ row.receipt || '—' }}</span>
@@ -157,7 +157,7 @@
             v-if="hasSubmitted"
             prop="idempotencyKey"
             :label="t('workflowDefinitionList.bulk.key')"
-            min-width="140"
+            min-width="120"
           >
             <template #default="{ row }">
               <span class="wrap-cell">{{ row.idempotencyKey || '—' }}</span>
@@ -167,7 +167,7 @@
             v-if="hasSubmitted"
             prop="error"
             :label="t('workflowDefinitionList.bulk.error')"
-            min-width="160"
+            min-width="140"
           >
             <template #default="{ row }">
               <span class="wrap-cell">{{ row.error || '—' }}</span>

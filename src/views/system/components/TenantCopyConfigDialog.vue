@@ -287,7 +287,7 @@
                 <el-table-column
                   prop="tenantId"
                   :label="t('tenantCopyConfigDialog.colTenant')"
-                  width="120"
+                  width="110"
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" />
@@ -297,7 +297,7 @@
                 <el-table-column
                   prop="configType"
                   :label="t('tenantCopyConfigDialog.colConfigType')"
-                  width="150"
+                  width="130"
                   show-overflow-tooltip
                 >
                   <template #default="{ row }">
@@ -311,7 +311,7 @@
                 <el-table-column
                   prop="configKey"
                   :label="t('tenantCopyConfigDialog.colConfigKey')"
-                  min-width="180"
+                  min-width="150"
                 >
                   <template #default="{ row }">
                     <CopyableText
@@ -325,7 +325,7 @@
                 <el-table-column
                   prop="action"
                   :label="t('tenantCopyConfigDialog.colAction')"
-                  width="130"
+                  width="116"
                 >
                   <template #default="{ row }">
                     <el-tag :type="actionTagType(row.action)" size="small" effect="plain">
@@ -340,7 +340,7 @@
                 <el-table-column
                   prop="reason"
                   :label="t('tenantCopyConfigDialog.colReason')"
-                  min-width="180"
+                  min-width="150"
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.reason" :text="String(row.reason)" :copyable="false" />
