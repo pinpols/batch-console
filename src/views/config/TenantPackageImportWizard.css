@@ -1,7 +1,11 @@
 .tenant-pkg-page {
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   overflow-x: hidden;
+}
+
+.tenant-pkg-page :deep(.section-card__body) {
+  padding: 12px 16px;
 }
 
 .excel-wizard {

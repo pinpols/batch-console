@@ -46,14 +46,14 @@
 
 <style scoped>
   .upload-zone__checklist {
-    margin-top: 10px;
-    padding: 10px 14px;
+    margin-top: 8px;
+    padding: 8px 12px;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-subtle);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
 
   .upload-zone__checklist-title {
