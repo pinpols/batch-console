@@ -52,12 +52,13 @@
    * 居中短表单弹窗壳：与 FormDrawer 保持对称 API，承载短而独立、无需对照列表的表单操作。
    * 统一标题说明、宽度档位、底部按钮顺序及“保存中不可关闭、不可重复提交”约束。
    */
-  type DialogSize = 'sm' | 'md' | 'lg'
+  type DialogSize = 'sm' | 'md' | 'lg' | 'xl'
 
   const SIZE_WIDTH: Record<DialogSize, string> = {
     sm: 'var(--dialog-w-sm)',
     md: 'var(--dialog-w-md)',
     lg: 'var(--dialog-w-lg)',
+    xl: 'var(--dialog-w-xl)',
   }
 
   const visible = defineModel<boolean>('visible', { required: true })

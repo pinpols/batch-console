@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="modelValue"
     :title="t('userBatch.title')"
-    :width="preview || result ? 'var(--dialog-w-lg)' : 'var(--dialog-w-md)'"
+    :width="preview || result ? 'var(--dialog-w-xl)' : 'var(--dialog-w-md)'"
     :close-on-click-modal="false"
     :close-on-press-escape="!busy && !result"
     :before-close="beforeClose"
@@ -36,6 +36,7 @@
       <el-table
         class="batch-desktop-table"
         :data="result.credentials"
+        size="small"
         border
         stripe
         max-height="420"
@@ -117,25 +118,26 @@
       <el-table
         class="batch-desktop-table"
         :data="preview.rows"
+        size="small"
         border
         stripe
         max-height="440"
         row-key="rowNo"
       >
-        <el-table-column prop="rowNo" :label="t('userBatch.row')" width="70" />
-        <el-table-column prop="tenantId" :label="t('userBatch.tenant')" min-width="130">
+        <el-table-column prop="rowNo" :label="t('userBatch.row')" width="60" />
+        <el-table-column prop="tenantId" :label="t('userBatch.tenant')" min-width="110">
           <template #default="{ row }">
             <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" :copyable="false" />
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="username" :label="t('userBatch.username')" min-width="150">
+        <el-table-column prop="username" :label="t('userBatch.username')" min-width="130">
           <template #default="{ row }">
             <CopyableText v-if="row.username" :text="String(row.username)" :copyable="false" />
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="displayName" :label="t('userBatch.displayName')" min-width="130">
+        <el-table-column prop="displayName" :label="t('userBatch.displayName')" min-width="110">
           <template #default="{ row }">
             <CopyableText
               v-if="row.displayName"
@@ -145,19 +147,19 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('userBatch.role')" min-width="150">
+        <el-table-column :label="t('userBatch.role')" min-width="120">
           <template #default="{ row }">{{ roleLabel(row.role) }}</template>
         </el-table-column>
         <el-table-column
           :label="t('userBatch.issue')"
-          min-width="170"
+          min-width="150"
           class-name="batch-issue-column"
         >
           <template #default="{ row }">
             <span class="batch-issue">{{ issueFor(row.rowNo) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('userBatch.action')" width="112">
+        <el-table-column :label="t('userBatch.action')" width="100">
           <template #default="{ row }">
             <el-button link type="primary" @click="editRow(row as UserBatchAccountRow)">{{
               t('userBatch.edit')

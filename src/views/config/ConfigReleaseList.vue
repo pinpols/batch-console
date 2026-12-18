@@ -220,13 +220,13 @@
     <DetailDrawer
       v-model:visible="governanceVisible"
       :title="t('configReleaseList.governanceCatalog')"
-      size="760px"
+      size="920px"
     >
-      <el-table v-loading="governanceLoading" :data="governanceItems" height="calc(100vh - 180px)">
+      <el-table v-loading="governanceLoading" :data="governanceItems" size="small" border stripe>
         <template #empty>
           <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column :label="t('configReleaseList.governanceClass')" min-width="210">
+        <el-table-column :label="t('configReleaseList.governanceClass')" min-width="170">
           <template #default="{ row }">
             <CopyableText
               v-if="row.className"
@@ -239,26 +239,26 @@
         <el-table-column
           prop="prefix"
           :label="t('configReleaseList.governancePrefix')"
-          min-width="240"
+          min-width="190"
         >
           <template #default="{ row }">
             <CopyableText v-if="row.prefix" :text="String(row.prefix)" />
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configReleaseList.configSource')" width="140">
+        <el-table-column :label="t('configReleaseList.configSource')" width="124">
           <template #default="{ row }">
             <el-tag size="small" effect="plain">{{ configSourceLabel(row.source) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configReleaseList.activationMode')" min-width="190">
+        <el-table-column :label="t('configReleaseList.activationMode')" min-width="150">
           <template #default="{ row }">
             <el-tag :type="row.restartRequired ? 'warning' : 'success'" size="small" effect="plain">
               {{ activationLabel(row.activation) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configReleaseList.governanceSensitivity')" width="120">
+        <el-table-column :label="t('configReleaseList.governanceSensitivity')" width="104">
           <template #default="{ row }">
             <el-tag :type="row.sensitivity === 'SECRET' ? 'danger' : 'info'" size="small">
               {{ sensitivityLabel(row.sensitivity) }}
