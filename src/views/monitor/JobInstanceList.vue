@@ -224,9 +224,9 @@
                 v-if="isColVisible('bizDate')"
                 prop="bizDate"
                 :label="t('jobInstanceList.colBizDate')"
-                width="100"
+                width="120"
               />
-              <el-table-column :label="t('jobInstanceList.colStatus')" width="102">
+              <el-table-column :label="t('jobInstanceList.colStatus')" width="120">
                 <template #default="{ row }">
                   <StatusTag :value="row.instanceStatus" category="instance" />
                   <el-tag
@@ -254,7 +254,6 @@
                 v-if="isColVisible('startedAt')"
                 prop="startedAt"
                 :label="t('jobInstanceList.colStartedAt')"
-                width="156"
               />
               <el-table-column
                 v-if="isColVisible('duration')"

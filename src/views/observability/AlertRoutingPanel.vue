@@ -132,7 +132,7 @@
             :label="t('alertRoutingPanel.colUpdatedAt')"
             width="164"
           />
-          <el-table-column :label="t('alertRoutingPanel.actions')" width="92" fixed="right">
+          <el-table-column :label="t('alertRoutingPanel.actions')" width="112" fixed="right">
             <template #default="{ row }">
               <el-button
                 type="primary"

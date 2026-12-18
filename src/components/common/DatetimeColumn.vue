@@ -26,7 +26,7 @@
   const colProps = computed(() => ({
     prop: props.prop,
     label: props.label,
-    width: props.width ?? (props.minWidth != null ? undefined : 160),
+    width: props.width ?? (props.minWidth != null ? undefined : 168),
     minWidth: props.minWidth,
     sortable: props.sortable,
     fixed: props.fixed,

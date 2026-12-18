@@ -70,7 +70,7 @@
         <el-table-column
           prop="changeResult"
           :label="t('configChangeLogsTab.colResult')"
-          width="84"
+          width="120"
           align="center"
         >
           <template #default="{ row }">
@@ -96,7 +96,7 @@
             </div>
           </template>
         </el-table-column>
-        <DatetimeColumn prop="createdAt" :label="t('configChangeLogsTab.colTime')" width="156" />
+        <DatetimeColumn prop="createdAt" :label="t('configChangeLogsTab.colTime')" />
         <el-table-column :label="t('configChangeLogsTab.colSummary')" width="74" align="center">
           <template #default="{ row }">
             <JsonPreviewPopover

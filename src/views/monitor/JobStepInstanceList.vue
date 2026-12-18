@@ -72,7 +72,7 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column prop="stepStatus" :label="t('monitor.stepColStatus')" width="96">
+          <el-table-column prop="stepStatus" :label="t('monitor.stepColStatus')" width="120">
             <template #default="{ row }">
               <StatusTag :value="String(row.stepStatus ?? '')" category="partition" />
             </template>
@@ -85,7 +85,7 @@
           />
           <el-table-column
             :label="`${t('monitor.stepColStarted')} / ${t('monitor.stepColFinished')}`"
-            width="236"
+            min-width="244"
           >
             <template #default="{ row }">
               <span class="cell-inline-pair">

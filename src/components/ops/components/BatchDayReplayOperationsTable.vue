@@ -48,7 +48,7 @@
       </template>
     </el-table-column>
     <DatetimeColumn :label="t('batchDayReplay.colCreatedAt')" prop="createdAt" width="164" />
-    <el-table-column :label="t('batchDayReplay.colActions')" width="92" fixed="right">
+    <el-table-column :label="t('batchDayReplay.colActions')" width="112" fixed="right">
       <template #default="{ row }">
         <el-button
           size="small"

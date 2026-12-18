@@ -33,7 +33,7 @@
         </template>
       </EmptyState>
     </template>
-    <el-table-column :label="t('batchDayReplay.colBizDate')" prop="bizDate" width="108" />
+    <el-table-column :label="t('batchDayReplay.colBizDate')" prop="bizDate" width="120" />
     <el-table-column :label="t('batchDayReplay.colMode')" width="92">
       <template #default="{ row }">
         <el-tag size="small" :type="row.executionMode === 'DRY_RUN' ? 'warning' : 'info'">

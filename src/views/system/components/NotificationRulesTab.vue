@@ -73,7 +73,7 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="enabled" :label="t('notificationCommon.colEnabled')" width="72">
+      <el-table-column prop="enabled" :label="t('notificationCommon.colEnabled')" width="96">
         <template #default="{ row }">
           <StatusTag :value="String(row.enabled)" category="yn" />
         </template>

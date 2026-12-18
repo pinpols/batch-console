@@ -38,7 +38,7 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="bizDate" :label="t('selfServicePanel.colBizDate')" width="110" />
+      <el-table-column prop="bizDate" :label="t('selfServicePanel.colBizDate')" width="120" />
       <el-table-column :label="t('selfServicePanel.colFinishedAt')" width="170">
         <template #default="{ row }">{{ fmtDatetime(row.finishedAt) }}</template>
       </el-table-column>

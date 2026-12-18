@@ -41,7 +41,7 @@
               <span v-else>—</span>
             </template>
           </el-table-column>
-          <el-table-column prop="status" :label="t('myWorkers.colStatus')" width="110">
+          <el-table-column prop="status" :label="t('myWorkers.colStatus')" width="120">
             <template #default="{ row }">
               <StatusTag :value="String(row.status ?? '')" category="worker" />
             </template>

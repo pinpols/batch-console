@@ -520,7 +520,7 @@
                 <el-table-column
                   prop="operationType"
                   :label="t('jobDefinitionDetail.colOperation')"
-                  min-width="180"
+                  width="180"
                 />
                 <el-table-column
                   prop="operationResult"

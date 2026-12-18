@@ -89,7 +89,7 @@
         <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
-    <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" width="160" />
+    <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" />
     <el-table-column :label="t('terminalNotifications.actions')" width="244" fixed="right">
       <template #default="{ row }">
         <div class="table-actions">

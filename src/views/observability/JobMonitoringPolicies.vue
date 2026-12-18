@@ -144,7 +144,7 @@
             </el-table-column>
             <el-table-column
               :label="t('common.actions')"
-              width="76"
+              width="112"
               align="center"
               :fixed="isMobile ? false : 'right'"
             >

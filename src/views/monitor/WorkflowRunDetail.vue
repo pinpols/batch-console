@@ -255,7 +255,7 @@
               <span v-else class="muted">—</span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('monitor.nodeColActions')" width="148" fixed="right">
+          <el-table-column :label="t('monitor.nodeColActions')" width="184" fixed="right">
             <template #default="{ row }">
               <div class="table-actions">
                 <el-button

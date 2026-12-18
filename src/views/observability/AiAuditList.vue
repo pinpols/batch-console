@@ -58,7 +58,7 @@
             </el-form-item>
           </ListPageQueryBar>
         </template>
-        <DatetimeColumn prop="createdAt" :label="t('aiChat.colTime')" width="160" />
+        <DatetimeColumn prop="createdAt" :label="t('aiChat.colTime')" />
         <el-table-column prop="operatorId" :label="t('aiChat.colOperator')" width="96">
           <template #default="{ row }">
             <CopyableText v-if="row.operatorId" :text="String(row.operatorId)" :copyable="false" />
@@ -83,7 +83,7 @@
         <el-table-column
           prop="promptDecision"
           :label="t('aiChat.colDecision')"
-          width="104"
+          width="120"
           align="center"
         >
           <template #default="{ row }">
@@ -109,7 +109,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.detail')" width="92" align="center" fixed="right">
+        <el-table-column :label="t('common.detail')" width="112" align="center" fixed="right">
           <template #default="{ row }">
             <el-button size="small" :icon="Eye" @click="openAuditDetail(row as AiAuditLogResponse)">
               {{ t('common.detail') }}
