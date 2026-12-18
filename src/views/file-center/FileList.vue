@@ -153,7 +153,7 @@
               v-if="isColVisible('bizDate')"
               prop="bizDate"
               :label="t('fileList.bizDate')"
-              width="100"
+              width="120"
               align="center"
             >
               <template #default="{ row }">
@@ -163,7 +163,7 @@
             <el-table-column
               prop="fileStatus"
               :label="t('fileList.statusLabel')"
-              width="92"
+              width="120"
               align="center"
             >
               <template #default="{ row }">
@@ -175,7 +175,6 @@
               v-if="isColVisible('createdAt')"
               prop="createdAt"
               :label="t('fileList.colArrivedAt')"
-              width="156"
             />
             <el-table-column
               v-if="isColVisible('traceId')"

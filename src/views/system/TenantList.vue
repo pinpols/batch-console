@@ -153,9 +153,8 @@
               v-if="isColVisible('createdAt')"
               prop="createdAt"
               :label="t('tenantList.colCreatedAt')"
-              width="156"
             />
-            <el-table-column :label="t('tenantList.statusLabel')" width="84">
+            <el-table-column :label="t('tenantList.statusLabel')" width="120">
               <template #default="{ row }">
                 <StatusTag :value="String(row.status ?? '')" category="tenant" />
               </template>

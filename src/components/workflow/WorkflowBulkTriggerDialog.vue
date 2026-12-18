@@ -175,7 +175,7 @@
           </el-table-column>
           <el-table-column
             v-if="!hasSubmitted && enabledCatalog.length > 0"
-            width="64"
+            width="112"
             align="center"
           >
             <template #default="{ row }">

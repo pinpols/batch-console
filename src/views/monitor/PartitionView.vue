@@ -88,7 +88,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="partitionStatus" :label="t('monitor.partColStatus')" width="112">
+          <el-table-column prop="partitionStatus" :label="t('monitor.partColStatus')" width="120">
             <template #default="{ row }">
               <div class="cell-stack">
                 <StatusTag :value="String(row.partitionStatus ?? '')" category="partition" />

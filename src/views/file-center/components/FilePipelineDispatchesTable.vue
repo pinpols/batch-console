@@ -54,7 +54,7 @@
       <el-table-column
         prop="dispatchStatus"
         :label="t('filePipelineObservability.colStatus')"
-        width="84"
+        width="120"
       >
         <template #default="{ row }">
           <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
@@ -113,7 +113,7 @@
           <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('filePipelineObservability.colDispatchWindow')" width="186">
+      <el-table-column :label="t('filePipelineObservability.colDispatchWindow')" min-width="244">
         <template #default="{ row }">
           <span v-if="row.dispatchedAt || row.ackAt" class="cell-inline-pair">
             <span class="cell-inline-pair__main"><DatetimeText :value="row.dispatchedAt" /></span>

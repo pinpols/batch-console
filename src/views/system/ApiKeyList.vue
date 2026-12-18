@@ -102,7 +102,7 @@
               </div>
             </template>
           </el-table-column>
-          <DatetimeColumn prop="createdAt" :label="t('apiKeyList.colCreatedAt')" width="156" />
+          <DatetimeColumn prop="createdAt" :label="t('apiKeyList.colCreatedAt')" />
           <el-table-column :label="t('apiKeyList.colActions')" width="176" fixed="right">
             <template #default="{ row }">
               <RowActions :actions="apiKeyRowActions(row)" />

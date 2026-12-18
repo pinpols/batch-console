@@ -181,7 +181,7 @@
           </span>
         </template>
       </el-table-column>
-      <el-table-column prop="approvalStatus" :label="t('approvals.colStatus')" width="94">
+      <el-table-column prop="approvalStatus" :label="t('approvals.colStatus')" width="120">
         <template #default="{ row }">
           <StatusTag :value="String(row.approvalStatus ?? '')" category="approval" />
         </template>

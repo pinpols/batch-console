@@ -73,7 +73,7 @@
     <el-table-column
       prop="deliveryStatus"
       :label="t('notificationDeliveryLogsTab.colStatus')"
-      width="88"
+      width="120"
     >
       <template #default="{ row }">
         <StatusTag

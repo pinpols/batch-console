@@ -81,11 +81,11 @@
           </ListPageQueryBar>
         </template>
 
-        <DatetimeColumn prop="createdAt" :label="t('auditList.colTime')" width="156" />
+        <DatetimeColumn prop="createdAt" :label="t('auditList.colTime')" />
         <el-table-column
           prop="operationType"
           :label="t('auditList.colOperationType')"
-          min-width="196"
+          width="184"
         >
           <template #default="{ row }">
             {{ resolveEnumLabel('operationType', row.operationType) }}
@@ -94,7 +94,7 @@
         <el-table-column
           prop="operationResult"
           :label="t('auditList.colOperationResult')"
-          width="84"
+          width="120"
           align="center"
         >
           <template #default="{ row }">

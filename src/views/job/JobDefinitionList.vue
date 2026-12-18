@@ -259,7 +259,7 @@
               v-if="isColVisible('executionMode')"
               prop="executionMode"
               :label="t('jobDefinitionList.colExecutionMode')"
-              width="98"
+              width="120"
             >
               <template #default="{ row }">
                 <StatusTag :value="row.executionMode || 'FULL'" category="executionMode" />

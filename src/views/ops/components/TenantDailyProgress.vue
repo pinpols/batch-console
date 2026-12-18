@@ -189,7 +189,7 @@
               <el-table-column
                 prop="total"
                 :label="t('dailyProgress.denominator')"
-                min-width="84"
+                width="104"
                 align="right"
               >
                 <template #default="{ row }">

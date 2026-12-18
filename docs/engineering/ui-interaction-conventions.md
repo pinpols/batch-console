@@ -196,6 +196,18 @@
 - 切换语言应更新当前页面的动态标题、格式化日期、下拉选项、图表和弹层，不只更新静态模板；异步数据的展示映射应依赖当前 locale，而不是在加载时缓存旧语言文案。
 - 验收至少覆盖桌面常见宽度与窄屏、长文本、空/加载/错误/有数据状态，以及关键筛选、重置、分页和操作反馈。验证文档或组件存在不等于所有页面都已完成巡检。
 
+## 表格列宽与多屏自适应规范
+
+- **统一列宽基准**（按 1280px 笔记本 / 1440px 标准屏 / 1920px 大屏三档视口与中英文边界数据验证）：
+  - **业务日 (`bizDate`)**：定宽 `>= 116px`（推荐 `120px`），避免 `YYYY-MM-DD` 出现省略号。
+  - **完整时间戳 (`DatetimeColumn`)**：默认定宽 `168px`（组件内置），禁止单表覆盖为 `< 164px`。
+  - **起止时间区间**：单行区间（含起止两个 `DatetimeText`）禁止定宽 `< 240px`，应改用 `min-width="244"` 以上或双行 `.cell-range`（`width="168"` 以上）。
+  - **状态列 (`StatusTag`)**：布尔状态（`enabled`）定宽 `>= 92px`（推荐 `96px`），多词/英文枚举状态（如 `SETTLED`、`PARTIAL_SUCCESS`、`PENDING_APPROVAL`）定宽 `>= 116px`（推荐 `120–128px`）。
+  - **短计数 / 短枚举类型列**：如 `candidateCount`、`total`、`dqGateStatus`、`holidayType`、`bizType`、`operationType`、`sourceType`、`relatedType` 一律使用定宽 `width`，**禁止误用 `min-width`** 导致 1920px 大屏吞噬空白形成视觉断层。
+  - **主内容列（编码/名称/描述/起止区间）**：每张桌面表保留 2～3 个 `min-width` 弹性列按比例分摊大屏余量，避免单列拉宽至 `1000px+` 或全表定宽留白。
+  - **操作列**：单按钮定宽 `>= 100px`（推荐 `112–140px`），双按钮 `>= 156px`（推荐 `176–196px`），3+ 操作统一走 `RowActions` 折叠溢出并固定在右侧。
+- **自动化防退化门禁**：通过 `npm run check:table-widths`（[check-table-widths.mjs](../../scripts/check-table-widths.mjs)）全仓扫描桌面表格，零违规放行。
+
 ## 浏览器本地状态与草稿持久化
 
 - **统一底座**：页面级偏好与长表单本地草稿统一复用 `src/composables/useLocalPreference.ts`（`useLocalBooleanPreference` / `useLocalEnumPreference` / `useFormLocalDraft`）与 `src/components/common/DraftRecoveryBanner.vue`，禁止在业务页面散落手写 `localStorage` 读写或裸 `JSON.parse`；所有键名必须集中登记在 `src/constants/storageKeys.json` 并通过 `STORAGE_KEYS` 引用。

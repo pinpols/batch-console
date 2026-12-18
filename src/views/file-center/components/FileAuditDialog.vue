@@ -14,7 +14,7 @@
       <el-table-column
         prop="operationType"
         :label="t('fileList.auditOperationType')"
-        min-width="140"
+        width="168"
       />
       <el-table-column
         prop="operationResult"

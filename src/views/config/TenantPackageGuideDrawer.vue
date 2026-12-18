@@ -98,7 +98,7 @@
           size="small"
           :empty-text="t('common.noData')"
         >
-          <el-table-column type="expand" width="36">
+          <el-table-column type="expand" width="112">
             <template #default="{ row }">
               <div class="guide-detail">
                 <div class="guide-detail__block">

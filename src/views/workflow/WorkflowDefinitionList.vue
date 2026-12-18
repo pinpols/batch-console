@@ -196,7 +196,7 @@
               v-if="isColVisible('enabled')"
               prop="enabled"
               :label="t('workflowDefinitionList.colEnabled')"
-              width="68"
+              width="96"
             >
               <template #default="{ row }">
                 <StatusTag :value="String(row.enabled)" category="yn" />
@@ -205,7 +205,7 @@
             <el-table-column
               v-if="isColVisible('schedule')"
               :label="t('workflowDefinitionList.colSchedule')"
-              width="84"
+              width="120"
             >
               <template #default="{ row }">
                 <StatusTag
@@ -220,7 +220,6 @@
               v-if="isColVisible('updatedAt')"
               prop="updatedAt"
               :label="t('workflowDefinitionList.colUpdatedAt')"
-              width="156"
             />
             <el-table-column
               :label="t('workflowDefinitionList.colActions')"
@@ -310,12 +309,12 @@
                 <span class="cell-link">#{{ row.id }}</span>
               </template>
             </el-table-column>
-            <el-table-column :label="t('runs.colStatus')" width="110">
+            <el-table-column :label="t('runs.colStatus')" width="120">
               <template #default="{ row }">
                 <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
               </template>
             </el-table-column>
-            <el-table-column prop="bizDate" :label="t('runs.colBizDate')" width="110" />
+            <el-table-column prop="bizDate" :label="t('runs.colBizDate')" width="120" />
             <el-table-column
               prop="currentNodeCode"
               :label="t('runs.colCurrentNode')"

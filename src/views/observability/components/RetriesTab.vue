@@ -77,7 +77,7 @@
           <el-table-column
             prop="relatedType"
             :label="t('observability.retryColRelatedType')"
-            min-width="176"
+            width="164"
           >
             <template #default="{ row }">
               <span class="cell-inline-pair">
