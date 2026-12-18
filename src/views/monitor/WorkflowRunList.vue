@@ -132,7 +132,7 @@
             <el-table-column
               prop="runStatus"
               :label="t('monitor.runColStatus')"
-              width="96"
+              width="120"
               align="center"
             >
               <template #default="{ row }">
@@ -154,7 +154,7 @@
               v-if="isColVisible('bizDate')"
               prop="bizDate"
               :label="t('monitor.runColBizDate')"
-              width="102"
+              width="120"
               align="center"
             />
             <el-table-column
@@ -180,13 +180,11 @@
               v-if="isColVisible('startedAt')"
               prop="startedAt"
               :label="t('monitor.runColStarted')"
-              width="156"
             />
             <DatetimeColumn
               v-if="isColVisible('finishedAt')"
               prop="finishedAt"
               :label="t('monitor.runColFinished')"
-              width="156"
             />
             <el-table-column
               v-if="isColVisible('duration')"

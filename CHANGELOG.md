@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 统一全站桌面表格列宽基准并新增列宽治理门禁
+
+- 补充 `docs/engineering/ui-interaction-conventions.md`「表格列宽与多屏自适应规范」，将 `DatetimeColumn` 默认定宽由 `160px` 调整为 `168px`，并统一校准全站 51 个桌面表格视图的业务日、时间戳、时间区间、状态列、短计数/短枚举列及操作列宽度，覆盖 1280px / 1440px / 1920px 三档视口防截断与防留白。
+- 新增 `scripts/check-table-widths.mjs`（`npm run check:table-widths`）自动化扫描 117 张桌面表格，零违规放行。
+
 ## 2026-12-18 同步后端 `/api/console/auth/check` 403 响应 OpenAPI 生成类型
 
 - 配合后端 `file-batch-system#1616`（`/docs/*` 两层路径鉴权），重新生成 `src/types/api.generated.ts` 补齐 `/api/console/auth/check` 的 `403` 响应契约。

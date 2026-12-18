@@ -127,7 +127,7 @@
                 <el-table-column
                   prop="bizType"
                   :label="t('fileTemplateList.colBizType')"
-                  min-width="110"
+                  width="132"
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.bizType" :text="row.bizType" />
@@ -154,7 +154,6 @@
                 <DatetimeColumn
                   prop="updatedAt"
                   :label="t('fileTemplateList.colUpdatedAt')"
-                  width="156"
                 />
                 <el-table-column
                   :label="t('fileTemplateList.colActions')"
@@ -280,7 +279,6 @@
                 <DatetimeColumn
                   prop="updatedAt"
                   :label="t('fileTemplateList.colUpdatedAt')"
-                  width="156"
                 />
                 <el-table-column
                   :label="t('fileTemplateList.colActions')"

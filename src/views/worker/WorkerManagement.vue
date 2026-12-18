@@ -369,7 +369,7 @@
                   :label="t('workerManagement.channelColType')"
                   width="120"
                 />
-                <el-table-column :label="t('workerManagement.channelColEnabled')" width="90">
+                <el-table-column :label="t('workerManagement.channelColEnabled')" width="120">
                   <template #default="{ row }">
                     <StatusTag :value="String(row.enabled)" category="yn" />
                   </template>

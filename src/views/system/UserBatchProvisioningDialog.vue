@@ -157,7 +157,7 @@
             <span class="batch-issue">{{ issueFor(row.rowNo) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('userBatch.action')" width="94">
+        <el-table-column :label="t('userBatch.action')" width="112">
           <template #default="{ row }">
             <el-button link type="primary" @click="editRow(row as UserBatchAccountRow)">{{
               t('userBatch.edit')

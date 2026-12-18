@@ -92,7 +92,7 @@
               <CopyableText :text="String(row.workflowCode ?? '')" />
             </template>
           </el-table-column>
-          <el-table-column prop="triggerStatus" :label="t('triggerList.colStatus')" width="112">
+          <el-table-column prop="triggerStatus" :label="t('triggerList.colStatus')" width="120">
             <template #default="{ row }">
               <StatusTag
                 v-if="row.triggerStatus || row.status"

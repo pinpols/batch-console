@@ -71,7 +71,7 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="channelType" :label="t('notificationChannelsTab.colType')" width="104">
+      <el-table-column prop="channelType" :label="t('notificationChannelsTab.colType')" width="120">
         <template #default="{ row }">
           <StatusTag
             v-if="row.channelType"
@@ -81,7 +81,7 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="enabled" :label="t('notificationCommon.colEnabled')" width="72">
+      <el-table-column prop="enabled" :label="t('notificationCommon.colEnabled')" width="96">
         <template #default="{ row }">
           <StatusTag :value="String(row.enabled)" category="yn" />
         </template>
@@ -89,7 +89,6 @@
       <DatetimeColumn
         prop="createdAt"
         :label="t('notificationChannelsTab.colCreatedAt')"
-        width="156"
       />
       <el-table-column
         v-if="canMutateConfig"

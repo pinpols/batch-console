@@ -150,7 +150,7 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column :label="t('common.actions')" width="84" align="center" fixed="right">
+            <el-table-column :label="t('common.actions')" width="112" align="center" fixed="right">
               <template #default="{ row }">
                 <el-tooltip :content="t('common.edit')" placement="top" :trigger-keys="[]">
                   <el-button

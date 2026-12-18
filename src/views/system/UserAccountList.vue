@@ -139,7 +139,6 @@
             <DatetimeColumn
               prop="createdAt"
               :label="t('userAccountList.colCreatedAt')"
-              width="156"
             />
             <el-table-column
               :label="t('userAccountList.colActions')"

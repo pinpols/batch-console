@@ -60,7 +60,7 @@
           </ListPageQueryBar>
         </template>
         <DatetimeColumn prop="createdAt" :label="t('executionLog.colTime')" width="164" />
-        <el-table-column prop="operationType" :label="t('executionLog.colOpType')" min-width="156">
+        <el-table-column prop="operationType" :label="t('executionLog.colOpType')" width="172">
           <template #default="{ row }">
             {{ resolveEnumLabel('operationType', row.operationType) }}
           </template>
@@ -68,7 +68,7 @@
         <el-table-column
           prop="operationResult"
           :label="t('executionLog.colOpResult')"
-          width="104"
+          width="120"
           align="center"
         >
           <template #default="{ row }">

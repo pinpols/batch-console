@@ -29,7 +29,7 @@
       <el-table-column
         prop="operationType"
         :label="t('selfServicePanel.colAction')"
-        min-width="160"
+        width="172"
       >
         <template #default="{ row }">
           <CopyableText
