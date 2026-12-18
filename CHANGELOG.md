@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 优化租户配置包导入向导交互、字段填写说明抽屉与 DetailDrawer 头部插槽
+
+- **`DetailDrawer.vue` 头部插槽透传**：新增可选 `#header` 插槽透传，支持业务抽屉自定义标题区排版。
+- **配置表字段填写说明抽屉与导入向导打磨**：重构 `TenantPackageGuideDrawer.vue` 视觉排版与单测（`TenantPackageGuideDrawer.test.ts`）；为 `TenantPackageImportWizard` 与 `TenantPackageScenarioSelector` 补齐分按钮 `loadingKind` 加载态、中英文文案调整及底部动作栏贴底自适应布局，并补齐 `TenantPackageImportWizard.test.ts` 回归单测。
+
 ## 2026-12-18 优化全站抽屉与弹窗紧凑排版、表格小巧化与防多重滚动条
 
 - **全局浮层紧凑密度与防撑破**（`src/styles/element-override.css`）：为 `.el-dialog__body` 与 `.el-drawer__body` 统一加装 `overflow-x: hidden`、子容器 `min-width: 0; max-width: 100%`、适当收敛正文字号（`12–13px`）、浮层内表格小巧化（`12px` 正文 / `11.5px` 表头 / 紧凑单元格内边距与小号标签按钮）、`el-descriptions` 固定表宽与长字段自动折行及 `<pre>` 自动换行，并同步回写 `docs/engineering/ui-interaction-conventions.md`。
