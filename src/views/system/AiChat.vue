@@ -6,11 +6,12 @@
       <div class="workspace-card__body ai-workspace__shell">
         <div class="ai-workspace__stage">
           <div class="chat-layout" :class="{ 'is-sidebar-open': sidebarOpen }">
-            <aside
-              v-show="sidebarOpen"
-              class="conversation-list"
-              :aria-label="t('aiChat.historyTitle')"
-            >
+            <Transition name="ai-sidebar-slide">
+              <aside
+                v-show="sidebarOpen"
+                class="conversation-list"
+                :aria-label="t('aiChat.historyTitle')"
+              >
               <div class="conversation-list__top">
                 <div class="conversation-list__head">
                   <div class="conversation-list__head-left">
@@ -38,6 +39,8 @@
                           : t('aiChat.historyExpandAll')
                       "
                       :trigger-keys="[]"
+                      :enterable="false"
+                      popper-style="pointer-events: none"
                       :show-after="220"
                       :hide-after="0"
                       placement="bottom"
@@ -63,6 +66,8 @@
                           : t('aiChat.historyGroupByDate')
                       } · ${t('aiChat.historyGroupToggleTip')}`"
                       :trigger-keys="[]"
+                      :enterable="false"
+                      popper-style="pointer-events: none"
                       :show-after="220"
                       :hide-after="0"
                       placement="bottom"
@@ -85,6 +90,8 @@
                           : t('aiChat.historySortOldest')
                       "
                       :trigger-keys="[]"
+                      :enterable="false"
+                      popper-style="pointer-events: none"
                       :show-after="220"
                       :hide-after="0"
                       placement="bottom"
@@ -118,7 +125,14 @@
               </div>
 
               <div class="conversation-list__scroll">
-                <div v-if="historyLoading" v-loading="true" class="conversation-list__loading" />
+                <div
+                  v-if="historyLoading"
+                  class="conversation-list__skeleton"
+                  aria-busy="true"
+                  :aria-label="t('common.loading')"
+                >
+                  <span v-for="idx in 5" :key="idx" class="conversation-list__skeleton-row" />
+                </div>
                 <div v-else-if="!historyAvailable" class="conversation-list__fallback">
                   <p class="conversation-list__empty">{{ t('aiChat.historyUnavailable') }}</p>
                   <el-button size="small" text @click="loadConversations">
@@ -261,6 +275,16 @@
                         <span class="conversation-list__item-time">
                           {{ formatRelativeAge(conversation.updatedAt || conversation.createdAt) }}
                         </span>
+                        <button
+                          v-if="!writesFrozen"
+                          type="button"
+                          class="conversation-list__item-delete"
+                          :title="t('aiChat.deleteConversation')"
+                          :aria-label="t('aiChat.deleteConversation')"
+                          @click.stop="removeConversation(conversation.id)"
+                        >
+                          <Trash2 :size="12" aria-hidden="true" />
+                        </button>
                       </div>
                     </div>
                   </section>
@@ -310,6 +334,7 @@
                 </div>
               </div>
             </aside>
+            </Transition>
 
             <div class="chat-panel">
               <header class="chat-card__head">
@@ -349,6 +374,8 @@
                       v-if="sessionHeaderStatus"
                       class="chat-card__status-badge"
                       :class="`is-${sessionHeaderStatus}`"
+                      role="status"
+                      aria-live="polite"
                     >
                       <span
                         v-if="sessionHeaderStatus === 'streaming'"
@@ -368,7 +395,7 @@
                         :size="9"
                         aria-hidden="true"
                       />
-                      <AlertCircle v-else :size="11" aria-hidden="true" />
+                      <CircleAlert v-else :size="11" aria-hidden="true" />
                       <span>{{ sessionHeaderStatusLabel }}</span>
                     </span>
                   </div>
@@ -377,6 +404,8 @@
                       v-if="sessionId && messages.length"
                       type="button"
                       class="chat-card__head-btn"
+                      :title="t('aiChat.shareBtn')"
+                      :aria-label="t('aiChat.shareBtn')"
                       @click="shareDialogOpen = true"
                     >
                       <Share2 :size="14" aria-hidden="true" />
@@ -386,6 +415,8 @@
                       v-if="messages.length"
                       :content="t('aiChat.exportConversationMd')"
                       :trigger-keys="[]"
+                      :enterable="false"
+                      popper-style="pointer-events: none"
                       placement="bottom"
                     >
                       <button
@@ -402,6 +433,8 @@
                       v-if="canOpenAiAudit"
                       type="button"
                       class="chat-card__head-btn"
+                      :title="t('aiChat.tabAudits')"
+                      :aria-label="t('aiChat.tabAudits')"
                       @click="openAiAudit"
                     >
                       <ShieldCheck :size="14" aria-hidden="true" />
@@ -442,7 +475,6 @@
                 ref="chatList"
                 v-loading="historyTurnsLoading"
                 class="chat-list"
-                aria-live="polite"
                 @scroll="onChatScroll"
               >
                 <div class="chat-list__inner">
@@ -571,7 +603,7 @@
                           "
                           role="status"
                         >
-                          <AlertCircle
+                          <CircleAlert
                             :size="16"
                             class="chat-error-notice__icon"
                             aria-hidden="true"
@@ -820,7 +852,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import {
-    AlertCircle,
+    CircleAlert,
     ArrowDown,
     ArrowUp,
     ArrowUpDown,
@@ -840,6 +872,7 @@
     ShieldCheck,
     Sparkles,
     Square,
+    Trash2,
   } from '@lucide/vue'
   import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
   import { getOpsSummary } from '@/api/ops'

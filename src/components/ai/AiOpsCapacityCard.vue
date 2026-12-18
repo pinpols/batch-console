@@ -56,19 +56,19 @@
     </div>
 
     <p class="ai-diag-card__reason">
-      <AlertCircle
+      <CircleAlert
         v-if="tone === 'danger'"
         :size="14"
         class="ai-diag-card__reason-ico"
         aria-hidden="true"
       />
-      <AlertTriangle
+      <TriangleAlert
         v-else-if="tone === 'warn'"
         :size="14"
         class="ai-diag-card__reason-ico"
         aria-hidden="true"
       />
-      <CheckCircle2 v-else :size="14" class="ai-diag-card__reason-ico" aria-hidden="true" />
+      <CircleCheck v-else :size="14" class="ai-diag-card__reason-ico" aria-hidden="true" />
       <span>{{ t(diagnosis.reasonKey, diagnosis.reasonParams) }}</span>
     </p>
 
@@ -84,7 +84,7 @@
           :class="{ 'ai-diag-action--primary': action.kind === 'navigate' }"
           @click="handleAction(action)"
         >
-          <ExternalLink v-if="action.kind === 'navigate'" :size="12" aria-hidden="true" />
+          <ArrowUpRight v-if="action.kind === 'navigate'" :size="12" aria-hidden="true" />
           <CornerDownRight v-else :size="12" aria-hidden="true" />
           <span>{{ t(action.labelKey, action.params ?? {}) }}</span>
         </button>
@@ -179,13 +179,13 @@
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import {
-    AlertCircle,
-    AlertTriangle,
-    CheckCircle2,
+    CircleAlert,
+    TriangleAlert,
+    CircleCheck,
     ChevronDown,
     Clock,
     CornerDownRight,
-    ExternalLink,
+    ArrowUpRight,
     RefreshCw,
   } from '@lucide/vue'
   import type { OpsCapacityDiagnosis } from '@/utils/aiOpsCapacityDiagnosis'

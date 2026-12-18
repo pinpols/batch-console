@@ -10,7 +10,7 @@
       @submit.prevent
     >
       <div v-if="chat.sendError.value" class="history-error composer__alert" role="alert">
-        <AlertCircle :size="14" class="composer__alert-icon" aria-hidden="true" />
+        <CircleAlert :size="14" class="composer__alert-icon" aria-hidden="true" />
         <span class="composer__alert-text">{{ t(chat.sendErrorKey.value) }}</span>
         <el-button
           v-if="chat.pendingTurnId.value"
@@ -77,6 +77,8 @@
             <el-tooltip
               :content="t('aiChat.queueSteer')"
               :trigger-keys="[]"
+              :enterable="false"
+              popper-style="pointer-events: none"
               :hide-after="0"
               placement="top"
             >
@@ -92,6 +94,8 @@
             <el-tooltip
               :content="t('aiChat.queueEdit')"
               :trigger-keys="[]"
+              :enterable="false"
+              popper-style="pointer-events: none"
               :hide-after="0"
               placement="top"
             >
@@ -107,6 +111,8 @@
             <el-tooltip
               :content="t('aiChat.queueRemove')"
               :trigger-keys="[]"
+              :enterable="false"
+              popper-style="pointer-events: none"
               :hide-after="0"
               placement="top"
             >
@@ -190,6 +196,8 @@
               v-if="!mobile && canQueueCurrentPrompt"
               :content="t('aiChat.queueHint')"
               :trigger-keys="[]"
+              :enterable="false"
+              popper-style="pointer-events: none"
               :disabled="mobile"
               placement="top"
             >
@@ -206,6 +214,8 @@
             <el-tooltip
               :content="t('aiChat.btnStop')"
               :trigger-keys="[]"
+              :enterable="false"
+              popper-style="pointer-events: none"
               :disabled="mobile"
               placement="top"
             >
@@ -226,6 +236,8 @@
             v-else
             :content="t('aiChat.composerHint')"
             :trigger-keys="[]"
+            :enterable="false"
+            popper-style="pointer-events: none"
             :disabled="mobile"
             placement="top"
           >
@@ -259,8 +271,8 @@
   import { useI18n } from 'vue-i18n'
   import type { InputInstance } from 'element-plus'
   import {
-    AlertCircle,
-    AlertTriangle,
+    CircleAlert,
+    TriangleAlert,
     ArrowUp,
     ArrowUpRight,
     BellRing,
@@ -328,7 +340,7 @@
       case 'JOB_INSTANCE':
         return Cpu
       case 'DEAD_LETTER':
-        return AlertTriangle
+        return TriangleAlert
       case 'ALERT':
         return BellRing
       case 'FILE':
