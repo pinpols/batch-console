@@ -16,13 +16,7 @@
   </el-alert>
 
   <!-- I11: Apply 失败 → 错误 alert + 一键 Retry -->
-  <el-alert
-    v-if="applyError"
-    type="error"
-    :closable="false"
-    show-icon
-    class="apply-zone__block"
-  >
+  <el-alert v-if="applyError" type="error" :closable="false" show-icon class="apply-zone__block">
     <template #title>{{ t('tenantPackageImportWizard.applyFailedTitle') }}</template>
     <template #default>
       <div class="apply-fail-body">
@@ -41,13 +35,7 @@
   </el-alert>
 
   <!-- I10: Apply 成功 → 完整 entity-level breakdown -->
-  <el-alert
-    v-if="applyResult"
-    type="success"
-    :closable="false"
-    show-icon
-    class="apply-zone__block"
-  >
+  <el-alert v-if="applyResult" type="success" :closable="false" show-icon class="apply-zone__block">
     <template #title>{{ t('tenantPackageImportWizard.applySucceededTitle') }}</template>
     <template #default>
       <div v-if="showApplyNoChanges" class="apply-no-change">
@@ -115,9 +103,7 @@
       v-if="!applyResult && canApplyPackage"
       type="danger"
       size="large"
-      :disabled="
-        writesFrozen || !uploadToken || !previewToken || hasBlockingIssues || applyLoading
-      "
+      :disabled="writesFrozen || !uploadToken || !previewToken || hasBlockingIssues || applyLoading"
       :loading="applyLoading"
       @click="emit('apply')"
     >

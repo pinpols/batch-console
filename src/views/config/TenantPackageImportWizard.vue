@@ -47,7 +47,7 @@
                       <span class="upload-zone__export-title">
                         {{ t('tenantPackageImportWizard.exportCurrentTitle') }}
                       </span>
-                      <el-tag v-if="tenant.tenantId" size="small" type="info" effect="plain">
+                      <el-tag v-if="tenant.tenantId" size="small" type="primary" effect="plain">
                         {{
                           t('tenantPackageImportWizard.exportCurrentTenantBadge', {
                             tenantId: tenant.tenantId,

@@ -37,7 +37,7 @@
     },
     {
       icon: Wrench,
-      tone: '',
+      tone: 'is-warning',
       titleKey: 'tenantPackageImportWizard.uploadCheckFixTitle',
       descKey: 'tenantPackageImportWizard.uploadCheckFixDesc',
     },
@@ -46,14 +46,14 @@
 
 <style scoped>
   .upload-zone__checklist {
-    margin-top: 14px;
-    padding: 12px 16px;
+    margin-top: 10px;
+    padding: 10px 14px;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-subtle);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
 
   .upload-zone__checklist-title {
@@ -74,7 +74,7 @@
     align-items: flex-start;
     gap: 10px;
     min-width: 0;
-    padding: 10px 12px;
+    padding: 8px 10px;
     border-radius: 10px;
     border: 1px solid color-mix(in srgb, var(--color-border-light) 85%, transparent);
     background: color-mix(in srgb, var(--color-bg-card) 72%, transparent);
@@ -104,6 +104,12 @@
     color: var(--color-primary-text);
   }
 
+  .upload-zone__check-icon.is-warning {
+    background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+    border-color: color-mix(in srgb, var(--color-warning) 26%, transparent);
+    color: var(--color-warning-text);
+  }
+
   .upload-zone__check-copy {
     min-width: 0;
     display: flex;
@@ -121,7 +127,7 @@
   .upload-zone__check-copy span {
     font-size: 12px;
     line-height: 1.5;
-    color: var(--color-text-tertiary);
+    color: var(--color-text-secondary);
   }
 
   @media (max-width: 960px) {

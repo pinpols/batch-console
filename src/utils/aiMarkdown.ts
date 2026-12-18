@@ -437,11 +437,7 @@ export function healStreamingMarkdown(raw: string): string {
 
   // 2) 未闭合 Markdown 表格预补全：避免先渲染成纯文本 `| a | b |` 再突变为 `<table>` 闪烁
   if (lines.length >= 2 && /^\s*\|.+\|\s*$/.test(lines[0])) {
-    const headerCells = lines[0]
-      .trim()
-      .replace(/^\|/, '')
-      .replace(/\|$/, '')
-      .split('|')
+    const headerCells = lines[0].trim().replace(/^\|/, '').replace(/\|$/, '').split('|')
     const colCount = headerCells.length
     if (colCount >= 2) {
       const sepLine = lines[1].trim()

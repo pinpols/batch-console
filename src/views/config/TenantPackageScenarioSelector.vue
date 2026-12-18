@@ -256,7 +256,7 @@
 
   .scenario-template-control__heading p {
     margin: 2px 0 0;
-    color: var(--color-text-tertiary);
+    color: var(--color-text-secondary);
     font-size: 12px;
     line-height: 1.45;
   }
@@ -392,7 +392,7 @@
   }
 
   .scenario-template-control__reason {
-    color: var(--color-text-tertiary);
+    color: var(--color-warning-text);
     font-size: var(--font-size-xs);
     line-height: 1.4;
   }
@@ -435,5 +435,24 @@
   .scenario-template-control :deep(.el-checkbox__input.is-checked .el-checkbox__inner::after) {
     top: 2px;
     left: 4.5px;
+  }
+
+  @media (max-height: 860px), (max-width: 1440px) {
+    .scenario-template-control {
+      gap: 8px;
+    }
+    .scenario-template-control__groups {
+      gap: 8px;
+    }
+    .scenario-template-control__group {
+      padding: 8px 10px 9px;
+    }
+    .scenario-template-control__group-head {
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+    }
+    .scenario-template-control__download {
+      padding-top: 8px;
+    }
   }
 </style>

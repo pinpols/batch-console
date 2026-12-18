@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 深度打磨 AI 流式输出平滑度并修复配置包导入向导布局与子组件样式
+
+- **AI 流式输出深度去闪烁（桌面端 + 移动端共享）**：`aiMarkdown.ts` 新增流式表格表头/分隔线预补全与孤立 Markdown 起始符（`###` / `**` / `~~` / `` ` `` / `[`）暂缓渲染；`AiMessageContent.vue` 将复制按钮改为绝对定位悬浮渐显消除结束瞬间首行回流、精准定位列表末项呼吸圆点光标并对历史段落启用 `contain: layout style`；`useAiChatSession.ts` 升级至 `16ms`（~60fps）渐进平滑步长；`useAiAutoScroll.ts` 追踪 `lastScrollHeight` 防止步骤条收缩误解绑贴底跟随。
+- **租户配置包导入向导布局与样式修复**：将 `TenantPackageUploadChecklist.vue` 调整为底部通栏三列保障卡片并让右侧上传区全宽等高撑满；为 `TenantPackageUploadChecklist.vue`、`TenantPackageErrorRowEditor.vue`、`TenantPackageApplyResult.vue` 补齐遗失的 `<style scoped>` 样式。
+
 ## 2026-12-18 统一全站桌面表格列宽基准并新增列宽治理门禁
 
 - 补充 `docs/engineering/ui-interaction-conventions.md`「表格列宽与多屏自适应规范」，将 `DatetimeColumn` 默认定宽由 `160px` 调整为 `168px`，并统一校准全站 51 个桌面表格视图的业务日、时间戳、时间区间、状态列、短计数/短枚举列及操作列宽度，覆盖 1280px / 1440px / 1920px 三档视口防截断与防留白。
@@ -178,6 +183,7 @@
 - 新增 `useAiLinkedDiagnosis` 统一抽屉与完整页的工作流/作业/容量诊断联动，`aiExport` 支持来源与消息导出，`aiCodeHighlight` 为回复代码块提供高亮，`aiStarterStrategy` 按页面与可用对象生成首屏技能起步项。
 - 新增移动端系统状态页 `MSystemStatus`、审计中心 AI 审计列表 `AiAuditList`，并同步系统状态、登录、布局、维护页及 AI `Chat`/`Composer`/`StreamSteps` 等交互样式。
 - 补齐并登记前端全量代码规约审查报告 `docs/reports/2026-12-11-frontend-convention-audit.md`，并补充移动端速问卡组与 AI 交互回归测试。
+
 ## 2026-12-11 前端代码规约存量清零与全仓零回归门禁升级
 
 - **存量规范清零**：
