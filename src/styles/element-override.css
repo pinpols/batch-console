@@ -566,7 +566,7 @@ html.dark {
   padding-right: 8px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-family: var(--font-mono);
   color: var(--color-text-tertiary);
 }
 

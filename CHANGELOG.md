@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18 清理显式商业系统字体名并收敛全仓手写 font-family 到设计 Token
+
+- 按 `docs/reports/2026-12-18-frontend-font-compliance-audit.md` 完成 P1 与 P2 整改：
+  - 将 `src/styles/tokens-handoff.css`（`--font-sans`）、`src/charts/echarts.ts`（`FONT`）与 `src/layout-mobile/styles/mobile-tokens.css`（`--m-font-sans`）改为通用系统与开源 CJK 回落栈，移除 `Microsoft YaHei`、`Hiragino Sans GB`、`Helvetica Neue`、`SF Pro`、`PingFang SC` 等显式商业系统字库名（零体积增加）。
+  - 将移动端 7 处无衬线手写 `font-family` 收敛为 `var(--m-font-sans)`，桌面 9 处等宽手写 `font-family` 收敛为 `var(--font-mono)`，并将 `--m-font-sans` / `--m-font-mono` 统一指向全局 `--font-sans` / `--font-mono`，实现桌面、图表与移动端全站字体单一事实源。
+
 ## 2026-12-17 AI 流式渲染、滚动跟随、Mermaid 横向流程图与诊断面板对比度优化
 
 - **块级增量流式 Markdown 渲染与语法自愈**：`AiMessageContent.vue` 与 `src/utils/aiMarkdown.ts`（含 `aiMarkdown.test.ts`）新增 `splitMarkdownBlocks` + `blockHtmlCache` + `v-memo` 冻结已闭合块 DOM，并对末尾流式残段执行 `healStreamingMarkdown` 自动补齐未闭合代码围栏与行内语法，消除流式输出期间整段重绘闪烁与半截露码。

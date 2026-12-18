@@ -419,9 +419,7 @@ html.dark .m-card {
 }
 
 .m-card__title {
-  font-family:
-    'PingFang SC', 'Hiragino Sans GB', 'SF Pro Text', -apple-system, BlinkMacSystemFont,
-    'Helvetica Neue', sans-serif;
+  font-family: var(--m-font-sans);
   font-size: 14px;
   font-weight: 600;
   color: var(--ios-label-primary);
@@ -451,9 +449,7 @@ html.dark .m-card__title {
 }
 
 .m-card__sub {
-  font-family:
-    'PingFang SC', 'Hiragino Sans GB', 'SF Pro Text', -apple-system, BlinkMacSystemFont,
-    'Helvetica Neue', sans-serif;
+  font-family: var(--m-font-sans);
   font-size: 12px;
   color: color-mix(in srgb, var(--ios-label-secondary) 72%, var(--ios-label-tertiary));
   margin-top: 3px;
@@ -1895,7 +1891,11 @@ html.dark .m-tab--active .m-tab__badge--info {
 }
 
 html.dark .mobile-layout .el-segmented {
-  --el-segmented-item-selected-bg-color: color-mix(in srgb, var(--ios-blue) 20%, var(--m-surface-dark-glass));
+  --el-segmented-item-selected-bg-color: color-mix(
+    in srgb,
+    var(--ios-blue) 20%,
+    var(--m-surface-dark-glass)
+  );
   --el-segmented-item-selected-color: var(--ios-blue-strong);
 }
 
@@ -2181,8 +2181,7 @@ html:has(.mobile-layout) .el-dialog {
   z-index: calc(var(--z-modal) + 1);
   transform: translateY(110%);
   transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
+  font-family: var(--m-font-sans);
 }
 .m-action-sheet--open {
   transform: translateY(0);

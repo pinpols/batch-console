@@ -369,13 +369,13 @@
 
 <style scoped>
   .mono-id {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: var(--font-mono);
     color: var(--color-text-secondary);
     font-size: 12px;
   }
 
   .op-id {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: 12.5px;
     color: var(--color-text-primary);
   }
