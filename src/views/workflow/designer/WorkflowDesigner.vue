@@ -31,7 +31,7 @@
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import {
-    AlertCircle,
+    CircleAlert,
     Check,
     ChevronRight,
     Files,
@@ -978,7 +978,7 @@
       @keydown.enter="errorDrawerVisible = true"
     >
       <span class="workflow-designer__banner-main">
-        <AlertCircle :size="14" class="workflow-designer__banner-icon" aria-hidden="true" />
+        <CircleAlert :size="14" class="workflow-designer__banner-icon" aria-hidden="true" />
         <span>{{ t('workflowDesignerMvp.errorBanner', { count: errorCount }) }}</span>
       </span>
       <span class="workflow-designer__banner-action">

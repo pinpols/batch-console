@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 优化 AI 助手交互细节、系统状态页与全局 UI 交互规范
+
+- 优化 AI 助手浮窗、欢迎卡片、输入区、上下文横幅、流式步骤、诊断卡片与移动端抽屉的交互和视觉细节，并同步更新 `docs/engineering/ui-interaction-conventions.md` 与中英文词条。
+- 优化 `SystemStatusPage`、`MSystemStatus`、`CommandPalette`、`ErrorBoundary`、`BatchDayReplay`、`WorkflowDesigner`、`TriggerNextFirePreview` 与 `errorToast` 的细节呈现与交互反馈。
+
 ## 2026-12-18 新增 AI 助手用户指南并同步文档站侧栏与帮助注册表
 
 - 新增面向所有控制台用户的 `docs/user-guide/ai-assistant.md`（覆盖使用方式、能力边界、数据脱敏与租户权限隔离说明），并在 `docs/user-guide/README.md`、VitePress 侧栏配置 `tools/docs-bridge/frontend/.vitepress/config.ts` 与 `src/components/common/docsRegistry.ts` 中登记入口。

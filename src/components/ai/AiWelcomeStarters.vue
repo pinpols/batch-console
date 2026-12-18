@@ -146,7 +146,7 @@
   import { useI18n } from 'vue-i18n'
   import {
     Activity,
-    AlertTriangle,
+    TriangleAlert,
     ArrowUpRight,
     BellRing,
     BookOpen,
@@ -187,7 +187,7 @@
 
   const ICON_MAP: Record<StarterIconKind, Component> = {
     outage: ShieldAlert,
-    job: AlertTriangle,
+    job: TriangleAlert,
     alert: BellRing,
     sla: Clock,
     worker: Cpu,
@@ -282,7 +282,7 @@
         return [
           {
             key: 'wf-why',
-            icon: AlertTriangle,
+            icon: TriangleAlert,
             title: t('aiChat.starterWfWhyTitle'),
             desc: t('aiChat.starterWfWhyDesc'),
             prompt: idText
@@ -331,7 +331,7 @@
         return [
           {
             key: 'job-fail',
-            icon: AlertTriangle,
+            icon: TriangleAlert,
             title: t('aiChat.starterJobFailTitle'),
             desc: t('aiChat.starterJobFailDesc'),
             prompt: t('aiChat.starterJobFailPrompt'),
@@ -487,7 +487,7 @@
   const quickPills = computed<StarterItem[]>(() => [
     {
       key: 'pill-job',
-      icon: AlertTriangle,
+      icon: TriangleAlert,
       title: t('aiChat.starterJobTitle'),
       desc: t('aiChat.starterJobDesc'),
       prompt: t('aiChat.starterJobPrompt'),
@@ -539,7 +539,7 @@
       },
       {
         key: 'job',
-        icon: AlertTriangle,
+        icon: TriangleAlert,
         title: t('aiChat.starterJobTitle'),
         desc: t('aiChat.starterJobDesc'),
         prompt: t('aiChat.starterJobPrompt'),

@@ -780,6 +780,27 @@ html.dark .ai-mobile-composer:focus-within {
   line-height: 22px;
 }
 
+.ai-mobile-composer--text-only {
+  padding-left: 12px;
+}
+
+.ai-mobile-composer__counter {
+  flex: none;
+  margin-bottom: 7px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+}
+
+.ai-mobile-composer__counter.is-warn {
+  color: var(--color-warning);
+}
+
+.ai-mobile-composer__counter.is-over {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
 .ai-mobile-composer__clear {
   display: inline-grid;
   place-items: center;

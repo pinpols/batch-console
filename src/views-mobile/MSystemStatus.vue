@@ -240,7 +240,7 @@
           </article>
         </div>
         <div v-else class="m-status-events__empty">
-          <CheckCircle2 :size="15" aria-hidden="true" />
+          <CircleCheck :size="15" aria-hidden="true" />
           <span>{{ t('systemStatus.eventsEmpty') }}</span>
         </div>
       </section>
@@ -253,7 +253,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
-    CheckCircle2,
+    CircleCheck,
     Clock,
     Cpu,
     Database,

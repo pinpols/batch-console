@@ -411,7 +411,6 @@
         <el-button
           v-if="canApproveOperation"
           type="success"
-          :icon="CircleCheck"
           :loading="operationActing"
           @click="approveOperation"
         >
@@ -421,7 +420,6 @@
           v-if="canCancelOperation"
           type="danger"
           plain
-          :icon="CircleX"
           :loading="operationActing"
           @click="cancelOperation"
         >
@@ -961,7 +959,7 @@
 <script setup lang="ts">
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
-  import { CircleCheck, CircleX, RefreshCw as Refresh, Plus, ScanSearch } from '@lucide/vue'
+  import { RefreshCw as Refresh, Plus, ScanSearch } from '@lucide/vue'
   import StepActionFooter from '@/components/common/StepActionFooter.vue'
   import WorkspaceDialog from '@/components/common/WorkspaceDialog.vue'
   import { computed, inject, ref, watch } from 'vue'

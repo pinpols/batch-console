@@ -14,6 +14,7 @@
         type="button"
         class="next-fire-trigger"
         :class="{ 'is-empty': !nextFireTime }"
+        :aria-label="t('triggerList.nextFirePreviewTitle')"
         @focus="loadPreview"
       >
         <Clock :size="13" class="next-fire-trigger__icon" aria-hidden="true" />
@@ -40,7 +41,7 @@
       </div>
 
       <div v-if="!active" class="next-fire-card__paused" role="note">
-        <PauseCircle :size="13" class="next-fire-card__paused-icon" aria-hidden="true" />
+        <CirclePause :size="13" class="next-fire-card__paused-icon" aria-hidden="true" />
         <span>{{ t('triggerList.nextFirePreviewPausedNote') }}</span>
       </div>
 
@@ -57,7 +58,7 @@
       </div>
 
       <div v-else-if="errorMessage" class="next-fire-state is-error">
-        <AlertCircle :size="14" aria-hidden="true" />
+        <CircleAlert :size="14" aria-hidden="true" />
         <span>{{ errorMessage }}</span>
       </div>
 
@@ -94,7 +95,7 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { AlertCircle, CalendarClock, Clock, PauseCircle } from '@lucide/vue'
+  import { CircleAlert, CalendarClock, Clock, CirclePause } from '@lucide/vue'
   import cronstrue from 'cronstrue/i18n'
   import 'cronstrue/locales/zh_CN'
   import DatetimeText from '@/components/common/DatetimeText.vue'

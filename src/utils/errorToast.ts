@@ -21,6 +21,8 @@ interface ActiveErrorState {
   suggestion: string
   traceId: string
   count: number
+  copied: boolean
+  expanded: boolean
 }
 
 interface ActiveErrorEntry {
@@ -68,6 +70,9 @@ async function copyText(text: string) {
   return false
 }
 
+/** 超过该长度的报错正文默认折叠，提供展开/收起按钮避免弹窗遮挡顶部区域 */
+const LONG_MESSAGE_THRESHOLD = 180
+
 function buildErrorToastBody(state: ActiveErrorState) {
   const titleEl = h('span', { class: 'error-toast__title' }, state.title)
   const countBadge =
@@ -75,6 +80,7 @@ function buildErrorToastBody(state: ActiveErrorState) {
       ? h(
           'span',
           {
+            key: `count-${state.count}`,
             class: 'error-toast__count',
             'aria-label': `×${state.count}`,
           },
@@ -82,7 +88,31 @@ function buildErrorToastBody(state: ActiveErrorState) {
         )
       : null
   const head = h('div', { class: 'error-toast__head' }, [titleEl, countBadge].filter(Boolean))
-  const message = h('div', { class: 'error-toast__message' }, state.message)
+  const isLongMessage = state.message.length > LONG_MESSAGE_THRESHOLD
+  const message = h(
+    'div',
+    {
+      class:
+        isLongMessage && !state.expanded
+          ? 'error-toast__message is-clamped'
+          : 'error-toast__message',
+    },
+    state.message,
+  )
+  const expandToggle = isLongMessage
+    ? h(
+        'button',
+        {
+          type: 'button',
+          class: 'error-toast__expand',
+          'aria-expanded': state.expanded,
+          onClick: () => {
+            state.expanded = !state.expanded
+          },
+        },
+        state.expanded ? i18n.global.t('errorToast.collapse') : i18n.global.t('errorToast.expand'),
+      )
+    : null
   const suggestion = state.suggestion
     ? h('div', { class: 'error-toast__suggestion' }, state.suggestion)
     : null
@@ -90,6 +120,16 @@ function buildErrorToastBody(state: ActiveErrorState) {
   let traceContent = null
   if (state.traceId) {
     const trace = state.traceId
+    const handleCopy = async () => {
+      const ok = await copyText(trace)
+      if (ok) {
+        state.copied = true
+        setTimeout(() => {
+          state.copied = false
+        }, 1600)
+      }
+      return ok
+    }
     const traceLabel = h(
       'span',
       { class: 'error-toast__trace-label' },
@@ -99,19 +139,21 @@ function buildErrorToastBody(state: ActiveErrorState) {
     const traceCode = h(
       'code',
       {
-        class: 'error-toast__trace-code',
+        class: state.copied ? 'error-toast__trace-code is-copied' : 'error-toast__trace-code',
         title: traceCodeTitle,
-        onClick: () => copyText(trace),
+        onClick: handleCopy,
       },
       trace,
     )
-    const copyButtonLabel = i18n.global.t('common.copy')
+    const copyButtonLabel = state.copied
+      ? i18n.global.t('common.copied')
+      : i18n.global.t('common.copy')
     const traceCopyButton = h(
       'button',
       {
         type: 'button',
-        class: 'error-toast__trace-copy',
-        onClick: () => copyText(trace),
+        class: state.copied ? 'error-toast__trace-copy is-copied' : 'error-toast__trace-copy',
+        onClick: handleCopy,
       },
       copyButtonLabel,
     )
@@ -125,7 +167,7 @@ function buildErrorToastBody(state: ActiveErrorState) {
   return h(
     'div',
     { class: 'error-toast' },
-    [head, message, suggestion, traceContent].filter(Boolean),
+    [head, message, expandToggle, suggestion, traceContent].filter(Boolean),
   )
 }
 
@@ -176,6 +218,8 @@ export function showErrorToast(opts: ErrorToastOptions) {
     suggestion,
     traceId: trace,
     count: 1,
+    copied: false,
+    expanded: false,
   })
 
   // 直接渲染静态树以兼容无挂载场景下的 VNode 断言，同时用响应式组件承接运行期 ×N 合并更新

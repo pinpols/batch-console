@@ -16,7 +16,7 @@
         @click="onSelectChip(chip)"
       >
         <button type="button" class="ai-follow-up-chip__main" @click.stop="onSelectChip(chip)">
-          <ExternalLink v-if="chip.kind === 'navigate'" :size="12" aria-hidden="true" />
+          <ArrowUpRight v-if="chip.kind === 'navigate'" :size="12" aria-hidden="true" />
           <Check v-else-if="selectedId === chip.id" :size="12" aria-hidden="true" />
           <CornerDownRight v-else :size="12" aria-hidden="true" />
           <span>{{ chip.label }}</span>
@@ -44,7 +44,7 @@
    */
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { Check, CornerDownRight, ExternalLink, X } from '@lucide/vue'
+  import { Check, CornerDownRight, ArrowUpRight, X } from '@lucide/vue'
   import type { AiChatMessage } from '@/composables/useAiChatSession'
   import type { DiagnosisNextAction, WorkflowRunDiagnosis } from '@/utils/aiWorkflowDiagnosis'
 
