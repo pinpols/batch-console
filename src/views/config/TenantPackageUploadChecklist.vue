@@ -47,44 +47,45 @@
 <style scoped>
   .upload-zone__checklist {
     margin-top: 8px;
-    padding: 8px 12px;
+    padding: 7px 10px;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-subtle);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
   }
 
   .upload-zone__checklist-title {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     letter-spacing: 0.02em;
     color: var(--color-text-secondary);
+    line-height: 1.25;
   }
 
   .upload-zone__checklist-items {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
   }
 
   .upload-zone__check-item {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
-    padding: 8px 10px;
-    border-radius: 10px;
+    padding: 6px 9px;
+    border-radius: 8px;
     border: 1px solid color-mix(in srgb, var(--color-border-light) 85%, transparent);
     background: color-mix(in srgb, var(--color-bg-card) 72%, transparent);
   }
 
   .upload-zone__check-icon {
     flex: none;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
     display: inline-grid;
     place-items: center;
     background: var(--color-bg-subtle);
@@ -114,19 +115,19 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
   }
 
   .upload-zone__check-copy strong {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--color-text-primary);
-    line-height: 1.35;
+    line-height: 1.3;
   }
 
   .upload-zone__check-copy span {
-    font-size: 12px;
-    line-height: 1.5;
+    font-size: 11.5px;
+    line-height: 1.38;
     color: var(--color-text-secondary);
   }
 

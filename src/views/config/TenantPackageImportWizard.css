@@ -5,7 +5,12 @@
 }
 
 .tenant-pkg-page :deep(.section-card__body) {
-  padding: 12px 16px;
+  padding: 10px 16px;
+}
+
+.tenant-pkg-page :deep(.draft-recovery-banner) {
+  padding: 5px 10px;
+  margin-bottom: 8px;
 }
 
 .excel-wizard {
@@ -22,8 +27,8 @@
 }
 
 .excel-wizard__steps-shell {
-  padding: 0 0 8px;
-  margin-bottom: 8px;
+  padding: 0 0 6px;
+  margin-bottom: 6px;
   border-bottom: 1px solid var(--color-border-light);
 }
 
@@ -33,16 +38,16 @@
 }
 
 .excel-wizard__steps :deep(.el-step__title) {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 .excel-wizard__steps :deep(.el-step__description) {
-  margin-top: 2px;
-  font-size: 12px;
+  margin-top: 1px;
+  font-size: 11.5px;
   color: var(--color-text-tertiary);
-  line-height: 1.4;
+  line-height: 1.3;
 }
 
 .excel-wizard__body {
@@ -121,24 +126,33 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
 .upload-zone__export-card {
-  padding: 12px 14px;
+  padding: 10px 12px;
   border-radius: var(--radius-content);
   border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-border-light));
   background: color-mix(in srgb, var(--color-primary) 4%, var(--color-bg-subtle));
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.upload-zone__export-info {
+  display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 240px;
 }
 
 .upload-zone__export-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -153,7 +167,7 @@
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  padding: 13px 14px;
+  padding: 10px 12px;
   border-radius: var(--radius-content);
   border: 1px solid var(--color-border-light);
   background: var(--color-bg-subtle);
@@ -162,8 +176,8 @@
 .upload-zone__baseline-hint {
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 11.5px;
+  line-height: 1.4;
   text-align: left;
 }
 
@@ -171,16 +185,18 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .upload-zone__upload-col {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
-  padding: 0 0 0 clamp(16px, 2vw, 28px);
+  padding: 0 0 0 clamp(16px, 2vw, 24px);
   border-left: 1px solid var(--color-border-light);
 }
 
@@ -188,8 +204,8 @@
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px;
+  gap: 10px;
+  padding: 12px;
   border-radius: var(--radius-content);
   border: 1px solid var(--color-border-light);
   background: var(--color-bg-subtle);
@@ -539,8 +555,8 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  margin: 10px 0 0;
-  padding: 10px 0 0;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
   border-top: 1px solid var(--color-border-light);
 }
 
@@ -675,30 +691,30 @@
 /* 笔记本/小屏自适应联动收缩：保证两栏、保障条与底部翻页在一屏内紧凑展示 */
 @media (max-height: 860px), (max-width: 1440px) {
   .excel-wizard__steps-shell {
-    padding: 0 0 6px;
-    margin-bottom: 6px;
+    padding: 0 0 5px;
+    margin-bottom: 5px;
   }
   .upload-zone__prepare-col,
   .upload-zone__upload-col {
-    gap: 8px;
+    gap: 6px;
   }
   .upload-zone__export-card {
-    padding: 9px 12px;
-    gap: 5px;
+    padding: 8px 12px;
+    gap: 6px 10px;
   }
   .upload-zone__template-box {
-    padding: 10px 12px;
+    padding: 8px 10px;
   }
   .upload-zone__surface {
     padding: 10px 12px;
     gap: 8px;
   }
   .upload-zone__dropzone :deep(.el-upload-dragger) {
-    min-height: 120px;
-    padding: 14px 12px;
+    min-height: 112px;
+    padding: 12px;
   }
   .excel-wizard__footer {
-    margin-top: 8px;
-    padding-top: 8px;
+    margin-top: 6px;
+    padding-top: 6px;
   }
 }
