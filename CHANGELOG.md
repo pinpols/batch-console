@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18 同步后端 `/api/console/auth/check` 403 响应 OpenAPI 生成类型
+
+- 配合后端 `file-batch-system#1616`（`/docs/*` 两层路径鉴权），重新生成 `src/types/api.generated.ts` 补齐 `/api/console/auth/check` 的 `403` 响应契约。
+
 ## 2026-12-18 优化 AI 助手交互细节、系统状态页与全局 UI 交互规范
 
 - 优化 AI 助手浮窗、欢迎卡片、输入区、上下文横幅、流式步骤、诊断卡片与移动端抽屉的交互和视觉细节，并同步更新 `docs/engineering/ui-interaction-conventions.md` 与中英文词条。
