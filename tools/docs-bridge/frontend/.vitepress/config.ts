@@ -400,6 +400,7 @@ export default withMermaid({
             { text: '运行与审批', link: '/frontend/user-guide/runs-and-approvals' },
             { text: '文件与配置导入', link: '/frontend/user-guide/files-and-imports' },
             { text: '可观测性与排障', link: '/frontend/user-guide/observability' },
+            { text: 'AI 助手与诊断', link: '/frontend/user-guide/ai-assistant' },
             { text: '平台治理', link: '/frontend/user-guide/platform-governance' },
             { text: '常见问题', link: '/frontend/user-guide/troubleshooting' },
           ],

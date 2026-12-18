@@ -38,6 +38,18 @@ export const DOC_REGISTRY: Record<string, DocRegistryEntry> = {
     path: 'backend/coding-conventions',
     title: '代码规范',
   },
+  'ai-assistant-guide': {
+    path: 'frontend/user-guide/ai-assistant',
+    title: 'AI 助手与确定性诊断',
+  },
+  'ai-diagnosis-harness-runbook': {
+    path: 'backend/runbook/console-ai-diagnosis-harness',
+    title: 'Console AI 诊断 Harness 运维手册',
+  },
+  'worker-deployment-models': {
+    path: 'backend/design/worker-deployment-models',
+    title: '三层部署定位与 Worker 选型边界',
+  },
 }
 
 export type DocsTheme = 'light' | 'dark'
