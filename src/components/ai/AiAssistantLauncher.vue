@@ -7,6 +7,7 @@
     <el-tooltip
       :content="`${t('aiPanel.open')} (${aiShortcutLabel})`"
       v-bind="NO_HOVER_TOOLTIP"
+      :trigger-keys="[]"
       :disabled="Boolean(mobile)"
     >
       <button
@@ -428,7 +429,7 @@
               <el-tooltip
                 v-if="showQuotaWarnRing"
                 :content="t('aiPanel.quotaWarnTooltip', { percent: aiAssistantStore.quotaPercent })"
-                v-bind="NO_HOVER_TOOLTIP"
+                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
                 :disabled="Boolean(mobile)"
               >
                 <span
@@ -454,7 +455,7 @@
             <div class="ai-drawer-head__tools">
               <el-tooltip
                 :content="t('aiChat.btnNewSession')"
-                v-bind="NO_HOVER_TOOLTIP"
+                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
                 :disabled="Boolean(mobile)"
               >
                 <el-button
@@ -470,7 +471,7 @@
               <el-tooltip
                 v-if="!mobile"
                 :content="expanded ? t('aiPanel.restoreDrawer') : t('aiPanel.expandDrawer')"
-                v-bind="NO_HOVER_TOOLTIP"
+                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
               >
                 <el-button
                   class="ai-drawer-head__btn"
@@ -484,7 +485,7 @@
               <el-tooltip
                 v-if="!mobile"
                 :content="t('aiPanel.fullPage')"
-                v-bind="NO_HOVER_TOOLTIP"
+                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
               >
                 <el-button
                   class="ai-drawer-head__btn"
@@ -1647,7 +1648,7 @@
     },
   )
 
-  const NO_HOVER_TOOLTIP = { triggerKeys: [] as string[], enterable: false, popperStyle: 'pointer-events: none', placement: 'bottom' as const }
+  const NO_HOVER_TOOLTIP = { enterable: false, popperStyle: 'pointer-events: none', placement: 'bottom' as const }
 
   useTenantReload(() => {
     pageSessionBridge.resetAllPageSessions(route.path)
