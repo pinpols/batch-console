@@ -46,9 +46,7 @@
   --m-border-subtle: var(--color-border-light, rgb(15 23 42 / 6%));
   --m-ink: var(--color-text-primary, #0f172a);
   --m-on-ink: var(--color-bg-card, #ffffff);
-  --m-card-shadow:
-    0 1px 2px rgb(15 23 42 / 4%),
-    0 6px 20px rgb(15 23 42 / 4.5%);
+  --m-card-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 6px 20px rgb(15 23 42 / 4.5%);
 
   /* ── 2. 间距阶梯 ──────────────────────────────────────────── */
   --m-space-xs: 4px;
@@ -65,11 +63,8 @@
   --m-radius-pill: 999px;
 
   /* ── 4. 字体栈与字号阶梯 ──────────────────────────────────── */
-  --m-font-sans:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'PingFang SC',
-    'Helvetica Neue', 'Segoe UI', sans-serif;
-  --m-font-mono:
-    ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  --m-font-sans: var(--font-sans);
+  --m-font-mono: var(--font-mono);
   --m-text-xs: 11px;
   --m-text-sm: 12.5px;
   --m-text-base: 14px;
@@ -85,15 +80,11 @@
   --m-liquid-blur: saturate(145%) blur(3px);
   --m-liquid-border: rgb(255 255 255 / 56%);
   --m-liquid-shadow:
-    0 6px 24px rgb(15 23 42 / 10%),
-    0 1.5px 4px rgb(15 23 42 / 4%),
-    inset 0 1px 0 rgb(255 255 255 / 88%),
-    inset 0 -0.5px 0 rgb(15 23 42 / 5%);
+    0 6px 24px rgb(15 23 42 / 10%), 0 1.5px 4px rgb(15 23 42 / 4%),
+    inset 0 1px 0 rgb(255 255 255 / 88%), inset 0 -0.5px 0 rgb(15 23 42 / 5%);
   --m-liquid-pill-shadow:
-    0 4px 14px rgb(15 23 42 / 8%),
-    0 1px 2px rgb(15 23 42 / 4%),
-    inset 0 1px 0 rgb(255 255 255 / 86%),
-    inset 0 -0.5px 0 rgb(15 23 42 / 5%);
+    0 4px 14px rgb(15 23 42 / 8%), 0 1px 2px rgb(15 23 42 / 4%),
+    inset 0 1px 0 rgb(255 255 255 / 86%), inset 0 -0.5px 0 rgb(15 23 42 / 5%);
   --m-ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --m-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -130,19 +121,15 @@ html.dark .mobile-layout {
   --m-border-subtle: var(--color-border-light, #252a32);
   --m-ink: var(--color-text-primary, #e5eaf0);
   --m-on-ink: var(--color-bg-page, #0f1419);
-  --m-card-shadow:
-    0 1px 2px rgb(0 0 0 / 22%),
-    0 8px 24px rgb(0 0 0 / 28%);
+  --m-card-shadow: 0 1px 2px rgb(0 0 0 / 22%), 0 8px 24px rgb(0 0 0 / 28%);
   --m-glass-bg: color-mix(in srgb, var(--ios-bg-elevated) 78%, transparent);
   --m-liquid-bg: color-mix(in srgb, #141923 16%, transparent);
   --m-liquid-bg-strong: color-mix(in srgb, #181f2c 34%, transparent);
   --m-liquid-border: rgb(255 255 255 / 18%);
   --m-liquid-shadow:
-    0 10px 30px rgb(0 0 0 / 44%),
-    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 10px 30px rgb(0 0 0 / 44%), inset 0 1px 0 rgb(255 255 255 / 20%),
     inset 0 -0.5px 0 rgb(255 255 255 / 6%);
   --m-liquid-pill-shadow:
-    0 5px 16px rgb(0 0 0 / 34%),
-    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 5px 16px rgb(0 0 0 / 34%), inset 0 1px 0 rgb(255 255 255 / 18%),
     inset 0 -0.5px 0 rgb(255 255 255 / 5%);
 }

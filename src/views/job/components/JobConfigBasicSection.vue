@@ -188,7 +188,7 @@
   }
 
   .config-mono {
-    font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: 12px;
     color: var(--color-text-secondary);
   }

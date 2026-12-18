@@ -554,7 +554,7 @@
     border: 1px dashed var(--color-border);
     border-radius: var(--radius-content);
     padding: 12px 14px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: 13px;
     word-break: break-all;
     user-select: all;
