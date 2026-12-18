@@ -308,7 +308,9 @@ export interface paths {
     }
     /**
      * Lightweight auth probe (for nginx auth_request / reverse-proxy gating)
-     * @description Returns 204 if the current request carries a valid console session/JWT, 401 otherwise.
+     * @description Returns 204 if the current request carries a valid console session/JWT and is permitted
+     *     for the target path, 401 if unauthenticated, and 403 if a tenant role attempts to access
+     *     internal engineering/operations `/docs/*` paths via `X-Original-URI`.
      *     Designed for high-frequency reverse-proxy auth checks (e.g. gating `/docs/*` static
      *     files); avoids the menu-assembly cost of `GET /api/console/auth/me`.
      */
@@ -15470,8 +15472,15 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description Authenticated */
+      /** @description Authenticated and permitted */
       204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Authenticated but forbidden for requested internal `/docs/*` path */
+      403: {
         headers: {
           [name: string]: unknown
         }
