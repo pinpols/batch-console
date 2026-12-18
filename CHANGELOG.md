@@ -5,6 +5,11 @@
 - **AI 流式输出深度去闪烁（桌面端 + 移动端共享）**：`aiMarkdown.ts` 新增流式表格表头/分隔线预补全与孤立 Markdown 起始符（`###` / `**` / `~~` / `` ` `` / `[`）暂缓渲染；`AiMessageContent.vue` 将复制按钮改为绝对定位悬浮渐显消除结束瞬间首行回流、精准定位列表末项呼吸圆点光标并对历史段落启用 `contain: layout style`；`useAiChatSession.ts` 升级至 `16ms`（~60fps）渐进平滑步长；`useAiAutoScroll.ts` 追踪 `lastScrollHeight` 防止步骤条收缩误解绑贴底跟随。
 - **租户配置包导入向导布局与样式修复**：将 `TenantPackageUploadChecklist.vue` 调整为底部通栏三列保障卡片并让右侧上传区全宽等高撑满；为 `TenantPackageUploadChecklist.vue`、`TenantPackageErrorRowEditor.vue`、`TenantPackageApplyResult.vue` 补齐遗失的 `<style scoped>` 样式。
 
+## 2026-12-18 修复全站表单布局、抽屉溢出与校验报错遮挡（P1/P2 治理）
+
+- 修复 `FormSection` 双列奇偶选择器在含整行字段节下误推末尾开关、折叠分节标题负外边距导致横向溢出、`NotificationWebhooksTab`/`QuotaPanel`/`AlertRoutingPanel` 3 列抽屉宽度不足折列及 `BatchDayReplay` 区间重跑表单改用 `FormDrawer size="lg"` 等 4 项 P1 问题。
+- 修复 `TenantFormDialog` 开关卡片样式丢失、独立整页 `label-position="top"` 表单校验报错遮挡提示，以及将 `DryRunPlanDialog`/`ConfigReleaseList`/`TenantBatchCreateDialog`/`InitialTenantSetup` 统一收口到 `FormDialog`/`FormSection`，同步归档 `docs/reports/2026-12-18-frontend-form-ui-audit.md` 并更新 `docs/engineering/ui-interaction-conventions.md`。
+
 ## 2026-12-18 统一全站桌面表格列宽基准并新增列宽治理门禁
 
 - 补充 `docs/engineering/ui-interaction-conventions.md`「表格列宽与多屏自适应规范」，将 `DatetimeColumn` 默认定宽由 `160px` 调整为 `168px`，并统一校准全站 51 个桌面表格视图的业务日、时间戳、时间区间、状态列、短计数/短枚举列及操作列宽度，覆盖 1280px / 1440px / 1920px 三档视口防截断与防留白。

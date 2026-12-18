@@ -28,46 +28,46 @@
         class="initial-setup__form"
         @submit.prevent="onSubmit"
       >
-        <el-form-item :label="t('initialSetup.fieldTenantId')" prop="tenantId">
-          <TenantIdInput v-model="form.tenantId" :show-suggestion="false" />
-          <div class="initial-setup__hint">{{ t('initialSetup.tenantIdHint') }}</div>
-        </el-form-item>
-        <el-form-item :label="t('initialSetup.fieldTenantName')" prop="tenantName">
-          <el-input
-            v-model="form.tenantName"
-            :placeholder="t('initialSetup.tenantNamePlaceholder')"
-            maxlength="256"
-          />
-        </el-form-item>
-        <el-form-item :label="t('initialSetup.fieldDescription')" prop="description">
-          <el-input
-            v-model="form.description"
-            type="textarea"
-            :autosize="{ minRows: 2, maxRows: 4 }"
-            :placeholder="t('initialSetup.descriptionPlaceholder')"
-            maxlength="512"
-            show-word-limit
-          />
-        </el-form-item>
+        <FormSection>
+          <el-form-item :label="t('initialSetup.fieldTenantId')" prop="tenantId">
+            <TenantIdInput v-model="form.tenantId" :show-suggestion="false" />
+            <div class="initial-setup__hint">{{ t('initialSetup.tenantIdHint') }}</div>
+          </el-form-item>
+          <el-form-item :label="t('initialSetup.fieldTenantName')" prop="tenantName">
+            <el-input
+              v-model="form.tenantName"
+              :placeholder="t('initialSetup.tenantNamePlaceholder')"
+              maxlength="256"
+            />
+          </el-form-item>
+          <el-form-item :label="t('initialSetup.fieldDescription')" prop="description">
+            <el-input
+              v-model="form.description"
+              type="textarea"
+              :autosize="{ minRows: 2, maxRows: 4 }"
+              :placeholder="t('initialSetup.descriptionPlaceholder')"
+              maxlength="512"
+              show-word-limit
+            />
+          </el-form-item>
+        </FormSection>
 
-        <el-divider content-position="left">
-          <span class="initial-setup__divider">{{ t('initialSetup.sectionAdmin') }}</span>
-        </el-divider>
-
-        <el-form-item :label="t('initialSetup.fieldUsername')" prop="username">
-          <el-input
-            v-model="form.username"
-            :placeholder="t('initialSetup.usernamePlaceholder')"
-            maxlength="128"
-          />
-        </el-form-item>
-        <el-form-item :label="t('initialSetup.fieldPassword')" prop="password">
-          <StrongPasswordInput
-            v-model="form.password"
-            :placeholder="t('initialSetup.passwordPlaceholder')"
-          />
-          <div class="initial-setup__hint">{{ t('initialSetup.passwordHint') }}</div>
-        </el-form-item>
+        <FormSection :title="t('initialSetup.sectionAdmin')">
+          <el-form-item :label="t('initialSetup.fieldUsername')" prop="username">
+            <el-input
+              v-model="form.username"
+              :placeholder="t('initialSetup.usernamePlaceholder')"
+              maxlength="128"
+            />
+          </el-form-item>
+          <el-form-item :label="t('initialSetup.fieldPassword')" prop="password">
+            <StrongPasswordInput
+              v-model="form.password"
+              :placeholder="t('initialSetup.passwordPlaceholder')"
+            />
+            <div class="initial-setup__hint">{{ t('initialSetup.passwordHint') }}</div>
+          </el-form-item>
+        </FormSection>
         <el-form-item class="form-actions">
           <el-button native-type="button" :disabled="submitAction.loading.value" @click="onLogout">
             {{ t('initialSetup.btnLogout') }}
@@ -88,6 +88,7 @@
   import { ElMessage } from 'element-plus'
   import type { FormRules } from 'element-plus'
   import DraftRecoveryBanner from '@/components/common/DraftRecoveryBanner.vue'
+  import FormSection from '@/components/common/FormSection.vue'
   import StrongPasswordInput from '@/components/common/StrongPasswordInput.vue'
   import TenantIdInput from '@/components/common/TenantIdInput.vue'
   import { STORAGE_KEYS } from '@/constants/storageKeys'

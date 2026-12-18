@@ -165,6 +165,7 @@
           ? t('alertRoutingPanel.drawerCreateTitle')
           : t('alertRoutingPanel.drawerEditTitle')
       "
+      size="lg"
       destroy-on-close
       :before-close="onDialogClose"
       :saving="submitAction.loading.value"
@@ -213,13 +214,8 @@
         <FormSection
           :title="t('alertRoutingPanel.sectionDelivery')"
           :description="t('alertRoutingPanel.sectionDeliveryDesc')"
-          :columns="2"
         >
-          <el-form-item
-            class="form-block__full"
-            :label="t('alertRoutingPanel.fieldReceiver')"
-            prop="receiver"
-          >
+          <el-form-item :label="t('alertRoutingPanel.fieldReceiver')" prop="receiver">
             <el-input v-model="form.receiver" maxlength="256" />
           </el-form-item>
         </FormSection>

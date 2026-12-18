@@ -116,7 +116,7 @@
 - **禁止抽屉叠抽屉**：在抽屉内触发次级新增/编辑或确认时，子操作必须使用居中 `FormDialog` / `el-dialog`。
 - **统一外壳与防误关**：`FormDrawer` 与 `FormDialog` API 对称，均内置“取消在前、主操作在后、主保存按钮不附加图标”及“保存中禁止关闭与重复提交”约束；次要动作（预览、测试连接）放 `footer-extra` 插槽；页面仅在需要额外校验时传 `before-close`（返回 `false` 阻止关闭），不再手写 `done()` 包装。
 - **视觉层次与响应式回落**：桌面宽屏（`>= 960px`）下左右抽屉采用四周 `12px` 边距的悬浮圆角卡片，头尾使用 `--color-bg-subtle` 锚定边界、正文保持 `--color-bg-card` 纯白底（不在正文内再套灰底白卡片）；`< 960px` 自动回落贴边，移动端继续全屏。具体视觉变量见 [设计 Token 治理](./design-tokens.md#浮层与抽屉视觉基线)。
-- **表单排版与分节**：抽屉和对话框内一律上置标签（全局样式已强制，`form-preserve-label-position` 仅留给确需左置的高密度只读区）。字段多于约 6 个或存在明显分组时用 `FormSection.vue` 分节：标题 + 一句说明 + 字段；浮层内默认 `stacked`，整页设置表单用 `layout="side"`，`columns="2"` 时整行字段加 `.form-block__full`。提交型表单弹窗统一使用 `FormDialog`，不再手写裸提交型 `<el-dialog>`。
+- **表单排版与分节**：抽屉和对话框内一律上置标签（全局样式已强制，`form-preserve-label-position` 仅留给确需左置的高密度只读区）。字段多于约 6 个或存在明显分组时用 `FormSection.vue` 分节：标题 + 一句说明 + 字段；浮层内默认 `stacked`，整页设置表单用 `layout="side"`，`columns="2"` 时整行字段（含独占整行的开关、`daterange`/`datetimerange` 范围选择器）显式加 `.form-block__full`，避免依赖 DOM 奇偶顺序猜测占位；使用 `:columns="3"` 的 `FormDrawer` 必须声明 `size="lg"`（避免 1280px 主流视口下 `md` 宽度触发 560px 容器折列阈值产生孤立半行）。提交型表单弹窗/抽屉统一使用 `FormDialog` / `FormDrawer`，不再手写裸提交型 `<el-dialog>` 或用只读 `DetailDrawer` 承载表单。独立整页 `label-position="top"` 表单与浮层共用 `position: static` 校验错误排版，避免绝对定位报错遮挡 `.field-hint`。
 - **长表单渐进披露**：当配置表单同时包含高频核心字段与低频高阶选项（如资源/重试/队列路由/窗口高级策略/告警节流）时，高阶分节使用 `FormSection` 的 `collapsible`、`:default-open="false"` 与 `summary`（折叠头展示当前关键配置摘要）；折叠内容通过 `v-show` 保留 DOM 挂载以保证表单校验完整覆盖隐藏字段；切换编辑对象时重置折叠态；多步向导单步页保持平铺不二次折叠。
 - **信息表达与编辑范式选型（避免纯 Table/Form 惯性）**：
   - 高基数二维台账与 2–5 字段独立短录入继续坚持 Table 与 `FormDialog`，不为了形式多样过度设计。

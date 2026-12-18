@@ -364,10 +364,11 @@
       </div>
     </DetailDrawer>
 
-    <el-dialog
-      v-model="diffVisible"
+    <FormDialog
+      v-model:visible="diffVisible"
       :title="t('configReleaseList.diffTitle')"
-      width="var(--dialog-w-lg)"
+      size="lg"
+      hide-footer
     >
       <el-form label-position="top" class="diff-form" @submit.prevent>
         <el-form-item :label="t('configReleaseList.diffVersionA')">
@@ -463,7 +464,7 @@
           :version-key="diffData.releaseB.versionNo ?? null"
         />
       </div>
-    </el-dialog>
+    </FormDialog>
 
     <DetailDrawer
       v-model:visible="detailVisible"
@@ -554,6 +555,7 @@
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import FormDialog from '@/components/common/FormDialog.vue'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
