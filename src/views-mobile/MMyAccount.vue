@@ -448,14 +448,7 @@
 
   .m-account__section-head h2 {
     margin: 0;
-    font-family:
-      'PingFang SC',
-      'Hiragino Sans GB',
-      'SF Pro Text',
-      -apple-system,
-      BlinkMacSystemFont,
-      'Helvetica Neue',
-      sans-serif;
+    font-family: var(--m-font-sans);
     font-size: 14px;
     font-weight: 600;
     line-height: 1.4;

@@ -25,7 +25,7 @@ use([
  * 颜色对齐运行时设计 token 的 primary / success / warning / danger。
  * ECharts canvas 不能稳定继承 CSS 变量,这里保留一份等价值并集中维护。
  */
-const FONT = `Barlow, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
+const FONT = `Barlow, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif`
 // 与 src/styles/tokens-handoff.css 时刻表主色/语义色 1:1 对齐
 const PALETTE_LIGHT = ['#4a73b8', '#1e7a4f', '#a8670a', '#c2352e', '#6d55cf', '#0e7c86', '#b5447f']
 const PALETTE_DARK = ['#7ba3e8', '#4cc38a', '#f2b246', '#ff6b62', '#a58bff', '#38bdf8', '#eb7bb2']

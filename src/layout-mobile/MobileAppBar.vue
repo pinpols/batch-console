@@ -678,8 +678,7 @@
     flex-direction: column;
     gap: 2px;
     color: var(--color-text-primary);
-    font-family:
-      -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
+    font-family: var(--m-font-sans);
   }
 
   .mobile-appbar__identity {
