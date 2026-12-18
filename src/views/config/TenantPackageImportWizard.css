@@ -1,7 +1,16 @@
 .tenant-pkg-page {
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   overflow-x: hidden;
+}
+
+.tenant-pkg-page :deep(.section-card__body) {
+  padding: 10px 16px;
+}
+
+.tenant-pkg-page :deep(.draft-recovery-banner) {
+  padding: 5px 10px;
+  margin-bottom: 8px;
 }
 
 .excel-wizard {
@@ -18,8 +27,8 @@
 }
 
 .excel-wizard__steps-shell {
-  padding: 2px 0 clamp(6px, 1dvh, 12px);
-  margin-bottom: clamp(6px, 1dvh, 10px);
+  padding: 0 0 6px;
+  margin-bottom: 6px;
   border-bottom: 1px solid var(--color-border-light);
 }
 
@@ -29,16 +38,16 @@
 }
 
 .excel-wizard__steps :deep(.el-step__title) {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 .excel-wizard__steps :deep(.el-step__description) {
-  margin-top: 2px;
-  font-size: 12px;
+  margin-top: 1px;
+  font-size: 11.5px;
   color: var(--color-text-tertiary);
-  line-height: 1.4;
+  line-height: 1.3;
 }
 
 .excel-wizard__body {
@@ -57,7 +66,7 @@
   max-width: 100%;
   min-width: 0;
   margin: 0;
-  padding-bottom: 12px;
+  padding-bottom: 4px;
   box-sizing: border-box;
 }
 
@@ -85,6 +94,8 @@
 
 .upload-zone__title {
   margin: 0 0 5px;
+  padding-left: 9px;
+  border-left: 3px solid var(--color-primary);
   font-size: 14px;
   font-weight: 600;
   color: var(--color-text-primary);
@@ -95,7 +106,7 @@
   margin: 0;
   max-width: 680px;
   font-size: 12px;
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   line-height: 1.5;
 }
 
@@ -104,7 +115,7 @@
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   align-items: stretch;
   gap: clamp(16px, 2vw, 28px);
-  margin: clamp(8px, 1.4dvh, 16px) 0 0;
+  margin: 6px 0 0;
   padding-top: 0;
   max-width: 100%;
   width: 100%;
@@ -115,24 +126,33 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
 .upload-zone__export-card {
-  padding: 12px 14px;
+  padding: 10px 12px;
   border-radius: var(--radius-content);
-  border: 1px solid var(--color-border-light);
-  background: var(--color-bg-subtle);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-border-light));
+  background: color-mix(in srgb, var(--color-primary) 4%, var(--color-bg-subtle));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.upload-zone__export-info {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 240px;
 }
 
 .upload-zone__export-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -147,7 +167,7 @@
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  padding: 13px 14px;
+  padding: 10px 12px;
   border-radius: var(--radius-content);
   border: 1px solid var(--color-border-light);
   background: var(--color-bg-subtle);
@@ -156,8 +176,8 @@
 .upload-zone__baseline-hint {
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 11.5px;
+  line-height: 1.4;
   text-align: left;
 }
 
@@ -165,31 +185,51 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .upload-zone__upload-col {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
-  padding: 0 0 0 clamp(16px, 2vw, 28px);
+  padding: 0 0 0 clamp(16px, 2vw, 24px);
   border-left: 1px solid var(--color-border-light);
 }
 
 .upload-zone__surface {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px;
+  gap: 10px;
+  padding: 12px;
   border-radius: var(--radius-content);
   border: 1px solid var(--color-border-light);
   background: var(--color-bg-subtle);
 }
 
+.upload-zone__dropzone {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.upload-zone__dropzone :deep(.el-upload) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+
 /* drag 模式 dropzone */
 .upload-zone__dropzone :deep(.el-upload-dragger) {
+  flex: 1 1 auto;
+  width: 100%;
   min-height: clamp(148px, 20dvh, 210px);
   height: 100%;
   padding: 20px 16px;
@@ -254,81 +294,6 @@
   font-weight: 650;
   padding: 0 18px;
   width: 100%;
-}
-
-.upload-zone__checklist {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 13px 14px;
-  border-radius: var(--radius-content);
-  border: 1px solid var(--color-border-light);
-  background: var(--color-bg-subtle);
-}
-
-.upload-zone__checklist-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-}
-
-.upload-zone__checklist-items {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.upload-zone__check-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.upload-zone__check-icon {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  display: inline-grid;
-  place-items: center;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border-light);
-  color: var(--color-text-secondary);
-}
-
-.upload-zone__check-icon.is-success {
-  background: color-mix(in srgb, var(--color-success) 12%, transparent);
-  border-color: color-mix(in srgb, var(--color-success) 24%, transparent);
-  color: var(--color-success-text);
-}
-
-.upload-zone__check-icon.is-info {
-  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-  border-color: color-mix(in srgb, var(--color-primary) 24%, transparent);
-  color: var(--color-primary);
-}
-
-.upload-zone__check-copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.upload-zone__check-copy strong {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  line-height: 1.35;
-}
-
-.upload-zone__check-copy span {
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--color-text-tertiary);
 }
 
 .upload-zone__ghost-btn {
@@ -590,8 +555,8 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  margin: 14px 0 0;
-  padding: 14px 0 0;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
   border-top: 1px solid var(--color-border-light);
 }
 
@@ -721,4 +686,35 @@
 .apply-result-table {
   margin-top: 8px;
   max-width: 480px;
+}
+
+/* 笔记本/小屏自适应联动收缩：保证两栏、保障条与底部翻页在一屏内紧凑展示 */
+@media (max-height: 860px), (max-width: 1440px) {
+  .excel-wizard__steps-shell {
+    padding: 0 0 5px;
+    margin-bottom: 5px;
+  }
+  .upload-zone__prepare-col,
+  .upload-zone__upload-col {
+    gap: 6px;
+  }
+  .upload-zone__export-card {
+    padding: 8px 12px;
+    gap: 6px 10px;
+  }
+  .upload-zone__template-box {
+    padding: 8px 10px;
+  }
+  .upload-zone__surface {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .upload-zone__dropzone :deep(.el-upload-dragger) {
+    min-height: 112px;
+    padding: 12px;
+  }
+  .excel-wizard__footer {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
 }

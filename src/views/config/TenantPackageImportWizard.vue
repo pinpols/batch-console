@@ -43,21 +43,23 @@
                     </p>
                   </div>
                   <div class="upload-zone__export-card">
-                    <div class="upload-zone__export-head">
-                      <span class="upload-zone__export-title">
-                        {{ t('tenantPackageImportWizard.exportCurrentTitle') }}
-                      </span>
-                      <el-tag v-if="tenant.tenantId" size="small" type="info" effect="plain">
-                        {{
-                          t('tenantPackageImportWizard.exportCurrentTenantBadge', {
-                            tenantId: tenant.tenantId,
-                          })
-                        }}
-                      </el-tag>
+                    <div class="upload-zone__export-info">
+                      <div class="upload-zone__export-head">
+                        <span class="upload-zone__export-title">
+                          {{ t('tenantPackageImportWizard.exportCurrentTitle') }}
+                        </span>
+                        <el-tag v-if="tenant.tenantId" size="small" type="primary" effect="plain">
+                          {{
+                            t('tenantPackageImportWizard.exportCurrentTenantBadge', {
+                              tenantId: tenant.tenantId,
+                            })
+                          }}
+                        </el-tag>
+                      </div>
+                      <p class="upload-zone__baseline-hint">
+                        {{ t('tenantPackageImportWizard.exportCurrentHint') }}
+                      </p>
                     </div>
-                    <p class="upload-zone__baseline-hint">
-                      {{ t('tenantPackageImportWizard.exportCurrentHint') }}
-                    </p>
                     <div class="upload-zone__secondary-actions">
                       <el-button
                         plain
@@ -147,10 +149,10 @@
                       {{ t('excelMaintenanceWizard.btnStartUpload') }}
                     </el-button>
                   </div>
-
-                  <TenantPackageUploadChecklist />
                 </div>
               </div>
+
+              <TenantPackageUploadChecklist />
             </div>
 
             <el-alert

@@ -743,15 +743,16 @@ export function useAiChatSession() {
     let localDelta = ''
     let localFrame = 0
     let lastDrainAt = 0
-    // 32ms 节拍（~30fps）+ 动态步长：在 120Hz 高刷屏上避免每帧触发 DOMPurify/Markdown 解析掉帧，
-    // 同时抹平网络分片抖动，保持顺滑连贯的打字机节奏。
-    const SMOOTH_STEP_INTERVAL_MS = 32
+    // 16ms 节拍（~60fps）+ 渐进平滑步长：贴近 Claude/ChatGPT 的丝滑连续流式手感，
+    // 队列轻时逐字推进、队列堆积时平滑提速追赶，避免 30fps 分块跳字感。
+    const SMOOTH_STEP_INTERVAL_MS = 16
     const computeSmoothStep = (bufferedLength: number): number => {
-      if (bufferedLength <= 6) return bufferedLength
-      if (bufferedLength <= 24) return 5
-      if (bufferedLength <= 72) return Math.ceil(bufferedLength / 5)
-      if (bufferedLength <= 200) return Math.ceil(bufferedLength / 4)
-      return Math.ceil(bufferedLength / 3)
+      if (bufferedLength <= 3) return bufferedLength
+      if (bufferedLength <= 14) return 2
+      if (bufferedLength <= 40) return 4
+      if (bufferedLength <= 120) return Math.ceil(bufferedLength / 10)
+      if (bufferedLength <= 300) return Math.ceil(bufferedLength / 6)
+      return Math.ceil(bufferedLength / 4)
     }
     const flushLocalDelta = () => {
       if (localFrame) {

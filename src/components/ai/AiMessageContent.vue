@@ -210,6 +210,7 @@
 
 <style scoped>
   .ai-message-content {
+    position: relative;
     min-width: 0;
     overflow-wrap: anywhere;
     font-size: 13px;
@@ -217,9 +218,31 @@
     color: var(--color-text-secondary);
   }
 
+  /* 绝对定位悬浮复制按钮：流式结束显现时不挤压首行正文，彻底消除结束瞬间的横排跳动 */
   .ai-message-content__copy {
-    float: right;
-    margin-left: var(--space-xs);
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    z-index: 2;
+    opacity: 0;
+    background: color-mix(in srgb, var(--color-bg-card) 88%, transparent);
+    backdrop-filter: blur(6px);
+    transition: opacity 150ms ease;
+  }
+
+  .ai-message-content:hover .ai-message-content__copy,
+  .ai-message-content:focus-within .ai-message-content__copy {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .ai-message-content__copy {
+      opacity: 0.85;
+    }
+  }
+
+  .ai-message-content__segment:not(:last-child) {
+    contain: layout style;
   }
 
   .ai-message-content--plain {
@@ -234,19 +257,26 @@
     white-space: pre-wrap;
   }
 
+  /* Claude/GPT 风格柔和呼吸圆点光标：精准落点在末段或末列表项末尾，避免在 <ul>/<ol> 下方凭空撑出空行 */
   .ai-message-content--streaming .ai-message-content__text::after,
   .ai-message-content--streaming
     .ai-message-content__segment:last-child
-    :deep(> :last-child:not(table):not(div):not(pre):not(hr))::after {
+    :deep(> :last-child:not(table):not(div):not(pre):not(hr):not(ul):not(ol))::after,
+  .ai-message-content--streaming
+    .ai-message-content__segment:last-child
+    :deep(> ul:last-child > li:last-child)::after,
+  .ai-message-content--streaming
+    .ai-message-content__segment:last-child
+    :deep(> ol:last-child > li:last-child)::after {
     content: '';
     display: inline-block;
-    width: 2px;
-    height: 1.05em;
-    margin-left: 3px;
-    vertical-align: -0.15em;
-    border-radius: 1px;
+    width: 6px;
+    height: 6px;
+    margin-left: 5px;
+    vertical-align: 0.08em;
+    border-radius: 50%;
     background: var(--color-primary);
-    animation: ai-cursor-blink 1.05s ease-in-out infinite;
+    animation: ai-cursor-blink 1.1s ease-in-out infinite;
   }
 
   .ai-mermaid-pending {
@@ -651,10 +681,12 @@
   @keyframes ai-cursor-blink {
     0%,
     100% {
-      opacity: 1;
+      opacity: 0.92;
+      transform: scale(1);
     }
     50% {
-      opacity: 0;
+      opacity: 0.32;
+      transform: scale(0.84);
     }
   }
 
@@ -675,7 +707,13 @@
     .ai-message-content--streaming .ai-message-content__text::after,
     .ai-message-content--streaming
       .ai-message-content__segment:last-child
-      :deep(> :last-child:not(table):not(div):not(pre):not(hr))::after,
+      :deep(> :last-child:not(table):not(div):not(pre):not(hr):not(ul):not(ol))::after,
+    .ai-message-content--streaming
+      .ai-message-content__segment:last-child
+      :deep(> ul:last-child > li:last-child)::after,
+    .ai-message-content--streaming
+      .ai-message-content__segment:last-child
+      :deep(> ol:last-child > li:last-child)::after,
     .ai-mermaid-pending__dot,
     .ai-thinking__dots span {
       animation: none;

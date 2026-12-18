@@ -233,7 +233,7 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: 8px;
     width: 100%;
     min-width: 0;
     padding: 0;
@@ -256,7 +256,7 @@
 
   .scenario-template-control__heading p {
     margin: 2px 0 0;
-    color: var(--color-text-tertiary);
+    color: var(--color-text-secondary);
     font-size: 12px;
     line-height: 1.45;
   }
@@ -280,12 +280,12 @@
   .scenario-template-control__groups {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 
   .scenario-template-control__group {
     min-width: 0;
-    padding: 10px 12px 12px;
+    padding: 8px 10px 9px;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-control);
     background: var(--color-bg-card);
@@ -305,8 +305,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding-bottom: 7px;
-    margin-bottom: 9px;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
     border-bottom: 1px solid var(--color-border-light);
   }
 
@@ -348,7 +348,7 @@
 
   /* 子项以紧凑轻胶囊承载，文件导入 5 项自然排成 2 行与文件导出齐平 */
   .scenario-template-control__options :deep(.el-checkbox.scenario-template-control__chip) {
-    padding: 4px 9px;
+    padding: 3px 8px;
     border: 1px solid var(--color-border-light);
     border-radius: 6px;
     background: var(--color-bg-subtle);
@@ -379,8 +379,8 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 12px;
-    padding-top: 10px;
+    gap: 6px 12px;
+    padding-top: 8px;
     border-top: 1px solid var(--color-border-light);
   }
 
@@ -392,7 +392,7 @@
   }
 
   .scenario-template-control__reason {
-    color: var(--color-text-tertiary);
+    color: var(--color-warning-text);
     font-size: var(--font-size-xs);
     line-height: 1.4;
   }
@@ -435,5 +435,24 @@
   .scenario-template-control :deep(.el-checkbox__input.is-checked .el-checkbox__inner::after) {
     top: 2px;
     left: 4.5px;
+  }
+
+  @media (max-height: 860px), (max-width: 1440px) {
+    .scenario-template-control {
+      gap: 8px;
+    }
+    .scenario-template-control__groups {
+      gap: 8px;
+    }
+    .scenario-template-control__group {
+      padding: 8px 10px 9px;
+    }
+    .scenario-template-control__group-head {
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+    }
+    .scenario-template-control__download {
+      padding-top: 8px;
+    }
   }
 </style>
