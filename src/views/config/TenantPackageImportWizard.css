@@ -4,8 +4,17 @@
   overflow-x: hidden;
 }
 
-.tenant-pkg-page :deep(.section-card__body) {
-  padding: 10px 16px;
+.tenant-pkg-page > :deep(.el-card.section-card) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.tenant-pkg-page > :deep(.el-card.section-card > .el-card__body) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px;
 }
 
 .tenant-pkg-page :deep(.draft-recovery-banner) {
@@ -20,8 +29,8 @@
   margin: 0 auto;
   width: 100%;
   max-width: 1480px;
-  flex: 0 1 auto;
-  min-height: auto;
+  flex: 1 0 auto;
+  min-height: 0;
   min-width: 0;
   box-sizing: border-box;
 }
@@ -51,11 +60,13 @@
 }
 
 .excel-wizard__body {
-  display: block;
-  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
   width: 100%;
   min-height: 0;
   min-width: 0;
+  padding-bottom: 10px;
 }
 
 .excel-wizard__panel {
@@ -555,8 +566,8 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  margin: 8px 0 0;
-  padding: 8px 0 0;
+  margin: auto 0 0;
+  padding: 10px 0 0;
   border-top: 1px solid var(--color-border-light);
 }
 
@@ -714,7 +725,7 @@
     padding: 12px;
   }
   .excel-wizard__footer {
-    margin-top: 6px;
-    padding-top: 6px;
+    margin-top: auto;
+    padding-top: 8px;
   }
 }
