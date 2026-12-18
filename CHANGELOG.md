@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 优化全站抽屉与弹窗紧凑排版、表格小巧化与防多重滚动条
+
+- **全局浮层紧凑密度与防撑破**（`src/styles/element-override.css`）：为 `.el-dialog__body` 与 `.el-drawer__body` 统一加装 `overflow-x: hidden`、子容器 `min-width: 0; max-width: 100%`、适当收敛正文字号（`12–13px`）、浮层内表格小巧化（`12px` 正文 / `11.5px` 表头 / 紧凑单元格内边距与小号标签按钮）、`el-descriptions` 固定表宽与长字段自动折行及 `<pre>` 自动换行，并同步回写 `docs/engineering/ui-interaction-conventions.md`。
+- **9 处超宽/多重滚动浮层精准治理**：`FormDialog` 新增 `xl` 档位；升级 `QueueConfig` 节假日抽屉（`480px → 680px`）、`BatchDayReplay` 区间明细抽屉（`520px → 660px`）与 `ConfigReleaseList` 治理目录抽屉（`760px → 920px`，移除冗余 `height` 双重纵滚）；升级 `FileAuditDialog`（移除多余固定高度）、`UserBatchProvisioningDialog` 与 `WorkflowBulkTriggerDialog` 至 `xl` 档位并收敛列宽；同步校准 `JobInstanceList`、`TenantCopyConfigDialog`、`OidcIdentityBindingsDrawer` 与 `BatchDayReplay` 预演表格列宽及 `size="small"`。
+
 ## 2026-12-18 深度打磨 AI 流式输出平滑度并修复配置包导入向导布局与子组件样式
 
 - **AI 流式输出深度去闪烁（桌面端 + 移动端共享）**：`aiMarkdown.ts` 新增流式表格表头/分隔线预补全与孤立 Markdown 起始符（`###` / `**` / `~~` / `` ` `` / `[`）暂缓渲染；`AiMessageContent.vue` 将复制按钮改为绝对定位悬浮渐显消除结束瞬间首行回流、精准定位列表末项呼吸圆点光标并对历史段落启用 `contain: layout style`；`useAiChatSession.ts` 升级至 `16ms`（~60fps）渐进平滑步长；`useAiAutoScroll.ts` 追踪 `lastScrollHeight` 防止步骤条收缩误解绑贴底跟随。

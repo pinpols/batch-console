@@ -357,7 +357,7 @@
     <DetailDrawer
       v-model:visible="operationDrawerOpen"
       :title="t('batchDayReplay.operationDetailTitle')"
-      size="520px"
+      size="660px"
     >
       <ReplayStatusSummary v-if="currentOperation" :record="currentOperation" />
       <el-descriptions v-if="currentOperation" :column="1" border>
@@ -730,7 +730,7 @@
             border
             :empty-text="t('common.noData')"
           >
-            <el-table-column prop="jobCode" :label="t('batchDayReplay.colJobCode')" min-width="160">
+            <el-table-column prop="jobCode" :label="t('batchDayReplay.colJobCode')" min-width="130">
               <template #default="{ row }">
                 <CopyableText v-if="row.jobCode" :text="row.jobCode" />
                 <span v-else>—</span>
@@ -739,14 +739,14 @@
             <el-table-column
               prop="action"
               :label="t('batchDayReplay.previewColAction')"
-              width="160"
+              width="120"
             >
               <template #default="{ row }">{{ replayActionLabel(row.action) }}</template>
             </el-table-column>
             <el-table-column
               prop="businessKey"
               :label="t('batchDayReplay.previewColBusinessKey')"
-              min-width="200"
+              min-width="150"
             >
               <template #default="{ row }"
                 ><span class="wrap-cell">{{ row.businessKey || '—' }}</span></template
@@ -755,12 +755,12 @@
             <el-table-column
               prop="sourceInstanceId"
               :label="t('batchDayReplay.previewColSourceInstance')"
-              width="130"
+              width="104"
             />
             <el-table-column
               prop="resultVersionId"
               :label="t('batchDayReplay.previewColResultVersion')"
-              width="130"
+              width="104"
             />
           </el-table>
           <TablePagerBar

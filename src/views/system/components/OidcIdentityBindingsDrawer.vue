@@ -93,6 +93,7 @@
           v-if="!loadError"
           v-loading="loading"
           :data="identities"
+          size="small"
           stripe
           border
           class="oidc-bindings__table"
