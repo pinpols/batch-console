@@ -275,8 +275,7 @@
 
 <style scoped>
   .audit-summary {
-    font-family:
-      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 12px;
     color: var(--color-text-secondary);
     white-space: nowrap;

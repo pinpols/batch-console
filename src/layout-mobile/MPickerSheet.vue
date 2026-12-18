@@ -205,8 +205,7 @@
       0 -12px 36px rgb(15 23 42 / 22%),
       inset 0 1px 0 rgb(255 255 255 / 72%);
     color: var(--ios-label-primary, var(--color-text-primary));
-    font-family:
-      -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
+    font-family: var(--m-font-sans);
   }
 
   html.dark .m-picker__sheet {
