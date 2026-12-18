@@ -48,7 +48,7 @@ const sheets = [
 
 const container = { template: '<div><slot /></div>' }
 const vModel = (tag: string, className: string) => ({
-  props: ['modelValue'],
+  props: ['modelValue', 'size'],
   emits: ['update:modelValue'],
   template: `<${tag} class="${className}" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" />`,
 })
@@ -61,11 +61,12 @@ function mountDrawer() {
       stubs: {
         ElDrawer: {
           emits: ['open'],
-          template: '<div><slot /></div>',
+          template: '<div><slot name="header" /><slot /></div>',
           mounted() {
             this.$emit('open')
           },
         },
+        ElTooltip: container,
         ElInput: vModel('input', 'stub-search'),
         ElSelect: container,
         ElOption: true,
@@ -127,5 +128,21 @@ describe('TenantPackageGuideDrawer', () => {
     await wrapper.findAll('.guide__sheet')[1]!.trigger('click')
     expect(wrapper.find('.guide__title').text()).toBe('business_calendar')
     expect(wrapper.find('.stub-rows').text()).toBe('2')
+  })
+
+  it('点击头部折叠按钮可收起与展开左侧工作表目录', async () => {
+    guide.mockResolvedValueOnce({ sheets })
+    const wrapper = mountDrawer()
+    await flushPromises()
+
+    const toggle = wrapper.find('.guide-drawer-head__toggle')
+    expect(wrapper.find('.guide').classes()).not.toContain('guide--nav-collapsed')
+
+    await toggle.trigger('click')
+    expect(wrapper.find('.guide').classes()).toContain('guide--nav-collapsed')
+    expect(wrapper.find('.guide__sheet-select').classes()).toContain('guide__sheet-select--visible')
+
+    await toggle.trigger('click')
+    expect(wrapper.find('.guide').classes()).not.toContain('guide--nav-collapsed')
   })
 })

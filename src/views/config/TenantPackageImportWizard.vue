@@ -80,6 +80,7 @@
                     <TenantPackageScenarioSelector
                       v-model="selectedScenarios"
                       :loading="tplLoading"
+                      :loading-kind="tplLoadingKind"
                       @download="doDownloadTemplate"
                     />
                   </div>
@@ -944,9 +945,12 @@
     uploadRef.value?.clearFiles()
   }
 
+  const tplLoadingKind = ref<'blank' | 'sample' | null>(null)
+
   async function doDownloadTemplate(kind: 'blank' | 'sample') {
     if (tplLoading.value || selectedScenarios.value.length === 0) return
     tplLoading.value = true
+    tplLoadingKind.value = kind
     try {
       const scenarios = selectedScenarios.value
       const sample = kind === 'sample'
@@ -958,6 +962,7 @@
       ElMessage.success(t('tenantPackageImportWizard.templateDownloadedToast'))
     } finally {
       tplLoading.value = false
+      tplLoadingKind.value = null
     }
   }
 

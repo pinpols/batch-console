@@ -73,7 +73,7 @@ const tenantPackageImportWizard = {
   guideColDescription: 'Description',
   guideColAllowed: 'Allowed values',
   guideColExample: 'Example',
-  guideColFillExample: 'Copyable example',
+  guideColFillExample: 'Fill example',
   guideCopyExample: 'Copy example',
   guideCopiedToast: 'Example copied',
   guideCopyFailedToast: 'Copy failed, please copy manually',
