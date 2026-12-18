@@ -6,11 +6,8 @@
   >
     <el-tooltip
       :content="`${t('aiPanel.open')} (${aiShortcutLabel})`"
-      :trigger-keys="[]"
-      :enterable="false"
-      popper-style="pointer-events: none"
+      v-bind="NO_HOVER_TOOLTIP"
       :disabled="Boolean(mobile)"
-      placement="bottom"
     >
       <button
         ref="trigger"
@@ -368,10 +365,7 @@
                 <span
                   v-if="chat.prompt.value.length >= 3400"
                   class="ai-mobile-composer__counter"
-                  :class="{
-                    'is-warn': chat.prompt.value.length >= 3400 && chat.prompt.value.length <= 4000,
-                    'is-over': chat.prompt.value.length > 4000,
-                  }"
+                  :class="chat.prompt.value.length > 4000 ? 'is-over' : 'is-warn'"
                 >
                   {{ chat.prompt.value.length }}/4000
                 </span>
@@ -434,11 +428,8 @@
               <el-tooltip
                 v-if="showQuotaWarnRing"
                 :content="t('aiPanel.quotaWarnTooltip', { percent: aiAssistantStore.quotaPercent })"
-                :trigger-keys="[]"
-                :enterable="false"
-                popper-style="pointer-events: none"
+                v-bind="NO_HOVER_TOOLTIP"
                 :disabled="Boolean(mobile)"
-                placement="bottom"
               >
                 <span
                   class="ai-drawer-head__quota-pill"
@@ -463,11 +454,8 @@
             <div class="ai-drawer-head__tools">
               <el-tooltip
                 :content="t('aiChat.btnNewSession')"
-                :trigger-keys="[]"
-                :enterable="false"
-                popper-style="pointer-events: none"
+                v-bind="NO_HOVER_TOOLTIP"
                 :disabled="Boolean(mobile)"
-                placement="bottom"
               >
                 <el-button
                   class="ai-drawer-head__btn"
@@ -482,10 +470,7 @@
               <el-tooltip
                 v-if="!mobile"
                 :content="expanded ? t('aiPanel.restoreDrawer') : t('aiPanel.expandDrawer')"
-                :trigger-keys="[]"
-                :enterable="false"
-                popper-style="pointer-events: none"
-                placement="bottom"
+                v-bind="NO_HOVER_TOOLTIP"
               >
                 <el-button
                   class="ai-drawer-head__btn"
@@ -499,10 +484,7 @@
               <el-tooltip
                 v-if="!mobile"
                 :content="t('aiPanel.fullPage')"
-                :trigger-keys="[]"
-                :enterable="false"
-                popper-style="pointer-events: none"
-                placement="bottom"
+                v-bind="NO_HOVER_TOOLTIP"
               >
                 <el-button
                   class="ai-drawer-head__btn"
@@ -1613,9 +1595,7 @@
     }
   }
 
-  onBeforeUnmount(() => {
-    cleanupMobileSheetHistory()
-  })
+  onBeforeUnmount(() => cleanupMobileSheetHistory())
 
   const previousMobileSession = ref<AiPageSessionSnapshot | null>(null)
   const canReturnPreviousMobileSession = computed(
@@ -1651,12 +1631,8 @@
     () => [route.path, route.name] as const,
     ([path]) => {
       pageSessionBridge.handleRouteChange(path, {
-        onEnterFullPage: () => {
-          open.value = false
-        },
-        onBeforePageSwitch: () => {
-          closeOnRouteSwitch()
-        },
+        onEnterFullPage: () => { open.value = false },
+        onBeforePageSwitch: () => closeOnRouteSwitch(),
         shouldKeepOpenDesktopStream: () => !props.mobile && open.value && chat.sending.value,
         onPageSwitched: () => {
           previousMobileSession.value = null
@@ -1665,13 +1641,13 @@
         },
         onIdleSamePage: () => {
           // 尚未发出消息时，左侧切换页面自动跟随更新上下文与当前页推荐卡片，无需手动点「更新页面」
-          if (open.value && !chat.messages.value.length && !referencedObject.value) {
-            capturePage()
-          }
+          if (open.value && !chat.messages.value.length && !referencedObject.value) capturePage()
         },
       })
     },
   )
+
+  const NO_HOVER_TOOLTIP = { triggerKeys: [] as string[], enterable: false, popperStyle: 'pointer-events: none', placement: 'bottom' as const }
 
   useTenantReload(() => {
     pageSessionBridge.resetAllPageSessions(route.path)
