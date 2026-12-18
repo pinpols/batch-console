@@ -10,11 +10,11 @@ function response(data: unknown) {
 
 test.beforeEach(async ({ page }) => {
   await installE2eLocale(page)
-  await page.addInitScript(() => {
-    localStorage.setItem(STORAGE_KEYS.session, '1')
-    localStorage.setItem(STORAGE_KEYS.tenantId, 'tc')
-    localStorage.setItem(STORAGE_KEYS.onboardingDone, '1')
-  })
+  await page.addInitScript((keys) => {
+    localStorage.setItem(keys.session, '1')
+    localStorage.setItem(keys.tenantId, 'tc')
+    localStorage.setItem(keys.onboardingDone, '1')
+  }, STORAGE_KEYS)
   await page.route('**/api/console/**', async (route) => {
     const path = new URL(route.request().url()).pathname
     const data =

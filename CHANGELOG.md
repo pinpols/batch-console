@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 修复 Playwright E2E `addInitScript` 闭包引用 `STORAGE_KEYS` 与 AI 持久化实测兼容
+
+- 修复 11 个 Playwright E2E 文件共 12 处 `page.addInitScript` 直接闭包引用模块变量 `STORAGE_KEYS`（浏览器上下文报错 `_storage is not defined`）的问题，统一改为显式参数传入 `addInitScript((keys) => ..., STORAGE_KEYS)`。
+- 修复 `e2e/ai-live-persistence.spec.ts` 在真实 Chromium 下的 SSE 响应体读取兼容（改为校验界面终态与会话列表接口获取 `sessionId`）、刷新后自动展开收起的会话侧栏以及 `textContent` 口径对齐，并在最新前后端主干实测通过。
+
 ## 2026-12-18 清理显式商业系统字体名并收敛全仓手写 font-family 到设计 Token
 
 - 按 `docs/reports/2026-12-18-frontend-font-compliance-audit.md` 完成 P1 与 P2 整改：

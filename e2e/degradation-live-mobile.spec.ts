@@ -22,11 +22,11 @@ test('mobile layout reports the backend Trigger degradation without visiting a s
   expect(probe.headers()['x-degraded-source']?.split(',')).toContain('trigger')
 
   await installE2eLocale(page)
-  await page.addInitScript(() => {
-    localStorage.setItem(STORAGE_KEYS.session, '1')
-    localStorage.setItem(STORAGE_KEYS.tenantId, 'ta')
-    localStorage.setItem(STORAGE_KEYS.onboardingDone, '1')
-  })
+  await page.addInitScript((keys) => {
+    localStorage.setItem(keys.session, '1')
+    localStorage.setItem(keys.tenantId, 'ta')
+    localStorage.setItem(keys.onboardingDone, '1')
+  }, STORAGE_KEYS)
   await page.setViewportSize({ width: 390, height: 800 })
   const statusResponse = page.waitForResponse((response) =>
     response.url().endsWith('/api/console/scheduler/status') && response.request().method() === 'GET',
