@@ -31,7 +31,7 @@
         <FormSection>
           <el-form-item :label="t('initialSetup.fieldTenantId')" prop="tenantId">
             <TenantIdInput v-model="form.tenantId" :show-suggestion="false" />
-            <div class="initial-setup__hint">{{ t('initialSetup.tenantIdHint') }}</div>
+            <div class="field-hint">{{ t('initialSetup.tenantIdHint') }}</div>
           </el-form-item>
           <el-form-item :label="t('initialSetup.fieldTenantName')" prop="tenantName">
             <el-input
@@ -65,7 +65,7 @@
               v-model="form.password"
               :placeholder="t('initialSetup.passwordPlaceholder')"
             />
-            <div class="initial-setup__hint">{{ t('initialSetup.passwordHint') }}</div>
+            <div class="field-hint">{{ t('initialSetup.passwordHint') }}</div>
           </el-form-item>
         </FormSection>
         <el-form-item class="form-actions">
@@ -241,12 +241,5 @@
     font-weight: 600;
     color: var(--color-text-secondary);
     letter-spacing: 0.3px;
-  }
-
-  .initial-setup__hint {
-    font-size: 12px;
-    color: var(--color-text-tertiary);
-    margin-top: 4px;
-    line-height: 1.5;
   }
 </style>

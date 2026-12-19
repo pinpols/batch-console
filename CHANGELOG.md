@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19 收口前端表单 P3 排布与提示样式
+
+- **表单 P3 收口**（`AlertRoutingPanel.vue`、`MaintenanceSettings.vue`、`InitialTenantSetup.vue`）：`AlertRoutingPanel` 的 `lg` 抽屉「匹配条件」分节改为 `:columns="3"` 消除第 3 项半行留白；`MaintenanceSettings`（`.mt-hint`）与 `InitialTenantSetup`（`.initial-setup__hint`）统一收口为全局 `.field-hint` 并移除冗余样式。
+- **字体合规 P3 决策关闭**：确认 `WorkflowMermaidViewer.downloadSvg()` 已仅导出开源/通用无衬线栈，内部运维控制台不引入多 MB 中文字库。
+
 ## 2026-12-19 收口业务可运营性审查 O1/O2/O4/O5 剩余缺口（服务端待回执分页筛选、结果生效真实聚合与容量估算透明化）
 
 - **O2 服务端分页筛选**（`filePipelineQuery.ts`、`FilePipelineObservability.vue`、`FilePipelineDispatchesTable.vue`）：`queryFileDispatchPage` 透传 `dispatchStatus`/`receiptStatus` 参数给后端分页接口，消除前端仅过滤当前页导致的跨页漏显与 `total` 失真，并补齐 `filePipelineQuery.dispatchFilter.test.ts` 单测。
