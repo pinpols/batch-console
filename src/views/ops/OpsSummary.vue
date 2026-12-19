@@ -374,26 +374,41 @@
     const sla = slaSummary.value
     const running = s?.runningJobs ?? 0
     const failed = s?.failedJobs ?? 0
-    const plannedTotal = Math.max(dailyJobTotal.value, running + failed)
+    const notStarted = typeof s?.notStartedJobs === 'number' ? s.notStartedJobs : null
+    const waiting = typeof s?.waitingJobs === 'number' ? s.waitingJobs : null
+    const sentPendingReceipt =
+      typeof s?.sentPendingReceiptCount === 'number' ? s.sentPendingReceiptCount : null
+    const plannedTotal =
+      dailyJobTotal.value > 0
+        ? dailyJobTotal.value
+        : running + failed + (notStarted ?? 0) + (waiting ?? 0)
     const slaAlerts = sla ? Math.max(0, (sla.totalWithSla ?? 0) - (sla.onTime ?? 0)) : 0
-    const completedEffective = Math.max(0, plannedTotal - running - failed)
     return {
       plannedTotal,
-      notStarted: s?.pendingApprovals ?? 0,
-      waitingFiles: 0,
+      notStarted,
+      waitingFiles: waiting,
       slaAlertCount: slaAlerts + (s?.slaBreaches ?? 0) + (s?.openAlerts ?? 0),
-      succeededPendingEffective: 0,
-      sentPendingReceipt: s?.outboxDeliveryFailures ?? 0,
-      completedEffective,
+      // 结果版本生效聚合尚未接入首页摘要，诚实传 null 渲染为「—」而非伪造 0
+      succeededPendingEffective: null,
+      sentPendingReceipt,
+      completedEffective: null,
     }
   })
 
   const intakeDigestInput = computed(() => {
     const s = summary.value
-    const cap = workerCapacitySummary.value
-    const backlogCount =
-      (s?.runningJobs ?? 0) + (s?.pendingApprovals ?? 0) + (s?.outboxRetryBacklog ?? 0)
-    const maxConcurrentSlots = cap?.totalMaxConcurrent ?? Math.max(0, s?.onlineWorkers ?? 0)
+    const serverDigest = s?.intakeDigest
+    if (serverDigest) {
+      return {
+        backlogCount: serverDigest.backlogCount ?? 0,
+        maxConcurrentSlots:
+          workerCapacitySummary.value?.totalMaxConcurrent ?? Math.max(0, s?.onlineWorkers ?? 0),
+        minutesToCutoff: serverDigest.minutesToCutoff ?? minutesUntilDailyCutoff(),
+      }
+    }
+    const backlogCount = (s?.runningJobs ?? 0) + (s?.notStartedJobs ?? 0) + (s?.waitingJobs ?? 0)
+    const maxConcurrentSlots =
+      workerCapacitySummary.value?.totalMaxConcurrent ?? Math.max(0, s?.onlineWorkers ?? 0)
     return {
       backlogCount,
       maxConcurrentSlots,

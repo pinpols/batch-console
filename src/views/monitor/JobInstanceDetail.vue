@@ -112,9 +112,12 @@
       v-if="row"
       :status="{
         executionStatus: row.instanceStatus,
-        hasEffectiveResult: row.instanceStatus === 'SUCCESS' && !row.dryRun,
-        requiresExternalDelivery: false,
-        batchDayStatus: row.bizDate ? 'OPEN' : null,
+        // 结果生效态、外部交付回执与业务日状态须来自各自权威接口，当前详情仅含执行态，其余显式保留未知
+        resultVersionStatus: null,
+        hasEffectiveResult: null,
+        dispatchStatus: null,
+        receiptStatus: null,
+        batchDayStatus: null,
       }"
     />
 

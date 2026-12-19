@@ -10480,6 +10480,14 @@ export interface components {
       findings: Record<string, never>[]
       orderedChecks: Record<string, never>[]
       matchedKnowledgeRefs: string[]
+      recoveryGuidance?: {
+        code: string
+        risk: string
+        forbidBlindRetry: boolean
+        verifyFirst: string
+        recommendedAction: string
+        impactScope: string
+      }[]
       degraded: boolean
       degradationReason?: string | null
       modelInvoked: boolean
@@ -12497,6 +12505,20 @@ export interface components {
       outboxRetryBacklog: number
       /** Format: int64 */
       outboxDeliveryFailures: number
+      /** Format: int64 */
+      notStartedJobs?: number
+      /** Format: int64 */
+      waitingJobs?: number
+      /** Format: int64 */
+      sentPendingReceiptCount?: number
+      intakeDigest?: {
+        level?: string
+        backlogCount?: number
+        estimatedDrainMinutes?: number
+        minutesToCutoff?: number
+        pressurePct?: number
+        suggestBackpressureReview?: boolean
+      } | null
     }
     ConsoleWorkerClaimedTaskResponse: {
       /** Format: int64 */

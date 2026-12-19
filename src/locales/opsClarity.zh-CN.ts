@@ -27,6 +27,7 @@ const opsClarity = {
     settlementCutoff: '已截断/补跑中',
     settlementOpen: '未日结（开放中）',
     settlementUnknown: '未关联业务日',
+    unknownEvidence: '未采集/未知',
     filterAll: '全部交付',
     filterSentPendingAck: '已发待回执',
     filterAcked: '对方已签收',

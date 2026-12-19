@@ -35,55 +35,59 @@
   const { t } = useI18n({ useScope: 'global' })
   const overview = computed(() => buildBusinessDayOpsOverview(props.input))
 
+  function fmtCount(val: number | null): string {
+    return val === null ? '—' : String(val)
+  }
+
   const cards = computed(() => {
     const v = overview.value
     return [
       {
         key: 'planned',
         labelKey: 'bizDayOps.planned',
-        display: String(v.plannedTotal),
+        display: fmtCount(v.plannedTotal),
         tone: 'neutral',
         route: '/monitor/job-instances',
       },
       {
         key: 'notStarted',
         labelKey: 'bizDayOps.notStarted',
-        display: String(v.notStarted),
-        tone: v.notStarted > 0 ? 'info' : 'neutral',
+        display: fmtCount(v.notStarted),
+        tone: (v.notStarted ?? 0) > 0 ? 'info' : 'neutral',
         route: '/monitor/job-instances',
       },
       {
         key: 'waitingFiles',
         labelKey: 'bizDayOps.waitingFiles',
-        display: String(v.waitingFiles),
-        tone: v.waitingFiles > 0 ? 'warning' : 'neutral',
+        display: fmtCount(v.waitingFiles),
+        tone: (v.waitingFiles ?? 0) > 0 ? 'warning' : 'neutral',
         route: '/file-center/arrival-groups',
       },
       {
         key: 'slaAlert',
         labelKey: 'bizDayOps.slaAlert',
-        display: String(v.slaAlertCount),
-        tone: v.slaAlertCount > 0 ? 'danger' : 'neutral',
+        display: fmtCount(v.slaAlertCount),
+        tone: (v.slaAlertCount ?? 0) > 0 ? 'danger' : 'neutral',
         route: '/observability/alerts',
       },
       {
         key: 'pendingEffective',
         labelKey: 'bizDayOps.pendingEffective',
-        display: String(v.succeededPendingEffective),
-        tone: v.succeededPendingEffective > 0 ? 'warning' : 'neutral',
+        display: fmtCount(v.succeededPendingEffective),
+        tone: (v.succeededPendingEffective ?? 0) > 0 ? 'warning' : 'neutral',
         route: '/monitor/job-instances',
       },
       {
         key: 'pendingReceipt',
         labelKey: 'bizDayOps.pendingReceipt',
-        display: String(v.sentPendingReceipt),
-        tone: v.sentPendingReceipt > 0 ? 'danger' : 'neutral',
+        display: fmtCount(v.sentPendingReceipt),
+        tone: (v.sentPendingReceipt ?? 0) > 0 ? 'danger' : 'neutral',
         route: '/file-center/pipeline-observability',
       },
       {
         key: 'readiness',
         labelKey: 'bizDayOps.readiness',
-        display: `${v.settlementReadinessPct}%`,
+        display: v.settlementReadinessPct === null ? '—' : `${v.settlementReadinessPct}%`,
         tone: v.readinessTone === 'muted' ? 'neutral' : v.readinessTone,
         route: '/scheduler/batch-days',
       },

@@ -28,6 +28,7 @@ const opsClarity = {
     settlementCutoff: 'Cutoff / replay',
     settlementOpen: 'Open (unsettled)',
     settlementUnknown: 'No batch day',
+    unknownEvidence: 'Unknown (no evidence)',
     filterAll: 'All dispatches',
     filterSentPendingAck: 'Sent (awaiting receipt)',
     filterAcked: 'Recipient acked',
