@@ -27,7 +27,12 @@ echo "▶ 文档分卷完整性回归"
 "$NPM_BIN" run test:docs-publication
 echo "▶ docs:prepare(只读汇入前后端文档)"
 "$NPM_BIN" run docs:prepare
-echo "▶ 构建文档:$DOCS_DIR"
-"$DOCS_ROOT_DIR/node_modules/.bin/vitepress" build "$DOCS_DIR"
+echo "▶ 构建租户公开使用指南产物（base=/docs/）:$DOCS_DIR"
+DOCS_BUILD_SCOPE=public "$DOCS_ROOT_DIR/node_modules/.bin/vitepress" build "$DOCS_DIR"
+echo "▶ 构建平台内部文档产物（base=/docs/internal/）:$DOCS_DIR"
+DOCS_BUILD_SCOPE=internal "$DOCS_ROOT_DIR/node_modules/.bin/vitepress" build "$DOCS_DIR"
+rm -rf "$DOCS_DIR/.vitepress/dist/internal"
+mv "$DOCS_DIR/.vitepress/dist-internal" "$DOCS_DIR/.vitepress/dist/internal"
 "$NPM_BIN" run docs:size
-echo "✓ 统一文档站构建完成"
+node "$DOCS_ROOT_DIR/scripts/check-docs-isolation.mjs"
+echo "✓ 双产物隔离文档站构建完成"

@@ -37,13 +37,15 @@ describe('resolveDocUrl', () => {
     expect(resolveDocUrl('nope-not-registered')).toBe('')
   })
 
-  it('已知 docKey 返回 base + path 完整 URL', () => {
-    const url = resolveDocUrl('adr-009-workflow-param-dsl')
-    expect(url).toBe('/docs/backend/architecture/adr/ADR-009-workflow-param-dsl')
+  it('已知 docKey 返回 base + path 完整 URL（内部文档落在 /docs/internal/，公开指南落在 /docs/frontend/user-guide/）', () => {
+    expect(resolveDocUrl('adr-009-workflow-param-dsl')).toBe(
+      '/docs/internal/backend/architecture/adr/ADR-009-workflow-param-dsl',
+    )
+    expect(resolveDocUrl('ai-assistant-guide')).toBe('/docs/frontend/user-guide/ai-assistant')
   })
 
   it('开发和生产环境均使用同源路径', () => {
     const url = resolveDocUrl('coding-conventions')
-    expect(url).toBe('/docs/backend/coding-conventions')
+    expect(url).toBe('/docs/internal/backend/coding-conventions')
   })
 })
