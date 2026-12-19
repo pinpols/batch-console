@@ -5,6 +5,9 @@ import type { PageResponse, PageResult } from '@/types'
 import type {
   ConsoleAuditLogResponse,
   ConsoleFileArrivalGroupResponse,
+  ConsoleFileChunkUploadResponse,
+  ConsoleFileChunksStatusResponse,
+  ConsoleFileCompleteChunksRequest,
   ConsoleFileRecordDetailResponse,
   ConsoleFileOperationResponse,
   ConsoleFileRecordResponse,
@@ -167,6 +170,56 @@ export const fileApi = {
     )
     return data
   },
+
+  /** GET /api/console/files/{fileId}/chunks — 查询断点续传已上传的分片序号列表 */
+  listUploadedChunks: (fileId: number, tenantId: string) =>
+    get<ConsoleFileChunksStatusResponse>(`/api/console/files/${fileId}/chunks`, { tenantId }),
+
+  /** PUT /api/console/files/{fileId}/chunks/{chunkIndex} — 上传单个文件分片 */
+  uploadChunk: async (
+    fileId: number,
+    chunkIndex: number,
+    totalChunks: number,
+    tenantId: string,
+    chunk: Blob,
+    idempotencyKey: string,
+    options?: { signal?: AbortSignal; onProgress?: (loadedBytes: number) => void },
+  ) => {
+    const body = new FormData()
+    body.append('file', chunk, `chunk-${chunkIndex}`)
+    const { data } = await apiClient.put<ConsoleFileChunkUploadResponse>(
+      `/api/console/files/${fileId}/chunks/${chunkIndex}`,
+      body,
+      {
+        params: { tenantId, totalChunks },
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          'Idempotency-Key': idempotencyKey,
+        },
+        timeout: 120_000,
+        signal: options?.signal,
+        onUploadProgress: options?.onProgress
+          ? (event) => {
+              options.onProgress?.(event.loaded ?? 0)
+            }
+          : undefined,
+      },
+    )
+    return data
+  },
+
+  /** POST /api/console/files/{fileId}/chunks/complete — 合并分片到目标存储路径 */
+  completeChunks: (
+    fileId: number,
+    tenantId: string,
+    body: ConsoleFileCompleteChunksRequest,
+    idempotencyKey: string,
+  ) =>
+    post<ConsoleFileOperationResponse>(`/api/console/files/${fileId}/chunks/complete`, body, {
+      params: { tenantId },
+      headers: { 'Idempotency-Key': idempotencyKey },
+      timeout: 300_000,
+    }),
 
   /** POST /api/console/files/{fileId}/confirm-arrival */
   confirmFileArrival: (fileId: number, tenantId: string, idempotencyKey: string) =>
