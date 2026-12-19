@@ -32,6 +32,7 @@ describe('STORAGE_KEYS', () => {
       designerPaletteCollapsed: 'batch-console:designer-palette-collapsed',
       executionLogAutoPoll: 'batch-console:execution-log-auto-poll',
       fileTemplateDraftPrefix: 'batch-console:file-template-draft:',
+      fileUploadCheckpointPrefix: 'batch-console:file-upload-checkpoint:',
       initialSetupDraft: 'batch-console:initial-setup-draft',
       jobInstanceAutoRefresh: 'batch-console:job-instance-auto-refresh',
       jobWizardDraftPrefix: 'batch-console:job-wizard-draft:',
