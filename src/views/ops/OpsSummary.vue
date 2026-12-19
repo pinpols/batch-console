@@ -88,6 +88,10 @@
                 @failed-jobs="goFailedJobs"
               />
 
+              <!-- P1: 业务日全局运营视图（只读聚合） + 入口受理与消化能力联动预警 -->
+              <BusinessDayOpsOverviewCard :input="bizDayOpsInput" @navigate="go" />
+              <IntakeDigestWarningBar :input="intakeDigestInput" />
+
               <div class="ops-daily-subbar">
                 <StatusSegment
                   role-mode="tablist"
@@ -289,6 +293,9 @@
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import TenantDailyProgress from './components/TenantDailyProgress.vue'
   import OpsDailyPulseBar from './components/OpsDailyPulseBar.vue'
+  import BusinessDayOpsOverviewCard from './components/BusinessDayOpsOverviewCard.vue'
+  import IntakeDigestWarningBar from './components/IntakeDigestWarningBar.vue'
+  import { minutesUntilDailyCutoff } from './composables/intakeDigestCapacity'
   import OnboardingCenter from '@/components/onboarding/OnboardingCenter.vue'
   import BusinessDayTimetable from './components/BusinessDayTimetable.vue'
   import AttentionQueue from './components/AttentionQueue.vue'
@@ -360,6 +367,38 @@
     if (!weekly?.labels.length) return 0
     const lastIdx = weekly.labels.length - 1
     return (weekly.series.running[lastIdx] ?? 0) + (weekly.series.failed[lastIdx] ?? 0)
+  })
+
+  const bizDayOpsInput = computed(() => {
+    const s = summary.value
+    const sla = slaSummary.value
+    const running = s?.runningJobs ?? 0
+    const failed = s?.failedJobs ?? 0
+    const plannedTotal = Math.max(dailyJobTotal.value, running + failed)
+    const slaAlerts = sla ? Math.max(0, (sla.totalWithSla ?? 0) - (sla.onTime ?? 0)) : 0
+    const completedEffective = Math.max(0, plannedTotal - running - failed)
+    return {
+      plannedTotal,
+      notStarted: s?.pendingApprovals ?? 0,
+      waitingFiles: 0,
+      slaAlertCount: slaAlerts + (s?.slaBreaches ?? 0) + (s?.openAlerts ?? 0),
+      succeededPendingEffective: 0,
+      sentPendingReceipt: s?.outboxDeliveryFailures ?? 0,
+      completedEffective,
+    }
+  })
+
+  const intakeDigestInput = computed(() => {
+    const s = summary.value
+    const cap = workerCapacitySummary.value
+    const backlogCount =
+      (s?.runningJobs ?? 0) + (s?.pendingApprovals ?? 0) + (s?.outboxRetryBacklog ?? 0)
+    const maxConcurrentSlots = cap?.totalMaxConcurrent ?? Math.max(0, s?.onlineWorkers ?? 0)
+    return {
+      backlogCount,
+      maxConcurrentSlots,
+      minutesToCutoff: minutesUntilDailyCutoff(),
+    }
   })
 
   const tenant = useTenantStore()

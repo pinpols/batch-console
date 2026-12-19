@@ -14,6 +14,23 @@
         {{ t('tenantPackageImportWizard.scenarioAll') }}
       </el-checkbox>
     </div>
+    <div class="scenario-template-control__presets">
+      <span class="scenario-template-control__presets-label">
+        {{ t('tenantPackageImportWizard.quickPresetsTitle') }}
+      </span>
+      <div class="scenario-template-control__presets-list">
+        <el-button
+          v-for="preset in quickPresets"
+          :key="preset.key"
+          size="small"
+          :type="isPresetActive(preset.scenarios) ? 'primary' : 'default'"
+          plain
+          @click="applyPreset(preset.scenarios)"
+        >
+          {{ t(preset.labelKey) }}
+        </el-button>
+      </div>
+    </div>
     <div class="scenario-template-control__groups">
       <section
         v-for="group in groupedOptions"
@@ -234,6 +251,47 @@
       ? [...new Set([...selected, ...values])]
       : selected.filter((item) => !values.includes(item))
   }
+
+  const quickPresets: ReadonlyArray<{
+    key: string
+    labelKey: string
+    scenarios: TenantPackageSampleScenario[]
+  }> = [
+    {
+      key: 'scheduled-import',
+      labelKey: 'tenantPackageImportWizard.presetScheduledImport',
+      scenarios: ['IMPORT_DELIMITED', 'SCHEDULE'],
+    },
+    {
+      key: 'scheduled-export',
+      labelKey: 'tenantPackageImportWizard.presetScheduledExport',
+      scenarios: ['EXPORT_DELIMITED', 'SCHEDULE'],
+    },
+    {
+      key: 'export-dispatch',
+      labelKey: 'tenantPackageImportWizard.presetExportDispatch',
+      scenarios: ['EXPORT_DELIMITED', 'DISPATCH', 'SCHEDULE'],
+    },
+    {
+      key: 'file-arrival',
+      labelKey: 'tenantPackageImportWizard.presetFileArrival',
+      scenarios: ['IMPORT_DELIMITED', 'WORKFLOW'],
+    },
+    {
+      key: 'full-chain',
+      labelKey: 'tenantPackageImportWizard.presetFullChain',
+      scenarios: ['IMPORT_DELIMITED', 'PROCESS', 'EXPORT_DELIMITED', 'DISPATCH', 'WORKFLOW'],
+    },
+  ]
+
+  function isPresetActive(scenarios: TenantPackageSampleScenario[]): boolean {
+    if (model.value.length !== scenarios.length) return false
+    return scenarios.every((item) => model.value.includes(item))
+  }
+
+  function applyPreset(scenarios: TenantPackageSampleScenario[]) {
+    model.value = [...scenarios]
+  }
 </script>
 
 <style scoped>
@@ -253,6 +311,28 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+  }
+
+  .scenario-template-control__presets {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: var(--radius-content);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+  }
+
+  .scenario-template-control__presets-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-tertiary);
+  }
+
+  .scenario-template-control__presets-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .scenario-template-control__heading h3 {

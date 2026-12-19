@@ -31,6 +31,7 @@ import userBatch from './userBatch.en-US.ts'
 import userAccountList from './userAccountList.en-US.ts'
 import jobMonitoringPolicy from './jobMonitoringPolicy.en-US.ts'
 import tenantPackageImportWizard from './tenantPackageImportWizard.en-US.ts'
+import opsClarity from './opsClarity.en-US.ts'
 import onboardingCenter from './onboardingCenter.en-US.ts'
 import maintenance from './maintenance.en-US.ts'
 import maintenanceSettings from './maintenanceSettings.en-US.ts'
@@ -416,6 +417,7 @@ const messages: Messages = {
     fullscreenFail: 'Browser refused fullscreen request',
   },
   tenantPackageImportWizard,
+  ...opsClarity,
   excelMaintenanceWizard: {
     titleBase: 'Excel maintenance',
     titleWithDomain: 'Excel maintenance — {domain}',
