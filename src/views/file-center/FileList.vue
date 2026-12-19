@@ -380,6 +380,16 @@
         show-icon
         :title="t(`fileList.${uploadErrorKey}`, { id: uploadErrorFileId ?? '—' })"
       />
+      <FileUploadProgressPanel
+        :checkpoint="chunkUpload.checkpoint.value"
+        :progress="chunkUpload.progress.value"
+        :uploading="uploading"
+        :paused="chunkUpload.paused.value"
+        :format-bytes="formatFileSize"
+        @pause="chunkUpload.pause()"
+        @resume="submitManualUpload(true)"
+        @discard-checkpoint="chunkUpload.discardCheckpoint()"
+      />
       <el-alert
         v-if="uploadResult"
         class="file-upload-alert"
@@ -406,6 +416,7 @@
   import FileDetailDrawer from './components/FileDetailDrawer.vue'
   import ArrivalGroupDrawer from './components/ArrivalGroupDrawer.vue'
   import FileAuditDialog from './components/FileAuditDialog.vue'
+  import FileUploadProgressPanel from './FileUploadProgressPanel.vue'
   import FormDialog from '@/components/common/FormDialog.vue'
   import { computed, onActivated, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
@@ -439,6 +450,7 @@
   import StatusTag from '@/components/common/StatusTag.vue'
   import FileSummaryCards from './components/FileSummaryCards.vue'
   import { validateUploadSession } from './manualUploadSession'
+  import { useChunkedFileUploadState } from './useChunkedFileUploadState'
   import DateRangePresetPicker from '@/components/common/DateRangePresetPicker.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
@@ -483,6 +495,13 @@
   const uploadErrorKey = ref('')
   const uploadErrorFileId = ref<number | null>(null)
   const uploadResult = ref<ConsoleFileRecordResponse | null>(null)
+  const chunkUpload = useChunkedFileUploadState({
+    tenantId: uploadTenantId,
+    channelCode: uploadChannelCode,
+    targetKey: uploadTargetKey,
+    bizDate: uploadBizDate,
+    file: selectedUploadFile,
+  })
   const enabledUploadChannels = computed(() =>
     uploadChannels.value.filter(
       (row): row is ConsoleFileChannelResponse & { channelCode: string } =>
@@ -569,6 +588,7 @@
     uploadErrorFileId.value = null
     uploadResult.value = null
     uploadStageKey.value = ''
+    chunkUpload.reset()
     uploadChannelsError.value = false
     uploadTargetsError.value = false
     const sequence = ++uploadChannelRequestSequence
@@ -656,7 +676,7 @@
     uploadStageKey.value = ''
   }
 
-  async function submitManualUpload() {
+  async function submitManualUpload(skipConfirm = false) {
     const selectedFile = selectedUploadFile.value
     const channelCode = uploadChannelCode.value
     const tenantId = uploadTenantId.value
@@ -679,24 +699,26 @@
         }
       : undefined
     const targetKey = uploadTargetKey.value
-    const confirmed = await ElMessageBox.confirm(
-      t('fileList.uploadConfirmText', {
-        name: selectedFile.name,
-        channel: channelCode,
-        target: target
-          ? `${target.fileGroupCode} / ${uploadBizDate.value}`
-          : t('fileList.uploadTargetNone'),
-      }),
-      t('fileList.uploadConfirmTitle'),
-      {
-        type: 'warning',
-        confirmButtonText: t('common.confirm'),
-        cancelButtonText: t('common.cancel'),
-      },
-    ).then(
-      () => true,
-      () => false,
-    )
+    const confirmed = skipConfirm
+      ? true
+      : await ElMessageBox.confirm(
+          t('fileList.uploadConfirmText', {
+            name: selectedFile.name,
+            channel: channelCode,
+            target: target
+              ? `${target.fileGroupCode} / ${uploadBizDate.value}`
+              : t('fileList.uploadTargetNone'),
+          }),
+          t('fileList.uploadConfirmTitle'),
+          {
+            type: 'warning',
+            confirmButtonText: t('common.confirm'),
+            cancelButtonText: t('common.cancel'),
+          },
+        ).then(
+          () => true,
+          () => false,
+        )
     if (
       !confirmed ||
       tenantId !== tenant.tenantId ||
@@ -709,22 +731,40 @@
     uploadErrorKey.value = ''
     uploadErrorFileId.value = null
     uploadResult.value = null
-    uploadStageKey.value = 'uploadStageCreating'
-    let fileId: number | null = null
+    const existingCheckpoint = chunkUpload.checkpoint.value
+    const resumed = existingCheckpoint !== null && existingCheckpoint.tenantId === tenantId
+    let fileId: number | null = resumed ? existingCheckpoint.fileId : null
     try {
-      const session = await fileApi.presignUpload(
-        tenantId,
-        channelCode,
-        selectedFile.name,
-        createIdempotencyKey(),
-        binding,
-      )
-      fileId = session.fileId
-      uploadErrorFileId.value = fileId
-      if (!validateUploadSession(session, tenantId)) throw new Error('invalid upload session')
+      if (fileId == null) {
+        uploadStageKey.value = 'uploadStageCreating'
+        const session = await fileApi.presignUpload(
+          tenantId,
+          channelCode,
+          selectedFile.name,
+          createIdempotencyKey(),
+          binding,
+        )
+        fileId = session.fileId
+        uploadErrorFileId.value = fileId
+        if (!validateUploadSession(session, tenantId)) throw new Error('invalid upload session')
+        if (chunkUpload.shouldUseChunkedUpload(selectedFile.size)) {
+          chunkUpload.persistCheckpoint(fileId, selectedFile, tenantId)
+        }
+      } else {
+        uploadErrorFileId.value = fileId
+      }
 
       uploadStageKey.value = 'uploadStageTransferring'
-      await fileApi.uploadContent(fileId, tenantId, selectedFile, createIdempotencyKey())
+      await chunkUpload.transferFileContent({
+        file: selectedFile,
+        fileId,
+        tenantId,
+        resumed,
+        createIdempotencyKey,
+        onMerging: () => {
+          uploadStageKey.value = 'uploadStageMerging'
+        },
+      })
 
       uploadStageKey.value = 'uploadStageConfirming'
       await fileApi.confirmFileArrival(fileId, tenantId, createIdempotencyKey())
@@ -738,10 +778,15 @@
       })
       const persisted = reread.records.find((record) => record.id === fileId)
       if (!persisted) throw new Error('uploaded file record was not visible after confirmation')
+      chunkUpload.clearCurrentCheckpoint()
       uploadResult.value = persisted
       uploadStageKey.value = binding ? 'uploadStageGroupComplete' : 'uploadStageComplete'
       if (tenantId === tenant.tenantId) refreshListAndSummary()
-    } catch {
+    } catch (error) {
+      if (chunkUpload.isPausedError(error)) {
+        uploadStageKey.value = 'uploadStagePaused'
+        return
+      }
       uploadStageKey.value = ''
       if (fileId == null) uploadErrorKey.value = 'uploadSessionUnknown'
       else uploadErrorKey.value = 'uploadStepUnconfirmed'
