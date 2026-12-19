@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19 实现产品使用指南与平台内部文档的 VitePress 双产物角色隔离（R4）
+
+- **双产物隔离构建**（`scripts/docs-prepare.mjs`、`scripts/docs-build.sh`、`tools/docs-bridge/frontend/.vitepress/config.ts`）：将文档站拆分为独立构建的公开使用指南产物（`base=/docs/`，仅含 `frontend/user-guide/` 与独立 `assets/`、`hashmap.json`、全文搜索索引）与平台内部文档产物（`base=/docs/internal/`，含 `backend/`、`architecture-diagrams/` 与工程/运维文档），配合后端 `DocsAccessPolicy` 阻断租户角色访问 `/docs/internal/**` 及其静态资源与搜索索引。
+- **构建产物隔离门禁与注册表同步**：新增 `scripts/check-docs-isolation.mjs` 在 `npm run docs:build` 自动扫描公开产物目录确保零内部文档路径/索引泄漏；`docsRegistry.ts` 将内部研发/运维文档键切换至 `internal/backend/...` 并更新单测。
+
 ## 2026-12-18 优化租户配置包导入向导交互、字段填写说明抽屉与 DetailDrawer 头部插槽
 
 - **`DetailDrawer.vue` 头部插槽透传**：新增可选 `#header` 插槽透传，支持业务抽屉自定义标题区排版。
