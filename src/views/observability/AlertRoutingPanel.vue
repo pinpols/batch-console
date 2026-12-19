@@ -199,7 +199,7 @@
         <FormSection
           :title="t('alertRoutingPanel.sectionMatch')"
           :description="t('alertRoutingPanel.sectionMatchDesc')"
-          :columns="2"
+          :columns="3"
         >
           <el-form-item :label="t('alertRoutingPanel.fieldTeam')" prop="team">
             <el-input v-model="form.team" maxlength="64" />
