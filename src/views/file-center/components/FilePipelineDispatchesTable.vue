@@ -194,7 +194,7 @@
     const dispatchStatus = String(route?.query?.dispatchStatus ?? '').toUpperCase()
     const receiptStatus = String(route?.query?.receiptStatus ?? '').toUpperCase()
     if (dispatchStatus === 'SENT' && receiptStatus === 'PENDING') return 'sentPending'
-    if (dispatchStatus === 'ACKED' || receiptStatus === 'ACKED') return 'acked'
+    if (dispatchStatus === 'ACKED' || receiptStatus === 'SUCCESS') return 'acked'
     if (dispatchStatus === 'FAILED' || receiptStatus === 'FAILED') return 'failed'
     return 'all'
   }
