@@ -1,5 +1,6 @@
 # 批量账号开户环境验收
 
+> **全局待办唯一入口**：前后端全部未闭环事项已统一收口至配对后端 [`file-batch-system/docs/plans/todo-master.md`](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)；本页仅保留批量开户专题的验收细则与证据原文，不再作为独立排期表。
 > 状态：功能实现与前端自动化已完成；仅保留真实后端 PG/Redis 并发、审计检索和安全审计验收。最近一次证据复核：2026-10-08；本次未重跑真实环境验收。
 > 后端契约：配对仓库 `file-batch-system/docs/api/console-api.openapi.yaml` 的 `/api/console/users/batch/**`。
 

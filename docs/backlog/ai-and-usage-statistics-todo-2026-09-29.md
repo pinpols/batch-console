@@ -1,5 +1,7 @@
 # AI、使用率与服务降级验收台账
 
+> **全局待办唯一入口**：前后端全部未闭环事项已统一收口至配对后端 [`file-batch-system/docs/plans/todo-master.md`](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)；本页仅保留 AI、使用率与降级专题的验收细则与证据原文，不再作为独立排期表。
+
 > [ADR-045 实施边界](https://github.com/pinpols/file-batch-system/blob/main/docs/architecture/adr/ADR-045-console-ai-ops-assistant.md#诊断实施边界)限定新增诊断首期只做单实例失败与未推进事实卡。排序默认关闭，仅允许重排可选检查项。工作流等场景须另行决策。现有聊天保留原契约，诊断不新增工具、附件、历史或分享入口。
 >
 > [前端综合设计](../engineering/ai-frontend-design-2026-12-12.md) · [设计审查](../reports/2026-12-12-ai-design-review.md) · [后端 AI 设计导航](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-integration-plan-2026-07-10.md#console-ai-设计导航) · [按需检索与 Token 预算](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)
