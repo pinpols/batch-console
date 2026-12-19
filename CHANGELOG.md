@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 落地 P0/P1 运营清晰度与排障升级（四层状态、异常恢复指引、快捷场景模板、业务日运营与消化预警）
+
+- **P0 四层业务状态区分**（`FourLayerStatusStrip.vue`、`fourLayerStatus.ts`）：在文件交付列表（合并交付确认语义与回执码列并补齐筛选）、作业实例详情与业务日治理抽屉接入「执行完成 / 结果有效 / 交付确认 / 日结完成」四层展示，明确区分 `Dispatch SENT + Receipt PENDING` 为「已发待回执」。
+- **P0 异常恢复操作指引**（`recoveryDecisionTable.ts`、`RecoveryPlaybookCard.vue`）：固化 8 类典型异常确定性决策表并接入 `JobInstanceDiagnosisPanel.vue`，与后端 Console AI 诊断 Harness 共享同一套规则编码。
+- **P1 日常配置入口与运营看板升级**（`TenantPackageScenarioSelector.vue`、`BusinessDayOpsOverviewCard.vue`、`IntakeDigestWarningBar.vue`）：新增 5 个高频场景一键预设、紧贴首屏的紧凑单行业务日全局运营指标条与「预计消化耗时 vs 业务截止时间」三级预警。
+
 ## 2026-12-19 实现产品使用指南与平台内部文档的 VitePress 双产物角色隔离（R4）
 
 - **双产物隔离构建**（`scripts/docs-prepare.mjs`、`scripts/docs-build.sh`、`tools/docs-bridge/frontend/.vitepress/config.ts`）：将文档站拆分为独立构建的公开使用指南产物（`base=/docs/`，仅含 `frontend/user-guide/` 与独立 `assets/`、`hashmap.json`、全文搜索索引）与平台内部文档产物（`base=/docs/internal/`，含 `backend/`、`architecture-diagrams/` 与工程/运维文档），配合后端 `DocsAccessPolicy` 阻断租户角色访问 `/docs/internal/**` 及其静态资源与搜索索引。
