@@ -125,4 +125,38 @@ describe('file upload API', () => {
       headers: { 'Idempotency-Key': 'arrival-key' },
     })
   })
+
+  it('supports listing, uploading, and completing chunked file uploads with progress callback', async () => {
+    mockedGet.mockResolvedValue({ fileId: 8, uploadedChunks: [0, 1] })
+    await expect(fileApi.listUploadedChunks(8, 'tenant-a')).resolves.toEqual({
+      fileId: 8,
+      uploadedChunks: [0, 1],
+    })
+    expect(mockedGet).toHaveBeenCalledWith('/api/console/files/8/chunks', { tenantId: 'tenant-a' })
+
+    const onProgress = vi.fn()
+    mockedPut.mockImplementation(async (_url, _body, config) => {
+      config?.onUploadProgress?.({ loaded: 512 } as never)
+      return { data: { fileId: 8, chunkIndex: 2, size: 512, status: 'CHUNK_UPLOADED' } }
+    })
+    const chunk = new Blob(['chunk-data'], { type: 'application/octet-stream' })
+    await expect(
+      fileApi.uploadChunk(8, 2, 3, 'tenant-a', chunk, 'chunk-key-2', { onProgress }),
+    ).resolves.toEqual({ fileId: 8, chunkIndex: 2, size: 512, status: 'CHUNK_UPLOADED' })
+    expect(onProgress).toHaveBeenCalledWith(512)
+
+    mockedPost.mockResolvedValue({ status: 'UPLOADED' })
+    await expect(
+      fileApi.completeChunks(8, 'tenant-a', { totalChunks: 3, contentType: 'text/csv' }, 'done-key'),
+    ).resolves.toEqual({ status: 'UPLOADED' })
+    expect(mockedPost).toHaveBeenCalledWith(
+      '/api/console/files/8/chunks/complete',
+      { totalChunks: 3, contentType: 'text/csv' },
+      {
+        params: { tenantId: 'tenant-a' },
+        headers: { 'Idempotency-Key': 'done-key' },
+        timeout: 300_000,
+      },
+    )
+  })
 })
