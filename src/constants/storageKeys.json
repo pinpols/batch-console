@@ -34,5 +34,6 @@
   "batchDayCatchUpRecoveryPrefix": "batch-console:batch-day-catch-up:",
   "batchDayGovernanceRecoveryPrefix": "batch-console:batch-day-governance:",
   "configSyncRecoveryPrefix": "batch-console:config-sync-recovery:",
-  "configBatchRecoveryPrefix": "batch-console:config-batch-recovery:"
+  "configBatchRecoveryPrefix": "batch-console:config-batch-recovery:",
+  "fileUploadCheckpointPrefix": "batch-console:file-upload-checkpoint:"
 }

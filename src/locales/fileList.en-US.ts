@@ -35,7 +35,16 @@ export default {
     'Upload "{name}" through channel {channel} ({target}), then confirm arrival after the content upload succeeds. Continue?',
   uploadStageCreating: 'Creating the managed upload session…',
   uploadStageTransferring: 'Uploading file content…',
+  uploadStageMerging: 'All chunks uploaded. Merging file…',
+  uploadStagePaused:
+    'Chunked upload paused. Click "Resume upload" anytime to continue from the checkpoint.',
   uploadStageConfirming: 'Content uploaded. Confirming file arrival…',
+  uploadResumeHint:
+    'Found an unfinished upload checkpoint (file #{id}). Submitting will automatically resume remaining chunks.',
+  uploadDiscardCheckpoint: 'Discard checkpoint',
+  uploadPause: 'Pause',
+  uploadResume: 'Resume upload',
+  uploadChunkSummary: 'Chunks {done} / {total}',
   uploadStageVerifying: 'Arrival confirmed. Re-reading the file record…',
   uploadStageComplete:
     'The file record was re-read and the upload flow completed. Check the file list for later processing status.',

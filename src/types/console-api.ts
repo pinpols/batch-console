@@ -112,6 +112,11 @@ export type ConsoleSecretVersionResponse = components['schemas']['ConsoleSecretV
 export type ConsoleFileOperationResponse = components['schemas']['ConsoleFileOperationResponse']
 export type ConsoleFilePresignUploadResponse =
   components['schemas']['ConsoleFilePresignUploadResponse']
+export type ConsoleFileChunksStatusResponse =
+  components['schemas']['ConsoleFileChunksStatusResponse']
+export type ConsoleFileChunkUploadResponse = components['schemas']['ConsoleFileChunkUploadResponse']
+export type ConsoleFileCompleteChunksRequest =
+  components['schemas']['ConsoleFileCompleteChunksRequest']
 export type ConsolePresignDownloadResponse = components['schemas']['ConsolePresignDownloadResponse']
 
 // --- 死信与重试 ---
