@@ -172,12 +172,14 @@
     page: number
     pageSize: number
     keyword: string
+    deliveryFilter?: 'all' | 'sentPending' | 'acked' | 'failed'
   }>()
 
   const emit = defineEmits<{
     'update:page': [value: number]
     'update:pageSize': [value: number]
     'update:keyword': [value: string]
+    'update:deliveryFilter': [value: 'all' | 'sentPending' | 'acked' | 'failed']
     search: []
     reset: []
     refresh: []
@@ -196,13 +198,23 @@
     if (dispatchStatus === 'FAILED' || receiptStatus === 'FAILED') return 'failed'
     return 'all'
   }
-  const deliveryFilter = ref<DeliveryFilter>(resolveInitialDeliveryFilter())
+  const internalDeliveryFilter = ref<DeliveryFilter>(
+    props.deliveryFilter ?? resolveInitialDeliveryFilter(),
+  )
+  const deliveryFilter = computed<DeliveryFilter>({
+    get: () => props.deliveryFilter ?? internalDeliveryFilter.value,
+    set: (val) => {
+      internalDeliveryFilter.value = val
+      emit('update:deliveryFilter', val)
+    },
+  })
   watch(
     () => [route?.query?.dispatchStatus, route?.query?.receiptStatus],
     () => {
+      if (props.deliveryFilter !== undefined) return
       const next = resolveInitialDeliveryFilter()
       if (next !== 'all') {
-        deliveryFilter.value = next
+        internalDeliveryFilter.value = next
       }
     },
   )
@@ -226,8 +238,9 @@
     return tone
   }
 
+  // O2: 当由父级通过后端分页参数（dispatchStatus/receiptStatus）控制筛选时，直接展示服务端返回的当前页，不再二次截断
   const filteredRows = computed(() => {
-    if (deliveryFilter.value === 'all') return props.rows
+    if (props.deliveryFilter !== undefined || deliveryFilter.value === 'all') return props.rows
     return props.rows.filter((row) => {
       const key = deliveryAckOf(row).statusTextKey
       if (deliveryFilter.value === 'sentPending') return key === 'fourLayer.deliverySentPendingAck'

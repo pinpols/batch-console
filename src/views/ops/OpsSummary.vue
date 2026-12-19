@@ -391,10 +391,11 @@
       notStarted,
       waitingFiles: waiting,
       slaAlertCount,
-      // 结果版本生效聚合尚未接入首页摘要，诚实传 null 渲染为「—」而非伪造 0
-      succeededPendingEffective: null,
+      // O4: 接入后端 batch.result_version 权威聚合，避免首页永久显示「—」
+      succeededPendingEffective:
+        typeof s?.succeededPendingEffective === 'number' ? s.succeededPendingEffective : null,
       sentPendingReceipt,
-      completedEffective: null,
+      completedEffective: typeof s?.completedEffective === 'number' ? s.completedEffective : null,
     }
   })
 

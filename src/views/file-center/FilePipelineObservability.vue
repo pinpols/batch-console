@@ -311,11 +311,13 @@
               :query-action-busy="queryActionBusy"
               :error="dispatchLoadError"
               :on-retry="loadDispatches"
-              :has-active-filters="!!kwApplied.trim()"
+              :has-active-filters="!!kwApplied.trim() || dispatchDeliveryFilter !== 'all'"
               :total="total"
+              :delivery-filter="dispatchDeliveryFilter"
               v-model:page="page"
               v-model:page-size="pageSize"
               v-model:keyword="kwDraft"
+              @update:delivery-filter="onDispatchDeliveryFilterChange"
               @search="onSearch"
               @reset="onReset"
               @refresh="refreshTab"
@@ -818,6 +820,58 @@
     }
   }
 
+  type DispatchDeliveryFilter = 'all' | 'sentPending' | 'acked' | 'failed'
+  function resolveDispatchDeliveryFilterFromRoute(): DispatchDeliveryFilter {
+    const dispatchStatus = String(route.query.dispatchStatus ?? '').toUpperCase()
+    const receiptStatus = String(route.query.receiptStatus ?? '').toUpperCase()
+    if (dispatchStatus === 'SENT' && receiptStatus === 'PENDING') return 'sentPending'
+    if (dispatchStatus === 'ACKED' || receiptStatus === 'ACKED') return 'acked'
+    if (dispatchStatus === 'FAILED' || receiptStatus === 'FAILED') return 'failed'
+    return 'all'
+  }
+  function dispatchFilterQueryParams(filter: DispatchDeliveryFilter): {
+    dispatchStatus?: string
+    receiptStatus?: string
+  } {
+    if (filter === 'sentPending') return { dispatchStatus: 'SENT', receiptStatus: 'PENDING' }
+    if (filter === 'acked') return { receiptStatus: 'ACKED' }
+    if (filter === 'failed') return { dispatchStatus: 'FAILED' }
+    return {}
+  }
+  const dispatchDeliveryFilter = ref<DispatchDeliveryFilter>(
+    resolveDispatchDeliveryFilterFromRoute(),
+  )
+  function onDispatchDeliveryFilterChange(next: DispatchDeliveryFilter) {
+    if (dispatchDeliveryFilter.value === next) return
+    dispatchDeliveryFilter.value = next
+    page.value = 1
+    const nextQuery = { ...route.query }
+    delete nextQuery.dispatchStatus
+    delete nextQuery.receiptStatus
+    const filterParams = dispatchFilterQueryParams(next)
+    if (filterParams.dispatchStatus) nextQuery.dispatchStatus = filterParams.dispatchStatus
+    if (filterParams.receiptStatus) nextQuery.receiptStatus = filterParams.receiptStatus
+    if (route.path === '/files/pipeline-obs') {
+      void router.replace({ query: nextQuery })
+    }
+    if (activeTab.value === 'dispatches') {
+      void loadDispatches()
+    }
+  }
+  watch(
+    () => [route.query.dispatchStatus, route.query.receiptStatus],
+    () => {
+      const next = resolveDispatchDeliveryFilterFromRoute()
+      if (next !== dispatchDeliveryFilter.value) {
+        dispatchDeliveryFilter.value = next
+        if (activeTab.value === 'dispatches') {
+          page.value = 1
+          void loadDispatches()
+        }
+      }
+    },
+  )
+
   let dispatchesRequestId = 0
   async function loadDispatches() {
     const requestId = ++dispatchesRequestId
@@ -829,11 +883,13 @@
     loading.value = true
     dispatchLoadError.value = null
     try {
+      const filterParams = dispatchFilterQueryParams(dispatchDeliveryFilter.value)
       const result = await queryFileDispatchPage({
         tenantId: tenant.tenantId,
         pageNo: page.value,
         pageSize: pageSize.value,
         keyword: kwApplied.value || undefined,
+        ...filterParams,
       })
       if (!valid()) return
       allDispatches.value = result.items ?? []

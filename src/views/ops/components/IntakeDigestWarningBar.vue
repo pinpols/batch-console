@@ -42,6 +42,10 @@
     minutesToCutoff?: number
     pressurePct?: number
     suggestBackpressureReview?: boolean
+    avgJobMinutes?: number
+    usedDefaultAvgDuration?: boolean
+    usedDefaultCutoff?: boolean
+    onlineMaxConcurrentSlots?: number
   }
 
   const props = defineProps<{

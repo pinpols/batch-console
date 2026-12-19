@@ -12589,6 +12589,14 @@ export interface components {
       activeBizDate?: string | null
       /** Format: int64 */
       bizDateTotalJobs?: number
+      /** Format: int64 */
+      uninstantiatedPlannedJobs?: number
+      /** Format: int64 */
+      openBatchDayCount?: number
+      /** Format: int64 */
+      succeededPendingEffective?: number
+      /** Format: int64 */
+      completedEffective?: number
       intakeDigest?: {
         level?: string
         backlogCount?: number
@@ -12596,6 +12604,10 @@ export interface components {
         minutesToCutoff?: number
         pressurePct?: number
         suggestBackpressureReview?: boolean
+        avgJobMinutes?: number
+        usedDefaultAvgDuration?: boolean
+        usedDefaultCutoff?: boolean
+        onlineMaxConcurrentSlots?: number
       } | null
     }
     ConsoleWorkerClaimedTaskResponse: {
