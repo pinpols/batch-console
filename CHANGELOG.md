@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19 支持人工文件接入分片上传与断点续传
+
+- **大文件分片上传与断点续传**（`src/api/file.ts`、`src/views/file-center/chunkedFileUpload.ts`、`useChunkedFileUploadState.ts`、`FileUploadProgressPanel.vue`、`FileList.vue`）：为文件中心人工上传大文件新增分片上传、本地会话恢复、暂停/继续与进度面板，同步更新 `api.generated.ts`、`storageKeys.json`、中英文文案及 `chunkedFileUpload.test.ts` 单测。
+
 ## 2026-12-19 落地 P0/P1 运营清晰度与排障升级（四层状态、异常恢复指引、快捷场景模板、业务日运营与消化预警）
 
 - **P0 四层业务状态区分**（`FourLayerStatusStrip.vue`、`fourLayerStatus.ts`）：在文件交付列表（合并交付确认语义与回执码列并补齐筛选）、作业实例详情与业务日治理抽屉接入「执行完成 / 结果有效 / 交付确认 / 日结完成」四层展示，明确区分 `Dispatch SENT + Receipt PENDING` 为「已发待回执」。
