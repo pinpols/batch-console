@@ -9,14 +9,19 @@ describe('fourLayerStatus', () => {
     expect(dim.hintKey).toBe('fourLayer.deliverySentPendingAckHint')
   })
 
-  it('仅当回执为 ACKED/ACCEPTED 时才标记为「对方已签收」', () => {
-    expect(resolveDeliveryAckDimension('SENT', 'ACKED', true).statusTextKey).toBe(
-      'fourLayer.deliveryAcked',
-    )
-    expect(resolveDeliveryAckDimension('SENT', 'REJECTED', true).tone).toBe('danger')
+  it('缺少结果版本、交付与业务日权威证据时显式显示未知，禁止因执行成功而跨层推断', () => {
+    const dims = buildFourLayerStatuses({
+      executionStatus: 'SUCCESS',
+    })
+    expect(dims.map((d) => d.statusTextKey)).toEqual([
+      'fourLayer.execDone',
+      'fourLayer.unknownEvidence',
+      'fourLayer.unknownEvidence',
+      'fourLayer.unknownEvidence',
+    ])
   })
 
-  it('完整构建四层状态：执行成功但结果未生效、已发待回执、业务日未日结', () => {
+  it('存在显式结果未生效、已发待回执与开放业务日证据时分别独立呈现', () => {
     const dims = buildFourLayerStatuses({
       executionStatus: 'SUCCESS',
       hasEffectiveResult: false,
@@ -33,7 +38,7 @@ describe('fourLayerStatus', () => {
     ])
   })
 
-  it('四层全部闭环时均返回 success', () => {
+  it('四层全部具备权威闭环证据时均返回 success', () => {
     const dims = buildFourLayerStatuses({
       executionStatus: 'SUCCESS',
       resultVersionStatus: 'EFFECTIVE',

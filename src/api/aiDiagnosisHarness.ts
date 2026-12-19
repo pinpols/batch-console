@@ -128,6 +128,15 @@ export interface DiagnosisHarnessCheck {
   mandatory: boolean
 }
 
+export interface DiagnosisRecoveryGuidanceItem {
+  code: string
+  risk: string
+  forbidBlindRetry: boolean
+  verifyFirst: string
+  recommendedAction: string
+  impactScope: string
+}
+
 export interface DiagnosisHarnessResponse {
   available: boolean
   schemaVersion: string | null
@@ -137,6 +146,7 @@ export interface DiagnosisHarnessResponse {
   validUntil: string | null
   facts: DiagnosisHarnessFact[]
   findings: DiagnosisHarnessFinding[]
+  recoveryGuidance?: DiagnosisRecoveryGuidanceItem[]
   orderedChecks: DiagnosisHarnessCheck[]
   matchedKnowledgeRefs: string[]
   degraded: boolean

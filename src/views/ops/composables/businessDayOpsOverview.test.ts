@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildBusinessDayOpsOverview } from './businessDayOpsOverview'
 
 describe('businessDayOpsOverview', () => {
-  it('全部完成且结果生效、无待回执与 SLA 预警时，日结就绪度为 100% 且为 success', () => {
+  it('全部权威指标齐全且无阻塞项时，日结就绪度为 100% 且为 success', () => {
     const view = buildBusinessDayOpsOverview({
       plannedTotal: 20,
       completedEffective: 20,
@@ -17,7 +17,7 @@ describe('businessDayOpsOverview', () => {
     expect(view.readinessTone).toBe('success')
   })
 
-  it('执行已全部成功但存在「已发未回执」或「未生效」时，日结就绪度不得虚报 100%', () => {
+  it('存在「已发未回执」或「未生效」时，日结就绪度不得虚报 100%', () => {
     const view = buildBusinessDayOpsOverview({
       plannedTotal: 10,
       completedEffective: 10,
@@ -29,9 +29,16 @@ describe('businessDayOpsOverview', () => {
     expect(view.readinessTone).toBe('danger')
   })
 
-  it('无计划任务且无阻塞项时返回 muted', () => {
-    const view = buildBusinessDayOpsOverview({})
-    expect(view.plannedTotal).toBe(0)
-    expect(view.readinessTone).toBe('muted')
+  it('缺少权威聚合字段时保持 null，禁止伪造 0 或虚报 100%', () => {
+    const view = buildBusinessDayOpsOverview({
+      notStarted: 3,
+      waitingFiles: 2,
+      sentPendingReceipt: 1,
+      succeededPendingEffective: null,
+      completedEffective: null,
+    })
+    expect(view.succeededPendingEffective).toBeNull()
+    expect(view.settlementReadinessPct).toBeNull()
+    expect(view.readinessTone).toBe('danger')
   })
 })

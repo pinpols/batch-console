@@ -11,14 +11,15 @@ export interface FourLayerDimension {
 export interface FourLayerStatusInput {
   /** 执行态：JobInstance.instanceStatus / WorkflowRun.runStatus */
   executionStatus?: string | null
-  /** 结果有效态：ResultVersion.status / effectiveVersion 是否生效 */
+  /** 结果有效态：来自 ResultVersion 权威事实；无证据时保持 null/undefined，不得由执行态推断 */
   resultVersionStatus?: string | null
   hasEffectiveResult?: boolean | null
-  /** 交付确认态：Dispatch.dispatchStatus + Receipt.receiptStatus */
+  /** 交付确认态：来自 DispatchRecord + Receipt 权威事实 */
   dispatchStatus?: string | null
   receiptStatus?: string | null
+  /** 仅当明确知晓无需外部交付时传 false；未知时传 undefined 显示“未采集/未知” */
   requiresExternalDelivery?: boolean
-  /** 业务日日结态：BatchDay.dayStatus */
+  /** 业务日日结态：来自 BatchDay.dayStatus 权威事实；无证据时传 null/undefined */
   batchDayStatus?: string | null
 }
 
@@ -26,16 +27,16 @@ function norm(value?: string | null): string {
   return typeof value === 'string' ? value.trim().toUpperCase() : ''
 }
 
-/** 判定「交付确认」维度：严格区分“已发出待回执”与“对方已签收”，杜绝把 SENT+PENDING 误读为已签收。 */
+/** 判定「交付确认」维度：严格区分“已发出待回执”与“对方已签收”，缺证据时显式标为未知。 */
 export function resolveDeliveryAckDimension(
   dispatchStatus?: string | null,
   receiptStatus?: string | null,
-  requiresExternalDelivery = true,
+  requiresExternalDelivery?: boolean,
 ): FourLayerDimension {
   const ds = norm(dispatchStatus)
   const rs = norm(receiptStatus)
 
-  if (!requiresExternalDelivery && !ds && !rs) {
+  if (requiresExternalDelivery === false && !ds && !rs) {
     return {
       key: 'delivery',
       labelKey: 'fourLayer.dimDelivery',
@@ -80,12 +81,15 @@ export function resolveDeliveryAckDimension(
   return {
     key: 'delivery',
     labelKey: 'fourLayer.dimDelivery',
-    statusTextKey: 'fourLayer.deliveryNotStarted',
+    statusTextKey:
+      requiresExternalDelivery === true
+        ? 'fourLayer.deliveryNotStarted'
+        : 'fourLayer.unknownEvidence',
     tone: 'muted',
   }
 }
 
-/** 构建「执行完成 / 结果有效 / 交付确认 / 日结完成」四层独立业务状态模型。 */
+/** 构建「执行完成 / 结果有效 / 交付确认 / 日结完成」四层独立业务状态模型；缺权威证据时显式未知，禁止跨层推断。 */
 export function buildFourLayerStatuses(input: FourLayerStatusInput): FourLayerDimension[] {
   const exec = norm(input.executionStatus)
   const execution: FourLayerDimension =
@@ -110,12 +114,19 @@ export function buildFourLayerStatuses(input: FourLayerStatusInput): FourLayerDi
               statusTextKey: 'fourLayer.execRunning',
               tone: 'info',
             }
-          : {
-              key: 'execution',
-              labelKey: 'fourLayer.dimExecution',
-              statusTextKey: 'fourLayer.execPending',
-              tone: 'muted',
-            }
+          : exec
+            ? {
+                key: 'execution',
+                labelKey: 'fourLayer.dimExecution',
+                statusTextKey: 'fourLayer.execPending',
+                tone: 'muted',
+              }
+            : {
+                key: 'execution',
+                labelKey: 'fourLayer.dimExecution',
+                statusTextKey: 'fourLayer.unknownEvidence',
+                tone: 'muted',
+              }
 
   const rv = norm(input.resultVersionStatus)
   const result: FourLayerDimension =
@@ -133,7 +144,7 @@ export function buildFourLayerStatuses(input: FourLayerStatusInput): FourLayerDi
             statusTextKey: 'fourLayer.resultSuperseded',
             tone: 'warning',
           }
-        : execution.tone === 'success'
+        : rv === 'CANDIDATE' || rv === 'PENDING' || input.hasEffectiveResult === false
           ? {
               key: 'result',
               labelKey: 'fourLayer.dimResult',
@@ -144,7 +155,7 @@ export function buildFourLayerStatuses(input: FourLayerStatusInput): FourLayerDi
           : {
               key: 'result',
               labelKey: 'fourLayer.dimResult',
-              statusTextKey: 'fourLayer.resultNotProduced',
+              statusTextKey: 'fourLayer.unknownEvidence',
               tone: 'muted',
             }
 
@@ -180,7 +191,7 @@ export function buildFourLayerStatuses(input: FourLayerStatusInput): FourLayerDi
           : {
               key: 'settlement',
               labelKey: 'fourLayer.dimSettlement',
-              statusTextKey: 'fourLayer.settlementUnknown',
+              statusTextKey: 'fourLayer.unknownEvidence',
               tone: 'muted',
             }
 

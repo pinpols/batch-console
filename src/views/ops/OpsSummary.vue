@@ -90,7 +90,10 @@
 
               <!-- P1: 业务日全局运营视图（只读聚合） + 入口受理与消化能力联动预警 -->
               <BusinessDayOpsOverviewCard :input="bizDayOpsInput" @navigate="go" />
-              <IntakeDigestWarningBar :input="intakeDigestInput" />
+              <IntakeDigestWarningBar
+                :input="intakeDigestInput"
+                :server-digest="summary.intakeDigest"
+              />
 
               <div class="ops-daily-subbar">
                 <StatusSegment
@@ -362,38 +365,53 @@
     goFailedJobs,
   } = useOpsSummary()
 
-  const dailyJobTotal = computed(() => {
-    const weekly = weeklyJobsTrend?.value
-    if (!weekly?.labels.length) return 0
-    const lastIdx = weekly.labels.length - 1
-    return (weekly.series.running[lastIdx] ?? 0) + (weekly.series.failed[lastIdx] ?? 0)
-  })
+  // O1: 今日应办严格采信后端 activeBizDate 全状态实例计数（含已成功项），避免完成越多分母越小
+  const dailyJobTotal = computed(() =>
+    typeof summary.value?.bizDateTotalJobs === 'number' ? summary.value.bizDateTotalJobs : 0,
+  )
 
   const bizDayOpsInput = computed(() => {
     const s = summary.value
     const sla = slaSummary.value
-    const running = s?.runningJobs ?? 0
-    const failed = s?.failedJobs ?? 0
-    const plannedTotal = Math.max(dailyJobTotal.value, running + failed)
-    const slaAlerts = sla ? Math.max(0, (sla.totalWithSla ?? 0) - (sla.onTime ?? 0)) : 0
-    const completedEffective = Math.max(0, plannedTotal - running - failed)
+    const notStarted = typeof s?.notStartedJobs === 'number' ? s.notStartedJobs : null
+    const waiting = typeof s?.waitingJobs === 'number' ? s.waitingJobs : null
+    const sentPendingReceipt =
+      typeof s?.sentPendingReceiptCount === 'number' ? s.sentPendingReceiptCount : null
+    // O1: 今日应办严格采信后端 activeBizDate 全状态实例计数（含已成功项），禁止用 running+failed 估算导致分母随完成下降
+    const plannedTotal = typeof s?.bizDateTotalJobs === 'number' ? s.bizDateTotalJobs : null
+    // O3: SLA 预警仅统计 SLA 违约，不混入普通系统/存储告警（openAlerts），也不重复叠加
+    const slaAlertCount =
+      typeof s?.slaBreaches === 'number'
+        ? s.slaBreaches
+        : sla
+          ? Math.max(0, (sla.totalWithSla ?? 0) - (sla.onTime ?? 0))
+          : null
     return {
       plannedTotal,
-      notStarted: s?.pendingApprovals ?? 0,
-      waitingFiles: 0,
-      slaAlertCount: slaAlerts + (s?.slaBreaches ?? 0) + (s?.openAlerts ?? 0),
-      succeededPendingEffective: 0,
-      sentPendingReceipt: s?.outboxDeliveryFailures ?? 0,
-      completedEffective,
+      notStarted,
+      waitingFiles: waiting,
+      slaAlertCount,
+      // 结果版本生效聚合尚未接入首页摘要，诚实传 null 渲染为「—」而非伪造 0
+      succeededPendingEffective: null,
+      sentPendingReceipt,
+      completedEffective: null,
     }
   })
 
   const intakeDigestInput = computed(() => {
     const s = summary.value
-    const cap = workerCapacitySummary.value
-    const backlogCount =
-      (s?.runningJobs ?? 0) + (s?.pendingApprovals ?? 0) + (s?.outboxRetryBacklog ?? 0)
-    const maxConcurrentSlots = cap?.totalMaxConcurrent ?? Math.max(0, s?.onlineWorkers ?? 0)
+    const serverDigest = s?.intakeDigest
+    if (serverDigest) {
+      return {
+        backlogCount: serverDigest.backlogCount ?? 0,
+        maxConcurrentSlots:
+          workerCapacitySummary.value?.totalMaxConcurrent ?? Math.max(0, s?.onlineWorkers ?? 0),
+        minutesToCutoff: serverDigest.minutesToCutoff ?? minutesUntilDailyCutoff(),
+      }
+    }
+    const backlogCount = (s?.runningJobs ?? 0) + (s?.notStartedJobs ?? 0) + (s?.waitingJobs ?? 0)
+    const maxConcurrentSlots =
+      workerCapacitySummary.value?.totalMaxConcurrent ?? Math.max(0, s?.onlineWorkers ?? 0)
     return {
       backlogCount,
       maxConcurrentSlots,
