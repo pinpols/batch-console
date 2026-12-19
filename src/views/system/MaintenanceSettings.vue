@@ -111,7 +111,7 @@
                 :clearable="true"
                 :disabled="!form.enabled"
               />
-              <div class="mt-hint">{{ t('maintenanceSettings.startsAtHint') }}</div>
+              <div class="field-hint">{{ t('maintenanceSettings.startsAtHint') }}</div>
             </el-form-item>
             <el-form-item :label="t('maintenanceSettings.etaLabel')">
               <el-date-picker
@@ -121,7 +121,7 @@
                 :placeholder="t('maintenanceSettings.etaPlaceholder')"
                 :clearable="true"
               />
-              <div class="mt-hint">{{ t('maintenanceSettings.etaHint') }}</div>
+              <div class="field-hint">{{ t('maintenanceSettings.etaHint') }}</div>
             </el-form-item>
           </div>
         </section>
@@ -149,7 +149,7 @@
                 :rows="2"
                 :placeholder="t('maintenanceSettings.affectedServicesPlaceholder')"
               />
-              <div class="mt-hint">{{ t('maintenanceSettings.affectedServicesHint') }}</div>
+              <div class="field-hint">{{ t('maintenanceSettings.affectedServicesHint') }}</div>
             </el-form-item>
           </div>
         </section>
@@ -673,14 +673,6 @@
     font-size: var(--font-size-sm);
     font-weight: 400;
     line-height: 1.5;
-  }
-
-  .mt-hint {
-    flex-basis: 100%;
-    margin-top: 3px;
-    color: var(--color-text-tertiary);
-    font-size: var(--font-size-xs);
-    line-height: 1.4;
   }
 
   @media (max-width: 960px) {

@@ -25,10 +25,10 @@
 | P2-2 | 全局 `.el-form-item__error { position: static }` 仅覆盖弹窗和抽屉，独立整页 `label-position="top"` 表单仍为绝对定位，校验报错会遮挡下方 `.field-hint` | `src/styles/element-override.css` | 将 `.el-form--label-top:not(.el-form--inline) .el-form-item__error` 纳入静态流式报错规则 |
 | P2-3 | 少数弹窗/长表单未走统一 `FormDialog` / `FormSection`，以及 1 处冗余行内 `style="width: 100%"` | `src/components/dialogs/DryRunPlanDialog.vue`<br>`src/views/config/ConfigReleaseList.vue`<br>`src/views/config/ConfigReleaseList.test.ts`<br>`src/views/system/components/TenantBatchCreateDialog.vue`<br>`src/views/setup/InitialTenantSetup.vue`<br>`src/views/job/JobDefinitionList.vue` | 2 处裸 `<el-dialog>` 统一改用 `FormDialog`；2 处表单内 `<el-divider>` 改用 `FormSection` 分节；移除 `JobDefinitionList` 冗余行内样式 |
 
-## 4. P3 留待后续（按需微调）
+## 4. P3 收口记录（2026-12-19 已完成）
 
-- `AlertRoutingPanel`「匹配条件」3 字段在双列下第 3 项「严重级别」单占半行，可在后续联动扩展条件字段时一并排布。
-- 整页表单中少量自定义提示类（如 `MaintenanceSettings` 的 `.mt-hint`、`InitialTenantSetup` 的 `.initial-setup__hint`）可按需统一收口为全局 `.field-hint`。
+- ✅ `AlertRoutingPanel`「匹配条件」3 字段已调整为 `:columns="3"`（`size="lg"` 抽屉与上方基本信息节一致），3 个短字段同排铺满，消除第 3 项半行留白。
+- ✅ `MaintenanceSettings`（3 处 `.mt-hint`）与 `InitialTenantSetup`（2 处 `.initial-setup__hint`）已统一收口为全局 `.field-hint` 并移除冗余自定义样式。
 
 ## 5. 验证证据
 
