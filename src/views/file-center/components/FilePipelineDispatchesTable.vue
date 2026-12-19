@@ -8,17 +8,17 @@
       show-icon
     />
     <ProTable
-      :data="rows"
+      :data="filteredRows"
       :loading="loading"
       :error="error"
       :on-retry="onRetry"
-      :has-active-filters="hasActiveFilters"
+      :has-active-filters="hasActiveFilters || deliveryFilter !== 'all'"
       :total="total"
       :page="page"
       :page-size="pageSize"
       @update:page="(v) => emit('update:page', v)"
       @update:page-size="(v) => emit('update:pageSize', v)"
-      @reset="emit('reset')"
+      @reset="onResetAll"
       @change="emit('change')"
     >
       <template #query>
@@ -27,9 +27,12 @@
           :refresh-busy="refreshBusy"
           :disabled="refreshBusy"
           @search="emit('search')"
-          @reset="emit('reset')"
+          @reset="onResetAll"
           @refresh="emit('refresh')"
         >
+          <el-form-item :label="t('fourLayer.colDeliveryAck')">
+            <el-segmented v-model="deliveryFilter" size="small" :options="deliveryFilterOptions" />
+          </el-form-item>
           <el-form-item :label="t('filePipelineObservability.keywordLabel')">
             <el-input
               class="query-w-280"
@@ -81,6 +84,28 @@
         width="52"
         align="right"
       />
+      <el-table-column :label="t('fourLayer.colDeliveryAck')" width="150">
+        <template #default="{ row }">
+          <el-tooltip
+            v-if="deliveryAckOf(row).hintKey"
+            :content="t(deliveryAckOf(row).hintKey ?? '')"
+            placement="top"
+            :trigger-keys="[]"
+          >
+            <el-tag size="small" :type="deliveryTagType(deliveryAckOf(row).tone)" effect="light">
+              {{ t(deliveryAckOf(row).statusTextKey) }}
+            </el-tag>
+          </el-tooltip>
+          <el-tag
+            v-else
+            size="small"
+            :type="deliveryTagType(deliveryAckOf(row).tone)"
+            effect="light"
+          >
+            {{ t(deliveryAckOf(row).statusTextKey) }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('filePipelineObservability.colReceiptSummary')" min-width="136">
         <template #default="{ row }">
           <span class="cell-inline-pair">
@@ -129,8 +154,10 @@
 </template>
 
 <script setup lang="ts">
+  import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import type { ConsoleFileDispatchRecordResponse } from '@/types/console-api'
+  import { resolveDeliveryAckDimension, type FourLayerTone } from '@/utils/fourLayerStatus'
   import ProTable from '@/components/table/ProTable.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
@@ -138,7 +165,7 @@
   import ErrorDetailsText from '@/components/common/ErrorDetailsText.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
 
-  defineProps<{
+  const props = defineProps<{
     rows: ConsoleFileDispatchRecordResponse[]
     loading: boolean
     refreshBusy: boolean
@@ -163,4 +190,42 @@
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
+
+  type DeliveryFilter = 'all' | 'sentPending' | 'acked' | 'failed'
+  const deliveryFilter = ref<DeliveryFilter>('all')
+
+  const deliveryFilterOptions = computed(() => [
+    { label: t('fourLayer.filterAll'), value: 'all' },
+    { label: t('fourLayer.filterSentPendingAck'), value: 'sentPending' },
+    { label: t('fourLayer.filterAcked'), value: 'acked' },
+    { label: t('fourLayer.filterFailed'), value: 'failed' },
+  ])
+
+  function deliveryAckOf(row: { dispatchStatus?: string | null; receiptStatus?: string | null }) {
+    return resolveDeliveryAckDimension(row.dispatchStatus, row.receiptStatus, true)
+  }
+
+  function deliveryTagType(
+    tone: FourLayerTone,
+  ): 'success' | 'warning' | 'danger' | 'primary' | 'info' {
+    if (tone === 'info') return 'primary'
+    if (tone === 'muted') return 'info'
+    return tone
+  }
+
+  const filteredRows = computed(() => {
+    if (deliveryFilter.value === 'all') return props.rows
+    return props.rows.filter((row) => {
+      const key = deliveryAckOf(row).statusTextKey
+      if (deliveryFilter.value === 'sentPending') return key === 'fourLayer.deliverySentPendingAck'
+      if (deliveryFilter.value === 'acked') return key === 'fourLayer.deliveryAcked'
+      if (deliveryFilter.value === 'failed') return key === 'fourLayer.deliveryFailed'
+      return true
+    })
+  })
+
+  function onResetAll() {
+    deliveryFilter.value = 'all'
+    emit('reset')
+  }
 </script>

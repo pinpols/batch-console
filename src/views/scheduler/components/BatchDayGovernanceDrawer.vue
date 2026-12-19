@@ -171,6 +171,15 @@
             </el-button>
           </el-space>
         </div>
+        <FourLayerStatusStrip
+          v-if="day"
+          :status="{
+            executionStatus: day.dayStatus === 'SETTLED' ? 'SUCCESS' : 'RUNNING',
+            hasEffectiveResult: day.dayStatus === 'SETTLED',
+            requiresExternalDelivery: false,
+            batchDayStatus: day.dayStatus,
+          }"
+        />
         <p v-if="day" class="gov-hint">{{ t('batchDayGovernance.operationHint') }}</p>
         <el-alert
           v-if="readbackRequired"
@@ -285,6 +294,7 @@
 </template>
 <script setup lang="ts">
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import FourLayerStatusStrip from '@/components/common/FourLayerStatusStrip.vue'
   import FormDialog from '@/components/common/FormDialog.vue'
   import { CalendarDays, RefreshCw } from '@lucide/vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
