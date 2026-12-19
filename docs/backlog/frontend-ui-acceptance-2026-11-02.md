@@ -1,5 +1,7 @@
 # 前端界面与菜单调整验收台账（2026-11-02）
 
+> **全局待办唯一入口**：前后端全部未闭环事项已统一收口至配对后端 [`file-batch-system/docs/plans/todo-master.md`](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)；本页仅保留界面与菜单专题的验收细则与历史证据原文，不再作为独立排期表。
+
 状态：本地修改已实施并分批合入 `main`（2026-11 的相关批次见 #358–#399）；以下条目未标记为用户验收通过。原工作区 `fix/status-filters-worker-loading` 与基线 `e039a7fe491f7d6486d98a866257a8c38df028cc` 仅作历史参照。本记录不代表完整 CI 或发布验收。
 
 | 范围                   | 本地实施情况                                                                                                                                                                                        | 用户待核验                                                                                                                                |

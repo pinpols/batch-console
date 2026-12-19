@@ -6,7 +6,11 @@
 
 ## 当前待办统一索引
 
-前后端开放事项与下一步统一见配对后端 [开放事项索引](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#2026-11-03全部开放事项统一索引)。前端原文维护验收条件和验证证据：[界面与菜单调整台账](backlog/frontend-ui-acceptance-2026-11-02.md)、[产品信息架构整改](engineering/product-ia-remediation-plan-2026-11-06.md)、[批量开户环境验收](backlog/bulk-user-provisioning.md)、[AI、使用率与服务降级验收](backlog/ai-and-usage-statistics-todo-2026-09-29.md)、[Workflow 实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md)、[能力承接矩阵](engineering/backend-capability-alignment-plan-2026-10-25.md#关闭矩阵)、[Compose CD 目标环境验收](runbook/compose-cd-roadmap.md#目标环境待验收)和[上线准入清单](runbook/go-live-readiness-checklist.md)。
+> **唯一总表**：前后端全部未闭环待办（含业务可运营性 O1–O6 联验、AI 诊断与真机/外部 Provider 验收、Staging 联合发布、前端界面与移动端真机验收、批量开户并发验收及 P3 表单/字体微调）已统一收口至配对后端 [**前后端当前待办唯一总表**](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)。本仓不再另建独立排期表；以下文档仅保留各专题的验收细则与历史证据原文：
+
+- [界面与菜单调整台账](backlog/frontend-ui-acceptance-2026-11-02.md) · [AI、使用率与服务降级验收](backlog/ai-and-usage-statistics-todo-2026-09-29.md) · [批量开户环境验收](backlog/bulk-user-provisioning.md)
+- [产品信息架构整改](engineering/product-ia-remediation-plan-2026-11-06.md) · [Workflow 实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md) · [能力承接矩阵](engineering/backend-capability-alignment-plan-2026-10-25.md#关闭矩阵)
+- [Compose CD 目标环境验收](runbook/compose-cd-roadmap.md#目标环境待验收) · [上线准入清单](runbook/go-live-readiness-checklist.md)
 
 ## 产品使用指南
 
@@ -28,8 +32,8 @@
 
 | 文档                                                                                   | 用途                                                              |
 | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [作业与工作流联动、系统 Pipeline 前端实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md) | 两个定义菜单联动、系统 Pipeline 只读展示、统一整体运行与兼容迁移；方案已确定，功能待实施 |
-| [产品信息架构整改方案](engineering/product-ia-remediation-plan-2026-11-06.md) | 重复入口合并、隐藏入口归位、自助服务与移动端审批整改；方案已确定，待实施 |
+| [作业与工作流联动、系统 Pipeline 前端实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md) | 两个定义菜单联动、系统 Pipeline 只读展示、统一整体运行与兼容迁移；本地主体已落地，剩余目标环境验收 |
+| [产品信息架构整改方案](engineering/product-ia-remediation-plan-2026-11-06.md) | 重复入口合并、隐藏入口归位、自助服务与移动端审批整改；批次 1–4 已合入，剩余目标环境发布验收 |
 | [项目结构图](./architecture/project-structure.md)                                      | 顶层 + src 子目录 + 关键 composable + npm script |
 | [前端方案设计说明书 V3](https://github.com/pinpols/batch-console/blob/main/docs/archive/early-proposals/frontend-design-v3-2026-03-28.md) | 前端总体方案:业务域 / 路由 / 页面职责 / 组件分层 / 联调边界       |
 | [设计 Token 治理](./engineering/design-tokens.md)                                       | 运行时 token 权威源；根目录 `design/` 是不发布到文档站的本地只读参考 |
