@@ -1,6 +1,6 @@
 <template>
   <section
-    v-if="rules.length > 0"
+    v-if="displayItems.length > 0"
     class="recovery-playbook"
     :aria-label="t('recoveryPlaybook.sectionTitle')"
   >
@@ -10,29 +10,29 @@
     </div>
     <ul class="recovery-playbook__list">
       <li
-        v-for="rule in rules"
-        :key="rule.code"
+        v-for="item in displayItems"
+        :key="item.code"
         class="recovery-playbook__item"
-        :class="`recovery-playbook__item--${rule.risk}`"
+        :class="`recovery-playbook__item--${item.risk}`"
       >
         <div class="recovery-playbook__item-head">
-          <strong class="recovery-playbook__item-title">{{ t(rule.titleKey) }}</strong>
+          <strong class="recovery-playbook__item-title">{{ item.title }}</strong>
           <div class="recovery-playbook__tags">
-            <el-tag v-if="rule.forbidBlindRetry" size="small" type="danger" effect="light">
+            <el-tag v-if="item.forbidBlindRetry" size="small" type="danger" effect="light">
               {{ t('recoveryPlaybook.forbidBlindRetry') }}
             </el-tag>
-            <el-tag size="small" :type="riskTagType(rule.risk)" effect="plain">
-              {{ t(`recoveryPlaybook.risk.${rule.risk}`) }}
+            <el-tag size="small" :type="riskTagType(item.risk)" effect="plain">
+              {{ t(`recoveryPlaybook.risk.${item.risk}`) }}
             </el-tag>
           </div>
         </div>
         <dl class="recovery-playbook__dl">
           <dt>{{ t('recoveryPlaybook.labelVerifyFirst') }}</dt>
-          <dd>{{ t(rule.verifyFirstKey) }}</dd>
+          <dd>{{ item.verifyFirst }}</dd>
           <dt>{{ t('recoveryPlaybook.labelAction') }}</dt>
-          <dd>{{ t(rule.actionKey) }}</dd>
+          <dd>{{ item.action }}</dd>
           <dt>{{ t('recoveryPlaybook.labelImpact') }}</dt>
-          <dd>{{ t(rule.impactKey) }}</dd>
+          <dd>{{ item.impact }}</dd>
         </dl>
       </li>
     </ul>
@@ -42,14 +42,63 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { matchRecoveryDecisionRules, type RecoveryRiskLevel } from '@/utils/recoveryDecisionTable'
+  import type { DiagnosisRecoveryGuidanceItem } from '@/api/aiDiagnosisHarness'
+  import {
+    RECOVERY_DECISION_RULES,
+    matchRecoveryDecisionRules,
+    type RecoveryRiskLevel,
+  } from '@/utils/recoveryDecisionTable'
 
   const props = defineProps<{
     signals: ReadonlyArray<string | null | undefined>
+    serverGuidance?: ReadonlyArray<DiagnosisRecoveryGuidanceItem>
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
-  const rules = computed(() => matchRecoveryDecisionRules(props.signals))
+
+  interface DisplayGuidance {
+    code: string
+    risk: RecoveryRiskLevel
+    forbidBlindRetry: boolean
+    title: string
+    verifyFirst: string
+    action: string
+    impact: string
+  }
+
+  function normalizeRisk(risk: string): RecoveryRiskLevel {
+    const upper = risk.toUpperCase()
+    if (upper === 'HIGH') return 'high'
+    if (upper === 'MEDIUM') return 'medium'
+    return 'low'
+  }
+
+  /** 优先消费后端权威下发的 recoveryGuidance（单一事实源），旧后端未返回该字段时回退本地匹配。 */
+  const displayItems = computed<DisplayGuidance[]>(() => {
+    if (props.serverGuidance !== undefined) {
+      return props.serverGuidance.map((item) => {
+        const local = RECOVERY_DECISION_RULES.find((r) => r.code === item.code)
+        return {
+          code: item.code,
+          risk: normalizeRisk(item.risk),
+          forbidBlindRetry: item.forbidBlindRetry,
+          title: local ? t(local.titleKey) : item.code,
+          verifyFirst: local ? t(local.verifyFirstKey) : item.verifyFirst,
+          action: local ? t(local.actionKey) : item.recommendedAction,
+          impact: local ? t(local.impactKey) : item.impactScope,
+        }
+      })
+    }
+    return matchRecoveryDecisionRules(props.signals).map((rule) => ({
+      code: rule.code,
+      risk: rule.risk,
+      forbidBlindRetry: rule.forbidBlindRetry,
+      title: t(rule.titleKey),
+      verifyFirst: t(rule.verifyFirstKey),
+      action: t(rule.actionKey),
+      impact: t(rule.impactKey),
+    }))
+  })
 
   function riskTagType(risk: RecoveryRiskLevel): 'danger' | 'warning' | 'info' {
     if (risk === 'high') return 'danger'

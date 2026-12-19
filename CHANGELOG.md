@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 整改运营看板权威指标、消除四层状态跨层推断并统一恢复指引事实源
+
+- **权威业务日指标与消化预警透传**（`OpsSummary.vue`、`BusinessDayOpsOverviewCard.vue`、`IntakeDigestWarningBar.vue`）：改为直读后端 `ConsoleOpsSummaryResponse` 按当日业务日聚合的 `notStartedJobs` / `waitingJobs` / `sentPendingReceiptCount` 与 `intakeDigest`（前端不再二次重算预警等级）；将「等文件」更正为准确的「今日等待中」，对尚未聚合的「已成功未生效」与「日结就绪度」诚实展示 `—`。
+- **四层状态严格证据驱动**（`fourLayerStatus.ts`、`JobInstanceDetail.vue`、`BatchDayGovernanceDrawer.vue`）：移除由执行成功推断结果生效、由 `bizDate` 推断业务日 `OPEN` 的跨层推断，缺权威证据时统一显示「未采集/未知」。
+- **恢复指引单一事实源**（`RecoveryPlaybookCard.vue`、`JobInstanceDiagnosisPanel.vue`、`aiDiagnosisHarness.ts`）：优先渲染后端诊断 Harness 下发的权威 `recoveryGuidance`。
+
 ## 2026-12-19 支持人工文件接入分片上传与断点续传
 
 - **大文件分片上传与断点续传**（`src/api/file.ts`、`src/views/file-center/chunkedFileUpload.ts`、`useChunkedFileUploadState.ts`、`FileUploadProgressPanel.vue`、`FileList.vue`）：为文件中心人工上传大文件新增分片上传、本地会话恢复、暂停/继续与进度面板，同步更新 `api.generated.ts`、`storageKeys.json`、中英文文案及 `chunkedFileUpload.test.ts` 单测。

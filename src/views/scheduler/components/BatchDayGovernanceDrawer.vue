@@ -174,9 +174,10 @@
         <FourLayerStatusStrip
           v-if="day"
           :status="{
-            executionStatus: day.dayStatus === 'SETTLED' ? 'SUCCESS' : 'RUNNING',
-            hasEffectiveResult: day.dayStatus === 'SETTLED',
-            requiresExternalDelivery: false,
+            // 单日治理抽屉的权威事实源为 dayStatus，其余三层未在此处查询，保持未知不跨层推断
+            executionStatus: null,
+            resultVersionStatus: null,
+            hasEffectiveResult: null,
             batchDayStatus: day.dayStatus,
           }"
         />

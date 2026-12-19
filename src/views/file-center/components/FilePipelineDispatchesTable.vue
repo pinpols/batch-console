@@ -148,8 +148,9 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { useRoute } from 'vue-router'
   import type { ConsoleFileDispatchRecordResponse } from '@/types/console-api'
   import { resolveDeliveryAckDimension, type FourLayerTone } from '@/utils/fourLayerStatus'
   import ProTable from '@/components/table/ProTable.vue'
@@ -184,9 +185,27 @@
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
+  const route = useRoute()
 
   type DeliveryFilter = 'all' | 'sentPending' | 'acked' | 'failed'
-  const deliveryFilter = ref<DeliveryFilter>('all')
+  function resolveInitialDeliveryFilter(): DeliveryFilter {
+    const dispatchStatus = String(route?.query?.dispatchStatus ?? '').toUpperCase()
+    const receiptStatus = String(route?.query?.receiptStatus ?? '').toUpperCase()
+    if (dispatchStatus === 'SENT' && receiptStatus === 'PENDING') return 'sentPending'
+    if (dispatchStatus === 'ACKED' || receiptStatus === 'ACKED') return 'acked'
+    if (dispatchStatus === 'FAILED' || receiptStatus === 'FAILED') return 'failed'
+    return 'all'
+  }
+  const deliveryFilter = ref<DeliveryFilter>(resolveInitialDeliveryFilter())
+  watch(
+    () => [route?.query?.dispatchStatus, route?.query?.receiptStatus],
+    () => {
+      const next = resolveInitialDeliveryFilter()
+      if (next !== 'all') {
+        deliveryFilter.value = next
+      }
+    },
+  )
 
   const deliveryFilterOptions = computed(() => [
     { label: t('fourLayer.filterAll'), value: 'all' },
