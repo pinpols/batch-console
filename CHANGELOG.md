@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 整改运营看板权威指标、消除四层状态跨层推断并统一恢复指引事实源
+
+- **权威业务日指标与消化预警透传**（`OpsSummary.vue`、`BusinessDayOpsOverviewCard.vue`、`IntakeDigestWarningBar.vue`）：改为直读后端 `ConsoleOpsSummaryResponse` 按当日业务日聚合的 `notStartedJobs` / `waitingJobs` / `sentPendingReceiptCount` 与 `intakeDigest`（前端不再二次重算预警等级）；将「等文件」更正为准确的「今日等待中」，对尚未聚合的「已成功未生效」与「日结就绪度」诚实展示 `—`。
+- **四层状态严格证据驱动**（`fourLayerStatus.ts`、`JobInstanceDetail.vue`、`BatchDayGovernanceDrawer.vue`）：移除由执行成功推断结果生效、由 `bizDate` 推断业务日 `OPEN` 的跨层推断，缺权威证据时统一显示「未采集/未知」。
+- **恢复指引单一事实源**（`RecoveryPlaybookCard.vue`、`JobInstanceDiagnosisPanel.vue`、`aiDiagnosisHarness.ts`）：优先渲染后端诊断 Harness 下发的权威 `recoveryGuidance`。
+
 ## 2026-12-19 落地 P0/P1 运营清晰度与排障升级（四层状态、异常恢复指引、快捷场景模板、业务日运营与消化预警）
 
 - **P0 四层业务状态区分**（`FourLayerStatusStrip.vue`、`fourLayerStatus.ts`）：在文件交付列表（合并交付确认语义与回执码列并补齐筛选）、作业实例详情与业务日治理抽屉接入「执行完成 / 结果有效 / 交付确认 / 日结完成」四层展示，明确区分 `Dispatch SENT + Receipt PENDING` 为「已发待回执」。

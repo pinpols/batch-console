@@ -90,7 +90,10 @@
 
               <!-- P1: 业务日全局运营视图（只读聚合） + 入口受理与消化能力联动预警 -->
               <BusinessDayOpsOverviewCard :input="bizDayOpsInput" @navigate="go" />
-              <IntakeDigestWarningBar :input="intakeDigestInput" />
+              <IntakeDigestWarningBar
+                :input="intakeDigestInput"
+                :server-digest="summary.intakeDigest"
+              />
 
               <div class="ops-daily-subbar">
                 <StatusSegment

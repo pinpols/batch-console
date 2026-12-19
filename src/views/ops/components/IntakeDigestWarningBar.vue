@@ -30,15 +30,50 @@
   import { useI18n } from 'vue-i18n'
   import {
     assessIntakeDigestCapacity,
+    type DigestRiskLevel,
+    type IntakeDigestAssessment,
     type IntakeDigestInput,
   } from '../composables/intakeDigestCapacity'
 
+  export interface ServerIntakeDigestSummary {
+    level?: string
+    backlogCount?: number
+    estimatedDrainMinutes?: number
+    minutesToCutoff?: number
+    pressurePct?: number
+    suggestBackpressureReview?: boolean
+  }
+
   const props = defineProps<{
     input: IntakeDigestInput
+    serverDigest?: ServerIntakeDigestSummary | null
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
-  const assessment = computed(() => assessIntakeDigestCapacity(props.input))
+
+  function normalizeLevel(raw?: string): DigestRiskLevel {
+    const upper = typeof raw === 'string' ? raw.toUpperCase() : ''
+    if (upper === 'CRITICAL') return 'critical'
+    if (upper === 'WARNING') return 'warning'
+    if (upper === 'SAFE') return 'safe'
+    return 'idle'
+  }
+
+  /** 优先直接展示后端权威估算结果（不二次重算），仅旧后端未返回时才回退前端本地估算。 */
+  const assessment = computed<IntakeDigestAssessment>(() => {
+    const s = props.serverDigest
+    if (s && typeof s.level === 'string') {
+      return {
+        level: normalizeLevel(s.level),
+        backlogCount: s.backlogCount ?? 0,
+        estimatedDrainMinutes: s.estimatedDrainMinutes ?? 0,
+        minutesToCutoff: s.minutesToCutoff ?? 0,
+        pressurePct: s.pressurePct ?? 0,
+        suggestBackpressureReview: Boolean(s.suggestBackpressureReview),
+      }
+    }
+    return assessIntakeDigestCapacity(props.input)
+  })
 
   const tagType = computed(() => {
     if (assessment.value.level === 'critical') return 'danger'
