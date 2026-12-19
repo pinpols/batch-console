@@ -41,6 +41,8 @@ interface FilePipelinePageParams {
   keyword?: string
   pipelineInstanceId?: number
   stageCode?: string
+  dispatchStatus?: string
+  receiptStatus?: string
 }
 
 export function queryFilePipelinePage(params: FilePipelinePageParams) {

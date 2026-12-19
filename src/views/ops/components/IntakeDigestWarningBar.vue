@@ -18,6 +18,7 @@
           })
         }}
       </span>
+      <span v-if="basisCaption" class="digest-warning-bar__basis">{{ basisCaption }}</span>
     </div>
     <span v-if="assessment.suggestBackpressureReview" class="digest-warning-bar__hint">
       {{ t('intakeDigest.backpressureHint') }}
@@ -42,6 +43,10 @@
     minutesToCutoff?: number
     pressurePct?: number
     suggestBackpressureReview?: boolean
+    avgJobMinutes?: number
+    usedDefaultAvgDuration?: boolean
+    usedDefaultCutoff?: boolean
+    onlineMaxConcurrentSlots?: number
   }
 
   const props = defineProps<{
@@ -79,6 +84,21 @@
     if (assessment.value.level === 'critical') return 'danger'
     if (assessment.value.level === 'warning') return 'warning'
     return 'success'
+  })
+
+  // O5: 透明展示估算依据（实测均值 vs 默认兜底 / 在线并发槽位），避免无历史样本时被误当成精确承诺
+  const basisCaption = computed(() => {
+    const s = props.serverDigest
+    if (!s || typeof s.avgJobMinutes !== 'number') return ''
+    const parts: string[] = []
+    parts.push(`${s.avgJobMinutes}m/job${s.usedDefaultAvgDuration ? ' (default)' : ''}`)
+    if (typeof s.onlineMaxConcurrentSlots === 'number') {
+      parts.push(`slots=${s.onlineMaxConcurrentSlots}`)
+    }
+    if (s.usedDefaultCutoff) {
+      parts.push('cutoff=23:00 default')
+    }
+    return `(${parts.join(' · ')})`
   })
 </script>
 

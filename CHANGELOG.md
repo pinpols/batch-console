@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19 收口业务可运营性审查 O1/O2/O4/O5 剩余缺口（服务端待回执分页筛选、结果生效真实聚合与容量估算透明化）
+
+- **O2 服务端分页筛选**（`filePipelineQuery.ts`、`FilePipelineObservability.vue`、`FilePipelineDispatchesTable.vue`）：`queryFileDispatchPage` 透传 `dispatchStatus`/`receiptStatus` 参数给后端分页接口，消除前端仅过滤当前页导致的跨页漏显与 `total` 失真，并补齐 `filePipelineQuery.dispatchFilter.test.ts` 单测。
+- **O1/O4/O5 首页权威聚合接入**（`OpsSummary.vue`、`IntakeDigestWarningBar.vue`、`api.generated.ts`）：接入后端 `succeededPendingEffective`、`completedEffective` 真实结果生效聚合（激活真实日结就绪度百分比），并同步容量估算依据字段类型。
+
 ## 2026-12-19 整改运营看板权威指标、消除四层状态跨层推断并统一恢复指引事实源
 
 - **权威业务日指标与消化预警透传**（`OpsSummary.vue`、`BusinessDayOpsOverviewCard.vue`、`IntakeDigestWarningBar.vue`）：改为直读后端 `ConsoleOpsSummaryResponse` 按当日业务日聚合的 `notStartedJobs` / `waitingJobs` / `sentPendingReceiptCount` 与 `intakeDigest`（前端不再二次重算预警等级）；将「等文件」更正为准确的「今日等待中」，对尚未聚合的「已成功未生效」与「日结就绪度」诚实展示 `—`。
