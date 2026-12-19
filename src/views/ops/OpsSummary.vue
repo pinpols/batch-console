@@ -365,32 +365,32 @@
     goFailedJobs,
   } = useOpsSummary()
 
-  const dailyJobTotal = computed(() => {
-    const weekly = weeklyJobsTrend?.value
-    if (!weekly?.labels.length) return 0
-    const lastIdx = weekly.labels.length - 1
-    return (weekly.series.running[lastIdx] ?? 0) + (weekly.series.failed[lastIdx] ?? 0)
-  })
+  // O1: 今日应办严格采信后端 activeBizDate 全状态实例计数（含已成功项），避免完成越多分母越小
+  const dailyJobTotal = computed(() =>
+    typeof summary.value?.bizDateTotalJobs === 'number' ? summary.value.bizDateTotalJobs : 0,
+  )
 
   const bizDayOpsInput = computed(() => {
     const s = summary.value
     const sla = slaSummary.value
-    const running = s?.runningJobs ?? 0
-    const failed = s?.failedJobs ?? 0
     const notStarted = typeof s?.notStartedJobs === 'number' ? s.notStartedJobs : null
     const waiting = typeof s?.waitingJobs === 'number' ? s.waitingJobs : null
     const sentPendingReceipt =
       typeof s?.sentPendingReceiptCount === 'number' ? s.sentPendingReceiptCount : null
-    const plannedTotal =
-      dailyJobTotal.value > 0
-        ? dailyJobTotal.value
-        : running + failed + (notStarted ?? 0) + (waiting ?? 0)
-    const slaAlerts = sla ? Math.max(0, (sla.totalWithSla ?? 0) - (sla.onTime ?? 0)) : 0
+    // O1: 今日应办严格采信后端 activeBizDate 全状态实例计数（含已成功项），禁止用 running+failed 估算导致分母随完成下降
+    const plannedTotal = typeof s?.bizDateTotalJobs === 'number' ? s.bizDateTotalJobs : null
+    // O3: SLA 预警仅统计 SLA 违约，不混入普通系统/存储告警（openAlerts），也不重复叠加
+    const slaAlertCount =
+      typeof s?.slaBreaches === 'number'
+        ? s.slaBreaches
+        : sla
+          ? Math.max(0, (sla.totalWithSla ?? 0) - (sla.onTime ?? 0))
+          : null
     return {
       plannedTotal,
       notStarted,
       waitingFiles: waiting,
-      slaAlertCount: slaAlerts + (s?.slaBreaches ?? 0) + (s?.openAlerts ?? 0),
+      slaAlertCount,
       // 结果版本生效聚合尚未接入首页摘要，诚实传 null 渲染为「—」而非伪造 0
       succeededPendingEffective: null,
       sentPendingReceipt,

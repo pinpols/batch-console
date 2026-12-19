@@ -54,14 +54,14 @@
         labelKey: 'bizDayOps.notStarted',
         display: fmtCount(v.notStarted),
         tone: (v.notStarted ?? 0) > 0 ? 'info' : 'neutral',
-        route: '/monitor/job-instances',
+        route: '/monitor/job-instances?statuses=CREATED,READY',
       },
       {
         key: 'waitingFiles',
         labelKey: 'bizDayOps.waitingFiles',
         display: fmtCount(v.waitingFiles),
         tone: (v.waitingFiles ?? 0) > 0 ? 'warning' : 'neutral',
-        route: '/file-center/arrival-groups',
+        route: '/monitor/job-instances?statuses=WAITING',
       },
       {
         key: 'slaAlert',
@@ -75,14 +75,14 @@
         labelKey: 'bizDayOps.pendingEffective',
         display: fmtCount(v.succeededPendingEffective),
         tone: (v.succeededPendingEffective ?? 0) > 0 ? 'warning' : 'neutral',
-        route: '/monitor/job-instances',
+        route: '/monitor/job-instances?statuses=SUCCESS',
       },
       {
         key: 'pendingReceipt',
         labelKey: 'bizDayOps.pendingReceipt',
         display: fmtCount(v.sentPendingReceipt),
         tone: (v.sentPendingReceipt ?? 0) > 0 ? 'danger' : 'neutral',
-        route: '/file-center/pipeline-observability',
+        route: '/files/pipeline-obs?tab=dispatches&dispatchStatus=SENT&receiptStatus=PENDING',
       },
       {
         key: 'readiness',

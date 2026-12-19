@@ -7275,6 +7275,57 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/files/{fileId}/chunks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List uploaded chunk indices for resumable upload */
+    get: operations['listUploadedFileChunks']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/files/{fileId}/chunks/{chunkIndex}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Upload a single file chunk (idempotent overwrite) */
+    put: operations['uploadFileChunk']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/files/{fileId}/chunks/complete': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Merge uploaded chunks into the target object and clean up temporary parts */
+    post: operations['completeFileChunks']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/files/{fileId}/confirm-arrival': {
     parameters: {
       query?: never
@@ -8237,6 +8288,29 @@ export interface components {
     }
     CommonResponseConsoleSseTicketResponse: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsoleSseTicketResponse']
+    }
+    ConsoleFileCompleteChunksRequest: {
+      totalChunks: number
+      contentType?: string | null
+    }
+    ConsoleFileChunksStatusResponse: {
+      /** Format: int64 */
+      fileId: number
+      uploadedChunks: number[]
+    }
+    ConsoleFileChunkUploadResponse: {
+      /** Format: int64 */
+      fileId: number
+      chunkIndex: number
+      /** Format: int64 */
+      size: number
+      status: string
+    }
+    CommonResponseConsoleFileChunksStatusResponse: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleFileChunksStatusResponse']
+    }
+    CommonResponseConsoleFileChunkUploadResponse: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleFileChunkUploadResponse']
     }
     CommonResponseConsoleFileOperationResponse: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsoleFileOperationResponse']
@@ -12511,6 +12585,10 @@ export interface components {
       waitingJobs?: number
       /** Format: int64 */
       sentPendingReceiptCount?: number
+      /** Format: date */
+      activeBizDate?: string | null
+      /** Format: int64 */
+      bizDateTotalJobs?: number
       intakeDigest?: {
         level?: string
         backlogCount?: number
@@ -26902,6 +26980,95 @@ export interface operations {
     }
     responses: {
       /** @description Upload result */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleFileOperationResponse']
+        }
+      }
+    }
+  }
+  listUploadedFileChunks: {
+    parameters: {
+      query: {
+        tenantId: string
+      }
+      header?: never
+      path: {
+        fileId: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Uploaded chunk index list */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleFileChunksStatusResponse']
+        }
+      }
+    }
+  }
+  uploadFileChunk: {
+    parameters: {
+      query: {
+        tenantId: string
+        totalChunks: number
+      }
+      header: {
+        'Idempotency-Key': components['parameters']['IdempotencyKeyHeader']
+      }
+      path: {
+        fileId: number
+        chunkIndex: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /** Format: binary */
+          file: string
+        }
+      }
+    }
+    responses: {
+      /** @description Chunk upload result */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleFileChunkUploadResponse']
+        }
+      }
+    }
+  }
+  completeFileChunks: {
+    parameters: {
+      query: {
+        tenantId: string
+      }
+      header: {
+        'Idempotency-Key': components['parameters']['IdempotencyKeyHeader']
+      }
+      path: {
+        fileId: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsoleFileCompleteChunksRequest']
+      }
+    }
+    responses: {
+      /** @description Merge result */
       200: {
         headers: {
           [name: string]: unknown
