@@ -73,7 +73,7 @@
 | --- | --- | --- | --- |
 | **P1（推荐）** | **清理显式商业系统字体名** | ✅ **2026-12-18 已完成**：将 `src/styles/tokens-handoff.css` 的 `--font-sans`、`src/charts/echarts.ts` 的 `FONT` 与 `src/layout-mobile/styles/mobile-tokens.css` 的 `--m-font-sans` 收敛为通用系统与开源 CJK 回落栈，移除 `'Microsoft YaHei'`、`'Hiragino Sans GB'`、`'Helvetica Neue'`、`'SF Pro'`、`'PingFang SC'` 等显式商业系统字库名 | **0 体积增加**；在 macOS / Windows / Linux 上均走原生系统无衬线体，彻底消除企业合规扫描告警 |
 | **P2（顺手收口）** | **收敛手写 `font-family` 到 Token** | ✅ **2026-12-18 已完成**：将第 2.5 节列出的全部 16 处手写系统字体栈统一替换为 `var(--m-font-sans)` 或 `var(--font-mono)` | 消除多处字体定义漂移，后续字体策略调整只需改权威 token |
-| **P3（按需可选）** | **对外导出成品的开源中文字体** | 仅当未来存在“服务端/前端直接生成带中文的对外商用宣传图、PDF 报告或客户品牌交付物”时，再按 `unicode-range` 分片评估引入 SIL OFL-1.1 中文字体（如思源黑体 `Noto Sans SC`） | 避免无必要地为后台控制台引入数 MB 的中文字库首屏体积 |
+| **P3（决策收口）** | **对外导出成品的开源中文字体** | ✅ **2026-12-19 决策收口（不引入）**：P1 清理 `--font-sans` 后，`WorkflowMermaidViewer.downloadSvg()` 导出的 `font-family` 已仅含开源/通用无衬线栈，无商业字库名残留；本系统为内部运维控制台，不引入数 MB 中文字库首屏体积，归入条件暂缓（仅未来新增对外商用 PDF/宣传图需求时再按 `unicode-range` 评估） | 零体积增加且零商业字库名残留 |
 
 ---
 
