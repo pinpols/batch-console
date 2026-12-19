@@ -367,7 +367,7 @@
         </div>
       </section>
 
-      <RecoveryPlaybookCard :signals="recoverySignals" />
+      <RecoveryPlaybookCard :signals="recoverySignals" :server-guidance="result.recoveryGuidance" />
 
       <DiagnosisFeedbackBar
         v-if="result.available && result.snapshotRef && feedbackScenario"
