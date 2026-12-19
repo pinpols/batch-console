@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19 补齐业务可运营性 O2/O3/O4/O5 双角色 Chromium 联验
+
+- **业务可运营性 E2E**（`e2e/operability-o2-o6-cards.spec.ts`）：覆盖 `ROLE_TENANT_USER`（值班员）与 `ROLE_AUDITOR`（只读）双角色下首页 7 张业务日卡片权威口径、O5 消化预警估算依据展示，以及点击「今日等待中」「已发未回执」深链跳转与 `/api/console/queries/file-dispatches` 服务端筛选透传。
+
 ## 2026-12-19 收口前端表单 P3 排布与提示样式
 
 - **表单 P3 收口**（`AlertRoutingPanel.vue`、`MaintenanceSettings.vue`、`InitialTenantSetup.vue`）：`AlertRoutingPanel` 的 `lg` 抽屉「匹配条件」分节改为 `:columns="3"` 消除第 3 项半行留白；`MaintenanceSettings`（`.mt-hint`）与 `InitialTenantSetup`（`.initial-setup__hint`）统一收口为全局 `.field-hint` 并移除冗余样式。
