@@ -1,15 +1,5 @@
 <template>
   <section class="bizday-ops-card" :aria-label="t('bizDayOps.ariaLabel')">
-    <header class="bizday-ops-card__head">
-      <div class="bizday-ops-card__title-group">
-        <span class="bizday-ops-card__title">{{ t('bizDayOps.title') }}</span>
-        <span class="bizday-ops-card__sub">{{ t('bizDayOps.subtitle') }}</span>
-      </div>
-      <el-tag size="small" :type="readinessTagType" effect="light">
-        {{ t('bizDayOps.readinessBadge', { pct: overview.settlementReadinessPct }) }}
-      </el-tag>
-    </header>
-
     <div class="bizday-ops-card__grid">
       <button
         v-for="item in cards"
@@ -44,12 +34,6 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const overview = computed(() => buildBusinessDayOpsOverview(props.input))
-
-  const readinessTagType = computed(() => {
-    const tone = overview.value.readinessTone
-    if (tone === 'muted') return 'info'
-    return tone
-  })
 
   const cards = computed(() => {
     const v = overview.value
@@ -109,53 +93,26 @@
 
 <style scoped>
   .bizday-ops-card {
-    padding: 12px 14px;
+    padding: 6px;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-card);
   }
 
-  .bizday-ops-card__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
-  }
-
-  .bizday-ops-card__title-group {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .bizday-ops-card__title {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-
-  .bizday-ops-card__sub {
-    font-size: 12px;
-    color: var(--color-text-tertiary);
-  }
-
   .bizday-ops-card__grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
   }
 
   .bizday-ops-tile {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
-    padding: 8px 10px;
+    gap: 2px;
+    padding: 6px 10px;
     border-radius: var(--radius-input);
-    border: 1px solid var(--color-border-light);
+    border: 1px solid transparent;
     background: var(--color-bg-subtle);
     cursor: pointer;
     text-align: left;
@@ -189,11 +146,15 @@
   .bizday-ops-tile__label {
     font-size: 11px;
     color: var(--color-text-tertiary);
-    line-height: 1.3;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 
   .bizday-ops-tile__val {
-    font-size: 18px;
+    font-size: 15px;
     font-weight: 700;
     color: var(--color-text-primary);
     font-variant-numeric: tabular-nums;

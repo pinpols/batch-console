@@ -84,33 +84,27 @@
         width="52"
         align="right"
       />
-      <el-table-column :label="t('fourLayer.colDeliveryAck')" width="150">
-        <template #default="{ row }">
-          <el-tooltip
-            v-if="deliveryAckOf(row).hintKey"
-            :content="t(deliveryAckOf(row).hintKey ?? '')"
-            placement="top"
-            :trigger-keys="[]"
-          >
-            <el-tag size="small" :type="deliveryTagType(deliveryAckOf(row).tone)" effect="light">
-              {{ t(deliveryAckOf(row).statusTextKey) }}
-            </el-tag>
-          </el-tooltip>
-          <el-tag
-            v-else
-            size="small"
-            :type="deliveryTagType(deliveryAckOf(row).tone)"
-            effect="light"
-          >
-            {{ t(deliveryAckOf(row).statusTextKey) }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column :label="t('filePipelineObservability.colReceiptSummary')" min-width="136">
+      <el-table-column :label="t('fourLayer.colDeliveryAck')" min-width="168">
         <template #default="{ row }">
           <span class="cell-inline-pair">
-            <StatusTag v-if="row.receiptStatus" :value="row.receiptStatus" category="fileReceipt" />
-            <span v-else>—</span>
+            <el-tooltip
+              v-if="deliveryAckOf(row).hintKey"
+              :content="t(deliveryAckOf(row).hintKey ?? '')"
+              placement="top"
+              :trigger-keys="[]"
+            >
+              <el-tag size="small" :type="deliveryTagType(deliveryAckOf(row).tone)" effect="light">
+                {{ t(deliveryAckOf(row).statusTextKey) }}
+              </el-tag>
+            </el-tooltip>
+            <el-tag
+              v-else
+              size="small"
+              :type="deliveryTagType(deliveryAckOf(row).tone)"
+              effect="light"
+            >
+              {{ t(deliveryAckOf(row).statusTextKey) }}
+            </el-tag>
             <CopyableText
               v-if="row.receiptCode"
               class="cell-inline-pair__sub"
