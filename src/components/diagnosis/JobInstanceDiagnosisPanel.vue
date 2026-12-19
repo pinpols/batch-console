@@ -367,6 +367,8 @@
         </div>
       </section>
 
+      <RecoveryPlaybookCard :signals="recoverySignals" />
+
       <DiagnosisFeedbackBar
         v-if="result.available && result.snapshotRef && feedbackScenario"
         :scenario="feedbackScenario"
@@ -389,6 +391,7 @@
   import { useRouter } from 'vue-router'
   import SectionCard from '@/components/common/SectionCard.vue'
   import DiagnosisFeedbackBar from './DiagnosisFeedbackBar.vue'
+  import RecoveryPlaybookCard from './RecoveryPlaybookCard.vue'
   import { useTenantStore } from '@/stores/tenant'
   import {
     RANKING_DEGRADATION_REASON_KEYS,
@@ -916,6 +919,20 @@
       unavailableFacts,
       mandatoryChecks,
     }
+  })
+
+  const recoverySignals = computed<string[]>(() => {
+    const r = result.value
+    if (!r) return []
+    const signals: string[] = []
+    if (r.scenario) signals.push(r.scenario)
+    for (const f of r.findings ?? []) {
+      if (f.code) signals.push(f.code)
+    }
+    for (const fact of r.facts ?? []) {
+      if (fact.code) signals.push(fact.code)
+    }
+    return signals
   })
 
   const factById = computed(() => {
