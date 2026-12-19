@@ -11,31 +11,31 @@ export interface DocRegistryEntry {
 
 export const DOC_REGISTRY: Record<string, DocRegistryEntry> = {
   'first-tenant-config-quickstart': {
-    path: 'backend/runbook/first-tenant-config-quickstart',
+    path: 'internal/backend/runbook/first-tenant-config-quickstart',
     title: '首个租户配置与运行自检',
   },
   'worker-sdk-onboarding': {
-    path: 'backend/sdk/onboarding-journey',
+    path: 'internal/backend/sdk/onboarding-journey',
     title: '自托管 Worker 接入',
   },
   'adr-009-workflow-param-dsl': {
-    path: 'backend/architecture/adr/ADR-009-workflow-param-dsl',
+    path: 'internal/backend/architecture/adr/ADR-009-workflow-param-dsl',
     title: 'ADR-009 Workflow 参数 DSL',
   },
   'adr-002-transactional-outbox': {
-    path: 'backend/architecture/adr/ADR-002-transactional-outbox',
+    path: 'internal/backend/architecture/adr/ADR-002-transactional-outbox',
     title: 'ADR-002 Transactional Outbox',
   },
   'workflow-dependency-guide': {
-    path: 'backend/architecture/workflow-dependency-guide',
+    path: 'internal/backend/architecture/workflow-dependency-guide',
     title: 'Workflow 依赖规则',
   },
   'pipeline-vs-workflow-boundary': {
-    path: 'backend/architecture/pipeline-vs-workflow-boundary',
+    path: 'internal/backend/architecture/pipeline-vs-workflow-boundary',
     title: 'Pipeline vs Workflow 边界',
   },
   'coding-conventions': {
-    path: 'backend/coding-conventions',
+    path: 'internal/backend/coding-conventions',
     title: '代码规范',
   },
   'ai-assistant-guide': {
@@ -43,11 +43,11 @@ export const DOC_REGISTRY: Record<string, DocRegistryEntry> = {
     title: 'AI 助手与确定性诊断',
   },
   'ai-diagnosis-harness-runbook': {
-    path: 'backend/runbook/console-ai-diagnosis-harness',
+    path: 'internal/backend/runbook/console-ai-diagnosis-harness',
     title: 'Console AI 诊断 Harness 运维手册',
   },
   'worker-deployment-models': {
-    path: 'backend/design/worker-deployment-models',
+    path: 'internal/backend/design/worker-deployment-models',
     title: '三层部署定位与 Worker 选型边界',
   },
 }
