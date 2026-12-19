@@ -38,6 +38,7 @@ import userBatch from './userBatch.zh-CN.ts'
 import workflowDefinitionList from './workflowDefinitionList.zh-CN.ts'
 import userAccountList from './userAccountList.zh-CN.ts'
 import tenantPackageImportWizard from './tenantPackageImportWizard.zh-CN.ts'
+import opsClarity from './opsClarity.zh-CN.ts'
 import onboardingCenter from './onboardingCenter.zh-CN.ts'
 import maintenance from './maintenance.zh-CN.ts'
 import maintenanceSettings from './maintenanceSettings.zh-CN.ts'
@@ -414,6 +415,7 @@ export default {
     fullscreenFail: '浏览器拒绝进入全屏',
   },
   tenantPackageImportWizard,
+  ...opsClarity,
   excelMaintenanceWizard: {
     titleBase: 'Excel 模板/导出',
     titleWithDomain: 'Excel 模板/导出 — {domain}',

@@ -108,6 +108,16 @@
 
     <TraceReturnBar />
 
+    <FourLayerStatusStrip
+      v-if="row"
+      :status="{
+        executionStatus: row.instanceStatus,
+        hasEffectiveResult: row.instanceStatus === 'SUCCESS' && !row.dryRun,
+        requiresExternalDelivery: false,
+        batchDayStatus: row.bizDate ? 'OPEN' : null,
+      }"
+    />
+
     <!-- ADR-026 dry-run 实例:醒目 banner 提醒"未真正写状态/未投递",并展示 failureClass(若有) -->
     <el-alert
       v-if="row?.dryRun"
@@ -447,6 +457,7 @@
   import { jobLineageEvidenceLink } from '@/utils/lineageLinks'
   import PageContainer from '@/components/common/PageContainer.vue'
   import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
+  import FourLayerStatusStrip from '@/components/common/FourLayerStatusStrip.vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
