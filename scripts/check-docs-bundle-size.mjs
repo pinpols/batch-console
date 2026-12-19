@@ -4,9 +4,14 @@ import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const assetDir = fileURLToPath(
-  new URL('../tools/docs-bridge/frontend/.vitepress/dist/assets/', import.meta.url),
-)
+const assetDirs = [
+  fileURLToPath(
+    new URL('../tools/docs-bridge/frontend/.vitepress/dist/assets/', import.meta.url),
+  ),
+  fileURLToPath(
+    new URL('../tools/docs-bridge/frontend/.vitepress/dist/internal/assets/', import.meta.url),
+  ),
+]
 const maxRawBytes = 850_000
 const maxGzipBytes = 220_000
 const gateCode = 'DOCS_BUNDLE_SIZE'
@@ -22,25 +27,29 @@ function fail(message) {
   process.exit(1)
 }
 
-let files
-try {
-  files = await collectJavaScript(assetDir)
-} catch {
-  fail('未找到统一文档站产物，请先执行 npm run docs:build')
+const files = []
+for (const assetDir of assetDirs) {
+  try {
+    files.push(...(await collectJavaScript(assetDir)))
+  } catch {
+    fail(`未找到文档站产物目录 ${assetDir}，请先执行 npm run docs:build`)
+  }
 }
+
+const distBase = fileURLToPath(
+  new URL('../tools/docs-bridge/frontend/.vitepress/dist/', import.meta.url),
+)
 
 const violations = []
 for (const name of files) {
   const content = await readFile(name)
   const gzipBytes = gzipSync(content).byteLength
   const isSearchIndex = name.includes('@localSearchIndex')
-  // 单站索引覆盖两仓：产品指南保留全文，工程文档仅保留标题层级。
-  // 2026-12-12 新增 AI 前后端设计审查与基线文档把索引 raw 推到约 4.50MB（gzip 约 1.24MB），预算放宽到 raw 4.8MB / gzip 1.35MB。
+  // 内部站索引覆盖两仓工程与运维文档，公开站仅含产品使用指南。
   const rawBudget = isSearchIndex ? 4_800_000 : maxRawBytes
-  // VitePress 并发构建本地索引会改变记录顺序；相同 raw 大小的 gzip 结果实测可波动约 9 KB。
   const gzipBudget = isSearchIndex ? 1_350_000 : maxGzipBytes
   if (content.byteLength > rawBudget || gzipBytes > gzipBudget) {
-    violations.push(`${name.slice(assetDir.length)}: raw=${content.byteLength}, gzip=${gzipBytes}`)
+    violations.push(`${name.slice(distBase.length)}: raw=${content.byteLength}, gzip=${gzipBytes}`)
   }
 }
 

@@ -2,16 +2,22 @@ import { withMermaid } from 'vitepress-plugin-mermaid'
 import { rewritePublicationAnchor } from '../../../../scripts/lib/docs-publication.mjs'
 import { fileURLToPath, URL } from 'node:url'
 
-/** 前端仓库托管的单站文档；构建时只读汇入配对后端 docs/。 */
+const isPublicScope = process.env.DOCS_BUILD_SCOPE === 'public'
+const docsBase = isPublicScope ? '/docs/' : '/docs/internal/'
+const docsSrcDir = isPublicScope ? './content-public' : './content'
+const docsOutDir = isPublicScope ? './.vitepress/dist' : './.vitepress/dist-internal'
+
+/** 前端仓库托管的双产物隔离文档站：public(/docs/) 仅含产品使用指南；internal(/docs/internal/) 含平台研发与运维文档。 */
 export default withMermaid({
   // 亮色采用中性主题；暗色由 Mermaid 插件随站点主题切换。
   mermaid: { theme: 'neutral' },
 
-  srcDir: './content',
-  base: '/docs/',
+  srcDir: docsSrcDir,
+  outDir: docsOutDir,
+  base: docsBase,
 
-  title: '批量调度平台 文档中心',
-  description: '产品使用指南 / 前端 / 后端 / 运维',
+  title: isPublicScope ? '批量调度平台 使用指南' : '批量调度平台 研发与运维文档',
+  description: isPublicScope ? '产品使用指南' : '产品使用指南 / 前端 / 后端 / 运维',
   lang: 'zh-CN',
   cleanUrls: true,
 
@@ -318,8 +324,15 @@ export default withMermaid({
         async closeBundle() {
           const { readdir, mkdir, copyFile, stat } = await import('node:fs/promises')
           const { join, relative, dirname } = await import('node:path')
-          const SRC = fileURLToPath(new URL('../content', import.meta.url))
-          const DIST = fileURLToPath(new URL('../.vitepress/dist', import.meta.url))
+          const SRC = fileURLToPath(
+            new URL(isPublicScope ? '../content-public' : '../content', import.meta.url),
+          )
+          const DIST = fileURLToPath(
+            new URL(
+              isPublicScope ? '../.vitepress/dist' : '../.vitepress/dist-internal',
+              import.meta.url,
+            ),
+          )
           const ALLOWED = /\.(ya?ml|json|sql|csv|txt|svg|png|jpe?g|gif|pdf)$/i
           let copied = 0
           async function walk(dir: string) {
@@ -359,34 +372,40 @@ export default withMermaid({
     langMenuLabel: '语言',
     externalLinkIcon: true,
 
-    nav: [
-      { text: '首页', link: '/' },
-      { text: '使用指南', link: '/frontend/user-guide/' },
-      { text: '架构图', link: '/architecture-diagrams/' },
-      {
-        text: '前端',
-        items: [
-          { text: '总览索引', link: '/frontend/' },
-          { text: '项目结构', link: '/frontend/architecture/project-structure' },
-          { text: '工程规范', link: '/frontend/engineering/' },
-          { text: '视觉重设计', link: '/frontend/redesign/' },
-          { text: '测试指南', link: '/frontend/testing/' },
-          { text: '运维与 CI', link: '/frontend/runbook/' },
+    nav: isPublicScope
+      ? [
+          { text: '首页', link: '/' },
+          { text: '使用指南', link: '/frontend/user-guide/' },
+          { text: '平台内部文档', link: '/docs/internal/', target: '_self', rel: '' },
+        ]
+      : [
+          { text: '首页', link: '/' },
+          { text: '使用指南', link: '/frontend/user-guide/' },
+          { text: '架构图', link: '/architecture-diagrams/' },
+          {
+            text: '前端',
+            items: [
+              { text: '总览索引', link: '/frontend/' },
+              { text: '项目结构', link: '/frontend/architecture/project-structure' },
+              { text: '工程规范', link: '/frontend/engineering/' },
+              { text: '视觉重设计', link: '/frontend/redesign/' },
+              { text: '测试指南', link: '/frontend/testing/' },
+              { text: '运维与 CI', link: '/frontend/runbook/' },
+            ],
+          },
+          {
+            text: '后端',
+            items: [
+              { text: '总览索引', link: '/backend/' },
+              { text: '系统架构', link: '/backend/architecture/' },
+              { text: '架构决策 (ADR)', link: '/backend/architecture/adr/' },
+              { text: '模块设计', link: '/backend/design/' },
+              { text: 'API 契约', link: '/backend/api/' },
+              { text: '工程规范', link: '/backend/standards/' },
+              { text: '运维手册', link: '/backend/runbook/' },
+            ],
+          },
         ],
-      },
-      {
-        text: '后端',
-        items: [
-          { text: '总览索引', link: '/backend/' },
-          { text: '系统架构', link: '/backend/architecture/' },
-          { text: '架构决策 (ADR)', link: '/backend/architecture/adr/' },
-          { text: '模块设计', link: '/backend/design/' },
-          { text: 'API 契约', link: '/backend/api/' },
-          { text: '工程规范', link: '/backend/standards/' },
-          { text: '运维手册', link: '/backend/runbook/' },
-        ],
-      },
-    ],
 
     sidebar: {
       '/frontend/user-guide/': [
