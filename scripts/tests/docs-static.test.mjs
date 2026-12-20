@@ -111,3 +111,17 @@ test('missing built site fails clearly, without SPA fallback', async () => {
   assert.equal(result.status, 503)
   assert.match(result.body, /npm run docs:build/)
 })
+
+test('旧版指南的重复前缀入口跳转到内部站首页，其他未知路径保持 404', async () => {
+  const response = await fetch(base + '/docs/docs/internal/?theme=dark', { redirect: 'manual' })
+  assert.equal(response.status, 302)
+  assert.equal(response.headers.get('location'), '/docs/internal/?theme=dark')
+  assert.equal((await fetch(base + '/docs/docs/internal/missing')).status, 404)
+})
+
+test('分卷链接支持直接访问和刷新', async () => {
+  await writeFile(join(root, 'backend', 'audit.part-006.html'), 'volume six')
+  const response = await fetch(base + '/docs/backend/audit.part-006')
+  assert.equal(response.status, 200)
+  assert.equal(await response.text(), 'volume six')
+})

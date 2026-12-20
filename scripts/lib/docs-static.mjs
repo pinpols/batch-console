@@ -56,6 +56,11 @@ export function docsStaticMiddleware(directory) {
       res.writeHead(405, { Allow: 'GET, HEAD' })
       return res.end()
     }
+    // 兼容旧版使用指南生成的错误首页链接，只重定向这一条路径。
+    if (rawPath === '/docs/docs/internal/') {
+      res.writeHead(302, { Location: docsLocation('internal', query) })
+      return res.end()
+    }
     let path
     try {
       path = decodeURIComponent(rawPath.slice('/docs/'.length))
@@ -72,7 +77,8 @@ export function docsStaticMiddleware(directory) {
       if (!inside(realRoot, file)) throw new Error('outside root')
       let info = await stat(file).catch(() => null)
       // VitePress clean URL 对应 .html 可能与同名素材目录并存，页面应优先。
-      if (!rawPath.endsWith('/') && !extname(file)) {
+      // 生成分卷的 .part-001 等后缀也是页面名的一部分。
+      if (!rawPath.endsWith('/') && (!extname(file) || /\.part-\d{3}$/.test(file))) {
         const htmlFile = `${file}.html`
         const htmlInfo = await stat(htmlFile).catch(() => null)
         if (htmlInfo?.isFile()) {

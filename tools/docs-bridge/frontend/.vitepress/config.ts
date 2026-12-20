@@ -1,5 +1,6 @@
 import { withMermaid } from 'vitepress-plugin-mermaid'
 import { rewritePublicationAnchor } from '../../../../scripts/lib/docs-publication.mjs'
+import { GUIDE_NAV_ITEMS, INTERNAL_NAV_GROUPS } from '../../../../scripts/lib/docs-nav.mjs'
 import { fileURLToPath, URL } from 'node:url'
 
 const isPublicScope = process.env.DOCS_BUILD_SCOPE === 'public'
@@ -159,7 +160,7 @@ export default withMermaid({
     const { readdir, readFile, writeFile, stat } = await import('node:fs/promises')
     const { join, relative } = await import('node:path')
     const DIST = siteConfig.outDir
-    const BASE = '/docs/'
+    const BASE = docsBase
 
     const real = new Set<string>()
     async function collect(dir: string) {
@@ -193,10 +194,10 @@ export default withMermaid({
     }
     // 候选前缀:BE 把过期文件统一归档到 archive/<dir>/
     const PREFIXES = [
-      '/docs/backend/archive',
-      '/docs/backend/archive/architecture',
-      '/docs/backend/archive/analysis',
-      '/docs/frontend/archive',
+      BASE + 'backend/archive',
+      BASE + 'backend/archive/architecture',
+      BASE + 'backend/archive/analysis',
+      BASE + 'frontend/archive',
     ]
     function findArchived(u: string): string | null {
       if (!u.startsWith(BASE)) return null
@@ -239,6 +240,8 @@ export default withMermaid({
               if (href.startsWith('/')) abs = href
               else abs = resolve(pageDirUrl, href)
               if (!abs.startsWith(BASE)) return m
+              // 内部站在指南构建之后独立生成，跨站入口由浏览器整页加载。
+              if (isPublicScope && (abs === '/docs/internal' || abs.startsWith('/docs/internal/'))) return m
               if (exists(abs)) return m
               const archived = findArchived(abs)
               if (archived) {
@@ -375,36 +378,13 @@ export default withMermaid({
     nav: isPublicScope
       ? [
           { text: '首页', link: '/' },
-          { text: '使用指南', link: '/frontend/user-guide/' },
-          { text: '平台内部文档', link: '/docs/internal/', target: '_self', rel: '' },
+          { text: '使用指南', items: GUIDE_NAV_ITEMS },
+          { component: 'DocsPlatformNav', props: { label: '平台内部文档' } },
         ]
       : [
           { text: '首页', link: '/' },
-          { text: '使用指南', link: '/frontend/user-guide/' },
-          { text: '架构图', link: '/architecture-diagrams/' },
-          {
-            text: '前端',
-            items: [
-              { text: '总览索引', link: '/frontend/' },
-              { text: '项目结构', link: '/frontend/architecture/project-structure' },
-              { text: '工程规范', link: '/frontend/engineering/' },
-              { text: '视觉重设计', link: '/frontend/redesign/' },
-              { text: '测试指南', link: '/frontend/testing/' },
-              { text: '运维与 CI', link: '/frontend/runbook/' },
-            ],
-          },
-          {
-            text: '后端',
-            items: [
-              { text: '总览索引', link: '/backend/' },
-              { text: '系统架构', link: '/backend/architecture/' },
-              { text: '架构决策 (ADR)', link: '/backend/architecture/adr/' },
-              { text: '模块设计', link: '/backend/design/' },
-              { text: 'API 契约', link: '/backend/api/' },
-              { text: '工程规范', link: '/backend/standards/' },
-              { text: '运维手册', link: '/backend/runbook/' },
-            ],
-          },
+          { text: '使用指南', items: GUIDE_NAV_ITEMS },
+          { text: '平台内部文档', items: INTERNAL_NAV_GROUPS },
         ],
 
     sidebar: {
@@ -413,13 +393,15 @@ export default withMermaid({
           text: '产品使用指南',
           items: [
             { text: '指南首页', link: '/frontend/user-guide/' },
-            { text: '角色与权限', link: '/frontend/user-guide/roles-and-access' },
             { text: '快速入门', link: '/frontend/user-guide/getting-started' },
-            { text: '作业与流程', link: '/frontend/user-guide/jobs-and-workflows' },
+            { text: '角色与权限', link: '/frontend/user-guide/roles-and-access' },
+            { text: '角色页面矩阵', link: '/frontend/user-guide/role-page-matrix' },
+            { text: '作业与工作流', link: '/frontend/user-guide/jobs-and-workflows' },
             { text: '运行与审批', link: '/frontend/user-guide/runs-and-approvals' },
-            { text: '文件与配置导入', link: '/frontend/user-guide/files-and-imports' },
-            { text: '可观测性与排障', link: '/frontend/user-guide/observability' },
-            { text: 'AI 助手与诊断', link: '/frontend/user-guide/ai-assistant' },
+            { text: '文件与配置', link: '/frontend/user-guide/files-and-imports' },
+            { text: '监控与排障', link: '/frontend/user-guide/observability' },
+            { text: '运维工具', link: '/frontend/user-guide/operations-tools' },
+            { text: 'AI 助手', link: '/frontend/user-guide/ai-assistant' },
             { text: '平台治理', link: '/frontend/user-guide/platform-governance' },
             { text: '常见问题', link: '/frontend/user-guide/troubleshooting' },
           ],

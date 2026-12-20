@@ -40,7 +40,7 @@ export const DOC_REGISTRY: Record<string, DocRegistryEntry> = {
   },
   'ai-assistant-guide': {
     path: 'frontend/user-guide/ai-assistant',
-    title: 'AI 助手与确定性诊断',
+    title: 'AI 助手使用指南',
   },
   'ai-diagnosis-harness-runbook': {
     path: 'internal/backend/runbook/console-ai-diagnosis-harness',
