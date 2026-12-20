@@ -84,13 +84,14 @@
 <script setup lang="ts">
   import { computed, reactive, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import dayjs from 'dayjs'
   import DatetimeText from '@/components/common/DatetimeText.vue'
+  import { displayTimezone } from '@/constants/timezone'
+  import { fmtDatetime } from '@/utils/datetime'
   import { buildRetryTimeline } from '@/utils/operationsToolkit'
 
   const { t } = useI18n({ useScope: 'global' })
   const form = reactive({
-    startAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+    startAt: fmtDatetime(new Date(), displayTimezone.value),
     policy: 'EXPONENTIAL' as 'NONE' | 'FIXED' | 'EXPONENTIAL',
     maxRetries: 5,
     fixedDelaySeconds: 60,
@@ -99,7 +100,11 @@
   })
   const jitterPercent = ref(10)
   const timeline = computed(() =>
-    buildRetryTimeline({ ...form, jitterRatio: jitterPercent.value / 100 }),
+    buildRetryTimeline({
+      ...form,
+      jitterRatio: jitterPercent.value / 100,
+      timezone: displayTimezone.value,
+    }),
   )
 </script>
 

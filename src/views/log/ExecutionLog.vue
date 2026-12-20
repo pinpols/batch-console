@@ -79,7 +79,7 @@
           <template #default="{ row }">
             <div class="cell-stack">
               <CopyableText v-if="row.operatorId" :text="String(row.operatorId)" />
-              <span v-else>—</span>
+              <span v-else class="cell-empty">—</span>
               <span v-if="row.operatorType" class="cell-sub">{{ row.operatorType }}</span>
             </div>
           </template>
@@ -87,22 +87,17 @@
         <el-table-column prop="traceId" :label="t('executionLog.colTrace')" min-width="168">
           <template #default="{ row }">
             <CopyableText v-if="row.traceId" :text="row.traceId" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="detailSummary"
-          :label="t('executionLog.colSummary')"
-          width="84"
-          align="center"
-        >
+        <el-table-column prop="detailSummary" :label="t('executionLog.colSummary')" min-width="168">
           <template #default="{ row }">
             <JsonPreviewPopover
               v-if="row.detailSummary"
               :data="row.detailSummary"
               :popover-width="640"
             />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
       </ProTable>

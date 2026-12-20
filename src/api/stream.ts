@@ -80,6 +80,7 @@ export async function createSseStream(
   domain: SseStreamType,
   onMessage: (data: string) => void,
   onError?: (e: Event) => void,
+  onOpen?: () => void,
 ): Promise<EventSource> {
   const tenantId = readActiveTenantId()
   const ticket = await ticketForTenant(tenantId)
@@ -88,6 +89,8 @@ export async function createSseStream(
   const es = new EventSource(url)
   const forward = (e: MessageEvent) =>
     onMessage(typeof e.data === 'string' ? e.data : String(e.data ?? ''))
+  es.onopen = () => onOpen?.()
+  es.addEventListener('ready', () => onOpen?.())
   es.onmessage = forward
   for (const name of SSE_DOMAIN_EVENT_NAMES) {
     es.addEventListener(name, forward)

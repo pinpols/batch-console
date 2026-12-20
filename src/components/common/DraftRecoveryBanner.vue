@@ -19,6 +19,7 @@
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { History } from '@lucide/vue'
+  import { fmtClockTime } from '@/utils/datetime'
 
   const props = defineProps<{
     savedAt: number | null
@@ -33,10 +34,7 @@
 
   const formattedTime = computed(() => {
     if (props.savedAt == null) return ''
-    const date = new Date(props.savedAt)
-    const hh = String(date.getHours()).padStart(2, '0')
-    const mm = String(date.getMinutes()).padStart(2, '0')
-    return `${hh}:${mm}`
+    return fmtClockTime(props.savedAt, undefined, false)
   })
 </script>
 

@@ -82,11 +82,7 @@
         </template>
 
         <DatetimeColumn prop="createdAt" :label="t('auditList.colTime')" />
-        <el-table-column
-          prop="operationType"
-          :label="t('auditList.colOperationType')"
-          width="184"
-        >
+        <el-table-column prop="operationType" :label="t('auditList.colOperationType')" width="184">
           <template #default="{ row }">
             {{ resolveEnumLabel('operationType', row.operationType) }}
           </template>
@@ -109,7 +105,7 @@
                 :text="String(row.operatorId)"
                 :copyable="false"
               />
-              <span v-else>—</span>
+              <span v-else class="cell-empty">—</span>
               <span v-if="row.operatorType" class="cell-inline-pair__sub"
                 >· {{ row.operatorType }}</span
               >
@@ -122,12 +118,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="detailSummary"
-          :label="t('auditList.colSummary')"
-          width="72"
-          align="center"
-        >
+        <el-table-column prop="detailSummary" :label="t('auditList.colSummary')" min-width="168">
           <template #default="{ row }">
             <JsonPreviewPopover v-if="row.detailSummary" :data="decodeSummary(row.detailSummary)" />
             <span v-else class="cell-empty">—</span>

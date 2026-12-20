@@ -1,6 +1,5 @@
 <template>
   <PageContainer>
-    <TraceReturnBar />
     <BulkActionBar
       v-if="canManageSystem"
       :count="bulk.count.value"
@@ -217,7 +216,7 @@
                       {{ row.jobCode }}
                     </router-link>
                   </CopyableText>
-                  <span v-else>—</span>
+                  <span v-else class="cell-empty">—</span>
                 </template>
               </el-table-column>
               <el-table-column
@@ -244,7 +243,7 @@
                 v-if="isColVisible('triggerType')"
                 prop="triggerType"
                 :label="t('jobInstanceList.colTrigger')"
-                width="96"
+                width="108"
               >
                 <template #default="{ row }">
                   {{ resolveTriggerType(jobInstanceTriggerSource(row)) }}
@@ -270,7 +269,7 @@
                 v-if="isColVisible('traceId')"
                 prop="traceId"
                 :label="t('jobInstanceList.colTrace')"
-                width="98"
+                min-width="136"
               >
                 <template #default="{ row }">
                   <CopyableText
@@ -349,40 +348,42 @@
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('jobInstanceList.colActions')" width="214" fixed="right">
+              <el-table-column :label="t('jobInstanceList.colActions')" width="276" fixed="right">
                 <template #default="{ row }">
-                  <el-button
-                    size="small"
-                    link
-                    type="primary"
-                    :icon="Eye"
-                    @click.stop="router.push(`/monitor/job-instances/${row.id}`)"
-                  >
-                    {{ t('jobInstanceList.actionDetail') }}
-                  </el-button>
-                  <el-button
-                    size="small"
-                    link
-                    type="primary"
-                    :icon="List"
-                    @click.stop="router.push(`/monitor/job-steps?jobInstanceId=${row.id}`)"
-                  >
-                    {{ t('jobInstanceList.actionSteps') }}
-                  </el-button>
-                  <AiTroubleshootButton
-                    variant="link"
-                    size="small"
-                    object-type="JOB_INSTANCE"
-                    :object-id="row.id"
-                    page-type="job-instance"
-                    :label="t('aiPanel.entityJobInstance', { id: row.id })"
-                    :prompt="
-                      t('aiDiag.promptJobFailure', {
-                        job: row.jobCode || `#${row.id}`,
-                        errorCode: row.failureClass || '—',
-                      })
-                    "
-                  />
+                  <div class="table-actions">
+                    <el-button
+                      size="small"
+                      plain
+                      type="primary"
+                      :icon="Eye"
+                      @click.stop="router.push(`/monitor/job-instances/${row.id}`)"
+                    >
+                      {{ t('jobInstanceList.actionDetail') }}
+                    </el-button>
+                    <el-button
+                      size="small"
+                      plain
+                      type="primary"
+                      :icon="List"
+                      @click.stop="router.push(`/monitor/job-steps?jobInstanceId=${row.id}`)"
+                    >
+                      {{ t('jobInstanceList.actionSteps') }}
+                    </el-button>
+                    <AiTroubleshootButton
+                      variant="button"
+                      size="small"
+                      object-type="JOB_INSTANCE"
+                      :object-id="row.id"
+                      page-type="job-instance"
+                      :label="t('aiPanel.entityJobInstance', { id: row.id })"
+                      :prompt="
+                        t('aiDiag.promptJobFailure', {
+                          job: row.jobCode || `#${row.id}`,
+                          errorCode: row.failureClass || '—',
+                        })
+                      "
+                    />
+                  </div>
                 </template>
               </el-table-column>
             </template>
@@ -416,7 +417,7 @@
         <el-table-column prop="jobCode" :label="t('jobInstanceList.colJobCode')" min-width="130">
           <template #default="{ row }">
             <CopyableText v-if="row.jobCode" :text="String(row.jobCode)" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column prop="bizDate" :label="t('jobInstanceList.colBizDate')" width="120" />
@@ -438,7 +439,7 @@
         >
           <template #default="{ row }">
             <CopyableText v-if="row.message" :text="String(row.message)" :copyable="false" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
       </el-table>
@@ -496,7 +497,6 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
@@ -515,7 +515,7 @@
   import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
-  import { recentBusinessDateRange } from '@/utils/datetime'
+  import { fmtDuration, recentBusinessDateRange } from '@/utils/datetime'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import type { ConsoleJobInstanceResponse } from '@/types/console-api'
   import BulkActionBar from '@/components/table/BulkActionBar.vue'
@@ -1047,21 +1047,7 @@
 
   function formatDurationMs(ms: number | null): string {
     if (ms == null) return '-'
-    const sec = Math.floor(ms / 1000)
-    const h = Math.floor(sec / 3600)
-    const m = Math.floor((sec % 3600) / 60)
-    const s = sec % 60
-    if (h > 0) {
-      const minuteText = String(m)
-      const paddedMinutes = minuteText.padStart(2, '0')
-      return `${h}h ${paddedMinutes}m`
-    }
-    if (m > 0) {
-      const secondText = String(s)
-      const paddedSeconds = secondText.padStart(2, '0')
-      return `${m}m ${paddedSeconds}s`
-    }
-    return `${s}s`
+    return fmtDuration(ms)
   }
 
   // 设计实时条右侧「暂停」:暂停期间自动刷新直接跳过(手动搜索/刷新不受影响)，并持久化个人偏好

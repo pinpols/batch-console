@@ -40,9 +40,11 @@ export interface UseJobDefinitionEditDrawerOptions {
   t: (key: string, params?: Record<string, unknown>) => string
 }
 
+import { RESOURCE_CODE_PATTERN } from '@/utils/resourceCode'
+
 // jobCode 格式:字母开头 + 字母/数字/下划线/连字符,长度 ≤ 128。
 // 不限制时用户可以输入含空格的字符串,后端可入库但 URL 解码 / 路由会出错。
-const JOB_CODE_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]{0,127}$/
+const JOB_CODE_PATTERN = RESOURCE_CODE_PATTERN
 
 export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOptions) {
   const {

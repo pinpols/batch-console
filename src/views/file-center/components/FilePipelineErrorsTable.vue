@@ -41,8 +41,12 @@
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="72" />
-      <el-table-column prop="fileId" :label="t('filePipelineObservability.colFileId')" width="72" />
+      <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="88" />
+      <el-table-column
+        prop="fileId"
+        :label="t('filePipelineObservability.colFileId')"
+        width="112"
+      />
       <el-table-column
         prop="recordNo"
         :label="t('filePipelineObservability.colRecordNo')"
@@ -61,7 +65,7 @@
       <el-table-column
         prop="errorStage"
         :label="t('filePipelineObservability.colStage')"
-        width="100"
+        width="116"
       />
       <el-table-column
         prop="errorMessage"
@@ -81,10 +85,7 @@
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <DatetimeColumn
-        prop="createdAt"
-        :label="t('filePipelineObservability.colTime')"
-      />
+      <DatetimeColumn prop="createdAt" :label="t('filePipelineObservability.colTime')" />
     </ProTable>
   </div>
 </template>

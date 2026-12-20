@@ -2,7 +2,6 @@
   <PageContainer>
     <section class="workspace-card">
       <div class="workspace-card__body">
-        <TraceReturnBar />
         <ProTable
           :data="rows"
           :loading="tableBlocking"
@@ -143,11 +142,11 @@
               v-if="isColVisible('currentNodeCode')"
               prop="currentNodeCode"
               :label="t('monitor.runColCurrentNode')"
-              width="116"
+              min-width="140"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.currentNodeCode" :text="String(row.currentNodeCode)" />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <el-table-column
@@ -161,7 +160,7 @@
               v-if="isColVisible('traceId')"
               prop="traceId"
               :label="t('monitor.runColTrace')"
-              min-width="110"
+              min-width="136"
             >
               <template #default="{ row }">
                 <span v-if="row.traceId" class="trace-cell">
@@ -173,7 +172,7 @@
                   </router-link>
                   <CopyableText :text="String(row.traceId)" icon-only />
                 </span>
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <DatetimeColumn
@@ -200,7 +199,7 @@
               v-if="isColVisible('relatedJobInstanceId')"
               prop="relatedJobInstanceId"
               :label="t('monitor.runColRelated')"
-              width="88"
+              width="116"
               align="center"
             >
               <template #default="{ row }">
@@ -215,7 +214,7 @@
             </el-table-column>
             <el-table-column
               :label="t('monitor.runColActions')"
-              width="162"
+              width="196"
               align="center"
               fixed="right"
             >
@@ -231,7 +230,7 @@
                     {{ t('monitor.runActionDetail') }}
                   </el-button>
                   <AiTroubleshootButton
-                    variant="link"
+                    variant="button"
                     size="small"
                     object-type="WORKFLOW_RUN"
                     :object-id="row.id"
@@ -270,7 +269,6 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'

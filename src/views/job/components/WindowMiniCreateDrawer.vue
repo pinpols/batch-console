@@ -13,6 +13,7 @@
       ref="formRef"
       :model="form"
       :rules="rules"
+      :disabled="saving"
       label-position="top"
       class="mini-create-form"
       @submit.prevent="submit"
@@ -88,6 +89,8 @@
    */
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { useQueryClient, type QueryClient } from '@tanstack/vue-query'
+  import { RESOURCE_CODE_PATTERN } from '@/utils/resourceCode'
   import FormDialog from '@/components/common/FormDialog.vue'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
@@ -149,7 +152,7 @@
         trigger: ['blur', 'change'],
       },
       {
-        pattern: /^[a-zA-Z][a-zA-Z0-9_-]{0,127}$/,
+        pattern: RESOURCE_CODE_PATTERN,
         message: t('jobConfigBasic.miniCalendarCodePattern'),
         trigger: 'blur',
       },
@@ -204,24 +207,48 @@
     return await dirty.confirmDiscard()
   }
 
+  let queryClient: QueryClient | null = null
+  try {
+    queryClient = useQueryClient()
+  } catch {
+    queryClient = null
+  }
+
+  let activeSubmitToken: symbol | null = null
+
   async function submit() {
+    if (saving.value || activeSubmitToken !== null) return
+    const submitToken = Symbol('window-mini-create')
+    activeSubmitToken = submitToken
+    saving.value = true
     const scope = submitScope.begin()
     const targetTenant = props.tenantId
-    const valid = await formRef.value?.validate().catch(() => false)
-    if (
-      !valid ||
-      !submitScope.isCurrent(scope) ||
-      !visible.value ||
-      props.tenantId !== targetTenant
-    )
-      return
-    saving.value = true
     try {
-      const payload: GovernanceBatchWindowSavePayload = { ...form, tenantId: targetTenant }
-      await governanceApi.createBatchWindow(payload)
+      const valid = await formRef.value?.validate().catch(() => false)
+      if (
+        !valid ||
+        !submitScope.isCurrent(scope) ||
+        !visible.value ||
+        props.tenantId !== targetTenant
+      ) {
+        return
+      }
+      // 在发出请求前锁定提交快照，避免保存中修改输入框导致成功回填与后端实际入库编码错位
+      const submittedCode = (form.windowCode ?? '').trim()
+      const payload: GovernanceBatchWindowSavePayload = {
+        ...form,
+        windowCode: submittedCode,
+        tenantId: targetTenant,
+      }
+      const created = await governanceApi.createBatchWindow(payload)
+      const finalCode = created?.windowCode || submittedCode
+      // 按实际写入租户失效窗口元数据缓存，确保当前表单与其它页面立即看到新建项
+      if (queryClient && targetTenant) {
+        void queryClient.invalidateQueries({ queryKey: ['console-meta', 'windows', targetTenant] })
+      }
       if (!submitScope.isCurrent(scope) || !visible.value) return
-      ElMessage.success(t('jobConfigBasic.miniWindowCreated', { code: form.windowCode }))
-      emit('created', form.windowCode || '')
+      ElMessage.success(t('jobConfigBasic.miniWindowCreated', { code: finalCode }))
+      emit('created', finalCode)
       dirty.markPristine()
       visible.value = false
       form.windowCode = ''
@@ -233,7 +260,10 @@
       const message = userErrorMessage(err)
       ElMessage.error(t('jobConfigBasic.miniWindowCreateFailed', { message }))
     } finally {
-      saving.value = false
+      if (activeSubmitToken === submitToken) {
+        activeSubmitToken = null
+        saving.value = false
+      }
     }
   }
 </script>

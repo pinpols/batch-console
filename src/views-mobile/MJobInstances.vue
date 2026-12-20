@@ -536,10 +536,17 @@
         return
       }
       if (instanceNoMode) {
-        const res = await instanceApi.list({ ...query, instanceStatus: '', pageSize: 100 })
+        // 直传后端 instanceNo 精确筛选（JobInstanceMapper.xml 已支持），解除首 100 条本地截断限制
+        const res = await instanceApi.list({
+          ...query,
+          page: 1,
+          cursor: null,
+          instanceNo: rawKw,
+          instanceStatus: '',
+          pageSize: 50,
+        })
         if (sequence !== requestSequence) return
-        const lower = rawKw.toLowerCase()
-        const allMatched = res.records.filter((r) => r.instanceNo?.toLowerCase().includes(lower))
+        const allMatched = res.records
         statusTotals.value = {
           ALL: allMatched.length,
           RUNNING: allMatched.filter((r) => r.instanceStatus === 'RUNNING').length,
@@ -555,12 +562,13 @@
         hasMoreRef.value = false
         return
       }
+      query.page = 1
       const res = await instanceApi.list({ ...query })
       if (sequence !== requestSequence) return
       rows.value = res.records
       total.value = res.total
       query.cursor = res.nextCursor ?? null
-      hasMoreRef.value = res.hasMore ?? false
+      hasMoreRef.value = res.hasMore ?? rows.value.length < res.total
       void refreshCounts(sequence)
     } catch {
       if (sequence !== requestSequence) return
@@ -574,23 +582,28 @@
   const hasMore = computed(() => hasMoreRef.value)
 
   async function loadMore() {
-    const cannotLoadMoreInstances =
-      loadingMore.value || loading.value || !hasMore.value || !query.cursor
+    // 兼容游标模式与页码模式：首屏未下发 nextCursor 时按页码续拉，避免第 16 条起无法加载
+    const cannotLoadMoreInstances = loadingMore.value || loading.value || !hasMore.value
     if (cannotLoadMoreInstances) {
       return
     }
     const sequence = requestSequence
     loadingMore.value = true
     loadMoreError.value = false
+    const nextPage = query.cursor ? query.page : query.page + 1
     try {
-      const res = await instanceApi.list({ ...query })
+      const res = await instanceApi.list({ ...query, page: nextPage })
       if (sequence !== requestSequence) return
       // 追加去重(虽然 cursor 保证不重,保留兜底防止 BE 异常)
       const known = new Set(rows.value.map((r) => r.id))
       const fresh = res.records.filter((r) => !known.has(r.id))
       rows.value.push(...fresh)
+      query.page = nextPage
+      total.value = res.total
       query.cursor = res.nextCursor ?? null
-      hasMoreRef.value = res.hasMore ?? false
+      hasMoreRef.value =
+        res.hasMore ??
+        (res.nextCursor != null || (fresh.length > 0 && rows.value.length < res.total))
     } catch {
       if (sequence !== requestSequence) return
       loadMoreError.value = true

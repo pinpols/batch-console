@@ -40,7 +40,7 @@ export const instanceApi = {
 
   list: (query: InstanceQuery) => queryJobInstances(query),
 
-  detail: (instanceId: number, tenantId: string) =>
+  detail: (instanceId: number | string, tenantId: string) =>
     get<ConsoleJobInstanceResponse>(`/api/console/queries/instances/${instanceId}`, { tenantId }),
 
   retry: (instanceNo: string, tenantId: string, jobCode: string, bizDate: string) =>
@@ -91,7 +91,7 @@ export const instanceApi = {
     } satisfies PageResult<ConsoleWorkflowRunResponse>
   },
 
-  workflowRunDetail: (runId: number, tenantId: string) =>
+  workflowRunDetail: (runId: number | string, tenantId: string) =>
     get<ConsoleWorkflowRunResponse>(`/api/console/queries/workflow-runs/${runId}`, { tenantId }),
 
   /** POST /api/console/instances/{id}/terminate */
