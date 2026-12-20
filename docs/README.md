@@ -6,7 +6,7 @@
 
 ## 当前待办统一索引
 
-> **唯一总表**：前后端全部未闭环待办（含业务可运营性 O1–O6 联验、AI 诊断与真机/外部 Provider 验收、Staging 联合发布、前端界面与移动端真机验收、批量开户并发验收及 P3 表单/字体微调）已统一收口至配对后端 [**前后端当前待办唯一总表**](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)。本仓不再另建独立排期表；以下文档仅保留各专题的验收细则与历史证据原文：
+> 前后端开放事项、执行顺序和验收状态统一维护在[前后端当前待办唯一总表](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#当前执行顺序)。下列专题保留复现步骤、验收条件和历史证据。
 
 - [前端隐蔽缺陷待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端隐蔽缺陷复核) · [两轮复现与验收依据](reports/2026-12-20-hidden-bug-review.md)
 - [日期与编码待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端日期与编码复核) · [复核依据与验收范围](reports/2026-12-20-datetime-code-review.md)
