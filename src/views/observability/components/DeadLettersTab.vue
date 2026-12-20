@@ -539,6 +539,7 @@
       dlDraft.traceId = nextTrace
       dlApplied.traceId = nextTrace
       dlPage.value = 1
+      void loadDeadLetters()
     }
     if (nextDeadLetterId && nextDeadLetterId !== highlightedDeadLetterId.value) {
       highlightedDeadLetterId.value = nextDeadLetterId
