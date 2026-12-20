@@ -360,11 +360,13 @@
 
 <style scoped>
   .tag-query__type {
-    width: 160px;
+    width: clamp(134px, 11vw, 160px);
+    max-width: 100%;
   }
 
   .tag-query__code {
-    width: 260px;
+    width: clamp(170px, 17vw, 260px);
+    max-width: 100%;
   }
 
   @media (max-width: 900px) {

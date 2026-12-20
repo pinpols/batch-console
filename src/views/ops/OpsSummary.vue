@@ -71,7 +71,11 @@
       </div>
 
       <div class="workspace-card__body">
-        <div v-if="summary" class="ops-panels">
+        <div
+          v-if="summary"
+          class="ops-panels"
+          :class="{ 'ops-panels--fit-viewport': isChartFitTab }"
+        >
           <AttentionQueue v-if="opsTab === 'attention'" :summary="summary" @open="openAttention" />
 
           <div v-else-if="opsTab === 'daily'" class="ops-daily-stack">
@@ -88,74 +92,76 @@
                 @failed-jobs="goFailedJobs"
               />
 
-              <!-- P1: 业务日全局运营视图（只读聚合） + 入口受理与消化能力联动预警 -->
-              <BusinessDayOpsOverviewCard :input="bizDayOpsInput" @navigate="go" />
+              <!-- 入口受理与消化能力联动预警（仅存在积压超期风险时展示） -->
               <IntakeDigestWarningBar
                 :input="intakeDigestInput"
                 :server-digest="summary.intakeDigest"
               />
 
-              <div class="ops-daily-subbar">
-                <StatusSegment
-                  role-mode="tablist"
-                  class="ops-daily-subtabs"
-                  :model-value="dailySubTab"
-                  :items="dailySubTabItems"
-                  :aria-label="t('opsSummary.tabDaily')"
-                  @update:model-value="onDailySubTabSelect"
-                />
-                <div class="ops-daily-subbar__date">
-                  <LiveStatusBadge
-                    v-if="dailySubTab === 'progress' && dailyProgressLiveStatus"
-                    :status="dailyProgressLiveStatus"
-                    :last-refreshed-at="dailyProgressLastRefreshedAt"
-                    class="ops-daily-subbar__live"
+              <section class="ops-daily-workspace">
+                <div class="ops-daily-subbar">
+                  <StatusSegment
+                    role-mode="tablist"
+                    class="ops-daily-subtabs"
+                    :model-value="dailySubTab"
+                    :items="dailySubTabItems"
+                    :aria-label="t('opsSummary.tabDaily')"
+                    @update:model-value="onDailySubTabSelect"
                   />
-                  <label class="sr-only" for="ops-daily-biz-date">{{
-                    t('dailyProgress.date')
-                  }}</label>
-                  <el-date-picker
-                    id="ops-daily-biz-date"
-                    v-model="dailyBizDate"
-                    type="date"
-                    size="small"
-                    value-format="YYYY-MM-DD"
-                    :clearable="false"
-                    :aria-label="t('dailyProgress.date')"
-                  />
-                  <el-button size="small" @click="dailyBizDate = todayBusinessDate()">
-                    {{ t('dailyProgress.today') }}
-                  </el-button>
+                  <div class="ops-daily-subbar__date">
+                    <LiveStatusBadge
+                      v-if="dailySubTab === 'progress' && dailyProgressLiveStatus"
+                      :status="dailyProgressLiveStatus"
+                      :last-refreshed-at="dailyProgressLastRefreshedAt"
+                      class="ops-daily-subbar__live"
+                    />
+                    <label class="sr-only" for="ops-daily-biz-date">{{
+                      t('dailyProgress.date')
+                    }}</label>
+                    <el-date-picker
+                      id="ops-daily-biz-date"
+                      v-model="dailyBizDate"
+                      type="date"
+                      size="small"
+                      value-format="YYYY-MM-DD"
+                      :clearable="false"
+                      :aria-label="t('dailyProgress.date')"
+                    />
+                    <el-button size="small" @click="dailyBizDate = todayBusinessDate()">
+                      {{ t('dailyProgress.today') }}
+                    </el-button>
+                  </div>
                 </div>
-              </div>
 
-              <div class="ops-daily-panel">
-                <BusinessDayTimetable
-                  v-if="dailySubTab === 'timetable'"
-                  ref="timetableRef"
-                  v-model:biz-date="dailyBizDate"
-                />
-                <template v-else>
-                  <TenantDailyProgress
-                    ref="dailyProgressRef"
+                <div class="ops-daily-panel">
+                  <BusinessDayTimetable
+                    v-if="dailySubTab === 'timetable'"
+                    ref="timetableRef"
                     v-model:biz-date="dailyBizDate"
-                    hide-date-picker
                   />
-                  <!-- A3 + B3 + C2: 近 7 天作业量/失败率迷你趋势 & 今日文件到达概览 -->
-                  <OpsDailyInsights
-                    :weekly-jobs-trend="weeklyJobsTrend"
-                    :weekly-comparison="dailyComparison"
-                  />
-                  <!-- FE-AI-H09: 业务日运行日报与值班交接只读诊断（独立于报表导出与交付文件） -->
+                  <!-- FE-AI-H09: 业务日运行日报与值班交接只读诊断（独立子页签，避免挤占计划与执行首屏） -->
                   <JobInstanceDiagnosisPanel
-                    v-if="dailyBizDate"
+                    v-else-if="dailySubTab === 'diagnosis' && dailyBizDate"
+                    flat
                     target-type="DAILY_REPORT"
                     :instance-id="dailyBizDate"
                     :biz-date="dailyBizDate"
                     :version-key="dailyDiagnosisRefreshKey"
                   />
-                </template>
-              </div>
+                  <template v-else>
+                    <TenantDailyProgress
+                      ref="dailyProgressRef"
+                      v-model:biz-date="dailyBizDate"
+                      hide-date-picker
+                    />
+                    <!-- A3 + B3 + C2: 近 7 天作业量/失败率迷你趋势 & 今日文件到达概览 -->
+                    <OpsDailyInsights
+                      :weekly-jobs-trend="weeklyJobsTrend"
+                      :weekly-comparison="dailyComparison"
+                    />
+                  </template>
+                </div>
+              </section>
             </template>
             <EmptyState v-else :description="t('apiError.selectTenantFirst')" />
           </div>
@@ -296,7 +302,6 @@
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import TenantDailyProgress from './components/TenantDailyProgress.vue'
   import OpsDailyPulseBar from './components/OpsDailyPulseBar.vue'
-  import BusinessDayOpsOverviewCard from './components/BusinessDayOpsOverviewCard.vue'
   import IntakeDigestWarningBar from './components/IntakeDigestWarningBar.vue'
   import { minutesUntilDailyCutoff } from './composables/intakeDigestCapacity'
   import OnboardingCenter from '@/components/onboarding/OnboardingCenter.vue'
@@ -370,35 +375,6 @@
     typeof summary.value?.bizDateTotalJobs === 'number' ? summary.value.bizDateTotalJobs : 0,
   )
 
-  const bizDayOpsInput = computed(() => {
-    const s = summary.value
-    const sla = slaSummary.value
-    const notStarted = typeof s?.notStartedJobs === 'number' ? s.notStartedJobs : null
-    const waiting = typeof s?.waitingJobs === 'number' ? s.waitingJobs : null
-    const sentPendingReceipt =
-      typeof s?.sentPendingReceiptCount === 'number' ? s.sentPendingReceiptCount : null
-    // O1: 今日应办严格采信后端 activeBizDate 全状态实例计数（含已成功项），禁止用 running+failed 估算导致分母随完成下降
-    const plannedTotal = typeof s?.bizDateTotalJobs === 'number' ? s.bizDateTotalJobs : null
-    // O3: SLA 预警仅统计 SLA 违约，不混入普通系统/存储告警（openAlerts），也不重复叠加
-    const slaAlertCount =
-      typeof s?.slaBreaches === 'number'
-        ? s.slaBreaches
-        : sla
-          ? Math.max(0, (sla.totalWithSla ?? 0) - (sla.onTime ?? 0))
-          : null
-    return {
-      plannedTotal,
-      notStarted,
-      waitingFiles: waiting,
-      slaAlertCount,
-      // O4: 接入后端 batch.result_version 权威聚合，避免首页永久显示「—」
-      succeededPendingEffective:
-        typeof s?.succeededPendingEffective === 'number' ? s.succeededPendingEffective : null,
-      sentPendingReceipt,
-      completedEffective: typeof s?.completedEffective === 'number' ? s.completedEffective : null,
-    }
-  })
-
   const intakeDigestInput = computed(() => {
     const s = summary.value
     const serverDigest = s?.intakeDigest
@@ -421,13 +397,18 @@
   })
 
   const tenant = useTenantStore()
-  const dailySubTab = ref<'timetable' | 'progress'>('progress')
+  const dailySubTab = ref<'timetable' | 'progress' | 'diagnosis'>('progress')
   const dailySubTabItems = computed<StatusSegmentItem[]>(() => [
     { value: 'progress', label: t('opsToday.tabProgress') },
     { value: 'timetable', label: t('opsToday.tabTimetable') },
+    { value: 'diagnosis', label: t('opsToday.tabDiagnosis') },
   ])
   function onDailySubTabSelect(next: string) {
-    dailySubTab.value = next === 'timetable' ? 'timetable' : 'progress'
+    if (next === 'timetable' || next === 'diagnosis') {
+      dailySubTab.value = next
+    } else {
+      dailySubTab.value = 'progress'
+    }
   }
   const dailyBizDate = ref(todayBusinessDate())
   const dailyDiagnosisRefreshKey = ref(0)
@@ -494,6 +475,10 @@
   })
 
   // 顶部刷新按钮按当前页签分发加载态
+  const isChartFitTab = computed(
+    () => opsTab.value === 'trend' || opsTab.value === 'dist' || opsTab.value === 'extra',
+  )
+
   const activeTabLoading = computed(() => {
     if (opsTab.value === 'daily') {
       return (dailyProgressRef.value?.loading ?? false) || (timetableRef.value?.loading ?? false)
@@ -516,9 +501,10 @@
     if (opsTab.value === 'daily') {
       if (dailySubTab.value === 'timetable') {
         void timetableRef.value?.refresh()
+      } else if (dailySubTab.value === 'diagnosis') {
+        dailyDiagnosisRefreshKey.value += 1
       } else {
         dailyProgressRef.value?.refresh()
-        dailyDiagnosisRefreshKey.value += 1
       }
       // 同步刷新汇总，确保页签角标与待办状态保持最新
       void load()
@@ -543,17 +529,35 @@
     display: flex;
     flex-direction: column;
     margin-top: 0;
-    /* 六页签自适应铺满主白卡，底部统一预留柔和呼吸空隙，避免内容顶死底边 */
-    padding-bottom: clamp(28px, 6.5dvh, 76px);
+    /* 紧凑底部留白，保证一屏内容不因底部 padding 触发多余滚动条 */
+    padding-bottom: 2px;
     overflow: visible;
+  }
+
+  /* 运行趋势 / 状态分布 / SLA 与用量：按视口高度一屏适配，大小屏自动缩放 */
+  .ops-panels--fit-viewport {
+    --ops-fit-height: clamp(540px, calc(100dvh - var(--ui-header-h, 48px) - 108px), 1080px);
+    padding-bottom: 0;
   }
 
   .ops-daily-stack {
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
-    gap: clamp(10px, 1.3dvh, 14px);
+    gap: clamp(5px, 0.65dvh, 8px);
     min-height: 0;
+  }
+
+  /* 子页签栏与下方内容区合成单一整体工作区卡片，消除顶栏悬浮割裂感 */
+  .ops-daily-workspace {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+    overflow: hidden;
   }
 
   .ops-daily-subbar {
@@ -562,7 +566,10 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 16px;
+    gap: 6px 14px;
+    padding: 5px 12px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--surface-recessed) 58%, var(--color-bg-card));
   }
 
   .ops-daily-subtabs {
@@ -589,8 +596,17 @@
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    gap: clamp(10px, 1.3dvh, 14px);
+    gap: clamp(5px, 0.65dvh, 8px);
+    padding: clamp(6px, 0.75dvh, 9px) 12px;
     min-height: 0;
+  }
+
+  /* 嵌入整体工作区后去掉运行时间线自身外框，避免双层边框 */
+  .ops-daily-panel :deep(.timetable) {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
   }
 
   .pill-tab-dot {
@@ -670,7 +686,7 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--color-primary) 12%, transparent);
     color: var(--color-primary-text);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;

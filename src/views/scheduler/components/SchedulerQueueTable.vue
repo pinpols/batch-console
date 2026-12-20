@@ -29,27 +29,25 @@
     <el-table-column
       prop="fairShareWeight"
       :label="t('schedulerSnapshot.colWeight')"
-      min-width="76"
+      width="72"
       align="right"
     />
     <el-table-column
       prop="activeJobs"
       :label="t('schedulerSnapshot.colActiveJobs')"
-      min-width="110"
+      width="88"
       align="right"
     />
-    <el-table-column
-      :label="t('schedulerSnapshot.colConcurrencyPair')"
-      min-width="168"
-      align="right"
-    >
+    <el-table-column :label="t('schedulerSnapshot.colConcurrencyPair')" width="128" align="right">
       <template #default="{ row }">
-        <span class="queue-num-pair">
-          {{ row.maxRunningJobs ?? '—' }} / {{ row.effectiveMaxRunningJobs ?? '—' }}
+        <span class="cell-metric-pair">
+          <span class="cell-metric-pair__primary">{{ row.maxRunningJobs ?? '—' }}</span>
+          <span class="cell-metric-pair__sep">/</span>
+          <span class="cell-metric-pair__secondary">{{ row.effectiveMaxRunningJobs ?? '—' }}</span>
         </span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('schedulerSnapshot.partitionCapacity')" min-width="156">
+    <el-table-column :label="t('schedulerSnapshot.partitionCapacity')" width="128">
       <template #default="{ row }">
         <template v-if="queuePartitionCapacity(row.activePartitions, row.maxRunningPartitions)">
           <span>{{ row.activePartitions }} / {{ row.maxRunningPartitions }}</span>
@@ -63,7 +61,7 @@
         <span v-else>{{ t('schedulerSnapshot.partitionCapacityUnknown') }}</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('schedulerSnapshot.colBurstSummary')" min-width="188" align="right">
+    <el-table-column :label="t('schedulerSnapshot.colBurstSummary')" width="168" align="right">
       <template #default="{ row }">
         <span class="cell-inline-pair">
           <span class="queue-num-pair">{{ row.burstLimit ?? 0 }}</span>
@@ -82,13 +80,13 @@
     <el-table-column
       prop="groupSharedMaxRunningJobs"
       :label="t('schedulerSnapshot.colGroupSharedMax')"
-      min-width="144"
+      width="100"
       align="right"
     />
     <DatetimeColumn
       prop="quotaResetWindowExpiresAt"
       :label="t('schedulerSnapshot.colQuotaWindow')"
-      min-width="168"
+      width="168"
     />
     <el-table-column
       :label="t('schedulerSnapshot.colActions')"
@@ -96,15 +94,7 @@
       :fixed="isMobile ? false : 'right'"
     >
       <template #default="{ row }">
-        <el-button
-          type="primary"
-          plain
-          size="small"
-          :icon="DocumentCopy"
-          @click="copyCode(String(row.queueCode ?? ''))"
-        >
-          {{ t('common.copy') }}
-        </el-button>
+        <CopyButton :text="String(row.queueCode ?? '')" />
       </template>
     </el-table-column>
   </el-table>
@@ -119,7 +109,7 @@
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
-  import { Copy as DocumentCopy } from '@lucide/vue'
+  import CopyButton from '@/components/common/CopyButton.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
@@ -127,7 +117,6 @@
   import type { ConsoleSchedulerQueueSnapshot } from '@/types/console-api'
   import { queuePartitionCapacity } from '../schedulerSnapshotPresentation'
   import { useResponsive } from '@/composables/useResponsive'
-  import { useCopy } from '@/composables/useCopy'
 
   defineProps<{
     records: ConsoleSchedulerQueueSnapshot[]
@@ -142,7 +131,6 @@
   }>()
   const { t } = useI18n({ useScope: 'global' })
   const { isMobile } = useResponsive()
-  const { copy: copyCode } = useCopy()
 </script>
 
 <style scoped>
@@ -168,7 +156,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
     padding: 0 5px;
     border-radius: var(--radius-sm);
@@ -181,14 +169,14 @@
   .queue-num-pair {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     white-space: nowrap;
   }
   .cell-sub {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
   }
 </style>

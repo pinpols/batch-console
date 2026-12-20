@@ -91,27 +91,27 @@
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.assetCode" :text="row.assetCode" />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <el-table-column
               prop="expectedByLocalTime"
               :label="t('assetFreshness.expectedBy')"
-              min-width="116"
+              width="108"
               align="center"
             />
             <el-table-column
               prop="timezone"
               :label="t('assetFreshness.timezone')"
-              min-width="140"
+              width="144"
               align="center"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.timezone" :text="row.timezone" />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
-            <el-table-column :label="t('assetFreshness.staleAfter')" min-width="110" align="right">
+            <el-table-column :label="t('assetFreshness.staleAfter')" width="104" align="right">
               <template #default="{ row }">{{ formatSeconds(row.staleAfterSeconds) }}</template>
             </el-table-column>
             <el-table-column

@@ -3,10 +3,9 @@
     <!-- A3: 近 7 天作业量与失败率迷你趋势（零额外请求，直接复用已拉取的 7 日趋势） -->
     <div class="ops-insight-card">
       <div class="ops-insight-card__head">
-        <div>
-          <h3 class="ops-insight-card__title">{{ t('opsInsights.trend7dTitle') }}</h3>
-          <p class="ops-insight-card__sub">{{ t('opsInsights.trend7dSubtitle') }}</p>
-        </div>
+        <h3 class="ops-insight-card__title" :title="t('opsInsights.trend7dSubtitle')">
+          {{ t('opsInsights.trend7dTitle') }}
+        </h3>
         <span
           v-if="weeklyDeltaBadge"
           class="ops-insight-badge"
@@ -30,10 +29,9 @@
     <!-- B3: 今日文件到达概览条（复用 fileApi.summary，按租户异步加载、不阻塞首屏） -->
     <div class="ops-insight-card">
       <div class="ops-insight-card__head">
-        <div>
-          <h3 class="ops-insight-card__title">{{ t('opsInsights.fileArrivalTitle') }}</h3>
-          <p class="ops-insight-card__sub">{{ t('opsInsights.fileArrivalSubtitle') }}</p>
-        </div>
+        <h3 class="ops-insight-card__title" :title="t('opsInsights.fileArrivalSubtitle')">
+          {{ t('opsInsights.fileArrivalTitle') }}
+        </h3>
         <div class="ops-insight-card__tools">
           <el-button
             size="small"
@@ -193,12 +191,14 @@
           type: 'value',
           min: 0,
           minInterval: 1,
+          splitNumber: 2,
           axisLabel: { fontSize: 10.5 },
           splitLine: { lineStyle: { type: 'dashed' } },
         },
         {
           type: 'value',
           min: 0,
+          splitNumber: 2,
           max: (value: { max: number }) => Math.max(10, Math.ceil(value.max / 10) * 10),
           axisLabel: { fontSize: 10.5, formatter: '{value}%' },
           splitLine: { show: false },
@@ -279,8 +279,8 @@
   .ops-insight-card {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px 14px;
+    gap: 6px;
+    padding: clamp(7px, 0.8dvh, 10px) clamp(10px, 1vw, 14px);
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-card);
@@ -289,22 +289,17 @@
 
   .ops-insight-card__head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
+    min-height: 22px;
   }
 
   .ops-insight-card__title {
     margin: 0;
-    font-size: var(--ui-font-base);
-    font-weight: 650;
+    font-size: 13px;
+    font-weight: 600;
     color: var(--color-text-primary);
-  }
-
-  .ops-insight-card__sub {
-    margin: 2px 0 0;
-    font-size: 11.5px;
-    color: var(--color-text-tertiary);
   }
 
   .ops-insight-card__tools {
@@ -319,7 +314,7 @@
     align-items: center;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -337,7 +332,7 @@
 
   .ops-insight-card__stage {
     position: relative;
-    height: 148px;
+    height: clamp(82px, 10.5dvh, 110px);
     width: 100%;
     overflow: hidden;
   }
@@ -369,7 +364,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
     transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
@@ -387,8 +382,8 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
-    padding: 10px 10px;
+    gap: 2px;
+    padding: clamp(6px, 0.7dvh, 9px) 10px;
     border-radius: var(--radius-control);
     border: 1px solid var(--color-border-light);
     background: var(--surface-recessed);
@@ -410,7 +405,7 @@
   }
 
   .ops-file-kpi__label {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     white-space: nowrap;
   }
@@ -436,7 +431,7 @@
   .ops-file-bar {
     display: flex;
     width: 100%;
-    height: 10px;
+    height: 6px;
     border-radius: 999px;
     overflow: hidden;
     gap: 2px;
@@ -449,13 +444,13 @@
   }
 
   .ops-file-bar__seg--success {
-    background: var(--color-success);
+    background: color-mix(in srgb, var(--color-success) 62%, var(--color-bg-card));
   }
   .ops-file-bar__seg--primary {
-    background: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 72%, var(--color-bg-card));
   }
   .ops-file-bar__seg--danger {
-    background: var(--color-danger);
+    background: color-mix(in srgb, var(--color-danger) 76%, var(--color-bg-card));
   }
 
   @media (max-width: 1080px) {

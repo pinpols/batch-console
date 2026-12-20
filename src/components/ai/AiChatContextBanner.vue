@@ -48,21 +48,6 @@
             <ArrowUpRight :size="14" aria-hidden="true" />
           </button>
         </el-tooltip>
-        <el-tooltip
-          v-if="sourcePath && sourcePath !== targetRoute"
-          :content="t('aiPanel.backToSourcePage')"
-          :trigger-keys="[]"
-          placement="bottom"
-        >
-          <button
-            type="button"
-            class="ai-chat-context__icon-btn"
-            :aria-label="t('aiPanel.backToSourcePage')"
-            @click="emit('navigate', sourcePath)"
-          >
-            <ArrowLeft :size="14" aria-hidden="true" />
-          </button>
-        </el-tooltip>
         <el-tooltip :content="t('common.close')" :trigger-keys="[]" placement="bottom">
           <button
             type="button"
@@ -83,7 +68,6 @@
   import { useI18n } from 'vue-i18n'
   import {
     TriangleAlert,
-    ArrowLeft,
     ArrowUpRight,
     BellRing,
     ChevronDown,

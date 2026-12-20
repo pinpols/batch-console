@@ -2,20 +2,16 @@
   import { computed, nextTick, ref } from 'vue'
   import type { ButtonInstance } from 'element-plus'
   import { useI18n } from 'vue-i18n'
-  import { useRouter } from 'vue-router'
   import {
-    ArrowLeft,
     ArrowLeftRight,
-    RotateCcw as RefreshLeft,
-    RotateCw as RefreshRight,
-    LayoutGrid as Rank,
+    Undo2 as RefreshLeft,
+    Redo2 as RefreshRight,
+    WandSparkles as Rank,
     ArrowUpDown as Sort,
-    Files,
+    LayoutTemplate as Files,
     Code2,
     CircleCheck,
-    Check as Select,
-    Maximize2,
-    Minimize2,
+    Save as Select,
     PanelRightClose,
     PanelRightOpen,
     Settings,
@@ -26,7 +22,6 @@
   import NodeSearchBox from './NodeSearchBox.vue'
 
   const { t } = useI18n()
-  const router = useRouter()
   const store = useDesignerStore()
   const searchOpen = ref(false)
   const nodeSearch = ref<InstanceType<typeof NodeSearchBox>>()
@@ -43,11 +38,6 @@
 
   function onSearchEscape() {
     if (searchOpen.value) void toggleSearch()
-  }
-
-  // 设计器是全屏路由(无侧边栏),需显式返回入口;回工作流定义列表
-  function goBack() {
-    void router.push('/workflow/definitions')
   }
 
   const props = withDefaults(
@@ -111,22 +101,6 @@
     role="toolbar"
     :aria-label="t('workflowDesignerSpike.toolbarAriaLabel')"
   >
-    <!-- 分组:返回 -->
-    <div class="designer-toolbar__group">
-      <el-tooltip :content="t('common.backToList')" placement="bottom" :trigger-keys="[]">
-        <el-button
-          size="small"
-          class="designer-toolbar__labeled-btn"
-          :icon="ArrowLeft"
-          @click="goBack"
-        >
-          <span class="designer-toolbar__core-text">{{ t('common.backToList') }}</span>
-        </el-button>
-      </el-tooltip>
-    </div>
-
-    <el-divider direction="vertical" />
-
     <!-- 分组:编辑(undo / redo) -->
     <div class="designer-toolbar__group">
       <el-button-group>
@@ -364,30 +338,6 @@
         @click="$emit('toggleInspector')"
       />
     </el-tooltip>
-    <el-tooltip
-      :content="
-        focusMode
-          ? t('workflowDesignerMvp.layout.exitFocusMode')
-          : t('workflowDesignerMvp.layout.enterFocusMode')
-      "
-      placement="bottom"
-      :trigger-keys="[]"
-    >
-      <el-button
-        size="small"
-        class="designer-toolbar__icon-btn"
-        :icon="focusMode ? Minimize2 : Maximize2"
-        :type="focusMode ? 'primary' : 'default'"
-        :plain="focusMode"
-        :aria-pressed="focusMode"
-        :aria-label="
-          focusMode
-            ? t('workflowDesignerMvp.layout.exitFocusMode')
-            : t('workflowDesignerMvp.layout.enterFocusMode')
-        "
-        @click="$emit('toggleFocusMode')"
-      />
-    </el-tooltip>
     <ShortcutHelpButton class="designer-toolbar__help" :show-label="false" />
   </div>
 </template>
@@ -491,7 +441,8 @@
     margin-left: 0;
   }
   .designer-toolbar__search {
-    width: 220px;
+    width: clamp(148px, 14vw, 220px);
+    max-width: 100%;
   }
 
   /* 窄桌面自动收敛核心按钮文字为图标态，保证工具栏单行紧凑且所有操作可达。 */

@@ -90,7 +90,7 @@
             stripe
             class="console-table detail-table"
           >
-            <el-table-column :label="t('workflowProgress.node')" min-width="160">
+            <el-table-column :label="t('workflowProgress.node')" min-width="180">
               <template #default="{ row }">
                 <span class="wrap-cell">{{ row.nodeName || row.nodeCode }}</span
                 ><br />
@@ -101,7 +101,7 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column :label="t('workflowProgress.statusLabel')" min-width="100">
+            <el-table-column :label="t('workflowProgress.statusLabel')" width="112">
               <template #default="{ row }">
                 <span>{{ statusText(executionNodeDisplayStatus(row as Node)) }}</span>
                 <span
@@ -114,34 +114,34 @@
                 </span>
               </template>
             </el-table-column>
-            <el-table-column :label="t('workflowProgress.steps')" min-width="160">
+            <el-table-column :label="t('workflowProgress.steps')" min-width="150">
               <template #default="{ row }"
                 ><span class="wrap-cell">{{ row.activeSteps.join(', ') || '—' }}</span></template
               >
             </el-table-column>
-            <el-table-column :label="t('workflowProgress.partitions')" min-width="140">
+            <el-table-column :label="t('workflowProgress.partitions')" width="116">
               <template #default="{ row }">{{ partitionText(row as Node) }}</template>
             </el-table-column>
-            <el-table-column :label="t('workflowProgress.createdTasks')" min-width="140">
+            <el-table-column :label="t('workflowProgress.createdTasks')" width="116" align="right">
               <template #default="{ row }">{{
                 row.jobInstanceId ? `${row.finishedTasks ?? 0} / ${row.createdTasks ?? 0}` : '—'
               }}</template>
             </el-table-column>
-            <el-table-column :label="t('workflowProgress.blocker')" min-width="140">
+            <el-table-column :label="t('workflowProgress.blocker')" min-width="136">
               <template #default="{ row }"
                 ><span class="wrap-cell">{{
                   row.errorCode || row.skipReasonCode || '—'
                 }}</span></template
               >
             </el-table-column>
-            <el-table-column :label="t('workflowProgress.job')" min-width="120">
+            <el-table-column :label="t('workflowProgress.job')" width="124">
               <template #default="{ row }"
                 ><router-link
                   v-if="row.jobInstanceId"
                   class="cell-link"
                   :to="`/monitor/job-instances/${row.jobInstanceId}`"
                   >{{ row.jobInstanceId }}</router-link
-                ><span v-else>—</span></template
+                ><span v-else class="cell-empty">—</span></template
               >
             </el-table-column>
           </el-table>

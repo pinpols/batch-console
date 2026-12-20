@@ -73,7 +73,7 @@
         >
           <template #default="{ row }">
             <CopyableText v-if="row.entity" :text="String(row.entity)" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column

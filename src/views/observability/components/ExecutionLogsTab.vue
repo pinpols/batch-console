@@ -15,7 +15,12 @@
           filterable
           :placeholder="t('observability.execOperationTypePlaceholder')"
         >
-          <el-option v-for="opt in execOperationTypeOptions" :key="opt" :label="opt" :value="opt" />
+          <el-option
+            v-for="opt in execOperationTypeOptions"
+            :key="opt.value"
+            :label="resolveEnumLabel('operationType', opt.value)"
+            :value="opt.value"
+          />
         </el-select>
       </el-form-item>
       <el-form-item :label="t('observability.execResultLabel')">
@@ -26,7 +31,12 @@
           filterable
           :placeholder="t('observability.execResultPlaceholder')"
         >
-          <el-option v-for="opt in execResultOptions" :key="opt" :label="opt" :value="opt" />
+          <el-option
+            v-for="opt in execResultOptions"
+            :key="opt.value"
+            :label="resolveEnumLabel('operationResult', opt.value)"
+            :value="opt.value"
+          />
         </el-select>
       </el-form-item>
       <el-form-item :label="t('common.trace')">
@@ -48,12 +58,12 @@
         inline
         :loading="loadingExec"
         :error="loadExecError"
-        :has-data="pagedExec.records.length > 0"
+        :has-data="execRows.length > 0"
         :on-retry="loadExecutionLogs"
       >
         <el-table
           v-loading="loadingExec"
-          :data="pagedExec.records"
+          :data="execRows"
           :row-key="(row: Record<string, unknown>) => String(row.id ?? '')"
           highlight-current-row
           stripe
@@ -143,8 +153,8 @@
     <TablePagerBar
       :page="execPage"
       :page-size="execPageSize"
-      :total="pagedExec.total"
-      @update:page="(p: number) => (execPage = p)"
+      :total="execTotal"
+      @update:page="onPageChange"
       @update:page-size="onPageSizeChange"
     />
   </div>
@@ -155,8 +165,9 @@
   import { ref, reactive, computed, onActivated, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { queryExecutionLogs } from '@/api/observabilityQueries'
-  import { toPageResult } from '@/api/adapters'
+  import { queryExecutionLogsPage } from '@/api/observabilityQueries'
+  import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
+  import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
@@ -170,7 +181,6 @@
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import { structuredSummary } from '@/utils/structuredSummary'
-  import { uniqueDisplayFieldValues } from '@/utils/queryFormOptions'
 
   import { useEnumLabel } from '@/composables/useEnumLabel'
   import { trimmedText } from '@/utils/trimmedText'
@@ -186,6 +196,7 @@
   const { loading: loadingExec, error: loadExecError, run: runLoadExec } = useListLoadState()
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingExec)
   const execRows = ref<Record<string, unknown>[]>([])
+  const execTotal = ref(0)
   const execPage = ref(1)
   const execPageSize = ref(15)
   const initialTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
@@ -195,34 +206,13 @@
   const detailVisible = ref(false)
   const detailRow = ref<Record<string, unknown> | null>(null)
 
+  const { data: metaEnums } = useConsoleMetaEnumsQuery()
+
   const execOperationTypeOptions = computed(() =>
-    uniqueDisplayFieldValues(execRows.value, (row) => row.operationType),
+    pickMetaEnumGroup(metaEnums.value, 'operationType'),
   )
 
-  const execResultOptions = computed(() =>
-    uniqueDisplayFieldValues(execRows.value, (row) => row.operationResult),
-  )
-
-  const filteredExec = computed(() => {
-    let rows = execRows.value
-    const ot = trimmedText(execApplied.operationType)
-    if (ot) rows = rows.filter((x) => String(x.operationType ?? '') === ot)
-    const res = trimmedText(execApplied.result)
-    if (res) rows = rows.filter((x) => String(x.operationResult ?? '') === res)
-    const trimmedTraceId = execApplied.traceId.trim()
-    const t = trimmedTraceId.toLowerCase()
-    if (t)
-      rows = rows.filter((x) =>
-        String(x.traceId ?? '')
-          .toLowerCase()
-          .includes(t),
-      )
-    return rows
-  })
-
-  const pagedExec = computed(() =>
-    toPageResult(filteredExec.value, execPage.value, execPageSize.value),
-  )
+  const execResultOptions = computed(() => pickMetaEnumGroup(metaEnums.value, 'operationResult'))
 
   const detailMetaRows = computed(() => {
     const r = detailRow.value ?? {}
@@ -235,14 +225,22 @@
 
   async function loadExecutionLogs() {
     await runLoadExec(async () => {
-      const rows = (await queryExecutionLogs(tenant.tenantId, {
-        traceId: execApplied.traceId.trim() || undefined,
-        operationType: trimmedText(execApplied.operationType) || undefined,
-        operationResult: trimmedText(execApplied.result) || undefined,
-      })) as Record<string, unknown>[]
-      execRows.value = rows
+      const resp = await queryExecutionLogsPage(
+        tenant.tenantId,
+        execPage.value,
+        execPageSize.value,
+        {
+          traceId: execApplied.traceId.trim() || undefined,
+          operationType: trimmedText(execApplied.operationType) || undefined,
+          operationResult: trimmedText(execApplied.result) || undefined,
+        },
+      )
+      const items = (resp.items ?? []) as Record<string, unknown>[]
+      execRows.value = items
+      execTotal.value = Number(resp.total ?? items.length)
     }).catch(() => {
       execRows.value = []
+      execTotal.value = 0
     })
   }
 
@@ -269,9 +267,15 @@
     })
   }
 
+  function onPageChange(p: number) {
+    execPage.value = p
+    void loadExecutionLogs()
+  }
+
   function onPageSizeChange(s: number) {
     execPageSize.value = s
     execPage.value = 1
+    void loadExecutionLogs()
   }
 
   function openDetail(row: Record<string, unknown>) {

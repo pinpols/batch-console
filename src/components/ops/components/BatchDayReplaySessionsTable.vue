@@ -79,7 +79,7 @@
     <el-table-column :label="t('batchDayReplay.colRequestedBy')" prop="requestedBy" width="108">
       <template #default="{ row }">
         <CopyableText v-if="row.requestedBy" :text="row.requestedBy" @click.stop />
-        <span v-else>—</span>
+        <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
     <DatetimeColumn :label="t('batchDayReplay.colCreatedAt')" prop="createdAt" width="164" />

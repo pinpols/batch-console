@@ -90,7 +90,7 @@
       </template>
     </el-table-column>
     <DatetimeColumn prop="createdAt" :label="t('terminalNotifications.createdAt')" />
-    <el-table-column :label="t('terminalNotifications.actions')" width="244" fixed="right">
+    <el-table-column :label="t('terminalNotifications.actions')" width="256" fixed="right">
       <template #default="{ row }">
         <div class="table-actions">
           <el-button
@@ -98,12 +98,14 @@
             size="small"
             plain
             type="primary"
+            :icon="RotateCcw"
             :disabled="!canRetryTerminalDelivery(row as TerminalDelivery)"
             @click="open(row as TerminalDelivery)"
           >
             {{ t('terminalNotifications.reconcileRetry') }}
           </el-button>
           <RouterLink
+            class="el-button el-button--small is-plain terminal-audit-link"
             :to="{
               path: '/observability/operation-audits',
               query: {
@@ -112,7 +114,8 @@
               },
             }"
           >
-            {{ t('terminalNotifications.audit') }}
+            <FileText :size="12" aria-hidden="true" />
+            <span>{{ t('terminalNotifications.audit') }}</span>
           </RouterLink>
         </div>
       </template>
@@ -154,6 +157,7 @@
   import { useI18n } from 'vue-i18n'
   import { RouterLink } from 'vue-router'
   import { ElMessage } from 'element-plus'
+  import { FileText, RotateCcw } from '@lucide/vue'
   import {
     listTerminalDeliveries,
     retryTerminalDelivery,
@@ -326,3 +330,10 @@
     return load()
   })
 </script>
+
+<style scoped>
+  .terminal-audit-link {
+    text-decoration: none;
+    gap: 4px;
+  }
+</style>

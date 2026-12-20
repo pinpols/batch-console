@@ -812,38 +812,40 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
-    padding-bottom: 8px;
+    gap: 6px;
+    padding-bottom: 6px;
     border-bottom: 1px solid color-mix(in srgb, var(--color-border-light) 82%, transparent);
   }
 
   .ai-object-picker__single-tag {
     display: inline-flex;
     align-items: center;
-    padding: 3px 9px;
+    padding: 2px 8px;
     border-radius: 999px;
     background: var(--color-primary-soft);
     color: var(--color-primary-text);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
   }
 
   .ai-object-picker__head-actions {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 6px;
-    margin-left: auto;
+    gap: 5px;
+    flex: 1 1 200px;
     min-width: 0;
   }
 
   .ai-object-picker__search {
-    width: clamp(164px, 22vw, 224px);
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 140px;
   }
 
   .ai-object-picker__search :deep(.el-input__wrapper) {
-    height: 26px;
-    min-height: 26px;
-    padding: 0 10px;
+    height: 24px;
+    min-height: 24px;
+    padding: 0 8px;
     border-radius: 999px;
     background: color-mix(in srgb, var(--surface-recessed) 72%, var(--color-bg-card));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-border-light) 90%, transparent) inset;
@@ -865,9 +867,9 @@
   }
 
   .ai-object-picker__search :deep(.el-input__inner) {
-    height: 24px;
-    line-height: 24px;
-    font-size: 12px;
+    height: 22px;
+    line-height: 22px;
+    font-size: 11.5px;
     /* focus-ring-override: 外层 .el-input__wrapper.is-focus 已提供焦点环 */
     outline: none;
   }
@@ -879,8 +881,8 @@
   .ai-object-picker__icon-btn {
     display: inline-grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
     border-radius: 999px;
@@ -924,18 +926,18 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 3px;
+    gap: 2px;
     min-width: 0;
   }
 
   .ai-object-picker__tab {
     flex: none;
-    padding: 3px 9px;
+    padding: 2px 7px;
     border-radius: 999px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--color-text-secondary);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 500;
     cursor: pointer;
     transition:
@@ -962,12 +964,12 @@
   .ai-object-picker__capability {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 12px;
+    gap: 6px;
+    padding: 4px 8px;
     border-bottom: 1px solid color-mix(in srgb, var(--color-border-light) 85%, transparent);
     background: color-mix(in srgb, var(--surface-recessed) 55%, var(--color-bg-card));
-    font-size: 11px;
-    line-height: 1.4;
+    font-size: 11.5px;
+    line-height: 1.35;
     color: var(--color-text-secondary);
   }
 
@@ -998,7 +1000,7 @@
   }
 
   .ai-object-picker__body {
-    height: 264px;
+    height: 236px;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -1065,11 +1067,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
-    padding: 7px 9px;
+    padding: 5px 8px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 6px;
     background: transparent;
     color: var(--color-text-primary);
     text-align: left;
@@ -1117,8 +1119,9 @@
   }
 
   .ai-object-picker__item-title {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 550;
+    line-height: 1.3;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1126,7 +1129,8 @@
 
   .ai-object-picker__item-meta {
     padding-left: 12px;
-    font-size: 11.5px;
+    font-size: var(--font-size-xs);
+    line-height: 1.25;
     color: var(--color-text-tertiary);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1135,9 +1139,9 @@
 
   .ai-object-picker__badge {
     flex: none;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 500;
-    padding: 1px 7px;
+    padding: 1px 6px;
     border-radius: 999px;
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);

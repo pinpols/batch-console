@@ -325,7 +325,7 @@
                     >
                       #{{ readiness.jobInstanceId }}
                     </router-link>
-                    <span v-else>—</span>
+                    <span v-else class="cell-empty">—</span>
                   </el-descriptions-item>
                   <el-descriptions-item :label="t('lineageEvidence.payloadRef')">
                     {{ readiness.payloadRef || '—' }}

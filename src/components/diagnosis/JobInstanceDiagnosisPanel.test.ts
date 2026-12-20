@@ -1049,13 +1049,13 @@ describe('JobInstanceDiagnosisPanel', () => {
       '失败分类标记为未知，需结合日志定位',
     )
     expect(wrapper.get('[data-testid="diag-harness-findings"]').text()).toContain(
-      'E3 · 失败分类: UNKNOWN',
+      '失败分类 UNKNOWN',
     )
     expect(wrapper.get('[data-testid="diag-harness-checks"]').text()).toContain(
       '排查执行日志与错误堆栈',
     )
     expect(wrapper.get('[data-testid="diag-harness-checks"]').text()).toContain(
-      'F1 · 失败分类标记为未知，需结合日志定位',
+      '失败分类标记为未知，需结合日志定位',
     )
     expect(wrapper.get('[data-testid="diag-harness-knowledge"]').text()).toContain(
       '未知失败分类排查指南',

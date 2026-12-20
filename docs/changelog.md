@@ -6,6 +6,12 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-20
+
+- **表格列宽门禁、四层语义排版与控制台更新日志发布流程固化**：
+  - [设计 Token 治理](engineering/design-tokens.md)新增「四层语义排版与视觉层级」（L1 锚点 / L2 正文 / L3 辅助 / L4 占位，禁止 `opacity` 文本叠灰与硬编码 `11px` 中文小字）；[控制台交互约定](engineering/ui-interaction-conventions.md)补充 `COL_WIDTH` 固定列 `width` 与主体列 `min-width` 规则；`scripts/lib/ui-antipatterns-guard.mjs` 新增全仓零存量规则 `fixed-column-misuses-min-width` 并同步更新 [UI 审查 Skill](../.agents/skills/frontend-ui-ia-review/SKILL.md)。
+  - [前端发布晋级](runbook/release-promotion.md)与 [文档与发布治理 Skill](../.agents/skills/frontend-docs-release-governance/SKILL.md) 固化控制台「更新日志（What's New）」发布流程：通过 `npm run release:note -- --version=X.Y.Z` 生成本地 `src/releases/vX.Y.Z.md` 草稿（`draft: true`），人工审阅去草稿态并随同版本 Release PR 合入。
+
 ### 2026-12-11
 
 - **编码规约、审查 Skill 与全仓零存量门禁三层闭环对齐**：

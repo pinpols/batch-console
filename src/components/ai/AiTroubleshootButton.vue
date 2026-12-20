@@ -20,6 +20,25 @@
       <Sparkles :size="15" aria-hidden="true" />
       {{ resolvedLabel }}
     </button>
+    <el-tooltip
+      v-else-if="variant === 'icon'"
+      :content="resolvedLabel"
+      placement="top"
+      :show-after="150"
+      :trigger-keys="[]"
+    >
+      <el-button
+        :size="size"
+        plain
+        type="primary"
+        class="ai-troubleshoot-icon-btn"
+        :icon="Sparkles"
+        :aria-label="resolvedAriaLabel"
+        @click.stop="triggerAi"
+      >
+        <span class="sr-only">{{ resolvedLabel }}</span>
+      </el-button>
+    </el-tooltip>
     <el-button
       v-else-if="variant === 'link'"
       :size="size"
@@ -63,7 +82,7 @@
       label: string
       prompt?: string
       targetRoute?: string
-      variant?: 'button' | 'link' | 'mobile-pill' | 'mobile-btn'
+      variant?: 'button' | 'icon' | 'link' | 'mobile-pill' | 'mobile-btn'
       size?: 'small' | 'default'
       buttonLabel?: string
     }>(),
@@ -106,5 +125,28 @@
 <style scoped>
   .ai-troubleshoot-mobile-pill {
     color: var(--color-primary-text);
+  }
+
+  .ai-troubleshoot-icon-btn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .ai-troubleshoot-icon-btn :deep(> span) {
+    margin-left: 0 !important;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 </style>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
   import type { Component } from 'vue'
-  import { Cpu, GitFork, PanelLeftClose, PanelLeftOpen, Play, Square } from '@lucide/vue'
+  import { Cpu, Flag, GitFork, PanelLeftClose, PanelLeftOpen, Play } from '@lucide/vue'
   import type { DesignerNodeType } from '../types'
   import { useDesignerStore } from '../store/useDesignerStore'
 
@@ -30,7 +30,6 @@
       labelKey: 'workflowDesignerSpike.nodeStart',
       styleClass: 'palette-item--start',
       icon: Play,
-      filled: true,
     },
     {
       type: 'JOB',
@@ -48,8 +47,7 @@
       type: 'END',
       labelKey: 'workflowDesignerSpike.nodeEnd',
       styleClass: 'palette-item--end',
-      icon: Square,
-      filled: true,
+      icon: Flag,
     },
   ]
 

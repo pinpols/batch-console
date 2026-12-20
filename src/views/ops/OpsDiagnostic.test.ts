@@ -128,6 +128,11 @@ describe('运维诊断结果', () => {
     const card = wrapper
       .findAll('.diag-card')
       .find((item) => item.text().includes('数据库调度锁状态'))!
+    // 健康卡片默认收起，点击展开后展示明细表格
+    await card
+      .findAll('button')
+      .find((button) => button.text().includes('展开结果'))!
+      .trigger('click')
     expect(card.find('table').exists()).toBe(true)
     expect(card.findAll('tbody tr').map((row) => row.text())).toEqual([
       'active-lock2030-01-01T00:00:00Zworker-1',
@@ -166,6 +171,10 @@ describe('运维诊断结果', () => {
     const workerCard = wrapper
       .findAll('.diag-card')
       .find((item) => item.text().includes('Worker 一致性'))!
+    await workerCard
+      .findAll('button')
+      .find((button) => button.text().includes('展开结果'))!
+      .trigger('click')
     expect(workerCard.text()).toContain('一致性 ✓')
     expect(workerCard.text()).not.toContain('非法 tag')
   })
@@ -198,6 +207,10 @@ describe('运维诊断结果', () => {
     const workerCard = wrapper
       .findAll('.diag-card')
       .find((item) => item.text().includes('Worker 一致性'))!
+    await workerCard
+      .findAll('button')
+      .find((button) => button.text().includes('展开结果'))!
+      .trigger('click')
     expect(workerCard.text()).toContain('一致性 ✓')
     expect(workerCard.text()).not.toContain('无在线 Worker，仍有运行实例')
   })
@@ -228,9 +241,34 @@ describe('运维诊断结果', () => {
     const wrapper = renderPage()
     await flushPromises()
     const card = wrapper.findAll('.diag-card').find((item) => item.text().includes('Outbox 统计'))!
+    await card
+      .findAll('button')
+      .find((button) => button.text().includes('展开结果'))!
+      .trigger('click')
     expect(card.text()).toContain('共 5 条')
     expect(card.text()).toContain('待发/发送中 0')
     expect(card.text()).toContain('失败/放弃 0')
+  })
+
+  it('默认仅异常卡片展开，顶栏支持全部展开与全部收起', async () => {
+    const wrapper = renderPage()
+    await flushPromises()
+
+    // 所有卡健康时默认全部收起，顶栏按钮为「全部展开」
+    const toggleAll = () =>
+      wrapper
+        .findAll('.workspace-card__bar-right button')
+        .find((button) => /全部展开|全部收起/.test(button.text()))!
+    expect(toggleAll().text()).toContain('全部展开')
+    expect(wrapper.findAll('.diag-card__result')).toHaveLength(0)
+
+    await toggleAll().trigger('click')
+    expect(toggleAll().text()).toContain('全部收起')
+    expect(wrapper.findAll('.diag-card__result').length).toBeGreaterThan(0)
+
+    await toggleAll().trigger('click')
+    expect(toggleAll().text()).toContain('全部展开')
+    expect(wrapper.findAll('.diag-card__result')).toHaveLength(0)
   })
 
   it('Kafka 查询失败或结果缺失时不显示零积压', async () => {

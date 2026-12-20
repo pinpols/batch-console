@@ -50,9 +50,8 @@ export function useDesignerLayout(options: {
   const inspectorExpanded = ref(false)
   const focusMode = ref(false)
 
-  // 记录进入专注模式前的面板状态与全局全屏状态，退出或卸载时精准还原
+  // 记录进入专注模式前的面板状态，退出时精准还原
   let preFocusPaletteCollapsed = paletteCollapsed.value
-  let preFocusAppFocusMode = false
 
   const inspectorVisible = computed(() => inspectorExpanded.value)
 
@@ -122,15 +121,16 @@ export function useDesignerLayout(options: {
     focusMode.value = next
     if (next) {
       preFocusPaletteCollapsed = paletteCollapsed.value
-      preFocusAppFocusMode = appStore.focusMode
       jsonPanelCollapsed.value = true
       paletteCollapsed.value = true
       inspectorExpanded.value = false
-      appStore.setFocusMode(true)
+      if (!appStore.focusMode) {
+        appStore.setFocusMode(true)
+      }
     } else {
       paletteCollapsed.value = preFocusPaletteCollapsed
       inspectorExpanded.value = selectedElementKey.value.length > 0
-      if (!preFocusAppFocusMode) {
+      if (appStore.focusMode) {
         appStore.setFocusMode(false)
       }
     }
@@ -141,8 +141,19 @@ export function useDesignerLayout(options: {
     setFocusMode(!focusMode.value)
   }
 
+  // 与全局顶栏全屏按钮双向同步，避免设计器工具栏再放一个重复入口
+  watch(
+    () => appStore.focusMode,
+    (next) => {
+      if (next !== focusMode.value) {
+        setFocusMode(next)
+      }
+    },
+    { immediate: true },
+  )
+
   onBeforeUnmount(() => {
-    if (focusMode.value && !preFocusAppFocusMode) {
+    if (focusMode.value) {
       appStore.setFocusMode(false)
     }
   })

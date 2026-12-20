@@ -236,6 +236,9 @@
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
+    gap: clamp(8px, 1dvh, 12px);
+    height: var(--ops-fit-height, clamp(580px, calc(100dvh - 156px), 1100px));
+    min-height: 580px;
     visibility: visible;
     pointer-events: auto;
     opacity: 1;
@@ -249,7 +252,7 @@
     gap: var(--ops-section-gap);
     flex-wrap: wrap;
     padding: 2px 2px 0;
-    margin-bottom: clamp(10px, 1.4dvh, 16px);
+    margin-bottom: 0;
   }
 
   .charts-title {
@@ -267,21 +270,25 @@
   }
 
   .charts-grid {
+    flex: 1 1 0%;
+    min-height: 0;
     display: grid;
-    grid-auto-rows: clamp(238px, calc(41dvh - 108px), 360px);
-    gap: clamp(12px, 1.5dvh, 18px);
+    gap: clamp(8px, 1dvh, 12px);
     padding: 0;
   }
 
+  /* 桌面宽屏（>=1280px）：4 列 × 2 行一屏铺满 8 张分布图，底部紧接队列饱和度条 */
   .charts-grid--dist {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 
   .chart-panel {
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: clamp(12px, 1.6dvh, 18px) clamp(14px, 1.35vw, 20px);
+    padding: clamp(8px, 1dvh, 12px) clamp(10px, 1vw, 16px);
+    min-width: 0;
     min-height: 0;
     overflow: hidden;
     border-radius: var(--radius-content);
@@ -289,12 +296,9 @@
     background: var(--color-bg-card);
   }
 
-  .chart-panel--third {
-    grid-column: span 2;
-  }
-
+  .chart-panel--third,
   .chart-panel--half {
-    grid-column: span 3;
+    grid-column: span 1;
   }
 
   .panel-head-row {
@@ -302,7 +306,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: clamp(6px, 0.9dvh, 12px);
+    margin-bottom: clamp(4px, 0.7dvh, 8px);
     min-width: 0;
   }
 
@@ -318,15 +322,18 @@
     font-size: var(--ui-font-base);
     font-weight: 650;
     color: var(--color-text-primary);
-    margin-bottom: clamp(6px, 0.9dvh, 12px);
+    margin-bottom: clamp(4px, 0.7dvh, 8px);
     min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .panel-badge {
     flex-shrink: 0;
     padding: 1px 8px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -384,10 +391,36 @@
     height: 100%;
   }
 
-  @media (max-width: 1100px) {
+  /* 中屏或超矮视口：回退 6 轨（3+3+2）自然流式布局，防止圆环与条形图被压扁 */
+  @media (max-width: 1279px), (max-height: 700px) {
+    .ops-panel--active {
+      height: auto;
+      min-height: 0;
+    }
+
+    .charts-grid {
+      flex: 0 0 auto;
+    }
+
+    .charts-grid--dist {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: none;
+      grid-auto-rows: clamp(210px, 30dvh, 250px);
+    }
+
+    .chart-panel--third {
+      grid-column: span 2;
+    }
+
+    .chart-panel--half {
+      grid-column: span 3;
+    }
+  }
+
+  @media (max-width: 960px) {
     .charts-grid--dist {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-rows: 248px;
+      grid-auto-rows: 236px;
     }
 
     .chart-panel--third,
@@ -396,10 +429,10 @@
     }
   }
 
-  @media (max-width: 780px) {
+  @media (max-width: 680px) {
     .charts-grid--dist {
       grid-template-columns: 1fr;
-      grid-auto-rows: 248px;
+      grid-auto-rows: 228px;
     }
   }
 </style>

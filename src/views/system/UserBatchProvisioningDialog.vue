@@ -135,8 +135,8 @@
         max-height="440"
         row-key="rowNo"
       >
-        <el-table-column prop="rowNo" :label="t('userBatch.row')" width="60" />
-        <el-table-column prop="tenantId" :label="t('userBatch.tenant')" min-width="110">
+        <el-table-column prop="rowNo" :label="t('userBatch.row')" width="60" align="right" />
+        <el-table-column prop="tenantId" :label="t('userBatch.tenant')" width="116">
           <template #default="{ row }">
             <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" :copyable="false" />
             <span v-else class="cell-empty">—</span>
@@ -158,7 +158,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('userBatch.role')" min-width="120">
+        <el-table-column :label="t('userBatch.role')" width="116">
           <template #default="{ row }">{{ roleLabel(row.role) }}</template>
         </el-table-column>
         <el-table-column
@@ -170,11 +170,17 @@
             <span class="batch-issue">{{ issueFor(row.rowNo) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('userBatch.action')" width="100">
+        <el-table-column :label="t('userBatch.action')" width="104">
           <template #default="{ row }">
-            <el-button link type="primary" @click="editRow(row as UserBatchAccountRow)">{{
-              t('userBatch.edit')
-            }}</el-button>
+            <el-button
+              size="small"
+              plain
+              type="primary"
+              :icon="Pencil"
+              @click="editRow(row as UserBatchAccountRow)"
+            >
+              {{ t('userBatch.edit') }}
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -293,7 +299,7 @@
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import { Copy, Download, FileSpreadsheet, Upload } from '@lucide/vue'
+  import { Copy, Download, FileSpreadsheet, Pencil, Upload } from '@lucide/vue'
   import {
     applyUserBatch,
     downloadUserBatchTemplate,

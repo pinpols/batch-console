@@ -1,22 +1,29 @@
 <template>
-  <el-button
+  <el-tooltip
     v-if="visible"
-    :size="size"
-    :plain="plain"
-    :icon="FileSpreadsheet"
-    :title="t('reportExportHub.exportCenterTooltip')"
-    class="export-center-link"
-    @click="goExportCenter"
+    :content="t('reportExportHub.exportCenterTooltip')"
+    placement="bottom-end"
+    :show-after="150"
+    :trigger-keys="[]"
   >
-    {{ t('reportExportHub.exportCenterLink') }}
-  </el-button>
+    <el-button
+      :size="size"
+      :plain="plain"
+      :icon="BarChart3"
+      class="export-center-link"
+      @click="goExportCenter"
+    >
+      <span>{{ t('reportExportHub.exportCenterLink') }}</span>
+      <ArrowUpRight class="export-center-link__arrow" :size="12" aria-hidden="true" />
+    </el-button>
+  </el-tooltip>
 </template>
 
 <script setup lang="ts">
   import { computed } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { FileSpreadsheet } from '@lucide/vue'
+  import { ArrowUpRight, BarChart3 } from '@lucide/vue'
   import type { ReportHubItemKey } from '@/api/reports'
   import { useRouteAccess } from '@/composables/useRouteAccess'
 
@@ -60,5 +67,10 @@
 <style scoped>
   .export-center-link {
     flex-shrink: 0;
+  }
+
+  .export-center-link__arrow {
+    margin-left: 3px;
+    opacity: 0.7;
   }
 </style>

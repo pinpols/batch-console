@@ -780,7 +780,7 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card));
     color: var(--color-primary-text);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -805,7 +805,7 @@
     border-radius: 999px;
     background: var(--surface-recessed);
     color: var(--color-text-secondary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -974,7 +974,7 @@
     transform: translate(-50%, -50%);
     max-width: calc(100% - 280px);
     text-align: center;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     opacity: 0.56;
     overflow: hidden;

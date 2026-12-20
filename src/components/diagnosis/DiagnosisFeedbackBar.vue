@@ -251,20 +251,21 @@
 <style scoped>
   .diag-feedback {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 10px 14px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 8px 12px;
     border-radius: var(--radius-card);
     border: 1px solid var(--color-border-light);
     background: color-mix(in srgb, var(--color-bg-subtle) 78%, var(--color-bg-card));
   }
 
   .diag-feedback__row {
-    display: flex;
+    display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px 16px;
+    gap: 8px 12px;
   }
 
   .diag-feedback__lead {
@@ -362,14 +363,13 @@
   }
 
   .diag-feedback__reasons {
-    display: flex;
+    display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 10px;
-    padding: 8px 11px;
-    border-radius: var(--radius-control);
-    background: var(--color-bg-card);
-    border: 1px solid var(--color-border-light);
+    gap: 6px 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
   }
 
   .diag-feedback__reason-label {

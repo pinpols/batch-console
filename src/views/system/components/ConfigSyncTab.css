@@ -54,7 +54,7 @@
 .sync__route-env {
   padding: 1px 7px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
@@ -127,7 +127,7 @@
   border-radius: 999px;
   border: 1px solid var(--color-border);
   background: var(--color-bg-card);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-tertiary);
@@ -356,7 +356,7 @@
 }
 
 .sync__types-hint {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
 }
 
@@ -512,7 +512,7 @@
   padding: 8px 12px;
   border-bottom: 1px solid var(--color-border-light);
   background: color-mix(in srgb, var(--color-primary-soft) 28%, var(--color-bg-card));
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 

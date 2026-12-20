@@ -284,7 +284,7 @@
               </el-table-column>
               <el-table-column
                 :label="`${t('batchDayList.colOpen')} / ${t('batchDayList.colCutoff')}`"
-                min-width="244"
+                width="244"
               >
                 <template #default="{ row }">
                   <span class="cell-inline-pair">

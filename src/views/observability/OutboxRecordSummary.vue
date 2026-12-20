@@ -16,7 +16,7 @@
       }}</el-descriptions-item>
       <el-descriptions-item :label="t('observability.outboxColStatus')">
         <StatusTag v-if="status" :value="status" category="outboxPublishStatus" />
-        <span v-else>—</span>
+        <span v-else class="cell-empty">—</span>
       </el-descriptions-item>
       <template v-if="retry">
         <el-descriptions-item :label="t('observability.outboxColCount')">{{

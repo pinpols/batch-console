@@ -106,17 +106,18 @@
 
 <style scoped>
   .ops-cmp-strip {
+    flex: 0 0 auto;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: clamp(10px, 1.4dvh, 14px);
+    gap: clamp(8px, 0.9vw, 12px);
+    margin-bottom: 0;
   }
 
   .ops-cmp-card {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 9px 12px;
+    gap: 2px;
+    padding: clamp(6px, 0.8dvh, 9px) clamp(10px, 0.9vw, 12px);
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: var(--surface-recessed);
@@ -181,7 +182,7 @@
   }
 
   .ops-cmp-card__prev {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
