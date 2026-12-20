@@ -114,7 +114,7 @@
     "test:e2e:whole-workflow-replay:real": "E2E_WHOLE_WORKFLOW_REPLAY_REAL=1 node scripts/run-playwright.mjs test e2e/workflow-whole-replay-real.spec.ts --project=chromium --workers=1 --retries=0",
     "test:e2e:process-worker-progress:real": "E2E_PROCESS_WORKER_PROGRESS_REAL=1 node scripts/run-playwright.mjs test e2e/process-worker-pipeline-progress-real.spec.ts --project=chromium --workers=1 --retries=0",
     "test:e2e:dispatch-worker-progress:real": "E2E_DISPATCH_WORKER_PROGRESS_REAL=1 node scripts/run-playwright.mjs test e2e/dispatch-worker-pipeline-progress-real.spec.ts --project=chromium --workers=1 --retries=0",
-    "test:docs-publication": "node --test scripts/tests/docs-publication.test.mjs scripts/tests/docs-static.test.mjs"
+    "test:docs-publication": "node --test scripts/tests/docs-publication.test.mjs scripts/tests/docs-static.test.mjs scripts/tests/docs-nav.test.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",
