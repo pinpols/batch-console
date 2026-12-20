@@ -26,8 +26,14 @@
         show-icon
       >
         <template #default>
-          <el-button link type="primary" @click="router.push('/workflow/definitions')">
-            {{ t('jobDefinitionList.openWorkflowDefinitions') }}
+          <el-button
+            link
+            type="primary"
+            class="jd-owner-hint__link"
+            @click="router.push('/workflow/definitions')"
+          >
+            <span>{{ t('jobDefinitionList.openWorkflowDefinitions') }}</span>
+            <ArrowUpRight :size="13" aria-hidden="true" />
           </el-button>
         </template>
       </el-alert>
@@ -50,6 +56,7 @@
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
   import { ElMessage, type FormInstance } from 'element-plus'
+  import { ArrowUpRight } from '@lucide/vue'
   import { jobApi } from '@/api/job'
   import { getMetaQueues, type MetaOption } from '@/api/meta'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'

@@ -38,7 +38,7 @@
           <el-table-column prop="workerGroup" :label="t('myWorkers.colGroup')" width="140">
             <template #default="{ row }">
               <CopyableText v-if="row.workerGroup" :text="row.workerGroup" />
-              <span v-else>—</span>
+              <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
           <el-table-column prop="status" :label="t('myWorkers.colStatus')" width="120">

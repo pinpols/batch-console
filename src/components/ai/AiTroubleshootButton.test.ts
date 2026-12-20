@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
+import { ElButton, ElTooltip } from 'element-plus'
 import { useAiAssistantStore } from '@/stores/aiAssistant'
 import AiTroubleshootButton from './AiTroubleshootButton.vue'
 
@@ -65,6 +66,39 @@ describe('AiTroubleshootButton 可用性门禁与触发联动', () => {
       objectId: '1024',
       sourcePath: '/monitor/workflow-runs/1024',
     })
+  })
+
+  it('桌面 button 与 icon 形态使用真实 ElButton/ElTooltip 点击时均触发 openWithReference', async () => {
+    const store = useAiAssistantStore()
+    const before = store.requestSeq
+
+    const btnWrapper = mount(AiTroubleshootButton, {
+      props: {
+        variant: 'button',
+        objectType: 'JOB_INSTANCE',
+        objectId: 2048,
+        pageType: 'job-instance',
+        label: '作业运行 #2048',
+        prompt: '排查 #2048',
+      },
+      global: { components: { ElButton, ElTooltip } },
+    })
+    await btnWrapper.find('button').trigger('click')
+    expect(store.requestSeq).toBe(before + 1)
+    expect(store.activeReference?.objectId).toBe('2048')
+
+    const iconWrapper = mount(AiTroubleshootButton, {
+      props: {
+        variant: 'icon',
+        pageType: 'trace',
+        label: '告警 #1',
+        prompt: '排查告警 #1',
+      },
+      global: { components: { ElButton, ElTooltip } },
+    })
+    await iconWrapper.find('button').trigger('click')
+    expect(store.requestSeq).toBe(before + 2)
+    expect(store.activeReference?.label).toBe('告警 #1')
   })
 
   it('AI 关闭或预算耗尽/限额期间不渲染按钮', async () => {

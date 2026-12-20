@@ -91,7 +91,7 @@
         <el-table-column prop="stepCode" :label="t('monitor.stepColStep')" min-width="180">
           <template #default="{ row: step }">
             <CopyableText v-if="step.stepCode" :text="String(step.stepCode)" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column :label="t('monitor.stepColStatus')" width="120">

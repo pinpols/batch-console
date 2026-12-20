@@ -94,7 +94,7 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column prop="team" :label="t('alertRoutingPanel.fieldTeam')" min-width="104">
+          <el-table-column prop="team" :label="t('alertRoutingPanel.fieldTeam')" width="116">
             <template #default="{ row }"
               ><CopyableText v-if="row.team" :text="row.team" :copyable="false"
             /></template>
@@ -596,11 +596,12 @@
   }
 
   .query__search {
-    width: min(360px, 100%);
+    width: min(clamp(200px, 24vw, 360px), 100%);
   }
 
   .query__select {
-    width: 140px;
+    width: clamp(118px, 10vw, 140px);
+    max-width: 100%;
   }
 
   .routing-table {

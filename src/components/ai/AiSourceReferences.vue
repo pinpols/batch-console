@@ -295,7 +295,7 @@
     width: fit-content;
     color: var(--color-text-tertiary);
     font-family: var(--font-family-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     line-height: 1.3;
   }
 

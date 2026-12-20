@@ -120,7 +120,7 @@
           >
             <template #default="{ row }">
               <CopyableText v-if="row.workflowCode" :text="row.workflowCode" />
-              <span v-else>—</span>
+              <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
           <el-table-column
@@ -147,7 +147,7 @@
             v-if="hasSubmitted"
             prop="receipt"
             :label="t('workflowDefinitionList.bulk.receipt')"
-            min-width="120"
+            width="132"
           >
             <template #default="{ row }">
               <span class="wrap-cell">{{ row.receipt || '—' }}</span>
@@ -157,7 +157,7 @@
             v-if="hasSubmitted"
             prop="idempotencyKey"
             :label="t('workflowDefinitionList.bulk.key')"
-            min-width="120"
+            width="132"
           >
             <template #default="{ row }">
               <span class="wrap-cell">{{ row.idempotencyKey || '—' }}</span>

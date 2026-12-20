@@ -32,16 +32,16 @@
   import { ElMessage, ElMessageBox } from 'element-plus'
   import {
     CircleAlert,
-    Check,
+    Save,
     ChevronRight,
-    Files,
+    LayoutTemplate,
     History,
     Layers,
-    LayoutGrid,
-    Minimize2,
+    WandSparkles,
+    Shrink,
     Play,
-    RotateCcw,
-    RotateCw,
+    Undo2,
+    Redo2,
   } from '@lucide/vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useDesignerStore } from './store/useDesignerStore'
@@ -1020,7 +1020,7 @@
                 text
                 circle
                 size="small"
-                :icon="RotateCcw"
+                :icon="Undo2"
                 :disabled="!store.editable || !store.canUndo"
                 :aria-label="t('workflowDesignerSpike.actionUndo')"
                 @click="onUndo"
@@ -1037,7 +1037,7 @@
                 text
                 circle
                 size="small"
-                :icon="RotateCw"
+                :icon="Redo2"
                 :disabled="!store.editable || !store.canRedo"
                 :aria-label="t('workflowDesignerSpike.actionRedo')"
                 @click="onRedo"
@@ -1054,7 +1054,7 @@
                 text
                 circle
                 size="small"
-                :icon="LayoutGrid"
+                :icon="WandSparkles"
                 :disabled="!store.editable"
                 :aria-label="t('workflowDesignerSpike.actionAutoLayout')"
                 @click="onAutoLayout"
@@ -1066,7 +1066,7 @@
             type="primary"
             size="small"
             class="workflow-designer__focus-save"
-            :icon="Check"
+            :icon="Save"
             :loading="saving"
             :disabled="!store.editable"
             @click="onSave"
@@ -1078,7 +1078,7 @@
             text
             size="small"
             class="workflow-designer__focus-exit"
-            :icon="Minimize2"
+            :icon="Shrink"
             @click="setFocusMode(false)"
           >
             <span>{{ t('workflowDesignerMvp.layout.exitFocusMode') }}</span>
@@ -1107,7 +1107,7 @@
             >
               {{ t('workflowDesignerMvp.canvasEmptyAddStart') }}
             </el-button>
-            <el-button :icon="Files" @click="openTemplateLibrary">
+            <el-button :icon="LayoutTemplate" @click="openTemplateLibrary">
               {{ t('workflowDesignerMvp.canvasEmptyUseTemplate') }}
             </el-button>
           </div>

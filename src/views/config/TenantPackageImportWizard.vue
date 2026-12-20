@@ -256,7 +256,7 @@
                     <template #default="{ row }">
                       <div class="sheet-name-cell">
                         <CopyableText v-if="row.sheetName" :text="String(row.sheetName)" />
-                        <span v-else>—</span>
+                        <span v-else class="cell-empty">—</span>
                         <el-tag
                           v-if="isDownstreamAtRisk(row.sheetName)"
                           size="small"
@@ -423,7 +423,7 @@
                   >
                     <template #default="{ row }">
                       <CopyableText v-if="row.sheetName" :text="String(row.sheetName)" />
-                      <span v-else>—</span>
+                      <span v-else class="cell-empty">—</span>
                     </template>
                   </el-table-column>
                   <el-table-column

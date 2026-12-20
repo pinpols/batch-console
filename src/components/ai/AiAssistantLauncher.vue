@@ -7,6 +7,7 @@
     <el-tooltip
       :content="`${t('aiPanel.open')} (${aiShortcutLabel})`"
       v-bind="NO_HOVER_TOOLTIP"
+      placement="bottom"
       :trigger-keys="[]"
       :disabled="Boolean(mobile)"
     >
@@ -106,11 +107,7 @@
               </header>
             </div>
 
-            <div
-              ref="messageList"
-              class="ai-mobile-sheet__messages"
-              @scroll="onMessageScroll"
-            >
+            <div ref="messageList" class="ai-mobile-sheet__messages" @scroll="onMessageScroll">
               <div
                 v-if="!chat.messages.value.length"
                 class="ai-panel__mobile-oncall"
@@ -319,7 +316,9 @@
               <!-- 仿 iOS ChatGPT / Claude 一体化圆角胶囊输入栏：点击 + 直呼系统原生相册/拍照选择器 -->
               <div
                 class="ai-mobile-composer"
-                :class="{ 'ai-mobile-composer--text-only': !chat.imageCapabilities.value?.imageInput }"
+                :class="{
+                  'ai-mobile-composer--text-only': !chat.imageCapabilities.value?.imageInput,
+                }"
               >
                 <input
                   v-if="chat.imageCapabilities.value?.imageInput"
@@ -429,7 +428,8 @@
               <el-tooltip
                 v-if="showQuotaWarnRing"
                 :content="t('aiPanel.quotaWarnTooltip', { percent: aiAssistantStore.quotaPercent })"
-                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
+                v-bind="NO_HOVER_TOOLTIP"
+                :trigger-keys="[]"
                 :disabled="Boolean(mobile)"
               >
                 <span
@@ -455,7 +455,8 @@
             <div class="ai-drawer-head__tools">
               <el-tooltip
                 :content="t('aiChat.btnNewSession')"
-                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
+                v-bind="NO_HOVER_TOOLTIP"
+                :trigger-keys="[]"
                 :disabled="Boolean(mobile)"
               >
                 <el-button
@@ -471,7 +472,8 @@
               <el-tooltip
                 v-if="!mobile"
                 :content="expanded ? t('aiPanel.restoreDrawer') : t('aiPanel.expandDrawer')"
-                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
+                v-bind="NO_HOVER_TOOLTIP"
+                :trigger-keys="[]"
               >
                 <el-button
                   class="ai-drawer-head__btn"
@@ -485,7 +487,8 @@
               <el-tooltip
                 v-if="!mobile"
                 :content="t('aiPanel.fullPage')"
-                v-bind="NO_HOVER_TOOLTIP" :trigger-keys="[]"
+                v-bind="NO_HOVER_TOOLTIP"
+                :trigger-keys="[]"
               >
                 <el-button
                   class="ai-drawer-head__btn"
@@ -1199,27 +1202,22 @@
     pickedJobId.value = undefined
     mode.value = capturedPageType.value ? 'page' : 'system'
   }
-
   function clearReferencedObject() {
     aiAssistantStore.clearReference()
     capturePage()
   }
-
   function openReferencedObject() {
     if (referencedObjectRoute.value) {
       navigateFromAssistant(referencedObjectRoute.value)
     }
   }
-
   // 顶栏 AI 入口忙态标识：当前会话或后台挂起流式任务进行中时展示柔和呼吸提示
   const isAiBusy = computed(() => chat.sending.value || chat.backgroundStreams.value.length > 0)
   const aiShortcutLabel = formatShortcutLabel('mod+i')
-
   watch(aiLauncherToggleSeq, () => {
     if (props.mobile || !visible.value) return
     togglePanel()
   })
-
   useKeyboardShortcuts([
     {
       combo: 'escape',
@@ -1240,7 +1238,6 @@
       },
     },
   ])
-
   function togglePanel() {
     if (!props.mobile && open.value) {
       open.value = false
@@ -1290,10 +1287,11 @@
       if (capturedPageType.value) {
         mode.value = 'page'
       }
-      if (refItem.prompt && !chat.prompt.value.trim()) {
+      if (refItem.prompt) {
         chat.prompt.value = refItem.prompt
       }
       open.value = true
+      void nextTick(() => composerRef.value?.focus())
     },
   )
 
@@ -1632,7 +1630,9 @@
     () => [route.path, route.name] as const,
     ([path]) => {
       pageSessionBridge.handleRouteChange(path, {
-        onEnterFullPage: () => { open.value = false },
+        onEnterFullPage: () => {
+          open.value = false
+        },
         onBeforePageSwitch: () => closeOnRouteSwitch(),
         shouldKeepOpenDesktopStream: () => !props.mobile && open.value && chat.sending.value,
         onPageSwitched: () => {
@@ -1648,7 +1648,11 @@
     },
   )
 
-  const NO_HOVER_TOOLTIP = { enterable: false, popperStyle: 'pointer-events: none', placement: 'bottom' as const }
+  const NO_HOVER_TOOLTIP = {
+    enterable: false,
+    popperStyle: 'pointer-events: none',
+    placement: 'bottom' as const,
+  }
 
   useTenantReload(() => {
     pageSessionBridge.resetAllPageSessions(route.path)

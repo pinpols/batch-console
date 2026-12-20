@@ -446,7 +446,7 @@
     background: var(--surface-recessed);
     color: var(--color-text-tertiary);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
   }
 
@@ -457,7 +457,7 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--color-warning) 16%, transparent);
     color: var(--color-warning-text);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
   }
 

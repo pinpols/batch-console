@@ -1,7 +1,6 @@
 <template>
   <PageContainer>
     <PageHeader />
-    <TraceReturnBar />
     <el-alert
       v-if="progressUnavailable"
       class="pipeline-stage-error"
@@ -106,7 +105,7 @@
                 <el-table-column
                   prop="pipelineType"
                   :label="t('filePipelineObservability.colType')"
-                  width="88"
+                  width="108"
                 />
                 <el-table-column
                   prop="runStatus"
@@ -120,15 +119,12 @@
                 <el-table-column
                   prop="currentStage"
                   :label="t('filePipelineObservability.colCurrentStage')"
-                  width="76"
+                  width="104"
                   show-overflow-tooltip
                 >
                   <template #default="{ row }">{{ stageLabel(row.currentStage) }}</template>
                 </el-table-column>
-                <DatetimeColumn
-                  prop="startedAt"
-                  :label="t('filePipelineObservability.colStart')"
-                />
+                <DatetimeColumn prop="startedAt" :label="t('filePipelineObservability.colStart')" />
               </ProTable>
               <aside v-if="selectedPipeline" class="pipeline-workspace__detail">
                 <el-alert
@@ -214,7 +210,7 @@
                 <template #default="{ row }">
                   <span class="cell-inline-pair">
                     <CopyableText v-if="row.stepCode" :text="row.stepCode" />
-                    <span v-else>—</span>
+                    <span v-else class="cell-empty">—</span>
                     <span
                       v-if="row.stageCode"
                       class="cell-inline-pair__sub"
@@ -272,7 +268,7 @@
                   />
                 </template>
               </el-table-column>
-              <el-table-column :label="t('filePipelineObservability.colStepWindow')" min-width="244">
+              <el-table-column :label="t('filePipelineObservability.colStepWindow')" width="244">
                 <template #default="{ row }">
                   <span v-if="row.startedAt || row.finishedAt" class="cell-inline-pair">
                     <span class="cell-inline-pair__main"
@@ -367,7 +363,6 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'

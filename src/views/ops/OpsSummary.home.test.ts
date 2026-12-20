@@ -291,12 +291,16 @@ describe('首页收敛 5 页签结构与角标提示', () => {
     quietWrapper.unmount()
   })
 
-  it('今日运行页签拆分为计划进度与时刻轨道两个子页签，且共享业务日期', async () => {
+  it('今日运行页签拆分为计划进度、时刻轨道与交接诊断三个子页签，且共享业务日期', async () => {
     tabState.tab = 'daily'
     const wrapper = mountHome()
     const panels = wrapper.get('.ops-panels')
     const subTabs = panels.findAll('.ops-daily-subtabs [role="tab"]')
-    expect(subTabs.map((node) => node.attributes('data-tab'))).toEqual(['progress', 'timetable'])
+    expect(subTabs.map((node) => node.attributes('data-tab'))).toEqual([
+      'progress',
+      'timetable',
+      'diagnosis',
+    ])
     expect(panels.find('.timetable-stub').exists()).toBe(false)
     expect(panels.find('.daily-progress-card').exists()).toBe(true)
     expect(panels.find('.el-card__header').exists()).toBe(false)
@@ -388,18 +392,22 @@ describe('首页我的待办双层看板与顶部刷新分发', () => {
   it('顶部刷新在今日运行页签按当前子页签分发刷新并同步刷新待办汇总', async () => {
     tabState.tab = 'daily'
     const wrapper = mountHome()
-    expect(wrapper.get('.daily-diagnosis-stub').attributes('data-version-key')).toBe('0')
     const topRefresh = wrapper.findAll('button').find((button) => button.text() === '刷新')
     await topRefresh!.trigger('click')
     expect(refreshSpies.daily).toHaveBeenCalledTimes(1)
     expect(refreshSpies.timetable).not.toHaveBeenCalled()
     expect(refreshSpies.summary).toHaveBeenCalledTimes(1)
-    expect(wrapper.get('.daily-diagnosis-stub').attributes('data-version-key')).toBe('1')
 
     await wrapper.get('.ops-panels [data-tab="timetable"]').trigger('click')
     await topRefresh!.trigger('click')
     expect(refreshSpies.timetable).toHaveBeenCalledTimes(1)
     expect(refreshSpies.summary).toHaveBeenCalledTimes(2)
+
+    await wrapper.get('.ops-panels [data-tab="diagnosis"]').trigger('click')
+    expect(wrapper.get('.daily-diagnosis-stub').attributes('data-version-key')).toBe('0')
+    await topRefresh!.trigger('click')
+    expect(wrapper.get('.daily-diagnosis-stub').attributes('data-version-key')).toBe('1')
+    expect(refreshSpies.summary).toHaveBeenCalledTimes(3)
   })
 
   it('顶部刷新在我的待办页签刷新汇总', async () => {

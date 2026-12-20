@@ -276,6 +276,7 @@
     const openAlerts = Number(props.summary.openAlerts ?? 0)
     const criticalAlerts = Number(props.summary.criticalAlerts ?? 0)
     const pendingApprovals = Number(props.summary.pendingApprovals ?? 0)
+    const pendingReceipts = Number(props.summary.sentPendingReceiptCount ?? 0)
     const outboxTotal =
       Number(props.summary.outboxRetryBacklog ?? 0) +
       Number(props.summary.outboxDeliveryFailures ?? 0)
@@ -302,6 +303,18 @@
         label: t('opsPulse.chipPendingApprovals', { n: pendingApprovals }),
         tone: 'warning',
         action: () => emit('navigate', '/approvals?status=PENDING'),
+      })
+    }
+    if (pendingReceipts > 0) {
+      list.push({
+        key: 'pendingReceipts',
+        label: `${t('bizDayOps.pendingReceipt')} ${pendingReceipts}`,
+        tone: 'warning',
+        action: () =>
+          emit(
+            'navigate',
+            '/files/pipeline-obs?tab=dispatches&dispatchStatus=SENT&receiptStatus=PENDING',
+          ),
       })
     }
     if (outboxTotal > 0) {

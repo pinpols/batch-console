@@ -120,7 +120,7 @@
               <el-table-column
                 prop="type"
                 :label="t('atomicTaskTypeCenter.colParamType')"
-                width="82"
+                width="104"
                 align="center"
               >
                 <template #default="{ row }">
@@ -921,7 +921,7 @@
 
   .atc__field-hint {
     width: 100%;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     margin-top: 2px;
     line-height: 1.35;

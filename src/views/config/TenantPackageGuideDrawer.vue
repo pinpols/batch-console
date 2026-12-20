@@ -218,7 +218,7 @@
                   class="guide-mono"
                   :text="String(row.columnName)"
                 />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
                 <el-tag
                   size="small"
                   effect="plain"
@@ -284,7 +284,7 @@
           <el-table-column :label="t('tenantPackageImportWizard.guideColExample')" min-width="120">
             <template #default="{ row }">
               <CopyableText v-if="row.example" class="guide-mono" :text="String(row.example)" />
-              <span v-else>—</span>
+              <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
         </el-table>
@@ -564,7 +564,7 @@
     margin: 2px 0 0;
     padding: 0 4px;
     color: var(--color-text-tertiary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -635,7 +635,7 @@
     background: color-mix(in srgb, var(--color-bg-card) 85%, transparent);
     border: 1px solid var(--color-border-light);
     color: var(--color-text-tertiary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
     line-height: 1.4;
   }
@@ -673,7 +673,7 @@
 
   .guide__applies-tag {
     font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
   }
 
   /* 筛选行：搜索伸缩，场景下拉定宽，层级按内容宽度；放不下时整体换行 */
@@ -786,7 +786,7 @@
 
   .guide-description__more {
     color: var(--color-text-secondary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     line-height: 18px;
   }
 
@@ -828,7 +828,7 @@
   }
 
   .guide-detail__label {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--color-text-tertiary);
     letter-spacing: 0.02em;

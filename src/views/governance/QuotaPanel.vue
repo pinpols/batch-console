@@ -96,14 +96,23 @@
                   :loading="togglingId === p.id"
                   @change="togglePolicy(p)"
                 />
-                <el-button
-                  size="small"
-                  :icon="Edit"
-                  :disabled="!p?.policyCode"
-                  @click="openEdit(p)"
+                <el-tooltip
+                  :content="t('quotaPanel.actionEdit')"
+                  placement="top"
+                  :show-after="150"
+                  :trigger-keys="[]"
                 >
-                  {{ t('quotaPanel.actionEdit') }}
-                </el-button>
+                  <el-button
+                    size="small"
+                    class="quota-card__icon-btn"
+                    :icon="Edit"
+                    :aria-label="t('quotaPanel.actionEdit')"
+                    :disabled="!p?.policyCode"
+                    @click="openEdit(p)"
+                  >
+                    <span class="sr-only">{{ t('quotaPanel.actionEdit') }}</span>
+                  </el-button>
+                </el-tooltip>
               </div>
             </div>
 
@@ -675,6 +684,17 @@
     .grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+  }
+
+  .quota-card__icon-btn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .quota-card__icon-btn :deep(> span) {
+    margin-left: 0 !important;
   }
 
   @media (max-width: 720px) {

@@ -26,13 +26,10 @@
               size="small"
               plain
               @click="router.push({ path: link.path, query: link.query })"
-              >{{ t(link.labelKey) }}</el-button
             >
-            <OpsListToolbar
-              v-if="activeTab === 'workers' && tenant.tenantId"
-              :status="live.status.value"
-              :last-refreshed-at="live.lastRefreshedAt.value"
-            />
+              <span>{{ t(link.labelKey) }}</span>
+              <ArrowUpRight class="wk-hub-link__arrow" :size="12" aria-hidden="true" />
+            </el-button>
             <ExportCenterLink v-if="activeTab === 'workers'" report="workers" />
           </div>
           <el-tabs v-model="activeTab" class="pill-tabs">
@@ -46,6 +43,13 @@
                 @reset="resetWorkers"
                 @refresh="onRefreshWorkers"
               >
+                <template #prepend>
+                  <OpsListToolbar
+                    v-if="tenant.tenantId"
+                    :status="live.status.value"
+                    :last-refreshed-at="live.lastRefreshedAt.value"
+                  />
+                </template>
                 <el-form-item :label="t('workerManagement.groupLabel')">
                   <MetaSelect
                     class="query-w-180"
@@ -235,50 +239,86 @@
                           : undefined
                       "
                     >
-                      <el-button
+                      <el-tooltip
                         v-if="canWorkerAction(row.status, 'drain')"
-                        size="small"
-                        :disabled="!canMutateWorker(row)"
-                        plain
-                        type="warning"
-                        :icon="CirclePause"
-                        @click="drain(row)"
+                        :content="t('workerManagement.actionDrain')"
+                        placement="top"
+                        :show-after="150"
+                        :trigger-keys="[]"
                       >
-                        {{ t('workerManagement.actionDrain') }}
-                      </el-button>
-                      <el-button
+                        <el-button
+                          size="small"
+                          class="wk-card__icon-btn"
+                          :disabled="!canMutateWorker(row)"
+                          plain
+                          type="warning"
+                          :icon="CirclePause"
+                          :aria-label="t('workerManagement.actionDrain')"
+                          @click="drain(row)"
+                        >
+                          <span class="sr-only">{{ t('workerManagement.actionDrain') }}</span>
+                        </el-button>
+                      </el-tooltip>
+                      <el-tooltip
                         v-if="canWorkerAction(row.status, 'takeover')"
-                        size="small"
-                        :disabled="!canMutateWorker(row)"
-                        plain
-                        type="warning"
-                        :icon="ArrowRightLeft"
-                        @click="takeover(row)"
+                        :content="t('workerManagement.actionTakeover')"
+                        placement="top"
+                        :show-after="150"
+                        :trigger-keys="[]"
                       >
-                        {{ t('workerManagement.actionTakeover') }}
-                      </el-button>
-                      <el-button
+                        <el-button
+                          size="small"
+                          class="wk-card__icon-btn"
+                          :disabled="!canMutateWorker(row)"
+                          plain
+                          type="warning"
+                          :icon="ArrowRightLeft"
+                          :aria-label="t('workerManagement.actionTakeover')"
+                          @click="takeover(row)"
+                        >
+                          <span class="sr-only">{{ t('workerManagement.actionTakeover') }}</span>
+                        </el-button>
+                      </el-tooltip>
+                      <el-tooltip
                         v-if="canWorkerAction(row.status, 'warmup')"
-                        size="small"
-                        :disabled="!canMutateWorker(row)"
-                        plain
-                        type="success"
-                        :icon="Flame"
-                        @click="warmup(row)"
+                        :content="t('workerManagement.actionWarmup')"
+                        placement="top"
+                        :show-after="150"
+                        :trigger-keys="[]"
                       >
-                        {{ t('workerManagement.actionWarmup') }}
-                      </el-button>
-                      <el-button
+                        <el-button
+                          size="small"
+                          class="wk-card__icon-btn"
+                          :disabled="!canMutateWorker(row)"
+                          plain
+                          type="success"
+                          :icon="Flame"
+                          :aria-label="t('workerManagement.actionWarmup')"
+                          @click="warmup(row)"
+                        >
+                          <span class="sr-only">{{ t('workerManagement.actionWarmup') }}</span>
+                        </el-button>
+                      </el-tooltip>
+                      <el-tooltip
                         v-if="canWorkerAction(row.status, 'offline')"
-                        size="small"
-                        :disabled="!canMutateWorker(row)"
-                        plain
-                        type="danger"
-                        :icon="Power"
-                        @click="offline(row)"
+                        :content="t('workerManagement.actionOffline')"
+                        placement="top"
+                        :show-after="150"
+                        :trigger-keys="[]"
                       >
-                        {{ t('workerManagement.actionOffline') }}
-                      </el-button>
+                        <el-button
+                          size="small"
+                          class="wk-card__icon-btn"
+                          :disabled="!canMutateWorker(row)"
+                          plain
+                          type="danger"
+                          :icon="Power"
+                          :aria-label="t('workerManagement.actionOffline')"
+                          @click="offline(row)"
+                        >
+                          <span class="sr-only">{{ t('workerManagement.actionOffline') }}</span>
+                        </el-button>
+                      </el-tooltip>
                     </div>
                   </div>
                 </div>
@@ -361,7 +401,7 @@
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.channelCode" :text="row.channelCode" />
-                    <span v-else>—</span>
+                    <span v-else class="cell-empty">—</span>
                   </template>
                 </el-table-column>
                 <el-table-column
@@ -432,7 +472,7 @@
 <script setup lang="ts">
   import WorkerDetailDrawers from './components/WorkerDetailDrawers.vue'
   import MetricCard, { type MetricTone } from '@/components/common/MetricCard.vue'
-  import { ArrowRightLeft, CirclePause, Eye, Flame, Power } from '@lucide/vue'
+  import { ArrowRightLeft, ArrowUpRight, CirclePause, Eye, Flame, Power } from '@lucide/vue'
   import { computed, provide, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'

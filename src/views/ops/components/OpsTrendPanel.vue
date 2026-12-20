@@ -20,8 +20,9 @@
     <!-- C2: 周期同比增减摘要条 -->
     <OpsPeriodComparisonStrip :comparison="trendComparison ?? null" />
 
+    <!-- 6 轨一屏自适应布局：首行 3 张趋势卡（每卡 span 2），次行 2 张宽卡（每卡 span 3） -->
     <div class="charts-grid">
-      <div class="chart-panel">
+      <div class="chart-panel chart-panel--third">
         <div class="panel-title">
           <span class="dot dot--primary" />
           {{ t('opsTrendPanel.runFailTrend') }}
@@ -38,7 +39,7 @@
         </div>
       </div>
 
-      <div class="chart-panel">
+      <div class="chart-panel chart-panel--third">
         <div class="panel-title">
           <span class="dot dot--warning" />
           {{ t('opsTrendPanel.alertTrend') }}
@@ -55,24 +56,7 @@
         </div>
       </div>
 
-      <div class="chart-panel">
-        <div class="panel-title">
-          <span class="dot dot--success" />
-          {{ t('opsTrendPanel.slaTrend') }}
-        </div>
-        <div class="chart-stage">
-          <VChart
-            class="chart"
-            :option="slaTrendOption"
-            :theme="chartTheme"
-            autoresize
-            :loading="chartsLoading"
-            :loading-options="chartLoadingOptions"
-          />
-        </div>
-      </div>
-
-      <div class="chart-panel">
+      <div class="chart-panel chart-panel--third">
         <div class="panel-title">
           <span class="dot dot--danger" />
           {{ t('opsTrendPanel.failRateTrend') }}
@@ -89,8 +73,25 @@
         </div>
       </div>
 
+      <div class="chart-panel chart-panel--half">
+        <div class="panel-title">
+          <span class="dot dot--success" />
+          {{ t('opsTrendPanel.slaTrend') }}
+        </div>
+        <div class="chart-stage">
+          <VChart
+            class="chart"
+            :option="slaTrendOption"
+            :theme="chartTheme"
+            autoresize
+            :loading="chartsLoading"
+            :loading-options="chartLoadingOptions"
+          />
+        </div>
+      </div>
+
       <!-- B2: 亚日级调度并发 vs 有效上限曲线 -->
-      <div class="chart-panel chart-panel--wide">
+      <div class="chart-panel chart-panel--half chart-panel--scheduler">
         <div class="panel-title">
           <span class="dot dot--teal" />
           {{ t('opsTrendExtra.schedulerHistoryTitle') }}
@@ -175,6 +176,9 @@
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
+    gap: clamp(8px, 1dvh, 12px);
+    height: var(--ops-fit-height, clamp(540px, calc(100dvh - 156px), 1080px));
+    min-height: 540px;
     visibility: visible;
     pointer-events: auto;
     opacity: 1;
@@ -188,7 +192,7 @@
     gap: var(--ops-section-gap);
     flex-wrap: wrap;
     padding: 2px 2px 0;
-    margin-bottom: clamp(10px, 1.4dvh, 14px);
+    margin-bottom: 0;
   }
 
   .charts-title {
@@ -213,11 +217,13 @@
   }
 
   .charts-grid {
+    flex: 1 1 0%;
+    min-height: 0;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    /* 行高严格由视口计算，避免 ECharts autoresize 反向撑开造成高度循环放大 */
-    grid-auto-rows: clamp(238px, calc(41dvh - 104px), 368px);
-    gap: clamp(12px, 1.5dvh, 18px);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    /* 两行均分剩余视口高度，避免 ECharts autoresize 反向撑开造成高度循环放大 */
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: clamp(8px, 1.1dvh, 14px);
     padding: 0;
   }
 
@@ -225,7 +231,8 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: clamp(12px, 1.6dvh, 18px) clamp(14px, 1.35vw, 22px);
+    padding: clamp(8px, 1.1dvh, 14px) clamp(10px, 1.1vw, 18px);
+    min-width: 0;
     min-height: 0;
     overflow: hidden;
     border-radius: var(--radius-content);
@@ -233,8 +240,12 @@
     background: var(--color-bg-card);
   }
 
-  .chart-panel--wide {
-    grid-column: 1 / -1;
+  .chart-panel--third {
+    grid-column: span 2;
+  }
+
+  .chart-panel--half {
+    grid-column: span 3;
   }
 
   .panel-title {
@@ -245,7 +256,11 @@
     font-size: var(--ui-font-base);
     font-weight: 650;
     color: var(--color-text-primary);
-    margin-bottom: clamp(6px, 0.9dvh, 12px);
+    margin-bottom: clamp(4px, 0.7dvh, 8px);
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .dot {
@@ -284,10 +299,38 @@
     height: 100%;
   }
 
-  @media (max-width: 1100px) {
+  /* 中屏或超矮视口：释放一屏固定高度，保证每张图表具备可读最小高度 */
+  @media (max-width: 1180px), (max-height: 680px) {
+    .ops-panel--active {
+      height: auto;
+      min-height: 0;
+    }
+
+    .charts-grid {
+      flex: 0 0 auto;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+      grid-auto-rows: clamp(216px, 32dvh, 260px);
+    }
+
+    .chart-panel--third,
+    .chart-panel--half {
+      grid-column: span 1;
+    }
+
+    .chart-panel--scheduler {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 780px) {
     .charts-grid {
       grid-template-columns: 1fr;
-      grid-auto-rows: 256px;
+      grid-auto-rows: 228px;
+    }
+
+    .chart-panel--scheduler {
+      grid-column: span 1;
     }
   }
 </style>

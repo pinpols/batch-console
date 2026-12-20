@@ -201,6 +201,43 @@
   .notif-center__bell {
     font-size: 15px;
     flex-shrink: 0;
+    transform-origin: 50% 18%;
+  }
+
+  .notif-center__trigger:hover .notif-center__bell,
+  .notif-center__trigger:focus-visible .notif-center__bell {
+    animation: notif-bell-ring 0.58s ease-in-out;
+  }
+
+  @keyframes notif-bell-ring {
+    0% {
+      transform: rotate(0deg);
+    }
+    15% {
+      transform: rotate(16deg);
+    }
+    32% {
+      transform: rotate(-14deg);
+    }
+    48% {
+      transform: rotate(10deg);
+    }
+    64% {
+      transform: rotate(-7deg);
+    }
+    80% {
+      transform: rotate(3deg);
+    }
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .notif-center__trigger:hover .notif-center__bell,
+    .notif-center__trigger:focus-visible .notif-center__bell {
+      animation: none;
+    }
   }
 
   .notif-center__trigger.is-danger .notif-center__bell {

@@ -339,7 +339,7 @@
   }
 
   .exec-gateway__strategy {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 700;
     letter-spacing: 0.02em;
     color: var(--wf-node-gateway);
@@ -462,7 +462,7 @@
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
     overflow: hidden;

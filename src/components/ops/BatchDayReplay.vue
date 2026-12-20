@@ -409,6 +409,7 @@
               size="small"
               plain
               type="primary"
+              :icon="Eye"
               @click="openChildSession(row as BatchDayReplaySession)"
             >
               {{ t('batchDayReplay.viewDaySession') }}
@@ -733,7 +734,7 @@
             <el-table-column prop="jobCode" :label="t('batchDayReplay.colJobCode')" min-width="130">
               <template #default="{ row }">
                 <CopyableText v-if="row.jobCode" :text="row.jobCode" />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <el-table-column
@@ -901,7 +902,7 @@
           <el-table-column :label="t('batchDayReplay.colJobCode')" prop="jobCode">
             <template #default="{ row }">
               <CopyableText v-if="row.jobCode" :text="row.jobCode" />
-              <span v-else>—</span>
+              <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
           <el-table-column :label="t('batchDayReplay.colStatus')" width="120">
@@ -929,6 +930,7 @@
                 size="small"
                 plain
                 type="primary"
+                :icon="RotateCcw"
                 :disabled="writesFrozen || retryingEntryId === row.id"
                 :loading="retryingEntryId === row.id"
                 @click="retryFailedSubmission(row as BatchDayReplayEntry)"
@@ -970,7 +972,7 @@
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
-  import { RefreshCw as Refresh, Plus, ScanSearch } from '@lucide/vue'
+  import { Eye, Plus, RefreshCw as Refresh, RotateCcw, ScanSearch } from '@lucide/vue'
   import StepActionFooter from '@/components/common/StepActionFooter.vue'
   import WorkspaceDialog from '@/components/common/WorkspaceDialog.vue'
   import { computed, inject, ref, watch } from 'vue'

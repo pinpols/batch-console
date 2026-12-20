@@ -1,10 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader
-      :title="t('monitor.runDetailTitle')"
-      :description="headerDesc"
-      back-to="/monitor/workflow-runs"
-    >
+    <PageHeader :title="t('monitor.runDetailTitle')" :description="headerDesc">
       <template #actions>
         <el-button
           :icon="Refresh"
@@ -67,8 +63,6 @@
       </template>
     </PageHeader>
 
-    <TraceReturnBar />
-
     <WorkflowExecutionPanel :run-id="runId" @snapshot="onExecutionSnapshot" />
 
     <SectionCard v-if="run">
@@ -99,7 +93,7 @@
           >
             {{ run.traceId }}
           </router-link>
-          <span v-else>—</span>
+          <span v-else class="cell-empty">—</span>
         </el-descriptions-item>
         <el-descriptions-item :label="t('monitor.runDetailStarted')">
           <DatetimeText :value="run.startedAt" />
@@ -184,7 +178,7 @@
             <template #default="{ row }">
               <div class="cell-stack">
                 <CopyableText v-if="row.nodeCode" :text="String(row.nodeCode)" />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
                 <span v-if="row.nodeType" class="cell-sub mono"
                   >{{ row.nodeType
                   }}<template v-if="row.runSeq"> · #{{ row.runSeq }}</template></span
@@ -271,6 +265,7 @@
                   size="small"
                   plain
                   type="danger"
+                  :icon="RotateCcw"
                   :loading="replayNodeLoadingId === row.id"
                   @click="confirmReplayFailedNode(row as ConsoleWorkflowNodeRunResponse)"
                 >
@@ -368,7 +363,6 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useAuthStore } from '@/stores/auth'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import PrintButton from '@/components/common/PrintButton.vue'
