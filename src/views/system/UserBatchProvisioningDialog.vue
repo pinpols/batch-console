@@ -8,21 +8,13 @@
     :before-close="beforeClose"
     @closed="clearSensitiveResult"
   >
-    <div v-if="!result && !recoveredOperation" class="batch-toolbar">
-      <el-button :icon="Download" @click="downloadTemplate">{{
-        t('userBatch.template')
-      }}</el-button>
-      <el-button :icon="Upload" :loading="busy" @click="fileInput?.click()">
-        {{ t('userBatch.upload') }}
-      </el-button>
-      <input
-        ref="fileInput"
-        class="batch-file-input"
-        type="file"
-        accept=".xlsx"
-        @change="onFileChange"
-      />
-    </div>
+    <input
+      ref="fileInput"
+      class="batch-file-input"
+      type="file"
+      accept=".xlsx"
+      @change="onFileChange"
+    />
 
     <template v-if="result">
       <el-alert
@@ -30,9 +22,14 @@
         :closable="false"
         :title="t('userBatch.created', { count: result.accountCount })"
       />
-      <p class="batch-note">{{ t('userBatch.oneTimeWarning') }}</p>
-      <p class="batch-note batch-note--strong">{{ t('userBatch.closeWarning') }}</p>
-      <p class="batch-operation">{{ t('userBatch.operationId') }}: {{ result.operationId }}</p>
+      <div class="batch-warning-box">
+        <p class="batch-note">{{ t('userBatch.oneTimeWarning') }}</p>
+        <p class="batch-note batch-note--strong">{{ t('userBatch.closeWarning') }}</p>
+      </div>
+      <div class="batch-operation">
+        <span>{{ t('userBatch.operationId') }}</span>
+        <code>{{ result.operationId }}</code>
+      </div>
       <el-table
         class="batch-desktop-table"
         :data="result.credentials"
@@ -95,24 +92,38 @@
     <template v-else-if="recoveredOperation">
       <el-alert type="warning" :closable="false" :title="t('userBatch.recovered')" />
       <p class="batch-note">{{ t('userBatch.recoveredHint') }}</p>
-      <p class="batch-operation">
-        {{ t('userBatch.operationId') }}: {{ recoveredOperation.operationId }}
-      </p>
+      <div class="batch-operation">
+        <span>{{ t('userBatch.operationId') }}</span>
+        <code>{{ recoveredOperation.operationId }}</code>
+      </div>
     </template>
 
     <template v-else-if="preview">
-      <div class="batch-stats">
-        <div>
-          <strong>{{ preview.totalRows }}</strong
-          ><span>{{ t('userBatch.total') }}</span>
+      <div class="batch-preview-head">
+        <div class="batch-stats">
+          <div class="batch-stat-pill">
+            <strong>{{ preview.totalRows }}</strong>
+            <span>{{ t('userBatch.total') }}</span>
+          </div>
+          <div class="batch-stat-pill batch-stat-pill--ok">
+            <strong>{{ preview.validRows }}</strong>
+            <span>{{ t('userBatch.valid') }}</span>
+          </div>
+          <div
+            class="batch-stat-pill"
+            :class="{ 'batch-stat-pill--error': preview.issues.length > 0 }"
+          >
+            <strong>{{ preview.issues.length }}</strong>
+            <span>{{ t('userBatch.invalid') }}</span>
+          </div>
         </div>
-        <div>
-          <strong>{{ preview.validRows }}</strong
-          ><span>{{ t('userBatch.valid') }}</span>
-        </div>
-        <div :class="{ 'batch-stat-error': preview.issues.length > 0 }">
-          <strong>{{ preview.issues.length }}</strong
-          ><span>{{ t('userBatch.invalid') }}</span>
+        <div class="batch-toolbar">
+          <el-button size="small" :icon="Download" :disabled="busy" @click="downloadTemplate">
+            {{ t('userBatch.template') }}
+          </el-button>
+          <el-button size="small" :icon="Upload" :loading="busy" @click="fileInput?.click()">
+            {{ t('userBatch.reupload') }}
+          </el-button>
         </div>
       </div>
       <el-table
@@ -185,12 +196,49 @@
         </div>
       </div>
       <div class="batch-summary">
-        <span>{{ t('userBatch.tenants', { count: tenantCount }) }}</span>
-        <span>{{ t('userBatch.privileged', { count: privilegedCount }) }}</span>
+        <span class="batch-summary-chip">{{ t('userBatch.tenants', { count: tenantCount }) }}</span>
+        <span class="batch-summary-chip">{{
+          t('userBatch.privileged', { count: privilegedCount })
+        }}</span>
       </div>
     </template>
 
-    <p v-else class="batch-placeholder">{{ t('userBatch.empty') }}</p>
+    <div v-else class="batch-empty-flow">
+      <div class="batch-template-bar">
+        <div class="batch-template-info">
+          <span class="batch-template-icon" aria-hidden="true">
+            <FileSpreadsheet :size="17" />
+          </span>
+          <div class="batch-template-text">
+            <span class="batch-template-title">{{ t('userBatch.templateTitle') }}</span>
+            <span class="batch-template-hint">{{ t('userBatch.templateHint') }}</span>
+          </div>
+        </div>
+        <el-button size="small" :icon="Download" :disabled="busy" @click="downloadTemplate">
+          {{ t('userBatch.template') }}
+        </el-button>
+      </div>
+
+      <button
+        type="button"
+        class="batch-dropzone"
+        :class="{ 'is-dragging': isDragging, 'is-busy': busy }"
+        :disabled="busy"
+        @click="fileInput?.click()"
+        @dragenter.prevent="isDragging = true"
+        @dragover.prevent="isDragging = true"
+        @dragleave.prevent="isDragging = false"
+        @drop.prevent="onDropFile"
+      >
+        <span class="batch-dropzone__icon" aria-hidden="true">
+          <Upload :size="20" />
+        </span>
+        <span class="batch-dropzone__title">
+          {{ busy ? t('userBatch.dropzoneParsing') : t('userBatch.dropzoneTitle') }}
+        </span>
+        <span class="batch-dropzone__hint">{{ t('userBatch.fileLimit') }}</span>
+      </button>
+    </div>
 
     <template #footer>
       <el-button :disabled="busy" @click="close">{{ t('common.close') }}</el-button>
@@ -245,7 +293,7 @@
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import { Copy, Download, Upload } from '@lucide/vue'
+  import { Copy, Download, FileSpreadsheet, Upload } from '@lucide/vue'
   import {
     applyUserBatch,
     downloadUserBatchTemplate,
@@ -270,6 +318,7 @@
   const roleOptions = computed(() => filterRoleOptionsFor(isPlatformAdmin.value))
   const fileInput = ref<HTMLInputElement | null>(null)
   const busy = ref(false)
+  const isDragging = ref(false)
   const preview = ref<UserBatchPreview | null>(null)
   const result = ref<UserBatchApplyResult | null>(null)
   const recoveredOperation = ref<UserBatchOperation | null>(null)
@@ -334,9 +383,8 @@
     }
   }
 
-  async function onFileChange(event: Event) {
-    const file = (event.target as HTMLInputElement).files?.[0]
-    if (!file) return
+  async function processFile(file: File | undefined) {
+    if (!file || busy.value) return
     const fileHasUnsupportedExtension = !file.name.toLowerCase().endsWith('.xlsx')
     if (fileHasUnsupportedExtension || file.size > 2 * 1024 * 1024) {
       ElMessage.error(t('userBatch.fileLimit'))
@@ -352,6 +400,17 @@
       busy.value = false
       if (fileInput.value) fileInput.value.value = ''
     }
+  }
+
+  async function onFileChange(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0]
+    await processFile(file)
+  }
+
+  async function onDropFile(event: DragEvent) {
+    isDragging.value = false
+    const file = event.dataTransfer?.files?.[0]
+    await processFile(file)
   }
 
   function issueFor(rowNo: number) {
@@ -444,134 +503,330 @@
 </script>
 
 <style scoped>
+  .batch-empty-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .batch-template-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+  }
+
+  .batch-template-info {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .batch-template-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg-card));
+    color: var(--color-primary-text);
+    flex-shrink: 0;
+  }
+
+  .batch-template-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .batch-template-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    line-height: 1.35;
+  }
+
+  .batch-template-hint {
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+    line-height: 1.4;
+  }
+
+  .batch-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 28px 20px;
+    border-radius: var(--radius-card);
+    border: 1.5px dashed var(--color-border);
+    background: color-mix(in srgb, var(--color-bg-subtle) 65%, var(--color-bg-card));
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .batch-dropzone:hover:not(:disabled),
+  .batch-dropzone.is-dragging {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 7%, var(--color-bg-card));
+  }
+
+  .batch-dropzone:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .batch-dropzone:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
+  .batch-dropzone__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 2px;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    color: var(--color-primary-text);
+  }
+
+  .batch-dropzone__title {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+  }
+
+  .batch-dropzone__hint {
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+  }
+
+  .batch-preview-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin-bottom: 12px;
+  }
+
   .batch-toolbar,
   .batch-summary,
   .batch-password {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
   }
-  .batch-toolbar {
-    margin-bottom: 16px;
-  }
+
   .batch-summary {
     flex-wrap: wrap;
-    padding: 12px 0;
-    color: var(--color-text-secondary);
+    padding: 10px 0 2px;
   }
-  .batch-stats {
-    display: flex;
-    gap: 24px;
-    padding: 4px 0 14px;
-  }
-  .batch-stats > div {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-  }
-  .batch-stats strong {
-    font-size: 16px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .batch-stats span {
+
+  .batch-summary-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     font-size: 12px;
   }
-  .batch-stats .batch-stat-error strong {
+
+  .batch-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .batch-stat-pill {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+  }
+
+  .batch-stat-pill strong {
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
+  }
+
+  .batch-stat-pill span {
+    color: var(--color-text-secondary);
+    font-size: 12px;
+  }
+
+  .batch-stat-pill--ok {
+    border-color: color-mix(in srgb, var(--color-success) 28%, transparent);
+    background: color-mix(in srgb, var(--color-success) 9%, var(--color-bg-card));
+  }
+
+  .batch-stat-pill--ok strong {
+    color: var(--color-success-text);
+  }
+
+  .batch-stat-pill--error {
+    border-color: color-mix(in srgb, var(--color-danger) 32%, transparent);
+    background: color-mix(in srgb, var(--color-danger) 9%, var(--color-bg-card));
+  }
+
+  .batch-stat-pill--error strong {
     color: var(--color-danger-text);
   }
+
+  .batch-warning-box {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border-radius: var(--radius-control);
+    border: 1px solid color-mix(in srgb, var(--color-warning) 30%, transparent);
+    background: color-mix(in srgb, var(--color-warning) 8%, var(--color-bg-card));
+  }
+
   .batch-note {
-    margin: 16px 0 8px;
+    margin: 0 0 4px;
+    font-size: 12.5px;
+    line-height: 1.5;
     color: var(--color-warning-text);
   }
+
+  .batch-note:last-child {
+    margin-bottom: 0;
+  }
+
   .batch-note--strong {
-    margin-top: 0;
     font-weight: 600;
   }
+
   .batch-operation {
-    overflow-wrap: anywhere;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: 12px;
     color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
   }
+
+  .batch-operation code {
+    padding: 2px 7px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
+    font-size: 11.5px;
+  }
+
   .batch-issue {
     color: var(--color-danger-text);
   }
+
   :deep(.batch-issue-column .cell) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
+
   .batch-password code {
     overflow-wrap: anywhere;
   }
+
   .batch-file-input {
     display: none;
   }
+
   .batch-role-select {
     width: 100%;
   }
-  .batch-placeholder {
-    margin: 8px 0 12px;
-    color: var(--color-text-secondary);
-  }
+
   .batch-mobile-rows {
     display: none;
   }
+
   @media (max-width: 600px) {
-    .batch-toolbar {
+    .batch-template-bar {
       flex-direction: column;
       align-items: stretch;
     }
-    .batch-toolbar .el-button {
+
+    .batch-toolbar {
       width: 100%;
+    }
+
+    .batch-toolbar .el-button {
+      flex: 1 1 auto;
       margin-left: 0;
     }
+
     .batch-desktop-table {
       display: none;
     }
+
     .batch-mobile-rows {
       display: block;
       max-height: 440px;
       overflow-y: auto;
       border-top: 1px solid var(--el-border-color-light);
     }
+
     .batch-mobile-row {
       display: grid;
       gap: 7px;
       padding: 12px 0;
       border-bottom: 1px solid var(--el-border-color-light);
     }
+
     .batch-mobile-heading {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
+
     .batch-mobile-heading strong {
       min-width: 0;
       overflow-wrap: anywhere;
     }
+
     .batch-mobile-row-number {
       flex-shrink: 0;
       white-space: nowrap;
     }
+
     .batch-mobile-secondary {
       overflow-wrap: anywhere;
       color: var(--color-text-secondary);
       font-size: 12px;
     }
+
     .batch-mobile-row .batch-password {
       justify-content: space-between;
       min-width: 0;
     }
+
     .batch-mobile-row .batch-password code {
-      min-width: 0;
-    }
-    .batch-stats {
-      gap: 14px;
-    }
-    .batch-stats > div {
-      display: grid;
-      gap: 2px;
       min-width: 0;
     }
   }

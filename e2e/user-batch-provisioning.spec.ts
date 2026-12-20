@@ -119,7 +119,9 @@ test('批量开户预览修正后提交，关闭即清除一次性密码', async
   await page.getByRole('button', { name: '切换英文' }).click()
   await page.getByRole('button', { name: 'Bulk provisioning' }).click()
   const englishDialog = page.getByRole('dialog', { name: 'Bulk account provisioning' })
-  await expect(englishDialog.getByRole('button', { name: 'Upload and preview' })).toBeVisible()
+  await expect(
+    englishDialog.getByRole('button', { name: /Click to select or drag an \.xlsx file here/ }),
+  ).toBeVisible()
   await englishDialog.locator('input[type=file]').setInputFiles({
     name: 'accounts.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
