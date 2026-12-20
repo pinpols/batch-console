@@ -97,7 +97,7 @@
 
 <style scoped>
   .bizday-ops-card {
-    padding: 6px;
+    padding: 5px;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-card);
@@ -106,20 +106,22 @@
   .bizday-ops-card__grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
+    gap: 5px;
   }
 
   .bizday-ops-tile {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    padding: 6px 10px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 9px;
     border-radius: var(--radius-input);
     border: 1px solid transparent;
     background: var(--color-bg-subtle);
     cursor: pointer;
     text-align: left;
+    min-width: 0;
     transition: border-color 0.15s ease;
   }
 
@@ -148,7 +150,7 @@
   }
 
   .bizday-ops-tile__label {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     line-height: 1.25;
     white-space: nowrap;

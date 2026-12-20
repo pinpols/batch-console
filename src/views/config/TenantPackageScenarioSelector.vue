@@ -324,7 +324,7 @@
   }
 
   .scenario-template-control__presets-label {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--color-text-tertiary);
   }
@@ -414,7 +414,7 @@
 
   .scenario-template-control__group-count {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     padding: 1px 6px;
     border-radius: 999px;

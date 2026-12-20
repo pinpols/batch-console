@@ -2,7 +2,6 @@
   <PageContainer>
     <div class="workspace-card">
       <div class="workspace-card__body">
-        <TraceReturnBar />
         <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
           <div class="hub-tabs-shell__actions">
             <div class="ob-stat">
@@ -341,7 +340,6 @@
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import ActiveFilterBar from '@/components/common/ActiveFilterBar.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'

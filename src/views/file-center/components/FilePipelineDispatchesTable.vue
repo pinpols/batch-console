@@ -67,7 +67,7 @@
         <template #default="{ row }">
           <span class="cell-inline-pair">
             <CopyableText v-if="row.channelCode" :text="row.channelCode" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
             <span
               v-if="row.dispatchTarget"
               class="cell-inline-pair__sub"
@@ -84,7 +84,7 @@
         width="52"
         align="right"
       />
-      <el-table-column :label="t('fourLayer.colDeliveryAck')" min-width="168">
+      <el-table-column :label="t('fourLayer.colDeliveryAck')" width="156">
         <template #default="{ row }">
           <span class="cell-inline-pair">
             <el-tooltip
@@ -116,23 +116,23 @@
       <el-table-column
         prop="externalRequestId"
         :label="t('filePipelineObservability.colExternalReqId')"
-        min-width="108"
+        width="124"
       >
         <template #default="{ row }">
           <CopyableText v-if="row.externalRequestId" :text="String(row.externalRequestId)" />
-          <span v-else>—</span>
+          <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
       <el-table-column
         :label="t('filePipelineObservability.colError')"
-        min-width="120"
+        min-width="140"
         show-overflow-tooltip
       >
         <template #default="{ row }">
           <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('filePipelineObservability.colDispatchWindow')" min-width="244">
+      <el-table-column :label="t('filePipelineObservability.colDispatchWindow')" width="244">
         <template #default="{ row }">
           <span v-if="row.dispatchedAt || row.ackAt" class="cell-inline-pair">
             <span class="cell-inline-pair__main"><DatetimeText :value="row.dispatchedAt" /></span>

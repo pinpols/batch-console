@@ -4,7 +4,6 @@
       v-if="!embedded"
       :title="t('monitor.partitionTitle')"
       :description="t('monitor.partitionDescription', { id: instanceId })"
-      :back-to="`/monitor/job-instances/${instanceId}`"
     >
       <template #actions>
         <el-button
@@ -81,7 +80,7 @@
                   :text="String(row.partitionKey)"
                   :copyable="false"
                 />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
                 <span v-if="row.businessKey" class="cell-sub" :title="String(row.businessKey)">
                   {{ row.businessKey }}
                 </span>

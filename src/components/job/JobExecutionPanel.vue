@@ -93,20 +93,25 @@
           stripe
           class="console-table detail-table"
         >
-          <el-table-column prop="stageCode" :label="t('jobProgress.stage')" min-width="140">
+          <el-table-column prop="stageCode" :label="t('jobProgress.stage')" min-width="160">
             <template #default="{ row }"
               ><CopyableText v-if="row.stageCode" :text="row.stageCode" /><span v-else
                 >—</span
               ></template
             >
           </el-table-column>
-          <el-table-column :label="t('workflowProgress.statusLabel')" min-width="200"
+          <el-table-column :label="t('workflowProgress.statusLabel')" width="120"
             ><template #default="{ row }">{{
               stateText(row.stageStatus)
             }}</template></el-table-column
           >
-          <el-table-column prop="runSeq" :label="t('jobProgress.attempt')" width="90" />
-          <el-table-column :label="t('jobProgress.processed')" min-width="120"
+          <el-table-column
+            prop="runSeq"
+            :label="t('jobProgress.attempt')"
+            width="80"
+            align="right"
+          />
+          <el-table-column :label="t('jobProgress.processed')" width="140" align="right"
             ><template #default="{ row }">
               {{ row.rowsProcessed != null ? fmtNumber(row.rowsProcessed) : '—' }}
               <StageProgressDetails

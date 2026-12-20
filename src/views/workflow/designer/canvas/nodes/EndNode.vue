@@ -2,7 +2,7 @@
   import { computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Handle, Position, type NodeProps } from '@vue-flow/core'
-  import { Square, Trash2 } from '@lucide/vue'
+  import { Flag, Trash2 } from '@lucide/vue'
   import { useDesignerStore } from '../../store/useDesignerStore'
   import type { DesignerNode } from '../../types'
   import { FLOW_QUICK_ACTIONS_KEY } from '../flowLayout'
@@ -36,7 +36,7 @@
     <Handle id="bottom" type="target" :position="Position.Bottom" class="wf-handle" />
 
     <span class="wf-pill__icon" aria-hidden="true">
-      <Square :size="11" fill="currentColor" />
+      <Flag :size="13" />
     </span>
     <span class="wf-pill__text" :title="displayName">
       {{ displayName }}

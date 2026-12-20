@@ -9,7 +9,7 @@
    */
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { ArrowRightLeft, Cpu, GitFork, Play, Square, X } from '@lucide/vue'
+  import { ArrowRightLeft, Cpu, Flag, GitFork, Play, X } from '@lucide/vue'
   import { ElMessageBox } from 'element-plus'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useDesignerStore, type InspectorDraft } from '../store/useDesignerStore'
@@ -120,7 +120,7 @@
       return {
         label: t('workflowDesignerSpike.nodeEnd'),
         tone: 'end',
-        icon: Square,
+        icon: Flag,
         filled: true,
       }
     }

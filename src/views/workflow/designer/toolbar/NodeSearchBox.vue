@@ -42,7 +42,7 @@
 
 <script setup lang="ts">
   import { computed, inject, ref } from 'vue'
-  import { Play, Square, Cpu, GitBranch, Search } from '@lucide/vue'
+  import { Play, Flag, Cpu, GitBranch, Search } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
   import { designerJobNames, linkedJobCode, nodeDisplayName } from '../nodeDisplay'
   import { useDesignerStore } from '../store/useDesignerStore'
@@ -51,7 +51,7 @@
   const store = useDesignerStore()
   const select = ref<{ focus(): void }>()
   defineExpose({ focus: () => select.value?.focus() })
-  const icons = { START: Play, END: Square, JOB: Cpu, GATEWAY: GitBranch }
+  const icons = { START: Play, END: Flag, JOB: Cpu, GATEWAY: GitBranch }
   const jobNames = inject(designerJobNames, undefined)
   const picked = computed(() => {
     const selected = Array.from(store.selectedIds)

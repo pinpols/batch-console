@@ -98,21 +98,13 @@ describe('fetchAllPageItems', () => {
     expect(mockedGet).toHaveBeenCalledTimes(3)
   })
 
-  it('does not show truncation warning outside browser environment', async () => {
-    mockedGet.mockResolvedValue({ items: ['x', 'x'], total: 1000 })
-
-    await fetchAllPageItems('/api/items-node', {}, { pageSize: 2, maxPages: 3 })
-
-    expect(ElMessage.warning).not.toHaveBeenCalled()
-  })
-
-  it('shows truncation warning once in browser environment', async () => {
+  it('does not show intrusive warning toast when capped by maxPages', async () => {
     vi.stubGlobal('document', {})
     mockedGet.mockResolvedValue({ items: ['x', 'x'], total: 1000 })
 
-    await fetchAllPageItems('/api/items-browser', {}, { pageSize: 2, maxPages: 3 })
-    await fetchAllPageItems('/api/items-browser', {}, { pageSize: 2, maxPages: 3 })
+    const result = await fetchAllPageItems('/api/items-browser', {}, { pageSize: 2, maxPages: 3 })
 
-    expect(ElMessage.warning).toHaveBeenCalledTimes(1)
+    expect(result).toHaveLength(6)
+    expect(ElMessage.warning).not.toHaveBeenCalled()
   })
 })

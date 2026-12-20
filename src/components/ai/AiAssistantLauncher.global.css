@@ -399,7 +399,7 @@ html.dark .ai-mobile-deck__card.is-layer-0 {
   border-radius: 999px;
   background: var(--color-primary-soft);
   color: var(--color-primary-text);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -787,7 +787,7 @@ html.dark .ai-mobile-composer:focus-within {
 .ai-mobile-composer__counter {
   flex: none;
   margin-bottom: 7px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-tertiary);
 }

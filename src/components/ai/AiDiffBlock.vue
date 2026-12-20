@@ -148,7 +148,7 @@
     border-radius: 999px;
     font-family: var(--font-family-mono);
     font-variant-numeric: tabular-nums;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
   }
 
   .ai-diff__stat.is-add {

@@ -104,6 +104,9 @@ const opsClarity = {
     summary:
       '当前积压 {backlog} 项 · 预计消化耗时 {drainMin} 分钟 · 距业务日截止剩余 {cutoffMin} 分钟',
     backpressureHint: '预计超过截止时间，建议立即错峰/扩容并评估开启入口准入反压',
+    aiExplainAction: 'AI 解读',
+    aiExplainPrompt:
+      '请结合当前租户的实时运行状态，解读消化风险告警（等级：{level}；当前积压 {backlog} 项，预计消化耗时 {drainMin} 分钟，距业务日截止剩余 {cutoffMin} 分钟；估算依据：{basis}），分析可能的瓶颈原因（如在线 Worker 槽位、队列堆积或耗时异常）并给出可执行的处置建议。',
   },
 } as const
 

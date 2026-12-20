@@ -377,7 +377,7 @@
   }
 
   .onboarding-step__actions :deep(.el-button) {
-    min-width: 112px;
+    min-width: 118px;
     justify-content: center;
   }
 
@@ -623,7 +623,7 @@
   }
 
   .onboarding-center--embedded .onboarding-step__actions :deep(.el-button) {
-    min-width: auto;
+    min-width: 118px;
     padding-inline: 10px;
   }
 

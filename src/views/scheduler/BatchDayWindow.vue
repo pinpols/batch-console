@@ -1,11 +1,6 @@
 <template>
   <PageContainer>
-    <TraceReturnBar />
-    <PageHeader
-      :title="title"
-      :description="t('batchDayWindow.description')"
-      back-to="/scheduler/batch-days"
-    >
+    <PageHeader :title="title" :description="t('batchDayWindow.description')">
       <template #actions>
         <el-button-group v-if="bizDate">
           <el-button :icon="ChevronLeft" @click="shiftBizDate(-1)">{{
@@ -225,30 +220,69 @@
                 {{ row.jobCode }}
               </router-link>
             </CopyableText>
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="totalJobCount" :label="t('batchDayWindow.colTotalJob')" width="72" />
+        <el-table-column
+          prop="totalJobCount"
+          :label="t('batchDayWindow.colTotalJob')"
+          width="72"
+          align="right"
+        >
+          <template #default="{ row }">
+            <span :class="(row.totalJobCount ?? 0) > 0 ? 'cell-num-active' : 'cell-num-zero'">{{
+              row.totalJobCount ?? 0
+            }}</span>
+          </template>
+        </el-table-column>
         <el-table-column
           prop="successJobCount"
           :label="t('batchDayWindow.colSuccessJob')"
           width="72"
-        />
+          align="right"
+        >
+          <template #default="{ row }">
+            <span :class="(row.successJobCount ?? 0) > 0 ? '' : 'cell-num-zero'">{{
+              row.successJobCount ?? 0
+            }}</span>
+          </template>
+        </el-table-column>
         <el-table-column
           prop="failedJobCount"
           :label="t('batchDayWindow.colFailedJob')"
           width="72"
-        />
+          align="right"
+        >
+          <template #default="{ row }">
+            <span :class="(row.failedJobCount ?? 0) > 0 ? 'cell-num-danger' : 'cell-num-zero'">{{
+              row.failedJobCount ?? 0
+            }}</span>
+          </template>
+        </el-table-column>
         <el-table-column
           prop="inFlightJobCount"
           :label="t('batchDayWindow.colInFlightJob')"
           width="88"
-        />
+          align="right"
+        >
+          <template #default="{ row }">
+            <span :class="(row.inFlightJobCount ?? 0) > 0 ? 'cell-num-active' : 'cell-num-zero'">{{
+              row.inFlightJobCount ?? 0
+            }}</span>
+          </template>
+        </el-table-column>
         <el-table-column
           prop="catchupCount"
           :label="t('batchDayWindow.colCatchupJob')"
           width="88"
-        />
+          align="right"
+        >
+          <template #default="{ row }">
+            <span :class="(row.catchupCount ?? 0) > 0 ? 'cell-num-active' : 'cell-num-zero'">{{
+              row.catchupCount ?? 0
+            }}</span>
+          </template>
+        </el-table-column>
       </el-table>
       <TablePagerBar
         v-model:page="jobsPage"
@@ -343,28 +377,29 @@
         <el-table-column
           prop="workflowCode"
           :label="t('batchDayWindow.colWorkflow')"
-          min-width="128"
+          min-width="150"
         >
           <template #default="{ row }">
             <CopyableText v-if="row.workflowCode" :text="String(row.workflowCode)" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column
           prop="scheduleVersion"
           :label="t('batchDayWindow.colScheduleVersion')"
           width="64"
+          align="right"
         />
         <el-table-column
           prop="scheduledFireTime"
           :label="t('batchDayWindow.colScheduledFire')"
-          min-width="136"
+          width="156"
         >
           <template #default="{ row }">
             <DatetimeText :value="row.scheduledFireTime" />
           </template>
         </el-table-column>
-        <el-table-column :label="t('batchDayWindow.colActualFire')" min-width="140">
+        <el-table-column :label="t('batchDayWindow.colActualFire')" width="172">
           <template #default="{ row }">
             <template v-if="row.actualFires?.length">
               <div
@@ -381,7 +416,7 @@
         <el-table-column
           prop="occurrenceStatus"
           :label="t('batchDayWindow.colOccurrenceStatus')"
-          min-width="108"
+          width="116"
         >
           <template #default="{ row }">
             <el-tag :type="row.occurrenceStatus === 'CLOSED_DAY_REJECTED' ? 'danger' : 'info'">
@@ -389,10 +424,10 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="requestId" :label="t('batchDayWindow.colRequestId')" min-width="120">
+        <el-table-column prop="requestId" :label="t('batchDayWindow.colRequestId')" width="124">
           <template #default="{ row }">
             <CopyableText v-if="row.requestId" :text="String(row.requestId)" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column
@@ -406,10 +441,10 @@
               :text="String(row.lastRejectionReason)"
               :copyable="false"
             />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('batchDayWindow.occurrenceAction')" width="160" fixed="right">
+        <el-table-column :label="t('batchDayWindow.occurrenceAction')" width="148" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="
@@ -420,6 +455,7 @@
               size="small"
               plain
               type="primary"
+              :icon="RotateCcw"
               :disabled="writesFrozen"
               @click="
                 openOccurrenceCatchUp(
@@ -551,7 +587,7 @@
   import { useResponsive } from '@/composables/useResponsive'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import dayjs from 'dayjs'
-  import { ChevronLeft, ChevronRight, RefreshCw as Refresh } from '@lucide/vue'
+  import { ChevronLeft, ChevronRight, RefreshCw as Refresh, RotateCcw } from '@lucide/vue'
   import { useRefreshAction } from '@/composables/useRefreshAction'
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -578,7 +614,6 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'

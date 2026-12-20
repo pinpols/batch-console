@@ -208,7 +208,7 @@
         >
           <template #default="{ row }">
             <CopyableText v-if="row.workerCode" :text="row.workerCode" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column :label="t('workerFingerprintBoard.colStatus')" width="120">

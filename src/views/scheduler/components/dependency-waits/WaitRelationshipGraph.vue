@@ -441,11 +441,13 @@
   }
 
   .wait-graph__filter {
-    width: 164px;
+    width: clamp(134px, 11.5vw, 164px);
+    max-width: 100%;
   }
 
   .wait-graph__date {
-    width: 152px;
+    width: clamp(128px, 10.5vw, 152px);
+    max-width: 100%;
   }
 
   .wait-graph__actions {

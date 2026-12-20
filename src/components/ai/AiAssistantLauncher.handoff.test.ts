@@ -7,6 +7,7 @@ import { useTenantStore } from '@/stores/tenant'
 import { useAiAssistantStore } from '@/stores/aiAssistant'
 import { useSharedAiChatSession } from '@/composables/useAiChatSession'
 import AiAssistantLauncher from './AiAssistantLauncher.vue'
+import AiTroubleshootButton from './AiTroubleshootButton.vue'
 import AiChat from '@/views/system/AiChat.vue'
 
 const mocks = vi.hoisted(() => ({
@@ -388,5 +389,39 @@ describe('AiAssistantLauncher ↔ AiChat 跳转续接会话流', () => {
     expect(store.pendingHandoff?.preserveLiveStream).toBe(true)
 
     fullPage.unmount()
+  })
+
+  it('业务页点击 AiTroubleshootButton（icon 形态）应打开桌面抽屉并预填提问词', async () => {
+    const launcher = mount(AiAssistantLauncher, {
+      props: { mobile: false },
+      global: {
+        stubs: {
+          ElDrawer: ElDrawerStub,
+          AiComposer: true,
+          AiMessageContent: true,
+          AiWelcomeStarters: true,
+          AiFollowUpSuggestions: true,
+        },
+      },
+    })
+    const btn = mount(AiTroubleshootButton, {
+      props: {
+        variant: 'icon',
+        size: 'small',
+        label: 'WORKFLOW_DEFINITION_INVALID',
+        prompt: '排查这条告警',
+      },
+    })
+    await flushPromises()
+
+    expect(launcher.find('.el-drawer-stub').exists()).toBe(false)
+    const seqBefore = useAiAssistantStore().requestSeq
+    await btn.find('button').trigger('click')
+    await flushPromises()
+    await nextTick()
+
+    expect(useAiAssistantStore().requestSeq).toBe(seqBefore + 1)
+    expect(useSharedAiChatSession().prompt.value).toBe('排查这条告警')
+    expect(launcher.classes()).toContain('ai-launcher--open')
   })
 })

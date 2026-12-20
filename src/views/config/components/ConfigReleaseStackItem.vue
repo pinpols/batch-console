@@ -310,7 +310,7 @@
     border-radius: 999px;
     background: var(--surface-recessed);
     color: var(--color-text-secondary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     cursor: pointer;
     transition:
@@ -406,7 +406,7 @@
     background: var(--surface-recessed);
     color: var(--color-text-secondary);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
   }
 
@@ -420,7 +420,7 @@
 
   .cr-card__time {
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     font-family: var(--font-mono, monospace);
     font-variant-numeric: tabular-nums;
@@ -465,7 +465,7 @@
 
   .cr-pill {
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     padding: 1px 7px;
     border-radius: 6px;
     white-space: nowrap;

@@ -102,7 +102,7 @@
         <el-table-column prop="placementKey" :label="t('shardCatalogList.colKey')" min-width="116">
           <template #default="{ row }">
             <CopyableText v-if="row.placementKey" :text="row.placementKey" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column :label="t('shardCatalogList.colEndpoint')" min-width="168">
@@ -117,7 +117,7 @@
         >
           <template #default="{ row }">
             <CopyableText v-if="row.secretRef" :text="String(row.secretRef)" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column :label="t('shardCatalogList.colPool')" width="104" align="right">

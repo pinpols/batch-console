@@ -1,10 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader
-      :title="t('monitor.detailTitle')"
-      :description="headerDesc"
-      back-to="/monitor/job-instances"
-    >
+    <PageHeader :title="t('monitor.detailTitle')" :description="headerDesc">
       <template #actions>
         <!-- 刷新是例行操作，不占主色；危险/写操作各自用语义色 -->
         <el-button
@@ -105,8 +101,6 @@
         </el-dropdown>
       </template>
     </PageHeader>
-
-    <TraceReturnBar />
 
     <FourLayerStatusStrip
       v-if="row"
@@ -459,7 +453,6 @@
   import { TERMINAL_INSTANCE_STATUSES } from './jobInstanceBulk'
   import { jobLineageEvidenceLink } from '@/utils/lineageLinks'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import FourLayerStatusStrip from '@/components/common/FourLayerStatusStrip.vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import PageHeader from '@/components/common/PageHeader.vue'

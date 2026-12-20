@@ -1,6 +1,5 @@
 <template>
   <PageContainer>
-    <TraceReturnBar />
     <SectionCard class="workspace-card">
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
@@ -94,10 +93,14 @@
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.queueName" :text="row.queueName" />
-                    <span v-else>—</span>
+                    <span v-else class="cell-empty">—</span>
                   </template>
                 </el-table-column>
-                <el-table-column prop="queueType" :label="t('queueConfig.colQueueType')" width="92">
+                <el-table-column
+                  prop="queueType"
+                  :label="t('queueConfig.colQueueType')"
+                  width="112"
+                >
                   <template #default="{ row }">
                     {{ row.queueType ? t(`enum.queueType.${row.queueType}`, row.queueType) : '—' }}
                   </template>
@@ -109,7 +112,7 @@
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.fairShareGroup" :text="row.fairShareGroup" />
-                    <span v-else>—</span>
+                    <span v-else class="cell-empty">—</span>
                   </template>
                 </el-table-column>
                 <el-table-column
@@ -136,7 +139,11 @@
                     />
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('fileTemplateList.colActions')" width="112" fixed="right">
+                <el-table-column
+                  :label="t('fileTemplateList.colActions')"
+                  width="112"
+                  fixed="right"
+                >
                   <template #default="{ row }">
                     <el-button
                       v-if="canMutateConfig"
@@ -219,7 +226,7 @@
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.windowName" :text="row.windowName" />
-                    <span v-else>—</span>
+                    <span v-else class="cell-empty">—</span>
                   </template>
                 </el-table-column>
                 <el-table-column
@@ -244,7 +251,7 @@
                 <el-table-column
                   prop="outOfWindowAction"
                   :label="t('queueConfig.colOutOfWindow')"
-                  width="112"
+                  width="128"
                 >
                   <template #default="{ row }">
                     {{
@@ -257,10 +264,7 @@
                     }}
                   </template>
                 </el-table-column>
-                <DatetimeColumn
-                  prop="updatedAt"
-                  :label="t('queueConfig.colUpdatedAt')"
-                />
+                <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" />
                 <el-table-column :label="t('queueConfig.colEnabled')" width="72">
                   <template #default="{ row }">
                     <el-switch
@@ -274,7 +278,11 @@
                     />
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('fileTemplateList.colActions')" width="112" fixed="right">
+                <el-table-column
+                  :label="t('fileTemplateList.colActions')"
+                  width="112"
+                  fixed="right"
+                >
                   <template #default="{ row }">
                     <el-button
                       v-if="canMutateConfig"
@@ -352,19 +360,16 @@
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.calendarName" :text="row.calendarName" />
-                    <span v-else>—</span>
+                    <span v-else class="cell-empty">—</span>
                   </template>
                 </el-table-column>
                 <el-table-column prop="timezone" :label="t('queueConfig.colTimezone')" width="120">
                   <template #default="{ row }">
                     <CopyableText v-if="row.timezone" :text="row.timezone" />
-                    <span v-else>—</span>
+                    <span v-else class="cell-empty">—</span>
                   </template>
                 </el-table-column>
-                <DatetimeColumn
-                  prop="updatedAt"
-                  :label="t('queueConfig.colUpdatedAt')"
-                />
+                <DatetimeColumn prop="updatedAt" :label="t('queueConfig.colUpdatedAt')" />
                 <el-table-column :label="t('queueConfig.colHolidays')" width="136">
                   <template #default="{ row }">
                     <div class="table-actions">
@@ -393,7 +398,11 @@
                     />
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('fileTemplateList.colActions')" width="112" fixed="right">
+                <el-table-column
+                  :label="t('fileTemplateList.colActions')"
+                  width="112"
+                  fixed="right"
+                >
                   <template #default="{ row }">
                     <el-button
                       v-if="canMutateConfig"
@@ -480,14 +489,10 @@
         >
           <template #default="{ row }">
             <CopyableText v-if="row.holidayName" :text="row.holidayName" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="holidayType"
-          :label="t('queueConfig.holidayColType')"
-          width="140"
-        >
+        <el-table-column prop="holidayType" :label="t('queueConfig.holidayColType')" width="140">
           <template #default="{ row }">
             {{ row.holidayType ? t(`enum.dayType.${row.holidayType}`, row.holidayType) : '—' }}
           </template>
@@ -656,7 +661,6 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import CopyableText from '@/components/common/CopyableText.vue'

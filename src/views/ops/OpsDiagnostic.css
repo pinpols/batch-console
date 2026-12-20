@@ -2,6 +2,15 @@
 .diag-card__result :deep(.diag-structured) {
   display: grid;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.diag-card__result,
+.diag-card__result :deep(.diag-raw) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .diag-card__result :deep(.diag-summary) {
@@ -48,16 +57,19 @@
 
 .diag-catalog {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(300px, 24vw, 390px), 1fr));
-  gap: clamp(8px, 1.1dvh, 12px);
+  grid-template-columns: repeat(auto-fill, minmax(clamp(280px, 23vw, 370px), 1fr));
+  align-items: start;
+  gap: clamp(8px, 1dvh, 10px);
 }
 
 .diag-card {
   display: grid;
-  grid-template-rows: auto auto auto auto;
+  grid-template-rows: auto auto auto;
   align-content: start;
-  gap: clamp(5px, 0.7dvh, 8px);
-  padding: clamp(8px, 1.1dvh, 12px) clamp(10px, 1.2vw, 14px);
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 9px 12px;
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
   background: var(--color-bg-card);
@@ -130,23 +142,32 @@
   flex: 1;
 }
 
+.diag-card__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .diag-card__title h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 650;
-  line-height: 1.35;
+  line-height: 1.3;
   color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .diag-card__title p {
   margin: 2px 0 0;
   font-size: 11.5px;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--color-text-secondary);
-  display: -webkit-box;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .diag-card__meta {
@@ -157,19 +178,109 @@
 }
 
 .diag-card__time {
-  font-size: var(--font-size-xs);
+  margin-left: auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-tertiary);
+  white-space: nowrap;
 }
 
 .diag-card__action {
   display: flex;
+  align-items: center;
   gap: 8px;
   justify-content: flex-start;
   flex-wrap: wrap;
 }
 
+.diag-card__action :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
 .diag-card__action--dual {
+  justify-content: flex-start;
+}
+
+.diag-catalog--tools {
+  align-items: stretch;
+}
+
+.diag-catalog--tools .diag-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.diag-catalog--tools .diag-card__action {
+  margin-top: auto;
+}
+
+.diag-card__title-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.diag-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.diag-section--tools {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.diag-section__head {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.diag-section__title {
+  margin: 0;
+  padding-left: 9px;
+  border-left: 3px solid var(--color-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1.3;
+}
+
+.diag-card.is-warning {
+  border-color: color-mix(in srgb, var(--color-warning) 36%, var(--color-border-light));
+}
+
+.diag-healthy-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-content);
+  border: 1px solid color-mix(in srgb, var(--color-success) 28%, var(--color-border-light));
+  background: color-mix(in srgb, var(--color-success) 6%, var(--color-bg-card));
+}
+
+.diag-healthy-banner__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.diag-healthy-banner__copy strong {
+  font-size: 13.5px;
+  color: var(--color-success-text);
+}
+
+.diag-healthy-banner__copy span {
+  font-size: 12px;
+  color: var(--color-text-secondary);
 }
 
 /* 高危补救按钮的前置条件提示行,放在按钮上方,info 蓝图标 + 浅色文字 */
@@ -251,19 +362,34 @@
   color: var(--color-text-tertiary);
 }
 
-.diag-card__hint--warning {
-  background: color-mix(in srgb, var(--color-warning) 7%, transparent);
-  border-left-color: color-mix(in srgb, var(--color-warning) 55%, transparent);
+.diag-card__info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  transition: color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.diag-card__hint--warning .el-icon {
-  color: var(--color-warning);
+.diag-card__info-btn:hover {
+  color: var(--color-warning-text);
+}
+
+.diag-card__info-btn:focus-visible {
+  outline: 2px solid var(--button-focus-ring);
+  outline-offset: 1px;
 }
 
 .forensic-export__form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
+  gap: 8px 10px;
 }
 
 .forensic-export__form :deep(.el-form-item) {
@@ -335,4 +461,15 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.diag-card__icon-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
+}
+
+.diag-card__icon-btn :deep(> span) {
+  margin-left: 0 !important;
 }

@@ -9,6 +9,7 @@
  *   5. mobile-wallet-missing-inert：移动端叠卡折叠容器缺少 :inert 或 :aria-hidden
  *   6. tooltip-button-missing-trigger-keys：<el-tooltip> 包裹按钮时缺少 :trigger-keys="[]"
  *   7. raw-json-parse-in-view：桌面/移动业务视图直接使用原生 JSON.parse（应优先 safeParseJson / parseJsonSafe）
+ *   8. fixed-column-misuses-min-width：固定性质表格列（DatetimeColumn 或 align="right" 数值列）禁止使用 min-width 挤占主体列
  */
 
 function stripHtmlCommentsPreserveLines(html) {
@@ -109,6 +110,43 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
           detail:
             '<el-table-column show-overflow-tooltip> 不得与 <CopyableText> 叠用，会导致双重省略号并裁切查看/复制图标',
         })
+      }
+    }
+
+    // 8. 全量：固定性质表格列（DatetimeColumn / align="right" 数值列）禁止使用 min-width
+    if (!isMobileView) {
+      for (const match of tpl.matchAll(/<DatetimeColumn\b([^>]*?)\/?>/g)) {
+        const attrs = match[1] ?? ''
+        const hasMinWidth = /(?<![-\w]):?min-width=/.test(attrs)
+        const hasWidth = /(?<![-\w]):?width=/.test(attrs)
+        if (hasMinWidth && !hasWidth) {
+          const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+          if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+          findings.push({
+            rule: 'fixed-column-misuses-min-width',
+            file,
+            line,
+            detail:
+              '<DatetimeColumn> 属于固定宽度时间列，禁止传 min-width（请使用 width 或省略以复用默认固定列宽）',
+          })
+        }
+      }
+      for (const match of tpl.matchAll(/<el-table-column\b([^>]*?)\/?>/g)) {
+        const attrs = match[1] ?? ''
+        const isRight = /\balign="right"/.test(attrs)
+        const hasMinWidth = /(?<![-\w]):?min-width=/.test(attrs)
+        const hasWidth = /(?<![-\w]):?width=/.test(attrs)
+        if (isRight && hasMinWidth && !hasWidth) {
+          const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+          if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+          findings.push({
+            rule: 'fixed-column-misuses-min-width',
+            file,
+            line,
+            detail:
+              '右对齐数值列属于固定宽度列，禁止使用 min-width（请改用固定 width，仅为主体文本列保留 min-width）',
+          })
+        }
       }
     }
 

@@ -106,9 +106,10 @@ describe('SchedulerSnapshot 首屏加载状态（防闪烁）', () => {
     mocks.getStatus.mockReturnValue(statusReq.promise)
 
     const wrapper = mountSnapshot()
-    // 首帧及请求进行中：绝不能闪出 service-down 错误空态，必须展示稳定骨架屏
+    // 首帧及请求进行中：绝不能闪出 service-down 错误空态或底部降级等待面板，必须展示稳定骨架屏
     expect(wrapper.find('.empty-state-stub').exists()).toBe(false)
     expect(wrapper.find('.skeleton-stub').exists()).toBe(true)
+    expect(wrapper.find('#snapshot-dependency-waits').exists()).toBe(false)
 
     snapReq.resolve({
       generatedAt: '2026-12-10T12:00:00Z',
@@ -136,5 +137,6 @@ describe('SchedulerSnapshot 首屏加载状态（防闪烁）', () => {
 
     expect(wrapper.find('.skeleton-stub').exists()).toBe(false)
     expect(wrapper.find('.empty-state-stub').attributes('data-variant')).toBe('service-down')
+    expect(wrapper.find('#snapshot-dependency-waits').exists()).toBe(true)
   })
 })

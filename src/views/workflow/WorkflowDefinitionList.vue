@@ -136,8 +136,18 @@
                   <CopyableText
                     v-if="row.workflowName || row.workflowCode"
                     :text="String(row.workflowName || row.workflowCode)"
-                  />
-                  <span v-else>—</span>
+                    :copy-on-click="false"
+                  >
+                    <router-link
+                      v-if="row.id != null"
+                      class="cell-link"
+                      :to="`/workflow/viewer/${row.id}`"
+                    >
+                      {{ row.workflowName || row.workflowCode }}
+                    </router-link>
+                    <template v-else>{{ row.workflowName || row.workflowCode }}</template>
+                  </CopyableText>
+                  <span v-else class="cell-empty">—</span>
                   <span v-if="row.workflowCode" class="cell-inline-pair__sub mono"
                     >· {{ row.workflowCode
                     }}<template v-if="row.version != null"> · v{{ row.version }}</template></span
@@ -149,7 +159,7 @@
               v-if="isColVisible('workflowType')"
               prop="workflowType"
               :label="t('workflowDefinitionList.colType')"
-              width="84"
+              width="108"
             >
               <template #default="{ row }">
                 {{ resolveEnumLabel('workflowType', row.workflowType) }}
@@ -189,7 +199,7 @@
                   :text="decodeBasicEntities(row.description)"
                   :copyable="false"
                 />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <el-table-column
@@ -326,7 +336,7 @@
                   :text="String(row.currentNodeCode)"
                   @click.stop
                 />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <el-table-column :label="t('runs.colStarted')" width="160">
@@ -454,7 +464,7 @@
           >
             <template #default="{ row }">
               <CopyableText v-if="row.code" :text="String(row.code)" />
-              <span v-else>—</span>
+              <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
           <el-table-column :label="t('workflowDefinitionList.validateColTarget')" width="160">
@@ -475,7 +485,7 @@
           >
             <template #default="{ row }">
               <CopyableText v-if="row.message" :text="String(row.message)" :copyable="false" />
-              <span v-else>—</span>
+              <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
         </el-table>

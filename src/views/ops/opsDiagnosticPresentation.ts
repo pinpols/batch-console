@@ -1,5 +1,54 @@
 type SummaryTranslator = (key: string, params: Record<string, unknown>) => string
 
+export function hasDiagnosticCardIssue(key: string, data: unknown): boolean {
+  if (data == null) return false
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0)
+  if (key === 'kafkaLag') {
+    if (!Array.isArray(data)) return false
+    return data.some((row) => {
+      if (!row || typeof row !== 'object') return false
+      const item = row as Record<string, unknown>
+      return item.error != null || item.totalLag == null || Number(item.totalLag) > 0
+    })
+  }
+  if (typeof data !== 'object' || Array.isArray(data)) return false
+  const d = data as Record<string, unknown>
+  if (key === 'outboxStats') {
+    const breakdown = Array.isArray(d.statusBreakdown)
+      ? (d.statusBreakdown as Array<Record<string, unknown>>)
+      : []
+    return breakdown.some(
+      (item) => /FAIL|ERROR|GIVE_UP/i.test(String(item.publishStatus ?? '')) && num(item.count) > 0,
+    )
+  }
+  if (key === 'cluster') {
+    const wk = (d.workers as Record<string, unknown> | undefined) ?? {}
+    const ob = (d.outbox as Record<string, unknown> | undefined) ?? {}
+    const wkIssues =
+      num(wk.staleOnlineWorkers) +
+      num(wk.drainingPastDeadlineWorkers) +
+      num(wk.decommissionedWorkersWithActiveTasks) +
+      num(wk.invalidCapabilityTags)
+    const obIssues = num(ob.pendingEvents) + num(ob.stalePublishingEvents)
+    return wk.healthy === false || wkIssues > 0 || obIssues > 0
+  }
+  if (key === 'worker') {
+    const wkIssues =
+      num(d.staleOnlineWorkers) +
+      num(d.drainingPastDeadlineWorkers) +
+      num(d.decommissionedWorkersWithActiveTasks) +
+      num(d.invalidCapabilityTags)
+    return d.healthy === false || wkIssues > 0
+  }
+  if (key === 'outboxHealth') {
+    return num(d.pendingEvents) > 0 || num(d.stalePublishingEvents) > 0
+  }
+  if (key === 'terminalChildren') {
+    return d.healthy === false || num(d.terminalInstancesWithActiveChildren) > 0
+  }
+  return false
+}
+
 export function createOpsDiagnosticSummaries(translate: SummaryTranslator) {
   // ──────────────────────────────────────────────
   // 摘要工具(保留原有 summary 函数)
