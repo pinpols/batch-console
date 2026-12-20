@@ -1,8 +1,11 @@
 <template>
-  <component :is="embedded ? 'div' : PageContainer" :class="{ 'embedded-tab-pane': embedded }">
+  <component
+    :is="embedded ? 'div' : PageContainer"
+    :class="{ 'embedded-tab-pane ai-audit-pane': embedded }"
+  >
     <PageHeader v-if="!embedded" />
 
-    <AiGovernanceSummaryCard />
+    <AiGovernanceSummaryCard ref="summaryRef" />
 
     <SectionCard>
       <ProTable
@@ -26,11 +29,11 @@
             :disabled="auditLoading"
             @search="onAuditSearch"
             @reset="onAuditReset"
-            @refresh="() => runAuditRefresh(loadAudits)"
+            @refresh="() => runAuditRefresh(refreshAll)"
           >
             <el-form-item :label="t('aiChat.traceLabel')">
               <el-input
-                class="query-w-260"
+                class="query-w-200"
                 v-model="auditTraceDraft"
                 clearable
                 :placeholder="t('aiChat.tracePlaceholder')"
@@ -38,7 +41,7 @@
             </el-form-item>
             <el-form-item :label="t('aiChat.operatorLabel')">
               <el-input
-                class="query-w-160"
+                class="query-w-140"
                 v-model="auditOperatorDraft"
                 clearable
                 :placeholder="t('aiChat.operatorPlaceholder')"
@@ -46,7 +49,7 @@
             </el-form-item>
             <el-form-item :label="t('aiChat.categoryLabel')">
               <MetaSelect
-                class="query-w-180"
+                class="query-w-150"
                 v-model="auditCategoryDraft"
                 clearable
                 filterable
@@ -59,7 +62,7 @@
           </ListPageQueryBar>
         </template>
         <DatetimeColumn prop="createdAt" :label="t('aiChat.colTime')" />
-        <el-table-column prop="operatorId" :label="t('aiChat.colOperator')" width="96">
+        <el-table-column prop="operatorId" :label="t('aiChat.colOperator')" width="88">
           <template #default="{ row }">
             <CopyableText v-if="row.operatorId" :text="String(row.operatorId)" :copyable="false" />
             <span v-else class="cell-empty">—</span>
@@ -68,7 +71,7 @@
         <el-table-column
           prop="promptCategory"
           :label="t('aiChat.colCategory')"
-          width="124"
+          width="116"
           align="center"
         >
           <template #default="{ row }">
@@ -83,7 +86,7 @@
         <el-table-column
           prop="promptDecision"
           :label="t('aiChat.colDecision')"
-          width="120"
+          width="116"
           align="center"
         >
           <template #default="{ row }">
@@ -93,7 +96,7 @@
         <el-table-column
           prop="promptPreview"
           :label="t('aiChat.colPromptPreview')"
-          min-width="220"
+          min-width="140"
           show-overflow-tooltip
         >
           <template #default="{ row }">
@@ -103,13 +106,13 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="modelName" :label="t('aiChat.colModel')" width="196">
+        <el-table-column prop="modelName" :label="t('aiChat.colModel')" min-width="140">
           <template #default="{ row }">
             <CopyableText v-if="row.modelName" :text="String(row.modelName)" />
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.detail')" width="112" align="center" fixed="right">
+        <el-table-column :label="t('common.detail')" width="100" align="center" fixed="right">
           <template #default="{ row }">
             <el-button size="small" :icon="Eye" @click="openAuditDetail(row as AiAuditLogResponse)">
               {{ t('common.detail') }}
@@ -167,6 +170,7 @@
     runRefresh: runAuditRefresh,
   } = useListFilterFeedback(auditLoading)
 
+  const summaryRef = ref<{ reload: () => Promise<void> } | null>(null)
   const auditRows = ref<AiAuditLogResponse[]>([])
   const selectedAudit = ref<AiAuditLogResponse | null>(null)
   const auditDetailOpen = ref(false)
@@ -188,13 +192,20 @@
   const selectedAuditUsage = computed(() => {
     const audit = selectedAudit.value
     if (!audit) return ''
-    const cost = audit.estimatedCostUsd == null ? '—' : formatAiUsd(audit.estimatedCostUsd)
+    const cost =
+      audit.estimatedCostUsd == null
+        ? t('aiChat.auditUsageUnpriced')
+        : `$${formatAiUsd(audit.estimatedCostUsd)}`
     return t('aiChat.auditUsageValue', {
-      prompt: audit.promptTokens ?? '—',
-      completion: audit.completionTokens ?? '—',
+      prompt: audit.promptTokens == null ? '—' : audit.promptTokens.toLocaleString(),
+      completion: audit.completionTokens == null ? '—' : audit.completionTokens.toLocaleString(),
       cost,
     })
   })
+
+  async function refreshAll() {
+    await Promise.all([loadAudits(), summaryRef.value?.reload()])
+  }
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
   const auditCategoryOptions = computed(() =>
@@ -297,6 +308,10 @@
 </script>
 
 <style scoped>
+  .ai-audit-pane {
+    gap: var(--page-block-gap, 8px);
+  }
+
   .audit-table-shell {
     width: 100%;
   }

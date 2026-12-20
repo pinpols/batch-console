@@ -8,6 +8,9 @@
 
 > **唯一总表**：前后端全部未闭环待办（含业务可运营性 O1–O6 联验、AI 诊断与真机/外部 Provider 验收、Staging 联合发布、前端界面与移动端真机验收、批量开户并发验收及 P3 表单/字体微调）已统一收口至配对后端 [**前后端当前待办唯一总表**](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)。本仓不再另建独立排期表；以下文档仅保留各专题的验收细则与历史证据原文：
 
+- [前端隐蔽缺陷待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端隐蔽缺陷复核) · [两轮复现与验收依据](reports/2026-12-20-hidden-bug-review.md)
+- [日期与编码待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端日期与编码复核) · [复核依据与验收范围](reports/2026-12-20-datetime-code-review.md)
+- [键盘交互待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端键盘交互复核) · [复核依据与验收范围](https://github.com/pinpols/batch-console/blob/main/docs/audits/ui-ux/keyboard-review-2026-12-20.md)
 - [界面与菜单调整台账](backlog/frontend-ui-acceptance-2026-11-02.md) · [AI、使用率与服务降级验收](backlog/ai-and-usage-statistics-todo-2026-09-29.md) · [批量开户环境验收](backlog/bulk-user-provisioning.md)
 - [产品信息架构整改](engineering/product-ia-remediation-plan-2026-11-06.md) · [Workflow 实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md) · [能力承接矩阵](engineering/backend-capability-alignment-plan-2026-10-25.md#关闭矩阵)
 - [Compose CD 目标环境验收](runbook/compose-cd-roadmap.md#目标环境待验收) · [上线准入清单](runbook/go-live-readiness-checklist.md)
@@ -90,6 +93,8 @@
 
 | 日期       | 报告                                                                      | 关注点                              |
 | ---------- | ------------------------------------------------------------------------- | ----------------------------------- |
+| 2026-12-20 | [前端隐蔽缺陷复核](./reports/2026-12-20-hidden-bug-review.md) | 租户、分页、缓存、重复提交、轮询、审批目标、权限与断网重连 |
+| 2026-12-20 | [日期时间、业务编码与字符编码复核](./reports/2026-12-20-datetime-code-review.md) | 跨时区筛选、审计导出、移动编码搜索及共享工具复用 |
 | 2026-12-18 | [前端表单 UI 审查与 P1/P2 治理记录](./reports/2026-12-18-frontend-form-ui-audit.md) | 全仓 74 个非行内表单与移动端表单审查：多列折行留白、折叠节横向溢出、只读抽屉承载表单、整页报错防遮挡与外壳收口 |
 | 2026-12-18 | [前端字体版权与合规审查报告](./reports/2026-12-18-frontend-font-compliance-audit.md) | 打包字体许可证（OFL-1.1）、CSP/CDN、SVG 导出与 `Microsoft YaHei` 合规排查 |
 | 2026-12-12 | [AI 助手前后端设计与实现审查](./reports/2026-12-12-ai-design-review.md)  | 推荐卡/技能/拦截词配置分层、死代码、附件误杀、对象引用契约与分享审计 |

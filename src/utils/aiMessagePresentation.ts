@@ -1,3 +1,4 @@
+import { fmtClockTime, fmtDate } from '@/utils/datetime'
 import type { AiChatMessage } from '@/composables/useAiChatSession'
 import type { AiObjectReference } from '@/types/aiAssistant'
 
@@ -132,18 +133,14 @@ export function formatAiRelativeAge(
   return `${Math.floor(diffHour / 24)}d`
 }
 
-export function formatAiConversationTime(iso?: string | null): string {
+export function formatAiConversationTime(iso?: string | null, timezone?: string): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  const now = new Date()
-  const sameDay =
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  if (sameDay) return `${pad(d.getHours())}:${pad(d.getMinutes())}`
-  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  const itemDate = fmtDate(d, timezone)
+  const todayDate = fmtDate(new Date(), timezone)
+  if (itemDate === todayDate) return fmtClockTime(d, timezone, false)
+  return itemDate.length >= 10 ? itemDate.slice(5) : itemDate
 }
 
 export function resolveAiLauncherHandoffReference(input: {

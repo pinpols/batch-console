@@ -1,4 +1,6 @@
 import dayjs from 'dayjs'
+import { displayTimezone } from '@/constants/timezone'
+import { parseDateTimeInTimezone } from '@/utils/datetime'
 import utc from 'dayjs/plugin/utc'
 import timezonePlugin from 'dayjs/plugin/timezone'
 import { apiInstantToWallTime, wallTimeToApiInstant } from './datetime'
@@ -165,10 +167,17 @@ export function buildRetryTimeline(input: {
   multiplier: number
   maxDelaySeconds: number
   jitterRatio: number
+  timezone?: string
 }): RetryTimelineItem[] {
   if (input.policy === 'NONE') return []
   const rows: RetryTimelineItem[] = []
-  const start = dayjs(input.startAt)
+  // 按展示时区（或显式传入时区）解析墙上时间，确保输入与输出同区，避免跨时区设备产生 8 小时偏移
+  const parsedStart = parseDateTimeInTimezone(
+    input.startAt,
+    input.timezone ?? displayTimezone.value,
+  )
+  if (!parsedStart) return rows
+  const start = dayjs(parsedStart)
   if (!start.isValid()) return rows
   let earliest = start
   let nominal = start

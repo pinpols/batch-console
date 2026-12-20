@@ -20,17 +20,19 @@ export function useListFilterFeedback(remoteLoading: Ref<boolean>) {
   const tableBlocking = computed(() => remoteLoading.value || filterBusy.value)
 
   async function runWith(
-    fn: () => void | Promise<void>,
+    fn: () => boolean | void | Promise<boolean | void>,
     successMsg: string,
     icon: Component,
     type: 'success' | 'info',
   ) {
     let ok = false
     try {
+      let succeeded = true
       await run(async () => {
-        await Promise.resolve(fn())
+        const result = await Promise.resolve(fn())
+        if (result === false) succeeded = false
       })
-      ok = true
+      ok = succeeded
     } finally {
       if (ok) {
         ElMessage({
@@ -46,17 +48,17 @@ export function useListFilterFeedback(remoteLoading: Ref<boolean>) {
     }
   }
 
-  function runSearch(fn: () => void | Promise<void>) {
+  function runSearch(fn: () => boolean | void | Promise<boolean | void>) {
     const successMessage = i18n.global.t('commonAction.listUpdatedByFilter')
     return runWith(fn, successMessage, Search, 'success')
   }
 
-  function runReset(fn: () => void | Promise<void>) {
+  function runReset(fn: () => boolean | void | Promise<boolean | void>) {
     const successMessage = i18n.global.t('commonAction.filterReset')
     return runWith(fn, successMessage, RefreshLeft, 'info')
   }
 
-  function runRefresh(fn: () => void | Promise<void>) {
+  function runRefresh(fn: () => boolean | void | Promise<boolean | void>) {
     const successMessage = i18n.global.t('commonAction.refreshed')
     return runWith(fn, successMessage, Refresh, 'success')
   }

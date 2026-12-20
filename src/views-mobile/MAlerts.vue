@@ -252,6 +252,7 @@
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useAutoRefresh } from '@/composables/useAutoRefresh'
   import { REFRESH_INTERVAL_WARM_MS } from '@/layout-mobile/composables/refreshIntervals'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
@@ -485,13 +486,18 @@
     return Object.keys(filters).length > 0 ? filters : undefined
   }
 
-  async function refreshCounts() {
+  const listScope = useTenantRequestScope()
+  let loadSeq = 0
+
+  async function refreshCounts(scope: ReturnType<typeof listScope.begin>, seq: number) {
+    if (!scope.tenantId) return
     const [all, open, acked, closed] = await Promise.all([
-      queryAlertsPage(tenant.tenantId, 1, 1, buildServerFilters()),
-      queryAlertsPage(tenant.tenantId, 1, 1, buildServerFilters('OPEN')),
-      queryAlertsPage(tenant.tenantId, 1, 1, buildServerFilters('ACKED')),
-      queryAlertsPage(tenant.tenantId, 1, 1, buildServerFilters('CLOSED')),
+      queryAlertsPage(scope.tenantId, 1, 1, buildServerFilters()),
+      queryAlertsPage(scope.tenantId, 1, 1, buildServerFilters('OPEN')),
+      queryAlertsPage(scope.tenantId, 1, 1, buildServerFilters('ACKED')),
+      queryAlertsPage(scope.tenantId, 1, 1, buildServerFilters('CLOSED')),
     ])
+    if (!listScope.isCurrent(scope) || seq !== loadSeq) return
     statusTotals.value = {
       ALL: all.total ?? 0,
       OPEN: open.total ?? 0,
@@ -501,6 +507,12 @@
   }
 
   async function load(reset = true) {
+    const scope = listScope.begin()
+    const seq = ++loadSeq
+    if (!scope.tenantId) {
+      loading.value = false
+      return
+    }
     loading.value = true
     loadError.value = false
     try {
@@ -508,11 +520,12 @@
       const requestedPage = reset ? page.value : page.value + 1
       const status = selectedStatus()
       const result = await queryAlertsPage(
-        tenant.tenantId,
+        scope.tenantId,
         requestedPage,
         pageSize,
         buildServerFilters(status),
       )
+      if (!listScope.isCurrent(scope) || seq !== loadSeq) return
       page.value = requestedPage
       const next = result.items ?? []
       rows.value = reset ? next : [...rows.value, ...next]
@@ -520,17 +533,62 @@
       hasMore.value = rows.value.length < total.value
       if (reset) {
         try {
-          await refreshCounts()
+          await refreshCounts(scope, seq)
         } catch {
-          ElMessage.error(t('mobile.common.loadFail'))
+          if (listScope.isCurrent(scope) && seq === loadSeq) {
+            ElMessage.error(t('mobile.common.loadFail'))
+          }
         }
       }
     } catch {
+      if (!listScope.isCurrent(scope) || seq !== loadSeq) return
       retryReset.value = reset
       loadError.value = true
       ElMessage.error(t('mobile.common.loadFail'))
     } finally {
-      loading.value = false
+      if (listScope.isCurrent(scope) && seq === loadSeq) {
+        loading.value = false
+      }
+    }
+  }
+
+  /** 20s 定时轮询：已翻至第 2 页及以上时按当前页数逐页原地刷新，不截断 100 条也不清回首页。 */
+  async function pollRefresh() {
+    if (loading.value || batchAcking.value) return
+    if (page.value <= 1) {
+      await load(true)
+      return
+    }
+    const scope = listScope.begin()
+    const seq = ++loadSeq
+    if (!scope.tenantId) return
+    const loadedPages = page.value
+    const filters = buildServerFilters(selectedStatus())
+    try {
+      const pageResults = await Promise.all(
+        Array.from({ length: loadedPages }, (_, idx) =>
+          queryAlertsPage(scope.tenantId, idx + 1, pageSize, filters),
+        ),
+      )
+      if (!listScope.isCurrent(scope) || seq !== loadSeq) return
+      const seen = new Set<number>()
+      const merged: ConsoleAlertEventResponse[] = []
+      let latestTotal = 0
+      for (const res of pageResults) {
+        latestTotal = res.total ?? latestTotal
+        for (const item of res.items ?? []) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id)
+            merged.push(item)
+          }
+        }
+      }
+      rows.value = merged
+      total.value = latestTotal || merged.length
+      hasMore.value = rows.value.length < total.value
+      await refreshCounts(scope, seq).catch(() => undefined)
+    } catch {
+      /* 后台轮询失败静默保留当前列表，避免打断阅读 */
     }
   }
 
@@ -628,12 +686,25 @@
     }
   }
 
+  watch(
+    () => tenant.tenantId,
+    () => {
+      listScope.begin()
+      loadSeq += 1
+      rows.value = []
+      statusTotals.value = {}
+      page.value = 1
+      hasMore.value = false
+      loadError.value = false
+    },
+    { flush: 'sync' },
+  )
   // useTenantReload: setup 时 + tenant 切换时调用 load(替代 onMounted + watch 手写)
   useTenantReload(() => load(true))
   // 同步触发 load，避免切换筛选档瞬间 filtered 变空而 loading 尚未置 true 造成空态闪烁
   watch(filter, () => void load(true), { flush: 'sync' })
-  // oncall 关键页:20s 轮询,切后台时暂停
-  useAutoRefresh(load, REFRESH_INTERVAL_WARM_MS)
+  // oncall 关键页:20s 轮询,切后台时暂停（保留已翻页范围，不把第 2 页以后清回首页）
+  useAutoRefresh(pollRefresh, REFRESH_INTERVAL_WARM_MS)
 </script>
 
 <style scoped>

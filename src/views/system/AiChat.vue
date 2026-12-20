@@ -12,328 +12,334 @@
                 class="conversation-list"
                 :aria-label="t('aiChat.historyTitle')"
               >
-              <div class="conversation-list__top">
-                <div class="conversation-list__head">
-                  <div class="conversation-list__head-left">
-                    <button
-                      type="button"
-                      class="chat-card__history-trigger is-open"
-                      :title="t('aiChat.toggleSidebar')"
-                      :aria-label="t('aiChat.toggleSidebar')"
-                      aria-expanded="true"
-                      @click="sidebarOpen = false"
-                    >
-                      <History :size="16" aria-hidden="true" />
-                    </button>
-                    <span>{{ t('aiChat.historyTitle') }}</span>
-                    <span v-if="conversations.length" class="conversation-list__count">
-                      {{ conversations.length }}
-                    </span>
-                  </div>
-                  <div class="conversation-list__head-actions">
-                    <el-tooltip
-                      v-if="visibleGroupKeys.length"
-                      :content="
-                        anyGroupExpanded
-                          ? t('aiChat.historyCollapseAll')
-                          : t('aiChat.historyExpandAll')
-                      "
-                      :trigger-keys="[]"
-                      :enterable="false"
-                      popper-style="pointer-events: none"
-                      :show-after="220"
-                      :hide-after="0"
-                      placement="bottom"
-                    >
+                <div class="conversation-list__top">
+                  <div class="conversation-list__head">
+                    <div class="conversation-list__head-left">
                       <button
                         type="button"
-                        class="chat-card__icon-btn"
-                        :aria-label="
+                        class="chat-card__history-trigger is-open"
+                        :title="t('aiChat.toggleSidebar')"
+                        :aria-label="t('aiChat.toggleSidebar')"
+                        aria-expanded="true"
+                        @click="sidebarOpen = false"
+                      >
+                        <History :size="16" aria-hidden="true" />
+                      </button>
+                      <span>{{ t('aiChat.historyTitle') }}</span>
+                      <span v-if="conversations.length" class="conversation-list__count">
+                        {{ conversations.length }}
+                      </span>
+                    </div>
+                    <div class="conversation-list__head-actions">
+                      <el-tooltip
+                        v-if="visibleGroupKeys.length"
+                        :content="
                           anyGroupExpanded
                             ? t('aiChat.historyCollapseAll')
                             : t('aiChat.historyExpandAll')
                         "
-                        @click="toggleAllGroups"
+                        :trigger-keys="[]"
+                        :enterable="false"
+                        popper-style="pointer-events: none"
+                        :show-after="220"
+                        :hide-after="0"
+                        placement="bottom"
                       >
-                        <ChevronsDownUp v-if="anyGroupExpanded" :size="14" aria-hidden="true" />
-                        <ChevronsUpDown v-else :size="14" aria-hidden="true" />
-                      </button>
-                    </el-tooltip>
-                    <el-tooltip
-                      :content="`${
-                        historyGroupMode === 'page'
-                          ? t('aiChat.historyGroupByPage')
-                          : t('aiChat.historyGroupByDate')
-                      } · ${t('aiChat.historyGroupToggleTip')}`"
-                      :trigger-keys="[]"
-                      :enterable="false"
-                      popper-style="pointer-events: none"
-                      :show-after="220"
-                      :hide-after="0"
-                      placement="bottom"
-                    >
-                      <button
-                        type="button"
-                        class="chat-card__icon-btn"
-                        :class="{ 'is-active': historyGroupMode === 'page' }"
-                        :aria-label="t('aiChat.historyGroupToggleTip')"
-                        @click="historyGroupMode = historyGroupMode === 'date' ? 'page' : 'date'"
+                        <button
+                          type="button"
+                          class="chat-card__icon-btn"
+                          :aria-label="
+                            anyGroupExpanded
+                              ? t('aiChat.historyCollapseAll')
+                              : t('aiChat.historyExpandAll')
+                          "
+                          @click="toggleAllGroups"
+                        >
+                          <ChevronsDownUp v-if="anyGroupExpanded" :size="14" aria-hidden="true" />
+                          <ChevronsUpDown v-else :size="14" aria-hidden="true" />
+                        </button>
+                      </el-tooltip>
+                      <el-tooltip
+                        :content="`${
+                          historyGroupMode === 'page'
+                            ? t('aiChat.historyGroupByPage')
+                            : t('aiChat.historyGroupByDate')
+                        } · ${t('aiChat.historyGroupToggleTip')}`"
+                        :trigger-keys="[]"
+                        :enterable="false"
+                        popper-style="pointer-events: none"
+                        :show-after="220"
+                        :hide-after="0"
+                        placement="bottom"
                       >
-                        <Folder v-if="historyGroupMode === 'page'" :size="14" aria-hidden="true" />
-                        <Calendar v-else :size="14" aria-hidden="true" />
-                      </button>
-                    </el-tooltip>
-                    <el-tooltip
-                      :content="
-                        historySort === 'latest'
-                          ? t('aiChat.historySortLatest')
-                          : t('aiChat.historySortOldest')
-                      "
-                      :trigger-keys="[]"
-                      :enterable="false"
-                      popper-style="pointer-events: none"
-                      :show-after="220"
-                      :hide-after="0"
-                      placement="bottom"
-                    >
-                      <button
-                        type="button"
-                        class="chat-card__icon-btn"
-                        :class="{ 'is-active': historySort === 'oldest' }"
-                        :aria-label="
+                        <button
+                          type="button"
+                          class="chat-card__icon-btn"
+                          :class="{ 'is-active': historyGroupMode === 'page' }"
+                          :aria-label="t('aiChat.historyGroupToggleTip')"
+                          @click="historyGroupMode = historyGroupMode === 'date' ? 'page' : 'date'"
+                        >
+                          <Folder
+                            v-if="historyGroupMode === 'page'"
+                            :size="14"
+                            aria-hidden="true"
+                          />
+                          <Calendar v-else :size="14" aria-hidden="true" />
+                        </button>
+                      </el-tooltip>
+                      <el-tooltip
+                        :content="
                           historySort === 'latest'
                             ? t('aiChat.historySortLatest')
                             : t('aiChat.historySortOldest')
                         "
-                        @click="historySort = historySort === 'latest' ? 'oldest' : 'latest'"
-                      >
-                        <ArrowUpDown :size="14" aria-hidden="true" />
-                      </button>
-                    </el-tooltip>
-                  </div>
-                </div>
-                <el-input
-                  v-if="conversations.length >= 3"
-                  v-model="historySearch"
-                  size="small"
-                  clearable
-                  class="conversation-list__search"
-                  :prefix-icon="Search"
-                  :placeholder="t('aiChat.historySearchPlaceholder')"
-                  :aria-label="t('aiChat.historySearchPlaceholder')"
-                />
-              </div>
-
-              <div class="conversation-list__scroll">
-                <div
-                  v-if="historyLoading"
-                  class="conversation-list__skeleton"
-                  aria-busy="true"
-                  :aria-label="t('common.loading')"
-                >
-                  <span v-for="idx in 5" :key="idx" class="conversation-list__skeleton-row" />
-                </div>
-                <div v-else-if="!historyAvailable" class="conversation-list__fallback">
-                  <p class="conversation-list__empty">{{ t('aiChat.historyUnavailable') }}</p>
-                  <el-button size="small" text @click="loadConversations">
-                    {{ t('common.retry') }}
-                  </el-button>
-                </div>
-                <p
-                  v-else-if="!conversations.length && !inProgressSessions.length"
-                  class="conversation-list__empty"
-                >
-                  {{ t('aiChat.historyEmpty') }}
-                </p>
-                <p
-                  v-else-if="!filteredConversations.length && !inProgressSessions.length"
-                  class="conversation-list__empty"
-                >
-                  {{ t('aiChat.historySearchEmpty') }}
-                </p>
-                <div v-else class="conversation-list__groups">
-                  <section v-if="inProgressSessions.length" class="conversation-list__group">
-                    <button
-                      type="button"
-                      class="conversation-list__group-label is-live"
-                      :aria-expanded="!isGroupCollapsed('__in_progress__')"
-                      @click="toggleGroup('__in_progress__')"
-                    >
-                      <span class="conversation-list__group-title is-live">
-                        <ChevronDown
-                          :size="12"
-                          class="conversation-list__chevron"
-                          :class="{ 'is-collapsed': isGroupCollapsed('__in_progress__') }"
-                          aria-hidden="true"
-                        />
-                        <Folder
-                          :size="13"
-                          class="conversation-list__folder-ico is-live"
-                          aria-hidden="true"
-                        />
-                        <span>{{ t('aiChat.historyGroupInProgress') }}</span>
-                      </span>
-                      <span class="conversation-list__group-count">{{
-                        inProgressSessions.length
-                      }}</span>
-                    </button>
-                    <div
-                      v-show="!isGroupCollapsed('__in_progress__')"
-                      class="conversation-list__items is-indented"
-                    >
-                      <div
-                        v-for="item in inProgressSessions"
-                        :key="item.key"
-                        class="conversation-list__item"
-                        :class="{ 'is-active': item.isActive }"
+                        :trigger-keys="[]"
+                        :enterable="false"
+                        popper-style="pointer-events: none"
+                        :show-after="220"
+                        :hide-after="0"
+                        placement="bottom"
                       >
                         <button
                           type="button"
-                          class="conversation-list__open"
-                          :title="item.title"
-                          @click="openInProgressSession(item)"
-                        >
-                          <span class="conversation-list__item-title">{{ item.title }}</span>
-                        </button>
-                        <span
-                          v-if="item.status === 'streaming'"
-                          class="conv-loading-dots"
-                          :title="t('aiChat.sessionStatusStreaming')"
-                          :aria-label="t('aiChat.sessionStatusStreaming')"
-                        >
-                          <i /><i /><i /><i />
-                        </span>
-                        <span
-                          v-else
-                          class="conversation-list__status-dot"
-                          :class="`is-${item.status}`"
-                          :title="
-                            item.status === 'failed'
-                              ? t('aiChat.sessionStatusFailed')
-                              : t('aiChat.sessionStatusReady')
+                          class="chat-card__icon-btn"
+                          :class="{ 'is-active': historySort === 'oldest' }"
+                          :aria-label="
+                            historySort === 'latest'
+                              ? t('aiChat.historySortLatest')
+                              : t('aiChat.historySortOldest')
                           "
-                        />
-                      </div>
+                          @click="historySort = historySort === 'latest' ? 'oldest' : 'latest'"
+                        >
+                          <ArrowUpDown :size="14" aria-hidden="true" />
+                        </button>
+                      </el-tooltip>
                     </div>
-                  </section>
-
-                  <div
-                    v-if="inProgressSessions.length && groupedConversations.length"
-                    class="conversation-list__archive-divider"
-                  >
-                    <span>{{ t('aiChat.historyGroupArchived') }}</span>
                   </div>
-
-                  <section
-                    v-for="group in groupedConversations"
-                    :key="group.key"
-                    class="conversation-list__group"
-                  >
-                    <button
-                      type="button"
-                      class="conversation-list__group-label"
-                      :aria-expanded="!isGroupCollapsed(group.key)"
-                      @click="toggleGroup(group.key)"
-                    >
-                      <span class="conversation-list__group-title">
-                        <ChevronDown
-                          :size="12"
-                          class="conversation-list__chevron"
-                          :class="{ 'is-collapsed': isGroupCollapsed(group.key) }"
-                          aria-hidden="true"
-                        />
-                        <Folder
-                          :size="13"
-                          class="conversation-list__folder-ico"
-                          aria-hidden="true"
-                        />
-                        <span class="conversation-list__group-name">{{ group.label }}</span>
-                      </span>
-                      <span class="conversation-list__group-count">{{ group.items.length }}</span>
-                    </button>
-                    <div
-                      v-show="!isGroupCollapsed(group.key)"
-                      class="conversation-list__items is-indented"
-                    >
-                      <div
-                        v-for="conversation in group.items"
-                        :key="conversation.id"
-                        class="conversation-list__item"
-                        :class="{ 'is-active': sessionId === conversation.id }"
-                        :data-conversation-id="conversation.id"
-                      >
-                        <button
-                          type="button"
-                          class="conversation-list__open"
-                          :title="conversationItemTooltip(conversation)"
-                          @click="openConversation(conversation.id)"
-                        >
-                          <span class="conversation-list__item-title">
-                            {{ displayConversationTitle(conversation.title) }}
-                          </span>
-                        </button>
-                        <span class="conversation-list__item-time">
-                          {{ formatRelativeAge(conversation.updatedAt || conversation.createdAt) }}
-                        </span>
-                        <button
-                          v-if="!writesFrozen"
-                          type="button"
-                          class="conversation-list__item-delete"
-                          :title="t('aiChat.deleteConversation')"
-                          :aria-label="t('aiChat.deleteConversation')"
-                          @click.stop="removeConversation(conversation.id)"
-                        >
-                          <Trash2 :size="12" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-                  </section>
-                  <button
-                    v-if="historyHasMore && !historySearch.trim()"
-                    type="button"
-                    class="conversation-list__more"
-                    :disabled="historyMoreLoading"
-                    @click="loadMoreConversations"
-                  >
-                    <ChevronDown
-                      :size="13"
-                      class="conversation-list__more-icon"
-                      aria-hidden="true"
-                    />
-                    <span>{{ t('aiChat.loadOlderConversations') }}</span>
-                  </button>
-                  <p v-if="historyPageError" class="conversation-list__empty" role="alert">
-                    {{ t('aiChat.historyLoadError') }}
-                  </p>
-                </div>
-              </div>
-
-              <div
-                v-if="showQuotaFooter"
-                class="conversation-list__cost"
-                :title="quotaTooltipText"
-                role="status"
-              >
-                <div class="conversation-list__cost-line">
-                  <span class="conversation-list__cost-title">{{ t('aiChat.quotaTitle') }}</span>
-                  <span class="conversation-list__cost-value">{{ quotaStatusText }}</span>
-                </div>
-                <div
-                  v-if="quotaPercent !== null"
-                  class="conversation-list__cost-bar"
-                  aria-hidden="true"
-                >
-                  <span
-                    class="conversation-list__cost-bar-fill"
-                    :class="{
-                      'is-warn': quotaPercent >= 75 && quotaPercent < 90,
-                      'is-danger': quotaPercent >= 90,
-                    }"
-                    :style="{ width: `${Math.min(100, quotaPercent)}%` }"
+                  <el-input
+                    v-if="conversations.length >= 3"
+                    v-model="historySearch"
+                    size="small"
+                    clearable
+                    class="conversation-list__search"
+                    :prefix-icon="Search"
+                    :placeholder="t('aiChat.historySearchPlaceholder')"
+                    :aria-label="t('aiChat.historySearchPlaceholder')"
                   />
                 </div>
-              </div>
-            </aside>
+
+                <div class="conversation-list__scroll">
+                  <div
+                    v-if="historyLoading"
+                    class="conversation-list__skeleton"
+                    aria-busy="true"
+                    :aria-label="t('common.loading')"
+                  >
+                    <span v-for="idx in 5" :key="idx" class="conversation-list__skeleton-row" />
+                  </div>
+                  <div v-else-if="!historyAvailable" class="conversation-list__fallback">
+                    <p class="conversation-list__empty">{{ t('aiChat.historyUnavailable') }}</p>
+                    <el-button size="small" text @click="loadConversations">
+                      {{ t('common.retry') }}
+                    </el-button>
+                  </div>
+                  <p
+                    v-else-if="!conversations.length && !inProgressSessions.length"
+                    class="conversation-list__empty"
+                  >
+                    {{ t('aiChat.historyEmpty') }}
+                  </p>
+                  <p
+                    v-else-if="!filteredConversations.length && !inProgressSessions.length"
+                    class="conversation-list__empty"
+                  >
+                    {{ t('aiChat.historySearchEmpty') }}
+                  </p>
+                  <div v-else class="conversation-list__groups">
+                    <section v-if="inProgressSessions.length" class="conversation-list__group">
+                      <button
+                        type="button"
+                        class="conversation-list__group-label is-live"
+                        :aria-expanded="!isGroupCollapsed('__in_progress__')"
+                        @click="toggleGroup('__in_progress__')"
+                      >
+                        <span class="conversation-list__group-title is-live">
+                          <ChevronDown
+                            :size="12"
+                            class="conversation-list__chevron"
+                            :class="{ 'is-collapsed': isGroupCollapsed('__in_progress__') }"
+                            aria-hidden="true"
+                          />
+                          <Folder
+                            :size="13"
+                            class="conversation-list__folder-ico is-live"
+                            aria-hidden="true"
+                          />
+                          <span>{{ t('aiChat.historyGroupInProgress') }}</span>
+                        </span>
+                        <span class="conversation-list__group-count">{{
+                          inProgressSessions.length
+                        }}</span>
+                      </button>
+                      <div
+                        v-show="!isGroupCollapsed('__in_progress__')"
+                        class="conversation-list__items is-indented"
+                      >
+                        <div
+                          v-for="item in inProgressSessions"
+                          :key="item.key"
+                          class="conversation-list__item"
+                          :class="{ 'is-active': item.isActive }"
+                        >
+                          <button
+                            type="button"
+                            class="conversation-list__open"
+                            :title="item.title"
+                            @click="openInProgressSession(item)"
+                          >
+                            <span class="conversation-list__item-title">{{ item.title }}</span>
+                          </button>
+                          <span
+                            v-if="item.status === 'streaming'"
+                            class="conv-loading-dots"
+                            :title="t('aiChat.sessionStatusStreaming')"
+                            :aria-label="t('aiChat.sessionStatusStreaming')"
+                          >
+                            <i /><i /><i /><i />
+                          </span>
+                          <span
+                            v-else
+                            class="conversation-list__status-dot"
+                            :class="`is-${item.status}`"
+                            :title="
+                              item.status === 'failed'
+                                ? t('aiChat.sessionStatusFailed')
+                                : t('aiChat.sessionStatusReady')
+                            "
+                          />
+                        </div>
+                      </div>
+                    </section>
+
+                    <div
+                      v-if="inProgressSessions.length && groupedConversations.length"
+                      class="conversation-list__archive-divider"
+                    >
+                      <span>{{ t('aiChat.historyGroupArchived') }}</span>
+                    </div>
+
+                    <section
+                      v-for="group in groupedConversations"
+                      :key="group.key"
+                      class="conversation-list__group"
+                    >
+                      <button
+                        type="button"
+                        class="conversation-list__group-label"
+                        :aria-expanded="!isGroupCollapsed(group.key)"
+                        @click="toggleGroup(group.key)"
+                      >
+                        <span class="conversation-list__group-title">
+                          <ChevronDown
+                            :size="12"
+                            class="conversation-list__chevron"
+                            :class="{ 'is-collapsed': isGroupCollapsed(group.key) }"
+                            aria-hidden="true"
+                          />
+                          <Folder
+                            :size="13"
+                            class="conversation-list__folder-ico"
+                            aria-hidden="true"
+                          />
+                          <span class="conversation-list__group-name">{{ group.label }}</span>
+                        </span>
+                        <span class="conversation-list__group-count">{{ group.items.length }}</span>
+                      </button>
+                      <div
+                        v-show="!isGroupCollapsed(group.key)"
+                        class="conversation-list__items is-indented"
+                      >
+                        <div
+                          v-for="conversation in group.items"
+                          :key="conversation.id"
+                          class="conversation-list__item"
+                          :class="{ 'is-active': sessionId === conversation.id }"
+                          :data-conversation-id="conversation.id"
+                        >
+                          <button
+                            type="button"
+                            class="conversation-list__open"
+                            :title="conversationItemTooltip(conversation)"
+                            @click="openConversation(conversation.id)"
+                          >
+                            <span class="conversation-list__item-title">
+                              {{ displayConversationTitle(conversation.title) }}
+                            </span>
+                          </button>
+                          <span class="conversation-list__item-time">
+                            {{
+                              formatRelativeAge(conversation.updatedAt || conversation.createdAt)
+                            }}
+                          </span>
+                          <button
+                            v-if="!writesFrozen"
+                            type="button"
+                            class="conversation-list__item-delete"
+                            :title="t('aiChat.deleteConversation')"
+                            :aria-label="t('aiChat.deleteConversation')"
+                            @click.stop="removeConversation(conversation.id)"
+                          >
+                            <Trash2 :size="12" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    </section>
+                    <button
+                      v-if="historyHasMore && !historySearch.trim()"
+                      type="button"
+                      class="conversation-list__more"
+                      :disabled="historyMoreLoading"
+                      @click="loadMoreConversations"
+                    >
+                      <ChevronDown
+                        :size="13"
+                        class="conversation-list__more-icon"
+                        aria-hidden="true"
+                      />
+                      <span>{{ t('aiChat.loadOlderConversations') }}</span>
+                    </button>
+                    <p v-if="historyPageError" class="conversation-list__empty" role="alert">
+                      {{ t('aiChat.historyLoadError') }}
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  v-if="showQuotaFooter"
+                  class="conversation-list__cost"
+                  :title="quotaTooltipText"
+                  role="status"
+                >
+                  <div class="conversation-list__cost-line">
+                    <span class="conversation-list__cost-title">{{ t('aiChat.quotaTitle') }}</span>
+                    <span class="conversation-list__cost-value">{{ quotaStatusText }}</span>
+                  </div>
+                  <div
+                    v-if="quotaPercent !== null"
+                    class="conversation-list__cost-bar"
+                    aria-hidden="true"
+                  >
+                    <span
+                      class="conversation-list__cost-bar-fill"
+                      :class="{
+                        'is-warn': quotaPercent >= 75 && quotaPercent < 90,
+                        'is-danger': quotaPercent >= 90,
+                      }"
+                      :style="{ width: `${Math.min(100, quotaPercent)}%` }"
+                    />
+                  </div>
+                </div>
+              </aside>
             </Transition>
 
             <div class="chat-panel">
@@ -903,6 +909,7 @@
     inferAiConversationPageGroup,
     refineAiConversationTitle,
   } from '@/utils/aiMessagePresentation'
+  import { displayDayBoundaries } from '@/utils/datetime'
   import type { AiGuideScene } from '@/utils/aiPageContext'
   import type { DiagnosisNextAction, WorkflowRunDiagnosis } from '@/utils/aiWorkflowDiagnosis'
   import { useAiChatExport } from '@/composables/useAiChatExport'
@@ -1260,12 +1267,7 @@
       return entries
     }
 
-    const now = new Date()
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-    // 以周一为一周起点，划分为「今天 / 本周 / 本月 / 更早」
-    const daysSinceMonday = (now.getDay() + 6) % 7
-    const startOfWeek = startOfToday - daysSinceMonday * 86_400_000
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+    const { startOfToday, startOfWeek, startOfMonth } = displayDayBoundaries(new Date())
 
     const buckets = new Map<HistoryGroupKey, AiConversation[]>()
     for (const item of filteredConversations.value) {

@@ -136,10 +136,7 @@
                 <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
-            <DatetimeColumn
-              prop="createdAt"
-              :label="t('userAccountList.colCreatedAt')"
-            />
+            <DatetimeColumn prop="createdAt" :label="t('userAccountList.colCreatedAt')" />
             <el-table-column
               :label="t('userAccountList.colActions')"
               width="218"
@@ -452,7 +449,11 @@
     return normalizedRoles.filter(Boolean)
   }
 
-  async function load() {
+  let loadSeq = 0
+
+  async function load(): Promise<boolean> {
+    const seq = ++loadSeq
+    let ok = false
     await runLoad(async () => {
       const q: UserListQuery = {
         pageNo: queryApplied.pageNo,
@@ -461,9 +462,13 @@
       if (queryApplied.tenantId) q.tenantId = queryApplied.tenantId
       if (queryApplied.keyword) q.keyword = queryApplied.keyword
       if (accountStatus.value) q.enabled = accountStatus.value === 'enabled'
-      page.value = await listUsers(q)
+      const resp = await listUsers(q)
+      if (seq !== loadSeq) return
+      page.value = resp
       lastLoadedAt.value = new Date()
+      ok = true
     }).catch(() => {
+      if (seq !== loadSeq) return
       page.value = {
         total: 0,
         pageNo: queryApplied.pageNo,
@@ -471,6 +476,7 @@
         items: [],
       }
     })
+    return ok
   }
 
   function onSearch() {
@@ -478,7 +484,7 @@
       queryApplied.tenantId = queryDraft.tenantId.trim()
       queryApplied.keyword = queryDraft.keyword.trim()
       queryApplied.pageNo = 1
-      await load()
+      return await load()
     })
   }
 
@@ -490,13 +496,12 @@
       queryApplied.keyword = ''
       accountStatus.value = ''
       queryApplied.pageNo = 1
-      await load()
+      return await load()
     })
   }
 
   function resetAccountFilters() {
-    accountStatus.value = ''
-    if (queryApplied.keyword) return onReset()
+    return onReset()
   }
 
   function onPage(p: number) {

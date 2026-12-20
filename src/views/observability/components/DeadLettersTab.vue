@@ -154,7 +154,7 @@
                 :class="`dlq-status-pill--${resolveTimelineStatusTone(row.replayStatus)}`"
               >
                 <span class="dlq-status-pill__dot" aria-hidden="true" />
-                {{ row.replayStatus || '—' }}
+                {{ resolveEnumLabel('deadLetterReplayStatus', row.replayStatus) }}
                 <template v-if="row.replayCount"> · ×{{ row.replayCount }}</template>
               </span>
             </template>
@@ -173,7 +173,7 @@
       :page="dlPage"
       :page-size="dlPageSize"
       :total="pagedDL.total"
-      @update:page="(p: number) => (dlPage = p)"
+      @update:page="onPageChange"
       @update:page-size="onPageSizeChange"
     />
 
@@ -221,11 +221,11 @@
   import { useRoute } from 'vue-router'
   import { usePermission } from '@/composables/usePermission'
   import { useI18n } from 'vue-i18n'
+  import { useEnumLabel } from '@/composables/useEnumLabel'
   import { RotateCcw } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmDanger } from '@/composables/useDangerConfirm'
-  import { queryDeadLetters, replayDeadLetter } from '@/api/observabilityQueries'
-  import { toPageResult } from '@/api/adapters'
+  import { queryDeadLettersPage, replayDeadLetter } from '@/api/observabilityQueries'
   import BulkActionBar from '@/components/table/BulkActionBar.vue'
   import { useBulkSelection } from '@/composables/useBulkSelection'
   import { useAuthStore } from '@/stores/auth'
@@ -246,6 +246,7 @@
   import { resolveTimelineStatusTone } from '../traceNavigation'
 
   const { t } = useI18n({ useScope: 'global' })
+  const { resolveEnumLabel } = useEnumLabel({ emptyText: '—' })
   const route = useRoute()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const { canManageSystem, canWriteSystem } = usePermission()
@@ -263,6 +264,7 @@
   let dlLoadSequence = 0
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingDL)
   const dlRows = ref<ConsoleDeadLetterTaskResponse[]>([])
+  const dlTotal = ref(0)
   const dlPage = ref(1)
   const dlPageSize = ref(15)
 
@@ -412,10 +414,9 @@
     uniqueDisplayFieldValues(dlRows.value, (row) => row.sourceType),
   )
 
+  // sourceType 与 traceId 已下推服务端分页查询，彻底解除 4000 条截断；sourceId 与 keyword 在当前页内辅助过滤
   const filteredDL = computed(() => {
     let rows = dlRows.value
-    const st = trimmedText(dlApplied.sourceType)
-    if (st) rows = rows.filter((x) => String(x.sourceType ?? '') === st)
     const sid = dlApplied.sourceId.trim()
     if (sid) rows = rows.filter((x) => String(x.sourceId ?? '') === sid)
     const trimmedKeyword = dlApplied.keyword.trim()
@@ -427,18 +428,16 @@
         return hay.includes(k)
       })
     }
-    const traceFilter = dlApplied.traceId.trim().toLowerCase()
-    if (traceFilter) {
-      rows = rows.filter((x) =>
-        String(x.traceId ?? '')
-          .toLowerCase()
-          .includes(traceFilter),
-      )
-    }
     return rows
   })
 
-  const pagedDL = computed(() => toPageResult(filteredDL.value, dlPage.value, dlPageSize.value))
+  const hasLocalOnlyFilter = computed(() =>
+    Boolean(dlApplied.sourceId.trim() || dlApplied.keyword.trim()),
+  )
+  const pagedDL = computed(() => ({
+    records: filteredDL.value,
+    total: hasLocalOnlyFilter.value ? filteredDL.value.length : dlTotal.value,
+  }))
 
   const detailMetaRows = computed(() => {
     const r = detailRow.value
@@ -464,41 +463,54 @@
     if (matched) openDetail(matched)
   }
 
-  async function loadDeadLetters() {
+  async function loadDeadLetters(): Promise<boolean> {
     const tenantId = tenant.tenantId
     const sequence = ++dlLoadSequence
-    if (!tenantId) return
+    if (!tenantId) {
+      dlRows.value = []
+      dlTotal.value = 0
+      return false
+    }
     const isCurrent = () => sequence === dlLoadSequence && tenantId === tenant.tenantId
     loadingDL.value = true
     loadDLError.value = null
+    let ok = false
     try {
-      const rows = await queryDeadLetters(tenantId)
+      const resp = await queryDeadLettersPage(tenantId, dlPage.value, dlPageSize.value, {
+        sourceType: trimmedText(dlApplied.sourceType) || undefined,
+        traceId: dlApplied.traceId.trim() || undefined,
+      })
       if (isCurrent()) {
-        dlRows.value = rows
+        dlRows.value = (resp.items ?? []) as ConsoleDeadLetterTaskResponse[]
+        dlTotal.value = Number(resp.total ?? dlRows.value.length)
         focusHighlightedDeadLetter()
+        ok = true
       }
     } catch (error) {
       if (isCurrent()) {
         dlRows.value = []
+        dlTotal.value = 0
         loadDLError.value = error
       }
     } finally {
       if (isCurrent()) loadingDL.value = false
     }
+    return ok
   }
 
   function applyFilter() {
-    return runSearch(() => {
+    return runSearch(async () => {
       dlApplied.sourceType = trimmedText(dlDraft.sourceType)
       dlApplied.sourceId = dlDraft.sourceId.trim()
       dlApplied.keyword = dlDraft.keyword.trim()
       dlApplied.traceId = dlDraft.traceId.trim()
       dlPage.value = 1
+      return await loadDeadLetters()
     })
   }
 
   function resetFilter() {
-    return runReset(() => {
+    return runReset(async () => {
       dlDraft.sourceType = ''
       dlDraft.sourceId = ''
       dlDraft.keyword = ''
@@ -509,7 +521,13 @@
       dlApplied.traceId = ''
       highlightedDeadLetterId.value = ''
       dlPage.value = 1
+      return await loadDeadLetters()
     })
+  }
+
+  function onPageChange(p: number) {
+    dlPage.value = p
+    void loadDeadLetters()
   }
 
   function syncRouteFilters() {
@@ -537,6 +555,7 @@
   function onPageSizeChange(s: number) {
     dlPageSize.value = s
     dlPage.value = 1
+    void loadDeadLetters()
   }
 
   function openDetail(row: ConsoleDeadLetterTaskResponse) {

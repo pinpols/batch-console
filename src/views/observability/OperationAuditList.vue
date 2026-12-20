@@ -15,8 +15,6 @@
       </template>
     </PageHeader>
 
-    <TraceReturnBar />
-
     <SectionCard>
       <ProTable
         :data="rows"
@@ -140,7 +138,7 @@
         <el-table-column
           prop="aggregateId"
           :label="t('operationAuditList.colAggregateId')"
-          min-width="124"
+          min-width="150"
         >
           <template #default="{ row }">
             <span class="cell-inline-pair">
@@ -151,7 +149,7 @@
               <span v-else-if="row.aggregateType" class="cell-inline-pair__sub">{{
                 formatAggregateType(row.aggregateType)
               }}</span>
-              <span v-else>—</span>
+              <span v-else class="cell-empty">—</span>
               <span
                 v-if="row.aggregateId && row.aggregateId !== '-' && row.aggregateType"
                 class="cell-inline-pair__sub"
@@ -161,11 +159,7 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="operatorId"
-          :label="t('operationAuditList.colOperator')"
-          min-width="160"
-        >
+        <el-table-column prop="operatorId" :label="t('operationAuditList.colOperator')" width="164">
           <template #default="{ row }">
             <span v-if="row.operatorId" class="cell-inline-pair">
               <CopyableText :text="String(row.operatorId)" :copyable="false" />
@@ -176,7 +170,7 @@
                 >· {{ formatOperatorRole(row.operatorRole) }}</span
               >
             </span>
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column
@@ -195,7 +189,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="traceId" :label="t('operationAuditList.colTrace')" min-width="156">
+        <el-table-column prop="traceId" :label="t('operationAuditList.colTrace')" width="160">
           <template #default="{ row }">
             <span v-if="row.traceId" class="trace-value">
               <RouterLink
@@ -206,15 +200,10 @@
               </RouterLink>
               <CopyableText :text="row.traceId" icon-only />
             </span>
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="params"
-          :label="t('operationAuditList.colParams')"
-          width="76"
-          align="center"
-        >
+        <el-table-column prop="params" :label="t('operationAuditList.colParams')" min-width="156">
           <template #default="{ row }">
             <JsonPreviewPopover v-if="row.params" :data="row.params" />
             <span v-else class="muted">—</span>
@@ -223,7 +212,7 @@
         <el-table-column
           prop="errorMessage"
           :label="t('operationAuditList.colError')"
-          min-width="96"
+          min-width="120"
         >
           <template #default="{ row }">
             <span v-if="row.errorCode || row.errorMessage" class="error-cell">
@@ -251,7 +240,6 @@
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { queryOperationAudits, type OperationAuditResponse } from '@/api/operationAudits'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'

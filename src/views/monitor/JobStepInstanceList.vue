@@ -50,7 +50,7 @@
               show-icon
             />
           </template>
-          <el-table-column prop="jobInstanceId" :label="t('monitor.stepColInstanceId')" width="92">
+          <el-table-column prop="jobInstanceId" :label="t('monitor.stepColInstanceId')" width="124">
             <template #default="{ row }">
               <CopyableText :text="String(row.jobInstanceId)" :copyable="false">
                 <router-link class="cell-link" :to="`/monitor/job-instances/${row.jobInstanceId}`">
@@ -85,7 +85,7 @@
           />
           <el-table-column
             :label="`${t('monitor.stepColStarted')} / ${t('monitor.stepColFinished')}`"
-            min-width="244"
+            width="244"
           >
             <template #default="{ row }">
               <span class="cell-inline-pair">

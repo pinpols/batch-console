@@ -1,13 +1,18 @@
 import type { FormRules } from 'element-plus'
 import type { JobEditFormState } from './jobEditFormTypes'
+import {
+  buildResourceCodePattern,
+  DEPENDS_ON_JOB_CODE_MAX_LENGTH,
+  RESOURCE_CODE_PATTERN,
+} from '@/utils/resourceCode'
 
 export function createJobDefinitionWizardRules(
   form: Pick<JobEditFormState, 'executionMode' | 'scheduleType'>,
   t: (key: string) => string,
 ): FormRules {
   // 表单校验:与编辑 drawer (JobDefinitionList) 一致的口径,避免向导提交后 BE 才报错
-  const jobCodePattern = /^[a-zA-Z][a-zA-Z0-9_-]{0,127}$/
-  const jobCodeRefPattern = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/
+  const jobCodePattern = RESOURCE_CODE_PATTERN
+  const jobCodeRefPattern = buildResourceCodePattern(DEPENDS_ON_JOB_CODE_MAX_LENGTH)
   const watermarkPattern = /^[a-zA-Z_][a-zA-Z0-9_]*$/
   const jsonValidator = (
     _rule: unknown,

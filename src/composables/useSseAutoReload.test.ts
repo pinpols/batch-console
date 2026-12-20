@@ -177,10 +177,14 @@ describe('useSseAutoReload', () => {
 
   it('exposes status: connecting → live, and stamps lastRefreshedAt on reload', async () => {
     let capturedOnEvent: (() => void) | null = null
-    createSseStreamMock.mockImplementation(async (_dom: unknown, onEvent: () => void) => {
-      capturedOnEvent = onEvent
-      return makeFakeEs()
-    })
+    let capturedOnOpen: (() => void) | undefined
+    createSseStreamMock.mockImplementation(
+      async (_dom: unknown, onEvent: () => void, _onError: unknown, onOpen?: () => void) => {
+        capturedOnEvent = onEvent
+        capturedOnOpen = onOpen
+        return makeFakeEs()
+      },
+    )
 
     let handle!: ReturnType<typeof useSseAutoReload>
     const scope = effectScope()
@@ -193,6 +197,9 @@ describe('useSseAutoReload', () => {
     expect(handle.lastRefreshedAt.value).toBe(null)
 
     await flushMicrotasks()
+    // 建连完成但未收到 onopen/ready 前保持 connecting（H11）
+    expect(handle.status.value).toBe('connecting')
+    capturedOnOpen?.()
     expect(handle.status.value).toBe('live')
 
     capturedOnEvent!()

@@ -39,6 +39,7 @@ vi.mock('@/api/reports', () => ({
 }))
 vi.mock('@/api/tenantPackageExcel', () => ({
   tenantPackageExport: mocks.tenantPackageExport,
+  resolveDownloadedFilename: (_blob: Blob, fallback: string) => fallback,
 }))
 vi.mock('@/api/dashboard', () => ({
   getDashboardJobStats: vi.fn().mockResolvedValue({ dailyTrend: [] }),

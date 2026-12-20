@@ -1,0 +1,86 @@
+# 前端隐蔽缺陷复核
+
+修复和验收进度见[前端隐蔽缺陷待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端隐蔽缺陷复核)。首轮第 1–7 项对应 FE-H01–07，第二轮对应 FE-H08–18，需补业务验证的两项对应 FE-V01、FE-V02。
+
+第二轮见[缓存、提交、轮询、审批、权限与重连](#round-two)。
+
+## 第一轮范围
+
+2026-12-20，前端 `87ae14612` 加工作区改动，后端 `5789ff0f2`。定向检查导出中心、移动告警、移动作业、账号管理、租户管理、重试记录、死信七处入口，追踪共享请求、分页、反馈和权限逻辑。排除[日期及编码复核](2026-12-20-datetime-code-review.md)与[键盘复核](../audits/ui-ux/keyboard-review-2026-12-20.md)已记事项。下列为未修复发现，位置相对前端 src。优先级依据结果错属、误操作及数据遗漏影响评定。
+
+## P1 组件已复现
+
+1. **配置包用错租户名**。ReportExportHub.vue:536–551 在等待 tenantPackageExport 后才读取当前租户命名。api/tenantPackageExcel.ts:133–138 在发起时选租户，api/interceptors.ts:232 对 Blob 直接返回。管理员在 A 触发下载，完成前切 B，模拟 A 的 Blob 进入下载函数时文件名为 tenant-config-package-tb.xlsx。用户可能按错误文件名归档或选包。未发现越权读取证据。建议捕获租户、切换版本和账号，变更后取消下载并说明原因，正常时复用接口记录的文件名。验证 A→B、A→B→A 和不切换。
+2. **移动告警筛选和可操作行不一致**。MAlerts.vue:366–379,398–419,488–535,543–566。先选 CRITICAL 再选 ERROR，后发请求先完成。前一响应迟到后，ERROR 仍为选中，列表出现旧 CRITICAL。计数另取当前筛选，确认操作从显示行取 ID。只复现到列表，未执行确认。换租户时也缺少同类保护。建议列表和计数按同一查询快照校验版本，追加请求绑定原筛选，跨租户清空旧行，等待期间禁用旧目标操作。验证旧成功、旧失败、翻页中换筛选及换租户。
+3. **移动作业第 16 条无法加载**。MJobInstances.vue:385–389,515,558–586 → api/instance.ts:41 → api/queries/instances.ts:59–67。首屏 cursor 为 null，适配器仅发送真值；PageQueryRequest.java:20–27 和 ConsoleJobQueryService.java:150–170 约定缺参进入页码模式。PageResponse.java 四参构造器可返回 hasMore=true 且 nextCursor=null。模拟 16 条、每页 15，点击加载更多前后列表请求数均为 1。已有 MJobInstances.error.test.ts:88–114 直接提供 nextCursor，跳过首屏契约。建议统一页码翻页或显式传空游标进入游标模式并处理 total=0。验收 15/16/30/31 条、到底及失败重试。
+
+## 函数级复现
+
+4. **P1 账号状态切换后显示相反结果**。UserAccountList.vue:455–474,512–517 先选启用再选禁用，按倒序返回两次 listUsers，选中禁用却显示启用账号。useListLoadState 只保护调用者指定的 loading/error，无法阻止业务赋值。给数据、失败清空、更新时间及 loading 加同一请求序号，验证旧错误也不能清空新结果。
+5. **P2 只选状态后空态重置失效**。UserAccountList.vue:66–72,444–446,497–500。无关键字、仅禁用筛选为空，点重置只改状态，发出 0 次查询，表格仍空，重置入口随之消失。统一调用 onReset，验证回第一页且重新请求。
+6. **P2 刷新失败仍提示已刷新**。UserAccountList.vue:38,455–474 在 catch 清空列表后正常返回，useListFilterFeedback.ts:27–49 判为成功。模拟接口拒绝时错误和 commonAction.refreshed 同时出现。TenantList.vue:354–390 的查询和 RetriesTab.vue:8,237–243 的刷新有同形代码，未逐一挂载。建议显式返回成功状态，失败由交互入口处理，轮询和初始化避免未捕获错误。
+7. **P1 记录超过 4000 条后显示不完整总数**。api/adapters.ts:25–77 默认每页 200、最多 20 页，只返回数组。模拟 4001 条得到 4000 条，toPageResult 总数变成 4000。api/observabilityQueries.ts:178,208 对死信、重试使用该方法。RetriesTab.vue:212–225 对截断结果再筛选，末尾唯一的目标会显示查无结果。限流保护有意设置，缺陷是截断信息丢失。ConsoleOpsQueryService.java:345–362 已支持重试状态、关联类型及分页，建议将可用条件下推，未支持的条件补契约或明确标出局部搜索范围。验证 4001 条中仅末条匹配。
+
+## 需补业务验证
+
+- ReportExportHub.vue:288–338,424 的趋势请求和 RetriesTab.vue:237–243,298–302 的重试查询切租户时会重新发请求，但没有检查回写版本。旧成功可能覆盖新数据，旧失败可能清空新页。参考 useTenantRequestScope 和 DeadLettersTab.vue:467–486。需实测反序响应，未认定生产数据泄露。
+- MJobInstances.vue:538–556 的实例号搜索只取前 100 条再本地匹配，且关闭后续加载。后端 JobInstanceMapper.xml 有精确 instanceNo 条件，接入前需核对 OpenAPI、精确与部分搜索语义。用第 101 条真实实例号复核。
+
+## 验证边界与处理顺序
+
+现有定向 Vitest 6 文件 32 项通过。临时 jsdom 组件探针 3 项均重现异常，使用测试替身控制响应顺序和内容。首轮搜索框替身缺少 focus，补齐后独立重跑，无未处理错误。另用 Node 抽取实际函数并注入延迟或失败请求，复现第 4–7 项。临时探针已清理。未执行真实下载、写入、在线租户切换或生产规模测试。建议首先将以上反例改为永久的正确行为断言，再修复目标归属和翻页，最后统一失败反馈及重置行为。
+
+<a id="round-two"></a>
+
+## 第二轮 · 缓存、提交、轮询、审批、权限与重连
+
+2026-12-20，沿用首轮两个提交基线，按当前工作区重新取证。覆盖 6/6 个指定主题，聚焦审批、作业配置、移动告警和共享实时列表。以下按根因归并为 11 项，4 项 P1、7 项 P2。首轮发现单独计数。所有修复建议均待实施。
+
+### 先处理可能改变操作对象或提交意图的缺陷
+
+| 编号 | 优先级 | 场景和观察 | 修复与验收 |
+| --- | --- | --- | --- |
+| H08 | P1 | 移动审批批量通过 A、B 未完成时，仍能对 A 单笔拒绝。两个接口都被调用。单笔操作使批量请求标记失效，两个请求结束后批量按钮仍禁用。 | 单笔和批量共用互斥状态，从确认起锁定。旧请求只能释放自己持有的锁。验证批量中点单笔、切筛选、切租户及失败后恢复。 |
+| H09 | P1 | 移动批量审批只在打开确认框前检查权限及待审批列表。确认前撤掉写权限，仍发起批量调用。另一个探针在确认期间直接触发列表刷新，将 A、B 替换为 C，确认后仍提交 A、B。 | 确认后重验账号、租户版本、权限、写冻结、申请人及全部待审批编号。任一变化取消并提示重选，不自动换成 C。 |
+| H10 | P1 | 日历和窗口快捷创建传入 AAA，请求未完成时编辑为 BBB，成功事件回填 BBB。保存中再次触发表单 submit 也会产生第二次 API 调用。 | 校验前加互斥，等待时禁用编辑，成功使用响应或已提交快照。分别验证单次提交期间改值、重复提交、后一次失败、关闭重开。 |
+| H11 | P1 | 共享列表流拿到票据并构造 EventSource 就标记实时、重置重试次数。限制重试一次，连续四次建连前报错仍创建五条连接，刷新回调为零次。用户可能一直看旧数据。 | 等 open 或服务端 ready 再标实时，稳定连接后重置退避。重连成功补拉一次当前范围数据。模拟票据正常、流端点持续失败和离线期间错过事件。 |
+
+**证据与限制**
+
+- H08、H09 见 `views-mobile/MApprovals.vue:61–75,232–252,582–674,678–715`。批量和单笔共用 actionScope，单笔入口未检查 batchApproving。批量 finally 依赖旧标记仍有效，筛选切换也会使其失效。单笔已有操作者、权限、编号及待处理状态复核。批量接口与拒绝接口路径不同，见 `api/approvals.ts:75–92` 和 `api/interceptorIdempotency.ts:86–101`。不能依赖相同请求的幂等键消除相反操作。目标替换探针直接调用组件加载函数，尚未证明用户可在确认遮罩下手势刷新。
+- H10 见 `views/job/components/CalendarMiniCreateDrawer.vue:12–41,165–192`、`WindowMiniCreateDrawer.vue:12–26,209–238`、`JobConfigBasicForm.vue:589–597`。FormDialog 底栏有 saving 保护，但内部原生表单也绑定 submit。两种表单均用 DOM 派发两次 submit，模拟响应前修改真实输入框。未通过物理键盘验证隐式提交。创建请求走 `api/governance.ts:317–318,335–336`。
+- H11 见 `api/stream.ts:79–100` 与 `composables/useSseAutoReload.ts:188–239`。使用同一个 Hook 的 7 个桌面页面、8 处订阅包括告警、作业实例、工作流运行、工作流定义、Worker 管理、我的 Worker、Outbox 重试和投递。只在公共 Hook 层模拟故障，未逐页断网。详情进度走另一套 `useProgressSnapshot.ts:72–98,122–138`，已有 ready、快照序号和断线回退，不直接套用该结论。
+
+### 缓存、恢复和展示偏差
+
+| 编号 | 优先级 | 位置和证据 | 修复与验收 |
+| --- | --- | --- | --- |
+| H12 | P2 | `composables/queries/useConsoleMeta.ts:35–51` 按租户缓存日历和窗口 5 分钟。快捷创建单次成功后，同一 QueryClient 重新挂载查询，模拟服务已有新项，查询次数仍为 1，选项缺失。父表单仅回填编码。 | 按实际写入租户更新或失效对应查询。验证当前表单、重新进入、批次日页及工作流节点选择器。旧缓存变为过期也不保证当前页立即重拉。 |
+| H13 | P2 | `views/approvals/components/GeneralApprovalsTab.vue:619–677` 只拦批量忙状态。首笔通过未返回时再次点同一单并确认，模拟 approveOne 收到两次调用。 | 按租户与审批号互斥，通过和拒绝共用锁。二次点击、取消、失败和列表刷新后均核对调用次数。 |
+| H14 | P2 | `views-mobile/MAlerts.vue:503–533,636` 把默认重置的 load 交给 20 秒轮询。加载第二页后执行一次轮询回调，第二页目标从列表消失。 | 保持已加载范围和滚动锚点，或提示有新数据，避免定时清空后续页。验证翻页与轮询交叠，并复用首轮的过期响应保护。 |
+| H15 | P2 | `views/approvals/ApprovalList.vue:49–69` 待办计数无请求版本保护。B 已显示 2，A 的延迟响应又改为 47。子表的作用域保护未覆盖外层徽章。 | 计数独立绑定租户版本，切换立即清理，两项结果同时检查版本。审批完成后同步刷新徽章。 |
+| H16 | P2 | `GeneralApprovalsTab.vue:395–411,531–545` 仅初始化读取 requester、status。组件复用时改为 requester=me 和 status=PENDING，再翻页仍未携带两个条件。入口见 `views/system/SelfServicePanel.vue:410`，缓存按路径见 `layout/DefaultLayout.vue:37–50,131–134`。 | 路由参数变化或重新激活时同步实际查询条件、清选择与详情并回第一页。验证普通列表→我的申请→返回。探针模拟同组件路由变化，未跑浏览器导航。 |
+| H17 | P2 | `useSseAutoReload.ts:119–126,204–227,249–266` 只在开流时检查角色。响应式角色移除后旧流仍接收事件并触发 reload。另测 enabled 从真变假，流已关闭但状态仍为 live。 | 观察权限就绪状态、角色和开关。撤权立即关流、取消待执行刷新，标记暂停或无权，恢复权限后重新取数。检查顶栏状态与实际连接一致。 |
+| H18 | P2 | `useSseAutoReload.ts:174–203,243–266` 换票失败耗尽重试后进入手动刷新。A 用尽一次重试，切 B 首次也失败，模拟网络恢复并推进 90 秒，总计仍只有 3 次尝试。B 沿用了 A 的重试次数。 | 新租户或重新启用时重置次数及提示状态。网络恢复可为当前有效范围尝试一次，鉴权失败继续静默降级。验证 A→B、后台恢复和手动重试。 |
+
+### 验证口径
+
+- 现有定向 Vitest 分两批运行，9 文件 129 项、5 文件 11 项，共 14 文件 140 项通过。覆盖认证与拦截器、桌面审批上下文及计数、移动审批与告警、自动刷新、列表 SSE、快捷创建及四类进度消费者。测试输出有 Pinia 上下文、Vue 事件声明等警告。
+- 另运行临时探针 6+2+7 共 15 项，断言的是异常能复现。使用现有组件测试夹具、真实 Vue Query 缓存、模拟接口、延迟响应和虚拟计时。快捷创建清空字段时有校验警告。探针已清理，未添加永久回归测试。
+- 只观察前端请求参数、调用次数、事件、缓存与页面状态。未提交真实审批或建档，未证明服务端越权、重复落库或审批状态被错误修改。未进行真实离线重连、跨标签账号切换和全站浏览器验收。后续按 H08–H11 先补预期行为断言，再修复并核对实际请求、服务端裁决和持久化结果。
+
+### 第一轮整改记录（2026-12-20，H01–H07 + V01 全部收口）
+
+- **H01 / V01（`ReportExportHub.vue`）**：配置包下载与趋势请求均接入 `useTenantRequestScope`；下载前捕获目标租户与账号，返回前如发生切换则取消下载并提示，正常时复用 `resolveDownloadedFilename`；趋势请求忽略过期租户返回。
+- **H02（`MAlerts.vue`）**：列表与计数绑定同一 `useTenantRequestScope` + 请求序号，跨租户立即清空旧行，防止过期筛选响应覆写新状态。
+- **H03（`MJobInstances.vue`）**：`loadMore` 解除 `!query.cursor` 硬门禁，无 `nextCursor` 时按页码续拉，兼容游标与页码双模式，第 16 条及后续页正常加载。
+- **H04 / H05 / H06（`UserAccountList.vue`、`TenantList.vue`、`useListFilterFeedback.ts`）**：账号/租户列表加入请求序号防倒序覆写；账号空态重置统一走 `onReset`；`useListFilterFeedback` 支持 `false` 返回值，请求失败不再误弹「已刷新」。
+- **H07 / V01（`observabilityQueries.ts`、`RetriesTab.vue`）**：新增 `queryRetriesPage`，将 `relatedType`、`retryStatus` 与分页下推后端，接入 `useTenantRequestScope` 防切租户串写，解除 4000 条前端截断。
+
+### 第二轮整改记录（2026-12-20，H08–H18 全部修复）
+
+- **H08 / H09（`MApprovals.vue`）**：单笔与批量共用令牌互斥锁（确认前即锁定，仅持锁者释放，单笔按钮同步受 `batchApproving` 禁用）；批量确认后重验租户作用域、操作者、权限、写冻结及全部目标审批单（含申请人与待审批状态），任一变化即取消并提示重选。
+- **H10 / H12（`CalendarMiniCreateDrawer.vue`、`WindowMiniCreateDrawer.vue`）**：提交互斥提前到校验前，保存期间表单整体 `:disabled="saving"`，提交前锁定编码快照并以响应或快照回填；创建成功后按实际写入租户失效 `['console-meta', 'calendars' | 'windows', targetTenant]` 缓存。
+- **H11 / H17 / H18（`api/stream.ts`、`useSseAutoReload.ts`）**：`createSseStream` 接入 `onopen` / `ready` 回调，建连就绪后才标 `live` 并重置退避，重连成功补拉一次当前范围；响应式监听角色权限与 `enabled`，撤权或关闭立即关流、清定时器并切 `polling`；切换租户或重新启用时重置重试次数，监听浏览器 `online` 为非鉴权降级流提供一次恢复重连。
+- **H13 / H15 / H16（`GeneralApprovalsTab.vue`、`ApprovalList.vue`）**：单笔通过/拒绝按 `(tenantId, approvalNo)` 互斥防重提；路由 `requester` / `status` 变化与 `onActivated` 同步筛选、清选择与详情并回第一页；外层待办徽章绑定 `useTenantRequestScope`，切租户立即清空，子表操作完成触发 `@changed` 刷新计数。
+- **H14（`MAlerts.vue`）**：接入 `useTenantRequestScope` + 请求序号防过期响应覆写，20s 轮询改走 `pollRefresh`，翻至第 2 页及以上时原地刷新当前已加载窗口，不再把后续页清回首屏。

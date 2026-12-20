@@ -151,10 +151,7 @@
                     />
                   </template>
                 </el-table-column>
-                <DatetimeColumn
-                  prop="updatedAt"
-                  :label="t('fileTemplateList.colUpdatedAt')"
-                />
+                <DatetimeColumn prop="updatedAt" :label="t('fileTemplateList.colUpdatedAt')" />
                 <el-table-column
                   :label="t('fileTemplateList.colActions')"
                   width="166"
@@ -244,7 +241,7 @@
                 <el-table-column
                   prop="channelType"
                   :label="t('fileTemplateList.colChannelType')"
-                  width="92"
+                  width="112"
                 />
                 <el-table-column
                   prop="targetEndpoint"
@@ -276,10 +273,7 @@
                     />
                   </template>
                 </el-table-column>
-                <DatetimeColumn
-                  prop="updatedAt"
-                  :label="t('fileTemplateList.colUpdatedAt')"
-                />
+                <DatetimeColumn prop="updatedAt" :label="t('fileTemplateList.colUpdatedAt')" />
                 <el-table-column
                   :label="t('fileTemplateList.colActions')"
                   width="168"
@@ -364,6 +358,7 @@
   import {
     createFileChannelForm,
     createFileTemplateForm,
+    DEFAULT_FILE_CHARSET,
     filterFileChannels,
     filterFileTemplates,
   } from './fileTemplateForm'
@@ -764,8 +759,8 @@
       templateType: row.templateType ?? 'EXPORT',
       bizType: row.bizType ?? '',
       fileFormatType: row.fileFormatType ?? 'CSV',
-      charset: row.charset ?? 'UTF-8',
-      targetCharset: row.targetCharset ?? 'UTF-8',
+      charset: row.charset ?? DEFAULT_FILE_CHARSET,
+      targetCharset: row.targetCharset ?? DEFAULT_FILE_CHARSET,
       withBom: row.withBom ?? false,
       delimiter: row.delimiter ?? ',',
       lineSeparator: row.lineSeparator ?? '\\n',

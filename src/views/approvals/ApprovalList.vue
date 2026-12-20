@@ -1,6 +1,5 @@
 <template>
   <PageContainer>
-    <TraceReturnBar />
     <div class="workspace-card">
       <div class="workspace-card__body">
         <el-tabs v-model="activeTab" class="pill-tabs">
@@ -13,7 +12,7 @@
                 }}</span>
               </span>
             </template>
-            <GeneralApprovalsTab />
+            <GeneralApprovalsTab @changed="loadCounts" />
           </el-tab-pane>
           <el-tab-pane name="catch-up">
             <template #label>
@@ -24,7 +23,7 @@
                 }}</span>
               </span>
             </template>
-            <CatchUpApprovalsTab />
+            <CatchUpApprovalsTab @changed="loadCounts" />
           </el-tab-pane>
         </el-tabs>
       </div>
@@ -33,20 +32,21 @@
 </template>
 
 <script setup lang="ts">
-  import { ref } from 'vue'
+  import { ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
 
   const { t } = useI18n({ useScope: 'global' })
   import PageContainer from '@/components/common/PageContainer.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import GeneralApprovalsTab from './components/GeneralApprovalsTab.vue'
   import CatchUpApprovalsTab from './components/CatchUpApprovalsTab.vue'
   import { queryApprovalsPage, queryCatchUpApprovalsPage } from '@/api/approvals'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useRouteTab } from '@/composables/useRouteTab'
 
   const tenant = useTenantStore()
+  const countsScope = useTenantRequestScope()
   const TABS = ['general', 'catch-up'] as const
   const activeTab = useRouteTab<(typeof TABS)[number]>({ tabs: TABS, defaultTab: 'general' })
 
@@ -55,15 +55,27 @@
   const generalCount = ref<number | null>(null)
   const catchUpCount = ref<number | null>(null)
 
+  watch(
+    () => tenant.tenantId,
+    () => {
+      countsScope.begin()
+      generalCount.value = null
+      catchUpCount.value = null
+    },
+    { flush: 'sync' },
+  )
+
   async function loadCounts() {
-    if (!tenant.tenantId) return
+    const scope = countsScope.begin()
+    if (!scope.tenantId) return
     const [g, c] = await Promise.allSettled([
-      queryApprovalsPage(tenant.tenantId, 1, 1, {
+      queryApprovalsPage(scope.tenantId, 1, 1, {
         approvalStatus: 'PENDING',
         excludeApprovalTypes: 'CATCH_UP',
       }),
-      queryCatchUpApprovalsPage(tenant.tenantId, 1, 1),
+      queryCatchUpApprovalsPage(scope.tenantId, 1, 1),
     ])
+    if (!countsScope.isCurrent(scope)) return
     generalCount.value = g.status === 'fulfilled' ? Number(g.value.total ?? 0) : null
     catchUpCount.value = c.status === 'fulfilled' ? Number(c.value.total ?? 0) : null
   }

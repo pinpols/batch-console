@@ -10,11 +10,7 @@
       class="console-table"
     >
       <DatetimeColumn prop="createdAt" :label="t('fileList.auditTime')" width="164" />
-      <el-table-column
-        prop="operationType"
-        :label="t('fileList.auditOperationType')"
-        width="168"
-      />
+      <el-table-column prop="operationType" :label="t('fileList.auditOperationType')" width="168" />
       <el-table-column
         prop="operationResult"
         :label="t('fileList.auditOperationResult')"
@@ -24,7 +20,7 @@
         <template #default="{ row }">
           <div class="cell-stack">
             <CopyableText v-if="row.operatorId" :text="String(row.operatorId)" :copyable="false" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
             <span v-if="row.operatorType" class="cell-sub">{{ row.operatorType }}</span>
           </div>
         </template>
@@ -43,8 +39,7 @@
       <el-table-column
         prop="detailSummary"
         :label="t('fileList.auditDetailSummary')"
-        width="80"
-        align="center"
+        min-width="168"
       >
         <template #default="{ row }">
           <JsonPreviewPopover v-if="row.detailSummary" :data="row.detailSummary" />

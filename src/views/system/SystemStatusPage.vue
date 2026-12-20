@@ -58,21 +58,32 @@
             </div>
           </div>
 
-          <!-- 分段健康条（对标 status.claude.com 直观分段状态条） -->
+          <!-- 分段健康条（加载态保留 8 格骨架占位，避免加载完成时高度跳动） -->
           <div
-            v-if="components.length"
+            v-if="components.length || isInitialLoading"
             class="status-hero__bars"
             role="list"
             :aria-label="t('systemStatus.healthBarLabel')"
           >
-            <div
-              v-for="item in components"
-              :key="item.code"
-              role="listitem"
-              class="status-hero__tick"
-              :class="`is-${componentTone(item.status)}`"
-              :title="`${componentName(item.code)} · ${t(`systemStatus.componentState.${item.status}`)}`"
-            />
+            <template v-if="components.length">
+              <div
+                v-for="item in components"
+                :key="item.code"
+                role="listitem"
+                class="status-hero__tick"
+                :class="`is-${componentTone(item.status)}`"
+                :title="`${componentName(item.code)} · ${t(`systemStatus.componentState.${item.status}`)}`"
+              />
+            </template>
+            <template v-else>
+              <div
+                v-for="n in 8"
+                :key="n"
+                role="listitem"
+                class="status-hero__tick is-skeleton"
+                aria-hidden="true"
+              />
+            </template>
           </div>
         </section>
 
@@ -94,8 +105,31 @@
         <!-- 主内容区：左栏服务状态矩阵 + 右栏概览/维护/变更时间线，消除大屏横向留白 -->
         <div class="status-grid">
           <div class="status-grid__primary">
-            <div v-if="loading && !components.length && !loadError" class="status-skeleton">
-              <el-skeleton :rows="6" animated />
+            <div
+              v-if="isInitialLoading"
+              class="status-groups status-groups--skeleton"
+              aria-busy="true"
+            >
+              <section
+                v-for="(rowCount, gIdx) in SKELETON_GROUP_ROWS"
+                :key="gIdx"
+                class="status-group"
+              >
+                <header class="status-group__head">
+                  <span class="sk-bar sk-bar--group-title" />
+                  <span class="sk-bar sk-bar--pill" />
+                </header>
+                <div class="status-group__list">
+                  <div v-for="rIdx in rowCount" :key="rIdx" class="status-row status-row--skeleton">
+                    <span class="sk-box sk-box--icon" />
+                    <div class="status-row__info">
+                      <span class="sk-bar sk-bar--name" />
+                      <span class="sk-bar sk-bar--desc" />
+                    </div>
+                    <span class="sk-bar sk-bar--badge" />
+                  </div>
+                </div>
+              </section>
             </div>
 
             <div v-else class="status-groups">
@@ -115,7 +149,17 @@
                 </header>
 
                 <div class="status-group__list">
-                  <div v-for="item in group.items" :key="item.code" class="status-row">
+                  <div
+                    v-for="item in group.items"
+                    :key="item.code"
+                    class="status-row"
+                    :class="{ 'is-link': Boolean(resolveComponentRoute(item.code)) }"
+                    :role="resolveComponentRoute(item.code) ? 'link' : undefined"
+                    :tabindex="resolveComponentRoute(item.code) ? 0 : undefined"
+                    @click="openComponentTarget(item.code)"
+                    @keydown.enter="openComponentTarget(item.code)"
+                    @keydown.space.prevent="openComponentTarget(item.code)"
+                  >
                     <span
                       class="status-row__icon"
                       :class="`is-${componentTone(item.status)}`"
@@ -154,9 +198,21 @@
                       <div class="status-row__desc">{{ componentDesc(item.code) }}</div>
                     </div>
 
-                    <span class="status-badge" :class="`is-${componentTone(item.status)}`">
-                      <span class="status-badge__dot" aria-hidden="true" />
-                      <span>{{ t(`systemStatus.componentState.${item.status}`) }}</span>
+                    <span class="status-row__tail">
+                      <span class="status-badge" :class="`is-${componentTone(item.status)}`">
+                        <span class="status-badge__dot" aria-hidden="true" />
+                        <span>{{ t(`systemStatus.componentState.${item.status}`) }}</span>
+                      </span>
+                      <el-tooltip
+                        v-if="resolveComponentRoute(item.code)"
+                        :content="componentTargetLabel(item.code)"
+                        placement="top"
+                        :trigger-keys="[]"
+                      >
+                        <span class="status-row__arrow" aria-hidden="true">
+                          <ArrowUpRight :size="14" />
+                        </span>
+                      </el-tooltip>
                     </span>
                   </div>
                 </div>
@@ -165,159 +221,188 @@
           </div>
 
           <aside class="status-grid__rail">
-            <!-- 紧凑摘要 KPI 条 -->
-            <section class="status-kpis">
-              <div class="status-kpi">
-                <span class="status-kpi__label">{{ t('systemStatus.kpiHealthy') }}</span>
-                <strong class="status-kpi__value is-success">
-                  {{ healthyCount }}<small>/{{ components.length }}</small>
-                </strong>
-              </div>
-              <div class="status-kpi">
-                <span class="status-kpi__label">{{ t('systemStatus.kpiImpacted') }}</span>
-                <strong class="status-kpi__value" :class="impactedCount > 0 ? 'is-danger' : ''">
-                  {{ impactedCount }}
-                </strong>
-              </div>
-              <div class="status-kpi">
-                <span class="status-kpi__label">{{ t('systemStatus.kpiCacheTtl') }}</span>
-                <strong class="status-kpi__value">
-                  {{ t('systemStatus.kpiSeconds', { seconds: cacheTtlSeconds }) }}
-                </strong>
-              </div>
-            </section>
+            <div class="status-grid__rail-inner">
+              <!-- 紧凑摘要 KPI 条 -->
+              <section class="status-kpis">
+                <div class="status-kpi">
+                  <span class="status-kpi__label">{{ t('systemStatus.kpiHealthy') }}</span>
+                  <strong v-if="!isInitialLoading" class="status-kpi__value is-success">
+                    {{ healthyCount }}<small>/{{ components.length }}</small>
+                  </strong>
+                  <span v-else class="sk-bar sk-bar--kpi" aria-hidden="true" />
+                </div>
+                <div class="status-kpi">
+                  <span class="status-kpi__label">{{ t('systemStatus.kpiImpacted') }}</span>
+                  <strong
+                    v-if="!isInitialLoading"
+                    class="status-kpi__value"
+                    :class="impactedCount > 0 ? 'is-danger' : ''"
+                  >
+                    {{ impactedCount }}
+                  </strong>
+                  <span v-else class="sk-bar sk-bar--kpi" aria-hidden="true" />
+                </div>
+                <div class="status-kpi">
+                  <span class="status-kpi__label">{{ t('systemStatus.kpiCacheTtl') }}</span>
+                  <strong v-if="!isInitialLoading" class="status-kpi__value">
+                    {{ t('systemStatus.kpiSeconds', { seconds: cacheTtlSeconds }) }}
+                  </strong>
+                  <span v-else class="sk-bar sk-bar--kpi" aria-hidden="true" />
+                </div>
+              </section>
 
-            <!-- 当前/计划维护公告卡片，无维护时展示简洁的维护与降级概览 -->
-            <section
-              v-if="maintenance && maintenance.enabled"
-              class="status-maintenance"
-              :class="{
-                'is-active': maintenance.active,
-                'is-danger': maintenance.active && !maintenance.readOnly,
-              }"
-            >
-              <div class="status-maintenance__head">
-                <Wrench :size="14" aria-hidden="true" />
-                <strong>{{ maintenanceModeLabel }}</strong>
-              </div>
-              <div
-                v-if="(maintenance.startsAt && !maintenance.active) || maintenance.etaAt"
-                class="status-maintenance__times"
+              <!-- 当前/计划维护公告卡片，无维护时展示简洁的维护与降级概览 -->
+              <section
+                v-if="maintenance && maintenance.enabled"
+                class="status-maintenance"
+                :class="{
+                  'is-active': maintenance.active,
+                  'is-danger': maintenance.active && !maintenance.readOnly,
+                }"
               >
-                <span v-if="maintenance.startsAt && !maintenance.active">
-                  {{
-                    t('systemStatus.maintenanceStartsAt', {
-                      time: fmtDatetime(maintenance.startsAt),
-                    })
-                  }}
-                </span>
-                <span v-if="maintenance.etaAt">
-                  {{ t('systemStatus.maintenanceEta', { time: fmtDatetime(maintenance.etaAt) }) }}
-                </span>
-              </div>
-              <p v-if="maintenance.message" class="status-maintenance__msg">
-                {{ maintenance.message }}
-              </p>
-              <div v-if="maintenance.affectedServices.length" class="status-maintenance__chips">
-                <el-tag
-                  v-for="svc in maintenance.affectedServices"
-                  :key="svc"
-                  size="small"
-                  effect="plain"
-                  type="warning"
+                <div class="status-maintenance__head">
+                  <Wrench :size="14" aria-hidden="true" />
+                  <strong>{{ maintenanceModeLabel }}</strong>
+                </div>
+                <div
+                  v-if="(maintenance.startsAt && !maintenance.active) || maintenance.etaAt"
+                  class="status-maintenance__times"
                 >
-                  {{ componentName(svc) }}
-                </el-tag>
-              </div>
-            </section>
+                  <span v-if="maintenance.startsAt && !maintenance.active">
+                    {{
+                      t('systemStatus.maintenanceStartsAt', {
+                        time: fmtDatetime(maintenance.startsAt),
+                      })
+                    }}
+                  </span>
+                  <span v-if="maintenance.etaAt">
+                    {{ t('systemStatus.maintenanceEta', { time: fmtDatetime(maintenance.etaAt) }) }}
+                  </span>
+                </div>
+                <p v-if="maintenance.message" class="status-maintenance__msg">
+                  {{ maintenance.message }}
+                </p>
+                <div v-if="maintenance.affectedServices.length" class="status-maintenance__chips">
+                  <el-tag
+                    v-for="svc in maintenance.affectedServices"
+                    :key="svc"
+                    size="small"
+                    effect="plain"
+                    type="warning"
+                  >
+                    {{ componentName(svc) }}
+                  </el-tag>
+                </div>
+              </section>
 
-            <section v-else class="status-guard">
-              <header class="status-guard__head">
-                <h2>{{ t('systemStatus.guardTitle') }}</h2>
-              </header>
-              <dl class="status-guard__list">
-                <div class="status-guard__row">
-                  <dt>{{ t('systemStatus.guardMaintenanceLabel') }}</dt>
-                  <dd>
-                    <span class="status-guard__ok">
-                      <span class="status-guard__dot" aria-hidden="true" />
-                      {{ t('systemStatus.guardMaintenanceIdle') }}
-                    </span>
-                  </dd>
-                </div>
-                <div class="status-guard__row">
-                  <dt>{{ t('systemStatus.guardDegradationLabel') }}</dt>
-                  <dd>
-                    <span v-if="passiveDegradedSet.size === 0" class="status-guard__muted">
-                      {{ t('systemStatus.guardDegradationNone') }}
-                    </span>
-                    <div v-else class="status-maintenance__chips">
-                      <el-tag
-                        v-for="src in [...passiveDegradedSet]"
-                        :key="src"
-                        size="small"
-                        effect="plain"
-                        type="warning"
-                      >
-                        {{ componentName(src) }}
-                      </el-tag>
-                    </div>
-                  </dd>
-                </div>
-                <div class="status-guard__row">
-                  <dt>{{ t('systemStatus.guardScopeLabel') }}</dt>
-                  <dd class="status-guard__mono">
-                    {{ tenant.tenantId || t('systemStatus.guardScopeGlobal') }}
-                  </dd>
-                </div>
-              </dl>
-            </section>
-
-            <!-- 近期状态变更时间线（弹性撑满右栏剩余高度，与左栏底边平齐） -->
-            <section class="status-events">
-              <header class="status-events__head">
-                <div class="status-events__title-row">
-                  <h2>{{ t('systemStatus.eventsTitle') }}</h2>
-                  <span class="status-group__pill">{{
-                    t('systemStatus.eventsCount', { n: recentEvents.length })
-                  }}</span>
-                </div>
-                <p>{{ t('systemStatus.eventsSubtitle') }}</p>
-              </header>
-
-              <div v-if="recentEvents.length" class="status-events__list">
-                <article v-for="evt in recentEvents" :key="evt.id" class="status-event">
-                  <span
-                    class="status-event__dot"
-                    :class="`is-${evt.severity}`"
-                    aria-hidden="true"
-                  />
-                  <div class="status-event__body">
-                    <div class="status-event__top">
-                      <span class="status-event__component">{{
-                        componentName(evt.componentCode)
-                      }}</span>
-                      <span class="status-event__time">{{ fmtDatetime(evt.occurredAt) }}</span>
-                    </div>
-                    <div class="status-event__transition">
-                      {{ localizeEventState(evt.fromStatus) }} →
-                      {{ localizeEventState(evt.toStatus) }}
-                    </div>
-                    <p v-if="evt.summary" class="status-event__summary">{{ evt.summary }}</p>
+              <section v-else class="status-guard">
+                <header class="status-guard__head">
+                  <h2>{{ t('systemStatus.guardTitle') }}</h2>
+                </header>
+                <dl class="status-guard__list">
+                  <div class="status-guard__row">
+                    <dt>{{ t('systemStatus.guardMaintenanceLabel') }}</dt>
+                    <dd>
+                      <span class="status-guard__ok">
+                        <span class="status-guard__dot" aria-hidden="true" />
+                        {{ t('systemStatus.guardMaintenanceIdle') }}
+                      </span>
+                    </dd>
                   </div>
-                </article>
-              </div>
+                  <div class="status-guard__row">
+                    <dt>{{ t('systemStatus.guardDegradationLabel') }}</dt>
+                    <dd>
+                      <span v-if="passiveDegradedSet.size === 0" class="status-guard__muted">
+                        {{ t('systemStatus.guardDegradationNone') }}
+                      </span>
+                      <div v-else class="status-maintenance__chips">
+                        <el-tag
+                          v-for="src in [...passiveDegradedSet]"
+                          :key="src"
+                          size="small"
+                          effect="plain"
+                          type="warning"
+                        >
+                          {{ componentName(src) }}
+                        </el-tag>
+                      </div>
+                    </dd>
+                  </div>
+                  <div class="status-guard__row">
+                    <dt>{{ t('systemStatus.guardScopeLabel') }}</dt>
+                    <dd class="status-guard__mono">
+                      {{ tenant.tenantId || t('systemStatus.guardScopeGlobal') }}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
 
-              <div v-else class="status-events__empty">
-                <span class="status-events__empty-badge" aria-hidden="true">
-                  <CircleCheck :size="16" />
-                </span>
-                <div class="status-events__empty-copy">
-                  <p>{{ t('systemStatus.eventsEmpty') }}</p>
-                  <span>{{ t('systemStatus.cacheHint', { seconds: cacheTtlSeconds }) }}</span>
+              <!-- 近期状态变更时间线（弹性撑满右栏剩余高度，与左栏底边平齐） -->
+              <section class="status-events">
+                <header class="status-events__head">
+                  <div class="status-events__title-row">
+                    <h2>{{ t('systemStatus.eventsTitle') }}</h2>
+                    <span class="status-group__pill">{{
+                      t('systemStatus.eventsCount', { n: recentEvents.length })
+                    }}</span>
+                  </div>
+                  <p>{{ t('systemStatus.eventsSubtitle') }}</p>
+                </header>
+
+                <div v-if="isInitialLoading" class="status-events__skeleton" aria-hidden="true">
+                  <div v-for="n in 6" :key="n" class="status-event-sk">
+                    <span class="sk-dot" />
+                    <span class="sk-bar sk-bar--evt-name" />
+                    <span class="sk-bar sk-bar--evt-state" />
+                    <span class="sk-bar sk-bar--evt-time" />
+                  </div>
                 </div>
-              </div>
-            </section>
+
+                <div v-else-if="recentEvents.length" class="status-events__scroll">
+                  <div class="status-events__list">
+                    <article v-for="evt in recentEvents" :key="evt.id" class="status-event">
+                      <span
+                        class="status-event__dot"
+                        :class="`is-${componentTone(evt.toStatus)}`"
+                        aria-hidden="true"
+                      />
+                      <div class="status-event__body">
+                        <div class="status-event__row">
+                          <span class="status-event__component">{{
+                            componentName(evt.componentCode)
+                          }}</span>
+                          <span class="status-event__transition">
+                            <span>{{ localizeEventState(evt.fromStatus) }}</span>
+                            <span class="status-event__arrow" aria-hidden="true">→</span>
+                            <span
+                              class="status-event__to"
+                              :class="`is-${componentTone(evt.toStatus)}`"
+                              >{{ localizeEventState(evt.toStatus) }}</span
+                            >
+                          </span>
+                          <span class="status-event__time" :title="fmtDatetime(evt.occurredAt)">{{
+                            formatCompactEventTime(evt.occurredAt)
+                          }}</span>
+                        </div>
+                        <p v-if="formatEventSummary(evt)" class="status-event__summary">
+                          {{ formatEventSummary(evt) }}
+                        </p>
+                      </div>
+                    </article>
+                  </div>
+                </div>
+
+                <div v-else class="status-events__empty">
+                  <span class="status-events__empty-badge" aria-hidden="true">
+                    <CircleCheck :size="16" />
+                  </span>
+                  <div class="status-events__empty-copy">
+                    <p>{{ t('systemStatus.eventsEmpty') }}</p>
+                    <span>{{ t('systemStatus.cacheHint', { seconds: cacheTtlSeconds }) }}</span>
+                  </div>
+                </div>
+              </section>
+            </div>
           </aside>
         </div>
       </div>
@@ -334,6 +419,7 @@
   import { useI18n } from 'vue-i18n'
   import {
     Activity,
+    ArrowUpRight,
     CircleCheck,
     Clock,
     Cpu,
@@ -390,6 +476,10 @@
       (loadError.value && isOfflineError.value),
   )
   const isOfflineEmpty = computed(() => isConsoleOffline.value && !components.value.length)
+  const isInitialLoading = computed(
+    () => loading.value && !components.value.length && !loadError.value,
+  )
+  const SKELETON_GROUP_ROWS = [3, 1, 4] as const
 
   const canOpenDiagnostic = computed(() => canOpenPath('/ops/diagnostic'))
   const canOpenMaintenance = computed(() => canOpenPath('/system/settings'))
@@ -418,6 +508,7 @@
 
   const heroTone = computed(() => {
     if (isOfflineEmpty.value) return 'danger'
+    if (isInitialLoading.value) return 'muted'
     const s = overallStatus.value
     if (s === 'MAJOR_OUTAGE' || s === 'PARTIAL_OUTAGE') return 'danger'
     if (s === 'DEGRADED' || app.isDegraded) return 'warning'
@@ -427,6 +518,7 @@
 
   const heroTitle = computed(() => {
     if (isOfflineEmpty.value) return t('systemStatus.overall.OFFLINE')
+    if (isInitialLoading.value) return t('systemStatus.overallSub.loading')
     if (overallStatus.value === 'OPERATIONAL' && app.isDegraded) {
       return t('systemStatus.overall.DEGRADED')
     }
@@ -512,7 +604,7 @@
   }
 
   function componentTone(
-    status: SystemComponentHealth,
+    status: SystemComponentHealth | string,
   ): 'success' | 'warning' | 'danger' | 'info' | 'muted' {
     if (status === 'OPERATIONAL') return 'success'
     if (status === 'DEGRADED') return 'warning'
@@ -525,6 +617,50 @@
     if (state === 'SCHEDULED') return t('systemStatus.maintenanceScheduled')
     const key = `systemStatus.componentState.${state}`
     return te(key) ? t(key) : state
+  }
+
+  /** 过滤仅重复 `component: FROM -> TO` 的自动英文摘要，只在存在补充说明时展示。 */
+  function formatEventSummary(evt: {
+    componentCode: string
+    fromStatus: string
+    toStatus: string
+    summary?: string | null
+  }): string {
+    const raw = evt.summary?.trim()
+    if (!raw) return ''
+    const redundant = `${evt.componentCode}: ${evt.fromStatus} -> ${evt.toStatus}`
+    return raw.toLowerCase() === redundant.toLowerCase() ? '' : raw
+  }
+
+  function formatCompactEventTime(iso: string): string {
+    const full = fmtDatetime(iso)
+    // 2026-12-20 22:04:34 -> 12-20 22:04:34，省略年份提升单行信息密度，悬停保留完整时间
+    return /^\d{4}-\d{2}-\d{2}\s/.test(full) ? full.slice(5) : full
+  }
+
+  function resolveComponentRoute(code: string): string | null {
+    if (code === 'workers') {
+      if (canOpenPath('/workers/management')) return '/workers/management'
+      if (canOpenPath('/workers/my-workers')) return '/workers/my-workers'
+      return null
+    }
+    if (code === 'trigger') {
+      return canOpenPath('/system/triggers') ? '/system/triggers' : null
+    }
+    return canOpenPath('/ops/diagnostic') ? '/ops/diagnostic' : null
+  }
+
+  function componentTargetLabel(code: string): string {
+    const target = resolveComponentRoute(code)
+    if (target === '/workers/management') return t('systemStatus.openWorkerManagement')
+    if (target === '/workers/my-workers') return t('systemStatus.openMyWorkers')
+    if (target === '/system/triggers') return t('systemStatus.openTriggers')
+    return t('systemStatus.openDiagnostic')
+  }
+
+  function openComponentTarget(code: string) {
+    const target = resolveComponentRoute(code)
+    if (target) void router.push(target)
   }
 
   function stopOfflinePolling() {
