@@ -97,10 +97,15 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const expandCommand = inject(JSON_PREVIEW_EXPAND_KEY, null)
-  const defaultOpen = props.initiallyOpen ?? (props.depth > 0 && props.depth < 3)
-  // 若父级已下发“全部展开/收起”指令，新挂载的深层子节点直接继承该指令，解决 ≥3 层无法一键展开的问题
+  // 默认仅展开第一层（根节点 depth === 0），更深层节点折叠以保持首屏清爽
+  const defaultOpen = props.initiallyOpen ?? false
+  // 若父级已下发“全部展开/收起”指令，新挂载的深层子节点直接继承该指令；收起时保留第一层展开
   const open = ref(
-    expandCommand && expandCommand.value.version > 0 ? expandCommand.value.expanded : defaultOpen,
+    expandCommand && expandCommand.value.version > 0
+      ? props.depth === 0
+        ? true
+        : expandCommand.value.expanded
+      : defaultOpen,
   )
   const stringExpanded = ref(false)
 
@@ -108,7 +113,7 @@
     watch(
       () => expandCommand.value.version,
       () => {
-        open.value = expandCommand.value.expanded
+        open.value = props.depth === 0 ? true : expandCommand.value.expanded
       },
     )
   }
@@ -263,7 +268,7 @@
     justify-content: center;
     width: 12px;
     color: var(--color-text-tertiary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     line-height: 1;
     flex-shrink: 0;
     transition:
@@ -280,7 +285,7 @@
     min-width: 18px;
     margin-right: 6px;
     color: var(--color-text-tertiary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
     user-select: none;
   }
@@ -364,7 +369,7 @@
     background: var(--color-bg-card);
     color: var(--color-primary-text);
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     line-height: 1.55;
     cursor: pointer;
     transition:

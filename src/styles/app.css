@@ -532,12 +532,12 @@ html.dark .workspace-card__bar {
   max-width: 100%;
 }
 
-/* 表格单行「主值 · 副标签」组合：替代两行 .cell-stack，确保 15 行分页一屏紧凑呈现；
-   副标签允许在极窄列下优先收缩省略，避免挤没主值（例如超长 UUID 用户名） */
+/* 表格单行「主值 · 副标签」组合：主值优先保留可读宽度，
+   标签保底紧凑展示，副文案在极窄列下最先收缩省略，避免三段同时被挤成省略号 */
 .cell-inline-pair {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   max-width: 100%;
   min-width: 0;
   white-space: nowrap;
@@ -545,11 +545,18 @@ html.dark .workspace-card__bar {
 
 .cell-inline-pair > .copyable-text,
 .cell-inline-pair__main {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cell-inline-pair > .el-tag {
+  flex: 0 0 auto;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cell-inline-pair__sub {
@@ -558,8 +565,49 @@ html.dark .workspace-card__bar {
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--color-text-tertiary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   white-space: nowrap;
+}
+
+/* 表格配对数字指标（如 活跃/分片、生效/基础上限）：等宽数字对齐，主值突出、次值弱化 */
+.cell-metric-pair {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cell-metric-pair__primary {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.cell-metric-pair__sep {
+  color: var(--color-text-placeholder);
+}
+
+.cell-metric-pair__secondary {
+  color: var(--color-text-secondary);
+}
+
+/* 统计/监控表数值层级：零值退入 L4 虚化层，非零活跃/异常数值突出 */
+.cell-num-zero {
+  color: var(--color-text-placeholder);
+  font-weight: 400;
+}
+
+.cell-num-active {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.cell-num-danger {
+  color: var(--color-danger-text);
+  font-weight: 600;
 }
 
 .workspace-card .pro-table__body > .el-table > .el-table__inner-wrapper,
@@ -617,6 +665,32 @@ html.dark .workspace-card__bar {
   margin-top: auto;
   flex: 0 0 auto;
   padding-bottom: 4px;
+  background: var(--color-bg-card);
+}
+
+/* 全站表格与分页条一体化外框：
+ * 当表格紧邻可见分页条时，收平表格底左右圆角，分页条以 -1px 接缝承接左右/底边框与底圆角，
+ * 既消除内嵌圆角悬空与双线割裂，又在长表吸底滚动时保留清晰的 1px 顶部分隔线。 */
+.pro-table:has(> .pro-table__pager:not([style*='display: none'])) .pro-table__body > .el-table,
+.el-table:has(
+  + .table-pager-bar:not([style*='display: none']),
+  + .pro-pagination:not([style*='display: none'])
+) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.pro-table > .table-pager-bar.pro-table__pager,
+.pro-table > .pro-pagination.pro-table__pager,
+.el-table.console-table + .table-pager-bar,
+.el-table.console-table + .pro-pagination,
+.el-table + .table-pager-bar,
+.el-table + .pro-pagination {
+  box-sizing: border-box;
+  margin-top: -1px;
+  padding: var(--space-sm, 8px) var(--space-md, 12px);
+  border: 1px solid var(--color-border-light);
+  border-radius: 0 0 var(--radius-content) var(--radius-content);
   background: var(--color-bg-card);
 }
 
@@ -1189,10 +1263,11 @@ html.dark .el-segmented .el-segmented__item:not(.is-selected):not(.is-disabled):
 }
 
 /**
- * 空单元格占位符：表格内空值显示"—"时的统一样式。
+ * 空单元格占位符：表格/详情内空值显示"—"时的统一样式（L4 最弱占位层）。
  */
 .cell-empty {
-  color: var(--color-text-tertiary);
+  color: var(--color-text-placeholder);
+  font-size: var(--font-size-xs);
   font-style: normal;
   user-select: none;
 }
@@ -1203,15 +1278,16 @@ html.dark .el-segmented .el-segmented__item:not(.is-selected):not(.is-disabled):
   overflow-wrap: anywhere;
 }
 
-/** 行内弱化辅助说明文字 */
+/** 行内弱化辅助说明文字（L3 辅助层） */
 .cell-mute {
-  color: var(--color-text-secondary);
+  color: var(--color-text-tertiary);
   font-size: var(--font-size-xs);
 }
 
-/** 表格内可点击链接 — 无下划线，hover 时显示 */
+/** 表格内可点击主键链接（L1/L2 轻加粗，hover 显示下划线） */
 .cell-link {
   color: var(--el-color-primary);
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   transition: color 0.2s;
@@ -1245,6 +1321,37 @@ html.dark .el-segmented .el-segmented__item:not(.is-selected):not(.is-disabled):
 
 .muted {
   color: var(--color-text-tertiary);
+}
+
+/* 四层语义排版通用工具类（详见 docs/engineering/design-tokens.md） */
+.text-title {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1.35;
+}
+
+.text-kpi-num {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.text-meta {
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  color: var(--color-text-tertiary);
+  line-height: 1.45;
+}
+
+.text-placeholder {
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  color: var(--color-text-placeholder);
+  user-select: none;
 }
 
 html.dark .cell-code {
@@ -2265,6 +2372,8 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   .layout-main,
   .layout-main__surface,
   .layout-main__body,
+  .layout-main__body-wrap,
+  .layout-main__body-view,
   .layout-main__content {
     display: block !important;
     height: auto !important;
@@ -2312,22 +2421,19 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
- * 还原设计:无缝边到边 shell(三大区域非浮起卡片)。
- * 侧栏 / 顶栏去圆角+阴影+浮起边框,改 1px 分隔线拼接;内容区已在 DefaultLayout 扁平化。
+ * 三块独立悬浮圆角卡桌面壳（侧栏 / 顶栏 / 主内容卡四周 8px 画布留边 + 统一圆角与轻描边）。
  * ───────────────────────────────────────────────────────────────────────── */
 .layout-sidebar.app-surface.layout-panel {
-  border: none;
-  border-right: 1px solid var(--color-border-light);
-  border-radius: 0;
-  box-shadow: none;
+  border: 1px solid var(--layout-sidebar-border);
+  border-radius: var(--radius-content);
+  box-shadow: var(--shadow-surface);
 }
 .layout-header__surface.app-surface.layout-panel {
-  border: none;
-  border-bottom: 1px solid var(--color-border-light);
-  border-radius: 0;
-  box-shadow: none;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-content);
+  box-shadow: var(--shadow-surface);
 }
-/* 顶栏外壳去内边距,让分隔线贴边 */
+/* 顶栏外壳去内边距，让悬浮顶栏与主内容卡左右外缘对齐 */
 .layout-header {
   padding: 0 !important;
 }
@@ -2562,30 +2668,78 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
 }
 
 /* ═══════════════ 全局滚动条 + 文本选中(细节质感) ═══════════════ */
-/* 主内容/溢出区的原生滚动条:细、subtle、主题感知(EP 下拉等自管的仍走各自规则)。 */
+/* 全局智能滚动条体系：
+ * 1) 原生滚动容器：默认静默隐藏轨道与滑块，仅在悬停/聚焦/拖动时显现细胶囊滑块；
+ * 2) .app-overlay-scrollbar（配合 <el-scrollbar>）：0px 布局占位的悬浮滚动条，不挤压右侧对齐与卡片圆角。 */
 * {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-text-tertiary) 45%, transparent) transparent;
+  scrollbar-color: transparent transparent;
+}
+*:hover,
+*:focus-within {
+  scrollbar-color: color-mix(in srgb, var(--color-text-tertiary) 42%, transparent) transparent;
 }
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-text-tertiary) 38%, transparent);
-  border-radius: 8px;
-  border: 2px solid transparent;
+  background: transparent;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+*:hover::-webkit-scrollbar-thumb,
+*:focus-within::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-text-tertiary) 36%, transparent);
   background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--color-text-tertiary) 62%, transparent);
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: color-mix(in srgb, var(--color-primary) 54%, transparent);
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+/* 全局 Element Plus 悬浮滚动条统一视觉（适用于主内容区、表格、抽屉、面板等所有 <el-scrollbar>） */
+.el-scrollbar__bar.is-vertical {
+  width: 6px;
+  right: 3px;
+}
+.el-scrollbar__bar.is-horizontal {
+  height: 6px;
+  bottom: 3px;
+}
+.el-scrollbar__thumb {
+  background: color-mix(in srgb, var(--color-text-tertiary) 42%, transparent);
+  border-radius: 999px;
+  opacity: 0.72;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.el-scrollbar__thumb:hover {
+  background: color-mix(in srgb, var(--color-primary) 56%, transparent);
+  opacity: 0.96;
+}
+
+/* 可复用的 0px 占位悬浮滚动容器类：圆角与边缘留白内收，避免贴顶/贴底裁切圆角 */
+.app-overlay-scrollbar {
+  position: relative;
+}
+.app-overlay-scrollbar > .el-scrollbar__bar.is-vertical {
+  top: 8px;
+  bottom: 8px;
+  z-index: 20;
+}
+.app-overlay-scrollbar--y-only > .el-scrollbar__bar.is-horizontal {
+  display: none;
 }
 
 /* 文本选中:品牌主色浅底,替代默认系统蓝 */

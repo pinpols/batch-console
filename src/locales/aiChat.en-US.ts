@@ -119,7 +119,7 @@ export default {
   operatorLabel: 'Operator',
   operatorPlaceholder: 'Search Operator ID',
   categoryLabel: 'Category',
-  categoryPlaceholder: 'Choose or type a category',
+  categoryPlaceholder: 'Select category',
   colTime: 'Time',
   colOperator: 'Operator',
   colSession: 'Session',

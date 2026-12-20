@@ -57,6 +57,7 @@
     "check:i18n": "node --experimental-strip-types scripts/check-i18n-messages.mjs",
     "preflight:changed": "node scripts/local/preflight-changed.mjs --staged",
     "preflight:changed:all": "node scripts/local/preflight-changed.mjs --all",
+    "release:note": "node scripts/local/gen-release-note.mjs",
     "check:health": "bash scripts/local/health-check.sh",
     "smoke:endpoints": "node scripts/local/fe-endpoint-smoke.mjs",
     "build": "npm run typecheck && node --experimental-strip-types scripts/check-i18n-messages.mjs && vite build",

@@ -126,10 +126,11 @@
     align-items: center;
     gap: 10px;
     min-height: 40px;
-    padding: 6px 16px;
-    border-bottom: 1px solid var(--color-border-light);
-    border-left: 3px solid var(--color-warning);
-    background: color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-subtle));
+    padding: 6px 14px;
+    border: 1px solid color-mix(in srgb, var(--color-warning) 26%, var(--color-border-light));
+    border-radius: var(--radius-content);
+    background: color-mix(in srgb, var(--color-warning) 6%, var(--color-bg-card));
+    box-shadow: var(--shadow-surface);
     font-size: var(--font-size-xs);
     line-height: 1.45;
   }

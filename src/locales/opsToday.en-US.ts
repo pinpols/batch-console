@@ -1,6 +1,7 @@
 export default {
   tabProgress: 'Plan & Execution',
   tabTimetable: 'Timeline',
+  tabDiagnosis: 'Handover',
   timetableTitle: 'Business day timeline',
   timetableHint: 'Job run timeline grouped by worker group.',
   bizDate: 'Business day {date}',

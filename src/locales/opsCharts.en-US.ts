@@ -91,6 +91,10 @@ export default {
     queueEmpty: 'No scheduler queue snapshots available for this tenant',
     queueFailed: 'Scheduler snapshot unavailable',
     queueOpenSnapshot: 'Open Snapshot',
+    queueTotalCount: '{total} queues',
+    queueBottleneckSummary: '{abnormal} bottlenecked · {total} total',
+    queuePrev: 'Scroll queues left',
+    queueNext: 'Scroll queues right',
     bottleneck: {
       NONE: 'Healthy',
       QUEUE_JOB_LIMIT: 'Queue Job Limit',

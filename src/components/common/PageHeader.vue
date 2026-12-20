@@ -167,26 +167,9 @@
     { immediate: true },
   )
 
-  /**
-   * 是否显示返回按钮(三种触发条件,任一满足即可):
-   * 1. 显式 backTo 属性(老用法,保留兼容)
-   * 2. 历史栈有上一条 in-app 记录 + 当前页未通过 meta.hideBackButton 主动关闭
-   * 仪表盘、登录页等入口页设置 meta.hideBackButton = true
-   */
-  const showBackButton = computed(() => {
-    if (hideDuplicateTitle.value && !props.backTo) return false
-    if (props.backTo) return true
-    if (route.meta.hideBackButton === true) return false
-    return !!historyBackPath.value
-  })
-
-  // 列表页按 redesign 稿隐藏历史导航;详情页或显式开启的页面才显示前进按钮。
-  const showForwardButton = computed(
-    () =>
-      !hideDuplicateTitle.value &&
-      route.meta.hideBackButton !== true &&
-      route.meta.showForwardButton === true,
-  )
+  // 全局顶栏已常驻浏览器历史返回/前进按钮及目标页悬浮提示，页面内不再重复渲染返回/前进箭头
+  const showBackButton = computed(() => false)
+  const showForwardButton = computed(() => false)
   const forwardDisabled = computed(() => !historyForwardPath.value)
 
   function hasRenderableVNode(nodes: VNode[] | undefined): boolean {

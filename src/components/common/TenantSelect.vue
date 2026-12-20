@@ -1,13 +1,17 @@
 <template>
   <el-select
+    ref="selectRef"
     :model-value="modelValue"
     filterable
     remote
+    remote-show-suffix
     reserve-keyword
     default-first-option
+    :show-arrow="false"
+    :offset="6"
     :popper-class="resolvedPopperClass"
     :fit-input-width="fitInputWidth"
-    clearable
+    :clearable="clearable"
     :remote-method="search"
     :loading="searching"
     :placeholder="placeholder || t('common.searchTenant')"
@@ -33,7 +37,9 @@
     >
       <div class="tenant-option" :title="optionLabel(tenant)">
         <span class="tenant-option__id">{{ tenant.tenantId }}</span>
-        <span v-if="tenant.tenantName" class="tenant-option__name">{{ tenant.tenantName }}</span>
+        <span v-if="showName && tenant.tenantName" class="tenant-option__name">{{
+          tenant.tenantName
+        }}</span>
         <span
           v-if="tenant.status && tenant.status !== 'ACTIVE'"
           class="tenant-option__status"
@@ -68,6 +74,10 @@
       popperClass?: string
       /** 下拉浮层与输入框严格等宽 */
       fitInputWidth?: boolean
+      /** 是否显示清空按钮（顶栏切换器不可置空，关闭可避免悬停抖动） */
+      clearable?: boolean
+      /** 是否在下拉项中展示租户名称（顶栏紧凑切换可只展示 ID，悬停看全称且仍支持按名称搜索） */
+      showName?: boolean
     }>(),
     {
       modelValue: '',
@@ -79,6 +89,8 @@
       selectClass: '',
       popperClass: '',
       fitInputWidth: false,
+      clearable: true,
+      showName: true,
     },
   )
 
@@ -89,12 +101,17 @@
     'update:modelValue': [value: string]
   }>()
 
+  interface ElSelectExpose {
+    focus?: () => void
+    blur?: () => void
+    toggleMenu?: () => void
+    $el?: HTMLElement
+  }
+
+  const selectRef = ref<ElSelectExpose | null>(null)
+  const dropdownVisible = ref(false)
   const hasQuery = ref(false)
-  const resolvedSelectClass = computed(() =>
-    [props.selectClass?.trim(), !hasQuery.value ? 'tenant-select--idle-caret' : '']
-      .filter(Boolean)
-      .join(' '),
-  )
+  const resolvedSelectClass = computed(() => props.selectClass?.trim() || '')
   const resolvedPopperClass = computed(() =>
     ['tenant-select-popper', props.popperClass?.trim()].filter(Boolean).join(' '),
   )
@@ -107,6 +124,9 @@
 
   const searching = ref(false)
   const options = ref<Tenant[]>([])
+  const defaultOptions = ref<Tenant[]>([])
+  const hasLoadedDefault = ref(false)
+  const allTenantsLoaded = ref(false)
 
   // 永远从下拉里隐藏的 tenant_id:
   //   - 'default'        配置模板库(V55 seed),新租户初始化时复制 queue/window/calendar
@@ -114,31 +134,69 @@
   //   - 'system'         admin 账号宿主,不是业务工作租户(管理页 /system/* 不依赖切到这里)
   // 后端列表接口若未过滤,前端兜底再过一遍(防御性双层)
   const HIDDEN_TENANTS = new Set(['default', 'default-tenant', 'system'])
+  const DEFAULT_PAGE_SIZE = 50
 
   let searchTimer: ReturnType<typeof setTimeout> | null = null
   let fetchSeq = 0
 
-  async function fetchTenants(keyword?: string) {
+  function filterDefaultLocally(keyword: string): Tenant[] {
+    const lower = keyword.toLowerCase()
+    const matched = defaultOptions.value.filter(
+      (item) =>
+        item.tenantId.toLowerCase().includes(lower) ||
+        item.tenantName?.toLowerCase().includes(lower),
+    )
+    return rankTenantsByKeyword(matched, keyword)
+  }
+
+  async function fetchTenants(keyword?: string, opts?: { silent?: boolean }) {
     const seq = ++fetchSeq
-    searching.value = true
+    // 已有选项时不切入 loading 空态，避免下拉面板先塌缩成“加载中”再撑开造成明显抖动。
+    if (!opts?.silent && options.value.length === 0) {
+      searching.value = true
+    }
     try {
-      const res = await listTenants({ keyword, pageNo: 1, pageSize: 50 })
+      const res = await listTenants({ keyword, pageNo: 1, pageSize: DEFAULT_PAGE_SIZE })
       if (seq !== fetchSeq) return
       const visible = res.items.filter((t) => !HIDDEN_TENANTS.has(t.tenantId))
-      options.value = rankTenantsByKeyword(visible, keyword)
+      const ranked = rankTenantsByKeyword(visible, keyword)
+      options.value = ranked
+      if (!keyword) {
+        defaultOptions.value = ranked
+        hasLoadedDefault.value = true
+        allTenantsLoaded.value =
+          res.total <= res.items.length || res.items.length < DEFAULT_PAGE_SIZE
+      }
     } catch {
-      if (seq === fetchSeq) options.value = []
+      if (seq === fetchSeq && options.value.length === 0) options.value = []
     } finally {
       if (seq === fetchSeq) searching.value = false
     }
   }
 
   function search(query: string) {
-    hasQuery.value = query.length > 0
-    if (searchTimer) clearTimeout(searchTimer)
+    const trimmed = query.trim()
+    hasQuery.value = trimmed.length > 0
+    if (searchTimer) {
+      clearTimeout(searchTimer)
+      searchTimer = null
+    }
+    // 聚焦展开时 Element Plus 会触发 remoteMethod('')；若默认列表已就绪则直接同步复用，零抖动。
+    if (!trimmed) {
+      if (hasLoadedDefault.value) {
+        options.value = defaultOptions.value
+        return
+      }
+      void fetchTenants()
+      return
+    }
+    if (allTenantsLoaded.value) {
+      options.value = filterDefaultLocally(trimmed)
+      return
+    }
     searchTimer = setTimeout(() => {
       searchTimer = null
-      void fetchTenants(query || undefined)
+      void fetchTenants(trimmed, { silent: options.value.length > 0 })
     }, 180)
   }
 
@@ -150,10 +208,44 @@
   }
 
   function onVisibleChange(visible: boolean) {
-    if (!visible) {
-      hasQuery.value = false
+    dropdownVisible.value = visible
+    if (visible) {
+      if (hasLoadedDefault.value && !hasQuery.value) {
+        options.value = defaultOptions.value
+      } else if (!hasLoadedDefault.value && !searching.value) {
+        void fetchTenants()
+      }
+      return
+    }
+    hasQuery.value = false
+    if (searchTimer) {
+      clearTimeout(searchTimer)
+      searchTimer = null
     }
   }
+
+  function toggle() {
+    if (props.disabled) return
+    const inst = selectRef.value
+    if (!inst) return
+    if (dropdownVisible.value) {
+      inst.blur?.()
+      return
+    }
+    if (typeof inst.toggleMenu === 'function') {
+      inst.toggleMenu()
+      inst.focus?.()
+      return
+    }
+    const wrapper = inst.$el?.querySelector<HTMLElement>('.el-select__wrapper')
+    if (wrapper) {
+      wrapper.click()
+      return
+    }
+    inst.focus?.()
+  }
+
+  defineExpose({ toggle })
 
   function onSelectValue(value: string) {
     hasQuery.value = false
@@ -165,6 +257,10 @@
     if (searchTimer) {
       clearTimeout(searchTimer)
       searchTimer = null
+    }
+    if (hasLoadedDefault.value) {
+      options.value = defaultOptions.value
+      return
     }
     void fetchTenants()
   }
@@ -184,32 +280,34 @@
   .tenant-option {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     width: 100%;
     min-width: 0;
-    line-height: 1.2;
+    line-height: 1.25;
   }
 
   .tenant-option__id {
-    flex: 0 0 auto;
-    max-width: 160px;
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--color-text-primary);
     font-family: var(--font-mono);
-    font-size: var(--font-size-sm);
-    font-weight: 650;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
   }
 
   .tenant-option__name {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
+    max-width: 52%;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--color-text-tertiary);
     font-size: var(--font-size-xs);
+    font-weight: 400;
   }
 
   .tenant-option__status {
@@ -232,25 +330,20 @@
     max-width: 100%;
   }
 
-  /* 仅点击展开尚未输入筛选词时隐藏输入光标，避免光标落在已选租户文本左侧造成错位感 */
-  .tenant-select--idle-caret :deep(.el-select__input) {
-    caret-color: transparent;
-  }
-
-  :global(.tenant-select-popper) {
-    min-width: min(240px, calc(100vw - 32px)) !important;
-    max-width: min(300px, calc(100vw - 32px));
+  :global(.tenant-select-popper:not(.tenant-select-popper--header)) {
+    min-width: min(240px, calc(100vw - 32px));
+    max-width: min(320px, calc(100vw - 32px));
   }
 
   :global(.tenant-select-popper .el-select-dropdown__list) {
-    padding: 5px;
+    padding: 4px;
   }
 
   :global(.tenant-select-popper .el-select-dropdown__item) {
     display: flex;
     align-items: center;
-    height: 32px;
-    min-height: 32px;
+    height: 28px;
+    min-height: 28px;
     line-height: 1.25;
     padding: 0 10px;
     margin: 1px 0;
@@ -263,5 +356,6 @@
 
   :global(.tenant-select-popper .el-select-dropdown__item.is-selected .tenant-option__id) {
     color: var(--color-primary-text);
+    font-weight: 600;
   }
 </style>

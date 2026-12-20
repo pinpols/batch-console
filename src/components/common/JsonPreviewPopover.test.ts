@@ -32,6 +32,7 @@ describe('JsonPreviewPopover', () => {
         },
       },
     })
+    expect(wrapper.get('button').text()).toBe('status=READY')
     const popover = wrapper.getComponent({ name: 'ElPopover' })
     popover.vm.$emit('before-enter')
     await wrapper.get('button').trigger('keydown', { key: 'Escape' })

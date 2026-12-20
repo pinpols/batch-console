@@ -274,13 +274,19 @@
     --query-field-width: var(--query-dr-datetime-viewport-min);
   }
 
-  /* placeholder 比 input value 略小,容纳更长提示文字(如 requestId / jobCode / traceId) */
+  /* 已选下拉值保持清晰主色与正文字号，仅空占位态用占位色与略小字号 */
+  .query-form :deep(.el-select__placeholder:not(.is-transparent)) {
+    font-size: var(--query-font-size);
+    color: var(--color-text-primary);
+  }
+
   .query-form :deep(.el-input__inner::placeholder),
   .query-form :deep(.el-textarea__inner::placeholder),
-  .query-form :deep(.el-select__placeholder),
+  .query-form :deep(.el-select__placeholder.is-transparent),
   .query-form :deep(.el-range-input::placeholder) {
     font-size: var(--query-placeholder-size);
-    color: var(--color-text-tertiary);
+    color: var(--color-text-placeholder);
+    opacity: 1;
   }
 
   /* DateRangePresetPicker(preset + range 复合)给 range 控件留弹性收缩并默认单行不折裂 */

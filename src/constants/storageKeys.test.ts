@@ -14,10 +14,12 @@ describe('STORAGE_KEYS', () => {
       onboardingDone: 'batch-console-onboarding-done',
       locale: 'batch-console:locale',
       theme: 'batch-console:theme',
+      themeAccent: 'batch-console:theme-accent',
       themeRedesignDefault: 'batch-console:theme-redesign-default-v1',
       contentDensity: 'batch-console:content-density',
       displayTimezone: 'batch-console:display-timezone',
       sidebarCollapsed: 'batch-console:sidebar-collapsed',
+      sidebarOpenGroups: 'batch-console:sidebar-open-groups',
       focusMode: 'batch-console:focus-mode',
       mobileInstallHintDismissedAt: 'batch-console:m-install-hint-dismissed-at',
       workflowBulkTriggerDraftPrefix: 'batch-console:workflow-bulk-trigger:',
@@ -41,6 +43,7 @@ describe('STORAGE_KEYS', () => {
       tenantPlacementViewMode: 'batch-console:tenant-placement-view-mode',
       workflowRunAutoRefresh: 'batch-console:workflow-run-auto-refresh',
       workflowRunDagCollapsed: 'batch-console:workflow-run-dag-collapsed',
+      releaseNotesSeenVersion: 'batch-console:release-notes-seen-version',
     })
   })
 })

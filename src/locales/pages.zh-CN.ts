@@ -154,11 +154,11 @@ export default {
   },
   systemUserAccounts: {
     title: '登录账户',
-    description: '管理控制台登录账号，包含角色分配、启停与密码重置。',
+    description: '管理控制台登录账户，包含角色分配、启停与密码重置。',
   },
   systemMe: {
     title: '我的账户',
-    description: '查看当前登录身份并管理账号安全。',
+    description: '查看当前登录身份并管理账户安全。',
   },
   systemSettings: {
     title: '平台设置',
@@ -190,7 +190,7 @@ export default {
     title: '租户分片',
     description: '管理租户与分片映射，支持指派、迁移及恢复默认哈希路由。',
   },
-  systemUsers: { title: '权限自查', description: '查看当前账号的角色、权限和可访问菜单。' },
+  systemUsers: { title: '权限自查', description: '查看当前账户的角色、权限与可访问菜单。' },
   logs: { title: '执行日志', description: '查询执行操作日志，辅助审计和问题定位。' },
   opsBatchDayReplay: {
     title: '批次日重放',

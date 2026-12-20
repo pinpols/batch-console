@@ -3,11 +3,15 @@ import { registerAppRuntimeBridge } from '@/api/appRuntimeBridge'
 import { defineStore } from 'pinia'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import {
+  applyThemeAccentToDocument,
   applyThemeToDocument,
   getSystemIsDark,
+  readThemeAccent,
   readThemePreference,
   resolveEffectiveTheme,
+  THEME_ACCENT_STORAGE_KEY,
   THEME_STORAGE_KEY,
+  type ThemeAccent,
   type ThemeMode,
   type ThemePreference,
 } from '@/constants/theme'
@@ -37,6 +41,7 @@ export const useAppStore = defineStore('app', () => {
     (localStorage.getItem(CONTENT_DENSITY_STORAGE_KEY) as ContentDensity | null) ?? 'comfortable',
   )
   const themePreference = ref<ThemePreference>(readThemePreference())
+  const themeAccent = ref<ThemeAccent>(readThemeAccent())
   const systemIsDark = ref(getSystemIsDark())
   /** 实际明暗（随 themePreference + 系统偏好变化） */
   const theme = computed(() => resolveEffectiveTheme(themePreference.value, systemIsDark.value))
@@ -80,6 +85,10 @@ export const useAppStore = defineStore('app', () => {
 
   function setThemePreference(value: ThemePreference) {
     themePreference.value = value
+  }
+
+  function setThemeAccent(value: ThemeAccent) {
+    themeAccent.value = value
   }
 
   // 从系统模式优先切到相反明暗，再经过另一固定模式，最后回到系统模式。
@@ -132,6 +141,15 @@ export const useAppStore = defineStore('app', () => {
       applyThemeToDocument(mode, {
         viewTransition: previous !== undefined,
       })
+    },
+    { immediate: true },
+  )
+
+  watch(
+    themeAccent,
+    (accent) => {
+      localStorage.setItem(THEME_ACCENT_STORAGE_KEY, accent)
+      applyThemeAccentToDocument(accent)
     },
     { immediate: true },
   )
@@ -286,6 +304,7 @@ export const useAppStore = defineStore('app', () => {
     contentDensity,
     theme,
     themePreference,
+    themeAccent,
     nextThemePreference,
     focusMode,
     contentPadding,
@@ -294,6 +313,7 @@ export const useAppStore = defineStore('app', () => {
     setContentDensity,
     setTheme,
     setThemePreference,
+    setThemeAccent,
     toggleTheme,
     setFocusMode,
     toggleFocusMode,

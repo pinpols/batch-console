@@ -1,7 +1,13 @@
 <template>
   <li v-if="divided" class="el-dropdown-menu__item--divided" role="separator" />
   <li class="el-dropdown-menu__item timezone-entry" @click.stop>
-    <el-dropdown trigger="click" placement="left-start" @command="changeDisplayTimezone">
+    <el-dropdown
+      trigger="click"
+      placement="left-start"
+      popper-class="timezone-dropdown-popper"
+      :show-arrow="false"
+      @command="changeDisplayTimezone"
+    >
       <button
         type="button"
         class="timezone-entry__hit"
@@ -11,22 +17,27 @@
         <el-icon><TimezoneIcon /></el-icon>
         <span class="timezone-entry__label">{{ t('layoutHeader.timezoneLabel') }}</span>
         <span class="timezone-entry__offset">{{ timezoneOffsetLabel(currentTimezone) }}</span>
+        <ChevronRight :size="13" class="timezone-entry__caret" aria-hidden="true" />
       </button>
       <template #dropdown>
-        <el-dropdown-menu>
-          <el-dropdown-item disabled>
-            <span class="timezone-menu__label">{{ t('layoutHeader.timezoneLabel') }}</span>
-            <span class="timezone-menu__current">{{ currentTimezone }}</span>
-            <span class="timezone-menu__hint">{{ t('layoutHeader.timezoneScopeHint') }}</span>
-          </el-dropdown-item>
+        <el-dropdown-menu class="timezone-menu">
+          <li class="timezone-menu__header" role="presentation">
+            <div class="timezone-menu__title-row">
+              <span class="timezone-menu__label">{{ t('layoutHeader.timezoneLabel') }}</span>
+              <span class="timezone-menu__current">{{ currentTimezone }}</span>
+            </div>
+            <p class="timezone-menu__hint">{{ t('layoutHeader.timezoneScopeHint') }}</p>
+          </li>
           <el-dropdown-item
             v-for="timezone in timezoneOptions"
             :key="timezone"
             :command="timezone"
-            :disabled="timezone === currentTimezone"
+            :class="{ 'is-active': timezone === currentTimezone }"
           >
-            <el-icon v-if="timezone === currentTimezone"><Check /></el-icon>
             <span class="timezone-option">
+              <span class="timezone-option__check" aria-hidden="true">
+                <Check v-if="timezone === currentTimezone" :size="14" />
+              </span>
               <span class="timezone-option__name">{{ timezone }}</span>
               <span class="timezone-option__offset">{{ timezoneOffsetLabel(timezone) }}</span>
             </span>
@@ -41,7 +52,7 @@
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { Check, Globe2 as TimezoneIcon } from '@lucide/vue'
+  import { Check, ChevronRight, Globe2 as TimezoneIcon } from '@lucide/vue'
   import {
     displayTimezone,
     getDisplayTimezoneOptions,
@@ -62,7 +73,10 @@
     if (typeof timezone !== 'string' || timezone === currentTimezone.value) return
     try {
       writeDisplayTimezone(timezone)
-      ElMessage.success(t('layoutHeader.timezoneChanged', { timezone }))
+      ElMessage.info({
+        icon: TimezoneIcon,
+        message: t('layoutHeader.timezoneChanged', { timezone }),
+      })
     } catch {
       ElMessage.error(t('layoutHeader.invalidTimezone'))
     }
@@ -119,45 +133,113 @@
     line-height: 1.4;
   }
 
-  .timezone-menu__label,
-  .timezone-menu__current {
-    display: block;
+  .timezone-entry__caret {
+    flex-shrink: 0;
+    margin-left: 2px;
+    color: var(--color-text-tertiary);
+    opacity: 0.72;
   }
 
-  .timezone-menu__hint {
-    display: block;
-    max-width: 250px;
-    margin-top: 6px;
+  :global(.timezone-dropdown-popper .timezone-menu) {
+    width: 268px;
+    padding: 4px;
+  }
+
+  :global(.timezone-dropdown-popper .timezone-menu__header) {
+    padding: 8px 10px 9px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--color-border-light);
+    list-style: none;
+  }
+
+  :global(.timezone-dropdown-popper .timezone-menu__title-row) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  :global(.timezone-dropdown-popper .timezone-menu__label) {
+    color: var(--color-text-primary);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  :global(.timezone-dropdown-popper .timezone-menu__current) {
+    padding: 1px 6px;
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  :global(.timezone-dropdown-popper .timezone-menu__hint) {
+    margin: 6px 0 0;
     color: var(--color-text-tertiary);
     font-size: 11px;
-    line-height: 1.5;
+    line-height: 1.45;
     white-space: normal;
   }
 
-  .timezone-menu__current {
-    margin-top: 2px;
-    color: var(--color-text-tertiary);
-    font-size: 11px;
-    font-weight: 400;
+  :global(.timezone-dropdown-popper .el-dropdown-menu__item) {
+    padding: 0 10px;
+    height: 30px;
+    line-height: 30px;
+    border-radius: var(--radius-sm);
+    margin: 1px 0;
   }
 
-  .timezone-option {
+  :global(.timezone-dropdown-popper .el-dropdown-menu__item.is-active) {
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+    color: var(--color-primary-text);
+  }
+
+  :global(.timezone-dropdown-popper .timezone-option) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  :global(.timezone-dropdown-popper .timezone-option__check) {
     display: inline-flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 18px;
-    min-width: 188px;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    color: var(--color-primary-text);
   }
 
-  .timezone-option__name {
+  :global(.timezone-dropdown-popper .timezone-option__name) {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
   }
 
-  .timezone-option__offset {
+  :global(.timezone-dropdown-popper .el-dropdown-menu__item.is-active .timezone-option__name) {
+    font-weight: 600;
+  }
+
+  :global(.timezone-dropdown-popper .timezone-option__offset) {
     flex: 0 0 auto;
+    margin-left: auto;
     color: var(--color-text-tertiary);
+    font-family: var(--font-mono);
     font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.timezone-dropdown-popper .el-dropdown-menu__item.is-active .timezone-option__offset) {
+    color: var(--color-primary-text);
   }
 </style>

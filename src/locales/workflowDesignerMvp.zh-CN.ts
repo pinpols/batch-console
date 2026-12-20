@@ -27,7 +27,7 @@ export default {
     missing: '元素已删除',
     useDraft: '使用草稿覆盖画布',
     discard: '放弃此草稿',
-    discardConfirm: '确定放弃此项未应用的草稿吗？此操作无法撤销。',
+    discardConfirm: '确认放弃未应用的草稿？此操作无法撤销。',
     resolveBeforeSave: '请先处理检查器中的草稿冲突或无效输入。',
     resolveBeforeJson: '请先处理检查器草稿，再应用 JSON。',
     resolveThresholdBeforeMode: '请先应用或放弃汇聚阈值草稿，再切换汇聚方式。',
@@ -151,7 +151,7 @@ export default {
     noOutEdge: '该节点缺少出边，无法继续往下游执行',
     danglingEdge: '存在悬空连线：source「{source}」或 target「{target}」节点不存在',
     conditionExprRequired: '条件连线 {source} → {target} 必须配置表达式',
-    conditionExprTemplateWrapper: '不支持模板变量包裹,请直接填写字段条件,如 bizDate != null',
+    conditionExprTemplateWrapper: '不支持模板变量包裹，请直接填写字段条件，如 bizDate != null',
   },
   lock: {
     readonlyBanner: '{who} 正在编辑，当前为只读模式',

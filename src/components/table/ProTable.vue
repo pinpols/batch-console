@@ -135,6 +135,7 @@
           :border="border"
           class="pro-table__table console-table"
           v-bind="$attrs"
+          @header-dragend="onHeaderDragend"
         >
           <!-- 默认插槽透出 isColVisible:接入列设置的页面用它给每列加 v-if;
              不读这两个 slot prop 的旧页面行为完全不变(向后兼容) -->
@@ -176,6 +177,13 @@
         @update:page="onPageChange"
         @update:page-size="onSizeChange"
       />
+      <FloatingBulkBar
+        v-if="$slots['bulk-actions']"
+        :selected-count="selectedCount"
+        @clear="onClearBulkSelection"
+      >
+        <slot name="bulk-actions" />
+      </FloatingBulkBar>
     </template>
   </div>
 </template>
@@ -215,6 +223,7 @@
   const { t } = useI18n({ useScope: 'global' })
   import TableSkeleton from '@/components/table/TableSkeleton.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
+  import FloatingBulkBar from '@/components/table/FloatingBulkBar.vue'
   import ProPagination from '@/components/common/ProPagination.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
@@ -256,7 +265,7 @@
       /** 错误态文案;不传则取 error.message 或"加载失败,请重试" */
       errorText?: string
       /** 可选重试回调,传了就在错误态渲染"重试"按钮 */
-      onRetry?: () => void | Promise<void>
+      onRetry?: () => unknown
       /** pageSize 持久化到 localStorage(默认开,opt-out 用 false) */
       persistPageSize?: boolean
       /** 持久化 key 后缀;不传则自动用 route.path,确保每页独立 */
@@ -268,12 +277,10 @@
       columnConfigId?: string
       /** 列描述(配合 columnConfigId);声明每列 key/label/可隐藏性/默认隐藏 */
       columnDefs?: ProTableColumnDef[]
-      /**
-       * 表格自适应视口高度:表体内部滚动、表头 + 分页钉住、页面本身不滚。
-       * 默认关(用户反馈:15 行/页的表格不应出现表内滚动条,整页自然滚动);
-       * 确需首屏钉住表头+分页的页面显式传 true 开启。
-       */
+      /** 表格自适应视口高度 */
       autoFillHeight?: boolean
+      /** 已勾选行数（配合 #bulk-actions 插槽展示底部悬浮批量操作条） */
+      selectedCount?: number
     }>(),
     {
       loading: false,
@@ -290,6 +297,7 @@
       error: undefined,
       persistPageSize: false,
       autoFillHeight: false,
+      selectedCount: 0,
     },
   )
 
@@ -414,11 +422,105 @@
   function resetColumns() {
     hiddenKeys.value = defaultHiddenSet()
     persistHidden()
+    clearPersistedColumnWidths()
   }
 
   onMounted(loadHiddenFromStorage)
   // columnConfigId 切换(如同组件复用到不同页面)时重载持久化选择
   watch(() => props.columnConfigId, loadHiddenFromStorage)
+
+  // ── 列宽拖拽持久化(header-dragend)────────────────────────────────────────
+  // 用户拖拽表头调整列宽后按页面/表标识持久化，刷新不重置；列设置点击「重置」时同步清空。
+  interface DraggedTableColumn {
+    columnKey?: string
+    property?: string
+    label?: string
+    width?: string | number
+    realWidth?: number | null
+  }
+
+  const colWidthStorageKey = computed(
+    () =>
+      'protable-col-widths:' + (props.columnConfigId || props.persistKey || route.path || 'global'),
+  )
+
+  function columnWidthKey(col: DraggedTableColumn): string {
+    return (col.columnKey || col.property || col.label || '').trim()
+  }
+
+  function loadPersistedColumnWidths(): Record<string, number> {
+    try {
+      const raw = localStorage.getItem(colWidthStorageKey.value)
+      if (!raw) return {}
+      /* json-parse-safe: 仅包含本地持久化的列名->整数像素宽映射，无大整数 */
+      const parsed = JSON.parse(raw) as unknown
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+      const result: Record<string, number> = {}
+      for (const [key, val] of Object.entries(parsed as Record<string, unknown>)) {
+        if (typeof val === 'number' && Number.isFinite(val) && val >= 48 && val <= 800) {
+          result[key] = Math.round(val)
+        }
+      }
+      return result
+    } catch {
+      return {}
+    }
+  }
+
+  function applyPersistedColumnWidths() {
+    if (!props.border) return
+    const saved = loadPersistedColumnWidths()
+    const keys = Object.keys(saved)
+    if (keys.length === 0) return
+    const table = tableRef.value as unknown as {
+      store?: { states?: { columns?: { value?: DraggedTableColumn[] } } }
+      doLayout?: () => void
+    }
+    const cols = table?.store?.states?.columns?.value
+    if (!Array.isArray(cols) || cols.length === 0) return
+    let changed = false
+    for (const col of cols) {
+      const key = columnWidthKey(col)
+      const width = key ? saved[key] : undefined
+      if (width && col.width !== width) {
+        col.width = width
+        col.realWidth = width
+        changed = true
+      }
+    }
+    if (changed) {
+      table.doLayout?.()
+    }
+  }
+
+  function onHeaderDragend(newWidth: number, _oldWidth: number, column: DraggedTableColumn) {
+    if (!props.border || !Number.isFinite(newWidth)) return
+    const key = columnWidthKey(column)
+    if (!key) return
+    const clamped = Math.min(800, Math.max(48, Math.round(newWidth)))
+    const saved = loadPersistedColumnWidths()
+    saved[key] = clamped
+    try {
+      localStorage.setItem(colWidthStorageKey.value, JSON.stringify(saved))
+    } catch {
+      /* localStorage 不可用 — 忽略 */
+    }
+  }
+
+  function clearPersistedColumnWidths() {
+    try {
+      localStorage.removeItem(colWidthStorageKey.value)
+    } catch {
+      /* localStorage 不可用 — 忽略 */
+    }
+  }
+
+  onMounted(() => {
+    void nextTick(applyPersistedColumnWidths)
+  })
+  watch(colWidthStorageKey, () => {
+    void nextTick(applyPersistedColumnWidths)
+  })
 
   const resolvedEmpty = computed(() => props.emptyText?.trim() || t('proTable.empty'))
   const resolvedFilteredEmpty = computed(
@@ -442,7 +544,13 @@
     (e: 'cursorNext'): void
     (e: 'cursorPrev'): void
     (e: 'reset'): void
+    (e: 'clearSelection'): void
   }>()
+
+  function onClearBulkSelection() {
+    tableRef.value?.clearSelection()
+    emit('clearSelection')
+  }
 
   // 暴露内部 el-table 句柄,供批量选择场景清空勾选(useBulkSelection.bindTable 用)
   const tableRef = ref<TableInstance>()

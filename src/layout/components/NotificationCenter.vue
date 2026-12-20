@@ -1,93 +1,106 @@
 <template>
-  <el-popover
-    v-model:visible="popoverVisible"
-    :width="320"
-    trigger="click"
-    placement="bottom-end"
-    popper-class="notif-center__popper"
+  <el-tooltip
+    :content="`${t('notificationCenter.title')} (${shortcutLabel})`"
+    :disabled="popoverVisible"
+    placement="bottom"
+    :trigger-keys="[]"
   >
-    <template #reference>
-      <button
-        type="button"
-        class="notif-center__trigger"
-        :class="{ 'has-count': total > 0, [`is-${severity}`]: total > 0 }"
-        :aria-label="bellAria"
-        :title="`${t('notificationCenter.title')} (${shortcutLabel})`"
-        :aria-expanded="popoverVisible"
+    <span class="notif-center__wrap">
+      <el-popover
+        v-model:visible="popoverVisible"
+        :width="320"
+        trigger="click"
+        placement="bottom-end"
+        popper-class="notif-center__popper"
       >
-        <el-icon class="notif-center__bell"><Bell /></el-icon>
-        <span v-if="total > 0" class="notif-center__count">{{ badgeText }}</span>
-      </button>
-    </template>
-
-    <div class="notif-center" role="region" :aria-label="t('notificationCenter.title')">
-      <header class="notif-center__head">
-        <span class="notif-center__title">{{ t('notificationCenter.title') }}</span>
-      </header>
-
-      <p v-if="!hasItems" class="notif-center__empty">
-        {{ t('notificationCenter.empty') }}
-      </p>
-
-      <ul v-else class="notif-center__list">
-        <li v-if="pendingApprovals > 0">
-          <button type="button" class="notif-center__row" @click="go('/approvals')">
-            <el-icon class="notif-center__icon"><Stamp /></el-icon>
-            <span class="notif-center__label">{{ t('notificationCenter.pendingApprovals') }}</span>
-            <el-tag size="small" type="warning" effect="light">{{ pendingApprovals }}</el-tag>
-            <el-icon class="notif-center__chev"><ArrowRight /></el-icon>
-          </button>
-        </li>
-        <li v-if="openAlerts > 0">
+        <template #reference>
           <button
             type="button"
-            class="notif-center__row"
-            @click="go('/observability/alerts', { status: 'OPEN' })"
+            class="notif-center__trigger"
+            :class="{ 'has-count': total > 0, [`is-${severity}`]: total > 0 }"
+            :aria-label="bellAria"
+            :aria-expanded="popoverVisible"
           >
-            <el-icon class="notif-center__icon" :class="{ 'is-critical': criticalAlerts > 0 }">
-              <Warning />
-            </el-icon>
-            <span class="notif-center__label">
-              {{ t('notificationCenter.openAlerts') }}
-              <small v-if="criticalAlerts > 0" class="notif-center__critical">
-                {{ t('notificationCenter.criticalSuffix', { n: criticalAlerts }) }}
-              </small>
-            </span>
-            <el-tag size="small" :type="criticalAlerts > 0 ? 'danger' : 'warning'" effect="light">{{
-              openAlerts
-            }}</el-tag>
-            <el-icon class="notif-center__chev"><ArrowRight /></el-icon>
+            <el-icon class="notif-center__bell"><Bell /></el-icon>
+            <span v-if="total > 0" class="notif-center__count">{{ badgeText }}</span>
           </button>
-        </li>
-        <!-- failedJobs 是历史终态失败数，不是待处理队列；保留入口，但不计入铃铛待办徽章。 -->
-        <li v-if="failedJobs > 0">
-          <button
-            type="button"
-            class="notif-center__row"
-            @click="
-              go(ROUTE_PATHS.jobInstances, { statuses: 'FAILED,PARTIAL_FAILED', range: 'all' })
-            "
-          >
-            <el-icon class="notif-center__icon is-critical"><CircleClose /></el-icon>
-            <span class="notif-center__label">{{ t('notificationCenter.failedJobs') }}</span>
-            <el-tag size="small" type="danger" effect="light">{{ failedJobs }}</el-tag>
-            <el-icon class="notif-center__chev"><ArrowRight /></el-icon>
-          </button>
-        </li>
-      </ul>
+        </template>
 
-      <footer class="notif-center__foot">
-        <el-button text type="primary" size="small" @click="go(ROUTE_PATHS.opsSummary)">
-          {{ t('notificationCenter.viewOpsSummary') }}
-        </el-button>
-      </footer>
-    </div>
+        <div class="notif-center" role="region" :aria-label="t('notificationCenter.title')">
+          <header class="notif-center__head">
+            <span class="notif-center__title">{{ t('notificationCenter.title') }}</span>
+          </header>
 
-    <!-- 屏幕阅读器实时播报待处理总数 -->
-    <span class="sr-only" aria-live="polite">{{
-      total > 0 ? t('notificationCenter.srSummary', { n: total }) : ''
-    }}</span>
-  </el-popover>
+          <p v-if="!hasItems" class="notif-center__empty">
+            {{ t('notificationCenter.empty') }}
+          </p>
+
+          <ul v-else class="notif-center__list">
+            <li v-if="pendingApprovals > 0">
+              <button type="button" class="notif-center__row" @click="go('/approvals')">
+                <el-icon class="notif-center__icon"><Stamp /></el-icon>
+                <span class="notif-center__label">{{
+                  t('notificationCenter.pendingApprovals')
+                }}</span>
+                <el-tag size="small" type="warning" effect="light">{{ pendingApprovals }}</el-tag>
+                <el-icon class="notif-center__chev"><ArrowRight /></el-icon>
+              </button>
+            </li>
+            <li v-if="openAlerts > 0">
+              <button
+                type="button"
+                class="notif-center__row"
+                @click="go('/observability/alerts', { status: 'OPEN' })"
+              >
+                <el-icon class="notif-center__icon" :class="{ 'is-critical': criticalAlerts > 0 }">
+                  <Warning />
+                </el-icon>
+                <span class="notif-center__label">
+                  {{ t('notificationCenter.openAlerts') }}
+                  <small v-if="criticalAlerts > 0" class="notif-center__critical">
+                    {{ t('notificationCenter.criticalSuffix', { n: criticalAlerts }) }}
+                  </small>
+                </span>
+                <el-tag
+                  size="small"
+                  :type="criticalAlerts > 0 ? 'danger' : 'warning'"
+                  effect="light"
+                  >{{ openAlerts }}</el-tag
+                >
+                <el-icon class="notif-center__chev"><ArrowRight /></el-icon>
+              </button>
+            </li>
+            <!-- failedJobs 是历史终态失败数，不是待处理队列；保留入口，但不计入铃铛待办徽章。 -->
+            <li v-if="failedJobs > 0">
+              <button
+                type="button"
+                class="notif-center__row"
+                @click="
+                  go(ROUTE_PATHS.jobInstances, { statuses: 'FAILED,PARTIAL_FAILED', range: 'all' })
+                "
+              >
+                <el-icon class="notif-center__icon is-critical"><CircleClose /></el-icon>
+                <span class="notif-center__label">{{ t('notificationCenter.failedJobs') }}</span>
+                <el-tag size="small" type="danger" effect="light">{{ failedJobs }}</el-tag>
+                <el-icon class="notif-center__chev"><ArrowRight /></el-icon>
+              </button>
+            </li>
+          </ul>
+
+          <footer class="notif-center__foot">
+            <el-button text type="primary" size="small" @click="go(ROUTE_PATHS.opsSummary)">
+              {{ t('notificationCenter.viewOpsSummary') }}
+            </el-button>
+          </footer>
+        </div>
+
+        <!-- 屏幕阅读器实时播报待处理总数 -->
+        <span class="sr-only" aria-live="polite">{{
+          total > 0 ? t('notificationCenter.srSummary', { n: total }) : ''
+        }}</span>
+      </el-popover>
+    </span>
+  </el-tooltip>
 </template>
 
 <script setup lang="ts">
@@ -144,6 +157,11 @@
 </script>
 
 <style scoped>
+  .notif-center__wrap {
+    display: inline-flex;
+    align-items: center;
+  }
+
   /* 顶栏通知触发器：与相邻「中 EN」和主题切换按钮统一高度/边框；有待办时以水平胶囊展示铃铛+计数，不再用角标遮挡铃铛 */
   .notif-center__trigger {
     display: inline-flex;

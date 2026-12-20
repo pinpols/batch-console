@@ -15,9 +15,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
-  useI18n: () => ({ t: (key: string) => key }),
+  useI18n: () => ({ t: (key: string) => key, te: () => false }),
 }))
 vi.mock('vue-router', () => ({
+  useRoute: () => ({ fullPath: '/', path: '/', meta: {} }),
   useRouter: () => ({ back: vi.fn(), forward: vi.fn(), push: mocks.push }),
 }))
 vi.mock('@/composables/useRouteAccess', () => ({

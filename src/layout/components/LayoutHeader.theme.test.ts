@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
     nextThemePreference: 'system' | 'light' | 'dark'
     toggleTheme: () => void
     setThemePreference: (value: 'system' | 'light' | 'dark') => void
+    setFocusMode: (value: boolean) => void
   },
   info: vi.fn(),
 }))
@@ -22,6 +23,7 @@ vi.mock('vue-i18n', async (original) => ({
   useI18n: () => ({
     t: (key: string, args?: Record<string, string>) =>
       args ? `${key}:${args.current ?? ''}:${args.next ?? ''}:${args.theme ?? ''}` : key,
+    te: () => false,
   }),
 }))
 vi.mock('element-plus', async (original) => ({
@@ -29,6 +31,7 @@ vi.mock('element-plus', async (original) => ({
   ElMessage: { info: mocks.info },
 }))
 vi.mock('vue-router', () => ({
+  useRoute: () => ({ fullPath: '/', path: '/', meta: {} }),
   useRouter: () => ({ back: vi.fn(), forward: vi.fn(), push: vi.fn() }),
 }))
 vi.mock('@/composables/useRouteAccess', () => ({
@@ -81,6 +84,7 @@ describe('LayoutHeader theme control', () => {
       setThemePreference(value: 'system' | 'light' | 'dark') {
         this.themePreference = value
       },
+      setFocusMode: vi.fn(),
     })
   })
 
@@ -129,8 +133,15 @@ describe('LayoutHeader theme control', () => {
     expect(mocks.app.themePreference).toBe('dark')
     await themeButton().trigger('click')
     expect(mocks.app.themePreference).toBe('system')
-    expect(mocks.info).toHaveBeenLastCalledWith('nav.themeSelected:::nav.themeFollowSystem')
+    expect(mocks.info).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        message: 'nav.themeSelected:::nav.themeFollowSystem',
+      }),
+    )
     expect(wrapper.text()).not.toContain('nav.themeFollowSystem')
+    const fullscreenButton = wrapper.get('button[aria-label="nav.fullscreen"]')
+    await fullscreenButton.trigger('click')
+    expect(mocks.app.setFocusMode).toHaveBeenCalledWith(true)
     wrapper.unmount()
   })
 })
@@ -142,4 +153,6 @@ it('provides understandable current and next mode messages in both languages', (
   expect(en.nav.themeControlLabel).toContain('{next}')
   expect(zh.nav.themeSelected).toContain('{theme}')
   expect(en.nav.themeSelected).toContain('{theme}')
+  expect(zh.nav.localeSelected).toContain('{locale}')
+  expect(en.nav.localeSelected).toContain('{locale}')
 })
