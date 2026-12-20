@@ -4,6 +4,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { paginateEvidence } from './lib/docs-publication.mjs'
 import { writeDiagramPages } from './lib/docs-diagrams.mjs'
+import { INTERNAL_NAV_GROUPS } from './lib/docs-nav.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const frontendDocs = resolve(root, process.env.FRONTEND_DOCS_ROOT || 'docs')
@@ -162,6 +163,11 @@ console.log(
 )
 
 await writeFile(
+  join(generated, 'internal-nav.json'),
+  JSON.stringify(INTERNAL_NAV_GROUPS, null, 2) + '\n',
+)
+
+await writeFile(
   join(generated, 'README.md'),
   `# 批量调度平台文档
 
@@ -192,13 +198,15 @@ await writeFile(
 ## 快速导航
 
 - [产品使用指南首页](./frontend/user-guide/README.md)
-- [角色与权限](./frontend/user-guide/roles-and-access.md)
 - [快速入门](./frontend/user-guide/getting-started.md)
-- [作业与流程](./frontend/user-guide/jobs-and-workflows.md)
+- [角色与权限](./frontend/user-guide/roles-and-access.md)
+- [角色页面矩阵](./frontend/user-guide/role-page-matrix.md)
+- [作业与工作流](./frontend/user-guide/jobs-and-workflows.md)
 - [运行与审批](./frontend/user-guide/runs-and-approvals.md)
-- [文件与配置导入](./frontend/user-guide/files-and-imports.md)
-- [可观测性与排障](./frontend/user-guide/observability.md)
-- [AI 助手与诊断](./frontend/user-guide/ai-assistant.md)
+- [文件与配置](./frontend/user-guide/files-and-imports.md)
+- [监控与排障](./frontend/user-guide/observability.md)
+- [运维工具](./frontend/user-guide/operations-tools.md)
+- [AI 助手](./frontend/user-guide/ai-assistant.md)
 - [平台治理](./frontend/user-guide/platform-governance.md)
 - [常见问题](./frontend/user-guide/troubleshooting.md)
 `,
