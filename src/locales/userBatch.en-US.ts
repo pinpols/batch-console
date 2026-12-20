@@ -2,7 +2,13 @@ export default {
   open: 'Bulk provisioning',
   title: 'Bulk account provisioning',
   template: 'Download template',
+  templateTitle: 'Standard template (accounts-template.xlsx)',
+  templateHint:
+    'Download the template, fill in tenant, username, display name, and role, then upload to preview',
   upload: 'Upload and preview',
+  reupload: 'Upload another file',
+  dropzoneTitle: 'Click to select or drag an .xlsx file here',
+  dropzoneParsing: 'Parsing and validating file…',
   fileLimit: 'Only XLSX files up to 2 MiB are supported',
   empty: 'No file selected',
   total: 'Rows',

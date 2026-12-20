@@ -255,8 +255,9 @@
     flex-direction: column;
     font-family: var(--font-mono);
     font-size: 12px;
-    line-height: 1.6;
+    line-height: 1.65;
     font-variant-numeric: tabular-nums;
+    font-variant-ligatures: none;
     color: var(--color-text-primary);
     background: var(--surface-recessed);
     border: 1px solid var(--color-border-light);
@@ -424,7 +425,8 @@
     margin: 0;
     font-family: var(--font-mono);
     font-size: 12px;
-    line-height: 1.6;
+    line-height: 1.65;
+    font-variant-ligatures: none;
     color: var(--color-text-primary);
     white-space: pre-wrap;
     word-break: break-word;
