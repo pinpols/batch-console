@@ -1,11 +1,34 @@
 <template>
-  <SectionCard class="ai-gov-card" data-testid="ai-governance-summary-card">
-    <template #header>
-      <div class="ai-gov-card__header">
-        <div class="ai-gov-card__title-wrap">
-          <span class="ai-gov-card__title">{{ t('aiDiag.governance.title') }}</span>
-        </div>
-        <div class="ai-gov-card__controls">
+  <div class="ai-gov-strip" data-testid="ai-governance-summary-card">
+    <div v-if="loadError" class="ai-gov-strip__notice" role="status" data-testid="ai-gov-error">
+      {{ t('aiDiag.governance.loadFailed') }}
+    </div>
+
+    <div v-else-if="summary" class="ai-gov-strip__grid" v-loading="loading">
+      <!-- 卡片 1：月度估算费用（内嵌紧凑月份切换 + 口径说明，不再另起通栏标题行） -->
+      <div
+        class="ai-gov-kpi"
+        :class="summary.cost.estimatedCostUsd > 0 ? 'ai-gov-kpi--warning' : 'ai-gov-kpi--muted'"
+      >
+        <div class="ai-gov-kpi__head">
+          <span class="ai-gov-kpi__label-wrap">
+            <span class="ai-gov-kpi__label">{{ t('aiDiag.governance.metricEstimatedCost') }}</span>
+            <el-tooltip
+              :content="t('aiDiag.governance.costDisclaimer')"
+              placement="bottom-start"
+              :show-after="150"
+              :trigger-keys="[]"
+            >
+              <button
+                type="button"
+                class="ai-gov-kpi__info"
+                :aria-label="t('aiDiag.governance.costDisclaimer')"
+              >
+                <Info :size="13" aria-hidden="true" />
+                <span class="sr-only">{{ t('aiDiag.governance.costDisclaimer') }}</span>
+              </button>
+            </el-tooltip>
+          </span>
           <el-date-picker
             v-model="selectedMonth"
             type="month"
@@ -13,106 +36,104 @@
             value-format="YYYY-MM"
             :clearable="false"
             :placeholder="t('aiDiag.governance.monthPlaceholder')"
-            class="ai-gov-card__month"
+            class="ai-gov-kpi__month"
             @change="loadSummary"
           />
-          <el-button size="small" :loading="loading" @click="loadSummary">
-            {{ t('common.refresh') }}
-          </el-button>
         </div>
-      </div>
-    </template>
-
-    <div v-if="loadError" class="ai-gov-card__notice" role="status" data-testid="ai-gov-error">
-      {{ t('aiDiag.governance.loadFailed') }}
-    </div>
-
-    <div v-else-if="summary" class="ai-gov-card__body" v-loading="loading">
-      <div class="ai-gov-card__grid">
-        <div class="ai-gov-card__kpi">
-          <span class="ai-gov-card__kpi-label">{{
-            t('aiDiag.governance.metricEstimatedCost')
-          }}</span>
-          <strong class="ai-gov-card__kpi-value">
-            {{ formatAiUsd(summary.cost.estimatedCostUsd) }}
-          </strong>
-          <span class="ai-gov-card__kpi-sub">
-            {{ t('aiDiag.governance.metricBudget') }}:
-            {{ formatAiUsd(summary.cost.monthlyBudgetUsd) }} ·
-            {{ t('aiDiag.governance.metricReserved') }}:
-            {{ formatAiUsd(summary.cost.reservedCostUsd) }}
-          </span>
-        </div>
-
-        <div class="ai-gov-card__kpi">
-          <span class="ai-gov-card__kpi-label">{{ t('aiDiag.governance.metricRequests') }}</span>
-          <strong class="ai-gov-card__kpi-value">{{ summary.cost.requestCount }}</strong>
-          <span class="ai-gov-card__kpi-sub">
-            {{
-              t('aiDiag.governance.metricTokens', {
-                prompt: summary.cost.promptTokens,
-                completion: summary.cost.completionTokens,
-              })
-            }}
-          </span>
-        </div>
-
-        <div class="ai-gov-card__kpi">
-          <span class="ai-gov-card__kpi-label">{{
-            t('aiDiag.governance.metricFeedbackQuality')
-          }}</span>
-          <strong class="ai-gov-card__kpi-value">{{ formattedHelpfulRate }}</strong>
-          <span class="ai-gov-card__kpi-sub">
-            <template v-if="summary.feedback.totalFeedback > 0">
-              {{
-                t('aiDiag.governance.metricFeedbackTotal', {
-                  total: summary.feedback.totalFeedback,
-                  helpful: summary.feedback.helpfulCount,
-                  degraded: summary.feedback.degradedCount,
-                })
-              }}
-            </template>
-            <template v-else>{{ t('aiDiag.governance.metricFeedbackEmpty') }}</template>
-          </span>
-        </div>
-
-        <div class="ai-gov-card__kpi">
-          <span class="ai-gov-card__kpi-label">{{
-            t('aiDiag.governance.metricAuditDecisions')
-          }}</span>
-          <strong class="ai-gov-card__kpi-value">{{ summary.audit.totalEvents }}</strong>
-          <span class="ai-gov-card__kpi-sub">
-            {{ t('aiDiag.governance.auditApproved', { count: summary.audit.approvedCount }) }} ·
-            {{ t('aiDiag.governance.auditRejected', { count: summary.audit.rejectedCount }) }} ·
-            {{ t('aiDiag.governance.auditFailed', { count: summary.audit.failedCount }) }}
-          </span>
-        </div>
-      </div>
-
-      <div v-if="summary.feedback.byScenario.length" class="ai-gov-card__scenarios">
-        <span class="ai-gov-card__scenarios-label">
-          {{ t('aiDiag.governance.scenarioBreakdownTitle') }}:
+        <strong class="ai-gov-kpi__value">
+          {{ formatAiUsd(summary.cost.estimatedCostUsd) }}
+        </strong>
+        <span class="ai-gov-kpi__sub">
+          {{ t('aiDiag.governance.metricBudget') }}:
+          {{ formatAiUsd(summary.cost.monthlyBudgetUsd) }} ·
+          {{ t('aiDiag.governance.metricReserved') }}:
+          {{ formatAiUsd(summary.cost.reservedCostUsd) }}
         </span>
-        <span
-          v-for="item in summary.feedback.byScenario"
-          :key="item.scenario"
-          class="ai-gov-card__scenario-pill"
-        >
-          {{ scenarioDisplayName(item.scenario) }} · {{ item.helpfulCount }}/{{
-            item.totalFeedback
+      </div>
+
+      <!-- 卡片 2：累计请求 / Token -->
+      <div
+        class="ai-gov-kpi"
+        :class="summary.cost.requestCount > 0 ? 'ai-gov-kpi--info' : 'ai-gov-kpi--muted'"
+      >
+        <div class="ai-gov-kpi__head">
+          <span class="ai-gov-kpi__label">{{ t('aiDiag.governance.metricRequests') }}</span>
+        </div>
+        <strong class="ai-gov-kpi__value">{{ summary.cost.requestCount.toLocaleString() }}</strong>
+        <span class="ai-gov-kpi__sub">
+          {{
+            t('aiDiag.governance.metricTokens', {
+              prompt: summary.cost.promptTokens.toLocaleString(),
+              completion: summary.cost.completionTokens.toLocaleString(),
+            })
           }}
         </span>
       </div>
 
-      <p class="ai-gov-card__disclaimer">{{ t('aiDiag.governance.costDisclaimer') }}</p>
+      <!-- 卡片 3：诊断反馈有效率（场景分布直接并入副文与悬浮提示，去掉中部孤立长条） -->
+      <div class="ai-gov-kpi" :class="feedbackCardTone">
+        <div class="ai-gov-kpi__head">
+          <span class="ai-gov-kpi__label">{{ t('aiDiag.governance.metricFeedbackQuality') }}</span>
+          <el-tooltip
+            v-if="summary.feedback.byScenario.length"
+            :content="scenarioTooltipText"
+            placement="bottom-end"
+            :show-after="150"
+            :trigger-keys="[]"
+          >
+            <span class="ai-gov-kpi__badge">
+              {{ primaryScenarioSummary }}
+            </span>
+          </el-tooltip>
+        </div>
+        <strong class="ai-gov-kpi__value" :class="helpfulRateTone">
+          {{ formattedHelpfulRate }}
+        </strong>
+        <span class="ai-gov-kpi__sub">
+          <template v-if="summary.feedback.totalFeedback > 0">
+            {{
+              t('aiDiag.governance.metricFeedbackTotal', {
+                total: summary.feedback.totalFeedback,
+                helpful: summary.feedback.helpfulCount,
+                degraded: summary.feedback.degradedCount,
+              })
+            }}
+          </template>
+          <template v-else>{{ t('aiDiag.governance.metricFeedbackEmpty') }}</template>
+        </span>
+      </div>
+
+      <!-- 卡片 4：AI 审计决策分布 -->
+      <div
+        class="ai-gov-kpi"
+        :class="summary.audit.totalEvents > 0 ? 'ai-gov-kpi--info' : 'ai-gov-kpi--muted'"
+      >
+        <div class="ai-gov-kpi__head">
+          <span class="ai-gov-kpi__label">{{ t('aiDiag.governance.metricAuditDecisions') }}</span>
+        </div>
+        <strong class="ai-gov-kpi__value">{{ summary.audit.totalEvents.toLocaleString() }}</strong>
+        <span class="ai-gov-kpi__sub ai-gov-kpi__audit-breakdown">
+          <span class="ai-gov-kpi__stat is-success">
+            {{ t('aiDiag.governance.auditApproved', { count: summary.audit.approvedCount }) }}
+          </span>
+          <span class="ai-gov-kpi__dot" aria-hidden="true">·</span>
+          <span class="ai-gov-kpi__stat is-warning">
+            {{ t('aiDiag.governance.auditRejected', { count: summary.audit.rejectedCount }) }}
+          </span>
+          <span class="ai-gov-kpi__dot" aria-hidden="true">·</span>
+          <span class="ai-gov-kpi__stat is-danger">
+            {{ t('aiDiag.governance.auditFailed', { count: summary.audit.failedCount }) }}
+          </span>
+        </span>
+      </div>
     </div>
-  </SectionCard>
+  </div>
 </template>
 
 <script setup lang="ts">
   import { computed, onBeforeUnmount, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import SectionCard from '@/components/common/SectionCard.vue'
+  import { Info } from '@lucide/vue'
   import {
     getDiagnosisGovernanceSummary,
     type DiagnosisGovernanceSummaryResponse,
@@ -144,6 +165,22 @@
     return `${Math.round(rate * 100)}%`
   })
 
+  const helpfulRateTone = computed(() => {
+    const rate = summary.value?.feedback.helpfulRate
+    if (rate == null) return ''
+    if (rate >= 0.8) return 'is-success'
+    if (rate >= 0.5) return 'is-warning'
+    return 'is-danger'
+  })
+
+  const feedbackCardTone = computed(() => {
+    const rate = summary.value?.feedback.helpfulRate
+    if (rate == null) return 'ai-gov-kpi--muted'
+    if (rate >= 0.8) return 'ai-gov-kpi--success'
+    if (rate >= 0.5) return 'ai-gov-kpi--warning'
+    return 'ai-gov-kpi--danger'
+  })
+
   function scenarioDisplayName(code: string): string {
     const map: Record<string, string> = {
       JOB_FAILED: t('aiDiag.harness.scenarioJobFailed'),
@@ -156,6 +193,26 @@
     }
     return map[code] || code
   }
+
+  const primaryScenarioSummary = computed(() => {
+    const list = summary.value?.feedback.byScenario ?? []
+    if (!list.length) return ''
+    const first = list[0]
+    const head = `${scenarioDisplayName(first.scenario)} ${first.helpfulCount}/${first.totalFeedback}`
+    return list.length > 1 ? `${head} +${list.length - 1}` : head
+  })
+
+  const scenarioTooltipText = computed(() => {
+    const list = summary.value?.feedback.byScenario ?? []
+    if (!list.length) return ''
+    const details = list
+      .map(
+        (item) =>
+          `${scenarioDisplayName(item.scenario)} ${item.helpfulCount}/${item.totalFeedback}`,
+      )
+      .join(' · ')
+    return `${t('aiDiag.governance.scenarioBreakdownTitle')}：${details}`
+  })
 
   async function loadSummary() {
     const tenantId = tenant.tenantId
@@ -195,119 +252,249 @@
   onBeforeUnmount(() => {
     if (controller) controller.abort()
   })
+
+  defineExpose({ reload: loadSummary })
 </script>
 
 <style scoped>
-  .ai-gov-card {
-    margin-bottom: 12px;
+  .ai-gov-strip {
+    margin-bottom: 0;
   }
 
-  .ai-gov-card__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .ai-gov-card__title {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-
-  .ai-gov-card__controls {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .ai-gov-card__month {
-    width: 136px;
-  }
-
-  .ai-gov-card__body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .ai-gov-card__grid {
+  .ai-gov-strip__grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+    gap: clamp(8px, 0.8vw, 12px);
   }
 
-  .ai-gov-card__kpi {
+  /* 对齐全站 MetricCard 视觉语言：统一边框、圆角、左侧 3px 语义色条、零值降噪，随视口高度流体缩放 */
+  .ai-gov-kpi {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(2px, 0.3dvh, 4px);
+    min-height: 0;
+    padding: clamp(7px, 0.8dvh, 10px) clamp(10px, 1vw, 14px);
+    border-radius: var(--radius-content);
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-card);
+    box-shadow: var(--shadow-card);
+    --kpi-tone: transparent;
+  }
+
+  .ai-gov-kpi::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--kpi-tone);
+  }
+
+  .ai-gov-kpi--muted {
+    background: color-mix(in srgb, var(--color-bg-card) 86%, var(--color-bg-subtle));
+    border-color: var(--color-border-light);
+    box-shadow: none;
+  }
+
+  .ai-gov-kpi--muted .ai-gov-kpi__value {
+    color: var(--color-text-tertiary);
+    font-weight: 500;
+  }
+
+  .ai-gov-kpi--info {
+    --kpi-tone: var(--color-primary);
+  }
+
+  .ai-gov-kpi--success {
+    --kpi-tone: var(--color-success);
+  }
+
+  .ai-gov-kpi--warning {
+    --kpi-tone: var(--color-warning);
+  }
+
+  .ai-gov-kpi--danger {
+    --kpi-tone: var(--color-danger);
+  }
+
+  .ai-gov-kpi__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 22px;
+  }
+
+  .ai-gov-kpi__label-wrap {
+    display: inline-flex;
+    align-items: center;
     gap: 4px;
-    padding: 10px 12px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border-light);
+    min-width: 0;
+  }
+
+  .ai-gov-kpi__label {
+    font-size: var(--metric-card-label-size, 12.5px);
+    font-weight: 400;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ai-gov-kpi__info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .ai-gov-kpi__info:hover {
+    color: var(--color-primary-text);
+    background: var(--color-primary-soft);
+  }
+
+  .ai-gov-kpi__info:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
+  }
+
+  .ai-gov-kpi__month,
+  .ai-gov-kpi__head :deep(.el-date-editor.ai-gov-kpi__month) {
+    --el-date-editor-width: 102px;
+    width: 102px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  .ai-gov-kpi__head :deep(.ai-gov-kpi__month .el-input__wrapper) {
+    padding: 0 6px;
+    min-height: 22px;
+    box-shadow: 0 0 0 1px var(--color-border-light) inset;
     background: var(--surface-recessed);
   }
 
-  .ai-gov-card__kpi-label {
-    font-size: 12px;
-    color: var(--color-text-secondary);
+  .ai-gov-kpi__head :deep(.ai-gov-kpi__month .el-input__inner) {
+    font-size: 11.5px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
-  .ai-gov-card__kpi-value {
-    font-size: 18px;
-    font-weight: 650;
+  .ai-gov-kpi__badge {
+    display: inline-flex;
+    align-items: center;
+    max-width: 150px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-light);
+    background: var(--surface-recessed);
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: default;
+  }
+
+  .ai-gov-kpi__value {
+    font-family: var(--font-mono);
+    font-size: var(--metric-card-value-size, 20px);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
     color: var(--color-text-primary);
     font-variant-numeric: tabular-nums;
   }
 
-  .ai-gov-card__kpi-sub {
-    font-size: 11.5px;
-    color: var(--color-text-tertiary);
-    line-height: 1.4;
+  .ai-gov-kpi__value.is-success {
+    color: var(--color-success-text);
   }
 
-  .ai-gov-card__scenarios {
+  .ai-gov-kpi__value.is-warning {
+    color: var(--color-warning-text);
+  }
+
+  .ai-gov-kpi__value.is-danger {
+    color: var(--color-danger-text);
+  }
+
+  .ai-gov-kpi__sub {
+    font-size: 11.5px;
+    color: var(--color-text-tertiary);
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ai-gov-kpi__audit-breakdown {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    white-space: normal;
   }
 
-  .ai-gov-card__scenarios-label {
-    font-size: 12px;
-    color: var(--color-text-secondary);
+  .ai-gov-kpi__stat.is-success {
+    color: var(--color-success-text);
   }
 
-  .ai-gov-card__scenario-pill {
-    padding: 2px 9px;
-    border-radius: 999px;
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
-    color: var(--color-text-primary);
-    font-size: 12px;
+  .ai-gov-kpi__stat.is-warning {
+    color: var(--color-warning-text);
   }
 
-  .ai-gov-card__disclaimer {
-    margin: 0;
-    font-size: 11.5px;
+  .ai-gov-kpi__stat.is-danger {
+    color: var(--color-danger-text);
+  }
+
+  .ai-gov-kpi__dot {
     color: var(--color-text-tertiary);
-    line-height: 1.45;
   }
 
-  .ai-gov-card__notice {
-    font-size: 12.5px;
+  .ai-gov-strip__notice {
+    padding: 8px 12px;
+    border-radius: var(--radius-content);
+    border: 1px solid var(--color-border-light);
+    background: var(--surface-recessed);
     color: var(--color-text-secondary);
+    font-size: 12px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   @media (max-width: 1100px) {
-    .ai-gov-card__grid {
+    .ai-gov-strip__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (max-width: 640px) {
-    .ai-gov-card__grid {
-      grid-template-columns: minmax(0, 1fr);
+    .ai-gov-strip__grid {
+      grid-template-columns: 1fr;
     }
   }
 </style>

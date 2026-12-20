@@ -174,6 +174,29 @@ export function queryAiAuditsPage(
   })
 }
 
+export interface DeadLetterFilters {
+  sourceType?: string
+  replayStatus?: string
+  traceId?: string
+}
+
+/** GET /api/console/queries/dead-letters（服务端分页 + 筛选，避免 4000 条截断） */
+export function queryDeadLettersPage(
+  tenantId: string,
+  pageNo: number,
+  pageSize: number,
+  filters?: DeadLetterFilters,
+): Promise<PageResponse<ConsoleDeadLetterTaskResponse>> {
+  return get<PageResponse<ConsoleDeadLetterTaskResponse>>('/api/console/queries/dead-letters', {
+    tenantId,
+    pageNo,
+    pageSize,
+    ...(filters?.sourceType ? { sourceType: filters.sourceType } : {}),
+    ...(filters?.replayStatus ? { replayStatus: filters.replayStatus } : {}),
+    ...(filters?.traceId ? { traceId: filters.traceId } : {}),
+  })
+}
+
 /** GET /api/console/queries/dead-letters */
 export function queryDeadLetters(tenantId: string, filters?: { traceId?: string }) {
   return fetchAllPageItems<ConsoleDeadLetterTaskResponse>(
@@ -204,10 +227,50 @@ export function replayDeadLetter(
   return post<string>('/api/console/jobs/dead-letters/replay', body)
 }
 
+export interface RetryScheduleFilters {
+  relatedType?: string
+  retryPolicy?: string
+  retryStatus?: string
+}
+
+/** GET /api/console/queries/retries（服务端分页 + 筛选，避免 4000 条截断） */
+export function queryRetriesPage(
+  tenantId: string,
+  pageNo: number,
+  pageSize: number,
+  filters?: RetryScheduleFilters,
+): Promise<PageResponse<ConsoleRetryScheduleResponse>> {
+  return get<PageResponse<ConsoleRetryScheduleResponse>>('/api/console/queries/retries', {
+    tenantId,
+    pageNo,
+    pageSize,
+    ...(filters?.relatedType ? { relatedType: filters.relatedType } : {}),
+    ...(filters?.retryPolicy ? { retryPolicy: filters.retryPolicy } : {}),
+    ...(filters?.retryStatus ? { retryStatus: filters.retryStatus } : {}),
+  })
+}
+
 /** GET /api/console/queries/retries */
 export function queryRetries(tenantId: string) {
   return fetchAllPageItems<ConsoleRetryScheduleResponse>('/api/console/queries/retries', {
     tenantId,
+  })
+}
+
+/** GET /api/console/queries/execution-logs（服务端分页 + 筛选） */
+export function queryExecutionLogsPage(
+  tenantId: string,
+  pageNo: number,
+  pageSize: number,
+  filters?: ExecutionLogFilters,
+): Promise<PageResponse<ConsoleAuditLogResponse>> {
+  return get<PageResponse<ConsoleAuditLogResponse>>('/api/console/queries/execution-logs', {
+    tenantId,
+    pageNo,
+    pageSize,
+    ...(filters?.traceId ? { traceId: filters.traceId } : {}),
+    ...(filters?.operationType ? { operationType: filters.operationType } : {}),
+    ...(filters?.operationResult ? { operationResult: filters.operationResult } : {}),
   })
 }
 

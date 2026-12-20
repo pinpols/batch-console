@@ -170,7 +170,7 @@
       <el-table-column prop="requesterId" :label="t('approvals.colRequester')" width="108">
         <template #default="{ row }">
           <CopyableText v-if="row.requesterId" :text="String(row.requesterId)" @click.stop />
-          <span v-else>—</span>
+          <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
       <!-- dump 列序:目标/申请人之后是「申请时间」,相对格式(今天 13:52 / 昨天 18:03) -->
@@ -276,7 +276,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch, reactive, h } from 'vue'
+  import { computed, onActivated, ref, watch, reactive, h } from 'vue'
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
@@ -392,21 +392,41 @@
     proTableRef.value?.clearSelection?.()
   }
 
+  const emit = defineEmits<{
+    (e: 'changed'): void
+  }>()
+
   const route = useRoute()
   const auth = useAuthStore()
   // 深链 /approvals?requester=me(自助「我的申请」):把 me 解析成当前用户标识,
   // 精确过滤 requesterId,使「我的申请」只显示本人提交的审批单(此前该条件被丢弃)。
-  const requesterParam = route.query.requester ? String(route.query.requester) : ''
-  const requesterFilter =
-    requesterParam === 'me'
-      ? (auth.userInfo?.username ?? auth.userInfo?.userId ?? '')
-      : requesterParam
+  function resolveRequesterFromRoute(): string {
+    const raw = route.query.requester ? String(route.query.requester) : ''
+    if (raw === 'me') return auth.userInfo?.username ?? auth.userInfo?.userId ?? ''
+    return raw
+  }
+  function resolveStatusFromRoute(): string {
+    return route.query.status ? String(route.query.status) : ''
+  }
   const filters = reactive({
-    status: route.query.status ? String(route.query.status) : '',
+    status: resolveStatusFromRoute(),
     type: '',
     keyword: '',
-    requesterId: requesterFilter,
+    requesterId: resolveRequesterFromRoute(),
   })
+  function syncFiltersFromRoute() {
+    const nextRequester = resolveRequesterFromRoute()
+    const nextStatus = resolveStatusFromRoute()
+    if (filters.requesterId === nextRequester && filters.status === nextStatus) return
+    filters.requesterId = nextRequester
+    filters.status = nextStatus
+    clearSelection()
+    detailRow.value = null
+    page.value = 1
+    void load()
+  }
+  watch([() => route.query.requester, () => route.query.status], syncFiltersFromRoute)
+  onActivated(syncFiltersFromRoute)
   function clearRequesterFilter() {
     filters.requesterId = ''
     page.value = 1
@@ -616,10 +636,19 @@
     { flush: 'sync' },
   )
 
+  // 按租户与审批单号互斥（通过与拒绝共用锁），防止首笔未返回前再次点击产生重复提交
+  const inFlightApprovalKeys = ref(new Set<string>())
+  function approvalLockKey(tenantId: string, approvalNo: string): string {
+    return `${tenantId}::${approvalNo}`
+  }
+
   async function approveRow(row: ConsoleApprovalCommandResponse) {
     if (batchRunning.value) return
     const context = captureApprovalAction([row])
     if (!context.isCurrent()) return
+    const lockKey = approvalLockKey(context.tenantId, row.approvalNo)
+    if (inFlightApprovalKeys.value.has(lockKey)) return
+    inFlightApprovalKeys.value.add(lockKey)
     try {
       const { value: reason } = await ElMessageBox.prompt(
         t('approvals.approveDialogPrompt'),
@@ -646,9 +675,12 @@
       })
       if (!context.isCurrentContext()) return
       ElMessage.success(t('approvals.approvedToast', { no: row.approvalNo }))
+      emit('changed')
       await load()
     } catch {
       /* cancel */
+    } finally {
+      inFlightApprovalKeys.value.delete(lockKey)
     }
   }
 
@@ -656,6 +688,9 @@
     if (batchRunning.value) return
     const context = captureApprovalAction([row])
     if (!context.isCurrent()) return
+    const lockKey = approvalLockKey(context.tenantId, row.approvalNo)
+    if (inFlightApprovalKeys.value.has(lockKey)) return
+    inFlightApprovalKeys.value.add(lockKey)
     try {
       const { value: reason } = await ElMessageBox.prompt(
         t('approvals.rejectDialogPrompt'),
@@ -671,9 +706,12 @@
       await rejectOne(row.approvalNo, { tenantId: context.tenantId, reason: reason || undefined })
       if (!context.isCurrentContext()) return
       ElMessage.success(t('approvals.rejectedToast', { no: row.approvalNo }))
+      emit('changed')
       await load()
     } catch {
       /* cancel */
+    } finally {
+      inFlightApprovalKeys.value.delete(lockKey)
     }
   }
 
@@ -784,6 +822,7 @@
       if (!context.isCurrentContext()) return
       reportBatchResult(results, nos.length, 'approve')
       clearSelection()
+      emit('changed')
       await load()
     } catch (err) {
       if (context.isCurrentContext()) ElMessage.error(userErrorMessage(err))
@@ -824,6 +863,7 @@
       if (!context.isCurrentContext()) return
       reportBatchResult(results, nos.length, 'reject')
       clearSelection()
+      emit('changed')
       await load()
     } catch (err) {
       if (context.isCurrentContext()) ElMessage.error(userErrorMessage(err))
@@ -855,9 +895,9 @@
   }
 
   .approval-status-filter__advanced {
-    width: 160px;
+    width: clamp(134px, 11vw, 160px);
     max-width: 100%;
-    flex: 0 0 160px;
+    flex: 0 1 clamp(134px, 11vw, 160px);
   }
 
   @media (max-width: 720px) {
@@ -905,7 +945,7 @@
   }
 
   .trace code {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
   }
 
   .approval-table :deep(.el-table__row) {

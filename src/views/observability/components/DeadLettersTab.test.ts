@@ -17,7 +17,7 @@ vi.mock('vue-router', () => ({
   useRoute: () => mocks.route,
 }))
 vi.mock('@/api/observabilityQueries', () => ({
-  queryDeadLetters: mocks.query,
+  queryDeadLettersPage: mocks.query,
   replayDeadLetter: mocks.replay,
 }))
 vi.mock('@/composables/useDangerConfirm', () => ({ confirmDanger: mocks.confirm }))
@@ -75,6 +75,10 @@ const actions = defineComponent({
       )
   },
 })
+function pageResult(items: (typeof row)[]) {
+  return { items, total: items.length, pageNo: 1, pageSize: 15, hasMore: false, nextCursor: null }
+}
+
 function render() {
   return mount(Tab, {
     global: {
@@ -124,7 +128,7 @@ describe('死信重放权限和确认范围', () => {
     vi.clearAllMocks()
     mocks.state = reactive({ tenantId: 'tenant-a', admin: true, writesFrozen: false })
     mocks.route = reactive({ path: '/observability/queries', query: { tab: 'deadLetters' } })
-    mocks.query.mockResolvedValue([row])
+    mocks.query.mockResolvedValue(pageResult([row]))
     mocks.replay.mockResolvedValue('approval-1')
     mocks.confirm.mockResolvedValue(undefined)
   })
@@ -138,21 +142,21 @@ describe('死信重放权限和确认范围', () => {
     expect(wrapper.findComponent(table).props('data')).toEqual([])
   })
   it.each(['success', 'failure'] as const)('旧租户迟到%s不能覆盖新租户列表', async (outcome) => {
-    let complete!: (value: (typeof row)[]) => void
+    let complete!: (value: ReturnType<typeof pageResult>) => void
     let fail!: (reason: Error) => void
     mocks.query.mockReturnValueOnce(
-      new Promise<(typeof row)[]>((resolve, reject) => {
+      new Promise<ReturnType<typeof pageResult>>((resolve, reject) => {
         complete = resolve
         fail = reject
       }),
     )
     const currentRow = { ...row, id: 84, sourceId: 'current-tenant' }
     const wrapper = render()
-    mocks.query.mockResolvedValueOnce([currentRow])
+    mocks.query.mockResolvedValueOnce(pageResult([currentRow]))
     mocks.state.tenantId = 'tenant-b'
     await flushPromises()
     expect(wrapper.findComponent(table).props('data')).toEqual([currentRow])
-    if (outcome === 'success') complete([row])
+    if (outcome === 'success') complete(pageResult([row]))
     else fail(new Error('old tenant unavailable'))
     await flushPromises()
     expect(wrapper.findComponent(table).props('data')).toEqual([currentRow])
@@ -237,18 +241,27 @@ describe('死信重放权限和确认范围', () => {
     expect(mocks.replay).not.toHaveBeenCalled()
   })
 
-  it('路由带入 traceId 时自动过滤对应死信记录并响应 KeepAlive query 变更', async () => {
+  it('路由带入 traceId 时下发服务端筛选并响应 KeepAlive query 变更', async () => {
     const traceRow = { ...row, id: 188, traceId: 'trace-obs-003' }
     const otherRow = { ...row, id: 189, traceId: 'trace-other-999' }
-    mocks.query.mockResolvedValue([traceRow, otherRow])
+    mocks.query.mockImplementation(
+      (_tenantId: string, _pageNo: number, _pageSize: number, filters?: { traceId?: string }) =>
+        Promise.resolve(
+          pageResult(filters?.traceId === 'trace-obs-003' ? [traceRow] : [otherRow]),
+        ),
+    )
     mocks.route.query = { tab: 'deadLetters', traceId: 'trace-obs-003' }
 
     const wrapper = render()
     await flushPromises()
     expect(wrapper.findComponent(table).props('data')).toEqual([traceRow])
+    expect(mocks.query).toHaveBeenLastCalledWith('tenant-a', 1, 15, { traceId: 'trace-obs-003' })
 
     mocks.route.query = { tab: 'deadLetters', traceId: 'trace-other-999' }
     await flushPromises()
     expect(wrapper.findComponent(table).props('data')).toEqual([otherRow])
+    expect(mocks.query).toHaveBeenLastCalledWith('tenant-a', 1, 15, {
+      traceId: 'trace-other-999',
+    })
   })
 })

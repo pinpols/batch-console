@@ -4,6 +4,8 @@
 
 ## 2026-12
 
+- [前端隐蔽缺陷复核](2026-12-20-hidden-bug-review.md) — 两轮定向审查，含审批并发、缓存失效、轮询覆盖、权限变化及实时列表重连。
+- [日期时间、业务编码与字符编码复核](2026-12-20-datetime-code-review.md) — 跨时区筛选、审计导出、移动编码搜索及共享工具复用。
 - [前端表单 UI 审查与 P1/P2 治理记录](2026-12-18-frontend-form-ui-audit.md) — 全仓 74 个非行内桌面表单与移动端原生表单审查与 P1/P2 修复：修复 `FormSection` 末尾开关误占整行与折叠头横向溢出、升级 3 处 `md + 3列` 抽屉至 `lg`、`BatchDayReplay` 区间提交表单迁入 `FormDrawer` 并拉满日期范围选择器、补齐整页顶置表单静态报错防遮挡与 `FormDialog`/`FormSection` 统一外壳。
 - [前端字体版权与合规审查报告](2026-12-18-frontend-font-compliance-audit.md) — 基于 `batch-console@92f3e8891` 的只读审查：核实打包产物仅含 `Barlow` 与 `IBM Plex Mono`（均为 SIL OFL-1.1）、零外部 CDN 与零含字图标；标出 `Microsoft YaHei` 等显式系统字体名合规敏感点与手写 `font-family` 收口建议。
 - [AI 助手前后端设计与实现审查](2026-12-12-ai-design-review.md) — 基于 `batch-console@9f7651236` 与 `file-batch-system@80d2a92d6` 的只读审查：推荐卡/技能/拦截词配置分散、并行实现死代码、附件误杀、对象引用契约分层与分享审计缺口；给出配置分层和整改优先级。

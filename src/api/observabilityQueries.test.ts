@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { queryAuditsPage, replayDeadLetter } from './observabilityQueries'
+import {
+  queryAuditsPage,
+  queryDeadLettersPage,
+  queryExecutionLogsPage,
+  queryRetriesPage,
+  replayDeadLetter,
+} from './observabilityQueries'
 
 vi.mock('./client', () => ({
   get: vi.fn(),
@@ -8,6 +14,7 @@ vi.mock('./client', () => ({
 
 import { get, post } from './client'
 
+const mockedGet = vi.mocked(get)
 const mockedPost = vi.mocked(post)
 
 describe('queryAuditsPage 文件 ID', () => {
@@ -58,6 +65,56 @@ describe('observabilityQueries replayDeadLetter', () => {
     expect(mockedPost).toHaveBeenCalledWith('/api/console/jobs/dead-letters/replay', {
       tenantId: 'tenant-a',
       deadLetterId: 43,
+    })
+  })
+})
+
+
+describe('观测查询服务端分页过滤', () => {
+  beforeEach(() => mockedGet.mockReset())
+
+  it.each([
+    [
+      'dead letters',
+      () =>
+        queryDeadLettersPage('tenant-a', 2, 15, {
+          sourceType: 'JOB_TASK',
+          replayStatus: 'NEW',
+          traceId: 'trace-1',
+        }),
+      '/api/console/queries/dead-letters',
+      { sourceType: 'JOB_TASK', replayStatus: 'NEW', traceId: 'trace-1' },
+    ],
+    [
+      'retries',
+      () =>
+        queryRetriesPage('tenant-a', 3, 30, {
+          relatedType: 'JOB_INSTANCE',
+          retryPolicy: 'EXPONENTIAL',
+          retryStatus: 'PENDING',
+        }),
+      '/api/console/queries/retries',
+      { relatedType: 'JOB_INSTANCE', retryPolicy: 'EXPONENTIAL', retryStatus: 'PENDING' },
+    ],
+    [
+      'execution logs',
+      () =>
+        queryExecutionLogsPage('tenant-a', 1, 15, {
+          traceId: 'trace-2',
+          operationType: 'RETRY',
+          operationResult: 'FAILED',
+        }),
+      '/api/console/queries/execution-logs',
+      { traceId: 'trace-2', operationType: 'RETRY', operationResult: 'FAILED' },
+    ],
+  ] as const)('%s 按条件传递服务端分页参数', async (_name, invoke, path, filters) => {
+    mockedGet.mockResolvedValue({ items: [], total: 0 })
+    await invoke()
+    expect(mockedGet).toHaveBeenLastCalledWith(path, {
+      tenantId: 'tenant-a',
+      pageNo: path.includes('retries') ? 3 : path.includes('dead-letters') ? 2 : 1,
+      pageSize: path.includes('retries') ? 30 : 15,
+      ...filters,
     })
   })
 })

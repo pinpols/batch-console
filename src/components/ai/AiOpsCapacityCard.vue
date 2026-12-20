@@ -177,6 +177,7 @@
    * - 当页面未锁定单次运行 ID 时，提供近期运行实例选择器，点击即下钻到单次工作流诊断卡。
    */
   import { computed, ref } from 'vue'
+  import { fmtShortDatetime } from '@/utils/datetime'
   import { useI18n } from 'vue-i18n'
   import {
     CircleAlert,
@@ -229,12 +230,7 @@
     props.mobile ? props.diagnosis.selectableRuns.slice(0, 3) : props.diagnosis.selectableRuns,
   )
 
-  const formattedTime = computed(() => {
-    const iso = props.diagnosis.collectedAt
-    if (!iso) return '—'
-    const normalized = iso.replace('T', ' ').replace(/\.\d+/, '').replace(/Z$/, '')
-    return normalized.length >= 19 ? normalized.slice(5, 19) : normalized
-  })
+  const formattedTime = computed(() => fmtShortDatetime(props.diagnosis.collectedAt))
 
   function runTone(status: string): 'danger' | 'warn' | 'ok' {
     if (status === 'FAILED' || status === 'TERMINATED') return 'danger'
@@ -294,7 +290,7 @@
   .ai-ops-run-chip__status {
     padding: 0 5px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
   }
 

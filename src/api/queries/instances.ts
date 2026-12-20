@@ -8,6 +8,8 @@ export interface InstanceQueryParams {
   jobCode?: string
   /** 精确匹配，优先于模糊编码筛选。 */
   exactJobCode?: string
+  /** 作业实例号（精确匹配，直连服务端查询，不受首 100 条本地筛选截断） */
+  instanceNo?: string
   /** exact match,instanceStatuses 非空时被忽略 */
   instanceStatus?: string
   /** CSV 多状态(如 "FAILED,PARTIAL_FAILED"),优先于 instanceStatus 单值 */
@@ -46,6 +48,7 @@ export async function queryJobInstances(
       ? { jobCode: query.exactJobCode || query.jobCode }
       : {}),
     ...(query.exactJobCode ? { exactJobCode: query.exactJobCode } : {}),
+    ...(query.instanceNo ? { instanceNo: query.instanceNo } : {}),
     ...(query.instanceStatuses
       ? { instanceStatuses: query.instanceStatuses }
       : query.instanceStatus

@@ -351,7 +351,11 @@
   // 有 keyword 或 status 过滤时,空数据应说"未找到符合条件",而不是诱导新增
   const hasActiveFilters = computed(() => !!queryApplied.keyword || !!queryApplied.status)
 
-  async function load() {
+  let loadSeq = 0
+
+  async function load(): Promise<boolean> {
+    const seq = ++loadSeq
+    let ok = false
     await runLoad(async () => {
       const q: TenantListQuery = {
         pageNo: queryApplied.pageNo,
@@ -360,8 +364,11 @@
       if (queryApplied.keyword) q.keyword = queryApplied.keyword
       if (queryApplied.status) q.status = queryApplied.status
       const resp = await listTenants(q)
+      if (seq !== loadSeq) return
       page.value = resp
+      ok = true
     }).catch(() => {
+      if (seq !== loadSeq) return
       page.value = {
         total: 0,
         pageNo: queryApplied.pageNo,
@@ -369,6 +376,7 @@
         items: [],
       }
     })
+    return ok
   }
 
   function onSearch() {
@@ -376,7 +384,7 @@
       queryApplied.keyword = queryDraft.keyword.trim()
       queryApplied.status = queryDraft.status
       queryApplied.pageNo = 1
-      await load()
+      return await load()
     })
   }
 
@@ -387,7 +395,7 @@
       queryApplied.keyword = ''
       queryApplied.status = ''
       queryApplied.pageNo = 1
-      await load()
+      return await load()
     })
   }
 
@@ -567,7 +575,8 @@
   }
 
   .tenant-status-filter__advanced {
-    width: 180px;
+    width: clamp(140px, 12.5vw, 180px);
+    max-width: 100%;
   }
 
   .result-json {

@@ -145,9 +145,35 @@ export function todayBusinessDate(now: Date = new Date()): string {
   return fmtDate(now, businessTimezone)
 }
 
+/** 基于平台业务时区偏移 N 天（如 -1 表示业务昨日，0 表示业务今日）。 */
+export function businessDateOffset(offsetDays: number, now: Date = new Date()): string {
+  const businessTimezone = readBusinessTimezone()
+  return dayjs(now).tz(businessTimezone).add(Math.trunc(offsetDays), 'day').format('YYYY-MM-DD')
+}
+
 /** 业务日（LocalDate）在业务时区零点对应的时间戳，用于按业务日排时间轴。 */
 export function businessDayStartMs(bizDate: string): number {
   return dayjs.tz(bizDate, readBusinessTimezone()).startOf('day').valueOf()
+}
+
+/** 展示时区下的当日零点 / 本周（周一）零点 / 本月一日零点时间戳，用于会话分组与日界线判断。 */
+export function displayDayBoundaries(
+  now: Date = new Date(),
+  timezone?: string,
+): {
+  startOfToday: number
+  startOfWeek: number
+  startOfMonth: number
+} {
+  const zone = safeTimezone(timezone)
+  const zoned = dayjs(now).tz(zone)
+  const startOfTodayDayjs = zoned.startOf('day')
+  const daysSinceMonday = (startOfTodayDayjs.day() + 6) % 7
+  return {
+    startOfToday: startOfTodayDayjs.valueOf(),
+    startOfWeek: startOfTodayDayjs.subtract(daysSinceMonday, 'day').valueOf(),
+    startOfMonth: startOfTodayDayjs.startOf('month').valueOf(),
+  }
 }
 
 /** 将平台业务日映射为日历控件的本地日期模型，不把 LocalDate 当作 Instant 解析。 */
@@ -167,6 +193,28 @@ export function recentBusinessDateRange(days = 7, now: Date = new Date()): [stri
   return [today.subtract(count - 1, 'day').format('YYYY-MM-DD'), today.format('YYYY-MM-DD')]
 }
 
+/** 近 N 个业务日完整日期数组（按升序排列，含今天），用于趋势图补齐空日。 */
+export function recentBusinessDates(days = 7, now: Date = new Date()): string[] {
+  const businessTimezone = readBusinessTimezone()
+  const today = dayjs(now).tz(businessTimezone)
+  const count = Math.max(1, Math.floor(days))
+  const list: string[] = []
+  for (let i = count - 1; i >= 0; i -= 1) {
+    list.push(today.subtract(i, 'day').format('YYYY-MM-DD'))
+  }
+  return list
+}
+
+const STRICT_ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+function parseStrictDateInZone(dateStr: string, zone: string): Dayjs | null {
+  const trimmed = dateStr.trim()
+  if (!STRICT_ISO_DATE_RE.test(trimmed)) return null
+  const parsed = dayjs.tz(`${trimmed}T00:00:00`, zone)
+  if (!parsed.isValid() || parsed.format('YYYY-MM-DD') !== trimmed) return null
+  return parsed
+}
+
 /** 保持包含式结束边界，并对齐 PostgreSQL 时间戳的微秒精度。 */
 function inclusiveEndOfDayInstant(day: Dayjs): string {
   const nextDay = day.add(1, 'day')
@@ -174,6 +222,23 @@ function inclusiveEndOfDayInstant(day: Dayjs): string {
   const lastMillisecondOfDay = startOfNextDay.subtract(1, 'millisecond')
   const lastMillisecond = lastMillisecondOfDay.toISOString()
   return lastMillisecond.replace(/\.999Z$/, '.999999Z')
+}
+
+/**
+ * 将起止业务日期（YYYY-MM-DD）转换为包含式 ISO-8601 Instant 区间（结束时刻精确到当日末微秒 `.999999Z`）。
+ * 非法日期或起止倒挂返回 null，调用方应阻止请求而不是静默回退到 UTC。
+ */
+export function dateRangeToIsoInstants(
+  startDate: string,
+  endDate: string,
+  zone: string = readBusinessTimezone(),
+): [string, string] | null {
+  const safeZone = safeTimezone(zone)
+  const start = parseStrictDateInZone(startDate, safeZone)
+  const end = parseStrictDateInZone(endDate, safeZone)
+  if (!start || !end) return null
+  if (start.isAfter(end, 'day')) return null
+  return [start.startOf('day').toISOString(), inclusiveEndOfDayInstant(end)]
 }
 
 export function presetDateRange(
@@ -211,6 +276,34 @@ export function fmtClockTime(val: unknown, timezone?: string, includeSeconds = t
   const parts = partsOf(date, timezone)
   const hm = `${pad(parts.hour)}:${pad(parts.minute)}`
   return includeSeconds ? `${hm}:${pad(parts.second)}` : hm
+}
+
+/**
+ * 短日期时间（展示时区）：`MM-DD HH:mm:ss`，用于 AI 诊断卡片等紧凑时间展示，
+ * 避免直接字符串截断 ISO 时间并丢弃 Z/时区偏移。
+ */
+export function fmtShortDatetime(val: unknown, timezone?: string): string {
+  const date = parseDate(val)
+  if (!date) return val === null || val === undefined || val === '' ? '—' : String(val)
+  const parts = partsOf(date, timezone)
+  return `${pad(parts.month)}-${pad(parts.day)} ${pad(parts.hour)}:${pad(parts.minute)}:${pad(parts.second)}`
+}
+
+/**
+ * 在指定时区解析无偏移的墙上时间（`YYYY-MM-DD HH:mm[:ss]` 或 `YYYY-MM-DDTHH:mm[:ss]`），
+ * 若输入本身已含 Z 或时区偏移则直接按 Instant 解析。
+ */
+export function parseDateTimeInTimezone(input: string, timezone?: string): Date | null {
+  const trimmed = input.trim()
+  if (!trimmed) return null
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)) {
+    return parseDate(trimmed)
+  }
+  const normalized = trimmed.replace(' ', 'T')
+  const zone = safeTimezone(timezone)
+  const parsed = dayjs.tz(normalized, zone)
+  if (!parsed.isValid()) return null
+  return parsed.toDate()
 }
 
 /** 今天显示紧凑时间，历史时间显示完整日期。 */
@@ -285,4 +378,12 @@ export function fmtDuration(ms: unknown): string {
   const hr = Math.floor(min / 60)
   const remMin = min % 60
   return remMin ? `${hr}h ${remMin}m` : `${hr}h`
+}
+
+/** 时长（秒）→ 人读字符串；统一换算为毫秒后走 fmtDuration，避免把秒当毫秒。 */
+export function fmtDurationSeconds(seconds: unknown): string {
+  if (seconds === null || seconds === undefined || seconds === '') return '—'
+  const n = typeof seconds === 'number' ? seconds : Number(seconds)
+  if (!isFinite(n) || n < 0) return '—'
+  return fmtDuration(Math.round(n * 1000))
 }

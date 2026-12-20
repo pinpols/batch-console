@@ -1,8 +1,5 @@
 <template>
   <PageContainer>
-    <TraceReturnBar />
-    <PageHeader compact />
-
     <div class="workspace-card workspace-card--flat-tabs">
       <div class="workspace-card__body">
         <el-tabs v-model="activeTab" class="pill-tabs">
@@ -33,8 +30,6 @@
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import { useRouteTab } from '@/composables/useRouteTab'
   import UsageSummary from './UsageSummary.vue'
   import CapacityProfile from '@/components/ops/CapacityProfile.vue'

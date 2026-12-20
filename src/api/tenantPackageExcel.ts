@@ -1,4 +1,5 @@
 import { apiClient, get, post } from '@/api/client'
+import { parseContentDispositionFilename as parseDownloadFilename } from '@/utils/download'
 import { readActiveTenantId } from '@/utils/tenantContext'
 import type { components } from '@/types/api.generated'
 
@@ -10,18 +11,8 @@ const downloadedFilenames = new WeakMap<Blob, string>()
  */
 export function parseContentDispositionFilename(header: unknown): string | null {
   if (typeof header !== 'string' || !header.trim()) return null
-  const utf8Match = /filename\*\s*=\s*UTF-8''([^;\r\n]+)/i.exec(header)
-  if (utf8Match?.[1]) {
-    try {
-      const decoded = decodeURIComponent(utf8Match[1].trim().replace(/^["']|["']$/g, ''))
-      if (decoded) return decoded
-    } catch {
-      // 回落到普通 filename 解析
-    }
-  }
-  const plainMatch = /filename\s*=\s*(?:"([^"]+)"|([^;\r\n]+))/i.exec(header)
-  const candidate = (plainMatch?.[1] ?? plainMatch?.[2] ?? '').trim()
-  return candidate || null
+  const parsed = parseDownloadFilename(header, '')
+  return parsed || null
 }
 
 /** 读取 Blob 关联的服务端下载文件名；若未附带响应头则使用回退名。 */

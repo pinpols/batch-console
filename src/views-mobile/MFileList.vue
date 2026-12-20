@@ -4,13 +4,26 @@
       <h1 class="sr-only">{{ t('mobile.files.title') }}</h1>
 
       <transition name="m-reveal">
-        <MSearchBar
-          v-if="searchOpen"
-          ref="searchBarRef"
-          v-model="keyword"
-          :placeholder="t('mobile.files.searchPlaceholder')"
-          @search="onSearchChange"
-        />
+        <div v-if="searchOpen" class="m-file-search-panel">
+          <MSearchBar
+            ref="searchBarRef"
+            v-model="keyword"
+            :placeholder="t('mobile.files.searchPlaceholder')"
+            @search="onSearchChange"
+          />
+          <div class="m-quick-filters" role="group" :aria-label="t('mobile.common.search')">
+            <button
+              v-for="opt in searchFieldOptions"
+              :key="opt.value"
+              type="button"
+              class="m-filter-chip"
+              :class="{ 'm-filter-chip--active': searchField === opt.value }"
+              @click="selectSearchField(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
       </transition>
 
       <div
@@ -242,7 +255,10 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MPickerSheet from '@/layout-mobile/MPickerSheet.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
-  import { isJobCodeLikeInput, isTraceIdInput } from '@/layout-mobile/mobileSearchUtils'
+  import {
+    resolveFileSearchParams,
+    type MobileFileSearchField,
+  } from '@/layout-mobile/mobileSearchUtils'
   import { useCopy } from '@/composables/useCopy'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -262,9 +278,27 @@
   const statusPickerOpen = ref(false)
   const summary = ref<ConsoleFileSummaryResponse | null>(null)
   const keyword = ref('')
+  const searchField = ref<MobileFileSearchField>('auto')
   const searchOpen = ref(false)
   const searchBarRef = ref<InstanceType<typeof MSearchBar> | null>(null)
   const topSearchActive = computed(() => searchOpen.value || Boolean(keyword.value.trim()))
+
+  const searchFieldOptions = computed<Array<{ value: MobileFileSearchField; label: string }>>(
+    () => [
+      { value: 'auto', label: t('mobile.files.searchFieldAuto') },
+      { value: 'fileName', label: t('mobile.files.searchFieldFileName') },
+      { value: 'jobCode', label: t('mobile.files.searchFieldJobCode') },
+      { value: 'traceId', label: t('mobile.files.searchFieldTraceId') },
+    ],
+  )
+
+  function selectSearchField(field: MobileFileSearchField) {
+    if (searchField.value === field) return
+    searchField.value = field
+    if (keyword.value.trim()) {
+      onSearchChange()
+    }
+  }
 
   function onSearchChange() {
     collapseAllWallets()
@@ -330,21 +364,14 @@
   const list = useInfiniteList<ConsoleFileRecordResponse>({
     pageSize: 15,
     fetchPage: async (page, pageSize) => {
-      const raw = keyword.value.trim()
-      const traceSearch = raw && isTraceIdInput(raw) ? { traceId: raw } : {}
-      const jobSearch =
-        raw && !isTraceIdInput(raw) && isJobCodeLikeInput(raw) ? { jobCode: raw } : {}
-      const fileSearch =
-        raw && !isTraceIdInput(raw) && !isJobCodeLikeInput(raw) ? { fileName: raw } : {}
+      const searchParams = resolveFileSearchParams(keyword.value, searchField.value)
       const q: FileQuery = {
         tenantId: tenant.tenantId,
         page,
         pageSize,
         ...(statusFilter.value ? { fileStatus: statusFilter.value } : {}),
         ...(arrivalToday.value ? { arrivalToday: true } : {}),
-        ...traceSearch,
-        ...jobSearch,
-        ...fileSearch,
+        ...searchParams,
       }
       const result = await fileApi.list(q)
       return { rows: result.records, total: result.total }

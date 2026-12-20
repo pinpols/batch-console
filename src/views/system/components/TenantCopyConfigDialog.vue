@@ -159,9 +159,7 @@
         </template>
       </el-alert>
       <div v-for="command in recoveries" :key="command.key" class="recovery-entry">
-        <span
-          >{{ command.auditTenantId }} · {{ new Date(command.createdAt).toLocaleString() }}</span
-        >
+        <span>{{ command.auditTenantId }} · {{ fmtDatetime(command.createdAt) }}</span>
         <el-button size="small" :disabled="recoveryLoading" @click="queryRecovery(command)">
           {{ t('tenantCopyConfigDialog.recoveryQuery') }}
         </el-button>
@@ -450,6 +448,7 @@
   import StepActionFooter from '@/components/common/StepActionFooter.vue'
   import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { fmtDatetime } from '@/utils/datetime'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import type { FormRules, TagProps } from 'element-plus'
   import {

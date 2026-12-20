@@ -392,12 +392,10 @@
     if (!tenant.tenantId) return
     const parsed = resolveWorkflowSearch()
     if (parsed.runId != null) {
-      const result = await instanceApi.workflowRuns({
-        tenantId: tenant.tenantId,
-        page: 1,
-        pageSize: 100,
-      })
-      const matched = result.records.filter((r) => r.id === parsed.runId)
+      const detail = await instanceApi
+        .workflowRunDetail(parsed.runId, tenant.tenantId)
+        .catch(() => null)
+      const matched = detail ? [detail] : []
       statusTotals.value = {
         ALL: matched.length,
         RUNNING: matched.filter((r) => r.runStatus === 'RUNNING').length,
@@ -435,13 +433,11 @@
     fetchPage: async (page, pageSize) => {
       const parsed = resolveWorkflowSearch()
       if (parsed.runId != null) {
-        const result = await instanceApi.workflowRuns({
-          tenantId: tenant.tenantId,
-          runStatus: statusFilter.value || undefined,
-          page: 1,
-          pageSize: 100,
-        })
-        const matched = result.records.filter((r) => r.id === parsed.runId)
+        const detail = await instanceApi
+          .workflowRunDetail(parsed.runId, tenant.tenantId)
+          .catch(() => null)
+        const matched =
+          detail && (!statusFilter.value || detail.runStatus === statusFilter.value) ? [detail] : []
         return { rows: matched, total: matched.length }
       }
       const result = await instanceApi.workflowRuns({
