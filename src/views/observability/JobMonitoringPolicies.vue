@@ -577,7 +577,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--el-text-color-secondary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     opacity: 0.85;
   }
 </style>

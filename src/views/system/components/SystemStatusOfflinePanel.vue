@@ -514,7 +514,7 @@
   .offline-group__pill {
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -707,7 +707,7 @@
   }
 
   .offline-target__label {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--color-text-tertiary);
   }

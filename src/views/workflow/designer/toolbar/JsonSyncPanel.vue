@@ -434,7 +434,7 @@
     border-radius: 50%;
     background: var(--color-danger);
     color: var(--color-on-status);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 700;
   }
   .json-sync-panel__body {

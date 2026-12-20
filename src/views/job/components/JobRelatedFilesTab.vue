@@ -46,7 +46,9 @@
       </el-table-column>
       <el-table-column prop="bizType" :label="t('jobRelatedFiles.colBizType')" width="120">
         <template #default="{ row }"
-          ><CopyableText v-if="row.bizType" :text="row.bizType" /><span v-else>—</span></template
+          ><CopyableText v-if="row.bizType" :text="row.bizType" /><span v-else class="cell-empty"
+            >—</span
+          ></template
         >
       </el-table-column>
       <el-table-column prop="bizDate" :label="t('jobRelatedFiles.colBizDate')" width="120" />

@@ -6,7 +6,10 @@
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-  background: var(--color-bg-canvas);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-content);
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-surface);
 }
 .workflow-designer__body {
   --designer-palette-width: 48px;
@@ -17,7 +20,8 @@
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
-  padding: 0;
+  padding: 10px;
+  background: var(--color-bg-card);
   overflow: hidden;
 }
 .workflow-designer__json-overlay {
@@ -40,15 +44,15 @@
 }
 .workflow-designer__body > :deep(.node-palette) {
   position: absolute;
-  left: 14px;
-  top: 14px;
+  left: 22px;
+  top: 22px;
   z-index: 5;
   width: var(--designer-palette-width);
-  max-height: calc(100% - 80px);
+  max-height: calc(100% - 96px);
   overflow-x: hidden;
   overflow-y: auto;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--color-bg-card) 90%, transparent);
+  background: color-mix(in srgb, var(--color-bg-card) 92%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--shadow-pop);
@@ -64,8 +68,9 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border: none;
-  border-radius: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--color-text-primary) 4%, transparent);
   /* 现代无限画布点阵网格背景（明暗双主题自适应） */
   background-color: var(--color-bg-canvas);
   background-image: radial-gradient(
@@ -77,12 +82,12 @@
 }
 .workflow-designer__body > :deep(.node-inspector) {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  bottom: 14px;
+  top: 22px;
+  right: 22px;
+  bottom: 22px;
   z-index: 6;
   width: var(--designer-inspector-width);
-  max-width: calc(100% - 28px);
+  max-width: calc(100% - 44px);
   border-radius: 14px;
   background: color-mix(in srgb, var(--color-bg-card) 94%, transparent);
   backdrop-filter: blur(14px);
@@ -148,13 +153,16 @@
   align-items: center;
   gap: 6px;
   max-width: calc(100% - 28px);
-  padding: 6px 10px 6px 14px;
+  padding: 5px 7px 5px 14px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-bg-card) 92%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--shadow-pop);
+}
+.workflow-designer__focus-bar .el-button + .el-button {
+  margin-left: 0;
 }
 .workflow-designer__focus-title {
   min-width: 0;
@@ -171,31 +179,39 @@
   align-items: center;
 }
 .workflow-designer__focus-save {
+  height: 28px;
   border-radius: 999px;
   padding-inline: 12px;
   font-weight: 600;
 }
 .workflow-designer__focus-exit {
+  height: 28px;
+  border: 1px solid var(--color-border-light);
   border-radius: 999px;
-  padding-inline: 10px;
+  padding: 0 6px 0 11px;
+  background: var(--surface-recessed);
   color: var(--color-text-secondary);
+  font-weight: 500;
 }
 .workflow-designer__focus-exit:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
   background: var(--color-bg-hover);
   color: var(--color-text-primary);
 }
 .workflow-designer__focus-kbd {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   margin-left: 6px;
-  padding: 0 5px;
+  padding: 0 6px;
   height: 18px;
   border: 1px solid var(--color-border);
-  border-radius: 5px;
-  background: var(--color-bg-subtle);
-  color: var(--color-text-tertiary);
+  border-radius: 999px;
+  background: var(--color-bg-card);
+  color: var(--color-text-secondary);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 10px;
+  font-weight: 600;
   line-height: 1;
 }
 .workflow-designer__focus-dirty {

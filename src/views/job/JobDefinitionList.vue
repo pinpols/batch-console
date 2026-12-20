@@ -181,7 +181,7 @@
               <template #default="{ row }">
                 <span class="long-link-cell">
                   <router-link
-                    class="definition-link"
+                    class="cell-link"
                     :to="definitionDetailLocation(row as ConsoleJobDefinitionResponse)"
                   >
                     {{ row.jobCode }}
@@ -198,14 +198,14 @@
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.jobName" :text="row.jobName" />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <el-table-column
               v-if="isColVisible('jobType')"
               prop="jobType"
               :label="t('jobDefinitionList.colJobType')"
-              width="116"
+              width="160"
             >
               <template #default="{ row }">
                 <!-- 类型是分类而非状态：统一中性色胶囊，列宽保证 BUNDLE_DISPATCH 等长编码完整显示 -->
@@ -220,29 +220,29 @@
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.tenantId" :text="row.tenantId" />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <el-table-column
               v-if="isColVisible('workerGroup')"
               prop="workerGroup"
               :label="t('jobDefinitionList.colWorkerGroup')"
-              width="108"
+              width="120"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.workerGroup" :text="row.workerGroup" />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <el-table-column
               v-if="isColVisible('queueCode')"
               prop="queueCode"
               :label="t('jobDefinitionList.colQueue')"
-              width="104"
+              min-width="150"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.queueCode" :text="row.queueCode" />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <el-table-column
@@ -289,7 +289,7 @@
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.scheduleExpr" :text="row.scheduleExpr" />
-                <span v-else>—</span>
+                <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <el-table-column :label="t('jobDefinitionList.colActions')" width="224" fixed="right">

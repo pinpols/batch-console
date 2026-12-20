@@ -61,9 +61,7 @@
             <span class="sr-only">{{
               t('schedulerSnapshot.tenantLabel', { id: snap.tenantId })
             }}</span>
-            <span v-if="snap.generatedAt" class="snapshot-meta-bar__time">
-              {{ fmtDatetime(snap.generatedAt) }}
-            </span>
+            <FreshnessBadge v-if="snap.generatedAt" :timestamp="snap.generatedAt" />
             <el-tag
               v-if="schedulerState !== 'unknown'"
               size="small"
@@ -187,7 +185,7 @@
               </template>
               <el-table-column
                 :label="t('schedulerSnapshot.colPolicy')"
-                :min-width="isMobile ? 160 : 200"
+                :min-width="isMobile ? 160 : 240"
               >
                 <template #default="{ row }">
                   <div class="cell-inline-pair">
@@ -216,30 +214,49 @@
               <el-table-column
                 prop="fairShareWeight"
                 :label="t('schedulerSnapshot.colWeight')"
-                min-width="76"
+                width="72"
                 align="right"
               />
               <el-table-column
                 :label="t('schedulerSnapshot.colActiveSummary')"
-                min-width="148"
+                width="124"
                 align="right"
               >
                 <template #default="{ row }">
-                  <span class="snap-num-pair"
-                    >{{ row.activeJobs ?? 0 }} / {{ row.activePartitions ?? 0 }}</span
-                  >
+                  <span class="cell-metric-pair">
+                    <span
+                      :class="
+                        (row.activeJobs ?? 0) > 0 ? 'cell-metric-pair__primary' : 'cell-num-zero'
+                      "
+                      >{{ row.activeJobs ?? 0 }}</span
+                    >
+                    <span class="cell-metric-pair__sep">/</span>
+                    <span
+                      :class="
+                        (row.activePartitions ?? 0) > 0
+                          ? 'cell-metric-pair__secondary'
+                          : 'cell-num-zero'
+                      "
+                      >{{ row.activePartitions ?? 0 }}</span
+                    >
+                  </span>
                 </template>
               </el-table-column>
               <el-table-column
                 :label="t('schedulerSnapshot.colCapSummary')"
-                min-width="184"
+                width="168"
                 align="right"
               >
                 <template #default="{ row }">
                   <span class="cell-inline-pair">
-                    <span class="snap-num-pair">
-                      {{ row.effectiveTenantJobCap ?? '—' }} /
-                      {{ row.maxRunningJobsPerTenant ?? '—' }}
+                    <span class="cell-metric-pair">
+                      <span class="cell-metric-pair__primary">{{
+                        row.effectiveTenantJobCap ?? '—'
+                      }}</span>
+                      <span class="cell-metric-pair__sep">/</span>
+                      <span class="cell-metric-pair__secondary">{{
+                        row.maxRunningJobsPerTenant ?? '—'
+                      }}</span>
                     </span>
                     <span class="cell-inline-pair__sub">
                       ·
@@ -254,13 +271,17 @@
               </el-table-column>
               <el-table-column
                 :label="t('schedulerSnapshot.colBurstSummary')"
-                min-width="188"
+                width="172"
                 align="right"
               >
                 <template #default="{ row }">
                   <span class="cell-inline-pair">
-                    <span class="snap-num-pair">
-                      {{ row.burstLimit ?? 0 }} / {{ row.partitionBurstLimit ?? 0 }}
+                    <span class="cell-metric-pair">
+                      <span class="cell-metric-pair__primary">{{ row.burstLimit ?? 0 }}</span>
+                      <span class="cell-metric-pair__sep">/</span>
+                      <span class="cell-metric-pair__secondary">{{
+                        row.partitionBurstLimit ?? 0
+                      }}</span>
                     </span>
                     <span class="cell-inline-pair__sub">
                       ·
@@ -277,13 +298,13 @@
               <el-table-column
                 prop="groupSharedMaxRunningJobs"
                 :label="t('schedulerSnapshot.colGroupSharedMax')"
-                min-width="144"
+                width="100"
                 align="right"
               />
               <DatetimeColumn
                 prop="quotaResetWindowExpiresAt"
                 :label="t('schedulerSnapshot.colQuotaWindow')"
-                min-width="168"
+                width="168"
               />
               <el-table-column
                 :label="t('schedulerSnapshot.colActions')"
@@ -291,15 +312,7 @@
                 :fixed="isMobile ? false : 'right'"
               >
                 <template #default="{ row }">
-                  <el-button
-                    type="primary"
-                    plain
-                    size="small"
-                    :icon="DocumentCopy"
-                    @click="copyCode(String(row.policyCode ?? ''))"
-                  >
-                    {{ t('common.copy') }}
-                  </el-button>
+                  <CopyButton :text="String(row.policyCode ?? '')" />
                 </template>
               </el-table-column>
             </el-table>
@@ -350,7 +363,7 @@
               </template>
               <el-table-column
                 :label="t('schedulerSnapshot.colWorker')"
-                :min-width="isMobile ? 160 : 200"
+                :min-width="isMobile ? 160 : 220"
               >
                 <template #default="{ row }">
                   <CopyableText
@@ -360,7 +373,7 @@
                   >
                     <el-tag size="small" effect="plain" type="info">{{ row.workerCode }}</el-tag>
                   </CopyableText>
-                  <span v-else>—</span>
+                  <span v-else class="cell-empty">—</span>
                 </template>
               </el-table-column>
               <el-table-column :label="t('schedulerSnapshot.colWorkerGroup')" min-width="150">
@@ -374,15 +387,19 @@
                       {{ row.workerGroup }}
                     </el-tag>
                   </CopyableText>
-                  <span v-else>—</span>
+                  <span v-else class="cell-empty">—</span>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('myWorkers.colStatus')" min-width="116">
+              <el-table-column :label="t('myWorkers.colStatus')" width="118">
                 <template #default="{ row }">
                   <StatusTag :value="row.status" category="worker" />
                 </template>
               </el-table-column>
-              <el-table-column :label="t('schedulerSnapshot.colCurrentLoad')" min-width="132">
+              <el-table-column
+                :label="t('schedulerSnapshot.colCurrentLoad')"
+                width="108"
+                align="right"
+              >
                 <template #default="{ row }">
                   <span class="snap-num-pair">{{ row.currentLoad ?? '—' }}</span>
                 </template>
@@ -390,23 +407,18 @@
               <DatetimeColumn
                 prop="heartbeatAt"
                 :label="t('schedulerSnapshot.heartbeatLabel')"
-                min-width="168"
+                width="168"
               />
               <el-table-column
                 :label="t('schedulerSnapshot.colActions')"
-                width="124"
+                width="112"
                 :fixed="isMobile ? false : 'right'"
               >
                 <template #default="{ row }">
-                  <el-button
-                    type="primary"
-                    plain
-                    size="small"
-                    :icon="DocumentCopy"
-                    @click="copyCode(String(row.workerCode ?? ''))"
-                  >
-                    {{ t('schedulerSnapshot.actionCopyCode') }}
-                  </el-button>
+                  <CopyButton
+                    :text="String(row.workerCode ?? '')"
+                    :label="t('schedulerSnapshot.actionCopyCode')"
+                  />
                 </template>
               </el-table-column>
             </el-table>
@@ -441,11 +453,11 @@
                 v-if="!isMobile"
                 prop="snapshotAt"
                 :label="t('schedulerSnapshot.colTime')"
-                min-width="164"
+                width="168"
               />
               <el-table-column
                 :label="t('schedulerSnapshot.colPolicyGroup')"
-                :min-width="isMobile ? 160 : 196"
+                :min-width="isMobile ? 160 : 260"
               >
                 <template #default="{ row }">
                   <div class="cell-inline-pair">
@@ -475,56 +487,91 @@
                 v-if="isMobile"
                 prop="snapshotAt"
                 :label="t('schedulerSnapshot.colTime')"
-                min-width="164"
+                width="168"
               />
               <el-table-column
-                prop="activeJobs"
-                :label="t('schedulerSnapshot.colActiveJobs')"
-                min-width="108"
+                :label="t('schedulerSnapshot.colActiveSummary')"
+                width="124"
                 align="right"
-              />
+              >
+                <template #default="{ row }">
+                  <span class="cell-metric-pair">
+                    <span
+                      :class="
+                        (row.activeJobs ?? 0) > 0 ? 'cell-metric-pair__primary' : 'cell-num-zero'
+                      "
+                      >{{ row.activeJobs ?? 0 }}</span
+                    >
+                    <span class="cell-metric-pair__sep">/</span>
+                    <span
+                      :class="
+                        (row.activePartitions ?? 0) > 0
+                          ? 'cell-metric-pair__secondary'
+                          : 'cell-num-zero'
+                      "
+                      >{{ row.activePartitions ?? 0 }}</span
+                    >
+                  </span>
+                </template>
+              </el-table-column>
               <el-table-column
-                prop="activePartitions"
-                :label="t('schedulerSnapshot.colActivePartitions')"
-                min-width="148"
+                :label="t('schedulerSnapshot.colEffectiveBaseCap')"
+                width="124"
                 align="right"
-              />
-              <el-table-column
-                prop="effectiveJobCap"
-                :label="t('schedulerSnapshot.colEffectiveJobCap')"
-                min-width="150"
-                align="right"
-              />
-              <el-table-column
-                prop="maxJobsBase"
-                :label="t('schedulerSnapshot.colMaxJobsBase')"
-                min-width="136"
-                align="right"
-              />
+              >
+                <template #default="{ row }">
+                  <span class="cell-metric-pair">
+                    <span class="cell-metric-pair__primary">{{ row.effectiveJobCap ?? '—' }}</span>
+                    <span class="cell-metric-pair__sep">/</span>
+                    <span class="cell-metric-pair__secondary">{{ row.maxJobsBase ?? '—' }}</span>
+                  </span>
+                </template>
+              </el-table-column>
               <el-table-column
                 prop="burstLimit"
                 :label="t('schedulerSnapshot.colBurstLimit')"
-                min-width="108"
+                width="88"
                 align="right"
-              />
+              >
+                <template #default="{ row }">
+                  <span :class="(row.burstLimit ?? 0) > 0 ? 'cell-num-active' : 'cell-num-zero'">{{
+                    row.burstLimit ?? 0
+                  }}</span>
+                </template>
+              </el-table-column>
               <el-table-column
-                prop="groupActiveJobs"
-                :label="t('schedulerSnapshot.colGroupActiveJobs')"
-                min-width="150"
+                :label="t('schedulerSnapshot.colGroupActiveCap')"
+                width="112"
                 align="right"
-              />
-              <el-table-column
-                prop="groupMaxJobs"
-                :label="t('schedulerSnapshot.colGroupMaxJobs')"
-                min-width="130"
-                align="right"
-              />
+              >
+                <template #default="{ row }">
+                  <span class="cell-metric-pair">
+                    <span
+                      :class="
+                        (row.groupActiveJobs ?? 0) > 0
+                          ? 'cell-metric-pair__primary'
+                          : 'cell-num-zero'
+                      "
+                      >{{ row.groupActiveJobs ?? 0 }}</span
+                    >
+                    <span class="cell-metric-pair__sep">/</span>
+                    <span class="cell-metric-pair__secondary">{{ row.groupMaxJobs ?? '—' }}</span>
+                  </span>
+                </template>
+              </el-table-column>
               <el-table-column
                 prop="onlineWorkers"
                 :label="t('schedulerSnapshot.colOnlineWorkers')"
-                min-width="130"
+                width="96"
                 align="right"
-              />
+              >
+                <template #default="{ row }">
+                  <span
+                    :class="(row.onlineWorkers ?? 0) > 0 ? 'cell-num-active' : 'cell-num-zero'"
+                    >{{ row.onlineWorkers ?? 0 }}</span
+                  >
+                </template>
+              </el-table-column>
             </el-table>
             <TablePagerBar
               :page="pageHistory"
@@ -545,7 +592,11 @@
       </div>
     </div>
 
-    <DependencyWaitPanel v-if="canReadWaits && !snap" id="snapshot-dependency-waits" class="mt" />
+    <DependencyWaitPanel
+      v-if="canReadWaits && !snap && !loading && loadError"
+      id="snapshot-dependency-waits"
+      class="mt"
+    />
   </PageContainer>
 </template>
 
@@ -555,7 +606,9 @@
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { ElMessage } from 'element-plus'
-  import { Copy as DocumentCopy, Pause, Play, RefreshCw as Refresh } from '@lucide/vue'
+  import { Pause, Play, RefreshCw as Refresh } from '@lucide/vue'
+  import CopyButton from '@/components/common/CopyButton.vue'
+  import FreshnessBadge from '@/components/common/FreshnessBadge.vue'
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import { fmtDatetime } from '@/utils/datetime'
   import {
@@ -577,7 +630,6 @@
   import { usePermission } from '@/composables/usePermission'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useResponsive } from '@/composables/useResponsive'
-  import { useCopy } from '@/composables/useCopy'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
@@ -603,7 +655,6 @@
 
   const tenant = useTenantStore()
   const { isMobile } = useResponsive()
-  const { copy: copyCode } = useCopy()
   const snapshotScope = useTenantRequestScope()
   const { canManageSystem, hasPermission } = usePermission()
   const { writesFrozen } = useWriteAvailability()
@@ -1024,7 +1075,7 @@
     border-radius: 999px;
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--color-text-secondary);
     font-variant-numeric: tabular-nums;
@@ -1058,7 +1109,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
     padding: 0 5px;
     border-radius: var(--radius-sm);
@@ -1073,7 +1124,7 @@
   .snap-num-pair {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     white-space: nowrap;
   }
 
@@ -1081,7 +1132,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
   }
 

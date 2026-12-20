@@ -172,7 +172,7 @@
   }
   .template-library__card-stats {
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;

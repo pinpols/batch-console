@@ -2,11 +2,14 @@
   <PageContainer>
     <div class="workspace-card">
       <div class="workspace-card__body">
-        <TraceReturnBar />
         <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
           <!-- Trace 快搜直接融入 Tabs 右侧同一行，释放整行页头高度 -->
           <div class="hub-tabs-shell__actions">
-            <el-tooltip :content="t('observability.traceQuickHint')" placement="bottom" :trigger-keys="[]">
+            <el-tooltip
+              :content="t('observability.traceQuickHint')"
+              placement="bottom"
+              :trigger-keys="[]"
+            >
               <div class="obs-trace-quick">
                 <TraceIdInput
                   v-model="traceQuick"
@@ -80,7 +83,6 @@
 
   const { t } = useI18n({ useScope: 'global' })
   import PageContainer from '@/components/common/PageContainer.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import DeadLettersTab from './components/DeadLettersTab.vue'
   import RetriesTab from './components/RetriesTab.vue'

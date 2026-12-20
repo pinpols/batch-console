@@ -78,7 +78,7 @@
                 :text="String(partition.errorMessage)"
                 :copyable="false"
               />
-              <span v-else>—</span>
+              <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
         </el-table>
@@ -99,7 +99,7 @@
           <el-table-column prop="stepCode" :label="t('monitor.nodeExecutionStage')" min-width="140">
             <template #default="{ row: step }">
               <CopyableText v-if="step.stepCode" :text="String(step.stepCode)" />
-              <span v-else>—</span>
+              <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
           <el-table-column prop="stepType" :label="t('monitor.nodeColType')" width="120" />

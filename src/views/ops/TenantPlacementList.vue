@@ -197,13 +197,13 @@
         >
           <template #default="{ row }">
             <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column :label="t('tenantPlacementList.colPlacement')" min-width="160">
           <template #default="{ row }">
             <CopyableText v-if="row.placementKey" :text="row.placementKey" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column :label="t('common.updatedAt')" width="156">
@@ -216,7 +216,7 @@
         >
           <template #default="{ row }">
             <CopyableText v-if="row.updatedBy" :text="String(row.updatedBy)" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column v-if="canManage" :label="t('common.actions')" width="212" fixed="right">

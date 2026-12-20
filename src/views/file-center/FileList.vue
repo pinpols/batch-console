@@ -1,6 +1,5 @@
 <template>
   <PageContainer>
-    <TraceReturnBar />
     <FileSummaryCards
       :summary="summary"
       :active-summary-key="activeSummaryKey"
@@ -438,7 +437,6 @@
 
   const route = useRoute()
   import PageContainer from '@/components/common/PageContainer.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'

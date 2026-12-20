@@ -1,6 +1,5 @@
 <template>
   <PageContainer>
-    <TraceReturnBar />
     <section class="workspace-card">
       <div class="workspace-card__bar">
         <div class="workspace-card__bar-left">
@@ -233,7 +232,7 @@
               class="cr-governance__class"
               :text="String(row.className)"
             />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column
@@ -243,7 +242,7 @@
         >
           <template #default="{ row }">
             <CopyableText v-if="row.prefix" :text="String(row.prefix)" />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
         <el-table-column :label="t('configReleaseList.configSource')" width="124">
@@ -548,7 +547,6 @@
   import ConfigReleaseStackItem from './components/ConfigReleaseStackItem.vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useRouteAccess } from '@/composables/useRouteAccess'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'

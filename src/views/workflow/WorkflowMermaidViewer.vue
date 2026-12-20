@@ -1,6 +1,6 @@
 <template>
   <PageContainer :style="workflowRunVisualCssVars">
-    <PageHeader :title="title" :description="description" back-to="/workflow/definitions">
+    <PageHeader :title="title" :description="description">
       <template #actions>
         <el-button v-if="!runId" :icon="DocumentCopy" :disabled="!mermaidText" @click="copyText">
           {{ t('workflowMermaidViewer.btnCopyMermaid') }}

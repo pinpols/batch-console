@@ -9,7 +9,7 @@
   import { computed, markRaw, nextTick, provide, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { Ban, Info, Map as MapIcon, Maximize2, ZoomIn, ZoomOut } from '@lucide/vue'
+  import { Ban, Info, Map as MapIcon, Scan, ZoomIn, ZoomOut } from '@lucide/vue'
   import {
     ConnectionLineType,
     ConnectionMode,
@@ -926,7 +926,7 @@
                 text
                 circle
                 size="small"
-                :icon="Maximize2"
+                :icon="Scan"
                 :aria-label="t('workflowDesignerMvp.layout.fitCanvas')"
                 @click="fitToViewport"
               />

@@ -1,8 +1,8 @@
 <template>
   <SectionCard class="extra-panel-card">
     <div class="extra-panels">
-      <!-- A5 + C2: SLA 仪表盘 + 右侧 4 项核心伴随指标与较昨日变化 -->
-      <section class="extra-block extra-block--gauge">
+      <!-- A5 + C2: SLA 仪表盘 + 右侧 4 项核心伴随指标与较昨日变化（首行左半幅） -->
+      <section class="extra-block extra-block--gauge extra-block--half">
         <div class="extra-block__head">
           <h4 class="extra-title">{{ t('opsExtraPanel.slaGaugeTitle') }}</h4>
           <span
@@ -54,7 +54,44 @@
         </div>
       </section>
 
-      <section class="extra-block">
+      <!-- 首行右半幅：租户资源用量（含 4 项资产卡片 + 柱图） -->
+      <section class="extra-block extra-block--half">
+        <h4 class="extra-title">{{ t('opsExtraPanel.tenantUsage') }}</h4>
+        <p class="extra-subtitle">
+          {{ t('opsExtraPanel.tenantUsageSummary', { days: usagePeriod }) }}
+        </p>
+        <div v-if="usageValues.some((item) => item.value > 0)" class="usage-split">
+          <div class="usage-assets">
+            <div v-for="asset in usageAssetMetrics" :key="asset.name" class="usage-asset-chip">
+              <span class="usage-asset-chip__label">{{ asset.name }}</span>
+              <strong class="usage-asset-chip__val">{{ asset.value.toLocaleString() }}</strong>
+            </div>
+          </div>
+          <div class="extra-chart-stage">
+            <VChart class="chart" :option="tenantUsageOption" :theme="chartTheme" autoresize />
+          </div>
+        </div>
+        <div v-else class="extra-chart-stage">
+          <div v-if="extraLoading" class="chart-loading" role="status">
+            {{ t('common.loading') }}
+          </div>
+          <EmptyState
+            v-else-if="props.tenantUsageError"
+            variant="error"
+            :description="t('opsSummary.extraLoadFailedMessage')"
+          >
+            <template #action>
+              <el-button type="primary" :loading="extraLoading" @click="emit('loadExtra')">
+                {{ t('common.retry') }}
+              </el-button>
+            </template>
+          </EmptyState>
+          <EmptyState v-else :description="t('opsExtraPanel.emptyData')" />
+        </div>
+      </section>
+
+      <!-- 次行 3 等分：SLA 达成率 Top + 最近执行状态 + 最慢作业耗时 -->
+      <section class="extra-block extra-block--third">
         <h4 class="extra-title">{{ t('opsExtraPanel.slaReport') }}</h4>
         <p class="extra-subtitle">{{ t('opsExtraPanel.slaReportSummary', { days: slaPeriod }) }}</p>
         <div class="extra-chart-stage">
@@ -83,7 +120,7 @@
         </div>
       </section>
 
-      <section class="extra-block">
+      <section class="extra-block extra-block--third">
         <div class="recent-run-toolbar">
           <div>
             <h4 class="extra-title">{{ t('opsExtraPanel.execProgress') }}</h4>
@@ -134,43 +171,8 @@
         </div>
       </section>
 
-      <section class="extra-block">
-        <h4 class="extra-title">{{ t('opsExtraPanel.tenantUsage') }}</h4>
-        <p class="extra-subtitle">
-          {{ t('opsExtraPanel.tenantUsageSummary', { days: usagePeriod }) }}
-        </p>
-        <div v-if="usageValues.some((item) => item.value > 0)" class="usage-split">
-          <div class="usage-assets">
-            <div v-for="asset in usageAssetMetrics" :key="asset.name" class="usage-asset-chip">
-              <span class="usage-asset-chip__label">{{ asset.name }}</span>
-              <strong class="usage-asset-chip__val">{{ asset.value.toLocaleString() }}</strong>
-            </div>
-          </div>
-          <div class="extra-chart-stage">
-            <VChart class="chart" :option="tenantUsageOption" :theme="chartTheme" autoresize />
-          </div>
-        </div>
-        <div v-else class="extra-chart-stage">
-          <div v-if="extraLoading" class="chart-loading" role="status">
-            {{ t('common.loading') }}
-          </div>
-          <EmptyState
-            v-else-if="props.tenantUsageError"
-            variant="error"
-            :description="t('opsSummary.extraLoadFailedMessage')"
-          >
-            <template #action>
-              <el-button type="primary" :loading="extraLoading" @click="emit('loadExtra')">
-                {{ t('common.retry') }}
-              </el-button>
-            </template>
-          </EmptyState>
-          <EmptyState v-else :description="t('opsExtraPanel.emptyData')" />
-        </div>
-      </section>
-
       <!-- A5: 最慢作业平均 vs 最大耗时对比图（复用 slaReport.jobs，零额外请求） -->
-      <section class="extra-block extra-block--wide">
+      <section class="extra-block extra-block--third extra-block--slowest">
         <h4 class="extra-title">{{ t('opsExtraEnhanced.slowestJobsTitle') }}</h4>
         <p class="extra-subtitle">
           {{ t('opsExtraEnhanced.slowestJobsSubtitle', { days: slaPeriod }) }}
@@ -199,6 +201,7 @@
   import { computed, onMounted, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import { fmtDurationSeconds } from '@/utils/datetime'
   import VChart from 'vue-echarts'
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
@@ -312,14 +315,7 @@
   })
 
   function formatDuration(seconds: number | null): string {
-    if (seconds == null || !Number.isFinite(seconds)) return '—'
-    if (seconds < 60) return `${Math.round(seconds * 10) / 10}s`
-    const mins = Math.floor(seconds / 60)
-    const remSec = Math.round(seconds % 60)
-    if (mins < 60) return remSec > 0 ? `${mins}m ${remSec}s` : `${mins}m`
-    const hrs = Math.floor(mins / 60)
-    const remMin = mins % 60
-    return remMin > 0 ? `${hrs}h ${remMin}m` : `${hrs}h`
+    return fmtDurationSeconds(seconds)
   }
 
   const slaReportOption = computed(() => {
@@ -516,11 +512,14 @@
     padding: 0;
   }
 
+  /* 6 轨一屏自适应布局：首行 2 张宽卡（span 3），次行 3 张等宽卡（span 2） */
   .extra-panels {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: clamp(260px, calc(43dvh - 86px), 400px);
-    gap: clamp(12px, 1.5dvh, 18px);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    height: var(--ops-fit-height, clamp(540px, calc(100dvh - 156px), 1080px));
+    min-height: 540px;
+    gap: clamp(8px, 1.1dvh, 14px);
   }
 
   .extra-block {
@@ -533,11 +532,15 @@
     background: var(--color-bg-card);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
-    padding: clamp(12px, 1.6dvh, 18px) clamp(14px, 1.35vw, 22px);
+    padding: clamp(10px, 1.2dvh, 16px) clamp(12px, 1.15vw, 18px);
   }
 
-  .extra-block--wide {
-    grid-column: 1 / -1;
+  .extra-block--half {
+    grid-column: span 3;
+  }
+
+  .extra-block--third {
+    grid-column: span 2;
   }
 
   .extra-block__head {
@@ -550,7 +553,7 @@
   .sla-delta-pill {
     padding: 1px 8px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -597,8 +600,8 @@
   .sla-metric-tile {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    padding: 10px 11px;
+    gap: 2px;
+    padding: clamp(6px, 0.9dvh, 10px) 10px;
     border-radius: var(--radius-control);
     border: 1px solid var(--color-border-light);
     background: var(--surface-recessed);
@@ -606,13 +609,13 @@
   }
 
   .sla-metric-tile__label {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     white-space: nowrap;
   }
 
   .sla-metric-tile__val {
-    font-size: 17px;
+    font-size: clamp(14px, 1.25vw, 17px);
     font-weight: 700;
     color: var(--color-text-primary);
     font-variant-numeric: tabular-nums;
@@ -716,7 +719,7 @@
   }
 
   .usage-asset-chip__label {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     white-space: nowrap;
     overflow: hidden;
@@ -739,7 +742,25 @@
     font-size: var(--font-size-sm);
   }
 
-  @media (max-width: 1100px) {
+  /* 中屏或超矮视口：释放一屏固定高度，回退 2 列自然滚动 */
+  @media (max-width: 1180px), (max-height: 680px) {
+    .extra-panels {
+      height: auto;
+      min-height: 0;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+      grid-auto-rows: clamp(236px, 34dvh, 280px);
+    }
+
+    .extra-block--half,
+    .extra-block--third {
+      grid-column: span 1;
+    }
+
+    .extra-block--slowest {
+      grid-column: 1 / -1;
+    }
+
     .gauge-layout--split {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -749,10 +770,18 @@
     }
   }
 
-  @media (max-width: 900px) {
+  @media (max-width: 820px) {
     .extra-panels {
       grid-template-columns: minmax(0, 1fr);
-      grid-auto-rows: 270px;
+      grid-auto-rows: 260px;
+    }
+
+    .extra-block--slowest {
+      grid-column: span 1;
+    }
+
+    .usage-assets {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 

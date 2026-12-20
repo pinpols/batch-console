@@ -295,7 +295,7 @@
     border-radius: 999px;
     background: var(--surface-recessed);
     border: 1px solid color-mix(in srgb, var(--color-border-light) 80%, transparent);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
     color: var(--color-text-tertiary);
     flex: none;
@@ -401,7 +401,7 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
     color: var(--color-text-tertiary);
   }

@@ -44,7 +44,7 @@
     <el-table-column :label="t('batchDayReplay.colRequestedBy')" prop="requestedBy" min-width="104">
       <template #default="{ row }">
         <CopyableText v-if="row.requestedBy" :text="row.requestedBy" />
-        <span v-else>—</span>
+        <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
     <DatetimeColumn :label="t('batchDayReplay.colCreatedAt')" prop="createdAt" width="164" />
@@ -54,6 +54,7 @@
           size="small"
           plain
           type="primary"
+          :icon="Eye"
           @click="emit('open-operation', row as ReplayOperation)"
         >
           {{ t('common.detail') }}
@@ -65,6 +66,7 @@
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
+  import { Eye } from '@lucide/vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'

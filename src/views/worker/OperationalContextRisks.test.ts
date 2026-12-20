@@ -126,10 +126,12 @@ vi.mock('element-plus', async (original) => ({
 }))
 enableAutoUnmount(afterEach)
 const pass = {
-  template: '<section><slot /><slot name="actions" /><slot name="header" /></section>',
+  template:
+    '<section><slot /><slot name="prepend" /><slot name="actions" /><slot name="header" /></section>',
 }
 const stubs = {
   ElTag: pass,
+  ElTooltip: pass,
   PageContainer: pass,
   PageHeader: pass,
   SectionCard: pass,

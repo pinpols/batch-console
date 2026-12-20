@@ -7,7 +7,6 @@
 
     <div class="workspace-card">
       <div class="workspace-card__body">
-        <TraceReturnBar />
         <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
           <div class="hub-tabs-shell__actions">
             <OpsListToolbar
@@ -212,7 +211,7 @@
                       {{ row.traceId.slice(0, 12) }}…
                     </router-link>
                     <AiTroubleshootButton
-                      variant="link"
+                      variant="icon"
                       size="small"
                       :page-type="row.traceId ? 'trace' : undefined"
                       :label="row.alertType || row.serviceName || `#${row.id}`"
@@ -236,45 +235,77 @@
                     class="al-card__actions"
                   >
                     <template v-if="row.status === 'OPEN'">
-                      <button
-                        type="button"
-                        class="al-op al-op--danger"
-                        :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
-                        @click="doClose(row)"
+                      <el-tooltip
+                        :content="t('alertList.actionClose')"
+                        placement="top"
+                        :show-after="150"
+                        :trigger-keys="[]"
                       >
-                        <CircleX :size="13" aria-hidden="true" />
-                        {{ t('alertList.actionClose') }}
-                      </button>
-                      <button
-                        type="button"
-                        class="al-op al-op--silence"
-                        :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
-                        @click="doSilence(row)"
+                        <button
+                          type="button"
+                          class="al-op al-op--icon al-op--danger"
+                          :aria-label="t('alertList.actionClose')"
+                          :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
+                          @click="doClose(row)"
+                        >
+                          <CircleX :size="14" aria-hidden="true" />
+                          <span class="sr-only">{{ t('alertList.actionClose') }}</span>
+                        </button>
+                      </el-tooltip>
+                      <el-tooltip
+                        :content="t('alertList.actionSilence24')"
+                        placement="top"
+                        :show-after="150"
+                        :trigger-keys="[]"
                       >
-                        <BellOff :size="13" aria-hidden="true" />
-                        {{ t('alertList.actionSilence24') }}
-                      </button>
-                      <button
-                        type="button"
-                        class="al-op al-op--ack"
-                        :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
-                        @click="doAck(row)"
+                        <button
+                          type="button"
+                          class="al-op al-op--icon al-op--silence"
+                          :aria-label="t('alertList.actionSilence24')"
+                          :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
+                          @click="doSilence(row)"
+                        >
+                          <BellOff :size="14" aria-hidden="true" />
+                          <span class="sr-only">{{ t('alertList.actionSilence24') }}</span>
+                        </button>
+                      </el-tooltip>
+                      <el-tooltip
+                        :content="t('alertList.actionAck')"
+                        placement="top"
+                        :show-after="150"
+                        :trigger-keys="[]"
                       >
-                        <CircleCheck :size="13" aria-hidden="true" />
-                        {{ t('alertList.actionAck') }}
-                      </button>
+                        <button
+                          type="button"
+                          class="al-op al-op--icon al-op--ack"
+                          :aria-label="t('alertList.actionAck')"
+                          :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
+                          @click="doAck(row)"
+                        >
+                          <CircleCheck :size="14" aria-hidden="true" />
+                          <span class="sr-only">{{ t('alertList.actionAck') }}</span>
+                        </button>
+                      </el-tooltip>
                     </template>
                     <template v-else-if="row.status === 'ACKED'">
                       <span class="al-acked">&#10003; {{ t('alertList.ackedBadge') }}</span>
-                      <button
-                        type="button"
-                        class="al-op al-op--danger"
-                        :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
-                        @click="doClose(row)"
+                      <el-tooltip
+                        :content="t('alertList.actionClose')"
+                        placement="top"
+                        :show-after="150"
+                        :trigger-keys="[]"
                       >
-                        <CircleX :size="13" aria-hidden="true" />
-                        {{ t('alertList.actionClose') }}
-                      </button>
+                        <button
+                          type="button"
+                          class="al-op al-op--icon al-op--danger"
+                          :aria-label="t('alertList.actionClose')"
+                          :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
+                          @click="doClose(row)"
+                        >
+                          <CircleX :size="14" aria-hidden="true" />
+                          <span class="sr-only">{{ t('alertList.actionClose') }}</span>
+                        </button>
+                      </el-tooltip>
                     </template>
                   </div>
                 </div>
@@ -340,7 +371,6 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import { alertSeverityMeta as sevMeta } from './alertSeverity'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
   import { useSavedFilters } from '@/composables/useSavedFilters'

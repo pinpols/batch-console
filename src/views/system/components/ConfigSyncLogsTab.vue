@@ -138,6 +138,7 @@
               size="small"
               plain
               type="primary"
+              :icon="RefreshCw"
               :loading="reconcilingId === row.id"
               :disabled="writesFrozen || loadingSyncLogs || reconcilingId !== null"
               @click="reconcileLog(row)"
@@ -172,6 +173,7 @@
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useTenantReload } from '@/composables/useTenantReload'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import { RefreshCw } from '@lucide/vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'

@@ -3,7 +3,6 @@
     <PageHeader
       :title="t('jobDefinitionWizard.pageTitle')"
       :description="t('jobDefinitionWizard.pageDescription')"
-      back-to="/jobs/definitions"
     >
       <template #actions>
         <el-button :icon="Upload" @click="bundlePrefillVisible = !bundlePrefillVisible">

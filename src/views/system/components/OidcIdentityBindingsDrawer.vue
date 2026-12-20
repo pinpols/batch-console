@@ -135,6 +135,7 @@
                 size="small"
                 plain
                 type="danger"
+                :icon="Unlink"
                 :disabled="writesFrozen"
                 :loading="unbindingId === String(row.id)"
                 @click="unbindIdentity(row as ConsoleOidcIdentity)"
@@ -156,7 +157,7 @@
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { RefreshCw as Refresh } from '@lucide/vue'
+  import { RefreshCw as Refresh, Unlink } from '@lucide/vue'
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import {
     bindConsoleOidcIdentity,

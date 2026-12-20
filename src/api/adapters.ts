@@ -1,9 +1,5 @@
 import { get } from '@/api/client'
-import { ElMessage } from 'element-plus'
-import { i18n } from '@/locales'
 import type { PageResponse, PageResult } from '@/types'
-
-const truncationNotified = new Set<string>()
 
 /** OpenAPI 多为数组返回时，列表页前端分页用 */
 export function toPageResult<T>(
@@ -77,20 +73,6 @@ export async function fetchAllPageItems<T>(
     console.warn(
       `[fetchAllPageItems] ${url} returned ${out.length} items — consider server-side filtering`,
     )
-  }
-  const cappedByMaxPages = total > 0 && requiredPages > maxPages
-  const shouldNotifyMaxPageTruncation =
-    cappedByMaxPages &&
-    out.length < total &&
-    typeof document !== 'undefined' &&
-    !truncationNotified.has(url)
-  if (shouldNotifyMaxPageTruncation) {
-    truncationNotified.add(url)
-    ElMessage.warning({
-      message: i18n.global.t('fetchAllPageItems.truncated', { shown: out.length, total }),
-      showClose: true,
-      duration: 6500,
-    })
   }
   return out
 }

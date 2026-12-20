@@ -246,7 +246,7 @@
     height: 20px;
     padding: 0 8px;
     border-radius: var(--radius-pill);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -445,7 +445,7 @@
     flex-shrink: 0;
     padding: 2px 9px;
     border-radius: var(--radius-pill);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: 1.45;
   }

@@ -453,7 +453,7 @@
     border-radius: 999px;
     background: var(--surface-recessed);
     color: var(--color-text-tertiary);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
   }
 

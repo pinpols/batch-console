@@ -12,14 +12,14 @@
     <template #empty>
       <EmptyState variant="empty" :description="t('dependencyWaits.noJobWaits')" :image-size="80" />
     </template>
-    <el-table-column prop="jobCode" :label="t('dependencyWaits.jobCode')" min-width="160">
+    <el-table-column prop="jobCode" :label="t('dependencyWaits.jobCode')" min-width="170">
       <template #default="{ row }">
         <CopyableText v-if="row.jobCode" :text="String(row.jobCode)" />
-        <span v-else>—</span>
+        <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
-    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" min-width="124" />
-    <el-table-column :label="t('dependencyWaits.status')" min-width="144">
+    <el-table-column prop="bizDate" :label="t('dependencyWaits.businessDate')" width="118" />
+    <el-table-column :label="t('dependencyWaits.status')" width="128">
       <template #default="{ row }">
         <span class="cell-inline-pair">
           <el-tag size="small" :type="waitStatusTone(row.waitStatus)">
@@ -31,20 +31,20 @@
         </span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.dependencies')" min-width="172">
+    <el-table-column :label="t('dependencyWaits.dependencies')" min-width="160">
       <template #default="{ row }">
         <CopyableText
           v-if="dependencySnapshotText(row.dependencySnapshot) !== '—'"
           :text="dependencySnapshotText(row.dependencySnapshot)"
           :copyable="false"
         />
-        <span v-else>—</span>
+        <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
     <el-table-column
       prop="lastNotReadyReason"
       :label="t('dependencyWaits.blockedReason')"
-      min-width="164"
+      min-width="150"
     >
       <template #default="{ row }">
         <CopyableText
@@ -52,10 +52,10 @@
           :text="String(row.lastNotReadyReason)"
           :copyable="false"
         />
-        <span v-else>—</span>
+        <span v-else class="cell-empty">—</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('dependencyWaits.lastCheckedAt')" min-width="172">
+    <el-table-column :label="t('dependencyWaits.lastCheckedAt')" width="160">
       <template #default="{ row }">{{ fmtDatetime(row.lastCheckedAt) }}</template>
     </el-table-column>
   </el-table>

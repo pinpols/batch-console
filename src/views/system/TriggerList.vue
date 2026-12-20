@@ -89,7 +89,22 @@
             min-width="180"
           >
             <template #default="{ row }">
-              <CopyableText :text="String(row.workflowCode ?? '')" />
+              <CopyableText
+                v-if="row.workflowCode"
+                :text="String(row.workflowCode)"
+                :copy-on-click="false"
+              >
+                <router-link
+                  class="cell-link"
+                  :to="{
+                    path: '/workflow/definitions',
+                    query: { workflowCode: String(row.workflowCode) },
+                  }"
+                >
+                  {{ row.workflowCode }}
+                </router-link>
+              </CopyableText>
+              <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
           <el-table-column prop="triggerStatus" :label="t('triggerList.colStatus')" width="120">

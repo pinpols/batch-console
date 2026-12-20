@@ -106,12 +106,15 @@
           </button>
         </section>
 
-        <!-- 2. 计划覆盖状态提示条：轻盈细线语义条，替代厚重整行警告框 -->
-        <div class="dp-coverage" :class="`dp-coverage--${coverageTone}`">
+        <!-- 2. 计划覆盖状态提示条：仅在存在计划口径或异常警告时展示，未启用计划口径时收进下方图表标题提示避免空占一整行 -->
+        <div
+          v-if="coverageTone !== 'info'"
+          class="dp-coverage"
+          :class="`dp-coverage--${coverageTone}`"
+        >
           <el-icon class="dp-coverage__icon">
             <TriangleAlert v-if="coverageTone === 'warning'" />
-            <CircleCheck v-else-if="coverageTone === 'success'" />
-            <Info v-else />
+            <CircleCheck v-else />
           </el-icon>
           <span class="dp-coverage__text">{{ coverageMessage }}</span>
           <span v-if="progress.coverage.scheduledDefinitions > 0" class="dp-coverage__badge">
@@ -119,28 +122,79 @@
           </span>
         </div>
 
-        <!-- 3. 状态分布横条图卡片：自定义精致语义图例 + 全宽圆角轨道底纹 -->
+        <!-- 3. 状态分布图 & 执行明细表二合一单卡：同源数据不再重复叠放，右上角轻切换 -->
         <section class="dp-surface-panel dp-chart-panel">
           <div class="dp-panel-head">
             <div class="dp-panel-head__left">
-              <h3 class="dp-panel-head__title">{{ t('dailyProgress.chartLabel') }}</h3>
-              <span class="dp-panel-head__sub">{{ t('dailyProgress.chartSub') }}</span>
-            </div>
-            <ul class="dp-legend" aria-hidden="true">
-              <li
-                v-for="item in legendItems"
-                :key="item.bucket"
-                class="dp-legend__item"
-                :class="{ 'is-zero': item.total === 0 }"
+              <h3 class="dp-panel-head__title">
+                {{
+                  detailView === 'chart'
+                    ? t('dailyProgress.chartLabel')
+                    : t('dailyProgress.tableTitle')
+                }}
+              </h3>
+              <span class="dp-panel-head__sub">{{
+                coverageTone === 'info' ? coverageMessage : t('dailyProgress.chartSub')
+              }}</span>
+              <el-tooltip
+                :content="t('dailyProgress.scopeHint')"
+                placement="bottom-start"
+                :show-after="150"
+                :trigger-keys="[]"
               >
-                <i class="dp-dot" :class="`dp-dot--${item.bucket}`" />
-                <span>{{ t(`dailyProgress.${item.bucket}`) }}</span>
-                <b v-if="item.total > 0">{{ item.total }}</b>
-              </li>
-            </ul>
+                <span
+                  tabindex="0"
+                  role="note"
+                  class="dp-panel-head__info"
+                  :aria-label="t('dailyProgress.scopeHint')"
+                >
+                  <Info :size="13" aria-hidden="true" />
+                </span>
+              </el-tooltip>
+            </div>
+            <div class="dp-panel-head__right">
+              <ul v-if="detailView === 'chart'" class="dp-legend" aria-hidden="true">
+                <li
+                  v-for="item in legendItems"
+                  :key="item.bucket"
+                  class="dp-legend__item"
+                  :class="{ 'is-zero': item.total === 0 }"
+                >
+                  <i class="dp-dot" :class="`dp-dot--${item.bucket}`" />
+                  <span>{{ t(`dailyProgress.${item.bucket}`) }}</span>
+                  <b v-if="item.total > 0">{{ item.total }}</b>
+                </li>
+              </ul>
+              <div
+                class="dp-view-toggle"
+                role="tablist"
+                :aria-label="t('dailyProgress.chartLabel')"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  class="dp-view-toggle__btn"
+                  :class="{ 'is-active': detailView === 'chart' }"
+                  :aria-selected="detailView === 'chart'"
+                  @click="detailView = 'chart'"
+                >
+                  {{ t('dailyProgress.chartLabel') }}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="dp-view-toggle__btn"
+                  :class="{ 'is-active': detailView === 'table' }"
+                  :aria-selected="detailView === 'table'"
+                  @click="detailView = 'table'"
+                >
+                  {{ t('dailyProgress.tableTitle') }}
+                </button>
+              </div>
+            </div>
           </div>
 
-          <div class="daily-progress__chart-stage">
+          <div v-if="detailView === 'chart'" class="daily-progress__chart-stage">
             <VChart
               class="daily-progress__chart"
               :option="chartOption"
@@ -150,14 +204,9 @@
               :aria-label="t('dailyProgress.chartLabel')"
             />
           </div>
-        </section>
 
-        <!-- 4. 各层级明细表：右对齐等宽数字 + 零值弱化 + 非零语义胶囊 + 内联完成条 -->
-        <section class="dp-surface-panel dp-table-panel">
-          <div class="dp-panel-head dp-panel-head--compact">
-            <h3 class="dp-panel-head__title">{{ t('dailyProgress.tableTitle') }}</h3>
-          </div>
           <div
+            v-else
             class="daily-progress__table-scroll"
             role="region"
             tabindex="0"
@@ -201,7 +250,7 @@
               <el-table-column
                 prop="ended"
                 :label="t('dailyProgress.ended')"
-                min-width="76"
+                width="84"
                 align="right"
               >
                 <template #default="{ row }">
@@ -214,7 +263,7 @@
                 v-for="bucket in buckets"
                 :key="bucket"
                 :prop="bucket"
-                min-width="74"
+                :width="bucketColumnWidth(bucket)"
                 align="right"
               >
                 <template #header>
@@ -231,7 +280,7 @@
                   >
                 </template>
               </el-table-column>
-              <el-table-column :label="t('dailyProgress.percentage')" min-width="124" align="right">
+              <el-table-column :label="t('dailyProgress.percentage')" width="136" align="right">
                 <template #default="{ row }">
                   <div v-if="row.percentage != null" class="dp-pct-cell">
                     <span class="dp-pct-cell__track" aria-hidden="true">
@@ -260,11 +309,6 @@
             </el-table>
           </div>
         </section>
-
-        <p class="daily-progress__hint">
-          <el-icon class="daily-progress__hint-icon"><Info /></el-icon>
-          <span>{{ t('dailyProgress.scopeHint') }}</span>
-        </p>
       </template>
     </DataState>
   </SectionCard>
@@ -301,6 +345,18 @@
   }>()
 
   const { t } = useI18n()
+  const detailView = ref<'chart' | 'table'>('table')
+  const BUCKET_COLUMN_WIDTHS: Record<DailyProgressBucket, number> = {
+    succeeded: 76,
+    failed: 76,
+    active: 84,
+    pending: 108,
+    skipped: 96,
+    other: 88,
+  }
+  function bucketColumnWidth(bucket: DailyProgressBucket) {
+    return BUCKET_COLUMN_WIDTHS[bucket]
+  }
   function scopeLabel(scope: unknown) {
     return typeof scope === 'string' ? t(`dailyProgress.${scope}`) : t('dailyProgress.unknown')
   }
@@ -502,13 +558,16 @@
         name: t(`dailyProgress.${bucket}`),
         type: 'bar',
         stack: 'state',
-        barWidth: 16,
+        barWidth: 10,
         showBackground: index === 0,
         backgroundStyle: {
           color: trackBg,
-          borderRadius: 6,
+          borderRadius: 999,
         },
-        itemStyle: { color: paletteColors[index] },
+        itemStyle: {
+          color: paletteColors[index],
+          opacity: bucket === 'succeeded' ? 0.62 : 0.78,
+        },
         data: rows.value.map((row, rowIndex) => {
           const undetermined = isUndeterminedPlan(row.scope)
           const pct = undetermined

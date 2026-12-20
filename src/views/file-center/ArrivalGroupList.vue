@@ -112,7 +112,7 @@
               v-if="isColVisible('waitFileGroupMode')"
               prop="waitFileGroupMode"
               :label="t('arrivalGroupList.colWaitMode')"
-              width="96"
+              width="124"
               align="center"
             />
             <el-table-column
@@ -129,7 +129,7 @@
               v-if="isColVisible('arrivalTimeoutAction')"
               prop="arrivalTimeoutAction"
               :label="t('arrivalGroupList.colTimeoutAction')"
-              width="98"
+              width="118"
               align="center"
             />
             <el-table-column

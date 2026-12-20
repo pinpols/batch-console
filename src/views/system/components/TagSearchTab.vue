@@ -264,15 +264,18 @@
 
 <style scoped>
   .tag-search__type {
-    width: 160px;
+    width: clamp(134px, 11vw, 160px);
+    max-width: 100%;
   }
 
   .tag-search__key {
-    width: 320px;
+    width: clamp(190px, 21vw, 320px);
+    max-width: 100%;
   }
 
   .tag-search__value {
-    width: 260px;
+    width: clamp(170px, 17vw, 260px);
+    max-width: 100%;
   }
 
   @media (max-width: 900px) {

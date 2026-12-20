@@ -199,7 +199,7 @@
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     line-height: 1.4;
     overflow: hidden;
     text-overflow: ellipsis;

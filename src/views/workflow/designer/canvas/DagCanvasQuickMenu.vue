@@ -32,12 +32,7 @@
       role="menuitem"
       @click="emit('select', 'END')"
     >
-      <Square
-        :size="12"
-        fill="currentColor"
-        class="dag-canvas__quick-icon--end"
-        aria-hidden="true"
-      />
+      <Flag :size="12" fill="currentColor" class="dag-canvas__quick-icon--end" aria-hidden="true" />
       <span>{{ t('workflowDesignerSpike.nodeEnd') }}</span>
     </button>
   </div>
@@ -45,7 +40,7 @@
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
-  import { Cpu, GitFork, Square } from '@lucide/vue'
+  import { Cpu, Flag, GitFork } from '@lucide/vue'
   import type { DesignerNodeType } from '../types'
 
   /** 拖线到空白处 / 点击节点 + / 点击连线 + 共用的轻量快捷建节点浮层。 */
@@ -81,7 +76,7 @@
   }
   .dag-canvas__quick-menu-title {
     padding: 4px 8px 6px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--color-text-tertiary);
     border-bottom: 1px solid var(--color-border-light);

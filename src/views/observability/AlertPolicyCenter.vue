@@ -1,6 +1,5 @@
 <template>
   <PageContainer>
-    <TraceReturnBar />
     <div class="workspace-card">
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
@@ -34,7 +33,6 @@
   import { computed, provide, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import TraceReturnBar from '@/components/common/TraceReturnBar.vue'
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
   import { useRouteTab } from '@/composables/useRouteTab'
   import JobMonitoringPolicies from './JobMonitoringPolicies.vue'

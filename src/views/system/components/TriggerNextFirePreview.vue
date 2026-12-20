@@ -215,7 +215,7 @@
     padding: 0;
     border-radius: var(--radius-content);
     border: 1px solid color-mix(in srgb, var(--color-border) 88%, var(--color-primary) 12%);
-    background: var(--color-bg-card);
+    background: var(--color-bg-elevated);
     box-shadow:
       0 14px 36px rgb(15 23 42 / 18%),
       0 2px 8px rgb(15 23 42 / 8%);
@@ -371,7 +371,7 @@
   .next-fire-card__rule-expr {
     flex-shrink: 0;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
   }
 
@@ -506,7 +506,7 @@
   }
 
   .next-fire-row__countdown {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 500;
     color: var(--color-text-tertiary);
     font-variant-numeric: tabular-nums;

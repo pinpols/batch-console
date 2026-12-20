@@ -102,7 +102,7 @@
 
 .al-card__sev {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
@@ -308,7 +308,7 @@
   color: var(--color-primary-text);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
 }
 
@@ -322,7 +322,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-primary) 8%, transparent);
   color: var(--color-primary-text);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -369,4 +369,11 @@
   .al-group-toggle:active {
     transform: none;
   }
+}
+
+.al-op--icon {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
 }
