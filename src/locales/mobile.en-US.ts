@@ -60,6 +60,10 @@ export default {
   files: {
     title: 'Files',
     searchPlaceholder: 'Search file name / job code / Trace ID',
+    searchFieldAuto: 'Auto',
+    searchFieldFileName: 'File name',
+    searchFieldJobCode: 'Job code',
+    searchFieldTraceId: 'Trace ID',
     subtitle: '{total} total',
     bizDate: 'Biz date',
     size: 'Size',
@@ -223,6 +227,7 @@ export default {
     confirmBatchApprove: 'Approve {n} pending requests on this page?',
     batchApproveSuccess: 'Approved {n} requests',
     batchApprovePartial: 'Approved {ok}, failed {fail}',
+    batchTargetsChanged: 'Pending approvals or permissions changed; please review and try again',
     submitter: 'Submitted by',
     approvalNo: 'Approval no.',
     target: 'Target',

@@ -40,9 +40,14 @@
         'has-scroll-top': canScrollTop,
         'has-scroll-bottom': canScrollBottom,
       }"
-      @scroll.passive="updateScrollCue"
+      @scroll.passive="onNavScroll"
     >
-      <div v-for="group in visibleGroups" :key="group.key" class="nav__group">
+      <div
+        v-for="group in visibleGroups"
+        :key="group.key"
+        class="nav__group"
+        :class="{ 'is-open': isOpen(group.key) }"
+      >
         <button
           type="button"
           class="nav__group-hd"
@@ -221,6 +226,7 @@
   import { formatShortcutLabel } from '@/composables/useKeyboardShortcuts'
   import { resolveSidebarOperationalStatus } from './sidebarOperationalStatus'
   import { resolveSidebarActiveMenu } from './sidebarActiveMenu'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
 
   const app = useAppStore()
   const sidebarShortcutLabel = formatShortcutLabel('mod+b')
@@ -270,20 +276,25 @@
 
   const openFlyoutPath = ref<string | null>(null)
   let flyoutTimer: ReturnType<typeof setTimeout> | null = null
+  let flyoutTimerMode: 'open' | 'close' | null = null
+  let lastInputModality: 'keyboard' | 'pointer' = 'keyboard'
 
   function clearFlyoutTimer() {
     if (flyoutTimer !== null) {
       clearTimeout(flyoutTimer)
       flyoutTimer = null
+      flyoutTimerMode = null
     }
   }
 
   function openFlyout(path: string, delay = 0) {
     clearFlyoutTimer()
     if (delay > 0) {
+      flyoutTimerMode = 'open'
       flyoutTimer = setTimeout(() => {
         openFlyoutPath.value = path
         flyoutTimer = null
+        flyoutTimerMode = null
       }, delay)
       return
     }
@@ -291,10 +302,13 @@
   }
 
   function scheduleCloseFlyout(path: string) {
+    if (flyoutTimerMode === 'close' && openFlyoutPath.value === path) return
     clearFlyoutTimer()
+    flyoutTimerMode = 'close'
     flyoutTimer = setTimeout(() => {
       if (openFlyoutPath.value === path) openFlyoutPath.value = null
       flyoutTimer = null
+      flyoutTimerMode = null
     }, 140)
   }
 
@@ -303,33 +317,97 @@
     openFlyoutPath.value = null
   }
 
+  function onNavScroll() {
+    updateScrollCue()
+    if (openFlyoutPath.value !== null) closeFlyout()
+  }
+
   function onFlyoutAnchorEnter(path: string) {
     prefetchRouteComponent(path)
     openFlyout(path, 120)
   }
 
-  let pointerDownOnHub = false
-
   function onFlyoutPointerDown() {
-    pointerDownOnHub = true
+    lastInputModality = 'pointer'
     closeFlyout()
-    setTimeout(() => {
-      pointerDownOnHub = false
-    }, 0)
   }
 
   function onFlyoutAnchorFocus(path: string) {
     prefetchRouteComponent(path)
-    // 鼠标点击触发的 focus 不弹出子菜单，避免点击导航时残留半透明浮层
-    if (pointerDownOnHub) return
+    // 鼠标点击/切窗回焦不弹出子菜单，仅键盘导航焦点触发，避免浮层残留
+    if (lastInputModality === 'pointer') return
     openFlyout(path, 0)
   }
+
+  function isInsideFlyoutArea(target: EventTarget | null): boolean {
+    if (!(target instanceof Element)) return false
+    return Boolean(target.closest('.nav__item--hub, .nav-subflyout-popper'))
+  }
+
+  function onGlobalPointerDown(event: PointerEvent) {
+    lastInputModality = 'pointer'
+    if (openFlyoutPath.value !== null && !isInsideFlyoutArea(event.target)) {
+      closeFlyout()
+    }
+  }
+
+  function onGlobalKeyDown(event: KeyboardEvent) {
+    if (
+      event.key === 'Tab' ||
+      event.key === 'ArrowUp' ||
+      event.key === 'ArrowDown' ||
+      event.key === 'ArrowLeft' ||
+      event.key === 'ArrowRight' ||
+      event.key === 'Enter' ||
+      event.key === ' '
+    ) {
+      lastInputModality = 'keyboard'
+    }
+  }
+
+  function onGlobalPointerMove(event: PointerEvent) {
+    const current = openFlyoutPath.value
+    if (current === null) return
+    if (isInsideFlyoutArea(event.target)) return
+    // 鼠标已进入主内容区或其他区域：启动一次延迟关闭，持续移动不再重置计时器
+    scheduleCloseFlyout(current)
+  }
+
+  let globalFlyoutListenersBound = false
+
+  function bindOpenFlyoutListeners() {
+    if (globalFlyoutListenersBound || typeof document === 'undefined') return
+    globalFlyoutListenersBound = true
+    document.addEventListener('pointermove', onGlobalPointerMove, { passive: true })
+    window.addEventListener('blur', closeFlyout)
+  }
+
+  function unbindOpenFlyoutListeners() {
+    if (!globalFlyoutListenersBound || typeof document === 'undefined') return
+    globalFlyoutListenersBound = false
+    document.removeEventListener('pointermove', onGlobalPointerMove)
+    window.removeEventListener('blur', closeFlyout)
+  }
+
+  watch(openFlyoutPath, (next) => {
+    if (next !== null) bindOpenFlyoutListeners()
+    else unbindOpenFlyoutListeners()
+  })
 
   watch(
     () => route.fullPath,
     () => closeFlyout(),
   )
-  onBeforeUnmount(clearFlyoutTimer)
+  onMounted(() => {
+    document.addEventListener('pointerdown', onGlobalPointerDown, { capture: true })
+    document.addEventListener('keydown', onGlobalKeyDown, { capture: true })
+  })
+  onBeforeUnmount(() => {
+    clearFlyoutTimer()
+    unbindOpenFlyoutListeners()
+    document.removeEventListener('pointerdown', onGlobalPointerDown, { capture: true })
+    document.removeEventListener('keydown', onGlobalKeyDown, { capture: true })
+  })
 
   function visibleSubEntries(path: string): CommandSubEntry[] {
     return subEntriesForSidebarPath(path).filter((entry) => {
@@ -439,7 +517,37 @@
     navResizeObserver = null
   })
 
-  const manualOpen = ref<Record<string, boolean>>({})
+  const DEFAULT_OPEN_GROUP_KEYS = new Set(['workspace', 'monitor'])
+  const isShortViewport = computed(
+    () => typeof window !== 'undefined' && window.innerHeight > 0 && window.innerHeight <= 760,
+  )
+
+  function readPersistedOpenGroups(): Record<string, boolean> {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.sidebarOpenGroups)
+      if (!raw) return {}
+      /* json-parse-safe: 仅包含侧栏分组展开布尔映射，无大整数 */
+      const parsed = JSON.parse(raw) as unknown
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+      const result: Record<string, boolean> = {}
+      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+        if (typeof v === 'boolean') result[k] = v
+      }
+      return result
+    } catch {
+      return {}
+    }
+  }
+
+  function persistOpenGroups(state: Record<string, boolean>) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.sidebarOpenGroups, JSON.stringify(state))
+    } catch {
+      /* localStorage 不可用 — 忽略 */
+    }
+  }
+
+  const manualOpen = ref<Record<string, boolean>>(readPersistedOpenGroups())
   const activeGroupKey = computed(
     () =>
       visibleGroups.value.find((g) => g.children.some((c) => c.path === activeMenu.value))?.key ??
@@ -450,7 +558,10 @@
   )
   function isOpen(key: string): boolean {
     if (app.sidebarCollapsed) return false
-    return manualOpen.value[key] ?? key === activeGroupKey.value
+    if (manualOpen.value[key] !== undefined) return manualOpen.value[key]
+    return (
+      key === activeGroupKey.value || (!isShortViewport.value && DEFAULT_OPEN_GROUP_KEYS.has(key))
+    )
   }
   const openGroupCount = computed(
     () => visibleGroups.value.filter((group) => isOpen(group.key)).length,
@@ -462,13 +573,16 @@
       for (const group of visibleGroups.value) {
         manualOpen.value[group.key] = group.key === key
       }
+      persistOpenGroups(manualOpen.value)
       return
     }
     manualOpen.value[key] = !isOpen(key)
+    persistOpenGroups(manualOpen.value)
   }
   function toggleAllGroups() {
     const open = !hasOpenGroups.value
     for (const group of visibleGroups.value) manualOpen.value[group.key] = open
+    persistOpenGroups(manualOpen.value)
   }
   // 侧栏左右收缩时自动收起浮层并保持上下分组收起，避免窄栏铺开大量纯图标子菜单
   watch(
@@ -481,7 +595,10 @@
   )
   // 路由切到别的组时,让新活动组自然展开(清掉对它的手动收起标记)
   watch(activeGroupKey, (k) => {
-    if (k && manualOpen.value[k] === false) delete manualOpen.value[k]
+    if (k && manualOpen.value[k] === false) {
+      delete manualOpen.value[k]
+      persistOpenGroups(manualOpen.value)
+    }
   })
   watch([() => visibleGroups.value.length, () => app.sidebarCollapsed, openGroupCount], () => {
     void nextTick(updateScrollCue)
@@ -511,11 +628,11 @@
     display: flex;
     flex-direction: column;
     background: var(--layout-sidebar-bg);
-    /* 侧栏为墨蓝底，文字与分隔线使用侧栏专用 token，不继承页面正文色 */
+    /* 侧栏为独立悬浮圆角卡，与顶栏、主内容卡视觉语言一致 */
     color: var(--layout-sidebar-text);
-    border: none;
-    border-right: 1px solid var(--layout-sidebar-border);
-    box-shadow: none;
+    border: 1px solid var(--layout-sidebar-border);
+    border-radius: var(--radius-content);
+    box-shadow: var(--shadow-surface);
     overflow: hidden;
     transition:
       width 0.2s ease,
@@ -663,12 +780,17 @@
     font-size: 16px;
   }
 
-  /* 组间距随视口高度平滑拉伸，行高固定不随开合跳变 */
+  /* 收起态相邻分组保持舒展均匀的呼吸感，展开组之后额外保留轻微区隔 */
   .nav__group + .nav__group {
+    margin-top: 6px;
+  }
+
+  .nav__group.is-open + .nav__group {
     margin-top: var(--ui-sidebar-group-gap);
   }
 
   .nav__items {
+    padding-top: 2px;
     padding-bottom: var(--ui-sidebar-items-pb);
   }
 
@@ -842,10 +964,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 4px;
     flex-shrink: 0;
     height: var(--ui-sidebar-foot-h);
-    padding: 0 var(--ui-sidebar-foot-px);
+    padding: 0 10px;
     border-top: 1px solid var(--layout-sidebar-border);
     background: transparent;
     color: var(--layout-sidebar-text-muted);
@@ -854,7 +976,7 @@
   }
 
   .sidebar-foot__chevron {
-    font-size: 15px;
+    font-size: 16px;
     flex-shrink: 0;
   }
 
@@ -863,13 +985,13 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     padding: 0;
     border: 0;
-    border-radius: 6px;
+    border-radius: 7px;
     background: transparent;
-    color: inherit;
+    color: var(--layout-sidebar-text-muted);
     cursor: pointer;
     transition:
       color var(--motion-duration-fast) var(--motion-ease-standard),
@@ -878,7 +1000,12 @@
 
   .sidebar-foot__toggle:hover {
     color: var(--layout-sidebar-active-text);
-    background: var(--layout-sidebar-active-bg);
+    background: var(--layout-sidebar-hover-bg);
+  }
+
+  .sidebar-foot__toggle:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
   }
 
   .layout-sidebar.is-collapsed .sidebar-foot,
@@ -930,7 +1057,7 @@
     padding: 6px !important;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border);
-    background: var(--color-bg-card);
+    background: var(--color-bg-elevated);
     box-shadow: var(--shadow-pop);
   }
 

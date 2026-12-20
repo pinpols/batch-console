@@ -97,7 +97,7 @@ export default {
   forensicRangeTooLong: '导出日期范围最多为31天。',
   forensicTooManyJobCodes: '最多选择100个作业编码。',
   forensicJobCodeTooLong: '每个作业编码最多128个字符。',
-  forensicCreate: '生成取证包',
+  forensicCreate: '生成',
   forensicConfirmTitle: '生成取证包',
   forensicConfirmTarget: '{from} 至 {to}（{jobs} 个作业编码）',
   forensicConfirmConsequence:
@@ -108,7 +108,7 @@ export default {
   forensicExportStatus: { PROCESSING: '处理中', COMPLETED: '已完成', FAILED: '失败' },
   forensicFileSize: '文件大小（字节）',
   forensicSha256: 'SHA-256',
-  forensicDownload: '下载 ZIP',
+  forensicDownload: '导出',
   forensicDownloadFailed: '下载失败，请确认当前租户与导出记录后重试。',
   sectionTerminalChildren: '终态实例的活动子任务',
   descTerminalChildren: '检查已终态作业实例是否仍有运行中的分区或任务',
@@ -117,4 +117,10 @@ export default {
   cardRemediation: 'Outbox 补救',
   descRemediation: '清理过期事件 / 重投失败事件，高危操作需确认',
   badgeDanger: '高危',
+  statusIssues: '有异常',
+  sectionDiagnostics: '诊断检查',
+  sectionRemediationTools: '运维处置与取证',
+  allHealthyTitle: '全部诊断检查正常',
+  allHealthyHint: '当前未发现接口错误或业务异常项，可切换查看全部检查明细。',
+  btnViewAllChecks: '查看全部',
 } as const

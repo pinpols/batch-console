@@ -1,9 +1,19 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import GovernanceQueueEditor from './GovernanceQueueEditor.vue'
 import GovernanceCalendarEditor from './GovernanceCalendarEditor.vue'
+
+const messageBoxConfirm = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+
+vi.mock('element-plus', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('element-plus')>()
+  return {
+    ...actual,
+    ElMessageBox: { ...actual.ElMessageBox, confirm: messageBoxConfirm },
+  }
+})
 
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
@@ -62,7 +72,8 @@ describe('治理配置编辑抽屉', () => {
     expect(wrapper.emitted('save')).toHaveLength(1)
   })
 
-  it('日历新建可修改编码，取消时通知父页面关闭', async () => {
+  it('日历新建可修改编码，取消确认后通知父页面关闭', async () => {
+    messageBoxConfirm.mockClear()
     const form = reactive({
       calendarCode: '',
       calendarName: '',
@@ -85,6 +96,8 @@ describe('治理配置编辑抽屉', () => {
       .findAll('button')
       .find((item) => item.text() === 'common.cancel')!
       .trigger('click')
+    await flushPromises()
+    expect(messageBoxConfirm).toHaveBeenCalledTimes(1)
     expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
   })
 })

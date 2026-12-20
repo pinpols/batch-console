@@ -56,3 +56,24 @@
 - `tokens-handoff.css` 的字号阶梯（`--font-size-xs` 至 `--font-size-2xl`）、间距阶梯（`--space-xs` 至 `--space-xl`）、浮层内边距/节距（`--overlay-*`）及表格表头/单元格纵距（`--table-header-py`、`--table-cell-py`）采用 `clamp(min, min(vw, dvh), max)` 双轴流体策略，同时响应视口宽度与高度变化：笔记本（`1280×720` / `1366×768`）保持清晰可读下限、`1440×900` 达标准字号、`1920+` / 2K / 4K 大屏舒展不膨胀。
 - 整页表单与设置页在 2K / 超宽屏下应通过 `--form-readable-max-w`（如 `1120px`）限制阅读行宽并合理居中，避免输入框被拉宽至整屏造成扫读疲劳。
 - 新增页面与公共组件优先消费上述流体令牌与 `src/styles/app.css` 中的 `.workspace-card`、`.cell-stack` / `.cell-range` 工具类，避免用固定大号 `px` 或写死 `max-height: 40rem` 破坏 `1280×720` 首屏容量。
+
+## 四层语义排版与视觉层级
+
+控制台不采用“全页同字号同字重”，而是按语义角色划分为四个层级（字号 × 字重 × 字色 × 字体族），确保信息在 1 秒内可扫读且明暗双主题均满足 WCAG AA 对比度：
+
+| 层级 | 语义角色 | 字号令牌 | 字重 | 字色令牌 | 字体族与排版细节 | 典型落点 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **L1 锚点层（加粗突出）** | 页面/卡片标题、KPI 大数字、表内主键链接、激活态 | 标题 `--font-size-md`~`--font-size-lg`<br>KPI `--font-size-xl`~`--font-size-2xl`<br>主键 `--font-size-sm` | `600`（标题/主键）<br>`700`（仅 KPI 大数与登录主标语） | `--color-text-primary` | 数字强制 `tabular-nums`，KPI 大数 `letter-spacing: -0.02em` | `.el-card__header`、`.cell-link`、`.cell-metric-pair__primary`、KPI 主值、当前激活页签/页码 |
+| **L2 正文层（克制常规）** | 表格常规单元格、详情值、表单输入值、正文 | `--font-size-sm`（表体/详情）<br>`--font-size-md`（正文） | `400`（正文）<br>`500`（按钮/短控件） | `--color-text-primary` / `--color-text-secondary` | 保持高可读性，不额外加粗或虚化 | 表体普通值、`<el-descriptions>` value、输入框文字 |
+| **L3 辅助层（微缩 + 轻虚化）** | 表头、字段标签、时间戳、次级编码、单位、副标题、分页统计、表单提示 | `--font-size-xs`（流体 `11.5–12.5px`） | 表头/字段名 `500–600`<br>时间/副文案/提示 `400` | `--color-text-secondary`（表头/时间/表单标签）<br>`--color-text-tertiary`（副文案/单位/提示） | 时间与技术编码用 `--font-mono` + `tabular-nums`，字距 `-0.01~-0.02em` | 表头、`<el-descriptions>` label、`ListPageQueryBar` label、`<DatetimeText>` / `<DatetimeColumn>`、`.cell-sub` / `.cell-inline-pair__sub`、`.field-hint` |
+| **L4 弱化/占位层（最虚化）** | 空值 `—`、统计零值 `0`、配对分隔符 `/` `·`、禁用与次要占位 | `--font-size-xs` | `400` | `--color-text-placeholder` | 纯占位符 `user-select: none`；**禁止用 `opacity` 叠灰**（暗色下发糊且破坏对比度） | `.cell-empty`、`.cell-metric-pair__sep`、零值计数、空态说明 |
+
+### 全局约束与复用工具类
+
+- **禁止硬编码 `10px`/`11px` 中文小字**：次级副文案、徽标与时间统一使用 `var(--font-size-xs)`，不在页面样式中散写 `font-size: 11px`。
+- **克制 `font-weight: 700`**：中文界面标题与表内主值统一 `600`（SemiBold），`700` 仅保留给 KPI 大数字与登录页主标语，避免非 Retina 屏字形糊边。
+- **语义排版工具类（`src/styles/app.css`）**：
+  - `.text-title`（L1 标题）、`.text-kpi-num`（L1 KPI 大数字）、`.text-meta`（L3 副信息/单位）、`.text-placeholder`（L4 占位虚化）、`.cell-metric-pair`（配对数字主强次弱）。
+- **表格与详情自动分层（`src/styles/element-override.css`）**：
+  - 表格内 `<DatetimeText>`（`time`）自动收口为 L3 等宽次色（与 `DatetimeColumn` 对齐）；`.cell-link` 自动提升为 `font-weight: 500`；`.cell-empty` 自动退至 `--color-text-placeholder`。
+  - 筛选条（`ListPageQueryBar`）与表单 `.el-form-item__label` 统一 L3（`--font-size-xs` / `500` / `--color-text-secondary`），突出用户已填值（L2）。

@@ -68,7 +68,7 @@ export default {
   fileName: '文件名',
   fileNamePlaceholder: '搜索文件名',
   trace: '链路 ID',
-  tracePlaceholder: '输入完整链路 ID',
+  tracePlaceholder: '链路 ID',
   fileId: '文件 ID',
   fileIdPlaceholder: '输入完整文件 ID',
   bizDate: '业务日',

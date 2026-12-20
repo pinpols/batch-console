@@ -314,7 +314,7 @@
   }
 
   .row-actions__caret {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
   }
 
   .row-actions__item-icon {

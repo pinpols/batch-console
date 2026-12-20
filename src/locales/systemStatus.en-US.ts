@@ -123,6 +123,9 @@ export default {
   offlineGuideCheckDesc:
     'Verify the console-api process, reverse proxy, or network connectivity; this page returns automatically on recovery.',
   openExternalMonitoring: 'Open external monitoring (Grafana)',
+  openWorkerManagement: 'Open Worker management',
+  openMyWorkers: 'View My Workers',
+  openTriggers: 'Open trigger management',
   retryNow: 'Retry now',
   backToLogin: 'Go to sign-in',
 }

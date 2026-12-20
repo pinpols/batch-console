@@ -29,9 +29,7 @@
             flatItems.length ? `command-palette-option-${activeIndex}` : undefined
           "
           :placeholder="t('palette.placeholder')"
-          @keydown.down.prevent="move(1)"
-          @keydown.up.prevent="move(-1)"
-          @keydown.enter.prevent="goActive()"
+          @keydown="onInputKeydown"
         />
         <span v-if="entityLoading" class="cp-kbd cp-kbd--loading">{{
           t('palette.searching')
@@ -557,6 +555,22 @@
   function goActive() {
     const it = flatItems.value[activeIndex.value]
     if (it) go(it)
+  }
+
+  function onInputKeydown(event: KeyboardEvent) {
+    // 中文输入法组合选词期间放行 Enter 与方向键，避免误执行选中命令
+    if (event.isComposing || event.keyCode === 229) return
+    const key = event.key.toLowerCase()
+    if (key === 'arrowdown' || key === 'down') {
+      event.preventDefault()
+      move(1)
+    } else if (key === 'arrowup' || key === 'up') {
+      event.preventDefault()
+      move(-1)
+    } else if (key === 'enter') {
+      event.preventDefault()
+      if (!event.repeat) goActive()
+    }
   }
 
   function go(it: PaletteItem) {

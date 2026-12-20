@@ -1,6 +1,7 @@
 export default {
   tabProgress: '计划与执行',
   tabTimetable: '运行时间线',
+  tabDiagnosis: '交接诊断',
   timetableTitle: '业务日运行时间线',
   timetableHint: '按 Worker 分组展示当日作业运行时间线',
   bizDate: '业务日 {date}',
