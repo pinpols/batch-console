@@ -59,7 +59,7 @@ const tenantPackageImportWizard = {
   guideDrawerIntroTitle: 'Read before filling',
   guideDrawerIntroBody:
     'This view shows package field definitions, including required columns, types, enums, default or empty behavior, and copyable examples.',
-  guideSearchPlaceholder: 'Search column, description, enum, or example',
+  guideSearchPlaceholder: 'Search column, desc, or example',
   guideSheetPlaceholder: 'Select sheet',
   guideNavTitle: 'Sheets',
   guideNavMatched: '{count} columns',

@@ -23,19 +23,46 @@
 | AI 助手侧边栏 | `⌘I` | `Ctrl+I` | Toggle 关闭 | 完整 AI 页时聚焦输入框 |
 | 展开 / 收起左侧边栏 | `⌘B` | `Ctrl+B` | Toggle 切换 | 穿透输入态 |
 | 通知中心 | `⌥N` | `Alt+N` | Toggle 关闭 | 兼容 macOS Option 死键码 |
+| 切换租户 | `⌥W` | `Alt+W` | Toggle 关闭 | 穿透输入态（专注模式关闭时） |
+| 切换语言（中 / EN） | `⌥L` | `Alt+L` | 循环切换 | 非输入态生效 |
+| 切换主题模式 | `⌥T` | `Alt+T` | 循环切换 | 浅色 / 深色 / 跟随系统 |
+| 进入 / 退出全屏专注模式 | `⌥F` | `Alt+F` | Toggle 切换 | 非编排设计器页面生效 |
 | 快捷键速查弹窗 | `?` | `?` | Toggle 关闭 | 非输入态生效 |
-| 关闭顶层浮层 / 退出专注模式 | `Esc` | `Esc` | 逐层收起 | 有模态浮层时优先关闭浮层 |
+| 长按透视当前页快捷键 | 长按 `⌥`（500ms） | 长按 `Alt`（500ms） | 松手即退 | 控件就地浮现键帽 + 底部轻量速查浮层；按下组合键自动取消 |
+| 关闭顶层浮层 / 退出输入态 | `Esc` | `Esc` | 逐层收起 | 有模态浮层时关闭浮层；输入框内按 `Esc` 失焦退回表格巡航 |
 
 ### 2.2 列表与详情页（全局通用赋能）
 
-通过 `useKeyboardShortcuts` 的页面级通用动作自动覆盖全站列表、看板、详情与表单浮层（存在模态弹窗/抽屉时自动静默，不误触底层页面）：
+通过 `useKeyboardShortcuts` 的页面级通用动作自动覆盖全站列表、看板、详情与表单浮层（存在模态弹窗/抽屉或展开下拉时自动静默，不误触底层页面）：
 
 | 操作 | 快捷键 | 说明 |
 | :--- | :--- | :--- |
 | 聚焦主搜索 / 筛选框 | `/` | 优先匹配 `[data-shortcut-search]`，否则匹配主内容区第一个可见搜索输入 |
 | 刷新当前页面数据 | `R` | 优先匹配 `[data-shortcut-refresh]`，否则触发主内容区可见「刷新 / 重新加载」按钮 |
+| 重置当前筛选条件 | `⇧R` / `Shift+R` | 优先匹配 `[data-shortcut-reset]`，否则触发筛选条可见「重置 / Reset」按钮 |
 | 新建主实体 | `C` | 优先匹配 `[data-shortcut-create]`，否则触发头部/工具栏主操作按钮 |
-| 弹窗 / 抽屉表单提交 | `⌘↵` / `Ctrl+Enter` | 仅在模态 Dialog / Drawer 打开时触发其底栏主提交按钮（排除命令面板与 AI 抽屉） |
+| 上下移动表格选中行 | `↑` / `↓` | 在主内容区可见 `.console-table` 行间移动高亮选中行并自动滚入视口 |
+| 跳转首行 / 末行 | `Home` / `End` | 将当前高亮行移动至表格第一行或最后一行 |
+| 勾选 / 取消勾选当前行 | `Space` | 当高亮行存在多选复选框时切换其勾选态 |
+| 打开当前选中行详情 | `↵` / `Enter` | 仅触发当前高亮行显式声明的详情入口（`.cell-link` / `.trace-link` / `[data-shortcut-open]`）或行点击，**绝不盲点普通操作按钮** |
+| 复制当前行对象 ID | `Y` | 复制当前高亮行主标识（`CopyableText` / `.cell-link`） |
+| 复制当前视图链接 | `⇧Y` / `Shift+Y` | 复制当前页面 URL（含筛选参数），便于排障协作分享 |
+| 表格上一页 / 下一页 | `[` / `]` | 直接驱动当前页可见 `TablePagerBar` / `ProPagination` 翻页 |
+| 切换当前页第 1–9 个主 Tab | `⌥1`–`⌥9` / `Alt+1`–`9` | 优先切换最顶层弹窗/抽屉内 Tab，否则切换主内容区可见 `.pill-tabs` / `.el-tabs`（零浏览器标签冲突） |
+| 弹窗 / 抽屉表单提交 | `⌘↵` / `Ctrl+Enter` | 仅在最顶层表单浮层响应（存在 `ElMessageBox` 确认框时自动静默，屏蔽长按重复触发）；`FormDrawer` / `FormDialog` 打开自动聚焦首输入框、关闭自动归还焦点 |
+
+### 2.2.1 GitHub 风格连续导航（`G → <键>`）
+
+非输入态且无模态浮层时按 `G` 进入 `1.5s` 导航等待态（底部弹出轻量提示条，`Esc` 或超时自动取消），按权限校验后直达核心页面：
+
+| 连续键 | 目标页面 | 路由 |
+| :--- | :--- | :--- |
+| `G → H` | 工作台 | `/` |
+| `G → J` | 作业定义 | `/jobs` |
+| `G → R` | 作业运行记录 | `/monitor/job-instances` |
+| `G → W` | 工作流定义 | `/workflows` |
+| `G → A` | 告警中心 | `/observability/alerts` |
+| `G → S` | 调度快照 | `/scheduler/snapshot` |
 
 ### 2.3 编排设计器（`/workflow/designer`）
 
@@ -59,10 +86,48 @@
 | 停止流式生成 | `Esc` | `Esc` | 流式回复中优先停流，避免误关抽屉 |
 | 发送 / 换行 | `↵` / `⇧↵` | `Enter` / `Shift+Enter` | 输入框内原生支持 |
 
-## 3. 实现与扩展约定
+## 3. 事件优先级架构与安全红线
+
+### 3.1 键盘事件处理优先级（上层已消费，下层不再响应）
+
+```text
+输入法组合输入（isComposing / keyCode=229）
+  ↓
+当前输入控件、下拉菜单（el-select / el-popper）
+  ↓
+最顶层确认框（ElMessageBox）、弹窗、抽屉
+  ↓
+当前活动区域（表格、设计器、AI 助手）
+  ↓
+当前页面
+  ↓
+全局快捷键
+```
+
+### 3.2 禁止设置直接单键快捷键的高危操作
+
+以下操作即使高频，也只允许快捷键打开面板或聚焦按钮，必须由用户显式确认，避免一次误按改变业务状态：
+- 执行作业、重跑、补跑
+- 停止、取消、暂停运行或全局暂停调度
+- 删除作业、工作流或配置
+- 审批通过、审批拒绝
+- 发布配置、回滚配置
+- 批量启停、批量删除
+
+## 4. 实现与扩展约定
 
 - **注册中枢**：`src/composables/useKeyboardShortcuts.ts`
   - 任何页面或组件如需覆盖或新增作用域快捷键，统一调用 `useKeyboardShortcut` / `useKeyboardShortcuts`，通过 `priority`（页面级建议 `10`，高优先拦截如停流建议 `20`，全局壳层为 `0`）控制顺序，并在 `onScopeDispose` 自动注销。
-  - 页面若存在多个输入框或刷新/新建按钮，可在目标元素标注 `data-shortcut-search`、`data-shortcut-refresh`、`data-shortcut-create` 明确指向。
-- **速查弹窗**：`src/components/common/KeyboardShortcutsModal.vue`
+  - 页面若存在多个输入框或刷新/新建按钮，可在目标元素标注 `data-shortcut-search`、`data-shortcut-refresh`、`data-shortcut-reset`、`data-shortcut-create`、`data-shortcut-open`、`data-shortcut-submit` 明确指向。
+- **速查弹窗与长按透视**：`src/components/common/KeyboardShortcutsModal.vue` 与 `src/components/common/ShortcutPeekOverlay.vue`
   - 新增常驻快捷键时，必须同步更新速查弹窗条目、中英文语言包（`shortcuts.*`）以及本文档。
+
+## 5. 分阶段演进路线图
+
+| 阶段 | 内容 | 当前状态 |
+| :--- | :--- | :--- |
+| 第一阶段 | 修复三项 P1 误触/穿透/IME 风险（Enter 禁盲点普通按钮、`ElMessageBox` 阻断表单提交穿透、CommandPalette IME 保护、屏蔽长按重复提交、弹窗/抽屉焦点归还） | **已落地** |
+| 第二阶段 | 表格 `Home / End` 首尾行、`Space` 勾选当前行、`Y` 复制当前行 ID、`Shift+Y` 复制视图链接 | **已落地** |
+| 第三阶段 | `G → H/J/R/W/A/S` GitHub 风格连续导航（含 1.5s 提示条与权限校验） | **已落地** |
+| 第四阶段 | 运行排障快捷跳转（`L` 日志 / `T` Trace / `D` DAG / `Shift+E` 异常定位）、长表单错误自动展开聚焦、JSON/日志查看器专用键位 | **规划待实施** |
+| 第五阶段 | 键盘偏好设置（支持关闭单字符快捷键/长按 Alt 透视）、统一动作注册表收敛、设计器与 AI 进阶键位 | **规划待实施** |

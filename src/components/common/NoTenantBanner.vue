@@ -21,7 +21,8 @@
         size="small"
         :disabled="tenant.tenantSwitchPending"
         class="no-tenant-banner__select"
-        @click="openHeaderTenantPicker"
+        @mousedown="captureHeaderTenantPickerState"
+        @click="toggleHeaderTenantPicker"
       >
         {{ t('noTenantBanner.actionSelect') }}
       </el-button>
@@ -95,8 +96,28 @@
     return true
   }
 
-  /** 展开顶栏租户切换器（LayoutHeader 中 data-onboarding="tenant" 的选择框） */
-  function openHeaderTenantPicker() {
+  /** 在 mousedown（早于 Element Plus ClickOutside 关闭下拉）记录顶栏租户面板是否已展开，避免重复点击闪关又重开 */
+  let wasPickerOpenOnMousedown = false
+
+  function isHeaderTenantPickerOpen(): boolean {
+    const popper = document.querySelector<HTMLElement>('.tenant-select-popper--header')
+    if (popper && popper.getAttribute('aria-hidden') === 'false') return true
+    return (
+      document.querySelector('[data-onboarding="tenant"] .el-select__caret.is-reverse') != null ||
+      document.querySelector('[data-onboarding="tenant"] [aria-expanded="true"]') != null
+    )
+  }
+
+  function captureHeaderTenantPickerState() {
+    wasPickerOpenOnMousedown = isHeaderTenantPickerOpen()
+  }
+
+  /** 切换顶栏租户切换器展开/收起（已展开时由 ClickOutside 自然收起，不再二次触发重开） */
+  function toggleHeaderTenantPicker() {
+    const wasOpen = wasPickerOpenOnMousedown
+    wasPickerOpenOnMousedown = false
+    if (wasOpen) return
+
     const trigger = document.querySelector<HTMLElement>(
       '[data-onboarding="tenant"] .el-select__wrapper, .mobile-appbar__tenant',
     )
@@ -186,10 +207,11 @@
     align-items: center;
     gap: 10px;
     min-height: 40px;
-    padding: 6px 16px;
-    border-bottom: 1px solid var(--color-border-light);
-    border-left: 3px solid var(--color-warning);
-    background: color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-subtle));
+    padding: 6px 14px;
+    border: 1px solid color-mix(in srgb, var(--color-warning) 26%, var(--color-border-light));
+    border-radius: var(--radius-content);
+    background: color-mix(in srgb, var(--color-warning) 6%, var(--color-bg-card));
+    box-shadow: var(--shadow-surface);
     font-size: var(--font-size-xs);
     line-height: 1.45;
   }

@@ -75,7 +75,7 @@ export default {
   fileName: 'File name',
   fileNamePlaceholder: 'Search file name',
   trace: 'Trace ID',
-  tracePlaceholder: 'Complete Trace ID',
+  tracePlaceholder: 'Trace ID',
   fileId: 'File ID',
   fileIdPlaceholder: 'Exact file ID',
   bizDate: 'Biz date',

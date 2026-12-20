@@ -46,7 +46,7 @@ export default {
   outboxTabDelivery: 'Delivery records',
   outboxKeywordLabel: 'Keyword',
   outboxRetryKeywordPlaceholder: 'Event type or Key (fuzzy)',
-  outboxDeliveryKeywordPlaceholder: 'Event type, Key or Topic (fuzzy)',
+  outboxDeliveryKeywordPlaceholder: 'Event / Key / Topic',
   outboxStatusLabel: 'Status',
   outboxRetryStatusPlaceholder: 'Retry status',
   outboxDeliveryStatusPlaceholder: 'Delivery status',

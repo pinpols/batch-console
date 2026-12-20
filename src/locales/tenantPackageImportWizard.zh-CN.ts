@@ -54,7 +54,7 @@ const tenantPackageImportWizard = {
   guideDrawerTitle: '配置表字段填写说明',
   guideDrawerIntroTitle: '先看说明再填表',
   guideDrawerIntroBody: '展示配置包各工作表的必填列、类型、可选值、默认值、留空行为和可复制示例。',
-  guideSearchPlaceholder: '搜索列名、说明、枚举、示例',
+  guideSearchPlaceholder: '搜索列名 / 说明 / 示例',
   guideSheetPlaceholder: '选择工作表',
   guideNavTitle: '工作表',
   guideNavMatched: '{count} 列',

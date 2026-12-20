@@ -26,6 +26,21 @@
 npm run check:version -- X.Y.Z
 ```
 
+## 控制台更新日志（What's New）
+
+控制台内置面向终端用户的「更新日志」抽屉（入口位于左下角状态卡片与右上角用户菜单），数据源统一维护在 `src/releases/v*.md`，随 Release PR 一并交付：
+
+1. **生成草稿**：准备目标版本 `X.Y.Z` 时运行：
+   ```bash
+   npm run release:note -- --version=X.Y.Z
+   ```
+   脚本仅采集 `feat` / `perf` / `fix` 提交并生成本地草稿 `src/releases/vX.Y.Z.md`（默认带 `draft: true`，构建时自动忽略，不会自动提交或暴露给用户）。如需指定起止区间可加 `--since=<tag|YYYY-MM-DD>`。
+2. **人工审阅与润色**：编辑 `src/releases/vX.Y.Z.md`：
+   - 删去内部重构/杂项，将条目改写为用户可理解的变化；按需补充本次联合发布的后端能力变化。
+   - 条目格式支持 `- [新增] 中文 | English`（`| English` 与 `titleEn`/`summaryEn` 均为可选，未填时英文界面自动回退中文）。
+3. **解除草稿态**：确认内容无误后，删除 frontmatter 中的 `draft: true`。
+4. **本地核验与合入**：运行 `npx vitest run src/constants/releaseNotes.test.ts` 确认解析与版本号排序无误，将该 `.md` 文件随同版本 Release PR 一并合入 `main`。用户下次进入控制台时，版本号旁会自动出现未读提示圆点，打开抽屉即按版本号记为已读。
+
 ## 发布晋级
 
 `main` 构建多架构不可变镜像，并发布 `sha-<完整提交>` 与 `latest`。环境晋级必须使用 `sha-*`，不得为同一版本重新构建；部署 Compose 必须显式设置 `IMAGE_TAG`，不会回退到 `latest`。

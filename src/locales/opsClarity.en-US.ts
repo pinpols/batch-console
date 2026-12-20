@@ -36,8 +36,8 @@ const opsClarity = {
     colDeliveryAck: 'Delivery confirmation',
   },
   recoveryPlaybook: {
-    sectionTitle: 'Exception recovery playbook (deterministic rules)',
-    sectionSub: 'Shares the same 8 deterministic recovery rules with Console AI Diagnosis Harness',
+    sectionTitle: 'Recovery playbook',
+    sectionSub: 'Generated from 8 standard platform exception recovery rules',
     forbidBlindRetry: 'Do not blindly retry/resend',
     labelVerifyFirst: 'Verify first',
     labelAction: 'Recommended action',

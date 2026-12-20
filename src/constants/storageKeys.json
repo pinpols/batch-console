@@ -10,10 +10,12 @@
   "onboardingDone": "batch-console-onboarding-done",
   "locale": "batch-console:locale",
   "theme": "batch-console:theme",
+  "themeAccent": "batch-console:theme-accent",
   "themeRedesignDefault": "batch-console:theme-redesign-default-v1",
   "contentDensity": "batch-console:content-density",
   "displayTimezone": "batch-console:display-timezone",
   "sidebarCollapsed": "batch-console:sidebar-collapsed",
+  "sidebarOpenGroups": "batch-console:sidebar-open-groups",
   "focusMode": "batch-console:focus-mode",
   "designerPaletteCollapsed": "batch-console:designer-palette-collapsed",
   "designerMinimapOpen": "batch-console:designer-minimap-open",
@@ -35,5 +37,6 @@
   "batchDayGovernanceRecoveryPrefix": "batch-console:batch-day-governance:",
   "configSyncRecoveryPrefix": "batch-console:config-sync-recovery:",
   "configBatchRecoveryPrefix": "batch-console:config-batch-recovery:",
-  "fileUploadCheckpointPrefix": "batch-console:file-upload-checkpoint:"
+  "fileUploadCheckpointPrefix": "batch-console:file-upload-checkpoint:",
+  "releaseNotesSeenVersion": "batch-console:release-notes-seen-version"
 }

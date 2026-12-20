@@ -17,7 +17,7 @@ description: 审查或优化控制台UI、交互、美观与视觉一致性、�
 
 ## 新建与改造页面落地顺序
 
-- **桌面端页面**：先按 `page-naming-convention.md` 选一级域、路由与 `commandSubEntries.ts` 三级直达 → 选标准承载壳（`.workspace-card` 三段式、`FormDrawer`、`FormDialog`、`WorkspaceDialog`、`DetailDrawer`、`SplitDetailInspector`）→ 复用共享控件与范式（`PageHeader`、`ListPageQueryBar`、`ProTable`、`TablePagerBar`、`RowActions`、`FormSection`、`DatetimeColumn`、`JsonPreview`、`useChartTheme`）→ 按 `design-tokens.md` 核对双轴流体令牌、明暗对比度、键盘焦点环及笔记本/大屏/窄屏滚动边界。
+- **桌面端页面**：先按 `page-naming-convention.md` 选一级域、路由与 `commandSubEntries.ts` 三级直达 → 选标准承载壳（`.workspace-card` 三段式、`FormDrawer`、`FormDialog`、`WorkspaceDialog`、`DetailDrawer`、`SplitDetailInspector`）→ 复用共享控件与范式（`PageHeader`、`ListPageQueryBar`、`ProTable`、`TablePagerBar`、`RowActions`、`FormSection`、`DatetimeColumn`、`COL_WIDTH`、`JsonPreview`、`useChartTheme`）→ 按 `design-tokens.md` 核对双轴流体令牌、四层语义排版（L1–L4）、固定列 `width` / 主体列 `min-width` 规则、明暗对比度、键盘焦点环及笔记本/大屏/窄屏滚动边界。
 - **移动端 `/m/*` 页面**：遵循 `mobile-ui-paradigm.md` 4-Tab 底部 Dock（不增第 5 主 Tab）→ 复用沉浸式顶栏、`useRegisterMobileTopSearch`、`MPickerSheet`、4 层卡片与右对齐紧凑胶囊 → 含安静态健康记录的列表接入 `useWalletStack` 3D 物理叠放与 `inert`/`aria-hidden` → 接入 `MPullRefresh`、`useMobileDialogFocus`、`useTenantReload` 与 `mobile.zh-CN/en-US.ts`。
 
 ## 审查步骤

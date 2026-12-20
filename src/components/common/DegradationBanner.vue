@@ -132,13 +132,14 @@
     align-items: center;
     gap: 10px;
     min-height: 40px;
-    padding: 6px 16px;
+    padding: 6px 14px;
     font-size: var(--font-size-xs);
     line-height: 1.45;
-    background: color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-subtle));
+    background: color-mix(in srgb, var(--color-warning) 6%, var(--color-bg-card));
     color: var(--color-text-primary);
-    border-bottom: 1px solid var(--color-border-light);
-    border-left: 3px solid var(--color-warning);
+    border: 1px solid color-mix(in srgb, var(--color-warning) 26%, var(--color-border-light));
+    border-radius: var(--radius-content);
+    box-shadow: var(--shadow-surface);
   }
   .degradation-banner__badge {
     display: inline-flex;
@@ -176,7 +177,7 @@
     border-radius: var(--radius-button);
     background: color-mix(in srgb, var(--color-warning) 12%, transparent);
     color: var(--color-warning-text);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
   }
   .degradation-banner__actions :deep(.el-button:not(.auto-dismiss-actions__close)) {
