@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 重设计诊断底部与批量开户拖拽上传，升级代码字体为 JetBrains Mono 并补齐演练状态词条
+
+- **诊断面板底部重设计**（`JobInstanceDiagnosisPanel.vue`、`jobInstanceDiagnosisPanel.css`、`DiagnosisFeedbackBar.vue`）：关联知识参考卡片增加图标徽章与等宽编号标签，反馈栏收进圆角浅底容器并紧邻排布提示语与评级按钮，状态提示与只读声明统一收口。
+- **等宽代码字体升级**（`package.json`、`main.ts`、`tokens-handoff.css`、`reset.css`、`JsonPreview.vue`）：将 `@fontsource/ibm-plex-mono` 替换为开源可商用的 `@fontsource/jetbrains-mono`（SIL OFL-1.1），全局 `code/pre/kbd/samp` 与 JSON 预览关闭连字，并同步 SBOM 与第三方许可证清单。
+- **批量开户弹窗改版与词条补齐**（`UserBatchProvisioningDialog.vue`、`userBatch.*.ts`、`enums.*.ts`、`e2e/user-batch-provisioning.spec.ts`）：初始空态升级为「标准模板说明条 + 拖拽上传区」两步引导，补齐 `SUCCESS_DRY_RUN` / `FAILED_DRY_RUN` 中英文词条并同步更新 E2E 用例。
+
 ## 2026-12-19 补齐业务可运营性 O2/O3/O4/O5 双角色 Chromium 联验
 
 - **业务可运营性 E2E**（`e2e/operability-o2-o6-cards.spec.ts`）：覆盖 `ROLE_TENANT_USER`（值班员）与 `ROLE_AUDITOR`（只读）双角色下首页 7 张业务日卡片权威口径、O5 消化预警估算依据展示，以及点击「今日等待中」「已发未回执」深链跳转与 `/api/console/queries/file-dispatches` 服务端筛选透传。

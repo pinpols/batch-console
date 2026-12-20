@@ -50,7 +50,7 @@
 | `@codemirror/state` | `^6.7.6` |
 | `@codemirror/view` | `^6.43.14` |
 | `@fontsource/barlow` | `^5.3.0` |
-| `@fontsource/ibm-plex-mono` | `^5.3.0` |
+| `@fontsource/jetbrains-mono` | `^5.3.1` |
 | `@lucide/vue` | `^1.57.0` |
 | `@sentry/vue` | `^11.7.0` |
 | `@tanstack/vue-query` | `^5.104.2` |

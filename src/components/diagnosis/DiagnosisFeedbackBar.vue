@@ -1,30 +1,108 @@
 <template>
   <div class="diag-feedback" data-testid="diag-feedback-bar">
     <div class="diag-feedback__row">
-      <span class="diag-feedback__prompt">{{ t('aiDiag.feedback.prompt') }}</span>
-      <div class="diag-feedback__actions">
-        <el-button
-          size="small"
-          :type="selectedRating === 'HELPFUL' ? 'success' : 'default'"
-          plain
-          :loading="submitting && pendingRating === 'HELPFUL'"
-          :disabled="submitting || writesFrozen"
-          data-testid="diag-feedback-helpful"
-          @click="onPickRating('HELPFUL')"
-        >
-          {{ t('aiDiag.feedback.helpful') }}
-        </el-button>
-        <el-button
-          size="small"
-          :type="selectedRating === 'NOT_HELPFUL' ? 'warning' : 'default'"
-          plain
-          :loading="submitting && pendingRating === 'NOT_HELPFUL'"
-          :disabled="submitting || writesFrozen"
-          data-testid="diag-feedback-not-helpful"
-          @click="onPickRating('NOT_HELPFUL')"
-        >
-          {{ t('aiDiag.feedback.notHelpful') }}
-        </el-button>
+      <div class="diag-feedback__lead">
+        <span class="diag-feedback__prompt">{{ t('aiDiag.feedback.prompt') }}</span>
+        <div class="diag-feedback__actions" role="group" :aria-label="t('aiDiag.feedback.prompt')">
+          <button
+            type="button"
+            class="diag-feedback__rate-btn diag-feedback__rate-btn--helpful"
+            :class="{ 'is-active': selectedRating === 'HELPFUL' }"
+            :aria-pressed="selectedRating === 'HELPFUL'"
+            :disabled="submitting || writesFrozen"
+            data-testid="diag-feedback-helpful"
+            @click="onPickRating('HELPFUL')"
+          >
+            <el-icon
+              v-if="submitting && pendingRating === 'HELPFUL'"
+              class="diag-feedback__icon diag-feedback__icon--spin"
+              :size="13"
+              aria-hidden="true"
+            >
+              <Loading />
+            </el-icon>
+            <svg
+              v-else
+              class="diag-feedback__icon"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M7 10v12" />
+              <path
+                d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"
+              />
+            </svg>
+            <span>{{ t('aiDiag.feedback.helpful') }}</span>
+          </button>
+          <button
+            type="button"
+            class="diag-feedback__rate-btn diag-feedback__rate-btn--negative"
+            :class="{ 'is-active': selectedRating === 'NOT_HELPFUL' }"
+            :aria-pressed="selectedRating === 'NOT_HELPFUL'"
+            :disabled="submitting || writesFrozen"
+            data-testid="diag-feedback-not-helpful"
+            @click="onPickRating('NOT_HELPFUL')"
+          >
+            <el-icon
+              v-if="submitting && pendingRating === 'NOT_HELPFUL'"
+              class="diag-feedback__icon diag-feedback__icon--spin"
+              :size="13"
+              aria-hidden="true"
+            >
+              <Loading />
+            </el-icon>
+            <svg
+              v-else
+              class="diag-feedback__icon"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M17 14V2" />
+              <path
+                d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"
+              />
+            </svg>
+            <span>{{ t('aiDiag.feedback.notHelpful') }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        v-if="recordedReasonLabel && !showReasonPicker"
+        class="diag-feedback__status diag-feedback__status--ok"
+        role="status"
+        data-testid="diag-feedback-recorded"
+      >
+        <el-icon class="diag-feedback__status-icon" :size="14" aria-hidden="true">
+          <CircleCheck />
+        </el-icon>
+        <span>{{ t('aiDiag.feedback.recordedHint', { reason: recordedReasonLabel }) }}</span>
+      </div>
+
+      <div
+        v-else-if="submitFailed"
+        class="diag-feedback__status diag-feedback__status--muted"
+        role="status"
+        data-testid="diag-feedback-failed"
+      >
+        <el-icon class="diag-feedback__status-icon" :size="14" aria-hidden="true">
+          <Warning />
+        </el-icon>
+        <span>{{ t('aiDiag.feedback.failedHint') }}</span>
       </div>
     </div>
 
@@ -45,30 +123,13 @@
         </button>
       </div>
     </div>
-
-    <div
-      v-if="recordedReasonLabel && !showReasonPicker"
-      class="diag-feedback__status diag-feedback__status--ok"
-      role="status"
-      data-testid="diag-feedback-recorded"
-    >
-      {{ t('aiDiag.feedback.recordedHint', { reason: recordedReasonLabel }) }}
-    </div>
-
-    <div
-      v-else-if="submitFailed"
-      class="diag-feedback__status diag-feedback__status--muted"
-      role="status"
-      data-testid="diag-feedback-failed"
-    >
-      {{ t('aiDiag.feedback.failedHint') }}
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { CircleCheck, Loading, Warning } from '@element-plus/icons-vue'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import {
     submitDiagnosisFeedback,
@@ -191,9 +252,11 @@
   .diag-feedback {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px solid var(--color-border-light);
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--color-bg-subtle) 78%, var(--color-bg-card));
   }
 
   .diag-feedback__row {
@@ -201,19 +264,101 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 10px 16px;
+  }
+
+  .diag-feedback__lead {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
   }
 
   .diag-feedback__prompt {
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 500;
-    color: var(--color-text-secondary);
+    color: var(--color-text-primary);
   }
 
   .diag-feedback__actions {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+  }
+
+  .diag-feedback__rate-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .diag-feedback__rate-btn--helpful:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--color-success) 48%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-success) 8%, var(--color-bg-card));
+    color: var(--color-success-text);
+  }
+
+  .diag-feedback__rate-btn--helpful.is-active {
+    border-color: color-mix(in srgb, var(--color-success) 52%, transparent);
+    background: color-mix(in srgb, var(--color-success) 13%, var(--color-bg-card));
+    color: var(--color-success-text);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-success) 10%, transparent);
+  }
+
+  .diag-feedback__rate-btn--negative:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--color-warning) 50%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-warning) 8%, var(--color-bg-card));
+    color: var(--color-warning-text);
+  }
+
+  .diag-feedback__rate-btn--negative.is-active {
+    border-color: color-mix(in srgb, var(--color-warning) 54%, transparent);
+    background: color-mix(in srgb, var(--color-warning) 14%, var(--color-bg-card));
+    color: var(--color-warning-text);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-warning) 10%, transparent);
+  }
+
+  .diag-feedback__rate-btn:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .diag-feedback__rate-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .diag-feedback__icon {
+    flex-shrink: 0;
+  }
+
+  .diag-feedback__icon--spin {
+    animation: diag-feedback-spin 0.9s linear infinite;
+  }
+
+  @keyframes diag-feedback-spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   .diag-feedback__reasons {
@@ -223,12 +368,13 @@
     gap: 8px 10px;
     padding: 8px 11px;
     border-radius: var(--radius-control);
-    background: var(--color-bg-subtle);
+    background: var(--color-bg-card);
     border: 1px solid var(--color-border-light);
   }
 
   .diag-feedback__reason-label {
     font-size: 11.5px;
+    font-weight: 500;
     color: var(--color-text-tertiary);
   }
 
@@ -239,13 +385,14 @@
   }
 
   .diag-feedback__chip {
-    padding: 3px 10px;
-    border-radius: 999px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--color-border-light);
-    background: var(--color-bg-card);
+    background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     font: inherit;
     font-size: 11.5px;
+    line-height: 1.25;
     cursor: pointer;
     transition:
       border-color var(--motion-duration-fast) var(--motion-ease-standard),
@@ -255,6 +402,7 @@
 
   .diag-feedback__chip:hover:not(:disabled) {
     border-color: var(--color-primary);
+    background: var(--color-bg-card);
     color: var(--color-primary-text);
   }
 
@@ -274,23 +422,41 @@
     color: var(--color-primary-text);
   }
 
-  @media (pointer: coarse), (max-width: 768px) {
-    .diag-feedback__chip {
-      min-height: 36px;
-      padding: 6px 12px;
-    }
+  .diag-feedback__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    line-height: 1.4;
   }
 
-  .diag-feedback__status {
-    font-size: 12px;
-    line-height: 1.45;
+  .diag-feedback__status-icon {
+    flex-shrink: 0;
   }
 
   .diag-feedback__status--ok {
+    border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent);
+    background: color-mix(in srgb, var(--color-success) 10%, var(--color-bg-card));
     color: var(--color-success-text);
   }
 
   .diag-feedback__status--muted {
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
     color: var(--color-text-tertiary);
+  }
+
+  @media (pointer: coarse), (max-width: 768px) {
+    .diag-feedback__rate-btn {
+      min-height: 34px;
+      padding: 0 13px;
+    }
+
+    .diag-feedback__chip {
+      min-height: 34px;
+      padding: 6px 12px;
+    }
   }
 </style>
