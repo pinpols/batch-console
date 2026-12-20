@@ -2,10 +2,15 @@ import DefaultTheme from 'vitepress/theme'
 import { useData } from 'vitepress'
 import { nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { publicationRedirect } from './publicationNavigation.mjs'
+import DocsPlatformNav from './DocsPlatformNav.vue'
 import './custom.css'
 
 export default {
   extends: DefaultTheme,
+  enhanceApp(ctx) {
+    DefaultTheme.enhanceApp?.(ctx)
+    ctx.app.component('DocsPlatformNav', DocsPlatformNav)
+  },
   setup() {
     const { frontmatter } = useData()
     const redirect = () => {
