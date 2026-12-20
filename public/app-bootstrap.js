@@ -10,6 +10,10 @@
     else if (value === 'light') dark = false
     else dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
     if (dark) document.documentElement.classList.add('dark')
+    var accent = localStorage.getItem('batch-console:theme-accent')
+    if (accent === 'graphite' || accent === 'indigo' || accent === 'teal') {
+      document.documentElement.setAttribute('data-accent', accent)
+    }
   } catch (_) {
     // localStorage 不可用时由下面的存储兜底接管。
   }

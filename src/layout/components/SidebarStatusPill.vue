@@ -1,12 +1,15 @@
 <template>
   <el-popover
     v-model:visible="open"
-    placement="top-start"
-    trigger="click"
-    :width="276"
-    :offset="8"
+    :placement="collapsed ? 'right-end' : 'top-start'"
+    trigger="hover"
+    :show-after="120"
+    :hide-after="520"
+    transition="sidebar-status-fade"
+    width="auto"
     :show-arrow="false"
-    popper-class="sidebar-status-popper"
+    :popper-options="popoverOptions"
+    :popper-class="collapsed ? 'sidebar-status-popper is-from-collapsed' : 'sidebar-status-popper'"
   >
     <template #reference>
       <button
@@ -16,14 +19,17 @@
         role="status"
         aria-live="polite"
         :aria-label="`${t(status.labelKey)} · v${appVersion}`"
-        :title="collapsed ? `${t(status.labelKey)} · v${appVersion}` : undefined"
+        @click="onTriggerClick"
       >
         <span class="sidebar-status__dot-wrap" aria-hidden="true">
           <span class="sidebar-status__dot" :class="`is-${status.tone}`" />
         </span>
         <template v-if="!collapsed">
           <span class="sidebar-status__label">{{ t(status.labelKey) }}</span>
-          <span class="sidebar-status__ver">v{{ appVersion }}</span>
+          <span class="sidebar-status__ver">
+            v{{ appVersion }}
+            <span v-if="hasUnreadRelease" class="sidebar-status__ver-dot" aria-hidden="true" />
+          </span>
         </template>
       </button>
     </template>
@@ -57,23 +63,21 @@
           </div>
         </div>
 
-        <div class="sidebar-status-card__meta">
-          <span class="sidebar-status-card__meta-label">
-            <Clock :size="12" aria-hidden="true" />
-            <span>{{ t('common.updatedAt') }}</span>
-          </span>
+        <div
+          class="sidebar-status-card__meta"
+          :title="`${t('common.updatedAt')}：${syncedTimeLabel}`"
+        >
+          <Clock :size="12" class="sidebar-status-card__meta-icon" aria-hidden="true" />
           <span class="sidebar-status-card__meta-value">{{ syncedTimeLabel }}</span>
         </div>
       </div>
 
-      <div
-        v-if="canOpenStatusPage || canOpenDiagnostic || canOpenMaintenance"
-        class="sidebar-status-card__actions"
-      >
+      <div class="sidebar-status-card__actions">
         <button
           v-if="canOpenStatusPage"
           type="button"
           class="sidebar-status-card__link"
+          :class="{ 'is-active': route.path === '/system/status' }"
           @click="navigate('/system/status')"
         >
           <HeartPulse :size="14" class="sidebar-status-card__link-icon" aria-hidden="true" />
@@ -84,6 +88,7 @@
           v-if="canOpenDiagnostic"
           type="button"
           class="sidebar-status-card__link"
+          :class="{ 'is-active': route.path === '/ops/diagnostic' }"
           @click="navigate('/ops/diagnostic')"
         >
           <Activity :size="14" class="sidebar-status-card__link-icon" aria-hidden="true" />
@@ -94,10 +99,24 @@
           v-if="canOpenMaintenance"
           type="button"
           class="sidebar-status-card__link"
+          :class="{
+            'is-active': route.path === '/system/settings' && route.query.tab === 'maintenance',
+          }"
           @click="navigate('/system/settings', { tab: 'maintenance' })"
         >
           <Wrench :size="14" class="sidebar-status-card__link-icon" aria-hidden="true" />
           <span>{{ t('page.systemMaintenance.title') }}</span>
+          <ChevronRight :size="14" class="sidebar-status-card__arrow" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="sidebar-status-card__link"
+          :class="{ 'is-active': releaseNotesOpen }"
+          @click="openWhatIsNew"
+        >
+          <Megaphone :size="14" class="sidebar-status-card__link-icon" aria-hidden="true" />
+          <span>{{ t('nav.releaseNotes') }}</span>
+          <span v-if="hasUnreadRelease" class="sidebar-status__ver-dot" aria-hidden="true" />
           <ChevronRight :size="14" class="sidebar-status-card__arrow" aria-hidden="true" />
         </button>
       </div>
@@ -107,11 +126,12 @@
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import { useRouter } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { Activity, ChevronRight, Clock, HeartPulse, Wrench } from '@lucide/vue'
+  import { Activity, ChevronRight, Clock, HeartPulse, Megaphone, Wrench } from '@lucide/vue'
   import { useAppStore } from '@/stores/app'
   import { useRouteAccess } from '@/composables/useRouteAccess'
+  import { useReleaseNotes } from '@/composables/useReleaseNotes'
   import { fmtDatetime } from '@/utils/datetime'
   import type { SidebarOperationalStatus } from '../sidebarOperationalStatus'
 
@@ -123,14 +143,27 @@
   }>()
 
   const { t, te } = useI18n({ useScope: 'global' })
+  const route = useRoute()
   const router = useRouter()
   const app = useAppStore()
   const { canOpenPath } = useRouteAccess()
+  const { hasUnreadRelease, releaseNotesOpen, openReleaseNotes } = useReleaseNotes()
   const open = ref(false)
 
   const syncedTimeLabel = computed(() =>
     props.lastSyncedAt ? fmtDatetime(props.lastSyncedAt) : '—',
   )
+  const popoverOptions = computed(() => ({
+    modifiers: [
+      {
+        name: 'offset',
+        options: {
+          // 展开态在侧边栏内左右各留 8px 呼吸边距（触发器起点距侧栏外缘 11px，左移 2px 落于 9px = 1px 边线 + 8px）
+          offset: props.collapsed ? [0, 14] : [-2, 10],
+        },
+      },
+    ],
+  }))
   const canOpenStatusPage = computed(() => canOpenPath('/system/status'))
   const canOpenDiagnostic = computed(() => canOpenPath('/ops/diagnostic'))
   const canOpenMaintenance = computed(() => canOpenPath('/system/settings'))
@@ -165,8 +198,17 @@
   })
 
   function navigate(path: string, query?: Record<string, string>) {
-    open.value = false
     void router.push({ path, query })
+  }
+
+  function onTriggerClick() {
+    if (canOpenStatusPage.value) {
+      navigate('/system/status')
+    }
+  }
+
+  function openWhatIsNew() {
+    openReleaseNotes()
   }
 </script>
 
@@ -174,17 +216,17 @@
   .sidebar-status__trigger {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     flex: 1 1 auto;
     min-width: 0;
-    height: 28px;
-    padding: 0 5px 0 7px;
-    border: 1px solid color-mix(in srgb, var(--layout-sidebar-border) 88%, transparent);
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--layout-sidebar-hover-bg) 58%, transparent);
+    height: 30px;
+    padding: 0 6px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
     color: var(--layout-sidebar-text);
     font: inherit;
-    font-size: 11.5px;
+    font-size: 12px;
     text-align: left;
     cursor: pointer;
     transition:
@@ -196,11 +238,6 @@
   .sidebar-status__trigger:hover,
   .sidebar-status__trigger.is-open {
     background: var(--layout-sidebar-hover-bg);
-    border-color: color-mix(
-      in srgb,
-      var(--layout-sidebar-text-muted) 26%,
-      var(--layout-sidebar-border)
-    );
     color: var(--layout-sidebar-active-text);
   }
 
@@ -212,19 +249,21 @@
   .sidebar-status__trigger.is-collapsed {
     flex: 0 0 auto;
     justify-content: center;
-    width: 28px;
+    width: 30px;
     padding: 0;
   }
 
   .sidebar-status__trigger.is-degraded,
   .sidebar-status__trigger.is-read-only,
   .sidebar-status__trigger.is-admin-bypass {
-    border-color: color-mix(in srgb, var(--color-warning) 30%, var(--layout-sidebar-border));
+    background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+    border-color: color-mix(in srgb, var(--color-warning) 24%, transparent);
   }
 
   .sidebar-status__trigger.is-maintenance,
   .sidebar-status__trigger.is-outage {
-    border-color: color-mix(in srgb, var(--color-danger) 36%, var(--layout-sidebar-border));
+    background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+    border-color: color-mix(in srgb, var(--color-danger) 28%, transparent);
   }
 
   /* 独立 12px 盒子承载圆点与外扩脉冲环，彻底杜绝任何边角裁切 */
@@ -323,12 +362,9 @@
 
   .sidebar-status__ver {
     flex-shrink: 0;
-    padding: 1px 4px;
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--layout-sidebar-border) 55%, transparent);
-    color: var(--layout-sidebar-text);
+    color: var(--layout-sidebar-text-muted);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 500;
     line-height: 1.3;
     font-variant-numeric: tabular-nums;
@@ -410,25 +446,25 @@
   .sidebar-status-card__body {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 14px 14px 12px;
+    gap: 7px;
+    padding: 12px 12px 10px;
     background: linear-gradient(
       180deg,
       color-mix(in srgb, var(--status-tone-color) 7%, transparent) 0%,
-      transparent 56px
+      transparent 52px
     );
   }
 
   .sidebar-status-card__head {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
   }
 
   .sidebar-status-card__title {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     letter-spacing: -0.01em;
     color: var(--color-text-primary);
@@ -436,59 +472,58 @@
 
   .sidebar-status-card__ver {
     flex-shrink: 0;
-    padding: 2px 7px;
+    padding: 1px 6px;
     border-radius: 999px;
     border: 1px solid var(--color-border);
     background: color-mix(in srgb, var(--color-bg-subtle) 85%, transparent);
     color: var(--color-text-secondary);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
-    line-height: 1.3;
+    line-height: 1.35;
     font-variant-numeric: tabular-nums;
   }
 
   .sidebar-status-card__desc {
     margin: 0;
-    font-size: 12px;
-    line-height: 1.55;
+    font-size: 11.5px;
+    line-height: 1.45;
     color: var(--color-text-secondary);
+    text-wrap: pretty;
   }
 
   .sidebar-status-card__meta {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 2px;
-    padding: 7px 10px;
+    gap: 6px;
+    margin-top: 1px;
+    padding: 5px 8px;
     border-radius: var(--radius-control);
     border: 1px solid color-mix(in srgb, var(--color-border-light) 85%, transparent);
     background: color-mix(in srgb, var(--color-bg-subtle) 65%, transparent);
-    font-size: 12px;
+    font-size: 11px;
   }
 
-  .sidebar-status-card__meta-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
+  .sidebar-status-card__meta-icon {
+    flex-shrink: 0;
     color: var(--color-text-tertiary);
-    white-space: nowrap;
   }
 
   .sidebar-status-card__meta-value {
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
-    color: var(--color-text-primary);
+    color: var(--color-text-secondary);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .sidebar-status-card__actions {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 6px;
+    gap: 1px;
+    padding: 5px;
     border-top: 1px solid var(--color-border-light);
     background: color-mix(in srgb, var(--color-bg-subtle) 35%, transparent);
   }
@@ -498,7 +533,7 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    height: 32px;
+    height: 30px;
     padding: 0 8px;
     border: 0;
     border-radius: var(--radius-control);
@@ -520,12 +555,20 @@
     transition: color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  .sidebar-status-card__link:hover {
+  .sidebar-status-card__link:hover,
+  .sidebar-status-card__link.is-active {
     background: var(--color-bg-subtle);
     color: var(--color-text-primary);
   }
 
-  .sidebar-status-card__link:hover .sidebar-status-card__link-icon {
+  .sidebar-status-card__link.is-active {
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+    color: var(--color-primary-text);
+    font-weight: 600;
+  }
+
+  .sidebar-status-card__link:hover .sidebar-status-card__link-icon,
+  .sidebar-status-card__link.is-active .sidebar-status-card__link-icon {
     color: var(--color-primary-text);
   }
 
@@ -548,6 +591,20 @@
     transform: translateX(2px);
   }
 
+  .sidebar-status__ver {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sidebar-status__ver-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    flex-shrink: 0;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .sidebar-status__trigger,
     .sidebar-status-card__link,
@@ -568,11 +625,39 @@
 
 <style>
   .el-popover.sidebar-status-popper {
+    width: calc(var(--ui-sidebar-w) - 18px) !important;
+    min-width: calc(var(--ui-sidebar-w) - 18px) !important;
+    max-width: calc(var(--ui-sidebar-w) - 18px) !important;
     padding: 0 !important;
     overflow: hidden;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border);
     background: var(--color-bg-elevated);
     box-shadow: var(--shadow-pop);
+  }
+
+  .el-popover.sidebar-status-popper.is-from-collapsed {
+    width: 216px !important;
+    min-width: 216px !important;
+    max-width: 216px !important;
+  }
+
+  /* 轻柔进出动效：出现利落（180ms），离开舒缓渐隐（360ms） */
+  .sidebar-status-fade-enter-active {
+    transition:
+      opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sidebar-status-fade-leave-active {
+    transition:
+      opacity 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sidebar-status-fade-enter-from,
+  .sidebar-status-fade-leave-to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
   }
 </style>

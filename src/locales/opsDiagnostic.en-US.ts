@@ -101,7 +101,7 @@ export default {
   forensicRangeTooLong: 'The export range is limited to 31 days.',
   forensicTooManyJobCodes: 'Select no more than 100 job codes.',
   forensicJobCodeTooLong: 'Each job code may contain at most 128 characters.',
-  forensicCreate: 'Create forensic bundle',
+  forensicCreate: 'Generate',
   forensicConfirmTitle: 'Create forensic bundle',
   forensicConfirmTarget: '{from} through {to} ({jobs} job codes)',
   forensicConfirmConsequence:
@@ -113,7 +113,7 @@ export default {
   forensicExportStatus: { PROCESSING: 'Processing', COMPLETED: 'Completed', FAILED: 'Failed' },
   forensicFileSize: 'File size (bytes)',
   forensicSha256: 'SHA-256',
-  forensicDownload: 'Download ZIP',
+  forensicDownload: 'Export',
   forensicDownloadFailed: 'Download failed. Confirm the tenant and export record before retrying.',
   sectionTerminalChildren: 'Active children of terminal instances',
   descTerminalChildren: 'Check terminal job instances that still have running partitions or tasks',
@@ -122,4 +122,10 @@ export default {
   cardRemediation: 'Outbox remediation',
   descRemediation: 'Cleanup expired / republish failed; dangerous operations require confirmation',
   badgeDanger: 'Dangerous',
+  statusIssues: 'Issues',
+  sectionDiagnostics: 'Diagnostic checks',
+  sectionRemediationTools: 'Remediation & forensics',
+  allHealthyTitle: 'All diagnostic checks are healthy',
+  allHealthyHint: 'No API errors or operational anomalies detected. Switch to view all checks.',
+  btnViewAllChecks: 'View all',
 }

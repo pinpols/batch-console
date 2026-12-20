@@ -90,6 +90,10 @@ export default {
     queueEmpty: '当前租户暂无队列饱和度快照',
     queueFailed: '调度快照暂不可用',
     queueOpenSnapshot: '查看调度快照',
+    queueTotalCount: '共 {total} 个队列',
+    queueBottleneckSummary: '{abnormal} 个有瓶颈 · 共 {total} 个',
+    queuePrev: '向左查看更多队列',
+    queueNext: '向右查看更多队列',
     bottleneck: {
       NONE: '无瓶颈',
       QUEUE_JOB_LIMIT: '队列作业上限',

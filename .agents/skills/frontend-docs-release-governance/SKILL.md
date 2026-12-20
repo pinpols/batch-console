@@ -28,6 +28,7 @@ description: 整理前端 README、CLAUDE、docs 索引、Changelog、归档、�
 ## Changelog 与归档
 
 - 用户可见功能、交互变化、部署变化、安全修复和外部契约变化更新根 `CHANGELOG.md`。
+- 正式版本发布时，同步通过 `npm run release:note -- --version=X.Y.Z` 生成并审阅 `src/releases/vX.Y.Z.md`（控制台「更新日志」数据源），具体步骤见 `docs/runbook/release-promotion.md`。
 - 修改 agent 规范、文档体系或长期治理规则时同步 `docs/changelog.md`。
 - 带日期文件适合验收报告、审计报告、历史计划和一次性记录；长期规范、运行手册和索引通常不在文件名带日期。
 

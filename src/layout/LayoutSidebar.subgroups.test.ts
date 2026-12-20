@@ -129,6 +129,36 @@ describe('LayoutSidebar 调度资源分组小标题', () => {
     expect(hubLink.attributes('aria-expanded')).toBe('false')
   })
 
+  it('鼠标离开至主内容区或点击外部后自动收起子菜单浮层，鼠标点击回焦不再误弹出', async () => {
+    vi.useFakeTimers()
+    try {
+      const wrapper = mountSidebar()
+      const hubLink = wrapper.find('.nav__item--hub')
+
+      await hubLink.trigger('mouseenter')
+      vi.advanceTimersByTime(130)
+      await wrapper.vm.$nextTick()
+      expect(hubLink.attributes('aria-expanded')).toBe('true')
+
+      // 鼠标移入页面外部区域并持续移动，140ms 后必须收起且不被连续 pointermove 重置计时
+      document.dispatchEvent(new Event('pointermove', { bubbles: true }))
+      vi.advanceTimersByTime(80)
+      document.dispatchEvent(new Event('pointermove', { bubbles: true }))
+      vi.advanceTimersByTime(80)
+      await wrapper.vm.$nextTick()
+      expect(hubLink.attributes('aria-expanded')).toBe('false')
+
+      // 鼠标点击外部或点击菜单项产生的 focus 不应重新弹出浮层
+      document.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      await hubLink.trigger('focus')
+      expect(hubLink.attributes('aria-expanded')).toBe('false')
+
+      wrapper.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('侧栏左右收缩时自动收起全部分组并隐藏组箭头，点击分组图标自动展开侧栏与该组', async () => {
     const wrapper = mountSidebar()
     await wrapper.get('.sidebar-foot__toggle').trigger('click')

@@ -120,10 +120,10 @@
       .replace(/&amp;/g, '&')
   }
 
-  /** 判断嵌套深度是否不超过 2 层，以此准确同步初始“全部展开 / 全部收起”按钮态。 */
+  /** 判断是否仅含单层标量字段，以此准确同步初始“全部展开 / 全部收起”按钮态。 */
   function isShallowTree(val: unknown, depth = 0): boolean {
     if (val === null || typeof val !== 'object') return true
-    if (depth >= 2) return false
+    if (depth >= 1) return false
     const children = Array.isArray(val) ? val : Object.values(val as Record<string, unknown>)
     return children.every((child) => isShallowTree(child, depth + 1))
   }
@@ -253,6 +253,8 @@
     position: relative;
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
     font-family: var(--font-mono);
     font-size: 12px;
     line-height: 1.65;
@@ -311,7 +313,7 @@
     border: 1px solid var(--color-border-light);
     color: var(--color-text-secondary);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 500;
     line-height: 1.5;
   }
@@ -326,7 +328,7 @@
   .json-preview__size {
     color: var(--color-text-tertiary);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
   }
 
   .json-preview__actions {
@@ -353,7 +355,7 @@
     background: transparent;
     color: var(--color-text-secondary);
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 500;
     line-height: 1.5;
     cursor: pointer;

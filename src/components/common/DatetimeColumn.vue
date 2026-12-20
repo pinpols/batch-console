@@ -41,7 +41,7 @@
 <style scoped>
   .dt-mono {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
     white-space: nowrap;

@@ -110,10 +110,12 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 16px;
+    padding: 8px 14px;
     font-size: var(--font-size-sm);
     line-height: 1.45;
-    border-bottom: 1px solid transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-content);
+    box-shadow: var(--shadow-surface);
   }
   .maintenance-banner--blocked {
     background: var(--color-danger-light);

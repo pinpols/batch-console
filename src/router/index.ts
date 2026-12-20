@@ -1029,6 +1029,7 @@ router.beforeEach(async (to, from) => {
     !auth.hasPermission(AUTHORITY_ROLES.ADMIN) &&
     to.name !== 'maintenance' &&
     to.name !== 'system-status' &&
+    to.name !== 'm-system-status' &&
     to.name !== 'login'
   if (maintenanceRedirectRequiredAfterAuthCheck) {
     return { name: 'maintenance', query: { redirect: to.fullPath } }
@@ -1096,6 +1097,7 @@ router.beforeEach(async (to, from) => {
     to.path === '/system/me' ||
     to.path === '/system/status' ||
     to.name === 'm-account' ||
+    to.name === 'm-system-status' ||
     (to.path === '/system/users' && auth.profileLoaded) ||
     to.name === 'm-desktop-only' ||
     (to.name === 'initial-tenant-setup' &&

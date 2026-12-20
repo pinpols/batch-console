@@ -1,12 +1,31 @@
 import { STORAGE_KEYS } from './storageKeys'
 
 export const THEME_STORAGE_KEY = STORAGE_KEYS.theme
+export const THEME_ACCENT_STORAGE_KEY = STORAGE_KEYS.themeAccent
 
 /** 实际应用到页面的明暗值 */
 export type ThemeMode = 'light' | 'dark'
 
 /** 用户选择：固定浅色 / 固定深色 / 跟随系统 */
 export type ThemePreference = ThemeMode | 'system'
+
+/** 精选企业主色预设（避开成功绿/告警黄/错误红等语义状态色，深浅模式均保持清晰对比度） */
+export const THEME_ACCENTS = ['blue', 'sky', 'violet', 'terracotta'] as const
+export type ThemeAccent = (typeof THEME_ACCENTS)[number]
+
+export function readThemeAccent(): ThemeAccent {
+  const value = localStorage.getItem(THEME_ACCENT_STORAGE_KEY)
+  if (value === 'sky' || value === 'violet' || value === 'terracotta') return value
+  return 'blue'
+}
+
+export function applyThemeAccentToDocument(accent: ThemeAccent): void {
+  if (accent === 'blue') {
+    document.documentElement.removeAttribute('data-accent')
+    return
+  }
+  document.documentElement.setAttribute('data-accent', accent)
+}
 
 export type ApplyThemeOptions = {
   /**

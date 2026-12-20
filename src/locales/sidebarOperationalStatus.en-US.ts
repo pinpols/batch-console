@@ -10,7 +10,7 @@ export default {
     unknown: 'Status unknown',
   },
   operationalStatusDescription: {
-    normal: 'All core components are operational with no active maintenance or degradation.',
+    normal: 'All core services are healthy with no active maintenance.',
     scheduled: 'A maintenance notice is active, but its scheduled start time has not arrived.',
     readOnly: 'Read-only maintenance is active; write operations are restricted.',
     maintenance: 'Full-freeze maintenance is active; ordinary business requests are restricted.',

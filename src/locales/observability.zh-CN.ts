@@ -47,7 +47,7 @@ export default {
   outboxTabDelivery: '投递记录',
   outboxKeywordLabel: '关键字',
   outboxRetryKeywordPlaceholder: '搜索事件类型或 Key',
-  outboxDeliveryKeywordPlaceholder: '搜索事件类型、Key 或 Topic',
+  outboxDeliveryKeywordPlaceholder: '事件类型 / Key / Topic',
   outboxStatusLabel: '状态',
   outboxRetryStatusPlaceholder: '重试状态',
   outboxDeliveryStatusPlaceholder: '投递状态',

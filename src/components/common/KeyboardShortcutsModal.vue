@@ -2,8 +2,8 @@
   <el-dialog
     v-model="open"
     class="shortcuts-modal"
-    width="min(760px, 92vw)"
-    top="8vh"
+    width="min(1080px, 94vw)"
+    top="5vh"
     append-to-body
     :close-on-click-modal="true"
   >
@@ -24,7 +24,7 @@
         v-for="group in groups"
         :key="group.key"
         class="shortcuts-group"
-        :class="{ 'is-active-scope': group.active }"
+        :class="[`shortcuts-group--${group.key}`, { 'is-active-scope': group.active }]"
       >
         <header class="shortcuts-group__head">
           <h3 class="shortcuts-group__title">{{ group.title }}</h3>
@@ -116,9 +116,31 @@
           toggle: true,
         },
         {
+          label: t('shortcuts.switchTenant'),
+          tokens: formatShortcutTokens('alt+w'),
+          toggle: true,
+        },
+        {
+          label: t('shortcuts.toggleLanguage'),
+          tokens: formatShortcutTokens('alt+l'),
+        },
+        {
+          label: t('shortcuts.toggleTheme'),
+          tokens: formatShortcutTokens('alt+t'),
+        },
+        {
+          label: t('shortcuts.toggleFullscreen'),
+          tokens: formatShortcutTokens('alt+f'),
+          toggle: true,
+        },
+        {
           label: t('shortcuts.openCheatSheet'),
           tokens: ['?'],
           toggle: true,
+        },
+        {
+          label: t('shortcuts.holdPeek'),
+          tokens: [t('shortcuts.holdPrefix'), ...formatShortcutTokens('alt')],
         },
         {
           label: t('shortcuts.closeOverlay'),
@@ -140,8 +162,48 @@
           tokens: ['R'],
         },
         {
+          label: t('shortcuts.resetFilters'),
+          tokens: formatShortcutTokens('shift+r'),
+        },
+        {
           label: t('shortcuts.createPrimary'),
           tokens: ['C'],
+        },
+        {
+          label: t('shortcuts.navigateTableRow'),
+          tokens: ['↑', '↓'],
+        },
+        {
+          label: t('shortcuts.openTableRow'),
+          tokens: formatShortcutTokens('enter'),
+        },
+        {
+          label: t('shortcuts.jumpTableEdge'),
+          tokens: ['Home', 'End'],
+        },
+        {
+          label: t('shortcuts.toggleRowSelect'),
+          tokens: ['Space'],
+        },
+        {
+          label: t('shortcuts.copyRowId'),
+          tokens: ['Y'],
+        },
+        {
+          label: t('shortcuts.copyViewUrl'),
+          tokens: formatShortcutTokens('shift+y'),
+        },
+        {
+          label: t('shortcuts.goChord'),
+          tokens: ['G', 'H·J·R·W·A·S'],
+        },
+        {
+          label: t('shortcuts.paginateTable'),
+          tokens: ['[', ']'],
+        },
+        {
+          label: t('shortcuts.switchTab'),
+          tokens: [...formatShortcutTokens('alt'), '1–9'],
         },
         {
           label: t('shortcuts.submitForm'),
@@ -256,11 +318,28 @@
 
   .shortcuts-modal__grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    align-items: stretch;
   }
 
-  @media (max-width: 720px) {
+  .shortcuts-group--global,
+  .shortcuts-group--pages {
+    grid-row: span 2;
+  }
+
+  @media (max-width: 960px) {
+    .shortcuts-modal__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .shortcuts-group--global,
+    .shortcuts-group--pages {
+      grid-row: auto;
+    }
+  }
+
+  @media (max-width: 680px) {
     .shortcuts-modal__grid {
       grid-template-columns: 1fr;
     }
@@ -269,8 +348,8 @@
   .shortcuts-group {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px 14px;
+    gap: 6px;
+    padding: 10px 12px;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: color-mix(in srgb, var(--color-bg-subtle) 45%, var(--color-bg-card));
@@ -290,7 +369,7 @@
 
   .shortcuts-group__title {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--color-text-secondary);
     letter-spacing: 0.02em;
@@ -302,7 +381,7 @@
     height: 18px;
     padding: 0 7px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     background: color-mix(in srgb, var(--color-primary) 14%, transparent);
     color: var(--color-primary-text);
@@ -314,28 +393,31 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 4px;
   }
 
   .shortcuts-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    min-height: 24px;
+    gap: 8px;
+    min-height: 22px;
   }
 
   .shortcuts-row__label {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 13px;
+    gap: 5px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-primary);
     min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .shortcuts-row__toggle {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     white-space: nowrap;
   }
@@ -343,7 +425,7 @@
   .shortcuts-row__keys {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     flex-shrink: 0;
   }
 
@@ -351,16 +433,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 22px;
-    height: 22px;
-    padding: 0 6px;
-    border-radius: 5px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 4px;
     border: 1px solid var(--color-border);
     background: var(--color-bg-card);
     box-shadow: 0 1px 0 var(--color-border-light);
     color: var(--color-text-primary);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     line-height: 1;
   }

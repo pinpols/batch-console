@@ -84,4 +84,54 @@ describe('NoTenantBanner', () => {
 
     wrapper.unmount()
   })
+
+  it('点击「选择租户」支持展开与收起，下拉已展开时不再二次重开闪烁', async () => {
+    const tenant = useTenantStore()
+    tenant.setTenantId('')
+
+    const host = document.createElement('div')
+    host.innerHTML =
+      '<div data-onboarding="tenant"><div class="el-select__wrapper"></div></div>' +
+      '<div class="tenant-select-popper--header" aria-hidden="true"></div>'
+    document.body.appendChild(host)
+    const trigger = host.querySelector<HTMLElement>('.el-select__wrapper')!
+    const popper = host.querySelector<HTMLElement>('.tenant-select-popper--header')!
+    const clickSpy = vi.fn(() => {
+      popper.setAttribute('aria-hidden', 'false')
+    })
+    trigger.addEventListener('click', clickSpy)
+
+    const wrapper = mount(NoTenantBanner, {
+      global: {
+        stubs: {
+          ElButton: {
+            props: ['disabled'],
+            emits: ['click', 'mousedown'],
+            template:
+              '<button type="button" :disabled="disabled" @mousedown="$emit(\'mousedown\')" @click="$emit(\'click\')"><slot /></button>',
+          },
+          AutoDismissBannerActions: {
+            emits: ['dismiss'],
+            template: '<div><slot /></div>',
+          },
+        },
+      },
+    })
+    await flushPromises()
+
+    const selectBtn = wrapper.get('.no-tenant-banner__select')
+    // 第一次点击：原本收起 -> 触发顶栏展开
+    await selectBtn.trigger('mousedown')
+    await selectBtn.trigger('click')
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+
+    // 第二次点击：mousedown 时已展开，ClickOutside 将其收起，click 不应再重新打开
+    await selectBtn.trigger('mousedown')
+    popper.setAttribute('aria-hidden', 'true')
+    await selectBtn.trigger('click')
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+
+    wrapper.unmount()
+    host.remove()
+  })
 })

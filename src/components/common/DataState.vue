@@ -57,7 +57,7 @@
       emptyText?: string
       errorText?: string
       skeletonRows?: number
-      onRetry?: () => void | Promise<void>
+      onRetry?: () => unknown
       /** 5 类空态文案细分 — 详见 EmptyState variant */
       emptyVariant?: EmptyVariant
       /**

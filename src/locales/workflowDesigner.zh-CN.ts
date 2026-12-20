@@ -99,7 +99,7 @@ export default {
   legendRightAnchor: '右侧锚点',
   legendConnectTo: '连到目标',
   legendLeftAnchor: '左侧锚点',
-  legendPanTail: ';空白处拖动平移画布。',
+  legendPanTail: '；空白处拖动平移画布。',
   canvasHintTail1: '左侧节点库按住拖到画布添加 · 空白处拖拽平移 · 右下角缩略图拖拽视口 ·',
   canvasHintTail2: '+ 滚轮缩放 · 右键节点/连线快捷操作 ·',
   canvasHintDelete: '删除 ·',
