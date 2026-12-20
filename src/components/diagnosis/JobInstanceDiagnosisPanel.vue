@@ -357,10 +357,13 @@
             :key="`kb-${idx}`"
             class="diag-harness__kb-card"
           >
+            <span class="diag-harness__kb-icon" aria-hidden="true">
+              <el-icon :size="13"><Document /></el-icon>
+            </span>
             <span class="diag-harness__kb-title">
               {{ knowledgeLabel(refItem) || refItem }}
             </span>
-            <span v-if="knowledgeLabel(refItem)" class="diag-harness__code-sub">
+            <span v-if="knowledgeLabel(refItem)" class="diag-harness__kb-code">
               {{ refItem }}
             </span>
           </div>
@@ -369,17 +372,24 @@
 
       <RecoveryPlaybookCard :signals="recoverySignals" :server-guidance="result.recoveryGuidance" />
 
-      <DiagnosisFeedbackBar
-        v-if="result.available && result.snapshotRef && feedbackScenario"
-        :scenario="feedbackScenario"
-        :target-type="effectiveTargetType"
-        :snapshot-ref="result.snapshotRef"
-        :tenant-id="effectiveTenantId"
-        :model-invoked="result.modelInvoked"
-        :degraded="result.degraded"
-      />
+      <footer class="diag-harness__footer">
+        <DiagnosisFeedbackBar
+          v-if="result.available && result.snapshotRef && feedbackScenario"
+          :scenario="feedbackScenario"
+          :target-type="effectiveTargetType"
+          :snapshot-ref="result.snapshotRef"
+          :tenant-id="effectiveTenantId"
+          :model-invoked="result.modelInvoked"
+          :degraded="result.degraded"
+        />
 
-      <p class="diag-harness__readonly-foot">{{ t('aiDiag.harness.readOnlyNotice') }}</p>
+        <p class="diag-harness__readonly-foot">
+          <el-icon class="diag-harness__readonly-icon" :size="13" aria-hidden="true">
+            <InfoFilled />
+          </el-icon>
+          <span>{{ t('aiDiag.harness.readOnlyNotice') }}</span>
+        </p>
+      </footer>
     </div>
   </SectionCard>
 </template>
@@ -389,6 +399,7 @@
   import { getActivePinia } from 'pinia'
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
+  import { Document, InfoFilled } from '@element-plus/icons-vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import DiagnosisFeedbackBar from './DiagnosisFeedbackBar.vue'
   import RecoveryPlaybookCard from './RecoveryPlaybookCard.vue'

@@ -35,3 +35,11 @@ textarea,
 select {
   font: inherit;
 }
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
