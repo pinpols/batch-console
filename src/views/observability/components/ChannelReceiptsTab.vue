@@ -86,7 +86,7 @@
               <span v-else>{{ row.channelCode }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="fileId" :label="t('observability.chanColFileId')" width="76">
+          <el-table-column prop="fileId" :label="t('observability.chanColFileId')" width="124">
             <template #default="{ row }">
               <router-link
                 v-if="row.fileId"
@@ -130,10 +130,7 @@
               <span v-else>{{ row.errorMessage }}</span>
             </template>
           </el-table-column>
-          <DatetimeColumn
-            prop="dispatchedAt"
-            :label="t('observability.chanColDispatchedAt')"
-          />
+          <DatetimeColumn prop="dispatchedAt" :label="t('observability.chanColDispatchedAt')" />
           <el-table-column :label="t('observability.chanColActions')" width="100" fixed="right">
             <template #default="{ row }">
               <div class="table-actions" @click.stop>

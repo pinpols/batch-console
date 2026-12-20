@@ -232,7 +232,9 @@
             <div v-if="isPending(group.row)" class="m-card__actions">
               <button
                 class="m-btn m-btn--plain-danger"
-                :disabled="!canMutateConfig || writesFrozen || busyApproval !== null"
+                :disabled="
+                  !canMutateConfig || writesFrozen || busyApproval !== null || batchApproving
+                "
                 data-track="approvals.reject"
                 @click="decide(group.row, 'reject')"
               >
@@ -245,6 +247,7 @@
                   !canMutateConfig ||
                   writesFrozen ||
                   busyApproval !== null ||
+                  batchApproving ||
                   selfApprovalBlocked(group.row)
                 "
                 data-track="approvals.approve"
@@ -580,22 +583,40 @@
   }
 
   const batchApproving = ref(false)
+  // 单笔与批量共享独占锁令牌：仅持有令牌的请求能释放自己的锁，防止筛选切换或并发操作导致按钮永久锁死
+  const activeActionToken = ref<symbol | null>(null)
   const batchEligibleRows = computed(() =>
     filtered.value.filter((item) => isPending(item) && !selfApprovalBlocked(item)),
   )
+
+  function releaseActionLock(token: symbol) {
+    if (activeActionToken.value !== token) return
+    activeActionToken.value = null
+    batchApproving.value = false
+    busyApproval.value = null
+  }
 
   async function batchApproveVisible() {
     if (
       !canMutateConfig.value ||
       !ensureWriteAvailable() ||
+      activeActionToken.value !== null ||
       batchApproving.value ||
       busyApproval.value
     ) {
       return
     }
-    const targets = batchEligibleRows.value
+    const targets = [...batchEligibleRows.value]
     if (targets.length === 0) return
+    const targetSignatures = targets.map((item) => ({
+      approvalNo: item.approvalNo,
+      requesterId: item.requesterId ?? '',
+    }))
+    const actor = auth.userInfo?.username ?? auth.userInfo?.userId
     const scope = actionScope.begin()
+    const lockToken = Symbol('batch-approve')
+    activeActionToken.value = lockToken
+    batchApproving.value = true
     try {
       await confirmActionSheet(
         t('mobile.approvals.confirmBatchApprove', { n: targets.length }),
@@ -606,15 +627,28 @@
           cancelButtonText: t('common.cancel'),
         },
       )
-    } catch {
-      return
-    }
-    if (!actionScope.isCurrent(scope)) return
-    batchApproving.value = true
-    try {
+      // 确认后重验租户、账号、权限、写冻结及全部目标审批单，任一变化即取消，绝不静默替换提交对象
+      const currentActor = auth.userInfo?.username ?? auth.userInfo?.userId
+      const currentEligibleByNo = new Map(
+        batchEligibleRows.value.map((item) => [item.approvalNo, item]),
+      )
+      const allTargetsUnchanged = targetSignatures.every((sig) => {
+        const latest = currentEligibleByNo.get(sig.approvalNo)
+        return latest != null && (latest.requesterId ?? '') === sig.requesterId
+      })
+      if (
+        !actionScope.isCurrent(scope) ||
+        !canMutateConfig.value ||
+        writesFrozen.value ||
+        actor !== currentActor ||
+        !allTargetsUnchanged
+      ) {
+        ElMessage.warning(t('mobile.approvals.batchTargetsChanged'))
+        return
+      }
       const results = await batchApprove({
         tenantId: scope.tenantId,
-        approvalNos: targets.map((item) => item.approvalNo),
+        approvalNos: targetSignatures.map((item) => item.approvalNo),
       })
       if (!actionScope.isCurrent(scope)) return
       const succeeded = results.filter((r) => r.success).length
@@ -628,25 +662,36 @@
       }
       await load()
     } catch {
-      /* 接口失败由统一拦截器提示 */
+      /* 取消或接口失败由统一拦截器提示 */
     } finally {
-      if (actionScope.isCurrent(scope)) batchApproving.value = false
+      releaseActionLock(lockToken)
     }
   }
 
   async function decide(row: ConsoleApprovalCommandResponse, decision: 'approve' | 'reject') {
-    if (!canMutateConfig.value || !ensureWriteAvailable() || busyApproval.value) return
+    if (
+      !canMutateConfig.value ||
+      !ensureWriteAvailable() ||
+      activeActionToken.value !== null ||
+      batchApproving.value ||
+      busyApproval.value
+    ) {
+      return
+    }
     if (decision === 'approve' && selfApprovalBlocked(row)) return
     const scope = actionScope.begin()
     const actor = auth.userInfo?.username ?? auth.userInfo?.userId
     const isCurrent = () =>
       actionScope.isCurrent(scope) &&
       canMutateConfig.value &&
+      !writesFrozen.value &&
       actor === (auth.userInfo?.username ?? auth.userInfo?.userId)
     const targetIsCurrent = () =>
       isCurrent() &&
       rows.value.some((item) => item.approvalNo === row.approvalNo && isPending(item))
     if (!targetIsCurrent()) return
+    const lockToken = Symbol('single-decide')
+    activeActionToken.value = lockToken
     busyApproval.value = row.approvalNo
     try {
       const actionLabel =
@@ -671,7 +716,7 @@
     } catch {
       /* 取消或接口失败由现有交互处理。 */
     } finally {
-      if (actionScope.isCurrent(scope)) busyApproval.value = null
+      releaseActionLock(lockToken)
     }
   }
 

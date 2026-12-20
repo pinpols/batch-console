@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { FormInstance, FormItemRule } from 'element-plus'
+import { buildResourceCodePattern, RESOURCE_CODE_MAX_LENGTH } from '@/utils/resourceCode'
 import { ElMessage } from 'element-plus'
 import { i18n } from '@/locales'
 
@@ -139,9 +140,9 @@ export const rules = {
     trigger,
   }),
 
-  /** code 类字段:大小写字母 + 数字 + 下划线 + 连字符,字母开头 */
-  code: (message?: string): FormItemRule => ({
-    pattern: /^[a-zA-Z][\w-]*$/,
+  /** code 类字段：字母开头 + 字母/数字/下划线/连字符，默认 ≤ 128 位（与后端 ValidResourceCode 对齐） */
+  code: (message?: string, maxLength = RESOURCE_CODE_MAX_LENGTH): FormItemRule => ({
+    pattern: buildResourceCodePattern(maxLength),
     get message() {
       return tr(message, i18n.global.t('form.codePattern'))
     },

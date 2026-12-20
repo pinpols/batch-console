@@ -157,6 +157,7 @@
    * - 移动端默认折叠对比表，优先露出故障原因与最相关的 2-3 个直达/追问入口。
    */
   import { computed, ref } from 'vue'
+  import { fmtShortDatetime } from '@/utils/datetime'
   import { useI18n } from 'vue-i18n'
   import {
     CircleAlert,
@@ -206,12 +207,7 @@
     props.mobile ? props.diagnosis.nextActions.slice(0, 3) : props.diagnosis.nextActions,
   )
 
-  const formattedTime = computed(() => {
-    const iso = props.diagnosis.collectedAt
-    if (!iso) return '—'
-    const normalized = iso.replace('T', ' ').replace(/\.\d+/, '').replace(/Z$/, '')
-    return normalized.length >= 19 ? normalized.slice(5, 19) : normalized
-  })
+  const formattedTime = computed(() => fmtShortDatetime(props.diagnosis.collectedAt))
 
   function handleAction(action: DiagnosisNextAction) {
     if (action.kind === 'navigate' && action.to) {

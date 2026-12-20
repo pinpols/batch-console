@@ -1,4 +1,5 @@
 import {
+  computed,
   getCurrentInstance,
   onActivated,
   onDeactivated,
@@ -112,19 +113,30 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
   let generation = 0
   let retries = 0
   let fallbackNotified = false
+  let hadDisconnect = false
+  let authDegraded = false
   /** KeepAlive 激活态;deactivate 时为 false,期间 maybeOpen() 会跳过。 */
   let isActive = true
 
   const auth = useAuthStore()
-  function roleAllowed(): boolean {
+  const canSubscribe = computed(() => {
     const roles = STREAM_ROLES[domain]
     return !roles || roles.some((role) => auth.hasPermission(role))
+  })
+  function roleAllowed(): boolean {
+    return canSubscribe.value
   }
 
   function isEnabled(): boolean {
     const e = options.enabled
     if (e == null) return true
     return typeof e === 'boolean' ? e : e.value
+  }
+
+  function resetRetryState() {
+    retries = 0
+    fallbackNotified = false
+    authDegraded = false
   }
 
   /** scope(常为 tenantId)为空时不开流:空 tenantId 的 events 请求会被 BE 拒为 5xx/400。 */
@@ -135,20 +147,36 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
     return v == null || v === ''
   }
 
+  function runReload(capturedGeneration: number) {
+    void Promise.resolve()
+      .then(reload)
+      .then((result) => {
+        if (capturedGeneration === generation && result !== false) markRefreshed()
+      })
+      .catch(() => {
+        // 错误态由页面负责展示；刷新失败不更新成功时间，也不产生未处理拒绝。
+      })
+  }
+
   function schedule() {
     if (reloadTimer) return
     reloadTimer = setTimeout(() => {
       reloadTimer = null
-      const capturedGeneration = generation
-      void Promise.resolve()
-        .then(reload)
-        .then((result) => {
-          if (capturedGeneration === generation && result !== false) markRefreshed()
-        })
-        .catch(() => {
-          // 错误态由页面负责展示；刷新失败不更新成功时间，也不产生未处理拒绝。
-        })
+      runReload(generation)
     }, debounceMs)
+  }
+
+  function markLive(capturedGen: number) {
+    if (capturedGen !== generation || !isEnabled() || !roleAllowed()) return
+    const shouldCatchUp = hadDisconnect
+    hadDisconnect = false
+    retries = 0
+    fallbackNotified = false
+    status.value = 'live'
+    // 断线重连成功后补拉一次当前范围数据，避免离线期间错过的事件导致页面长期停留旧快照
+    if (shouldCatchUp) {
+      runReload(capturedGen)
+    }
   }
 
   function clearReopenTimer() {
@@ -189,6 +217,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
 
   function scheduleReopen(capturedGen: number) {
     if (capturedGen !== generation) return // 已被 close/切换作废
+    hadDisconnect = true
     if (retries >= maxRetries) {
       fireFallback()
       return
@@ -205,7 +234,10 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
 
   async function open() {
     close()
-    if (!isEnabled()) return
+    if (!isEnabled()) {
+      status.value = 'polling'
+      return
+    }
     if (scopeEmpty()) return
     if (!roleAllowed()) {
       // 无权订阅：不请求票据、不重试，状态直接显示为手动刷新
@@ -217,22 +249,28 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
     try {
       const es = await createSseStream(
         domain,
-        () => schedule(),
+        () => {
+          markLive(my)
+          schedule()
+        },
         () => scheduleReopen(my),
+        () => markLive(my),
       )
       if (my !== generation) {
         es.close()
         return
       }
       sse = es
-      retries = 0
-      fallbackNotified = false
-      status.value = 'live'
+      // 仅当 EventSource 已就绪（readyState === 1）时立即标 live；建连中等待 onopen/ready 再重置退避
+      if (es.readyState === 1) {
+        markLive(my)
+      }
     } catch (err) {
       // 无实时流权限时直接降级。继续指数重试只会重复打 401/403 ticket 接口,
       // 普通列表页依然可以通过手动刷新正常使用。
-      const status = httpStatusOf(err)
-      if (status === 401 || status === 403) {
+      const errStatus = httpStatusOf(err)
+      if (errStatus === 401 || errStatus === 403) {
+        authDegraded = true
         fireFallback()
         return
       }
@@ -247,18 +285,56 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
   }
 
   if (scope) {
-    watch(scope, () => maybeOpen(), { immediate: true })
+    watch(
+      scope,
+      () => {
+        resetRetryState()
+        hadDisconnect = false
+        maybeOpen()
+      },
+      { immediate: true },
+    )
   } else {
     maybeOpen()
   }
 
-  // enabled 运行期响应:false → 关流,true → 重开
+  // 响应式权限监听：运行期撤权立刻关流并切回手动刷新，恢复权限后重开并补拉一次
+  watch(canSubscribe, (allowed) => {
+    if (!allowed) {
+      close()
+      status.value = 'polling'
+      return
+    }
+    resetRetryState()
+    hadDisconnect = true
+    maybeOpen()
+  })
+
+  // enabled 运行期响应:false → 关流并更新状态,true → 重置重试并重开
   const enabledSource = options.enabled
   if (enabledSource != null && typeof enabledSource !== 'boolean') {
     watch(enabledSource, (on) => {
-      if (on) maybeOpen()
-      else close()
+      if (on) {
+        resetRetryState()
+        maybeOpen()
+      } else {
+        close()
+        status.value = 'polling'
+      }
     })
+  }
+
+  // 浏览器网络恢复时，对非鉴权降级的当前有效范围尝试重连一次
+  const onBrowserOnline = () => {
+    if (!isActive || !isEnabled() || scopeEmpty() || !roleAllowed() || authDegraded) return
+    if (status.value !== 'polling') return
+    retries = Math.max(0, maxRetries - 1)
+    fallbackNotified = false
+    hadDisconnect = true
+    maybeOpen()
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('online', onBrowserOnline)
   }
 
   // KeepAlive 生命周期:被缓存(deactivate)立刻关流释放浏览器连接配额;
@@ -273,12 +349,18 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
       // 已开过流;条件分支跳过避免双开。后续从 deactivated 回来才走重开。
       if (isActive) return
       isActive = true
+      resetRetryState()
       maybeOpen()
     })
   }
 
   // onScopeDispose 在组件内会随卸载自动触发，在独立 effectScope 中也可用于测试。
-  onScopeDispose(close)
+  onScopeDispose(() => {
+    close()
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('online', onBrowserOnline)
+    }
+  })
 
   return {
     status: readonly(status),

@@ -68,6 +68,7 @@
 
 <script setup lang="ts">
   import { computed } from 'vue'
+  import { fmtShortDatetime } from '@/utils/datetime'
   import { useI18n } from 'vue-i18n'
   import { ArrowUpRight } from '@lucide/vue'
   import type { components } from '@/types/api.generated'
@@ -126,8 +127,7 @@
   })
 
   function formatCollectedAt(iso: string): string {
-    const normalized = iso.replace('T', ' ').replace(/\.\d+/, '').replace(/Z$/, '')
-    return normalized.length >= 19 ? normalized.slice(5, 19) : normalized
+    return fmtShortDatetime(iso)
   }
 
   const blockedNodes = computed(() =>

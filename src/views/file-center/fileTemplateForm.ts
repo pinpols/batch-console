@@ -1,6 +1,8 @@
 import type { ConsoleFileChannelResponse, ConsoleFileTemplateResponse } from '@/types/console-api'
 import { trimmedText } from '@/utils/trimmedText'
 
+export const DEFAULT_FILE_CHARSET = 'UTF-8'
+
 export function createFileTemplateForm() {
   return {
     templateCode: '',
@@ -8,8 +10,8 @@ export function createFileTemplateForm() {
     templateType: 'IMPORT',
     bizType: '',
     fileFormatType: 'DELIMITED',
-    charset: 'UTF-8',
-    targetCharset: 'UTF-8',
+    charset: DEFAULT_FILE_CHARSET,
+    targetCharset: DEFAULT_FILE_CHARSET,
     withBom: false,
     delimiter: ',',
     lineSeparator: '\\n',

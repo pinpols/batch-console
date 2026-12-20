@@ -60,7 +60,7 @@
         <template #default="{ row }">
           <!-- dump:单号 mono 蓝 -->
           <CopyableText v-if="row.requestId" class="cu-no" :text="row.requestId" @click.stop />
-          <span v-else>—</span>
+          <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
       <el-table-column
@@ -69,24 +69,27 @@
         min-width="140"
       >
         <template #default="{ row }">
-          <router-link
-            v-if="row.workflowCode && canOpenPath('/monitor/workflow-runs')"
-            class="cell-link cu-mono"
-            :to="{
-              path: '/monitor/workflow-runs',
-              query: { workflowCode: row.workflowCode, fromPath: '/approvals' },
-            }"
-            @click.stop
-          >
-            {{ row.workflowCode }}
-          </router-link>
           <CopyableText
-            v-else-if="row.workflowCode"
+            v-if="row.workflowCode"
             class="cu-mono"
             :text="row.workflowCode"
+            :copy-on-click="!canOpenPath('/monitor/workflow-runs')"
             @click.stop
-          />
-          <span v-else>—</span>
+          >
+            <router-link
+              v-if="canOpenPath('/monitor/workflow-runs')"
+              class="cell-link cu-mono"
+              :to="{
+                path: '/monitor/workflow-runs',
+                query: { workflowCode: row.workflowCode, fromPath: '/approvals' },
+              }"
+              @click.stop
+            >
+              {{ row.workflowCode }}
+            </router-link>
+            <template v-else>{{ row.workflowCode }}</template>
+          </CopyableText>
+          <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
       <el-table-column prop="bizDate" :label="t('approvals.catchUpColBizDate')" width="120">
@@ -162,7 +165,7 @@
               :value="detailRow.approvalStatus"
               category="approval"
             />
-            <span v-else>—</span>
+            <span v-else class="cell-empty">—</span>
           </el-descriptions-item>
           <el-descriptions-item :label="t('approvals.catchUpColTrace')">
             <CopyableText :text="detailRow.traceId || '—'" />

@@ -186,6 +186,7 @@
    * - 移动端优先聚焦阻塞节点与最相关的 2-3 个下一步入口，次级模块默认折叠释放阅读空间。
    */
   import { computed, ref } from 'vue'
+  import { fmtShortDatetime } from '@/utils/datetime'
   import { useI18n } from 'vue-i18n'
   import {
     CircleAlert,
@@ -251,9 +252,7 @@
   )
 
   function formatTime(iso: string): string {
-    if (!iso) return '—'
-    const normalized = iso.replace('T', ' ').replace(/\.\d+/, '').replace(/Z$/, '')
-    return normalized.length >= 19 ? normalized.slice(5, 19) : normalized
+    return fmtShortDatetime(iso)
   }
 
   const formattedCollectedAt = computed(() => formatTime(props.diagnosis.collectedAt))

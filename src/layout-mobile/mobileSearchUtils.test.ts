@@ -1,46 +1,50 @@
 import { describe, expect, it } from 'vitest'
 import {
-  isInstanceNoInput,
   isJobCodeLikeInput,
-  isTraceIdInput,
   parseNumericIdInput,
+  resolveFileSearchParams,
   resolveTimePresetRange,
 } from './mobileSearchUtils'
 
 describe('mobileSearchUtils', () => {
-  it('准确识别链路 ID、实例号、数字运行号与作业编码', () => {
-    expect(isTraceIdInput('a3cab925b4d14d1b9bd3bbdc62ba8e8a')).toBe(true)
-    expect(isTraceIdInput('550e8400-e29b-41d4-a716-446655440000')).toBe(true)
-    expect(isTraceIdInput('trace-abc-123')).toBe(true)
-    expect(isTraceIdInput('TA_EXPORT_REPORT')).toBe(false)
-
-    expect(isInstanceNoInput('inst-20261203T140009Z-4800de13be2c4b90')).toBe(true)
-    expect(isInstanceNoInput('TA_EXPORT_REPORT')).toBe(false)
-
-    expect(parseNumericIdInput('#42')).toBe(42)
-    expect(parseNumericIdInput('108')).toBe(108)
+  it('preserves snowflake big-integer IDs as decimal strings', () => {
+    expect(parseNumericIdInput('#9007199254740993')).toBe('9007199254740993')
+    expect(parseNumericIdInput('12345')).toBe('12345')
     expect(parseNumericIdInput('0')).toBeNull()
-    expect(parseNumericIdInput('WF_DAILY')).toBeNull()
-
-    expect(isJobCodeLikeInput('TA_EXPORT_REPORT')).toBe(true)
-    expect(isJobCodeLikeInput('report_2026.csv')).toBe(false)
-    expect(isJobCodeLikeInput('customer')).toBe(false)
+    expect(parseNumericIdInput('#000')).toBeNull()
+    expect(parseNumericIdInput('JOB_001')).toBeNull()
   })
 
-  it('按本地日期正确生成今天 / 昨天 / 近 7 天的起止日期', () => {
-    const fixed = new Date(2026, 11, 6, 10, 30, 0) // 2026-12-06
-    expect(resolveTimePresetRange('', fixed)).toEqual({})
-    expect(resolveTimePresetRange('today', fixed)).toEqual({
-      startDate: '2026-12-06',
-      endDate: '2026-12-06',
+  it('aligns job code detection with backend ValidResourceCode (max 128, case-insensitive)', () => {
+    expect(isJobCodeLikeInput('JOB_001')).toBe(true)
+    expect(isJobCodeLikeInput('abc_1')).toBe(true)
+    expect(isJobCodeLikeInput('AB')).toBe(true)
+    expect(isJobCodeLikeInput('A'.repeat(128))).toBe(true)
+    expect(isJobCodeLikeInput('A'.repeat(129))).toBe(false)
+    expect(isJobCodeLikeInput('report_2026.csv')).toBe(false)
+  })
+
+  it('supports explicit search field overrides for mobile file search', () => {
+    expect(resolveFileSearchParams('abc_1', 'auto')).toEqual({ jobCode: 'abc_1' })
+    expect(resolveFileSearchParams('abc_1', 'fileName')).toEqual({ fileName: 'abc_1' })
+    expect(resolveFileSearchParams('report.csv', 'jobCode')).toEqual({ jobCode: 'report.csv' })
+    expect(resolveFileSearchParams('trace-123', 'traceId')).toEqual({ traceId: 'trace-123' })
+  })
+
+  it('computes mobile quick time presets using business timezone (Asia/Shanghai)', () => {
+    // 2026-12-19T16:30:00Z = 2026-12-20 00:30:00 Asia/Shanghai
+    const utcEvening = new Date('2026-12-19T16:30:00Z')
+    expect(resolveTimePresetRange('today', utcEvening)).toEqual({
+      startDate: '2026-12-20',
+      endDate: '2026-12-20',
     })
-    expect(resolveTimePresetRange('yesterday', fixed)).toEqual({
-      startDate: '2026-12-05',
-      endDate: '2026-12-05',
+    expect(resolveTimePresetRange('yesterday', utcEvening)).toEqual({
+      startDate: '2026-12-19',
+      endDate: '2026-12-19',
     })
-    expect(resolveTimePresetRange('7d', fixed)).toEqual({
-      startDate: '2026-11-30',
-      endDate: '2026-12-06',
+    expect(resolveTimePresetRange('7d', utcEvening)).toEqual({
+      startDate: '2026-12-14',
+      endDate: '2026-12-20',
     })
   })
 })

@@ -4,18 +4,12 @@
       <div class="workspace-card__bar">
         <div class="workspace-card__bar-left">
           <el-tabs v-model="activeTab" class="pill-tabs pill-tabs--nav-only">
-            <el-tab-pane :label="t('reportExportHub.tabTrend')" name="trend" />
             <el-tab-pane :label="t('reportExportHub.tabExports')" name="exports" />
+            <el-tab-pane :label="t('reportExportHub.tabTrend')" name="trend" />
           </el-tabs>
         </div>
         <div class="workspace-card__bar-right">
           <RelatedPageLinks :paths="['/observability/usage', '/ops/capacity-profile']" />
-          <el-tag type="info" effect="plain">
-            {{ t('reportExportHub.tenantTagPrefix', { id: tenant.tenantId }) }}
-          </el-tag>
-          <el-button size="small" plain @click="copyTenant">
-            {{ t('reportExportHub.btnCopy') }}
-          </el-button>
         </div>
       </div>
 
@@ -86,6 +80,36 @@
               :description="t('reportExportHub.trendEmpty')"
               :image-size="64"
             />
+          </div>
+
+          <div v-if="!trendError && trendDays.length" class="rp-daily-table-card">
+            <el-table :data="trendTableRows" size="small" stripe border class="console-table">
+              <el-table-column prop="day" :label="t('usageSummary.date')" min-width="140" />
+              <el-table-column
+                prop="total"
+                :label="t('reportExportHub.kpiTotalRuns')"
+                width="120"
+                align="right"
+              />
+              <el-table-column
+                prop="success"
+                :label="t('reportExportHub.legendSuccess')"
+                width="120"
+                align="right"
+              />
+              <el-table-column
+                prop="failed"
+                :label="t('reportExportHub.legendFailed')"
+                width="120"
+                align="right"
+              />
+              <el-table-column
+                prop="rateText"
+                :label="t('reportExportHub.kpiSuccessRate')"
+                width="120"
+                align="right"
+              />
+            </el-table>
           </div>
         </div>
 
@@ -176,22 +200,28 @@
                       :value="n"
                     />
                   </el-select>
+                  <span class="report-card__file" :title="r.file">{{ r.file }}</span>
                 </div>
               </div>
               <div class="report-card__aside">
-                <el-button
-                  type="primary"
-                  plain
-                  size="small"
-                  :icon="Download"
-                  :aria-label="`${t('reportExportHub.btnDownload')} ${r.label}`"
-                  :loading="loadingKey === r.key"
-                  :disabled="loadingKey !== ''"
-                  @click="downloadOne(r)"
+                <el-tooltip
+                  :content="`${t('reportExportHub.btnDownload')} ${r.file}`"
+                  placement="top"
+                  :show-after="150"
+                  :trigger-keys="[]"
                 >
-                  {{ t('reportExportHub.btnDownload') }}
-                </el-button>
-                <div class="report-card__file">{{ r.file }}</div>
+                  <el-button
+                    type="primary"
+                    plain
+                    size="small"
+                    class="report-card__dl-btn"
+                    :icon="Download"
+                    :aria-label="`${t('reportExportHub.btnDownload')} ${r.label}`"
+                    :loading="loadingKey === r.key"
+                    :disabled="loadingKey !== ''"
+                    @click="downloadOne(r)"
+                  />
+                </el-tooltip>
               </div>
             </article>
           </div>
@@ -224,11 +254,17 @@
     type ReportExcelKey,
     type ReportHubItemKey,
   } from '@/api/reports'
-  import { tenantPackageExport } from '@/api/tenantPackageExcel'
+  import { resolveDownloadedFilename, tenantPackageExport } from '@/api/tenantPackageExcel'
+  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { getDashboardJobStats, getDashboardSlaCompliance } from '@/api/dashboard'
   import { hasAnyAuthorityRole, PRIVILEGED_READ_ROLES } from '@/constants/role'
-  import { copyText } from '@/utils/clipboard'
-  import { readBusinessTimezone, wallTimeToApiInstant } from '@/utils/datetime'
+  import {
+    dateRangeToIsoInstants,
+    fmtDurationSeconds,
+    readBusinessTimezone,
+    recentBusinessDates,
+  } from '@/utils/datetime'
+  import { currentAuthSession } from '@/api/authSession'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRouteTab } from '@/composables/useRouteTab'
@@ -256,9 +292,9 @@
   const activeCategory = ref<ReportCategory>('all')
   const focusedReportKey = ref<ReportHubItemKey | ''>('')
 
-  const activeTab = useRouteTab<'trend' | 'exports'>({
-    tabs: ['trend', 'exports'],
-    defaultTab: 'trend',
+  const activeTab = useRouteTab<'exports' | 'trend'>({
+    tabs: ['exports', 'trend'],
+    defaultTab: 'exports',
     omitDefault: true,
   })
 
@@ -285,15 +321,20 @@
     return Number.isFinite(n) ? n : 0
   }
 
+  const trendScope = useTenantRequestScope()
+  const exportScope = useTenantRequestScope()
+
   async function loadTrend() {
-    if (!tenant.tenantId) return
+    const scope = trendScope.begin()
+    if (!scope.tenantId) return
     trendLoading.value = true
     trendError.value = false
     try {
       const [jobStats, sla] = await Promise.all([
-        getDashboardJobStats(tenant.tenantId, TREND_DAYS),
-        getDashboardSlaCompliance(tenant.tenantId, TREND_DAYS),
+        getDashboardJobStats(scope.tenantId, TREND_DAYS),
+        getDashboardSlaCompliance(scope.tenantId, TREND_DAYS),
       ])
+      if (!trendScope.isCurrent(scope)) return
       // dailyTrend: [{ day, status, count }] → 按日聚合成功/失败;总执行 = 全状态求和
       const rows = Array.isArray((jobStats as Record<string, unknown>).dailyTrend)
         ? ((jobStats as Record<string, unknown>).dailyTrend as Record<string, unknown>[])
@@ -326,6 +367,7 @@
       slaTotal.value = asNum(s.totalWithSla)
       avgDurationSeconds.value = s.avgDurationSeconds == null ? null : asNum(s.avgDurationSeconds)
     } catch {
+      if (!trendScope.isCurrent(scope)) return
       trendRows.value = []
       trendError.value = true
       totalRuns.value = null
@@ -334,18 +376,8 @@
       slaTotal.value = null
       avgDurationSeconds.value = null
     } finally {
-      trendLoading.value = false
+      if (trendScope.isCurrent(scope)) trendLoading.value = false
     }
-  }
-
-  function fmtDuration(seconds: number): string {
-    const roundedSeconds = Math.round(seconds)
-    const s = Math.max(0, roundedSeconds)
-    if (s < 60) return `${s}s`
-    const m = Math.floor(s / 60)
-    if (m < 60) return `${m}m ${s % 60}s`
-    const h = Math.floor(m / 60)
-    return `${h}h ${m % 60}m`
   }
 
   function trendAxisScale(maxValue: number): number {
@@ -361,7 +393,8 @@
       total != null && success != null && total > 0
         ? `${((success / total) * 100).toFixed(1)}%`
         : '—'
-    const avg = avgDurationSeconds.value != null ? fmtDuration(avgDurationSeconds.value) : '—'
+    const avg =
+      avgDurationSeconds.value != null ? fmtDurationSeconds(avgDurationSeconds.value) : '—'
     const slaRate =
       slaTotal.value != null && slaTotal.value > 0 && slaOnTime.value != null
         ? `${((slaOnTime.value / slaTotal.value) * 100).toFixed(1)}%`
@@ -386,19 +419,12 @@
     ]
   })
 
-  // 固定显示最近 7 个自然日,接口未返回的日期按 0 填充,保留可读的坐标轴与基线。
+  // 固定显示最近 7 个平台业务日,接口未返回的日期按 0 填充,保留可读的坐标轴与基线。
   const trendDays = computed(() => {
     const byDay = new Map(trendRows.value.map((row) => [row.day, row]))
-    const today = new Date()
-    const days = Array.from({ length: TREND_DAYS }, (_, index) => {
-      const date = new Date(today)
-      date.setDate(today.getDate() - (TREND_DAYS - 1 - index))
-      const year = date.getFullYear()
-      const month = String(date.getMonth() + 1).padStart(2, '0')
-      const day = String(date.getDate()).padStart(2, '0')
-      const key = `${year}-${month}-${day}`
-      return byDay.get(key) ?? { day: key, success: 0, failed: 0 }
-    })
+    const days = recentBusinessDates(TREND_DAYS).map(
+      (key) => byDay.get(key) ?? { day: key, success: 0, failed: 0 },
+    )
     const max = days.reduce((m, row) => Math.max(m, row.success + row.failed), 0)
     const scale = trendAxisScale(max)
     return days.map((r) => {
@@ -507,7 +533,7 @@
     { immediate: true },
   )
 
-  function buildExportParams(r: ReportCard): Record<string, string> {
+  function buildExportParams(r: ReportCard): Record<string, string> | null {
     const params: Record<string, string> = { tenantId: tenant.tenantId }
     if (r.paginated) {
       params.pageSize = '500'
@@ -521,13 +547,10 @@
         params.startDate = range[0]
         params.endDate = range[1]
       } else {
-        const zone = readBusinessTimezone()
-        const startInstant =
-          wallTimeToApiInstant(`${range[0]} 00:00:00`, zone) ?? `${range[0]}T00:00:00Z`
-        const endInstant =
-          wallTimeToApiInstant(`${range[1]} 23:59:59`, zone) ?? `${range[1]}T23:59:59Z`
-        params.startTime = startInstant
-        params.endTime = endInstant
+        const instants = dateRangeToIsoInstants(range[0], range[1], readBusinessTimezone())
+        if (!instants) return null
+        params.startTime = instants[0]
+        params.endTime = instants[1]
       }
     }
     return params
@@ -537,11 +560,31 @@
     loadingKey.value = r.key
     try {
       if (r.key === 'tenant-config-package') {
+        const scope = exportScope.begin()
+        const targetTenantId = scope.tenantId
+        const authSession = currentAuthSession()
         const blob = await tenantPackageExport()
-        const filename = tenant.tenantId ? `tenant-config-package-${tenant.tenantId}.xlsx` : r.file
+        if (
+          !exportScope.isCurrent(scope) ||
+          tenant.tenantId !== targetTenantId ||
+          currentAuthSession() !== authSession
+        ) {
+          ElMessage.warning(t('common.tenantChangedCancelled'))
+          return
+        }
+        const fallback = targetTenantId ? `tenant-config-package-${targetTenantId}.xlsx` : r.file
+        const filename =
+          typeof resolveDownloadedFilename === 'function'
+            ? resolveDownloadedFilename(blob, fallback)
+            : fallback
         triggerExcelBlobDownload(blob, filename)
       } else {
-        await downloadReportExcel(r.key as ReportExcelKey, buildExportParams(r), r.file)
+        const params = buildExportParams(r)
+        if (!params) {
+          ElMessage.warning(t('common.invalidDateRange'))
+          return
+        }
+        await downloadReportExcel(r.key as ReportExcelKey, params, r.file)
       }
       ElMessage.success(t('reportExportHub.downloadStartedToast'))
     } catch {
@@ -551,11 +594,18 @@
     }
   }
 
-  async function copyTenant() {
-    const ok = await copyText(tenant.tenantId)
-    if (ok) ElMessage.success(t('reportExportHub.tenantCopiedToast'))
-    else ElMessage.error(t('reportExportHub.copyFailedToast'))
-  }
+  const trendTableRows = computed(() =>
+    [...trendDays.value].reverse().map((d) => {
+      const total = d.success + d.failed
+      return {
+        day: d.day,
+        total,
+        success: d.success,
+        failed: d.failed,
+        rateText: total > 0 ? `${((d.success / total) * 100).toFixed(1)}%` : '—',
+      }
+    }),
+  )
 </script>
 
 <style scoped>
@@ -616,17 +666,25 @@
     color: var(--kpi-tone, var(--color-text-primary));
   }
 
-  /* 近 7 日执行量:堆叠柱自动铺满剩余视口高度 */
+  /* 近 7 日执行量:合理高度 + 细柱柔色，下方衔接每日明细表避免空荡 */
   .rp-chart {
-    flex: 1 0 auto;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     min-height: 0;
+    margin-bottom: var(--ops-section-gap);
     background: var(--color-bg-card);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-content);
     box-shadow: var(--shadow-card);
     padding: var(--ops-card-py) var(--ops-card-px);
+  }
+
+  .rp-daily-table-card {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    overflow: hidden;
   }
 
   .rp-chart__head {
@@ -668,17 +726,16 @@
   }
 
   .rp-legend__swatch--success {
-    background: var(--color-success);
+    background: color-mix(in srgb, var(--color-success) 64%, var(--color-bg-card));
   }
 
   .rp-legend__swatch--failed {
-    background: var(--color-danger);
+    background: color-mix(in srgb, var(--color-danger) 76%, var(--color-bg-card));
   }
 
   .rp-plot {
-    flex: 1 1 auto;
     display: flex;
-    min-height: var(--report-plot-min-h);
+    height: clamp(160px, 24dvh, 230px);
     gap: var(--space-sm);
   }
 
@@ -750,7 +807,7 @@
 
   .rp-bar__stack {
     width: 100%;
-    max-width: clamp(32px, 3.2vw, 68px);
+    max-width: clamp(20px, 2vw, 32px);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -766,11 +823,11 @@
   }
 
   .rp-bar__seg--failed {
-    background: var(--color-danger);
+    background: color-mix(in srgb, var(--color-danger) 76%, var(--color-bg-card));
   }
 
   .rp-bar__seg--success {
-    background: var(--color-success);
+    background: color-mix(in srgb, var(--color-success) 64%, var(--color-bg-card));
   }
 
   .rp-bar__label {
@@ -846,7 +903,7 @@
 
   .export-cat-pill__count {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     opacity: 0.78;
     font-variant-numeric: tabular-nums;
   }
@@ -919,7 +976,7 @@
     border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--color-primary) 12%, transparent);
     color: var(--color-primary-text);
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     font-weight: 500;
   }
 
@@ -989,19 +1046,22 @@
 
   .report-card__aside {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: space-between;
-    align-self: stretch;
-    gap: var(--space-sm);
+    align-items: flex-start;
     flex-shrink: 0;
   }
 
+  .report-card__dl-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+  }
+
   .report-card__file {
+    margin-left: auto;
     font-family: var(--font-mono);
-    font-size: var(--font-size-xs);
+    font-size: 11px;
     color: var(--color-text-tertiary);
-    max-width: 170px;
+    max-width: 168px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

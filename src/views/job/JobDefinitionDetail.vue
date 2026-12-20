@@ -3,7 +3,6 @@
     <PageHeader
       :title="pageTitle"
       :description="job ? `${job.jobType} / ${job.executionMode || 'FULL'}` : ''"
-      back-to="/jobs/definitions"
     >
       <template #actions>
         <el-button :icon="Refresh" :loading="loading" @click="load">
@@ -289,7 +288,7 @@
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.workflowName" :text="row.workflowName" />
-                    <span v-else>—</span>
+                    <span v-else class="cell-empty">—</span>
                   </template>
                 </el-table-column>
                 <el-table-column
@@ -395,7 +394,7 @@
                 >
                   <template #default="{ row }">
                     <CopyableText v-if="row.routeCode" :text="row.routeCode" />
-                    <span v-else>—</span>
+                    <span v-else class="cell-empty">—</span>
                   </template>
                 </el-table-column>
                 <el-table-column prop="team" :label="t('jobDefinitionDetail.colTeam')" width="140">
@@ -542,8 +541,7 @@
                 <el-table-column
                   prop="detailSummary"
                   :label="t('jobDefinitionDetail.colSummary')"
-                  width="88"
-                  align="center"
+                  min-width="168"
                 >
                   <template #default="{ row }">
                     <JsonPreviewPopover v-if="row.detailSummary" :data="row.detailSummary" />

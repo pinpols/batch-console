@@ -73,15 +73,15 @@
 <script setup lang="ts">
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import dayjs from 'dayjs'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { DISPLAY_TIMEZONE_OPTIONS, displayTimezone } from '@/constants/timezone'
+  import { fmtDatetime } from '@/utils/datetime'
   import { convertWallTime, listSupportedTimezones } from '@/utils/operationsToolkit'
 
   const { t } = useI18n({ useScope: 'global' })
   const timezoneOptions = listSupportedTimezones(DISPLAY_TIMEZONE_OPTIONS)
-  const wallTime = ref(dayjs().format('YYYY-MM-DD HH:mm:ss'))
   const sourceTimezone = ref(displayTimezone.value)
+  const wallTime = ref(fmtDatetime(new Date(), sourceTimezone.value))
   const uniqueTargetTimezones = Array.from(new Set([displayTimezone.value, 'UTC', 'Asia/Shanghai']))
   const initialTargetTimezones = uniqueTargetTimezones.slice(0, 3)
   const targetTimezones = ref(initialTargetTimezones)

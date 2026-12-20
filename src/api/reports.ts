@@ -1,4 +1,5 @@
 import { apiClient } from '@/api/client'
+import { parseContentDispositionFilename } from '@/utils/download'
 
 export type ReportExcelKey =
   | 'job-instances'
@@ -30,15 +31,7 @@ export function parseFilenameFromContentDisposition(
   header: string | undefined,
   fallback: string,
 ): string {
-  if (!header) return fallback
-  const m = /filename\*?=(?:UTF-8'')?["']?([^"';]+)/i.exec(header)
-  if (!m?.[1]) return fallback
-  try {
-    const encodedFilename = m[1].replace(/["']/g, '')
-    return decodeURIComponent(encodedFilename)
-  } catch {
-    return m[1]
-  }
+  return parseContentDispositionFilename(header, fallback)
 }
 
 /** 触发浏览器下载任意 xlsx Blob。 */
