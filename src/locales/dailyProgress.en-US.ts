@@ -17,6 +17,8 @@ export default {
   chartSub: '0–100% status share of registered records per scope',
   coverageCovered: 'Covered {covered}/{total}',
   coveragePending: 'Pending {missing}/{total}',
+  viewChart: 'Chart',
+  viewTable: 'Table',
   endedInline: '{n} ended',
   noRecordsShort: 'No records',
   denominator: 'Registered total',

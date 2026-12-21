@@ -85,7 +85,9 @@
           >
             {{ t('aiDiag.harness.cancelBtn') }}
           </el-button>
+          <!-- 嵌入运营总览（flat）时由页面顶部「刷新」统一触发，避免同屏双刷新入口 -->
           <el-button
+            v-if="!flat"
             size="small"
             :icon="RefreshCw"
             :loading="loading"

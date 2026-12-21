@@ -478,6 +478,15 @@
     height: 100%;
   }
 
+  /* 一屏适配页（PageContainer fit）：建立确定高度链，内部 flex 收缩适配；内容低于最小高度时仍可由外层滚动兜底 */
+  .layout-main__body :deep(.layout-main__body-view:has(.page-container--fit)) {
+    height: 100%;
+  }
+
+  .layout-main__content:has(.page-container--fit) {
+    flex: 1 1 0%;
+  }
+
   .layout-main__content:has(.workflow-designer, .wizard-page) {
     flex: 1 1 0%;
     height: 100%;

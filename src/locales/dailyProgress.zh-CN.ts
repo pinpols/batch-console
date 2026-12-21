@@ -14,6 +14,8 @@ export default {
   chartSub: '按已登记总量展示 0–100% 状态占比',
   coverageCovered: '覆盖完整 {covered}/{total}',
   coveragePending: '待覆盖 {missing}/{total}',
+  viewChart: '分布图',
+  viewTable: '明细表',
   endedInline: '已结束 {n}',
   noRecordsShort: '暂无记录',
   denominator: '已登记总量',

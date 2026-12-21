@@ -186,7 +186,7 @@ describe('JobInstanceDiagnosisPanel', () => {
     )
     expect(mockRankDiagnosisHarness).not.toHaveBeenCalled()
 
-    expect(wrapper.text()).toContain('无模型规则 · 只读')
+    expect(wrapper.text()).toContain('规则诊断 · 只读')
     expect(wrapper.text()).toContain('snap-20261212-01')
     expect(wrapper.text()).toContain(fmtDatetime('2026-12-12T08:30:00Z'))
     expect(wrapper.text()).toContain('PARTITION_EXECUTION_FAILED')

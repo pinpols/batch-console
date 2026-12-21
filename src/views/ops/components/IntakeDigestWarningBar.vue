@@ -22,11 +22,27 @@
           })
         }}
       </span>
-      <span v-if="basisCaption" class="digest-warning-bar__basis">{{ basisCaption }}</span>
+      <!-- 估算依据收进信息图标提示，避免原始参数串挤占主信息 -->
+      <el-tooltip
+        v-if="basisCaption"
+        :content="basisCaption"
+        placement="bottom-start"
+        :show-after="150"
+        :trigger-keys="[]"
+      >
+        <span tabindex="0" role="note" class="digest-warning-bar__basis" :aria-label="basisCaption">
+          <Info :size="13" aria-hidden="true" />
+        </span>
+      </el-tooltip>
     </div>
     <div class="digest-warning-bar__right">
-      <span v-if="assessment.suggestBackpressureReview" class="digest-warning-bar__hint">
-        {{ t('intakeDigest.backpressureHint') }}
+      <span
+        v-if="hintText"
+        class="digest-warning-bar__hint"
+        :class="{ 'is-root-cause': noOnlineSlots }"
+        :title="hintText"
+      >
+        {{ hintText }}
       </span>
       <AiTroubleshootButton
         page-type="ops-summary"
@@ -43,7 +59,7 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { CircleCheck, Clock, TriangleAlert } from '@lucide/vue'
+  import { CircleCheck, Clock, Info, TriangleAlert } from '@lucide/vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import {
     assessIntakeDigestCapacity,
@@ -108,15 +124,27 @@
   const basisCaption = computed(() => {
     const s = props.serverDigest
     if (!s || typeof s.avgJobMinutes !== 'number') return ''
+    const defaultTag = t('intakeDigest.basisDefaultTag')
     const parts: string[] = []
-    parts.push(`${s.avgJobMinutes}m/job${s.usedDefaultAvgDuration ? ' (default)' : ''}`)
+    const avgJob = t('intakeDigest.basisAvgJob', { n: s.avgJobMinutes })
+    parts.push(s.usedDefaultAvgDuration ? `${avgJob}${defaultTag}` : avgJob)
     if (typeof s.onlineMaxConcurrentSlots === 'number') {
-      parts.push(`slots=${s.onlineMaxConcurrentSlots}`)
+      parts.push(t('intakeDigest.basisSlots', { n: s.onlineMaxConcurrentSlots }))
     }
     if (s.usedDefaultCutoff) {
-      parts.push('cutoff=23:00 default')
+      parts.push(`${t('intakeDigest.basisDefaultCutoff')}${defaultTag}`)
     }
-    return parts.join(' · ')
+    return t('intakeDigest.basisLabel', { detail: parts.join(' · ') })
+  })
+
+  /** 在线并发槽位为 0 时积压无法消化，直接指出根因而非泛化的扩容建议。 */
+  const noOnlineSlots = computed(
+    () => assessment.value.level !== 'safe' && props.serverDigest?.onlineMaxConcurrentSlots === 0,
+  )
+
+  const hintText = computed(() => {
+    if (noOnlineSlots.value) return t('intakeDigest.noSlotsHint')
+    return assessment.value.suggestBackpressureReview ? t('intakeDigest.backpressureHint') : ''
   })
 
   const aiExplainPrompt = computed(() =>
@@ -135,9 +163,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 12px;
-    flex-wrap: wrap;
-    padding: 5px 10px;
+    gap: 6px 12px;
+    padding: 4px 6px 4px 10px;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     border-left-width: 3px;
@@ -168,7 +195,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
+    flex: 0 1 auto;
     min-width: 0;
   }
 
@@ -199,43 +226,66 @@
   }
 
   .digest-warning-bar__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--color-text-primary);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
 
   .digest-warning-bar__basis {
-    padding: 1px 6px;
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--color-border-light) 48%, transparent);
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
     color: var(--color-text-tertiary);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-xs);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    cursor: help;
+  }
+
+  .digest-warning-bar__basis:hover {
+    color: var(--color-text-secondary);
+  }
+
+  .digest-warning-bar__basis:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
   }
 
   .digest-warning-bar__right {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    margin-left: auto;
+    flex: 1 1 0;
+    justify-content: flex-end;
     min-width: 0;
   }
 
+  /* 建议文案降为次级信息，窄屏单行省略、悬停可见全文；根因类提示保留告警色 */
   .digest-warning-bar__hint {
-    color: var(--color-danger-text);
-    font-weight: 500;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
+    color: var(--color-text-secondary);
+  }
+
+  .digest-warning-bar__hint.is-root-cause {
+    color: var(--color-danger-text);
+    font-weight: 600;
   }
 
   .digest-warning-bar__ai-btn {
     flex-shrink: 0;
   }
 
-  @media (max-width: 1360px) {
-    .digest-warning-bar__hint {
-      white-space: normal;
+  @container ops-card (max-width: 1100px) {
+    .digest-warning-bar {
+      flex-wrap: wrap;
     }
   }
 </style>

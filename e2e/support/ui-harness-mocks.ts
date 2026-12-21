@@ -309,4 +309,27 @@ export async function installUiHarnessMocks(
       total: 0,
     }),
   )
+
+  // 趋势页的环比和实时分桶契约与通用摘要不同，单独提供完整的图表输入。
+  await page.route('**/api/console/dashboard/period-comparison?*', (route) => {
+    const params = new URL(route.request().url()).searchParams
+    return ok(route, {
+      periodDays: Number(params.get('days')),
+      jobTotal: { current: 120, previous: 110, delta: 10 },
+      jobFailed: { current: 2, previous: 3, delta: -1 },
+      alertTotal: { current: 1, previous: 1, delta: 0 },
+      slaBreached: { current: 0, previous: 0, delta: 0 },
+      slaAttainmentRate: { currentRate: 98.5, previousRate: 98, deltaPoints: 0.5 },
+    })
+  })
+  await page.route('**/api/console/dashboard/realtime-trends?*', (route) => {
+    const params = new URL(route.request().url()).searchParams
+    return ok(route, {
+      windowHours: Number(params.get('windowHours')),
+      bucketMinutes: Number(params.get('bucketMinutes')),
+      jobs: [],
+      alerts: [],
+      sla: [],
+    })
+  })
 }

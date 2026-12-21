@@ -699,7 +699,7 @@ export default {
     harness: {
       panelAria: '作业实例运行诊断事实面板',
       title: '运行诊断事实',
-      noModelBadge: '无模型规则 · 只读',
+      noModelBadge: '规则诊断 · 只读',
       modelBadge: '规则 + 排序',
       degradedBadge: '局部降级',
       refreshBtn: '刷新诊断',
