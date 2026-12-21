@@ -5,6 +5,7 @@
       type="button"
       class="m-inline-pill ai-troubleshoot-mobile-pill"
       :aria-label="resolvedAriaLabel"
+      v-bind="$attrs"
       @click.stop="triggerAi"
     >
       <Sparkles :size="12" aria-hidden="true" />
@@ -15,6 +16,7 @@
       type="button"
       class="m-btn"
       :aria-label="resolvedAriaLabel"
+      v-bind="$attrs"
       @click.stop="triggerAi"
     >
       <Sparkles :size="15" aria-hidden="true" />
@@ -34,6 +36,7 @@
         class="ai-troubleshoot-icon-btn"
         :icon="Sparkles"
         :aria-label="resolvedAriaLabel"
+        v-bind="$attrs"
         @click.stop="triggerAi"
       >
         <span class="sr-only">{{ resolvedLabel }}</span>
@@ -46,6 +49,7 @@
       type="primary"
       :icon="Sparkles"
       :aria-label="resolvedAriaLabel"
+      v-bind="$attrs"
       @click.stop="triggerAi"
     >
       {{ resolvedLabel }}
@@ -57,6 +61,7 @@
       type="primary"
       :icon="Sparkles"
       :aria-label="resolvedAriaLabel"
+      v-bind="$attrs"
       @click.stop="triggerAi"
     >
       {{ resolvedLabel }}
@@ -65,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+  defineOptions({ name: 'AiTroubleshootButton', inheritAttrs: false })
   import { computed } from 'vue'
   import { getActivePinia } from 'pinia'
   import { useRoute } from 'vue-router'
