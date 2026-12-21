@@ -274,9 +274,9 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: clamp(2px, 0.3dvh, 4px);
+    gap: 2px;
     min-height: 0;
-    padding: clamp(7px, 0.8dvh, 10px) clamp(10px, 1vw, 14px);
+    padding: clamp(5px, 0.6dvh, 8px) clamp(10px, 1vw, 12px);
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border);
     background: var(--color-bg-card);
@@ -411,9 +411,9 @@
 
   .ai-gov-kpi__value {
     font-family: var(--font-mono);
-    font-size: var(--metric-card-value-size, 20px);
+    font-size: clamp(17px, 1.3vw, 19px);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 1.15;
     letter-spacing: -0.02em;
     color: var(--color-text-primary);
     font-variant-numeric: tabular-nums;

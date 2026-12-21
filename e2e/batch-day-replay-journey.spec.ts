@@ -12,13 +12,16 @@ function response(data: unknown) {
 
 test.beforeEach(async ({ page }) => {
   await installE2eLocale(page)
-  await page.addInitScript(({ keys, guideVersion }) => {
-    localStorage.setItem(keys.session, '1')
-    localStorage.setItem(keys.tenantId, 'ta')
-    const tourIdentity = encodeURIComponent('journey-admin:ta')
-    const tourCompletionKey = `${keys.onboardingDone}:${guideVersion}:${tourIdentity}`
-    localStorage.setItem(tourCompletionKey, '1')
-  }, { keys: STORAGE_KEYS, guideVersion: ONBOARDING_GUIDE_VERSION })
+  await page.addInitScript(
+    ({ keys, guideVersion }) => {
+      localStorage.setItem(keys.session, '1')
+      localStorage.setItem(keys.tenantId, 'ta')
+      const tourIdentity = encodeURIComponent('journey-admin:ta')
+      const tourCompletionKey = `${keys.onboardingDone}:${guideVersion}:${tourIdentity}`
+      localStorage.setItem(tourCompletionKey, '1')
+    },
+    { keys: STORAGE_KEYS, guideVersion: ONBOARDING_GUIDE_VERSION },
+  )
   await page.route('**/api/console/**', async (route) => {
     const path = new URL(route.request().url()).pathname
     const businessKey = new URL(route.request().url()).searchParams.get('businessKey')
@@ -52,8 +55,8 @@ test.beforeEach(async ({ page }) => {
                     { id: 503, tenantId: 'ta', businessKey, versionNo: 3, status: 'EFFECTIVE' },
                     { id: 502, tenantId: 'ta', businessKey, versionNo: 2, status: 'PENDING' },
                   ]
-                : (path === '/api/console/ops/batch-day-replay/sessions' ||
-                    path === '/api/console/ops/batch-day-replay/operations')
+                : path === '/api/console/ops/batch-day-replay/sessions' ||
+                    path === '/api/console/ops/batch-day-replay/operations'
                   ? []
                   : { items: [], total: 0, pageNo: 1, pageSize: 20 }
     await route.fulfill({ status: 200, json: response(data) })
@@ -300,14 +303,14 @@ test('作业定义页以新建作业为主入口并保留熟练用户快速表�
 
 test('作业向导收敛为六步并在一个可选步骤中呈现关联配置', async ({ page }) => {
   await page.goto('/jobs/definitions/new')
-  await expect(page.locator('.wizard-step-banner__title')).toHaveText('基本信息')
+  await expect(page.locator('.wizard-head__title')).toHaveText('基本信息')
   await expect(page.locator('.el-step')).toHaveCount(6)
   await expect(page.locator('.el-step__title')).toContainText([
     '基本信息',
-    '调度',
+    '调度与触发',
     '执行策略',
-    '触发',
-    '关联配置',
+    '执行参数',
+    '随包配置',
     '复核',
   ])
 
@@ -317,12 +320,12 @@ test('作业向导收敛为六步并在一个可选步骤中呈现关联配置',
     await page.getByRole('button', { name: '下一步' }).click()
   }
 
-  await expect(page.locator('.wizard-step-banner__title')).toHaveText('关联配置')
+  await expect(page.locator('.wizard-head__title')).toHaveText('随包配置')
   await expect(page.getByText('选择 channel', { exact: true })).toBeVisible()
   await expect(page.getByText('选择工作流', { exact: true })).toBeVisible()
   await expect(page.getByText('选择路由', { exact: true })).toBeVisible()
-  await expect(page.getByText('以下关联均可选；只需填写当前作业实际使用的配置。')).toBeVisible()
-  await expect(page.getByText('高级配置：通过 JSON 新建关联对象')).toHaveCount(3)
+  await expect(page.getByText(/^以下配置均可选。/)).toBeVisible()
+  await expect(page.getByText('高级配置：通过 JSON 添加配置条目')).toHaveCount(3)
 })
 
 test('作业向导提交时保留文件、工作流和告警高级 JSON 配置', async ({ page }) => {
@@ -342,7 +345,7 @@ test('作业向导提交时保留文件、工作流和告警高级 JSON 配置',
 
   const sections = page.locator('.association-section')
   for (const section of await sections.all()) {
-    await section.getByText('高级配置：通过 JSON 新建关联对象', { exact: true }).click()
+    await section.getByText('高级配置：通过 JSON 添加配置条目', { exact: true }).click()
   }
   await sections
     .nth(0)
@@ -358,7 +361,7 @@ test('作业向导提交时保留文件、工作流和告警高级 JSON 配置',
   await sections.nth(2).locator('.json-step textarea').fill('[{"routingCode":"E2E_ALERT"}]')
 
   await page.getByRole('button', { name: '下一步' }).click()
-  await expect(page.locator('.wizard-step-banner__title')).toHaveText('复核')
+  await expect(page.locator('.wizard-head__title')).toHaveText('复核')
   await page.getByRole('button', { name: '提交创建' }).click()
 
   await expect.poll(() => submittedBundle).toBeDefined()
@@ -388,7 +391,7 @@ test('租户管理员作业向导不暴露平台队列和 Worker 组', async ({ 
   await page.getByRole('button', { name: '下一步' }).click()
   await page.getByRole('button', { name: '下一步' }).click()
 
-  await expect(page.locator('.wizard-step-banner__title')).toHaveText('执行策略')
+  await expect(page.locator('.wizard-head__title')).toHaveText('执行策略')
   const executionPolicy = page.locator('.wizard-form')
   await expect(executionPolicy.getByText('队列', { exact: true })).toHaveCount(0)
   await expect(executionPolicy.getByText('Worker 组', { exact: true })).toHaveCount(0)
@@ -429,7 +432,7 @@ test('五类 Worker 作业均可从向导提交并保留所选类型', async ({ 
     for (let step = 0; step < 5; step += 1) {
       await page.getByRole('button', { name: '下一步' }).click()
     }
-    await expect(page.locator('.wizard-step-banner__title')).toHaveText('复核')
+    await expect(page.locator('.wizard-head__title')).toHaveText('复核')
     await expect(page.locator('.review-step')).toContainText(workerType)
     await page.getByRole('button', { name: '提交创建' }).click()
     await expect.poll(() => createRequests.length).toBe(index + 1)
@@ -444,7 +447,8 @@ test('新租户可从工作台直接进入配置包导入', async ({ page }) => 
   const renderWarnings: string[] = []
   page.on('console', (message) => {
     const text = message.text()
-    const isKnownReplayConsoleWarning = message.type() === 'warning' &&
+    const isKnownReplayConsoleWarning =
+      message.type() === 'warning' &&
       (text.includes('Property "Download"') || text.includes('[intlify] Not found'))
     if (isKnownReplayConsoleWarning) {
       renderWarnings.push(text)
@@ -482,7 +486,9 @@ test('配置包场景选择驱动多场景精简模板下载', async ({ page }) 
   await otherGroup.getByText('数据处理', { exact: true }).click()
 
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: e2eText('tenantPackageImportWizard.btnDownloadTemplate') }).click()
+  await page
+    .getByRole('button', { name: e2eText('tenantPackageImportWizard.btnDownloadTemplate') })
+    .click()
   const file = await download
 
   expect(requestedScenarios.sort()).toEqual(['IMPORT_EXCEL', 'PROCESS'])
@@ -628,7 +634,7 @@ test('窄屏作业向导与重放页无页面横向溢出和严重可访问性�
   for (const route of ['/jobs/definitions/new', '/ops/batch-day-replay']) {
     await page.goto(route)
     if (route === '/jobs/definitions/new') {
-      await expect(page.locator('.wizard-step-banner__title')).toHaveText('基本信息')
+      await expect(page.locator('.wizard-head__title')).toHaveText('基本信息')
     } else {
       await expect(page.getByRole('heading', { name: '批次日重放' }).first()).toBeVisible()
     }

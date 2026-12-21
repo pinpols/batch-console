@@ -238,7 +238,8 @@
 - **统一底座**：页面级偏好与长表单本地草稿统一复用 `src/composables/useLocalPreference.ts`（`useLocalBooleanPreference` / `useLocalEnumPreference` / `useFormLocalDraft`）与 `src/components/common/DraftRecoveryBanner.vue`，禁止在业务页面散落手写 `localStorage` 读写或裸 `JSON.parse`；所有键名必须集中登记在 `src/constants/storageKeys.json` 并通过 `STORAGE_KEYS` 引用。
 - **长表单与多步向导草稿**：
   - 编排设计器（`useDesignerLocalDraft`）、作业定义向导（`JobDefinitionWizard`）、文件模板抽屉（`FileTemplateFormDrawer`）、配置包导入向导（`TenantPackageImportWizard`）与首次初始化页（`InitialTenantSetup`）按 `tenantId + 业务对象标识` 隔离自动防抖暂存非敏感字段。
-  - 重新进入同页若检测到与当前基线不同的草稿，顶部展示 `DraftRecoveryBanner` 支持一键「恢复草稿」或「丢弃」；提交成功后立即清理对应草稿。
+  - 重新进入同页若检测到与当前基线不同的草稿，挂载 `DraftRecoveryBanner`（位置无关，可放在宿主模板任意处）：先在顶栏通知铃铛下方弹出非阻塞轻提示，约 6 秒或手动收起后收进顶栏通知中心（铃铛圆点 + 面板「恢复 / 丢弃」）；无通知中心的布局退化为左下角小胶囊。禁止改为模态弹窗或在页面主体内联占位；提示登记随宿主卸载自动注销（`src/composables/useDraftNotices.ts`），不得残留到其他页面。提交成功后立即清理对应草稿。
+  - 草稿待决期间 `useFormLocalDraft` 暂停自动暂存，避免新输入覆盖旧草稿使「恢复」失效；多步向导可在用户未恢复即进入下一步时调用 `discardDraft()` 视为放弃（见 `JobDefinitionWizard`）。
   - 严禁将密码、密钥、Token、权限或审批结论写入浏览器本地存储（`InitialTenantSetup` 显式剔除管理员密码字段）。
 - **高频操作偏好记忆**：
   - 命令面板最近访问页面（`tabsStore.recentHistory`，最多保留 8 条，跨刷新保留）、执行日志自动轮询开关（`ExecutionLog`）、租户分片「表格/泳道」视图（`TenantPlacementList`）、工作流实例详情 DAG 折叠态（`WorkflowExecutionPanel`）、`JsonPreview` 树形/原文模式，以及作业实例/工作流运行列表的实时自动刷新暂停态，统一按个人浏览器偏好持久化。

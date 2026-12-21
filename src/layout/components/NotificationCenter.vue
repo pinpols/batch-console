@@ -17,12 +17,18 @@
           <button
             type="button"
             class="notif-center__trigger"
-            :class="{ 'has-count': total > 0, [`is-${severity}`]: total > 0 }"
+            :class="{
+              'has-count': total > 0,
+              [`is-${severity}`]: total > 0,
+              'has-draft': draftNotices.length > 0,
+            }"
             :aria-label="bellAria"
             :aria-expanded="popoverVisible"
           >
             <el-icon class="notif-center__bell"><Bell /></el-icon>
             <span v-if="total > 0" class="notif-center__count">{{ badgeText }}</span>
+            <!-- 本地草稿待决：铃铛右上角柔和圆点，不计入待办数字 -->
+            <span v-if="draftNotices.length" class="notif-center__draft-dot" aria-hidden="true" />
           </button>
         </template>
 
@@ -31,11 +37,46 @@
             <span class="notif-center__title">{{ t('notificationCenter.title') }}</span>
           </header>
 
-          <p v-if="!hasItems" class="notif-center__empty">
+          <!-- 本地草稿：由当前页面/抽屉登记，离开即移除；浮动提示收起后在此恢复或丢弃 -->
+          <ul v-if="draftNotices.length" class="notif-center__list notif-center__drafts">
+            <li v-for="notice in draftNotices" :key="notice.id" class="notif-center__draft">
+              <span class="notif-center__draft-icon" aria-hidden="true">
+                <History :size="14" />
+              </span>
+              <span class="notif-center__draft-text">
+                <span class="notif-center__draft-title">{{ t('dirtyForm.draftTitle') }}</span>
+                <span class="notif-center__draft-time">
+                  {{
+                    t('dirtyForm.draftSavedAt', {
+                      time: fmtClockTime(notice.savedAt, undefined, false),
+                    })
+                  }}
+                </span>
+              </span>
+              <span class="notif-center__draft-actions">
+                <button
+                  type="button"
+                  class="notif-center__draft-btn"
+                  @click="onDraftAction(notice.discard)"
+                >
+                  {{ t('dirtyForm.draftDiscard') }}
+                </button>
+                <button
+                  type="button"
+                  class="notif-center__draft-btn is-primary"
+                  @click="onDraftAction(notice.restore)"
+                >
+                  {{ t('dirtyForm.draftRestoreShort') }}
+                </button>
+              </span>
+            </li>
+          </ul>
+
+          <p v-if="!hasItems && !draftNotices.length" class="notif-center__empty">
             {{ t('notificationCenter.empty') }}
           </p>
 
-          <ul v-else class="notif-center__list">
+          <ul v-if="hasItems" class="notif-center__list">
             <li v-if="pendingApprovals > 0">
               <button type="button" class="notif-center__row" @click="go('/approvals')">
                 <el-icon class="notif-center__icon"><Stamp /></el-icon>
@@ -105,7 +146,7 @@
 
 <script setup lang="ts">
   import { ROUTE_PATHS } from '@/constants/routes'
-  import { computed, ref, watch } from 'vue'
+  import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { formatShortcutLabel, notificationToggleSeq } from '@/composables/useKeyboardShortcuts'
@@ -115,7 +156,10 @@
     TriangleAlert as Warning,
     CircleX as CircleClose,
     ArrowRight,
+    History,
   } from '@lucide/vue'
+  import { registerDraftNoticeCenter, useDraftNotices } from '@/composables/useDraftNotices'
+  import { fmtClockTime } from '@/utils/datetime'
 
   const props = defineProps<{
     pendingApprovals: number
@@ -128,6 +172,15 @@
   const router = useRouter()
   const popoverVisible = ref(false)
   const shortcutLabel = formatShortcutLabel('alt+n')
+
+  const { notices: draftNotices } = useDraftNotices()
+  const releaseDraftCenter = registerDraftNoticeCenter()
+  onBeforeUnmount(releaseDraftCenter)
+
+  function onDraftAction(action: () => void) {
+    popoverVisible.value = false
+    action()
+  }
 
   watch(notificationToggleSeq, () => {
     popoverVisible.value = !popoverVisible.value
@@ -246,6 +299,114 @@
 
   .notif-center__trigger.is-warning .notif-center__bell {
     color: var(--color-warning-text);
+  }
+
+  .notif-center__trigger {
+    position: relative;
+  }
+
+  .notif-center__draft-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    box-shadow: 0 0 0 2px var(--surface-recessed);
+  }
+
+  .notif-center__drafts {
+    margin-bottom: 0;
+  }
+
+  /* 本地草稿行：浅主色卡片，图标块 + 两行文字 + 紧凑同高操作，宽度严格收在面板内 */
+  .notif-center__draft {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 18%, var(--color-border-light));
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-primary) 5%, var(--color-bg-card));
+  }
+
+  .notif-center__draft-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-md);
+    background: var(--color-primary-light);
+    color: var(--color-primary-text);
+  }
+
+  .notif-center__draft-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.35;
+  }
+
+  .notif-center__draft-title {
+    overflow: hidden;
+    color: var(--color-text-primary);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .notif-center__draft-time {
+    color: var(--color-text-tertiary);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .notif-center__draft-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .notif-center__draft-btn {
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-button);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .notif-center__draft-btn:hover {
+    background: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
+
+  .notif-center__draft-btn.is-primary {
+    background: var(--color-primary);
+    color: var(--color-bg-card);
+  }
+
+  .notif-center__draft-btn.is-primary:hover {
+    background: color-mix(in srgb, var(--color-primary) 88%, var(--color-text-primary));
+    color: var(--color-bg-card);
+  }
+
+  .notif-center__draft-btn:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
   }
 
   .notif-center__count {

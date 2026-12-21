@@ -197,7 +197,8 @@
 
 <style scoped>
   .atomic-runtime {
-    padding: 10px 12px;
+    flex: 0 0 auto;
+    padding: 7px 10px;
     margin-bottom: var(--page-block-gap, 8px);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-button);
@@ -205,7 +206,7 @@
   }
 
   .atomic-runtime--compact {
-    padding: 6px 10px;
+    padding: 5px 10px;
   }
 
   .atomic-runtime__head {
@@ -213,8 +214,8 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 12px;
-    margin-bottom: 10px;
+    gap: 6px 10px;
+    margin-bottom: 6px;
   }
 
   .atomic-runtime--compact .atomic-runtime__head {

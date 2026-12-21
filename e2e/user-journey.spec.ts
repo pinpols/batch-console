@@ -28,9 +28,9 @@ test.describe('@user-journey D 档真实用户端到端闭环', () => {
     await page.goto('/self-service')
     await expectPageTitle(page, '自助服务')
     for (const cardText of ['我的配额用量', '配额变更', '重跑申请', '补偿申请']) {
-      await expect(
-        page.locator('.service-card').filter({ hasText: cardText }).first(),
-      ).toBeVisible({ timeout: 5000 })
+      await expect(page.locator('.service-card').filter({ hasText: cardText }).first()).toBeVisible(
+        { timeout: 5000 },
+      )
     }
     network.assertClean('A. self-service')
   })
@@ -56,25 +56,29 @@ test.describe('@user-journey D 档真实用户端到端闭环', () => {
     const jobCode = `e2e-journey-${STAMP}`
 
     // C.0 等 enum 字典
-    const enumsP = page.waitForResponse(
-      (r) => r.url().includes('/meta/enums') && r.status() === 200,
-      { timeout: 10000 },
-    ).catch(() => null)
+    const enumsP = page
+      .waitForResponse((r) => r.url().includes('/meta/enums') && r.status() === 200, {
+        timeout: 10000,
+      })
+      .catch(() => null)
     await page.goto('/jobs/definitions')
     await expectPageTitle(page, '作业定义')
     await enumsP
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
 
     // C.1 新建入口统一进入六步作业向导。
-    await page.getByRole('button', { name: /新建作业|新增作业/ }).first().click()
+    await page
+      .getByRole('button', { name: /新建作业|新增作业/ })
+      .first()
+      .click()
     await expect(page).toHaveURL(/\/jobs\/definitions\/new$/)
-    await expect(page.locator('.wizard-step-banner__title')).toHaveText('基本信息')
+    await expect(page.locator('.wizard-head__title')).toHaveText('基本信息')
     await page.locator('.code-name-builder .cnb-biz input').fill(jobCode)
     await page.locator('input[maxlength="256"]').first().fill(`E2E Journey ${STAMP}`)
     for (let index = 0; index < 4; index += 1) {
       await page.getByRole('button', { name: '下一步' }).click()
     }
-    await expect(page.locator('.wizard-step-banner__title')).toHaveText('关联配置')
+    await expect(page.locator('.wizard-head__title')).toHaveText('随包配置')
 
     // C.3 全程无 4xx/5xx
     network.assertClean('C. job-def CRUD')

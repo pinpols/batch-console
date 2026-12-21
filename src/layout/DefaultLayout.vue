@@ -473,6 +473,17 @@
     flex-direction: column;
   }
 
+  /* 全屏画布页（如编排设计器、新建作业向导）需要明确的 100% 高度链，避免 flex 嵌套下塌陷或出现外层滚动条 */
+  .layout-main__body :deep(.layout-main__body-view:has(.workflow-designer, .wizard-page)) {
+    height: 100%;
+  }
+
+  .layout-main__content:has(.workflow-designer, .wizard-page) {
+    flex: 1 1 0%;
+    height: 100%;
+    overflow: hidden;
+  }
+
   .layout-root.is-focus .layout-main__body :deep(.layout-main__body-wrap),
   .layout-root.is-standalone-status .layout-main__body :deep(.layout-main__body-wrap) {
     border-radius: 0;
