@@ -595,7 +595,7 @@
     font-weight: 600;
   }
 
-  @media (max-width: 1080px) {
+  @container ops-card (max-width: 1080px) {
     .ops-pulse {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

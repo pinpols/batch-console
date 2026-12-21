@@ -645,14 +645,14 @@
     color: var(--color-success-text);
   }
 
-  @media (max-width: 1380px) {
+  @container ops-card (max-width: 1100px) {
     .baseline__list {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 196px), 1fr));
       grid-auto-rows: minmax(96px, auto);
     }
   }
 
-  @media (max-width: 1040px) {
+  @container ops-card (max-width: 1040px) {
     .attention__list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-auto-rows: minmax(110px, auto);
@@ -664,7 +664,7 @@
     }
   }
 
-  @media (max-width: 640px) {
+  @container ops-card (max-width: 640px) {
     .attention__list {
       grid-template-columns: 1fr;
     }

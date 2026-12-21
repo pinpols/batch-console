@@ -407,6 +407,9 @@
 }
 
 .dp-view-toggle__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 2px 9px;
   border: 0;
   border-radius: var(--radius-sm);
@@ -421,9 +424,19 @@
     color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
+.dp-view-toggle__btn:hover:not(.is-active) {
+  color: var(--color-text-primary);
+}
+
+.dp-view-toggle__btn:focus-visible {
+  outline: 2px solid var(--button-focus-ring);
+  outline-offset: 1px;
+}
+
 .dp-view-toggle__btn.is-active {
   background: var(--color-bg-card);
-  color: var(--color-text-primary);
+  color: var(--color-primary-text);
+  font-weight: 600;
   box-shadow: var(--shadow-card);
 }
 
@@ -524,14 +537,38 @@
 .daily-progress__table {
   width: 100%;
   min-width: 880px;
+  /* 行高亮只由 activeScope 单一驱动（卡片/行悬浮互相联动）：关闭 el-table 自带 hover 底色，
+     避免 row-class-name 重渲染后 hover-row 残留导致多行同时高亮 */
+  --el-table-row-hover-bg-color: transparent;
+}
+
+/* 首列是唯一弹性列。跨缩放比例调整窗口时，由浏览器分配剩余宽度，避免列宽包含两侧边框。 */
+.daily-progress__table:not(.el-table--scrollable-x) :deep(colgroup col:first-child) {
+  width: auto;
+}
+
+.daily-progress__table :deep(.el-table__body tr.hover-row > td.el-table__cell),
+.daily-progress__table :deep(.el-table__body tr:hover > td.el-table__cell) {
+  background-color: transparent;
 }
 
 .daily-progress__table :deep(th.el-table__cell),
 .daily-progress__table :deep(td.el-table__cell) {
-  padding: 8px 0;
+  padding: 6px 0;
 }
 
-.daily-progress__table :deep(.el-table__row.dp-row--active > td) {
+.daily-progress__table-scroll[data-active-row='1']
+  :deep(.el-table__body tr:nth-child(1) > td.el-table__cell),
+.daily-progress__table-scroll[data-active-row='2']
+  :deep(.el-table__body tr:nth-child(2) > td.el-table__cell),
+.daily-progress__table-scroll[data-active-row='3']
+  :deep(.el-table__body tr:nth-child(3) > td.el-table__cell),
+.daily-progress__table-scroll[data-active-row='4']
+  :deep(.el-table__body tr:nth-child(4) > td.el-table__cell),
+.daily-progress__table-scroll[data-active-row='5']
+  :deep(.el-table__body tr:nth-child(5) > td.el-table__cell),
+.daily-progress__table-scroll[data-active-row='6']
+  :deep(.el-table__body tr:nth-child(6) > td.el-table__cell) {
   background: color-mix(in srgb, var(--color-primary) 9%, transparent) !important;
 }
 
@@ -561,11 +598,48 @@
   color: var(--color-text-primary);
 }
 
+/* 状态列表头与数值同列居中：圆点内联于文字前，中文单行；英文长标签允许居中折行，不溢出列宽造成错位 */
 .dp-th-bucket {
+  display: inline;
+  white-space: normal;
+}
+
+.dp-th-bucket .dp-dot {
+  margin-right: 5px;
+  vertical-align: 1px;
+}
+
+.dp-th-bucket.is-zero {
+  color: var(--color-text-tertiary);
+  font-weight: 500;
+}
+
+.dp-th-bucket.is-zero .dp-dot {
+  opacity: 0.45;
+}
+
+.daily-progress__table :deep(th.el-table__cell .cell) {
+  line-height: 1.35;
+}
+
+/* 计划覆盖完整：标题旁轻量胶囊，替代整行成功提示条 */
+.dp-coverage-pill {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 5px;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-success-text);
+  background: color-mix(in srgb, var(--color-success) 11%, transparent);
+  cursor: default;
+}
+
+.dp-coverage-pill:focus-visible {
+  outline: 2px solid var(--button-focus-ring);
+  outline-offset: 2px;
 }
 
 .dp-num {
@@ -588,8 +662,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* 0 值保留同尺寸占位，与有值胶囊同一中心线对齐 */
   min-width: 24px;
-  padding: 1px 7px;
+  height: 20px;
+  padding: 0 7px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
@@ -601,8 +677,6 @@
   color: var(--color-text-tertiary) !important;
   opacity: 0.38;
   font-weight: 400;
-  padding: 0;
-  min-width: 0;
 }
 
 .dp-bucket-val--succeeded {
@@ -700,13 +774,13 @@
 }
 
 /* 1280px 笔记本保持 5 阶段单行展示，避免出现 3+2 落单卡片 */
-@media (max-width: 1140px) {
+@container ops-card (max-width: 1100px) {
   .dp-funnel {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 760px) {
+@container ops-card (max-width: 760px) {
   .dp-funnel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -716,5 +790,133 @@
   .dp-stage-card,
   .dp-stage-card__seg {
     transition: none;
+  }
+}
+
+/* ── 首屏结构化骨架：尺寸对齐阶段卡与明细表，加载完成原位替换不跳动 ── */
+.dp-skeleton {
+  /* 120ms 防闪烁：缓存命中直接出真实内容，慢请求再平滑显出骨架 */
+  animation: dp-skeleton-in 0.16s ease 0.12s both;
+}
+
+@keyframes dp-skeleton-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.dp-skeleton__stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 0.8dvh, 10px);
+}
+
+.dp-skeleton__card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: clamp(6px, 0.65dvh, 8px) clamp(10px, 0.9vw, 12px);
+  border-radius: var(--radius-content);
+  border: 1px solid var(--color-border-light);
+  background: var(--color-bg-card);
+}
+
+.dp-skeleton__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dp-skeleton :deep(.el-skeleton__item) {
+  display: block;
+  margin: 0;
+}
+
+.dp-skeleton__name {
+  width: 52%;
+  height: 12px;
+}
+
+.dp-skeleton__ratio {
+  width: 36px;
+  height: 16px;
+  border-radius: 999px;
+}
+
+.dp-skeleton__total {
+  width: 28px;
+  height: 20px;
+}
+
+.dp-skeleton__chip {
+  width: 64px;
+  height: 16px;
+  border-radius: 999px;
+}
+
+.dp-skeleton__track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+}
+
+.dp-skeleton__panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.dp-skeleton__title {
+  width: 220px;
+  height: 14px;
+  margin-bottom: 10px;
+}
+
+.dp-skeleton__thead {
+  height: 38px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+}
+
+.dp-skeleton__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 136px;
+  gap: 24px;
+  align-items: center;
+  height: 37px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.dp-skeleton__row:last-child {
+  border-bottom: 0;
+}
+
+.dp-skeleton__cell-scope {
+  width: 60%;
+  height: 12px;
+}
+
+.dp-skeleton__cell-nums {
+  width: 100%;
+  height: 12px;
+}
+
+.dp-skeleton__cell-pct {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-skeleton {
+    animation: none;
+  }
+
+  .dp-skeleton :deep(.el-skeleton__item) {
+    animation: none;
   }
 }

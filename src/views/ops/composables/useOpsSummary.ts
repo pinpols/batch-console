@@ -13,7 +13,9 @@ import {
   getDashboardRealtimeTrends,
   getDashboardSlaReport,
   getDashboardTenantUsage,
+  getDashboardWeeklyJobs,
   type ConsolePeriodComparisonResponse,
+  type DashboardLineMetric,
   type ConsoleRealtimeTrendResponse,
   type DashboardBundle,
 } from '@/api/dashboard'
@@ -155,7 +157,9 @@ export function useOpsSummary() {
   const schedulerHistoryFailed = ref(false)
 
   const workerCapacitySummary = computed(() => latestBundle.value?.workerCapacitySummary ?? null)
-  const weeklyJobsTrend = computed(() => latestBundle.value?.jobs ?? null)
+  // 今日运行页签不保留整包聚合（切走即丢弃），近 7 天迷你图需独立数据源，否则刷新后图表被清空
+  const dailyWeeklyJobs = ref<DashboardLineMetric | null>(null)
+  const weeklyJobsTrend = computed(() => dailyWeeklyJobs.value ?? latestBundle.value?.jobs ?? null)
   const slaSummary = computed(() => {
     const sla = latestBundle.value?.sla
     if (!sla) return null
@@ -274,10 +278,18 @@ export function useOpsSummary() {
     // 新请求作废了可能在途的聚合请求，其 finally 不再复位 loading，这里显式复位，避免图表页签再也不触发加载
     chartsLoading.value = false
     if (!request.tenantId) return
-    if (typeof getDashboardPeriodComparison !== 'function') return
-    const dayCmp = await getDashboardPeriodComparison(request.tenantId, 1).catch(() => null)
+    const [dayCmp, weeklyJobs] = await Promise.all([
+      typeof getDashboardPeriodComparison === 'function'
+        ? getDashboardPeriodComparison(request.tenantId, 1).catch(() => null)
+        : Promise.resolve(null),
+      typeof getDashboardWeeklyJobs === 'function'
+        ? getDashboardWeeklyJobs(request.tenantId).catch(() => null)
+        : Promise.resolve(null),
+    ])
     if (!chartScope.isCurrent(request)) return
     dailyComparison.value = dayCmp
+    // 拉取失败时保留上一次的趋势，避免刷新后图表闪成「暂无数据」
+    if (weeklyJobs) dailyWeeklyJobs.value = weeklyJobs
   }
 
   /** 进入需要图表的页签时按需加载；已加载的同范围聚合不重复请求 */
@@ -503,6 +515,8 @@ export function useOpsSummary() {
       latestBundle.value = null
       latestRealtime.value = null
       dailyComparison.value = null
+      // 切租户必须清空，防止上一租户的 7 天趋势串到新租户
+      dailyWeeklyJobs.value = null
       trendComparison.value = null
       schedulerSnapshot.value = null
       schedulerHistory.value = []

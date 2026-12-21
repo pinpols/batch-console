@@ -121,6 +121,12 @@ const opsClarity = {
     summary: 'Backlog {backlog} · Est. drain {drainMin} min · {cutoffMin} min until daily cutoff',
     backpressureHint:
       'Estimated drain exceeds cutoff; stagger/scale workers and evaluate intake backpressure',
+    noSlotsHint: 'No online worker slots; backlog cannot drain. Restore worker nodes first',
+    basisLabel: 'Estimate basis: {detail}',
+    basisAvgJob: 'Avg {n} min/job',
+    basisSlots: '{n} online concurrent slots',
+    basisDefaultCutoff: 'Cutoff 23:00',
+    basisDefaultTag: ' (default)',
     aiExplainAction: 'AI Explain',
     aiExplainPrompt:
       'Explain the current intake drain capacity alert for this tenant (level: {level}; backlog: {backlog}; est. drain: {drainMin} min; remaining until daily cutoff: {cutoffMin} min; basis: {basis}). Identify likely bottlenecks (such as online worker slots, queue buildup, or slow jobs) and provide actionable remediation steps.',

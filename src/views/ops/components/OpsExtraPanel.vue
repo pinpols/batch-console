@@ -499,14 +499,16 @@
 
 <style scoped>
   .extra-panel-card {
-    flex: 1 0 auto;
+    flex: 1 1 0%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     margin-bottom: 0;
   }
 
   .extra-panel-card :deep(.el-card__body) {
-    flex: 1 0 auto;
+    flex: 1 1 0%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     padding: 0;
@@ -517,8 +519,9 @@
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
-    height: var(--ops-fit-height, clamp(540px, calc(100dvh - 156px), 1080px));
-    min-height: 540px;
+    /* 由 OpsSummary 的一屏 flex 高度链分配高度；低于下限时由外层滚动兜底 */
+    flex: 1 1 0%;
+    min-height: 420px;
     gap: clamp(8px, 1.1dvh, 14px);
   }
 
@@ -743,7 +746,7 @@
   }
 
   /* 中屏或超矮视口：释放一屏固定高度，回退 2 列自然滚动 */
-  @media (max-width: 1180px), (max-height: 680px) {
+  @container ops-card (max-width: 1100px) {
     .extra-panels {
       height: auto;
       min-height: 0;
@@ -770,7 +773,7 @@
     }
   }
 
-  @media (max-width: 820px) {
+  @container ops-card (max-width: 820px) {
     .extra-panels {
       grid-template-columns: minmax(0, 1fr);
       grid-auto-rows: 260px;
@@ -785,7 +788,7 @@
     }
   }
 
-  @media (max-width: 560px) {
+  @container ops-card (max-width: 560px) {
     .recent-run-toolbar {
       align-items: flex-start;
     }

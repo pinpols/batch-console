@@ -38,7 +38,6 @@ export default {
     fileFailed: 'Failed',
     fileOpenCenter: 'Open File Center',
     fileLoadFailed: 'File arrival summary unavailable',
-    fileRefresh: 'Refresh file overview',
   },
   opsTimetableExtra: {
     concurrencyLabel: 'Concurrency',

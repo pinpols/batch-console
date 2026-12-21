@@ -403,7 +403,7 @@
     grid-auto-columns: calc((100% - 24px) / 4);
     overflow-x: auto;
     scroll-snap-type: x proximity;
-    scrollbar-width: thin;
+    scrollbar-width: none;
     padding-bottom: 2px;
   }
 
@@ -515,13 +515,13 @@
     font-variant-numeric: tabular-nums;
   }
 
-  @media (max-width: 1279px) {
+  @container ops-card (max-width: 1100px) {
     .queue-sat-grid--rail {
       grid-auto-columns: calc((100% - 16px) / 3);
     }
   }
 
-  @media (max-width: 960px) {
+  @container ops-card (max-width: 960px) {
     .queue-sat-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -536,7 +536,7 @@
     }
   }
 
-  @media (max-width: 680px) {
+  @container ops-card (max-width: 680px) {
     .queue-sat-grid {
       grid-template-columns: minmax(0, 1fr);
     }
