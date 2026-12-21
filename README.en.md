@@ -4,10 +4,8 @@
 
 Self-hosted operations console for [File Batch System](https://github.com/pinpols/file-batch-system). It unifies configuration, orchestration, operational handling, real-time observability, and fault diagnosis across desktop and mobile interfaces for a multi-tenant batch platform.
 
-[![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=branch%3Amain)
+[![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
 [![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/Node.js-24-339933.svg)](https://nodejs.org/)
 
 [Quick start](#quick-start) · [Capabilities](#capabilities) · [User guide](docs/user-guide/README.md) · [Documentation](docs/README.md) · [Backend](https://github.com/pinpols/file-batch-system)
 
