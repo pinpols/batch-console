@@ -4,10 +4,8 @@
 
 [File Batch System](https://github.com/pinpols/file-batch-system) 的自托管运维控制台。面向多租户批处理平台，提供从配置编排、运行处置到实时观测与故障诊断的统一桌面端与移动端体验。
 
-[![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=branch%3Amain)
+[![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
 [![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/Node.js-24-339933.svg)](https://nodejs.org/)
 
 [快速开始](#快速开始) · [产品能力](#产品能力) · [用户指南](docs/user-guide/README.md) · [文档索引](docs/README.md) · [后端仓库](https://github.com/pinpols/file-batch-system)
 
