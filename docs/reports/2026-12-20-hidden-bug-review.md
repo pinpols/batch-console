@@ -145,3 +145,9 @@ GitHub 最近十个 PR 均为 MERGED，合并提交逐一匹配前端 main 的�
 | V02 | 后端 `#1640` 已补 OpenAPI `GET /api/console/queries/instances` 的 `instanceNo` 精确参数，前端 `#527` 已重新生成类型并补传参单测；待第 101 条真实实例验收。 |
 
 同时，键盘复核 `K04`–`K06` 已随前端 `#527` 实现，日期复核 `D08` 的后端 Dashboard 业务时区窗口已随后端 `#1640` 补齐；上述项目及原「有实现、待验收」各项目均仍需按真实浏览器、真实数据或目标环境完成验收，不以定向单测替代。
+
+### 2026-12-21 本地自动化与 E2E 验收补充
+
+- **测试漂移修复**（`#531`）：`console-navigation-run-filters.spec.ts` 适配隐藏子路由高亮可见父入口与布局面包屑标题；`keyboard-flow.spec.ts` 将 `新建队列` 限定到页头操作区；`cross-navigation.spec.ts` 适配「我的待办」指标卡、全局顶栏返回按钮、`el-tabs` 状态页签与筛选区 MetaSelect；`navigation.spec.ts` 适配内嵌引导抽屉。
+- **本地结果**：`npm run test:unit` 510 文件 / 2862 项通过；`typecheck`、`lint:check`、`check:i18n`、`gen:api:check`、`verify:governance`、`build`、`size` 通过；E2E smoke/cross-navigation/navigation 74/74、keyboard-flow/console-navigation 8/8 通过。文档双产物构建死链 1722→0（`#530`），本机 Nginx 四角色/未登录权限矩阵通过。
+- **遗留**：`[global-teardown] cleanup HTTP 500` 清理端点异常仍待单独排查；真机、真实外部 Provider、真实 Excel/物理输入法与目标环境验收仍按待办总表执行。完整记录见配对后端 [本地验收记录](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)。
