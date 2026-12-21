@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 清理内部文档站仓库相对链接死链
+
+- **文档链接重写**（`tools/docs-bridge/frontend/.vitepress/config.ts`、`docs/engineering/unified-documentation-site.md`）：内部站构建时将指向仓库源码、脚本、e2e 或被 `.docsignore` 排除资料的相对链接按来源仓库改写为 GitHub blob/tree 链接，已发布的文档与静态资源继续使用站内相对链接；内部站死链标记由 1722 降至 0，公开站保持 0，双产物隔离与体积门禁通过。
+
 ## 2026-12-21 收口前端复核遗留隐蔽缺陷与契约
 
 - **移动告警与账号请求竞态**（`MAlerts.vue`、`UserAccountList.vue`、`TenantList.vue`）：筛选切换时立即清空旧行并禁用操作，批量/单条写操作在确认前捕获租户与目标并在确认后复核，避免旧筛选或跨租户目标混用；账号与租户列表加载将请求序号传给 `useListLoadState`，旧请求失败不再污染新结果的错误与加载状态。
