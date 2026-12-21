@@ -15,16 +15,19 @@ test.describe('Job Definition CRUD', () => {
   })
 
   test('新增入口进入六步向导并真实创建作业', async ({ page, network }) => {
-    await page.getByRole('button', { name: /新建作业|新增作业/ }).first().click()
+    await page
+      .getByRole('button', { name: /新建作业|新增作业/ })
+      .first()
+      .click()
     await expect(page).toHaveURL(/\/jobs\/definitions\/new$/)
-    await expect(page.locator('.wizard-step-banner__title')).toHaveText('基本信息')
+    await expect(page.locator('.wizard-head__title')).toHaveText('基本信息')
     await page.locator('.code-name-builder .cnb-biz input').fill(`E2E_JOB_${codeSuffix}`)
     await page.locator('input[maxlength="256"]').first().fill(jobName)
 
     for (let index = 0; index < 5; index += 1) {
       await page.getByRole('button', { name: '下一步' }).click()
     }
-    await expect(page.locator('.wizard-step-banner__title')).toHaveText('复核')
+    await expect(page.locator('.wizard-head__title')).toHaveText('复核')
     const createResponse = page.waitForResponse(
       (response) =>
         response.url().includes('/api/console/jobs/bundle/create') &&

@@ -111,6 +111,47 @@ describe('useLocalPreference', () => {
     second.unmount()
   })
 
+  it('待决草稿期间新输入不覆盖旧草稿，恢复仍拿到旧内容；放弃后恢复自动暂存', async () => {
+    const key = ref(`${STORAGE_KEYS.jobWizardDraftPrefix}tb`)
+    const form = reactive({ code: '', name: '' })
+    let draft!: ReturnType<typeof useFormLocalDraft<{ code: string; name: string }>>
+    const Host = defineComponent({
+      setup() {
+        draft = useFormLocalDraft({
+          storageKey: key,
+          capture: () => ({ code: form.code, name: form.name }),
+          apply: (data) => {
+            form.code = data.code
+            form.name = data.name
+          },
+          isEmpty: (data) => !data.code.trim() && !data.name.trim(),
+          autoSaveSource: () => [form.code, form.name],
+          debounceMs: 300,
+        })
+        return () => null
+      },
+    })
+
+    writeFormDraft(key.value, { code: 'OLD_JOB', name: '旧草稿' })
+    const host = mount(Host)
+    draft.checkDraft()
+    expect(draft.pendingSavedAt.value).not.toBeNull()
+
+    // 用户未决定就继续输入：不得覆盖旧草稿
+    form.code = 'NEW_JOB'
+    await nextTick()
+    vi.advanceTimersByTime(350)
+    expect(readFormDraft<{ code: string }>(key.value)?.data.code).toBe('OLD_JOB')
+
+    // 放弃后恢复自动暂存当前输入
+    draft.discardDraft()
+    form.name = '新输入'
+    await nextTick()
+    vi.advanceTimersByTime(350)
+    expect(readFormDraft<{ code: string }>(key.value)?.data.code).toBe('NEW_JOB')
+    host.unmount()
+  })
+
   it('草稿超过 7 天 TTL 或版本不匹配时读取自动淘汰清理', () => {
     const key = `${STORAGE_KEYS.fileTemplateDraftPrefix}ta:1`
     writeFormDraft(key, { name: '模板A' })

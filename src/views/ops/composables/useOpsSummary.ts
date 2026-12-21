@@ -263,8 +263,38 @@ export function useOpsSummary() {
     }
   }
 
+  /** 需要趋势/分布聚合（dashboard bundle）的页签；今日运行/待处理只用日环比 */
+  function tabNeedsChartBundle(tab: string): boolean {
+    return tab === 'trend' || tab === 'dist' || tab === 'extra'
+  }
+
+  /** 首屏只拉今日运行所需的日环比，避免 5 个聚合接口 + 实时趋势与首屏请求争抢连接 */
+  async function loadDailyComparison() {
+    const request = chartScope.begin()
+    // 新请求作废了可能在途的聚合请求，其 finally 不再复位 loading，这里显式复位，避免图表页签再也不触发加载
+    chartsLoading.value = false
+    if (!request.tenantId) return
+    if (typeof getDashboardPeriodComparison !== 'function') return
+    const dayCmp = await getDashboardPeriodComparison(request.tenantId, 1).catch(() => null)
+    if (!chartScope.isCurrent(request)) return
+    dailyComparison.value = dayCmp
+  }
+
+  /** 进入需要图表的页签时按需加载；已加载的同范围聚合不重复请求 */
+  function ensureChartsForTab(tab: string) {
+    if (!summary.value || !tabNeedsChartBundle(tab)) return
+    if (latestBundle.value || chartsLoading.value) return
+    void loadCharts()
+  }
+
   async function loadCharts() {
     if (!summary.value) return
+    if (!tabNeedsChartBundle(opsTab.value)) {
+      // 当前页签不展示趋势/分布：丢弃旧聚合，下次进入图表页签再按需拉取
+      latestBundle.value = null
+      await loadDailyComparison()
+      return
+    }
     const request = chartScope.begin()
     if (!request.tenantId) return
     const requestedRange = rangeKey.value
@@ -424,6 +454,7 @@ export function useOpsSummary() {
       if (next === 'dist' || next === 'trend') {
         void loadSchedulerInsights()
       }
+      ensureChartsForTab(next)
       if (next === 'extra' && !slaReport.value && !tenantUsage.value && !extraLoading.value) {
         void loadExtraPanels()
       }

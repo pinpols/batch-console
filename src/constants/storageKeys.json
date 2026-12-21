@@ -28,6 +28,7 @@
   "jobInstanceAutoRefresh": "batch-console:job-instance-auto-refresh",
   "workflowRunAutoRefresh": "batch-console:workflow-run-auto-refresh",
   "jobWizardDraftPrefix": "batch-console:job-wizard-draft:",
+  "jobWizardRailCollapsed": "batch-console:job-wizard-rail-collapsed",
   "fileTemplateDraftPrefix": "batch-console:file-template-draft:",
   "tenantPackageDraftPrefix": "batch-console:tenant-package-draft:",
   "initialSetupDraft": "batch-console:initial-setup-draft",

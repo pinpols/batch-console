@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   bundle: vi.fn(),
   sla: vi.fn(),
   usage: vi.fn(),
+  periodCmp: vi.fn(),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => state.tenant }))
 vi.mock('vue-router', () => ({
@@ -29,7 +30,7 @@ vi.mock('@/api/dashboard', () => ({
   getDashboardSlaReport: state.sla,
   getDashboardTenantUsage: state.usage,
   getDashboardRealtimeTrends: vi.fn().mockResolvedValue(null),
-  getDashboardPeriodComparison: vi.fn().mockResolvedValue(null),
+  getDashboardPeriodComparison: state.periodCmp,
 }))
 vi.mock('@/api/scheduler', () => ({
   getSchedulerSnapshot: vi.fn().mockResolvedValue(null),
@@ -92,6 +93,7 @@ beforeEach(() => {
   state.bundle.mockReset().mockResolvedValue(bundle)
   state.sla.mockReset().mockResolvedValue({ label: 'report-a' })
   state.usage.mockReset().mockResolvedValue({ label: 'usage-a' })
+  state.periodCmp.mockReset().mockResolvedValue(null)
 })
 describe('运维概览租户上下文', () => {
   it('切换租户后迟到的旧汇总不会覆盖新租户', async () => {
@@ -109,6 +111,7 @@ describe('运维概览租户上下文', () => {
     wrapper.unmount()
   })
   it('切换租户后迟到的旧趋势不会覆盖新租户图表', async () => {
+    state.route.query = { tab: 'trend' }
     const old = deferred<typeof bundle>()
     state.bundle.mockImplementation((tenant: string) =>
       tenant === 'tenant-a'
@@ -151,6 +154,7 @@ describe('运维概览租户上下文', () => {
     wrapper.unmount()
   })
   it('切换趋势时间范围后迟到的旧结果不会覆盖当前范围', async () => {
+    state.route.query = { tab: 'trend' }
     const old = deferred<typeof bundle>()
     state.bundle.mockImplementation((_tenant: string, days: number) =>
       days === 7
@@ -201,6 +205,28 @@ describe('运维概览租户上下文', () => {
     old.resolve({ label: 'report-a' })
     await flushPromises()
     expect(vm.slaReport.value).toEqual({ label: 'report-b' })
+    wrapper.unmount()
+  })
+})
+
+describe('运维概览首屏按页签按需加载', () => {
+  it('默认今日运行页签只拉日环比，不拉趋势/分布聚合；切到趋势页签再加载', async () => {
+    const { vm, wrapper } = render()
+    await flushPromises()
+    expect(vm.opsTab.value).toBe('daily')
+    expect(state.bundle).not.toHaveBeenCalled()
+    expect(state.periodCmp).toHaveBeenCalledTimes(1)
+    expect(state.periodCmp).toHaveBeenCalledWith('tenant-a', 1)
+
+    vm.selectTab('trend')
+    await flushPromises()
+    expect(state.bundle).toHaveBeenCalledTimes(1)
+
+    // 已加载过的聚合在页签往返时不重复请求
+    vm.selectTab('daily')
+    vm.selectTab('dist')
+    await flushPromises()
+    expect(state.bundle).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 })
