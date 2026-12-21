@@ -184,9 +184,9 @@ test.describe('query parameter pre-fill (查询参数预填)', () => {
   test('告警列表通过 severity 参数预填筛选条件', async ({ page }) => {
     await page.goto('/observability/alerts?severity=CRITICAL')
     await expectPageTitle(page, /事件告警|告警/)
-    // 级别筛选在 ListPageQueryBar 内，MetaSelect 对封闭枚举展示译文
+    // 级别筛选在 ListPageQueryBar 内，MetaSelect 对封闭枚举展示默认语言译文
     const severityField = page.locator('.el-form-item').filter({ hasText: '级别' }).first()
-    await expect(severityField).toContainText(/严重|CRITICAL/, { timeout: 10_000 })
+    await expect(severityField).toContainText('严重', { timeout: 10_000 })
   })
 
   test('执行日志通过 traceId 参数预填搜索条件', async ({ page }) => {
