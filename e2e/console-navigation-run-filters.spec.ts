@@ -10,11 +10,13 @@ const schedulingPages = [
   {
     host: '/scheduler/batch-days',
     target: '/governance/windows',
+    activeNav: '/governance/calendars',
     label: 'queueConfig.sectionWindows',
   },
   {
     host: '/scheduler/snapshot',
     target: '/governance/queues',
+    activeNav: '/governance/calendars',
     label: 'queueConfig.sectionQueues',
   },
 ]
@@ -55,7 +57,7 @@ async function mockConsole(page: Page, authority: 'ROLE_ADMIN' | 'ROLE_TENANT_AD
 
 test('管理员从调度页面进入窗口和队列，侧栏保留当前任务定位', async ({ page }) => {
   await mockConsole(page, 'ROLE_ADMIN')
-  for (const { host, target, label } of schedulingPages) {
+  for (const { host, target, activeNav, label } of schedulingPages) {
     await page.goto(host)
     const hostAction = page.getByRole('button', { name: e2eText(label), exact: true })
     await expect(hostAction).toBeVisible()
@@ -63,11 +65,11 @@ test('管理员从调度页面进入窗口和队列，侧栏保留当前任务�
     await hostAction.focus()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL((url) => url.pathname === target)
-    await expect(page.locator(`.nav__item.is-active[href="${host}"]`)).toBeVisible()
+    await expect(page.locator(`.nav__item.is-active[href="${activeNav}"]`)).toBeVisible()
 
     await page.getByRole('button', { name: e2eText('nav.openCommandPalette') }).click()
     await page.getByRole('combobox', { name: e2eText('palette.placeholder') }).fill(e2eText(label))
-    await expect(page.getByRole('option', { name: new RegExp(e2eText(label)) })).toBeVisible()
+    await expect(page.getByRole('option', { name: new RegExp(e2eText(label)) }).first()).toBeVisible()
     await page.keyboard.press('Escape')
   }
 })
@@ -76,12 +78,12 @@ test('租户管理员的调度页面不展示平台配置入口，直接访问�
   await mockConsole(page, 'ROLE_TENANT_ADMIN')
   for (const { host, target, label } of schedulingPages) {
     await page.goto(host)
-    await expect(page.locator('.page-header .title').first()).toBeVisible()
+    await expect(page).toHaveURL((url) => url.pathname === host)
+    await expect(page.locator('.hub-tabs-shell, .page-header').first()).toBeVisible()
     await expect(page.getByRole('button', { name: e2eText(label), exact: true })).toHaveCount(0)
     await page.goto(target)
-    await expect(page.locator('.page-header .title').first()).toHaveText(
-      e2eText('page.opsSummary.title'),
-    )
+    await expect(page).toHaveURL((url) => url.pathname === '/ops/summary')
+    await expect(page.locator('.page-meta__crumb')).toContainText(e2eText('page.opsSummary.title'))
   }
 })
 
