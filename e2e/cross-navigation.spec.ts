@@ -15,8 +15,8 @@ test.describe('dashboard metric card navigation (指标卡片跳转)', () => {
     text: string,
     expectedUrl: RegExp,
   ) {
-    await page.goto('/ops/summary')
-    const card = page.locator('.metric-hit', { hasText: text }).first()
+    await page.goto('/ops/summary?tab=attention')
+    const card = page.locator('.attention__item, .baseline__item', { hasText: text }).first()
     await card.waitFor({ state: 'visible', timeout: 25_000 })
     // Vue router 的 history 跳转在高并发 e2e 下会让 Playwright 的 click
     // 挂在 "waiting for scheduled navigations";这里显式触发 DOM click,
@@ -40,12 +40,12 @@ test.describe('dashboard metric card navigation (指标卡片跳转)', () => {
   })
 
   test('点击运行中任务卡片跳转到实例列表并筛选 status=RUNNING', async ({ page }) => {
-    await clickMetric(page, '运行中任务', /\/monitor\/job-instances.*status=RUNNING/)
+    await clickMetric(page, '运行中实例', /\/monitor\/job-instances.*status=RUNNING/)
   })
 
   test('点击失败任务卡片跳转到实例列表并筛选 statuses=FAILED', async ({ page }) => {
     // 卡片把 FAILED + PARTIAL_FAILED 一起带过去(运营视角"失败"含部分失败)
-    await clickMetric(page, '失败任务', /\/monitor\/job-instances.*statuses=FAILED/)
+    await clickMetric(page, '作业运行失败', /\/monitor\/job-instances.*statuses=FAILED/)
   })
 
   test('点击在线 Worker 卡片跳转到 Worker 管理', async ({ page }) => {
@@ -64,45 +64,54 @@ test.describe('back button navigation (返回按钮)', () => {
     await enterDemoApp(page)
   })
 
-  test('Job Instance 详情页显示返回箭头并可返回列表', async ({ page }) => {
-    const id = await getFirstCellLinkId(page, '/monitor/job-instances')
-    if (!id) return
-    await page.goto(`/monitor/job-instances/${id}`)
-    const backBtn = page.locator('.nav-arrow-btn').first()
-    await expect(backBtn).toBeVisible()
+  async function expectGlobalBackReturnsTo(page: import('@playwright/test').Page, listPath: RegExp) {
+    const backBtn = page.locator('.layout-header .nav-arrows .nav-arrow').first()
+    await expect(backBtn).toBeEnabled()
     await backBtn.click()
-    await expect(page).toHaveURL(/\/monitor\/job-instances$/)
+    await expect(page).toHaveURL(listPath)
+  }
+
+  test('Job Instance 详情页返回按钮并可返回列表', async ({ page }) => {
+    await page.goto('/monitor/job-instances')
+    const link = page.locator('a.cell-link[href^="/monitor/job-instances/"]').first()
+    if (!(await isVisible(link, 5000))) return
+    await link.click()
+    await expect(page).toHaveURL(/\/monitor\/job-instances\/\d+/)
+    await expectGlobalBackReturnsTo(page, /\/monitor\/job-instances$/)
   })
 
-  test('Workflow Run 详情页显示返回箭头并可返回列表', async ({ page }) => {
-    const id = await getFirstCellLinkId(page, '/monitor/workflow-runs')
-    if (!id) return
-    await page.goto(`/monitor/workflow-runs/${id}`)
-    const backBtn = page.locator('.nav-arrow-btn').first()
-    await expect(backBtn).toBeVisible()
-    await backBtn.click()
-    await expect(page).toHaveURL(/\/monitor\/workflow-runs$/)
+  test('Workflow Run 详情页返回按钮并可返回列表', async ({ page }) => {
+    await page.goto('/monitor/workflow-runs')
+    const link = page.locator('a.cell-link[href^="/monitor/workflow-runs/"]').first()
+    if (!(await isVisible(link, 5000))) return
+    await link.click()
+    await expect(page).toHaveURL(/\/monitor\/workflow-runs\/\d+/)
+    await expectGlobalBackReturnsTo(page, /\/monitor\/workflow-runs$/)
   })
 
-  test('批次日窗口页显示返回箭头并可返回列表', async ({ page }) => {
-    // PageHeader.showBackButton 依赖 history.state.back,直接 goto 没有 → 先访问列表再深链
+  test('批次日窗口页返回按钮并可返回列表', async ({ page }) => {
     await page.goto('/scheduler/batch-days')
-    const today = new Date().toISOString().split('T')[0]
-    await page.goto(`/scheduler/batch-days/${today}`)
-    const backBtn = page.locator('.nav-arrow-btn').first()
-    await expect(backBtn).toBeVisible()
-    await backBtn.click()
-    await expect(page).toHaveURL(/\/scheduler\/batch-days$/)
+    await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => undefined)
+    const rowLink = page.locator('a.cell-link[href^="/scheduler/batch-days/"]').first()
+    const dayButton = page.locator('.batch-calendar__day--has-data').first()
+    if (await isVisible(rowLink, 3000)) {
+      await rowLink.click()
+    } else if (await isVisible(dayButton, 3000)) {
+      await dayButton.click()
+    } else {
+      return
+    }
+    await expect(page).toHaveURL(/\/scheduler\/batch-days\/[^/]+/)
+    await expectGlobalBackReturnsTo(page, /\/scheduler\/batch-days$/)
   })
 
-  test('Job Step 分片页显示返回箭头并可返回实例详情', async ({ page }) => {
-    const id = await getFirstCellLinkId(page, '/monitor/job-instances')
-    if (!id) return
-    await page.goto(`/monitor/job-instances/${id}/partitions`)
-    const backBtn = page.locator('.nav-arrow-btn').first()
-    await expect(backBtn).toBeVisible()
-    await backBtn.click()
-    await expect(page).toHaveURL(new RegExp(`/monitor/job-instances/${id}$`))
+  test('Job Step 分片列表进入详情后可返回列表', async ({ page }) => {
+    await page.goto('/monitor/job-steps')
+    const link = page.locator('a.cell-link[href^="/monitor/job-instances/"]').first()
+    if (!(await isVisible(link, 5000))) return
+    await link.click()
+    await expect(page).toHaveURL(/\/monitor\/job-instances\/\d+/)
+    await expectGlobalBackReturnsTo(page, /\/monitor\/job-steps$/)
   })
 })
 
@@ -160,8 +169,8 @@ test.describe('query parameter pre-fill (查询参数预填)', () => {
   test('Job Instance 列表通过 status 参数预填筛选条件', async ({ page }) => {
     await page.goto('/monitor/job-instances?status=FAILED')
     await expectPageTitle(page, '作业运行')
-    await expect(page.getByRole('radio', { name: /失败/ })).toHaveAttribute(
-      'aria-checked',
+    await expect(page.getByRole('tab', { name: /失败/ })).toHaveAttribute(
+      'aria-selected',
       'true',
       { timeout: 10_000 },
     )
@@ -175,8 +184,9 @@ test.describe('query parameter pre-fill (查询参数预填)', () => {
   test('告警列表通过 severity 参数预填筛选条件', async ({ page }) => {
     await page.goto('/observability/alerts?severity=CRITICAL')
     await expectPageTitle(page, /事件告警|告警/)
-    // 新 UI:级别下拉是 tab 行右侧第一个 .al-sel(MetaSelect)
-    await expect(page.locator('.al-sel').first()).toContainText('CRITICAL', { timeout: 10_000 })
+    // 级别筛选在 ListPageQueryBar 内，MetaSelect 对封闭枚举展示默认语言译文
+    const severityField = page.locator('.el-form-item').filter({ hasText: '级别' }).first()
+    await expect(severityField).toContainText('严重', { timeout: 10_000 })
   })
 
   test('执行日志通过 traceId 参数预填搜索条件', async ({ page }) => {

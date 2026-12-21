@@ -19,7 +19,10 @@ test.describe('keyboard flow — P0 页面', () => {
 
   test('Dialog 打开 → ESC 关闭', async ({ page }) => {
     await page.goto('/governance/queues')
-    await page.getByRole('button', { name: '新建队列' }).click()
+    const createButton = page
+      .locator('.hub-tabs-shell__actions')
+      .getByRole('button', { name: '新建队列' })
+    await createButton.click()
     const dialog = page.locator('.el-dialog:visible, .el-drawer:visible').first()
     await expect(dialog).toBeVisible({ timeout: 8000 })
     await page.keyboard.press('Escape')
@@ -28,7 +31,10 @@ test.describe('keyboard flow — P0 页面', () => {
 
   test('Dialog 打开后 Tab 焦点应在 Dialog 内部(不溢出)', async ({ page }) => {
     await page.goto('/governance/queues')
-    await page.getByRole('button', { name: '新建队列' }).click()
+    const createButton = page
+      .locator('.hub-tabs-shell__actions')
+      .getByRole('button', { name: '新建队列' })
+    await createButton.click()
     const dialog = page.locator('.el-dialog:visible, .el-drawer:visible').first()
     await expect(dialog).toBeVisible({ timeout: 8000 })
     const focusScope = page.locator('.el-overlay-dialog:visible, .el-drawer:visible').first()

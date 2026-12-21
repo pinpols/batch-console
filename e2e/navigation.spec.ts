@@ -113,8 +113,8 @@ test.describe('navigation and tabs', () => {
     await expect(page.getByRole('heading', { name: '完成首个成功运行' })).toBeVisible()
     await expect(page.getByRole('button', { name: /新建作业/ })).toBeVisible()
 
-    await page.getByRole('button', { name: '稍后提醒' }).click()
-    await expect(page.getByRole('button', { name: '继续配置' })).toBeVisible()
+    await page.locator('.ops-onboarding-drawer .el-drawer__close-btn').click()
+    await expect(page.getByRole('heading', { name: '首条链路' })).toBeHidden()
 
     await page.goto('/ops/summary?onboarding=1')
     await expect(page).toHaveURL(/\/ops\/summary\?onboarding=1/)
