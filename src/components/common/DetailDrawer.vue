@@ -6,7 +6,7 @@
     :size="resolvedSize"
     :destroy-on-close="destroyOnClose"
     v-bind="$attrs"
-    @closed="emit('closed')"
+    @closed="onClosed"
   >
     <template v-if="$slots.header" #header>
       <slot name="header" />
@@ -28,8 +28,9 @@
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
+  import { computed, watch } from 'vue'
   import { resolveFluidDrawerSize } from '@/utils/fluidOverlaySize'
+  import { restoreActiveTableRowFocus } from '@/composables/useKeyboardShortcuts'
   import CopyableText from './CopyableText.vue'
   import JsonPreview from './JsonPreview.vue'
 
@@ -53,6 +54,34 @@
   const resolvedSize = computed(() => resolveFluidDrawerSize(props.size))
 
   const emit = defineEmits<{ closed: [] }>()
+
+  let previouslyFocusedEl: HTMLElement | null = null
+
+  watch(
+    visible,
+    (open) => {
+      if (!open) return
+      const active = typeof document !== 'undefined' ? document.activeElement : null
+      previouslyFocusedEl =
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        !active.closest('.el-overlay')
+          ? active
+          : null
+    },
+    { immediate: true },
+  )
+
+  function onClosed() {
+    const previous = previouslyFocusedEl
+    previouslyFocusedEl = null
+    if (previous && previous.isConnected && !previous.closest('.el-overlay')) {
+      previous.focus({ preventScroll: true })
+    } else {
+      restoreActiveTableRowFocus()
+    }
+    emit('closed')
+  }
 </script>
 
 <style scoped>

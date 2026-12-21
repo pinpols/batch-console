@@ -582,13 +582,26 @@
     const rect = anchorEl.getBoundingClientRect()
     // KeepAlive 离页或非活动 Tab 隐藏时宽高为 0，不能用 top=0 污染 fillMaxHeight 导致切回时跳闪
     if (rect.width === 0 && rect.height === 0) return
-    const top = rect.top
+    const scrollWrap = rootRef.value?.closest('.layout-main__body-wrap') as HTMLElement | null
+    const scrollTop = scrollWrap?.scrollTop ?? 0
+    const viewportBottom = scrollWrap
+      ? Math.min(window.innerHeight, scrollWrap.getBoundingClientRect().bottom)
+      : window.innerHeight
+    // 补偿滚动偏移，确保即使容器曾轻微滚动也能按首屏未滚动位置算出准确一屏表高
+    const top = rect.top + scrollTop
     const pagerEl = rootRef.value?.querySelector('.pro-table__pager') as HTMLElement | null
-    const pagerH = pagerEl ? pagerEl.getBoundingClientRect().height + 8 : props.showPager ? 44 : 0
-    const bottomGap = 16
-    const avail = Math.round(window.innerHeight - top - pagerH - bottomGap)
+    const pagerH = pagerEl
+      ? Math.ceil(pagerEl.getBoundingClientRect().height)
+      : props.showPager
+        ? 44
+        : 0
+    const bottomGap = rootRef.value?.closest('.el-tabs__content, .workspace-card') ? 24 : 16
+    const avail = Math.floor(viewportBottom - top - pagerH - bottomGap)
     // 低于阈值不强撑(太矮的表格反而难看);高于才启用内部滚动
-    fillMaxHeight.value = avail > 240 ? avail : undefined
+    const next = avail > 200 ? avail : undefined
+    if (next !== fillMaxHeight.value) {
+      fillMaxHeight.value = next
+    }
   }
 
   const scheduleRecompute = () => nextTick(recomputeFillHeight)
@@ -598,6 +611,15 @@
     if (typeof ResizeObserver !== 'undefined' && rootRef.value) {
       ro = new ResizeObserver(() => recomputeFillHeight())
       ro.observe(rootRef.value)
+      // 同步观察直接父级与 Tab/工作卡容器：上方异步摘要条（如 AI 治理概览卡）加载撑高时自动重算表高，消除外层滚动条
+      const layoutHost = rootRef.value.closest(
+        '.embedded-tab-pane, .workspace-card__body, .layout-main__content',
+      ) as HTMLElement | null
+      if (layoutHost && layoutHost !== rootRef.value) {
+        ro.observe(layoutHost)
+      } else if (rootRef.value.parentElement) {
+        ro.observe(rootRef.value.parentElement)
+      }
     }
     window.addEventListener('resize', recomputeFillHeight)
   })

@@ -17,11 +17,6 @@
   padding: 14px 18px;
 }
 
-.tenant-pkg-page :deep(.draft-recovery-banner) {
-  padding: 5px 10px;
-  margin-bottom: 8px;
-}
-
 .excel-wizard {
   display: flex;
   flex-direction: column;

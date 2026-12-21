@@ -119,13 +119,9 @@
   import { workflowApi } from '@/api/workflow'
   import { fileApi } from '@/api/file'
   import { useTenantStore } from '@/stores/tenant'
-  import { useAppStore } from '@/stores/app'
-  import { useLocale } from '@/composables/useLocale'
-  import {
-    formatShortcutLabel,
-    shortcutModalOpen,
-    triggerAiLauncherToggle,
-  } from '@/composables/useKeyboardShortcuts'
+  import { formatShortcutLabel } from '@/composables/useKeyboardShortcuts'
+  import { useShellKeyboardActions } from '@/composables/useShellKeyboardActions'
+  import { getKeyboardAction } from '@/constants/keyboardActions'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useAuthStore } from '@/stores/auth'
   import { useAiAssistantStore } from '@/stores/aiAssistant'
@@ -193,11 +189,10 @@
   }>()
 
   const router = useRouter()
-  const app = useAppStore()
-  const { current: currentLocale, setLocale } = useLocale()
+  const shellActions = useShellKeyboardActions()
   const tenant = useTenantStore()
   const auth = useAuthStore()
-  const shortcutLabel = formatShortcutLabel('mod+k')
+  const shortcutLabel = formatShortcutLabel(getKeyboardAction('commandPalette').combos[0])
   const { canOpenPath, permittedPaths } = useRouteAccess(() => props.groups)
 
   // ─── 实体匹配(BE 服务端搜) ─────────────────────────────
@@ -421,10 +416,10 @@
       searchText: '快捷键 keyboard shortcut help 帮助 ?',
       meta: t('palette.metaAction'),
       path: '__action:shortcuts',
-      shortcut: '?',
+      shortcut: formatShortcutLabel(getKeyboardAction('openCheatSheet').combos[0]),
       source: 'action',
       action: () => {
-        shortcutModalOpen.value = true
+        shellActions.openCheatSheet()
       },
     },
     {
@@ -434,9 +429,10 @@
       searchText: '主题 浅色 深色 暗黑 theme dark light system mode',
       meta: t('palette.metaAction'),
       path: '__action:theme',
+      shortcut: formatShortcutLabel(getKeyboardAction('toggleTheme').combos[0]),
       source: 'action',
       action: () => {
-        app.toggleTheme()
+        shellActions.toggleThemeWithFeedback()
       },
     },
     {
@@ -446,9 +442,10 @@
       searchText: '语言 中文 英文 language locale zh en english',
       meta: t('palette.metaAction'),
       path: '__action:locale',
+      shortcut: formatShortcutLabel(getKeyboardAction('toggleLanguage').combos[0]),
       source: 'action',
       action: () => {
-        setLocale(currentLocale.value === 'zh-CN' ? 'en-US' : 'zh-CN')
+        shellActions.toggleLocaleWithFeedback()
       },
     },
     {
@@ -457,10 +454,10 @@
       searchText: '侧栏 侧边栏 收缩 折叠 展开 sidebar collapse toggle',
       meta: t('palette.metaAction'),
       path: '__action:sidebar',
-      shortcut: formatShortcutLabel('mod+b'),
+      shortcut: formatShortcutLabel(getKeyboardAction('toggleSidebar').combos[0]),
       source: 'action',
       action: () => {
-        app.toggleSidebar()
+        shellActions.toggleSidebar()
       },
     },
     {
@@ -469,10 +466,40 @@
       searchText: 'ai 助手 抽屉 assistant copilot chat',
       meta: t('palette.metaAction'),
       path: '__action:ai',
-      shortcut: formatShortcutLabel('mod+i'),
+      shortcut: formatShortcutLabel(getKeyboardAction('aiAssistant').combos[0]),
       source: 'action',
       action: () => {
-        triggerAiLauncherToggle()
+        shellActions.toggleAiAssistant()
+      },
+    },
+    {
+      key: 'action:single-char-shortcuts',
+      title: t(
+        shellActions.singleCharShortcutsEnabled.value
+          ? 'palette.actionDisableSingleChar'
+          : 'palette.actionEnableSingleChar',
+      ),
+      searchText: '单字符 快捷键 关闭 开启 single char shortcut toggle keyboard',
+      meta: t('palette.metaAction'),
+      path: '__action:single-char-shortcuts',
+      source: 'action',
+      action: () => {
+        shellActions.toggleSingleCharShortcutsWithFeedback()
+      },
+    },
+    {
+      key: 'action:hold-peek',
+      title: t(
+        shellActions.holdPeekEnabled.value
+          ? 'palette.actionDisableHoldPeek'
+          : 'palette.actionEnableHoldPeek',
+      ),
+      searchText: '长按 alt 透视 提示 关闭 开启 hold peek shortcut toggle',
+      meta: t('palette.metaAction'),
+      path: '__action:hold-peek',
+      source: 'action',
+      action: () => {
+        shellActions.toggleHoldPeekWithFeedback()
       },
     },
   ])

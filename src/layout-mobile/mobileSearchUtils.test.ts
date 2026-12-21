@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  isInstanceNoInput,
   isJobCodeLikeInput,
   parseNumericIdInput,
   resolveFileSearchParams,
@@ -22,6 +23,12 @@ describe('mobileSearchUtils', () => {
     expect(isJobCodeLikeInput('A'.repeat(128))).toBe(true)
     expect(isJobCodeLikeInput('A'.repeat(129))).toBe(false)
     expect(isJobCodeLikeInput('report_2026.csv')).toBe(false)
+  })
+
+  it('instance 号搜索按精确匹配下发，部分前缀也由服务端精确过滤而非本地截断', () => {
+    expect(isInstanceNoInput('inst-20261203T140009Z-4800de13be2c4b90')).toBe(true)
+    expect(isInstanceNoInput('inst-20261203')).toBe(true)
+    expect(isInstanceNoInput('JOB_INST_001')).toBe(false)
   })
 
   it('supports explicit search field overrides for mobile file search', () => {

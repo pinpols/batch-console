@@ -15,6 +15,7 @@ import {
   notificationToggleSeq,
   openActiveTableRow,
   readActiveTableRowIdentifier,
+  restoreActiveTableRowFocus,
   shortcutModalOpen,
   submitActiveFormOverlay,
   switchPrimaryTabByIndex,
@@ -30,6 +31,11 @@ import {
   triggerTenantSwitcherToggle,
   useKeyboardShortcut,
 } from './useKeyboardShortcuts'
+import {
+  setHoldPeekEnabled,
+  setSingleCharShortcutsEnabled,
+  singleCharShortcutsEnabled,
+} from './keyboardPreferences'
 
 describe('useKeyboardShortcuts', () => {
   it('formats Mac and Windows/Linux shortcut labels consistently', () => {
@@ -598,6 +604,162 @@ describe('键盘外壳与列表快捷行为', () => {
     mainInput.focus()
     expect(hasBlockingOverlay()).toBe(true)
     expect(blurActiveMainInput()).toBe(false)
+    document.body.innerHTML = ''
+  })
+
+  it('K04 双表分页不跨表回退，排序与行消失后按稳定行标识继续巡航', () => {
+    document.body.innerHTML = `
+      <div class="layout-main__content">
+        <div class="pro-table" id="table-a">
+          <div class="el-table console-table"><div class="el-table__body-wrapper">
+            <table><tbody>
+              <tr class="el-table__row" data-row-key="A1"><td><a class="cell-link">A1</a></td></tr>
+              <tr class="el-table__row" data-row-key="A2"><td><a class="cell-link">A2</a></td></tr>
+            </tbody></table>
+          </div></div>
+          <div class="pro-pagination">
+            <button class="btn-prev">A-</button><button class="btn-next">A+</button>
+          </div>
+        </div>
+        <div class="pro-table" id="table-b">
+          <div class="el-table console-table"><div class="el-table__body-wrapper">
+            <table><tbody>
+              <tr class="el-table__row" data-row-key="B1"><td><a class="cell-link" href="#b1">B1</a></td></tr>
+            </tbody></table>
+          </div></div>
+          <div class="pro-pagination">
+            <button class="btn-prev">B-</button><button class="btn-next">B+</button>
+          </div>
+        </div>
+      </div>
+    `
+    mockVisible('.el-table, tr.el-table__row, a.cell-link, .pro-pagination button')
+    const tableA = document.querySelector<HTMLElement>('#table-a')!
+    const tbodyA = tableA.querySelector<HTMLTableSectionElement>('tbody')!
+    const rowsA = tableA.querySelectorAll<HTMLTableRowElement>('tr.el-table__row')
+    const [rowA1, rowA2] = Array.from(rowsA)
+    const onNextA = vi.fn()
+    const onNextB = vi.fn()
+    tableA.querySelector('.btn-next')!.addEventListener('click', onNextA)
+    document.querySelector('#table-b .btn-next')!.addEventListener('click', onNextB)
+
+    expect(moveActiveTableRow(1)).toBe(true)
+    expect(rowA1?.classList.contains('current-row')).toBe(true)
+    expect(triggerPrimaryPagination(1)).toBe(true)
+    expect(onNextA).toHaveBeenCalledTimes(1)
+    expect(onNextB).not.toHaveBeenCalled()
+
+    // 排序：DOM 行顺序互换，仍按 row-key 跟踪原活动行 A1 并向上移动到 A2
+    tbodyA.appendChild(rowA1!)
+    expect(moveActiveTableRow(-1)).toBe(true)
+    expect(rowA2?.classList.contains('current-row')).toBe(true)
+    expect(rowA2?.dataset.kbActive).toBe('true')
+
+    // 活动行被移除后按原位置继续，不抛错也不跳到另一张表
+    rowA2?.remove()
+    expect(moveActiveTableRow(1)).toBe(true)
+    expect(rowA1?.classList.contains('current-row')).toBe(true)
+    expect(document.querySelector('#table-b .current-row')).toBeNull()
+
+    // 焦点进入第二张表后，分页只驱动第二张表
+    const linkB = document.querySelector<HTMLAnchorElement>('#table-b a.cell-link')!
+    linkB.focus()
+    expect(triggerPrimaryPagination(1)).toBe(true)
+    expect(onNextB).toHaveBeenCalledTimes(1)
+    expect(onNextA).toHaveBeenCalledTimes(1)
+
+    // 活动表没有分页按钮时不得回退到另一张表的分页器
+    tableA.querySelector('.pro-pagination')?.remove()
+    rowA1?.focus()
+    expect(triggerPrimaryPagination(1)).toBe(false)
+    expect(onNextB).toHaveBeenCalledTimes(1)
+    document.body.innerHTML = ''
+  })
+
+  it('K04 关闭详情后归还焦点到触发行，原行消失时回到相邻稳定行', () => {
+    document.body.innerHTML = `
+      <div class="layout-main__content">
+        <div class="pro-table">
+          <div class="el-table console-table"><div class="el-table__body-wrapper">
+            <table><tbody>
+              <tr class="el-table__row" data-row-key="R1"><td><a class="cell-link">R1</a></td></tr>
+              <tr class="el-table__row" data-row-key="R2"><td><a class="cell-link">R2</a></td></tr>
+            </tbody></table>
+          </div></div>
+        </div>
+      </div>
+    `
+    mockVisible('.el-table, tr.el-table__row, a.cell-link')
+    const rows = document.querySelectorAll<HTMLTableRowElement>('tr.el-table__row')
+    expect(moveActiveTableRow(1)).toBe(true)
+    expect(moveActiveTableRow(1)).toBe(true)
+    expect(document.activeElement).toBe(rows[1])
+    expect(restoreActiveTableRowFocus()).toBe(true)
+    expect(document.activeElement).toBe(rows[1])
+    rows[1]?.remove()
+    expect(restoreActiveTableRowFocus()).toBe(true)
+    expect(document.activeElement).toBe(rows[0])
+    document.body.innerHTML = ''
+  })
+
+  it('K06 关闭单字符键后字母快捷键静默，组合键仍生效且偏好可恢复', () => {
+    const scope = effectScope()
+    const onRefresh = vi.fn()
+    const onPalette = vi.fn()
+    scope.run(() => {
+      useKeyboardShortcut({ combo: 'r', handler: onRefresh })
+      useKeyboardShortcut({ combo: 'mod+k', allowInInput: true, handler: onPalette })
+    })
+    try {
+      setSingleCharShortcutsEnabled(false)
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }),
+      )
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }),
+      )
+      expect(onRefresh).not.toHaveBeenCalled()
+      expect(onPalette).toHaveBeenCalledTimes(1)
+
+      setSingleCharShortcutsEnabled(true)
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }),
+      )
+      expect(onRefresh).toHaveBeenCalledTimes(1)
+    } finally {
+      setSingleCharShortcutsEnabled(true)
+      setHoldPeekEnabled(true)
+      scope.stop()
+    }
+  })
+
+  it('Space 快捷键可正确匹配并触发当前行多选', () => {
+    document.body.innerHTML = `
+      <div class="layout-main__content">
+        <div class="pro-table">
+          <div class="el-table console-table"><div class="el-table__body-wrapper">
+            <table><tbody><tr class="el-table__row" data-row-key="S1">
+              <td class="el-table-column--selection"><input type="checkbox" id="space-check" /></td>
+              <td>S1</td>
+            </tr></tbody></table>
+          </div></div>
+        </div>
+      </div>
+    `
+    mockVisible('.el-table, tr.el-table__row, input')
+    const onCheck = vi.fn()
+    document.querySelector('#space-check')!.addEventListener('click', onCheck)
+    expect(moveActiveTableRow(1)).toBe(true)
+    const scope = effectScope()
+    scope.run(() => {
+      useKeyboardShortcut({ combo: ' ', handler: () => toggleActiveTableRowSelection() })
+    })
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
+    )
+    expect(onCheck).toHaveBeenCalledTimes(1)
+    expect(singleCharShortcutsEnabled.value).toBe(true)
+    scope.stop()
     document.body.innerHTML = ''
   })
 

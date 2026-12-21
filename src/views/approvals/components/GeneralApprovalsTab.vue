@@ -414,23 +414,34 @@
     keyword: '',
     requesterId: resolveRequesterFromRoute(),
   })
+  /** 路由/深链筛选变化时关闭详情并只触发一次带错误处理的加载。 */
+  function reloadForFilterNavigation(mutate: () => void) {
+    clearSelection()
+    detailVisible.value = false
+    detailRow.value = null
+    const pageChanged = page.value !== 1
+    mutate()
+    if (!pageChanged) {
+      void loadForNavigation()
+    } else {
+      page.value = 1
+    }
+  }
   function syncFiltersFromRoute() {
     const nextRequester = resolveRequesterFromRoute()
     const nextStatus = resolveStatusFromRoute()
     if (filters.requesterId === nextRequester && filters.status === nextStatus) return
-    filters.requesterId = nextRequester
-    filters.status = nextStatus
-    clearSelection()
-    detailRow.value = null
-    page.value = 1
-    void load()
+    reloadForFilterNavigation(() => {
+      filters.requesterId = nextRequester
+      filters.status = nextStatus
+    })
   }
   watch([() => route.query.requester, () => route.query.status], syncFiltersFromRoute)
   onActivated(syncFiltersFromRoute)
   function clearRequesterFilter() {
-    filters.requesterId = ''
-    page.value = 1
-    void load()
+    reloadForFilterNavigation(() => {
+      filters.requesterId = ''
+    })
   }
   const hasActiveFilters = computed(
     () => !!(filters.status || filters.type || filters.keyword || filters.requesterId),
@@ -644,6 +655,8 @@
 
   async function approveRow(row: ConsoleApprovalCommandResponse) {
     if (batchRunning.value) return
+    // 先查锁再启动新的 action scope，避免重复点击使首次成功后的提示与刷新作用域失效
+    if (inFlightApprovalKeys.value.has(approvalLockKey(tenant.tenantId, row.approvalNo))) return
     const context = captureApprovalAction([row])
     if (!context.isCurrent()) return
     const lockKey = approvalLockKey(context.tenantId, row.approvalNo)
@@ -686,6 +699,8 @@
 
   async function rejectRow(row: ConsoleApprovalCommandResponse) {
     if (batchRunning.value) return
+    // 先查锁再启动新的 action scope，避免重复点击使首次成功后的提示与刷新作用域失效
+    if (inFlightApprovalKeys.value.has(approvalLockKey(tenant.tenantId, row.approvalNo))) return
     const context = captureApprovalAction([row])
     if (!context.isCurrent()) return
     const lockKey = approvalLockKey(context.tenantId, row.approvalNo)

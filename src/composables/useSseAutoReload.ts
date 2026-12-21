@@ -87,7 +87,7 @@ function httpStatusOf(error: unknown): number | undefined {
  *   浏览器同源连接上限(HTTP/1.1 ≈ 6),后续请求堆积卡死。
  *   用 onActivated/onDeactivated 在 view 切走/回来时关流/重开。真正销毁(KeepAlive
  *   evict 或非 KeepAlive 路径)走 onScopeDispose 兜底。
- * - **generation guard**:tenantId/scope 快速切换时,旧 ticket 返回后不会上位。
+ * - **generation guard**:tenantId/scope 快速切换时,旧 ticket/鉴权失败返回后不会污染当前连接代次。
  * - **指数退避自愈**:网络抖动后 SSE onerror → 自动换新 ticket 重连,1s/2s/4s/8s/16s(封顶 30s)。
  *   由于后端 ticket 一次性 + 5min 过期,浏览器原生 EventSource 重连机制用不了(会携带旧 ticket 必 401),
  *   这里必须 `es.close()` + 手动 fetch 新 ticket。
@@ -107,9 +107,13 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
     lastRefreshedAt.value = Date.now()
   }
 
+  const STABLE_CONNECTION_MS = 10_000
+
   let sse: EventSource | null = null
   let reloadTimer: ReturnType<typeof setTimeout> | null = null
   let reopenTimer: ReturnType<typeof setTimeout> | null = null
+  let stableTimer: ReturnType<typeof setTimeout> | null = null
+  let stableResetSettled = false
   let generation = 0
   let retries = 0
   let fallbackNotified = false
@@ -166,13 +170,31 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
     }, debounceMs)
   }
 
+  function clearStableTimer() {
+    if (stableTimer) {
+      clearTimeout(stableTimer)
+      stableTimer = null
+    }
+    stableResetSettled = false
+  }
+
   function markLive(capturedGen: number) {
     if (capturedGen !== generation || !isEnabled() || !roleAllowed()) return
     const shouldCatchUp = hadDisconnect
     hadDisconnect = false
-    retries = 0
-    fallbackNotified = false
     status.value = 'live'
+    // 连接刚建立时先不清零重试计数：若 open 后立即断开仍按累计退避直到上限，
+    // 只有同一连接持续稳定一段时间后才重置一次退避和 fallback 提示状态；
+    // 稳定期内持续收到事件不能反复推迟计时器，否则高频流永远无法清零重试计数。
+    if (!stableResetSettled && stableTimer === null) {
+      stableTimer = setTimeout(() => {
+        stableTimer = null
+        if (capturedGen !== generation) return
+        stableResetSettled = true
+        retries = 0
+        fallbackNotified = false
+      }, STABLE_CONNECTION_MS)
+    }
     // 断线重连成功后补拉一次当前范围数据，避免离线期间错过的事件导致页面长期停留旧快照
     if (shouldCatchUp) {
       runReload(capturedGen)
@@ -189,6 +211,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
   function close() {
     generation++
     clearReopenTimer()
+    clearStableTimer()
     if (sse) {
       sse.close()
       sse = null
@@ -217,6 +240,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
 
   function scheduleReopen(capturedGen: number) {
     if (capturedGen !== generation) return // 已被 close/切换作废
+    clearStableTimer()
     hadDisconnect = true
     if (retries >= maxRetries) {
       fireFallback()
@@ -266,6 +290,8 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
         markLive(my)
       }
     } catch (err) {
+      // 旧 scope/连接代次的换票异常不得改写当前租户的状态或降级标记。
+      if (my !== generation) return
       // 无实时流权限时直接降级。继续指数重试只会重复打 401/403 ticket 接口,
       // 普通列表页依然可以通过手动刷新正常使用。
       const errStatus = httpStatusOf(err)

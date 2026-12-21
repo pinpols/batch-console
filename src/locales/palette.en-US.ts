@@ -33,4 +33,8 @@ export default {
   actionToggleSidebar: 'Toggle sidebar',
   actionToggleAi: 'Toggle AI Assistant',
   actionShortcuts: 'View keyboard shortcuts',
+  actionDisableSingleChar: 'Disable single-key shortcuts',
+  actionEnableSingleChar: 'Enable single-key shortcuts',
+  actionDisableHoldPeek: 'Disable hold-Alt shortcut peek',
+  actionEnableHoldPeek: 'Enable hold-Alt shortcut peek',
 }

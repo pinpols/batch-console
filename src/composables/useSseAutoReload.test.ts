@@ -532,3 +532,204 @@ describe('useSseAutoReload', () => {
     scope.stop()
   })
 })
+
+
+describe('SSE 连接稳定性与跨租户代次', () => {
+  it('open 后立即断开不重置重试计数，达到上限停止重连', async () => {
+    const handlers: Array<{ onError?: (e: Event) => void; onOpen?: () => void }> = []
+    createSseStreamMock.mockImplementation(
+      async (_domain: unknown, _onMessage: unknown, onError?: (e: Event) => void, onOpen?: () => void) => {
+        handlers.push({ onError, onOpen })
+        return makeFakeEs()
+      },
+    )
+    const onFallback = vi.fn()
+    const scope = effectScope()
+    let handle!: ReturnType<typeof useSseAutoReload>
+    scope.run(() => {
+      handle = useSseAutoReload({
+        domain: 'alerts',
+        reload: vi.fn(),
+        maxRetries: 1,
+        onFallback,
+      })
+    })
+
+    await flushMicrotasks()
+    expect(createSseStreamMock).toHaveBeenCalledTimes(1)
+    handlers[0]?.onOpen?.()
+    expect(handle.status.value).toBe('live')
+    handlers[0]?.onError?.(new Event('error'))
+    expect(handle.status.value).toBe('reconnecting')
+
+    await vi.advanceTimersByTimeAsync(1_000)
+    await flushMicrotasks()
+    expect(createSseStreamMock).toHaveBeenCalledTimes(2)
+    handlers[1]?.onOpen?.()
+    handlers[1]?.onError?.(new Event('error'))
+    await flushMicrotasks()
+
+    expect(handle.status.value).toBe('polling')
+    expect(onFallback).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(createSseStreamMock).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+
+  it('连接稳定 10 秒后才重置重试退避计数', async () => {
+    const handlers: Array<{ onError?: (e: Event) => void; onOpen?: () => void }> = []
+    createSseStreamMock.mockImplementation(
+      async (_domain: unknown, _onMessage: unknown, onError?: (e: Event) => void, onOpen?: () => void) => {
+        handlers.push({ onError, onOpen })
+        return makeFakeEs()
+      },
+    )
+    const onFallback = vi.fn()
+    const scope = effectScope()
+    scope.run(() => {
+      useSseAutoReload({
+        domain: 'alerts',
+        reload: vi.fn(),
+        maxRetries: 1,
+        onFallback,
+      })
+    })
+
+    await flushMicrotasks()
+    handlers[0]?.onOpen?.()
+    await vi.advanceTimersByTimeAsync(10_000)
+    handlers[0]?.onError?.(new Event('error'))
+    await vi.advanceTimersByTimeAsync(1_000)
+    await flushMicrotasks()
+    expect(createSseStreamMock).toHaveBeenCalledTimes(2)
+    expect(onFallback).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('稳定期内持续收到事件不会推迟 10 秒清零重试计数', async () => {
+    const handlers: Array<{
+      onMessage?: () => void
+      onError?: (e: Event) => void
+      onOpen?: () => void
+    }> = []
+    let attempt = 0
+    createSseStreamMock.mockImplementation(
+      async (
+        _domain: unknown,
+        onMessage: () => void,
+        onError?: (e: Event) => void,
+        onOpen?: () => void,
+      ) => {
+        attempt += 1
+        if (attempt === 1) throw new Error('first failure')
+        handlers.push({ onMessage, onError, onOpen })
+        return makeFakeEs()
+      },
+    )
+    const onFallback = vi.fn()
+    const scope = effectScope()
+    let handle!: ReturnType<typeof useSseAutoReload>
+    scope.run(() => {
+      handle = useSseAutoReload({
+        domain: 'alerts',
+        reload: vi.fn(),
+        maxRetries: 1,
+        onFallback,
+      })
+    })
+
+    await flushMicrotasks()
+    expect(handle.status.value).toBe('reconnecting')
+    await vi.advanceTimersByTimeAsync(1_000)
+    await flushMicrotasks()
+    expect(createSseStreamMock).toHaveBeenCalledTimes(2)
+
+    handlers[0]?.onOpen?.()
+    await vi.advanceTimersByTimeAsync(5_000)
+    handlers[0]?.onMessage?.()
+    await vi.advanceTimersByTimeAsync(4_000)
+    handlers[0]?.onMessage?.()
+    await vi.advanceTimersByTimeAsync(1_000)
+    handlers[0]?.onError?.(new Event('error'))
+    expect(handle.status.value).toBe('reconnecting')
+
+    await vi.advanceTimersByTimeAsync(1_000)
+    await flushMicrotasks()
+    expect(createSseStreamMock).toHaveBeenCalledTimes(3)
+    expect(onFallback).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('旧租户迟到的换票 403 不污染新租户实时状态与降级标记', async () => {
+    let rejectOld!: (reason: unknown) => void
+    let onOpenNew: (() => void) | undefined
+    createSseStreamMock
+      .mockImplementationOnce(
+        () =>
+          new Promise<FakeES>((_resolve, reject) => {
+            rejectOld = reject
+          }),
+      )
+      .mockImplementation(async (_domain: unknown, _onMessage: unknown, _error: unknown, onOpen?: () => void) => {
+        onOpenNew = onOpen
+        return makeFakeEs()
+      })
+    const tenant = ref('tenant-a')
+    const onFallback = vi.fn()
+    const scope = effectScope()
+    let handle!: ReturnType<typeof useSseAutoReload>
+    scope.run(() => {
+      handle = useSseAutoReload({
+        domain: 'alerts',
+        reload: vi.fn(),
+        scope: () => tenant.value,
+        onFallback,
+      })
+    })
+
+    await flushMicrotasks()
+    tenant.value = 'tenant-b'
+    await flushMicrotasks()
+    onOpenNew?.()
+    expect(handle.status.value).toBe('live')
+
+    rejectOld({ response: { status: 403 } })
+    await flushMicrotasks()
+    expect(handle.status.value).toBe('live')
+    expect(onFallback).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('重试耗尽后切租户会重置次数与提示，新租户享有独立重试机会', async () => {
+    createSseStreamMock.mockRejectedValue(new Error('ticket unavailable'))
+    const tenant = ref('tenant-a')
+    const onFallback = vi.fn()
+    const scope = effectScope()
+    let handle!: ReturnType<typeof useSseAutoReload>
+    scope.run(() => {
+      handle = useSseAutoReload({
+        domain: 'alerts',
+        reload: vi.fn(),
+        scope: () => tenant.value,
+        maxRetries: 1,
+        onFallback,
+      })
+    })
+    await flushMicrotasks()
+    await vi.advanceTimersByTimeAsync(1_000)
+    await flushMicrotasks()
+    expect(handle.status.value).toBe('polling')
+    expect(createSseStreamMock).toHaveBeenCalledTimes(2)
+    expect(onFallback).toHaveBeenCalledTimes(1)
+
+    tenant.value = 'tenant-b'
+    await flushMicrotasks()
+    expect(createSseStreamMock).toHaveBeenCalledTimes(3)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await flushMicrotasks()
+    expect(createSseStreamMock).toHaveBeenCalledTimes(4)
+    expect(handle.status.value).toBe('polling')
+    expect(onFallback).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+})
