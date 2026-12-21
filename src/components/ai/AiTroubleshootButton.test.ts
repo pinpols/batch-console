@@ -101,6 +101,20 @@ describe('AiTroubleshootButton 可用性门禁与触发联动', () => {
     expect(store.activeReference?.label).toBe('告警 #1')
   })
 
+  it('透传 class 到实际按钮且不产生 fragment 属性告警', async () => {
+    const wrapper = mount(AiTroubleshootButton, {
+      props: {
+        variant: 'button',
+        pageType: 'ops-summary',
+        label: '积压风险',
+        buttonLabel: 'AI 解释',
+      },
+      attrs: { class: 'digest-warning-bar__ai-btn' },
+      global: { components: { ElButton, ElTooltip } },
+    })
+    expect(wrapper.find('button').classes()).toContain('digest-warning-bar__ai-btn')
+  })
+
   it('AI 关闭或预算耗尽/限额期间不渲染按钮', async () => {
     const store = useAiAssistantStore()
     store.markUnavailable('quota_exhausted')
