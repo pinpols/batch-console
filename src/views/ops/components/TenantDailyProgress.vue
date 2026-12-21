@@ -29,8 +29,45 @@
       :closable="false"
     />
 
+    <!-- 首屏骨架按真实布局占位（5 阶段卡 + 明细表），数据到达后原位替换，避免通用长条骨架高度不符造成整页跳动 -->
+    <div
+      v-if="loading && !progress"
+      class="dp-skeleton"
+      role="status"
+      aria-busy="true"
+      :aria-label="t('common.loading')"
+    >
+      <el-skeleton animated>
+        <template #template>
+          <div class="dp-skeleton__stack">
+            <div class="dp-funnel" aria-hidden="true">
+              <div v-for="n in 5" :key="n" class="dp-skeleton__card">
+                <div class="dp-skeleton__card-head">
+                  <el-skeleton-item variant="text" class="dp-skeleton__name" />
+                  <el-skeleton-item variant="text" class="dp-skeleton__ratio" />
+                </div>
+                <el-skeleton-item variant="text" class="dp-skeleton__total" />
+                <el-skeleton-item variant="text" class="dp-skeleton__chip" />
+                <el-skeleton-item variant="text" class="dp-skeleton__track" />
+              </div>
+            </div>
+            <div class="dp-surface-panel dp-skeleton__panel" aria-hidden="true">
+              <el-skeleton-item variant="text" class="dp-skeleton__title" />
+              <div class="dp-skeleton__thead" />
+              <div v-for="n in 5" :key="n" class="dp-skeleton__row">
+                <el-skeleton-item variant="text" class="dp-skeleton__cell-scope" />
+                <el-skeleton-item variant="text" class="dp-skeleton__cell-nums" />
+                <el-skeleton-item variant="text" class="dp-skeleton__cell-pct" />
+              </div>
+            </div>
+          </div>
+        </template>
+      </el-skeleton>
+    </div>
+
     <DataState
-      :loading="loading"
+      v-else
+      :loading="false"
       :has-data="Boolean(progress)"
       :empty-text="t('dailyProgress.noWork')"
     >
@@ -106,15 +143,14 @@
           </button>
         </section>
 
-        <!-- 2. 计划覆盖状态提示条：仅在存在计划口径或异常警告时展示，未启用计划口径时收进下方图表标题提示避免空占一整行 -->
+        <!-- 2. 计划覆盖提示条：仅覆盖不完整（需处置）时占行；覆盖完整收为下方面板标题旁的轻量胶囊，未启用计划口径收进副标题，保证一屏展示 -->
         <div
-          v-if="coverageTone !== 'info'"
-          class="dp-coverage"
-          :class="`dp-coverage--${coverageTone}`"
+          v-if="coverageTone === 'warning'"
+          class="dp-coverage dp-coverage--warning"
+          role="status"
         >
           <el-icon class="dp-coverage__icon">
-            <TriangleAlert v-if="coverageTone === 'warning'" />
-            <CircleCheck v-else />
+            <TriangleAlert />
           </el-icon>
           <span class="dp-coverage__text">{{ coverageMessage }}</span>
           <span v-if="progress.coverage.scheduledDefinitions > 0" class="dp-coverage__badge">
@@ -136,6 +172,23 @@
               <span class="dp-panel-head__sub">{{
                 coverageTone === 'info' ? coverageMessage : t('dailyProgress.chartSub')
               }}</span>
+              <el-tooltip
+                v-if="coverageTone === 'success'"
+                :content="coverageMessage"
+                placement="bottom-start"
+                :show-after="150"
+                :trigger-keys="[]"
+              >
+                <span
+                  tabindex="0"
+                  role="note"
+                  class="dp-coverage-pill"
+                  :aria-label="coverageMessage"
+                >
+                  <CircleCheck :size="12" aria-hidden="true" />
+                  <span>{{ coverageBadgeText }}</span>
+                </span>
+              </el-tooltip>
               <el-tooltip
                 :content="t('dailyProgress.scopeHint')"
                 placement="bottom-start"
@@ -178,7 +231,8 @@
                   :aria-selected="detailView === 'chart'"
                   @click="detailView = 'chart'"
                 >
-                  {{ t('dailyProgress.chartLabel') }}
+                  <ChartBar :size="12" aria-hidden="true" />
+                  <span>{{ t('dailyProgress.viewChart') }}</span>
                 </button>
                 <button
                   type="button"
@@ -188,7 +242,8 @@
                   :aria-selected="detailView === 'table'"
                   @click="detailView = 'table'"
                 >
-                  {{ t('dailyProgress.tableTitle') }}
+                  <Table2 :size="12" aria-hidden="true" />
+                  <span>{{ t('dailyProgress.viewTable') }}</span>
                 </button>
               </div>
             </div>
@@ -208,6 +263,7 @@
           <div
             v-else
             class="daily-progress__table-scroll"
+            :data-active-row="activeRowNumber"
             role="region"
             tabindex="0"
             :aria-label="t('dailyProgress.tableCaption')"
@@ -217,7 +273,6 @@
               row-key="scope"
               size="small"
               class="daily-progress__table"
-              :row-class-name="tableRowClass"
               :aria-label="t('dailyProgress.tableCaption')"
               @cell-mouse-enter="(row: DailyProgressRow) => (activeScope = row.scope)"
               @cell-mouse-leave="() => (activeScope = null)"
@@ -238,8 +293,8 @@
               <el-table-column
                 prop="total"
                 :label="t('dailyProgress.denominator')"
-                width="104"
-                align="right"
+                width="100"
+                align="center"
               >
                 <template #default="{ row }">
                   <span class="dp-num dp-num--total" :class="{ 'is-zero': row.total === 0 }">{{
@@ -251,7 +306,7 @@
                 prop="ended"
                 :label="t('dailyProgress.ended')"
                 width="84"
-                align="right"
+                align="center"
               >
                 <template #default="{ row }">
                   <span class="dp-num" :class="{ 'is-zero': row.ended === 0 }">{{
@@ -264,10 +319,10 @@
                 :key="bucket"
                 :prop="bucket"
                 :width="bucketColumnWidth(bucket)"
-                align="right"
+                align="center"
               >
                 <template #header>
-                  <span class="dp-th-bucket">
+                  <span class="dp-th-bucket" :class="{ 'is-zero': zeroBuckets.has(bucket) }">
                     <i class="dp-dot" :class="`dp-dot--${bucket}`" aria-hidden="true" />
                     <span>{{ t(`dailyProgress.${bucket}`) }}</span>
                   </span>
@@ -319,7 +374,7 @@
   import VChart from 'vue-echarts'
   import { computed, onMounted, onUnmounted, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { CircleCheck, Info, TriangleAlert } from '@lucide/vue'
+  import { ChartBar, CircleCheck, Info, Table2, TriangleAlert } from '@lucide/vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useChartTheme } from '@/composables/useChartTheme'
   import { useDailyProgress } from '@/composables/useDailyProgress'
@@ -347,12 +402,12 @@
   const { t } = useI18n()
   const detailView = ref<'chart' | 'table'>('table')
   const BUCKET_COLUMN_WIDTHS: Record<DailyProgressBucket, number> = {
-    succeeded: 76,
-    failed: 76,
-    active: 84,
-    pending: 108,
-    skipped: 96,
-    other: 88,
+    succeeded: 80,
+    failed: 80,
+    active: 88,
+    pending: 136,
+    skipped: 120,
+    other: 100,
   }
   function bucketColumnWidth(bucket: DailyProgressBucket) {
     return BUCKET_COLUMN_WIDTHS[bucket]
@@ -469,9 +524,17 @@
     })),
   )
 
-  function tableRowClass({ row }: { row: DailyProgressRow }): string {
-    return activeScope.value === row.scope ? 'dp-row--active' : ''
-  }
+  // 全行为 0 的状态列表头降噪，让有数据的列更易扫读（列仍保留，保证口径稳定）
+  const zeroBuckets = computed(
+    () => new Set(legendItems.value.filter((item) => item.total === 0).map((item) => item.bucket)),
+  )
+
+  // 当前高亮行号（1 起）挂在表格外层 data 属性上，由 CSS nth-child 着色：
+  // 不经 row-class-name 触发 el-table 行重渲染，避免行 class 残留造成多行同时高亮
+  const activeRowNumber = computed(() => {
+    const index = rows.value.findIndex((row) => row.scope === activeScope.value)
+    return index >= 0 ? index + 1 : undefined
+  })
 
   const colors = computed(() => {
     const p = chartPalette.value

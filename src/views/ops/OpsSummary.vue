@@ -1,6 +1,6 @@
 <template>
-  <PageContainer>
-    <div class="workspace-card workspace-card--flat-body">
+  <PageContainer fit class="ops-viewport">
+    <div class="workspace-card workspace-card--flat-body ops-summary-card">
       <div class="workspace-card__bar">
         <div class="workspace-card__bar-left">
           <el-tabs
@@ -70,7 +70,7 @@
         </div>
       </div>
 
-      <div class="workspace-card__body">
+      <div class="workspace-card__body ops-summary-body">
         <div
           v-if="summary"
           class="ops-panels"
@@ -133,7 +133,11 @@
                   </div>
                 </div>
 
-                <div class="ops-daily-panel">
+                <div
+                  class="ops-daily-panel"
+                  :class="{ 'is-refreshing': refresh.loading.value }"
+                  :aria-busy="refresh.loading.value"
+                >
                   <BusinessDayTimetable
                     v-if="dailySubTab === 'timetable'"
                     ref="timetableRef"
@@ -156,6 +160,7 @@
                     />
                     <!-- A3 + B3 + C2: 近 7 天作业量/失败率迷你趋势 & 今日文件到达概览 -->
                     <OpsDailyInsights
+                      ref="dailyInsightsRef"
                       :weekly-jobs-trend="weeklyJobsTrend"
                       :weekly-comparison="dailyComparison"
                     />
@@ -414,6 +419,8 @@
   const dailyDiagnosisRefreshKey = ref(0)
   const timetableRef = ref<InstanceType<typeof BusinessDayTimetable> | null>(null)
   const dailyProgressRef = ref<InstanceType<typeof TenantDailyProgress> | null>(null)
+  // OpsDailyInsights 为异步组件，按其 defineExpose 契约声明最小类型
+  const dailyInsightsRef = ref<{ refresh?: () => Promise<void> | void } | null>(null)
 
   const dailyProgressLiveStatus = computed(() => dailyProgressRef.value?.status ?? null)
   const dailyProgressLastRefreshedAt = computed(
@@ -497,24 +504,34 @@
     else go(action.path)
   }
 
-  function refreshCurrentTab() {
+  /** 顶部刷新按当前页签/子页签收集需刷新的数据源，全部完成后才结束 loading。 */
+  async function refreshActiveTarget() {
     if (opsTab.value === 'daily') {
+      // 同步刷新汇总，确保页签角标与待办状态保持最新
+      const tasks: Array<Promise<unknown> | unknown> = [load()]
       if (dailySubTab.value === 'timetable') {
-        void timetableRef.value?.refresh()
+        tasks.push(timetableRef.value?.refresh())
       } else if (dailySubTab.value === 'diagnosis') {
+        // 诊断面板监听 versionKey 自行重拉，面板内展示加载态
         dailyDiagnosisRefreshKey.value += 1
       } else {
-        dailyProgressRef.value?.refresh()
+        tasks.push(dailyProgressRef.value?.refresh())
+        // 异步组件尚未加载完成时 refresh 可能不存在，需做存在性判断
+        tasks.push(dailyInsightsRef.value?.refresh?.())
       }
-      // 同步刷新汇总，确保页签角标与待办状态保持最新
-      void load()
+      await Promise.all(tasks)
       return
     }
     if (opsTab.value === 'extra') {
-      void loadExtraPanels()
+      await loadExtraPanels()
       return
     }
-    refresh.run(load)
+    await load()
+  }
+
+  // 所有页签统一走 useRefreshAction：按钮转圈（最短 280ms）+「已刷新」/「刷新失败」提示，避免部分页签点击无反馈
+  function refreshCurrentTab() {
+    void refresh.run(refreshActiveTarget).catch(() => undefined)
   }
 </script>
 
@@ -523,9 +540,42 @@
     margin-top: 0;
   }
 
+  @media screen {
+    /* 只测量扣除侧栏、顶栏和提示条后的工作区，打印仍按内容自然排版。 */
+    .ops-viewport {
+      container-type: size;
+    }
+
+    /* 完整进度表与底部洞察区需约 1160 × 760。atan2 与 tan 将同单位长度之比转为缩放系数。
+       页签共用比例，切换时工具栏位置不变，大屏保留原有流体布局。 */
+    .ops-summary-card {
+      --ops-fit-height: 760px;
+      zoom: min(1, tan(atan2(100cqw, 1160px)), tan(atan2(100cqh, var(--ops-fit-height))));
+    }
+
+    /* 英文表头和运行状态标签换行时需要额外高度。 */
+    .ops-summary-card:lang(en) {
+      --ops-fit-height: 830px;
+    }
+  }
+
+  .ops-summary-card {
+    container: ops-card / inline-size;
+    flex: 1 0 auto;
+    min-height: 0;
+  }
+
+  .ops-summary-body {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
   .ops-panels {
     position: relative;
-    flex: 1 0 auto;
+    flex: 1 1 0%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     margin-top: 0;
@@ -536,12 +586,11 @@
 
   /* 运行趋势 / 状态分布 / SLA 与用量：按视口高度一屏适配，大小屏自动缩放 */
   .ops-panels--fit-viewport {
-    --ops-fit-height: clamp(540px, calc(100dvh - var(--ui-header-h, 48px) - 108px), 1080px);
     padding-bottom: 0;
   }
 
   .ops-daily-stack {
-    flex: 1 0 auto;
+    flex: 1 1 0%;
     display: flex;
     flex-direction: column;
     gap: clamp(5px, 0.65dvh, 8px);
@@ -598,6 +647,59 @@
     flex-direction: column;
     gap: clamp(5px, 0.65dvh, 8px);
     padding: clamp(6px, 0.75dvh, 9px) 12px;
+    min-height: 0;
+  }
+
+  /* 手动刷新期间整块内容统一淡出，进度卡/表格/趋势图/时间线/诊断反馈一致；子组件自带的 is-loading 不再叠加 */
+  .ops-daily-panel > :deep(*) {
+    transition: opacity var(--motion-duration-sm) var(--motion-ease-standard);
+  }
+
+  .ops-daily-panel.is-refreshing > :deep(*) {
+    opacity: 0.6;
+  }
+
+  .ops-daily-panel.is-refreshing :deep(.is-loading) {
+    opacity: 1;
+  }
+
+  /* 计划与执行卡按内容高度排布，剩余首屏高度交给底部洞察区（趋势图随之拉伸），避免中间出现空白带 */
+  .ops-daily-panel :deep(.daily-progress-card) {
+    flex: 0 0 auto;
+  }
+
+  /* 交接诊断在固定高度工作区内铺满：检查项/规则发现两列向下延展，知识参考与反馈底栏贴底 */
+  .ops-daily-panel :deep(.diag-harness-panel) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin-bottom: 0;
+  }
+
+  .ops-daily-panel :deep(.diag-harness-panel > .el-card__body),
+  .ops-daily-panel :deep(.diag-harness__body),
+  .ops-daily-panel :deep(.diag-harness__primary-grid) {
+    flex: 1 1 auto;
+  }
+
+  .ops-daily-panel :deep(.diag-harness-panel > .el-card__body) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* 共享诊断面板的视口断点不适用于已缩放的桌面工作区。 */
+  .ops-daily-panel :deep(.diag-harness__primary-grid) {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+
+  .ops-daily-panel :deep(.diag-harness__fact-grid) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .ops-daily-panel :deep(.ops-insights) {
+    flex: 1 1 auto;
     min-height: 0;
   }
 

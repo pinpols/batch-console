@@ -394,6 +394,16 @@ export function getDashboardTenantUsage(tenantId: string, days?: number) {
   })
 }
 
+/** 今日运行「近 7 天作业量与失败率」专用：只拉作业统计一项，避免首屏为一张迷你图触发整包 5 个聚合接口。 */
+export async function getDashboardWeeklyJobs(
+  tenantId: string,
+  days = 7,
+): Promise<DashboardLineMetric> {
+  const jobStats = await getDashboardJobStats(tenantId, days)
+  const jobRows = pickArray(asObject(jobStats), ['dailyTrend', 'trend', 'items', 'series'])
+  return normalizeJobTrend(jobRows)
+}
+
 export async function getDashboardBundle(
   tenantId: string,
   days?: number,

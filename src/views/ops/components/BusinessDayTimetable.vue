@@ -38,25 +38,28 @@
         <span class="timetable__hint">{{ t('opsToday.clickBarHint') }}</span>
       </div>
 
-      <!-- 可交互状态筛选胶囊：点击高亮对应状态时间段，再次点击取消 -->
-      <ul class="timetable__legend">
-        <li v-for="item in legend" :key="item.tone">
-          <button
-            type="button"
-            class="timetable__legend-pill"
-            :class="{
-              'is-active': selectedTone === item.tone,
-              'is-zero': item.count === 0,
-            }"
-            :disabled="item.count === 0"
-            @click="toggleTone(item.tone)"
-          >
-            <i :class="`tone-${item.tone}`" aria-hidden="true" />
-            <span>{{ item.label }}</span>
-            <span v-if="item.count" class="timetable__legend-count">{{ item.count }}</span>
-          </button>
-        </li>
-      </ul>
+      <!-- 可交互状态筛选胶囊：点击高亮对应状态时间段，再次点击取消；跳转入口并入同行，省掉独立底栏 -->
+      <div class="timetable__head-right">
+        <ul class="timetable__legend">
+          <li v-for="item in legend" :key="item.tone">
+            <button
+              type="button"
+              class="timetable__legend-pill"
+              :class="{
+                'is-active': selectedTone === item.tone,
+                'is-zero': item.count === 0,
+              }"
+              :disabled="item.count === 0"
+              @click="toggleTone(item.tone)"
+            >
+              <i :class="`tone-${item.tone}`" aria-hidden="true" />
+              <span>{{ item.label }}</span>
+              <span v-if="item.count" class="timetable__legend-count">{{ item.count }}</span>
+            </button>
+          </li>
+        </ul>
+        <JumpLinkChip :to="instancesRoute">{{ t('opsToday.openInstances') }}</JumpLinkChip>
+      </div>
     </header>
 
     <div v-if="loadError" class="timetable__state">
@@ -246,17 +249,13 @@
       </div>
     </div>
 
-    <footer class="timetable__foot">
+    <footer v-if="truncatedTotal || table.notStarted" class="timetable__foot">
       <span v-if="truncatedTotal" class="timetable__foot-note">
         {{ t('opsToday.truncated', { shown: instances.length, total: truncatedTotal }) }}
       </span>
       <span v-if="table.notStarted" class="timetable__foot-note">
         {{ t('opsToday.notStarted', { count: table.notStarted }) }}
       </span>
-      <router-link class="timetable__link" :to="instancesRoute">
-        {{ t('opsToday.openInstances') }}
-        <ArrowRight :size="14" class="timetable__link-arrow" aria-hidden="true" />
-      </router-link>
     </footer>
   </section>
 </template>
@@ -266,7 +265,8 @@
   import { computed, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { ArrowRight, CalendarClock } from '@lucide/vue'
+  import { CalendarClock } from '@lucide/vue'
+  import JumpLinkChip from '@/components/common/JumpLinkChip.vue'
   import { instanceApi } from '@/api/instance'
   import { resolveStatusMeta } from '@/components/common/statusTagResolve'
   import { useTenantReload } from '@/composables/useTenantReload'

@@ -3,7 +3,8 @@
   display: flex;
   flex-direction: column;
   gap: clamp(6px, 0.8dvh, 10px);
-  min-height: clamp(160px, calc(100dvh - 440px), 440px);
+  /* 高度随泳道数量自适应：少量泳道时不再撑出大片空白画布 */
+  min-height: 0;
   padding: clamp(8px, 1dvh, 12px) clamp(10px, 1vw, 14px);
   background: var(--color-bg-card);
   border: 1px solid var(--color-border-light);
@@ -196,6 +197,14 @@
   opacity: 0.18;
 }
 
+.timetable__head-right {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-left: auto;
+}
+
 .timetable__legend {
   display: flex;
   flex-wrap: wrap;
@@ -273,7 +282,7 @@
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   padding-top: 28px;
   padding-bottom: 26px;
 }
@@ -306,6 +315,8 @@
   display: grid;
   grid-template-columns: 136px 1fr;
   align-items: center;
+  /* 泳道按固定高度工作区均分剩余空间：泳道少时整行加高铺满，泳道多时回落到 44px 最小行高 */
+  flex: 1 1 44px;
   min-height: 44px;
   padding-right: 8px;
   border-bottom: 1px solid color-mix(in srgb, var(--color-border-light) 65%, transparent);
@@ -540,17 +551,12 @@
   .timetable__legend-pill,
   .timetable__stage,
   .timetable__lane,
-  .timetable__segment,
-  .timetable__link-arrow {
+  .timetable__segment {
     transition: none;
   }
 
   .timetable__segment:hover {
     transform: translateY(-50%);
-  }
-
-  .timetable__link:hover .timetable__link-arrow {
-    transform: none;
   }
 }
 
@@ -619,25 +625,6 @@
   color: var(--color-text-secondary);
 }
 
-.timetable__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  color: var(--color-primary-text);
-  font-size: 12.5px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.timetable__link-arrow {
-  transition: transform 0.15s ease;
-}
-
-.timetable__link:hover .timetable__link-arrow {
-  transform: translateX(2px);
-}
-
 /* 悬浮提示卡片内容 */
 .tt-tip {
   display: flex;
@@ -703,7 +690,7 @@
   color: var(--color-danger-text);
 }
 
-@media (max-width: 768px) {
+@container ops-card (max-width: 768px) {
   .timetable__density,
   .timetable__lane {
     grid-template-columns: 84px 1fr;

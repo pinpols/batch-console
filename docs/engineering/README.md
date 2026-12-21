@@ -36,6 +36,7 @@
 | [页面命名与导航归属约定](./page-naming-convention.md) | 业务域、路由、页面与导航映射 |
 | [控制台交互约定](./ui-interaction-conventions.md) | 页面和交互约定 |
 | [设计 Token 治理](./design-tokens.md) | 运行时设计 Token |
+| [桌面控制台全局响应式适配治理方案](./responsive-layout-governance.md) | 全局布局、公共组件抽取、分批迁移与小屏验收（待实施） |
 | [移动端 UI、信息架构与交互开发范式](./mobile-ui-paradigm.md) | `/m/*` 导航壳层、卡片密度、物理叠放抽文件、JSON 展示与无障碍范式 |
 | [移动端数据刷新策略](./mobile-refresh-strategy.md) | 移动端刷新与共享状态 |
 | [浏览器支持策略](./browser-support.md) | 浏览器支持边界 |

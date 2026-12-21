@@ -171,14 +171,14 @@
     overflow: visible;
   }
 
+  /* 由 OpsSummary 的一屏 flex 高度链分配高度；低于下限时由外层滚动兜底 */
   .ops-panel--active {
     position: relative;
-    flex: 1 0 auto;
+    flex: 1 1 0%;
     display: flex;
     flex-direction: column;
     gap: clamp(8px, 1dvh, 12px);
-    height: var(--ops-fit-height, clamp(540px, calc(100dvh - 156px), 1080px));
-    min-height: 540px;
+    min-height: 420px;
     visibility: visible;
     pointer-events: auto;
     opacity: 1;
@@ -300,7 +300,7 @@
   }
 
   /* 中屏或超矮视口：释放一屏固定高度，保证每张图表具备可读最小高度 */
-  @media (max-width: 1180px), (max-height: 680px) {
+  @container ops-card (max-width: 1100px) {
     .ops-panel--active {
       height: auto;
       min-height: 0;
@@ -323,7 +323,7 @@
     }
   }
 
-  @media (max-width: 780px) {
+  @container ops-card (max-width: 780px) {
     .charts-grid {
       grid-template-columns: 1fr;
       grid-auto-rows: 228px;

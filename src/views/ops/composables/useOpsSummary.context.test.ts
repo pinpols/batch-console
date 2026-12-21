@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   sla: vi.fn(),
   usage: vi.fn(),
   periodCmp: vi.fn(),
+  weeklyJobs: vi.fn(),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => state.tenant }))
 vi.mock('vue-router', () => ({
@@ -31,6 +32,7 @@ vi.mock('@/api/dashboard', () => ({
   getDashboardTenantUsage: state.usage,
   getDashboardRealtimeTrends: vi.fn().mockResolvedValue(null),
   getDashboardPeriodComparison: state.periodCmp,
+  getDashboardWeeklyJobs: state.weeklyJobs,
 }))
 vi.mock('@/api/scheduler', () => ({
   getSchedulerSnapshot: vi.fn().mockResolvedValue(null),
@@ -63,6 +65,7 @@ const snapshot = (runningJobs: number) => ({
   outboxDeliveryFailures: 0,
   pendingApprovals: 0,
 })
+const weeklyJobs = { labels: ['12-18', '12-21'], series: { running: [18, 1], failed: [0, 0] } }
 function deferred<T>() {
   let resolve!: (value: T) => void
   const promise = new Promise<T>((done) => {
@@ -94,6 +97,7 @@ beforeEach(() => {
   state.sla.mockReset().mockResolvedValue({ label: 'report-a' })
   state.usage.mockReset().mockResolvedValue({ label: 'usage-a' })
   state.periodCmp.mockReset().mockResolvedValue(null)
+  state.weeklyJobs.mockReset().mockResolvedValue(weeklyJobs)
 })
 describe('运维概览租户上下文', () => {
   it('切换租户后迟到的旧汇总不会覆盖新租户', async () => {
@@ -227,6 +231,26 @@ describe('运维概览首屏按页签按需加载', () => {
     vm.selectTab('dist')
     await flushPromises()
     expect(state.bundle).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('今日运行页签的近 7 天趋势有独立数据源，手动刷新后不会被清空', async () => {
+    const { vm, wrapper } = render()
+    await flushPromises()
+    expect(state.weeklyJobs).toHaveBeenCalledWith('tenant-a')
+    expect(vm.weeklyJobsTrend.value).toEqual(weeklyJobs)
+
+    // 复现缺陷：刷新会丢弃整包聚合，此前迷你图随之变成「暂无数据」
+    await vm.load()
+    await flushPromises()
+    expect(state.bundle).not.toHaveBeenCalled()
+    expect(vm.weeklyJobsTrend.value).toEqual(weeklyJobs)
+
+    // 刷新时趋势接口失败，保留上一次的数据，不闪空
+    state.weeklyJobs.mockRejectedValueOnce(new Error('boom'))
+    await vm.load()
+    await flushPromises()
+    expect(vm.weeklyJobsTrend.value).toEqual(weeklyJobs)
     wrapper.unmount()
   })
 
