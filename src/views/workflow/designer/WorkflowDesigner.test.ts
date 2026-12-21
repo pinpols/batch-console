@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import WorkflowDesigner from './WorkflowDesigner.vue'
 import DesignerToolbar from './toolbar/DesignerToolbar.vue'
 import TemplateLibrary from './templates/TemplateLibrary.vue'
+import QuickPalette from './palette/QuickPalette.vue'
 import CopyableText from '@/components/common/CopyableText.vue'
 import { useDesignerStore } from './store/useDesignerStore'
 import { useTenantStore } from '@/stores/tenant'
@@ -44,7 +45,18 @@ vi.mock('@/api/workflow', () => ({ workflowApi: { create: state.create } }))
 vi.mock('./composables/useLockManager', () => ({
   useLockManager: () => ({ acquire: state.acquire, release: state.release }),
 }))
-vi.mock('./canvas/DagCanvas.vue', () => ({ default: { name: 'DagCanvas', template: '<div />' } }))
+vi.mock('./canvas/DagCanvas.vue', () => ({
+  default: {
+    name: 'DagCanvas',
+    template: '<div />',
+    methods: {
+      getViewportCenter: () => ({ x: 50, y: 60 }),
+      fitToViewport: () => {},
+      autoLayout: () => {},
+      focusNode: () => {},
+    },
+  },
+}))
 vi.mock('@/utils/logger', () => ({ logRoute: vi.fn() }))
 const storage = stubLocalStorage()
 
@@ -474,6 +486,65 @@ describe('Workflow 设计器加载目标与生命周期', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }))
     await flushPromises()
     expect(state.putFull).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('K05 弹层打开时画布快捷键被阻断，已消费/长按事件不重复保存，Esc 逐层退出', async () => {
+    const wrapper = mountDesigner()
+    await flushPromises()
+    const store = useDesignerStore()
+    store.setLock({ isMine: true, lockedBy: 'admin', expiresAt: '' })
+    store.reset({
+      nodes: [
+        { id: 's', nodeCode: 's', nodeName: 's', nodeType: 'START', x: 0, y: 0 },
+        { id: 'e', nodeCode: 'e', nodeName: 'e', nodeType: 'END', x: 0, y: 0 },
+      ],
+      edges: [{ id: 'edge', source: 's', target: 'e' }],
+    })
+    await nextTick()
+    const palette = () => wrapper.findComponent(QuickPalette)
+
+    // F 进入专注模式后再按 Esc 只退出一层
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', cancelable: true }))
+    await nextTick()
+    expect(wrapper.find('.workflow-designer__focus-bar').exists()).toBe(true)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await nextTick()
+    expect(wrapper.find('.workflow-designer__focus-bar').exists()).toBe(false)
+
+    // Ctrl+/ 打开快速面板后，画布保存被阻断，Esc 先关闭面板
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: '/', ctrlKey: true, cancelable: true }),
+    )
+    await nextTick()
+    expect(palette().props('visible')).toBe(true)
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 's', ctrlKey: true, cancelable: true }),
+    )
+    await flushPromises()
+    expect(state.putFull).not.toHaveBeenCalled()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await nextTick()
+    expect(palette().props('visible')).toBe(false)
+
+    // 局部已消费事件与长按重复均不再触发保存
+    const prevented = new KeyboardEvent('keydown', {
+      key: 's',
+      ctrlKey: true,
+      cancelable: true,
+    })
+    prevented.preventDefault()
+    window.dispatchEvent(prevented)
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 's',
+        ctrlKey: true,
+        repeat: true,
+        cancelable: true,
+      }),
+    )
+    await flushPromises()
+    expect(state.putFull).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 

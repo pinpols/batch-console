@@ -3,6 +3,12 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive, ref } from 'vue'
 import CommandPalette from './CommandPalette.vue'
+import {
+  holdPeekEnabled,
+  setHoldPeekEnabled,
+  setSingleCharShortcutsEnabled,
+  singleCharShortcutsEnabled,
+} from '@/composables/keyboardPreferences'
 
 const mocks = vi.hoisted(() => ({
   tenant: { tenantId: '' },
@@ -11,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   workflows: vi.fn(),
   files: vi.fn(),
   push: vi.fn(),
+  toggleTheme: vi.fn(),
+  toggleSidebar: vi.fn(),
   translations: {} as Record<string, string>,
 }))
 vi.mock('vue-i18n', () => ({
@@ -21,7 +29,7 @@ vi.mock('vue-i18n', () => ({
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.tenant }))
 vi.mock('@/stores/app', () => ({
-  useAppStore: () => ({ toggleTheme: vi.fn(), toggleSidebar: vi.fn() }),
+  useAppStore: () => ({ toggleTheme: mocks.toggleTheme, toggleSidebar: mocks.toggleSidebar }),
 }))
 vi.mock('@/composables/useLocale', () => ({
   useLocale: () => ({ current: ref('zh-CN'), setLocale: vi.fn() }),
@@ -311,6 +319,50 @@ describe('CommandPalette', () => {
     await wrapper.get('input').setValue('分片目录')
     expect(wrapper.text()).not.toContain('shardManagementCenter.tabCatalog')
     wrapper.unmount()
+  })
+
+  it('K06 主题/语言命令展示 Alt+T/L 快捷提示并共用执行器，可切换单字符与长按提示偏好', async () => {
+    mocks.toggleTheme.mockReset()
+    setSingleCharShortcutsEnabled(true)
+    setHoldPeekEnabled(true)
+    try {
+      const wrapper = render([])
+      await wrapper.get('input').setValue('主题')
+      const themeOption = wrapper
+        .findAll('[role="option"]')
+        .find((option) => option.text().includes('palette.actionToggleTheme'))
+      expect(themeOption).toBeTruthy()
+      expect(themeOption!.text()).toContain('Alt+T')
+      await themeOption!.trigger('click')
+      expect(mocks.toggleTheme).toHaveBeenCalledTimes(1)
+
+      await wrapper.get('input').setValue('语言')
+      const localeOption = wrapper
+        .findAll('[role="option"]')
+        .find((option) => option.text().includes('palette.actionToggleLocale'))
+      expect(localeOption).toBeTruthy()
+      expect(localeOption!.text()).toContain('Alt+L')
+
+      await wrapper.get('input').setValue('单字符')
+      const singleCharOption = wrapper
+        .findAll('[role="option"]')
+        .find((option) => option.text().includes('palette.actionDisableSingleChar'))
+      expect(singleCharOption).toBeTruthy()
+      await singleCharOption!.trigger('click')
+      expect(singleCharShortcutsEnabled.value).toBe(false)
+
+      await wrapper.get('input').setValue('长按')
+      const holdPeekOption = wrapper
+        .findAll('[role="option"]')
+        .find((option) => option.text().includes('palette.actionDisableHoldPeek'))
+      expect(holdPeekOption).toBeTruthy()
+      await holdPeekOption!.trigger('click')
+      expect(holdPeekEnabled.value).toBe(false)
+      wrapper.unmount()
+    } finally {
+      setSingleCharShortcutsEnabled(true)
+      setHoldPeekEnabled(true)
+    }
   })
 
   it('无审计权限时不会泄漏 AI 审计入口，且权限内二级页与个人/状态页均可搜到', async () => {

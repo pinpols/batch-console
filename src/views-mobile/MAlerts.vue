@@ -63,7 +63,7 @@
       </div>
 
       <div
-        v-if="canMutateConfig && openVisibleAlerts.length > 1 && !writesFrozen"
+        v-if="canMutateConfig && openVisibleAlerts.length > 1 && !writesFrozen && !loading"
         class="m-batch-bar"
       >
         <span class="m-batch-bar__info">
@@ -72,7 +72,7 @@
         <button
           type="button"
           class="m-btn m-btn--plain-primary m-batch-bar__btn"
-          :disabled="batchAcking"
+          :disabled="batchAcking || loading"
           @click="batchAckOpen"
         >
           <CircleCheck :size="15" aria-hidden="true" />
@@ -160,7 +160,7 @@
           <div v-if="canMutateConfig && row.status === 'OPEN'" class="m-card__actions">
             <button
               class="m-btn m-btn--plain-danger"
-              :disabled="writesFrozen"
+              :disabled="writesFrozen || loading || batchAcking"
               data-track="alerts.close"
               @click="close(row)"
             >
@@ -169,7 +169,7 @@
             </button>
             <button
               class="m-btn m-btn--plain-warning"
-              :disabled="writesFrozen"
+              :disabled="writesFrozen || loading || batchAcking"
               data-track="alerts.silence"
               @click="silence(row)"
             >
@@ -178,7 +178,7 @@
             </button>
             <button
               class="m-btn m-btn--plain-primary"
-              :disabled="writesFrozen"
+              :disabled="writesFrozen || loading || batchAcking"
               data-track="alerts.ack"
               @click="ack(row)"
             >
@@ -367,17 +367,21 @@
   function selectSeverity(val: '' | 'CRITICAL' | 'ERROR') {
     if (severityFilter.value === val) return
     severityFilter.value = val
+    resetListForQueryChange()
     void load(true)
   }
 
   function selectTimePreset(preset: MobileTimePreset) {
     if (timePreset.value === preset) return
     timePreset.value = preset
+    resetListForQueryChange()
     void load(true)
   }
 
   watch(serverTraceId, (next, prev) => {
-    if (next !== prev) void load(true)
+    if (next === prev) return
+    resetListForQueryChange()
+    void load(true)
   })
 
   async function toggleSearch() {
@@ -487,7 +491,18 @@
   }
 
   const listScope = useTenantRequestScope()
+  const actionScope = useTenantRequestScope()
   let loadSeq = 0
+
+  function resetListForQueryChange() {
+    rows.value = []
+    total.value = 0
+    hasMore.value = false
+    statusTotals.value = {}
+    page.value = 1
+    loadError.value = false
+    expandedGroups.value = new Set()
+  }
 
   async function refreshCounts(scope: ReturnType<typeof listScope.begin>, seq: number) {
     if (!scope.tenantId) return
@@ -600,10 +615,35 @@
   const batchAcking = ref(false)
   const openVisibleAlerts = computed(() => filtered.value.filter((row) => row.status === 'OPEN'))
 
+  function captureAlertAction() {
+    const scope = actionScope.begin()
+    const tenantId = scope.tenantId
+    const isCurrentScope = () =>
+      actionScope.isCurrent(scope) &&
+      canMutateConfig.value &&
+      !writesFrozen.value &&
+      !loading.value &&
+      !batchAcking.value
+    const targetsStillCurrent = (targets: ConsoleAlertEventResponse[]) =>
+      targets.length > 0 &&
+      targets.every((target) =>
+        openVisibleAlerts.value.some((row) => row.id === target.id && row.status === 'OPEN'),
+      )
+    return { scope, tenantId, isCurrentScope, targetsStillCurrent }
+  }
+
+  function canMutateAlerts(): boolean {
+    if (loading.value || batchAcking.value) return false
+    if (!canMutateConfig.value || !ensureWriteAvailable()) return false
+    return true
+  }
+
   async function batchAckOpen() {
-    if (!ensureWriteAvailable() || batchAcking.value) return
+    if (!canMutateAlerts()) return
     const targets = openVisibleAlerts.value
     if (targets.length === 0) return
+    const context = captureAlertAction()
+    if (!context.isCurrentScope() || !context.targetsStillCurrent(targets)) return
     try {
       await confirmActionSheet(
         t('mobile.alerts.confirmBatchAck', { n: targets.length }),
@@ -617,28 +657,34 @@
     } catch {
       return
     }
+    if (!context.isCurrentScope() || !context.targetsStillCurrent(targets)) return
     batchAcking.value = true
     try {
       const results = await Promise.allSettled(
-        targets.map((item) => acknowledgeAlert(item.id, { tenantId: tenant.tenantId })),
+        targets.map((item) => acknowledgeAlert(item.id, { tenantId: context.tenantId })),
       )
       const succeeded = results.filter((r) => r.status === 'fulfilled').length
       const failed = results.length - succeeded
-      if (failed === 0) {
-        ElMessage.success(t('mobile.alerts.batchAckSuccess', { n: succeeded }))
-      } else {
-        ElMessage.warning(t('mobile.alerts.batchAckPartial', { ok: succeeded, fail: failed }))
+      if (actionScope.isCurrent(context.scope)) {
+        if (failed === 0) {
+          ElMessage.success(t('mobile.alerts.batchAckSuccess', { n: succeeded }))
+        } else {
+          ElMessage.warning(t('mobile.alerts.batchAckPartial', { ok: succeeded, fail: failed }))
+        }
+        await load()
       }
-      await load()
     } finally {
       batchAcking.value = false
     }
   }
 
   async function ack(row: ConsoleAlertEventResponse) {
-    if (!ensureWriteAvailable()) return
+    if (!canMutateAlerts()) return
+    const context = captureAlertAction()
+    if (!context.isCurrentScope() || !context.targetsStillCurrent([row])) return
     try {
-      await acknowledgeAlert(row.id, { tenantId: tenant.tenantId })
+      await acknowledgeAlert(row.id, { tenantId: context.tenantId })
+      if (!context.isCurrentScope()) return
       ElMessage.success(t('mobile.alerts.ackedToast'))
       await load()
     } catch {
@@ -647,7 +693,9 @@
   }
 
   async function silence(row: ConsoleAlertEventResponse) {
-    if (!ensureWriteAvailable()) return
+    if (!canMutateAlerts()) return
+    const context = captureAlertAction()
+    if (!context.isCurrentScope() || !context.targetsStillCurrent([row])) return
     try {
       await confirmActionSheet(
         `${t('mobile.alerts.silence')} #${row.id}?`,
@@ -658,7 +706,9 @@
           cancelButtonText: t('common.cancel'),
         },
       )
-      await silenceAlert(row.id, { tenantId: tenant.tenantId })
+      if (!context.isCurrentScope() || !context.targetsStillCurrent([row])) return
+      await silenceAlert(row.id, { tenantId: context.tenantId })
+      if (!context.isCurrentScope()) return
       ElMessage.success(t('mobile.alerts.silencedToast'))
       await load()
     } catch {
@@ -667,7 +717,9 @@
   }
 
   async function close(row: ConsoleAlertEventResponse) {
-    if (!ensureWriteAvailable()) return
+    if (!canMutateAlerts()) return
+    const context = captureAlertAction()
+    if (!context.isCurrentScope() || !context.targetsStillCurrent([row])) return
     try {
       await confirmActionSheet(
         `${t('mobile.alerts.close')} #${row.id}?`,
@@ -678,7 +730,9 @@
           cancelButtonText: t('common.cancel'),
         },
       )
-      await closeAlert(row.id, { tenantId: tenant.tenantId })
+      if (!context.isCurrentScope() || !context.targetsStillCurrent([row])) return
+      await closeAlert(row.id, { tenantId: context.tenantId })
+      if (!context.isCurrentScope()) return
       ElMessage.success(t('mobile.alerts.closedToast'))
       await load()
     } catch {
@@ -696,13 +750,21 @@
       page.value = 1
       hasMore.value = false
       loadError.value = false
+      expandedGroups.value = new Set()
     },
     { flush: 'sync' },
   )
   // useTenantReload: setup 时 + tenant 切换时调用 load(替代 onMounted + watch 手写)
   useTenantReload(() => load(true))
-  // 同步触发 load，避免切换筛选档瞬间 filtered 变空而 loading 尚未置 true 造成空态闪烁
-  watch(filter, () => void load(true), { flush: 'sync' })
+  // 同步清理旧筛选结果再加载，避免新筛选返回前展示/操作旧行
+  watch(
+    filter,
+    () => {
+      resetListForQueryChange()
+      void load(true)
+    },
+    { flush: 'sync' },
+  )
   // oncall 关键页:20s 轮询,切后台时暂停（保留已翻页范围，不把第 2 页以后清回首页）
   useAutoRefresh(pollRefresh, REFRESH_INTERVAL_WARM_MS)
 </script>

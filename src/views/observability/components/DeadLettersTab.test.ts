@@ -265,3 +265,67 @@ describe('死信重放权限和确认范围', () => {
     })
   })
 })
+
+
+describe('死信服务端筛选参数', () => {
+  it('sourceId 与 keyword 下推服务端并保留服务端 total', async () => {
+    mocks.state = reactive({ tenantId: 'tenant-a', admin: true, writesFrozen: false })
+    mocks.route = reactive({ path: '/observability/queries', query: { tab: 'deadLetters' } })
+    mocks.query.mockResolvedValue({ ...pageResult([row]), total: 31 })
+    const pager = defineComponent({
+      name: 'TablePagerBar',
+      props: ['total'],
+      template: '<div class="pager-probe" />',
+    })
+    const queryBar = defineComponent({
+      name: 'ListPageQueryBar',
+      emits: ['search', 'reset', 'refresh'],
+      template: '<div><slot /></div>',
+    })
+    const inputStub = defineComponent({
+      name: 'ElInput',
+      props: ['modelValue'],
+      emits: ['update:modelValue'],
+      template:
+        '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+    })
+    const wrapper = mount(Tab, {
+      global: {
+        plugins: [createI18n({ legacy: false, locale: 'zh-CN', messages: { 'zh-CN': messages } })],
+        directives: { loading: () => {} },
+        stubs: {
+          ListPageQueryBar: queryBar,
+          TablePagerBar: pager,
+          DetailDrawer: true,
+          DatetimeColumn: true,
+          DataState: pass,
+          BulkActionBar: { template: '<section><slot :running="false" /></section>' },
+          RowActions: actions,
+          ElTable: table,
+          ElTableColumn: column,
+          ElDialog: { props: ['modelValue'], template: '<section v-if="modelValue"><slot /></section>' },
+          ElFormItem: pass,
+          ElSelect: pass,
+          ElOption: true,
+          ElInput: inputStub,
+          ElCheckbox: true,
+          ElButton: { template: '<button><slot /></button>' },
+          RouterLink: { template: '<a><slot /></a>' },
+        },
+      },
+    })
+    await flushPromises()
+    const inputs = wrapper.findAll('input')
+    await inputs[0]!.setValue('501')
+    await inputs[1]!.setValue('Unique')
+    wrapper.findComponent(queryBar).vm.$emit('search')
+    await flushPromises()
+    expect(mocks.query).toHaveBeenLastCalledWith('tenant-a', 1, 15, {
+      sourceType: undefined,
+      sourceId: '501',
+      keyword: 'Unique',
+      traceId: undefined,
+    })
+    expect(wrapper.findComponent(pager).props('total')).toBe(31)
+  })
+})

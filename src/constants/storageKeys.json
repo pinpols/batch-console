@@ -38,5 +38,7 @@
   "configSyncRecoveryPrefix": "batch-console:config-sync-recovery:",
   "configBatchRecoveryPrefix": "batch-console:config-batch-recovery:",
   "fileUploadCheckpointPrefix": "batch-console:file-upload-checkpoint:",
-  "releaseNotesSeenVersion": "batch-console:release-notes-seen-version"
+  "releaseNotesSeenVersion": "batch-console:release-notes-seen-version",
+  "keyboardSingleCharShortcuts": "batch-console:keyboard-single-char-shortcuts",
+  "keyboardHoldPeek": "batch-console:keyboard-hold-peek"
 }

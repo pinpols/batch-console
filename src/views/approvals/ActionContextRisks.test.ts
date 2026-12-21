@@ -363,6 +363,42 @@ describe('审批提交与读取范围', () => {
     expect(wrapper.find('.action-approve').attributes('disabled')).toBeDefined()
     expect(wrapper.find('.action-reject').attributes('disabled')).toBeDefined()
   })
+  it.each(['approve', 'reject'] as const)('重复点击同一审批仍保留首次成功后的刷新与事件：%s', async (action) => {
+    const reason = pending<{ value: string }>()
+    mocks.prompt.mockReturnValueOnce(reason.promise)
+    const wrapper = renderApprovals()
+    await flushPromises()
+    const callsBefore = mocks.approvals.mock.calls.length
+    const button = wrapper.find('.action-' + action)
+    await button.trigger('click')
+    await button.trigger('click')
+    reason.resolve({ value: '复核原因' })
+    await flushPromises()
+    expect(action === 'approve' ? mocks.approve : mocks.reject).toHaveBeenCalledTimes(1)
+    expect(wrapper.emitted('changed')).toHaveLength(1)
+    expect(mocks.approvals.mock.calls.length).toBe(callsBefore + 1)
+  })
+
+  it('路由 requester/status 变化关闭详情且只加载一次', async () => {
+    const wrapper = renderApprovals()
+    await flushPromises()
+    await wrapper.find('.action-detail').trigger('click')
+    const drawer = wrapper.findComponent({ name: 'DetailDrawer' })
+    expect(drawer.props('visible')).toBe(true)
+    wrapper.findComponent(table).vm.$emit('update:page', 2)
+    await flushPromises()
+    const callsBefore = mocks.approvals.mock.calls.length
+    mocks.route.query = { requester: 'me', status: 'PENDING' }
+    await flushPromises()
+    expect(drawer.props('visible')).toBe(false)
+    expect(mocks.approvals.mock.calls.length).toBe(callsBefore + 1)
+    expect(mocks.approvals).toHaveBeenLastCalledWith(
+      'tenant-a',
+      1,
+      15,
+      expect.objectContaining({ requesterId: 'operator', approvalStatus: 'PENDING' }),
+    )
+  })
 })
 describe('分区操作上下文', () => {
   it.each(['cancel', 'retry'] as const)('确认后已离开当前实例则不提交：%s', async (action) => {
