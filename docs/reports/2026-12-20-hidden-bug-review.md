@@ -151,3 +151,19 @@ GitHub 最近十个 PR 均为 MERGED，合并提交逐一匹配前端 main 的�
 - **测试漂移修复**（`#531`）：`console-navigation-run-filters.spec.ts` 适配隐藏子路由高亮可见父入口与布局面包屑标题；`keyboard-flow.spec.ts` 将 `新建队列` 限定到页头操作区；`cross-navigation.spec.ts` 适配「我的待办」指标卡、全局顶栏返回按钮、`el-tabs` 状态页签与筛选区 MetaSelect；`navigation.spec.ts` 适配内嵌引导抽屉。
 - **本地结果**：`npm run test:unit` 510 文件 / 2862 项通过；`typecheck`、`lint:check`、`check:i18n`、`gen:api:check`、`verify:governance`、`build`、`size` 通过；E2E smoke/cross-navigation/navigation 74/74、keyboard-flow/console-navigation 8/8 通过。文档双产物构建死链 1722→0（`#530`），本机 Nginx 四角色/未登录权限矩阵通过。
 - **遗留**：`[global-teardown] cleanup HTTP 500` 清理端点异常仍待单独排查；真机、真实外部 Provider、真实 Excel/物理输入法与目标环境验收仍按待办总表执行。完整记录见配对后端 [本地验收记录](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)。
+
+## 2026-12-21 本地验收与产品修复补充
+
+- **AI 排查按钮属性告警（`#532`，`122a9ddd6`）**：`AiTroubleshootButton.vue` 条件多根模板触发 Vue `Extraneous non-props attributes` 告警，导致全页面零告警巡检验收失败 19 项；改为 `inheritAttrs: false` 并显式透传 `$attrs` 到实际按钮，定向单测 4/4，Vite 复跑 `e2e/all-pages-zero-error.spec.ts` 34/34 通过。
+- **隐蔽缺陷项本地补充验收**（真实 Chromium + 路由夹具/真实 PG，详见配对后端[本地验收记录](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)）：
+  - `H01`：未切换下载文件名与实际租户一致；下载中 `ta→tx` 取消旧下载并提示“已取消本次下载”，未触发下载。
+  - `H03`：移动分页覆盖 15/16/30/31 条、无游标页码、空态、加载更多失败重试，逐条唯一无缺重。
+  - `H04`：慢失败旧请求逆序返回后保持新结果、无错误态/残留 loading/pageerror；旧请求自身仍有一次失败 toast。
+  - `H05`/`H06`：账号状态空态重置清条件、回第 1 页、仅 1 次查询恢复；刷新 500 仅失败 toast 无未捕获异常。
+  - `H07`：真实 PG 125 条死信按来源/关键字/trace/状态/来源 ID 过滤与分页 total 正确（125/62/1/0）；重试字段下推与 total 由 `RetriesTab.test.ts` 覆盖。
+  - `H13`：双击通过与确认仅 1 次 approve POST，成功 toast 保留并刷新列表。
+  - `H14`：120 条/4 页加载后触发可见性轮询，无缺重、第 101–120 条存在、滚动位置保持。
+  - `V02`：真实第 2 页实例号精确查询 total=1；部分输入 total=0 不命中。
+- **定向单测补充**：24 个复核关联测试文件 222 项通过。
+- **未完成实页/数据验收**：`H02/H08/H09/H10/H11/H12/H15/H16/H17/H18` 仍保留在原待办矩阵，已有定向单测，后续继续做真实时序/权限/多租户与移动页验收。E2E 清理端点 500 已由后端 `#1642` 修复并复验，详见本地验收记录。
+
