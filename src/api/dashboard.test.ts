@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest'
-import { normalizeDashboardBundle } from './dashboard'
+import { describe, expect, it, vi } from 'vitest'
+import { getDashboardWeeklyJobs, normalizeDashboardBundle } from './dashboard'
+import { get } from './client'
+
+vi.mock('./client', () => ({
+  get: vi.fn(),
+}))
+
+const mockedGet = vi.mocked(get)
 
 describe('normalizeDashboardBundle', () => {
   it('preserves the SLA denominator when a terminal row has no finish time', () => {
@@ -123,5 +130,30 @@ describe('normalizeDashboardBundle', () => {
     expect(bundle.sla.onTimeTotal).toBe(18)
     expect(bundle.sla.breachedTotal).toBe(2)
     expect(bundle.sla.avgDurationSeconds).toBe(45.6)
+  })
+})
+
+describe('getDashboardWeeklyJobs', () => {
+  it('只拉取作业统计接口并归一化为近 7 天趋势', async () => {
+    mockedGet.mockReset()
+    mockedGet.mockResolvedValue({
+      dailyTrend: [
+        { day: '2026-12-09', status: 'SUCCESS', count: 4 },
+        { day: '2026-12-09', status: 'FAILED', count: 1 },
+        { day: '2026-12-10', status: 'SUCCESS', count: 6 },
+      ],
+    })
+
+    const metric = await getDashboardWeeklyJobs('tenant-a')
+
+    expect(mockedGet).toHaveBeenCalledTimes(1)
+    expect(mockedGet).toHaveBeenCalledWith('/api/console/dashboard/job-stats', {
+      tenantId: 'tenant-a',
+      days: 7,
+    })
+    expect(metric).toEqual({
+      labels: ['2026-12-09', '2026-12-10'],
+      series: { running: [4, 6], failed: [1, 0] },
+    })
   })
 })

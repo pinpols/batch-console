@@ -37,6 +37,8 @@ const refreshSpies = vi.hoisted(() => ({
   onboarding: vi.fn(),
   summary: vi.fn(),
   timetable: vi.fn(),
+  insights: vi.fn(),
+  feedback: vi.fn(),
   extra: vi.fn(),
   failedJobs: vi.fn(),
   go: vi.fn(),
@@ -100,6 +102,19 @@ vi.mock('@/composables/useOnboardingChecklist', () => ({
   },
 }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+// 顺序点击不受最短 loading 时长与防连点影响，同时断言所有页签都经统一刷新反馈入口
+vi.mock('@/composables/useRefreshAction', async () => {
+  const { ref } = await import('vue')
+  return {
+    useRefreshAction: () => ({
+      loading: ref(false),
+      run: async (fn: () => unknown) => {
+        refreshSpies.feedback()
+        await fn()
+      },
+    }),
+  }
+})
 vi.mock('./composables/useOpsSummary', () => ({
   useOpsSummary: () => {
     const opsTab = ref<OpsTab>(tabState.tab)
@@ -209,6 +224,12 @@ const elDrawerStub = {
   template:
     '<div v-if="modelValue" class="el-drawer-stub"><div class="el-drawer-stub__hd"><slot name="header" /></div><div class="el-drawer-stub__body"><slot /></div></div>',
 }
+const insightsStub = {
+  setup(_: unknown, { expose }: { expose: (exposed: Record<string, unknown>) => void }) {
+    expose({ refresh: refreshSpies.insights })
+  },
+  template: '<div class="insights-stub" />',
+}
 const timetableStub = {
   props: ['bizDate'],
   emits: ['update:bizDate'],
@@ -227,7 +248,7 @@ function mountHome() {
         PageContainer: slotStub,
         PrintButton: true,
         BusinessDayTimetable: timetableStub,
-        OpsDailyInsights: true,
+        OpsDailyInsights: insightsStub,
         JobInstanceDiagnosisPanel: {
           props: ['targetType', 'instanceId', 'bizDate', 'versionKey'],
           template:
@@ -395,6 +416,8 @@ describe('首页我的待办双层看板与顶部刷新分发', () => {
     const topRefresh = wrapper.findAll('button').find((button) => button.text() === '刷新')
     await topRefresh!.trigger('click')
     expect(refreshSpies.daily).toHaveBeenCalledTimes(1)
+    // 文件到达概览卡不再自带刷新按钮，由顶部刷新在计划与执行子页签一并刷新
+    expect(refreshSpies.insights).toHaveBeenCalledTimes(1)
     expect(refreshSpies.timetable).not.toHaveBeenCalled()
     expect(refreshSpies.summary).toHaveBeenCalledTimes(1)
 
@@ -408,6 +431,17 @@ describe('首页我的待办双层看板与顶部刷新分发', () => {
     await topRefresh!.trigger('click')
     expect(wrapper.get('.daily-diagnosis-stub').attributes('data-version-key')).toBe('1')
     expect(refreshSpies.summary).toHaveBeenCalledTimes(3)
+    // 三个子页签的刷新都有统一反馈（转圈 + 已刷新提示）
+    expect(refreshSpies.feedback).toHaveBeenCalledTimes(3)
+  })
+
+  it('顶部刷新在 SLA 与用量页签刷新扩展面板并给出统一反馈', async () => {
+    tabState.tab = 'extra'
+    const wrapper = mountHome()
+    const topRefresh = wrapper.findAll('button').find((button) => button.text() === '刷新')
+    await topRefresh!.trigger('click')
+    expect(refreshSpies.extra).toHaveBeenCalled()
+    expect(refreshSpies.feedback).toHaveBeenCalledTimes(1)
   })
 
   it('顶部刷新在我的待办页签刷新汇总', async () => {

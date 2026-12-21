@@ -231,14 +231,14 @@
     overflow: visible;
   }
 
+  /* 由 OpsSummary 的一屏 flex 高度链分配高度；低于下限时由外层滚动兜底 */
   .ops-panel--active {
     position: relative;
-    flex: 1 0 auto;
+    flex: 1 1 0%;
     display: flex;
     flex-direction: column;
     gap: clamp(8px, 1dvh, 12px);
-    height: var(--ops-fit-height, clamp(580px, calc(100dvh - 156px), 1100px));
-    min-height: 580px;
+    min-height: 440px;
     visibility: visible;
     pointer-events: auto;
     opacity: 1;
@@ -308,6 +308,7 @@
     gap: 8px;
     margin-bottom: clamp(4px, 0.7dvh, 8px);
     min-width: 0;
+    flex-wrap: wrap;
   }
 
   .panel-head-row .panel-title {
@@ -392,7 +393,7 @@
   }
 
   /* 中屏或超矮视口：回退 6 轨（3+3+2）自然流式布局，防止圆环与条形图被压扁 */
-  @media (max-width: 1279px), (max-height: 700px) {
+  @container ops-card (max-width: 1100px) {
     .ops-panel--active {
       height: auto;
       min-height: 0;
@@ -417,7 +418,7 @@
     }
   }
 
-  @media (max-width: 960px) {
+  @container ops-card (max-width: 960px) {
     .charts-grid--dist {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-auto-rows: 236px;
@@ -429,7 +430,7 @@
     }
   }
 
-  @media (max-width: 680px) {
+  @container ops-card (max-width: 680px) {
     .charts-grid--dist {
       grid-template-columns: 1fr;
       grid-auto-rows: 228px;

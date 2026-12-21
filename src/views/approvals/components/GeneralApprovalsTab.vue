@@ -186,7 +186,12 @@
           <StatusTag :value="String(row.approvalStatus ?? '')" category="approval" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('approvals.colActions')" width="212" fixed="right" align="center">
+      <el-table-column
+        :label="t('approvals.colActions')"
+        :width="locale === 'en-US' ? 272 : 212"
+        fixed="right"
+        align="center"
+      >
         <template #default="{ row }">
           <RowActions :actions="approvalRowActions(row as ConsoleApprovalCommandResponse)" />
         </template>
@@ -283,7 +288,7 @@
   import { CircleCheck, CircleX } from '@lucide/vue'
   import { safeParseJson } from '@/utils/safeJson'
 
-  const { t, te } = useI18n({ useScope: 'global' })
+  const { t, te, locale } = useI18n({ useScope: 'global' })
 
   function resolveType(value?: string | null): string {
     if (!value) return ''
@@ -507,6 +512,7 @@
   }
 
   function approvalRowActions(row: ConsoleApprovalCommandResponse): RowAction[] {
+    const blocked = selfApprovalBlocked(row)
     return [
       {
         key: 'detail',
@@ -516,14 +522,9 @@
       },
       {
         key: 'approve',
-        label: selfApprovalBlocked(row)
-          ? t('approvals.selfApprovalForbidden')
-          : t('approvals.actionApprove'),
-        disabled:
-          batchRunning.value ||
-          !canMutateConfig.value ||
-          !isPending(row) ||
-          selfApprovalBlocked(row),
+        label: t('approvals.actionApprove'),
+        disabledReason: blocked ? t('approvals.selfApprovalForbidden') : undefined,
+        disabled: batchRunning.value || !canMutateConfig.value || !isPending(row) || blocked,
         onClick: () => approveRow(row),
       },
       {

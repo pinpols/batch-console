@@ -33,19 +33,7 @@
           {{ t('opsInsights.fileArrivalTitle') }}
         </h3>
         <div class="ops-insight-card__tools">
-          <el-button
-            size="small"
-            text
-            :icon="RefreshCw"
-            :loading="fileLoading"
-            :aria-label="t('opsInsights.fileRefresh')"
-            @click="loadFileSummary"
-          >
-            {{ t('opsSummary.btnRefresh') }}
-          </el-button>
-          <el-button size="small" link type="primary" @click="goToFiles()">
-            {{ t('opsInsights.fileOpenCenter') }}
-          </el-button>
+          <JumpLinkChip to="/files">{{ t('opsInsights.fileOpenCenter') }}</JumpLinkChip>
         </div>
       </div>
 
@@ -62,19 +50,28 @@
             }}</strong>
           </button>
           <button type="button" class="ops-file-kpi" @click="goToFiles({ fileStatus: 'RECEIVED' })">
-            <span class="ops-file-kpi__label">{{ t('opsInsights.filePending') }}</span>
+            <span class="ops-file-kpi__label">
+              <i class="ops-file-dot ops-file-dot--primary" aria-hidden="true" />
+              {{ t('opsInsights.filePending') }}
+            </span>
             <strong class="ops-file-kpi__val ops-file-kpi__val--primary">
               {{ fileSummary.pending.toLocaleString() }}
             </strong>
           </button>
           <button type="button" class="ops-file-kpi" @click="goToFiles({ fileStatus: 'LOADED' })">
-            <span class="ops-file-kpi__label">{{ t('opsInsights.fileProcessed') }}</span>
+            <span class="ops-file-kpi__label">
+              <i class="ops-file-dot ops-file-dot--success" aria-hidden="true" />
+              {{ t('opsInsights.fileProcessed') }}
+            </span>
             <strong class="ops-file-kpi__val ops-file-kpi__val--success">
               {{ fileSummary.processed.toLocaleString() }}
             </strong>
           </button>
           <button type="button" class="ops-file-kpi" @click="goToFiles({ fileStatus: 'FAILED' })">
-            <span class="ops-file-kpi__label">{{ t('opsInsights.fileFailed') }}</span>
+            <span class="ops-file-kpi__label">
+              <i class="ops-file-dot ops-file-dot--danger" aria-hidden="true" />
+              {{ t('opsInsights.fileFailed') }}
+            </span>
             <strong
               class="ops-file-kpi__val"
               :class="{ 'ops-file-kpi__val--danger': fileSummary.failed > 0 }"
@@ -86,15 +83,16 @@
 
         <div class="ops-file-bar" aria-hidden="true">
           <template v-if="fileStatusTotal > 0">
-            <span
-              v-if="fileSummary.processed > 0"
-              class="ops-file-bar__seg ops-file-bar__seg--success"
-              :style="{ width: `${fileSegmentPct(fileSummary.processed)}%` }"
-            />
+            <!-- 分段顺序与上方卡片从左到右一致（待处理 → 已处理 → 失败），颜色与卡片圆点同源 -->
             <span
               v-if="fileSummary.pending > 0"
               class="ops-file-bar__seg ops-file-bar__seg--primary"
               :style="{ width: `${fileSegmentPct(fileSummary.pending)}%` }"
+            />
+            <span
+              v-if="fileSummary.processed > 0"
+              class="ops-file-bar__seg ops-file-bar__seg--success"
+              :style="{ width: `${fileSegmentPct(fileSummary.processed)}%` }"
             />
             <span
               v-if="fileSummary.failed > 0"
@@ -113,7 +111,7 @@
   import { computed, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw } from '@lucide/vue'
+  import JumpLinkChip from '@/components/common/JumpLinkChip.vue'
   import VChart from 'vue-echarts'
   import { fileApi } from '@/api/file'
   import type { ConsolePeriodComparisonResponse, DashboardLineMetric } from '@/api/dashboard'
@@ -267,6 +265,9 @@
   }
 
   useTenantReload(loadFileSummary)
+
+  // 刷新统一由页面顶部「刷新」按当前页签分派，卡片内不再单独放刷新按钮
+  defineExpose({ refresh: loadFileSummary })
 </script>
 
 <style scoped>
@@ -305,7 +306,7 @@
   .ops-insight-card__tools {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex-shrink: 0;
   }
 
@@ -332,7 +333,8 @@
 
   .ops-insight-card__stage {
     position: relative;
-    height: clamp(82px, 10.5dvh, 110px);
+    flex: 1 1 auto;
+    min-height: clamp(82px, 10.5dvh, 110px);
     width: 100%;
     overflow: hidden;
   }
@@ -355,6 +357,11 @@
     color: var(--color-text-tertiary);
   }
 
+  /* 图表舞台内空态跟随舞台高度居中，避免 min-height 超出舞台被裁切导致文字下沉 */
+  .ops-insight-card__stage .ops-insight-card__empty {
+    min-height: 0;
+  }
+
   .ops-insight-card__empty--error {
     color: var(--color-warning-text);
   }
@@ -363,7 +370,6 @@
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     gap: 8px;
     transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
   }
@@ -372,7 +378,9 @@
     opacity: 0.6;
   }
 
+  /* 卡片区吃掉固定高度内的剩余空间，状态条紧贴卡片下方，不再被推到底部 */
   .ops-file-kpis {
+    flex: 1 1 auto;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
@@ -382,7 +390,8 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
+    justify-content: space-between;
+    gap: 4px;
     padding: clamp(6px, 0.7dvh, 9px) 10px;
     border-radius: var(--radius-control);
     border: 1px solid var(--color-border-light);
@@ -405,6 +414,9 @@
   }
 
   .ops-file-kpi__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     white-space: nowrap;
@@ -443,17 +455,27 @@
     transition: width var(--motion-duration-md) var(--motion-ease-standard);
   }
 
+  .ops-file-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .ops-file-dot--success,
   .ops-file-bar__seg--success {
     background: color-mix(in srgb, var(--color-success) 62%, var(--color-bg-card));
   }
+  .ops-file-dot--primary,
   .ops-file-bar__seg--primary {
     background: color-mix(in srgb, var(--color-primary) 72%, var(--color-bg-card));
   }
+  .ops-file-dot--danger,
   .ops-file-bar__seg--danger {
     background: color-mix(in srgb, var(--color-danger) 76%, var(--color-bg-card));
   }
 
-  @media (max-width: 1080px) {
+  @container ops-card (max-width: 1080px) {
     .ops-insights {
       grid-template-columns: minmax(0, 1fr);
     }

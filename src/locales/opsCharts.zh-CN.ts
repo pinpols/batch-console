@@ -38,7 +38,6 @@ export default {
     fileFailed: '处理失败',
     fileOpenCenter: '前往文件中心',
     fileLoadFailed: '文件到达概览暂不可用',
-    fileRefresh: '刷新文件概览',
   },
   opsTimetableExtra: {
     concurrencyLabel: '并发密度',
