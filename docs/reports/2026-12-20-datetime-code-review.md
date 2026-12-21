@@ -60,3 +60,18 @@
   - `JobInstanceList.vue` / `ReportExportHub.vue` / `OpsExtraPanel.vue` 统一收敛到 `fmtDuration` / `fmtDurationSeconds`。
   - 6 处重复编码正则收敛到 `src/utils/resourceCode.ts`；`RetriesTab.vue` / `DeadLettersTab.vue` 接入 `useEnumLabel`；`CatchUpApprovalsTab.vue` 统一 `CopyableText`；下载文件名解析收敛到 `src/utils/download.ts`；`DEFAULT_FILE_CHARSET` 抽离复用。
 - **整改后验证**：后端 `ConsoleOpsQueryServiceTest` 5/5 通过；前端 `TZ=UTC` 定向 Vitest 6 文件 39 项通过，`check:i18n`、`eslint --max-warnings=0`、`typecheck` 通过。
+
+## 2026-12-21 本地数据与浏览器验收补充
+
+详见配对后端[本地验收记录](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)：
+
+- **FE-D01**：真实 PG 写入零点/中午/末微秒/次日零点 4 行，告警列表与 Excel 均含前 3 条、排除次日零点。
+- **FE-D02**：Chromium UTC 设备固定 `2026-12-19T16:30:00Z`，移动作业今天/昨天/近 7 天请求参数分别为 `2026-12-20`、`2026-12-19`、`2026-12-14..2026-12-20`。
+- **FE-D03**：真实 PG 文件审计与操作审计导出均包含 `23:59:59.500` 与 `23:59:59.999999`，排除次日零点；非法日期阻断由单测覆盖。
+- **FE-D04**：移动文件搜索 `abc_1` 自动 jobCode/切文件名 fileName，128 位 jobCode、129 位 fileName，trace-123 traceId，请求参数一致。
+- **FE-D05 / FE-V02**：`#9007199254740993` 详情请求精确无精度丢失；真实第 2 页实例号精确搜索 total=1、部分输入 total=0。
+- **FE-D10**：作业运行列表 500ms 实际显示 `500ms`，未显示为 0s。
+- **FE-D14**：实测报表与租户配置包响应头为 ASCII `filename` 且共用 `download.ts`；filename* 优先、换序、空格与非法转义由单测覆盖。
+- **FE-D16**：`check:i18n` 全量通过；zh/en 系统状态页无 raw key，工具提示覆盖运维诊断、Worker 管理、触发器（我的 Worker 受限分支由翻译键与单测覆盖）。
+- **定向单测**：24 个复核关联文件 222 项通过。`D06–D09/D11–D13/D15` 仍保留待进一步实页/上传转码验收，不按通过统计。
+
