@@ -2,6 +2,8 @@ import { withMermaid } from 'vitepress-plugin-mermaid'
 import { rewritePublicationAnchor } from '../../../../scripts/lib/docs-publication.mjs'
 import { GUIDE_NAV_ITEMS, INTERNAL_NAV_GROUPS } from '../../../../scripts/lib/docs-nav.mjs'
 import { fileURLToPath, URL } from 'node:url'
+import { statSync } from 'node:fs'
+import { join, posix as pathPosix } from 'node:path'
 
 const isPublicScope = process.env.DOCS_BUILD_SCOPE === 'public'
 const docsBase = isPublicScope ? '/docs/' : '/docs/internal/'
@@ -77,6 +79,68 @@ export default withMermaid({
       // 但浏览器解析为 docs URL 必 404,统一转 GitHub blob
       const MODULE_RE = /^(batch-[\w-]+)\/(src|pom\.xml)/
 
+      const FRONTEND_REPO_URL = 'https://github.com/pinpols/batch-console'
+      const BACKEND_REPO_URL = 'https://github.com/pinpols/file-batch-system'
+      const contentRoot = fileURLToPath(
+        new URL(isPublicScope ? '../content-public' : '../content', import.meta.url),
+      )
+
+      const PUBLISHED_ASSET_EXT = /\.(?:ya?ml|json|sql|csv|txt|svg|png|jpe?g|gif|pdf)$/i
+
+      function hasPublishedContent(target: string): boolean {
+        try {
+          const stats = statSync(target)
+          if (stats.isFile()) {
+            return /\.md$/i.test(target) || PUBLISHED_ASSET_EXT.test(target)
+          }
+          if (stats.isDirectory()) return hasPublishedContent(join(target, 'README.md'))
+        } catch {
+          // 未发布到文档站的仓库文件改走 GitHub 链接。
+        }
+        return false
+      }
+
+      function githubRepoUrl(repo: 'frontend' | 'backend', repoPath: string, tail: string): string {
+        const repoBase = repo === 'backend' ? BACKEND_REPO_URL : FRONTEND_REPO_URL
+        const cleanPath = repoPath.replace(/^\/+/, '')
+        const kind = /\.[A-Za-z0-9]+$/.test(cleanPath) ? 'blob' : 'tree'
+        return `${repoBase}/${kind}/main/${encodeURI(cleanPath)}${tail}`
+      }
+
+      /**
+       * 文档里的相对链接可能指向仓库源码、脚本、e2e 或被 .docsignore 排除的资料，而非发布到站点的页面。
+       * 已发布的文档与静态资源保留站内相对链接；其余按来源仓库改写为 GitHub blob/tree 链接，避免构建期被判成死链。
+       */
+      function rewriteRepositoryRelativeLink(href: string, relativePath: string): string | null {
+        if (!relativePath || !href || /^(https?:|mailto:|javascript:|#|\/)/.test(href)) return null
+        if (MODULE_RE.test(href)) return null
+        const repo = relativePath.startsWith('backend/')
+          ? 'backend'
+          : relativePath.startsWith('frontend/')
+            ? 'frontend'
+            : null
+        if (!repo) return null
+        const hashIdx = href.search(/[#?]/)
+        const rawPath = hashIdx === -1 ? href : href.slice(0, hashIdx)
+        const tail = hashIdx === -1 ? '' : href.slice(hashIdx)
+        if (!rawPath) return null
+        const docPath = relativePath.slice(repo === 'backend' ? 'backend/'.length : 'frontend/'.length)
+        const resolved = pathPosix.normalize(
+          pathPosix.join(pathPosix.dirname(`docs/${docPath}`), rawPath),
+        )
+        if (resolved === '..' || resolved.startsWith('../')) return null
+        if (resolved.startsWith('docs/')) {
+          const contentTarget = join(contentRoot, repo, resolved.slice('docs/'.length))
+          if (
+            hasPublishedContent(contentTarget) ||
+            (!/\.md$/i.test(rawPath) && hasPublishedContent(`${contentTarget}.md`))
+          ) {
+            return null
+          }
+        }
+        return githubRepoUrl(repo, resolved, tail)
+      }
+
       function rewriteHref(href: string): string {
         if (!href || /^(https?:|mailto:|javascript:|#)/.test(href)) return href
         // 1. 本机绝对路径 → GitHub blob
@@ -119,7 +183,11 @@ export default withMermaid({
             token.attrGet('class') === 'header-anchor'
               ? old
               : rewritePublicationAnchor(env.relativePath || '', old)
-          const next = rewriteHref(publicationHref)
+          const next =
+            token.attrGet('class') === 'header-anchor'
+              ? rewriteHref(publicationHref)
+              : (rewriteRepositoryRelativeLink(publicationHref, env.relativePath || '') ??
+                rewriteHref(publicationHref))
           if (next !== old) token.attrs[hrefIdx][1] = next
         }
         return orig(tokens, idx, opts, env, self)
