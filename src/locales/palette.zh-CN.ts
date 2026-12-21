@@ -33,4 +33,8 @@ export default {
   actionToggleSidebar: '展开 / 收起左侧边栏',
   actionToggleAi: '打开 / 收起 AI 助手',
   actionShortcuts: '查看键盘快捷键',
+  actionDisableSingleChar: '关闭单字符快捷键',
+  actionEnableSingleChar: '开启单字符快捷键',
+  actionDisableHoldPeek: '关闭长按 Alt 快捷键提示',
+  actionEnableHoldPeek: '开启长按 Alt 快捷键提示',
 }

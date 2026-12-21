@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-21 收口前端复核遗留隐蔽缺陷与契约
+
+- **移动告警与账号请求竞态**（`MAlerts.vue`、`UserAccountList.vue`、`TenantList.vue`）：筛选切换时立即清空旧行并禁用操作，批量/单条写操作在确认前捕获租户与目标并在确认后复核，避免旧筛选或跨租户目标混用；账号与租户列表加载将请求序号传给 `useListLoadState`，旧请求失败不再污染新结果的错误与加载状态。
+- **死信/重试与实例号服务端筛选**（`DeadLettersTab.vue`、`RetriesTab.vue`、`api/observabilityQueries.ts`、`api/queries/instances.ts`、`api.generated.ts`）：死信 `sourceId`/`keyword`、重试 `relatedId` 全部下推服务端分页过滤并使用服务端总数；消费后端补齐的 `instanceNo` 精确查询契约并覆盖部分输入行为，重试记录旧租户失败不再污染新租户错误态。
+- **SSE 连接稳定性与代次保护**（`useSseAutoReload.ts`）：open 后立即断开不再重置重试计数，连接稳定 10 秒后才清零退避；旧租户迟到的换票 403 不再改写新租户实时状态或降级标记，切换租户/重新启用后重置重试次数与提示。
+- **审批与详情交互**（`GeneralApprovalsTab.vue`）：单笔通过与拒绝先查互斥锁再捕获作用域，重复点击不再导致首次成功后丢失提示、changed 与刷新；路由 requester/status 变化关闭详情抽屉并合并为一次带错误处理的加载。
+- **键盘交互复核收口**（`useKeyboardShortcuts.ts`、`keyboardActions.ts`、`keyboardPreferences.ts`、`WorkflowDesigner.vue`、`DetailDrawer.vue`、`CommandPalette.vue`、`KeyboardShortcutsModal.vue`、`ShortcutPeekOverlay.vue`）：表格巡航按焦点表/容器分页器绑定并使用稳定行 ID 跟踪活动行，多表场景不再跨表回退，详情关闭归还触发行；设计器快捷键改走统一分派并阻断弹层、已消费事件与长按重复，Esc 逐层退出；主题/语言命令面板入口与 Alt+T/L 共用执行器与提示，速查、长按透视与执行逻辑共用动作声明并按当前可用性过滤，新增可持久化的单字符快捷键与长按 Alt 提示偏好（命令面板可切换）。
+
+## 2026-12-21 完善作业向导实时摘要、草稿通知收口与页面布局细节
+
+- **作业向导交互升级**（`JobDefinitionWizard.vue`、`JobWizardLiveSummary.vue`、`JobDefinitionWizard.css`）：新增实时配置概览与向导进度摘要，支持侧栏折叠状态持久化（`storageKeys.json`），并补齐全高画布页面的布局高度链（`DefaultLayout.vue`）。
+- **草稿恢复提示与通知中心**（`DraftRecoveryBanner.vue`、`DraftRecoveryBanner.test.ts`、`useDraftNotices.ts`、`NotificationCenter.vue`）：草稿提示支持收起至通知中心并统一恢复/丢弃反馈，补齐定向单测与相关 E2E 断言。
+- **页面细节与回归**（`ProTable.vue`、`useLocalPreference.ts`、`useOpsSummary.ts`、`AtomicTaskTypeCenter.vue`、`AtomicRuntimePanel.vue`、`AiGovernanceSummaryCard.vue`、`TenantPackageImportWizard.css`、`WorkflowDesigner.css`）：收敛列表偏好、运维摘要与原子任务面板样式和状态展示，同步更新交互约定文档与相关回归测试。
+
 ## 2026-12-21 修复文档站导航并按角色重组文档站导航与 AI 文档
 
 - 修复使用指南跳转平台内部文档时重复添加 `/docs` 的问题，按各站实际路径检查链接，避免将内部站有效入口标记为失效。修正视觉重设计与指南底部的工程资料指引，本地控制台兼容旧首页链接，支持直接打开分卷页面。

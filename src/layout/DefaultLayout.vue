@@ -75,11 +75,7 @@
   import { useRoute, type RouteLocationNormalizedLoaded } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { Languages, Monitor, Moon, Sun as Sunny } from '@lucide/vue'
-  import { LOCALE_LABELS } from '@/constants/locale'
-  import { useLocale } from '@/composables/useLocale'
   const { t } = useI18n({ useScope: 'global' })
-  const { current: currentLocale, setLocale } = useLocale()
   import CommandPalette from '@/components/common/CommandPalette.vue'
   import KeyboardShortcutsModal from '@/components/common/KeyboardShortcutsModal.vue'
   import ShortcutPeekOverlay from '@/components/common/ShortcutPeekOverlay.vue'
@@ -109,15 +105,21 @@
     switchPrimaryTabByIndex,
     toggleActiveTableRowSelection,
     toggleShortcutModal,
-    triggerAiLauncherToggle,
-    triggerNotificationToggle,
     triggerPrimaryCreate,
     triggerPrimaryPagination,
     triggerPrimaryRefresh,
     triggerPrimaryReset,
-    triggerTenantSwitcherToggle,
     useKeyboardShortcuts,
+    type KeyboardShortcutOptions,
   } from '@/composables/useKeyboardShortcuts'
+  import { useShellKeyboardActions } from '@/composables/useShellKeyboardActions'
+  import {
+    KEYBOARD_ACTION_DEFINITIONS,
+    defaultKeyboardActionContext,
+    isKeyboardActionAvailable,
+    type KeyboardActionContext,
+  } from '@/constants/keyboardActions'
+  import { holdPeekEnabled, singleCharShortcutsEnabled } from '@/composables/keyboardPreferences'
 
   const SHARED_ROUTE_COMPONENT_KEYS: Record<string, string> = {
     'workflow-designer': 'workflow-designer',
@@ -152,240 +154,139 @@
   // 维护模式探活:30s 轮询 /system/maintenance,自动同步 banner / 写按钮 / 降级页
   useMaintenancePolling()
 
-  // 全局键盘快捷键中枢：所有面板型快捷键均支持同键二次按压 Toggle 关闭
-  useKeyboardShortcuts([
-    {
-      combo: 'mod+k',
-      allowInInput: true,
-      when: () => !isStandaloneOfflineStatus.value,
-      handler: () => {
+  // 全局键盘快捷键中枢：声明、可用性与提示统一来自 keyboardActions，动作执行与命令面板共用
+  const shellActions = useShellKeyboardActions()
+
+  function currentKeyboardActionContext(): KeyboardActionContext {
+    return defaultKeyboardActionContext({
+      isStandaloneOfflineStatus: isStandaloneOfflineStatus.value,
+      isDesignerPage: route.name === 'workflow-designer',
+      isAiChatPage: route.name === 'ai-chat' || route.path === '/system/ai-chat',
+      focusMode: app.focusMode,
+      paletteOpen: paletteOpen.value,
+      shortcutModalOpen: shortcutModalOpen.value,
+      hasBlockingOverlay: hasBlockingOverlay(),
+      singleCharShortcutsEnabled: singleCharShortcutsEnabled.value,
+      holdPeekEnabled: holdPeekEnabled.value,
+    })
+  }
+
+  function copyActiveRowIdentifier(): boolean {
+    const text = readActiveTableRowIdentifier()
+    if (!text) return false
+    void navigator.clipboard?.writeText(text).catch(() => {})
+    ElMessage.success(t('common.copied'))
+    return true
+  }
+
+  function copyCurrentViewUrl(): boolean {
+    if (typeof window === 'undefined') return false
+    void navigator.clipboard?.writeText(window.location.href).catch(() => {})
+    ElMessage.success(t('common.viewLinkCopied'))
+    return true
+  }
+
+  function executeShellKeyboardAction(id: string, combo: string): boolean | void {
+    switch (id) {
+      case 'commandPalette':
         paletteOpen.value = !paletteOpen.value
-      },
-    },
-    {
-      combo: 'mod+b',
-      allowInInput: true,
-      when: () => !isStandaloneOfflineStatus.value && !app.focusMode,
-      handler: () => {
-        app.toggleSidebar()
-      },
-    },
-    {
-      combo: 'mod+i',
-      allowInInput: true,
-      when: () => !isStandaloneOfflineStatus.value && !app.focusMode,
-      handler: () => {
-        triggerAiLauncherToggle()
-      },
-    },
-    {
-      combo: 'alt+n',
-      allowInInput: true,
-      when: () => !isStandaloneOfflineStatus.value && !app.focusMode,
-      handler: () => {
-        triggerNotificationToggle()
-      },
-    },
-    {
-      combo: 'alt+w',
-      allowInInput: true,
-      when: () => !isStandaloneOfflineStatus.value && !app.focusMode && !paletteOpen.value,
-      handler: () => {
-        triggerTenantSwitcherToggle()
-      },
-    },
-    {
-      combo: 'alt+l',
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value,
-      handler: () => {
-        const next = currentLocale.value === 'zh-CN' ? 'en-US' : 'zh-CN'
-        setLocale(next)
-        ElMessage.info({
-          icon: Languages,
-          message: t('nav.localeSelected', { locale: LOCALE_LABELS[next] }),
-        })
-      },
-    },
-    {
-      combo: 'alt+t',
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value,
-      handler: () => {
-        app.toggleTheme()
-        const themeKey =
-          app.themePreference === 'system'
-            ? 'nav.themeFollowSystem'
-            : app.themePreference === 'light'
-              ? 'nav.themeLight'
-              : 'nav.themeDark'
-        const themeIcon =
-          app.themePreference === 'system'
-            ? Monitor
-            : app.themePreference === 'light'
-              ? Sunny
-              : Moon
-        ElMessage.info({
-          icon: themeIcon,
-          message: t('nav.themeSelected', { theme: t(themeKey) }),
-        })
-      },
-    },
-    {
-      combo: 'alt+f',
-      when: () => !isStandaloneOfflineStatus.value && route.name !== 'workflow-designer',
-      handler: () => {
-        app.toggleFocusMode()
-      },
-    },
-    {
-      combo: '?',
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value,
-      handler: () => {
+        return
+      case 'toggleSidebar':
+        return shellActions.toggleSidebar()
+      case 'aiAssistant':
+        return shellActions.toggleAiAssistant()
+      case 'notificationCenter':
+        return shellActions.toggleNotificationCenter()
+      case 'switchTenant':
+        return shellActions.toggleTenantSwitcher()
+      case 'toggleLanguage':
+        return shellActions.toggleLocaleWithFeedback()
+      case 'toggleTheme':
+        return shellActions.toggleThemeWithFeedback()
+      case 'toggleFullscreen':
+        return shellActions.toggleFullscreen()
+      case 'openCheatSheet':
         toggleShortcutModal()
-      },
-    },
-    {
-      combo: '/',
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value && !hasBlockingOverlay(),
-      handler: () => focusPrimarySearchInput(),
-    },
-    {
-      combo: 'r',
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value && !hasBlockingOverlay(),
-      handler: () => triggerPrimaryRefresh(),
-    },
-    {
-      combo: 'c',
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value && !hasBlockingOverlay(),
-      handler: () => triggerPrimaryCreate(),
-    },
-    {
-      combo: 'arrowdown',
-      when: () =>
-        !isStandaloneOfflineStatus.value &&
-        !paletteOpen.value &&
-        !shortcutModalOpen.value &&
-        !hasBlockingOverlay() &&
-        route.name !== 'workflow-designer',
-      handler: () => moveActiveTableRow(1),
-    },
-    {
-      combo: 'arrowup',
-      when: () =>
-        !isStandaloneOfflineStatus.value &&
-        !paletteOpen.value &&
-        !shortcutModalOpen.value &&
-        !hasBlockingOverlay() &&
-        route.name !== 'workflow-designer',
-      handler: () => moveActiveTableRow(-1),
-    },
-    {
-      combo: 'enter',
-      when: () =>
-        !isStandaloneOfflineStatus.value &&
-        !paletteOpen.value &&
-        !shortcutModalOpen.value &&
-        !hasBlockingOverlay() &&
-        route.name !== 'workflow-designer',
-      handler: () => openActiveTableRow(),
-    },
-    {
-      combo: 'home',
-      when: () =>
-        !isStandaloneOfflineStatus.value &&
-        !paletteOpen.value &&
-        !shortcutModalOpen.value &&
-        !hasBlockingOverlay() &&
-        route.name !== 'workflow-designer',
-      handler: () => moveActiveTableRowEdge('first'),
-    },
-    {
-      combo: 'end',
-      when: () =>
-        !isStandaloneOfflineStatus.value &&
-        !paletteOpen.value &&
-        !shortcutModalOpen.value &&
-        !hasBlockingOverlay() &&
-        route.name !== 'workflow-designer',
-      handler: () => moveActiveTableRowEdge('last'),
-    },
-    {
-      combo: ' ',
-      when: () =>
-        !isStandaloneOfflineStatus.value &&
-        !paletteOpen.value &&
-        !shortcutModalOpen.value &&
-        !hasBlockingOverlay() &&
-        route.name !== 'workflow-designer',
-      handler: () => toggleActiveTableRowSelection(),
-    },
-    {
-      combo: 'y',
-      when: () =>
-        !isStandaloneOfflineStatus.value &&
-        !paletteOpen.value &&
-        !shortcutModalOpen.value &&
-        !hasBlockingOverlay() &&
-        route.name !== 'workflow-designer',
-      handler: () => {
-        const text = readActiveTableRowIdentifier()
-        if (!text) return false
-        void navigator.clipboard?.writeText(text).catch(() => {})
-        ElMessage.success(t('common.copied'))
-        return true
-      },
-    },
-    {
-      combo: 'shift+y',
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value && !hasBlockingOverlay(),
-      handler: () => {
-        if (typeof window === 'undefined') return false
-        void navigator.clipboard?.writeText(window.location.href).catch(() => {})
-        ElMessage.success(t('common.viewLinkCopied'))
-        return true
-      },
-    },
-    {
-      combo: '[',
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value && !hasBlockingOverlay(),
-      handler: () => triggerPrimaryPagination(-1),
-    },
-    {
-      combo: ']',
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value && !hasBlockingOverlay(),
-      handler: () => triggerPrimaryPagination(1),
-    },
-    {
-      combo: 'shift+r',
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value && !hasBlockingOverlay(),
-      handler: () => triggerPrimaryReset(),
-    },
-    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((idx) => ({
-      combo: `alt+${idx}`,
-      allowInInput: true,
-      when: () =>
-        !isStandaloneOfflineStatus.value && !paletteOpen.value && !shortcutModalOpen.value,
-      handler: () => switchPrimaryTabByIndex(idx),
-    })),
-    {
-      combo: 'escape',
-      allowInInput: true,
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value && !hasBlockingOverlay(),
-      handler: () => blurActiveMainInput(),
-    },
-    {
-      combo: 'mod+enter',
-      allowInInput: true,
-      when: () => !isStandaloneOfflineStatus.value && !paletteOpen.value,
-      handler: () => submitActiveFormOverlay(),
-    },
-    {
-      combo: 'escape',
-      when: () => app.focusMode && !hasBlockingOverlay(),
-      handler: () => {
-        app.setFocusMode(false)
-      },
-    },
+        return
+      case 'focusSearch':
+        return focusPrimarySearchInput()
+      case 'refreshPage':
+        return triggerPrimaryRefresh()
+      case 'resetFilters':
+        return triggerPrimaryReset()
+      case 'createPrimary':
+        return triggerPrimaryCreate()
+      case 'navigateTableRow':
+        return moveActiveTableRow(combo === 'arrowup' ? -1 : 1)
+      case 'openTableRow':
+        return openActiveTableRow()
+      case 'jumpTableEdge':
+        return moveActiveTableRowEdge(combo === 'home' ? 'first' : 'last')
+      case 'toggleRowSelect':
+        return toggleActiveTableRowSelection()
+      case 'copyRowId':
+        return copyActiveRowIdentifier()
+      case 'copyViewUrl':
+        return copyCurrentViewUrl()
+      case 'paginateTable':
+        return triggerPrimaryPagination(combo === '[' ? -1 : 1)
+      case 'switchTab': {
+        const index = Number(combo.slice(4))
+        return switchPrimaryTabByIndex(index)
+      }
+      case 'submitForm':
+        return submitActiveFormOverlay()
+      case 'closeOverlay':
+        if (blurActiveMainInput()) return true
+        if (app.focusMode) {
+          shellActions.exitFocusMode()
+          return true
+        }
+        return false
+      default:
+        return false
+    }
+  }
+
+  const shellRegisteredActionIds = new Set([
+    'commandPalette',
+    'aiAssistant',
+    'toggleSidebar',
+    'notificationCenter',
+    'switchTenant',
+    'toggleLanguage',
+    'toggleTheme',
+    'toggleFullscreen',
+    'openCheatSheet',
+    'focusSearch',
+    'refreshPage',
+    'resetFilters',
+    'createPrimary',
+    'navigateTableRow',
+    'openTableRow',
+    'jumpTableEdge',
+    'toggleRowSelect',
+    'copyRowId',
+    'copyViewUrl',
+    'paginateTable',
+    'switchTab',
+    'submitForm',
+    'closeOverlay',
   ])
+
+  const shellShortcutOptions: KeyboardShortcutOptions[] = KEYBOARD_ACTION_DEFINITIONS.filter(
+    (action) => shellRegisteredActionIds.has(action.id),
+  ).flatMap((action) =>
+    action.combos.map((combo) => ({
+      combo,
+      allowInInput: action.allowInInput,
+      when: () => isKeyboardActionAvailable(action, currentKeyboardActionContext()),
+      handler: () => executeShellKeyboardAction(action.id, combo),
+    })),
+  )
+
+  // 注册顺序保持声明顺序；closeOverlay 已在 handler 内按输入失焦 → 专注退出的顺序逐层消费
+  useKeyboardShortcuts(shellShortcutOptions)
 
   const LAYOUT_SHELL_LOCK_CLASS = 'layout-shell-lock'
 
@@ -570,6 +471,17 @@
     min-height: 100%;
     display: flex;
     flex-direction: column;
+  }
+
+  /* 全屏画布页（如编排设计器、新建作业向导）需要明确的 100% 高度链，避免 flex 嵌套下塌陷或出现外层滚动条 */
+  .layout-main__body :deep(.layout-main__body-view:has(.workflow-designer, .wizard-page)) {
+    height: 100%;
+  }
+
+  .layout-main__content:has(.workflow-designer, .wizard-page) {
+    flex: 1 1 0%;
+    height: 100%;
+    overflow: hidden;
   }
 
   .layout-root.is-focus .layout-main__body :deep(.layout-main__body-wrap),
