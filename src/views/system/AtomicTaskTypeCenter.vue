@@ -693,8 +693,18 @@
 </script>
 
 <style scoped>
+  .atc-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
   .atc-panel {
-    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 12px 14px;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
@@ -709,13 +719,14 @@
   }
 
   .atc-toolbar {
+    flex: 0 0 auto;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 12px;
+    gap: 6px 12px;
     padding: var(--query-pad-y, 5px) var(--query-pad-x, 10px);
-    margin-bottom: 12px;
+    margin-bottom: 8px;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-button);
     background: var(--surface-recessed);
@@ -782,24 +793,49 @@
   }
 
   .atc__pane {
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
+    min-height: 0;
   }
 
-  /* 桌面端采用双栏工作台：左侧参数与安全门禁表与右侧预览/已存配置同基线对齐且等高铺满，彻底消除左下角空洞 */
+  /* 桌面端采用一屏双栏工作台：外层零滚动，左右两栏等高适配视口，内容较多时仅栏内平滑滚动 */
   .atc__workbench {
+    flex: 1 1 auto;
     display: grid;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    gap: 16px;
+    gap: 12px;
     align-items: stretch;
+    min-height: 0;
   }
 
   .atc__col {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
+    min-height: 0;
+  }
+
+  .atc__col :deep(.json-preview-pre),
+  .atc__col :deep(pre) {
+    max-height: 148px;
+    overflow-y: auto;
+  }
+
+  @media (min-width: 1241px) {
+    .atc-page {
+      height: calc(100dvh - var(--ui-header-h, 48px) - 108px);
+      overflow: hidden;
+    }
+
+    .atc__col {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      padding-right: 2px;
+    }
   }
 
   .atc__table--fill {
@@ -850,15 +886,15 @@
   .atc__form {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 12px;
+    gap: 6px 10px;
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content, 8px);
-    padding: 12px 14px;
+    padding: 8px 10px;
   }
 
   .atc__form :deep(.el-form-item) {
-    margin-bottom: 2px;
+    margin-bottom: 0;
     min-width: 0;
   }
 
@@ -876,8 +912,8 @@
   .atc__saved-config {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px 14px;
+    gap: 6px;
+    padding: 8px 10px;
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);

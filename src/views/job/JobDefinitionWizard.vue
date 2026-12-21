@@ -1,16 +1,5 @@
 <template>
-  <PageContainer>
-    <PageHeader
-      :title="t('jobDefinitionWizard.pageTitle')"
-      :description="t('jobDefinitionWizard.pageDescription')"
-    >
-      <template #actions>
-        <el-button :icon="Upload" @click="bundlePrefillVisible = !bundlePrefillVisible">
-          {{ t('jobDefinitionWizard.importBundleJson') }}
-        </el-button>
-      </template>
-    </PageHeader>
-
+  <PageContainer class="wizard-page">
     <JobBundleRecoveryPanel
       v-if="canManageSystem && (recoveryCommands.length || recoveryStorageBlocked)"
       :recovery-commands="recoveryCommands"
@@ -24,363 +13,413 @@
       @stop="stopTrackingRecovery"
     />
 
-    <SectionCard>
-      <div class="wizard-layout">
-        <DraftRecoveryBanner
-          :saved-at="wizardDraft.pendingSavedAt.value"
-          @restore="onRestoreWizardDraft"
-          @discard="wizardDraft.discardDraft()"
+    <JobBundlePrefillDialog
+      v-model="bundlePrefillVisible"
+      v-model:json="bundlePrefillJson"
+      @source="goExportSource"
+      @apply="applyBundlePrefill"
+    />
+
+    <SectionCard class="wizard-card">
+      <!-- 一屏布局：左侧导航栏（竖向步骤 + 实时摘要），右侧主区为步骤标题/内容/居中操作栏，全程无纵向滚动条 -->
+      <div class="wizard-shell" :class="{ 'is-rail-collapsed': railCollapsed }">
+        <JobWizardLiveSummary
+          class="wizard-rail"
+          :collapsed="railCollapsed"
+          :step="step"
+          :steps="steps"
+          :job-code="form.jobCode"
+          :job-name="form.jobName"
+          :job-type="form.jobType"
+          :execution-mode="form.executionMode"
+          :schedule-type="form.scheduleType"
+          :cron-expr="form.scheduleExpr"
+          :enabled="form.enabled"
+          :association-count="
+            selectedChannelIds.length +
+            selectedTemplateIds.length +
+            selectedWorkflowIds.length +
+            selectedAlertRoutingIds.length
+          "
+          @jump="(idx) => (step = idx)"
+          @toggle="toggleRail"
         />
-        <JobBundlePrefillDialog
-          v-model="bundlePrefillVisible"
-          v-model:json="bundlePrefillJson"
-          @source="goExportSource"
-          @apply="applyBundlePrefill"
-        />
 
-        <div class="wizard-steps">
-          <el-steps :active="step" finish-status="success" align-center>
-            <el-step v-for="item in steps" :key="item.key" :title="item.title" />
-          </el-steps>
-        </div>
+        <div class="wizard-body">
+          <!-- 草稿恢复使用全局浮动轻提示，不占版面；进入下一步即视为放弃 -->
+          <DraftRecoveryBanner
+            :saved-at="wizardDraft.pendingSavedAt.value"
+            @restore="onRestoreWizardDraft"
+            @discard="wizardDraft.discardDraft()"
+          />
+          <header class="wizard-head">
+            <div class="wizard-head__idx">{{ step + 1 }} / {{ steps.length }}</div>
+            <div class="wizard-head__text">
+              <h2 class="wizard-head__title">{{ current.title }}</h2>
+              <p class="wizard-head__desc">{{ current.desc }}</p>
+            </div>
+            <div class="wizard-head__actions">
+              <el-button :icon="Upload" @click="bundlePrefillVisible = !bundlePrefillVisible">
+                {{ t('jobDefinitionWizard.importBundleJson') }}
+              </el-button>
+            </div>
+          </header>
 
-        <div class="wizard-step-banner">
-          <div class="wizard-step-banner__idx">{{ step + 1 }} / {{ steps.length }}</div>
-          <div class="wizard-step-banner__text">
-            <div class="wizard-step-banner__title">{{ current.title }}</div>
-            <div class="wizard-step-banner__desc">{{ current.desc }}</div>
+          <div class="wizard-steps-compact">
+            <el-steps :active="step" finish-status="success" align-center>
+              <el-step v-for="item in steps" :key="item.key" :title="item.title" />
+            </el-steps>
           </div>
-        </div>
 
-        <el-form
-          ref="formRef"
-          :model="form"
-          :rules="rules"
-          label-position="top"
-          class="wizard-form"
-          @submit.prevent
-        >
-          <JobConfigBasicForm
-            v-if="current.key === 'basic'"
-            :model="form"
-            :tenant-id="tenant.tenantId"
-            :readonly-identity="false"
-            :execution-mode-options="executionModeOptions"
-            :schedule-type-options="scheduleTypeOptions"
-            :queue-options="queueOptions"
-            :can-configure-routing="canManageSystem && !writesFrozen"
-            :sections="['basic']"
-          />
-          <JobConfigBasicForm
-            v-else-if="current.key === 'schedule'"
-            :model="form"
-            :tenant-id="tenant.tenantId"
-            :execution-mode-options="executionModeOptions"
-            :schedule-type-options="scheduleTypeOptions"
-            :queue-options="queueOptions"
-            :can-configure-routing="canManageSystem && !writesFrozen"
-            :sections="['schedule']"
-          >
-            <template #before>
-              <el-alert
-                :title="t('jobDefinitionWizard.workflowScheduleBootstrapHint')"
-                type="info"
-                :closable="false"
-                show-icon
-              />
-            </template>
-          </JobConfigBasicForm>
-          <JobConfigBasicForm
-            v-else-if="current.key === 'resource'"
-            :model="form"
-            :tenant-id="tenant.tenantId"
-            :execution-mode-options="executionModeOptions"
-            :schedule-type-options="scheduleTypeOptions"
-            :queue-options="queueOptions"
-            :can-configure-routing="canManageSystem && !writesFrozen"
-            :sections="['resource', 'retry']"
-          />
-          <JobConfigBasicForm
-            v-else-if="current.key === 'trigger'"
-            :model="form"
-            :tenant-id="tenant.tenantId"
-            :execution-mode-options="executionModeOptions"
-            :schedule-type-options="scheduleTypeOptions"
-            :queue-options="queueOptions"
-            :sections="['params']"
-          />
-
-          <div v-else-if="current.key === 'associations'" class="association-step">
-            <el-alert
-              :title="t('jobDefinitionWizard.associationsHint')"
-              type="info"
-              :closable="false"
-              show-icon
-            />
-            <section class="association-section">
-              <div class="association-section__head">
-                <h3>{{ t('jobDefinitionWizard.stepFilesTitle') }}</h3>
-                <p class="association-section__desc">{{ t('jobDefinitionWizard.filesHint') }}</p>
-              </div>
-              <div class="json-step">
-                <div class="association-grid">
-                  <el-form-item :label="t('jobDefinitionWizard.selectChannelLabel')">
-                    <el-select
-                      v-model="selectedChannelIds"
-                      multiple
-                      filterable
-                      collapse-tags
-                      collapse-tags-tooltip
-                      clearable
-                      :loading="associationsLoading"
-                      :placeholder="t('jobDefinitionWizard.selectChannelPlaceholder')"
-                      class="query-w-full"
-                    >
-                      <el-option
-                        v-for="ch in channelOptions"
-                        :key="ch.id"
-                        :label="
-                          ch.channelName ? `${ch.channelCode} / ${ch.channelName}` : ch.channelCode
-                        "
-                        :value="ch.id"
-                      />
-                    </el-select>
-                  </el-form-item>
-                  <el-form-item :label="t('jobDefinitionWizard.selectTemplateLabel')">
-                    <el-select
-                      v-model="selectedTemplateIds"
-                      multiple
-                      filterable
-                      collapse-tags
-                      collapse-tags-tooltip
-                      clearable
-                      :loading="associationsLoading"
-                      :placeholder="t('jobDefinitionWizard.selectTemplatePlaceholder')"
-                      class="query-w-full"
-                    >
-                      <el-option
-                        v-for="tpl in templateOptions"
-                        :key="tpl.id"
-                        :label="
-                          tpl.templateName
-                            ? `${tpl.templateCode} / ${tpl.templateName}`
-                            : tpl.templateCode
-                        "
-                        :value="tpl.id"
-                      />
-                    </el-select>
-                  </el-form-item>
-                </div>
-                <el-collapse class="association-collapse">
-                  <el-collapse-item
-                    :title="t('jobDefinitionWizard.advancedJsonConfig')"
-                    name="file-json"
-                  >
-                    <el-form-item :label="t('jobDefinitionWizard.newChannelsJsonLabel')">
-                      <JsonTextareaInput
-                        v-model="fileChannelsJson"
-                        :rows="4"
-                        expect="array"
-                        :placeholder="t('jobDefinitionWizard.newChannelsJsonPlaceholder')"
-                      />
-                    </el-form-item>
-                    <el-form-item :label="t('jobDefinitionWizard.newTemplatesJsonLabel')">
-                      <JsonTextareaInput
-                        v-model="fileTemplatesJson"
-                        :rows="4"
-                        expect="array"
-                        :placeholder="t('jobDefinitionWizard.newTemplatesJsonPlaceholder')"
-                      />
-                    </el-form-item>
-                  </el-collapse-item>
-                </el-collapse>
-              </div>
-            </section>
-
-            <section class="association-section">
-              <div class="association-section__head">
-                <h3>{{ t('jobDefinitionWizard.stepWorkflowTitle') }}</h3>
-                <p class="association-section__desc">{{ t('jobDefinitionWizard.workflowHint') }}</p>
-              </div>
-              <div class="json-step">
-                <el-form-item :label="t('jobDefinitionWizard.selectWorkflowLabel')">
-                  <el-select
-                    v-model="selectedWorkflowIds"
-                    multiple
-                    filterable
-                    collapse-tags
-                    collapse-tags-tooltip
-                    clearable
-                    :loading="associationsLoading"
-                    :placeholder="t('jobDefinitionWizard.selectWorkflowPlaceholder')"
-                    class="query-w-full"
-                  >
-                    <el-option
-                      v-for="wf in workflowOptions"
-                      :key="wf.id"
-                      :label="
-                        wf.workflowName
-                          ? `${wf.workflowCode} / ${wf.workflowName}`
-                          : wf.workflowCode
-                      "
-                      :value="wf.id"
+          <div class="wizard-stage">
+            <div class="wizard-layout">
+              <el-form
+                ref="formRef"
+                :model="form"
+                :rules="rules"
+                label-position="top"
+                class="wizard-form"
+                @submit.prevent
+              >
+                <JobConfigBasicForm
+                  v-if="current.key === 'basic'"
+                  :model="form"
+                  :tenant-id="tenant.tenantId"
+                  :readonly-identity="false"
+                  :execution-mode-options="executionModeOptions"
+                  :schedule-type-options="scheduleTypeOptions"
+                  :queue-options="queueOptions"
+                  :can-configure-routing="canManageSystem && !writesFrozen"
+                  :sections="['basic']"
+                />
+                <JobConfigBasicForm
+                  v-else-if="current.key === 'schedule'"
+                  :model="form"
+                  :tenant-id="tenant.tenantId"
+                  :execution-mode-options="executionModeOptions"
+                  :schedule-type-options="scheduleTypeOptions"
+                  :queue-options="queueOptions"
+                  :can-configure-routing="canManageSystem && !writesFrozen"
+                  :sections="['schedule']"
+                >
+                  <template #before>
+                    <el-alert
+                      :title="t('jobDefinitionWizard.workflowScheduleBootstrapHint')"
+                      type="info"
+                      :closable="false"
+                      show-icon
                     />
-                  </el-select>
-                </el-form-item>
-                <el-collapse class="association-collapse">
-                  <el-collapse-item
-                    :title="t('jobDefinitionWizard.advancedJsonConfig')"
-                    name="workflow-json"
-                  >
-                    <el-form-item :label="t('jobDefinitionWizard.newWorkflowsJsonLabel')">
-                      <JsonTextareaInput
-                        v-model="workflowDefinitionsJson"
-                        :rows="8"
-                        expect="array"
-                        :placeholder="t('jobDefinitionWizard.newWorkflowsJsonPlaceholder')"
-                      />
-                    </el-form-item>
-                  </el-collapse-item>
-                </el-collapse>
-              </div>
-            </section>
+                  </template>
+                </JobConfigBasicForm>
+                <JobConfigBasicForm
+                  v-else-if="current.key === 'resource'"
+                  :model="form"
+                  :tenant-id="tenant.tenantId"
+                  :execution-mode-options="executionModeOptions"
+                  :schedule-type-options="scheduleTypeOptions"
+                  :queue-options="queueOptions"
+                  :can-configure-routing="canManageSystem && !writesFrozen"
+                  :sections="['resource', 'retry']"
+                />
+                <JobConfigBasicForm
+                  v-else-if="current.key === 'trigger'"
+                  :model="form"
+                  :tenant-id="tenant.tenantId"
+                  :execution-mode-options="executionModeOptions"
+                  :schedule-type-options="scheduleTypeOptions"
+                  :queue-options="queueOptions"
+                  :sections="['params']"
+                />
 
-            <section class="association-section">
-              <div class="association-section__head">
-                <h3>{{ t('jobDefinitionWizard.stepAlertsTitle') }}</h3>
-                <p class="association-section__desc">{{ t('jobDefinitionWizard.alertsHint') }}</p>
-              </div>
-              <div class="json-step">
-                <el-form-item :label="t('jobDefinitionWizard.selectAlertRoutingLabel')">
-                  <el-select
-                    v-model="selectedAlertRoutingIds"
-                    multiple
-                    filterable
-                    collapse-tags
-                    collapse-tags-tooltip
-                    clearable
-                    :loading="associationsLoading"
-                    :placeholder="t('jobDefinitionWizard.selectAlertRoutingPlaceholder')"
-                    class="query-w-full"
-                  >
-                    <el-option
-                      v-for="ar in alertRoutingOptions"
-                      :key="ar.id"
-                      :label="ar.team ? `${ar.routeCode} / ${ar.team}` : ar.routeCode"
-                      :value="ar.id"
-                    />
-                  </el-select>
-                </el-form-item>
-                <el-collapse class="association-collapse">
-                  <el-collapse-item
-                    :title="t('jobDefinitionWizard.advancedJsonConfig')"
-                    name="alert-json"
-                  >
-                    <el-form-item :label="t('jobDefinitionWizard.newAlertRoutingsJsonLabel')">
-                      <JsonTextareaInput
-                        v-model="alertRoutingsJson"
-                        :rows="8"
-                        expect="array"
-                        :placeholder="t('jobDefinitionWizard.newAlertRoutingsJsonPlaceholder')"
-                      />
-                    </el-form-item>
-                  </el-collapse-item>
-                </el-collapse>
-              </div>
-            </section>
+                <div v-else-if="current.key === 'associations'" class="association-step">
+                  <el-alert
+                    :title="t('jobDefinitionWizard.associationsHint')"
+                    type="info"
+                    :closable="false"
+                    show-icon
+                  />
+                  <section class="association-section">
+                    <div class="association-section__head">
+                      <h3>{{ t('jobDefinitionWizard.stepFilesTitle') }}</h3>
+                      <p class="association-section__desc">
+                        {{ t('jobDefinitionWizard.filesHint') }}
+                      </p>
+                    </div>
+                    <div class="json-step">
+                      <div class="association-grid">
+                        <el-form-item :label="t('jobDefinitionWizard.selectChannelLabel')">
+                          <el-select
+                            v-model="selectedChannelIds"
+                            multiple
+                            filterable
+                            collapse-tags
+                            collapse-tags-tooltip
+                            clearable
+                            :loading="associationsLoading"
+                            :placeholder="t('jobDefinitionWizard.selectChannelPlaceholder')"
+                            class="query-w-full"
+                          >
+                            <el-option
+                              v-for="ch in channelOptions"
+                              :key="ch.id"
+                              :label="
+                                ch.channelName
+                                  ? `${ch.channelCode} / ${ch.channelName}`
+                                  : ch.channelCode
+                              "
+                              :value="ch.id"
+                            />
+                          </el-select>
+                        </el-form-item>
+                        <el-form-item :label="t('jobDefinitionWizard.selectTemplateLabel')">
+                          <el-select
+                            v-model="selectedTemplateIds"
+                            multiple
+                            filterable
+                            collapse-tags
+                            collapse-tags-tooltip
+                            clearable
+                            :loading="associationsLoading"
+                            :placeholder="t('jobDefinitionWizard.selectTemplatePlaceholder')"
+                            class="query-w-full"
+                          >
+                            <el-option
+                              v-for="tpl in templateOptions"
+                              :key="tpl.id"
+                              :label="
+                                tpl.templateName
+                                  ? `${tpl.templateCode} / ${tpl.templateName}`
+                                  : tpl.templateCode
+                              "
+                              :value="tpl.id"
+                            />
+                          </el-select>
+                        </el-form-item>
+                      </div>
+                      <el-collapse class="association-collapse">
+                        <el-collapse-item
+                          :title="t('jobDefinitionWizard.advancedJsonConfig')"
+                          name="file-json"
+                        >
+                          <el-form-item :label="t('jobDefinitionWizard.newChannelsJsonLabel')">
+                            <JsonTextareaInput
+                              v-model="fileChannelsJson"
+                              :rows="4"
+                              expect="array"
+                              :placeholder="t('jobDefinitionWizard.newChannelsJsonPlaceholder')"
+                            />
+                          </el-form-item>
+                          <el-form-item :label="t('jobDefinitionWizard.newTemplatesJsonLabel')">
+                            <JsonTextareaInput
+                              v-model="fileTemplatesJson"
+                              :rows="4"
+                              expect="array"
+                              :placeholder="t('jobDefinitionWizard.newTemplatesJsonPlaceholder')"
+                            />
+                          </el-form-item>
+                        </el-collapse-item>
+                      </el-collapse>
+                    </div>
+                  </section>
+
+                  <section class="association-section">
+                    <div class="association-section__head">
+                      <h3>{{ t('jobDefinitionWizard.stepWorkflowTitle') }}</h3>
+                      <p class="association-section__desc">
+                        {{ t('jobDefinitionWizard.workflowHint') }}
+                      </p>
+                    </div>
+                    <div class="json-step">
+                      <el-form-item :label="t('jobDefinitionWizard.selectWorkflowLabel')">
+                        <el-select
+                          v-model="selectedWorkflowIds"
+                          multiple
+                          filterable
+                          collapse-tags
+                          collapse-tags-tooltip
+                          clearable
+                          :loading="associationsLoading"
+                          :placeholder="t('jobDefinitionWizard.selectWorkflowPlaceholder')"
+                          class="query-w-full"
+                        >
+                          <el-option
+                            v-for="wf in workflowOptions"
+                            :key="wf.id"
+                            :label="
+                              wf.workflowName
+                                ? `${wf.workflowCode} / ${wf.workflowName}`
+                                : wf.workflowCode
+                            "
+                            :value="wf.id"
+                          />
+                        </el-select>
+                      </el-form-item>
+                      <el-collapse class="association-collapse">
+                        <el-collapse-item
+                          :title="t('jobDefinitionWizard.advancedJsonConfig')"
+                          name="workflow-json"
+                        >
+                          <el-form-item :label="t('jobDefinitionWizard.newWorkflowsJsonLabel')">
+                            <JsonTextareaInput
+                              v-model="workflowDefinitionsJson"
+                              :rows="8"
+                              expect="array"
+                              :placeholder="t('jobDefinitionWizard.newWorkflowsJsonPlaceholder')"
+                            />
+                          </el-form-item>
+                        </el-collapse-item>
+                      </el-collapse>
+                    </div>
+                  </section>
+
+                  <section class="association-section">
+                    <div class="association-section__head">
+                      <h3>{{ t('jobDefinitionWizard.stepAlertsTitle') }}</h3>
+                      <p class="association-section__desc">
+                        {{ t('jobDefinitionWizard.alertsHint') }}
+                      </p>
+                    </div>
+                    <div class="json-step">
+                      <el-form-item :label="t('jobDefinitionWizard.selectAlertRoutingLabel')">
+                        <el-select
+                          v-model="selectedAlertRoutingIds"
+                          multiple
+                          filterable
+                          collapse-tags
+                          collapse-tags-tooltip
+                          clearable
+                          :loading="associationsLoading"
+                          :placeholder="t('jobDefinitionWizard.selectAlertRoutingPlaceholder')"
+                          class="query-w-full"
+                        >
+                          <el-option
+                            v-for="ar in alertRoutingOptions"
+                            :key="ar.id"
+                            :label="ar.team ? `${ar.routeCode} / ${ar.team}` : ar.routeCode"
+                            :value="ar.id"
+                          />
+                        </el-select>
+                      </el-form-item>
+                      <el-collapse class="association-collapse">
+                        <el-collapse-item
+                          :title="t('jobDefinitionWizard.advancedJsonConfig')"
+                          name="alert-json"
+                        >
+                          <el-form-item :label="t('jobDefinitionWizard.newAlertRoutingsJsonLabel')">
+                            <JsonTextareaInput
+                              v-model="alertRoutingsJson"
+                              :rows="8"
+                              expect="array"
+                              :placeholder="
+                                t('jobDefinitionWizard.newAlertRoutingsJsonPlaceholder')
+                              "
+                            />
+                          </el-form-item>
+                        </el-collapse-item>
+                      </el-collapse>
+                    </div>
+                  </section>
+                </div>
+
+                <div v-else class="review-step">
+                  <!-- 新建作业默认不启用：创建后不会被调度，在复核页明确说明，避免用户以为建完就会跑 -->
+                  <el-alert
+                    v-if="!form.enabled"
+                    class="review-step__disabled-hint"
+                    type="warning"
+                    :closable="false"
+                    show-icon
+                    :title="t('jobDefinitionWizard.reviewDisabledHint')"
+                  />
+                  <JobConfigBasicSection
+                    :job="reviewJob"
+                    :execution-mode-label="form.executionMode"
+                  />
+                  <el-descriptions :column="2" border size="small" class="bundle-summary">
+                    <el-descriptions-item :label="t('jobDefinitionWizard.selectChannelLabel')">
+                      {{ summarizeCount(selectedChannelIds.length, fileChannelsJson) }}
+                      <div v-if="selectedReview.channels.length" class="bundle-summary__selection">
+                        {{
+                          t('jobDefinitionWizard.reviewSelected', {
+                            names: selectedReview.channels.join(', '),
+                          })
+                        }}
+                      </div>
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobDefinitionWizard.selectTemplateLabel')">
+                      {{ summarizeCount(selectedTemplateIds.length, fileTemplatesJson) }}
+                      <div v-if="selectedReview.templates.length" class="bundle-summary__selection">
+                        {{
+                          t('jobDefinitionWizard.reviewSelected', {
+                            names: selectedReview.templates.join(', '),
+                          })
+                        }}
+                      </div>
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobDefinitionWizard.selectWorkflowLabel')">
+                      {{ summarizeCount(selectedWorkflowIds.length, workflowDefinitionsJson) }}
+                      <div v-if="selectedReview.workflows.length" class="bundle-summary__selection">
+                        {{
+                          t('jobDefinitionWizard.reviewSelected', {
+                            names: selectedReview.workflows.join(', '),
+                          })
+                        }}
+                      </div>
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobDefinitionWizard.selectAlertRoutingLabel')">
+                      {{ summarizeCount(selectedAlertRoutingIds.length, alertRoutingsJson) }}
+                      <div v-if="selectedReview.alerts.length" class="bundle-summary__selection">
+                        {{
+                          t('jobDefinitionWizard.reviewSelected', {
+                            names: selectedReview.alerts.join(', '),
+                          })
+                        }}
+                      </div>
+                    </el-descriptions-item>
+                  </el-descriptions>
+                </div>
+              </el-form>
+            </div>
           </div>
 
-          <div v-else class="review-step">
-            <!-- 新建作业默认不启用：创建后不会被调度，在复核页明确说明，避免用户以为建完就会跑 -->
-            <el-alert
-              v-if="!form.enabled"
-              class="review-step__disabled-hint"
-              type="warning"
-              :closable="false"
-              show-icon
-              :title="t('jobDefinitionWizard.reviewDisabledHint')"
-            />
-            <JobConfigBasicSection :job="reviewJob" :execution-mode-label="form.executionMode" />
-            <el-descriptions :column="2" border size="small" class="bundle-summary">
-              <el-descriptions-item :label="t('jobDefinitionWizard.selectChannelLabel')">
-                {{ summarizeCount(selectedChannelIds.length, fileChannelsJson) }}
-                <div v-if="selectedReview.channels.length" class="bundle-summary__selection">
-                  {{
-                    t('jobDefinitionWizard.reviewSelected', {
-                      names: selectedReview.channels.join(', '),
-                    })
-                  }}
-                </div>
-              </el-descriptions-item>
-              <el-descriptions-item :label="t('jobDefinitionWizard.selectTemplateLabel')">
-                {{ summarizeCount(selectedTemplateIds.length, fileTemplatesJson) }}
-                <div v-if="selectedReview.templates.length" class="bundle-summary__selection">
-                  {{
-                    t('jobDefinitionWizard.reviewSelected', {
-                      names: selectedReview.templates.join(', '),
-                    })
-                  }}
-                </div>
-              </el-descriptions-item>
-              <el-descriptions-item :label="t('jobDefinitionWizard.selectWorkflowLabel')">
-                {{ summarizeCount(selectedWorkflowIds.length, workflowDefinitionsJson) }}
-                <div v-if="selectedReview.workflows.length" class="bundle-summary__selection">
-                  {{
-                    t('jobDefinitionWizard.reviewSelected', {
-                      names: selectedReview.workflows.join(', '),
-                    })
-                  }}
-                </div>
-              </el-descriptions-item>
-              <el-descriptions-item :label="t('jobDefinitionWizard.selectAlertRoutingLabel')">
-                {{ summarizeCount(selectedAlertRoutingIds.length, alertRoutingsJson) }}
-                <div v-if="selectedReview.alerts.length" class="bundle-summary__selection">
-                  {{
-                    t('jobDefinitionWizard.reviewSelected', {
-                      names: selectedReview.alerts.join(', '),
-                    })
-                  }}
-                </div>
-              </el-descriptions-item>
-            </el-descriptions>
-          </div>
-        </el-form>
-
-        <div class="wizard-footer">
-          <el-button
-            class="wizard-footer__btn wizard-footer__btn--prev"
-            :disabled="step === 0 || saving"
-            @click="step--"
-          >
-            <el-icon class="wizard-footer__arrow wizard-footer__arrow--left"><ArrowLeft /></el-icon>
-            <span>{{ t('jobDefinitionWizard.prevStep') }}</span>
-          </el-button>
-          <el-button
-            v-if="step < steps.length - 1"
-            class="wizard-footer__btn wizard-footer__btn--next"
-            type="primary"
-            :loading="advancing"
-            :disabled="saving"
-            @click="next"
-          >
-            <span>{{ t('jobDefinitionWizard.nextStep') }}</span>
-            <el-icon v-if="!advancing" class="wizard-footer__arrow wizard-footer__arrow--right">
-              <ArrowRight />
-            </el-icon>
-          </el-button>
-          <el-button
-            v-else
-            class="wizard-footer__btn"
-            type="primary"
-            :loading="saving"
-            :disabled="!canWriteSystem"
-            @click="submit"
-          >
-            <el-icon v-if="!saving" class="wizard-footer__arrow wizard-footer__arrow--left">
-              <Check />
-            </el-icon>
-            <span>{{ t('jobDefinitionWizard.submitCreate') }}</span>
-          </el-button>
+          <footer class="wizard-footer">
+            <el-button
+              class="wizard-footer__btn wizard-footer__btn--prev"
+              :disabled="step === 0 || saving"
+              @click="step--"
+            >
+              <el-icon class="wizard-footer__arrow wizard-footer__arrow--left"
+                ><ArrowLeft
+              /></el-icon>
+              <span>{{ t('jobDefinitionWizard.prevStep') }}</span>
+            </el-button>
+            <el-button
+              v-if="step < steps.length - 1"
+              class="wizard-footer__btn wizard-footer__btn--next"
+              type="primary"
+              :loading="advancing"
+              :disabled="saving"
+              @click="next"
+            >
+              <span>{{ t('jobDefinitionWizard.nextStep') }}</span>
+              <el-icon v-if="!advancing" class="wizard-footer__arrow wizard-footer__arrow--right">
+                <ArrowRight />
+              </el-icon>
+            </el-button>
+            <el-button
+              v-else
+              class="wizard-footer__btn"
+              type="primary"
+              :loading="saving"
+              :disabled="!canWriteSystem"
+              @click="submit"
+            >
+              <el-icon v-if="!saving" class="wizard-footer__arrow wizard-footer__arrow--left">
+                <Check />
+              </el-icon>
+              <span>{{ t('jobDefinitionWizard.submitCreate') }}</span>
+            </el-button>
+          </footer>
         </div>
       </div>
     </SectionCard>
@@ -397,7 +436,8 @@
   import DraftRecoveryBanner from '@/components/common/DraftRecoveryBanner.vue'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
   import { STORAGE_KEYS } from '@/constants/storageKeys'
-  import { useFormLocalDraft } from '@/composables/useLocalPreference'
+  import { useFormLocalDraft, useLocalBooleanPreference } from '@/composables/useLocalPreference'
+  import { useResponsive } from '@/composables/useResponsive'
   import { jobApi, type JobBundlePayload } from '@/api/job'
   import { parseJsonSafe } from '@/utils/safeJson'
   import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
@@ -425,9 +465,9 @@
     ConsoleWorkflowDefinitionResponse,
   } from '@/types/console-api'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import JobBundlePrefillDialog from './components/JobBundlePrefillDialog.vue'
+  import JobWizardLiveSummary from './components/JobWizardLiveSummary.vue'
   import JobConfigBasicForm from './components/JobConfigBasicForm.vue'
   import JobConfigBasicSection from './components/JobConfigBasicSection.vue'
   import { createEmptyJobEditForm } from './jobEditFormTypes'
@@ -623,6 +663,18 @@
     markPristine()
   }
 
+  // 左侧导航栏收缩：桌面按用户偏好（持久化）；笔电/平板（≤1280）默认收起、可临时展开；手机隐藏改用顶部紧凑步骤条
+  const { isTablet } = useResponsive()
+  const railPreferCollapsed = useLocalBooleanPreference(STORAGE_KEYS.jobWizardRailCollapsed, false)
+  const railTabletExpanded = ref(false)
+  const railCollapsed = computed(() =>
+    isTablet.value ? !railTabletExpanded.value : railPreferCollapsed.value,
+  )
+  function toggleRail() {
+    if (isTablet.value) railTabletExpanded.value = !railTabletExpanded.value
+    else railPreferCollapsed.value = !railPreferCollapsed.value
+  }
+
   const wizardDraftKey = computed(
     () => `${STORAGE_KEYS.jobWizardDraftPrefix}${tenant.tenantId || 'default'}`,
   )
@@ -682,6 +734,15 @@
       alertRoutingsJson.value,
     ],
     canAutoSave: () => !saving.value && Boolean(tenant.tenantId),
+  })
+
+  // 草稿提示只在进入向导时让用户做一次决定：待决期间暂停自动保存（避免覆盖旧草稿），
+  // 用户未恢复就进入下一步视为放弃旧草稿，并从当前输入继续自动保存，防止提示残留到后续步骤。
+  watch(step, (value, previous) => {
+    if (value > previous && wizardDraft.pendingSavedAt.value != null) {
+      wizardDraft.discardDraft()
+      wizardDraft.saveDraft()
+    }
   })
 
   function onRestoreWizardDraft() {

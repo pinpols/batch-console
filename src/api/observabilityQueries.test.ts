@@ -79,22 +79,36 @@ describe('观测查询服务端分页过滤', () => {
       () =>
         queryDeadLettersPage('tenant-a', 2, 15, {
           sourceType: 'JOB_TASK',
+          sourceId: '501',
+          keyword: 'Unique',
           replayStatus: 'NEW',
           traceId: 'trace-1',
         }),
       '/api/console/queries/dead-letters',
-      { sourceType: 'JOB_TASK', replayStatus: 'NEW', traceId: 'trace-1' },
+      {
+        sourceType: 'JOB_TASK',
+        sourceId: '501',
+        keyword: 'Unique',
+        replayStatus: 'NEW',
+        traceId: 'trace-1',
+      },
     ],
     [
       'retries',
       () =>
         queryRetriesPage('tenant-a', 3, 30, {
           relatedType: 'JOB_INSTANCE',
+          relatedId: '701',
           retryPolicy: 'EXPONENTIAL',
           retryStatus: 'PENDING',
         }),
       '/api/console/queries/retries',
-      { relatedType: 'JOB_INSTANCE', retryPolicy: 'EXPONENTIAL', retryStatus: 'PENDING' },
+      {
+        relatedType: 'JOB_INSTANCE',
+        relatedId: '701',
+        retryPolicy: 'EXPONENTIAL',
+        retryStatus: 'PENDING',
+      },
     ],
     [
       'execution logs',

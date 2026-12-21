@@ -62,7 +62,7 @@
         inline
         :loading="loadingDL"
         :error="loadDLError"
-        :has-data="pagedDL.records.length > 0"
+        :has-data="dlRows.length > 0"
         :on-retry="loadDeadLetters"
       >
         <BulkActionBar
@@ -88,7 +88,7 @@
         <el-table
           ref="dlTableRef"
           v-loading="loadingDL"
-          :data="pagedDL.records"
+          :data="dlRows"
           :row-key="(row: ConsoleDeadLetterTaskResponse) => String(row.id ?? '')"
           :row-class-name="deadLetterRowClass"
           highlight-current-row
@@ -172,7 +172,7 @@
     <TablePagerBar
       :page="dlPage"
       :page-size="dlPageSize"
-      :total="pagedDL.total"
+      :total="dlTotal"
       @update:page="onPageChange"
       @update:page-size="onPageSizeChange"
     />
@@ -414,31 +414,6 @@
     uniqueDisplayFieldValues(dlRows.value, (row) => row.sourceType),
   )
 
-  // sourceType 与 traceId 已下推服务端分页查询，彻底解除 4000 条截断；sourceId 与 keyword 在当前页内辅助过滤
-  const filteredDL = computed(() => {
-    let rows = dlRows.value
-    const sid = dlApplied.sourceId.trim()
-    if (sid) rows = rows.filter((x) => String(x.sourceId ?? '') === sid)
-    const trimmedKeyword = dlApplied.keyword.trim()
-    const k = trimmedKeyword.toLowerCase()
-    if (k) {
-      rows = rows.filter((x) => {
-        const hay =
-          `${x.deadLetterReason ?? ''} ${x.replayStatus ?? ''} ${x.traceId ?? ''}`.toLowerCase()
-        return hay.includes(k)
-      })
-    }
-    return rows
-  })
-
-  const hasLocalOnlyFilter = computed(() =>
-    Boolean(dlApplied.sourceId.trim() || dlApplied.keyword.trim()),
-  )
-  const pagedDL = computed(() => ({
-    records: filteredDL.value,
-    total: hasLocalOnlyFilter.value ? filteredDL.value.length : dlTotal.value,
-  }))
-
   const detailMetaRows = computed(() => {
     const r = detailRow.value
     if (!r) return []
@@ -459,7 +434,7 @@
   function focusHighlightedDeadLetter() {
     const targetId = highlightedDeadLetterId.value
     if (!targetId) return
-    const matched = filteredDL.value.find((item) => String(item.id) === targetId)
+    const matched = dlRows.value.find((item) => String(item.id) === targetId)
     if (matched) openDetail(matched)
   }
 
@@ -478,6 +453,8 @@
     try {
       const resp = await queryDeadLettersPage(tenantId, dlPage.value, dlPageSize.value, {
         sourceType: trimmedText(dlApplied.sourceType) || undefined,
+        sourceId: dlApplied.sourceId.trim() || undefined,
+        keyword: dlApplied.keyword.trim() || undefined,
         traceId: dlApplied.traceId.trim() || undefined,
       })
       if (isCurrent()) {

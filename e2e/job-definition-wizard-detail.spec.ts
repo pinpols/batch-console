@@ -34,7 +34,7 @@ test.describe('Job Definition Wizard / Detail (Day 1-4 交付)', () => {
     await expectPageTitle(page, '新建作业向导')
 
     // 等待当前步骤正文挂载，再核对步骤导航，避免懒加载期间读取空 DOM。
-    await expect(page.locator('.wizard-step-banner__title')).toHaveText('基本信息', {
+    await expect(page.locator('.wizard-head__title')).toHaveText('基本信息', {
       timeout: 10_000,
     })
     await expect(page.locator('.el-step')).toHaveCount(6)
@@ -68,7 +68,7 @@ test.describe('Job Definition Wizard / Detail (Day 1-4 交付)', () => {
     for (let index = 0; index < 4; index += 1) {
       await page.getByRole('button', { name: '下一步' }).click()
     }
-    await expect(page.locator('.wizard-step-banner__title')).toHaveText('随包配置')
+    await expect(page.locator('.wizard-head__title')).toHaveText('随包配置')
     await expect(page.getByText('选择 channel', { exact: true })).toBeVisible()
     await expect(page.getByText('选择工作流', { exact: true })).toBeVisible()
     await expect(page.getByText('选择路由', { exact: true })).toBeVisible()
@@ -127,17 +127,21 @@ test.describe('Job Definition Wizard / Detail (Day 1-4 交付)', () => {
 async function openWizardExecutionPolicyStep(page: import('@playwright/test').Page) {
   await enterDemoApp(page)
   await page.goto('/jobs/definitions/new')
-  await expect(page.locator('.wizard-step-banner__title')).toHaveText('基本信息', {
+  await expect(page.locator('.wizard-head__title')).toHaveText('基本信息', {
     timeout: 10_000,
   })
   // 作业类型为必选，先选类型再填编码
   await page.locator('.el-form-item').filter({ hasText: '作业类型' }).locator('.el-select').click()
-  await page.locator('.el-select-dropdown__item:visible').filter({ hasText: 'IMPORT' }).first().click()
+  await page
+    .locator('.el-select-dropdown__item:visible')
+    .filter({ hasText: 'IMPORT' })
+    .first()
+    .click()
   await page.locator('.cnb-biz input').fill('ROUTING_CHECK')
   await page.getByLabel('作业名称').fill('资源路由权限检查')
   await page.getByRole('button', { name: '下一步' }).click()
   await page.getByRole('button', { name: '下一步' }).click()
-  await expect(page.locator('.wizard-step-banner__title')).toHaveText('执行策略')
+  await expect(page.locator('.wizard-head__title')).toHaveText('执行策略')
 }
 
 test.describe('作业向导资源路由权限', () => {

@@ -21066,6 +21066,8 @@ export interface operations {
         jobCode?: components['parameters']['JobCodeFilter']
         /** @description Filter by exact job code; takes precedence over the partial jobCode filter. */
         exactJobCode?: string
+        /** @description Exact match on the job instance number (e.g. `inst-20261203T140009Z-4800de13be2c4b90`); partial input is not matched. */
+        instanceNo?: string
         /** @description Filter by instance status (exact match) */
         instanceStatus?: components['parameters']['InstanceStatusFilter']
         /** @description Filter start date (ISO date, inclusive) */
@@ -21523,6 +21525,18 @@ export interface operations {
         /** @description 深翻页上限 10000;超深页请改用 cursor 分页(ADR-031) */
         pageNo?: components['parameters']['PageNoQuery']
         pageSize?: components['parameters']['PageSizeQuery']
+        /** @description Exact match on the dead-letter source type. */
+        sourceType?: string
+        /** @description Exact match on the numeric source object ID. */
+        sourceId?: string
+        /** @description Case-insensitive substring match across deadLetterReason / replayStatus / traceId. */
+        keyword?: string
+        /** @description Exact match on the replay status. */
+        replayStatus?: string
+        /** @description Exact match on the source trace ID. */
+        traceId?: string
+        /** @description 不透明分页游标；省略时使用普通分页及 total。 */
+        cursor?: string
       }
       header?: never
       path?: never
@@ -21548,6 +21562,14 @@ export interface operations {
         /** @description 深翻页上限 10000;超深页请改用 cursor 分页(ADR-031) */
         pageNo?: components['parameters']['PageNoQuery']
         pageSize?: components['parameters']['PageSizeQuery']
+        /** @description Exact match on the related object type. */
+        relatedType?: string
+        /** @description Exact match on the numeric related object ID. */
+        relatedId?: string
+        /** @description Exact match on the retry policy. */
+        retryPolicy?: string
+        /** @description Exact match on the retry schedule status. */
+        retryStatus?: string
         /** @description 不透明分页游标；空字符串表示游标首页，各页按 ID 降序。省略时使用普通分页及原有排序。 */
         cursor?: string
       }

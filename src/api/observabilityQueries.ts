@@ -176,6 +176,8 @@ export function queryAiAuditsPage(
 
 export interface DeadLetterFilters {
   sourceType?: string
+  sourceId?: string
+  keyword?: string
   replayStatus?: string
   traceId?: string
 }
@@ -192,6 +194,8 @@ export function queryDeadLettersPage(
     pageNo,
     pageSize,
     ...(filters?.sourceType ? { sourceType: filters.sourceType } : {}),
+    ...(filters?.sourceId ? { sourceId: filters.sourceId } : {}),
+    ...(filters?.keyword ? { keyword: filters.keyword } : {}),
     ...(filters?.replayStatus ? { replayStatus: filters.replayStatus } : {}),
     ...(filters?.traceId ? { traceId: filters.traceId } : {}),
   })
@@ -229,6 +233,7 @@ export function replayDeadLetter(
 
 export interface RetryScheduleFilters {
   relatedType?: string
+  relatedId?: string
   retryPolicy?: string
   retryStatus?: string
 }
@@ -245,6 +250,7 @@ export function queryRetriesPage(
     pageNo,
     pageSize,
     ...(filters?.relatedType ? { relatedType: filters.relatedType } : {}),
+    ...(filters?.relatedId ? { relatedId: filters.relatedId } : {}),
     ...(filters?.retryPolicy ? { retryPolicy: filters.retryPolicy } : {}),
     ...(filters?.retryStatus ? { retryStatus: filters.retryStatus } : {}),
   })

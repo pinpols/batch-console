@@ -28,6 +28,7 @@
   "jobInstanceAutoRefresh": "batch-console:job-instance-auto-refresh",
   "workflowRunAutoRefresh": "batch-console:workflow-run-auto-refresh",
   "jobWizardDraftPrefix": "batch-console:job-wizard-draft:",
+  "jobWizardRailCollapsed": "batch-console:job-wizard-rail-collapsed",
   "fileTemplateDraftPrefix": "batch-console:file-template-draft:",
   "tenantPackageDraftPrefix": "batch-console:tenant-package-draft:",
   "initialSetupDraft": "batch-console:initial-setup-draft",
@@ -38,5 +39,7 @@
   "configSyncRecoveryPrefix": "batch-console:config-sync-recovery:",
   "configBatchRecoveryPrefix": "batch-console:config-batch-recovery:",
   "fileUploadCheckpointPrefix": "batch-console:file-upload-checkpoint:",
-  "releaseNotesSeenVersion": "batch-console:release-notes-seen-version"
+  "releaseNotesSeenVersion": "batch-console:release-notes-seen-version",
+  "keyboardSingleCharShortcuts": "batch-console:keyboard-single-char-shortcuts",
+  "keyboardHoldPeek": "batch-console:keyboard-hold-peek"
 }

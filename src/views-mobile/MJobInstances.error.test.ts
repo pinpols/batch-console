@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
 import { reactive } from 'vue'
+import { triggerMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
 import MJobInstances from './MJobInstances.vue'
 
 const mocks = vi.hoisted(() => ({
@@ -187,5 +188,54 @@ describe('移动作业列表加载', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('FAILED_JOB')
     expect(wrapper.text()).not.toContain('OLD_PAGE')
+  })
+
+  it('实例号完整与部分输入均交由服务端 instanceNo 精确筛选', async () => {
+    vi.useFakeTimers()
+    try {
+      mocks.list.mockImplementation((query: { pageSize?: number; instanceNo?: string }) => {
+        if (query.pageSize === 1) return Promise.resolve({ records: [], total: 0, hasMore: false })
+        return Promise.resolve({
+          records: query.instanceNo
+            ? [{ id: 1, jobCode: 'JOB_A', instanceNo: query.instanceNo, instanceStatus: 'SUCCESS' }]
+            : [],
+          total: query.instanceNo ? 1 : 0,
+          hasMore: false,
+        })
+      })
+      const wrapper = shallowMount(MJobInstances, {
+        global: {
+          stubs: {
+            MPullRefresh: { template: '<div><slot /></div>' },
+            MSearchBar: {
+              props: ['modelValue'],
+              emits: ['update:modelValue'],
+              template:
+                '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+              methods: { focus() {} },
+            },
+          },
+        },
+      })
+      await flushPromises()
+      triggerMobileTopSearch()
+      await flushPromises()
+      const full = 'inst-20261203T140009Z-4800de13be2c4b90'
+      await wrapper.get('input').setValue(full)
+      await vi.advanceTimersByTimeAsync(250)
+      await flushPromises()
+      expect(mocks.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ instanceNo: full, page: 1, pageSize: 50 }),
+      )
+      await wrapper.get('input').setValue('inst-20261203')
+      await vi.advanceTimersByTimeAsync(250)
+      await flushPromises()
+      expect(mocks.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ instanceNo: 'inst-20261203', page: 1, pageSize: 50 }),
+      )
+      expect(wrapper.text()).toContain('inst-20261203')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -75,6 +75,7 @@
   import QuickPalette from './palette/QuickPalette.vue'
   import TemplateLibrary from './templates/TemplateLibrary.vue'
   import JsonSyncPanel from './toolbar/JsonSyncPanel.vue'
+  import { useDesignerKeyboardShortcuts } from './composables/useDesignerKeyboardShortcuts'
 
   const route = useRoute()
   const router = useRouter()
@@ -173,7 +174,7 @@
   /** 校验错误项点击 → 关抽屉 + 画布居中并选中该节点 */
   function locateNode(nodeId: string) {
     errorDrawerVisible.value = false
-    canvasRef.value?.focusNode(nodeId)
+    canvasRef.value?.focusNode?.(nodeId)
   }
 
   function locateEdge(edgeId: string) {
@@ -201,6 +202,8 @@
   // Polish 阶段:Ctrl+K 节点 palette / 模板库 / dagre 布局方向开关
   const quickPaletteVisible = ref(false)
   const templateLibraryVisible = ref(false)
+  const scheduleVisible = ref(false)
+  const monitoringVisible = ref(false)
   const layoutDirection = ref<'TB' | 'LR'>('LR')
   const canvasCenter = ref<{ x: number; y: number }>({ x: 320, y: 200 })
 
@@ -212,7 +215,7 @@
     store,
     onRestored: () => {
       ElMessage.success(t('workflowDesignerMvp.localDraft.restoredToast'))
-      void nextTick(() => canvasRef.value?.fitToViewport())
+      void nextTick(() => canvasRef.value?.fitToViewport?.())
     },
   })
   const pendingDraft = localDraft.pendingDraft
@@ -233,12 +236,12 @@
     toggleFocusMode,
   } = useDesignerLayout({
     selectedElementKey,
-    onFitViewport: () => canvasRef.value?.fitToViewport(),
+    onFitViewport: () => canvasRef.value?.fitToViewport?.(),
   })
 
   /** 从画布读取当前视口中心(画布逻辑坐标),graph 未就绪时保持上次值。 */
   function refreshCanvasCenter() {
-    const c = canvasRef.value?.getViewportCenter()
+    const c = canvasRef.value?.getViewportCenter?.()
     if (c && Number.isFinite(c.x) && Number.isFinite(c.y)) {
       canvasCenter.value = { x: c.x, y: c.y }
     }
@@ -251,13 +254,13 @@
 
   async function onQuickPaletteCreated() {
     await nextTick()
-    canvasRef.value?.autoLayout(layoutDirection.value, false)
+    canvasRef.value?.autoLayout?.(layoutDirection.value, false)
     ElMessage.success(t('workflowDesignerMvp.autoConnect.connected'))
   }
 
   async function onTopologyChanged() {
     await nextTick()
-    canvasRef.value?.autoLayout(layoutDirection.value, false)
+    canvasRef.value?.autoLayout?.(layoutDirection.value, false)
   }
 
   /**
@@ -313,7 +316,7 @@
       return
     }
     await nextTick()
-    canvasRef.value?.autoLayout(layoutDirection.value, false)
+    canvasRef.value?.autoLayout?.(layoutDirection.value, false)
     ElMessage.success(t('workflowDesignerMvp.autoConnect.connected'))
   }
   function openTemplateLibrary() {
@@ -325,7 +328,7 @@
       return
     }
     layoutDirection.value = layoutDirection.value === 'TB' ? 'LR' : 'TB'
-    canvasRef.value?.autoLayout(layoutDirection.value)
+    canvasRef.value?.autoLayout?.(layoutDirection.value)
   }
 
   /**
@@ -460,9 +463,9 @@
       await nextTick()
       if (generation !== loadGeneration) return
       // 加载时仅调整初始视图，不形成用户编辑/撤销记录；默认以横向作业链呈现。
-      canvasRef.value?.autoLayout(layoutDirection.value, false)
+      canvasRef.value?.autoLayout?.(layoutDirection.value, false)
       store.markClean()
-      canvasRef.value?.fitToViewport()
+      canvasRef.value?.fitToViewport?.()
       await lockMgr.acquire(id, tenantId)
       if (generation === loadGeneration && store.editable) {
         localDraft.checkPendingDraft()
@@ -501,14 +504,34 @@
       })
   }
 
+  useDesignerKeyboardShortcuts({
+    quickPaletteVisible,
+    templateLibraryVisible,
+    errorDrawerVisible,
+    scheduleVisible,
+    monitoringVisible,
+    focusMode,
+    inspectorExpanded,
+    onOpenQuickPalette: openQuickPalette,
+    onSave,
+    onSelectAll: () => store.setSelection(store.nodes.map((node) => node.id)),
+    onDuplicateSelection: duplicateSelection,
+    onFitViewport: () => canvasRef.value?.fitToViewport?.(),
+    onToggleFocusMode: toggleFocusMode,
+    onAutoLayout,
+    onCloseInspector: () => {
+      inspectorExpanded.value = false
+      store.setSelection([])
+    },
+    onExitFocusMode: () => setFocusMode(false),
+  })
+
   onMounted(() => {
-    window.addEventListener('keydown', onGlobalKeyDown)
     window.addEventListener('compositionstart', onCompositionStart, true)
     window.addEventListener('compositionend', onCompositionEnd, true)
   })
   onBeforeUnmount(() => {
     loadGeneration += 1
-    window.removeEventListener('keydown', onGlobalKeyDown)
     window.removeEventListener('compositionstart', onCompositionStart, true)
     window.removeEventListener('compositionend', onCompositionEnd, true)
   })
@@ -518,110 +541,19 @@
       ElMessage.warning(t('workflowDesignerMvp.lock.readonlyGuard'))
       return
     }
-    canvasRef.value?.autoLayout(layoutDirection.value)
+    canvasRef.value?.autoLayout?.(layoutDirection.value)
   }
 
   async function onUndo() {
     store.undo()
     await nextTick()
-    canvasRef.value?.fitToViewport()
+    canvasRef.value?.fitToViewport?.()
   }
 
   async function onRedo() {
     store.redo()
     await nextTick()
-    canvasRef.value?.fitToViewport()
-  }
-
-  /**
-   * 编排设计器上下文键盘快捷键（与全局 ⌘K 命令面板解耦）：
-   * - Ctrl+/ / Cmd+/ → 开关 QuickPalette（同键再按收起）
-   * - Ctrl+S / Cmd+S → 触发保存（拦截浏览器原生保存对话框）
-   * - Ctrl+A / Cmd+A → 全选所有节点（画布上下文）
-   * - Ctrl+D / Cmd+D → 复制选中节点（右下偏移 40px）
-   * - Ctrl+0 / Cmd+0 → 画布适配视口
-   * - F → 开关专注模式（非输入态且无弹层时）
-   * - L → 一键自动布局（非输入态且无弹层时）
-   *
-   * 注：Ctrl+Z/Y 由 DagCanvas 内部处理（画布编辑上下文），保持兼容。
-   */
-  function onGlobalKeyDown(ev: KeyboardEvent) {
-    const target = ev.target as HTMLElement | null
-    const tag = target?.tagName ?? ''
-    const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable === true
-    const hasDrawerOpen =
-      quickPaletteVisible.value ||
-      templateLibraryVisible.value ||
-      errorDrawerVisible.value ||
-      scheduleVisible.value ||
-      monitoringVisible.value
-
-    if (ev.key === 'Escape' && !inInput && !hasDrawerOpen) {
-      if (focusMode.value) {
-        if (inspectorExpanded.value) {
-          inspectorExpanded.value = false
-          store.setSelection([])
-        } else {
-          setFocusMode(false)
-        }
-        return
-      }
-      if (inspectorExpanded.value) {
-        inspectorExpanded.value = false
-        store.setSelection([])
-        return
-      }
-    }
-
-    const meta = ev.ctrlKey || ev.metaKey
-    const key = ev.key.toLowerCase()
-
-    if (!meta && !ev.altKey && !ev.shiftKey && !inInput && !hasDrawerOpen) {
-      if (key === 'f') {
-        ev.preventDefault()
-        toggleFocusMode()
-        return
-      }
-      if (key === 'l') {
-        ev.preventDefault()
-        onAutoLayout()
-        return
-      }
-    }
-
-    if (!meta) return
-    if (key === '/' || ev.code === 'Slash') {
-      ev.preventDefault()
-      if (quickPaletteVisible.value) {
-        quickPaletteVisible.value = false
-      } else {
-        openQuickPalette()
-      }
-      return
-    }
-    if (key === '0' || ev.code === 'Digit0') {
-      ev.preventDefault()
-      canvasRef.value?.fitToViewport()
-      return
-    }
-    if (key === 's') {
-      ev.preventDefault()
-      if (ev.isComposing) {
-        ElMessage.warning(t('workflowDesignerMvp.finishComposition'))
-        return
-      }
-      void onSave()
-      return
-    }
-    if (key === 'a' && !inInput) {
-      ev.preventDefault()
-      store.setSelection(store.nodes.map((n) => n.id))
-      return
-    }
-    if (key === 'd' && !inInput) {
-      ev.preventDefault()
-      duplicateSelection()
-    }
+    canvasRef.value?.fitToViewport?.()
   }
 
   /**
@@ -671,8 +603,6 @@
   const isNewWorkflow = computed(() => workflowId.value == null)
 
   // 调度与时限告警设置：从列表行内迁入设计器，作为该工作流唯一的编辑入口
-  const scheduleVisible = ref(false)
-  const monitoringVisible = ref(false)
   const { canMutateConfig } = usePermission()
   // 他人持锁时设计器只读，设置同样只读，避免与持锁人的保存交错
   const canEditSettings = computed(() => canMutateConfig.value && store.editable)

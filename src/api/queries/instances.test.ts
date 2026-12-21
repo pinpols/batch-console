@@ -24,4 +24,15 @@ describe('queryJobInstances', () => {
       pageSize: 15,
     })
   })
+
+  it('将精确实例号传给服务端，不经由作业编码模糊过滤', async () => {
+    const full = 'inst-20261203T140009Z-4800de13be2c4b90'
+    await queryJobInstances({ tenantId: 'ta', instanceNo: full, page: 1, pageSize: 50 })
+    expect(get).toHaveBeenLastCalledWith('/api/console/queries/instances', {
+      tenantId: 'ta',
+      instanceNo: full,
+      pageNo: 1,
+      pageSize: 50,
+    })
+  })
 })

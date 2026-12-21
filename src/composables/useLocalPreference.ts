@@ -354,6 +354,8 @@ export function useFormLocalDraft<T>(options: {
       autoSaveSource,
       () => {
         if (suppressAutoSave) return
+        // 草稿待决期间不自动暂存：否则新输入会覆盖旧草稿，提示仍在但“恢复”已无意义
+        if (pendingDraft.value) return
         if (canAutoSave && !canAutoSave()) return
         cancelTimer()
         timer = setTimeout(() => {

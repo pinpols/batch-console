@@ -467,7 +467,7 @@
       page.value = resp
       lastLoadedAt.value = new Date()
       ok = true
-    }).catch(() => {
+    }, () => seq === loadSeq).catch(() => {
       if (seq !== loadSeq) return
       page.value = {
         total: 0,
