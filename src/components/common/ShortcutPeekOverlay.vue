@@ -62,9 +62,10 @@
 
 <script setup lang="ts">
   import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-  import { useRouter } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { useRouteAccess } from '@/composables/useRouteAccess'
+  import { useAppStore } from '@/stores/app'
   import {
     findTopBlockingOverlay,
     formatShortcutLabel,
@@ -73,6 +74,12 @@
     isMacPlatform,
     isTypingTarget,
   } from '@/composables/useKeyboardShortcuts'
+  import { holdPeekEnabled, singleCharShortcutsEnabled } from '@/composables/keyboardPreferences'
+  import {
+    defaultKeyboardActionContext,
+    getKeyboardAction,
+    isKeyboardActionAvailable,
+  } from '@/constants/keyboardActions'
 
   interface KeycapPin {
     id: string
@@ -83,8 +90,18 @@
 
   const HOLD_DELAY_MS = 500
   const CHORD_TIMEOUT_MS = 1500
+  const HUD_ACTION_IDS = [
+    'navigateTableRow',
+    'openTableRow',
+    'paginateTable',
+    'resetFilters',
+    'commandPalette',
+    'openCheatSheet',
+  ]
   const { t } = useI18n({ useScope: 'global' })
+  const route = useRoute()
   const router = useRouter()
+  const app = useAppStore()
   const { canOpenPath } = useRouteAccess()
   const mac = isMacPlatform()
   const altKeyLabel = computed(() => (mac ? '⌥' : 'Alt'))
@@ -106,14 +123,49 @@
 
   const availableGoTargets = computed(() => GO_TARGETS.filter((item) => canOpenPath(item.path)))
 
-  const hudItems = computed(() => [
-    { tokens: ['↑', '↓'], label: t('shortcuts.navigateTableRow') },
-    { tokens: formatShortcutTokens('enter', mac), label: t('shortcuts.openTableRow') },
-    { tokens: ['[', ']'], label: t('shortcuts.paginateTable') },
-    { tokens: formatShortcutTokens('shift+r', mac), label: t('shortcuts.resetFilters') },
-    { tokens: formatShortcutTokens('mod+k', mac), label: t('shortcuts.commandPalette') },
-    { tokens: ['?'], label: t('shortcuts.openCheatSheet') },
-  ])
+  const peekContext = computed(() =>
+    defaultKeyboardActionContext({
+      isDesignerPage: route.name === 'workflow-designer',
+      isAiChatPage: route.name === 'ai-chat' || route.path === '/system/ai-chat',
+      focusMode: app.focusMode,
+      paletteOpen: false,
+      shortcutModalOpen: false,
+      hasBlockingOverlay: false,
+      singleCharShortcutsEnabled: singleCharShortcutsEnabled.value,
+      holdPeekEnabled: holdPeekEnabled.value,
+    }),
+  )
+
+  function actionAvailable(id: string): boolean {
+    return isKeyboardActionAvailable(getKeyboardAction(id), peekContext.value)
+  }
+
+  function actionComboLabel(id: string, comboIndex = 0): string {
+    const action = getKeyboardAction(id)
+    return formatShortcutLabel(action.combos[comboIndex] ?? action.combos[0], mac)
+  }
+
+  function hudTokens(id: string): string[] {
+    if (id === 'navigateTableRow') return ['↑', '↓']
+    if (id === 'paginateTable') return ['[', ']']
+    const action = getKeyboardAction(id)
+    return formatShortcutTokens(action.combos[0], mac)
+  }
+
+  const hudItems = ref<Array<{ tokens: string[]; label: string }>>([])
+
+  function refreshHudItems() {
+    const context = {
+      ...peekContext.value,
+      hasBlockingOverlay: hasBlockingOverlay(),
+    }
+    hudItems.value = HUD_ACTION_IDS.filter((id) =>
+      isKeyboardActionAvailable(getKeyboardAction(id), context),
+    ).map((id) => ({
+      tokens: hudTokens(id),
+      label: t(getKeyboardAction(id).labelKey),
+    }))
+  }
 
   function isVis(el: HTMLElement | null): el is HTMLElement {
     if (!el) return false
@@ -142,36 +194,46 @@
       out.push({ id: `pin-${++seq}`, label, top, left })
     }
 
+    function pinAction(
+      el: HTMLElement | null,
+      actionId: string,
+      align: 'tr' | 'tl' = 'tr',
+      comboIndex = 0,
+    ) {
+      if (!actionAvailable(actionId)) return
+      pinEl(el, actionComboLabel(actionId, comboIndex), align)
+    }
+
     // 1. 顶栏与侧栏全局按钮
-    pinEl(
+    pinAction(
       document.querySelector<HTMLElement>(
         '.layout-header .search-trigger, .layout-header [data-shortcut-palette]',
       ),
-      formatShortcutLabel('mod+k', mac),
+      'commandPalette',
     )
-    pinEl(
+    pinAction(
       document.querySelector<HTMLElement>(
         '.layout-header .tenant-select, .layout-header [data-onboarding="tenant"]',
       ),
-      formatShortcutLabel('alt+w', mac),
+      'switchTenant',
     )
-    pinEl(
+    pinAction(
       document.querySelector<HTMLElement>(
         '.layout-header .notification-trigger, .layout-header .notification-bell',
       ),
-      formatShortcutLabel('alt+n', mac),
+      'notificationCenter',
     )
-    pinEl(
+    pinAction(
       document.querySelector<HTMLElement>(
         '.layout-header .locale-switch, .layout-header .lang-switch',
       ),
-      formatShortcutLabel('alt+l', mac),
+      'toggleLanguage',
     )
-    pinEl(
+    pinAction(
       document.querySelector<HTMLElement>(
         '.layout-sidebar .sidebar-toggle, .layout-sidebar [aria-label*="侧栏"], .layout-sidebar [aria-label*="sidebar" i]',
       ),
-      formatShortcutLabel('mod+b', mac),
+      'toggleSidebar',
     )
 
     // 浮层（弹窗/抽屉）打开时，仅在最顶层浮层内贴出 Tab、提交与取消键帽
@@ -180,7 +242,7 @@
       const overlayTabNav =
         topOverlay.querySelector<HTMLElement>('.pill-tabs .el-tabs__nav') ??
         topOverlay.querySelector<HTMLElement>('.el-tabs__nav')
-      if (isVis(overlayTabNav)) {
+      if (isVis(overlayTabNav) && actionAvailable('switchTab')) {
         const tabs = Array.from(
           overlayTabNav.querySelectorAll<HTMLElement>('.el-tabs__item:not(.is-disabled)'),
         ).filter((tab) => isVis(tab))
@@ -191,11 +253,11 @@
       const submitBtn = topOverlay.querySelector<HTMLElement>(
         '.el-dialog__footer button.el-button--primary:not([disabled]), .el-drawer__footer button.el-button--primary:not([disabled])',
       )
-      pinEl(submitBtn, formatShortcutLabel('mod+enter', mac))
+      pinAction(submitBtn, 'submitForm')
       const cancelBtn = topOverlay.querySelector<HTMLElement>(
         '.el-dialog__footer button:not(.el-button--primary):not([disabled]), .el-drawer__footer button:not(.el-button--primary):not([disabled])',
       )
-      pinEl(cancelBtn, 'Esc')
+      pinAction(cancelBtn, 'closeOverlay')
       return out
     }
 
@@ -206,7 +268,7 @@
     const searchInput = main.querySelector<HTMLElement>(
       '[data-shortcut-search], .pro-table__query .el-input, .list-query-bar .el-input, .query-bar .el-input, .workspace-card .el-input',
     )
-    pinEl(searchInput, '/', 'tr')
+    pinAction(searchInput, 'focusSearch', 'tr')
 
     // 3. 刷新 / 重置 / 新建按钮
     for (const btn of main.querySelectorAll<HTMLButtonElement>('button:not([disabled])')) {
@@ -215,14 +277,14 @@
         .trim()
         .toLowerCase()
       if (/^(刷新|重新加载|refresh|reload)\b/.test(text)) {
-        pinEl(btn, 'R')
+        pinAction(btn, 'refreshPage')
       } else if (text === '重置' || text === 'reset') {
-        pinEl(btn, formatShortcutLabel('shift+r', mac))
+        pinAction(btn, 'resetFilters')
       } else if (
         btn.classList.contains('el-button--primary') &&
         /^(新建|创建|新增|添加|new\b|create\b|add\b)/i.test((btn.textContent ?? '').trim())
       ) {
-        pinEl(btn, 'C')
+        pinAction(btn, 'createPrimary')
       }
     }
 
@@ -230,7 +292,7 @@
     const tabNav =
       main.querySelector<HTMLElement>('.pill-tabs .el-tabs__nav') ??
       main.querySelector<HTMLElement>('.el-tabs__nav')
-    if (isVis(tabNav)) {
+    if (isVis(tabNav) && actionAvailable('switchTab')) {
       const tabs = Array.from(
         tabNav.querySelectorAll<HTMLElement>('.el-tabs__item:not(.is-disabled)'),
       ).filter((tab) => isVis(tab))
@@ -240,17 +302,21 @@
     }
 
     // 5. 分页上一页 / 下一页
-    pinEl(
+    pinAction(
       main.querySelector<HTMLElement>(
         '.table-pager-bar button.btn-prev:not(:disabled), .pro-pagination button.btn-prev:not(:disabled)',
       ),
-      '[',
+      'paginateTable',
+      'tr',
+      0,
     )
-    pinEl(
+    pinAction(
       main.querySelector<HTMLElement>(
         '.table-pager-bar button.btn-next:not(:disabled), .pro-pagination button.btn-next:not(:disabled)',
       ),
-      ']',
+      'paginateTable',
+      'tr',
+      1,
     )
 
     // 6. 当前高亮行的显式详情入口（↵）
@@ -261,7 +327,7 @@
       const rowTarget = activeRow.querySelector<HTMLElement>(
         'a.cell-link, a.trace-link, [data-shortcut-open]',
       )
-      pinEl(rowTarget, formatShortcutLabel('enter', mac))
+      pinAction(rowTarget, 'openTableRow')
     }
 
     return out
@@ -286,6 +352,7 @@
     clearHoldTimer()
     visible.value = false
     pins.value = []
+    hudItems.value = []
     dismissChord()
   }
 
@@ -315,7 +382,11 @@
       return
     }
 
-    // 触发 G 连续导航前缀（仅非输入态、无修饰键、无阻断浮层时）
+    // 触发 G 连续导航前缀（仅非输入态、无修饰键、无阻断浮层且单字符键启用时）
+    const goChordAvailable = isKeyboardActionAvailable(getKeyboardAction('goChord'), {
+      ...peekContext.value,
+      hasBlockingOverlay: hasBlockingOverlay(),
+    })
     if (
       event.key.toLowerCase() === 'g' &&
       !event.repeat &&
@@ -324,7 +395,7 @@
       !event.altKey &&
       !event.shiftKey &&
       !isTypingTarget(event.target) &&
-      !hasBlockingOverlay() &&
+      goChordAvailable &&
       availableGoTargets.value.length > 0
     ) {
       event.preventDefault()
@@ -334,10 +405,12 @@
     }
 
     if (event.key === 'Alt') {
+      if (!holdPeekEnabled.value) return
       if (event.repeat || event.metaKey || event.ctrlKey || event.shiftKey) return
       if (isTypingTarget(event.target)) return
       clearHoldTimer()
       holdTimer = setTimeout(() => {
+        refreshHudItems()
         pins.value = collectPins()
         visible.value = true
       }, HOLD_DELAY_MS)

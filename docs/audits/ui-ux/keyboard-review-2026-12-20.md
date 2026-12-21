@@ -30,3 +30,10 @@
 - **FE-K03（命令面板 IME 选词保护）**：`CommandPalette.vue` 的 `onInputKeydown` 在阻止默认行为前优先检查 `event.isComposing || event.keyCode === 229`，且回车防长按重复。
 - **FE-K04（表格巡航真实焦点同步 + 同表分页）**：`moveActiveTableRow` / `moveActiveTableRowEdge` 同步把真实 DOM 焦点移到当前高亮行（`tabindex="-1"` + `focus({ preventScroll: true })`），避免工具栏按钮残留焦点；`triggerPrimaryPagination` 优先查找当前高亮行所属容器的分页条。
 - **FE-K05（跳过已消费事件）**：`onWindowKeydown` 入口增加 `if (event.defaultPrevented) return`，局部控件已处理的按键不再被全局二次分派。
+
+
+## 整改记录（2026-12-21，FE-K04–FE-K06 复核整改）
+
+- **FE-K04（多表分页与稳定行跟踪）**：`useKeyboardShortcuts.ts` 按焦点表 / 活动表绑定同容器分页器，活动表无分页或按钮禁用时返回 `false`，不再回退到同页其他表；表格巡航使用稳定行 ID（`row-key` 或行内主标识/指纹）跟踪活动行，排序与行消失后继续落在同一业务行或原位置相邻行；`DetailDrawer.vue` 关闭后归还焦点到触发行，原行消失时回落活动表稳定行。
+- **FE-K05（设计器统一分派）**：`WorkflowDesigner.vue` 移除独立 `window` keydown 监听，画布快捷键统一注册到 `useKeyboardShortcuts`，复用 `defaultPrevented`、IME 组合输入、长按重复与弹层阻断保护；快速面板、抽屉、弹窗打开时画布快捷键静默，`Esc` 一次只退一层（面板 → 检查器 → 专注模式），`Ctrl/⌘+S` 等保存不连发。
+- **FE-K06（动作声明与偏好）**：新增 `src/constants/keyboardActions.ts` 与 `keyboardPreferences.ts`，`DefaultLayout.vue` 执行注册、`KeyboardShortcutsModal.vue`、`ShortcutPeekOverlay.vue` 和 `CommandPalette.vue` 共用动作声明与可用性条件；主题/语言在命令面板展示并与 `Alt+T/L` 共用执行器与提示；命令面板支持关闭/开启单字符快捷键与长按 Alt 透视，速查与透视仅显示当前可用动作。覆盖 useKeyboardShortcuts、CommandPalette、KeyboardShortcutsModal、ShortcutPeekOverlay、WorkflowDesigner 定向单测。

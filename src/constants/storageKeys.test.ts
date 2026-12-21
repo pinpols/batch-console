@@ -21,6 +21,8 @@ describe('STORAGE_KEYS', () => {
       sidebarCollapsed: 'batch-console:sidebar-collapsed',
       sidebarOpenGroups: 'batch-console:sidebar-open-groups',
       focusMode: 'batch-console:focus-mode',
+      keyboardSingleCharShortcuts: 'batch-console:keyboard-single-char-shortcuts',
+      keyboardHoldPeek: 'batch-console:keyboard-hold-peek',
       mobileInstallHintDismissedAt: 'batch-console:m-install-hint-dismissed-at',
       workflowBulkTriggerDraftPrefix: 'batch-console:workflow-bulk-trigger:',
       batchDayCatchUpRecoveryPrefix: 'batch-console:batch-day-catch-up:',

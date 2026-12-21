@@ -48,12 +48,12 @@
         inline
         :loading="loadingRetry"
         :error="loadRetryError"
-        :has-data="pagedRetries.records.length > 0"
+        :has-data="retryRows.length > 0"
         :on-retry="loadRetries"
       >
         <el-table
           v-loading="loadingRetry"
-          :data="pagedRetries.records"
+          :data="retryRows"
           :row-key="(row: ConsoleRetryScheduleResponse) => String(row.id ?? '')"
           highlight-current-row
           stripe
@@ -158,7 +158,7 @@
     <TablePagerBar
       :page="retryPage"
       :page-size="retryPageSize"
-      :total="pagedRetries.total"
+      :total="retryTotal"
       @update:page="onPageChange"
       @update:page-size="onPageSizeChange"
     />
@@ -213,18 +213,6 @@
     uniqueDisplayFieldValues(retryRows.value, (row) => row.retryStatus),
   )
 
-  // relatedType 与 retryStatus 已下推服务端分页查询，彻底解除 4000 条截断；relatedId 仅在当前页内辅助过滤
-  const filteredRetries = computed(() => {
-    const rid = retryApplied.relatedId.trim()
-    if (!rid) return retryRows.value
-    return retryRows.value.filter((x) => String(x.relatedId ?? '') === rid)
-  })
-
-  const pagedRetries = computed(() => ({
-    records: filteredRetries.value,
-    total: retryApplied.relatedId.trim() ? filteredRetries.value.length : retryTotal.value,
-  }))
-
   const detailMetaRows = computed(() => {
     const r = detailRow.value
     if (!r) return []
@@ -235,25 +223,30 @@
     ]
   })
 
+  let retryLoadSeq = 0
+
   async function loadRetries(): Promise<boolean> {
     const scope = listScope.begin()
+    const seq = ++retryLoadSeq
     if (!scope.tenantId) {
       retryRows.value = []
       retryTotal.value = 0
       return false
     }
+    const isCurrent = () => listScope.isCurrent(scope) && seq === retryLoadSeq
     let ok = false
     await runLoadRetry(async () => {
       const resp = await queryRetriesPage(scope.tenantId, retryPage.value, retryPageSize.value, {
         relatedType: trimmedText(retryApplied.relatedType) || undefined,
+        relatedId: retryApplied.relatedId.trim() || undefined,
         retryStatus: trimmedText(retryApplied.status) || undefined,
       })
-      if (!listScope.isCurrent(scope)) return
+      if (!isCurrent()) return
       retryRows.value = (resp.items ?? []) as ConsoleRetryScheduleResponse[]
       retryTotal.value = Number(resp.total ?? retryRows.value.length)
       ok = true
-    }).catch(() => {
-      if (!listScope.isCurrent(scope)) return
+    }, isCurrent).catch(() => {
+      if (!isCurrent()) return
       retryRows.value = []
       retryTotal.value = 0
     })

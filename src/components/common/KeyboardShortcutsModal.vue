@@ -68,10 +68,20 @@
   import { useI18n } from 'vue-i18n'
   import { Keyboard } from '@lucide/vue'
   import { formatShortcutTokens } from '@/composables/useKeyboardShortcuts'
+  import { useAppStore } from '@/stores/app'
+  import { holdPeekEnabled, singleCharShortcutsEnabled } from '@/composables/keyboardPreferences'
+  import {
+    KEYBOARD_ACTION_DEFINITIONS,
+    defaultKeyboardActionContext,
+    isKeyboardActionAvailable,
+    type KeyboardActionDefinition,
+    type KeyboardActionGroup,
+  } from '@/constants/keyboardActions'
 
   const open = defineModel<boolean>({ default: false })
   const { t } = useI18n({ useScope: 'global' })
   const route = useRoute()
+  const app = useAppStore()
 
   interface ShortcutRow {
     label: string
@@ -80,7 +90,7 @@
   }
 
   interface ShortcutGroup {
-    key: string
+    key: KeyboardActionGroup
     title: string
     active: boolean
     items: ShortcutRow[]
@@ -89,190 +99,67 @@
   const isDesignerPage = computed(() => route.name === 'workflow-designer')
   const isAiChatPage = computed(() => route.name === 'ai-chat' || route.path === '/system/ai-chat')
 
-  const groups = computed<ShortcutGroup[]>(() => [
-    {
-      key: 'global',
-      title: t('shortcuts.groupGlobal'),
-      active: true,
-      items: [
-        {
-          label: t('shortcuts.commandPalette'),
-          tokens: formatShortcutTokens('mod+k'),
-          toggle: true,
-        },
-        {
-          label: t('shortcuts.aiAssistant'),
-          tokens: formatShortcutTokens('mod+i'),
-          toggle: true,
-        },
-        {
-          label: t('shortcuts.toggleSidebar'),
-          tokens: formatShortcutTokens('mod+b'),
-          toggle: true,
-        },
-        {
-          label: t('shortcuts.notificationCenter'),
-          tokens: formatShortcutTokens('alt+n'),
-          toggle: true,
-        },
-        {
-          label: t('shortcuts.switchTenant'),
-          tokens: formatShortcutTokens('alt+w'),
-          toggle: true,
-        },
-        {
-          label: t('shortcuts.toggleLanguage'),
-          tokens: formatShortcutTokens('alt+l'),
-        },
-        {
-          label: t('shortcuts.toggleTheme'),
-          tokens: formatShortcutTokens('alt+t'),
-        },
-        {
-          label: t('shortcuts.toggleFullscreen'),
-          tokens: formatShortcutTokens('alt+f'),
-          toggle: true,
-        },
-        {
-          label: t('shortcuts.openCheatSheet'),
-          tokens: ['?'],
-          toggle: true,
-        },
-        {
-          label: t('shortcuts.holdPeek'),
-          tokens: [t('shortcuts.holdPrefix'), ...formatShortcutTokens('alt')],
-        },
-        {
-          label: t('shortcuts.closeOverlay'),
-          tokens: formatShortcutTokens('escape'),
-        },
-      ],
-    },
-    {
-      key: 'pages',
-      title: t('shortcuts.groupPages'),
-      active: !isDesignerPage.value && !isAiChatPage.value,
-      items: [
-        {
-          label: t('shortcuts.focusSearch'),
-          tokens: ['/'],
-        },
-        {
-          label: t('shortcuts.refreshPage'),
-          tokens: ['R'],
-        },
-        {
-          label: t('shortcuts.resetFilters'),
-          tokens: formatShortcutTokens('shift+r'),
-        },
-        {
-          label: t('shortcuts.createPrimary'),
-          tokens: ['C'],
-        },
-        {
-          label: t('shortcuts.navigateTableRow'),
-          tokens: ['↑', '↓'],
-        },
-        {
-          label: t('shortcuts.openTableRow'),
-          tokens: formatShortcutTokens('enter'),
-        },
-        {
-          label: t('shortcuts.jumpTableEdge'),
-          tokens: ['Home', 'End'],
-        },
-        {
-          label: t('shortcuts.toggleRowSelect'),
-          tokens: ['Space'],
-        },
-        {
-          label: t('shortcuts.copyRowId'),
-          tokens: ['Y'],
-        },
-        {
-          label: t('shortcuts.copyViewUrl'),
-          tokens: formatShortcutTokens('shift+y'),
-        },
-        {
-          label: t('shortcuts.goChord'),
-          tokens: ['G', 'H·J·R·W·A·S'],
-        },
-        {
-          label: t('shortcuts.paginateTable'),
-          tokens: ['[', ']'],
-        },
-        {
-          label: t('shortcuts.switchTab'),
-          tokens: [...formatShortcutTokens('alt'), '1–9'],
-        },
-        {
-          label: t('shortcuts.submitForm'),
-          tokens: formatShortcutTokens('mod+enter'),
-        },
-      ],
-    },
-    {
-      key: 'designer',
-      title: t('shortcuts.groupDesigner'),
-      active: isDesignerPage.value,
-      items: [
-        {
-          label: t('shortcuts.designerQuickAdd'),
-          tokens: formatShortcutTokens('mod+/'),
-          toggle: true,
-        },
-        {
-          label: t('shortcuts.designerSave'),
-          tokens: formatShortcutTokens('mod+s'),
-        },
-        {
-          label: t('shortcuts.designerUndoRedo'),
-          tokens: [...formatShortcutTokens('mod+z'), '/', ...formatShortcutTokens('mod+shift+z')],
-        },
-        {
-          label: t('shortcuts.designerSelectDuplicate'),
-          tokens: [...formatShortcutTokens('mod+a'), '/', ...formatShortcutTokens('mod+d')],
-        },
-        {
-          label: t('shortcuts.designerFocusMode'),
-          tokens: ['F'],
-          toggle: true,
-        },
-        {
-          label: t('shortcuts.designerAutoLayout'),
-          tokens: ['L'],
-        },
-        {
-          label: t('shortcuts.designerFitView'),
-          tokens: formatShortcutTokens('mod+0'),
-        },
-      ],
-    },
-    {
-      key: 'ai',
-      title: t('shortcuts.groupAi'),
-      active: isAiChatPage.value,
-      items: [
-        {
-          label: t('shortcuts.aiNewSession'),
-          tokens: formatShortcutTokens('mod+shift+o'),
-        },
-        {
-          label: t('shortcuts.aiToggleHistory'),
-          tokens: formatShortcutTokens('mod+shift+s'),
-          toggle: true,
-        },
-        {
-          label: t('shortcuts.aiStopStream'),
-          tokens: formatShortcutTokens('escape'),
-        },
-        {
-          label: t('shortcuts.aiSendNewline'),
-          tokens: [...formatShortcutTokens('enter'), '/', ...formatShortcutTokens('shift+enter')],
-        },
-      ],
-    },
-  ])
+  const context = computed(() =>
+    defaultKeyboardActionContext({
+      isDesignerPage: isDesignerPage.value,
+      isAiChatPage: isAiChatPage.value,
+      focusMode: app.focusMode,
+      paletteOpen: false,
+      shortcutModalOpen: false,
+      hasBlockingOverlay: false,
+      singleCharShortcutsEnabled: singleCharShortcutsEnabled.value,
+      holdPeekEnabled: holdPeekEnabled.value,
+    }),
+  )
+
+  function actionTokens(action: KeyboardActionDefinition): string[] {
+    if (action.id === 'holdPeek') {
+      return [t('shortcuts.holdPrefix'), ...formatShortcutTokens('alt')]
+    }
+    if (action.id === 'goChord') {
+      return ['G', 'H·J·R·W·A·S']
+    }
+    if (action.id === 'switchTab') {
+      return [...formatShortcutTokens('alt'), '1–9']
+    }
+    if (action.combos.length === 1) {
+      return formatShortcutTokens(action.combos[0])
+    }
+    const tokens: string[] = []
+    action.combos.forEach((combo, index) => {
+      if (index > 0) tokens.push('/')
+      tokens.push(...formatShortcutTokens(combo))
+    })
+    return tokens
+  }
+
+  const groups = computed<ShortcutGroup[]>(() => {
+    const groupMeta: Array<{ key: KeyboardActionGroup; titleKey: string; active: boolean }> = [
+      { key: 'global', titleKey: 'shortcuts.groupGlobal', active: true },
+      {
+        key: 'pages',
+        titleKey: 'shortcuts.groupPages',
+        active: !isDesignerPage.value && !isAiChatPage.value,
+      },
+      { key: 'designer', titleKey: 'shortcuts.groupDesigner', active: isDesignerPage.value },
+      { key: 'ai', titleKey: 'shortcuts.groupAi', active: isAiChatPage.value },
+    ]
+    return groupMeta
+      .map((group) => ({
+        key: group.key,
+        title: t(group.titleKey),
+        active: group.active,
+        items: KEYBOARD_ACTION_DEFINITIONS.filter(
+          (action) =>
+            action.group === group.key && isKeyboardActionAvailable(action, context.value),
+        ).map((action) => ({
+          label: t(action.labelKey),
+          tokens: actionTokens(action),
+          toggle: action.toggle,
+        })),
+      }))
+      .filter((group) => group.items.length > 0)
+  })
 </script>
 
 <style scoped>

@@ -1,4 +1,5 @@
 import { onScopeDispose, ref } from 'vue'
+import { singleCharShortcutsEnabled } from './keyboardPreferences'
 
 export interface KeyboardShortcutOptions {
   /** 快捷键组合，例如 'mod+k'、'mod+shift+o'、'alt+n'、'?'、'/'、'r' */
@@ -25,6 +26,7 @@ interface ParsedCombo {
   alt: boolean
   shift: boolean
   key: string
+  singleChar: boolean
 }
 
 /** 检测当前是否为 Apple 平台，用于区分 ⌘/⌥/⇧ 与 Ctrl/Alt/Shift 展示 */
@@ -105,12 +107,23 @@ function isElementVisible(el: HTMLElement): boolean {
   return el.getClientRects().length > 0
 }
 
+const NON_SINGLE_CHAR_KEYS = new Set([
+  'escape',
+  'enter',
+  'arrowup',
+  'arrowdown',
+  'arrowleft',
+  'arrowright',
+  'home',
+  'end',
+  ' ',
+  'tab',
+  'backspace',
+])
+
 function parseCombo(combo: string): ParsedCombo {
-  const parts = combo
-    .toLowerCase()
-    .split('+')
-    .map((p) => p.trim())
-    .filter(Boolean)
+  const normalized = combo === ' ' ? ' ' : combo.toLowerCase().trim()
+  const parts = normalized === ' ' ? [' '] : normalized.split('+').map((p) => p.trim()).filter(Boolean)
   let mod = false
   let alt = false
   let shift = false
@@ -121,7 +134,8 @@ function parseCombo(combo: string): ParsedCombo {
     else if (part === 'shift') shift = true
     else key = part === 'esc' ? 'escape' : part
   }
-  return { mod, alt, shift, key }
+  const singleChar = !mod && !alt && key !== '' && !NON_SINGLE_CHAR_KEYS.has(key)
+  return { mod, alt, shift, key, singleChar }
 }
 
 function matchesKeyboardEvent(event: KeyboardEvent, parsed: ParsedCombo): boolean {
@@ -179,6 +193,7 @@ function onWindowKeydown(event: KeyboardEvent) {
       return
     }
     if (typing && !item.allowInInput) continue
+    if (item.parsed.singleChar && !singleCharShortcutsEnabled.value) continue
     if (item.when && !item.when()) continue
     const result = item.handler(event)
     if (result === false) continue
@@ -378,85 +393,190 @@ function extractVisibleRowsFromTable(table: HTMLElement): HTMLTableRowElement[] 
   )
 }
 
-function findPrimaryVisibleTableRows(): HTMLTableRowElement[] {
-  const root = document.querySelector<HTMLElement>('.layout-main__content')
-  if (!root) return []
-  // 多表格场景优先取当前焦点所在表格或其所属容器内的表格，避免跨表误操作
-  const activeEl = document.activeElement
-  if (activeEl instanceof HTMLElement && root.contains(activeEl)) {
-    const focusedTable = activeEl.closest<HTMLElement>('.el-table.console-table')
-    if (focusedTable) {
-      const focusedRows = extractVisibleRowsFromTable(focusedTable)
-      if (focusedRows.length > 0) return focusedRows
-    }
-    const focusedScope = activeEl.closest<HTMLElement>('.pro-table, .el-tab-pane, .section-card')
-    if (focusedScope) {
-      const scopedTable = focusedScope.querySelector<HTMLElement>('.el-table.console-table')
-      if (scopedTable) {
-        const scopedRows = extractVisibleRowsFromTable(scopedTable)
-        if (scopedRows.length > 0) return scopedRows
-      }
-    }
+interface TableRowsContext {
+  table: HTMLElement
+  rows: HTMLTableRowElement[]
+}
+
+interface PaginationScope {
+  scope: HTMLElement
+}
+
+let activeKeyboardTable: HTMLElement | null = null
+let activeKeyboardRowId: string | null = null
+let activeKeyboardRowIndex = -1
+
+function resetStaleActiveTable(root: HTMLElement): void {
+  if (activeKeyboardTable && (!activeKeyboardTable.isConnected || !root.contains(activeKeyboardTable))) {
+    activeKeyboardTable = null
+    activeKeyboardRowId = null
+    activeKeyboardRowIndex = -1
   }
+}
+
+function rowIdentity(row: HTMLTableRowElement, index: number): string {
+  const explicit = row.dataset.rowKey ?? row.dataset.kbRowId
+  if (explicit) return `key:${explicit}`
+  const primary = row.querySelector<HTMLElement>(
+    '[data-shortcut-copy-id], .copyable-text__value, a.cell-link, a.trace-link',
+  )
+  const primaryText = (primary?.textContent ?? '').replace(/\s+/g, ' ').trim()
+  if (primaryText && primaryText !== '—') return `id:${primaryText}`
+  const cells = Array.from(row.querySelectorAll('td'))
+    .slice(0, 5)
+    .map((cell) => (cell.textContent ?? '').replace(/\s+/g, ' ').trim())
+  const fingerprint = cells.join('|')
+  return fingerprint ? `cells:${fingerprint}` : `index:${index}`
+}
+
+function findFocusedTable(root: HTMLElement): HTMLElement | null {
+  const activeEl = document.activeElement
+  if (!(activeEl instanceof HTMLElement) || !root.contains(activeEl)) return null
+  const focusedTable = activeEl.closest<HTMLElement>('.el-table.console-table')
+  if (focusedTable && isElementVisible(focusedTable)) return focusedTable
+  const focusedScope = activeEl.closest<HTMLElement>('.pro-table, .el-tab-pane, .section-card, .workspace-card')
+  if (!focusedScope) return null
+  const scopedTables = focusedScope.querySelectorAll<HTMLElement>('.el-table.console-table')
+  for (const table of scopedTables) {
+    if (isElementVisible(table)) return table
+  }
+  return null
+}
+
+function findPrimaryVisibleTableRows(): TableRowsContext | null {
+  const root = document.querySelector<HTMLElement>('.layout-main__content')
+  if (!root) return null
+  resetStaleActiveTable(root)
+
+  const focusedTable = findFocusedTable(root)
+  if (focusedTable) {
+    const rows = extractVisibleRowsFromTable(focusedTable)
+    if (rows.length > 0) return { table: focusedTable, rows }
+  }
+
+  // 高亮行所在表格优先，避免焦点短暂离开表格后跨表巡航
+  const activeRows = root.querySelectorAll<HTMLTableRowElement>('tr.el-table__row[data-kb-active="true"]')
+  for (const row of activeRows) {
+    if (!isElementVisible(row)) continue
+    const table = row.closest<HTMLElement>('.el-table.console-table')
+    if (!table || !isElementVisible(table)) continue
+    const rows = extractVisibleRowsFromTable(table)
+    if (rows.length > 0) return { table, rows }
+  }
+
+  if (activeKeyboardTable && isElementVisible(activeKeyboardTable)) {
+    const rows = extractVisibleRowsFromTable(activeKeyboardTable)
+    if (rows.length > 0) return { table: activeKeyboardTable, rows }
+  }
+
   const tables = root.querySelectorAll<HTMLElement>('.el-table.console-table')
   for (const table of tables) {
     const rows = extractVisibleRowsFromTable(table)
-    if (rows.length > 0) return rows
+    if (rows.length > 0) return { table, rows }
   }
-  return []
+  return null
 }
 
-/**
- * 列表表格键盘巡航：按 ↑ / ↓ 移动当前高亮行并滚入视口。
- * 若存在展开下拉或无可见数据行则返回 false，不阻断浏览器默认滚动。
- */
-export function moveActiveTableRow(direction: 1 | -1): boolean {
-  if (hasOpenPopper()) return false
-  const rows = findPrimaryVisibleTableRows()
-  if (rows.length === 0) return false
-
-  const currentIdx = rows.findIndex(
-    (row) => row.classList.contains('current-row') || row.dataset.kbActive === 'true',
-  )
-  let nextIdx: number
-  if (currentIdx < 0) {
-    nextIdx = direction > 0 ? 0 : rows.length - 1
-  } else {
-    nextIdx = Math.min(rows.length - 1, Math.max(0, currentIdx + direction))
+function clearKeyboardRowMarkers(root: HTMLElement, targetTable: HTMLElement): void {
+  const rowsToClear = new Set<HTMLTableRowElement>()
+  root.querySelectorAll<HTMLTableRowElement>('tr.el-table__row[data-kb-active="true"]').forEach((row) => {
+    rowsToClear.add(row)
+  })
+  targetTable.querySelectorAll<HTMLTableRowElement>('tr.el-table__row').forEach((row) => {
+    if (row.classList.contains('current-row')) rowsToClear.add(row)
+  })
+  if (activeKeyboardTable?.isConnected) {
+    activeKeyboardTable.querySelectorAll<HTMLTableRowElement>('tr.el-table__row.current-row').forEach((row) => {
+      rowsToClear.add(row)
+    })
   }
-
-  for (const row of rows) {
+  for (const row of rowsToClear) {
     row.classList.remove('current-row')
     delete row.dataset.kbActive
   }
-  const target = rows[nextIdx]
-  if (!target) return false
+}
+
+function markActiveTableRow(
+  table: HTMLElement,
+  rows: HTMLTableRowElement[],
+  index: number,
+): HTMLTableRowElement | null {
+  const target = rows[index]
+  if (!target) return null
+  const root = document.querySelector<HTMLElement>('.layout-main__content')
+  if (root) clearKeyboardRowMarkers(root, table)
   target.classList.add('current-row')
   target.dataset.kbActive = 'true'
+  activeKeyboardTable = table
+  activeKeyboardRowId = rowIdentity(target, index)
+  activeKeyboardRowIndex = index
   // 同步移动真实 DOM 焦点到高亮行，避免工具栏残留焦点导致按 Enter 误触发旧按钮
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
   target.focus?.({ preventScroll: true })
   target.scrollIntoView?.({ block: 'nearest' })
-  return true
+  return target
+}
+
+function locateExactActiveRow(table: HTMLElement, rows: HTMLTableRowElement[]): number {
+  if (activeKeyboardTable === table && activeKeyboardRowId) {
+    const byIdentity = rows.findIndex((row, index) => rowIdentity(row, index) === activeKeyboardRowId)
+    if (byIdentity >= 0) return byIdentity
+    return -1
+  }
+  const markedIndex = rows.findIndex((row) => row.dataset.kbActive === 'true')
+  if (markedIndex >= 0) {
+    activeKeyboardTable = table
+    activeKeyboardRowId = rowIdentity(rows[markedIndex], markedIndex)
+    activeKeyboardRowIndex = markedIndex
+    return markedIndex
+  }
+  return -1
+}
+
+function locateActiveRowByIdentity(table: HTMLElement, rows: HTMLTableRowElement[]): HTMLTableRowElement | null {
+  const index = locateExactActiveRow(table, rows)
+  return index >= 0 ? rows[index] ?? null : null
+}
+
+/** Shift+Tab 等操作把焦点移出表格后，行级 Enter/Space 不再作用到旧高亮行 */
+function hasFocusLeftActiveTable(activeRow: HTMLElement): boolean {
+  const activeEl = document.activeElement
+  if (!(activeEl instanceof HTMLElement) || activeEl === document.body) return false
+  return activeEl !== activeRow && !activeRow.contains(activeEl)
+}
+
+/**
+ * 列表表格键盘巡航：按 ↑ / ↓ 移动当前高亮行并滚入视口。
+ * 按稳定行标识跟踪活动行，排序或行刷新后仍落在同一业务行；若行已消失则按原位置继续。
+ */
+export function moveActiveTableRow(direction: 1 | -1): boolean {
+  if (hasOpenPopper()) return false
+  const context = findPrimaryVisibleTableRows()
+  if (!context) return false
+  const { table, rows } = context
+
+  let currentIdx = locateExactActiveRow(table, rows)
+  if (currentIdx < 0 && activeKeyboardTable === table && activeKeyboardRowIndex >= 0) {
+    currentIdx = Math.min(activeKeyboardRowIndex, rows.length - 1)
+  }
+  const nextIdx =
+    currentIdx < 0
+      ? direction > 0
+        ? 0
+        : rows.length - 1
+      : Math.min(rows.length - 1, Math.max(0, currentIdx + direction))
+
+  return Boolean(markActiveTableRow(table, rows, nextIdx))
 }
 
 /** 列表表格首行 / 末行快捷跳转（Home / End） */
 export function moveActiveTableRowEdge(edge: 'first' | 'last'): boolean {
   if (hasOpenPopper()) return false
-  const rows = findPrimaryVisibleTableRows()
-  if (rows.length === 0) return false
-  for (const row of rows) {
-    row.classList.remove('current-row')
-    delete row.dataset.kbActive
-  }
-  const target = edge === 'first' ? rows[0] : rows[rows.length - 1]
-  if (!target) return false
-  target.classList.add('current-row')
-  target.dataset.kbActive = 'true'
-  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
-  target.focus?.({ preventScroll: true })
-  target.scrollIntoView?.({ block: 'nearest' })
-  return true
+  const context = findPrimaryVisibleTableRows()
+  if (!context) return false
+  const { table, rows } = context
+  const targetIdx = edge === 'first' ? 0 : rows.length - 1
+  return Boolean(markActiveTableRow(table, rows, targetIdx))
 }
 
 /** 切换当前高亮行的多选复选框（Space） */
@@ -470,11 +590,10 @@ export function toggleActiveTableRowSelection(): boolean {
   ) {
     return false
   }
-  const rows = findPrimaryVisibleTableRows()
-  const activeRow = rows.find(
-    (row) => row.classList.contains('current-row') || row.dataset.kbActive === 'true',
-  )
-  if (!activeRow) return false
+  const context = findPrimaryVisibleTableRows()
+  if (!context) return false
+  const activeRow = locateActiveRowByIdentity(context.table, context.rows)
+  if (!activeRow || hasFocusLeftActiveTable(activeRow)) return false
   const checkbox = activeRow.querySelector<HTMLElement>(
     '.el-table-column--selection .el-checkbox__original:not([disabled]), .el-table-column--selection input[type="checkbox"]:not([disabled])',
   )
@@ -486,10 +605,9 @@ export function toggleActiveTableRowSelection(): boolean {
 /** 提取当前高亮行的主标识文本（用于 Y 快捷复制对象 ID） */
 export function readActiveTableRowIdentifier(): string | null {
   if (hasOpenPopper()) return null
-  const rows = findPrimaryVisibleTableRows()
-  const activeRow = rows.find(
-    (row) => row.classList.contains('current-row') || row.dataset.kbActive === 'true',
-  )
+  const context = findPrimaryVisibleTableRows()
+  if (!context) return null
+  const activeRow = locateActiveRowByIdentity(context.table, context.rows)
   if (!activeRow) return null
   const primary = activeRow.querySelector<HTMLElement>(
     'a.cell-link, a.trace-link, .copyable-text__value, [data-shortcut-copy-id]',
@@ -512,11 +630,10 @@ export function openActiveTableRow(): boolean {
   ) {
     return false
   }
-  const rows = findPrimaryVisibleTableRows()
-  const activeRow = rows.find(
-    (row) => row.classList.contains('current-row') || row.dataset.kbActive === 'true',
-  )
-  if (!activeRow) return false
+  const context = findPrimaryVisibleTableRows()
+  if (!context) return false
+  const activeRow = locateActiveRowByIdentity(context.table, context.rows)
+  if (!activeRow || hasFocusLeftActiveTable(activeRow)) return false
 
   const primaryLink = activeRow.querySelector<HTMLElement>(
     'a.cell-link, a.trace-link, [data-shortcut-open]',
@@ -530,37 +647,106 @@ export function openActiveTableRow(): boolean {
   return true
 }
 
-/** 翻页快捷键：按 [ 上一页 / 按 ] 下一页，优先驱动当前活动表所属容器的分页条 */
+/** 详情抽屉关闭后归还焦点到触发行；触发行已消失时回到当前活动表的稳定行或相邻行 */
+export function restoreActiveTableRowFocus(): boolean {
+  const context = findPrimaryVisibleTableRows()
+  if (!context) return false
+  const { table, rows } = context
+  const exact = locateExactActiveRow(table, rows)
+  if (exact >= 0) {
+    return Boolean(markActiveTableRow(table, rows, exact))
+  }
+  if (activeKeyboardTable === table && activeKeyboardRowIndex >= 0) {
+    const fallbackIdx = Math.min(activeKeyboardRowIndex, rows.length - 1)
+    return Boolean(markActiveTableRow(table, rows, fallbackIdx))
+  }
+  return false
+}
+
+function resolveActiveTable(root: HTMLElement): HTMLElement | null {
+  resetStaleActiveTable(root)
+  const focusedTable = findFocusedTable(root)
+  if (focusedTable) return focusedTable
+
+  const activeRows = root.querySelectorAll<HTMLTableRowElement>('tr.el-table__row[data-kb-active="true"]')
+  for (const row of activeRows) {
+    if (!isElementVisible(row)) continue
+    const table = row.closest<HTMLElement>('.el-table.console-table')
+    if (table && isElementVisible(table)) return table
+  }
+
+  if (activeKeyboardTable && isElementVisible(activeKeyboardTable)) return activeKeyboardTable
+
+  const tables = root.querySelectorAll<HTMLElement>('.el-table.console-table')
+  for (const table of tables) {
+    if (!isElementVisible(table)) continue
+    if (extractVisibleRowsFromTable(table).length > 0) return table
+  }
+  return null
+}
+
+function findPaginationScopes(table: HTMLElement, root: HTMLElement): PaginationScope[] {
+  const ownProTable = table.closest<HTMLElement>('.pro-table')
+  if (ownProTable) return [{ scope: ownProTable }]
+  const nearest = table.closest<HTMLElement>('.pro-table, .el-tab-pane, .workspace-card, .section-card')
+  return collectScopesFromElement(nearest ?? table.parentElement ?? table, root)
+}
+
+function clickPaginationInScopes(scopes: PaginationScope[], buttonClass: string): boolean {
+  for (const { scope } of scopes) {
+    const anyButton = scope.querySelector<HTMLButtonElement>(
+      `.table-pager-bar button.${buttonClass}, .pro-pagination button.${buttonClass}`,
+    )
+    if (!anyButton) continue
+    if (anyButton.disabled || !isElementVisible(anyButton)) return false
+    anyButton.click()
+    return true
+  }
+  return false
+}
+
+function collectScopesFromElement(start: HTMLElement, root: HTMLElement): PaginationScope[] {
+  const scopes: PaginationScope[] = []
+  const seen = new Set<HTMLElement>()
+  let scope: HTMLElement | null = start
+  while (scope && scope !== root) {
+    if (!seen.has(scope)) {
+      seen.add(scope)
+      scopes.push({ scope })
+    }
+    scope = scope.parentElement
+  }
+  return scopes
+}
+
+/** 翻页快捷键：按 [ 上一页 / 按 ] 下一页，只驱动当前活动表所属容器的分页条 */
 export function triggerPrimaryPagination(direction: -1 | 1): boolean {
   if (hasOpenPopper()) return false
   const root = document.querySelector<HTMLElement>('.layout-main__content')
   if (!root) return false
-  const selector =
-    direction < 0
-      ? '.table-pager-bar button.btn-prev:not(:disabled), .pro-pagination button.btn-prev:not(:disabled)'
-      : '.table-pager-bar button.btn-next:not(:disabled), .pro-pagination button.btn-next:not(:disabled)'
-  // 双表/多标签页场景优先匹配当前键盘高亮行所在容器的分页条
-  const activeRow = root.querySelector<HTMLElement>('tr.el-table__row[data-kb-active="true"]')
-  const scopedContainer = activeRow?.closest<HTMLElement>(
-    '.pro-table, .el-tab-pane, .workspace-card, .section-card',
-  )
-  if (scopedContainer) {
-    const scopedCandidates = scopedContainer.querySelectorAll<HTMLButtonElement>(selector)
-    for (const btn of scopedCandidates) {
-      if (isElementVisible(btn)) {
-        btn.click()
-        return true
-      }
-    }
+  const buttonClass = direction < 0 ? 'btn-prev' : 'btn-next'
+  resetStaleActiveTable(root)
+
+  // 焦点所在表优先；否则取当前键盘高亮行所在表，绝不回退到同页其他表的分页器
+  const focusedTable = findFocusedTable(root)
+  if (focusedTable) {
+    return clickPaginationInScopes(findPaginationScopes(focusedTable, root), buttonClass)
   }
-  const candidates = root.querySelectorAll<HTMLButtonElement>(selector)
-  for (const btn of candidates) {
-    if (isElementVisible(btn)) {
-      btn.click()
-      return true
-    }
+
+  const activeRows = root.querySelectorAll<HTMLTableRowElement>('tr.el-table__row[data-kb-active="true"]')
+  for (const row of activeRows) {
+    if (!isElementVisible(row)) continue
+    const ownProTable = row.closest<HTMLElement>('.pro-table')
+    if (ownProTable) return clickPaginationInScopes([{ scope: ownProTable }], buttonClass)
+    const scope =
+      row.closest<HTMLElement>('.el-tab-pane, .workspace-card, .section-card') ??
+      row.closest<HTMLElement>('.el-table.console-table')
+    if (scope) return clickPaginationInScopes(collectScopesFromElement(scope, root), buttonClass)
   }
-  return false
+
+  const table = resolveActiveTable(root)
+  if (!table) return false
+  return clickPaginationInScopes(findPaginationScopes(table, root), buttonClass)
 }
 
 /** 获取当前最顶层可见的模态弹窗或抽屉容器（供浮层内 Tab 切换与提交复用） */
