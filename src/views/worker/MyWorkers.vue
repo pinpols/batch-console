@@ -67,11 +67,11 @@
   import { useI18n } from 'vue-i18n'
 
   const { t } = useI18n({ useScope: 'global' })
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useSseAutoReload } from '@/composables/useSseAutoReload'
   import { listMyWorkers } from '@/api/myWorkers'
-  import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ProTable from '@/components/table/ProTable.vue'
@@ -83,12 +83,10 @@
 
   const tenant = useTenantStore()
 
-  const page = ref(1)
-  const pageSize = ref(15)
   const allWorkers = ref<MyWorkerResponse[]>([])
   const statusFilter = ref<'ALL' | 'ONLINE' | 'OFFLINE'>('ALL')
 
-  const { loading, error: loadError, run } = useListLoadState()
+  const { loading, error: loadError, load } = useLatestListLoad()
 
   const statusSegmentItems = computed<StatusSegmentItem[]>(() => {
     const onlineCount = allWorkers.value.filter(
@@ -124,27 +122,26 @@
     )
   })
 
-  const rows = computed(() => {
-    const pr = toPageResult(filteredWorkers.value, page.value, pageSize.value)
-    return pr.records as MyWorkerResponse[]
-  })
+  const { page, pageSize, rows, resetPage } = useLocalList(filteredWorkers)
 
   function onStatusFilterChange(next: string) {
     statusFilter.value = next as 'ALL' | 'ONLINE' | 'OFFLINE'
-    page.value = 1
+    resetPage()
   }
 
   function onResetStatusFilter() {
     statusFilter.value = 'ALL'
-    page.value = 1
+    resetPage()
   }
 
-  async function loadData() {
-    await run(async () => {
-      const list = await listMyWorkers(tenant.tenantId)
-      allWorkers.value = list ?? []
-      page.value = 1
-    })
+  async function loadData(): Promise<boolean> {
+    return load(
+      (ctx) => listMyWorkers(ctx.tenantId),
+      (list) => {
+        allWorkers.value = list ?? []
+        resetPage()
+      },
+    )
   }
 
   useTenantReload(loadData)

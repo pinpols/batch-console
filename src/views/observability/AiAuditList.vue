@@ -12,10 +12,10 @@
         class="audit-table-shell"
         :data="auditRows"
         :loading="auditTableBlocking"
-        :total="auditTotal"
+        :total="auditTotal ?? 0"
         pagination-mode="cursor"
         :has-more="auditHasMore"
-        :has-prev="auditCursorStack.length > 0"
+        :has-prev="auditHasPrev"
         v-model:page="auditPage"
         v-model:page-size="auditPageSize"
         @change="resetAuditCursorAndLoad"
@@ -137,9 +137,8 @@
   import { queryAiAuditsPage } from '@/api/observabilityQueries'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { useCursorList } from '@/composables/useCursorList'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useTenantStore } from '@/stores/tenant'
   import { formatAiUsd } from '@/utils/formatAiUsd'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { trimmedText } from '@/utils/trimmedText'
@@ -159,9 +158,30 @@
   defineProps<{ embedded?: boolean }>()
 
   const { t } = useI18n({ useScope: 'global' })
-  const tenant = useTenantStore()
 
-  const { loading: auditLoading, run: runLoadAudits } = useListLoadState()
+  interface AuditQuery {
+    traceId: string
+    operatorId: string
+    promptCategory: string
+  }
+  const {
+    loading: auditLoading,
+    rows: auditRows,
+    total: auditTotal,
+    pageNo: auditPage,
+    pageSize: auditPageSize,
+    hasMore: auditHasMore,
+    hasPrev: auditHasPrev,
+    setQuery: setAuditQuery,
+    reset: resetAuditCursor,
+    applyResult: applyAuditResult,
+    nextPage: advanceAuditPage,
+    prevPage: rewindAuditPage,
+    load: loadAuditCursor,
+  } = useCursorList<AiAuditLogResponse, AuditQuery>({
+    initialQuery: { traceId: '', operatorId: '', promptCategory: '' },
+    initialPageSize: 15,
+  })
   const {
     filterBusy: auditQueryBusy,
     tableBlocking: auditTableBlocking,
@@ -171,23 +191,21 @@
   } = useListFilterFeedback(auditLoading)
 
   const summaryRef = ref<{ reload: () => Promise<void> } | null>(null)
-  const auditRows = ref<AiAuditLogResponse[]>([])
   const selectedAudit = ref<AiAuditLogResponse | null>(null)
   const auditDetailOpen = ref(false)
-  const auditTotal = ref(0)
-  const auditPage = ref(1)
-  const auditPageSize = ref(15)
-  const auditCursor = ref<string | null>(null)
-  const auditNextCursor = ref<string | null>(null)
-  const auditCursorStack = ref<(string | null)[]>([])
-  const auditHasMore = ref(false)
   const auditTraceDraft = ref('')
   const auditOperatorDraft = ref('')
   const auditCategoryDraft = ref('')
   const auditTraceApplied = ref('')
   const auditOperatorApplied = ref('')
   const auditCategoryApplied = ref('')
-  let auditRequestSequence = 0
+  function commitAuditQuery() {
+    setAuditQuery({
+      traceId: auditTraceApplied.value,
+      operatorId: auditOperatorApplied.value,
+      promptCategory: auditCategoryApplied.value,
+    })
+  }
 
   const selectedAuditUsage = computed(() => {
     const audit = selectedAudit.value
@@ -217,45 +235,28 @@
     auditDetailOpen.value = true
   }
 
-  function resetAuditCursor() {
-    auditCursor.value = null
-    auditNextCursor.value = null
-    auditCursorStack.value = []
-    auditHasMore.value = false
-    auditPage.value = 1
-  }
-
   async function loadAudits() {
-    const sequence = ++auditRequestSequence
-    const tenantId = tenant.tenantId
-    const tenantRevision = tenant.revision
-    const isCurrent = () =>
-      sequence === auditRequestSequence &&
-      tenant.tenantId === tenantId &&
-      tenant.revision === tenantRevision
-    await runLoadAudits(async () => {
-      const resp = await queryAiAuditsPage(
-        tenant.tenantId,
-        auditPageSize.value,
-        auditCursor.value,
-        {
-          traceId: auditTraceApplied.value.trim() || undefined,
-          operatorId: auditOperatorApplied.value.trim() || undefined,
-          promptCategory: trimmedText(auditCategoryApplied.value) || undefined,
-        },
-      )
-      if (!isCurrent()) return
-      auditRows.value = resp.items ?? []
-      auditTotal.value = resp.total ?? 0
-      auditNextCursor.value = resp.nextCursor ?? null
-      auditHasMore.value = Boolean(resp.hasMore)
-    }).catch(() => {
-      if (!isCurrent()) return
-      auditRows.value = []
-      auditTotal.value = 0
-      auditNextCursor.value = null
-      auditHasMore.value = false
-    })
+    return loadAuditCursor(
+      (ctx) =>
+        queryAiAuditsPage(ctx.tenantId, ctx.pageSize, ctx.cursor, {
+          traceId: ctx.query.traceId.trim() || undefined,
+          operatorId: ctx.query.operatorId.trim() || undefined,
+          promptCategory: trimmedText(ctx.query.promptCategory) || undefined,
+        }),
+      (resp) => {
+        applyAuditResult({
+          rows: resp.items ?? [],
+          total: resp.total ?? 0,
+          nextCursor: resp.nextCursor ?? null,
+          hasMore: Boolean(resp.hasMore),
+        })
+      },
+      {
+        // 沿用失败清空列表且由页面自身呈现的行为
+        clearOnError: true,
+        rethrow: false,
+      },
+    )
   }
 
   function onAuditSearch() {
@@ -263,6 +264,7 @@
       auditTraceApplied.value = auditTraceDraft.value.trim()
       auditOperatorApplied.value = auditOperatorDraft.value.trim()
       auditCategoryApplied.value = trimmedText(auditCategoryDraft.value)
+      commitAuditQuery()
       resetAuditCursor()
       await loadAudits()
     })
@@ -276,6 +278,7 @@
       auditTraceApplied.value = ''
       auditOperatorApplied.value = ''
       auditCategoryApplied.value = ''
+      commitAuditQuery()
       resetAuditCursor()
       await loadAudits()
     })
@@ -287,17 +290,12 @@
   }
 
   async function nextAuditPage() {
-    if (!auditHasMore.value || !auditNextCursor.value) return
-    auditCursorStack.value.push(auditCursor.value)
-    auditCursor.value = auditNextCursor.value
-    auditPage.value += 1
+    if (!advanceAuditPage()) return
     await loadAudits()
   }
 
   async function prevAuditPage() {
-    const prev = auditCursorStack.value.pop()
-    auditCursor.value = prev ?? null
-    auditPage.value = Math.max(1, auditPage.value - 1)
+    if (!rewindAuditPage()) return
     await loadAudits()
   }
 

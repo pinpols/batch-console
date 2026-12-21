@@ -92,8 +92,8 @@
             :total="total"
             column-config-id="job-instances"
             :column-defs="columnDefs"
-            v-model:page="query.page"
-            v-model:page-size="query.pageSize"
+            v-model:page="pageNo"
+            v-model:page-size="pageSize"
             @change="loadData"
             @selection-change="bulk.onSelectionChange"
           >
@@ -517,6 +517,7 @@
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { fmtDuration, recentBusinessDateRange } from '@/utils/datetime'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { usePagedList } from '@/composables/usePagedList'
   import type { ConsoleJobInstanceResponse } from '@/types/console-api'
   import BulkActionBar from '@/components/table/BulkActionBar.vue'
   import { useBulkSelection } from '@/composables/useBulkSelection'
@@ -525,15 +526,43 @@
   const router = useRouter()
   const route = useRoute()
   const tenant = useTenantStore()
-  const listScope = useTenantRequestScope()
   const countScope = useTenantRequestScope()
   const codeScope = useTenantRequestScope()
   const bulkScope = useTenantRequestScope()
-  const loading = ref(false)
+  interface JobInstanceQuery {
+    jobCode: string
+    exactJobCode: string
+    instanceStatus: string
+    instanceStatuses: string
+    startDate: string
+    endDate: string
+    traceId: string
+    slaBreached: boolean
+  }
+  const {
+    loading,
+    error: loadError,
+    rows,
+    total,
+    pageNo,
+    pageSize,
+    setQuery,
+    resetPage,
+    load: loadPaged,
+  } = usePagedList<ConsoleJobInstanceResponse, JobInstanceQuery>({
+    initialQuery: {
+      jobCode: '',
+      exactJobCode: '',
+      instanceStatus: '',
+      instanceStatuses: '',
+      startDate: '',
+      endDate: '',
+      traceId: '',
+      slaBreached: false,
+    },
+  })
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
-  const rows = ref<ConsoleJobInstanceResponse[]>([])
-  const total = ref(0)
   const jobCodeOptions = ref<string[]>([])
 
   // ── 批量操作:多选 + 批量重试(FAILED)/ 批量取消(非终态)──────────────
@@ -686,8 +715,6 @@
     traceId: traceDraft.value,
     /** SLA 违约过滤(服务端 deadline_at<now AND active);OpsSummary「SLA 违规」卡片用 */
     slaBreached: false,
-    page: 1,
-    pageSize: 15,
   })
   const dateRange = computed<[string, string] | null>(() =>
     query.startDate && query.endDate ? [query.startDate, query.endDate] : null,
@@ -893,7 +920,7 @@
   }
 
   function reloadFromFirstPage() {
-    query.page = 1
+    resetPage()
     syncFiltersToUrl()
     return loadData()
   }
@@ -907,30 +934,39 @@
     void onJobCodeChange()
   }
 
-  const loadError = ref<unknown>(null)
-  async function loadData(refreshCounts = false) {
-    const scope = listScope.begin()
-    if (!scope.tenantId) return
-    const filters = {
-      ...query,
-      tenantId: scope.tenantId,
-      jobCode: query.exactJobCode ? '' : query.jobCode,
-    }
-    loading.value = true
-    loadError.value = null
-    try {
-      const result = await instanceApi.list(filters)
-      if (!listScope.isCurrent(scope)) return
-      rows.value = result.records
-      total.value = result.total
-      void loadStatusCounts(refreshCounts)
-      live.markRefreshed()
-    } catch (err) {
-      if (listScope.isCurrent(scope)) loadError.value = err
-      throw err
-    } finally {
-      if (listScope.isCurrent(scope)) loading.value = false
-    }
+  async function loadData(refreshCounts = false): Promise<boolean> {
+    setQuery({
+      jobCode: query.jobCode,
+      exactJobCode: query.exactJobCode,
+      instanceStatus: query.instanceStatus,
+      instanceStatuses: query.instanceStatuses,
+      startDate: query.startDate,
+      endDate: query.endDate,
+      traceId: query.traceId,
+      slaBreached: query.slaBreached,
+    })
+    return loadPaged(
+      (ctx) =>
+        instanceApi.list({
+          tenantId: ctx.tenantId,
+          jobCode: ctx.query.exactJobCode ? '' : ctx.query.jobCode,
+          exactJobCode: ctx.query.exactJobCode,
+          instanceStatus: ctx.query.instanceStatus,
+          instanceStatuses: ctx.query.instanceStatuses,
+          startDate: ctx.query.startDate,
+          endDate: ctx.query.endDate,
+          traceId: ctx.query.traceId,
+          slaBreached: ctx.query.slaBreached,
+          page: ctx.pageNo,
+          pageSize: ctx.pageSize,
+        }),
+      (result) => {
+        rows.value = result.records
+        total.value = result.total
+        void loadStatusCounts(refreshCounts)
+        live.markRefreshed()
+      },
+    )
   }
 
   function syncFiltersToUrl() {
@@ -982,7 +1018,7 @@
       changed = true
     }
     if (!changed) return
-    query.page = 1
+    resetPage()
     void loadData()
   }
   onActivated(syncQueryFromRoute)
@@ -1101,7 +1137,7 @@
     () => {
       traceDraft.value = query.traceId
       query.tenantId = tenant.tenantId
-      query.page = 1
+      resetPage()
       rows.value = []
       total.value = 0
       jobCodeOptions.value = []
@@ -1119,7 +1155,7 @@
 
   useTenantReload(async () => {
     query.tenantId = tenant.tenantId
-    query.page = 1
+    resetPage()
     await Promise.all([loadJobCodes(), loadData()])
   })
 </script>

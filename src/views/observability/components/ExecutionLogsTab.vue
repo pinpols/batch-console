@@ -175,7 +175,7 @@
   import SplitDetailInspector from '@/components/common/SplitDetailInspector.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { usePagedList } from '@/composables/usePagedList'
   import DataState from '@/components/common/DataState.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
@@ -193,12 +193,26 @@
   const router = useRouter()
   const route = useRoute()
 
-  const { loading: loadingExec, error: loadExecError, run: runLoadExec } = useListLoadState()
+  interface ExecLogQuery {
+    operationType: string
+    result: string
+    traceId: string
+  }
+  const {
+    loading: loadingExec,
+    error: loadExecError,
+    rows: execRows,
+    total: execTotal,
+    pageNo: execPage,
+    pageSize: execPageSize,
+    setQuery,
+    resetPage,
+    changePageSize,
+    load: loadPaged,
+  } = usePagedList<Record<string, unknown>, ExecLogQuery>({
+    initialQuery: { operationType: '', result: '', traceId: '' },
+  })
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingExec)
-  const execRows = ref<Record<string, unknown>[]>([])
-  const execTotal = ref(0)
-  const execPage = ref(1)
-  const execPageSize = ref(15)
   const initialTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
   const execDraft = reactive({ operationType: '', result: '', traceId: initialTrace })
   const execApplied = reactive({ operationType: '', result: '', traceId: initialTrace })
@@ -223,25 +237,26 @@
     ]
   })
 
-  async function loadExecutionLogs() {
-    await runLoadExec(async () => {
-      const resp = await queryExecutionLogsPage(
-        tenant.tenantId,
-        execPage.value,
-        execPageSize.value,
-        {
-          traceId: execApplied.traceId.trim() || undefined,
-          operationType: trimmedText(execApplied.operationType) || undefined,
-          operationResult: trimmedText(execApplied.result) || undefined,
-        },
-      )
-      const items = (resp.items ?? []) as Record<string, unknown>[]
-      execRows.value = items
-      execTotal.value = Number(resp.total ?? items.length)
-    }).catch(() => {
-      execRows.value = []
-      execTotal.value = 0
+  async function loadExecutionLogs(): Promise<boolean> {
+    setQuery({
+      operationType: trimmedText(execApplied.operationType),
+      result: trimmedText(execApplied.result),
+      traceId: execApplied.traceId.trim(),
     })
+    return loadPaged(
+      (ctx) =>
+        queryExecutionLogsPage(ctx.tenantId, ctx.pageNo, ctx.pageSize, {
+          traceId: ctx.query.traceId || undefined,
+          operationType: ctx.query.operationType || undefined,
+          operationResult: ctx.query.result || undefined,
+        }),
+      (resp) => {
+        const items = (resp.items ?? []) as Record<string, unknown>[]
+        execRows.value = items
+        execTotal.value = Number(resp.total ?? items.length)
+      },
+      { rethrow: false, clearOnError: true },
+    )
   }
 
   async function applyFilter() {
@@ -249,7 +264,7 @@
       execApplied.operationType = trimmedText(execDraft.operationType)
       execApplied.result = trimmedText(execDraft.result)
       execApplied.traceId = execDraft.traceId.trim()
-      execPage.value = 1
+      resetPage()
       await loadExecutionLogs()
     })
   }
@@ -262,7 +277,7 @@
       execApplied.operationType = ''
       execApplied.result = ''
       execApplied.traceId = ''
-      execPage.value = 1
+      resetPage()
       await loadExecutionLogs()
     })
   }
@@ -273,8 +288,7 @@
   }
 
   function onPageSizeChange(s: number) {
-    execPageSize.value = s
-    execPage.value = 1
+    changePageSize(s)
     void loadExecutionLogs()
   }
 
@@ -322,7 +336,7 @@
     if (!nextTrace || nextTrace === execApplied.traceId) return
     execDraft.traceId = nextTrace
     execApplied.traceId = nextTrace
-    execPage.value = 1
+    resetPage()
     void loadExecutionLogs()
   }
 
@@ -330,7 +344,7 @@
   watch(() => [route.path, route.query.tab, route.query.traceId], syncTraceFromRoute)
 
   useTenantReload(() => {
-    execPage.value = 1
+    resetPage()
     detailVisible.value = false
     detailRow.value = null
     void loadExecutionLogs()

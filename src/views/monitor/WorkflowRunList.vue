@@ -281,15 +281,14 @@
   import StatusTag from '@/components/common/StatusTag.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { usePagedList } from '@/composables/usePagedList'
   import type { ConsoleWorkflowRunResponse } from '@/types/console-api'
   import { trimmedText } from '@/utils/trimmedText'
 
   const router = useRouter()
   const route = useRoute()
   const tenant = useTenantStore()
-  const listScope = useTenantRequestScope()
   const codesScope = useTenantRequestScope()
-  const loading = ref(false)
   const columnDefs = computed(() => [
     { key: 'currentNodeCode', label: t('monitor.runColCurrentNode') },
     { key: 'bizDate', label: t('monitor.runColBizDate') },
@@ -299,16 +298,32 @@
     { key: 'duration', label: t('monitor.runColDuration') },
     { key: 'relatedJobInstanceId', label: t('monitor.runColRelated'), defaultHidden: true },
   ])
-  const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
-    useListFilterFeedback(loading)
-  const rows = ref<ConsoleWorkflowRunResponse[]>([])
-  const total = ref(0)
   function positiveQueryNumber(value: unknown, fallback: number) {
     const parsed = Number(value)
     return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback
   }
-  const page = ref(positiveQueryNumber(route.query.page, 1))
-  const pageSize = ref(positiveQueryNumber(route.query.pageSize, 15))
+  interface WorkflowRunQuery {
+    workflowCode: string
+    runStatus: string
+    traceId: string
+  }
+  const {
+    loading,
+    error: loadError,
+    rows,
+    total,
+    pageNo: page,
+    pageSize,
+    setQuery,
+    resetPage,
+    load: loadPaged,
+  } = usePagedList<ConsoleWorkflowRunResponse, WorkflowRunQuery>({
+    initialQuery: { workflowCode: '', runStatus: '', traceId: '' },
+    initialPageSize: positiveQueryNumber(route.query.pageSize, 15),
+  })
+  page.value = positiveQueryNumber(route.query.page, 1)
+  const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
+    useListFilterFeedback(loading)
   const filterDraft = reactive({
     workflowCode: trimmedText(route.query.workflowCode),
     runStatus: trimmedText(route.query.status),
@@ -384,35 +399,28 @@
     return fmtDuration(Date.parse(row.finishedAt) - Date.parse(row.startedAt))
   }
 
-  const loadError = ref<unknown>(null)
-  async function load() {
-    const scope = listScope.begin()
-    if (!scope.tenantId) return
-    loading.value = true
-    loadError.value = null
-    try {
-      // 名称列只依赖缓存，失败不影响运行列表和服务端编码筛选。
-      void loadWorkflowCodes().catch(() => undefined)
-      if (!listScope.isCurrent(scope)) return
-      const { workflowCode, runStatus, traceId } = appliedFilters.value
-      const pr = await instanceApi.workflowRuns({
-        tenantId: scope.tenantId,
-        workflowCode: workflowCode || undefined,
-        runStatus: runStatus || undefined,
-        traceId: traceId || undefined,
-        page: page.value,
-        pageSize: pageSize.value,
-      })
-      if (!listScope.isCurrent(scope)) return
-      rows.value = pr.records
-      total.value = pr.total
-      live.markRefreshed()
-    } catch (err) {
-      if (listScope.isCurrent(scope)) loadError.value = err
-      throw err
-    } finally {
-      if (listScope.isCurrent(scope)) loading.value = false
-    }
+  async function load(): Promise<boolean> {
+    setQuery({ ...appliedFilters.value })
+    return loadPaged(
+      (ctx) => {
+        // 名称列只依赖缓存，失败不影响运行列表和服务端编码筛选。
+        void loadWorkflowCodes().catch(() => undefined)
+        const { workflowCode, runStatus, traceId } = ctx.query
+        return instanceApi.workflowRuns({
+          tenantId: ctx.tenantId,
+          workflowCode: workflowCode || undefined,
+          runStatus: runStatus || undefined,
+          traceId: traceId || undefined,
+          page: ctx.pageNo,
+          pageSize: ctx.pageSize,
+        })
+      },
+      (pr) => {
+        rows.value = pr.records
+        total.value = pr.total
+        live.markRefreshed()
+      },
+    )
   }
 
   function applyFilters() {
@@ -421,7 +429,7 @@
       runStatus: trimmedText(filterDraft.runStatus),
       traceId: trimmedText(filterDraft.traceId),
     }
-    page.value = 1
+    resetPage()
     return load()
   }
 
@@ -455,7 +463,7 @@
     () => tenant.tenantId,
     () => {
       Object.assign(filterDraft, appliedFilters.value)
-      page.value = 1
+      resetPage()
       rows.value = []
       total.value = 0
       cachedDefs.value = []
@@ -495,7 +503,7 @@
     if (!nextTrace || nextTrace === appliedFilters.value.traceId) return
     filterDraft.traceId = nextTrace
     appliedFilters.value = { ...filterDraft }
-    page.value = 1
+    resetPage()
     void load()
   }
   onActivated(syncTraceFromRoute)

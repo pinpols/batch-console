@@ -8,10 +8,11 @@ const mocks = vi.hoisted(() => ({
   tenant: { tenantId: 'tenant-a' },
   list: vi.fn(),
   summary: vi.fn(),
+  bizTypes: vi.fn(),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.tenant }))
 vi.mock('@/api/file', () => ({ fileApi: { list: mocks.list, summary: mocks.summary } }))
-vi.mock('@/api/meta', () => ({ getMetaBizTypes: vi.fn().mockResolvedValue([]) }))
+vi.mock('@/api/meta', () => ({ getMetaBizTypes: mocks.bizTypes }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
   useConsoleMetaEnumsQuery: () => ({ data: ref({}) }),
 }))
@@ -28,7 +29,55 @@ beforeEach(() => {
   mocks.tenant = reactive({ tenantId: 'tenant-a' })
   mocks.list.mockReset().mockResolvedValue({ items: [], total: 0, hasMore: false })
   mocks.summary.mockReset().mockResolvedValue({})
+  mocks.bizTypes.mockReset().mockResolvedValue([])
 })
+
+interface Deferred<T> {
+  promise: Promise<T>
+  resolve: (value: T) => void
+  reject: (reason: unknown) => void
+}
+
+function deferred<T>(): Deferred<T> {
+  let resolve: (value: T) => void = () => undefined
+  let reject: (reason: unknown) => void = () => undefined
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+interface FileListParams {
+  tenantId?: string
+  page?: number
+  pageSize?: number
+  cursor?: string | null
+}
+
+const ProTableStub = {
+  name: 'ProTable',
+  props: ['data', 'total', 'page', 'pageSize', 'hasMore', 'hasPrev', 'loading', 'error'],
+  emits: ['cursor-next', 'cursor-prev', 'change', 'update:page', 'update:pageSize'],
+  template: '<div><slot name="query" /></div>',
+}
+
+function mountFileList() {
+  return shallowMount(FileList, {
+    global: {
+      stubs: {
+        PageContainer: { template: '<div><slot /></div>' },
+        SectionCard: { template: '<div><slot /></div>' },
+        ProTable: ProTableStub,
+        ListPageQueryBar: {
+          name: 'ListPageQueryBar',
+          template: '<div><slot /><slot name="advanced" /></div>',
+        },
+        ElFormItem: { template: '<div><slot /></div>' },
+      },
+    },
+  })
+}
 describe('文件列表今日到达筛选', () => {
   it('按 Trace 查询时保留在文件列表并将完整 Trace 传给查询', async () => {
     const wrapper = shallowMount(FileList, {
@@ -134,5 +183,175 @@ describe('文件列表今日到达筛选', () => {
     await flushPromises()
     expect(mocks.list).toHaveBeenCalledOnce()
     expect(mocks.summary).toHaveBeenCalledOnce()
+  })
+})
+
+describe('文件列表切租户请求边界', () => {
+  it('A 租户第二页切到 B 时同步筛选与汇总、清空游标并回到第一页', async () => {
+    mocks.list.mockImplementation((params: FileListParams) => {
+      if (params.tenantId === 'tenant-a' && params.cursor === null) {
+        return Promise.resolve({
+          records: [{ id: 1 }],
+          total: 2,
+          nextCursor: 'cursor-a-2',
+          hasMore: true,
+        })
+      }
+      if (params.tenantId === 'tenant-a' && params.cursor === 'cursor-a-2') {
+        return Promise.resolve({
+          records: [{ id: 2 }],
+          total: 2,
+          nextCursor: 'cursor-a-3',
+          hasMore: true,
+        })
+      }
+      return Promise.resolve({ records: [{ id: 9 }], total: 1, nextCursor: null, hasMore: false })
+    })
+    mocks.summary.mockImplementation((tenantId: string) => Promise.resolve({ tenantId }))
+
+    const wrapper = mountFileList()
+    await flushPromises()
+    const table = wrapper.findComponent({ name: 'ProTable' })
+    table.vm.$emit('cursor-next')
+    await flushPromises()
+
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-a', page: 2, cursor: 'cursor-a-2' }),
+    )
+    expect(table.props('hasPrev')).toBe(true)
+
+    mocks.list.mockClear()
+    mocks.summary.mockClear()
+    mocks.tenant.tenantId = 'tenant-b'
+    await flushPromises()
+
+    expect(mocks.list).toHaveBeenCalledTimes(1)
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-b',
+        page: 1,
+        pageSize: 15,
+        cursor: null,
+      }),
+    )
+    expect(mocks.summary).toHaveBeenCalledTimes(1)
+    expect(mocks.summary).toHaveBeenLastCalledWith('tenant-b')
+    expect(table.props('page')).toBe(1)
+    expect(table.props('hasPrev')).toBe(false)
+    expect(table.props('data')).toEqual([{ id: 9 }])
+  })
+
+  it('A 到 B 再回到 A 时按当前租户重新从第一页加载', async () => {
+    mocks.list.mockResolvedValue({ records: [], total: 0, nextCursor: null, hasMore: false })
+    mocks.summary.mockImplementation((tenantId: string) => Promise.resolve({ tenantId }))
+
+    mountFileList()
+    await flushPromises()
+
+    mocks.tenant.tenantId = 'tenant-b'
+    await flushPromises()
+    expect(mocks.list).toHaveBeenLastCalledWith(expect.objectContaining({ tenantId: 'tenant-b' }))
+
+    mocks.tenant.tenantId = 'tenant-a'
+    await flushPromises()
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-a', page: 1, cursor: null }),
+    )
+    expect(mocks.summary).toHaveBeenLastCalledWith('tenant-a')
+  })
+
+  it('无当前租户时不发起列表、汇总和业务类型查询', async () => {
+    mocks.tenant = reactive({ tenantId: '' })
+
+    mountFileList()
+    await flushPromises()
+
+    expect(mocks.list).not.toHaveBeenCalled()
+    expect(mocks.summary).not.toHaveBeenCalled()
+    expect(mocks.bizTypes).not.toHaveBeenCalled()
+  })
+
+  it('A 的迟到成功响应不能覆盖 B 的列表与汇总', async () => {
+    const listA = deferred<{
+      records: Array<{ id: string }>
+      total: number
+      nextCursor: string | null
+      hasMore: boolean
+    }>()
+    const summaryA = deferred<{ tenantId: string }>()
+    mocks.list.mockImplementation((params: FileListParams) => {
+      if (params.tenantId === 'tenant-a') return listA.promise
+      return Promise.resolve({
+        records: [{ id: 'b-row' }],
+        total: 1,
+        nextCursor: null,
+        hasMore: false,
+      })
+    })
+    mocks.summary.mockImplementation((tenantId: string) => {
+      if (tenantId === 'tenant-a') return summaryA.promise
+      return Promise.resolve({ tenantId })
+    })
+
+    const wrapper = mountFileList()
+    const table = wrapper.findComponent({ name: 'ProTable' })
+    const cards = wrapper.findComponent({ name: 'FileSummaryCards' })
+    mocks.tenant.tenantId = 'tenant-b'
+    await flushPromises()
+    expect(table.props('data')).toEqual([{ id: 'b-row' }])
+    expect(cards.props('summary')).toEqual({ tenantId: 'tenant-b' })
+
+    listA.resolve({
+      records: [{ id: 'a-row' }],
+      total: 5,
+      nextCursor: 'cursor-a-2',
+      hasMore: true,
+    })
+    summaryA.resolve({ tenantId: 'tenant-a' })
+    await flushPromises()
+
+    expect(table.props('data')).toEqual([{ id: 'b-row' }])
+    expect(table.props('total')).toBe(1)
+    expect(table.props('hasMore')).toBe(false)
+    expect(table.props('hasPrev')).toBe(false)
+    expect(cards.props('summary')).toEqual({ tenantId: 'tenant-b' })
+  })
+
+  it('A 的迟到失败响应不能覆盖 B 的列表与汇总', async () => {
+    const listA = deferred<{
+      records: Array<{ id: string }>
+      total: number
+      nextCursor: string | null
+      hasMore: boolean
+    }>()
+    const summaryA = deferred<{ tenantId: string }>()
+    mocks.list.mockImplementation((params: FileListParams) => {
+      if (params.tenantId === 'tenant-a') return listA.promise
+      return Promise.resolve({
+        records: [{ id: 'b-row' }],
+        total: 1,
+        nextCursor: null,
+        hasMore: false,
+      })
+    })
+    mocks.summary.mockImplementation((tenantId: string) => {
+      if (tenantId === 'tenant-a') return summaryA.promise
+      return Promise.resolve({ tenantId })
+    })
+
+    const wrapper = mountFileList()
+    const table = wrapper.findComponent({ name: 'ProTable' })
+    const cards = wrapper.findComponent({ name: 'FileSummaryCards' })
+    mocks.tenant.tenantId = 'tenant-b'
+    await flushPromises()
+
+    listA.reject(new Error('stale list failure'))
+    summaryA.reject(new Error('stale summary failure'))
+    await flushPromises()
+
+    expect(table.props('error')).toBeNull()
+    expect(table.props('data')).toEqual([{ id: 'b-row' }])
+    expect(table.props('loading')).toBe(false)
+    expect(cards.props('summary')).toEqual({ tenantId: 'tenant-b' })
   })
 })

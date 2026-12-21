@@ -263,6 +263,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useInfiniteList } from '@/composables/useInfiniteList'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { useEnumLabel } from '@/composables/useEnumLabel'
@@ -280,17 +281,22 @@
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
   const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums })
 
+  const definitionsScope = useTenantRequestScope()
+  const totalsScope = useTenantRequestScope()
   const cachedDefs = ref<Awaited<ReturnType<typeof queryWorkflowDefinitions>>>([])
   const definitionById = computed(
     () => new Map(cachedDefs.value.map((definition) => [definition.id, definition])),
   )
 
   async function loadDefinitions() {
-    if (!tenant.tenantId) return
+    const request = definitionsScope.begin()
+    if (!request.tenantId) return
     try {
-      cachedDefs.value = await queryWorkflowDefinitions(tenant.tenantId)
+      const definitions = await queryWorkflowDefinitions(request.tenantId)
+      if (!definitionsScope.isCurrent(request)) return
+      cachedDefs.value = definitions
     } catch {
-      cachedDefs.value = []
+      if (definitionsScope.isCurrent(request)) cachedDefs.value = []
     }
   }
 
@@ -389,12 +395,14 @@
   }
 
   async function refreshStatusTotals() {
-    if (!tenant.tenantId) return
+    const request = totalsScope.begin()
+    if (!request.tenantId) return
     const parsed = resolveWorkflowSearch()
     if (parsed.runId != null) {
       const detail = await instanceApi
-        .workflowRunDetail(parsed.runId, tenant.tenantId)
+        .workflowRunDetail(parsed.runId, request.tenantId)
         .catch(() => null)
+      if (!totalsScope.isCurrent(request)) return
       const matched = detail ? [detail] : []
       statusTotals.value = {
         ALL: matched.length,
@@ -406,7 +414,7 @@
     }
     const fetchCount = async (runStatus?: string) => {
       const res = await instanceApi.workflowRuns({
-        tenantId: tenant.tenantId,
+        tenantId: request.tenantId,
         workflowCode: parsed.workflowCode,
         traceId: parsed.traceId,
         runStatus,
@@ -422,6 +430,7 @@
         fetchCount('FAILED'),
         fetchCount('PAUSED'),
       ])
+      if (!totalsScope.isCurrent(request)) return
       statusTotals.value = { ALL: all, RUNNING: running, FAILED: failed, PAUSED: paused }
     } catch {
       /* 统计失败不阻塞主列表 */
@@ -431,6 +440,7 @@
   const list = useInfiniteList<ConsoleWorkflowRunResponse>({
     pageSize: 15,
     fetchPage: async (page, pageSize) => {
+      if (!tenant.tenantId) return { rows: [], total: 0 }
       const parsed = resolveWorkflowSearch()
       if (parsed.runId != null) {
         const detail = await instanceApi

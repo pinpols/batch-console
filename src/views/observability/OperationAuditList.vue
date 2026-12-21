@@ -238,6 +238,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { usePagedList } from '@/composables/usePagedList'
   import { queryOperationAudits, type OperationAuditResponse } from '@/api/operationAudits'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
@@ -301,8 +302,39 @@
   }
 
   const tenant = useTenantStore()
-  const loading = ref(Boolean(tenant.tenantId))
-  const loadError = ref<unknown>(null)
+  interface OperationAuditQuery {
+    action: string
+    aggregateType: string
+    aggregateId: string
+    operatorId: string
+    result: string
+    traceId: string
+    startTime: string
+    endTime: string
+  }
+  const {
+    loading,
+    error: loadError,
+    rows,
+    total,
+    pageNo: page,
+    pageSize,
+    setQuery,
+    resetPage,
+    load: loadPaged,
+  } = usePagedList<OperationAuditResponse, OperationAuditQuery>({
+    initialQuery: {
+      action: '',
+      aggregateType: '',
+      aggregateId: '',
+      operatorId: '',
+      result: '',
+      traceId: '',
+      startTime: '',
+      endTime: '',
+    },
+    initialPageSize: 15,
+  })
   const {
     filterBusy: queryActionBusy,
     tableBlocking,
@@ -311,10 +343,6 @@
     runRefresh,
   } = useListFilterFeedback(loading)
 
-  const rows = ref<OperationAuditResponse[]>([])
-  const total = ref(0)
-  const page = ref(1)
-  const pageSize = ref(15)
   const timeRange = ref<[string, string] | null>(null)
 
   // 聚合类型与后端操作审计写入保持一致。
@@ -351,35 +379,33 @@
   })
 
   async function load() {
-    loading.value = true
-    loadError.value = null
-    try {
-      const resp = await queryOperationAudits({
-        tenantId: tenant.tenantId,
-        action: filters.action.trim() || undefined,
-        aggregateType: filters.aggregateType || undefined,
-        aggregateId: filters.aggregateId.trim() || undefined,
-        operatorId: filters.operatorId.trim() || undefined,
-        result: (filters.result as 'SUCCESS' | 'FAILED' | '') || undefined,
-        traceId: filters.traceId.trim() || undefined,
-        startTime: filters.startTime || undefined,
-        endTime: filters.endTime || undefined,
-        pageNo: page.value,
-        pageSize: pageSize.value,
-      })
-      rows.value = resp.items ?? []
-      total.value = resp.total ?? 0
-    } catch (err) {
-      loadError.value = err
-      throw err
-    } finally {
-      loading.value = false
-    }
+    // 与原有筛选直接生效行为保持一致：每次请求前冻结当前筛选
+    setQuery({ ...filters })
+    return loadPaged(
+      (ctx) =>
+        queryOperationAudits({
+          tenantId: ctx.tenantId,
+          action: ctx.query.action.trim() || undefined,
+          aggregateType: ctx.query.aggregateType || undefined,
+          aggregateId: ctx.query.aggregateId.trim() || undefined,
+          operatorId: ctx.query.operatorId.trim() || undefined,
+          result: (ctx.query.result as 'SUCCESS' | 'FAILED' | '') || undefined,
+          traceId: ctx.query.traceId.trim() || undefined,
+          startTime: ctx.query.startTime || undefined,
+          endTime: ctx.query.endTime || undefined,
+          pageNo: ctx.pageNo,
+          pageSize: ctx.pageSize,
+        }),
+      (resp) => {
+        rows.value = resp.items ?? []
+        total.value = resp.total ?? 0
+      },
+    )
   }
 
   function search() {
     return runSearch(() => {
-      page.value = 1
+      resetPage()
       return load()
     })
   }
@@ -395,7 +421,7 @@
       filters.startTime = ''
       filters.endTime = ''
       timeRange.value = null
-      page.value = 1
+      resetPage()
       return load()
     })
   }
@@ -410,7 +436,7 @@
     const nextTrace = readAuditTraceId()
     if (!nextTrace || nextTrace === filters.traceId) return
     filters.traceId = nextTrace
-    page.value = 1
+    resetPage()
     void load()
   }
 

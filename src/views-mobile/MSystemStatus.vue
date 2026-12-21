@@ -249,7 +249,15 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
+  import {
+    computed,
+    onActivated,
+    onDeactivated,
+    onMounted,
+    onUnmounted,
+    ref,
+    type Component,
+  } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
@@ -295,6 +303,9 @@
   const loadError = ref(false)
   const isOfflineError = ref(false)
   let offlinePollTimer: ReturnType<typeof setInterval> | null = null
+  let loadSequence = 0
+  let pageActive = true
+  let destroyed = false
 
   const isOfflineLanding = computed(() => route.query.offline === '1')
   const hasRecoveryRedirect = computed(
@@ -451,11 +462,30 @@
     }
   }
 
+  function offlinePollingNeeded() {
+    return (
+      loadError.value &&
+      (isOfflineError.value || hasRecoveryRedirect.value || !components.value.length)
+    )
+  }
+
   function ensureOfflinePolling() {
-    if (offlinePollTimer) return
+    if (offlinePollTimer || destroyed || !pageActive) return
+    if (typeof document !== 'undefined' && document.hidden) return
     offlinePollTimer = setInterval(() => {
-      if (!loading.value) void loadStatus(false)
+      if (destroyed || !pageActive || loading.value) return
+      if (typeof document !== 'undefined' && document.hidden) return
+      void loadStatus(false)
     }, OFFLINE_POLL_SECONDS * 1000)
+  }
+
+  function onVisibilityChange() {
+    if (typeof document === 'undefined') return
+    if (document.hidden) {
+      stopOfflinePolling()
+    } else if (offlinePollingNeeded()) {
+      ensureOfflinePolling()
+    }
   }
 
   async function goToLogin() {
@@ -474,12 +504,14 @@
         await auth.fetchMe()
       } catch (err) {
         const status = (err as { response?: { status?: number } } | null)?.response?.status
-        if (status === 401) {
+        if (status === 401 && pageActive && !destroyed) {
           await goToLogin()
         }
         return
       }
+      if (!pageActive || destroyed) return
     }
+    if (!pageActive || destroyed) return
     if (auth.profileLoaded) {
       stopOfflinePolling()
       await router.replace(recoveryTarget.value)
@@ -487,14 +519,19 @@
   }
 
   async function loadStatus(forceRefresh = false) {
+    const requestSequence = ++loadSequence
+    const requestTenantId = tenant.tenantId
+    const isCurrent = () =>
+      requestSequence === loadSequence && !destroyed && tenant.tenantId === requestTenantId
     loading.value = true
     loadError.value = false
     try {
       const data = await getSystemStatus({
-        tenantId: tenant.tenantId || undefined,
+        tenantId: requestTenantId || undefined,
         refresh: forceRefresh,
         silent: true,
       })
+      if (!isCurrent()) return
       isOfflineError.value = false
       app.setSystemStatus(data)
       app.setMaintenance({
@@ -505,16 +542,19 @@
         isStale: false,
       })
       stopOfflinePolling()
+      if (!pageActive) return
       await tryRecoverSessionAndReturn()
+      if (!pageActive || !isCurrent()) return
       if (route.query.offline === '1' && route.name === 'm-system-status') {
         await router.replace({ name: 'm-system-status' })
       }
     } catch (error) {
+      if (!isCurrent()) return
       const status = (error as { response?: { status?: number } } | null)?.response?.status
       if (status === 401) {
         isOfflineError.value = false
         app.setSystemStatusError(null)
-        await goToLogin()
+        if (pageActive) await goToLogin()
         return
       }
       loadError.value = true
@@ -527,15 +567,33 @@
         ensureOfflinePolling()
       }
     } finally {
-      loading.value = false
+      if (isCurrent()) loading.value = false
     }
   }
 
   onMounted(() => {
-    void loadStatus(false)
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange)
+    }
+    if (!tenant.tenantId) {
+      void loadStatus(false)
+    }
+  })
+  onActivated(() => {
+    pageActive = true
+    if (offlinePollingNeeded()) ensureOfflinePolling()
+  })
+  onDeactivated(() => {
+    pageActive = false
+    stopOfflinePolling()
   })
   onUnmounted(() => {
+    destroyed = true
+    loadSequence += 1
     stopOfflinePolling()
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
   })
   useTenantReload(() => void loadStatus(false))
 </script>

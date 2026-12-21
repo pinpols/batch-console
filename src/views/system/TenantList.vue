@@ -39,13 +39,13 @@
         表格卡右上「☰ 列」= ProTable 列设置(proto 未展示的 描述/创建人/创建时间 收进列设置,默认隐藏)
       -->
         <ProTable
-          :data="page.items"
+          :data="rows"
           :loading="loading"
           :error="loadError"
           :on-retry="load"
-          :total="page.total"
-          :page="queryApplied.pageNo"
-          :page-size="queryApplied.pageSize"
+          :total="total"
+          :page="pageNo"
+          :page-size="pageSize"
           :has-active-filters="hasActiveFilters"
           :filtered-empty-text="t('tenantList.emptyFiltered')"
           @reset="onReset"
@@ -203,7 +203,7 @@
     <TenantFormDialog v-model="formVisible" :initial="formInitial" @saved="onTenantSaved" />
     <TenantBatchCreateDialog
       v-model="batchVisible"
-      :items="page.items"
+      :items="rows"
       @saved="load"
       @result="showResult"
     />
@@ -212,7 +212,7 @@
       :target-tenant-id="initTargetTenantId"
       @result="showResult"
     />
-    <TenantCopyConfigDialog v-model="copyVisible" :items="page.items" @result="showResult" />
+    <TenantCopyConfigDialog v-model="copyVisible" :items="rows" @result="showResult" />
 
     <el-dialog
       v-model="resultVisible"
@@ -242,7 +242,6 @@
     activateTenant,
     type Tenant,
     type TenantListQuery,
-    type TenantPage,
     type TenantStatus,
   } from '@/api/tenants'
   import { useAuthStore } from '@/stores/auth'
@@ -251,7 +250,7 @@
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { usePagedList } from '@/composables/usePagedList'
   import { canManageTenants as hasTenantAdminAccess } from '@/utils/tenantAccess'
   import PageContainer from '@/components/common/PageContainer.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
@@ -272,7 +271,6 @@
   const auth = useAuthStore()
   const tenant = useTenantStore()
   const { switchTenant } = useTenantSwitch()
-  const { loading, error: loadError, run: runLoad } = useListLoadState()
   const listRemote = ref(true)
   const { filterBusy, runSearch, runReset } = useListFilterFeedback(listRemote)
 
@@ -281,19 +279,31 @@
     status: TenantStatus | ''
   }>({ keyword: '', status: '' })
 
-  const queryApplied = reactive<
-    Required<Pick<TenantListQuery, 'pageNo' | 'pageSize'>> & {
-      keyword: string
-      status: TenantStatus | ''
-    }
-  >({
-    keyword: '',
-    status: '',
-    pageNo: 1,
-    pageSize: 15,
+  interface TenantQuery {
+    keyword: string
+    status: TenantStatus | ''
+  }
+  const {
+    loading,
+    error: loadError,
+    query,
+    pageNo,
+    pageSize,
+    total,
+    rows,
+    setQuery,
+    resetPage,
+    goToPage,
+    changePageSize,
+    load: loadPaged,
+  } = usePagedList<Tenant, TenantQuery>({
+    initialQuery: { keyword: '', status: '' },
+    initialPageSize: 15,
+    tenantScoped: false,
   })
-
-  const page = ref<TenantPage>({ total: 0, pageNo: 1, pageSize: 15, items: [] })
+  function commitFilters() {
+    setQuery({ keyword: queryDraft.keyword.trim(), status: queryDraft.status })
+  }
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
   const tenantStatusOptions = computed(() => pickMetaEnumGroup(metaEnums.value, 'tenantStatus'))
@@ -349,41 +359,31 @@
 
   // 用于"引导式空状态":仅在没有筛选 + 没数据时才展示"新增第一个"CTA
   // 有 keyword 或 status 过滤时,空数据应说"未找到符合条件",而不是诱导新增
-  const hasActiveFilters = computed(() => !!queryApplied.keyword || !!queryApplied.status)
-
-  let loadSeq = 0
+  const hasActiveFilters = computed(() => !!query.value.keyword || !!query.value.status)
 
   async function load(): Promise<boolean> {
-    const seq = ++loadSeq
-    let ok = false
-    await runLoad(async () => {
-      const q: TenantListQuery = {
-        pageNo: queryApplied.pageNo,
-        pageSize: queryApplied.pageSize,
-      }
-      if (queryApplied.keyword) q.keyword = queryApplied.keyword
-      if (queryApplied.status) q.status = queryApplied.status
-      const resp = await listTenants(q)
-      if (seq !== loadSeq) return
-      page.value = resp
-      ok = true
-    }, () => seq === loadSeq).catch(() => {
-      if (seq !== loadSeq) return
-      page.value = {
-        total: 0,
-        pageNo: queryApplied.pageNo,
-        pageSize: queryApplied.pageSize,
-        items: [],
-      }
-    })
-    return ok
+    return loadPaged(
+      (ctx) => {
+        const q: TenantListQuery = {
+          pageNo: ctx.pageNo,
+          pageSize: ctx.pageSize,
+        }
+        if (ctx.query.keyword) q.keyword = ctx.query.keyword
+        if (ctx.query.status) q.status = ctx.query.status
+        return listTenants(q)
+      },
+      (resp) => {
+        rows.value = resp.items ?? []
+        total.value = Number(resp.total ?? 0)
+      },
+      { clearOnError: true, rethrow: false },
+    )
   }
 
   function onSearch() {
     return runSearch(async () => {
-      queryApplied.keyword = queryDraft.keyword.trim()
-      queryApplied.status = queryDraft.status
-      queryApplied.pageNo = 1
+      commitFilters()
+      resetPage()
       return await load()
     })
   }
@@ -392,21 +392,19 @@
     return runReset(async () => {
       queryDraft.keyword = ''
       queryDraft.status = ''
-      queryApplied.keyword = ''
-      queryApplied.status = ''
-      queryApplied.pageNo = 1
+      setQuery({ keyword: '', status: '' })
+      resetPage()
       return await load()
     })
   }
 
   function onPage(p: number) {
-    queryApplied.pageNo = p
+    goToPage(p)
     void load()
   }
 
   function onPageSize(s: number) {
-    queryApplied.pageSize = s
-    queryApplied.pageNo = 1
+    changePageSize(s)
     void load()
   }
 

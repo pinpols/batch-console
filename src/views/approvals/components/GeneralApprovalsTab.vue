@@ -7,7 +7,6 @@
       :total="total"
       v-model:page="page"
       v-model:page-size="pageSize"
-      @change="slicePage"
       @selection-change="onSel"
       @row-click="openDetail"
       :error="loadError"
@@ -332,6 +331,7 @@
   }
 
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { usePagedList } from '@/composables/usePagedList'
   import {
     batchApprove,
     batchReject,
@@ -365,21 +365,7 @@
   const tenant = useTenantStore()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const { canMutateConfig } = usePermission()
-  const listScope = useTenantRequestScope()
   const actionScope = useTenantRequestScope()
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
-  const {
-    filterBusy: queryActionBusy,
-    tableBlocking,
-    runSearch,
-    runReset,
-    runRefresh,
-  } = useListFilterFeedback(loading)
-  const rows = ref<ConsoleApprovalCommandResponse[]>([])
-  const total = ref(0)
-  const page = ref(1)
-  const pageSize = ref(15)
   const selection = ref<ConsoleApprovalCommandResponse[]>([])
   const detailVisible = ref(false)
   const detailRow = ref<ConsoleApprovalCommandResponse | null>(null)
@@ -419,6 +405,46 @@
     keyword: '',
     requesterId: resolveRequesterFromRoute(),
   })
+  interface ApprovalQuery {
+    status: string
+    type: string
+    keyword: string
+    requesterId: string
+  }
+  const {
+    loading,
+    error: loadError,
+    rows,
+    total,
+    pageNo: page,
+    pageSize,
+    setQuery,
+    resetPage,
+    load: loadPaged,
+  } = usePagedList<ConsoleApprovalCommandResponse, ApprovalQuery>({
+    initialQuery: {
+      status: filters.status,
+      type: filters.type,
+      keyword: filters.keyword,
+      requesterId: filters.requesterId,
+    },
+    initialPageSize: 15,
+  })
+  const {
+    filterBusy: queryActionBusy,
+    tableBlocking,
+    runSearch,
+    runReset,
+    runRefresh,
+  } = useListFilterFeedback(loading)
+  function commitFilters() {
+    setQuery({
+      status: filters.status,
+      type: filters.type,
+      keyword: filters.keyword,
+      requesterId: filters.requesterId,
+    })
+  }
   /** 路由/深链筛选变化时关闭详情并只触发一次带错误处理的加载。 */
   function reloadForFilterNavigation(mutate: () => void) {
     clearSelection()
@@ -426,10 +452,11 @@
     detailRow.value = null
     const pageChanged = page.value !== 1
     mutate()
+    commitFilters()
     if (!pageChanged) {
       void loadForNavigation()
     } else {
-      page.value = 1
+      resetPage()
     }
   }
   function syncFiltersFromRoute() {
@@ -554,35 +581,25 @@
     return '—'
   }
 
-  function slicePage() {
-    // 服务端分页由 page/pageSize watcher 触发 load;保留 ProTable change 回调避免模板漂移。
-  }
-
   // 服务端分页 + 服务端筛选:status→approvalStatus / type→approvalType / keyword 跨列模糊 /
   // requesterId(?requester=me 入口)全部传后端,不再端上全量聚合 + 当前页局部过滤。
   async function load() {
-    const scope = listScope.begin()
-    if (!scope.tenantId) return
-    loading.value = true
-    loadError.value = null
-    try {
-      const resp = await queryApprovalsPage(scope.tenantId, page.value, pageSize.value, {
-        approvalStatus: (filters.status ?? '').trim() || undefined,
-        approvalType: (filters.type ?? '').trim() || undefined,
-        excludeApprovalTypes: 'CATCH_UP',
-        keyword: (filters.keyword ?? '').trim() || undefined,
-        requesterId: (filters.requesterId ?? '').trim() || undefined,
-      })
-      if (!listScope.isCurrent(scope)) return
-      rows.value = (resp.items ?? []) as ConsoleApprovalCommandResponse[]
-      total.value = Number(resp.total ?? rows.value.length)
-    } catch (err) {
-      if (!listScope.isCurrent(scope)) return
-      loadError.value = err
-      throw err
-    } finally {
-      if (listScope.isCurrent(scope)) loading.value = false
-    }
+    // 保留原有行为：翻页/刷新/重试始终使用当前筛选值，而非上次点击搜索的快照
+    commitFilters()
+    return loadPaged(
+      (ctx) =>
+        queryApprovalsPage(ctx.tenantId, ctx.pageNo, ctx.pageSize, {
+          approvalStatus: (ctx.query.status ?? '').trim() || undefined,
+          approvalType: (ctx.query.type ?? '').trim() || undefined,
+          excludeApprovalTypes: 'CATCH_UP',
+          keyword: (ctx.query.keyword ?? '').trim() || undefined,
+          requesterId: (ctx.query.requesterId ?? '').trim() || undefined,
+        }),
+      (resp) => {
+        rows.value = (resp.items ?? []) as ConsoleApprovalCommandResponse[]
+        total.value = Number(resp.total ?? rows.value.length)
+      },
+    )
   }
 
   async function loadForNavigation() {
@@ -595,7 +612,8 @@
 
   function onSearch() {
     return runSearch(async () => {
-      page.value = 1
+      commitFilters()
+      resetPage()
       await load()
     })
   }
@@ -605,7 +623,8 @@
       filters.status = ''
       filters.type = ''
       filters.keyword = ''
-      page.value = 1
+      commitFilters()
+      resetPage()
       await load()
     })
   }
@@ -643,7 +662,7 @@
       loading.value = false
       loadError.value = null
       batchRunning.value = false
-      page.value = 1
+      resetPage()
     },
     { flush: 'sync' },
   )

@@ -186,7 +186,6 @@
     updateNotificationRule,
     deleteNotificationRule,
   } from '@/api/notifications'
-  import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantRequirement } from '@/composables/useTenantRequirement'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -198,18 +197,22 @@
   import EnabledStatusFilter from '@/components/table/EnabledStatusFilter.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
 
   const tenant = useTenantStore()
   const { ensureTenantSelected } = useTenantRequirement()
-  const { loading: loadingRules, error: loadRulesError, run: runLoadingRules } = useListLoadState()
+  const {
+    loading: loadingRules,
+    error: loadRulesError,
+    load: loadRulesLatest,
+  } = useLatestListLoad()
+  const { load: loadChannelOptionsLatest } = useLatestListLoad()
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingRules)
   const savingRule = ref(false)
   const ruleFormVisible = ref(false)
   const ruleEditingId = ref<number | null>(null)
   const rules = ref<Record<string, unknown>[]>([])
-  const rulePage = ref(1)
-  const rulePageSize = ref(15)
   const ruleFilterDraft = reactive({ keyword: '', enabled: undefined as boolean | undefined })
   const ruleFilterApplied = reactive({ keyword: '', enabled: undefined as boolean | undefined })
   const hasActiveRuleFilters = computed(
@@ -223,33 +226,31 @@
     const channel = channelOptions.value.find((option) => option.code === ruleForm.channelCode)
     return channel?.name ? `${channel.code} / ${channel.name}` : ruleForm.channelCode
   })
-  const channelScope = useTenantRequestScope()
-  const listScope = useTenantRequestScope()
   const formScope = useTenantRequestScope()
   const deleteScope = useTenantRequestScope()
   let openedForm: ReturnType<typeof formScope.begin> | null = null
-  async function loadChannelOptions() {
-    const request = channelScope.begin()
-    if (!tenant.tenantId) {
-      channelOptions.value = []
-      return
-    }
-    try {
-      const data = await listNotificationChannels(request.tenantId)
-      if (!channelScope.isCurrent(request)) return
-      const list = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
-      const normalizedOptions = list.map((channel) => ({
-        id: Number(channel.id ?? 0),
-        code: String(channel.channelCode ?? ''),
-        name: String(channel.channelName ?? ''),
-      }))
-      channelOptions.value = normalizedOptions.filter((option) => !!option.code)
-    } catch {
-      if (!channelScope.isCurrent(request)) return
-      channelOptions.value = []
-    }
+  async function loadChannelOptions(): Promise<boolean> {
+    if (!tenant.tenantId) channelOptions.value = []
+    return loadChannelOptionsLatest(
+      (ctx) => listNotificationChannels(ctx.tenantId),
+      (data) => {
+        const list = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
+        const normalizedOptions = list.map((channel) => ({
+          id: Number(channel.id ?? 0),
+          code: String(channel.channelCode ?? ''),
+          name: String(channel.channelName ?? ''),
+        }))
+        channelOptions.value = normalizedOptions.filter((option) => !!option.code)
+      },
+      {
+        rethrow: false,
+        onError: () => {
+          channelOptions.value = []
+        },
+      },
+    )
   }
-  loadChannelOptions()
+  void loadChannelOptions()
 
   const { formRef: ruleFormRef, validate: validateRuleForm } = useFormValidate()
   const ruleFormRules: FormRules = {
@@ -258,23 +259,20 @@
     channelCode: [r.required(t('notificationRulesTab.ruleChannelId'), 'change')],
   }
 
-  async function loadRules() {
-    const request = listScope.begin()
-    if (!tenant.tenantId) {
-      rules.value = []
-      return
-    }
-    await runLoadingRules(
-      async () => {
-        const data = await listNotificationRules(request.tenantId)
-        if (!listScope.isCurrent(request)) return
+  async function loadRules(): Promise<boolean> {
+    if (!tenant.tenantId) rules.value = []
+    return loadRulesLatest(
+      (ctx) => listNotificationRules(ctx.tenantId),
+      (data) => {
         rules.value = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
       },
-      () => listScope.isCurrent(request),
-    ).catch(() => {
-      if (!listScope.isCurrent(request)) return
-      rules.value = []
-    })
+      {
+        rethrow: false,
+        onError: () => {
+          rules.value = []
+        },
+      },
+    )
   }
 
   // 脏数据保护
@@ -399,15 +397,18 @@
     })
   })
 
-  const pagedRules = computed(
-    () => toPageResult(filteredRules.value, rulePage.value, rulePageSize.value).records,
-  )
+  const {
+    page: rulePage,
+    pageSize: rulePageSize,
+    rows: pagedRules,
+    resetPage,
+  } = useLocalList(filteredRules)
 
   function applyRuleFilter() {
     return runSearch(() => {
       ruleFilterApplied.keyword = ruleFilterDraft.keyword.trim()
       ruleFilterApplied.enabled = ruleFilterDraft.enabled
-      rulePage.value = 1
+      resetPage()
     })
   }
 
@@ -417,7 +418,7 @@
       ruleFilterDraft.enabled = undefined
       ruleFilterApplied.keyword = ''
       ruleFilterApplied.enabled = undefined
-      rulePage.value = 1
+      resetPage()
     })
   }
 
@@ -436,7 +437,7 @@
   )
   useTenantReload(() => {
     void loadChannelOptions()
-    rulePage.value = 1
+    resetPage()
     void loadRules()
   })
 

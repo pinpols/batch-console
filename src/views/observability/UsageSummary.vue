@@ -96,7 +96,7 @@
         <ProTable
           :data="pagedRows"
           :loading="loading"
-          :total="filteredRows.length"
+          :total="filteredTotal"
           :row-key="rowKey"
           v-model:page="page"
           v-model:page-size="pageSize"
@@ -256,20 +256,19 @@
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import { useChartTheme } from '@/composables/useChartTheme'
   import { buildLineOption } from '@/composables/useChartOptions'
-  import { useTenantStore } from '@/stores/tenant'
   import { presetDateRange, readBusinessTimezone } from '@/utils/datetime'
   import { usageDailyTrend, usageTotals } from './usageSummary'
   import { usageMetricLabel, usageMetricMatches } from './usageMetricCatalog'
   import { trimmedText } from '@/utils/trimmedText'
 
   const { t } = useI18n({ useScope: 'global' })
-  const tenant = useTenantStore()
   const { chartTheme, chartPalette } = useChartTheme()
-  const loading = ref(false)
-  const loadError = ref(false)
-  let requestSequence = 0
+  const { loading, error: loadErrorState, load: loadLatest } = useLatestListLoad()
+  const loadError = computed(() => loadErrorState.value != null)
   const businessTimezone = readBusinessTimezone()
   const initialDateRange = presetDateRange('30d', 'daterange', businessTimezone)
   const dateRange = ref<[string, string] | null>(initialDateRange)
@@ -290,8 +289,6 @@
   const pageCode = ref('')
   const appVersion = ref('')
   const rows = ref<UsageSummaryRow[]>([])
-  const page = ref(1)
-  const pageSize = ref(15)
 
   const validRange = computed(() => {
     const range = dateRange.value
@@ -312,9 +309,13 @@
       : rows.value
     return [...selected].sort((a, b) => b.statDate.localeCompare(a.statDate))
   })
-  const pagedRows = computed(() =>
-    filteredRows.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
-  )
+  const {
+    page,
+    pageSize,
+    rows: pagedRows,
+    total: filteredTotal,
+    resetPage,
+  } = useLocalList(filteredRows)
   const totals = computed(() => usageTotals(filteredRows.value))
   const trend = computed(() => usageDailyTrend(filteredRows.value))
   const chartOption = computed(() => {
@@ -373,37 +374,33 @@
     ].join('|')
   }
 
-  async function load() {
-    if (!validRange.value || !dateRange.value) return
+  async function load(): Promise<boolean> {
+    if (!validRange.value || !dateRange.value) return false
     const [from, to] = dateRange.value
-    const tenantId = tenant.tenantId
-    const sequence = ++requestSequence
+    const selectedMetric = trimmedText(metricCode.value)
+    const pageCodeFilter = trimmedText(pageCode.value) || undefined
     rows.value = []
-    loadError.value = false
-    loading.value = true
-    try {
-      const selectedMetric = trimmedText(metricCode.value)
-      const result = await queryUsageSummary({
-        tenantId,
-        from,
-        to,
-        metricCode: selectedMetric || undefined,
-        pageCode: trimmedText(pageCode.value) || undefined,
-      })
-      if (sequence !== requestSequence || tenant.tenantId !== tenantId) return
-      rows.value = result
-      if (!selectedMetric) {
-        knownMetricCodes.value = [
-          ...new Set(result.map((row) => row.metricCode).filter(Boolean)),
-        ].sort()
-      }
-      appVersion.value = ''
-      page.value = 1
-    } catch {
-      if (sequence === requestSequence) loadError.value = true
-    } finally {
-      if (sequence === requestSequence) loading.value = false
-    }
+    return loadLatest(
+      (ctx) =>
+        queryUsageSummary({
+          tenantId: ctx.tenantId,
+          from,
+          to,
+          metricCode: selectedMetric || undefined,
+          pageCode: pageCodeFilter,
+        }),
+      (result) => {
+        rows.value = result
+        if (!selectedMetric) {
+          knownMetricCodes.value = [
+            ...new Set(result.map((row) => row.metricCode).filter(Boolean)),
+          ].sort()
+        }
+        appVersion.value = ''
+        resetPage()
+      },
+      { rethrow: false },
+    )
   }
 
   function resetFilters() {
@@ -415,7 +412,7 @@
   }
 
   watch(appVersion, () => {
-    page.value = 1
+    resetPage()
   })
   useTenantReload(load)
 </script>

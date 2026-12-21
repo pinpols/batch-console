@@ -405,6 +405,7 @@
   import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import { usePermission } from '@/composables/usePermission'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
@@ -438,15 +439,16 @@
       (mode.value === 'channels' && permissionStore.hasBackendMenuAccess('/files/channels'))
     )
   })
-  const templatesScope = useTenantRequestScope()
-  const channelsScope = useTenantRequestScope()
   const bizTypesScope = useTenantRequestScope()
   const detailScope = useTenantRequestScope()
   const { canMutateConfig } = usePermission()
-  const loadingTemplates = ref(false)
-  const loadingChannels = ref(false)
+  const {
+    loading: loadingTemplates,
+    error: loadError,
+    load: loadTemplatesLatest,
+  } = useLatestListLoad()
+  const { loading: loadingChannels, load: loadChannelsLatest } = useLatestListLoad()
   const loading = computed(() => loadingTemplates.value || loadingChannels.value)
-  const loadError = ref<unknown>(null)
   const {
     filterBusy: queryActionBusy,
     runRefresh,
@@ -634,34 +636,44 @@
       enabled: enabled.value,
     }),
   )
-
   function syncPage() {
     const start = (page.value - 1) * pageSize.value
     total.value = filtered.value.length
     rows.value = filtered.value.slice(start, start + pageSize.value)
   }
 
-  async function load() {
-    if (!canReadFileConfig.value) return
-    const scope = templatesScope.begin()
+  async function load(): Promise<boolean> {
+    if (!canReadFileConfig.value) return false
     const session = captureReadSession()
-    if (!scope.tenantId) return
-    loadingTemplates.value = true
-    loadError.value = null
-    try {
-      const result = await listFileTemplates(scope.tenantId)
-      if (templatesScope.isCurrent(scope) && readSessionIsCurrent(session)) allRows.value = result
-    } catch (err) {
-      if (templatesScope.isCurrent(scope) && readSessionIsCurrent(session)) {
-        loadError.value = err
-        allRows.value = []
-      }
-    } finally {
-      if (templatesScope.isCurrent(scope)) {
-        if (readSessionIsCurrent(session)) syncPage()
-        loadingTemplates.value = false
-      }
-    }
+    return loadTemplatesLatest(
+      async (ctx) => {
+        try {
+          const result = await listFileTemplates(ctx.tenantId)
+          const allowCommit = readSessionIsCurrent(session) && canReadFileConfig.value
+          return allowCommit
+            ? { commit: true as const, result }
+            : { commit: false as const, result: [] as ConsoleFileTemplateResponse[] }
+        } catch (err) {
+          if (!readSessionIsCurrent(session) || !canReadFileConfig.value) {
+            return { commit: false as const, result: [] as ConsoleFileTemplateResponse[] }
+          }
+          throw err
+        }
+      },
+      (payload) => {
+        if (payload.commit) {
+          allRows.value = payload.result
+          syncPage()
+        }
+      },
+      {
+        rethrow: false,
+        onError: () => {
+          allRows.value = []
+          syncPage()
+        },
+      },
+    )
   }
 
   function syncChannelRows() {
@@ -679,24 +691,38 @@
     channelDetailVisible.value = true
   }
 
-  async function loadChannels() {
-    if (!canReadFileConfig.value) return
-    const scope = channelsScope.begin()
+  async function loadChannels(): Promise<boolean> {
+    if (!canReadFileConfig.value) return false
     const session = captureReadSession()
-    if (!scope.tenantId) return
-    loadingChannels.value = true
-    try {
-      const result = await listFileChannels(scope.tenantId)
-      if (channelsScope.isCurrent(scope) && readSessionIsCurrent(session))
-        allChannelRows.value = result
-    } catch {
-      if (channelsScope.isCurrent(scope) && readSessionIsCurrent(session)) allChannelRows.value = []
-    } finally {
-      if (channelsScope.isCurrent(scope)) {
-        if (readSessionIsCurrent(session)) syncChannelRows()
-        loadingChannels.value = false
-      }
-    }
+    return loadChannelsLatest(
+      async (ctx) => {
+        try {
+          const result = await listFileChannels(ctx.tenantId)
+          const allowCommit = readSessionIsCurrent(session) && canReadFileConfig.value
+          return allowCommit
+            ? { commit: true as const, result }
+            : { commit: false as const, result: [] as ConsoleFileChannelResponse[] }
+        } catch (err) {
+          if (!readSessionIsCurrent(session) || !canReadFileConfig.value) {
+            return { commit: false as const, result: [] as ConsoleFileChannelResponse[] }
+          }
+          throw err
+        }
+      },
+      (payload) => {
+        if (payload.commit) {
+          allChannelRows.value = payload.result
+          syncChannelRows()
+        }
+      },
+      {
+        rethrow: false,
+        onError: () => {
+          allChannelRows.value = []
+          syncChannelRows()
+        },
+      },
+    )
   }
 
   async function openDetail(row: ConsoleFileTemplateResponse) {
@@ -1037,8 +1063,6 @@
       canReadFileConfig,
     ],
     ([tenantId, username, loggedIn, profileLoaded], [oldTenantId]) => {
-      templatesScope.begin()
-      channelsScope.begin()
       bizTypesScope.begin()
       detailScope.begin()
       allRows.value = []

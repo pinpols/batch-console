@@ -8,7 +8,7 @@
           :error="loadError"
           :empty-text="triggerDegraded ? t('triggerList.degradedEmpty') : undefined"
           :on-retry="load"
-          :total="filtered.length"
+          :total="filteredTotal"
           v-model:page="page"
           v-model:page-size="pageSize"
           :has-active-filters="!!keyword"
@@ -250,10 +250,11 @@
     resumeTrigger,
   } from '@/api/triggers'
   import { pauseTenantSchedulers, resumeTenantSchedulers } from '@/api/scheduler'
-  import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
   import { useAppStore } from '@/stores/app'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useLocalList } from '@/composables/useLocalList'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
@@ -265,13 +266,10 @@
   const tenant = useTenantStore()
   const app = useAppStore()
   const triggerDegraded = computed(() => app.activeDegradationSources.includes('trigger'))
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  const { loading, error: loadError, load: loadLatest } = useLatestListLoad()
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
   const allRows = ref<TriggerStatusResponse[]>([])
-  const page = ref(1)
-  const pageSize = ref(15)
   const kwDraft = ref('')
   const keyword = ref('')
 
@@ -302,33 +300,42 @@
     })
   })
 
-  const pagedRows = computed(() => toPageResult(filtered.value, page.value, pageSize.value).records)
+  const {
+    page,
+    pageSize,
+    rows: pagedRows,
+    total: filteredTotal,
+    resetPage,
+  } = useLocalList(filtered)
 
   function onSearch() {
     return runSearch(() => {
       keyword.value = kwDraft.value
-      page.value = 1
+      resetPage()
     })
   }
   function onReset() {
     return runReset(() => {
       kwDraft.value = ''
       keyword.value = ''
-      page.value = 1
+      resetPage()
     })
   }
 
-  async function load() {
-    loading.value = true
-    loadError.value = null
-    try {
-      allRows.value = await listTriggers()
-    } catch (err) {
-      loadError.value = err
-      allRows.value = []
-    } finally {
-      loading.value = false
-    }
+  async function load(): Promise<boolean> {
+    return loadLatest(
+      () => listTriggers(),
+      (rows) => {
+        allRows.value = rows
+      },
+      {
+        // 沿用失败清空列表且由页面错误态呈现的行为
+        onError: () => {
+          allRows.value = []
+        },
+        rethrow: false,
+      },
+    )
   }
 
   async function doEnableSchedule(row: Record<string, unknown>) {

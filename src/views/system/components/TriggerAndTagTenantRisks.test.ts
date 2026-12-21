@@ -100,6 +100,25 @@ describe('trigger and tag tenant targets', () => {
     wrapper.unmount()
   })
 
+  it('invalidates an in-flight tag search when the next search lacks tagKey', async () => {
+    let resolveA!: (rows: unknown) => void
+    state.search.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveA = resolve
+      }),
+    )
+    const wrapper = mount(TagSearchTab, { global: { stubs } })
+    await flushPromises()
+    await wrapper.findAll('input')[0]!.setValue('team')
+    await wrapper.get('button').trigger('click')
+    await wrapper.findAll('input')[0]!.setValue('')
+    await wrapper.get('button').trigger('click')
+    resolveA([{ resourceCode: 'A-secret-resource' }])
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('A-secret-resource')
+    wrapper.unmount()
+  })
+
   it('does not show a previous tenant tag search after switching tenants', async () => {
     let resolveA!: (rows: unknown) => void
     state.search.mockReturnValueOnce(

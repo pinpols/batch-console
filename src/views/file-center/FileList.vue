@@ -31,10 +31,10 @@
         <ProTable
           :data="rows"
           :loading="tableBlocking"
-          :total="total"
+          :total="total ?? 0"
           pagination-mode="cursor"
           :has-more="fileHasMore"
-          :has-prev="fileCursorStack.length > 0"
+          :has-prev="hasPrev"
           column-config-id="file-list"
           :column-defs="columnDefs"
           v-model:page="page"
@@ -432,6 +432,9 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useRoute } from 'vue-router'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { useCursorList } from '@/composables/useCursorList'
+  import { createFileListQuery, type FileListQuery } from './fileListQuery'
   import { usePermission } from '@/composables/usePermission'
   import { useResponsive } from '@/composables/useResponsive'
 
@@ -805,18 +808,30 @@
     { key: 'traceId', label: t('fileList.trace'), defaultHidden: true },
   ])
 
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  const {
+    loading,
+    error: loadError,
+    rows,
+    total,
+    pageNo: page,
+    pageSize,
+    hasMore: fileHasMore,
+    hasPrev,
+    setQuery,
+    reset: resetFileCursor,
+    applyResult: applyFileResult,
+    nextPage: advanceFilePage,
+    prevPage: rewindFilePage,
+    load: loadCursor,
+  } = useCursorList<ConsoleFileRecordResponse, FileListQuery>({
+    initialQuery: createFileListQuery(),
+    initialPageSize: 15,
+  })
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
-  const rows = ref<ConsoleFileRecordResponse[]>([])
-  const total = ref(0)
-  const page = ref(1)
-  const pageSize = ref(15)
-  const fileCursor = ref<string | null>(null)
-  const fileNextCursor = ref<string | null>(null)
-  const fileCursorStack = ref<(string | null)[]>([])
-  const fileHasMore = ref(false)
+  // 汇总、业务类型各用独立请求作用域，旧租户或旧请求迟到不得覆盖新结果
+  const summaryRequestScope = useTenantRequestScope()
+  const bizTypeRequestScope = useTenantRequestScope()
   const detailVisible = ref(false)
   const arrivalGroupsVisible = ref(false)
   const auditVisible = ref(false)
@@ -874,6 +889,7 @@
     endDate: initialBizRange[1],
     arrivalToday: false,
   })
+  setQuery({ ...filters })
   // 行操作:可写角色 5 项按 RowActions 规则直显 2 项 + 3 项折进“更多”；只读角色 3 项直接平铺
   function rowActions(row: ConsoleFileRecordResponse): RowAction[] {
     const actions: RowAction[] = [
@@ -910,9 +926,14 @@
   const bizTypeOptions = ref<{ value: string; label: string }[]>([])
 
   async function loadBizTypes() {
+    const scope = bizTypeRequestScope.begin()
+    if (!scope.tenantId) return
     try {
-      bizTypeOptions.value = await getMetaBizTypes(tenant.tenantId)
+      const options = await getMetaBizTypes(scope.tenantId)
+      if (!bizTypeRequestScope.isCurrent(scope)) return
+      bizTypeOptions.value = options
     } catch {
+      if (!bizTypeRequestScope.isCurrent(scope)) return
       bizTypeOptions.value = []
     }
   }
@@ -921,9 +942,14 @@
   const summary = ref<ConsoleFileSummaryResponse | null>(null)
 
   async function loadSummary() {
+    const scope = summaryRequestScope.begin()
+    if (!scope.tenantId) return
     try {
-      summary.value = await fileApi.summary(filters.tenantId || tenant.tenantId)
+      const next = await fileApi.summary(scope.tenantId)
+      if (!summaryRequestScope.isCurrent(scope)) return
+      summary.value = next
     } catch {
+      if (!summaryRequestScope.isCurrent(scope)) return
       summary.value = null
     }
   }
@@ -986,35 +1012,27 @@
   }
 
   async function load() {
-    loading.value = true
-    loadError.value = null
-    try {
-      const pr = await fileApi.list({
-        ...filters,
-        // 顺序后置:filters.tenantId 为空时回退到当前租户(避免 spread 覆盖)
-        tenantId: filters.tenantId || tenant.tenantId,
-        page: page.value,
-        pageSize: pageSize.value,
-        cursor: fileCursor.value,
-      })
-      rows.value = pr.records
-      total.value = pr.total
-      fileNextCursor.value = pr.nextCursor ?? null
-      fileHasMore.value = Boolean(pr.hasMore)
-    } catch (err) {
-      loadError.value = err
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
-  function resetFileCursor() {
-    fileCursor.value = null
-    fileNextCursor.value = null
-    fileCursorStack.value = []
-    fileHasMore.value = false
-    page.value = 1
+    // 每次请求前冻结当前筛选，翻页与刷新沿用最近一次生效条件
+    setQuery({ ...filters })
+    return loadCursor(
+      (ctx) =>
+        fileApi.list({
+          ...ctx.query,
+          // 使用本次请求开始时的租户快照，避免切换租户后仍带入旧筛选值
+          tenantId: ctx.tenantId,
+          page: ctx.pageNo,
+          pageSize: ctx.pageSize,
+          cursor: ctx.cursor,
+        }),
+      (pr) => {
+        applyFileResult({
+          rows: pr.records,
+          total: pr.total,
+          nextCursor: pr.nextCursor ?? null,
+          hasMore: Boolean(pr.hasMore),
+        })
+      },
+    )
   }
 
   async function resetFileCursorAndLoad() {
@@ -1023,17 +1041,12 @@
   }
 
   async function nextFilePage() {
-    if (!fileHasMore.value || !fileNextCursor.value) return
-    fileCursorStack.value.push(fileCursor.value)
-    fileCursor.value = fileNextCursor.value
-    page.value += 1
+    if (!advanceFilePage()) return
     await load()
   }
 
   async function prevFilePage() {
-    const prev = fileCursorStack.value.pop()
-    fileCursor.value = prev ?? null
-    page.value = Math.max(1, page.value - 1)
+    if (!rewindFilePage()) return
     await load()
   }
 
@@ -1170,7 +1183,10 @@
   watch(() => [route.path, route.query.traceId, route.query.fileId], syncTraceFromRoute)
 
   useTenantReload(() => {
-    page.value = 1
+    // 切租户时同步筛选租户，清空当前/下一页/历史游标并回到第一页
+    const tenantId = tenant.tenantId
+    filters.tenantId = tenantId
+    resetFileCursor()
     void load()
     void loadBizTypes()
     void loadSummary()

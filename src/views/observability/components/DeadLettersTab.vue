@@ -217,7 +217,7 @@
   import FormDialog from '@/components/common/FormDialog.vue'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
-  import { ref, reactive, computed, onMounted, onActivated, onUnmounted, watch } from 'vue'
+  import { ref, reactive, computed, onMounted, onActivated, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { usePermission } from '@/composables/usePermission'
   import { useI18n } from 'vue-i18n'
@@ -236,6 +236,7 @@
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import SplitDetailInspector from '@/components/common/SplitDetailInspector.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { usePagedList } from '@/composables/usePagedList'
   import DataState from '@/components/common/DataState.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
@@ -259,15 +260,12 @@
       typeof auth.hasCapability === 'function' ? auth.hasCapability('AI_ASSISTANT_USE') : false
     return hasCap && aiAssistantStore.available
   })
-  const loadingDL = ref(false)
-  const loadDLError = ref<unknown>(null)
-  let dlLoadSequence = 0
-  const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingDL)
-  const dlRows = ref<ConsoleDeadLetterTaskResponse[]>([])
-  const dlTotal = ref(0)
-  const dlPage = ref(1)
-  const dlPageSize = ref(15)
-
+  interface DeadLetterQuery {
+    sourceType: string
+    sourceId: string
+    keyword: string
+    traceId: string
+  }
   function readRouteQueryParam(key: string): string {
     const raw = route.query[key]
     if (Array.isArray(raw)) return String(raw[0] ?? '').trim()
@@ -278,6 +276,27 @@
   const highlightedDeadLetterId = ref(readRouteQueryParam('deadLetterId'))
   const dlDraft = reactive({ sourceType: '', sourceId: '', keyword: '', traceId: initialTraceId })
   const dlApplied = reactive({ sourceType: '', sourceId: '', keyword: '', traceId: initialTraceId })
+
+  const {
+    loading: loadingDL,
+    error: loadDLError,
+    rows: dlRows,
+    total: dlTotal,
+    pageNo: dlPage,
+    pageSize: dlPageSize,
+    setQuery,
+    resetPage,
+    changePageSize,
+    load: loadPaged,
+  } = usePagedList<ConsoleDeadLetterTaskResponse, DeadLetterQuery>({
+    initialQuery: {
+      sourceType: '',
+      sourceId: '',
+      keyword: '',
+      traceId: initialTraceId,
+    },
+  })
+  const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingDL)
 
   const detailVisible = ref(false)
   const detailRow = ref<ConsoleDeadLetterTaskResponse | null>(null)
@@ -439,40 +458,30 @@
   }
 
   async function loadDeadLetters(): Promise<boolean> {
-    const tenantId = tenant.tenantId
-    const sequence = ++dlLoadSequence
-    if (!tenantId) {
+    // 无当前租户时与原实现一致：清空列表并保留请求失效语义
+    if (!tenant.tenantId) {
       dlRows.value = []
       dlTotal.value = 0
-      return false
     }
-    const isCurrent = () => sequence === dlLoadSequence && tenantId === tenant.tenantId
-    loadingDL.value = true
-    loadDLError.value = null
-    let ok = false
-    try {
-      const resp = await queryDeadLettersPage(tenantId, dlPage.value, dlPageSize.value, {
-        sourceType: trimmedText(dlApplied.sourceType) || undefined,
-        sourceId: dlApplied.sourceId.trim() || undefined,
-        keyword: dlApplied.keyword.trim() || undefined,
-        traceId: dlApplied.traceId.trim() || undefined,
-      })
-      if (isCurrent()) {
+    setQuery({ ...dlApplied })
+    return loadPaged(
+      (ctx) =>
+        queryDeadLettersPage(ctx.tenantId, ctx.pageNo, ctx.pageSize, {
+          sourceType: trimmedText(ctx.query.sourceType) || undefined,
+          sourceId: ctx.query.sourceId.trim() || undefined,
+          keyword: ctx.query.keyword.trim() || undefined,
+          traceId: ctx.query.traceId.trim() || undefined,
+        }),
+      (resp) => {
         dlRows.value = (resp.items ?? []) as ConsoleDeadLetterTaskResponse[]
         dlTotal.value = Number(resp.total ?? dlRows.value.length)
         focusHighlightedDeadLetter()
-        ok = true
-      }
-    } catch (error) {
-      if (isCurrent()) {
-        dlRows.value = []
-        dlTotal.value = 0
-        loadDLError.value = error
-      }
-    } finally {
-      if (isCurrent()) loadingDL.value = false
-    }
-    return ok
+      },
+      {
+        clearOnError: true,
+        rethrow: false,
+      },
+    )
   }
 
   function applyFilter() {
@@ -481,7 +490,7 @@
       dlApplied.sourceId = dlDraft.sourceId.trim()
       dlApplied.keyword = dlDraft.keyword.trim()
       dlApplied.traceId = dlDraft.traceId.trim()
-      dlPage.value = 1
+      resetPage()
       return await loadDeadLetters()
     })
   }
@@ -497,7 +506,7 @@
       dlApplied.keyword = ''
       dlApplied.traceId = ''
       highlightedDeadLetterId.value = ''
-      dlPage.value = 1
+      resetPage()
       return await loadDeadLetters()
     })
   }
@@ -515,7 +524,7 @@
     if (nextTrace && nextTrace !== dlApplied.traceId) {
       dlDraft.traceId = nextTrace
       dlApplied.traceId = nextTrace
-      dlPage.value = 1
+      resetPage()
       void loadDeadLetters()
     }
     if (nextDeadLetterId && nextDeadLetterId !== highlightedDeadLetterId.value) {
@@ -531,8 +540,7 @@
   )
 
   function onPageSizeChange(s: number) {
-    dlPageSize.value = s
-    dlPage.value = 1
+    changePageSize(s)
     void loadDeadLetters()
   }
 
@@ -588,7 +596,6 @@
   watch(
     () => tenant.tenantId,
     () => {
-      dlLoadSequence++
       dlRows.value = []
       loadingDL.value = false
       loadDLError.value = null
@@ -597,10 +604,9 @@
     },
     { flush: 'sync' },
   )
-  onUnmounted(() => dlLoadSequence++)
 
   useTenantReload(() => {
-    dlPage.value = 1
+    resetPage()
     void loadDeadLetters()
   })
 

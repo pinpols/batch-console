@@ -33,12 +33,12 @@
       inline
       :loading="loadingSecrets"
       :error="loadSecretsError"
-      :has-data="pagedSecrets.records.length > 0"
+      :has-data="pagedSecrets.length > 0"
       :on-retry="loadSecrets"
     >
       <el-table
         v-loading="loadingSecrets"
-        :data="pagedSecrets.records"
+        :data="pagedSecrets"
         stripe
         border
         size="small"
@@ -122,14 +122,9 @@
     <TablePagerBar
       :page="secretPage"
       :page-size="secretPageSize"
-      :total="pagedSecrets.total"
+      :total="secretTotal"
       @update:page="(p: number) => (secretPage = p)"
-      @update:page-size="
-        (s: number) => {
-          secretPageSize = s
-          secretPage = 1
-        }
-      "
+      @update:page-size="changeSecretPageSize"
     />
 
     <DetailDrawer
@@ -191,7 +186,6 @@
     rotateSecret,
     revokeSecretVersion,
   } from '@/api/configReleases'
-  import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -202,7 +196,8 @@
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import DataState from '@/components/common/DataState.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
@@ -213,8 +208,8 @@
   const {
     loading: loadingSecrets,
     error: loadSecretsError,
-    run: runLoadSecrets,
-  } = useListLoadState()
+    load: loadSecretsLatest,
+  } = useLatestListLoad()
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingSecrets)
   const secretDetailVisible = ref(false)
   const secretRows = ref<ConsoleSecretVersionResponse[]>([])
@@ -222,8 +217,6 @@
   const statusDraft = ref('')
   const keywordApplied = ref('')
   const statusApplied = ref('')
-  const secretPage = ref(1)
-  const secretPageSize = ref(15)
   const filteredSecrets = computed(() => {
     const kw = keywordApplied.value.trim().toLowerCase()
     const st = statusApplied.value
@@ -237,14 +230,19 @@
         .some((v) => String(v).toLowerCase().includes(kw))
     })
   })
-  const pagedSecrets = computed(() =>
-    toPageResult(filteredSecrets.value, secretPage.value, secretPageSize.value),
-  )
+  const {
+    page: secretPage,
+    pageSize: secretPageSize,
+    rows: pagedSecrets,
+    total: secretTotal,
+    resetPage: resetSecretPage,
+    changePageSize: changeSecretPageSize,
+  } = useLocalList(filteredSecrets)
 
   function onSearchSecrets() {
     keywordApplied.value = keywordDraft.value
     statusApplied.value = statusDraft.value
-    secretPage.value = 1
+    resetSecretPage()
     void runSearch(async () => {})
   }
 
@@ -253,27 +251,26 @@
     statusDraft.value = ''
     keywordApplied.value = ''
     statusApplied.value = ''
-    secretPage.value = 1
+    resetSecretPage()
     void runReset(loadSecrets)
   }
   const secretDetail = ref<ConsoleSecretVersionResponse | null>(null)
 
-  const listScope = useTenantRequestScope()
   const detailScope = useTenantRequestScope()
   const actionScope = useTenantRequestScope()
-  async function loadSecrets() {
-    const request = listScope.begin()
-    if (!request.tenantId) return
-    await runLoadSecrets(
-      async () => {
-        const data = await listSecrets(request.tenantId)
-        if (listScope.isCurrent(request)) secretRows.value = data
+  async function loadSecrets(): Promise<boolean> {
+    return loadSecretsLatest(
+      (ctx) => listSecrets(ctx.tenantId),
+      (data) => {
+        secretRows.value = data
       },
-      () => listScope.isCurrent(request),
-    ).catch(() => {
-      if (!listScope.isCurrent(request)) return
-      secretRows.value = []
-    })
+      {
+        rethrow: false,
+        onError: () => {
+          secretRows.value = []
+        },
+      },
+    )
   }
 
   async function viewSecret(row: ConsoleSecretVersionResponse) {
@@ -412,7 +409,7 @@
     { flush: 'sync' },
   )
   useTenantReload(() => {
-    secretPage.value = 1
+    resetSecretPage()
     void loadSecrets()
   })
 </script>

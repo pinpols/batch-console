@@ -163,10 +163,11 @@
     retryTerminalDelivery,
     type TerminalDelivery,
   } from '@/api/terminalNotifications'
-  import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
@@ -180,11 +181,8 @@
   const tenant = useTenantStore()
   const auth = useAuthStore()
   const rows = ref<TerminalDelivery[]>([])
-  const page = ref(1)
-  const pageSize = ref(15)
-  const loading = ref(false)
-  const error = ref('')
-  let generation = 0
+  const { loading, error: loadError, load: loadLatest } = useLatestListLoad()
+  const error = computed(() => (loadError.value ? t('terminalNotifications.loadFailed') : ''))
   const visible = ref(false)
   const submitting = ref(false)
   const reason = ref('')
@@ -240,14 +238,12 @@
       )
     })
   })
-  const pagedRows = computed(
-    () => toPageResult(filteredRows.value, page.value, pageSize.value).records,
-  )
+  const { page, pageSize, rows: pagedRows, resetPage } = useLocalList(filteredRows)
 
   function applyFilter() {
     filterApplied.keyword = filterDraft.keyword.trim()
     filterApplied.status = filterDraft.status.trim()
-    page.value = 1
+    resetPage()
   }
 
   function resetFilter() {
@@ -255,7 +251,7 @@
     filterDraft.status = ''
     filterApplied.keyword = ''
     filterApplied.status = ''
-    page.value = 1
+    resetPage()
   }
 
   function displayStatus(row: TerminalDelivery): string {
@@ -263,25 +259,19 @@
     return statusKey ? t(statusKey) : row.deliveryStatus
   }
 
-  async function load() {
-    const expectedTenant = tenant.tenantId
-    if (!expectedTenant) return
-    const current = ++generation
-    loading.value = true
-    error.value = ''
-    try {
-      const result = await listTerminalDeliveries(expectedTenant)
-      if (current === generation && expectedTenant === tenant.tenantId) {
+  async function load(): Promise<boolean> {
+    return loadLatest(
+      (ctx) => listTerminalDeliveries(ctx.tenantId),
+      (result) => {
         rows.value = Array.isArray(result) ? result : []
-      }
-    } catch {
-      if (current === generation && expectedTenant === tenant.tenantId) {
-        rows.value = []
-        error.value = t('terminalNotifications.loadFailed')
-      }
-    } finally {
-      if (current === generation) loading.value = false
-    }
+      },
+      {
+        rethrow: false,
+        onError: () => {
+          rows.value = []
+        },
+      },
+    )
   }
 
   function open(row: TerminalDelivery) {
@@ -318,7 +308,6 @@
   }
 
   useTenantReload(() => {
-    ++generation
     visible.value = false
     selected.value = null
     rows.value = []
@@ -326,7 +315,7 @@
     filterDraft.status = ''
     filterApplied.keyword = ''
     filterApplied.status = ''
-    page.value = 1
+    resetPage()
     return load()
   })
 </script>

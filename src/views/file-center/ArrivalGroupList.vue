@@ -47,7 +47,6 @@
           :column-defs="columnDefs"
           v-model:page="page"
           v-model:page-size="pageSize"
-          @change="slicePage"
           :error="loadError"
           :on-retry="load"
           :has-active-filters="!!kwApplied.trim() || !!stateApplied.trim()"
@@ -241,11 +240,12 @@
     { key: 'latestTolerableTime', label: t('arrivalGroupList.colTolerable'), defaultHidden: true },
     { key: 'lastUpdatedAt', label: t('arrivalGroupList.colUpdated'), defaultHidden: true },
   ])
-  import { toPageResult } from '@/api/adapters'
   import { fileApi } from '@/api/file'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useLocalList } from '@/composables/useLocalList'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import { usePermission } from '@/composables/usePermission'
   import PageContainer from '@/components/common/PageContainer.vue'
   import RelatedPageLinks from '@/components/common/RelatedPageLinks.vue'
@@ -262,8 +262,7 @@
 
   const tenant = useTenantStore()
   const { canMutateConfig } = usePermission()
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  const { loading, error: loadError, load: loadLatest } = useLatestListLoad()
   const {
     filterBusy: queryActionBusy,
     tableBlocking,
@@ -272,10 +271,6 @@
     runRefresh,
   } = useListFilterFeedback(loading)
   const allRows = ref<ConsoleFileArrivalGroupResponse[]>([])
-  const rows = ref<ConsoleFileArrivalGroupResponse[]>([])
-  const total = ref(0)
-  const page = ref(1)
-  const pageSize = ref(15)
   const kwDraft = ref('')
   const stateDraft = ref('')
   const kwApplied = ref('')
@@ -298,20 +293,13 @@
     return r
   })
   const arrivalSummary = computed(() => summarizeArrivalGroups(filtered.value))
-
-  function slicePage() {
-    const list = filtered.value
-    total.value = list.length
-    const pr = toPageResult(list, page.value, pageSize.value)
-    rows.value = pr.records as ConsoleFileArrivalGroupResponse[]
-  }
+  const { page, pageSize, rows, total, resetPage } = useLocalList(filtered)
 
   function onSearch() {
     return runSearch(() => {
       kwApplied.value = kwDraft.value.trim()
       stateApplied.value = stateDraft.value.trim()
-      page.value = 1
-      slicePage()
+      resetPage()
     })
   }
 
@@ -321,32 +309,24 @@
       stateDraft.value = ''
       kwApplied.value = ''
       stateApplied.value = ''
-      page.value = 1
-      slicePage()
+      resetPage()
     })
   }
 
-  async function load() {
+  async function load(): Promise<boolean> {
     if (!tenant.tenantId) {
       allRows.value = []
-      rows.value = []
-      total.value = 0
       loadError.value = null
       loading.value = false
-      return
+      return false
     }
-    loading.value = true
-    loadError.value = null
-    try {
-      allRows.value = await fileApi.listArrivalGroups(tenant.tenantId)
-      page.value = 1
-      slicePage()
-    } catch (err) {
-      loadError.value = err
-      throw err
-    } finally {
-      loading.value = false
-    }
+    return loadLatest(
+      (ctx) => fileApi.listArrivalGroups(ctx.tenantId),
+      (data) => {
+        allRows.value = data
+        resetPage()
+      },
+    )
   }
 
   async function confirm(row: ConsoleFileArrivalGroupResponse) {

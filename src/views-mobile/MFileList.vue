@@ -263,6 +263,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useInfiniteList } from '@/composables/useInfiniteList'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { fileApi, type FileQuery } from '@/api/file'
   import { fileStatusColor } from '@/constants/status'
@@ -320,19 +321,36 @@
     toggle: toggleSearch,
   })
 
-  async function loadSummary() {
-    if (typeof fileApi.summary !== 'function') return
-    try {
-      summary.value = await fileApi.summary(tenant.tenantId)
-    } catch {
-      summary.value = null
-    }
+  const { load: loadSummaryLatest } = useLatestListLoad()
+
+  async function loadSummary(): Promise<boolean> {
+    if (typeof fileApi.summary !== 'function') return false
+    return loadSummaryLatest(
+      (ctx) => fileApi.summary(ctx.tenantId),
+      (data) => {
+        summary.value = data
+      },
+      {
+        rethrow: false,
+        onError: () => {
+          summary.value = null
+        },
+      },
+    )
   }
 
+  let suppressStatusResetFor: string | null = null
+
   function toggleArrivalToday() {
-    arrivalToday.value = !arrivalToday.value
-    if (arrivalToday.value) statusFilter.value = ''
-    void reset()
+    const next = !arrivalToday.value
+    const clearsStatus = next && statusFilter.value !== ''
+    if (clearsStatus) {
+      suppressStatusResetFor = ''
+      collapseAllWallets()
+    }
+    arrivalToday.value = next
+    if (next) statusFilter.value = ''
+    void reset(true)
   }
 
   function applySummaryFilter(status: string) {
@@ -364,6 +382,7 @@
   const list = useInfiniteList<ConsoleFileRecordResponse>({
     pageSize: 15,
     fetchPage: async (page, pageSize) => {
+      if (!tenant.tenantId) return { rows: [], total: 0 }
       const searchParams = resolveFileSearchParams(keyword.value, searchField.value)
       const q: FileQuery = {
         tenantId: tenant.tenantId,
@@ -391,13 +410,29 @@
     isQuiet: (row) => statusChipClass(row.fileStatus) === 'm-chip--success',
   })
 
+  // 切到空租户时清空并失效在途请求，不发送租户查询
+  watch(
+    () => tenant.tenantId,
+    (tenantId) => {
+      if (!tenantId) {
+        summary.value = null
+        collapseAllWallets()
+        void reset(false)
+      }
+    },
+    { flush: 'sync' },
+  )
   // 切租户(走 useTenantReload,setup 时也执行一次) / 改筛选 → 整个列表重置
   useTenantReload(() => {
     collapseAllWallets()
     void loadSummary()
     return reset(true)
   })
-  watch(statusFilter, () => {
+  watch(statusFilter, (value) => {
+    if (suppressStatusResetFor !== null && suppressStatusResetFor === value) {
+      suppressStatusResetFor = null
+      return
+    }
     collapseAllWallets()
     void reset(true)
   })

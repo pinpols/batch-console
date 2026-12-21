@@ -38,7 +38,7 @@
     >
       <el-table
         v-loading="loadingTags"
-        :data="pagedTagRows.records"
+        :data="pagedTagRows"
         stripe
         border
         size="small"
@@ -99,8 +99,8 @@
     <TablePagerBar
       v-model:page="tagPage"
       v-model:page-size="tagPageSize"
-      :total="pagedTagRows.total"
-      @update:page-size="tagPage = 1"
+      :total="tagTotal"
+      @update:page-size="changeTagPageSize"
     />
 
     <FormDialog
@@ -145,11 +145,11 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
-  import { toPageResult } from '@/api/adapters'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import DataState from '@/components/common/DataState.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
@@ -162,7 +162,7 @@
     pickMetaEnumGroup(metaEnums.value, 'triggerResourceType'),
   )
 
-  const { loading: loadingTags, error: loadTagsError, run: runLoadTags } = useListLoadState()
+  const { loading: loadingTags, error: loadTagsError, load: loadTagsLatest } = useLatestListLoad()
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingTags)
   const queryForm = reactive({ resourceType: '' as string, resourceCode: '' })
   const canCreate = computed(
@@ -177,14 +177,19 @@
   const savingKey = ref('')
   const deletingKey = ref('')
   const tagRows = ref<Record<string, unknown>[]>([])
-  const tagPage = ref(1)
-  const tagPageSize = ref(15)
-  const pagedTagRows = computed(() => toPageResult(tagRows.value, tagPage.value, tagPageSize.value))
+  const {
+    page: tagPage,
+    pageSize: tagPageSize,
+    rows: pagedTagRows,
+    total: tagTotal,
+    goToPage,
+    changePageSize: changeTagPageSize,
+  } = useLocalList(tagRows)
   watch(
     () => tagRows.value.length,
     (len) => {
       const maxPage = Math.max(1, Math.ceil(len / tagPageSize.value))
-      if (tagPage.value > maxPage) tagPage.value = maxPage
+      if (tagPage.value > maxPage) goToPage(maxPage)
     },
   )
   const loadedIdentity = ref<TagResourceIdentity | null>(null)
@@ -210,39 +215,59 @@
   const newTag = reactive({ tagKey: '', tagValue: '' })
   const newDialogVisible = ref(false)
 
-  async function loadTags() {
+  async function loadTags(): Promise<boolean> {
     if (!queryForm.resourceType || !queryForm.resourceCode.trim()) {
       ElMessage.warning(t('tagResourceTab.needResourceTypeCode'))
-      return
+      return false
     }
     const requestIdentity = currentIdentity()
     const requestGeneration = ++loadGeneration
-    await runLoadTags(async () => {
-      const data = await listResourceTags(
-        requestIdentity.tenantId,
-        requestIdentity.resourceType as ResourceType,
-        requestIdentity.resourceCode,
-      )
-      const requestWasSuperseded = requestGeneration !== loadGeneration
-      if (requestWasSuperseded) return
-      const responseMatchesCurrentResource = tagResourceIdentityMatches(
-        requestIdentity,
-        currentIdentity(),
-      )
-      if (!responseMatchesCurrentResource) return
-      tagRows.value = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
-      loadedIdentity.value = requestIdentity
-      Object.keys(editValueByKey).forEach((k) => delete editValueByKey[k])
-      tagRows.value.forEach((row) => {
-        const tagKey = String(row.tagKey ?? '')
-        editValueByKey[tagKey] = row.tagValue ? String(row.tagValue) : ''
-      })
-    }).catch(() => {
-      if (requestGeneration === loadGeneration) {
-        tagRows.value = []
-        loadedIdentity.value = null
-      }
-    })
+    return loadTagsLatest(
+      async (ctx) => {
+        try {
+          const data = await listResourceTags(
+            ctx.tenantId,
+            requestIdentity.resourceType as ResourceType,
+            requestIdentity.resourceCode,
+          )
+          const requestWasSuperseded = requestGeneration !== loadGeneration
+          const responseMatchesCurrentResource = tagResourceIdentityMatches(
+            requestIdentity,
+            currentIdentity(),
+          )
+          return requestWasSuperseded || !responseMatchesCurrentResource
+            ? { commit: false as const, data: [] as Record<string, unknown>[] }
+            : {
+                commit: true as const,
+                data: Array.isArray(data) ? (data as Record<string, unknown>[]) : [],
+              }
+        } catch (err) {
+          if (requestGeneration !== loadGeneration) {
+            return { commit: false as const, data: [] as Record<string, unknown>[] }
+          }
+          throw err
+        }
+      },
+      (payload) => {
+        if (!payload.commit) return
+        tagRows.value = payload.data
+        loadedIdentity.value = requestIdentity
+        Object.keys(editValueByKey).forEach((k) => delete editValueByKey[k])
+        payload.data.forEach((row) => {
+          const tagKey = String(row.tagKey ?? '')
+          editValueByKey[tagKey] = row.tagValue ? String(row.tagValue) : ''
+        })
+      },
+      {
+        rethrow: false,
+        onError: () => {
+          if (requestGeneration === loadGeneration) {
+            tagRows.value = []
+            loadedIdentity.value = null
+          }
+        },
+      },
+    )
   }
 
   async function upsertTag(

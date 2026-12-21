@@ -32,12 +32,12 @@
       inline
       :loading="loadingLogs"
       :error="loadLogsError"
-      :has-data="pagedLogs.records.length > 0"
+      :has-data="pagedLogs.length > 0"
       :on-retry="loadLogs"
     >
       <el-table
         v-loading="loadingLogs"
-        :data="pagedLogs.records"
+        :data="pagedLogs"
         stripe
         border
         size="small"
@@ -111,14 +111,9 @@
     <TablePagerBar
       :page="logPage"
       :page-size="logPageSize"
-      :total="pagedLogs.total"
+      :total="logTotal"
       @update:page="(p: number) => (logPage = p)"
-      @update:page-size="
-        (s: number) => {
-          logPageSize = s
-          logPage = 1
-        }
-      "
+      @update:page-size="changeLogPageSize"
     />
   </div>
 </template>
@@ -129,15 +124,14 @@
   import { listConfigChangeLogs } from '@/api/configReleases'
 
   const { t } = useI18n({ useScope: 'global' })
-  import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import DataState from '@/components/common/DataState.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
@@ -147,15 +141,13 @@
   import type { ConsoleConfigChangeLogResponse } from '@/types/console-api'
 
   const tenant = useTenantStore()
-  const { loading: loadingLogs, error: loadLogsError, run: runLoadLogs } = useListLoadState()
+  const { loading: loadingLogs, error: loadLogsError, load: loadLogsLatest } = useLatestListLoad()
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingLogs)
   const logRows = ref<ConsoleConfigChangeLogResponse[]>([])
   const keywordDraft = ref('')
   const resultDraft = ref('')
   const keywordApplied = ref('')
   const resultApplied = ref('')
-  const logPage = ref(1)
-  const logPageSize = ref(15)
   const filteredLogs = computed(() => {
     const kw = keywordApplied.value.trim().toLowerCase()
     const res = resultApplied.value.trim().toUpperCase()
@@ -167,14 +159,19 @@
         .some((v) => String(v).toLowerCase().includes(kw))
     })
   })
-  const pagedLogs = computed(() =>
-    toPageResult(filteredLogs.value, logPage.value, logPageSize.value),
-  )
+  const {
+    page: logPage,
+    pageSize: logPageSize,
+    rows: pagedLogs,
+    total: logTotal,
+    resetPage: resetLogPage,
+    changePageSize: changeLogPageSize,
+  } = useLocalList(filteredLogs)
 
   function onSearchLogs() {
     keywordApplied.value = keywordDraft.value
     resultApplied.value = resultDraft.value
-    logPage.value = 1
+    resetLogPage()
     void runSearch(async () => {})
   }
 
@@ -183,7 +180,7 @@
     resultDraft.value = ''
     keywordApplied.value = ''
     resultApplied.value = ''
-    logPage.value = 1
+    resetLogPage()
     void runReset(loadLogs)
   }
 
@@ -191,21 +188,19 @@
     return decodeHtmlEntities(value)
   }
 
-  const loadScope = useTenantRequestScope()
-  async function loadLogs() {
-    const request = loadScope.begin()
-    if (!request.tenantId) return
-    await runLoadLogs(
-      async () => {
-        const data = await listConfigChangeLogs(request.tenantId)
-        if (!loadScope.isCurrent(request)) return
+  async function loadLogs(): Promise<boolean> {
+    return loadLogsLatest(
+      (ctx) => listConfigChangeLogs(ctx.tenantId),
+      (data) => {
         logRows.value = data
       },
-      () => loadScope.isCurrent(request),
-    ).catch(() => {
-      if (!loadScope.isCurrent(request)) return
-      logRows.value = []
-    })
+      {
+        rethrow: false,
+        onError: () => {
+          logRows.value = []
+        },
+      },
+    )
   }
 
   watch(
@@ -218,7 +213,7 @@
     { flush: 'sync' },
   )
   useTenantReload(() => {
-    logPage.value = 1
+    resetLogPage()
     void loadLogs()
   })
 </script>

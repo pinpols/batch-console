@@ -330,12 +330,7 @@
                 :page-size="workerPageSize"
                 :total="workerTotal"
                 @update:page="(p: number) => (workerPage = p)"
-                @update:page-size="
-                  (s: number) => {
-                    workerPageSize = s
-                    workerPage = 1
-                  }
-                "
+                @update:page-size="changeWorkerPageSize"
               />
             </el-tab-pane>
 
@@ -358,7 +353,6 @@
                 :total="channelTotal"
                 v-model:page="channelPage"
                 v-model:page-size="channelPageSize"
-                @change="sliceChannelPage"
                 :has-active-filters="
                   !!(channelFilters.channelCode.trim() || trimmedText(channelFilters.channelType))
                 "
@@ -491,7 +485,8 @@
   import { useResponsive } from '@/composables/useResponsive'
 
   const route = useRoute()
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import { useSseAutoReload } from '@/composables/useSseAutoReload'
   import { useWorkers } from '@/composables/queries/useWorkers'
   import {
@@ -507,7 +502,6 @@
   } from '@/api/workers'
   import { getMetaEnums, type MetaOption } from '@/api/meta'
   import { queryFileChannels } from '@/api/fileChannelsQuery'
-  import { toPageResult } from '@/api/adapters'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { uniqueFieldValues } from '@/utils/queryFormOptions'
   import { useTenantStore } from '@/stores/tenant'
@@ -559,7 +553,6 @@
   const permissionStore = usePermissionStore()
   const { isMobile } = useResponsive()
   const actionScope = useTenantRequestScope()
-  const channelScope = useTenantRequestScope()
   const queryClient = useQueryClient()
   const router = useRouter()
   const WORKER_TABS = ['workers', 'channels', 'fingerprints', 'customTaskTypes'] as const
@@ -590,9 +583,6 @@
   // ═══════════════════════════════════════
   // Worker 列表
   // ═══════════════════════════════════════
-  const workerPage = ref(1)
-  const workerPageSize = ref(15)
-
   const {
     data: allWorkerData,
     isPending: workerIsPending,
@@ -660,7 +650,7 @@
 
   function clearWorkerMultiStatus() {
     workerFilters.status = ''
-    workerPage.value = 1
+    resetWorkerPage()
   }
 
   const workerStatusSegmentItems = computed<StatusSegmentItem[]>(() => {
@@ -681,7 +671,14 @@
     return filterWorkers(all, workerFilters)
   })
 
-  const workerTotal = computed(() => filteredWorkers.value.length)
+  const {
+    page: workerPage,
+    pageSize: workerPageSize,
+    rows: workerTableRows,
+    total: workerTotal,
+    resetPage: resetWorkerPage,
+    changePageSize: changeWorkerPageSize,
+  } = useLocalList(filteredWorkers)
   const workerHasActiveFilters = computed(() =>
     Boolean(
       trimmedText(workerFilters.workerGroup) ||
@@ -698,11 +695,6 @@
     t('workerManagement.emptyDescription', { tenant: tenant.tenantId || '—' }),
   )
   const workerLastRefreshText = computed(() => fmtDatetime(live.lastRefreshedAt.value))
-
-  const workerTableRows = computed(() => {
-    const pr = toPageResult(filteredWorkers.value, workerPage.value, workerPageSize.value)
-    return pr.records
-  })
 
   // 状态统计卡(还原设计 workercards):按全量(未过滤)数据聚合,点击联动状态筛选
   function normalizedWorkerStatus(status: string | null | undefined): string {
@@ -730,7 +722,7 @@
 
   function toggleStatusFilter(status: string) {
     workerFilters.status = workerFilters.status === status ? '' : status
-    workerPage.value = 1
+    resetWorkerPage()
     // 统计卡常显(含执行通道 tab):点击筛选时切回 Workers tab 展示结果
     activeTab.value = 'workers'
   }
@@ -790,7 +782,7 @@
 
   function onWorkerSearch() {
     return runWorkerSearch(() => {
-      workerPage.value = 1
+      resetWorkerPage()
     })
   }
 
@@ -799,7 +791,7 @@
       workerFilters.workerGroup = ''
       workerFilters.status = ''
       workerFilters.keyword = ''
-      workerPage.value = 1
+      resetWorkerPage()
     })
   }
 
@@ -954,8 +946,8 @@
   const {
     loading: channelLoading,
     error: channelLoadError,
-    run: runLoadChannels,
-  } = useListLoadState()
+    load: loadChannelsLatest,
+  } = useLatestListLoad()
   const {
     filterBusy: channelQueryBusy,
     tableBlocking: channelTableBlocking,
@@ -964,7 +956,6 @@
     runRefresh: runChannelRefresh,
   } = useListFilterFeedback(channelLoading)
   const allChannelRows = ref<ConsoleFileChannelResponse[]>([])
-  const channelRows = ref<ConsoleFileChannelResponse[]>([])
   const channelTypeOptions = ref<MetaOption[]>([])
   const channelDetailVisible = ref(false)
   const channelDetailRow = ref<ConsoleFileChannelResponse | null>(null)
@@ -974,9 +965,6 @@
   const claimedTasksWorker = ref('')
   const claimedTaskRows = ref<ConsoleWorkerClaimedTaskResponse[]>([])
   let claimedTasksRequestSequence = 0
-  const channelTotal = ref(0)
-  const channelPage = ref(1)
-  const channelPageSize = ref(15)
 
   async function openClaimedTasks(row: ConsoleWorkerRegistryResponse) {
     const sequence = ++claimedTasksRequestSequence
@@ -1025,34 +1013,34 @@
     return r
   })
 
-  function sliceChannelPage() {
-    const list = filteredChannels.value
-    channelTotal.value = list.length
-    const pr = toPageResult(list, channelPage.value, channelPageSize.value)
-    channelRows.value = pr.records as ConsoleFileChannelResponse[]
-  }
+  const {
+    page: channelPage,
+    pageSize: channelPageSize,
+    rows: channelRows,
+    total: channelTotal,
+    resetPage: resetChannelPage,
+  } = useLocalList(filteredChannels)
 
-  async function loadChannels() {
-    if (!canUseWorkerChannelFallback.value) return
-    const scope = channelScope.begin()
-    if (!scope.tenantId) return
-    const isCurrent = () => channelScope.isCurrent(scope)
-    await runLoadChannels(async () => {
-      const channels = await queryFileChannels(scope.tenantId)
-      if (!isCurrent()) return
-      const enums = await getMetaEnums()
-      if (!isCurrent()) return
-      allChannelRows.value = channels
-      channelTypeOptions.value = enums.channelType ?? []
-      channelPage.value = 1
-      sliceChannelPage()
-    }, isCurrent)
+  async function loadChannels(): Promise<boolean> {
+    if (!canUseWorkerChannelFallback.value) return false
+    return loadChannelsLatest(
+      async (ctx) => {
+        const channels = await queryFileChannels(ctx.tenantId)
+        const enums = await getMetaEnums()
+        return { channels, enums }
+      },
+      ({ channels, enums }) => {
+        allChannelRows.value = channels
+        channelTypeOptions.value = enums.channelType ?? []
+        resetChannelPage()
+      },
+      { rethrow: false },
+    )
   }
 
   function onChannelSearch() {
     return runChannelSearch(() => {
-      channelPage.value = 1
-      sliceChannelPage()
+      resetChannelPage()
     })
   }
 
@@ -1060,8 +1048,7 @@
     return runChannelReset(() => {
       channelFilters.channelCode = ''
       channelFilters.channelType = ''
-      channelPage.value = 1
-      sliceChannelPage()
+      resetChannelPage()
     })
   }
 
@@ -1071,8 +1058,7 @@
   }
 
   watch(channelFilters, () => {
-    channelPage.value = 1
-    sliceChannelPage()
+    resetChannelPage()
   })
 
   watch(
@@ -1084,15 +1070,12 @@
       canUseWorkerChannelFallback,
     ],
     () => {
-      channelScope.begin()
       if (!canUseWorkerChannelFallback.value && activeTab.value === 'channels') {
         activeTab.value = 'workers'
       }
       allChannelRows.value = []
-      channelRows.value = []
       channelTypeOptions.value = []
-      channelTotal.value = 0
-      channelPage.value = 1
+      resetChannelPage()
       channelLoading.value = false
       channelLoadError.value = null
       channelDetailVisible.value = false

@@ -42,10 +42,6 @@ vi.mock('@/composables/useDirtyForm', () => ({
 }))
 vi.mock('@/composables/useFormFocus', () => ({ useFormFocus: () => ({ focusFirst: vi.fn() }) }))
 vi.mock('@/composables/useDangerConfirm', () => ({ confirmDanger: state.confirmDanger }))
-vi.mock('@/composables/useListLoadState', async () => {
-  const { ref } = await import('vue')
-  return { useListLoadState: () => ({ loading: ref(false), error: ref(null) }) }
-})
 vi.mock('@/composables/useListFilterFeedback', () => ({
   useListFilterFeedback: () => ({
     filterBusy: { value: false },
