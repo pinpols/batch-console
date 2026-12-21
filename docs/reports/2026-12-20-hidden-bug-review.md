@@ -127,3 +127,43 @@ GitHub 最近十个 PR 均为 MERGED，合并提交逐一匹配前端 main 的�
 - H01 模拟 A→B→A 后旧下载被取消。H03 页码模式 15、16、30、31 条均取齐。H08、H09 在批量确认中触发单笔拒绝，仅批量提交，撤权或替换目标时批量零提交。H15 旧 47 未覆盖新 2。仍需真实账号、API 和持久化核对。
 - H05、H06 检查状态重置及失败返回 false 的反馈逻辑。H10、H12 检查校验前锁、编码快照及日历和窗口的租户缓存键。H14 检查轮询按已加载页数合并去重。H17 检查权限与开关监听、关流及定时器清理。以上仍需浏览器复测，尤其是翻页与轮询交叠、快速切换和七页八处订阅。
 - 本地执行 `npm run test:unit -- --maxWorkers=4`，504 文件、2826 项通过。`npm run test:docs-publication` 22 项通过。`npm run check:i18n`、`npm run check:ui-antipatterns` 和 `npm run gen:api:check` 通过。生成类型与现有 OpenAPI 同步不能发现规范本身遗漏的参数。临时模拟未加入永久用例。未跑全链路、真实断网、物理设备或四角色验收。
+
+## 2026-12-21 后续合入更新
+
+前端 `#527`（`b6a886cc8`）与后端 `#1640`（`79a05670d`）合入后，上节「需要继续整改」列出的缺口已补齐实现与定向单测，保留上表作为 2026-12-21 较早基线的复核快照。当前验收状态以配对后端 [待办唯一总表](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端隐蔽缺陷复核) 为准。
+
+| 编号 | 后续合入与当前状态 |
+| --- | --- |
+| H02 | 前端 `#527` 已修复：筛选/租户切换清空旧行并禁用旧操作，批量确认前后重验作用域与目标；`MAlerts.context.test.ts` 覆盖 CRITICAL→ERROR 与确认期间切租户零提交。 |
+| H04 | 前端 `#527` 已修复：请求序号判断传入 `runLoad`，覆盖 catch/finally 的加载与错误状态；`UserAccountList.race.test.ts` 覆盖逆序返回。 |
+| H07 | 后端 `#1640` 与前端 `#527` 已修复：死信与重试过滤下推 SQL，保留服务端 total，解除当前页局部过滤与 4000 条截断。 |
+| H11 | 前端 `#527` 已修复：连接稳定 10 秒后才清零重试计数，等 open/ready 再标记实时，重连成功后补拉当前范围；`useSseAutoReload.test.ts` 覆盖刚连即断。 |
+| H13 | 前端 `#527` 已修复：先查锁再捕获审批作用域，重复点击保留首次成功反馈与刷新；`ActionContextRisks.test.ts` 覆盖通过/拒绝重复点击。 |
+| H16 | 前端 `#527` 已修复：路由筛选变化或重新激活时关闭详情、清选择并统一走带错误处理的导航加载。 |
+| H18 | 前端 `#527` 已修复：票据异常前校验连接代次，旧租户迟到 403 不污染新租户状态，切租户重置重试次数与提示。 |
+| V01 | 前端 `#527` 已修复：租户作用域判断传入 `runLoadRetry`，旧租户失败不再覆盖新租户错误状态。 |
+| V02 | 后端 `#1640` 已补 OpenAPI `GET /api/console/queries/instances` 的 `instanceNo` 精确参数，前端 `#527` 已重新生成类型并补传参单测；待第 101 条真实实例验收。 |
+
+同时，键盘复核 `K04`–`K06` 已随前端 `#527` 实现，日期复核 `D08` 的后端 Dashboard 业务时区窗口已随后端 `#1640` 补齐；上述项目及原「有实现、待验收」各项目均仍需按真实浏览器、真实数据或目标环境完成验收，不以定向单测替代。
+
+### 2026-12-21 本地自动化与 E2E 验收补充
+
+- **测试漂移修复**（`#531`）：`console-navigation-run-filters.spec.ts` 适配隐藏子路由高亮可见父入口与布局面包屑标题；`keyboard-flow.spec.ts` 将 `新建队列` 限定到页头操作区；`cross-navigation.spec.ts` 适配「我的待办」指标卡、全局顶栏返回按钮、`el-tabs` 状态页签与筛选区 MetaSelect；`navigation.spec.ts` 适配内嵌引导抽屉。
+- **本地结果**：`npm run test:unit` 510 文件 / 2862 项通过；`typecheck`、`lint:check`、`check:i18n`、`gen:api:check`、`verify:governance`、`build`、`size` 通过；E2E smoke/cross-navigation/navigation 74/74、keyboard-flow/console-navigation 8/8 通过。文档双产物构建死链 1722→0（`#530`），本机 Nginx 四角色/未登录权限矩阵通过。
+- **遗留**：`[global-teardown] cleanup HTTP 500` 清理端点异常仍待单独排查；真机、真实外部 Provider、真实 Excel/物理输入法与目标环境验收仍按待办总表执行。完整记录见配对后端 [本地验收记录](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)。
+
+## 2026-12-21 本地验收与产品修复补充
+
+- **AI 排查按钮属性告警（`#532`，`122a9ddd6`）**：`AiTroubleshootButton.vue` 条件多根模板触发 Vue `Extraneous non-props attributes` 告警，导致全页面零告警巡检验收失败 19 项；改为 `inheritAttrs: false` 并显式透传 `$attrs` 到实际按钮，定向单测 4/4，Vite 复跑 `e2e/all-pages-zero-error.spec.ts` 34/34 通过。
+- **隐蔽缺陷项本地补充验收**（真实 Chromium + 路由夹具/真实 PG，详见配对后端[本地验收记录](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)）：
+  - `H01`：未切换下载文件名与实际租户一致；下载中 `ta→tx` 取消旧下载并提示“已取消本次下载”，未触发下载。
+  - `H03`：移动分页覆盖 15/16/30/31 条、无游标页码、空态、加载更多失败重试，逐条唯一无缺重。
+  - `H04`：慢失败旧请求逆序返回后保持新结果、无错误态/残留 loading/pageerror；旧请求自身仍有一次失败 toast。
+  - `H05`/`H06`：账号状态空态重置清条件、回第 1 页、仅 1 次查询恢复；刷新 500 仅失败 toast 无未捕获异常。
+  - `H07`：真实 PG 125 条死信按来源/关键字/trace/状态/来源 ID 过滤与分页 total 正确（125/62/1/0）；重试字段下推与 total 由 `RetriesTab.test.ts` 覆盖。
+  - `H13`：双击通过与确认仅 1 次 approve POST，成功 toast 保留并刷新列表。
+  - `H14`：120 条/4 页加载后触发可见性轮询，无缺重、第 101–120 条存在、滚动位置保持。
+  - `V02`：真实第 2 页实例号精确查询 total=1；部分输入 total=0 不命中。
+- **定向单测补充**：24 个复核关联测试文件 222 项通过。
+- **未完成实页/数据验收**：`H02/H08/H09/H10/H11/H12/H15/H16/H17/H18` 仍保留在原待办矩阵，已有定向单测，后续继续做真实时序/权限/多租户与移动页验收。E2E 清理端点 500 已由后端 `#1642` 修复并复验，详见本地验收记录。
+

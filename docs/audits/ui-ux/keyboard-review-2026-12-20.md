@@ -37,3 +37,13 @@
 - **FE-K04（多表分页与稳定行跟踪）**：`useKeyboardShortcuts.ts` 按焦点表 / 活动表绑定同容器分页器，活动表无分页或按钮禁用时返回 `false`，不再回退到同页其他表；表格巡航使用稳定行 ID（`row-key` 或行内主标识/指纹）跟踪活动行，排序与行消失后继续落在同一业务行或原位置相邻行；`DetailDrawer.vue` 关闭后归还焦点到触发行，原行消失时回落活动表稳定行。
 - **FE-K05（设计器统一分派）**：`WorkflowDesigner.vue` 移除独立 `window` keydown 监听，画布快捷键统一注册到 `useKeyboardShortcuts`，复用 `defaultPrevented`、IME 组合输入、长按重复与弹层阻断保护；快速面板、抽屉、弹窗打开时画布快捷键静默，`Esc` 一次只退一层（面板 → 检查器 → 专注模式），`Ctrl/⌘+S` 等保存不连发。
 - **FE-K06（动作声明与偏好）**：新增 `src/constants/keyboardActions.ts` 与 `keyboardPreferences.ts`，`DefaultLayout.vue` 执行注册、`KeyboardShortcutsModal.vue`、`ShortcutPeekOverlay.vue` 和 `CommandPalette.vue` 共用动作声明与可用性条件；主题/语言在命令面板展示并与 `Alt+T/L` 共用执行器与提示；命令面板支持关闭/开启单字符快捷键与长按 Alt 透视，速查与透视仅显示当前可用动作。覆盖 useKeyboardShortcuts、CommandPalette、KeyboardShortcutsModal、ShortcutPeekOverlay、WorkflowDesigner 定向单测。
+
+## 2026-12-21 本地浏览器验收补充（FE-K01/K03/K06 已验）
+
+详见配对后端[本地验收记录](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)：
+
+- **FE-K01**：真实浏览器租户列表搜索框 Esc→↓→Enter 后租户保持 `system`，无租户写请求、无弹窗/抽屉。
+- **FE-K03**：真实 Chromium 通过 CDP `Input.imeSetComposition` 模拟中文组合输入，按 ↓/Enter 时命令面板保持打开且 URL 不变；取消组合后独立 Enter 正常跳转 `/ops/summary` 一次。
+- **FE-K06**：命令面板展示并可执行主题/语言动作，语言切换持久化 `en-US`；单字符快捷键偏好切换写入 `0`；`Alt+T` 切换暗色主题类；组合/保存/速查等定向单测通过。
+- **仍待实页/输入法与读屏验收**：`FE-K02`（确认框/批量开户连续 Ctrl/⌘+Enter）、`FE-K04`（多表巡航/分页/焦点归还）、`FE-K05`（设计器 Esc 逐层退出）保留待继续验收；物理软键盘、真实输入法与读屏需真机/人工复核。
+
