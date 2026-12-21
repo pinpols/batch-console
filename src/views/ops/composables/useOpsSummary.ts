@@ -407,7 +407,6 @@ export function useOpsSummary() {
         getDashboardTenantUsage(request.tenantId),
       ])
       if (!extraScope.isCurrent(request)) return
-      void loadCharts()
       if (slaResult.status === 'fulfilled') {
         slaReport.value = slaResult.value
       } else {

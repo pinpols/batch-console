@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
 import { reactive } from 'vue'
+import { ElMessage } from 'element-plus'
+import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { triggerMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
 import MAlerts from './MAlerts.vue'
 
@@ -92,7 +94,8 @@ describe('移动告警筛选切换与批量确认作用域', () => {
     const errorPage = pending<{ items: ReturnType<typeof alert>[]; total: number }>()
     mocks.query.mockImplementation(
       (_tenantId: string, page: number, pageSize: number, filters?: Record<string, string>) => {
-        if (pageSize === 1) return Promise.resolve({ items: [], total: filters?.severity === 'ERROR' ? 1 : 2 })
+        if (pageSize === 1)
+          return Promise.resolve({ items: [], total: filters?.severity === 'ERROR' ? 1 : 2 })
         if (filters?.severity === 'ERROR') return errorPage.promise
         return Promise.resolve({
           items: [alert(1, 'CRITICAL', 'CRIT-A'), alert(2, 'CRITICAL', 'CRIT-B')],
@@ -139,5 +142,44 @@ describe('移动告警筛选切换与批量确认作用域', () => {
     confirmation.resolve()
     await flushPromises()
     expect(mocks.ack).not.toHaveBeenCalled()
+  })
+
+  it('写请求在途时后台轮询进入加载不吞掉成功提示与立即刷新', async () => {
+    const ackDeferred = pending<Record<string, never>>()
+    const pollDeferred = pending<{ items: ReturnType<typeof alert>[]; total: number }>()
+    let mainCalls = 0
+    mocks.ack.mockReturnValue(ackDeferred.promise)
+    mocks.query.mockImplementation((_tenantId: string, _page: number, pageSize: number) => {
+      if (pageSize === 1) return Promise.resolve({ items: [], total: 1 })
+      mainCalls += 1
+      if (mainCalls === 1) {
+        return Promise.resolve({ items: [alert(11, 'CRITICAL', 'CRIT-A')], total: 1 })
+      }
+      if (mainCalls === 2) return pollDeferred.promise
+      return Promise.resolve({ items: [], total: 0 })
+    })
+    vi.mocked(ElMessage.success).mockClear()
+    const wrapper = render()
+    await flushPromises()
+    const refresh = vi.mocked(useAutoRefresh).mock.calls.at(-1)?.[0] as () => Promise<void>
+    expect(refresh).toBeTypeOf('function')
+
+    const ackButton = wrapper.find('[data-track="alerts.ack"]')
+    expect(ackButton.exists()).toBe(true)
+    await ackButton.trigger('click')
+    expect(mocks.ack).toHaveBeenCalledTimes(1)
+
+    // 写请求在途时轮询调用 load()，loading 置 true 并挂起
+    void refresh()
+    await flushPromises()
+    expect(mainCalls).toBe(2)
+
+    ackDeferred.resolve({})
+    await flushPromises()
+    expect(vi.mocked(ElMessage.success)).toHaveBeenCalledTimes(1)
+    expect(mainCalls).toBe(3)
+
+    pollDeferred.resolve({ items: [], total: 0 })
+    await flushPromises()
   })
 })

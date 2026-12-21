@@ -229,6 +229,23 @@ describe('运维概览首屏按页签按需加载', () => {
     expect(state.bundle).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
+
+  it('切到 extra 页签只拉取一次聚合与额外面板', async () => {
+    const { vm, wrapper } = render()
+    await flushPromises()
+    state.bundle.mockClear()
+    state.periodCmp.mockClear()
+    state.sla.mockClear()
+    state.usage.mockClear()
+
+    vm.selectTab('extra')
+    await flushPromises()
+    expect(state.bundle).toHaveBeenCalledTimes(1)
+    expect(state.periodCmp).toHaveBeenCalledTimes(1)
+    expect(state.sla).toHaveBeenCalledTimes(1)
+    expect(state.usage).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
 })
 
 describe('运维概览优先级页签落点与角标', () => {

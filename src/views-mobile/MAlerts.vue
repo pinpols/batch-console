@@ -618,18 +618,16 @@
   function captureAlertAction() {
     const scope = actionScope.begin()
     const tenantId = scope.tenantId
-    const isCurrentScope = () =>
-      actionScope.isCurrent(scope) &&
-      canMutateConfig.value &&
-      !writesFrozen.value &&
-      !loading.value &&
-      !batchAcking.value
+    // 写请求返回后的作用域校验：租户/权限/写冻结仍有效；后台轮询 loading 不吞掉成功反馈
+    const isSettledScopeCurrent = () =>
+      actionScope.isCurrent(scope) && canMutateConfig.value && !writesFrozen.value
+    const isCurrentScope = () => isSettledScopeCurrent() && !loading.value && !batchAcking.value
     const targetsStillCurrent = (targets: ConsoleAlertEventResponse[]) =>
       targets.length > 0 &&
       targets.every((target) =>
         openVisibleAlerts.value.some((row) => row.id === target.id && row.status === 'OPEN'),
       )
-    return { scope, tenantId, isCurrentScope, targetsStillCurrent }
+    return { scope, tenantId, isSettledScopeCurrent, isCurrentScope, targetsStillCurrent }
   }
 
   function canMutateAlerts(): boolean {
@@ -684,7 +682,7 @@
     if (!context.isCurrentScope() || !context.targetsStillCurrent([row])) return
     try {
       await acknowledgeAlert(row.id, { tenantId: context.tenantId })
-      if (!context.isCurrentScope()) return
+      if (!context.isSettledScopeCurrent()) return
       ElMessage.success(t('mobile.alerts.ackedToast'))
       await load()
     } catch {
@@ -708,7 +706,7 @@
       )
       if (!context.isCurrentScope() || !context.targetsStillCurrent([row])) return
       await silenceAlert(row.id, { tenantId: context.tenantId })
-      if (!context.isCurrentScope()) return
+      if (!context.isSettledScopeCurrent()) return
       ElMessage.success(t('mobile.alerts.silencedToast'))
       await load()
     } catch {
@@ -732,7 +730,7 @@
       )
       if (!context.isCurrentScope() || !context.targetsStillCurrent([row])) return
       await closeAlert(row.id, { tenantId: context.tenantId })
-      if (!context.isCurrentScope()) return
+      if (!context.isSettledScopeCurrent()) return
       ElMessage.success(t('mobile.alerts.closedToast'))
       await load()
     } catch {
