@@ -139,7 +139,7 @@
             <DatetimeColumn prop="createdAt" :label="t('userAccountList.colCreatedAt')" />
             <el-table-column
               :label="t('userAccountList.colActions')"
-              width="218"
+              :width="accountActionColumnWidth"
               align="center"
               fixed="right"
             >
@@ -151,9 +151,9 @@
         </DataState>
 
         <TablePagerBar
-          :page="queryApplied.pageNo"
-          :page-size="queryApplied.pageSize"
-          :total="page.total"
+          :page="pageNo"
+          :page-size="pageSize"
+          :total="total"
           @update:page="onPage"
           @update:page-size="onPageSize"
         />
@@ -339,6 +339,7 @@
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { KeyRound, Plus, Upload } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import UserBatchProvisioningDialog from './UserBatchProvisioningDialog.vue'
   import OidcIdentityBindingsDrawer from './components/OidcIdentityBindingsDrawer.vue'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -360,10 +361,9 @@
     resetUserPassword,
     type UserAccount,
     type UserListQuery,
-    type UserPage,
   } from '@/api/userAccounts'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { usePagedList } from '@/composables/usePagedList'
   import DataState from '@/components/common/DataState.vue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import StrongPasswordInput from '@/components/common/StrongPasswordInput.vue'
@@ -376,7 +376,6 @@
   import { useAuthStore } from '@/stores/auth'
   import { filterRoleOptionsFor } from '@/utils/roleOptions'
 
-  const { loading, error: loadError, run: runLoad } = useListLoadState()
   const tenant = useTenantStore()
   const auth = useAuthStore()
 
@@ -413,13 +412,37 @@
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(listRemote)
 
   const queryDraft = reactive({ tenantId: '', keyword: '' })
-  const queryApplied = reactive({
-    tenantId: '',
-    keyword: '',
-    pageNo: 1,
-    pageSize: 15,
+  interface UserQuery {
+    tenantId: string
+    keyword: string
+    enabled: string
+  }
+  const {
+    loading,
+    error: loadError,
+    query,
+    pageNo,
+    pageSize,
+    total,
+    rows,
+    setQuery,
+    patchQuery,
+    resetPage,
+    goToPage,
+    changePageSize,
+    load: loadPaged,
+  } = usePagedList<UserAccount, UserQuery>({
+    initialQuery: { tenantId: '', keyword: '', enabled: '' },
+    initialPageSize: 15,
+    tenantScoped: false,
   })
-  const page = ref<UserPage>({ total: 0, pageNo: 1, pageSize: 15, items: [] })
+  function commitFilters() {
+    setQuery({
+      tenantId: queryDraft.tenantId.trim(),
+      keyword: queryDraft.keyword.trim(),
+      enabled: accountStatus.value,
+    })
+  }
 
   const accountStatus = ref('')
   const lastLoadedAt = ref<Date | null>(null)
@@ -438,9 +461,9 @@
     },
   ])
 
-  const visibleItems = computed(() => page.value.items)
+  const visibleItems = computed(() => rows.value)
 
-  const hasAccountFilters = computed(() => !!(queryApplied.keyword.trim() || accountStatus.value))
+  const hasAccountFilters = computed(() => !!(query.value.keyword.trim() || accountStatus.value))
 
   function parseRoles(csv?: string): string[] {
     if (!csv) return []
@@ -449,41 +472,31 @@
     return normalizedRoles.filter(Boolean)
   }
 
-  let loadSeq = 0
-
   async function load(): Promise<boolean> {
-    const seq = ++loadSeq
-    let ok = false
-    await runLoad(async () => {
-      const q: UserListQuery = {
-        pageNo: queryApplied.pageNo,
-        pageSize: queryApplied.pageSize,
-      }
-      if (queryApplied.tenantId) q.tenantId = queryApplied.tenantId
-      if (queryApplied.keyword) q.keyword = queryApplied.keyword
-      if (accountStatus.value) q.enabled = accountStatus.value === 'enabled'
-      const resp = await listUsers(q)
-      if (seq !== loadSeq) return
-      page.value = resp
-      lastLoadedAt.value = new Date()
-      ok = true
-    }, () => seq === loadSeq).catch(() => {
-      if (seq !== loadSeq) return
-      page.value = {
-        total: 0,
-        pageNo: queryApplied.pageNo,
-        pageSize: queryApplied.pageSize,
-        items: [],
-      }
-    })
-    return ok
+    return loadPaged(
+      (ctx) => {
+        const q: UserListQuery = {
+          pageNo: ctx.pageNo,
+          pageSize: ctx.pageSize,
+        }
+        if (ctx.query.tenantId) q.tenantId = ctx.query.tenantId
+        if (ctx.query.keyword) q.keyword = ctx.query.keyword
+        if (ctx.query.enabled) q.enabled = ctx.query.enabled === 'enabled'
+        return listUsers(q)
+      },
+      (resp) => {
+        rows.value = resp.items ?? []
+        total.value = Number(resp.total ?? 0)
+        lastLoadedAt.value = new Date()
+      },
+      { clearOnError: true, rethrow: false },
+    )
   }
 
   function onSearch() {
     return runSearch(async () => {
-      queryApplied.tenantId = queryDraft.tenantId.trim()
-      queryApplied.keyword = queryDraft.keyword.trim()
-      queryApplied.pageNo = 1
+      commitFilters()
+      resetPage()
       return await load()
     })
   }
@@ -492,10 +505,9 @@
     return runReset(async () => {
       queryDraft.tenantId = ''
       queryDraft.keyword = ''
-      queryApplied.tenantId = ''
-      queryApplied.keyword = ''
       accountStatus.value = ''
-      queryApplied.pageNo = 1
+      setQuery({ tenantId: '', keyword: '', enabled: '' })
+      resetPage()
       return await load()
     })
   }
@@ -505,19 +517,19 @@
   }
 
   function onPage(p: number) {
-    queryApplied.pageNo = p
+    goToPage(p)
     void load()
   }
   function onPageSize(s: number) {
-    queryApplied.pageSize = s
-    queryApplied.pageNo = 1
+    changePageSize(s)
     void load()
   }
 
   function onAccountStatusChange(status: string) {
     if (accountStatus.value === status) return
     accountStatus.value = status
-    queryApplied.pageNo = 1
+    patchQuery({ enabled: status })
+    resetPage()
     void load()
   }
 
@@ -603,9 +615,8 @@
       createVisible.value = false
       resetCreateForm()
       queryDraft.keyword = username
-      queryApplied.keyword = username
-      queryApplied.tenantId = ''
-      queryApplied.pageNo = 1
+      setQuery({ tenantId: '', keyword: username, enabled: accountStatus.value })
+      resetPage()
       await load()
     } finally {
       creating.value = false
@@ -690,6 +701,21 @@
     resetForm.newPassword = ''
     resetVisible.value = true
   }
+
+  const accountActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [
+        t('userAccountList.actionEdit'),
+        t('userAccountList.actionResetPassword'),
+        t('userAccountList.actionDisable'),
+        t('userAccountList.actionEnable'),
+      ],
+      {
+        minWidth: 218,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function accountRowActions(row: UserAccount): RowAction[] {
     return [

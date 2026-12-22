@@ -187,4 +187,26 @@ describe('mobile workflow definition context', () => {
     expect(wrapper.text()).toContain('RECOVERED')
     expect(mocks.detail).toHaveBeenCalledTimes(2)
   })
+
+  it('中文、数字前缀节点编码按共享 Mermaid ID 规则映射并支持点击详情', async () => {
+    mocks.detail.mockResolvedValue({
+      workflowCode: 'WF',
+      nodes: [
+        { nodeCode: '任务-1', nodeName: '中文节点' },
+        { nodeCode: '123-start', nodeName: '数字节点' },
+      ],
+    })
+    mocks.mermaid.mockResolvedValue({ mermaid: 'graph' })
+    mocks.render.mockImplementation(async (id: string) => ({
+      svg: `<svg xmlns="http://www.w3.org/2000/svg"><g class="node" id="${id}-flowchart-n___1-0"/><g class="node" id="${id}-flowchart-n123_start-1"/></svg>`,
+    }))
+    const wrapper = setup()
+    await flushPromises()
+    const nodes = wrapper.findAll('g.node')
+    expect(nodes).toHaveLength(2)
+    await nodes[0].trigger('click')
+    expect(wrapper.get('.m-sheet').text()).toContain('中文节点')
+    await nodes[1].trigger('click')
+    expect(wrapper.get('.m-sheet').text()).toContain('数字节点')
+  })
 })

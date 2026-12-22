@@ -18,7 +18,7 @@
           {{ t('maintenanceSettings.updatedAtLabel') }} · {{ formatTimestamp(state.updatedAt) }}
         </p>
       </div>
-      <div class="mt-status__actions">
+      <div class="mt-status__actions button-row--gap">
         <el-button
           size="small"
           :icon="RefreshCw"
@@ -441,7 +441,7 @@
 
   .mt-status__ver {
     padding: 1px 7px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--color-border-light);
     background: var(--surface-recessed);
     color: var(--color-text-tertiary);
@@ -454,7 +454,7 @@
     display: inline-flex;
     align-items: center;
     padding: 1px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--color-warning) 16%, transparent);
     color: var(--color-warning-text);
     font-size: var(--font-size-xs);
@@ -482,9 +482,6 @@
     gap: 8px;
   }
 
-  .mt-status__actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 
   .mt-window {
     grid-column: 2 / -1;

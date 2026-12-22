@@ -1681,7 +1681,9 @@ html.dark .el-drawer {
 }
 
 .el-drawer__body {
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   padding: var(--overlay-pad-y) var(--overlay-pad-x);
@@ -2694,7 +2696,7 @@ html.dark .el-loading-mask:has(.circular) {
   height: 18px;
   min-width: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-bg-elevated);
   background: var(--color-text-primary);
   color: var(--color-bg-elevated);

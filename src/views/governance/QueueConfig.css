@@ -10,10 +10,7 @@
   overflow: visible;
 }
 
-/* P2 单模式路由(/governance/queues|windows|calendars):隐藏 tab 头 */
-.governance-tabs.single-mode :deep(.el-tabs__header) {
-  display: none;
-}
+/* P2 单模式路由(/governance/queues|windows|calendars):隐藏 tab 头由全局 .pill-tabs.single-mode 维护 */
 .governance-tabs.single-mode :deep(.el-tabs__content) {
   padding-top: 0;
 }

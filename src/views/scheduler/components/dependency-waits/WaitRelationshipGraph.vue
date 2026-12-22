@@ -495,7 +495,7 @@
     gap: 5px;
     padding: 2px 9px;
     border: 1px solid var(--color-border-light);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-card);
     color: var(--color-text-secondary);
     font-size: 12px;
@@ -603,7 +603,7 @@
     display: inline-flex;
     align-items: center;
     padding: 1px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-card);
     border: 1px solid var(--color-border-light);
     font-family: var(--font-mono);

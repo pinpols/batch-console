@@ -127,7 +127,7 @@
   height: var(--control-height-md);
   padding: 2px 8px 2px 3px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   box-sizing: border-box;
   background: transparent;
   color: inherit;

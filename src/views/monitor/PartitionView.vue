@@ -10,7 +10,7 @@
           type="primary"
           :icon="Refresh"
           :loading="loading || refresh.loading.value"
-          @click="refresh.run(load)"
+          @click="refresh.run(refreshLoad)"
         >
           {{ t('monitor.partitionRefresh') }}
         </el-button>
@@ -143,7 +143,7 @@
           </el-table-column>
           <el-table-column
             :label="t('monitor.partColActions')"
-            width="176"
+            :width="partitionActionColumnWidth"
             :fixed="isMobile ? false : 'right'"
           >
             <template #default="{ row }">
@@ -158,13 +158,7 @@
           :page-size="pageSize"
           :total="total"
           @update:page="onPageChange"
-          @update:page-size="
-            (s: number) => {
-              pageSize = s
-              page = 1
-              void loadForNavigation()
-            }
-          "
+          @update:page-size="onPageSizeChange"
         />
       </div>
     </SectionCard>
@@ -189,6 +183,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { usePagedList } from '@/composables/usePagedList'
   import { usePermission } from '@/composables/usePermission'
   import { useAuthStore } from '@/stores/auth'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -202,6 +197,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
@@ -217,15 +213,27 @@
   const auth = useAuthStore()
   const { canWriteSystem } = usePermission()
   const { isMobile } = useResponsive()
-  const listScope = useTenantRequestScope()
   const actionScope = useTenantRequestScope()
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  interface PartitionQuery {
+    instanceId: number
+    partitionStatus: string
+  }
+  const {
+    loading,
+    error: loadError,
+    rows,
+    total,
+    pageNo: page,
+    pageSize,
+    setQuery,
+    resetPage,
+    changePageSize,
+    load: loadPaged,
+    invalidate: invalidatePaged,
+  } = usePagedList<ConsoleJobPartitionResponse, PartitionQuery>({
+    initialQuery: { instanceId: 0, partitionStatus: '' },
+  })
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loading)
-  const rows = ref<ConsoleJobPartitionResponse[]>([])
-  const page = ref(1)
-  const pageSize = ref(15)
-  const total = ref(0)
 
   const instanceId = computed(() =>
     typeof props.jobInstanceId === 'number' && props.jobInstanceId > 0
@@ -241,32 +249,24 @@
   const filterDraft = reactive({ partitionStatus: '' })
   const filterApplied = reactive({ partitionStatus: '' })
 
-  async function load() {
-    const scope = listScope.begin()
+  async function load(): Promise<boolean> {
     const requestedInstance = instanceId.value
-    if (!scope.tenantId || !Number.isSafeInteger(requestedInstance) || requestedInstance <= 0)
-      return
-    loading.value = true
-    loadError.value = null
-    try {
-      const pr = await queryPartitionsPaged({
-        tenantId: scope.tenantId,
-        jobInstanceId: requestedInstance,
-        partitionStatus: filterApplied.partitionStatus,
-        page: page.value,
-        pageSize: pageSize.value,
-      })
-      if (!listScope.isCurrent(scope) || requestedInstance !== instanceId.value) return
-      rows.value = pr.records
-      total.value = pr.total
-    } catch (error) {
-      if (!listScope.isCurrent(scope) || requestedInstance !== instanceId.value) return
-      loadError.value = error
-      throw error
-    } finally {
-      if (listScope.isCurrent(scope) && requestedInstance === instanceId.value)
-        loading.value = false
-    }
+    if (!Number.isSafeInteger(requestedInstance) || requestedInstance <= 0) return false
+    setQuery({ instanceId: requestedInstance, partitionStatus: filterApplied.partitionStatus })
+    return loadPaged(
+      (ctx) =>
+        queryPartitionsPaged({
+          tenantId: ctx.tenantId,
+          jobInstanceId: ctx.query.instanceId,
+          partitionStatus: ctx.query.partitionStatus,
+          page: ctx.pageNo,
+          pageSize: ctx.pageSize,
+        }),
+      (pr) => {
+        rows.value = pr.records
+        total.value = pr.total
+      },
+    )
   }
 
   async function loadForNavigation() {
@@ -277,10 +277,14 @@
     }
   }
 
+  async function refreshLoad(): Promise<void> {
+    await load()
+  }
+
   function applyFilter() {
     return runSearch(async () => {
       filterApplied.partitionStatus = filterDraft.partitionStatus
-      page.value = 1
+      resetPage()
       await load()
     })
   }
@@ -289,13 +293,18 @@
     return runReset(async () => {
       filterDraft.partitionStatus = ''
       filterApplied.partitionStatus = ''
-      page.value = 1
+      resetPage()
       await load()
     })
   }
 
   function onPageChange(p: number) {
     page.value = p
+    void loadForNavigation()
+  }
+
+  function onPageSizeChange(size: number) {
+    changePageSize(size)
     void loadForNavigation()
   }
 
@@ -317,11 +326,11 @@
   watch(
     [instanceId, () => tenant.tenantId],
     () => {
-      listScope.begin()
+      invalidatePaged()
       actionScope.begin()
       rows.value = []
       total.value = 0
-      page.value = 1
+      resetPage()
       loading.value = false
       loadError.value = null
     },
@@ -371,6 +380,16 @@
     }
   }
 
+  const partitionActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [t('monitor.partActionRetry'), t('monitor.partActionCancel')],
+      {
+        minWidth: 176,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
+
   function partitionRowActions(row: ConsoleJobPartitionResponse): RowAction[] {
     return [
       {
@@ -393,7 +412,11 @@
 
   useTenantReload(load)
 
-  watch(instanceId, () => {
-    void loadForNavigation()
-  })
+  watch(
+    instanceId,
+    () => {
+      void loadForNavigation()
+    },
+    { flush: 'sync' },
+  )
 </script>

@@ -249,10 +249,15 @@
   --query-size-range-w: clamp(280px, 26cqi, 380px);
   --query-dr-select-w: clamp(92px, 7.8cqi, 116px);
   --query-dr-range-only-w: clamp(216px, 18.5cqi, 248px);
-  --query-dr-preset-w: clamp(296px, 26.5cqi, 348px);
-  --query-dr-datetime-w: clamp(360px, 33cqi, 460px);
+  /* 日期预设最小宽度按子项求和：92 + 192 + 18 + 2 × 4 = 310px；含时间时视口最小 276px，合计 394px。
+     隐藏预设下拉时扣除选择器与一段间距的最低值：214px（仅日期）、298px（含时间）；
+     --query-dr-range-only-w 保留原 216px 下限（满足 214px 公式且维持既有基线）。 */
+  /* ≤1439px 联动收紧壳层留白、菜单间距、顶栏间距与控件内边距；1440×900 参照基线保持原值。 */
+  --query-dr-preset-w: clamp(310px, 26.5cqi, 348px);
+  --query-dr-datetime-w: clamp(394px, 33cqi, 460px);
   --query-dr-viewport-min: clamp(192px, 16.5cqi, 224px);
   --query-dr-datetime-viewport-min: clamp(276px, 25.5cqi, 344px);
+  --query-dr-datetime-range-only-w: clamp(298px, 26.5cqi, 372px);
 
   /* 控制面板 / 报表中心 / 自助服务等非表格工作区流体收缩与铺屏 */
   --ops-section-gap: clamp(8px, 1.15dvh, 14px);
@@ -681,5 +686,30 @@ html.dark[data-accent='terracotta'] {
 @media (max-height: 820px) {
   :root {
     --font-size-2xl: clamp(1.125rem, 2.5dvh, 1.375rem);
+  }
+}
+
+/* 小屏桌面（≤1439px）在既有 Token 上下限内收紧壳层留白、菜单/顶栏间距与工具按钮内边距。
+   1440×900 视觉参照基线不命中此媒体查询，保持原 Token 结果。 */
+@media (max-width: 1439px) {
+  :root {
+    --ui-sidebar-brand-py: clamp(8px, min(0.65vw, 0.95dvh), 14px);
+    --ui-sidebar-brand-px: clamp(10px, 0.7vw, 14px);
+    --ui-sidebar-brand-gap: clamp(8px, 0.6vw, 10px);
+    --ui-sidebar-nav-px: clamp(9px, 0.65vw, 12px);
+    --ui-sidebar-group-gap: clamp(8px, 0.8dvh, 12px);
+    --ui-sidebar-item-gap: clamp(8px, 0.55vw, 10px);
+    --ui-sidebar-item-px: clamp(8px, 0.55vw, 10px);
+    --ui-sidebar-icon-size: clamp(14.5px, min(1.1vw, 1.55dvh), 16.5px);
+    --ui-sidebar-group-font: clamp(12px, min(0.8vw, 1.2dvh), 13px);
+    --ui-sidebar-foot-px: clamp(10px, 0.8vw, 14px);
+    --ui-header-py: clamp(3px, min(0.35vw, 0.5dvh), 6px);
+    --ui-header-gap: clamp(6px, 0.6vw, 12px);
+    --ui-header-search-w: clamp(108px, 9vw, 168px);
+    --ui-header-tenant-w: clamp(104px, 8vw, 148px);
+    --button-px: clamp(9px, 0.72vw, 14px);
+    --button-sm-px: clamp(7px, 0.55vw, 9px);
+    --input-px: clamp(8px, 0.62vw, 11px);
+    --pill-tab-px: clamp(9px, 0.8vw, 15px);
   }
 }

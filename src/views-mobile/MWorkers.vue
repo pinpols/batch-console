@@ -123,7 +123,7 @@
                     </div>
                     <div class="m-card__meta-wide m-card__meta-inline">
                       <span class="m-card__meta-key">{{ t('mobile.workers.heartbeat') }}</span>
-                      <span>{{ fmt(row.heartbeatAt) }}</span>
+                      <span>{{ fmtDatetime(row.heartbeatAt) }}</span>
                     </div>
                     <div
                       v-if="parseCapabilityTags(row.capabilityTags).length"
@@ -236,7 +236,7 @@
             </div>
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.workers.heartbeat') }}</span>
-              <span>{{ fmt(group.row.heartbeatAt) }}</span>
+              <span>{{ fmtDatetime(group.row.heartbeatAt) }}</span>
             </div>
             <div
               v-if="parseCapabilityTags(group.row.capabilityTags).length"
@@ -330,7 +330,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, nextTick, ref, watch } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
@@ -352,6 +352,7 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
   import { fmtDatetime } from '@/utils/datetime'
   import {
     queryWorkers,
@@ -412,16 +413,11 @@
   const keyword = ref('')
   const searchOpen = ref(false)
   const searchBarRef = ref<{ focus: () => void } | null>(null)
-  async function toggleSearch() {
-    if (searchOpen.value) {
-      keyword.value = ''
-      searchOpen.value = false
-    } else {
-      searchOpen.value = true
-      await nextTick()
-      searchBarRef.value?.focus()
-    }
-  }
+  const { toggleSearch } = useMobileSearchToggle({
+    searchOpen,
+    searchBarRef,
+    keyword,
+  })
   useRegisterMobileTopSearch({
     active: searchOpen,
     label: t('mobile.common.search'),
@@ -482,10 +478,6 @@
     if (s === 'DRAINING') return 'm-chip--warning'
     if (s === 'OFFLINE') return 'm-chip--danger'
     return ''
-  }
-
-  function fmt(ts?: string | null) {
-    return fmtDatetime(ts)
   }
 
   async function load() {
@@ -636,10 +628,6 @@
     gap: 12px;
     padding: 12px;
     color: var(--ios-label-secondary);
-  }
-
-  .m-load-error .m-btn {
-    flex: none;
   }
 
   .m-workers-shared-notice {

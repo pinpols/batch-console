@@ -31,10 +31,10 @@
         <ProTable
           :data="rows"
           :loading="tableBlocking"
-          :total="total"
+          :total="total ?? 0"
           pagination-mode="cursor"
           :has-more="fileHasMore"
-          :has-prev="fileCursorStack.length > 0"
+          :has-prev="hasPrev"
           column-config-id="file-list"
           :column-defs="columnDefs"
           v-model:page="page"
@@ -44,6 +44,7 @@
           @cursor-prev="prevFilePage"
           :error="loadError"
           :on-retry="load"
+          auto-fill-height
         >
           <template #query>
             <ListPageQueryBar
@@ -152,7 +153,7 @@
               v-if="isColVisible('bizDate')"
               prop="bizDate"
               :label="t('fileList.bizDate')"
-              width="120"
+              :width="COL_WIDTH.DATE"
               align="center"
             >
               <template #default="{ row }">
@@ -162,7 +163,7 @@
             <el-table-column
               prop="fileStatus"
               :label="t('fileList.statusLabel')"
-              width="120"
+              :width="COL_WIDTH.STATUS_LG"
               align="center"
             >
               <template #default="{ row }">
@@ -197,7 +198,7 @@
             <!-- 统一遵循 RowActions 折叠规则：3 个及以下平铺，超过 3 个直显 2 项并折叠其余 -->
             <el-table-column
               :label="t('fileList.colActions')"
-              width="216"
+              :width="fileActionColumnWidth"
               align="right"
               fixed="right"
             >
@@ -412,6 +413,7 @@
 </template>
 
 <script setup lang="ts">
+  import { COL_WIDTH } from '@/constants/tableColumns'
   import FileDetailDrawer from './components/FileDetailDrawer.vue'
   import ArrivalGroupDrawer from './components/ArrivalGroupDrawer.vue'
   import FileAuditDialog from './components/FileAuditDialog.vue'
@@ -432,6 +434,17 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useRoute } from 'vue-router'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { useCursorList } from '@/composables/useCursorList'
+  import { createFileListQuery, type FileListQuery } from './fileListQuery'
+  import {
+    buildFileListColumnDefs,
+    buildFileListDateRangeItems,
+    hasFileListFilters,
+    resolveFileListActionColumnWidth,
+    resolveFileListActiveSummaryKey,
+    resolveFileListDateRangeSegment,
+  } from './fileListPresentation'
   import { usePermission } from '@/composables/usePermission'
   import { useResponsive } from '@/composables/useResponsive'
 
@@ -796,27 +809,32 @@
 
   // 列设置:状态/操作列始终显示;工程字段(ID/Trace)默认隐藏。
   // 到达时间(createdAt)照设计 dump 是主表列,默认显示。
-  const columnDefs = computed(() => [
-    { key: 'id', label: 'ID', defaultHidden: true },
-    { key: 'fileName', label: t('fileList.fileName') },
-    { key: 'bizType', label: t('fileList.bizType') },
-    { key: 'bizDate', label: t('fileList.bizDate') },
-    { key: 'createdAt', label: t('fileList.colArrivedAt') },
-    { key: 'traceId', label: t('fileList.trace'), defaultHidden: true },
-  ])
+  const columnDefs = computed(() => buildFileListColumnDefs(t))
 
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  const {
+    loading,
+    error: loadError,
+    rows,
+    total,
+    pageNo: page,
+    pageSize,
+    hasMore: fileHasMore,
+    hasPrev,
+    setQuery,
+    reset: resetFileCursor,
+    applyResult: applyFileResult,
+    nextPage: advanceFilePage,
+    prevPage: rewindFilePage,
+    load: loadCursor,
+  } = useCursorList<ConsoleFileRecordResponse, FileListQuery>({
+    initialQuery: createFileListQuery(),
+    initialPageSize: 15,
+  })
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
-  const rows = ref<ConsoleFileRecordResponse[]>([])
-  const total = ref(0)
-  const page = ref(1)
-  const pageSize = ref(15)
-  const fileCursor = ref<string | null>(null)
-  const fileNextCursor = ref<string | null>(null)
-  const fileCursorStack = ref<(string | null)[]>([])
-  const fileHasMore = ref(false)
+  // 汇总、业务类型各用独立请求作用域，旧租户或旧请求迟到不得覆盖新结果
+  const summaryRequestScope = useTenantRequestScope()
+  const bizTypeRequestScope = useTenantRequestScope()
   const detailVisible = ref(false)
   const arrivalGroupsVisible = ref(false)
   const auditVisible = ref(false)
@@ -825,28 +843,20 @@
   // 列表筛选默认锚到「近 7 天 + 全部状态」:文件 bizDate 多为 T-1 及更早,默认只看
   // "今天单日"(start==end)常空屏(当天尚无文件到达时尤甚)。近 7 天更贴合运维诉求;
   // 需精确单日用户自行收窄。
-  function recentRange(days = 7): [string, string] {
-    return recentBusinessDateRange(days)
-  }
+  const recentRange = recentBusinessDateRange
   const initialBizRange = recentRange()
   const bizDateRange = ref<[string, string] | null>(initialBizRange)
-  const dateRangeSegmentValue = computed(() => {
-    const r = bizDateRange.value
-    if (!r || !r[0] || !r[1]) return 'all'
-    const today = todayBusinessDate()
-    if (r[0] === today && r[1] === today) return 'today'
-    const r7 = recentRange(7)
-    if (r[0] === r7[0] && r[1] === r7[1]) return '7d'
-    const r30 = recentRange(30)
-    if (r[0] === r30[0] && r[1] === r30[1]) return '30d'
-    return 'custom'
-  })
-  const dateRangeSegmentItems = computed<StatusSegmentItem[]>(() => [
-    { value: 'today', label: t('dateRangePicker.today'), tone: 'info' },
-    { value: '7d', label: t('dateRangePicker.last7d'), tone: 'neutral' },
-    { value: '30d', label: t('dateRangePicker.last30d'), tone: 'neutral' },
-    { value: 'all', label: t('common.all'), tone: 'muted' },
-  ])
+  const dateRangeSegmentValue = computed(() =>
+    resolveFileListDateRangeSegment(
+      bizDateRange.value,
+      todayBusinessDate(),
+      recentRange(7),
+      recentRange(30),
+    ),
+  )
+  const dateRangeSegmentItems = computed<StatusSegmentItem[]>(() =>
+    buildFileListDateRangeItems(t).map((item) => ({ ...item })),
+  )
   function onDateRangeSegmentChange(next: string) {
     if (next === 'today') {
       const today = todayBusinessDate()
@@ -874,7 +884,13 @@
     endDate: initialBizRange[1],
     arrivalToday: false,
   })
+  const commitFilters = () => setQuery({ ...filters })
+  commitFilters()
   // 行操作:可写角色 5 项按 RowActions 规则直显 2 项 + 3 项折进“更多”；只读角色 3 项直接平铺
+  const fileActionColumnWidth = computed(() =>
+    resolveFileListActionColumnWidth(t, canMutateConfig.value),
+  )
+
   function rowActions(row: ConsoleFileRecordResponse): RowAction[] {
     const actions: RowAction[] = [
       {
@@ -910,9 +926,14 @@
   const bizTypeOptions = ref<{ value: string; label: string }[]>([])
 
   async function loadBizTypes() {
+    const scope = bizTypeRequestScope.begin()
+    if (!scope.tenantId) return
     try {
-      bizTypeOptions.value = await getMetaBizTypes(tenant.tenantId)
+      const options = await getMetaBizTypes(scope.tenantId)
+      if (!bizTypeRequestScope.isCurrent(scope)) return
+      bizTypeOptions.value = options
     } catch {
+      if (!bizTypeRequestScope.isCurrent(scope)) return
       bizTypeOptions.value = []
     }
   }
@@ -921,24 +942,20 @@
   const summary = ref<ConsoleFileSummaryResponse | null>(null)
 
   async function loadSummary() {
+    const scope = summaryRequestScope.begin()
+    if (!scope.tenantId) return
     try {
-      summary.value = await fileApi.summary(filters.tenantId || tenant.tenantId)
+      const next = await fileApi.summary(scope.tenantId)
+      if (!summaryRequestScope.isCurrent(scope)) return
+      summary.value = next
     } catch {
+      if (!summaryRequestScope.isCurrent(scope)) return
       summary.value = null
     }
   }
 
   // 当前筛选命中哪张卡(用于高亮激活态)。
-  const activeSummaryKey = computed(() => {
-    if (filters.fileStatus === 'RECEIVED') return 'RECEIVED'
-    if (filters.fileStatus === 'LOADED') return 'LOADED'
-    if (filters.fileStatus === 'FAILED') return 'FAILED'
-    const todaySummaryIsActive = !filters.fileStatus && filters.arrivalToday
-    if (todaySummaryIsActive) {
-      return 'today'
-    }
-    return ''
-  })
+  const activeSummaryKey = computed(() => resolveFileListActiveSummaryKey(filters))
 
   // 点状态卡:套用状态筛选并清日期锚(汇总为租户全量,清日期才与卡上数字口径一致);
   // 再次点同一张 = 取消,恢复默认近 7 天。
@@ -957,9 +974,9 @@
         filters.endDate = ''
         bizDateRange.value = null
       }
-      page.value = 1
       resetFileCursor()
-      await load()
+      commitFilters()
+      return await load()
     })
   }
 
@@ -979,42 +996,34 @@
         bizDateRange.value = null
         filters.arrivalToday = true
       }
-      page.value = 1
       resetFileCursor()
-      await load()
+      commitFilters()
+      return await load()
     })
   }
 
-  async function load() {
-    loading.value = true
-    loadError.value = null
-    try {
-      const pr = await fileApi.list({
-        ...filters,
-        // 顺序后置:filters.tenantId 为空时回退到当前租户(避免 spread 覆盖)
-        tenantId: filters.tenantId || tenant.tenantId,
-        page: page.value,
-        pageSize: pageSize.value,
-        cursor: fileCursor.value,
-      })
-      rows.value = pr.records
-      total.value = pr.total
-      fileNextCursor.value = pr.nextCursor ?? null
-      fileHasMore.value = Boolean(pr.hasMore)
-    } catch (err) {
-      loadError.value = err
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
-  function resetFileCursor() {
-    fileCursor.value = null
-    fileNextCursor.value = null
-    fileCursorStack.value = []
-    fileHasMore.value = false
-    page.value = 1
+  async function load(): Promise<boolean> {
+    // 翻页/刷新沿用最近一次提交的条件快照，避免未搜索的草稿条件与旧游标混用
+    return loadCursor(
+      (ctx) =>
+        fileApi.list({
+          ...ctx.query,
+          // 使用本次请求开始时的租户快照，避免切换租户后仍带入旧筛选值
+          tenantId: ctx.tenantId,
+          page: ctx.pageNo,
+          pageSize: ctx.pageSize,
+          cursor: ctx.cursor,
+        }),
+      (pr) => {
+        applyFileResult({
+          rows: pr.records,
+          total: pr.total,
+          nextCursor: pr.nextCursor ?? null,
+          hasMore: Boolean(pr.hasMore),
+        })
+      },
+      { rethrow: false },
+    )
   }
 
   async function resetFileCursorAndLoad() {
@@ -1023,17 +1032,12 @@
   }
 
   async function nextFilePage() {
-    if (!fileHasMore.value || !fileNextCursor.value) return
-    fileCursorStack.value.push(fileCursor.value)
-    fileCursor.value = fileNextCursor.value
-    page.value += 1
+    if (!advanceFilePage()) return
     await load()
   }
 
   async function prevFilePage() {
-    const prev = fileCursorStack.value.pop()
-    fileCursor.value = prev ?? null
-    page.value = Math.max(1, page.value - 1)
+    if (!rewindFilePage()) return
     await load()
   }
 
@@ -1047,23 +1051,14 @@
         filters.endDate = ''
         bizDateRange.value = null
       }
-      page.value = 1
       resetFileCursor()
-      await load()
+      commitFilters()
+      return await load()
     })
   }
 
   // 状态 / 业务类型 / 文件名 / 链路 / 文件 ID / 今日到达任一生效时，空表是筛选造成的
-  const hasListFilters = computed(() =>
-    Boolean(
-      filters.fileStatus ||
-      filters.bizType ||
-      filters.fileName ||
-      filters.traceId ||
-      filters.fileId ||
-      filters.arrivalToday,
-    ),
-  )
+  const hasListFilters = computed(() => hasFileListFilters(filters))
 
   function reset() {
     return runReset(async () => {
@@ -1078,9 +1073,9 @@
       filters.startDate = t[0]
       filters.endDate = t[1]
       bizDateRange.value = t
-      page.value = 1
       resetFileCursor()
-      await load()
+      commitFilters()
+      return await load()
     })
   }
 
@@ -1163,17 +1158,39 @@
     filters.startDate = ''
     filters.endDate = ''
     bizDateRange.value = null
-    void resetFileCursorAndLoad()
+    resetFileCursor()
+    commitFilters()
+    void load()
   }
 
   onActivated(syncTraceFromRoute)
   watch(() => [route.path, route.query.traceId, route.query.fileId], syncTraceFromRoute)
 
+  // 切租户时同步清理旧租户残留（行/游标由 useCursorList 同步清理）
+  watch(
+    () => tenant.tenantId,
+    (tenantId) => {
+      filters.tenantId = tenantId
+      summary.value = null
+      bizTypeOptions.value = []
+      detail.value = null
+      detailVisible.value = false
+      auditRows.value = []
+      auditVisible.value = false
+      arrivalGroupsVisible.value = false
+    },
+    { flush: 'sync' },
+  )
+
   useTenantReload(() => {
-    page.value = 1
-    void load()
+    // 切租户时同步筛选租户，清空当前/下一页/历史游标并回到第一页
+    const tenantId = tenant.tenantId
+    filters.tenantId = tenantId
+    resetFileCursor()
+    commitFilters()
     void loadBizTypes()
     void loadSummary()
+    return load()
   })
 </script>
 

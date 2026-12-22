@@ -7,6 +7,12 @@ import FormDrawer from './FormDrawer.vue'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
+const confirmMock = vi.hoisted(() => vi.fn())
+vi.mock('element-plus', async (original) => ({
+  ...(await original<typeof import('element-plus')>()),
+  ElMessageBox: { confirm: confirmMock },
+}))
+
 // 只保留 el-drawer 的 header / default / footer 插槽与 size、before-close 契约
 const ElDrawerStub = defineComponent({
   name: 'ElDrawer',
@@ -116,5 +122,41 @@ describe('FormDrawer', () => {
     const wrapper = mountDrawer({}, { 'footer-extra': '<span class="extra">测试连接</span>' })
     const footer = wrapper.find('.stub-footer')
     expect(footer.find('.form-drawer__footer-extra .extra').exists()).toBe(true)
+  })
+
+  it('未保存修改取消确认时保持打开，确认后继续关闭且可传入额外判断', async () => {
+    confirmMock.mockReset().mockRejectedValue(new Error('keep'))
+    const wrapper = mountDrawer({}, { default: '<input class="field-input" />' })
+    await wrapper.get('.field-input').trigger('input')
+    const drawer = wrapper.findComponent(ElDrawerStub)
+    let closed = false
+    await (drawer.props('beforeClose') as (done: () => void) => Promise<void>)(() => {
+      closed = true
+    })
+    expect(closed).toBe(false)
+    expect(confirmMock).toHaveBeenCalledWith(
+      'common.unsavedChangesMessage',
+      'common.unsavedChangesTitle',
+      expect.objectContaining({ type: 'warning' }),
+    )
+    await wrapper.findAll('.stub-footer button')[0].trigger('click')
+    expect(wrapper.emitted('cancel')).toBeUndefined()
+
+    confirmMock.mockReset().mockResolvedValue(undefined)
+    const beforeClose = vi.fn(() => false)
+    await wrapper.setProps({ beforeClose })
+    const drawer2 = wrapper.findComponent(ElDrawerStub)
+    await (drawer2.props('beforeClose') as (done: () => void) => Promise<void>)(() => {
+      closed = true
+    })
+    expect(beforeClose).toHaveBeenCalledOnce()
+    expect(closed).toBe(false)
+
+    await wrapper.setProps({ beforeClose: undefined })
+    const drawer3 = wrapper.findComponent(ElDrawerStub)
+    await (drawer3.props('beforeClose') as (done: () => void) => Promise<void>)(() => {
+      closed = true
+    })
+    expect(closed).toBe(true)
   })
 })

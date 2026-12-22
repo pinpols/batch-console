@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
+import { onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, type Ref } from 'vue'
 
 export interface InfiniteListPage<T> {
   rows: T[]
@@ -40,6 +40,7 @@ export function useInfiniteList<T>(opts: UseInfiniteListOptions<T>) {
 
   let observer: IntersectionObserver | null = null
   let attachedEl: Element | null = null
+  let active = true
   let lastReqId = 0 // race-safe:reset/loadMore 并发时只接受最新一次
 
   async function loadMore() {
@@ -77,20 +78,24 @@ export function useInfiniteList<T>(opts: UseInfiniteListOptions<T>) {
     if (loadFirst) await loadMore()
   }
 
-  function detach() {
-    if (observer && attachedEl) observer.unobserve(attachedEl)
+  function stopObserver() {
     observer?.disconnect()
     observer = null
+  }
+
+  function detach() {
+    stopObserver()
     attachedEl = null
   }
 
   function attach(el: Element | null | undefined) {
-    detach()
-    if (!el) return
+    stopObserver()
+    attachedEl = el ?? null
+    if (!attachedEl || !active) return
     if (typeof IntersectionObserver === 'undefined') return
-    attachedEl = el
     observer = new IntersectionObserver(
       (entries) => {
+        if (!active) return
         for (const entry of entries) {
           if (entry.isIntersecting) {
             void loadMore()
@@ -100,7 +105,7 @@ export function useInfiniteList<T>(opts: UseInfiniteListOptions<T>) {
       },
       { rootMargin: opts.rootMargin ?? '200px' },
     )
-    observer.observe(el)
+    observer.observe(attachedEl)
   }
 
   onMounted(() => {
@@ -108,7 +113,19 @@ export function useInfiniteList<T>(opts: UseInfiniteListOptions<T>) {
       void loadMore()
     }
   })
-  onBeforeUnmount(detach)
+  onActivated(() => {
+    active = true
+    if (attachedEl && !observer) attach(attachedEl)
+  })
+  onDeactivated(() => {
+    active = false
+    stopObserver()
+  })
+  onBeforeUnmount(() => {
+    active = false
+    lastReqId += 1
+    detach()
+  })
 
   return {
     rows,

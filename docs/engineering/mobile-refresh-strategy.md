@@ -32,7 +32,7 @@
 - **`useTenantReload(fn)`** 是唯一首屏 + 切租户重取入口(`immediate: true` 的 watch),不要再
   手写 `onMounted(fn) + watch(() => tenant.tenantId, fn)`。漏写后者会造成"切租户后数据不刷新"
   bug(典型如旧 `OpsSummary`)
-- **`useAutoRefresh(fn, intervalMs)`** 已内置 visibilitychange 暂停 + 最小间隔保护,直接用
+- **`useAutoRefresh(fn, intervalMs)`** 已内置 visibilitychange 暂停、KeepAlive `onDeactivated` 停止 / `onActivated` 恢复（切回不立即刷新、不重复计时）与最小间隔保护,直接用
 - **`MPullRefresh`** 包页面外层,提供下拉刷新;**所有列表页 + 详情页**都该加
 - 详情页活跃运行态的短轮询,**必须用 computed 守门**(终态时不轮询):
   ```ts

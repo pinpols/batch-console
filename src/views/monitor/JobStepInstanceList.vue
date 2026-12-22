@@ -3,6 +3,7 @@
     <section class="workspace-card">
       <div class="workspace-card__body">
         <ProTable
+          auto-fill-height
           :data="rows"
           :loading="loading"
           :total="total"
@@ -116,8 +117,8 @@
 
   const { t } = useI18n({ useScope: 'global' })
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { usePagedList } from '@/composables/usePagedList'
   import { queryJobStepInstancePage } from '@/api/jobStepInstances'
-  import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
@@ -131,25 +132,36 @@
   import { trimmedText } from '@/utils/trimmedText'
 
   const route = useRoute()
-  const tenant = useTenantStore()
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
   const validationError = ref('')
+  const filterInstanceId = ref('')
+  const filterStepStatus = ref('')
+  interface JobStepQuery {
+    jobInstanceId: string
+    stepStatus: string
+  }
+  const {
+    loading,
+    error: loadError,
+    rows,
+    total,
+    pageNo: page,
+    pageSize,
+    setQuery,
+    resetPage,
+    load: loadPaged,
+  } = usePagedList<ConsoleJobStepInstanceResponse, JobStepQuery>({
+    initialQuery: { jobInstanceId: '', stepStatus: '' },
+    initialPageSize: 15,
+  })
   const {
     filterBusy: queryActionBusy,
     runSearch,
     runReset,
     runRefresh,
   } = useListFilterFeedback(loading)
-  const filterInstanceId = ref('')
-  const filterStepStatus = ref('')
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
 
   const stepStatusOptions = computed(() => pickMetaEnumGroup(metaEnums.value, 'partitionStatus'))
-  const page = ref(1)
-  const pageSize = ref(15)
-  const total = ref(0)
-  const rows = ref<ConsoleJobStepInstanceResponse[]>([])
 
   function slicePage() {
     void load()
@@ -158,7 +170,7 @@
   function onQuerySearch() {
     if (readInstanceId() === null) return load()
     return runSearch(() => {
-      page.value = 1
+      resetPage()
       return load()
     })
   }
@@ -167,7 +179,7 @@
     return runReset(() => {
       filterInstanceId.value = ''
       filterStepStatus.value = ''
-      page.value = 1
+      resetPage()
       return load()
     })
   }
@@ -186,35 +198,32 @@
     return id > 0n && id <= 9223372036854775807n ? text : null
   }
 
-  async function load() {
-    loading.value = true
-    loadError.value = null
-    try {
-      const jobInstanceId = readInstanceId()
-      if (jobInstanceId === null) {
-        validationError.value = t('monitor.stepInvalidInstanceId')
-        return
-      }
-      validationError.value = ''
-      const tenantId = tenant.tenantId
-      const pageNo = page.value
-      const requestedPageSize = pageSize.value
-      const stepStatus = trimmedText(filterStepStatus.value) || undefined
-      const result = await queryJobStepInstancePage({
-        tenantId,
-        pageNo,
-        pageSize: requestedPageSize,
-        jobInstanceId,
-        stepStatus,
-      })
-      rows.value = result.items ?? []
-      total.value = result.total ?? 0
-    } catch (err) {
-      loadError.value = err
-      throw err
-    } finally {
-      loading.value = false
+  async function load(): Promise<boolean> {
+    const jobInstanceId = readInstanceId()
+    if (jobInstanceId === null) {
+      loadError.value = null
+      validationError.value = t('monitor.stepInvalidInstanceId')
+      return false
     }
+    validationError.value = ''
+    setQuery({
+      jobInstanceId: jobInstanceId ?? '',
+      stepStatus: trimmedText(filterStepStatus.value),
+    })
+    return loadPaged(
+      (ctx) =>
+        queryJobStepInstancePage({
+          tenantId: ctx.tenantId,
+          pageNo: ctx.pageNo,
+          pageSize: ctx.pageSize,
+          jobInstanceId: ctx.query.jobInstanceId || undefined,
+          stepStatus: ctx.query.stepStatus || undefined,
+        }),
+      (result) => {
+        rows.value = result.items ?? []
+        total.value = result.total ?? 0
+      },
+    )
   }
 
   {

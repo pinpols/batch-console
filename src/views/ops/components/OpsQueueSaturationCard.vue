@@ -296,7 +296,7 @@
     display: inline-flex;
     align-items: center;
     padding: 1px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -442,8 +442,8 @@
   .queue-sat-row__reason {
     flex-shrink: 0;
     padding: 1px 7px;
-    border-radius: 999px;
-    font-size: 10.5px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -515,7 +515,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  @container ops-card (max-width: 1100px) {
+  @container ops-card (max-width: 1040px) {
     .queue-sat-grid--rail {
       grid-auto-columns: calc((100% - 16px) / 3);
     }

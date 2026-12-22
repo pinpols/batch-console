@@ -3,7 +3,11 @@
     <span class="live-monitor-bar__dot" :class="{ 'is-off': !live }" aria-hidden="true" />
     <span class="live-monitor-bar__title">{{ title }}</span>
     <span v-if="subtitle" class="live-monitor-bar__subtitle">{{ subtitle }}</span>
-    <span v-if="lastLabel || lastValue" class="live-monitor-bar__divider" aria-hidden="true" />
+    <span
+      v-if="lastLabel || lastValue"
+      class="live-monitor-bar__divider toolbar-divider toolbar-divider--strong"
+      aria-hidden="true"
+    />
     <span v-if="lastLabel || lastValue" class="live-monitor-bar__time">
       {{ lastLabel }}<template v-if="lastLabel && lastValue"> </template>{{ lastValue }}
     </span>
@@ -73,9 +77,7 @@
   }
 
   .live-monitor-bar__divider {
-    width: 1px;
     height: 12px;
-    background: var(--color-border);
   }
 
   .live-monitor-bar__content {

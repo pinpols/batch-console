@@ -143,7 +143,7 @@
           >
             {{ t('configSyncTab.btnLoadToTarget') }}
           </el-button>
-          <div class="sync__foot-secondary">
+          <div class="sync__foot-secondary button-row--gap">
             <el-button
               plain
               size="small"
@@ -255,7 +255,7 @@
           </el-form>
         </div>
 
-        <footer class="sync__foot sync__foot--target">
+        <footer class="sync__foot sync__foot--target button-row--gap">
           <el-button
             :loading="previewing"
             :disabled="writesFrozen || !importPayload.trim()"

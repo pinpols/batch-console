@@ -55,7 +55,7 @@
             :aria-label="t('batchDayReplay.tabSessions')"
             @update:model-value="onReplayTabSelect"
           />
-          <div class="replay-subbar__actions">
+          <div class="replay-subbar__actions button-row--gap">
             <el-button size="small" :disabled="writesFrozen" @click="openRangeDrawer">
               {{ t('batchDayReplay.rangeSubmitBtn') }}
             </el-button>

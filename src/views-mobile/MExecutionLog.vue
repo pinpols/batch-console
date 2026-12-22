@@ -59,7 +59,7 @@
                   v-if="!isWalletExpanded(row.id) && row.createdAt"
                   class="m-wallet-card__tab-meta"
                 >
-                  {{ fmt(row.createdAt) }}
+                  {{ fmtDatetime(row.createdAt) }}
                 </span>
                 <span :class="['m-chip', resultChipClass(row.operationResult)]">
                   {{ resolveEnumLabel('operationResult', row.operationResult) }}
@@ -94,7 +94,7 @@
                     </div>
                     <div class="m-card__meta-wide m-card__meta-inline">
                       <span class="m-card__meta-key">{{ t('mobile.executionLog.time') }}</span>
-                      <span class="m-log-value">{{ fmt(row.createdAt) }}</span>
+                      <span class="m-log-value">{{ fmtDatetime(row.createdAt) }}</span>
                     </div>
                     <div v-if="row.detailSummary" class="m-card__meta-wide m-log-summary-block">
                       <div class="m-log-head">
@@ -172,7 +172,7 @@
             </div>
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.executionLog.time') }}</span>
-              <span class="m-log-value">{{ fmt(group.row.createdAt) }}</span>
+              <span class="m-log-value">{{ fmtDatetime(group.row.createdAt) }}</span>
             </div>
             <div v-if="group.row.detailSummary" class="m-card__meta-wide m-log-summary-block">
               <div class="m-log-head">
@@ -263,6 +263,7 @@
   import { safeParseJson } from '@/utils/safeJson'
   import { decodeHtmlEntities } from '@/utils/structuredSummary'
   import { useCopy } from '@/composables/useCopy'
+  import { readQueryText } from '@/utils/queryValue'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const route = useRoute()
@@ -283,17 +284,13 @@
   const total = ref(0)
   const hasMore = ref(false)
   let requestSequence = 0
-  const traceDraft = ref<string>((route.query.traceId as string) ?? '')
+  const traceDraft = ref<string>(readQueryText(route.query.traceId))
   const traceComposing = ref(false)
   // 文本变更后的 Enter 会先触发 change，再触发 keyup；只跳过同一次按键的重复提交。
   let traceEnterPhase: 'idle' | 'normal' | 'composing' = 'idle'
   let traceChangedOnEnter = false
   let pendingTraceChange: string | null = null
   let traceBlurredDuringComposition = false
-
-  function fmt(ts?: string | null) {
-    return fmtDatetime(ts)
-  }
 
   function copyDecodedDetailSummary(summary: string) {
     const decodedSummary = decodeHtmlEntities(summary)
@@ -495,7 +492,7 @@
   watch(
     () => route.query.traceId,
     (v) => {
-      const next = (v as string) || ''
+      const next = readQueryText(v)
       if (next !== traceDraft.value) {
         traceDraft.value = next
         void load(true)
@@ -515,12 +512,12 @@
   .m-trace-search :deep(.el-input__wrapper) {
     min-height: 40px;
     padding: 0 14px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: var(--m-liquid-bg);
     backdrop-filter: var(--m-liquid-blur);
     -webkit-backdrop-filter: var(--m-liquid-blur);
     border: 1px solid var(--m-liquid-border);
-    box-shadow: var(--m-liquid-pill-shadow);
+    box-shadow: var(--m-liquid-pill-shadow) !important;
     transition:
       border-color 0.18s ease,
       box-shadow 0.18s ease,
@@ -532,7 +529,7 @@
     border-color: color-mix(in srgb, var(--ios-blue) 62%, var(--m-liquid-border));
     box-shadow:
       var(--m-liquid-pill-shadow),
-      0 0 0 3px color-mix(in srgb, var(--ios-blue) 18%, transparent);
+      0 0 0 3px color-mix(in srgb, var(--ios-blue) 18%, transparent) !important;
   }
 
   .m-trace-search :deep(.el-input__inner) {
@@ -640,25 +637,6 @@
   .m-card__sub .m-copy-text {
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-
-  .m-trace-search :deep(.el-input__wrapper) {
-    min-height: 40px;
-    padding: 0 14px;
-    border-radius: 999px;
-    background: var(--m-liquid-bg);
-    backdrop-filter: var(--m-liquid-blur);
-    -webkit-backdrop-filter: var(--m-liquid-blur);
-    border: 1px solid var(--m-liquid-border);
-    box-shadow: var(--m-liquid-pill-shadow) !important;
-  }
-
-  .m-trace-search :deep(.el-input__wrapper.is-focus) {
-    background: var(--m-liquid-bg-strong);
-    border-color: color-mix(in srgb, var(--ios-blue) 62%, var(--m-liquid-border));
-    box-shadow:
-      var(--m-liquid-pill-shadow),
-      0 0 0 3px color-mix(in srgb, var(--ios-blue) 18%, transparent) !important;
   }
 
   .m-trace-search :deep(.el-input__prefix-inner) {

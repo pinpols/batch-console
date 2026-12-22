@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createFileTemplateValidation, optionalText } from './fileTemplateValidation'
+import { createFileTemplateValidation } from './fileTemplateValidation'
 
 const validation = createFileTemplateValidation((key, label) => `${key}|${label}`)
 
 describe('fileTemplateValidation', () => {
-  it('去除可选文本的首尾空白并将空值转为 undefined', () => {
-    expect(optionalText('  value  ')).toBe('value')
-    expect(optionalText('  ')).toBeUndefined()
-  })
-
   it('必填文本为空时保留包含字段名的本地化提示', () => {
     expect(validation.requireText(' SFTP ', '类型')).toBe('SFTP')
     expect(() => validation.requireText(' ', '类型')).toThrow(

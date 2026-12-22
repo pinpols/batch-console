@@ -220,6 +220,7 @@
 
           <div v-else-if="viewMode === 'table'">
             <ProTable
+              auto-fill-height
               :data="rows"
               :loading="tableBlocking"
               :error="loadError"

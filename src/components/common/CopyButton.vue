@@ -17,6 +17,7 @@
   import { onBeforeUnmount, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Check, Copy } from '@lucide/vue'
+  import { copyText } from '@/utils/clipboard'
 
   const props = withDefaults(
     defineProps<{
@@ -42,18 +43,7 @@
 
   async function handleCopy() {
     if (!props.text) return
-    try {
-      await navigator.clipboard.writeText(props.text)
-    } catch {
-      const ta = document.createElement('textarea')
-      ta.value = props.text
-      ta.style.position = 'fixed'
-      ta.style.opacity = '0'
-      document.body.appendChild(ta)
-      ta.select()
-      document.execCommand('copy')
-      document.body.removeChild(ta)
-    }
+    await copyText(props.text)
     copied.value = true
     if (resetTimer !== null) clearTimeout(resetTimer)
     resetTimer = setTimeout(() => {

@@ -473,7 +473,7 @@
   .sidebar-status-card__ver {
     flex-shrink: 0;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--color-border);
     background: color-mix(in srgb, var(--color-bg-subtle) 85%, transparent);
     color: var(--color-text-secondary);

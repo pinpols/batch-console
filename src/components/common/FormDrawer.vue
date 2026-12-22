@@ -53,10 +53,9 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
-  import { ElMessageBox } from 'element-plus'
+  import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { focusFirstEditableOverlayInput } from '@/composables/useKeyboardShortcuts'
+  import { useFormOverlayController } from '@/composables/useFormOverlayController'
 
   /**
    * 编辑抽屉壳：统一新增/编辑/查看的标题区、可滚动正文和底部操作区。
@@ -106,77 +105,17 @@
   const { t } = useI18n()
 
   const drawerSize = computed(() => SIZE_WIDTH[props.size])
-  const autoDirty = ref(false)
-  let previouslyFocusedEl: HTMLElement | null = null
-  const isDirty = computed(() => {
-    if (props.readonly || props.saving) return false
-    return props.dirty !== undefined ? props.dirty : autoDirty.value
-  })
 
-  function markDirty() {
-    if (!props.readonly && !props.saving) autoDirty.value = true
-  }
-
-  async function confirmDiscardIfDirty(): Promise<boolean> {
-    if (!isDirty.value) return true
-    try {
-      await ElMessageBox.confirm(
-        t('common.unsavedChangesMessage'),
-        t('common.unsavedChangesTitle'),
-        {
-          confirmButtonText: t('common.discardChanges'),
-          cancelButtonText: t('common.cancel'),
-          type: 'warning',
-        },
-      )
-      autoDirty.value = false
-      return true
-    } catch {
-      return false
-    }
-  }
-
-  async function canClose(): Promise<boolean> {
-    if (props.saving) return false
-    if (!(await confirmDiscardIfDirty())) return false
-    return props.beforeClose ? (await props.beforeClose()) !== false : true
-  }
-
-  async function handleBeforeClose(done: () => void) {
-    if (await canClose()) done()
-  }
-
-  async function cancel() {
-    if (!(await canClose())) return
-    visible.value = false
-    emit('cancel')
-  }
-
-  function submit() {
-    if (props.saving || props.submitDisabled || props.readonly) return
-    emit('submit')
-  }
-
-  function onOpened() {
-    autoDirty.value = false
-    const active = document.activeElement
-    if (active instanceof HTMLElement && !active.closest('.el-drawer.form-drawer')) {
-      previouslyFocusedEl = active
-    }
-    if (!props.readonly) {
-      focusFirstEditableOverlayInput('.el-drawer.form-drawer')
-    }
-    emit('opened')
-  }
-
-  function onClosed() {
-    autoDirty.value = false
-    if (previouslyFocusedEl?.isConnected) {
-      previouslyFocusedEl.focus()
-    }
-    previouslyFocusedEl = null
-    emit('closed')
-  }
+  const { markDirty, handleBeforeClose, cancel, submit, onOpened, onClosed } =
+    useFormOverlayController({
+      state: props,
+      selector: '.el-drawer.form-drawer',
+      visible,
+      emitSubmit: () => emit('submit'),
+      emitCancel: () => emit('cancel'),
+      emitOpened: () => emit('opened'),
+      emitClosed: () => emit('closed'),
+    })
 
   defineExpose({ submit })
 </script>

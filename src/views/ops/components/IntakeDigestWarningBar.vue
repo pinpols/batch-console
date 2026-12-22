@@ -204,7 +204,7 @@
     align-items: center;
     gap: 4px;
     padding: 2px 7px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 600;
     white-space: nowrap;
@@ -283,7 +283,7 @@
     flex-shrink: 0;
   }
 
-  @container ops-card (max-width: 1100px) {
+  @container ops-card (max-width: 1040px) {
     .digest-warning-bar {
       flex-wrap: wrap;
     }

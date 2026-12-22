@@ -18,18 +18,25 @@ import { DEFAULT_PAGE_SIZE } from '@/constants/pagination'
  *   const result = await api.list({ ...query, ...pager.apiParams.value })
  *   pager.applyResponse(result)
  * }
- * watch(pager.cursor, load)  // 翻页时自动重载
+ * watch(pager.apiParams, load)  // 翻页时自动重载
  * ```
+ *
+ * 游标模式下当前游标(`cursor`)只由翻页动作推进，`applyResponse` 仅更新下一页游标
+ * (`nextCursor`)与分页元数据；历史栈直接保存前页游标（含 null 首页），避免回退错位。
  */
 export function usePagination(options?: { mode?: PaginationMode; pageSize?: number }) {
   const mode = ref<PaginationMode>(options?.mode ?? 'page')
   const pageSize = ref(options?.pageSize ?? DEFAULT_PAGE_SIZE)
   const pageNo = ref(1)
+  /** 当前请求使用的游标；首页为 null */
   const cursor = ref<string | null>(null)
-  /** Cursor 模式下保留前页 token 栈,支持「上一页」 */
-  const prevCursors = ref<string[]>([])
+  /** 最后一次响应返回的下一页游标；未响应或已前进时为 null */
+  const nextCursor = ref<string | null>(null)
+  /** Cursor 模式下保留前页游标栈(含首页 null)，支持「上一页」 */
+  const prevCursors = ref<Array<string | null>>([])
   const total = ref<number | null>(null)
   const hasMore = ref(false)
+  const hasPrev = computed(() => prevCursors.value.length > 0)
 
   const apiParams = computed<PageParams>(() => {
     if (mode.value === 'cursor') {
@@ -42,13 +49,15 @@ export function usePagination(options?: { mode?: PaginationMode; pageSize?: numb
     total.value = r.total
     hasMore.value = r.hasMore
     if (mode.value === 'cursor') {
-      cursor.value = r.nextCursor
+      // 只记录下一页游标，不推进当前游标，避免响应到达即改变请求位置
+      nextCursor.value = r.nextCursor ?? null
     }
   }
 
   function reset() {
     pageNo.value = 1
     cursor.value = null
+    nextCursor.value = null
     prevCursors.value = []
     total.value = null
     hasMore.value = false
@@ -56,10 +65,12 @@ export function usePagination(options?: { mode?: PaginationMode; pageSize?: numb
 
   function nextPage() {
     if (mode.value === 'cursor') {
-      if (!hasMore.value) return
-      prevCursors.value.push(cursor.value ?? '')
-      // cursor 已被 applyResponse 更新到 nextCursor,这里只是触发 reactivity
-      cursor.value = cursor.value
+      if (!hasMore.value || nextCursor.value === null) return
+      prevCursors.value.push(cursor.value)
+      cursor.value = nextCursor.value
+      // 新页响应到达前不允许重复前进，避免把同一 nextCursor 重复压栈
+      nextCursor.value = null
+      hasMore.value = false
     } else {
       pageNo.value += 1
     }
@@ -67,8 +78,13 @@ export function usePagination(options?: { mode?: PaginationMode; pageSize?: numb
 
   function prevPage() {
     if (mode.value === 'cursor') {
+      if (prevCursors.value.length === 0) return
       const prev = prevCursors.value.pop()
-      cursor.value = prev === '' ? null : (prev ?? null)
+      const current = cursor.value
+      cursor.value = prev ?? null
+      // 返回上一页后，下一页游标即离开的当前页游标
+      nextCursor.value = current
+      hasMore.value = current !== null
     } else {
       pageNo.value = Math.max(1, pageNo.value - 1)
     }
@@ -94,8 +110,10 @@ export function usePagination(options?: { mode?: PaginationMode; pageSize?: numb
     pageSize,
     pageNo,
     cursor,
+    nextCursor,
     total,
     hasMore,
+    hasPrev,
     apiParams,
     applyResponse,
     reset,

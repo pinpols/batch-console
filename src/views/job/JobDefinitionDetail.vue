@@ -129,7 +129,7 @@
                   {{ job.dagEnabled ? t('common.yes') : t('common.no') }}
                 </el-descriptions-item>
               </el-descriptions>
-              <div v-if="canActOnJob" class="panel-actions">
+              <div v-if="canActOnJob" class="panel-actions button-row--gap">
                 <el-button type="primary" @click="router.push('/workflow/definitions')">
                   {{ t('jobDefinitionDetail.maintainWorkflowDefinition') }}
                 </el-button>
@@ -177,7 +177,7 @@
                   {{ job.retryPolicy || '—' }}
                 </el-descriptions-item>
               </el-descriptions>
-              <div v-if="canActOnJob" class="panel-actions">
+              <div v-if="canActOnJob" class="panel-actions button-row--gap">
                 <el-button
                   v-if="canManageSystem && canOpenGovernance('/governance/queues')"
                   @click="router.push('/governance/queues')"
@@ -210,7 +210,7 @@
                   <JsonPreview :data="job.paramSchema" />
                 </el-descriptions-item>
               </el-descriptions>
-              <div v-if="canActOnJob" class="panel-actions">
+              <div v-if="canActOnJob" class="panel-actions button-row--gap">
                 <el-button type="primary" :icon="Play" :loading="triggering" @click="triggerJob">
                   {{ t('jobDefinitionDetail.manualTrigger') }}
                 </el-button>
@@ -323,7 +323,7 @@
                   </template>
                 </el-table-column>
               </el-table>
-              <div v-if="canActOnJob" class="panel-actions">
+              <div v-if="canActOnJob" class="panel-actions button-row--gap">
                 <el-button @click="router.push('/workflow/definitions')">
                   {{ t('jobDefinitionDetail.maintainWorkflowDefinition') }}
                 </el-button>

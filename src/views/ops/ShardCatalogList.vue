@@ -34,15 +34,16 @@
       :class="{ 'scl-embedded-shell': embedded && hubActionsTarget }"
     >
       <ProTable
-        :data="pagedRows.records"
+        :data="pagedRows"
         :loading="tableBlocking"
-        :total="pagedRows.total"
+        :total="pagedTotal"
         v-model:page="page"
         v-model:page-size="pageSize"
         :has-active-filters="Boolean(keyword)"
         :error="loadError"
         :on-retry="load"
         @reset="resetFilter"
+        :auto-fill-height="!embedded"
       >
         <template #query>
           <ListPageQueryBar
@@ -133,7 +134,12 @@
         <el-table-column :label="t('common.updatedAt')" width="146">
           <template #default="{ row }">{{ fmtDatetime(row.updatedAt) }}</template>
         </el-table-column>
-        <el-table-column v-if="canManage" :label="t('common.actions')" width="132" align="center">
+        <el-table-column
+          v-if="canManage"
+          :label="t('common.actions')"
+          :width="shardActionColumnWidth"
+          align="center"
+        >
           <template #default="{ row }">
             <RowActions :actions="rowActions(row as ShardCatalogRow)" />
           </template>
@@ -229,13 +235,15 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
-  import { toPageResult } from '@/api/adapters'
+  import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
-  import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import { fmtDatetime } from '@/utils/datetime'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import { useAuthStore } from '@/stores/auth'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import {
@@ -254,12 +262,15 @@
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
 
   const rows = ref<ShardCatalogRow[]>([])
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  const {
+    loading,
+    error: loadError,
+    load: loadLatest,
+  } = useLatestListLoad({
+    tenantScoped: false,
+  })
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
-  const page = ref(1)
-  const pageSize = ref(15)
   const kwDraft = ref('')
   const keyword = ref('')
   const filteredRows = computed(() => {
@@ -270,19 +281,25 @@
       return hay.includes(keyword.value)
     })
   })
-  const pagedRows = computed(() => toPageResult(filteredRows.value, page.value, pageSize.value))
+  const {
+    page,
+    pageSize,
+    rows: pagedRows,
+    total: pagedTotal,
+    resetPage,
+  } = useLocalList(filteredRows)
 
   function applyFilter() {
     return runSearch(() => {
       keyword.value = kwDraft.value.trim().toLowerCase()
-      page.value = 1
+      resetPage()
     })
   }
   function resetFilter() {
     return runReset(() => {
       kwDraft.value = ''
       keyword.value = ''
-      page.value = 1
+      resetPage()
     })
   }
 
@@ -316,19 +333,20 @@
     }
   })
 
-  async function load() {
-    loading.value = true
-    loadError.value = null
-    try {
-      const data = await listShardCatalog()
-      rows.value = Array.isArray(data) ? data : []
-    } catch (err) {
-      loadError.value = err
-      rows.value = []
-      ElMessage.error(t('shardCatalogList.loadError'))
-    } finally {
-      loading.value = false
-    }
+  async function load(): Promise<boolean> {
+    return loadLatest(
+      () => listShardCatalog(),
+      (data) => {
+        rows.value = Array.isArray(data) ? data : []
+      },
+      {
+        rethrow: false,
+        onError: () => {
+          rows.value = []
+          ElMessage.error(t('shardCatalogList.loadError'))
+        },
+      },
+    )
   }
 
   function openCreate() {
@@ -414,6 +432,13 @@
       // 拦截器弹错
     }
   }
+
+  const shardActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels([t('common.edit'), t('common.delete')], {
+      minWidth: 132,
+      moreLabel: t('rowActions.more'),
+    }),
+  )
 
   function rowActions(row: ShardCatalogRow): RowAction[] {
     return [

@@ -53,7 +53,7 @@
 
 .sync__route-env {
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   font-weight: 500;
   background: var(--color-bg-subtle);
@@ -304,7 +304,7 @@
   min-height: 26px;
   padding: 0 11px;
   border: 1px solid var(--color-border-light);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
@@ -438,12 +438,8 @@
 
 .sync__foot-secondary :deep(.el-button) {
   flex: 1 1 auto;
-  margin-left: 0;
 }
 
-.sync__foot--target :deep(.el-button + .el-button) {
-  margin-left: 0;
-}
 
 /* ─── 右栏目标与代码载荷壳 ───────────────────────────────── */
 .sync__target-grid {

@@ -81,11 +81,11 @@
             </div>
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-              <span>{{ fmt(row.startedAt) }}</span>
+              <span>{{ fmtDatetime(row.startedAt) }}</span>
             </div>
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-              <span>{{ fmt(row.finishedAt) }}</span>
+              <span>{{ fmtDatetime(row.finishedAt) }}</span>
             </div>
             <div v-if="row.traceId" class="m-card__meta-wide">
               <div class="m-inline-head">
@@ -200,10 +200,10 @@
               <div class="m-step__meta">
                 <span>{{ t('mobile.jobDetail.stepRetryCount') }} · {{ s.retryCount }}</span>
                 <span v-if="s.startedAt">
-                  {{ t('mobile.jobDetail.stepStartedAt') }} · {{ fmt(s.startedAt) }}
+                  {{ t('mobile.jobDetail.stepStartedAt') }} · {{ fmtDatetime(s.startedAt) }}
                 </span>
                 <span v-if="s.finishedAt">
-                  {{ t('mobile.jobDetail.stepFinishedAt') }} · {{ fmt(s.finishedAt) }}
+                  {{ t('mobile.jobDetail.stepFinishedAt') }} · {{ fmtDatetime(s.finishedAt) }}
                 </span>
               </div>
               <div v-if="s.errorCode || s.errorMessage" class="m-step__err">
@@ -235,7 +235,7 @@
               <div class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('heartbeatPanel.heartbeatAt') }}</span>
                 <span>{{
-                  heartbeatLatest.heartbeatAt ? fmt(heartbeatLatest.heartbeatAt) : '—'
+                  heartbeatLatest.heartbeatAt ? fmtDatetime(heartbeatLatest.heartbeatAt) : '—'
                 }}</span>
               </div>
               <div
@@ -304,6 +304,7 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import { chipToCardTone } from './mobileCardTone'
+  import { jobInstanceStatusChipClass, jobStepStatusChipClass } from './mobileJobStatus'
   import type {
     ConsoleJobInstanceResponse,
     ConsoleJobStepInstanceResponse,
@@ -383,35 +384,9 @@
     )
   }
 
-  function fmt(ts?: string | null) {
-    return fmtDatetime(ts)
-  }
+  const stepChipClass = jobStepStatusChipClass
 
-  function stepChipClass(s?: string) {
-    if (s === 'SUCCESS' || s === 'COMPLETED') return 'm-chip--success'
-    if (s === 'RUNNING') return 'm-chip--info'
-    if (s === 'FAILED' || s === 'CANCELLED') return 'm-chip--danger'
-    if (s === 'WAITING' || s === 'READY' || s === 'RETRYING') return 'm-chip--warning'
-    return ''
-  }
-
-  function statusChipClass(s?: string) {
-    switch (s) {
-      case 'SUCCESS':
-      case 'COMPLETED':
-        return 'm-chip--success'
-      case 'RUNNING':
-        return 'm-chip--info'
-      case 'FAILED':
-      case 'CANCELLED':
-        return 'm-chip--danger'
-      case 'WAITING':
-      case 'CREATED':
-        return 'm-chip--warning'
-      default:
-        return ''
-    }
-  }
+  const statusChipClass = jobInstanceStatusChipClass
 
   async function loadSteps(id: number, expectedTenant: string, generation: number) {
     stepsLoading.value = true

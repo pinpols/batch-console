@@ -1,20 +1,31 @@
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onActivated, onBeforeUnmount, onDeactivated, onMounted } from 'vue'
 
 /**
- * 按固定间隔调用 `fn`，**页面隐藏（切后台 / 切 tab / 锁屏）时自动暂停**，
- * 可见时恢复并立刻刷一次避免数据滞后。用于 oncall 场景（告警 / 概览）
- * 让手机放在那也能自动滚动最新数据。
+ * 按固定间隔调用 `fn`，页面隐藏（切后台 / 锁屏）或 KeepAlive 失活时自动暂停，
+ * 可见且激活时恢复。用于 oncall 场景（告警 / 概览 / Worker / 发件箱）
+ * 让手机放在那也能自动刷新最新数据。
  *
  * - `intervalMs` 默认 30s
- * - 组件卸载自动清理
+ * - 组件卸载自动清理；KeepAlive 失活停止单个计时器，切回仅恢复计时不立即刷新
  * - 不会与 `fn` 本身的 onMounted/watch 冲突（只追加周期性刷新）
  */
 export function useAutoRefresh(fn: () => void | Promise<void>, intervalMs = 30_000): void {
   let timer: ReturnType<typeof setInterval> | null = null
   let lastRunAt = 0
+  let active = true
+  let destroyed = false
   const MIN_GAP_MS = 1000
 
+  function isVisible() {
+    return typeof document === 'undefined' || !document.hidden
+  }
+
+  function canRun() {
+    return !destroyed && active && isVisible()
+  }
+
   function safeRun() {
+    if (!canRun()) return
     const now = Date.now()
     if (now - lastRunAt < MIN_GAP_MS) return
     lastRunAt = now
@@ -26,7 +37,7 @@ export function useAutoRefresh(fn: () => void | Promise<void>, intervalMs = 30_0
   }
 
   function start() {
-    if (timer != null) return
+    if (timer != null || !canRun()) return
     timer = setInterval(safeRun, intervalMs)
   }
 
@@ -37,11 +48,16 @@ export function useAutoRefresh(fn: () => void | Promise<void>, intervalMs = 30_0
     }
   }
 
+  function syncTimer() {
+    if (canRun()) start()
+    else stop()
+  }
+
   function onVisibilityChange() {
     if (typeof document === 'undefined') return
     if (document.hidden) {
       stop()
-    } else {
+    } else if (active && !destroyed) {
       safeRun()
       start()
     }
@@ -51,10 +67,21 @@ export function useAutoRefresh(fn: () => void | Promise<void>, intervalMs = 30_0
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', onVisibilityChange)
     }
-    start()
+    syncTimer()
+  })
+
+  onActivated(() => {
+    active = true
+    syncTimer()
+  })
+
+  onDeactivated(() => {
+    active = false
+    stop()
   })
 
   onBeforeUnmount(() => {
+    destroyed = true
     stop()
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', onVisibilityChange)

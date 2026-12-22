@@ -181,7 +181,7 @@
     gap: 5px;
     min-width: 0;
     padding: 2px 9px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--color-border-light));
     background: var(--color-primary-soft);
     color: var(--color-primary-text);
@@ -250,7 +250,7 @@
     gap: 5px;
     height: 24px;
     padding: 0 9px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid color-mix(in srgb, var(--diag-accent) 32%, var(--color-border-light));
     background: color-mix(in srgb, var(--diag-accent) 9%, var(--color-bg-card));
     color: var(--color-text-primary);

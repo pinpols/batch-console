@@ -146,7 +146,7 @@
     height: 32px;
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--color-border) 82%, transparent);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--color-bg-card) 90%, transparent);
     box-shadow: var(--shadow-pop);
     backdrop-filter: blur(16px);
@@ -176,7 +176,7 @@
     height: 100%;
     padding: 0 6px 0 12px;
     border: none;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: transparent;
     color: var(--color-text-secondary);
     font-size: 12.5px;
@@ -217,7 +217,7 @@
     padding: 0 7px;
     margin-left: 1px;
     border: none;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--surface-recessed);
     color: var(--color-text-tertiary);
     font-family: var(--font-mono);

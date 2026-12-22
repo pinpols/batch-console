@@ -3,6 +3,7 @@
     <PageHeader :title="t('executionLog.title')" />
     <SectionCard>
       <ProTable
+        auto-fill-height
         :data="display"
         :loading="tableBlocking"
         :total="total"
@@ -113,9 +114,9 @@
   const { t } = useI18n({ useScope: 'global' })
   const { resolveEnumLabel } = useEnumLabel()
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { usePagedList } from '@/composables/usePagedList'
   import { queryAuditsPage } from '@/api/observabilityQueries'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
-  import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { useEnumLabel } from '@/composables/useEnumLabel'
@@ -134,9 +135,25 @@
   import { useLocalBooleanPreference } from '@/composables/useLocalPreference'
 
   const route = useRoute()
-  const tenant = useTenantStore()
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  interface ExecutionLogQuery {
+    traceId: string
+    operationType: string
+    operationResult: string
+  }
+  const {
+    loading,
+    error: loadError,
+    rows: display,
+    total,
+    pageNo: page,
+    pageSize,
+    setQuery,
+    resetPage,
+    load: loadPaged,
+  } = usePagedList<ConsoleAuditLogResponse, ExecutionLogQuery>({
+    initialQuery: { traceId: '', operationType: '', operationResult: '' },
+    initialPageSize: 15,
+  })
   const {
     filterBusy: queryActionBusy,
     tableBlocking,
@@ -152,11 +169,13 @@
   const opResultApplied = ref('')
   const poll = useLocalBooleanPreference(STORAGE_KEYS.executionLogAutoPoll, false)
   let timer: ReturnType<typeof setInterval> | null = null
-
-  const page = ref(1)
-  const pageSize = ref(15)
-  const total = ref(0)
-  const display = ref<ConsoleAuditLogResponse[]>([])
+  function commitQuery() {
+    setQuery({
+      traceId: traceApplied.value.trim(),
+      operationType: trimmedText(opApplied.value),
+      operationResult: trimmedText(opResultApplied.value),
+    })
+  }
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
 
@@ -169,7 +188,8 @@
       traceApplied.value = traceDraft.value.trim()
       opApplied.value = trimmedText(opDraft.value)
       opResultApplied.value = trimmedText(opResultDraft.value)
-      page.value = 1
+      commitQuery()
+      resetPage()
       await load()
     })
   }
@@ -182,28 +202,25 @@
       traceApplied.value = ''
       opApplied.value = ''
       opResultApplied.value = ''
-      page.value = 1
+      commitQuery()
+      resetPage()
       await load()
     })
   }
 
   async function load() {
-    loading.value = true
-    loadError.value = null
-    try {
-      const response = await queryAuditsPage(tenant.tenantId, page.value, pageSize.value, {
-        traceId: traceApplied.value.trim() || undefined,
-        operationType: trimmedText(opApplied.value) || undefined,
-        operationResult: trimmedText(opResultApplied.value) || undefined,
-      })
-      display.value = response.items ?? []
-      total.value = response.total ?? 0
-    } catch (err) {
-      loadError.value = err
-      throw err
-    } finally {
-      loading.value = false
-    }
+    return loadPaged(
+      (ctx) =>
+        queryAuditsPage(ctx.tenantId, ctx.pageNo, ctx.pageSize, {
+          traceId: ctx.query.traceId.trim() || undefined,
+          operationType: trimmedText(ctx.query.operationType) || undefined,
+          operationResult: trimmedText(ctx.query.operationResult) || undefined,
+        }),
+      (response) => {
+        display.value = response.items ?? []
+        total.value = response.total ?? 0
+      },
+    )
   }
 
   watch(poll, (on) => {
@@ -223,6 +240,7 @@
       traceApplied.value = String(q.traceId)
     }
   }
+  commitQuery()
 
   useTenantReload(load)
 

@@ -15,7 +15,7 @@ import {
   listConfigBatchRecoveries,
   saveConfigBatchRecovery,
 } from '@/utils/configBatchRecovery'
-import { readActiveTenantId } from './tenantContext'
+import { readActiveTenantId, readActiveTenantIdOrNull } from './tenantContext'
 
 class TestEventSource {
   static urls: string[] = []
@@ -76,6 +76,19 @@ describe('标签内租户请求上下文', () => {
     }
     await apiClient.get('/api/console/empty-tenant-test', { headers: { 'X-Tenant-Id': 'stale' } })
     expect(sentTenant).toBeUndefined()
+  })
+
+  it('安全读取在存储异常时返回 null，普通读取保持抛出', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('storage denied')
+    })
+    try {
+      setActivePinia(undefined)
+      expect(readActiveTenantIdOrNull()).toBeNull()
+      expect(() => readActiveTenantId()).toThrow('storage denied')
+    } finally {
+      getItem.mockRestore()
+    }
   })
 
   it('其他标签切换后，请求头、幂等范围、导出、回查和 SSE 仍属于当前标签', async () => {

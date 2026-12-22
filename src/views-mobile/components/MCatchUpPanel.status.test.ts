@@ -9,6 +9,7 @@ vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ canAccess: () => true }
 vi.mock('@/composables/useWriteAvailability', () => ({
   useWriteAvailability: () => ({ writesFrozen: false, ensureWriteAvailable: () => true }),
 }))
+vi.mock('@/composables/usePermission', () => ({ usePermission: () => ({ canAccess: () => true }) }))
 vi.mock('@/composables/useTenantReload', () => ({ useTenantReload: (load: () => void) => load() }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
   useConsoleMetaEnumsQuery: () => ({ data: { value: {} } }),

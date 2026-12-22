@@ -124,7 +124,7 @@
     flex: 0 0 auto;
     margin-left: 8px;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     font-family: var(--font-mono);

@@ -1,4 +1,5 @@
 import { i18n } from '@/locales'
+import { captureActiveElement, focusIfConnected } from './mobileFocus'
 
 /**
  * iOS Action Sheet — 从底部滑上来的选项面板，替代 ElMessageBox.confirm 在移动端的居中弹窗。
@@ -37,8 +38,7 @@ export function presentActionSheet(opts: ActionSheetOptions): Promise<boolean> {
     activeSheet = null
   }
 
-  const previouslyFocused =
-    document.activeElement instanceof HTMLElement ? document.activeElement : null
+  const previouslyFocused = captureActiveElement()
 
   return new Promise((resolve) => {
     const backdrop = document.createElement('div')
@@ -118,7 +118,7 @@ export function presentActionSheet(opts: ActionSheetOptions): Promise<boolean> {
       backdrop.remove()
       sheet.remove()
       if (activeSheet?.sheet === sheet) activeSheet = null
-      previouslyFocused?.focus?.()
+      focusIfConnected(previouslyFocused)
       resolve(result)
     }
 

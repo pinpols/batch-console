@@ -142,10 +142,7 @@
             </el-button>
           </div>
 
-          <el-tabs
-            v-model="activePanel"
-            class="pill-tabs pill-tabs--nav-only snapshot-primary-tabs"
-          >
+          <el-tabs v-model="activePanel" class="pill-tabs pill-tabs--nav-only">
             <el-tab-pane v-for="tab in kpiTabs" :key="tab.key" :name="tab.key">
               <template #label>
                 <span class="pill-tab-label">
@@ -960,7 +957,7 @@
     align-items: center;
     height: 26px;
     padding: 0 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
@@ -1055,10 +1052,6 @@
     margin-top: 0;
   }
 
-  .snapshot-primary-tabs :deep(.el-tabs__content) {
-    display: none !important;
-  }
-
   .snapshot-tab-label {
     display: inline-flex;
     align-items: center;
@@ -1072,7 +1065,7 @@
     min-width: 20px;
     height: 18px;
     padding: 0 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
     font-size: var(--font-size-xs);

@@ -637,6 +637,7 @@ export default {
     filterExpand: '展开筛选',
     filtersHidden: '筛选条件已收起',
     loadingMore: '加载中…',
+    scrollRegion: '表格横向滚动区域',
     columnSettings: {
       trigger: '列设置',
       title: '显示列',

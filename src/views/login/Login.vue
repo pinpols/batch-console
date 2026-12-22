@@ -236,7 +236,7 @@
       next: isDarkTheme.value ? t('nav.themeLight') : t('nav.themeDark'),
     }),
   )
-  const { current: currentLocale, setLocale } = useLocale()
+  const { current: currentLocale, toggleLocale } = useLocale()
   const localeToggleTooltip = computed(() =>
     currentLocale.value === 'zh-CN' ? t('layoutHeader.switchToEn') : t('layoutHeader.switchToZh'),
   )
@@ -362,10 +362,6 @@
     const ok = await copyText(loginTrace.value)
     if (ok) ElMessage.success(t('login.copySuccess'))
     else ElMessage.warning(t('login.copyFailed'))
-  }
-
-  function toggleLocale() {
-    setLocale(currentLocale.value === 'zh-CN' ? 'en-US' : 'zh-CN')
   }
 </script>
 
@@ -708,7 +704,6 @@
 
   .login-form :deep(.el-input__wrapper) {
     min-height: 44px;
-    border-radius: var(--radius-control);
     box-shadow: 0 0 0 1px var(--color-border) inset;
     background: var(--input-bg);
     border: none;

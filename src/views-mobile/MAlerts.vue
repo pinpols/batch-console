@@ -122,7 +122,7 @@
             </div>
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.alerts.lastSeen') }}</span>
-              <span>{{ fmt(row.lastSeenAt) }}</span>
+              <span>{{ fmtDatetime(row.lastSeenAt) }}</span>
             </div>
             <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline m-trace-row">
               <span class="m-card__meta-key">{{ t('common.trace') }}</span>
@@ -236,7 +236,7 @@
 
 <script setup lang="ts">
   import { groupSimilarAlerts, type AlertGroup } from '@/utils/alertGrouping'
-  import { computed, nextTick, ref, watch } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
   import {
@@ -261,6 +261,7 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
   import {
     isTraceIdInput,
     resolveTimePresetRange,
@@ -384,15 +385,10 @@
     void load(true)
   })
 
-  async function toggleSearch() {
-    if (searchOpen.value) {
-      searchOpen.value = false
-    } else {
-      searchOpen.value = true
-      await nextTick()
-      searchBarRef.value?.focus()
-    }
-  }
+  const { toggleSearch } = useMobileSearchToggle({
+    searchOpen,
+    searchBarRef,
+  })
   useRegisterMobileTopSearch({
     active: topSearchActive,
     label: t('mobile.common.search'),
@@ -431,10 +427,6 @@
     if (next.has(key)) next.delete(key)
     else next.add(key)
     expandedGroups.value = next
-  }
-
-  function fmt(ts?: string | null) {
-    return fmtDatetime(ts)
   }
 
   function alertTitle(row: ConsoleAlertEventResponse) {
@@ -857,7 +849,7 @@
     margin: -2px auto 4px;
     padding: 0 14px;
     border: 1px solid var(--m-border-subtle);
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: color-mix(in srgb, var(--ios-bg-elevated) 72%, transparent);
     color: var(--ios-label-secondary);
     font-family: inherit;

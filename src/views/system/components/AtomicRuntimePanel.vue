@@ -235,7 +235,7 @@
     gap: 6px;
     min-height: 22px;
     padding: 2px 9px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 12px;
     font-weight: 500;
     color: var(--color-warning-text);
@@ -294,7 +294,7 @@
     height: 24px;
     padding: 0 9px;
     border: 1px solid var(--color-border-light);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-card);
     font-family: var(--font-mono);
     font-size: 11.5px;
@@ -343,7 +343,7 @@
     gap: 5px;
     height: 22px;
     padding: 0 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 11.5px;
     font-weight: 600;
     white-space: nowrap;

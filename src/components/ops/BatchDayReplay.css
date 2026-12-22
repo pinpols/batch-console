@@ -118,9 +118,6 @@
   margin-left: auto;
 }
 
-.replay-subbar__actions :deep(.el-button + .el-button) {
-  margin-left: 0;
-}
 
 .replay-subbar__sep {
   display: inline-block;
@@ -142,7 +139,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
   font-size: var(--font-size-xs);

@@ -8,7 +8,7 @@
   >
     <slot name="leading" />
     <slot />
-    <el-form-item v-if="showTrailing" class="query-actions">
+    <el-form-item v-if="showTrailing" class="query-actions button-row--gap">
       <!-- prepend(已保存筛选等辅助控件)与操作按钮同行,不再占字段格(label 上置布局下孤格突兀) -->
       <slot name="prepend" />
       <el-button
@@ -31,7 +31,7 @@
       </el-button>
       <span
         v-if="showQueryActions && showToolActions"
-        class="query-actions__sep"
+        class="query-actions__sep toolbar-divider toolbar-divider--inline"
         aria-hidden="true"
       />
       <el-button
@@ -271,7 +271,7 @@
   }
 
   .query-form :deep(.el-form-item:has(.dr-preset--range-only .el-date-editor--datetimerange)) {
-    --query-field-width: var(--query-dr-datetime-viewport-min);
+    --query-field-width: var(--query-dr-datetime-range-only-w);
   }
 
   /* 已选下拉值保持清晰主色与正文字号，仅空占位态用占位色与略小字号 */
@@ -303,13 +303,21 @@
     width: var(--query-dr-select-w);
   }
 
-  .query-form :deep(.dr-preset__viewport) {
+  .query-form :deep(.dr-preset__range) {
     flex: 1 1 var(--query-dr-viewport-min);
+    min-width: 0;
+  }
+
+  .query-form :deep(.dr-preset__range:has(.el-date-editor--datetimerange)) {
+    flex-basis: var(--query-dr-datetime-viewport-min);
+  }
+
+  .query-form :deep(.dr-preset__viewport) {
+    flex: 1 1 auto;
     min-width: min(100%, var(--query-dr-viewport-min));
   }
 
   .query-form :deep(.dr-preset__viewport:has(.el-date-editor--datetimerange)) {
-    flex-basis: var(--query-dr-datetime-viewport-min);
     min-width: min(100%, var(--query-dr-datetime-viewport-min));
   }
 
@@ -354,7 +362,7 @@
     }
 
     .query-form :deep(.dr-preset__select),
-    .query-form :deep(.dr-preset__viewport) {
+    .query-form :deep(.dr-preset__range) {
       flex: 1 1 100%;
     }
   }
@@ -619,17 +627,9 @@
     padding-inline: var(--query-btn-px);
   }
 
-  .query-actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 
   .query-actions__sep {
-    display: inline-block;
-    width: 1px;
     height: 16px;
-    margin: 0 2px;
-    background: var(--color-border-light);
-    flex-shrink: 0;
   }
 
   .query-actions__tail {
@@ -655,17 +655,5 @@
 
   .query-icon-btn .query-collapse-toggle__chev {
     margin-left: 0;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
   }
 </style>

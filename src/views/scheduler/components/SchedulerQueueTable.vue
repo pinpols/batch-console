@@ -29,16 +29,16 @@
     <el-table-column
       prop="fairShareWeight"
       :label="t('schedulerSnapshot.colWeight')"
-      width="72"
+      width="60"
       align="right"
     />
     <el-table-column
       prop="activeJobs"
       :label="t('schedulerSnapshot.colActiveJobs')"
-      width="88"
+      width="64"
       align="right"
     />
-    <el-table-column :label="t('schedulerSnapshot.colConcurrencyPair')" width="128" align="right">
+    <el-table-column :label="t('schedulerSnapshot.colConcurrencyPair')" width="96" align="right">
       <template #default="{ row }">
         <span class="cell-metric-pair">
           <span class="cell-metric-pair__primary">{{ row.maxRunningJobs ?? '—' }}</span>
@@ -47,7 +47,7 @@
         </span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('schedulerSnapshot.partitionCapacity')" width="128">
+    <el-table-column :label="t('schedulerSnapshot.partitionCapacity')" width="96">
       <template #default="{ row }">
         <template v-if="queuePartitionCapacity(row.activePartitions, row.maxRunningPartitions)">
           <span>{{ row.activePartitions }} / {{ row.maxRunningPartitions }}</span>
@@ -61,7 +61,7 @@
         <span v-else>{{ t('schedulerSnapshot.partitionCapacityUnknown') }}</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('schedulerSnapshot.colBurstSummary')" width="168" align="right">
+    <el-table-column :label="t('schedulerSnapshot.colBurstSummary')" width="128" align="right">
       <template #default="{ row }">
         <span class="cell-inline-pair">
           <span class="queue-num-pair">{{ row.burstLimit ?? 0 }}</span>
@@ -80,17 +80,17 @@
     <el-table-column
       prop="groupSharedMaxRunningJobs"
       :label="t('schedulerSnapshot.colGroupSharedMax')"
-      width="100"
+      width="84"
       align="right"
     />
     <DatetimeColumn
       prop="quotaResetWindowExpiresAt"
       :label="t('schedulerSnapshot.colQuotaWindow')"
-      width="168"
+      :width="COL_WIDTH.DATETIME"
     />
     <el-table-column
       :label="t('schedulerSnapshot.colActions')"
-      width="104"
+      :width="COL_WIDTH.ACTION_1"
       :fixed="isMobile ? false : 'right'"
     >
       <template #default="{ row }">
@@ -108,6 +108,7 @@
 </template>
 
 <script setup lang="ts">
+  import { COL_WIDTH } from '@/constants/tableColumns'
   import { useI18n } from 'vue-i18n'
   import CopyButton from '@/components/common/CopyButton.vue'
   import CopyableText from '@/components/common/CopyableText.vue'

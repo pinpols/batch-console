@@ -1,0 +1,20 @@
+.ai-images__trigger.is-labeled,
+.ai-object-picker__trigger.is-labeled,
+.ai-attachment__trigger.is-labeled {
+  padding: 0 11px;
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--surface-recessed) 66%, var(--color-bg-card));
+}
+
+.ai-images__trigger.is-labeled:hover,
+.ai-object-picker__trigger.is-labeled:hover,
+.ai-attachment__trigger.is-labeled:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+  background: var(--surface-recessed);
+}

@@ -1,4 +1,4 @@
-import { toneOf, type TimetableTone } from '@/utils/timetable'
+import { parseMs, toneOf, type TimetableTone } from '@/utils/timetable'
 
 /** 极短步骤（毫秒级）在整段时间轴上不足 1px，保留最小可见宽度 */
 const MIN_BAR_PERCENT = 0.8
@@ -28,12 +28,6 @@ export interface StepTimeline {
   spanMs: number
   /** 未开始、无法放上时间轴的步骤数 */
   notStarted: number
-}
-
-function parseMs(value?: string | null): number | null {
-  if (!value) return null
-  const ms = Date.parse(value)
-  return Number.isNaN(ms) ? null : ms
 }
 
 /**

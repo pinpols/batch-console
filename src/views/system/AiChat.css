@@ -160,7 +160,7 @@
 
 .conversation-list__count {
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-recessed);
   font-size: var(--font-size-xs);
   font-weight: 500;
@@ -382,7 +382,7 @@
 .conversation-list__status-pill {
   flex: none;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 10.5px;
   font-weight: 550;
   background: var(--color-success-light);
@@ -406,7 +406,7 @@
   flex: none;
   height: 22px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   font-weight: 550;
   border: 1px solid transparent;
@@ -881,7 +881,7 @@
   height: 28px;
   padding: 0 11px;
   border: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--surface-recessed) 66%, var(--color-bg-card));
   color: var(--color-text-secondary);
   font: inherit;
@@ -924,7 +924,7 @@
 
 .chat-card__history-count {
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
   color: var(--color-primary-text);
   font-size: var(--font-size-xs);
@@ -1193,7 +1193,7 @@
   padding: 0 9px;
   flex: none;
   border: 1px solid color-mix(in srgb, var(--color-danger) 28%, var(--color-border-light));
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-danger) 6%, var(--color-bg-card));
   color: var(--color-danger-text);
   font: inherit;
@@ -1264,7 +1264,7 @@
   align-items: center;
   gap: 4px;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
   background: var(--surface-recessed);
   color: var(--color-text-secondary);
@@ -1332,7 +1332,7 @@
 
 .chat-error-notice__tag {
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   font-weight: 550;
   color: var(--notice-accent);

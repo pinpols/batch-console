@@ -1,0 +1,42 @@
+/**
+ * 看板局部缩放公共层：只提供容器边界与缩放变量消费，不绑定具体业务看板。
+ * 缩放系数与可读性/命中区下限由 useFitDashboardScale 计算，低于下限时切换自然滚动回退。
+ */
+@media screen {
+  .fit-dashboard-viewport {
+    flex: 1 1 0%;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    container-type: size;
+  }
+
+  .fit-dashboard {
+    --fit-dashboard-scale: 1;
+    /* 看板内辅助文字最小基准 12px，确保 0.9167 下限缩放下实际显示字号仍不小于 11px。 */
+    --font-size-xs: clamp(12px, min(0.85vw, 1.55dvh), 12.5px);
+    --table-action-font-size: clamp(12px, min(0.84vw, 1.48dvh), 12.5px);
+    --metric-card-label-size: clamp(12px, min(0.84vw, 1.45dvh), 13px);
+    zoom: var(--fit-dashboard-scale);
+    flex: 1 0 auto;
+    min-height: 0;
+    container: ops-card / inline-size;
+  }
+
+  .fit-dashboard--fallback {
+    zoom: 1;
+  }
+}
+
+@media print {
+  .fit-dashboard-viewport {
+    overflow: visible;
+  }
+
+  .fit-dashboard,
+  .fit-dashboard--fallback {
+    zoom: 1 !important;
+  }
+}

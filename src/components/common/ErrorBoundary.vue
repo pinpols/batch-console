@@ -32,6 +32,7 @@
   import { RefreshCw as Refresh, House as HomeFilled, Copy, Check } from '@lucide/vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { logError } from '@/utils/logger'
+  import { writeClipboardText } from '@/utils/clipboard'
 
   const props = defineProps<{
     /** 切换 key(通常是 route.fullPath)时自动 reset 错误态 */
@@ -113,15 +114,12 @@
     const detail = [props.routeKey ? `Route: ${props.routeKey}` : '', errorText.value]
       .filter(Boolean)
       .join('\n')
-    if (!detail || !navigator.clipboard?.writeText) return
-    try {
-      await navigator.clipboard.writeText(detail)
-      copied.value = true
-      setTimeout(() => {
-        copied.value = false
-      }, 1600)
-    } catch {
-      // 忽略剪贴板权限拒绝
-    }
+    if (!detail) return
+    const ok = await writeClipboardText(detail)
+    if (!ok) return
+    copied.value = true
+    setTimeout(() => {
+      copied.value = false
+    }, 1600)
   }
 </script>

@@ -68,7 +68,7 @@
 .wizard-head__idx {
   flex: 0 0 auto;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-primary-light);
   color: var(--color-primary-text);
   font-size: 12.5px;
@@ -329,9 +329,6 @@
   width: 100%;
 }
 
-.wizard-footer :deep(.el-button + .el-button) {
-  margin-left: 0;
-}
 
 .wizard-footer__btn {
   min-width: 112px;

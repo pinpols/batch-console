@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatUserInitials, pickString, truncateDisplayText } from './text'
+import { formatUserInitials, optionalText, pickString, truncateDisplayText } from './text'
 
 describe('pickString', () => {
   it('returns empty string for nullish or missing fields', () => {
@@ -12,6 +12,14 @@ describe('pickString', () => {
     expect(pickString({ traceId: 'tr-1' }, 'traceId')).toBe('tr-1')
     expect(pickString({ code: 200, ok: false }, 'code')).toBe('200')
     expect(pickString({ code: 200, ok: false }, 'ok')).toBe('false')
+  })
+})
+
+describe('optionalText', () => {
+  it('去除首尾空白并将空串转为 undefined', () => {
+    expect(optionalText('  value  ')).toBe('value')
+    expect(optionalText('   ')).toBeUndefined()
+    expect(optionalText('')).toBeUndefined()
   })
 })
 
