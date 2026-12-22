@@ -8,6 +8,7 @@
 
 ### 2026-12-22
 
+- **个性化偏好作用域与重置约定**：[交互约定](engineering/ui-interaction-conventions.md)补充浏览器展示/页面布局偏好与租户 + 用户 + 页面已保存筛选的作用域、旧格式迁移、重置与数据保留边界；[个性化定制评审与实施](engineering/personalization.md)记录四层解析、双端账户页入口与未决策项。
 - **性能与可靠性门禁三层对齐**：[`AGENTS.md`](../AGENTS.md) 增补任务性能采集固定字段、采样/隐私/非阻塞红线与可靠性命令；测试 Skill 与部署 Skill 同步 `test:e2e:reliability`、`check:release-compat`、报告校验与隔离环境演练边界；`preflight:changed`、`verify-governance.sh`、`ci.sh`、PR/Full CI 与 [`docs/runbook/ci.md`](runbook/ci.md) 同步接入发布兼容校验、无后端确定性可靠性回归及定时长稳证据 artifact；[`docs/runbook/observability.md`](runbook/observability.md)、[`release-promotion.md`](runbook/release-promotion.md) 与 [`rollback.md`](runbook/rollback.md) 补充任务性能字段/报告命令与回滚制品核对边界。
 
 ### 2026-12-20

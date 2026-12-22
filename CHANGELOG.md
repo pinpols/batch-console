@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 个性化定制与本机偏好重置
+
+- **偏好作用域与重置**（`src/constants/personalization.ts`、`src/utils/personalization.ts`、`src/utils/safeStorage.ts`、`MyAccount.vue`、`MMyAccount.vue`）：账户页新增「偏好与重置」卡片，可恢复默认展示与页面布局偏好，或只清除当前租户与当前账号的已保存筛选；不删除草稿、其他租户数据或登录状态，存储不可用/损坏时安全回退。补四层偏好解析契约与统一安全存储。
+- **已保存筛选租户隔离与迁移**（`useSavedFilters.ts`、`AlertList.vue`、`WorkflowRunList.vue`、`JobInstanceList.vue`）：筛选存储升级为租户 + 用户 + 页面作用域，旧格式首次读取幂等迁移并保留原值，重置后不会回流；切换租户/账号自动重载。详见 [执行记录](reports/2026-12-22-personalization.md) 与 [个性化方案](engineering/personalization.md)；租户策略/跨端同步、D08、EX02 仍待决策。
+
 ## 2026-12-22 ⑧⑨ 组件展示与性能可观测性工作树集成复核
 
 - **批次集成**：将 ⑧ 组件展示开发入口（`409c00ccc`、`333467855`、`6410cf15a`）与 ⑨ 任务性能采集、长稳/故障注入与发布兼容（`2cff41df0`、`36086d033`）合入 `d4fa53c74`（#536）基线，新增 [集成复核记录](reports/2026-12-22-ux-worktrees-89-integration.md)。复核加固展示页生产隔离守卫、补齐查询栏刷新加载态、清理死样式，并修复搜索失败阶段未取消导致后续刷新误归因；保持现有 UI、交互与业务语义不变，真实环境/回滚演练与 D08、EX02 仍待确认。

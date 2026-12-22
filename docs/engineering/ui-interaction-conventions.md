@@ -238,6 +238,7 @@
 ## 浏览器本地状态与草稿持久化
 
 - **统一底座**：页面级偏好与长表单本地草稿统一复用 `src/composables/useLocalPreference.ts`（`useLocalBooleanPreference` / `useLocalEnumPreference` / `useFormLocalDraft`）与 `src/components/common/DraftRecoveryBanner.vue`，禁止在业务页面散落手写 `localStorage` 读写或裸 `JSON.parse`；所有键名必须集中登记在 `src/constants/storageKeys.json` 并通过 `STORAGE_KEYS` 引用。
+- **偏好作用域与重置**：浏览器展示偏好（主题、主色、密度、语言、时区、键盘、侧栏与页面布局）跨账号/租户保留；已保存筛选含业务条件，按租户 + 用户 + 页面隔离并通过 `useSavedFilters` 旧格式幂等迁移。账户页「偏好与重置」只清理登记的展示/页面布局键或当前租户 + 用户已保存筛选，不删除草稿、其他租户数据、租户/会话标记或已读提示；存储异常安全回退。四层继承解析（租户锁定 > 页面 > 用户 > 租户默认 > 系统默认）与待决策项见[个性化定制评审与实施](./personalization.md)。
 - **长表单与多步向导草稿**：
   - 编排设计器（`useDesignerLocalDraft`）、作业定义向导（`JobDefinitionWizard`）、文件模板抽屉（`FileTemplateFormDrawer`）、配置包导入向导（`TenantPackageImportWizard`）与首次初始化页（`InitialTenantSetup`）按 `tenantId + 业务对象标识` 隔离自动防抖暂存非敏感字段。
   - 重新进入同页若检测到与当前基线不同的草稿，挂载 `DraftRecoveryBanner`（位置无关，可放在宿主模板任意处）：先在顶栏通知铃铛下方弹出非阻塞轻提示，约 6 秒或手动收起后收进顶栏通知中心（铃铛圆点 + 面板「恢复 / 丢弃」）；无通知中心的布局退化为左下角小胶囊。禁止改为模态弹窗或在页面主体内联占位；提示登记随宿主卸载自动注销（`src/composables/useDraftNotices.ts`），不得残留到其他页面。提交成功后立即清理对应草稿。
