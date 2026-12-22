@@ -301,6 +301,11 @@
   import { computed, onUnmounted, ref, watch } from 'vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import {
+    completeListTaskPhase,
+    currentTaskPath,
+    startTaskPhaseForCurrentPath,
+  } from '@/utils/taskPerformance'
   import { usePermission } from '@/composables/usePermission'
   import { chipToCardTone } from './mobileCardTone'
   import { useWalletStack } from './composables/useWalletStack'
@@ -516,9 +521,11 @@
 
   async function load(reset = true, preserveView = false) {
     const scope = listScope.begin()
+    const taskPath = currentTaskPath()
     if (!scope.tenantId) {
       rows.value = []
       loading.value = false
+      completeListTaskPhase('failure', taskPath)
       return
     }
     const context = {
@@ -548,6 +555,7 @@
       total.value = result.total ?? rows.value.length
       hasMore.value = rows.value.length < total.value
       if (reset) {
+        completeListTaskPhase('success', taskPath)
         try {
           const resultCounts = await refreshCounts(context)
           if (listScope.isCurrent(scope)) statusTotals.value = resultCounts
@@ -558,6 +566,7 @@
     } catch {
       if (!listScope.isCurrent(scope)) return
       if (reset) {
+        completeListTaskPhase('failure', taskPath)
         rows.value = []
         loadError.value = true
       } else {
@@ -742,6 +751,7 @@
     keyword,
     () => {
       if (section.value !== 'general') return
+      startTaskPhaseForCurrentPath('search-result')
       if (searchTimer) clearTimeout(searchTimer)
       actionScope.begin()
       busyApproval.value = null

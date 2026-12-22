@@ -19,6 +19,7 @@ import type { Role } from '@/types'
 import { offlineStatusRedirect, permissionFallback } from './permissionFallback'
 import { mobileMenuAccess } from './mobileMenuAccess'
 import { installRouterErrorHandler } from './errorHandler'
+import { beginRouteTaskPerformance } from '@/utils/taskPerformance'
 
 import {
   legacyMobileWorkflowRunRedirect,
@@ -940,6 +941,7 @@ router.beforeEach(async (to, from) => {
   if (to.fullPath !== from.fullPath) {
     useRouteProgressStore().start()
   }
+  if (to.path !== from.path) beginRouteTaskPerformance(to.path)
 
   const auth = useAuthStore()
   const permission = usePermissionStore()

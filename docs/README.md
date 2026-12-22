@@ -43,6 +43,7 @@
 | [设计 Token 治理](./engineering/design-tokens.md)                                       | 运行时 token 权威源；根目录 `design/` 是不发布到文档站的本地只读参考 |
 | [全局数据响应式治理方案](./engineering/data-reactivity-governance.md)                   | 桌面数据治理、手机端刷新与租户切换整改、双端验收 |
 | [前端公共能力抽取审查与整改方案](./engineering/frontend-reuse-governance.md) | Token、CSS、组件、组合函数及工具方法的复用边界、整改顺序与等价验收（已实施，待复验） |
+| [组件展示与调试工作安排](./engineering/component-showcase.md) | ⑧ 已落地：控件盘点、样例矩阵、业务组合、双端回归与交接（仅开发入口） |
 | [桌面控制台全局响应式适配治理方案](./engineering/responsive-layout-governance.md) | 全局布局、公共组件抽取、分批迁移与小屏验收（R0–R5 已落地，真实后端与剩余矩阵待验证） |
 | [控制台视觉重设计：时刻表方向](engineering/console-visual-redesign-timetable-2026-11-03.md) | 2026-11-03 选定的色板、字号、首页时刻轨道与分期范围；第一期实施中 |
 | [控制台交互约定](./engineering/ui-interaction-conventions.md)                             | 筛选提交时机、状态分段、列表操作、日历、图表空态、JSON、提示和国际化 |
@@ -97,6 +98,8 @@
 
 | 日期       | 报告                                                                      | 关注点                              |
 | ---------- | ------------------------------------------------------------------------- | ----------------------------------- |
+| 2026-12-22 | [⑧⑨ 组件展示与性能可观测性工作树集成复核](./reports/2026-12-22-ux-worktrees-89-integration.md) | ⑧⑨ 合入 #536 基线、复核修复、展示页隔离与可靠性验证及待联验项 |
+| 2026-12-22 | [性能、长稳与可观测性执行记录](./reports/2026-12-22-performance-observability-execution.md) | 任务性能采集/报告、长稳资源释放、故障注入、发布兼容脚本与门禁接入；待真实环境验收 |
 | 2026-12-22 | [交互可靠性、视觉基线与无障碍动效工作树集成复核](./reports/2026-12-22-ux-worktrees-567-integration.md) | ⑤⑥⑦ 合入 #535 基线、复核修复、门禁与本地验证结果及剩余风险 |
 | 2026-12-22 | [业务状态视觉回归基线与详情返回路径补验](./reports/2026-12-22-visual-regression-baseline.md) | FE-UX01/EX03 固定状态截图基线、#531 返回路径固定样本与差异复核规则 |
 | 2026-12-22 | [无障碍与动效（⑦）复核与独立验证记录](./reports/2026-12-22-accessibility-motion.md) | EX02 现状复现与待决策方案、正常/减少动效断言、键盘焦点/缩放等效视口与 K02/K04/K05 验证 |

@@ -23,6 +23,16 @@ bash scripts/deploy/compose-release.sh rollback staging
 
 脚本使用上一稳定 manifest 中的固定 digest，校验健康与运行制品，保存状态和审计。版本文件比较由 staging workflow 或下面的人工恢复验收完成。它不撤销已经完成的业务数据变化；涉及不兼容数据库迁移时先遵守后端迁移与恢复方案。没有上一稳定记录时不能猜测目标，需要从正式发布记录恢复配置后再操作。
 
+## 回滚前制品核对
+
+回退前先确认目标版本制品完整且与当前提交不同，可用发布时保存的制品目录做静态复核：
+
+```bash
+npm run check:release-compat -- --dist <current-dist> --previous <target-dist> --out build/rollback-compat.json
+```
+
+核对 `version.json` 的版本/提交、入口 HTML 引用、Service Worker 预缓存、Nginx 缓存策略及目标目录；脚本失败时不得盲试旧容器或旧标签。该检查只验证本地制品/配置，不替代恢复后的运行态核对：仍须比对容器 RepoDigest、`/version.json.gitSha`、指纹资源可访问性、登录态、核心任务和离线/PWA 恢复。若 CDN、浏览器 HTTP 缓存或 Service Worker 仍持有旧入口，优先恢复完整已验收制品并检查 HTML/`sw.js` 的 `no-cache` 与资源版本，不要临时向运行容器复制旧 `dist`。
+
 ## 独立前端 Compose 部署
 
 仅适用于该环境本来就独立部署前端，且已确认旧前端与当前后端契约兼容的情况。生产不可使用仅含本地构建配置的基础 Compose。

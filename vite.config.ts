@@ -49,6 +49,7 @@ export default defineConfig(({ mode }) => {
   return {
     define: {
       __APP_VERSION__: JSON.stringify(process.env.npm_package_version || 'dev'),
+      __APP_GIT_SHA__: JSON.stringify(gitSha),
     },
     test: {
       globals: true,

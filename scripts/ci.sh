@@ -22,6 +22,7 @@ gate_run FE_API_DRIFT "OpenAPI 漂移" npm run gen:api:check
 bash scripts/verify-governance.sh
 gate_run FE_UNIT "Vitest 单测与覆盖率" npm run test:unit -- --coverage
 gate_run FE_BUILD "Vite 生产构建" npm run build:fast
+gate_run FE_RELEASE_COMPAT "发布兼容与回滚制品校验" npm run check:release-compat
 gate_run FE_BUNDLE_SIZE "Bundle 体积预算" npm run size
 gate_run FE_NPM_AUDIT "生产依赖漏洞审计" npm audit --omit=dev --audit-level=high
 gate_assert_collected

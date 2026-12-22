@@ -65,7 +65,7 @@ const IGNORED_ERROR_PATTERNS: readonly RegExp[] = [
  */
 const TELEMETRY_TOGGLE_KEY = STORAGE_KEYS.telemetry
 
-function isTelemetryEnabled(): boolean {
+export function isTelemetryEnabled(): boolean {
   try {
     const override = localStorage.getItem(TELEMETRY_TOGGLE_KEY)
     if (override === 'on') return true

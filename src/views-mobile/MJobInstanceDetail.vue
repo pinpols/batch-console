@@ -291,6 +291,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useAutoRefresh } from '@/composables/useAutoRefresh'
+  import { completeTaskPhaseForCurrentPath, currentTaskPath } from '@/utils/taskPerformance'
   import { useSmartBack } from '@/composables/useSmartBack'
   import { useCopy } from '@/composables/useCopy'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
@@ -427,6 +428,7 @@
 
   async function load() {
     if (!isPageActive.value || !isJobDetailRoute()) return
+    const taskPath = currentTaskPath()
     const generation = ++loadGeneration
     const id = instanceId()
     const expectedTenant = tenant.tenantId
@@ -450,9 +452,11 @@
       if (hasTenantMismatch) throw new Error('Job tenant mismatch')
       row.value = detail
       loadedTenant.value = expectedTenant
+      completeTaskPhaseForCurrentPath('detail-actionable', 'success', taskPath)
       await loadSteps(id, expectedTenant, generation)
     } catch {
       if (isCurrentLoad(id, expectedTenant, generation)) {
+        completeTaskPhaseForCurrentPath('detail-actionable', 'failure', taskPath)
         row.value = null
         loadedTenant.value = ''
         loadError.value = true

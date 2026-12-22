@@ -8,6 +8,24 @@ vi.mock('element-plus', () => ({
   ElMessage: (...args: unknown[]) => elMessageMock(...args),
 }))
 
+const taskPerformanceMock = vi.hoisted(() => ({
+  handle: {
+    task: 'approval',
+    phase: 'search-result',
+    startedAt: 0,
+    path: '/approvals',
+    route: '/approvals',
+    token: 1,
+  },
+  start: vi.fn(),
+  cancel: vi.fn(),
+}))
+
+vi.mock('@/utils/taskPerformance', () => ({
+  startTaskPhaseForCurrentPath: taskPerformanceMock.start,
+  cancelTaskPhase: taskPerformanceMock.cancel,
+}))
+
 import { useListFilterFeedback } from './useListFilterFeedback'
 import { i18n } from '@/locales'
 
@@ -15,6 +33,9 @@ const t = i18n.global.t
 
 beforeEach(() => {
   elMessageMock.mockReset()
+  taskPerformanceMock.start.mockReset()
+  taskPerformanceMock.cancel.mockReset()
+  taskPerformanceMock.start.mockReturnValue(taskPerformanceMock.handle)
 })
 
 function setup() {
@@ -71,6 +92,25 @@ describe('useListFilterFeedback', () => {
     ).rejects.toThrow('boom')
     expect(elMessageMock).not.toHaveBeenCalled()
     expect(api.filterBusy.value).toBe(false)
+    dispose()
+  })
+
+  it('runSearch 抛错或返回 false 时清除待完成阶段,避免后续加载误归因为搜索耗时', async () => {
+    const { api, dispose } = setup()
+    await expect(
+      api.runSearch(() => {
+        throw new Error('boom')
+      }),
+    ).rejects.toThrow('boom')
+    expect(taskPerformanceMock.cancel).toHaveBeenCalledWith(taskPerformanceMock.handle)
+
+    taskPerformanceMock.cancel.mockClear()
+    await api.runSearch(() => false)
+    expect(taskPerformanceMock.cancel).toHaveBeenCalledWith(taskPerformanceMock.handle)
+
+    taskPerformanceMock.cancel.mockClear()
+    await api.runSearch(() => {})
+    expect(taskPerformanceMock.cancel).not.toHaveBeenCalled()
     dispose()
   })
 

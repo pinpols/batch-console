@@ -1,4 +1,5 @@
 import { onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, type Ref } from 'vue'
+import { completeListTaskPhase, currentTaskPath } from '@/utils/taskPerformance'
 
 export interface InfiniteListPage<T> {
   rows: T[]
@@ -47,6 +48,7 @@ export function useInfiniteList<T>(opts: UseInfiniteListOptions<T>) {
     if (loading.value || !hasMore.value) return
     loading.value = true
     error.value = null
+    const taskPath = currentTaskPath()
     const reqId = ++lastReqId
     const next = page.value + 1
     try {
@@ -60,8 +62,12 @@ export function useInfiniteList<T>(opts: UseInfiniteListOptions<T>) {
       } else {
         hasMore.value = result.hasMore ?? result.rows.length === pageSize
       }
+      if (next === 1) completeListTaskPhase('success', taskPath)
     } catch (err) {
-      if (reqId === lastReqId) error.value = err
+      if (reqId === lastReqId) {
+        error.value = err
+        if (next === 1) completeListTaskPhase('failure', taskPath)
+      }
     } finally {
       if (reqId === lastReqId) loading.value = false
     }

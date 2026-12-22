@@ -10,10 +10,11 @@ description: 规划、执行或修复前端 lint、typecheck、i18n、Vitest、P
 - `npm run lint:check` 以 `--max-warnings=0` 检查代码风格及类型/安全硬门禁（禁 `any`、`@ts-ignore`、`@ts-nocheck`、生产 `!.`、非 `src/api/**` 裸 `axios`、未净化 `innerHTML` 与 `Authorization` 请求头）；`npm run typecheck` 检查类型；`npm run check:i18n` 检查多语言 key；`npm run gen:api:check` 检查 OpenAPI 漂移。
 - `npm run preflight:changed` 与 `scripts/verify-governance.sh` 对齐执行全仓零存量门禁（`check:css-tokens`、`check:ui-antipatterns`、`check:readability-calls`、`check:ui-complexity`、`check:architecture`、`check:maintainability`），不在提交前漏掉 CI 阻断项。
 - 测试持久化键和平台服务地址由 `npm run check:test-fixture-sources` 守护，覆盖 Vitest、Playwright 和 storage-state 脚本；场景输入和独立契约预期不机械抽成全局常量。
-- `npm run test:unit` 覆盖 util、API、store 和 composable；SFC 测试只在收益明确时使用。
+- `npm run test:unit` 覆盖 util、API、store 和 composable；SFC 测试只在收益明确时使用。`npm run test:performance:unit` 定向覆盖任务性能采集、重试边界、路由分块恢复与组合函数接线。
 - Playwright 主要覆盖桌面关键用户路径；移动端默认不写自动化，除非新增独立业务逻辑或修复移动端独有回归。触及移动端逻辑或回归时，运行 `npx vitest run src/layout-mobile/ src/views-mobile/`、`e2e/mobile-accessibility.spec.ts` 与 `e2e/mobile-smoke.spec.ts`；多中心页路由加载用例按页独立断言，避免串行超时。
 - `npm run test:e2e` 是排除 `@slow` 的常规套件；`npm run test:e2e:all` 才是包含慢场景的发布验收全量套件；视觉基线单独运行 `npm run test:e2e:visual`；无后端桌面/移动多视口 DOM 几何、暗黑与 axe 巡检运行 `npm run check:ui-harness`（全站路由用 `npm run check:ui-harness:full`，定向路由传 `UI_HARNESS_ROUTES=/a,/b`），结果输出至 `playwright-report/ui-invariant-summary.json`（仅代表 Mock 巡检，不替代真实后端联调）。
-- `npm run build` 是类型、i18n 和 Vite 构建的组合验证，不等于真实后端联调。
+- `npm run test:e2e:reliability` 使用 `playwright.reliability.config.cjs` 运行无后端确定性的任务性能、长稳/资源释放、网络与资源故障注入回归；`PERF_SOAK=1` 用于定时非阻断长稳轮次。结果与证据写入 `build/ci-test-reports/`（任务性能事件/汇总、reliability JSON、生命周期证据），仅代表 Mock/开发服务证据，不替代真实后端、真机、PWA 或隔离环境回滚演练。`npm run report:task-performance -- --input <事件目录> [--baseline <基线目录>] --out <json> --markdown <md>` 只汇总固定字段，遇到额外业务字段/敏感字段直接失败。
+- `npm run build` 是类型、i18n 和 Vite 构建的组合验证，不等于真实后端联调；构建后运行 `npm run check:release-compat` 校验 `dist/version.json`、HTML 入口资源、Service Worker 预缓存、Nginx 缓存策略与可选上一版回滚目标，`npm run test:release-compat`、`npm run test:task-performance-report` 是门禁正反例。
 
 ## 写测试
 
@@ -27,7 +28,7 @@ description: 规划、执行或修复前端 lint、typecheck、i18n、Vitest、P
 ## CI 处理
 
 - PR gate、full-ci-gate、staging-gate 角色不同；skipped/cancelled/timed_out 不能报告为通过。
-- Staging gate 必须连接真实环境并运行 `test:e2e:all`、安全响应头检查及标记的跨浏览器路由冒烟；URL、账号、健康检查或版本证据不足时失败，不降级为成功的空跑。
+- Staging gate 必须连接真实环境并运行 `test:e2e:all`、安全响应头检查及标记的跨浏览器路由冒烟；URL、账号、健康检查或版本证据不足时失败，不降级为成功的空跑。PR/Full Gate 只额外运行不依赖后端的 `test:e2e:reliability`、`check:release-compat` 与任务性能报告，不能把它们计为真实环境验收。
 - 失败先读对应 job 日志和真实退出码；不要只因为本地构建通过就认定线上失败是环境问题。
 - workflow 或门禁变更要同步 `docs/runbook/ci.md`，并考虑 API drift、i18n、audit、Lighthouse、Docker/Trivy 的触发范围。
 - 本地 `preflight:changed` 对选中的增量检查快速失败；PR/Full Gate 通过 `run-gate.sh` 汇总独立检查，`verify-governance.sh` 在聚合模式下记录子门禁失败并继续，末尾统一报告。依赖安装、运行环境和步骤间产物等基础前置失败仍会阻断后续依赖步骤。
@@ -36,7 +37,8 @@ description: 规划、执行或修复前端 lint、typecheck、i18n、Vitest、P
 ## 本地入口
 
 - 快速按变更检查使用 `npm run preflight:changed`；跨领域治理细节加载 `frontend-engineering-governance`。
-- 不依赖后端的完整检查使用 `npm run verify:local`。
+- 不依赖后端的完整检查使用 `npm run verify:local`（含构建后的 `check:release-compat`）。
+- 任务性能与可靠性定向检查使用 `npm run test:performance:unit`、`npm run test:e2e:reliability`、`npm run check:release-compat`、`npm run test:release-compat` 与 `npm run test:task-performance-report`。
 - 真实业务验收使用 `bash scripts/local/fe-acceptance.sh`；缺少后端或 preview 时不能宣称全流程通过。
 
 ## UI与交互审查的验证
