@@ -1,11 +1,11 @@
 <template>
   <div>
     <ProTable
-      :data="pagedSearchResults.records"
+      :data="pagedSearchResults"
       :loading="searching"
       :error="searchError"
       :on-retry="doSearch"
-      :total="pagedSearchResults.total"
+      :total="searchTotal"
       v-model:page="searchPage"
       v-model:page-size="searchPageSize"
     >
@@ -117,11 +117,9 @@
   import { ElMessage } from 'element-plus'
 
   const { t } = useI18n({ useScope: 'global' })
-  import { toPageResult } from '@/api/adapters'
   import { searchByTag, listTagKeys } from '@/api/tags'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import StatusTag from '@/components/common/StatusTag.vue'
@@ -130,7 +128,8 @@
   import ProTable from '@/components/table/ProTable.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import { trimmedText } from '@/utils/trimmedText'
 
   const tenant = useTenantStore()
@@ -139,7 +138,13 @@
     pickMetaEnumGroup(metaEnums.value, 'triggerResourceType'),
   )
 
-  const { loading: searching, error: searchError, run: runSearchTag } = useListLoadState()
+  const {
+    loading: searching,
+    error: searchError,
+    load: loadSearchLatest,
+    invalidate: invalidateSearchLatest,
+  } = useLatestListLoad()
+  const { load: loadKeysLatest } = useLatestListLoad()
   const {
     filterBusy: searchFilterBusy,
     runSearch: runTagSearch,
@@ -155,23 +160,24 @@
   // 用于区分"还没搜过"和"搜了但无结果"的两种空态
   const hasSearched = ref(false)
 
-  const searchPage = ref(1)
-  const searchPageSize = ref(15)
-
   const filteredSearchResults = computed(() => {
     let rows = searchResults.value
     const rt = trimmedText(searchFilters.resourceType)
     if (rt) rows = rows.filter((x) => String(x.resourceType ?? '') === rt)
     return rows
   })
-  const pagedSearchResults = computed(() =>
-    toPageResult(filteredSearchResults.value, searchPage.value, searchPageSize.value),
-  )
+  const {
+    page: searchPage,
+    pageSize: searchPageSize,
+    rows: pagedSearchResults,
+    total: searchTotal,
+    goToPage,
+  } = useLocalList(filteredSearchResults)
   watch(
     () => filteredSearchResults.value.length,
     (len) => {
       const maxPage = Math.max(1, Math.ceil(len / searchPageSize.value))
-      if (searchPage.value > maxPage) searchPage.value = maxPage
+      if (searchPage.value > maxPage) goToPage(maxPage)
     },
   )
 
@@ -194,53 +200,53 @@
     cb(suggestions)
   }
 
-  const searchScope = useTenantRequestScope()
-  const keysScope = useTenantRequestScope()
-  async function doSearch() {
-    const request = searchScope.begin()
-    if (!request.tenantId) return
+  async function doSearch(): Promise<boolean> {
+    // 与原实现一致：先使上一次搜索失效，再校验租户与必填参数
+    invalidateSearchLatest()
+    if (!tenant.tenantId) return false
     if (!searchForm.tagKey.trim()) {
       ElMessage.warning(t('tagSearchTab.tagKeyRequired'))
-      return
+      return false
     }
-    await runSearchTag(
-      async () => {
-        const data = await searchByTag(
-          request.tenantId,
-          searchForm.tagKey,
-          searchForm.tagValue || undefined,
-        )
-        if (!searchScope.isCurrent(request)) return
+    const tagKey = searchForm.tagKey
+    const tagValue = searchForm.tagValue || undefined
+    return loadSearchLatest(
+      (ctx) => searchByTag(ctx.tenantId, tagKey, tagValue),
+      (data) => {
         searchResults.value = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
         hasSearched.value = true
       },
-      () => searchScope.isCurrent(request),
-    ).catch(() => {
-      if (!searchScope.isCurrent(request)) return
-      searchResults.value = []
-      hasSearched.value = true
-    })
+      {
+        rethrow: false,
+        onError: () => {
+          searchResults.value = []
+          hasSearched.value = true
+        },
+      },
+    )
   }
 
-  async function loadKeys() {
-    const request = keysScope.begin()
-    if (!request.tenantId) return
-    try {
-      const data = await listTagKeys(request.tenantId)
-      if (!keysScope.isCurrent(request)) return
-      // BE 可能返回 string[] 也可能 {key}[],归一成 string[]
-      const tagKeyRows = Array.isArray(data) ? data : []
-      const normalizedTagKeys = tagKeyRows.map((x) => {
-        if (typeof x === 'string') return x
-        if (x && typeof x === 'object' && 'key' in x)
-          return String((x as Record<string, unknown>).key ?? '')
-        return String(x ?? '')
-      })
-      tagKeys.value = normalizedTagKeys
-    } catch {
-      if (!keysScope.isCurrent(request)) return
-      tagKeys.value = []
-    }
+  async function loadKeys(): Promise<boolean> {
+    return loadKeysLatest(
+      (ctx) => listTagKeys(ctx.tenantId),
+      (data) => {
+        // BE 可能返回 string[] 也可能 {key}[],归一成 string[]
+        const tagKeyRows = Array.isArray(data) ? data : []
+        const normalizedTagKeys = tagKeyRows.map((x) => {
+          if (typeof x === 'string') return x
+          if (x && typeof x === 'object' && 'key' in x)
+            return String((x as Record<string, unknown>).key ?? '')
+          return String(x ?? '')
+        })
+        tagKeys.value = normalizedTagKeys
+      },
+      {
+        rethrow: false,
+        onError: () => {
+          tagKeys.value = []
+        },
+      },
+    )
   }
 
   watch(

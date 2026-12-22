@@ -292,7 +292,7 @@
     align-items: center;
     gap: 3px;
     padding: 1px 7px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--surface-recessed);
     border: 1px solid color-mix(in srgb, var(--color-border-light) 80%, transparent);
     font-size: var(--font-size-xs);
@@ -343,7 +343,7 @@
     width: fit-content;
     height: 26px;
     padding: 0 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
     background: color-mix(in srgb, var(--surface-recessed) 66%, var(--color-bg-card));
     color: var(--color-text-secondary);

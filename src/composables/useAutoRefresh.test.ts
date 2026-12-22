@@ -11,6 +11,8 @@ vi.mock('vue', async () => {
       // 用 effect scope 的 onScopeDispose 模拟卸载
       actual.onScopeDispose(fn)
     },
+    onActivated: () => {},
+    onDeactivated: () => {},
   }
 })
 

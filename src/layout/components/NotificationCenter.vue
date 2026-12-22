@@ -416,7 +416,7 @@
     min-width: 18px;
     height: 18px;
     padding: 0 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 11px;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
@@ -528,17 +528,5 @@
     padding-top: var(--space-sm, 8px);
     border-top: 1px solid var(--color-border-light);
     text-align: center;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
   }
 </style>

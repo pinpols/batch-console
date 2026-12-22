@@ -666,7 +666,7 @@
     align-items: center;
     gap: 6px;
     padding: 3px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 11.5px;
     font-weight: 550;
     --pulse-accent: var(--color-success);
@@ -831,7 +831,7 @@
     align-items: center;
     gap: 5px;
     padding: 2px 9px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 11.5px;
     font-weight: 600;
     --sev-color: var(--color-primary-text);
@@ -974,7 +974,7 @@
     align-items: center;
     gap: 6px;
     padding: 6px 12px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--color-border-light);
     background: color-mix(in srgb, var(--color-bg-subtle) 60%, var(--color-bg-card));
     color: var(--color-text-secondary);

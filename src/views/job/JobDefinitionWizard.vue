@@ -382,7 +382,7 @@
             </div>
           </div>
 
-          <footer class="wizard-footer">
+          <footer class="wizard-footer button-row--gap">
             <el-button
               class="wizard-footer__btn wizard-footer__btn--prev"
               :disabled="step === 0 || saving"

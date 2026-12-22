@@ -126,31 +126,10 @@
   })
 </script>
 
+<style scoped src="./banner-base.css"></style>
 <style scoped>
   .degradation-banner {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 40px;
-    padding: 6px 14px;
-    font-size: var(--font-size-xs);
-    line-height: 1.45;
-    background: color-mix(in srgb, var(--color-warning) 6%, var(--color-bg-card));
     color: var(--color-text-primary);
-    border: 1px solid color-mix(in srgb, var(--color-warning) 26%, var(--color-border-light));
-    border-radius: var(--radius-content);
-    box-shadow: var(--shadow-surface);
-  }
-  .degradation-banner__badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--radius-control);
-    flex: none;
-    color: var(--color-warning-text);
-    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
   }
   .degradation-banner__text {
     display: flex;
@@ -188,11 +167,6 @@
     font-weight: 500;
   }
   @media (max-width: 720px) {
-    .degradation-banner {
-      align-items: flex-start;
-      flex-wrap: wrap;
-      padding: 8px 12px;
-    }
     .degradation-banner__actions {
       width: 100%;
       padding-left: 34px;

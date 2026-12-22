@@ -337,7 +337,7 @@
   .route-sim__count {
     min-width: 24px;
     padding: 1px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);

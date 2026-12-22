@@ -300,7 +300,7 @@
   }
 
   /* 中屏或超矮视口：释放一屏固定高度，保证每张图表具备可读最小高度 */
-  @container ops-card (max-width: 1100px) {
+  @container ops-card (max-width: 1040px) {
     .ops-panel--active {
       height: auto;
       min-height: 0;

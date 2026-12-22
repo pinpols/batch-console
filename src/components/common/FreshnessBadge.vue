@@ -93,7 +93,7 @@
     align-items: center;
     gap: 6px;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--color-border-light);
     background: var(--surface-recessed);
     font-size: var(--font-size-xs);

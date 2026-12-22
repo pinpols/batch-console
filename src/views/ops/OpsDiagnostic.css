@@ -193,9 +193,6 @@
   flex-wrap: wrap;
 }
 
-.diag-card__action :deep(.el-button + .el-button) {
-  margin-left: 0;
-}
 
 .diag-card__action--dual {
   justify-content: flex-start;

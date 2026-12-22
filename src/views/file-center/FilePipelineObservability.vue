@@ -46,6 +46,7 @@
                 :data="pipelineRows"
                 :loading="tableBlocking"
                 :total="total"
+                auto-fill-height
                 v-model:page="page"
                 v-model:page-size="pageSize"
                 @change="onPageChange"
@@ -161,6 +162,7 @@
               :has-active-filters="!!kwApplied.trim()"
               @reset="onReset"
               :total="total"
+              auto-fill-height
               v-model:page="page"
               v-model:page-size="pageSize"
               @change="onPageChange"

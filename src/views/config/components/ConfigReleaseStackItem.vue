@@ -307,7 +307,7 @@
     height: 20px;
     padding: 0 6px;
     border: 1px solid var(--color-border-light);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--surface-recessed);
     color: var(--color-text-secondary);
     font-size: var(--font-size-xs);

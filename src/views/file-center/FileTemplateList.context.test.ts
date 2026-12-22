@@ -193,6 +193,9 @@ function state(wrapper: ReturnType<typeof setup>) {
         channelRows: Array<Record<string, unknown>>
         onChannelSearch: () => Promise<void>
         openChannelDetail: (row: Record<string, unknown>) => void
+        keyword: string
+        rows: Array<Record<string, unknown>>
+        onSearch: () => Promise<void>
       }
     }
   ).setupState
@@ -206,6 +209,24 @@ async function clickSave(wrapper: ReturnType<typeof setup>) {
     .find((button) => button.text() === 'common.save')!
     .trigger('click')
 }
+
+describe('file template local search snapshot', () => {
+  it('输入筛选词但未点搜索时列表保持上次结果，点击搜索后才过滤', async () => {
+    mocks.listTemplates.mockResolvedValue([
+      { id: 1, templateCode: 'TPL-A', templateName: 'Alpha' },
+      { id: 2, templateCode: 'TPL-B', templateName: 'Beta' },
+    ])
+    const wrapper = setup()
+    await flushPromises()
+    expect(state(wrapper).rows).toHaveLength(2)
+    state(wrapper).keyword = 'TPL-B'
+    await flushPromises()
+    expect(state(wrapper).rows).toHaveLength(2)
+    await state(wrapper).onSearch()
+    await flushPromises()
+    expect(state(wrapper).rows.map((row) => row.templateCode)).toEqual(['TPL-B'])
+  })
+})
 
 describe('file configuration editor context', () => {
   it('同账号权限降级后不再展示文件配置详情', async () => {

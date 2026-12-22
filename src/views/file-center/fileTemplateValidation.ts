@@ -5,11 +5,6 @@ type ValidationMessage = (
   label: string,
 ) => string
 
-export function optionalText(value: string): string | undefined {
-  const text = value.trim()
-  return text ? text : undefined
-}
-
 export function createFileTemplateValidation(message: ValidationMessage) {
   function requireText(value: string, label: string): string {
     const text = value.trim()

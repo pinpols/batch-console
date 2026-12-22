@@ -493,7 +493,7 @@
   ]
 
   const { t } = useI18n({ useScope: 'global' })
-  const { current: currentLocale, setLocale } = useLocale()
+  const { current: currentLocale, toggleLocale: toggleLocalePreference } = useLocale()
   const { hasUnreadRelease, openReleaseNotes } = useReleaseNotes()
   const tenantSelectRef = ref<{ toggle?: () => void } | null>(null)
   const tenantShortcutLabel = formatShortcutLabel('alt+w')
@@ -603,8 +603,7 @@
   }
 
   function toggleLocale() {
-    const next = currentLocale.value === 'zh-CN' ? 'en-US' : 'zh-CN'
-    setLocale(next)
+    const next = toggleLocalePreference()
     ElMessage.info({
       icon: Languages,
       message: t('nav.localeSelected', { locale: LOCALE_LABELS[next] }),

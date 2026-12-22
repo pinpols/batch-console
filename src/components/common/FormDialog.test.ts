@@ -7,6 +7,12 @@ import FormDialog from './FormDialog.vue'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
+const confirmMock = vi.hoisted(() => vi.fn())
+vi.mock('element-plus', async (original) => ({
+  ...(await original<typeof import('element-plus')>()),
+  ElMessageBox: { confirm: confirmMock },
+}))
+
 const ElDialogStub = defineComponent({
   name: 'ElDialog',
   props: {
@@ -93,5 +99,41 @@ describe('FormDialog', () => {
     await wrapper.findAll('.stub-footer button')[0].trigger('click')
     expect(wrapper.emitted('update:visible')?.[0]).toEqual([false])
     expect(wrapper.emitted('cancel')).toHaveLength(1)
+  })
+
+  it('未保存修改取消确认时保持打开，确认后继续关闭且可传入额外判断', async () => {
+    confirmMock.mockReset().mockRejectedValue(new Error('keep'))
+    const wrapper = mountDialog({}, { default: '<input class="field-input" />' })
+    await wrapper.get('.field-input').trigger('input')
+    const dialog = wrapper.findComponent(ElDialogStub)
+    let closed = false
+    await (dialog.props('beforeClose') as (done: () => void) => Promise<void>)(() => {
+      closed = true
+    })
+    expect(closed).toBe(false)
+    expect(confirmMock).toHaveBeenCalledWith(
+      'common.unsavedChangesMessage',
+      'common.unsavedChangesTitle',
+      expect.objectContaining({ type: 'warning' }),
+    )
+    await wrapper.findAll('.stub-footer button')[0].trigger('click')
+    expect(wrapper.emitted('cancel')).toBeUndefined()
+
+    confirmMock.mockReset().mockResolvedValue(undefined)
+    const beforeClose = vi.fn(() => false)
+    await wrapper.setProps({ beforeClose })
+    const dialog2 = wrapper.findComponent(ElDialogStub)
+    await (dialog2.props('beforeClose') as (done: () => void) => Promise<void>)(() => {
+      closed = true
+    })
+    expect(beforeClose).toHaveBeenCalledOnce()
+    expect(closed).toBe(false)
+
+    await wrapper.setProps({ beforeClose: undefined })
+    const dialog3 = wrapper.findComponent(ElDialogStub)
+    await (dialog3.props('beforeClose') as (done: () => void) => Promise<void>)(() => {
+      closed = true
+    })
+    expect(closed).toBe(true)
   })
 })

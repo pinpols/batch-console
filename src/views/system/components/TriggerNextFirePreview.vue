@@ -338,7 +338,7 @@
 
   .next-fire-card__tz {
     padding: 2px 7px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-subtle);
     color: var(--color-text-tertiary);

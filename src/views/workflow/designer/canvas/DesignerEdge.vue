@@ -271,7 +271,7 @@
     gap: 2px;
     padding: 2px;
     border: 1px solid var(--color-border);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--color-bg-card) 96%, transparent);
     box-shadow: var(--shadow-pop);
   }

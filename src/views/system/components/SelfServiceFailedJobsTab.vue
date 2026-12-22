@@ -61,7 +61,7 @@
 
 <script setup lang="ts">
   import CopyableText from '@/components/common/CopyableText.vue'
-  import { ref, watch } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { RotateCw as RefreshRight } from '@lucide/vue'
@@ -70,7 +70,7 @@
   import { fmtDatetime } from '@/utils/datetime'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import { queryJobInstances } from '@/api/queries/instances'
   import type { ConsoleJobInstanceResponse } from '@/types/console-api'
 
@@ -78,30 +78,23 @@
   const router = useRouter()
   const tenant = useTenantStore()
 
-  const loading = ref(false)
-  const error = ref(false)
   const rows = ref<ConsoleJobInstanceResponse[]>([])
-
-  const loadScope = useTenantRequestScope()
-  async function load() {
-    const request = loadScope.begin()
-    if (!request.tenantId) return
-    loading.value = true
-    error.value = false
-    try {
-      const res = await queryJobInstances({
-        tenantId: request.tenantId,
-        instanceStatus: 'FAILED',
-        page: 1,
-        pageSize: 10,
-      })
-      if (!loadScope.isCurrent(request)) return
-      rows.value = res?.records ?? []
-    } catch {
-      if (loadScope.isCurrent(request)) error.value = true
-    } finally {
-      if (loadScope.isCurrent(request)) loading.value = false
-    }
+  const { loading, error: loadError, load: loadLatest } = useLatestListLoad()
+  const error = computed(() => loadError.value != null)
+  async function load(): Promise<boolean> {
+    return loadLatest(
+      (ctx) =>
+        queryJobInstances({
+          tenantId: ctx.tenantId,
+          instanceStatus: 'FAILED',
+          page: 1,
+          pageSize: 10,
+        }),
+      (res) => {
+        rows.value = res?.records ?? []
+      },
+      { rethrow: false },
+    )
   }
 
   function goRerun(row: ConsoleJobInstanceResponse) {
@@ -116,7 +109,7 @@
     () => tenant.tenantId,
     () => {
       rows.value = []
-      error.value = false
+      loadError.value = null
       loading.value = false
     },
     { flush: 'sync' },

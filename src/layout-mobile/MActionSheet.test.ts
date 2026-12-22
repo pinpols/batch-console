@@ -24,7 +24,9 @@ describe('MActionSheet', () => {
       expect(dialog?.getAttribute('role')).toBe('dialog')
       expect(dialog?.getAttribute('aria-modal')).toBe('true')
       expect(dialog?.getAttribute('aria-labelledby')).toBeTruthy()
-      const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.m-action-sheet__btn'))
+      const buttons = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('.m-action-sheet__btn'),
+      )
       expect(buttons.map((b) => b.textContent)).toEqual([
         i18n.global.t('common.confirm'),
         i18n.global.t('common.cancel'),
@@ -55,5 +57,24 @@ describe('MActionSheet', () => {
     await expect(second).resolves.toBe(true)
     expect(document.querySelectorAll('.m-action-sheet')).toHaveLength(0)
     expect(document.querySelectorAll('.m-action-sheet-backdrop')).toHaveLength(0)
+  })
+
+  it('关闭后归还焦点给触发按钮，重复打开释放旧监听', async () => {
+    const trigger = document.createElement('button')
+    document.body.appendChild(trigger)
+    trigger.focus()
+    const pending = presentActionSheet({ title: 'Restore focus' })
+    document.querySelector<HTMLButtonElement>('.m-action-sheet__btn--default')!.click()
+    vi.advanceTimersByTime(250)
+    await expect(pending).resolves.toBe(true)
+    expect(document.activeElement).toBe(trigger)
+
+    const reopened = presentActionSheet({ title: 'Reopened' })
+    document.querySelector<HTMLButtonElement>('.m-action-sheet__btn--default')!.click()
+    vi.advanceTimersByTime(250)
+    await expect(reopened).resolves.toBe(true)
+    expect(document.activeElement).toBe(trigger)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(document.querySelector('.m-action-sheet')).toBeNull()
   })
 })

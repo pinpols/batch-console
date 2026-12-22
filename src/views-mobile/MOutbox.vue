@@ -103,13 +103,13 @@
                       <span class="m-card__meta-key">{{
                         t('observability.outboxColNextRetry')
                       }}</span>
-                      <span>{{ fmt(row.nextRetryAt) }}</span>
+                      <span>{{ fmtDatetime(row.nextRetryAt) }}</span>
                     </div>
                     <div v-else-if="row.updatedAt || row.createdAt">
                       <span class="m-card__meta-key">{{
                         t('observability.outboxColUpdated')
                       }}</span>
-                      <span>{{ fmt(row.updatedAt || row.createdAt) }}</span>
+                      <span>{{ fmtDatetime(row.updatedAt || row.createdAt) }}</span>
                     </div>
                   </div>
                 </div>
@@ -152,11 +152,11 @@
             </div>
             <div v-if="group.row.nextRetryAt">
               <span class="m-card__meta-key">{{ t('observability.outboxColNextRetry') }}</span>
-              <span>{{ fmt(group.row.nextRetryAt) }}</span>
+              <span>{{ fmtDatetime(group.row.nextRetryAt) }}</span>
             </div>
             <div v-else-if="group.row.updatedAt || group.row.createdAt">
               <span class="m-card__meta-key">{{ t('observability.outboxColUpdated') }}</span>
-              <span>{{ fmt(group.row.updatedAt || group.row.createdAt) }}</span>
+              <span>{{ fmtDatetime(group.row.updatedAt || group.row.createdAt) }}</span>
             </div>
           </div>
           <div
@@ -289,10 +289,6 @@
   })
 
   watch(filter, () => collapseAllWallets())
-
-  function fmt(ts?: string | null) {
-    return fmtDatetime(ts)
-  }
 
   function eventTypeLabel(eventType?: string | null) {
     if (!eventType) return '—'

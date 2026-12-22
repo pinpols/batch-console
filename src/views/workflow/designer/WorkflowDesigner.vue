@@ -935,7 +935,7 @@
       />
       <NodePalette :collapsed="paletteCollapsed" @toggle="togglePalette" @add="onPaletteAdd" />
       <section class="workflow-designer__canvas-shell">
-        <div v-if="focusMode" class="workflow-designer__focus-bar" role="toolbar">
+        <div v-if="focusMode" class="workflow-designer__focus-bar button-row--gap" role="toolbar">
           <span class="workflow-designer__focus-title">
             {{ store.meta.workflowCode || t('workflowDesignerMvp.untitledWorkflow') }}
           </span>

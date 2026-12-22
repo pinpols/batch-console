@@ -69,7 +69,7 @@
                 </div>
               </header>
 
-              <footer class="diag-card__action">
+              <footer class="diag-card__action button-row--gap">
                 <el-tooltip
                   v-if="card.hasData"
                   :content="
@@ -169,7 +169,7 @@
                 <el-icon><InfoFilled /></el-icon>
                 <span>{{ t('opsDiagnostic.remediationPrereq') }}</span>
               </div>
-              <footer class="diag-card__action diag-card__action--dual">
+              <footer class="diag-card__action diag-card__action--dual button-row--gap">
                 <el-tooltip
                   :content="cleanupDisableReason || t('opsDiagnostic.cleanupTip')"
                   placement="top"
@@ -298,7 +298,7 @@
                 :title="t(`opsDiagnostic.${forensicErrorKey}`)"
               />
 
-              <footer class="diag-card__action forensic-export__actions">
+              <footer class="diag-card__action forensic-export__actions button-row--gap">
                 <el-button
                   type="warning"
                   plain

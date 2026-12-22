@@ -150,9 +150,6 @@
   gap: var(--space-sm);
 }
 
-.action-group :deep(.el-button + .el-button) {
-  margin-left: 0;
-}
 
 .action-group--danger {
   margin-left: auto;

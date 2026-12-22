@@ -207,6 +207,7 @@
   import { RefreshCw as Refresh, SlidersHorizontal as Operation } from '@lucide/vue'
   import type { PaginationMode } from '@/api/pagination'
   import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
+  import { resolveProTableFillHeight } from './proTableLayout'
 
   /**
    * 列设置的列描述。key 与页面里 el-table-column 的标识一一对应。
@@ -220,7 +221,7 @@
     defaultHidden?: boolean
   }
 
-  const { t } = useI18n({ useScope: 'global' })
+  const { t, locale } = useI18n({ useScope: 'global' })
   import TableSkeleton from '@/components/table/TableSkeleton.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import FloatingBulkBar from '@/components/table/FloatingBulkBar.vue'
@@ -590,26 +591,66 @@
     // 补偿滚动偏移，确保即使容器曾轻微滚动也能按首屏未滚动位置算出准确一屏表高
     const top = rect.top + scrollTop
     const pagerEl = rootRef.value?.querySelector('.pro-table__pager') as HTMLElement | null
-    const pagerH = pagerEl
-      ? Math.ceil(pagerEl.getBoundingClientRect().height)
-      : props.showPager
-        ? 44
-        : 0
+    const pagerMounted = Boolean(pagerEl)
+    const pagerVisible = pagerMounted && (pagerEl?.getClientRects().length ?? 0) > 0
+    const pagerH = pagerVisible ? (pagerEl?.getBoundingClientRect().height ?? 0) : 0
     const bottomGap = rootRef.value?.closest('.el-tabs__content, .workspace-card') ? 24 : 16
-    const avail = Math.floor(viewportBottom - top - pagerH - bottomGap)
-    // 低于阈值不强撑(太矮的表格反而难看);高于才启用内部滚动
-    const next = avail > 200 ? avail : undefined
+    const next = resolveProTableFillHeight({
+      top,
+      viewportBottom,
+      pagerHeight: pagerH,
+      // 已挂载但被 v-show 隐藏时不扣占位；尚未挂载时才按默认高度预估
+      showPager: props.showPager && (!pagerMounted || pagerVisible),
+      bottomGap,
+    })
     if (next !== fillMaxHeight.value) {
       fillMaxHeight.value = next
     }
   }
 
-  const scheduleRecompute = () => nextTick(recomputeFillHeight)
+  function syncHorizontalScrollRegion() {
+    const wrap = rootRef.value?.querySelector(
+      '.el-table__body-wrapper .el-scrollbar__wrap',
+    ) as HTMLElement | null
+    if (!wrap) return
+    const scrollable = wrap.scrollWidth > wrap.clientWidth + 1
+    if (scrollable) {
+      wrap.setAttribute('role', 'region')
+      wrap.tabIndex = 0
+      wrap.setAttribute('aria-label', t('proTable.scrollRegion'))
+    } else if (wrap.getAttribute('role') === 'region') {
+      wrap.removeAttribute('role')
+      wrap.removeAttribute('tabindex')
+      wrap.removeAttribute('aria-label')
+    }
+  }
+
+  let scrollRegionFrame: number | undefined
+
+  function scheduleScrollRegionSync() {
+    if (typeof requestAnimationFrame !== 'function') return
+    if (scrollRegionFrame !== undefined) cancelAnimationFrame(scrollRegionFrame)
+    scrollRegionFrame = requestAnimationFrame(() => {
+      scrollRegionFrame = undefined
+      syncHorizontalScrollRegion()
+    })
+  }
+
+  const scheduleRecompute = () =>
+    nextTick(() => {
+      recomputeFillHeight()
+      syncHorizontalScrollRegion()
+      // 列布局/字体落位后宽度可能再变化，补一帧同步横向滚动区域语义。
+      scheduleScrollRegionSync()
+    })
   let ro: ResizeObserver | undefined
   onMounted(() => {
     scheduleRecompute()
     if (typeof ResizeObserver !== 'undefined' && rootRef.value) {
-      ro = new ResizeObserver(() => recomputeFillHeight())
+      ro = new ResizeObserver(() => {
+        recomputeFillHeight()
+        syncHorizontalScrollRegion()
+      })
       ro.observe(rootRef.value)
       // 同步观察直接父级与 Tab/工作卡容器：上方异步摘要条（如 AI 治理概览卡）加载撑高时自动重算表高，消除外层滚动条
       const layoutHost = rootRef.value.closest(
@@ -620,16 +661,35 @@
       } else if (rootRef.value.parentElement) {
         ro.observe(rootRef.value.parentElement)
       }
+      const pagerEl = rootRef.value.querySelector('.pro-table__pager')
+      if (pagerEl) ro.observe(pagerEl)
+      const scrollWrap = rootRef.value.querySelector('.el-table__body-wrapper .el-scrollbar__wrap')
+      if (scrollWrap) ro.observe(scrollWrap)
     }
-    window.addEventListener('resize', recomputeFillHeight)
+    window.addEventListener('resize', scheduleRecompute)
   })
   onActivated(scheduleRecompute)
   onBeforeUnmount(() => {
     ro?.disconnect()
-    window.removeEventListener('resize', recomputeFillHeight)
+    if (scrollRegionFrame !== undefined) {
+      cancelAnimationFrame(scrollRegionFrame)
+      scrollRegionFrame = undefined
+    }
+    window.removeEventListener('resize', scheduleRecompute)
   })
-  // 数据/加载态变化(行数变了、筛选收起展开导致表格上移)后重算
-  watch(() => [props.data?.length, props.loading, props.autoFillHeight], scheduleRecompute)
+  // 数据/加载态变化(行数变了、筛选收起展开导致表格上移)后重算；列显隐/语言/分页变化时同步重测
+  watch(
+    () => [
+      props.data?.length,
+      props.loading,
+      props.autoFillHeight,
+      props.total,
+      props.pageSize,
+      visibleKeys.value.join('|'),
+      locale?.value,
+    ],
+    scheduleRecompute,
+  )
 
   function onPageChange(p: number) {
     emit('update:page', p)
@@ -719,18 +779,6 @@
 
   .pro-table__col-trigger :deep(> span) {
     margin-left: 0 !important;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
   }
 
   .pro-table__col-panel-head {

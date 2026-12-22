@@ -169,7 +169,7 @@
                       </div>
                       <div class="m-card__meta-wide m-card__meta-inline">
                         <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
-                        <span class="m-approval-card__value">{{ fmt(row.createdAt) }}</span>
+                        <span class="m-approval-card__value">{{ fmtDatetime(row.createdAt) }}</span>
                       </div>
                       <div v-if="row.rejectionReason" class="m-card__meta-wide m-card__meta-inline">
                         <span class="m-card__meta-key">{{
@@ -222,7 +222,7 @@
               </div>
               <div class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
-                <span class="m-approval-card__value">{{ fmt(group.row.createdAt) }}</span>
+                <span class="m-approval-card__value">{{ fmtDatetime(group.row.createdAt) }}</span>
               </div>
               <div v-if="group.row.rejectionReason" class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('mobile.approvals.rejectionReason') }}</span>
@@ -298,7 +298,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+  import { computed, onUnmounted, ref, watch } from 'vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
@@ -317,11 +317,13 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
   import MCatchUpPanel from './components/MCatchUpPanel.vue'
   import { queryApprovalsPage, approveOne, rejectOne, batchApprove } from '@/api/approvals'
   import type { ConsoleApprovalCommandResponse } from '@/types/console-api'
   import { fmtDatetime } from '@/utils/datetime'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
+  import { isSelfApprovalBlocked } from '@/utils/approvalPermission'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
@@ -373,16 +375,11 @@
   let searchTimer: ReturnType<typeof setTimeout> | null = null
   const searchOpen = ref(false)
   const searchBarRef = ref<{ focus: () => void } | null>(null)
-  async function toggleSearch() {
-    if (searchOpen.value) {
-      keyword.value = ''
-      searchOpen.value = false
-    } else {
-      searchOpen.value = true
-      await nextTick()
-      searchBarRef.value?.focus()
-    }
-  }
+  const { toggleSearch } = useMobileSearchToggle({
+    searchOpen,
+    searchBarRef,
+    keyword,
+  })
   useRegisterMobileTopSearch({
     active: searchOpen,
     label: t('mobile.common.search'),
@@ -426,10 +423,6 @@
 
   watch(filter, () => collapseAllWallets())
 
-  function fmt(ts?: string | null) {
-    return fmtDatetime(ts)
-  }
-
   function approvalTitle(row: ConsoleApprovalCommandResponse) {
     const typeLabel = resolveEnumLabel('approvalType', row.approvalType)
     if (!row.actionType || row.actionType === row.approvalType) return typeLabel
@@ -464,9 +457,7 @@
   }
 
   function selfApprovalBlocked(row: ConsoleApprovalCommandResponse) {
-    const requester = row.requesterId ?? ''
-    const operator = auth.userInfo?.username ?? auth.userInfo?.userId ?? ''
-    return row.approvalType === 'SELF_SERVICE' && requester !== '' && requester === operator
+    return isSelfApprovalBlocked(row.approvalType, row.requesterId, auth.userInfo)
   }
 
   type QueryContext = { tenantId: string; filter: ApprovalFilter; keyword: string }
@@ -791,8 +782,7 @@
     flex-direction: column;
   }
 
-  .m-count-error .m-btn,
-  .m-load-error .m-btn {
+  .m-count-error .m-btn {
     flex: none;
   }
 </style>

@@ -14,7 +14,7 @@ import type {
   GovernanceQueueRow,
   GovernanceQueueSavePayload,
 } from '@/api/governance'
-import { optionalText } from './queueConfigSupport'
+import { optionalText } from '@/utils/text'
 
 export type TextRequirementValidator = (value: string, labelKey: string) => string
 

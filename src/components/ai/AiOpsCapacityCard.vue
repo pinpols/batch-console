@@ -191,6 +191,7 @@
   } from '@lucide/vue'
   import type { OpsCapacityDiagnosis } from '@/utils/aiOpsCapacityDiagnosis'
   import type { DiagnosisNextAction } from '@/utils/aiWorkflowDiagnosis'
+  import { dispatchDiagnosisAction } from '@/utils/aiDiagnosisAction'
 
   const props = withDefaults(
     defineProps<{
@@ -241,13 +242,14 @@
   }
 
   function handleAction(action: DiagnosisNextAction) {
-    if (action.kind === 'navigate' && action.to) {
-      emit('navigate', action.to)
-      return
-    }
-    if (action.kind === 'prompt' && action.promptKey) {
-      emit('prompt', t(action.promptKey, action.params ?? {}))
-    }
+    dispatchDiagnosisAction(
+      action,
+      {
+        navigate: (to) => emit('navigate', to),
+        prompt: (text) => emit('prompt', text),
+      },
+      (key, params) => t(key, params),
+    )
   }
 </script>
 
@@ -265,7 +267,7 @@
     gap: 5px;
     padding: 4px 9px;
     border: 1px solid var(--color-border-light);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--surface-recessed);
     color: var(--color-text-primary);
     font-size: var(--font-size-xs);
@@ -289,7 +291,7 @@
 
   .ai-ops-run-chip__status {
     padding: 0 5px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 600;
   }

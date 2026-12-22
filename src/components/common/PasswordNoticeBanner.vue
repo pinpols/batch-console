@@ -120,56 +120,10 @@
   }
 </script>
 
+<style scoped src="./banner-base.css"></style>
 <style scoped>
-  .password-notice {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 40px;
-    padding: 6px 14px;
-    border: 1px solid color-mix(in srgb, var(--color-warning) 26%, var(--color-border-light));
-    border-radius: var(--radius-content);
-    background: color-mix(in srgb, var(--color-warning) 6%, var(--color-bg-card));
-    box-shadow: var(--shadow-surface);
-    font-size: var(--font-size-xs);
-    line-height: 1.45;
-  }
-
-  .password-notice__badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--radius-control);
-    flex: none;
-    color: var(--color-warning-text);
-    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
-  }
-
   .password-notice__icon {
     flex: none;
-  }
-
-  .password-notice__copy {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    min-width: 0;
-    flex: 1;
-  }
-
-  .password-notice__copy strong {
-    flex: none;
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    color: var(--color-text-primary);
-    white-space: nowrap;
-  }
-
-  .password-notice__copy span {
-    min-width: 0;
-    color: var(--color-text-secondary);
   }
 
   .password-notice__cta {
@@ -178,18 +132,5 @@
     padding: 0 10px;
     font-size: var(--font-size-xs);
     font-weight: 500;
-  }
-
-  @media (max-width: 720px) {
-    .password-notice {
-      align-items: flex-start;
-      flex-wrap: wrap;
-      padding: 8px 12px;
-    }
-
-    .password-notice__copy {
-      display: grid;
-      gap: 2px;
-    }
   }
 </style>

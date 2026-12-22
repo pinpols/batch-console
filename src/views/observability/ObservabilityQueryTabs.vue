@@ -61,9 +61,6 @@
     border-bottom: 1px solid var(--color-border-light);
     margin-bottom: 12px;
   }
-  .obs-query-tabs :deep(.el-tabs__content) {
-    padding-top: 2px;
-  }
   @media (max-width: 900px) {
     .obs-trace-quick {
       width: 100%;

@@ -15,7 +15,7 @@ import {
  * - `isMobile`：小于等于 sm（768）
  * - `isTablet`: > sm 且 ≤ lg (1280) — 笔电 / 大平板
  * - `isDesktop`：大于 lg
- * - `isCompact`: ≤ 1440(含 mobile/tablet)— 宽度紧时收起侧栏腾内容的 UX 阈值
+ * - `isCompact`: ≤ `SIDEBAR_AUTOCOLLAPSE_W`（1024，含 mobile/tablet）— 窄屏收起侧栏腾内容的 UX 阈值
  * - `breakpoint`: 当前匹配的最小命中档(xs/sm/md/lg/xl/xxl/ultrawide)
  *
  * 所有 listener 在 onMounted 注册 / onBeforeUnmount 自动清理。
@@ -24,7 +24,7 @@ export function useResponsive() {
   const isMobile = ref(false)
   const isTablet = ref(false)
   const isDesktop = ref(true)
-  // 紧凑桌面(≤1440,含笔电与手机)— 供侧栏等"宽度紧时收起腾内容"的 UX 用,独立于 isTablet 语义
+  // 窄屏(≤SIDEBAR_AUTOCOLLAPSE_W=1024,含平板与手机)— 供侧栏等"宽度紧时收起腾内容"的 UX 用,独立于 isTablet 语义
   const isCompact = ref(false)
   const breakpoint = ref<BPName | 'ultrawide'>('lg')
 

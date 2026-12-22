@@ -1,0 +1,93 @@
+{
+  "base": {
+    "liveMonitorBarDivider": {
+      "cls": "live-monitor-bar__divider",
+      "width": "1px",
+      "height": "12px",
+      "background": "rgb(206, 215, 226)",
+      "display": "block",
+      "margin": "0px",
+      "rect": {
+        "x": 117.38,
+        "y": 912.5,
+        "w": 1,
+        "h": 12
+      }
+    },
+    "opsFilterToolbarSep": {
+      "cls": "ops-actions__sep",
+      "width": "1px",
+      "height": "18px",
+      "background": "rgb(229, 235, 241)",
+      "display": "block",
+      "margin": "0px 2px",
+      "rect": {
+        "x": 1386,
+        "y": 953,
+        "w": 1,
+        "h": 18
+      }
+    },
+    "floatingBulkBarSep": {
+      "cls": "floating-bulk-bar__sep",
+      "width": "1px",
+      "height": "14px",
+      "background": "rgb(206, 215, 226)",
+      "display": "block",
+      "margin": "0px",
+      "rect": {
+        "x": 634.1,
+        "y": 853.05,
+        "w": 1,
+        "h": 14
+      }
+    },
+    "floatingParentIsBody": true
+  },
+  "cur": {
+    "liveMonitorBarDivider": {
+      "cls": "live-monitor-bar__divider toolbar-divider toolbar-divider--strong",
+      "width": "1px",
+      "height": "12px",
+      "background": "rgb(206, 215, 226)",
+      "display": "block",
+      "margin": "0px",
+      "rect": {
+        "x": 117.38,
+        "y": 912.5,
+        "w": 1,
+        "h": 12
+      }
+    },
+    "opsFilterToolbarSep": {
+      "cls": "ops-actions__sep toolbar-divider toolbar-divider--inline",
+      "width": "1px",
+      "height": "18px",
+      "background": "rgb(229, 235, 241)",
+      "display": "block",
+      "margin": "0px 2px",
+      "rect": {
+        "x": 1386,
+        "y": 953,
+        "w": 1,
+        "h": 18
+      }
+    },
+    "floatingBulkBarSep": {
+      "cls": "floating-bulk-bar__sep toolbar-divider toolbar-divider--strong",
+      "width": "1px",
+      "height": "14px",
+      "background": "rgb(206, 215, 226)",
+      "display": "block",
+      "margin": "0px",
+      "rect": {
+        "x": 634.1,
+        "y": 853.05,
+        "w": 1,
+        "h": 14
+      }
+    },
+    "floatingParentIsBody": true
+  },
+  "equal": false
+}

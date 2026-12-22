@@ -12,7 +12,7 @@ import { logError } from '@/utils/logger'
  * 使用 TanStack Query 且已把 tenantId 纳入 queryKey 的场景无需此组合式
  * （查询会自动失效重取）。
  */
-export function useTenantReload(fn: () => void | Promise<void>): void {
+export function useTenantReload(fn: () => unknown): void {
   const tenant = useTenantStore()
   watch(
     () => tenant.tenantId,
@@ -29,9 +29,9 @@ export function useTenantReload(fn: () => void | Promise<void>): void {
           kind: 'tenantReload',
         })
       try {
-        const ret = fn()
-        if (ret && typeof (ret as Promise<void>).then === 'function') {
-          ;(ret as Promise<void>).catch(onErr)
+        const ret = fn() as PromiseLike<unknown> | null | undefined
+        if (ret && typeof ret.then === 'function') {
+          void Promise.resolve(ret).catch(onErr)
         }
       } catch (e) {
         onErr(e)

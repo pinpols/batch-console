@@ -13,6 +13,7 @@
 
     <SectionCard>
       <ProTable
+        :auto-fill-height="!embedded"
         :data="display"
         :loading="tableBlocking"
         :total="total"
@@ -159,9 +160,9 @@
     return decoded
   }
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { usePagedList } from '@/composables/usePagedList'
   import { queryAuditsPage } from '@/api/observabilityQueries'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
-  import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -176,9 +177,37 @@
   import type { ConsoleAuditLogResponse } from '@/types/console-api'
   import { trimmedText } from '@/utils/trimmedText'
 
-  const tenant = useTenantStore()
-  const loading = ref(Boolean(tenant.tenantId))
-  const loadError = ref<unknown>(null)
+  interface AuditListQuery {
+    traceId: string
+    operationType: string
+    operatorId: string
+    fileId: string
+    operationResult: string
+    startTime: string
+    endTime: string
+  }
+  const {
+    loading,
+    error: loadError,
+    rows: display,
+    total,
+    pageNo: page,
+    pageSize,
+    setQuery,
+    resetPage,
+    load: loadPaged,
+  } = usePagedList<ConsoleAuditLogResponse, AuditListQuery>({
+    initialQuery: {
+      traceId: '',
+      operationType: '',
+      operatorId: '',
+      fileId: '',
+      operationResult: '',
+      startTime: '',
+      endTime: '',
+    },
+    initialPageSize: 15,
+  })
   const {
     filterBusy: queryActionBusy,
     tableBlocking,
@@ -186,12 +215,8 @@
     runReset,
     runRefresh,
   } = useListFilterFeedback(loading)
-  const display = ref<ConsoleAuditLogResponse[]>([])
-  const total = ref(0)
-  const page = ref(1)
-  const pageSize = ref(15)
   const timeRange = ref<[string, string] | null>(null)
-  const filters = reactive({
+  const filters = reactive<AuditListQuery>({
     traceId: '',
     operationType: '',
     operatorId: '',
@@ -212,31 +237,29 @@
   // 服务端分页 + 服务端筛选:全部维度后端已支持(operationType/result/operatorId/fileId/
   // traceId/时间范围),直接传后端 + 服务端 total/page,不再端上全量聚合 + 当前页局部过滤。
   async function load() {
-    loading.value = true
-    loadError.value = null
-    try {
-      const resp = await queryAuditsPage(tenant.tenantId, page.value, pageSize.value, {
-        traceId: filters.traceId.trim() || undefined,
-        operationType: trimmedText(filters.operationType) || undefined,
-        operatorId: filters.operatorId.trim() || undefined,
-        fileId: filters.fileId.trim() || undefined,
-        operationResult: trimmedText(filters.operationResult) || undefined,
-        startTime: filters.startTime || undefined,
-        endTime: filters.endTime || undefined,
-      })
-      display.value = (resp.items ?? []) as ConsoleAuditLogResponse[]
-      total.value = Number(resp.total ?? display.value.length)
-    } catch (err) {
-      loadError.value = err
-      throw err
-    } finally {
-      loading.value = false
-    }
+    // 与原有筛选直接生效行为保持一致：每次请求前冻结当前筛选
+    setQuery({ ...filters })
+    return loadPaged(
+      (ctx) =>
+        queryAuditsPage(ctx.tenantId, ctx.pageNo, ctx.pageSize, {
+          traceId: ctx.query.traceId.trim() || undefined,
+          operationType: trimmedText(ctx.query.operationType) || undefined,
+          operatorId: ctx.query.operatorId.trim() || undefined,
+          fileId: ctx.query.fileId.trim() || undefined,
+          operationResult: trimmedText(ctx.query.operationResult) || undefined,
+          startTime: ctx.query.startTime || undefined,
+          endTime: ctx.query.endTime || undefined,
+        }),
+      (resp) => {
+        display.value = (resp.items ?? []) as ConsoleAuditLogResponse[]
+        total.value = Number(resp.total ?? display.value.length)
+      },
+    )
   }
 
   function search() {
     return runSearch(async () => {
-      page.value = 1
+      resetPage()
       await load()
     })
   }
@@ -251,7 +274,7 @@
       filters.startTime = ''
       filters.endTime = ''
       timeRange.value = null
-      page.value = 1
+      resetPage()
       await load()
     })
   }

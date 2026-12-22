@@ -31,7 +31,7 @@
           :value="size"
         />
       </el-select>
-      <div class="pro-pagination__nav">
+      <div class="pro-pagination__nav button-row--gap">
         <el-button :disabled="!hasPrev" size="small" @click="$emit('prev')">
           {{ t('proPagination.prev') }}
         </el-button>
@@ -116,9 +116,6 @@
     gap: 6px;
   }
 
-  .pro-pagination__nav :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 
   .pro-pagination__size {
     width: clamp(88px, 7.6vw, 110px);

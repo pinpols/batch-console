@@ -207,7 +207,7 @@
                   {{ t('atomicTaskTypeCenter.sectionTryForm') }}
                 </HelpLabel>
               </h4>
-              <div class="atc__form-actions">
+              <div class="atc__form-actions button-row--gap">
                 <el-button
                   size="small"
                   plain
@@ -747,7 +747,7 @@
     height: 22px;
     padding: 0 8px;
     border: 1px solid var(--color-border-light);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-card);
     font-family: var(--font-mono);
     font-size: 11.5px;
@@ -816,6 +816,15 @@
     gap: 6px;
     min-width: 0;
     min-height: 0;
+  }
+
+  /* 右栏内容按自然高度排布，超出时由 .atc__col 自身滚动；禁止 flex 收缩把 JSON 预览压扁。 */
+  .atc__col > :deep(*) {
+    flex-shrink: 0;
+  }
+
+  .atc__col :deep(.json-preview) {
+    min-height: 120px;
   }
 
   .atc__col :deep(.json-preview-pre),
@@ -905,9 +914,6 @@
     flex-shrink: 0;
   }
 
-  .atc__form-actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 
   .atc__saved-config {
     display: flex;

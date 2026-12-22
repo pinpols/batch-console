@@ -450,7 +450,7 @@
 
   .ai-share__count {
     padding: 0 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--surface-recessed);
     color: var(--color-text-tertiary);
     font-size: var(--font-size-xs);

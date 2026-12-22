@@ -161,11 +161,11 @@
                     <div class="m-run-meta__group m-run-meta__times">
                       <div class="m-run-meta__item">
                         <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-                        <span class="m-run-meta__value">{{ fmt(row.startedAt) }}</span>
+                        <span class="m-run-meta__value">{{ fmtDatetime(row.startedAt) }}</span>
                       </div>
                       <div class="m-run-meta__item">
                         <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-                        <span class="m-run-meta__value">{{ fmt(row.finishedAt) }}</span>
+                        <span class="m-run-meta__value">{{ fmtDatetime(row.finishedAt) }}</span>
                       </div>
                     </div>
                   </div>
@@ -228,11 +228,11 @@
             <div class="m-run-meta__group m-run-meta__times">
               <div class="m-run-meta__item">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-                <span class="m-run-meta__value">{{ fmt(group.row.startedAt) }}</span>
+                <span class="m-run-meta__value">{{ fmtDatetime(group.row.startedAt) }}</span>
               </div>
               <div class="m-run-meta__item">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-                <span class="m-run-meta__value">{{ fmt(group.row.finishedAt) }}</span>
+                <span class="m-run-meta__value">{{ fmtDatetime(group.row.finishedAt) }}</span>
               </div>
             </div>
           </div>
@@ -293,10 +293,11 @@
 
 <script setup lang="ts">
   import { jobInstanceTriggerSource } from '@/utils/jobInstanceTrigger'
-  import { computed, nextTick, reactive, ref, watch } from 'vue'
+  import { computed, reactive, ref, watch } from 'vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRoute, useRouter } from 'vue-router'
   import { chipToCardTone } from './mobileCardTone'
+  import { jobInstanceStatusChipClass } from './mobileJobStatus'
   import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
   import { ChevronsDown, Loader2, OctagonX, RotateCcw } from '@lucide/vue'
@@ -308,6 +309,7 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
   import {
     isInstanceNoInput,
     isTraceIdInput,
@@ -419,10 +421,6 @@
     load()
   }
 
-  function fmt(ts?: string | null) {
-    return fmtDatetime(ts)
-  }
-
   function isQuietJobStatus(status?: string) {
     return status === 'SUCCESS' || status === 'COMPLETED' || status === 'SKIPPED'
   }
@@ -446,23 +444,7 @@
     }
   }
 
-  function statusChipClass(s?: string) {
-    switch (s) {
-      case 'SUCCESS':
-      case 'COMPLETED':
-        return 'm-chip--success'
-      case 'RUNNING':
-        return 'm-chip--info'
-      case 'FAILED':
-      case 'CANCELLED':
-        return 'm-chip--danger'
-      case 'WAITING':
-      case 'CREATED':
-        return 'm-chip--warning'
-      default:
-        return ''
-    }
-  }
+  const statusChipClass = jobInstanceStatusChipClass
 
   // 与告警 / 审批页一致：并行拉取 4 个筛选档的总数，标注在对应筛选胶囊上
   async function refreshCounts(sequence: number) {
@@ -642,15 +624,10 @@
       Boolean(timePreset.value) ||
       query.slaBreached,
   )
-  async function toggleSearch() {
-    if (searchOpen.value) {
-      searchOpen.value = false
-    } else {
-      searchOpen.value = true
-      await nextTick()
-      searchBarRef.value?.focus()
-    }
-  }
+  const { toggleSearch } = useMobileSearchToggle({
+    searchOpen,
+    searchBarRef,
+  })
   useRegisterMobileTopSearch({
     active: topSearchActive,
     label: t('mobile.common.search'),

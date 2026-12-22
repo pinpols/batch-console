@@ -641,6 +641,7 @@ const messages: Messages = {
     filterExpand: 'Filters',
     filtersHidden: 'Filters hidden',
     loadingMore: 'Loading…',
+    scrollRegion: 'Scrollable table region',
     columnSettings: {
       trigger: 'Columns',
       title: 'Visible columns',

@@ -115,7 +115,7 @@
           <span class="comparison-tools__label">{{
             t('tenantCopyConfigDialog.comparisonTools')
           }}</span>
-          <div class="comparison-tools__actions">
+          <div class="comparison-tools__actions button-row--gap">
             <el-button
               plain
               :loading="previewing === 'copy'"
@@ -481,7 +481,7 @@
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
-  import { readActiveTenantId } from '@/utils/tenantContext'
+  import { readActiveTenantIdOrNull } from '@/utils/tenantContext'
 
   const { t, te } = useI18n({ useScope: 'global' })
 
@@ -680,7 +680,7 @@
       recoveryScopeMismatch.value = false
       return
     }
-    const header = headerTenant()
+    const header = readActiveTenantIdOrNull()
     if (header === null || header !== tenant.tenantId) {
       recoveries.value = []
       recoveryStorageBlocked.value = true
@@ -693,21 +693,13 @@
     recoveryScopeMismatch.value = false
   }
 
-  function headerTenant(): string | null {
-    try {
-      return readActiveTenantId()
-    } catch {
-      return null
-    }
-  }
-
   function currentRecovery(command: ConfigBatchRecovery, attempt: number) {
     return (
       !disposed &&
       props.modelValue &&
       canManageSystem.value &&
       recoveryAttempt === attempt &&
-      headerTenant() === command.headerTenant &&
+      readActiveTenantIdOrNull() === command.headerTenant &&
       canReadConfigBatchRecovery(command, actor.value, tenant.tenantId)
     )
   }
@@ -716,7 +708,7 @@
     if (
       !props.modelValue ||
       !canManageSystem.value ||
-      headerTenant() !== command.headerTenant ||
+      readActiveTenantIdOrNull() !== command.headerTenant ||
       !canReadConfigBatchRecovery(command, actor.value, tenant.tenantId)
     )
       return
@@ -742,7 +734,7 @@
       !selectedRecovery.value ||
       selectedRecovery.value.key !== command.key ||
       recoveryResult.value?.status !== 'COMPLETE' ||
-      headerTenant() !== command.headerTenant ||
+      readActiveTenantIdOrNull() !== command.headerTenant ||
       !canReadConfigBatchRecovery(command, actor.value, tenant.tenantId)
     )
       return
@@ -902,7 +894,7 @@
       }
       let command: ConfigBatchRecovery | null = null
       if (!dryRun) {
-        const header = headerTenant()
+        const header = readActiveTenantIdOrNull()
         if (header === null || header !== tenant.tenantId) {
           ElMessage.warning(t('tenantCopyConfigDialog.recoveryTenantMismatch'))
           refreshRecoveries()
@@ -927,7 +919,7 @@
       const res = command
         ? await copyTenantConfig(payload, command.key)
         : await copyTenantConfig(payload)
-      if (!isCurrent() || (command && headerTenant() !== command.headerTenant)) return
+      if (!isCurrent() || (command && readActiveTenantIdOrNull() !== command.headerTenant)) return
       emit('result', res)
       if (dryRun) dryRunVerified.value = true
       if (!dryRun) {
@@ -1045,9 +1037,6 @@
     gap: var(--space-sm);
   }
 
-  .comparison-tools__actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 
   @media (max-width: 600px) {
     .tenant-fields {

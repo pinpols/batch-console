@@ -13,6 +13,7 @@ import { setI18nLocale } from '@/locales'
  * - `current`:当前 locale(响应式)
  * - `options`:供 select/dropdown 用的选项数组
  * - `setLocale(next)`:同步 vue-i18n + html lang + localStorage
+ * - `toggleLocale()`:在支持语言间切换并返回新 locale，提示由入口自行决定
  */
 export function useLocale() {
   const { locale } = useI18n({ useScope: 'global' })
@@ -30,5 +31,11 @@ export function useLocale() {
     writeLocalePreference(next)
   }
 
-  return { current, options, setLocale }
+  function toggleLocale(): Locale {
+    const next: Locale = current.value === 'zh-CN' ? 'en-US' : 'zh-CN'
+    setLocale(next)
+    return next
+  }
+
+  return { current, options, setLocale, toggleLocale }
 }

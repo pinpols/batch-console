@@ -400,7 +400,7 @@
 
   .ops-pulse__ring-val {
     position: absolute;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--color-text-primary);
     font-variant-numeric: tabular-nums;
@@ -434,7 +434,7 @@
   }
 
   .ops-pulse__inline-val {
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--color-text-secondary);
     font-variant-numeric: tabular-nums;
@@ -442,7 +442,7 @@
   }
 
   .ops-pulse__sub {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--color-text-tertiary);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -455,8 +455,8 @@
     align-items: center;
     padding: 0 6px;
     height: 18px;
-    border-radius: 999px;
-    font-size: 10.5px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -532,9 +532,9 @@
     align-items: center;
     gap: 5px;
     padding: 3px 9px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid transparent;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
@@ -587,7 +587,7 @@
     align-items: center;
     gap: 6px;
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid color-mix(in srgb, var(--color-success) 26%, transparent);
     background: color-mix(in srgb, var(--color-success) 10%, var(--color-bg-card));
     color: var(--color-success-text);
@@ -595,7 +595,7 @@
     font-weight: 600;
   }
 
-  @container ops-card (max-width: 1080px) {
+  @container ops-card (max-width: 1040px) {
     .ops-pulse {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

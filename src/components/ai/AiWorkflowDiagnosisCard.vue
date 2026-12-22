@@ -201,6 +201,7 @@
   } from '@lucide/vue'
   import AiMermaidBlock from '@/components/ai/AiMermaidBlock.vue'
   import type { DiagnosisNextAction, WorkflowRunDiagnosis } from '@/utils/aiWorkflowDiagnosis'
+  import { dispatchDiagnosisAction } from '@/utils/aiDiagnosisAction'
 
   const props = withDefaults(
     defineProps<{
@@ -258,13 +259,14 @@
   const formattedCollectedAt = computed(() => formatTime(props.diagnosis.collectedAt))
 
   function handleAction(action: DiagnosisNextAction) {
-    if (action.kind === 'navigate' && action.to) {
-      emit('navigate', action.to)
-      return
-    }
-    if (action.kind === 'prompt' && action.promptKey) {
-      emit('prompt', t(action.promptKey, action.params ?? {}))
-    }
+    dispatchDiagnosisAction(
+      action,
+      {
+        navigate: (to) => emit('navigate', to),
+        prompt: (text) => emit('prompt', text),
+      },
+      (key, params) => t(key, params),
+    )
   }
 </script>
 

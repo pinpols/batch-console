@@ -119,7 +119,7 @@
     backdrop-filter: var(--m-liquid-blur);
     -webkit-backdrop-filter: var(--m-liquid-blur);
     border: 1px solid var(--m-liquid-border);
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     box-shadow: var(--m-liquid-pill-shadow);
     transition:
       border-color 0.18s ease,

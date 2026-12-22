@@ -268,7 +268,7 @@
     gap: 6px;
     height: 30px;
     padding: 0 12px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: var(--color-primary-text);
     font: inherit;
     font-size: 12.5px;

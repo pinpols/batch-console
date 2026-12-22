@@ -1,6 +1,6 @@
 <template>
   <div
-    class="row-actions"
+    class="row-actions button-row--gap"
     :class="{
       'row-actions--nowrap': nowrap,
       'row-actions--compact': visibleControlCount >= 3,
@@ -61,6 +61,7 @@
   import { computed } from 'vue'
   import type { Component } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { resolveRowActionGrouping } from './rowActions'
 
   const { t } = useI18n({ useScope: 'global' })
   import {
@@ -141,8 +142,6 @@
     { inlineLimit: 2, nowrap: true },
   )
 
-  const FLAT_ACTION_MAX = 3
-
   const visibleActions = computed(() => props.actions.filter(Boolean))
 
   const actionIcons: Record<string, Component> = {
@@ -187,41 +186,11 @@
     return action.icon ?? actionIcons[action.key] ?? ArrowRight
   }
 
-  const inlineActions = computed(() => {
-    const actions = visibleActions.value
-    // 3 个及以下操作统一平铺展示，不渲染“更多”下拉
-    if (actions.length <= FLAT_ACTION_MAX) return actions
-
-    const limit = Math.max(1, props.inlineLimit)
-    // 避免“更多”菜单只剩 1 项：不足 2 项可折叠时直接平铺
-    if (actions.length <= limit + 1) return actions
-
-    const explicit = actions.filter((a) => a.primary)
-    const picked = explicit.length ? [...explicit] : []
-    if (!picked.length) {
-      const first = actions.find((a) => !a.danger && !a.disabled)
-      if (first) picked.push(first)
-    }
-    for (const action of actions) {
-      if (picked.length >= limit) break
-      if (picked.some((a) => a.key === action.key)) continue
-      if (action.danger || action.disabled) continue
-      picked.push(action)
-    }
-    const inline = picked.slice(0, limit)
-    if (actions.length - inline.length <= 1) return actions
-    return inline
-  })
-
-  const moreActions = computed(() => {
-    const primaryKeys = new Set(inlineActions.value.map((a) => a.key))
-    return visibleActions.value.filter((a) => !primaryKeys.has(a.key))
-  })
-
+  const grouping = computed(() => resolveRowActionGrouping(visibleActions.value, props.inlineLimit))
+  const inlineActions = computed(() => grouping.value.inline)
+  const moreActions = computed(() => grouping.value.more)
   // 包含“更多”按钮在内达到 3 枚及以上控件时统一启用紧凑尺寸，避免 2 直显 + 更多撑爆操作列
-  const visibleControlCount = computed(
-    () => inlineActions.value.length + (moreActions.value.length ? 1 : 0),
-  )
+  const visibleControlCount = computed(() => grouping.value.controlCount)
 
   function trigger(a: RowAction) {
     if (a.disabled) return
@@ -244,10 +213,6 @@
     max-width: 100%;
   }
 
-  /* 间距统一由 gap 提供；EP 默认相邻按钮再加 12px 左外边距，会让三枚按钮在常规操作列里折行 */
-  .row-actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 
   .row-actions--nowrap {
     display: inline-flex;

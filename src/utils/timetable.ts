@@ -86,7 +86,8 @@ export function toneOf(status: string): TimetableTone {
   }
 }
 
-function parseMs(value?: string | null): number | null {
+/** 解析 ISO 时间戳为毫秒；空值和无效日期返回 null，保留时间戳 0 的语义。 */
+export function parseMs(value?: string | null): number | null {
   if (!value) return null
   const ms = Date.parse(value)
   return Number.isNaN(ms) ? null : ms

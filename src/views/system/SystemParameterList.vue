@@ -10,9 +10,10 @@
 
     <SectionCard>
       <ProTable
+        auto-fill-height
         :data="pagedRows"
         :loading="tableBlocking"
-        :total="filtered.length"
+        :total="filteredTotal"
         v-model:page="page"
         v-model:page-size="pageSize"
         :has-active-filters="!!keyword"
@@ -131,7 +132,11 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column :label="t('systemParameterList.colActions')" width="160" fixed="right">
+        <el-table-column
+          :label="t('systemParameterList.colActions')"
+          :width="parameterActionColumnWidth"
+          fixed="right"
+        >
           <template #default="{ row }">
             <RowActions :actions="parameterRowActions(row as { key: string; value: string })" />
           </template>
@@ -190,6 +195,7 @@
   import type { FormRules } from 'element-plus'
   import { Check, Pencil, Plus, X } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import FormDialog from '@/components/common/FormDialog.vue'
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import { useAsyncAction } from '@/composables/useAsyncAction'
@@ -198,9 +204,10 @@
     upsertSystemParameter,
     deleteSystemParameter,
   } from '@/api/systemParameters'
-  import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useLocalList } from '@/composables/useLocalList'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
@@ -212,8 +219,7 @@
 
   const tenant = useTenantStore()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  const { loading, error: loadError, load: loadLatest } = useLatestListLoad()
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
   const PARAM_VALUE_MAX_LENGTH = 4096
@@ -237,8 +243,6 @@
       rules.maxLength(128),
     ],
   }
-  const page = ref(1)
-  const pageSize = ref(15)
   const kwDraft = ref('')
   const keyword = ref('')
 
@@ -249,49 +253,59 @@
     return allRows.value.filter((r) => r.key.toLowerCase().includes(k))
   })
 
-  const pagedRows = computed(() => {
-    const pr = toPageResult(filtered.value, page.value, pageSize.value)
-    return pr.records
-  })
+  const {
+    page,
+    pageSize,
+    rows: pagedRows,
+    total: filteredTotal,
+    resetPage,
+  } = useLocalList(filtered)
 
   function slicePage() {}
   function onSearch() {
     return runSearch(() => {
       keyword.value = kwDraft.value
-      page.value = 1
+      resetPage()
     })
   }
   function onReset() {
     return runReset(() => {
       kwDraft.value = ''
       keyword.value = ''
-      page.value = 1
+      resetPage()
     })
   }
 
-  async function load() {
-    loading.value = true
-    loadError.value = null
+  function normalizeParameters(data: unknown): { key: string; value: string }[] {
+    if (Array.isArray(data)) {
+      // BE 返 List<SystemParameterEntity> {paramKey, paramValue, ...},翻译到本地 {key, value}
+      return (data as Array<Record<string, unknown>>).map((r) => ({
+        key: String(r.paramKey ?? r.key ?? ''),
+        value: String(r.paramValue ?? r.value ?? ''),
+      }))
+    }
+    return Object.entries(data as Record<string, string>).map(([key, value]) => ({
+      key,
+      value: String(value),
+    }))
+  }
+
+  async function load(): Promise<boolean> {
     inlineEditingKey.value = null
     inlineError.value = ''
-    try {
-      const data = await listSystemParameters(tenant.tenantId)
-      allRows.value = Array.isArray(data)
-        ? // BE 返 List<SystemParameterEntity> {paramKey, paramValue, ...},翻译到本地 {key, value}
-          (data as Array<Record<string, unknown>>).map((r) => ({
-            key: String(r.paramKey ?? r.key ?? ''),
-            value: String(r.paramValue ?? r.value ?? ''),
-          }))
-        : Object.entries(data as Record<string, string>).map(([key, value]) => ({
-            key,
-            value: String(value),
-          }))
-    } catch (err) {
-      loadError.value = err
-      allRows.value = []
-    } finally {
-      loading.value = false
-    }
+    return loadLatest(
+      (ctx) => listSystemParameters(ctx.tenantId),
+      (data) => {
+        allRows.value = normalizeParameters(data)
+      },
+      {
+        // 沿用失败清空列表且由页面错误态呈现的行为
+        onError: () => {
+          allRows.value = []
+        },
+        rethrow: false,
+      },
+    )
   }
 
   function openCreate() {
@@ -349,6 +363,16 @@
       inlineSaving.value = false
     }
   }
+
+  const parameterActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [t('systemParameterList.actionEdit'), t('systemParameterList.actionDelete')],
+      {
+        minWidth: 160,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function parameterRowActions(row: { key: string; value: string }): RowAction[] {
     return [

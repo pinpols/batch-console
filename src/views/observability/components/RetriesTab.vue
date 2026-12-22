@@ -173,12 +173,11 @@
   import { queryRetriesPage } from '@/api/observabilityQueries'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import SplitDetailInspector from '@/components/common/SplitDetailInspector.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { usePagedList } from '@/composables/usePagedList'
   import CopyableText from '@/components/common/CopyableText.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import DataState from '@/components/common/DataState.vue'
@@ -192,13 +191,26 @@
   const { resolveEnumLabel } = useEnumLabel({ emptyText: '—' })
 
   const tenant = useTenantStore()
-  const listScope = useTenantRequestScope()
-  const { loading: loadingRetry, error: loadRetryError, run: runLoadRetry } = useListLoadState()
+  interface RetryQuery {
+    relatedType: string
+    relatedId: string
+    status: string
+  }
+  const {
+    loading: loadingRetry,
+    error: loadRetryError,
+    rows: retryRows,
+    total: retryTotal,
+    pageNo: retryPage,
+    pageSize: retryPageSize,
+    setQuery,
+    resetPage,
+    changePageSize,
+    load: loadPaged,
+  } = usePagedList<ConsoleRetryScheduleResponse, RetryQuery>({
+    initialQuery: { relatedType: '', relatedId: '', status: '' },
+  })
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingRetry)
-  const retryRows = ref<ConsoleRetryScheduleResponse[]>([])
-  const retryTotal = ref(0)
-  const retryPage = ref(1)
-  const retryPageSize = ref(15)
   const retryDraft = reactive({ relatedType: '', relatedId: '', status: '' })
   const retryApplied = reactive({ relatedType: '', relatedId: '', status: '' })
 
@@ -223,34 +235,28 @@
     ]
   })
 
-  let retryLoadSeq = 0
-
   async function loadRetries(): Promise<boolean> {
-    const scope = listScope.begin()
-    const seq = ++retryLoadSeq
-    if (!scope.tenantId) {
+    if (!tenant.tenantId) {
       retryRows.value = []
       retryTotal.value = 0
-      return false
     }
-    const isCurrent = () => listScope.isCurrent(scope) && seq === retryLoadSeq
-    let ok = false
-    await runLoadRetry(async () => {
-      const resp = await queryRetriesPage(scope.tenantId, retryPage.value, retryPageSize.value, {
-        relatedType: trimmedText(retryApplied.relatedType) || undefined,
-        relatedId: retryApplied.relatedId.trim() || undefined,
-        retryStatus: trimmedText(retryApplied.status) || undefined,
-      })
-      if (!isCurrent()) return
-      retryRows.value = (resp.items ?? []) as ConsoleRetryScheduleResponse[]
-      retryTotal.value = Number(resp.total ?? retryRows.value.length)
-      ok = true
-    }, isCurrent).catch(() => {
-      if (!isCurrent()) return
-      retryRows.value = []
-      retryTotal.value = 0
-    })
-    return ok
+    setQuery({ ...retryApplied })
+    return loadPaged(
+      (ctx) =>
+        queryRetriesPage(ctx.tenantId, ctx.pageNo, ctx.pageSize, {
+          relatedType: trimmedText(ctx.query.relatedType) || undefined,
+          relatedId: ctx.query.relatedId.trim() || undefined,
+          retryStatus: trimmedText(ctx.query.status) || undefined,
+        }),
+      (resp) => {
+        retryRows.value = (resp.items ?? []) as ConsoleRetryScheduleResponse[]
+        retryTotal.value = Number(resp.total ?? retryRows.value.length)
+      },
+      {
+        clearOnError: true,
+        rethrow: false,
+      },
+    )
   }
 
   function applyFilter() {
@@ -258,7 +264,7 @@
       retryApplied.relatedType = trimmedText(retryDraft.relatedType)
       retryApplied.relatedId = retryDraft.relatedId.trim()
       retryApplied.status = trimmedText(retryDraft.status)
-      retryPage.value = 1
+      resetPage()
       return await loadRetries()
     })
   }
@@ -271,7 +277,7 @@
       retryApplied.relatedType = ''
       retryApplied.relatedId = ''
       retryApplied.status = ''
-      retryPage.value = 1
+      resetPage()
       return await loadRetries()
     })
   }
@@ -282,8 +288,7 @@
   }
 
   function onPageSizeChange(s: number) {
-    retryPageSize.value = s
-    retryPage.value = 1
+    changePageSize(s)
     void loadRetries()
   }
 
@@ -315,7 +320,7 @@
   }
 
   useTenantReload(() => {
-    retryPage.value = 1
+    resetPage()
     detailVisible.value = false
     detailRow.value = null
     void loadRetries()

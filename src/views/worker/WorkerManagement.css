@@ -10,10 +10,6 @@
   flex-wrap: wrap;
 }
 
-.wk-tabs--worker-only :deep(.el-tabs__header) {
-  display: none;
-}
-
 .worker-empty-meta {
   width: 100%;
   margin-top: 4px;
@@ -250,9 +246,6 @@
   max-width: 100%;
 }
 
-.wk-card__actions .el-button + .el-button {
-  margin-left: 0;
-}
 
 @media (max-width: 900px) {
   .wk-stats {

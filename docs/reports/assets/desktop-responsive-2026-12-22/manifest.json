@@ -1,0 +1,140 @@
+{
+  "date": "2026-12-22",
+  "viewport": "1280x720",
+  "locale": "zh-CN（审批列另测 en-US）",
+  "theme": "light",
+  "data": "installUiHarnessMocks deterministic Mock",
+  "opsViews": {
+    "01-daily-progress": {
+      "fitViewportScrollHeight": 654,
+      "fitViewportClientHeight": 654,
+      "docScrollHeight": 720,
+      "docClientHeight": 720,
+      "chartStageHeights": [],
+      "fallback": true
+    },
+    "02-daily-timetable": {
+      "fitViewportScrollHeight": 654,
+      "fitViewportClientHeight": 654,
+      "docScrollHeight": 720,
+      "docClientHeight": 720,
+      "chartStageHeights": [],
+      "fallback": true
+    },
+    "03-daily-diagnosis": {
+      "fitViewportScrollHeight": 654,
+      "fitViewportClientHeight": 654,
+      "docScrollHeight": 720,
+      "docClientHeight": 720,
+      "chartStageHeights": [],
+      "fallback": true
+    },
+    "04-attention": {
+      "fitViewportScrollHeight": 654,
+      "fitViewportClientHeight": 654,
+      "docScrollHeight": 720,
+      "docClientHeight": 720,
+      "chartStageHeights": [],
+      "fallback": true
+    },
+    "05-trend": {
+      "fitViewportScrollHeight": 654,
+      "fitViewportClientHeight": 654,
+      "docScrollHeight": 720,
+      "docClientHeight": 720,
+      "chartStageHeights": [
+        189,
+        189,
+        189,
+        189,
+        189
+      ],
+      "fallback": true
+    },
+    "06-dist": {
+      "fitViewportScrollHeight": 654,
+      "fitViewportClientHeight": 654,
+      "docScrollHeight": 720,
+      "docClientHeight": 720,
+      "chartStageHeights": [
+        123,
+        123,
+        123,
+        123,
+        123,
+        123,
+        123,
+        123
+      ],
+      "fallback": true
+    },
+    "07-extra": {
+      "fitViewportScrollHeight": 654,
+      "fitViewportClientHeight": 654,
+      "docScrollHeight": 720,
+      "docClientHeight": 720,
+      "chartStageHeights": [
+        240,
+        220,
+        220,
+        187,
+        220
+      ],
+      "fallback": true
+    }
+  },
+  "approvals": {
+    "zh-CN": {
+      "cellWidth": 212,
+      "buttons": [
+        {
+          "text": "详情",
+          "disabled": false,
+          "title": null,
+          "width": 51,
+          "height": 22
+        },
+        {
+          "text": "通过",
+          "disabled": true,
+          "title": "不能批准自己的申请",
+          "width": 51,
+          "height": 22
+        },
+        {
+          "text": "拒绝",
+          "disabled": false,
+          "title": null,
+          "width": 51,
+          "height": 22
+        }
+      ]
+    },
+    "en-US": {
+      "cellWidth": 272,
+      "buttons": [
+        {
+          "text": "Details",
+          "disabled": false,
+          "title": null,
+          "width": 63,
+          "height": 22
+        },
+        {
+          "text": "Approve",
+          "disabled": true,
+          "title": "You cannot approve your own request",
+          "width": 70,
+          "height": 22
+        },
+        {
+          "text": "Reject",
+          "disabled": false,
+          "title": null,
+          "width": 60,
+          "height": 22
+        }
+      ]
+    }
+  }
+}

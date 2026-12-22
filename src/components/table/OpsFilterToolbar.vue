@@ -15,7 +15,7 @@
       <div class="ops-filter-toolbar__filters">
         <slot />
       </div>
-      <div class="ops-filter-toolbar__actions">
+      <div class="ops-filter-toolbar__actions button-row--gap">
         <slot name="before-actions" />
         <el-button
           v-if="showSearch"
@@ -39,7 +39,7 @@
         </el-button>
         <span
           v-if="(showSearch || showReset) && showRefresh"
-          class="ops-actions__sep"
+          class="ops-actions__sep toolbar-divider toolbar-divider--inline"
           aria-hidden="true"
         />
         <el-button
@@ -179,9 +179,6 @@
     max-width: 100%;
   }
 
-  .ops-filter-toolbar__actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 
   .ops-filter-toolbar__actions :deep(.el-button) {
     min-width: 66px;
@@ -189,12 +186,7 @@
   }
 
   .ops-actions__sep {
-    display: inline-block;
-    width: 1px;
     height: 18px;
-    margin: 0 2px;
-    background: var(--color-border-light);
-    flex-shrink: 0;
   }
 
   .ops-actions__tail {
@@ -216,18 +208,6 @@
 
   .ops-filter-toolbar__actions :deep(.el-button.ops-icon-btn > span) {
     margin-left: 0;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
   }
 
   .ops-filter-toolbar__context {
@@ -285,7 +265,6 @@
 
     .ops-filter-toolbar__actions :deep(.el-button) {
       width: 100%;
-      margin-left: 0;
     }
   }
 </style>

@@ -1,48 +1,57 @@
 <template>
-  <div class="dr-preset" :class="{ 'dr-preset--range-only': hidePresetSelect }">
-    <el-select
-      v-if="!hidePresetSelect"
-      :model-value="activePreset"
-      :placeholder="t('dateRangePicker.custom')"
-      :aria-label="t('dateRangePicker.custom')"
-      class="dr-preset__select"
-      @change="onPresetChange"
-    >
-      <el-option v-for="p in presets" :key="p.key" :label="p.label" :value="p.key" />
-    </el-select>
-    <div
-      ref="rangeViewport"
-      class="dr-preset__viewport"
-      :tabindex="rangeOverflows ? 0 : undefined"
-      :role="rangeOverflows ? 'region' : undefined"
-      :aria-label="rangeOverflows ? t('dateRangePicker.scrollRange') : undefined"
-    >
-      <InstantRangePicker
-        v-if="type === 'datetimerange'"
-        :model-value="modelValue"
-        :range-separator="t('dateRangePicker.rangeSeparator')"
-        :start-placeholder="t('dateRangePicker.startTime')"
-        :end-placeholder="t('dateRangePicker.endTime')"
-        class="dr-preset__picker"
-        @update:model-value="emit('update:modelValue', $event)"
-      />
-      <el-date-picker
-        v-else
-        :model-value="modelValue ?? null"
-        type="daterange"
-        value-format="YYYY-MM-DD"
-        :range-separator="t('dateRangePicker.rangeSeparator')"
-        :start-placeholder="t('dateRangePicker.startDate')"
-        :end-placeholder="t('dateRangePicker.endDate')"
-        class="dr-preset__picker"
-        @update:model-value="onPickerChange"
-      />
+  <div class="dr-preset-shell" :class="{ 'dr-preset-shell--datetime': type === 'datetimerange' }">
+    <div class="dr-preset" :class="{ 'dr-preset--range-only': hidePresetSelect }">
+      <el-select
+        v-if="!hidePresetSelect"
+        :model-value="activePreset"
+        :placeholder="t('dateRangePicker.custom')"
+        :aria-label="t('dateRangePicker.custom')"
+        class="dr-preset__select"
+        @change="onPresetChange"
+      >
+        <el-option v-for="p in presets" :key="p.key" :label="p.label" :value="p.key" />
+      </el-select>
+      <div class="dr-preset__range">
+        <div
+          ref="rangeViewport"
+          class="dr-preset__viewport"
+          :tabindex="rangeOverflows ? 0 : undefined"
+          :role="rangeOverflows ? 'region' : undefined"
+          :aria-label="rangeOverflows ? t('dateRangePicker.scrollRange') : undefined"
+        >
+          <InstantRangePicker
+            v-if="type === 'datetimerange'"
+            :model-value="modelValue"
+            :range-separator="t('dateRangePicker.rangeSeparator')"
+            :start-placeholder="t('dateRangePicker.startTime')"
+            :end-placeholder="t('dateRangePicker.endTime')"
+            class="dr-preset__picker"
+            @update:model-value="emit('update:modelValue', $event)"
+          />
+          <el-date-picker
+            v-else
+            :model-value="modelValue ?? null"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            :range-separator="t('dateRangePicker.rangeSeparator')"
+            :start-placeholder="t('dateRangePicker.startDate')"
+            :end-placeholder="t('dateRangePicker.endDate')"
+            class="dr-preset__picker"
+            @update:model-value="onPickerChange"
+          />
+        </div>
+        <el-tooltip :content="timezoneHint" placement="top">
+          <span
+            class="dr-preset__timezone-hint"
+            tabindex="0"
+            role="note"
+            :aria-label="timezoneHint"
+          >
+            <el-icon aria-hidden="true"><Info /></el-icon>
+          </span>
+        </el-tooltip>
+      </div>
     </div>
-    <el-tooltip :content="timezoneHint" placement="top">
-      <span class="dr-preset__timezone-hint" tabindex="0" role="note" :aria-label="timezoneHint">
-        <el-icon aria-hidden="true"><Info /></el-icon>
-      </span>
-    </el-tooltip>
   </div>
 </template>
 
@@ -221,20 +230,35 @@
 </script>
 
 <style scoped>
-  .dr-preset {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: nowrap;
+  /* 容器查询放在外层壳上：容器查询只能作用于容器后代，不能修改容器自身。
+     宽度下限与 tokens-handoff.css 的 --query-dr-preset-w / --query-dr-datetime-w 保持一致。 */
+  .dr-preset-shell {
     width: 100%;
     min-width: 0;
     container-type: inline-size;
     container-name: dr-preset;
   }
 
+  .dr-preset {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+    width: 100%;
+    min-width: 0;
+  }
+
   .dr-preset__select {
     flex: 0 0 var(--query-dr-select-w, 94px);
     width: var(--query-dr-select-w, 94px);
+  }
+
+  .dr-preset__range {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1 1 var(--query-dr-viewport-min, 192px);
+    min-width: 0;
   }
 
   .dr-preset__viewport {
@@ -272,7 +296,7 @@
     outline-offset: 2px;
   }
 
-  @container dr-preset (max-width: 380px) {
+  @container dr-preset (max-width: 309px) {
     .dr-preset {
       flex-wrap: wrap;
       gap: 6px;
@@ -280,8 +304,34 @@
     }
 
     .dr-preset__select,
+    .dr-preset__range {
+      flex: 1 1 100%;
+      width: 100% !important;
+    }
+
     .dr-preset__viewport,
     .dr-preset__picker {
+      width: 100% !important;
+      min-width: 0;
+    }
+  }
+
+  /* 含时间选择器最小需要 92 + 276 + 18 + 2 × 4 = 394px，窄于该宽度时整组换行。 */
+  @container dr-preset (max-width: 393px) {
+    .dr-preset-shell--datetime .dr-preset {
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .dr-preset-shell--datetime .dr-preset__select,
+    .dr-preset-shell--datetime .dr-preset__range {
+      flex: 1 1 100%;
+      width: 100% !important;
+    }
+
+    .dr-preset-shell--datetime .dr-preset__viewport,
+    .dr-preset-shell--datetime .dr-preset__picker {
       width: 100% !important;
       min-width: 0;
     }
@@ -296,6 +346,11 @@
     }
 
     .dr-preset__select,
+    .dr-preset__range {
+      flex: 1 1 100%;
+      width: 100% !important;
+    }
+
     .dr-preset__viewport,
     .dr-preset__picker {
       width: 100% !important;

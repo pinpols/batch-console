@@ -86,14 +86,11 @@
           <StatusTag :value="String(row.enabled)" category="yn" />
         </template>
       </el-table-column>
-      <DatetimeColumn
-        prop="createdAt"
-        :label="t('notificationChannelsTab.colCreatedAt')"
-      />
+      <DatetimeColumn prop="createdAt" :label="t('notificationChannelsTab.colCreatedAt')" />
       <el-table-column
         v-if="canMutateConfig"
         :label="t('notificationCommon.colActions')"
-        width="220"
+        :width="channelActionColumnWidth"
         fixed="right"
       >
         <template #default="{ row }">
@@ -197,7 +194,6 @@
     deleteNotificationChannel,
     testNotificationChannel,
   } from '@/api/notifications'
-  import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -211,9 +207,10 @@
   import StatusTag from '@/components/common/StatusTag.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
-  import { createNotificationChannelRequestFence } from './notificationChannelTenantScope'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
 
   const tenant = useTenantStore()
   const { canMutateConfig } = usePermission()
@@ -226,16 +223,17 @@
     pickMetaEnumGroup(metaEnums.value, 'notificationChannelType', 'channelType'),
   )
 
-  const { loading: loadingChannels, error: loadChannelsError } = useListLoadState()
+  const {
+    loading: loadingChannels,
+    error: loadChannelsError,
+    load: loadChannelsLatest,
+  } = useLatestListLoad()
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingChannels)
   const savingChannel = ref(false)
   const channelFormVisible = ref(false)
   const channelEditingCode = ref<string | null>(null)
   const channelFormTenantId = ref<string | null>(null)
-  const channelRequestFence = createNotificationChannelRequestFence()
   const channels = ref<Record<string, unknown>[]>([])
-  const channelPage = ref(1)
-  const channelPageSize = ref(15)
   const channelFilterDraft = reactive({ keyword: '', enabled: undefined as boolean | undefined })
   const channelFilterApplied = reactive({ keyword: '', enabled: undefined as boolean | undefined })
   const hasActiveChannelFilters = computed(
@@ -260,31 +258,24 @@
     channelType: [rules.required(t('notificationChannelsTab.ruleType'), 'change')],
   }
 
-  async function loadChannels() {
-    const requestedTenantId = tenant.tenantId
-    if (!requestedTenantId) {
-      channelRequestFence.invalidate()
+  async function loadChannels(): Promise<boolean> {
+    if (!tenant.tenantId) {
       channels.value = []
       loadingChannels.value = false
       loadChannelsError.value = null
-      return
     }
-    const requestScope = channelRequestFence.begin(requestedTenantId)
-    loadingChannels.value = true
-    loadChannelsError.value = null
-    try {
-      const data = await listNotificationChannels(requestedTenantId)
-      if (!channelRequestFence.isCurrent(requestScope, tenant.tenantId)) return
-      channels.value = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
-    } catch (error) {
-      if (!channelRequestFence.isCurrent(requestScope, tenant.tenantId)) return
-      channels.value = []
-      loadChannelsError.value = error
-    } finally {
-      if (channelRequestFence.isCurrent(requestScope, tenant.tenantId)) {
-        loadingChannels.value = false
-      }
-    }
+    return loadChannelsLatest(
+      (ctx) => listNotificationChannels(ctx.tenantId),
+      (data) => {
+        channels.value = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
+      },
+      {
+        rethrow: false,
+        onError: () => {
+          channels.value = []
+        },
+      },
+    )
   }
 
   // 脏数据保护
@@ -325,6 +316,20 @@
     channelFormVisible.value = true
     channelDirty.markPristine()
   }
+
+  const channelActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [
+        t('notificationCommon.btnEdit'),
+        t('notificationChannelsTab.btnTest'),
+        t('notificationCommon.btnDelete'),
+      ],
+      {
+        minWidth: 220,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function channelRowActions(row: Record<string, unknown>): RowAction[] {
     if (!canMutateConfig.value) return []
@@ -439,15 +444,18 @@
     })
   })
 
-  const pagedChannels = computed(
-    () => toPageResult(filteredChannels.value, channelPage.value, channelPageSize.value).records,
-  )
+  const {
+    page: channelPage,
+    pageSize: channelPageSize,
+    rows: pagedChannels,
+    resetPage,
+  } = useLocalList(filteredChannels)
 
   function applyChannelFilter() {
     return runSearch(() => {
       channelFilterApplied.keyword = channelFilterDraft.keyword.trim()
       channelFilterApplied.enabled = channelFilterDraft.enabled
-      channelPage.value = 1
+      resetPage()
     })
   }
 
@@ -457,16 +465,15 @@
       channelFilterDraft.enabled = undefined
       channelFilterApplied.keyword = ''
       channelFilterApplied.enabled = undefined
-      channelPage.value = 1
+      resetPage()
     })
   }
 
   watch(
     () => tenant.tenantId,
     (tenantId) => {
-      channelRequestFence.invalidate()
       channels.value = []
-      channelPage.value = 1
+      resetPage()
       if (channelFormTenantId.value !== tenantId) {
         channelFormVisible.value = false
         channelFormTenantId.value = null

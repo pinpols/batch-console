@@ -115,7 +115,7 @@
     font-variant-numeric: tabular-nums;
     color: var(--color-text-secondary);
     padding: 1px 7px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-card);
     border: 1px solid var(--color-border-light);
   }

@@ -1,5 +1,5 @@
 <template>
-  <div class="auto-dismiss-actions">
+  <div class="auto-dismiss-actions button-row--gap">
     <span v-if="countdownText" class="auto-dismiss-actions__countdown">{{ countdownText }}</span>
     <div v-if="$slots.default" class="auto-dismiss-actions__primary">
       <slot />
@@ -93,9 +93,6 @@
     background-color: var(--color-bg-hover);
   }
 
-  .auto-dismiss-actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 
   @media (max-width: 720px) {
     .auto-dismiss-actions {
