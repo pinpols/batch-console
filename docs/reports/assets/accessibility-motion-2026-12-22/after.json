@@ -1,0 +1,128 @@
+{
+  "normal": {
+    "normalMotion": {
+      "animationName": "sidebar-status-pulse-a8d3854f",
+      "animationDuration": "3.4s",
+      "animationIterationCount": "infinite",
+      "boxShadow": "color(srgb 0.117647 0.478431 0.309804 / 0.2) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 1,
+      "runningDocumentAnimations": 8
+    },
+    "reducedMotion": {
+      "animationName": "none",
+      "animationDuration": "0s",
+      "animationIterationCount": "1",
+      "boxShadow": "color(srgb 0.117647 0.478431 0.309804 / 0.2) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 0,
+      "runningDocumentAnimations": 0
+    }
+  },
+  "scheduled": {
+    "normalMotion": {
+      "animationName": "none",
+      "animationDuration": "0s",
+      "animationIterationCount": "1",
+      "boxShadow": "color(srgb 0.290196 0.45098 0.721569 / 0.22) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 0,
+      "runningDocumentAnimations": 35
+    },
+    "reducedMotion": {
+      "animationName": "none",
+      "animationDuration": "0s",
+      "animationIterationCount": "1",
+      "boxShadow": "color(srgb 0.290196 0.45098 0.721569 / 0.22) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 0,
+      "runningDocumentAnimations": 0
+    }
+  },
+  "degraded": {
+    "normalMotion": {
+      "animationName": "sidebar-status-pulse-a8d3854f",
+      "animationDuration": "2s",
+      "animationIterationCount": "infinite",
+      "boxShadow": "color(srgb 0.658824 0.403922 0.0392157 / 0.24) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 1,
+      "runningDocumentAnimations": 6
+    },
+    "reducedMotion": {
+      "animationName": "none",
+      "animationDuration": "0s",
+      "animationIterationCount": "1",
+      "boxShadow": "color(srgb 0.658824 0.403922 0.0392157 / 0.24) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 0,
+      "runningDocumentAnimations": 0
+    }
+  },
+  "maintenance": {
+    "normalMotion": {
+      "animationName": "sidebar-status-pulse-a8d3854f",
+      "animationDuration": "1.6s",
+      "animationIterationCount": "infinite",
+      "boxShadow": "color(srgb 0.760784 0.207843 0.180392 / 0.26) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 1,
+      "runningDocumentAnimations": 42
+    },
+    "reducedMotion": {
+      "animationName": "none",
+      "animationDuration": "0s",
+      "animationIterationCount": "1",
+      "boxShadow": "color(srgb 0.760784 0.207843 0.180392 / 0.26) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 0,
+      "runningDocumentAnimations": 0
+    }
+  },
+  "read-only": {
+    "normalMotion": {
+      "animationName": "sidebar-status-pulse-a8d3854f",
+      "animationDuration": "2s",
+      "animationIterationCount": "infinite",
+      "boxShadow": "color(srgb 0.658824 0.403922 0.0392157 / 0.24) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 1,
+      "runningDocumentAnimations": 37
+    },
+    "reducedMotion": {
+      "animationName": "none",
+      "animationDuration": "0s",
+      "animationIterationCount": "1",
+      "boxShadow": "color(srgb 0.658824 0.403922 0.0392157 / 0.24) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 0,
+      "runningDocumentAnimations": 0
+    }
+  },
+  "admin-bypass": {
+    "normalMotion": {
+      "animationName": "sidebar-status-pulse-a8d3854f",
+      "animationDuration": "2s",
+      "animationIterationCount": "infinite",
+      "boxShadow": "color(srgb 0.658824 0.403922 0.0392157 / 0.24) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 1,
+      "runningDocumentAnimations": 3
+    },
+    "reducedMotion": {
+      "animationName": "none",
+      "animationDuration": "0s",
+      "animationIterationCount": "1",
+      "boxShadow": "color(srgb 0.658824 0.403922 0.0392157 / 0.24) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 0,
+      "runningDocumentAnimations": 0
+    }
+  },
+  "outage": {
+    "normalMotion": {
+      "animationName": "sidebar-status-pulse-a8d3854f",
+      "animationDuration": "1.6s",
+      "animationIterationCount": "infinite",
+      "boxShadow": "color(srgb 0.760784 0.207843 0.180392 / 0.26) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 1,
+      "runningDocumentAnimations": 8
+    },
+    "reducedMotion": {
+      "animationName": "none",
+      "animationDuration": "0s",
+      "animationIterationCount": "1",
+      "boxShadow": "color(srgb 0.760784 0.207843 0.180392 / 0.26) 0px 0px 0px 2.5px",
+      "runningDotAnimations": 0,
+      "runningDocumentAnimations": 0
+    }
+  }
+}
