@@ -78,7 +78,11 @@
           <StatusTag :value="String(row.enabled)" category="yn" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('notificationCommon.colActions')" width="232" fixed="right">
+      <el-table-column
+        :label="t('notificationCommon.colActions')"
+        :width="webhookActionColumnWidth"
+        fixed="right"
+      >
         <template #default="{ row }">
           <div class="table-actions">
             <RowActions :actions="webhookRowActions(row as WebhookSubscription)" />
@@ -225,7 +229,6 @@
     type WebhookDeliveryLog,
     type WebhookSubscription,
   } from '@/api/webhooks'
-  import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantRequirement } from '@/composables/useTenantRequirement'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -235,28 +238,28 @@
   import FormSection from '@/components/common/FormSection.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import EnabledStatusFilter from '@/components/table/EnabledStatusFilter.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
 
   const tenant = useTenantStore()
   const { ensureTenantSelected } = useTenantRequirement()
   const {
     loading: loadingWebhooks,
     error: loadWebhooksError,
-    run: runLoadingWebhooks,
-  } = useListLoadState()
+    load: loadWebhooksLatest,
+  } = useLatestListLoad()
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingWebhooks)
   const savingWebhook = ref(false)
   const webhookFormVisible = ref(false)
   const webhookLogVisible = ref(false)
   const webhookEditingId = ref<number | null>(null)
   const webhookRows = ref<WebhookSubscription[]>([])
-  const webhookPage = ref(1)
-  const webhookPageSize = ref(15)
   const webhookFilterDraft = reactive({ keyword: '', enabled: undefined as boolean | undefined })
   const webhookFilterApplied = reactive({ keyword: '', enabled: undefined as boolean | undefined })
   const hasActiveWebhookFilters = computed(
@@ -303,24 +306,23 @@
     secret: [rules.maxLength(256)],
   }
 
-  const listScope = useTenantRequestScope()
   const formScope = useTenantRequestScope()
   const deleteScope = useTenantRequestScope()
   const detailScope = useTenantRequestScope()
   let openedForm: ReturnType<typeof formScope.begin> | null = null
-  async function loadWebhooks() {
-    const request = listScope.begin()
-    if (!request.tenantId) return
-    await runLoadingWebhooks(
-      async () => {
-        const data = await listWebhooks(request.tenantId)
-        if (listScope.isCurrent(request)) webhookRows.value = data
+  async function loadWebhooks(): Promise<boolean> {
+    return loadWebhooksLatest(
+      (ctx) => listWebhooks(ctx.tenantId),
+      (data) => {
+        webhookRows.value = data
       },
-      () => listScope.isCurrent(request),
-    ).catch(() => {
-      if (!listScope.isCurrent(request)) return
-      webhookRows.value = []
-    })
+      {
+        rethrow: false,
+        onError: () => {
+          webhookRows.value = []
+        },
+      },
+    )
   }
 
   function openWebhookCreate() {
@@ -346,6 +348,20 @@
     webhookForm.enabled = row.enabled !== false
     webhookFormVisible.value = true
   }
+
+  const webhookActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [
+        t('notificationCommon.btnEdit'),
+        t('notificationWebhooksTab.btnDeliveryLogs'),
+        t('notificationCommon.btnDelete'),
+      ],
+      {
+        minWidth: 232,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function webhookRowActions(row: WebhookSubscription): RowAction[] {
     return [
@@ -449,15 +465,18 @@
     })
   })
 
-  const pagedWebhookRows = computed(
-    () => toPageResult(filteredWebhooks.value, webhookPage.value, webhookPageSize.value).records,
-  )
+  const {
+    page: webhookPage,
+    pageSize: webhookPageSize,
+    rows: pagedWebhookRows,
+    resetPage,
+  } = useLocalList(filteredWebhooks)
 
   function applyWebhookFilter() {
     return runSearch(() => {
       webhookFilterApplied.keyword = webhookFilterDraft.keyword.trim()
       webhookFilterApplied.enabled = webhookFilterDraft.enabled
-      webhookPage.value = 1
+      resetPage()
     })
   }
 
@@ -467,7 +486,7 @@
       webhookFilterDraft.enabled = undefined
       webhookFilterApplied.keyword = ''
       webhookFilterApplied.enabled = undefined
-      webhookPage.value = 1
+      resetPage()
     })
   }
 
@@ -487,7 +506,7 @@
     { flush: 'sync' },
   )
   useTenantReload(() => {
-    webhookPage.value = 1
+    resetPage()
     void loadWebhooks()
   })
 

@@ -238,6 +238,25 @@ describe('TraceDiagnostic', () => {
     wrapper.unmount()
   })
 
+  it('URL traceId 为数组时取首项裁剪，并在后续路由同步中继续生效', async () => {
+    mocks.route.query = { traceId: [' trace-array-a ', 'trace-array-b'] }
+    mocks.load.mockResolvedValue({
+      timeline: [
+        { source: 'JOB_INSTANCE', eventType: 'STATUS', occurredAt: '2026-12-09T10:00:00Z' },
+      ],
+    })
+    const wrapper = render()
+    await flushPromises()
+    expect(mocks.load).toHaveBeenCalledTimes(1)
+    expect(mocks.load).toHaveBeenCalledWith('tenant-a', 'trace-array-a')
+
+    mocks.route.query = { traceId: ['trace-array-c', 'ignored'] }
+    await flushPromises()
+    expect(mocks.load).toHaveBeenCalledTimes(2)
+    expect(mocks.load).toHaveBeenLastCalledWith('tenant-a', 'trace-array-c')
+    wrapper.unmount()
+  })
+
   it('KeepAlive 非激活路由切换租户时不改写其他页面的 URL query', async () => {
     mocks.load.mockResolvedValue({
       timeline: [

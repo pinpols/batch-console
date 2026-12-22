@@ -392,7 +392,7 @@
     flex-shrink: 0;
     max-width: 96px;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 10.5px;
     font-weight: 600;
     line-height: 1.35;

@@ -18,7 +18,8 @@ const serverCommand =
 module.exports = defineConfig({
   testDir: './e2e',
   testMatch: 'ui-invariant-harness.spec.ts',
-  timeout: 180_000,
+  // 全量模式覆盖所有桌面路由 × 多视口、R4 全组合矩阵与移动端路由，预留足够执行时间。
+  timeout: 600_000,
   retries: 0,
   workers: 1,
   reporter: [['list'], ['json', { outputFile: 'playwright-report/ui-harness-results.json' }]],

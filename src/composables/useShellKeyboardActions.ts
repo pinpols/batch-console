@@ -21,11 +21,10 @@ import {
 export function useShellKeyboardActions() {
   const app = useAppStore()
   const { t } = useI18n({ useScope: 'global' })
-  const { current: currentLocale, setLocale } = useLocale()
+  const { toggleLocale } = useLocale()
 
   function toggleLocaleWithFeedback() {
-    const next = currentLocale.value === 'zh-CN' ? 'en-US' : 'zh-CN'
-    setLocale(next)
+    const next = toggleLocale()
     ElMessage.info({
       icon: Languages,
       message: t('nav.localeSelected', { locale: LOCALE_LABELS[next] }),

@@ -1,19 +1,18 @@
 import { tabbable } from 'tabbable'
 import { watch, type Ref } from 'vue'
-
-type FocusTarget = HTMLElement | SVGElement
+import { focusIfConnected, type MobileFocusTarget } from './mobileFocus'
 
 /** 移动弹层打开时接管键盘焦点，关闭后归还给打开它的控件。 */
 export function useMobileDialogFocus(
   isOpen: () => boolean,
   panel: Ref<HTMLElement | null>,
-  opener: () => FocusTarget | null,
+  opener: () => MobileFocusTarget | null,
 ) {
   watch(
     isOpen,
     (open) => {
       const target = open ? panel.value : opener()
-      if (target?.isConnected) target.focus({ preventScroll: true })
+      focusIfConnected(target, { preventScroll: true })
     },
     { flush: 'post' },
   )

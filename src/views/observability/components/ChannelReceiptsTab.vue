@@ -45,12 +45,12 @@
         inline
         :loading="loadingReceipts"
         :error="loadReceiptsError"
-        :has-data="pagedReceipts.records.length > 0"
+        :has-data="pagedReceiptRows.length > 0"
         :on-retry="loadChannelReceipts"
       >
         <el-table
           v-loading="loadingReceipts"
-          :data="pagedReceipts.records"
+          :data="pagedReceiptRows"
           :row-key="(row: Record<string, unknown>) => String(row.id ?? '')"
           highlight-current-row
           stripe
@@ -146,9 +146,9 @@
     <TablePagerBar
       :page="receiptPage"
       :page-size="receiptPageSize"
-      :total="pagedReceipts.total"
-      @update:page="(p: number) => (receiptPage = p)"
-      @update:page-size="onPageSizeChange"
+      :total="receiptTotal"
+      @update:page="setReceiptPage"
+      @update:page-size="setReceiptPageSize"
     />
   </div>
 </template>
@@ -159,7 +159,6 @@
   import { ref, reactive, computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { queryChannelReceipts } from '@/api/observabilityQueries'
-  import { toPageResult } from '@/api/adapters'
   import { pickString } from '@/utils/text'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -168,7 +167,8 @@
   import SplitDetailInspector from '@/components/common/SplitDetailInspector.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { useLocalList } from '@/composables/useLocalList'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import DataState from '@/components/common/DataState.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
@@ -181,12 +181,10 @@
   const {
     loading: loadingReceipts,
     error: loadReceiptsError,
-    run: runLoadReceipts,
-  } = useListLoadState()
+    load: loadLatestReceipts,
+  } = useLatestListLoad()
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingReceipts)
   const receiptRows = ref<Record<string, unknown>[]>([])
-  const receiptPage = ref(1)
-  const receiptPageSize = ref(15)
   const receiptDraft = reactive({ channelCode: '', fileId: '', status: '' })
   const receiptApplied = reactive({ channelCode: '', fileId: '', status: '' })
 
@@ -214,9 +212,15 @@
     return rows
   })
 
-  const pagedReceipts = computed(() =>
-    toPageResult(filteredReceipts.value, receiptPage.value, receiptPageSize.value),
-  )
+  const {
+    page: receiptPage,
+    pageSize: receiptPageSize,
+    rows: pagedReceiptRows,
+    total: receiptTotal,
+    resetPage: resetReceiptPage,
+    goToPage: setReceiptPage,
+    changePageSize: setReceiptPageSize,
+  } = useLocalList(filteredReceipts)
 
   const detailMetaRows = computed(() => {
     const r = detailRow.value ?? {}
@@ -227,12 +231,20 @@
     ]
   })
 
-  async function loadChannelReceipts() {
-    await runLoadReceipts(async () => {
-      receiptRows.value = (await queryChannelReceipts(tenant.tenantId)) as Record<string, unknown>[]
-    }).catch(() => {
-      receiptRows.value = []
-    })
+  async function loadChannelReceipts(): Promise<boolean> {
+    return loadLatestReceipts(
+      (ctx) => queryChannelReceipts(ctx.tenantId) as Promise<Record<string, unknown>[]>,
+      (rows) => {
+        receiptRows.value = rows
+      },
+      {
+        // 沿用失败清空列表且由页面错误态呈现的行为
+        onError: () => {
+          receiptRows.value = []
+        },
+        rethrow: false,
+      },
+    )
   }
 
   function applyFilter() {
@@ -240,7 +252,7 @@
       receiptApplied.channelCode = receiptDraft.channelCode.trim()
       receiptApplied.fileId = receiptDraft.fileId.trim()
       receiptApplied.status = trimmedText(receiptDraft.status)
-      receiptPage.value = 1
+      resetReceiptPage()
     })
   }
 
@@ -252,13 +264,8 @@
       receiptApplied.channelCode = ''
       receiptApplied.fileId = ''
       receiptApplied.status = ''
-      receiptPage.value = 1
+      resetReceiptPage()
     })
-  }
-
-  function onPageSizeChange(s: number) {
-    receiptPageSize.value = s
-    receiptPage.value = 1
   }
 
   function openDetail(row: Record<string, unknown>) {
@@ -267,7 +274,7 @@
   }
 
   useTenantReload(() => {
-    receiptPage.value = 1
+    resetReceiptPage()
     detailVisible.value = false
     detailRow.value = null
     void loadChannelReceipts()

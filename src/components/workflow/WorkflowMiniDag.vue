@@ -4,8 +4,12 @@
     :class="{ 'mini-dag--interactive': interactive }"
     :style="workflowRunVisualCssVars"
   >
-    <div v-if="interactive" class="mini-dag__tools">
-      <el-tooltip :content="t('workflowMermaidViewer.tipZoomOut')" placement="top" :trigger-keys="[]">
+    <div v-if="interactive" class="mini-dag__tools button-row--gap">
+      <el-tooltip
+        :content="t('workflowMermaidViewer.tipZoomOut')"
+        placement="top"
+        :trigger-keys="[]"
+      >
         <el-button
           size="small"
           :icon="ZoomOut"
@@ -13,7 +17,11 @@
           @click="changeZoom(-0.2)"
         />
       </el-tooltip>
-      <el-tooltip :content="t('workflowMermaidViewer.tipZoomIn')" placement="top" :trigger-keys="[]">
+      <el-tooltip
+        :content="t('workflowMermaidViewer.tipZoomIn')"
+        placement="top"
+        :trigger-keys="[]"
+      >
         <el-button
           size="small"
           :icon="ZoomIn"
@@ -65,6 +73,7 @@
   import DataState from '@/components/common/DataState.vue'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { loadMermaid } from '@/utils/mermaid'
+  import { sanitizeMermaidId } from '@/utils/mermaidId'
   import { clearTrustedSvg, setTrustedMermaidSvg } from '@/utils/trustedMermaidSvg'
   import {
     workflowRunMermaidClassDefs,
@@ -149,18 +158,6 @@
     maxHeight: `${props.maxHeight ?? 280}px`,
   }))
   const renderError = ref<string>('')
-
-  function sanitizeMermaidId(raw: string): string {
-    let out = ''
-    for (let i = 0; i < raw.length; i++) {
-      const c = raw.charCodeAt(i)
-      const isAsciiAlphaNum = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57)
-      out += isAsciiAlphaNum || c === 95 ? raw[i] : '_'
-    }
-    const first = out.length === 0 ? 95 : out.charCodeAt(0)
-    const firstIsAsciiLetter = (first >= 65 && first <= 90) || (first >= 97 && first <= 122)
-    return firstIsAsciiLetter ? out : 'n' + out
-  }
 
   function applyStateOverlay(text: string, nodeRuns: ConsoleWorkflowNodeRunResponse[]): string {
     if (!text || nodeRuns.length === 0) return text
@@ -314,9 +311,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-xs);
-  }
-  .mini-dag__tools :deep(.el-button + .el-button) {
-    margin-left: 0;
   }
   .mini-dag--interactive .mini-dag__graph {
     justify-content: flex-start;

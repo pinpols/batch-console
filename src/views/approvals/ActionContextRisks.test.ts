@@ -281,6 +281,21 @@ describe('审批提交与读取范围', () => {
     await flushPromises()
     expect(action === 'approve' ? mocks.batchApprove : mocks.batchReject).not.toHaveBeenCalled()
   })
+  it('翻页沿用当前筛选输入而非上次提交快照', async () => {
+    const wrapper = renderApprovals()
+    await flushPromises()
+    const setupState = (wrapper.vm.$ as unknown as { setupState: { filters: { keyword: string } } })
+      .setupState
+    setupState.filters.keyword = 'draft-keyword'
+    wrapper.findComponent(table).vm.$emit('update:page', 2)
+    await flushPromises()
+    expect(mocks.approvals).toHaveBeenLastCalledWith(
+      'tenant-a',
+      2,
+      15,
+      expect.objectContaining({ keyword: 'draft-keyword', excludeApprovalTypes: 'CATCH_UP' }),
+    )
+  })
   it('普通审批列表与翻页始终在服务端排除补跑', async () => {
     const wrapper = renderApprovals()
     await flushPromises()
@@ -363,21 +378,24 @@ describe('审批提交与读取范围', () => {
     expect(wrapper.find('.action-approve').attributes('disabled')).toBeDefined()
     expect(wrapper.find('.action-reject').attributes('disabled')).toBeDefined()
   })
-  it.each(['approve', 'reject'] as const)('重复点击同一审批仍保留首次成功后的刷新与事件：%s', async (action) => {
-    const reason = pending<{ value: string }>()
-    mocks.prompt.mockReturnValueOnce(reason.promise)
-    const wrapper = renderApprovals()
-    await flushPromises()
-    const callsBefore = mocks.approvals.mock.calls.length
-    const button = wrapper.find('.action-' + action)
-    await button.trigger('click')
-    await button.trigger('click')
-    reason.resolve({ value: '复核原因' })
-    await flushPromises()
-    expect(action === 'approve' ? mocks.approve : mocks.reject).toHaveBeenCalledTimes(1)
-    expect(wrapper.emitted('changed')).toHaveLength(1)
-    expect(mocks.approvals.mock.calls.length).toBe(callsBefore + 1)
-  })
+  it.each(['approve', 'reject'] as const)(
+    '重复点击同一审批仍保留首次成功后的刷新与事件：%s',
+    async (action) => {
+      const reason = pending<{ value: string }>()
+      mocks.prompt.mockReturnValueOnce(reason.promise)
+      const wrapper = renderApprovals()
+      await flushPromises()
+      const callsBefore = mocks.approvals.mock.calls.length
+      const button = wrapper.find('.action-' + action)
+      await button.trigger('click')
+      await button.trigger('click')
+      reason.resolve({ value: '复核原因' })
+      await flushPromises()
+      expect(action === 'approve' ? mocks.approve : mocks.reject).toHaveBeenCalledTimes(1)
+      expect(wrapper.emitted('changed')).toHaveLength(1)
+      expect(mocks.approvals.mock.calls.length).toBe(callsBefore + 1)
+    },
+  )
 
   it('路由 requester/status 变化关闭详情且只加载一次', async () => {
     const wrapper = renderApprovals()
@@ -412,6 +430,17 @@ describe('分区操作上下文', () => {
     confirmation.resolve()
     await flushPromises()
     expect(mocks[action]).not.toHaveBeenCalled()
+  })
+  it('分区实例变为无效后旧实例迟到响应不再写入', async () => {
+    const old = pending<unknown>()
+    mocks.partitions.mockReturnValueOnce(old.promise)
+    const wrapper = renderPartitions()
+    await flushPromises()
+    mocks.route.params.id = 'invalid'
+    await flushPromises()
+    old.resolve({ records: [partition(41)], total: 1 })
+    await flushPromises()
+    expect(wrapper.findComponent(table).props('data')).toEqual([])
   })
   it('旧查询晚到不覆盖新实例的分区列表', async () => {
     const old = pending<unknown>()

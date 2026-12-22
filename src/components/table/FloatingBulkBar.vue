@@ -10,7 +10,10 @@
         <span class="floating-bulk-bar__count">
           {{ t('common.selectedCount', { n: selectedCount }) }}
         </span>
-        <span class="floating-bulk-bar__sep" aria-hidden="true" />
+        <span
+          class="floating-bulk-bar__sep toolbar-divider toolbar-divider--strong"
+          aria-hidden="true"
+        />
         <div class="floating-bulk-bar__actions">
           <slot />
         </div>
@@ -61,9 +64,7 @@
   }
 
   .floating-bulk-bar__sep {
-    width: 1px;
     height: 14px;
-    background: var(--color-border);
     flex-shrink: 0;
   }
 

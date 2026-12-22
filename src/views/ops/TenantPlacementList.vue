@@ -169,6 +169,7 @@
 
       <!-- 说明搬进标题 HelpLabel 悬浮提示,去掉常驻大说明条(密度) -->
       <ProTable
+        :auto-fill-height="!embedded"
         v-else
         :data="pagedRows"
         :loading="tableBlocking"
@@ -219,7 +220,12 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column v-if="canManage" :label="t('common.actions')" width="212" fixed="right">
+        <el-table-column
+          v-if="canManage"
+          :label="t('common.actions')"
+          :width="tenantPlacementActionColumnWidth"
+          fixed="right"
+        >
           <template #default="{ row }">
             <RowActions :actions="rowActions(row as TenantPlacementRow)" />
           </template>
@@ -288,10 +294,12 @@
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import { fmtDatetime } from '@/utils/datetime'
-  import { toPageResult } from '@/api/adapters'
   import { groupPlacementsByShard } from './tenantPlacementGrouping'
   import { useAuthStore } from '@/stores/auth'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -312,12 +320,15 @@
   const canManage = computed(() => auth.hasPermission(AUTHORITY_ROLES.ADMIN))
 
   const rows = ref<TenantPlacementRow[]>([])
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  const {
+    loading,
+    error: loadError,
+    load: loadLatest,
+  } = useLatestListLoad({
+    tenantScoped: false,
+  })
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
-  const page = ref(1)
-  const pageSize = ref(15)
   import { STORAGE_KEYS } from '@/constants/storageKeys'
   import { useLocalEnumPreference } from '@/composables/useLocalPreference'
 
@@ -349,7 +360,7 @@
   function applyFilter() {
     return runSearch(() => {
       keyword.value = kwDraft.value.trim().toLowerCase()
-      page.value = 1
+      resetPage()
     })
   }
   function resetFilter() {
@@ -357,7 +368,7 @@
       kwDraft.value = ''
       keyword.value = ''
       selectedShard.value = ''
-      page.value = 1
+      resetPage()
     })
   }
   const shardGroups = computed(() => groupPlacementsByShard(rows.value))
@@ -370,13 +381,11 @@
       return hay.includes(keyword.value)
     }),
   )
-  const pagedRows = computed(
-    () => toPageResult(filteredRows.value, page.value, pageSize.value).records,
-  )
+  const { page, pageSize, rows: pagedRows, resetPage } = useLocalList(filteredRows)
 
   function selectShard(key: string) {
     selectedShard.value = selectedShard.value === key ? '' : key
-    page.value = 1
+    resetPage()
   }
 
   const dialogVisible = ref(false)
@@ -388,19 +397,20 @@
     () => !!form.placementKey && !PLACEMENT_KEY_PATTERN.test(form.placementKey),
   )
 
-  async function load() {
-    loading.value = true
-    loadError.value = null
-    try {
-      const data = await listTenantPlacements()
-      rows.value = Array.isArray(data) ? data : []
-    } catch (err) {
-      loadError.value = err
-      rows.value = []
-      ElMessage.error(t('tenantPlacementList.loadError'))
-    } finally {
-      loading.value = false
-    }
+  async function load(): Promise<boolean> {
+    return loadLatest(
+      () => listTenantPlacements(),
+      (data) => {
+        rows.value = Array.isArray(data) ? data : []
+      },
+      {
+        rethrow: false,
+        onError: () => {
+          rows.value = []
+          ElMessage.error(t('tenantPlacementList.loadError'))
+        },
+      },
+    )
   }
 
   async function loadPlacementOptions() {
@@ -470,6 +480,16 @@
       // 拦截器弹错
     }
   }
+
+  const tenantPlacementActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [t('tenantPlacementList.actionReassign'), t('tenantPlacementList.actionUnassign')],
+      {
+        minWidth: 212,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function rowActions(row: TenantPlacementRow): RowAction[] {
     return [
@@ -544,7 +564,7 @@
     gap: 6px;
     padding: 4px 10px;
     border: 1px solid var(--color-border-light);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-subtle);
     color: var(--color-text-primary);
     font-size: var(--font-size-xs);

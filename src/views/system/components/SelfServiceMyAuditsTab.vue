@@ -26,11 +26,7 @@
       <el-table-column :label="t('selfServicePanel.colTime')" width="160">
         <template #default="{ row }">{{ fmtDatetime(row.createdAt) }}</template>
       </el-table-column>
-      <el-table-column
-        prop="operationType"
-        :label="t('selfServicePanel.colAction')"
-        width="172"
-      >
+      <el-table-column prop="operationType" :label="t('selfServicePanel.colAction')" width="172">
         <template #default="{ row }">
           <CopyableText
             v-if="row.operationType"
@@ -85,7 +81,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { queryAuditsPage } from '@/api/observabilityQueries'
   import type { ConsoleAuditLogResponse } from '@/types/console-api'
@@ -96,34 +92,28 @@
   const { canOpenPath } = useRouteAccess()
   const canViewAllAudits = computed(() => canOpenPath('/observability/audit'))
 
-  const loading = ref(false)
-  const error = ref(false)
   const rows = ref<ConsoleAuditLogResponse[]>([])
-
-  const loadScope = useTenantRequestScope()
-  async function load() {
-    const request = loadScope.begin()
-    if (!request.tenantId) return
-    loading.value = true
-    error.value = false
-    try {
-      const result = await queryAuditsPage(request.tenantId, 1, 20, {
-        operatorId: auth.userInfo?.userId,
-      })
-      if (!loadScope.isCurrent(request)) return
-      rows.value = (result.items ?? []) as ConsoleAuditLogResponse[]
-    } catch {
-      if (loadScope.isCurrent(request)) error.value = true
-    } finally {
-      if (loadScope.isCurrent(request)) loading.value = false
-    }
+  const { loading, error: loadError, load: loadLatest } = useLatestListLoad()
+  const error = computed(() => loadError.value != null)
+  async function load(): Promise<boolean> {
+    const operatorId = auth.userInfo?.userId
+    return loadLatest(
+      (ctx) =>
+        queryAuditsPage(ctx.tenantId, 1, 20, {
+          operatorId,
+        }),
+      (result) => {
+        rows.value = (result.items ?? []) as ConsoleAuditLogResponse[]
+      },
+      { rethrow: false },
+    )
   }
 
   watch(
     () => tenant.tenantId,
     () => {
       rows.value = []
-      error.value = false
+      loadError.value = null
       loading.value = false
     },
     { flush: 'sync' },

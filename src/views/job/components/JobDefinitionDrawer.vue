@@ -38,7 +38,7 @@
         </div>
 
         <!-- 底部操作:取消/保存（查看统一到详情页，抽屉只用于新建与编辑） -->
-        <div class="jdd__foot jdd__foot--edit">
+        <div class="jdd__foot jdd__foot--edit button-row--gap">
           <el-button :disabled="saving" @click="emit('cancel')">
             {{ t('jobDefinitionList.drawerCancel') }}
           </el-button>
@@ -303,9 +303,6 @@
     border-top: 1px solid var(--color-border-light);
   }
 
-  .jdd__foot :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 
   .jdd__foot--edit {
     justify-content: flex-end;

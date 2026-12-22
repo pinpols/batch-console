@@ -631,7 +631,7 @@
   .guide__sheet-count {
     flex-shrink: 0;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--color-bg-card) 85%, transparent);
     border: 1px solid var(--color-border-light);
     color: var(--color-text-tertiary);

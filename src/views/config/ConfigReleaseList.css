@@ -355,10 +355,6 @@
   background: color-mix(in srgb, var(--color-bg-subtle) 45%, var(--color-bg-card));
 }
 
-.cr-panel__actions .el-button {
-  margin-left: 0;
-}
-
 .release-json {
   margin: 0;
   max-height: clamp(320px, 50dvh, 680px);

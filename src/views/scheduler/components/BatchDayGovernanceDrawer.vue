@@ -660,7 +660,7 @@
     display: inline-flex;
     align-items: center;
     padding: 2px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
     font-size: 12px;

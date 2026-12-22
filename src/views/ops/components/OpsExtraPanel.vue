@@ -555,7 +555,7 @@
 
   .sla-delta-pill {
     padding: 1px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -746,7 +746,7 @@
   }
 
   /* 中屏或超矮视口：释放一屏固定高度，回退 2 列自然滚动 */
-  @container ops-card (max-width: 1100px) {
+  @container ops-card (max-width: 1040px) {
     .extra-panels {
       height: auto;
       min-height: 0;

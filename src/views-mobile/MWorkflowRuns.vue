@@ -111,11 +111,11 @@
                     <div class="m-run-meta__group m-run-meta__times">
                       <div class="m-run-meta__item">
                         <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-                        <span class="m-run-meta__value">{{ fmt(row.startedAt) }}</span>
+                        <span class="m-run-meta__value">{{ fmtDatetime(row.startedAt) }}</span>
                       </div>
                       <div class="m-run-meta__item">
                         <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-                        <span class="m-run-meta__value">{{ fmt(row.finishedAt) }}</span>
+                        <span class="m-run-meta__value">{{ fmtDatetime(row.finishedAt) }}</span>
                       </div>
                     </div>
                   </div>
@@ -172,11 +172,11 @@
             <div class="m-run-meta__group m-run-meta__times">
               <div class="m-run-meta__item">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-                <span class="m-run-meta__value">{{ fmt(group.row.startedAt) }}</span>
+                <span class="m-run-meta__value">{{ fmtDatetime(group.row.startedAt) }}</span>
               </div>
               <div class="m-run-meta__item">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-                <span class="m-run-meta__value">{{ fmt(group.row.finishedAt) }}</span>
+                <span class="m-run-meta__value">{{ fmtDatetime(group.row.finishedAt) }}</span>
               </div>
             </div>
           </div>
@@ -246,7 +246,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, nextTick, ref } from 'vue'
+  import { computed, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ChevronsDown, Loader2, OctagonX, Pause, Play } from '@lucide/vue'
@@ -254,6 +254,7 @@
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
   import { isTraceIdInput, parseNumericIdInput } from '@/layout-mobile/mobileSearchUtils'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
@@ -263,6 +264,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useInfiniteList } from '@/composables/useInfiniteList'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { useEnumLabel } from '@/composables/useEnumLabel'
@@ -280,17 +282,22 @@
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
   const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums })
 
+  const definitionsScope = useTenantRequestScope()
+  const totalsScope = useTenantRequestScope()
   const cachedDefs = ref<Awaited<ReturnType<typeof queryWorkflowDefinitions>>>([])
   const definitionById = computed(
     () => new Map(cachedDefs.value.map((definition) => [definition.id, definition])),
   )
 
   async function loadDefinitions() {
-    if (!tenant.tenantId) return
+    const request = definitionsScope.begin()
+    if (!request.tenantId) return
     try {
-      cachedDefs.value = await queryWorkflowDefinitions(tenant.tenantId)
+      const definitions = await queryWorkflowDefinitions(request.tenantId)
+      if (!definitionsScope.isCurrent(request)) return
+      cachedDefs.value = definitions
     } catch {
-      cachedDefs.value = []
+      if (definitionsScope.isCurrent(request)) cachedDefs.value = []
     }
   }
 
@@ -324,14 +331,7 @@
 
   const topSearchActive = computed(() => searchOpen.value || Boolean(keyword.value.trim()))
 
-  function toggleSearch() {
-    if (searchOpen.value) {
-      searchOpen.value = false
-    } else {
-      searchOpen.value = true
-      void nextTick(() => searchBarRef.value?.focus?.())
-    }
-  }
+  const { toggleSearch } = useMobileSearchToggle({ searchOpen, searchBarRef })
   useRegisterMobileTopSearch({
     active: topSearchActive,
     label: t('mobile.common.search'),
@@ -389,12 +389,14 @@
   }
 
   async function refreshStatusTotals() {
-    if (!tenant.tenantId) return
+    const request = totalsScope.begin()
+    if (!request.tenantId) return
     const parsed = resolveWorkflowSearch()
     if (parsed.runId != null) {
       const detail = await instanceApi
-        .workflowRunDetail(parsed.runId, tenant.tenantId)
+        .workflowRunDetail(parsed.runId, request.tenantId)
         .catch(() => null)
+      if (!totalsScope.isCurrent(request)) return
       const matched = detail ? [detail] : []
       statusTotals.value = {
         ALL: matched.length,
@@ -406,7 +408,7 @@
     }
     const fetchCount = async (runStatus?: string) => {
       const res = await instanceApi.workflowRuns({
-        tenantId: tenant.tenantId,
+        tenantId: request.tenantId,
         workflowCode: parsed.workflowCode,
         traceId: parsed.traceId,
         runStatus,
@@ -422,6 +424,7 @@
         fetchCount('FAILED'),
         fetchCount('PAUSED'),
       ])
+      if (!totalsScope.isCurrent(request)) return
       statusTotals.value = { ALL: all, RUNNING: running, FAILED: failed, PAUSED: paused }
     } catch {
       /* 统计失败不阻塞主列表 */
@@ -431,6 +434,7 @@
   const list = useInfiniteList<ConsoleWorkflowRunResponse>({
     pageSize: 15,
     fetchPage: async (page, pageSize) => {
+      if (!tenant.tenantId) return { rows: [], total: 0 }
       const parsed = resolveWorkflowSearch()
       if (parsed.runId != null) {
         const detail = await instanceApi
@@ -503,10 +507,6 @@
     if (status === 'PAUSED') return 'm-chip--warning'
     if (status === 'RUNNING') return 'm-chip--info'
     return ''
-  }
-
-  function fmt(v?: string) {
-    return v ? fmtDatetime(v) : '—'
   }
 
   async function runAction(

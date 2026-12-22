@@ -172,6 +172,7 @@
   import { useAuthStore } from '@/stores/auth'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { usePagedList } from '@/composables/usePagedList'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import { RefreshCw } from '@lucide/vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
@@ -184,10 +185,18 @@
   const tenant = useTenantStore()
   const auth = useAuthStore()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
-  const loadingSyncLogs = ref(false)
-  const loadSyncLogsError = ref<unknown>(null)
+  const {
+    loading: loadingSyncLogs,
+    error: loadSyncLogsError,
+    rows: syncLogs,
+    total,
+    pageNo,
+    pageSize,
+    resetPage,
+    changePageSize,
+    load: loadPaged,
+  } = usePagedList<Record<string, unknown>, Record<string, never>>({ initialQuery: {} })
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingSyncLogs)
-  const syncLogs = ref<Record<string, unknown>[]>([])
   const directionDraft = ref('')
   const statusDraft = ref('')
   const directionApplied = ref('')
@@ -218,12 +227,8 @@
     statusApplied.value = ''
     void runReset(loadSyncLogs)
   }
-  const pageNo = ref(1)
-  const pageSize = ref(15)
-  const total = ref(0)
   const reconcilingId = ref<number | null>(null)
   let tenantGeneration = 0
-  let loadSequence = 0
 
   function hasMetrics(row: Record<string, unknown>): boolean {
     return (
@@ -276,26 +281,16 @@
     return 'info'
   }
 
-  async function loadSyncLogs() {
-    if (reconcilingId.value !== null) return
-    const sequence = ++loadSequence
-    const tenantId = tenant.tenantId
-    if (!tenantId) return
-    loadingSyncLogs.value = true
-    loadSyncLogsError.value = null
-    try {
-      const page = await listConfigSyncLogs(tenantId, pageNo.value, pageSize.value)
-      if (sequence !== loadSequence || tenantId !== tenant.tenantId) return
-      syncLogs.value = page.items as Record<string, unknown>[]
-      total.value = page.total
-    } catch (error) {
-      if (sequence !== loadSequence || tenantId !== tenant.tenantId) return
-      loadSyncLogsError.value = error
-      syncLogs.value = []
-      total.value = 0
-    } finally {
-      if (sequence === loadSequence) loadingSyncLogs.value = false
-    }
+  async function loadSyncLogs(): Promise<boolean> {
+    if (reconcilingId.value !== null) return false
+    return loadPaged(
+      (ctx) => listConfigSyncLogs(ctx.tenantId, ctx.pageNo, ctx.pageSize),
+      (page) => {
+        syncLogs.value = page.items as Record<string, unknown>[]
+        total.value = page.total
+      },
+      { rethrow: false, clearOnError: true },
+    )
   }
 
   async function reconcileLog(row: Record<string, unknown>) {
@@ -342,8 +337,7 @@
   }
 
   function onPageSizeChange(value: number) {
-    pageSize.value = value
-    pageNo.value = 1
+    changePageSize(value)
     void loadSyncLogs()
   }
 
@@ -351,11 +345,10 @@
     () => tenant.tenantId,
     () => {
       tenantGeneration++
-      loadSequence++
       reconcilingId.value = null
       syncLogs.value = []
       total.value = 0
-      pageNo.value = 1
+      resetPage()
       loadingSyncLogs.value = false
       loadSyncLogsError.value = null
     },
@@ -365,7 +358,6 @@
 
   onBeforeUnmount(() => {
     tenantGeneration++
-    loadSequence++
   })
 </script>
 

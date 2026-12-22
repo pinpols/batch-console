@@ -123,7 +123,7 @@
               </div>
             </div>
 
-            <div class="onboarding-step__actions">
+            <div class="onboarding-step__actions button-row--gap">
               <el-button v-if="step.docKey" size="small" plain @click="openDocs(step)">
                 <el-icon class="el-icon--left"><BookOpen /></el-icon>
                 {{ t('onboardingCenter.viewGuide') }}
@@ -381,9 +381,6 @@
     justify-content: center;
   }
 
-  .onboarding-step__actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 
   .onboarding-center__progress {
     margin-top: clamp(8px, 1.15dvh, 14px);

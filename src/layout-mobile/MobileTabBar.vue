@@ -169,7 +169,7 @@
   .mobile-tab-bar--compact {
     max-width: 296px;
     padding: 4px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
   }
 
   /* 液态滑动高亮胶囊：切 Tab 时丝滑平移动画 */
@@ -195,7 +195,7 @@
     top: 4px;
     bottom: 4px;
     left: 4px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
   }
 
   :global(html.dark .mobile-tab-bar__indicator) {
@@ -231,7 +231,7 @@
     min-height: 40px;
     padding: 6px 4px;
     gap: 0;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
   }
 
   .mobile-tab:active {
@@ -260,7 +260,7 @@
     min-width: 15px;
     height: 15px;
     padding: 0 4px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: var(--ios-red);
     color: var(--ios-on-danger);
     font-size: 9.5px;

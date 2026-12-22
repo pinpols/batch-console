@@ -18,6 +18,7 @@
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { Check, Copy, X } from '@lucide/vue'
   import { useDesignerStore } from '../store/useDesignerStore'
+  import { writeClipboardText } from '@/utils/clipboard'
   import { graphToDefinition } from '../codec/graphToDefinition'
   import { definitionToGraph } from '../codec/definitionToGraph'
   import { exportMermaid } from '../codec/mermaidExporter'
@@ -246,17 +247,17 @@
 
   async function copyActiveCode() {
     const content = activeTab.value === 'mermaid' ? mermaidText.value : jsonText.value
-    try {
-      await navigator.clipboard.writeText(content)
-      copied.value = true
-      if (copiedTimer) clearTimeout(copiedTimer)
-      copiedTimer = setTimeout(() => {
-        copied.value = false
-      }, 1600)
-      ElMessage.success(t('common.copied'))
-    } catch {
+    const ok = await writeClipboardText(content)
+    if (!ok) {
       ElMessage.warning(t('common.copyFailed'))
+      return
     }
+    copied.value = true
+    if (copiedTimer) clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => {
+      copied.value = false
+    }, 1600)
+    ElMessage.success(t('common.copied'))
   }
 
   defineExpose({ flushDraft, hasDraft, discardDraft, getDraftState })
@@ -449,7 +450,7 @@
     font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
     font-size: 12px;
     line-height: 1.55;
-    border-radius: 8px;
+    border-radius: var(--radius-control, 8px);
   }
   .json-sync-panel__mermaid {
     margin: 0;

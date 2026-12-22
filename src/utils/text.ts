@@ -24,6 +24,12 @@ const NAMED: Record<string, string> = {
   '&gt;': '>',
 }
 
+/** 去除首尾空白；空串返回 undefined，保留可选字段的提交语义。 */
+export function optionalText(value: string): string | undefined {
+  const text = value.trim()
+  return text ? text : undefined
+}
+
 export function decodeBasicEntities(input: unknown): string {
   if (input == null) return ''
   let s = String(input)

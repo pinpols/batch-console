@@ -1,12 +1,12 @@
 /**
  * 移动端统一设计 Token 事实源（颜色 / 间距 / 圆角 / 字体 / 玻璃材质 / 动效曲线）。
  *
- * - 颜色严格继承桌面端 `src/styles/tokens.css`（`--color-*` / `--button-*`），保证双端同源不漂移。
+ * - 颜色严格继承桌面端权威源 `src/styles/tokens-handoff.css`（`--color-*` / `--button-*`），保证双端同源不漂移。
  * - 间距、圆角、字阶、动效曲线集中维护于此，所有 `src/layout-mobile/` 与 `src/views-mobile/` 共用。
  */
 
 .mobile-layout {
-  /* ── 1. 颜色（与桌面 tokens.css 同源） ─────────────────────── */
+  /* ── 1. 颜色（与桌面 tokens-handoff.css 同源） ───────────────── */
   --ios-bg-grouped: var(--color-bg-page, #f5f7fa);
   --ios-bg-elevated: var(--color-bg-card, #ffffff);
   --ios-separator: var(--color-border-light, rgb(15 23 42 / 8%));

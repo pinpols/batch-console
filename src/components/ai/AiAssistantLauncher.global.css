@@ -162,7 +162,7 @@ html.dark .ai-mobile-sheet__icon-btn {
   gap: 6px;
   height: 34px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font: inherit;
   font-size: 13px;
   font-weight: 550;
@@ -396,7 +396,7 @@ html.dark .ai-mobile-deck__card.is-layer-0 {
 .ai-mobile-deck__badge {
   flex: none;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-primary-soft);
   color: var(--color-primary-text);
   font-size: var(--font-size-xs);
@@ -531,7 +531,7 @@ html.dark .ai-mobile-deck__card.is-layer-0 {
   height: 24px;
   padding: 0 8px;
   border: 1px solid var(--color-border-light);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-bg-card);
   color: var(--color-text-primary);
   font: inherit;
@@ -660,7 +660,7 @@ html.dark .ai-mobile-deck__card.is-layer-0 {
   gap: 6px;
   min-height: 48px;
   padding: 7px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgb(255 255 255 / 56%);
   background: color-mix(in srgb, white 14%, transparent);
   backdrop-filter: saturate(145%) blur(3px);

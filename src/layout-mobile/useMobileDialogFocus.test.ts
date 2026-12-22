@@ -57,6 +57,42 @@ describe('移动弹层键盘焦点', () => {
     expect(document.activeElement).toBe(opener)
   })
 
+  it('重复打开关闭都归还焦点，作用域停止后不再接管焦点', async () => {
+    const localScope = effectScope()
+    const localDialog = document.createElement('div')
+    localDialog.tabIndex = -1
+    const localOpener = document.createElement('button')
+    document.body.append(localOpener, localDialog)
+    const isOpen = ref(false)
+    localScope.run(() =>
+      useMobileDialogFocus(
+        () => isOpen.value,
+        ref(localDialog),
+        () => localOpener,
+      ),
+    )
+    try {
+      localOpener.focus()
+      for (let i = 0; i < 2; i++) {
+        isOpen.value = true
+        await nextTick()
+        expect(document.activeElement).toBe(localDialog)
+        isOpen.value = false
+        await nextTick()
+        expect(document.activeElement).toBe(localOpener)
+      }
+      localScope.stop()
+      localOpener.focus()
+      isOpen.value = true
+      await nextTick()
+      expect(document.activeElement).toBe(localOpener)
+    } finally {
+      localScope.stop()
+      localOpener.remove()
+      localDialog.remove()
+    }
+  })
+
   it('在可用按钮间循环，并在没有可用按钮时将焦点留在弹层', () => {
     const { onTab } = scope.run(() =>
       useMobileDialogFocus(

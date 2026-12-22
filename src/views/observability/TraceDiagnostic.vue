@@ -4,7 +4,7 @@
       <div class="workspace-card__body">
         <!-- 已发起查询时，顶部固定紧凑查询条 -->
         <div v-if="hasSearched" class="trace-search-header">
-          <div class="trace-search">
+          <div class="trace-search button-row--gap">
             <el-input
               v-model="traceIdInput"
               :placeholder="t('traceDiagnostic.placeholder')"
@@ -481,6 +481,7 @@
     type TraceDomainKey,
   } from './traceNavigation'
   import { fmtDatetime } from '@/utils/datetime'
+  import { readQueryText } from '@/utils/queryValue'
 
   const { t } = useI18n({ useScope: 'global' })
   const route = useRoute()
@@ -693,7 +694,7 @@
     // 默认仅展开首个命中领域，避免多张明细表同时铺开造成视觉过载；点击时间线定位或领域标题可按需展开
     expanded.value = hitDomains.value.length ? [hitDomains.value[0].domain] : []
     relayoutTables(expanded.value)
-    if (isTraceRoute() && readRouteTraceId() !== trace) {
+    if (isTraceRoute() && readQueryText(route.query.traceId) !== trace) {
       void router.replace({ query: { ...route.query, traceId: trace } })
     }
 
@@ -704,12 +705,6 @@
 
   function isTraceRoute(): boolean {
     return !route.path || route.path === TRACE_ROUTE_PATH
-  }
-
-  function readRouteTraceId(): string {
-    const raw = route.query.traceId
-    if (Array.isArray(raw)) return String(raw[0] ?? '').trim()
-    return typeof raw === 'string' ? raw.trim() : ''
   }
 
   function reset() {
@@ -724,7 +719,7 @@
     expanded.value = []
     focusedDomain.value = ''
     truncatedDomains.value = []
-    if (isTraceRoute() && readRouteTraceId()) {
+    if (isTraceRoute() && readQueryText(route.query.traceId)) {
       void router.replace({ query: { ...route.query, traceId: undefined } })
     }
   }
@@ -775,7 +770,7 @@
   // URL 带 traceId 直接搜；KeepAlive 缓存复用或同页路由 query 变更时同步回填并查询
   function syncFromRoute() {
     if (!isTraceRoute()) return
-    const trace = readRouteTraceId()
+    const trace = readQueryText(route.query.traceId)
     if (!trace) return
     if (trace === lastSearchedTrace.value && hasSearched.value) return
     traceIdInput.value = trace

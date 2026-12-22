@@ -1,0 +1,1588 @@
+{
+  "meta": {
+    "generatedDate": "2026-12-22",
+    "baselineCommit": "bcc13dc3f",
+    "baselineWorktree": "detached bcc13dc3f at 127.0.0.1:5174",
+    "currentWorktree": "fix/frontend-reuse-governance at 127.0.0.1:5175",
+    "tool": "Playwright 1.64.1 Chromium, fullPage screenshots, deviceScaleFactor 1",
+    "mock": "e2e/support/ui-harness-mocks.ts installUiHarnessMocks + fixed clock 2026-12-22T09:00:00Z + transitions/animations disabled",
+    "note": "Screenshots are fixture/mock evidence, not real-backend or real-device acceptance. Pixel diffs are channel-wise differences; computed styles/rects are compared separately."
+  },
+  "shots": [
+    {
+      "id": "desktop-1440-light-approvals",
+      "route": "/approvals",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".el-tabs.pill-tabs",
+        ".pill-tabs .el-tabs__header",
+        ".el-select__wrapper",
+        ".el-button",
+        ".pill-tab-count"
+      ],
+      "selectorCounts": {
+        ".el-tabs.pill-tabs": 1,
+        ".pill-tabs .el-tabs__header": 1,
+        ".el-select__wrapper": 5,
+        ".el-button": 12,
+        ".pill-tab-count": 2
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 1440,
+        "height": 900
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-approvals.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-approvals.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1440-light-ops-summary",
+      "route": "/ops/summary?tab=daily",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".el-tabs.pill-tabs",
+        ".el-tabs__header",
+        ".el-button",
+        ".ops-tabs .pill-tabs__item"
+      ],
+      "selectorCounts": {
+        ".el-tabs.pill-tabs": 1,
+        ".el-tabs__header": 1,
+        ".el-button": 8,
+        ".ops-tabs .pill-tabs__item": 0
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": false,
+        "width": 1440,
+        "height": 900,
+        "changedPixels": 429,
+        "totalPixels": 1296000,
+        "changedRatio": 0.000331,
+        "maxChannelDelta": 6,
+        "bbox": [
+          226,
+          334,
+          1406,
+          869
+        ],
+        "percent": 0.0331
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-ops-summary.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-ops-summary.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1440-light-job-instances",
+      "route": "/monitor/job-instances",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".el-tabs.pill-tabs",
+        ".el-select__wrapper",
+        ".query-actions",
+        ".query-actions__sep",
+        ".el-button",
+        ".el-table"
+      ],
+      "selectorCounts": {
+        ".el-tabs.pill-tabs": 1,
+        ".el-select__wrapper": 4,
+        ".query-actions": 1,
+        ".query-actions__sep": 1,
+        ".el-button": 12,
+        ".el-table": 1
+      },
+      "computedDiffCount": 2,
+      "expectedClassOnlyDiffs": [
+        {
+          "path": "/selectors/.query-actions[0]/cls",
+          "base": "el-form-item asterisk-left el-form-item--label-right query-actions",
+          "cur": "el-form-item asterisk-left el-form-item--label-right query-actions button-row--gap"
+        },
+        {
+          "path": "/selectors/.query-actions__sep[0]/cls",
+          "base": "query-actions__sep",
+          "cur": "query-actions__sep toolbar-divider toolbar-divider--inline"
+        }
+      ],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 1440,
+        "height": 900
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-job-instances.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-job-instances.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1440-light-job-instances-bulkbar",
+      "route": "/monitor/job-instances",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".floating-bulk-bar",
+        ".floating-bulk-bar__sep",
+        ".floating-bulk-bar__actions",
+        ".floating-bulk-bar .el-button"
+      ],
+      "selectorCounts": {
+        ".floating-bulk-bar": 0,
+        ".floating-bulk-bar__sep": 0,
+        ".floating-bulk-bar__actions": 0,
+        ".floating-bulk-bar .el-button": 0
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": false,
+        "width": 1440,
+        "height": 900,
+        "changedPixels": 2,
+        "totalPixels": 1296000,
+        "changedRatio": 2e-06,
+        "maxChannelDelta": 1,
+        "bbox": [
+          1405,
+          131,
+          1407,
+          133
+        ],
+        "percent": 0.0002
+      },
+      "screenshots": {},
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1440-light-job-instance-detail",
+      "route": "/monitor/job-instances/20000",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".detail-tabs",
+        ".el-tabs__header",
+        ".el-button",
+        ".page-header"
+      ],
+      "selectorCounts": {
+        ".detail-tabs": 0,
+        ".el-tabs__header": 0,
+        ".el-button": 8,
+        ".page-header": 0
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 1440,
+        "height": 900
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-job-instance-detail.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-job-instance-detail.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1440-light-outbox",
+      "route": "/observability/outbox",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".el-tabs.pill-tabs",
+        ".el-select__wrapper",
+        ".query-actions",
+        ".query-actions__sep",
+        ".el-button"
+      ],
+      "selectorCounts": {
+        ".el-tabs.pill-tabs": 1,
+        ".el-select__wrapper": 4,
+        ".query-actions": 1,
+        ".query-actions__sep": 1,
+        ".el-button": 11
+      },
+      "computedDiffCount": 2,
+      "expectedClassOnlyDiffs": [
+        {
+          "path": "/selectors/.query-actions[0]/cls",
+          "base": "el-form-item asterisk-left el-form-item--label-right query-actions",
+          "cur": "el-form-item asterisk-left el-form-item--label-right query-actions button-row--gap"
+        },
+        {
+          "path": "/selectors/.query-actions__sep[0]/cls",
+          "base": "query-actions__sep",
+          "cur": "query-actions__sep toolbar-divider toolbar-divider--inline"
+        }
+      ],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": false,
+        "width": 1440,
+        "height": 900,
+        "changedPixels": 3,
+        "totalPixels": 1296000,
+        "changedRatio": 2e-06,
+        "maxChannelDelta": 1,
+        "bbox": [
+          190,
+          19,
+          193,
+          20
+        ],
+        "percent": 0.0002
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-outbox.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-outbox.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1440-light-snapshot",
+      "route": "/scheduler/snapshot",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".el-tabs.pill-tabs",
+        ".el-tabs__header",
+        ".el-button"
+      ],
+      "selectorCounts": {
+        ".el-tabs.pill-tabs": 1,
+        ".el-tabs__header": 1,
+        ".el-button": 10
+      },
+      "computedDiffCount": 1,
+      "expectedClassOnlyDiffs": [
+        {
+          "path": "/selectors/.el-tabs.pill-tabs[0]/cls",
+          "base": "el-tabs el-tabs--top pill-tabs pill-tabs--nav-only snapshot-primary-tabs",
+          "cur": "el-tabs el-tabs--top pill-tabs pill-tabs--nav-only"
+        }
+      ],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 1440,
+        "height": 900
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-snapshot.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-snapshot.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1440-light-channels-single",
+      "route": "/files/channels",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".file-config-tabs",
+        ".file-config-tabs > .el-tabs__header",
+        ".file-config-tabs .el-tab-pane",
+        ".el-button"
+      ],
+      "selectorCounts": {
+        ".file-config-tabs": 1,
+        ".file-config-tabs > .el-tabs__header": 1,
+        ".file-config-tabs .el-tab-pane": 2,
+        ".el-button": 12
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 1440,
+        "height": 900
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-channels-single.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-channels-single.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1440-light-queues-single",
+      "route": "/governance/queues",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".governance-tabs",
+        ".governance-tabs > .el-tabs__header",
+        ".governance-tabs .el-tab-pane",
+        ".el-button"
+      ],
+      "selectorCounts": {
+        ".governance-tabs": 1,
+        ".governance-tabs > .el-tabs__header": 1,
+        ".governance-tabs .el-tab-pane": 3,
+        ".el-button": 12
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 1440,
+        "height": 900
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-queues-single.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-queues-single.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1280-dark-compact-job-instances",
+      "route": "/monitor/job-instances",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "theme": "dark",
+      "locale": "zh-CN",
+      "density": "compact",
+      "selectors": [
+        ".el-tabs.pill-tabs",
+        ".el-select__wrapper",
+        ".query-actions",
+        ".query-actions__sep",
+        ".el-button",
+        ".el-table"
+      ],
+      "selectorCounts": {
+        ".el-tabs.pill-tabs": 1,
+        ".el-select__wrapper": 4,
+        ".query-actions": 1,
+        ".query-actions__sep": 1,
+        ".el-button": 12,
+        ".el-table": 1
+      },
+      "computedDiffCount": 2,
+      "expectedClassOnlyDiffs": [
+        {
+          "path": "/selectors/.query-actions[0]/cls",
+          "base": "el-form-item asterisk-left el-form-item--label-right query-actions",
+          "cur": "el-form-item asterisk-left el-form-item--label-right query-actions button-row--gap"
+        },
+        {
+          "path": "/selectors/.query-actions__sep[0]/cls",
+          "base": "query-actions__sep",
+          "cur": "query-actions__sep toolbar-divider toolbar-divider--inline"
+        }
+      ],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 1280,
+        "height": 720
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1280-dark-compact-job-instances.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1280-dark-compact-job-instances.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1280-dark-compact-approvals",
+      "route": "/approvals",
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "theme": "dark",
+      "locale": "zh-CN",
+      "density": "compact",
+      "selectors": [
+        ".el-tabs.pill-tabs",
+        ".el-select__wrapper",
+        ".el-button"
+      ],
+      "selectorCounts": {
+        ".el-tabs.pill-tabs": 1,
+        ".el-select__wrapper": 5,
+        ".el-button": 12
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 1280,
+        "height": 720
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1280-dark-compact-approvals.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1280-dark-compact-approvals.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1920-light-en-job-instances",
+      "route": "/monitor/job-instances",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "theme": "light",
+      "locale": "en-US",
+      "density": "comfortable",
+      "selectors": [
+        ".el-tabs.pill-tabs",
+        ".el-select__wrapper",
+        ".query-actions",
+        ".query-actions__sep",
+        ".el-button"
+      ],
+      "selectorCounts": {
+        ".el-tabs.pill-tabs": 1,
+        ".el-select__wrapper": 4,
+        ".query-actions": 1,
+        ".query-actions__sep": 1,
+        ".el-button": 12
+      },
+      "computedDiffCount": 2,
+      "expectedClassOnlyDiffs": [
+        {
+          "path": "/selectors/.query-actions[0]/cls",
+          "base": "el-form-item asterisk-left el-form-item--label-right query-actions",
+          "cur": "el-form-item asterisk-left el-form-item--label-right query-actions button-row--gap"
+        },
+        {
+          "path": "/selectors/.query-actions__sep[0]/cls",
+          "base": "query-actions__sep",
+          "cur": "query-actions__sep toolbar-divider toolbar-divider--inline"
+        }
+      ],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": false,
+        "width": 1920,
+        "height": 1080,
+        "changedPixels": 2,
+        "totalPixels": 2073600,
+        "changedRatio": 1e-06,
+        "maxChannelDelta": 1,
+        "bbox": [
+          1883,
+          136,
+          1885,
+          177
+        ],
+        "percent": 0.0001
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1920-light-en-job-instances.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1920-light-en-job-instances.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "mobile-390-light-outbox",
+      "route": "/m/outbox",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".m-tabs",
+        ".m-tab",
+        ".m-tab__badge",
+        ".m-btn",
+        ".m-card"
+      ],
+      "selectorCounts": {
+        ".m-tabs": 1,
+        ".m-tab": 5,
+        ".m-tab__badge": 2,
+        ".m-btn": 2,
+        ".m-card": 1
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-outbox.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-outbox.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    },
+    {
+      "id": "mobile-390-light-approvals",
+      "route": "/m/approvals",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".m-tabs",
+        ".m-tab",
+        ".m-tab__badge",
+        ".m-btn",
+        ".m-card"
+      ],
+      "selectorCounts": {
+        ".m-tabs": 1,
+        ".m-tab": 4,
+        ".m-tab__badge": 4,
+        ".m-btn": 5,
+        ".m-card": 4
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-approvals.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-approvals.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    },
+    {
+      "id": "mobile-390-light-workers",
+      "route": "/m/workers",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".m-tabs",
+        ".m-tab",
+        ".m-btn",
+        ".m-searchbar"
+      ],
+      "selectorCounts": {
+        ".m-tabs": 1,
+        ".m-tab": 4,
+        ".m-btn": 0,
+        ".m-searchbar": 0
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-workers.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-workers.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    },
+    {
+      "id": "mobile-390-light-logs",
+      "route": "/m/logs",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".m-trace-search .el-input__wrapper",
+        ".el-input__wrapper",
+        ".m-tabs"
+      ],
+      "selectorCounts": {
+        ".m-trace-search .el-input__wrapper": 1,
+        ".el-input__wrapper": 1,
+        ".m-tabs": 0
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-logs.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-logs.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    },
+    {
+      "id": "mobile-390-light-jobs",
+      "route": "/m/jobs",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".m-tabs",
+        ".m-tab",
+        ".m-btn",
+        ".m-searchbar"
+      ],
+      "selectorCounts": {
+        ".m-tabs": 1,
+        ".m-tab": 4,
+        ".m-btn": 2,
+        ".m-searchbar": 0
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-jobs.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-jobs.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    },
+    {
+      "id": "mobile-390-light-files-picker-closed",
+      "route": "/m/files",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".m-picker-trigger",
+        ".m-tabs",
+        ".m-btn"
+      ],
+      "selectorCounts": {
+        ".m-picker-trigger": 1,
+        ".m-tabs": 0,
+        ".m-btn": 0
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {},
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    },
+    {
+      "id": "mobile-390-light-files-picker-open",
+      "route": "/m/files",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".m-picker__sheet",
+        ".m-picker__option",
+        ".m-picker__option-tag",
+        ".m-picker__search-input"
+      ],
+      "selectorCounts": {
+        ".m-picker__sheet": 1,
+        ".m-picker__option": 3,
+        ".m-picker__option-tag": 0,
+        ".m-picker__search-input": 0
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-files-picker-open.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-files-picker-open.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    },
+    {
+      "id": "mobile-390-light-tenant-picker-open",
+      "route": "/m/outbox",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".m-picker__sheet",
+        ".m-picker__option",
+        ".m-picker__option-tag",
+        ".m-picker__option-desc"
+      ],
+      "selectorCounts": {
+        ".m-picker__sheet": 1,
+        ".m-picker__option": 2,
+        ".m-picker__option-tag": 1,
+        ".m-picker__option-desc": 2
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-tenant-picker-open.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-tenant-picker-open.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    },
+    {
+      "id": "mobile-390-dark-logs",
+      "route": "/m/logs",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "dark",
+      "locale": "zh-CN",
+      "density": "compact",
+      "selectors": [
+        ".m-trace-search .el-input__wrapper",
+        ".el-input__wrapper",
+        ".m-tabs"
+      ],
+      "selectorCounts": {
+        ".m-trace-search .el-input__wrapper": 1,
+        ".el-input__wrapper": 1,
+        ".m-tabs": 0
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-dark-logs.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-dark-logs.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    },
+    {
+      "id": "mobile-390-dark-outbox",
+      "route": "/m/outbox",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "dark",
+      "locale": "en-US",
+      "density": "comfortable",
+      "selectors": [
+        ".m-tabs",
+        ".m-tab",
+        ".m-btn"
+      ],
+      "selectorCounts": {
+        ".m-tabs": 1,
+        ".m-tab": 5,
+        ".m-btn": 2
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-dark-outbox.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-dark-outbox.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    },
+    {
+      "id": "mobile-390-light-outbox-active-tab",
+      "route": "/m/outbox",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".m-tabs",
+        ".m-tab--active",
+        ".m-btn"
+      ],
+      "selectorCounts": {
+        ".m-tabs": 1,
+        ".m-tab--active": 1,
+        ".m-btn": 0
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-outbox-active-tab.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-outbox-active-tab.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    },
+    {
+      "id": "desktop-1440-light-approvals-select-open",
+      "route": "/approvals",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".el-select__wrapper",
+        ".el-select-dropdown",
+        ".el-select-dropdown__item"
+      ],
+      "selectorCounts": {
+        ".el-select__wrapper": 5,
+        ".el-select-dropdown": 5,
+        ".el-select-dropdown__item": 11
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 1440,
+        "height": 900
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-approvals-select-open.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-approvals-select-open.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "desktop-1440-light-job-instances-select-open",
+      "route": "/monitor/job-instances",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".el-select__wrapper",
+        ".el-select-dropdown",
+        ".el-select-dropdown__item",
+        ".query-actions__sep"
+      ],
+      "selectorCounts": {
+        ".el-select__wrapper": 4,
+        ".el-select-dropdown": 4,
+        ".el-select-dropdown__item": 12,
+        ".query-actions__sep": 1
+      },
+      "computedDiffCount": 1,
+      "expectedClassOnlyDiffs": [
+        {
+          "path": "/selectors/.query-actions__sep[0]/cls",
+          "base": "query-actions__sep",
+          "cur": "query-actions__sep toolbar-divider toolbar-divider--inline"
+        }
+      ],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": false,
+        "width": 1440,
+        "height": 900,
+        "changedPixels": 2,
+        "totalPixels": 1296000,
+        "changedRatio": 2e-06,
+        "maxChannelDelta": 1,
+        "bbox": [
+          1405,
+          131,
+          1407,
+          133
+        ],
+        "percent": 0.0002
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-job-instances-select-open.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/desktop-1440-light-job-instances-select-open.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": null
+      }
+    },
+    {
+      "id": "mobile-390-light-jobs-search-open",
+      "route": "/m/jobs",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "light",
+      "locale": "zh-CN",
+      "density": "comfortable",
+      "selectors": [
+        ".m-search-drawer",
+        ".m-searchbar",
+        ".m-quick-filter",
+        ".m-quick-filter__sep"
+      ],
+      "selectorCounts": {
+        ".m-search-drawer": 1,
+        ".m-searchbar": 1,
+        ".m-quick-filter": 5,
+        ".m-quick-filter__sep": 1
+      },
+      "computedDiffCount": 0,
+      "expectedClassOnlyDiffs": [],
+      "unexpectedComputedDiffs": [],
+      "pixelDiff": {
+        "identical": true,
+        "width": 390,
+        "height": 844
+      },
+      "screenshots": {
+        "base": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-jobs-search-open.base.png",
+        "cur": "docs/reports/assets/control-style-reuse-2026-12-22/mobile-390-light-jobs-search-open.cur.png"
+      },
+      "vars": {
+        "rootRadiusPill": "999px",
+        "rootMRadiusPill": "",
+        "bodyMRadiusPill": "",
+        "mobileLayoutMRadiusPill": "999px"
+      }
+    }
+  ],
+  "events": {
+    "AT01-desktop-single-search-click": {
+      "base": {
+        "requests": [
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22"
+        ],
+        "active": {
+          "tag": "BODY",
+          "cls": "",
+          "text": "批量调度平台文件与作业编排工作台控制面板审批中心报表中心自助服务作业编排作业定义"
+        }
+      },
+      "cur": {
+        "requests": [
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22"
+        ],
+        "active": {
+          "tag": "BODY",
+          "cls": "",
+          "text": "批量调度平台文件与作业编排工作台控制面板审批中心报表中心自助服务作业编排作业定义"
+        }
+      },
+      "equal": true
+    },
+    "AT01-mobile-retry-single-request": {
+      "base": {
+        "requests": [
+          "/api/console/queries/outbox-retries"
+        ],
+        "errorStillVisible": 0,
+        "cardsAfter": 1
+      },
+      "cur": {
+        "requests": [
+          "/api/console/queries/outbox-retries"
+        ],
+        "errorStillVisible": 0,
+        "cardsAfter": 1
+      },
+      "equal": true
+    },
+    "AT02-desktop-select-keyboard-and-clear": {
+      "base": {
+        "selected": "JOB_OK_B",
+        "focusAfterSelect": {
+          "tag": "INPUT",
+          "cls": "el-select__input"
+        },
+        "requestsAfterSelect": [
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22"
+        ],
+        "cleared": true,
+        "requestsAfterClear": [
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22"
+        ]
+      },
+      "cur": {
+        "selected": "JOB_OK_B",
+        "focusAfterSelect": {
+          "tag": "INPUT",
+          "cls": "el-select__input"
+        },
+        "requestsAfterSelect": [
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22"
+        ],
+        "cleared": true,
+        "requestsAfterClear": [
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+          "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22"
+        ]
+      },
+      "equal": true
+    },
+    "AT02-desktop-approval-metaselect": {
+      "base": {
+        "selected": "租户配置",
+        "focus": {
+          "tag": "INPUT",
+          "cls": "el-select__input"
+        }
+      },
+      "cur": {
+        "selected": "租户配置",
+        "focus": {
+          "tag": "INPUT",
+          "cls": "el-select__input"
+        }
+      },
+      "equal": true
+    },
+    "AT03-mobile-trace-input-enter": {
+      "base": {
+        "requests": [
+          "/api/console/queries/audits?tenantId=ta&pageNo=1&pageSize=30&traceId=trc-e2e-123"
+        ],
+        "value": "trc-e2e-123",
+        "focus": {
+          "tag": "INPUT",
+          "cls": "el-input__inner"
+        },
+        "radius": "999px"
+      },
+      "cur": {
+        "requests": [
+          "/api/console/queries/audits?tenantId=ta&pageNo=1&pageSize=30&traceId=trc-e2e-123"
+        ],
+        "value": "trc-e2e-123",
+        "focus": {
+          "tag": "INPUT",
+          "cls": "el-input__inner"
+        },
+        "radius": "999px"
+      },
+      "equal": true
+    },
+    "AT03-desktop-input-enter": {
+      "base": {
+        "requests": [
+          "/api/console/queries/approvals?tenantId=ta&pageNo=1&pageSize=15&excludeApprovalTypes=CATCH_UP&keyword=APR-2026"
+        ],
+        "value": "APR-2026",
+        "focus": {
+          "tag": "INPUT",
+          "cls": "el-input__inner"
+        }
+      },
+      "cur": {
+        "requests": [
+          "/api/console/queries/approvals?tenantId=ta&pageNo=1&pageSize=15&excludeApprovalTypes=CATCH_UP&keyword=APR-2026"
+        ],
+        "value": "APR-2026",
+        "focus": {
+          "tag": "INPUT",
+          "cls": "el-input__inner"
+        }
+      },
+      "equal": true
+    },
+    "AT04-desktop-approval-tabs-click-and-keyboard": {
+      "base": {
+        "afterClick": {
+          "url": "/approvals?tab=catch-up",
+          "activeText": "补跑审批0",
+          "pressed": "true",
+          "requests": []
+        },
+        "afterKey": {
+          "url": "/approvals?tab=general",
+          "activeText": "通用审批4",
+          "focusText": "通用审批4",
+          "requests": []
+        }
+      },
+      "cur": {
+        "afterClick": {
+          "url": "/approvals?tab=catch-up",
+          "activeText": "补跑审批0",
+          "pressed": "true",
+          "requests": []
+        },
+        "afterKey": {
+          "url": "/approvals?tab=general",
+          "activeText": "通用审批4",
+          "focusText": "通用审批4",
+          "requests": []
+        }
+      },
+      "equal": true
+    },
+    "AT04-mobile-outbox-tabs": {
+      "base": {
+        "before": {
+          "active": "失败1",
+          "cards": 1,
+          "url": "/m/outbox"
+        },
+        "after": {
+          "active": "重试耗尽",
+          "cards": 0,
+          "url": "/m/outbox"
+        }
+      },
+      "cur": {
+        "before": {
+          "active": "失败1",
+          "cards": 1,
+          "url": "/m/outbox"
+        },
+        "after": {
+          "active": "重试耗尽",
+          "cards": 0,
+          "url": "/m/outbox"
+        }
+      },
+      "equal": true
+    },
+    "AT05-mobile-teleport-picker": {
+      "base": {
+        "picker": {
+          "sheetParentIsBody": true,
+          "sheetInMobileLayout": false,
+          "optionRadius": "12px",
+          "optionVarMRadiusMd": "",
+          "triggerRadius": "999px",
+          "sheetRadius": "26px 26px 0px 0px"
+        },
+        "after": {
+          "sheetCount": 0,
+          "triggerText": "已投递",
+          "focus": {
+            "tag": "BODY",
+            "cls": ""
+          },
+          "optionText": "已投递"
+        }
+      },
+      "cur": {
+        "picker": {
+          "sheetParentIsBody": true,
+          "sheetInMobileLayout": false,
+          "optionRadius": "12px",
+          "optionVarMRadiusMd": "",
+          "triggerRadius": "999px",
+          "sheetRadius": "26px 26px 0px 0px"
+        },
+        "after": {
+          "sheetCount": 0,
+          "triggerText": "已投递",
+          "focus": {
+            "tag": "BODY",
+            "cls": ""
+          },
+          "optionText": "已投递"
+        }
+      },
+      "equal": true
+    }
+  },
+  "isolatedComponents": {
+    "base": {
+      "liveMonitorBarDivider": {
+        "cls": "live-monitor-bar__divider",
+        "width": "1px",
+        "height": "12px",
+        "background": "rgb(206, 215, 226)",
+        "display": "block",
+        "margin": "0px",
+        "rect": {
+          "x": 117.38,
+          "y": 912.5,
+          "w": 1,
+          "h": 12
+        }
+      },
+      "opsFilterToolbarSep": {
+        "cls": "ops-actions__sep",
+        "width": "1px",
+        "height": "18px",
+        "background": "rgb(229, 235, 241)",
+        "display": "block",
+        "margin": "0px 2px",
+        "rect": {
+          "x": 1386,
+          "y": 953,
+          "w": 1,
+          "h": 18
+        }
+      },
+      "floatingBulkBarSep": {
+        "cls": "floating-bulk-bar__sep",
+        "width": "1px",
+        "height": "14px",
+        "background": "rgb(206, 215, 226)",
+        "display": "block",
+        "margin": "0px",
+        "rect": {
+          "x": 634.1,
+          "y": 853.05,
+          "w": 1,
+          "h": 14
+        }
+      },
+      "floatingParentIsBody": true
+    },
+    "cur": {
+      "liveMonitorBarDivider": {
+        "cls": "live-monitor-bar__divider toolbar-divider toolbar-divider--strong",
+        "width": "1px",
+        "height": "12px",
+        "background": "rgb(206, 215, 226)",
+        "display": "block",
+        "margin": "0px",
+        "rect": {
+          "x": 117.38,
+          "y": 912.5,
+          "w": 1,
+          "h": 12
+        }
+      },
+      "opsFilterToolbarSep": {
+        "cls": "ops-actions__sep toolbar-divider toolbar-divider--inline",
+        "width": "1px",
+        "height": "18px",
+        "background": "rgb(229, 235, 241)",
+        "display": "block",
+        "margin": "0px 2px",
+        "rect": {
+          "x": 1386,
+          "y": 953,
+          "w": 1,
+          "h": 18
+        }
+      },
+      "floatingBulkBarSep": {
+        "cls": "floating-bulk-bar__sep toolbar-divider toolbar-divider--strong",
+        "width": "1px",
+        "height": "14px",
+        "background": "rgb(206, 215, 226)",
+        "display": "block",
+        "margin": "0px",
+        "rect": {
+          "x": 634.1,
+          "y": 853.05,
+          "w": 1,
+          "h": 14
+        }
+      },
+      "floatingParentIsBody": true
+    },
+    "equal": false,
+    "equalGeometryColor": true,
+    "note": "FloatingBulkBar is rendered via Teleport to body in both baseline and current; class names differ only by shared toolbar-divider classes; geometry/color identical."
+  },
+  "copiedScreenshots": [
+    "desktop-1440-light-approvals",
+    "desktop-1440-light-ops-summary",
+    "desktop-1440-light-job-instances",
+    "desktop-1440-light-job-instance-detail",
+    "desktop-1440-light-outbox",
+    "desktop-1440-light-snapshot",
+    "desktop-1440-light-channels-single",
+    "desktop-1440-light-queues-single",
+    "desktop-1280-dark-compact-job-instances",
+    "desktop-1280-dark-compact-approvals",
+    "desktop-1920-light-en-job-instances",
+    "mobile-390-light-outbox",
+    "mobile-390-light-approvals",
+    "mobile-390-light-workers",
+    "mobile-390-light-logs",
+    "mobile-390-light-jobs",
+    "mobile-390-light-files-picker-open",
+    "mobile-390-light-tenant-picker-open",
+    "mobile-390-dark-logs",
+    "mobile-390-dark-outbox",
+    "mobile-390-light-outbox-active-tab",
+    "desktop-1440-light-approvals-select-open",
+    "desktop-1440-light-job-instances-select-open",
+    "mobile-390-light-jobs-search-open"
+  ]
+}

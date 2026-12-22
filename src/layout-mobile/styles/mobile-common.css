@@ -59,17 +59,6 @@ html:has(.mobile-layout) body {
 }
 
 /* ── 页面骨架 ──────────────────────────────────────────────── */
-.mobile-layout .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
 
 .m-page {
   display: flex;
@@ -107,7 +96,7 @@ html:has(.mobile-layout) body {
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   background: var(--ios-fill-tertiary);
   color: var(--ios-label-secondary);
   font-size: 12px;
@@ -181,7 +170,7 @@ html:has(.mobile-layout) body {
   min-width: 152px;
   min-height: 38px;
   padding: 0 24px;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   background: var(--m-liquid-bg-strong);
   backdrop-filter: var(--m-liquid-blur);
   -webkit-backdrop-filter: var(--m-liquid-blur);
@@ -561,7 +550,7 @@ html.dark .m-card__meta > .m-card__meta-wide {
   min-height: 24px;
   padding: 3px 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   background: color-mix(in srgb, var(--ios-blue) 9%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ios-blue) 20%, transparent);
   color: var(--ios-blue);
@@ -690,7 +679,7 @@ html.dark .m-card__meta > .m-card__meta-wide {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   background: var(--ios-bg-elevated);
   border: 1px solid var(--m-border-subtle);
   color: var(--ios-label-secondary);
@@ -715,7 +704,7 @@ html.dark .m-card__meta > .m-card__meta-wide {
   width: 100%;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   border: 1px solid var(--m-liquid-border);
   background: var(--m-liquid-bg);
   backdrop-filter: var(--m-liquid-blur);
@@ -888,13 +877,14 @@ html.dark .m-list {
   flex: 1;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   border: none;
   background: color-mix(in srgb, var(--ios-fill-quaternary) 90%, var(--ios-bg-elevated));
   color: var(--ios-blue);
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.005em;
+  gap: 5px;
   cursor: pointer;
   position: relative;
   overflow: hidden;
@@ -987,10 +977,6 @@ html.dark .m-btn--danger {
    实心 --primary 只给推荐操作（批准、重试、重新投递）；
    浅底 --plain-* 给其余操作：primary=普通确认/查看，success=恢复类（预热），warning=需要留意（静默、排空、接管），
    danger=结束或破坏性操作（关闭、终止、驳回、强制下线）。按钮内放 15px 线性图标 */
-.m-btn {
-  gap: 5px;
-}
-
 .m-btn--plain-primary,
 .m-btn--plain-success,
 .m-btn--plain-warning,
@@ -1254,7 +1240,7 @@ html.dark .m-metric {
   align-items: center;
   height: 23px;
   padding: 0 9px;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1;
@@ -1401,11 +1387,12 @@ html.dark .m-chip--danger {
 }
 
 /* ── 现代移动端表单输入框：统一 12px 圆角、42px 高与柔和聚焦光晕 ── */
-.mobile-layout .el-input__wrapper {
+.mobile-layout .el-input__wrapper,
+.mobile-layout .el-select__wrapper {
   background: color-mix(in srgb, var(--ios-bg-elevated) 88%, transparent);
   box-shadow: 0 1px 3px rgb(15 23 42 / 4%) !important;
   border: 1px solid var(--m-border);
-  border-radius: 12px;
+  border-radius: var(--m-radius-md, 12px);
   padding: 0 13px;
   min-height: 42px;
   transition:
@@ -1413,13 +1400,15 @@ html.dark .m-chip--danger {
     box-shadow 0.16s ease;
 }
 
-html.dark .mobile-layout .el-input__wrapper {
+html.dark .mobile-layout .el-input__wrapper,
+html.dark .mobile-layout .el-select__wrapper {
   background: color-mix(in srgb, var(--m-surface-dark-glass) 84%, transparent);
   border-color: rgb(255 255 255 / 12%);
   box-shadow: 0 2px 8px rgb(0 0 0 / 24%) !important;
 }
 
-.mobile-layout .el-input__wrapper.is-focus {
+.mobile-layout .el-input__wrapper.is-focus,
+.mobile-layout .el-select__wrapper.is-focused {
   border-color: color-mix(in srgb, var(--ios-blue) 68%, transparent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ios-blue) 18%, transparent) !important;
 }
@@ -1447,30 +1436,13 @@ html.dark .mobile-layout .el-input__wrapper {
   font-size: 16px;
 }
 
-/* Element Plus 2.6+ el-select 使用 .el-select__wrapper：与表单输入框保持 12px 圆角与 42px 高度 */
+/* Element Plus 2.6+ el-select 使用 .el-select__wrapper：与表单输入框共用基础外观，补充字号与背景过渡 */
 .mobile-layout .el-select__wrapper {
-  min-height: 42px;
-  padding: 0 13px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ios-bg-elevated) 88%, transparent);
-  border: 1px solid var(--m-border);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 4%) !important;
   font-size: 14px;
   transition:
     border-color 0.16s ease,
     box-shadow 0.16s ease,
     background 0.16s ease;
-}
-
-html.dark .mobile-layout .el-select__wrapper {
-  background: color-mix(in srgb, var(--m-surface-dark-glass) 84%, transparent);
-  border-color: rgb(255 255 255 / 12%);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 24%) !important;
-}
-
-.mobile-layout .el-select__wrapper.is-focused {
-  border-color: color-mix(in srgb, var(--ios-blue) 68%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ios-blue) 18%, transparent) !important;
 }
 
 .mobile-layout .el-select__selected-item {
@@ -1511,7 +1483,7 @@ html.dark .mobile-layout .el-select__wrapper {
   }
 
   .el-select-dropdown {
-    border-radius: 12px !important;
+    border-radius: var(--m-radius-md, 12px) !important;
     border: none !important;
     box-shadow:
       0 0 0 0.5px rgb(0 0 0 / 8%),
@@ -1554,7 +1526,7 @@ html.dark .mobile-layout .el-select__wrapper {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   background: var(--m-liquid-bg);
   backdrop-filter: var(--m-liquid-blur);
   -webkit-backdrop-filter: var(--m-liquid-blur);
@@ -1620,7 +1592,7 @@ html.dark .mobile-layout .el-select__wrapper {
   justify-content: center;
   min-height: 28px;
   padding: 0 11px;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   border: 1px solid var(--m-liquid-border);
   background: var(--m-liquid-bg);
   backdrop-filter: var(--m-liquid-blur);
@@ -1683,7 +1655,7 @@ html.dark .m-quick-filter--active {
   min-height: 32px;
   padding: 0 6px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   background: transparent;
   color: var(--ios-label-secondary);
   font-size: 12.5px;
@@ -1755,7 +1727,7 @@ html.dark .m-tab--active {
   min-width: 17px;
   height: 17px;
   padding: 0 5.5px;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   background: var(--ios-fill-tertiary);
   color: var(--ios-label-secondary);
   font-size: 10.5px;
@@ -2076,7 +2048,7 @@ html:has(.mobile-layout) .error-toast__trace {
   align-items: center;
   gap: 6px;
   padding: 3px 4px 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   background: var(--color-fill-light, rgb(15 23 42 / 5%));
   border: 0.5px solid var(--color-border-light, rgb(15 23 42 / 8%));
 }
@@ -2102,7 +2074,7 @@ html:has(.mobile-layout) .error-toast__trace-code {
 html:has(.mobile-layout) .error-toast__trace-copy {
   height: 22px;
   padding: 0 9px;
-  border-radius: 999px;
+  border-radius: var(--m-radius-pill, 999px);
   border: none;
   background: color-mix(in srgb, var(--color-primary) 12%, transparent);
   color: var(--color-primary);

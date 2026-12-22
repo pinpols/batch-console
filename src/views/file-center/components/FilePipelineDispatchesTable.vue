@@ -14,6 +14,7 @@
       :on-retry="onRetry"
       :has-active-filters="hasActiveFilters || deliveryFilter !== 'all'"
       :total="total"
+      auto-fill-height
       :page="page"
       :page-size="pageSize"
       @update:page="(v) => emit('update:page', v)"
@@ -44,7 +45,7 @@
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column :label="t('filePipelineObservability.colIds')" width="144">
+      <el-table-column :label="t('filePipelineObservability.colIds')" width="120">
         <template #default="{ row }">
           <span class="cell-inline-pair mono">
             <span>#{{ row.id }}</span>
@@ -57,13 +58,13 @@
       <el-table-column
         prop="dispatchStatus"
         :label="t('filePipelineObservability.colStatus')"
-        width="120"
+        :width="COL_WIDTH.STATUS_LG"
       >
         <template #default="{ row }">
           <StatusTag :value="String(row.dispatchStatus ?? '')" category="fileDispatch" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('filePipelineObservability.colChannelTarget')" min-width="156">
+      <el-table-column :label="t('filePipelineObservability.colChannelTarget')" min-width="120">
         <template #default="{ row }">
           <span class="cell-inline-pair">
             <CopyableText v-if="row.channelCode" :text="row.channelCode" />
@@ -81,10 +82,10 @@
       <el-table-column
         prop="dispatchAttempt"
         :label="t('filePipelineObservability.colAttempt')"
-        width="52"
+        width="48"
         align="right"
       />
-      <el-table-column :label="t('fourLayer.colDeliveryAck')" width="156">
+      <el-table-column :label="t('fourLayer.colDeliveryAck')" width="132">
         <template #default="{ row }">
           <span class="cell-inline-pair">
             <el-tooltip
@@ -116,7 +117,7 @@
       <el-table-column
         prop="externalRequestId"
         :label="t('filePipelineObservability.colExternalReqId')"
-        width="124"
+        width="104"
       >
         <template #default="{ row }">
           <CopyableText v-if="row.externalRequestId" :text="String(row.externalRequestId)" />
@@ -125,14 +126,14 @@
       </el-table-column>
       <el-table-column
         :label="t('filePipelineObservability.colError')"
-        min-width="140"
+        min-width="110"
         show-overflow-tooltip
       >
         <template #default="{ row }">
           <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('filePipelineObservability.colDispatchWindow')" width="244">
+      <el-table-column :label="t('filePipelineObservability.colDispatchWindow')" width="240">
         <template #default="{ row }">
           <span v-if="row.dispatchedAt || row.ackAt" class="cell-inline-pair">
             <span class="cell-inline-pair__main"><DatetimeText :value="row.dispatchedAt" /></span>
@@ -148,6 +149,7 @@
 </template>
 
 <script setup lang="ts">
+  import { COL_WIDTH } from '@/constants/tableColumns'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute } from 'vue-router'

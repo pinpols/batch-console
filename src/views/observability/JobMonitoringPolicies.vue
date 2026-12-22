@@ -229,6 +229,7 @@
   import { jobApi } from '@/api/job'
   import type { ConsoleJobDefinitionResponse } from '@/types/console-api'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { usePagedList } from '@/composables/usePagedList'
   import { useResponsive } from '@/composables/useResponsive'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
@@ -268,16 +269,37 @@
   const { canMutateConfig } = usePermission()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const editScope = useTenantRequestScope()
-  const rows = ref<ConsoleJobDefinitionResponse[]>([])
+  interface PolicyQuery {
+    jobCode: string
+    enabled: boolean
+    monitoringCategory: '' | MonitoringCategory
+  }
+  const {
+    loading,
+    error: policyLoadError,
+    rows,
+    total,
+    pageNo,
+    pageSize,
+    setQuery,
+    resetPage,
+    changePageSize: changePagedSize,
+    load: loadPaged,
+  } = usePagedList<ConsoleJobDefinitionResponse, PolicyQuery>({
+    initialQuery: {
+      jobCode: '',
+      enabled: true,
+      monitoringCategory: '',
+    },
+  })
+  const loadError = computed(() =>
+    policyLoadError.value
+      ? userErrorMessage(policyLoadError.value, t('jobMonitoringPolicy.loadFailed'))
+      : '',
+  )
   const editingJob = ref<ConsoleJobDefinitionResponse | null>(null)
-  const loading = ref(false)
   const saving = ref(false)
   const drawerOpen = ref(false)
-  const loadError = ref('')
-  const pageNo = ref(1)
-  const pageSize = ref(15)
-  const total = ref(0)
-  let loadSequence = 0
   let editContext: ReturnType<typeof editScope.begin> | null = null
   let editOperator: string | number | undefined
   const route = useRoute()
@@ -310,11 +332,10 @@
   watch(
     () => tenant.tenantId,
     () => {
-      loadSequence += 1
       rows.value = []
       total.value = 0
-      pageNo.value = 1
-      loadError.value = ''
+      resetPage()
+      policyLoadError.value = null
       loading.value = false
     },
     { flush: 'sync' },
@@ -358,36 +379,29 @@
     }
   }
 
-  async function load() {
-    if (!tenant.tenantId) return
-    const requestSequence = ++loadSequence
-    const requestTenantId = tenant.tenantId
-    loading.value = true
-    loadError.value = ''
-    try {
-      const result = await jobApi.listDefinitionsPaged({
-        tenantId: requestTenantId,
-        pageNo: pageNo.value,
-        pageSize: pageSize.value,
-        jobCode: filters.jobCode.trim() || undefined,
-        monitoringCategory: filters.monitoringCategory || undefined,
-        enabled: filters.enabled,
-      })
-      if (requestSequence !== loadSequence || tenant.tenantId !== requestTenantId) return
-      rows.value = result.records
-      total.value = result.total
-    } catch (error) {
-      if (requestSequence !== loadSequence || tenant.tenantId !== requestTenantId) return
-      rows.value = []
-      total.value = 0
-      loadError.value = userErrorMessage(error, t('jobMonitoringPolicy.loadFailed'))
-    } finally {
-      if (requestSequence === loadSequence) loading.value = false
-    }
+  async function load(): Promise<boolean> {
+    if (!tenant.tenantId) return false
+    setQuery({ ...filters })
+    return loadPaged(
+      (ctx) =>
+        jobApi.listDefinitionsPaged({
+          tenantId: ctx.tenantId,
+          pageNo: ctx.pageNo,
+          pageSize: ctx.pageSize,
+          jobCode: ctx.query.jobCode.trim() || undefined,
+          monitoringCategory: ctx.query.monitoringCategory || undefined,
+          enabled: ctx.query.enabled,
+        }),
+      (result) => {
+        rows.value = result.records
+        total.value = result.total
+      },
+      { rethrow: false, clearOnError: true },
+    )
   }
 
   function search() {
-    pageNo.value = 1
+    resetPage()
     void load()
   }
 
@@ -395,12 +409,12 @@
     filters.jobCode = ''
     filters.enabled = true
     filters.monitoringCategory = ''
-    pageNo.value = 1
+    resetPage()
     void load()
   }
 
-  function changePageSize() {
-    pageNo.value = 1
+  function changePageSize(size: number) {
+    changePagedSize(size)
     void load()
   }
 

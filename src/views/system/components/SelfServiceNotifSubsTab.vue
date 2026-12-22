@@ -76,12 +76,12 @@
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ArrowUpRight as TopRight } from '@lucide/vue'
-  import { toPageResult } from '@/api/adapters'
   import ProTable from '@/components/table/ProTable.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import { listNotificationRules } from '@/api/notifications'
 
   type NotificationRule = Awaited<ReturnType<typeof listNotificationRules>>[number]
@@ -90,12 +90,10 @@
   const router = useRouter()
   const tenant = useTenantStore()
 
-  const loading = ref(false)
-  const error = ref(false)
   const rules = ref<NotificationRule[]>([])
-  const page = ref(1)
-  const pageSize = ref(15)
-  const pagedRules = computed(() => toPageResult(rules.value, page.value, pageSize.value).records)
+  const { loading, error: loadError, load: loadLatest } = useLatestListLoad()
+  const error = computed(() => loadError.value != null)
+  const { page, pageSize, rows: pagedRules, resetPage } = useLocalList(rules)
 
   function severityType(s?: string): 'danger' | 'warning' | 'info' {
     if (s === 'CRITICAL') return 'danger'
@@ -103,22 +101,15 @@
     return 'info'
   }
 
-  const loadScope = useTenantRequestScope()
-  async function load() {
-    const request = loadScope.begin()
-    if (!request.tenantId) return
-    loading.value = true
-    error.value = false
-    try {
-      const list = await listNotificationRules(request.tenantId)
-      if (!loadScope.isCurrent(request)) return
-      rules.value = list ?? []
-      page.value = 1
-    } catch {
-      if (loadScope.isCurrent(request)) error.value = true
-    } finally {
-      if (loadScope.isCurrent(request)) loading.value = false
-    }
+  async function load(): Promise<boolean> {
+    return loadLatest(
+      (ctx) => listNotificationRules(ctx.tenantId),
+      (list) => {
+        rules.value = list ?? []
+        resetPage()
+      },
+      { rethrow: false },
+    )
   }
 
   function goNotifications() {
@@ -129,7 +120,7 @@
     () => tenant.tenantId,
     () => {
       rules.value = []
-      error.value = false
+      loadError.value = null
       loading.value = false
     },
     { flush: 'sync' },

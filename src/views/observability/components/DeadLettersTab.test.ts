@@ -32,7 +32,7 @@ vi.mock('@/stores/auth', () => ({
 }))
 vi.mock('element-plus', async (original) => ({
   ...(await original<typeof import('element-plus')>()),
-  ElMessage: { success: vi.fn(), warning: vi.fn(), error: vi.fn() },
+  ElMessage: Object.assign(vi.fn(), { success: vi.fn(), warning: vi.fn(), error: vi.fn() }),
 }))
 enableAutoUnmount(afterEach)
 const pass = { template: '<div><slot /><slot name="footer" /></div>' }
@@ -246,9 +246,7 @@ describe('死信重放权限和确认范围', () => {
     const otherRow = { ...row, id: 189, traceId: 'trace-other-999' }
     mocks.query.mockImplementation(
       (_tenantId: string, _pageNo: number, _pageSize: number, filters?: { traceId?: string }) =>
-        Promise.resolve(
-          pageResult(filters?.traceId === 'trace-obs-003' ? [traceRow] : [otherRow]),
-        ),
+        Promise.resolve(pageResult(filters?.traceId === 'trace-obs-003' ? [traceRow] : [otherRow])),
     )
     mocks.route.query = { tab: 'deadLetters', traceId: 'trace-obs-003' }
 
@@ -265,7 +263,6 @@ describe('死信重放权限和确认范围', () => {
     })
   })
 })
-
 
 describe('死信服务端筛选参数', () => {
   it('sourceId 与 keyword 下推服务端并保留服务端 total', async () => {
@@ -303,7 +300,10 @@ describe('死信服务端筛选参数', () => {
           RowActions: actions,
           ElTable: table,
           ElTableColumn: column,
-          ElDialog: { props: ['modelValue'], template: '<section v-if="modelValue"><slot /></section>' },
+          ElDialog: {
+            props: ['modelValue'],
+            template: '<section v-if="modelValue"><slot /></section>',
+          },
           ElFormItem: pass,
           ElSelect: pass,
           ElOption: true,

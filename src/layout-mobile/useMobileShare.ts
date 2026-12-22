@@ -1,5 +1,6 @@
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
+import { writeClipboardText } from '@/utils/clipboard'
 
 export interface DiagnosticSharePayload {
   title: string
@@ -28,8 +29,7 @@ export function useMobileShare() {
   const { t } = useI18n({ useScope: 'global' })
 
   async function copyFallback(fullText: string) {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(fullText)
+    if (await writeClipboardText(fullText)) {
       ElMessage.success(t('mobile.common.shareCopied'))
       return
     }

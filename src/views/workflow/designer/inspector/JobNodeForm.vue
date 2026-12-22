@@ -17,6 +17,7 @@
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import type { DesignerNode } from '../types'
   import { useInspectorTextDraft } from './useInspectorTextDraft'
+  import { createInspectorDraftFlush } from './inspectorDraftFlush'
 
   const props = defineProps<{ node: DesignerNode; readonly: boolean }>()
   const { t } = useI18n()
@@ -192,10 +193,12 @@
     )
   }
 
-  function flushDraft() {
-    if (!isCurrent() || props.readonly || !hasDraft()) return
-    store.applyInspectorDrafts(props.node.id)
-  }
+  const flushDraft = createInspectorDraftFlush({
+    isCurrent,
+    readonly: () => props.readonly,
+    hasDraft,
+    apply: () => store.applyInspectorDrafts(props.node.id),
+  })
   defineExpose({ hasDraft, flushDraft })
 
   const hasExecutionPolicy = computed(() =>

@@ -20,7 +20,7 @@
     gap: 3px;
     height: 26px;
     padding: 0 9px 0 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--color-border-light);
     background: color-mix(in srgb, var(--color-bg-card) 84%, var(--color-bg-canvas) 16%);
     color: var(--color-text-primary);

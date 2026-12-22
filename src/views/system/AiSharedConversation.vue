@@ -277,7 +277,7 @@
     gap: 5px;
     align-self: flex-start;
     padding: 2px 9px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-primary-soft);
     color: var(--color-primary-text);
     font-size: 11.5px;

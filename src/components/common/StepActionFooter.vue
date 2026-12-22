@@ -5,7 +5,7 @@
       <Info :size="14" aria-hidden="true" />
       <span>{{ hint }}</span>
     </p>
-    <div class="step-footer__actions">
+    <div class="step-footer__actions button-row--gap">
       <el-button
         v-if="showCancel"
         :disabled="cancelDisabled || submitLoading"
@@ -113,7 +113,4 @@
     gap: var(--space-sm, 8px);
   }
 
-  .step-footer__actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 </style>

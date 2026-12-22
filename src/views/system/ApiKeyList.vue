@@ -25,11 +25,12 @@
 
       <div class="workspace-card__body">
         <ProTable
+          auto-fill-height
           :data="pagedRows"
           :loading="tableBlocking"
           :error="loadError"
           :on-retry="load"
-          :total="filtered.length"
+          :total="filteredTotal"
           v-model:page="page"
           v-model:page-size="pageSize"
           :has-active-filters="!!keyword || statusFilter !== 'ALL'"
@@ -103,7 +104,11 @@
             </template>
           </el-table-column>
           <DatetimeColumn prop="createdAt" :label="t('apiKeyList.colCreatedAt')" />
-          <el-table-column :label="t('apiKeyList.colActions')" width="176" fixed="right">
+          <el-table-column
+            :label="t('apiKeyList.colActions')"
+            :width="apiKeyActionColumnWidth"
+            fixed="right"
+          >
             <template #default="{ row }">
               <RowActions :actions="apiKeyRowActions(row)" />
             </template>
@@ -246,6 +251,7 @@
   import type { FormRules } from 'element-plus'
   import { Check, Copy as DocumentCopy, Plus } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import { useAsyncAction } from '@/composables/useAsyncAction'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -256,10 +262,11 @@
     revokeApiKey,
     type CreateApiKeyResponse,
   } from '@/api/apiKeys'
-  import { toPageResult } from '@/api/adapters'
   import { copyText } from '@/utils/clipboard'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useLocalList } from '@/composables/useLocalList'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import PageContainer from '@/components/common/PageContainer.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import ProTable from '@/components/table/ProTable.vue'
@@ -275,8 +282,7 @@
 
   const tenant = useTenantStore()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  const { loading, error: loadError, load: loadLatest } = useLatestListLoad()
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
   const createVisible = ref(false)
@@ -303,8 +309,6 @@
     copied.value = false
   }
   const allRows = ref<Record<string, unknown>[]>([])
-  const page = ref(1)
-  const pageSize = ref(15)
   const kwDraft = ref('')
   const keyword = ref('')
   type ApiKeySegment = 'ALL' | 'ENABLED' | 'EXPIRING' | 'REVOKED'
@@ -369,7 +373,7 @@
 
   function onStatusFilterChange(next: string) {
     statusFilter.value = next as ApiKeySegment
-    page.value = 1
+    resetPage()
   }
 
   const filtered = computed(() => {
@@ -391,15 +395,18 @@
     })
   })
 
-  const pagedRows = computed(
-    () =>
-      toPageResult(filtered.value, page.value, pageSize.value).records as Record<string, unknown>[],
-  )
+  const {
+    page,
+    pageSize,
+    rows: pagedRows,
+    total: filteredTotal,
+    resetPage,
+  } = useLocalList(filtered)
 
   function onSearch() {
     return runSearch(() => {
       keyword.value = kwDraft.value
-      page.value = 1
+      resetPage()
     })
   }
   function onReset() {
@@ -407,7 +414,7 @@
       kwDraft.value = ''
       keyword.value = ''
       statusFilter.value = 'ALL'
-      page.value = 1
+      resetPage()
     })
   }
   const detail = ref<Record<string, unknown> | null>(null)
@@ -428,17 +435,20 @@
     keyName: [rules.required(t('apiKeyList.nameRequired')), rules.maxLength(128)],
   }
 
-  async function load() {
-    loading.value = true
-    loadError.value = null
-    try {
-      allRows.value = (await listApiKeys(tenant.tenantId)) as Record<string, unknown>[]
-    } catch (err) {
-      loadError.value = err
-      allRows.value = []
-    } finally {
-      loading.value = false
-    }
+  async function load(): Promise<boolean> {
+    return loadLatest(
+      (ctx) => listApiKeys(ctx.tenantId) as Promise<Record<string, unknown>[]>,
+      (rows) => {
+        allRows.value = rows
+      },
+      {
+        // 沿用失败清空列表且由页面错误态呈现的行为
+        onError: () => {
+          allRows.value = []
+        },
+        rethrow: false,
+      },
+    )
   }
 
   function openCreate() {
@@ -479,6 +489,16 @@
     detail.value = (await getApiKey(row.id as number, tenant.tenantId)) as Record<string, unknown>
     detailVisible.value = true
   }
+
+  const apiKeyActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [t('apiKeyList.actionDetail'), t('apiKeyList.actionRevoke'), t('apiKeyList.actionRevoked')],
+      {
+        minWidth: 176,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function apiKeyRowActions(row: Record<string, unknown>): RowAction[] {
     return [

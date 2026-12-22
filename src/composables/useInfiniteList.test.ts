@@ -81,3 +81,68 @@ describe('无限列表在途重置', () => {
     wrapper.unmount()
   })
 })
+
+describe('无限列表失败与卸载保护', () => {
+  it('加载失败保留已加载页并允许重试失败页', async () => {
+    const fetchPage = vi
+      .fn()
+      .mockResolvedValueOnce({ rows: ['a'], total: 3 })
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ rows: ['b', 'c'], total: 3 })
+    const { list, wrapper } = setup(fetchPage)
+    try {
+      await flushPromises()
+      await list.loadMore()
+      expect(list.error.value).toBeInstanceOf(Error)
+      expect(list.rows.value).toEqual(['a'])
+      expect(list.loading.value).toBe(false)
+      await list.loadMore()
+      expect(fetchPage.mock.calls).toEqual([
+        [1, 2],
+        [2, 2],
+        [2, 2],
+      ])
+      expect(list.rows.value).toEqual(['a', 'b', 'c'])
+      expect(list.error.value).toBeNull()
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('加载中的重复 loadMore 不重复请求或追加', async () => {
+    let resolveFirst!: (value: InfiniteListPage<string>) => void
+    const fetchPage = vi.fn().mockReturnValueOnce(
+      new Promise<InfiniteListPage<string>>((resolve) => {
+        resolveFirst = resolve
+      }),
+    )
+    const { list, wrapper } = setup(fetchPage)
+    try {
+      await flushPromises()
+      expect(fetchPage).toHaveBeenCalledTimes(1)
+      const second = list.loadMore()
+      expect(fetchPage).toHaveBeenCalledTimes(1)
+      resolveFirst({ rows: ['a', 'b'], total: 2 })
+      await second
+      expect(list.rows.value).toEqual(['a', 'b'])
+      expect(list.hasMore.value).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('卸载后在途请求不再追加列表', async () => {
+    let resolveFirst!: (value: InfiniteListPage<string>) => void
+    const fetchPage = vi.fn().mockReturnValueOnce(
+      new Promise<InfiniteListPage<string>>((resolve) => {
+        resolveFirst = resolve
+      }),
+    )
+    const { list, wrapper } = setup(fetchPage)
+    await flushPromises()
+    wrapper.unmount()
+    resolveFirst({ rows: ['late'], total: 1 })
+    await flushPromises()
+    expect(list.rows.value).toEqual([])
+  })
+})

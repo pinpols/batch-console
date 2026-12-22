@@ -116,10 +116,8 @@
   import { listNotificationDeliveryLogs } from '@/api/notifications'
 
   const { t } = useI18n({ useScope: 'global' })
-  import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import ProTable from '@/components/table/ProTable.vue'
@@ -128,7 +126,8 @@
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { useListLoadState } from '@/composables/useListLoadState'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { trimmedText } from '@/utils/trimmedText'
 
@@ -136,32 +135,28 @@
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
   const deliveryStatusOptions = computed(() => pickMetaEnumGroup(metaEnums.value, 'deliveryStatus'))
 
-  const { loading: loadingLogs, error: loadLogsError, run: runLoadLogs } = useListLoadState()
+  const { loading: loadingLogs, error: loadLogsError, load: loadLogsLatest } = useLatestListLoad()
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingLogs)
   const deliveryLogs = ref<Record<string, unknown>[]>([])
-  const logPage = ref(1)
-  const logPageSize = ref(15)
   const logFilterDraft = reactive({ keyword: '', status: '' })
   const logFilterApplied = reactive({ keyword: '', status: '' })
   const hasActiveLogFilters = computed(
     () => !!logFilterApplied.keyword.trim() || !!trimmedText(logFilterApplied.status),
   )
 
-  const loadScope = useTenantRequestScope()
-  async function loadDeliveryLogs() {
-    const request = loadScope.begin()
-    if (!request.tenantId) return
-    await runLoadLogs(
-      async () => {
-        const data = await listNotificationDeliveryLogs(request.tenantId)
-        if (!loadScope.isCurrent(request)) return
+  async function loadDeliveryLogs(): Promise<boolean> {
+    return loadLogsLatest(
+      (ctx) => listNotificationDeliveryLogs(ctx.tenantId),
+      (data) => {
         deliveryLogs.value = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
       },
-      () => loadScope.isCurrent(request),
-    ).catch(() => {
-      if (!loadScope.isCurrent(request)) return
-      deliveryLogs.value = []
-    })
+      {
+        rethrow: false,
+        onError: () => {
+          deliveryLogs.value = []
+        },
+      },
+    )
   }
 
   function normalize(s: unknown) {
@@ -183,15 +178,18 @@
     })
   })
 
-  const pagedDeliveryLogs = computed(
-    () => toPageResult(filteredDeliveryLogs.value, logPage.value, logPageSize.value).records,
-  )
+  const {
+    page: logPage,
+    pageSize: logPageSize,
+    rows: pagedDeliveryLogs,
+    resetPage,
+  } = useLocalList(filteredDeliveryLogs)
 
   function applyLogFilter() {
     return runSearch(() => {
       logFilterApplied.keyword = logFilterDraft.keyword.trim()
       logFilterApplied.status = trimmedText(logFilterDraft.status)
-      logPage.value = 1
+      resetPage()
     })
   }
 
@@ -201,7 +199,7 @@
       logFilterDraft.status = ''
       logFilterApplied.keyword = ''
       logFilterApplied.status = ''
-      logPage.value = 1
+      resetPage()
     })
   }
 
@@ -215,7 +213,7 @@
     { flush: 'sync' },
   )
   useTenantReload(() => {
-    logPage.value = 1
+    resetPage()
     void loadDeliveryLogs()
   })
 </script>

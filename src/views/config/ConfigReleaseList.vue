@@ -103,8 +103,7 @@
               v-model:page-size="pageSize"
               class="cr-pagination"
               :total="total"
-              @update:page="slicePage"
-              @update:page-size="onPageSizeChange"
+              @update:page-size="changePageSize"
             />
           </div>
 
@@ -143,7 +142,7 @@
                 </template>
               </dl>
             </div>
-            <div class="cr-panel__actions">
+            <div class="cr-panel__actions button-row--gap">
               <el-button
                 v-if="canManageSystem && selectedRow.configStatus === 'DRAFT'"
                 size="small"
@@ -534,9 +533,10 @@
   import { useTenantRequirement } from '@/composables/useTenantRequirement'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { useLocalList } from '@/composables/useLocalList'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
-  import { toPageResult } from '@/api/adapters'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { fmtDatetime } from '@/utils/datetime'
   import {
@@ -578,14 +578,12 @@
   const tenant = useTenantStore()
   const { ensureTenantSelected } = useTenantRequirement()
   const auth = useAuthStore()
-  const listScope = useTenantRequestScope()
   const detailScope = useTenantRequestScope()
   const depsScope = useTenantRequestScope()
   const diffScope = useTenantRequestScope()
   const actionScope = useTenantRequestScope()
   const createScope = useTenantRequestScope()
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  const { loading, error: loadError, load: loadLatest } = useLatestListLoad()
   const {
     filterBusy: queryActionBusy,
     tableBlocking,
@@ -594,7 +592,6 @@
     runRefresh,
   } = useListFilterFeedback(loading)
   const allRows = ref<ConsoleConfigReleaseResponse[]>([])
-  const rows = ref<ConsoleConfigReleaseResponse[]>([])
   const releaseStacks = computed(() => groupReleaseStacks(rows.value))
   const expandedStacks = ref<Record<string, boolean>>({})
   function isStackExpanded(group: ConfigReleaseStackGroup) {
@@ -604,10 +601,6 @@
   function toggleStack(key: string) {
     expandedStacks.value = { ...expandedStacks.value, [key]: !expandedStacks.value[key] }
   }
-  const total = ref(0)
-  const page = ref(1)
-  const pageSize = ref(15)
-
   const filters = reactive({
     key: typeof route?.query?.key === 'string' ? route.query.key.trim() : '',
     name: '',
@@ -732,18 +725,7 @@
     return r
   })
 
-  function slicePage() {
-    const list = filtered.value
-    total.value = list.length
-    const pr = toPageResult(list, page.value, pageSize.value)
-    rows.value = pr.records as ConsoleConfigReleaseResponse[]
-    total.value = pr.total
-  }
-
-  function onPageSizeChange() {
-    page.value = 1
-    slicePage()
-  }
+  const { page, pageSize, rows, total, resetPage, changePageSize } = useLocalList(filtered)
 
   // ── 照 dump 双栏结构:左侧时间线卡片选中项驱动右侧 sticky 面板 ────────────
   const initialQueryId = Number(route?.query?.id)
@@ -799,30 +781,19 @@
     ]
   })
 
-  async function load() {
-    const scope = listScope.begin()
-    if (!scope.tenantId) return
-    loading.value = true
-    loadError.value = null
-    try {
-      const result = await listConfigReleases(scope.tenantId)
-      if (!listScope.isCurrent(scope)) return
-      allRows.value = result
-      page.value = 1
-      slicePage()
-    } catch (err) {
-      if (!listScope.isCurrent(scope)) return
-      loadError.value = err
-      throw err
-    } finally {
-      if (listScope.isCurrent(scope)) loading.value = false
-    }
+  async function load(): Promise<boolean> {
+    return loadLatest(
+      (ctx) => listConfigReleases(ctx.tenantId),
+      (result) => {
+        allRows.value = result
+        resetPage()
+      },
+    )
   }
 
   function onSearch() {
     return runSearch(() => {
-      page.value = 1
-      slicePage()
+      resetPage()
     })
   }
 
@@ -831,14 +802,12 @@
       filters.key = ''
       filters.name = ''
       filters.status = ''
-      page.value = 1
-      slicePage()
+      resetPage()
     })
   }
 
   watch(filters, () => {
-    page.value = 1
-    slicePage()
+    resetPage()
   })
 
   function resetCreateForm() {
@@ -1064,17 +1033,14 @@
   watch(
     () => tenant.tenantId,
     () => {
-      listScope.begin()
       detailScope.begin()
       depsScope.begin()
       diffScope.begin()
       actionScope.begin()
       createScope.begin()
       allRows.value = []
-      rows.value = []
       expandedStacks.value = {}
-      total.value = 0
-      page.value = 1
+      resetPage()
       selectedId.value = null
       loading.value = false
       loadError.value = null

@@ -336,7 +336,7 @@
   const { switchTenant } = useTenantSwitch()
   const tabsStore = useTabsStore()
   const app = useAppStore()
-  const { current: currentLocale, setLocale } = useLocale()
+  const { current: currentLocale, toggleLocale } = useLocale()
   const canSwitchTenant = computed(() => checkCanSwitchTenant(auth.userInfo?.permissions ?? []))
   const userInitial = computed(() => formatUserInitials(auth.userInfo?.username))
   const userDisplayName = computed(() => auth.userInfo?.username ?? t('nav.notLoggedIn'))
@@ -386,10 +386,6 @@
   const localeLabel = computed(() =>
     currentLocale.value === 'zh-CN' ? t('mobile.appBar.localeZh') : t('mobile.appBar.localeEn'),
   )
-
-  function toggleLocale() {
-    setLocale(currentLocale.value === 'zh-CN' ? 'en-US' : 'zh-CN')
-  }
 
   function openSystemStatus() {
     accountMenuOpen.value = false
@@ -460,7 +456,7 @@
     display: inline-flex;
     align-items: center;
     height: 34px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: var(--m-liquid-bg);
     backdrop-filter: var(--m-liquid-blur);
     -webkit-backdrop-filter: var(--m-liquid-blur);
@@ -778,7 +774,7 @@
 
   .mobile-appbar__val-pill {
     padding: 2px 9px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     font-size: 12px;
@@ -788,7 +784,7 @@
 
   .mobile-appbar__status-badge {
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     font-size: 11px;
     font-weight: 600;
     white-space: nowrap;

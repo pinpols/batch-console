@@ -79,4 +79,24 @@ describe('useMobileShare', () => {
     expect(writeText).toHaveBeenCalledWith('Test\nline1\nhttps://example.test/m/jobs/1')
     expect(msgSuccess).toHaveBeenCalledWith('mobile.common.shareCopied')
   })
+
+  it('无原生分享且剪贴板不可用时保留失败提示', async () => {
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+      configurable: true,
+    })
+    msgSuccess.mockReset()
+    msgWarning.mockReset()
+    const Host = defineComponent({
+      setup() {
+        return useMobileShare()
+      },
+      template: '<div />',
+    })
+    const wrapper = mount(Host)
+    await wrapper.vm.shareDiagnosticSummary({ title: 'Test', lines: ['line1'], url: '' })
+    expect(msgSuccess).not.toHaveBeenCalled()
+    expect(msgWarning).toHaveBeenCalledWith('mobile.common.shareFailed')
+  })
 })

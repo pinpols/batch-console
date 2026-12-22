@@ -267,7 +267,7 @@
     align-items: center;
     height: 18px;
     padding: 0 7px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 600;
     background: color-mix(in srgb, var(--color-primary) 14%, transparent);

@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-22 前端公共能力抽取治理
+
+- **公共能力抽取**（`src/utils/`、`src/composables/`、`src/components/`、`src/styles/`）：按前端公共能力抽取方案分批治理，统一审批自助拦截、诊断动作分派、剪贴板写入与降级、路由查询值读取、时间解析、Mermaid 节点 ID 清洗、语言切换、租户安全读取、可选文本归一化、弹窗/抽屉关闭守卫、系统状态页展示与离线恢复、移动端搜索开关、节点草稿提交与加号点击判断等重复逻辑；抽取 AI 选择器触发器与通用横幅基础样式，清理 `.sr-only` 重复声明与 `tokens.css` 中被权威 Token 覆盖的 230 条冗余声明。保持现有页面结构、样式、文案、权限、请求和交互不变；同步补齐移动端审批权限、Trace 查询值、工作流节点 ID/枚举文案、作业状态语义色、工作流运行搜索开关、移动端分享降级与浮层焦点归还等复用，并补充对应单测与实施验证记录。
+- **基础控件与原子样式治理**（`src/styles/app.css`、`src/styles/element-override.css`、`src/layout-mobile/styles/mobile-common.css`、工具栏与控件调用方）：实施 AT01–AT06。新增 `.button-row--gap` 收敛 25 个组件/页面中 31 处等价按钮相邻左距并清理重复/无消费者规则；合并移动输入框与下拉 wrapper 基础、暗色、聚焦声明；以全局 `.pill-tabs.single-mode` 维护单模式 Tab 头隐藏并清理重复规则；按语义将胶囊圆角迁入 `--radius-pill` / `--m-radius-pill`（Teleport 场景保留回退值），逐条登记保留的圆点/头像/图形/进度条等 `999px`；提取 `.toolbar-divider` 公共竖线声明，保留四条工具栏 12/14/16/18px 高度和各自颜色、边距与隐藏条件。通过双端计算样式、固定时钟 Mock 截图与按钮/下拉/输入/Tab/Teleport 事件对照验证前后等价（详见 2026-12-22 实施记录与资产），未修改 UI、文案、权限、请求或交互。
+
+## 2026-12-22 收口列表请求失效与分页游标，统一数据加载公共层
+
+- **文件列表切租户与游标快照**（`FileList.vue`、`useCursorList.ts`）：列表、汇总与业务类型查询统一使用当前租户快照；切租户（含空租户）立即失效在途请求并清空行、汇总、选中详情、业务类型与当前/下一页/历史游标，旧请求迟到成功/失败不再覆盖或产生未处理拒绝，失败可重试；未提交的查询草稿不再与旧游标混用，搜索/重置仍按原时机提交快照并重置游标。
+- **游标分页工具**（`usePagination.ts`）：分离当前游标、下一页游标与历史栈，响应到达不再自动推进页码，返回首页正确回到初始游标，失败保留历史可重试。
+- **列表数据加载复用**（`useLatestListLoad`、`usePagedList`、`useCursorList`、`useLocalList`）：审批、租户与用户、审计、实例、告警、死信/重试、通知、Worker、配置日志等桌面列表统一请求版本、分页状态与本地切片；运维总览、批次日时间表、文件流水线及详情/写流程保留独立编排。
+- **验证**：补充 `usePagination`、`useLatestListLoad`、`usePagedList`、`useCursorList`、`useLocalList` 与 `FileList.arrival` 回归测试，全量单测、类型检查与治理门禁通过；真实双租户环境与浏览器截图对照待联验。
+- **移动端数据响应式**（`MFileList.vue`、`MSystemStatus.vue`、`MWorkflowRuns.vue`、`useAutoRefresh.ts`、`useInfiniteList.ts`）：文件列表汇总切租户按当前租户快照提交并忽略迟到成功/失败，筛选切换只发一次列表查询；KeepAlive 缓存页失活停止轮询并断开无限列表观察器，切回不立即刷新且不重复计时；系统状态页初始化只请求一次并按请求版本拒绝旧结果，失活后不再重复跳转，离线轮询随可见/激活状态暂停恢复；工作流运行定义缓存与状态计数分别绑定租户与查询版本。
+
+## 2026-12-22 响应式治理深度复核与移动端巡检收口
+
+- **基线保持与响应式边界**（`OpsDiagnostic.css`、`OpsSummary.vue`、`tokens-handoff.css`、`app.css`）：回退非看板页面字号改动；看板交互控件最小命中区与单 Tab 操作区换行仅作用于 ≤1439px；≤1439px 媒体查询恢复原 Token 上下限，日期预设宽度保持原中段/上限仅按方案校正下限。
+- **列表与表格**（`FileList.vue`、`ProTable.vue`）：文件列表操作列按当前角色实际 3 项/5 项组合计算宽度；ProTable 区分分页条未挂载与隐藏占位，列显隐/语言变化后同步横向滚动区域语义并清理 rAF。
+- **移动端巡检**（`e2e/ui-invariant-harness.spec.ts`、`e2e/support/ui-harness-mocks.ts`）：移动路由覆盖扩至 15 页面 + 2 重定向，补充最终 URL/参数、空正文、底栏 Tab 数量与独立离线状态断言，修正操作审计 Mock 参数契约类型。
+- **总览七视图与审批列复验**（`OpsSummary.vue`、`OpsTrendPanel.vue`、`OpsDistPanel.vue`、`OpsExtraPanel.vue`、`OpsQueueSaturationCard.vue`、`OpsDailyPulseBar.vue`、`OpsDailyInsights.vue`、`TenantDailyProgress.css`、`IntakeDigestWarningBar.vue`）：1280×720 下看板容器断点统一收紧到 1040px，七个视图中英文均无外层滚动；≤1439px 补时刻轨道片段最小命中区；Harness 增加看板视口/祖先溢出与通用审批本人待审禁用原因、操作可达性复验；数据/公共冲突文件完成兼容调整。
+
+## 2026-12-21 桌面响应式治理全批落地
+
+- **筛选与优先缺陷**（`DateRangePresetPicker.vue`、`ListPageQueryBar.vue`、`AtomicTaskTypeCenter.vue`、`OperationAuditList.vue`、`FileList.vue`）：日期筛选最小宽度按时区提示与间距求和校正并修复窄容器整组换行；原子节点 JSON 预览不再被 flex 压扁；操作审计筛选恢复可读宽度并收敛列宽；文件列表启用一屏表高保留分页。
+- **壳层与响应式基线**（`tokens-handoff.css`、`useResponsive.ts`）：≤1439px 在既有 Token 上下限内收紧侧栏留白、菜单/顶栏间距与工具按钮内边距，保持 1440×900 基线；对齐 1024 侧栏折叠说明。
+- **列表公共能力**（`RowActions.vue`、`ProTable.vue`、`rowActions.ts`、`proTableLayout.ts`、`tableColumns.ts`）：行操作分组与列宽估算接入通用审批/文件列表/作业定义；校准并迁移 COL_WIDTH；ProTable 统一页码/游标分页占位、观察分页条重算表高，并为横向滚动表体补充键盘可达区域语义；首批标准列表启用一屏表高，嵌入表保持默认行为。
+- **看板与特殊容器**（`OpsSummary.vue`、`fit-dashboard.css`、`useFitDashboardScale.ts`、`JsonPreview.vue`、`element-override.css`）：提取 `.fit-dashboard` 公共层与缩放计算，增加 0.85/11px/24px 下限与自然滚动回退；收敛浮层与 JSON 预览边界。
+- **验证与 Harness**（`e2e/ui-invariant-harness.spec.ts`、`e2e/support/ui-harness-mocks.ts`、`docs/reports/2026-12-21-desktop-responsive-acceptance-matrix.md`）：补充稳定性、激活页签、控件命中、日期提示碰撞、JSON 预览压缩、分页出屏、滚动区域语义、看板缩放下限与 R4 矩阵巡检，输出 119 个入口复核矩阵。
+
 ## 2026-12-21 修复通用审批操作列文字重叠
 
 - 申请人查看自己的自助申请时，“通过”按钮保持禁用，悬停可查看原因。英文操作列加宽以容纳三个按钮。

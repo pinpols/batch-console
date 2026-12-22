@@ -47,6 +47,7 @@
 
       <div class="workspace-card__body">
         <ProTable
+          auto-fill-height
           ref="bulkTable"
           class="workflow-definition-table"
           :data="rows"
@@ -233,7 +234,7 @@
             />
             <el-table-column
               :label="t('workflowDefinitionList.colActions')"
-              width="240"
+              :width="workflowActionColumnWidth"
               fixed="right"
             >
               <template #default="{ row }">
@@ -507,6 +508,7 @@
   import { ElMessage } from 'element-plus'
   import { Pencil, Play, Plus } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
 
   const { t, te } = useI18n({ useScope: 'global' })
 
@@ -549,6 +551,7 @@
   import WorkflowMiniDag from '@/components/workflow/WorkflowMiniDag.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { usePagedList } from '@/composables/usePagedList'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { userErrorMessage } from '@/utils/userErrorMessage'
@@ -572,14 +575,39 @@
   watch(bulkTable, (table) => bulkSelection.bindTable(table))
   const bulkTriggerVisible = ref(false)
 
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  interface WorkflowDefinitionQuery {
+    tenantId: string
+    workflowCode: string
+    workflowName: string
+    enabled: boolean | undefined
+    workflowType: string
+    singleJobWorkflow: boolean | undefined
+    version: number | undefined
+  }
+  const {
+    loading,
+    error: loadError,
+    rows,
+    total,
+    pageNo: page,
+    pageSize,
+    setQuery,
+    resetPage,
+    goToPage,
+    load: loadPaged,
+  } = usePagedList<ConsoleWorkflowDefinitionResponse, WorkflowDefinitionQuery>({
+    initialQuery: {
+      tenantId: tenant.tenantId,
+      workflowCode: typeof route.query.workflowCode === 'string' ? route.query.workflowCode : '',
+      workflowName: '',
+      enabled: undefined,
+      workflowType: '',
+      singleJobWorkflow: undefined,
+      version: undefined,
+    },
+  })
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
-  const rows = ref<ConsoleWorkflowDefinitionResponse[]>([])
-  const total = ref(0)
-  const page = ref(1)
-  const pageSize = ref(15)
   const actingIds = ref<Set<number>>(new Set())
   function removeActingId(id: number) {
     actingIds.value = new Set([...actingIds.value].filter((actingId) => actingId !== id))
@@ -721,6 +749,30 @@
    * - "启用"/"停用" 折进 More
    * - "归档" 折进 More + danger(实际只是禁用,BE 无物理删,文案要诚实)
    */
+  const workflowActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [
+        t('workflowDefinitionList.actionDag'),
+        t('workflowDefinitionList.actionOpenInDesigner'),
+        t('workflowDefinitionList.actionJobDefinition'),
+        t('workflowDefinitionList.actionTrigger'),
+        t('workflowDesignerPolish.diffViewerTitle'),
+        t('workflowDefinitionList.actionValidate'),
+        t('workflowDefinitionList.actionDetail'),
+        t('workflowDefinitionList.actionActiveRunLimit'),
+        t('workflowDefinitionList.actionDisable'),
+        t('workflowDefinitionList.actionEnable'),
+        t('workflowDefinitionList.actionResumeSchedule'),
+        t('workflowDefinitionList.actionPauseSchedule'),
+        t('workflowDefinitionList.actionArchive'),
+      ],
+      {
+        minWidth: 240,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
+
   function rowActions(row: ConsoleWorkflowDefinitionResponse): RowAction[] {
     return [
       {
@@ -919,30 +971,37 @@
     }
   }
 
-  async function load() {
-    loading.value = true
-    loadError.value = null
-    try {
-      const result = await workflowApi.listDefinitions({
-        tenantId: filters.tenantId || tenant.tenantId,
-        workflowCode: filters.workflowCode.trim() || undefined,
-        workflowName: filters.workflowName.trim() || undefined,
-        enabled: filters.enabled,
-        workflowType: trimmedText(filters.workflowType) || undefined,
-        singleJobWorkflow: filters.singleJobWorkflow,
-        version: filters.version,
-        page: page.value,
-        pageSize: pageSize.value,
-      })
-      rows.value = result.records
-      total.value = result.total
-    } catch (err) {
-      loadError.value = err
-      throw err
-    } finally {
-      loading.value = false
-      live.markRefreshed()
-    }
+  async function load(): Promise<boolean> {
+    setQuery({
+      tenantId: filters.tenantId || tenant.tenantId,
+      workflowCode: filters.workflowCode.trim(),
+      workflowName: filters.workflowName.trim(),
+      enabled: filters.enabled,
+      workflowType: trimmedText(filters.workflowType),
+      singleJobWorkflow: filters.singleJobWorkflow,
+      version: filters.version,
+    })
+    return loadPaged(
+      (ctx) =>
+        workflowApi.listDefinitions({
+          // 保留页面既有 filters.tenantId 覆盖语义，租户切换同步问题单独登记评审
+          tenantId: ctx.query.tenantId || ctx.tenantId,
+          workflowCode: ctx.query.workflowCode || undefined,
+          workflowName: ctx.query.workflowName || undefined,
+          enabled: ctx.query.enabled,
+          workflowType: ctx.query.workflowType || undefined,
+          singleJobWorkflow: ctx.query.singleJobWorkflow,
+          version: ctx.query.version,
+          page: ctx.pageNo,
+          pageSize: ctx.pageSize,
+        }),
+      (result) => {
+        rows.value = result.records
+        total.value = result.total
+        live.markRefreshed()
+      },
+      { onError: () => live.markRefreshed() },
+    )
   }
 
   const enabledSegmentValue = computed(() =>
@@ -960,7 +1019,7 @@
 
   function onSearch() {
     return runSearch(async () => {
-      page.value = 1
+      resetPage()
       await load()
     })
   }
@@ -974,7 +1033,7 @@
       filters.workflowType = ''
       filters.singleJobWorkflow = undefined
       filters.version = undefined
-      page.value = 1
+      resetPage()
       await load()
     })
   }
@@ -1064,7 +1123,7 @@
       await workflowApi.toggle(row.id, row.tenantId ?? tenant.tenantId, false)
       ElMessage.success(t('workflowDefinitionList.archiveSuccess', { code: row.workflowCode }))
       if (rows.value.length === 1 && page.value > 1) {
-        page.value -= 1
+        goToPage(page.value - 1)
       }
       await load()
     } finally {
@@ -1080,7 +1139,7 @@
 
   useTenantReload(() => {
     bulkSelection.clear()
-    page.value = 1
+    resetPage()
     void load()
   })
 </script>

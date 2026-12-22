@@ -107,7 +107,7 @@
   background: color-mix(in srgb, var(--color-border-light) 55%, transparent);
   color: var(--color-text-tertiary);
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -126,7 +126,7 @@
 .dp-stage-card__ratio {
   flex-shrink: 0;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -174,7 +174,7 @@
 }
 
 .dp-stage-card__sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-text-tertiary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -191,7 +191,7 @@
 .dp-stage-card__chips--empty {
   color: var(--color-text-tertiary);
   opacity: 0.45;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .dp-mini-chip {
@@ -331,8 +331,8 @@
 .dp-coverage__badge {
   margin-left: auto;
   padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: color-mix(in srgb, var(--color-bg-card) 85%, transparent);
@@ -416,7 +416,7 @@
   background: transparent;
   color: var(--color-text-secondary);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -448,7 +448,7 @@
 }
 
 .dp-panel-head__sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-text-tertiary);
 }
 
@@ -467,10 +467,10 @@
   align-items: center;
   gap: 5px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border-light);
   background: color-mix(in srgb, var(--color-bg-canvas) 65%, var(--color-bg-card) 35%);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -589,7 +589,7 @@
   background: color-mix(in srgb, var(--color-border-light) 50%, transparent);
   color: var(--color-text-tertiary);
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -628,7 +628,7 @@
   align-items: center;
   gap: 4px;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -666,7 +666,7 @@
   min-width: 24px;
   height: 20px;
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -747,8 +747,8 @@
   display: inline-flex;
   align-items: center;
   padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
   color: var(--color-text-tertiary);
   background: color-mix(in srgb, var(--color-border-light) 45%, transparent);
 }
@@ -773,8 +773,8 @@
   flex-shrink: 0;
 }
 
-/* 1280px 笔记本保持 5 阶段单行展示，避免出现 3+2 落单卡片 */
-@container ops-card (max-width: 1100px) {
+/* 1280×720 下看板容器宽约 1072px，保持 5 阶段单行展示，避免出现 3+2 落单卡片 */
+@container ops-card (max-width: 1040px) {
   .dp-funnel {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

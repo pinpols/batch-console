@@ -6,7 +6,7 @@ import {
   getConfigBatchOperation,
   type ConfigBatchRecoveryResponse,
 } from '@/api/configBatchRecovery'
-import { readActiveTenantId } from '@/utils/tenantContext'
+import { readActiveTenantIdOrNull } from '@/utils/tenantContext'
 import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
 import { usePermission } from '@/composables/usePermission'
 import { useTenantStore } from '@/stores/tenant'
@@ -46,16 +46,8 @@ export function useJobBundleRecovery() {
     )
   }
 
-  function headerTenant(): string | null {
-    try {
-      return readActiveTenantId()
-    } catch {
-      return null
-    }
-  }
-
   function refreshRecoveryCommands() {
-    const header = headerTenant()
+    const header = readActiveTenantIdOrNull()
     recoveryRevision += 1
     recoveryCurrent.value = undefined
     recoveryLoadingKey.value = ''
@@ -92,7 +84,7 @@ export function useJobBundleRecovery() {
     operationKind: 'JOB_BUNDLE_CREATE' | 'JOB_BUNDLE_IMPORT',
     auditTenantId: string,
   ) {
-    const header = headerTenant()
+    const header = readActiveTenantIdOrNull()
     if (header === null || header !== tenant.tenantId) {
       ElMessage.error(t('configBatchRecovery.storageUnavailable'))
       return null
@@ -117,7 +109,7 @@ export function useJobBundleRecovery() {
   }
 
   async function checkRecovery(command: ConfigBatchRecovery) {
-    const header = headerTenant()
+    const header = readActiveTenantIdOrNull()
     if (
       !canManageSystem.value ||
       recoveryLoadingKey.value ||
@@ -134,7 +126,7 @@ export function useJobBundleRecovery() {
       recoveryScope.isCurrent(scope) &&
       revision === recoveryRevision &&
       canManageSystem.value &&
-      headerTenant() === header &&
+      readActiveTenantIdOrNull() === header &&
       currentAuthSession() === authSession &&
       isSharedAuthRevisionCurrent()
     recoveryLoadingKey.value = command.key
@@ -163,7 +155,7 @@ export function useJobBundleRecovery() {
   }
 
   async function stopTrackingRecovery(command: ConfigBatchRecovery) {
-    const header = headerTenant()
+    const header = readActiveTenantIdOrNull()
     if (
       !canManageSystem.value ||
       header === null ||
@@ -189,7 +181,7 @@ export function useJobBundleRecovery() {
     } catch {
       return
     }
-    const currentHeader = headerTenant()
+    const currentHeader = readActiveTenantIdOrNull()
     if (
       !recoveryScope.isCurrent(scope) ||
       revision !== recoveryRevision ||
@@ -210,7 +202,7 @@ export function useJobBundleRecovery() {
   }
 
   function acknowledgeRecovery(command: ConfigBatchRecovery) {
-    const header = headerTenant()
+    const header = readActiveTenantIdOrNull()
     if (
       !canManageSystem.value ||
       header === null ||
@@ -234,7 +226,7 @@ export function useJobBundleRecovery() {
     recoveryLoadingKey,
     recoveryCurrent,
     recoveryKindLabel,
-    headerTenant,
+    headerTenant: readActiveTenantIdOrNull,
     refreshRecoveryCommands,
     prepareRecovery,
     checkRecovery,

@@ -201,54 +201,8 @@
   }
 </script>
 
+<style scoped src="./banner-base.css"></style>
 <style scoped>
-  .no-tenant-banner {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 40px;
-    padding: 6px 14px;
-    border: 1px solid color-mix(in srgb, var(--color-warning) 26%, var(--color-border-light));
-    border-radius: var(--radius-content);
-    background: color-mix(in srgb, var(--color-warning) 6%, var(--color-bg-card));
-    box-shadow: var(--shadow-surface);
-    font-size: var(--font-size-xs);
-    line-height: 1.45;
-  }
-
-  .no-tenant-banner__badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--radius-control);
-    flex: none;
-    color: var(--color-warning-text);
-    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
-  }
-
-  .no-tenant-banner__copy {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    min-width: 0;
-    flex: 1;
-  }
-
-  .no-tenant-banner__copy strong {
-    flex: none;
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    color: var(--color-text-primary);
-    white-space: nowrap;
-  }
-
-  .no-tenant-banner__copy span {
-    min-width: 0;
-    color: var(--color-text-secondary);
-  }
-
   .no-tenant-banner__actions {
     display: flex;
     align-items: center;
@@ -277,17 +231,6 @@
   }
 
   @media (max-width: 720px) {
-    .no-tenant-banner {
-      align-items: flex-start;
-      flex-wrap: wrap;
-      padding: 8px 12px;
-    }
-
-    .no-tenant-banner__copy {
-      display: grid;
-      gap: 2px;
-    }
-
     .no-tenant-banner__actions {
       width: 100%;
       padding-left: 34px;

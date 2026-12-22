@@ -4,6 +4,7 @@
       :data="rows"
       :loading="tableBlocking"
       :total="total"
+      auto-fill-height
       v-model:page="page"
       v-model:page-size="pageSize"
       @change="load"
@@ -92,7 +93,11 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="bizDate" :label="t('approvals.catchUpColBizDate')" width="120">
+      <el-table-column
+        prop="bizDate"
+        :label="t('approvals.catchUpColBizDate')"
+        :width="COL_WIDTH.DATE"
+      >
         <template #default="{ row }">
           <router-link
             v-if="row.bizDate && canOpenPath('/scheduler/batch-days')"
@@ -117,8 +122,17 @@
           <StatusTag :value="String(row.requestStatus ?? '')" category="triggerRequest" />
         </template>
       </el-table-column>
-      <DatetimeColumn prop="createdAt" :label="t('approvals.catchUpColCreatedAt')" width="174" />
-      <el-table-column :label="t('approvals.colActions')" width="104" fixed="right" align="center">
+      <DatetimeColumn
+        prop="createdAt"
+        :label="t('approvals.catchUpColCreatedAt')"
+        :width="COL_WIDTH.DATETIME"
+      />
+      <el-table-column
+        :label="t('approvals.colActions')"
+        :width="COL_WIDTH.ACTION_1"
+        fixed="right"
+        align="center"
+      >
         <template #default="{ row }">
           <el-button
             size="small"
@@ -183,15 +197,16 @@
 </template>
 
 <script setup lang="ts">
+  import { COL_WIDTH } from '@/constants/tableColumns'
   import { Eye } from '@lucide/vue'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
 
   const { t, te } = useI18n({ useScope: 'global' })
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { usePagedList } from '@/composables/usePagedList'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { queryCatchUpApprovalsPage } from '@/api/approvals'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
@@ -207,9 +222,31 @@
   const { canOpenPath } = useRouteAccess()
 
   const tenant = useTenantStore()
-  const listScope = useTenantRequestScope()
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
+  const detailVisible = ref(false)
+  const detailRow = ref<ConsolePendingCatchUpResponse | null>(null)
+  const kwDraft = ref('')
+  const bizDateDraft = ref<string | null>(null)
+  // applied:实际生效的筛选(传后端),与 draft 解耦,翻页时不受未点搜索的 draft 影响
+  const kwApplied = ref('')
+  const bizDateApplied = ref('')
+  interface CatchUpQuery {
+    keyword: string
+    bizDate: string
+  }
+  const {
+    loading,
+    error: loadError,
+    rows,
+    total,
+    pageNo: page,
+    pageSize,
+    setQuery,
+    resetPage,
+    load: loadPaged,
+  } = usePagedList<ConsolePendingCatchUpResponse, CatchUpQuery>({
+    initialQuery: { keyword: '', bizDate: '' },
+    initialPageSize: 15,
+  })
   const {
     filterBusy: queryActionBusy,
     tableBlocking,
@@ -217,18 +254,10 @@
     runReset,
     runRefresh,
   } = useListFilterFeedback(loading)
-  const rows = ref<ConsolePendingCatchUpResponse[]>([])
-  const detailVisible = ref(false)
-  const detailRow = ref<ConsolePendingCatchUpResponse | null>(null)
-  const total = ref(0)
-  const page = ref(1)
-  const pageSize = ref(15)
-  const kwDraft = ref('')
-  const bizDateDraft = ref<string | null>(null)
-  // applied:实际生效的筛选(传后端),与 draft 解耦,翻页时不受未点搜索的 draft 影响
-  const kwApplied = ref('')
-  const bizDateApplied = ref('')
   const hasActiveFilters = computed(() => !!(kwApplied.value || bizDateApplied.value))
+  function commitFilters() {
+    setQuery({ keyword: kwApplied.value, bizDate: bizDateApplied.value })
+  }
 
   function requestStatusText(status: string | null | undefined) {
     if (!status) return '—'
@@ -239,33 +268,30 @@
   // 服务端分页 + 服务端筛选(bizDate 精确 / keyword 跨 requestId·workflowCode·traceId 模糊)。
   // catch-up 列表后端恒为 ACCEPTED 状态,故无 status 维度。
   async function load() {
-    const scope = listScope.begin()
-    if (!scope.tenantId) return
-    loading.value = true
-    loadError.value = null
-    try {
-      const resp = await queryCatchUpApprovalsPage(scope.tenantId, page.value, pageSize.value, {
-        keyword: kwApplied.value || undefined,
-        bizDate: bizDateApplied.value || undefined,
-      })
-      if (!listScope.isCurrent(scope)) return
-      rows.value = (resp.items ?? []) as ConsolePendingCatchUpResponse[]
-      total.value = Number(resp.total ?? rows.value.length)
-    } catch (err) {
-      if (!listScope.isCurrent(scope)) return
-      loadError.value = err
-      rows.value = []
-      total.value = 0
-    } finally {
-      if (listScope.isCurrent(scope)) loading.value = false
-    }
+    return loadPaged(
+      (ctx) =>
+        queryCatchUpApprovalsPage(ctx.tenantId, ctx.pageNo, ctx.pageSize, {
+          keyword: ctx.query.keyword || undefined,
+          bizDate: ctx.query.bizDate || undefined,
+        }),
+      (resp) => {
+        rows.value = (resp.items ?? []) as ConsolePendingCatchUpResponse[]
+        total.value = Number(resp.total ?? rows.value.length)
+      },
+      {
+        // 补跑列表沿用失败清空且由页面错误态呈现的行为，不向被动刷新/租户回调抛出
+        clearOnError: true,
+        rethrow: false,
+      },
+    )
   }
 
   function onSearch() {
     return runSearch(async () => {
       kwApplied.value = kwDraft.value.trim()
       bizDateApplied.value = (bizDateDraft.value ?? '').trim()
-      page.value = 1
+      commitFilters()
+      resetPage()
       await load()
     })
   }
@@ -279,7 +305,8 @@
       bizDateDraft.value = null
       kwApplied.value = ''
       bizDateApplied.value = ''
-      page.value = 1
+      commitFilters()
+      resetPage()
       await load()
     })
   }
@@ -292,10 +319,9 @@
   watch(
     () => tenant.tenantId,
     () => {
-      listScope.begin()
       rows.value = []
       total.value = 0
-      page.value = 1
+      resetPage()
       loading.value = false
       loadError.value = null
       detailRow.value = null

@@ -128,6 +128,8 @@
   defineExpose({ onPaste, onDrop, onDragOver })
 </script>
 
+<style scoped src="./aiPickerTrigger.css"></style>
+
 <style scoped>
   .ai-images {
     display: flex;
@@ -137,21 +139,6 @@
   }
   .ai-images__file {
     display: none;
-  }
-  .ai-images__trigger.is-labeled {
-    padding: 0 11px;
-    height: 28px;
-    border: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--color-text-secondary);
-    background: color-mix(in srgb, var(--surface-recessed) 66%, var(--color-bg-card));
-  }
-  .ai-images__trigger.is-labeled:hover {
-    color: var(--color-text-primary);
-    border-color: var(--color-border);
-    background: var(--surface-recessed);
   }
   .ai-images__notice {
     color: var(--color-text-tertiary);

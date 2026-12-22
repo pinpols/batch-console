@@ -268,7 +268,7 @@
     gap: 8px;
     min-height: 40px;
     padding: 0 14px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: var(--ios-fill-quaternary, var(--color-bg-subtle));
     border: 1px solid var(--m-border-subtle, var(--color-border-light));
     transition:
@@ -391,7 +391,7 @@
 
   .m-picker__option-tag {
     padding: 2px 7px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: var(--ios-fill-tertiary, var(--color-bg-subtle));
     color: var(--ios-label-secondary, var(--color-text-secondary));
     font-size: 11px;

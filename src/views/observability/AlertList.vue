@@ -365,6 +365,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { usePagedList } from '@/composables/usePagedList'
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
@@ -394,7 +395,6 @@
   const router = useRouter()
   const tenant = useTenantStore()
   const auth = useAuthStore()
-  const readScope = useTenantRequestScope()
   const countScope = useTenantRequestScope()
   const actionScope = useTenantRequestScope()
   // VIEWER 角色看不到/点不动破坏性按钮:ack/silence/close 都属于"会改告警状态"的 mutation,
@@ -402,7 +402,36 @@
   // bad surprise。这里复用 canMutateConfig 灰显 + tooltip。
   const { canMutateConfig } = usePermission()
   const { writesFrozen } = useWriteAvailability()
-  const loading = ref(false)
+  interface AlertQuery {
+    tenantId: string
+    severity: string
+    alertType: string
+    status: string
+    traceId: string
+    startTime: string
+    endTime: string
+  }
+  const {
+    loading,
+    error: loadError,
+    rows,
+    total,
+    pageNo: page,
+    pageSize,
+    setQuery,
+    resetPage,
+    load: loadPaged,
+  } = usePagedList<ConsoleAlertEventResponse, AlertQuery>({
+    initialQuery: {
+      tenantId: tenant.tenantId,
+      severity: '',
+      alertType: '',
+      status: 'OPEN',
+      traceId: '',
+      startTime: '',
+      endTime: '',
+    },
+  })
   const {
     filterBusy: queryActionBusy,
     tableBlocking,
@@ -413,7 +442,6 @@
   // 所有已加载页的 union,用来派生 alertType select 候选;限制最大 5 页避免膨胀
   // (alertType 后端无枚举字典,只能从已加载数据归纳候选)
   const allRows = ref<ConsoleAlertEventResponse[]>([])
-  const rows = ref<ConsoleAlertEventResponse[]>([])
   const alertGroups = computed(() => groupSimilarAlerts(rows.value))
   const expandedGroups = ref(new Set<string>())
   function toggleGroup(key: string) {
@@ -428,12 +456,9 @@
     )
     return new Map(resourceTargetEntries)
   })
-  const total = ref(0)
-  const page = ref(1)
-  const pageSize = ref(15)
   const actingId = ref<number | null>(null)
   const timeRange = ref<[string, string] | null>(null)
-  const filters = reactive({
+  const filters = reactive<AlertQuery>({
     tenantId: tenant.tenantId,
     severity: '',
     alertType: '',
@@ -462,7 +487,7 @@
       filters.traceId = String(f.traceId ?? '')
       filters.startTime = String(f.startTime ?? '')
       filters.endTime = String(f.endTime ?? '')
-      page.value = 1
+      resetPage()
       void load()
     },
   })
@@ -584,7 +609,7 @@
 
   function pickGroup(key: string) {
     filters.status = key
-    page.value = 1
+    resetPage()
     void load()
   }
 
@@ -610,43 +635,35 @@
   function onTimeChange(val: [string, string] | null) {
     filters.startTime = val?.[0] ?? ''
     filters.endTime = val?.[1] ?? ''
-    page.value = 1
+    resetPage()
     void load()
   }
 
-  const loadError = ref<unknown>(null)
   // 服务端分页 + 服务端筛选:severity/status/alertType/traceId/时间范围全部传后端
   // (BE 2026-06-21 契约对齐,status 传真值 OPEN/ACKED/SUPPRESSED/CLOSED,时间走 last_seen_at),
   // 不再做 acknowledged 映射与"当前页局部过滤"。
-  async function load(refreshCounts = false) {
-    const scope = readScope.begin()
-    if (!scope.tenantId) return
-    const query = { ...filters, tenantId: scope.tenantId }
-    loading.value = true
-    loadError.value = null
-    try {
-      const resp = await queryAlertsPage(scope.tenantId, page.value, pageSize.value, {
-        severity: (query.severity ?? '').trim() || undefined,
-        status: (query.status ?? '').trim() || undefined,
-        alertType: (query.alertType ?? '').trim() || undefined,
-        traceId: (query.traceId ?? '').trim() || undefined,
-        startDate: query.startTime || undefined,
-        endDate: query.endTime || undefined,
-      })
-      if (!readScope.isCurrent(scope)) return
-      rows.value = (resp.items ?? []) as ConsoleAlertEventResponse[]
-      total.value = Number(resp.total ?? rows.value.length)
-      // 维护 union 供 alertType 候选,限制最近 5 页 ≈ 1000 行避免膨胀
-      const cap = pageSize.value * 5
-      allRows.value = [...allRows.value, ...rows.value].slice(-cap)
-      void loadGroupCounts(refreshCounts)
-      live.markRefreshed()
-    } catch (err) {
-      if (readScope.isCurrent(scope)) loadError.value = err
-      throw err
-    } finally {
-      if (readScope.isCurrent(scope)) loading.value = false
-    }
+  async function load(refreshCounts = false): Promise<boolean> {
+    setQuery({ ...filters })
+    return loadPaged(
+      (ctx) =>
+        queryAlertsPage(ctx.tenantId, ctx.pageNo, ctx.pageSize, {
+          severity: (ctx.query.severity ?? '').trim() || undefined,
+          status: (ctx.query.status ?? '').trim() || undefined,
+          alertType: (ctx.query.alertType ?? '').trim() || undefined,
+          traceId: (ctx.query.traceId ?? '').trim() || undefined,
+          startDate: ctx.query.startTime || undefined,
+          endDate: ctx.query.endTime || undefined,
+        }),
+      (resp) => {
+        rows.value = (resp.items ?? []) as ConsoleAlertEventResponse[]
+        total.value = Number(resp.total ?? rows.value.length)
+        // 维护 union 供 alertType 候选,限制最近 5 页 ≈ 1000 行避免膨胀
+        const cap = pageSize.value * 5
+        allRows.value = [...allRows.value, ...rows.value].slice(-cap)
+        void loadGroupCounts(refreshCounts)
+        live.markRefreshed()
+      },
+    )
   }
 
   // 翻页 / 改 pageSize 都触发 BE 重拉(替代旧的纯前端 slice)
@@ -662,7 +679,7 @@
         filters.startTime = ''
         filters.endTime = ''
       }
-      page.value = 1
+      resetPage()
       await load()
     })
   }
@@ -677,7 +694,7 @@
       filters.startTime = ''
       filters.endTime = ''
       timeRange.value = null
-      page.value = 1
+      resetPage()
       await load()
     })
   }
@@ -822,7 +839,7 @@
     if (!nextTrace || nextTrace === filters.traceId) return
     filters.traceId = nextTrace
     if (!route.query.status) filters.status = ''
-    page.value = 1
+    resetPage()
     void load()
   }
   onActivated(syncTraceFromRoute)
@@ -843,7 +860,7 @@
     () => tenant.tenantId,
     () => {
       filters.tenantId = tenant.tenantId
-      page.value = 1
+      resetPage()
       rows.value = []
       allRows.value = []
       total.value = 0
