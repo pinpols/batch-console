@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-22 交互、视觉与无障碍治理工作树集成复核
+
+- **批次集成**：将 ⑤ 交互并发保护与双端审批枚举解析（`c807fb97b`、`b727f4342`）、⑥ 固定状态视觉基线与 #531 详情返回路径样本（`ced45bc90`）、⑦ 无障碍/动效独立验证（`bd439f774`）合入 `a5344ea16`（#535）基线；新增 [集成复核记录](reports/2026-12-22-ux-worktrees-567-integration.md)。复核补齐 ⑦ 待决策断言的测试隔离声明、⑥ 返回路径用例的空存储自包含设置及 ⑤ 测试的显式 `reactive` 导入，合并同日文档索引；保持 UI、交互与动效现状不变，EX02 与 D08 仍待决策。
+
+## 2026-12-22 无障碍与动效治理（⑦）复核
+
+- **独立断言与验证**（`e2e/accessibility-motion.spec.ts`、`docs/reports/2026-12-22-accessibility-motion.md`）：新增侧栏状态正常动效基线、核心入口减少动效、确认框 Ctrl/⌘+Enter 防穿透、表格键盘巡航/分页焦点归还、缩放等效视口与已消费/重复快捷键验证；记录 EX02 现状复现与候选方案前后计算样式/截图证据。**本树未修改 UI、交互、样式或动效**；EX02 减少动态效果下侧栏脉冲缺陷保留现状，6 项待确认断言以 `test.fixme` 单列、不计通过，候选方案待用户确认后实施。
+
+## 2026-12-22 交互可靠性并发保护与双端枚举一致
+
+- **移动告警并发保护**（`MAlerts.vue`、`useTenantRequestScope.ts`）：单笔关闭/静默/确认按租户与告警 ID 互斥，重复点击不重复提交，单笔与批量动作互斥，失败/取消释放锁；请求作用域支持按动作 key 独立追踪，避免其他告警动作互相取消成功反馈与刷新。
+- **桌面审批并发保护**（`GeneralApprovalsTab.vue`）：不同审批单的确认/取消互不作废首次成功后的提示、`changed` 与刷新；租户、操作者与目标变化仍使旧动作失效，单笔与批量提交互斥并按令牌释放锁。
+- **双端审批枚举一致**（`GeneralApprovalsTab.vue`）：桌面审批类型、动作与目标类型复用统一 `useEnumLabel` 解析顺序（i18n 词条 → 后端元数据 → 原始值），与移动端一致。
+- **验收回归**（`useTenantRequestScope.test.ts`、`ActionContextRisks.test.ts`、`MApprovals.context.test.ts`、`MiniCreateTimezone.test.ts`、`ApprovalList.counts.test.ts`、`MAlerts.context.test.ts`）：补齐 H02/H13/H08/H09/H10/H15/EX01 回归；D08 七日口径核对见 `docs/reports/2026-12-22-interaction-reliability-execution.md`。
+
+## 2026-12-22 建立业务状态视觉回归基线与固定返回路径样本
+
+- **视觉回归基线**（`e2e/visual-regression.spec.ts`、`e2e/support/visual-fixtures.ts`、`e2e/visual-regression.spec.ts-snapshots/`、`playwright.visual.config.cjs`）：固定审批操作列三态、审批查询栏选中/输入态、作业进度条 50%/67%、API Key 不可恢复吊销确认、手机审批叠卡折叠/展开及登录入口基线；通过确定性 Mock、固定语言/主题/视口和禁用截图动画保证稳定，CI 不自动更新基线，人工复核后定向刷新。
+- **详情返回路径补验**（`e2e/cross-navigation.spec.ts`、`e2e/support/return-path-fixtures.ts`）：为 Job Instance、Workflow Run、批次日窗口、Job Step 四个返回用例预置固定列表/详情样本；缺样本显式 `test.skip` 并说明原因，已有样本但入口缺失直接失败，实际点击进入详情并返回原列表。作业实例改用现行行内“详情”按钮，不再依赖默认隐藏列链接。
+- **文档与复核**：新增 [视觉回归基线与详情返回路径补验](reports/2026-12-22-visual-regression-baseline.md)，记录基线状态、登录基线刷新差异复核、验证结果与真实环境边界；同步更新测试体系说明与报告索引。
+
 ## 2026-12-22 前端公共能力抽取治理
 
 - **公共能力抽取**（`src/utils/`、`src/composables/`、`src/components/`、`src/styles/`）：按前端公共能力抽取方案分批治理，统一审批自助拦截、诊断动作分派、剪贴板写入与降级、路由查询值读取、时间解析、Mermaid 节点 ID 清洗、语言切换、租户安全读取、可选文本归一化、弹窗/抽屉关闭守卫、系统状态页展示与离线恢复、移动端搜索开关、节点草稿提交与加号点击判断等重复逻辑；抽取 AI 选择器触发器与通用横幅基础样式，清理 `.sr-only` 重复声明与 `tokens.css` 中被权威 Token 覆盖的 230 条冗余声明。保持现有页面结构、样式、文案、权限、请求和交互不变；同步补齐移动端审批权限、Trace 查询值、工作流节点 ID/枚举文案、作业状态语义色、工作流运行搜索开关、移动端分享降级与浮层焦点归还等复用，并补充对应单测与实施验证记录。

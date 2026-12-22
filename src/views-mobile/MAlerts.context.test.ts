@@ -144,6 +144,63 @@ describe('移动告警筛选切换与批量确认作用域', () => {
     expect(mocks.ack).not.toHaveBeenCalled()
   })
 
+  it('单笔确认在途重复点击只提交一次，成功后保留提示与刷新（H02）', async () => {
+    const ackDeferred = pending<Record<string, never>>()
+    mocks.ack.mockReturnValueOnce(ackDeferred.promise)
+    mocks.query.mockImplementation((_tenant, _page, pageSize) => {
+      if (pageSize === 1) return Promise.resolve({ items: [], total: 1 })
+      return Promise.resolve({ items: [alert(11, 'CRITICAL', 'CRIT-A')], total: 1 })
+    })
+    vi.mocked(ElMessage.success).mockClear()
+    const wrapper = render()
+    await flushPromises()
+    const button = wrapper.get('[data-track="alerts.ack"]')
+    await button.trigger('click')
+    await button.trigger('click')
+    expect(mocks.ack).toHaveBeenCalledTimes(1)
+    expect(button.attributes('disabled')).toBeDefined()
+    ackDeferred.resolve({})
+    await flushPromises()
+    expect(mocks.ack).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(ElMessage.success)).toHaveBeenCalledTimes(1)
+  })
+
+  it('单笔确认在途不允许与批量确认交叠（H02）', async () => {
+    const ackDeferred = pending<Record<string, never>>()
+    mocks.ack.mockReturnValueOnce(ackDeferred.promise)
+    mocks.query.mockImplementation((_tenant, _page, pageSize) => {
+      if (pageSize === 1) return Promise.resolve({ items: [], total: 2 })
+      return Promise.resolve({
+        items: [alert(11, 'CRITICAL', 'CRIT-A'), alert(12, 'CRITICAL', 'CRIT-B')],
+        total: 2,
+      })
+    })
+    const wrapper = render()
+    await flushPromises()
+    await wrapper.get('[data-track="alerts.ack"]').trigger('click')
+    expect(mocks.ack).toHaveBeenCalledTimes(1)
+    await wrapper.get('.m-batch-bar__btn').trigger('click')
+    expect(mocks.confirm).not.toHaveBeenCalled()
+    ackDeferred.resolve({})
+    await flushPromises()
+    expect(mocks.ack).toHaveBeenCalledTimes(1)
+  })
+
+  it('单笔确认失败释放锁后允许重试（H02）', async () => {
+    mocks.ack.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({})
+    mocks.query.mockImplementation((_tenant, _page, pageSize) => {
+      if (pageSize === 1) return Promise.resolve({ items: [], total: 1 })
+      return Promise.resolve({ items: [alert(11, 'CRITICAL', 'CRIT-A')], total: 1 })
+    })
+    const wrapper = render()
+    await flushPromises()
+    await wrapper.get('[data-track="alerts.ack"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-track="alerts.ack"]').trigger('click')
+    await flushPromises()
+    expect(mocks.ack).toHaveBeenCalledTimes(2)
+  })
+
   it('写请求在途时后台轮询进入加载不吞掉成功提示与立即刷新', async () => {
     const ackDeferred = pending<Record<string, never>>()
     const pollDeferred = pending<{ items: ReturnType<typeof alert>[]; total: number }>()
