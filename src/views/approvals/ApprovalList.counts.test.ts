@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { reactive } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
 import ApprovalList from './ApprovalList.vue'

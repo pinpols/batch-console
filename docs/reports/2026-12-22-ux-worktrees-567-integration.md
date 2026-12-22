@@ -16,6 +16,7 @@
 
 - ⑦ `e2e/accessibility-motion.spec.ts` 的 6 项 EX02 待确认断言使用无条件 `test.fixme`，未登记隔离声明导致 `check:test:quarantine` 失败。已补充 `quarantine: issue=todo-master-FE-UX03-EX02 owner=@pinpols expires=2027-01-31` 中文说明；生产代码与断言内容未改动。
 - ⑥ `e2e/cross-navigation.spec.ts` 的 `back button navigation` 已使用固定 Mock 夹具，但仍隐式依赖默认 `e2e/.auth/user.json`，无法在空存储下独立复验。已在该 `describe` 内显式 `test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: 'block' })`，与报告声明的固定样本口径一致。
+- ⑤ `src/views/approvals/ApprovalList.counts.test.ts` 使用 `reactive` 但缺少显式导入，本地因 Vite 生成的 `auto-imports.d.ts` 掩盖，CI 干净检出类型检查失败。已补 `import { reactive } from 'vue'` 并在移除生成声明后重跑类型检查通过。
 - 同步更新 ⑥/⑦ 报告中的隔离与复验说明；未发现 ⑤ 需回退的交互或 UI 变化。
 
 ## 3. 验证结果
