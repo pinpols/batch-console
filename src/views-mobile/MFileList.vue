@@ -265,6 +265,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useInfiniteList } from '@/composables/useInfiniteList'
   import { useLatestListLoad } from '@/composables/useLatestListLoad'
+  import { startTaskPhaseForCurrentPath } from '@/utils/taskPerformance'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { fileApi, type FileQuery } from '@/api/file'
   import { fileStatusColor } from '@/constants/status'
@@ -303,6 +304,7 @@
   }
 
   function onSearchChange() {
+    startTaskPhaseForCurrentPath('search-result')
     collapseAllWallets()
     void reset(true)
   }
@@ -317,7 +319,7 @@
     toggle: toggleSearch,
   })
 
-  const { load: loadSummaryLatest } = useLatestListLoad()
+  const { load: loadSummaryLatest } = useLatestListLoad({ reportTaskPerformance: false })
 
   async function loadSummary(): Promise<boolean> {
     if (typeof fileApi.summary !== 'function') return false

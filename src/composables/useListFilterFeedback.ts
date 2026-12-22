@@ -2,6 +2,10 @@ import { computed, type Component, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, RotateCcw as RefreshLeft, RefreshCw as Refresh } from '@lucide/vue'
 import { useBriefActionLoading } from '@/composables/useBriefActionLoading'
+import {
+  cancelTaskPhase,
+  startTaskPhaseForCurrentPath,
+} from '@/utils/taskPerformance'
 import { i18n } from '@/locales'
 
 /**
@@ -50,7 +54,18 @@ export function useListFilterFeedback(remoteLoading: Ref<boolean>) {
 
   function runSearch(fn: () => boolean | void | Promise<boolean | void>) {
     const successMessage = i18n.global.t('commonAction.listUpdatedByFilter')
-    return runWith(fn, successMessage, Search, 'success')
+    const metric = startTaskPhaseForCurrentPath('search-result')
+    return runWith(async () => {
+      try {
+        const result = await fn()
+        if (result === false) cancelTaskPhase(metric)
+        return result
+      } catch (error) {
+        // 搜索失败同样要清掉待完成阶段，否则后续刷新会被误归因为本次搜索耗时
+        cancelTaskPhase(metric)
+        throw error
+      }
+    }, successMessage, Search, 'success')
   }
 
   function runReset(fn: () => boolean | void | Promise<boolean | void>) {

@@ -41,6 +41,21 @@ npm run check:version -- X.Y.Z
 3. **解除草稿态**：确认内容无误后，删除 frontmatter 中的 `draft: true`。
 4. **本地核验与合入**：运行 `npx vitest run src/constants/releaseNotes.test.ts` 确认解析与版本号排序无误，将该 `.md` 文件随同版本 Release PR 一并合入 `main`。用户下次进入控制台时，版本号旁会自动出现未读提示圆点，打开抽屉即按版本号记为已读。
 
+## 发布兼容与回滚制品预检（前端）
+
+构建完成后先执行静态制品核对，并把输出清单随发布证据保存：
+
+```bash
+npm run build
+npm run check:release-compat -- --out build/release-compat.json
+# 有上一已验收制品目录时同时核对回滚目标完整且不等于当前提交：
+npm run check:release-compat -- --dist dist --previous <previous-dist> --out build/release-compat.json
+```
+
+脚本检查 `dist/version.json` 的版本与提交、`index.html` 同源入口资源是否存在、`sw.js` 预缓存/Workbox 模块/`importScripts` 是否完整、Nginx 的 HTML/版本/指纹资源缓存策略以及可选回滚目标制品；`npm run test:release-compat` 覆盖缺失资源、版本错配、缓存策略与回滚目标相同的反例。脚本只核验构建制品与静态配置，不执行部署、不证明运行态已经切换，也不能替代运维在获授权隔离环境按旧版→新版→旧版的冷启动、热缓存、旧分块、离线恢复和旧客户端访问新接口演练。
+
+隔离环境演练需记录前后端版本、镜像摘要、`/version.json`、HTML 与指纹资源缓存头、Service Worker 版本、关键任务结果与请求次数；出现白屏、刷新循环、版本错配、重复提交或无法回滚时阻断放行，并按[回滚手册](./rollback.md)处置。
+
 ## 发布晋级
 
 `main` 构建多架构不可变镜像，并发布 `sha-<完整提交>` 与 `latest`。环境晋级必须使用 `sha-*`，不得为同一版本重新构建；部署 Compose 必须显式设置 `IMAGE_TAG`，不会回退到 `latest`。
@@ -51,6 +66,6 @@ npm run check:version -- X.Y.Z
 4. 在已验收的两个 commit 上分别创建同名 `v*` tag；tag 触发前端 `staging-gate` 执行 Playwright、axe 与 Lighthouse。
 5. `build-image` 等待该 commit 的 staging 验收成功，再为同一 digest 增加版本标签。
 6. 两仓分别生成 GitHub Release，并记录相同版本、SHA 与制品 digest。
-7. 生产按 Release Manifest 中的 digest 晋级，部署后再次核对 `/version.json`。
+7. 生产按 Release Manifest 中的 digest 晋级，部署后再次核对 `/version.json`、关键页面与已保存的 `release-compat.json` 制品清单。
 
-缺少 staging URL、测试账号、后端文档上下文或验收结果时，发布必须失败。回滚使用上一已验收 digest，详见[回滚手册](./rollback.md)。
+缺少 staging URL、测试账号、后端文档上下文或验收结果时，发布必须失败。回滚使用上一已验收 digest 与完整制品，详见[回滚手册](./rollback.md)。

@@ -321,6 +321,11 @@
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { instanceApi } from '@/api/instance'
+  import {
+    completeListTaskPhase,
+    currentTaskPath,
+    startTaskPhaseForCurrentPath,
+  } from '@/utils/taskPerformance'
   import type { ConsoleJobInstanceResponse } from '@/types/console-api'
   import { fmtDatetime } from '@/utils/datetime'
 
@@ -482,6 +487,7 @@
   // cursor 模式相比之前 offset+touch-bottom 拼接的优势:并发写时不漏/不重(token 锁定 id<N 区间)
   const hasMoreRef = ref(false)
   async function load(preserveView = false) {
+    const taskPath = currentTaskPath()
     const sequence = ++requestSequence
     loading.value = true
     loadingMore.value = false
@@ -515,6 +521,7 @@
           FAILED: matched.filter((r) => r.instanceStatus === 'FAILED').length,
           SUCCESS: matched.filter((r) => r.instanceStatus === 'SUCCESS').length,
         }
+        completeListTaskPhase('success', taskPath)
         return
       }
       if (instanceNoMode) {
@@ -542,6 +549,7 @@
         total.value = filtered.length
         query.cursor = null
         hasMoreRef.value = false
+        completeListTaskPhase('success', taskPath)
         return
       }
       query.page = 1
@@ -551,9 +559,11 @@
       total.value = res.total
       query.cursor = res.nextCursor ?? null
       hasMoreRef.value = res.hasMore ?? rows.value.length < res.total
+      completeListTaskPhase('success', taskPath)
       void refreshCounts(sequence)
     } catch {
       if (sequence !== requestSequence) return
+      completeListTaskPhase('failure', taskPath)
       rows.value = []
       loadError.value = true
     } finally {
@@ -608,6 +618,7 @@
   let kwTimer: ReturnType<typeof setTimeout> | null = null
   function onJobCodeInput(v: string) {
     searchKeyword.value = v
+    if (v.trim()) startTaskPhaseForCurrentPath('search-result')
     // 250ms 防抖,避免每个字符都请求
     if (kwTimer) clearTimeout(kwTimer)
     kwTimer = setTimeout(() => {

@@ -49,8 +49,9 @@ declare module 'virtual:pwa-register' {
   export function registerSW(options?: RegisterSWOptions): (reloadPage?: boolean) => Promise<void>
 }
 
-/** vite define 注入的构建期版本号(见 vite.config.ts define）。全局环境常量。 */
+/** vite define 注入的构建期版本号与提交标识(见 vite.config.ts define）。全局环境常量。 */
 declare const __APP_VERSION__: string
+declare const __APP_GIT_SHA__: string
 
 declare module 'element-plus/es/locale/lang/*.mjs' {
   import type { Language } from 'element-plus/es/locale'

@@ -1,10 +1,13 @@
 import { onScopeDispose } from 'vue'
 import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
 import { useListLoadState } from '@/composables/useListLoadState'
+import { completeListTaskPhase, currentTaskPath } from '@/utils/taskPerformance'
 
 export interface LatestListLoadOptions {
   /** 默认 true；平台级列表传 false，只校验请求版本与组件生命周期 */
   tenantScoped?: boolean
+  /** 默认 true；辅助汇总等非主列表请求传 false，避免提前完成当前任务阶段度量 */
+  reportTaskPerformance?: boolean
 }
 
 export interface LatestListLoadConfig {
@@ -28,6 +31,7 @@ export interface LatestLoadContext {
  */
 export function useLatestListLoad(options?: LatestListLoadOptions) {
   const tenantScoped = options?.tenantScoped ?? true
+  const reportTaskPerformance = options?.reportTaskPerformance ?? true
   const tenantScope = tenantScoped ? useTenantRequestScope() : null
   const { loading, error, run } = useListLoadState()
   let revision = 0
@@ -51,6 +55,7 @@ export function useLatestListLoad(options?: LatestListLoadOptions) {
   ): Promise<boolean> {
     const scope = tenantScope ? tenantScope.begin() : null
     if (scope && !scope.tenantId) return false
+    const taskPath = currentTaskPath()
     revision += 1
     const currentRevision = revision
     const isCurrent = () =>
@@ -65,6 +70,7 @@ export function useLatestListLoad(options?: LatestListLoadOptions) {
         if (!isCurrent()) return false
         // 有效性确认后才提交数据，旧请求不得改写新结果
         commit(result)
+        if (reportTaskPerformance) completeListTaskPhase('success', taskPath)
         return true
       }, isCurrent)
       return outcome === true
@@ -75,6 +81,7 @@ export function useLatestListLoad(options?: LatestListLoadOptions) {
         if (disposed || revision === currentRevision) loading.value = false
         return false
       }
+      if (reportTaskPerformance) completeListTaskPhase('failure', taskPath)
       config?.onError?.(err)
       if (config?.rethrow ?? true) throw err
       return false

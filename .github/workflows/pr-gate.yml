@@ -191,11 +191,30 @@ jobs:
       - name: Build (Vite 生产产物,跳重复 typecheck/i18n)
         run: bash scripts/ci/run-gate.sh FE_BUILD "Vite 生产构建" -- npm run build:fast
 
+      - name: Release compatibility artifacts
+        run: bash scripts/ci/run-gate.sh --group testing FE_RELEASE_COMPAT "发布兼容与回滚制品" -- npm run check:release-compat
+
       # Bundle size budget — vendor-element-plus 340KB / vendor-vue 60KB / index 200KB
       # (brotli;实测 247/40/139KB,约 30% headroom)。超阈值 PR 直接 fail,
       # 防 vendor 渐进膨胀。配置在 package.json#size-limit。
       - name: Bundle size budget
         run: bash scripts/ci/run-gate.sh FE_BUNDLE_SIZE "Bundle 体积预算" -- npm run size
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Reliability and task performance regression
+        env:
+          PERF_RELIABILITY_REPORT: build/ci-test-reports/reliability-results.json
+          TASK_PERFORMANCE_OUTPUT_DIR: build/ci-test-reports/task-performance
+          RELIABILITY_EVIDENCE_DIR: build/ci-test-reports/reliability-evidence
+        run: |
+          mkdir -p build/ci-test-reports/task-performance build/ci-test-reports/reliability-evidence
+          bash scripts/ci/run-gate.sh --group testing FE_RELIABILITY "性能、长稳与故障注入回归" -- npm run test:e2e:reliability
+
+      - name: Task performance baseline report
+        run: |
+          bash scripts/ci/run-gate.sh --group testing FE_TASK_PERFORMANCE "任务性能基线与报告" -- npm run report:task-performance -- --input build/ci-test-reports/task-performance --out build/ci-test-reports/task-performance-summary.json --markdown build/ci-test-reports/task-performance-summary.md
 
       - name: Report / Test Summary
         if: always()

@@ -19,6 +19,34 @@
   }
 })()
 
+;(function installStartupAssetRecovery() {
+  // 启动期核心 JS/CSS 资源失败时允许一次短窗口重载恢复；已挂载后交由路由错误处理。
+  var RELOAD_KEY = 'batch-console:startup-asset-reload-at'
+  var RELOAD_WINDOW_MS = 15000
+  window.addEventListener(
+    'error',
+    function (event) {
+      var target = event && event.target
+      var tag = target && target.tagName
+      if (tag !== 'SCRIPT' && tag !== 'LINK') return
+      var rel = target && target.rel ? String(target.rel).toLowerCase() : ''
+      if (tag === 'LINK' && rel !== 'stylesheet') return
+      // 应用已挂载后的样式/字体失败不触发整页刷新。
+      if (typeof document !== 'undefined' && !document.querySelector('.app-startup')) return
+      try {
+        var last = Number(sessionStorage.getItem(RELOAD_KEY) || '0')
+        var now = Date.now()
+        if (Number.isFinite(last) && last > 0 && now - last < RELOAD_WINDOW_MS) return
+        sessionStorage.setItem(RELOAD_KEY, String(now))
+        window.location.reload()
+      } catch (_) {
+        // 存储不可用时退化为不自动刷新，避免无限循环。
+      }
+    },
+    true,
+  )
+})()
+
 ;(function installStorageFallback() {
   try {
     var probeKey = '__ls_probe__'

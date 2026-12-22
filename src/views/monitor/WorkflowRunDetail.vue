@@ -361,6 +361,7 @@
   } from '@/utils/runControls'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { completeTaskPhaseForCurrentPath, currentTaskPath } from '@/utils/taskPerformance'
   import { useAuthStore } from '@/stores/auth'
   import PageContainer from '@/components/common/PageContainer.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
@@ -591,6 +592,7 @@
   async function load() {
     const scope = mainScope.begin()
     if (!scope.tenantId || !Number.isSafeInteger(runId.value) || runId.value <= 0) return
+    const taskPath = currentTaskPath()
     const sequence = ++loadSequence
     const observedProgress = progressRevision
     const requestedTenant = tenant.tenantId
@@ -605,12 +607,14 @@
       const detail = await instanceApi.workflowRunDetail(requestedRun, requestedTenant)
       if (!isCurrent()) return
       run.value = detail
+      completeTaskPhaseForCurrentPath('detail-actionable', 'success', taskPath)
       if (latestProgress.value && observedProgress !== progressRevision)
         onExecutionSnapshot(latestProgress.value)
       nodePage.value = 1
       await loadNodeRuns()
     } catch {
       if (!isCurrent()) return
+      completeTaskPhaseForCurrentPath('detail-actionable', 'failure', taskPath)
       run.value = null
       nodeRuns.value = []
       nodeTotal.value = 0

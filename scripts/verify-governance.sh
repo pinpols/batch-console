@@ -45,6 +45,9 @@ BATCH_GATE_GROUP=testing gate_run FE_TEST_QUARANTINE "测试隔离治理" npm ru
 BATCH_GATE_GROUP=testing gate_run FE_TEST_QUARANTINE_TEST "测试隔离门禁正反例" npm run test:test-quarantine
 BATCH_GATE_GROUP=testing gate_run FE_DIFF_COVERAGE_TEST "增量覆盖率门禁正反例" npm run test:diff-coverage
 BATCH_GATE_GROUP=testing gate_run FE_FLAKY_RESULTS_TEST "flaky 结果门禁正反例" npm run test:flaky-results
+BATCH_GATE_GROUP=testing gate_run FE_PERFORMANCE_UNIT "任务性能与可靠性定向单测" npm run test:performance:unit
+BATCH_GATE_GROUP=testing gate_run FE_TASK_PERFORMANCE_REPORT_TEST "任务性能报告门禁正反例" npm run test:task-performance-report
+BATCH_GATE_GROUP=testing gate_run FE_RELEASE_COMPAT_TEST "发布兼容与回退门禁正反例" npm run test:release-compat
 gate_run FE_DOCS "文档治理" npm run check:docs
 gate_run FE_GO_LIVE_READINESS "上线准入文档治理" npm run check:go-live-readiness
 gate_run FE_COMPLIANCE "SBOM 与许可证" npm run compliance:check
