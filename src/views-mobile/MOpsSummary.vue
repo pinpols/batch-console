@@ -340,7 +340,7 @@
 
   .m-hero__tenant {
     padding: 3px 10px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: var(--ios-fill-quaternary);
     border: 1px solid var(--m-border-subtle);
     color: var(--ios-label-secondary);
@@ -357,7 +357,7 @@
     align-items: center;
     gap: 6px;
     padding: 3px 10px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: color-mix(in srgb, var(--ios-green) 11%, transparent);
     color: var(--ios-green);
     font-size: 11.5px;
@@ -411,7 +411,7 @@
     align-items: center;
     min-height: 30px;
     padding: 0 11px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     font-size: 12px;
     font-weight: 600;
     text-decoration: none;

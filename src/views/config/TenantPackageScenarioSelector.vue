@@ -354,7 +354,7 @@
     flex-shrink: 0;
     padding: 4px 12px;
     border: 1px solid var(--color-border);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-subtle);
     transition:
       border-color 0.16s ease,
@@ -417,7 +417,7 @@
     font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
   }

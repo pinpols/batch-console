@@ -3,6 +3,7 @@
     <PageHeader :title="t('executionLog.title')" />
     <SectionCard>
       <ProTable
+        auto-fill-height
         :data="display"
         :loading="tableBlocking"
         :total="total"

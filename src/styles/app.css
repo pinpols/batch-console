@@ -3,6 +3,7 @@
 @import './tokens/z-index.css';
 @import './reset.css';
 @import './element-override.css';
+@import './fit-dashboard.css';
 
 #app {
   /* 100vh 在 iOS Safari 含工具条会算成超出视口,改 dvh 自动减去动态 UI;
@@ -498,6 +499,22 @@ html.dark .workspace-card__bar {
   flex-shrink: 0;
 }
 
+/* 工具栏操作区分隔竖线：由各工具栏按自身高度组合，避免重复声明线宽、底色与行内排布 */
+.toolbar-divider {
+  width: 1px;
+  background: var(--color-border-light);
+}
+
+.toolbar-divider--strong {
+  background: var(--color-border);
+}
+
+.toolbar-divider--inline {
+  display: inline-block;
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
 .workspace-card .pro-table__body,
 .page-container > .el-card.section-card:has(.pro-table) .pro-table__body {
   flex: 1 0 auto;
@@ -795,13 +812,19 @@ html.dark .workspace-card__bar {
 }
 
 /* 卡片顶栏内嵌按钮去掉 Element Plus 默认多余左距 */
-.workspace-card__bar-right .el-button + .el-button {
+.workspace-card__bar-right .el-button + .el-button,
+.button-row--gap .el-button.el-button + .el-button {
   margin-left: 0;
 }
 
 /* 胶囊卡片式 Tabs（悬浮/选中浮起） */
 .pill-tabs .el-tabs__header {
   margin: 0 0 6px;
+}
+
+/* 单模式路由（如文件模板、治理队列）隐藏 Tab 头，直接展示当前视图内容 */
+.pill-tabs.single-mode > .el-tabs__header {
+  display: none;
 }
 
 .pill-tabs .el-tabs__content {
@@ -828,6 +851,20 @@ html.dark .workspace-card__bar {
 
 .hub-tabs-shell__actions:empty {
   display: none;
+}
+
+/* 单 Tab 模式隐藏页签头时，≤1439px 下右上主操作按钮改为独立一行，避免绝对定位压住筛选操作按钮；1440×900 基线不变 */
+@media (max-width: 1439px) {
+  .hub-tabs-shell:has(.pill-tabs.single-mode) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .hub-tabs-shell:has(.pill-tabs.single-mode) > .hub-tabs-shell__actions {
+    position: static;
+    align-self: flex-end;
+  }
 }
 
 .hub-tabs-shell:has(.hub-tabs-shell__actions > *) > .el-tabs > .el-tabs__header .el-tabs__nav-wrap {
@@ -1488,7 +1525,7 @@ html.dark .form-panel {
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid color-mix(in srgb, var(--color-danger) 32%, transparent);
   background: color-mix(in srgb, var(--color-danger) 14%, transparent);
   color: var(--color-danger-text);

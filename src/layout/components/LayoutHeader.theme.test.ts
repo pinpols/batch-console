@@ -50,7 +50,11 @@ vi.mock('@/layout/composables/useHeaderLogic', () => ({
   }),
 }))
 vi.mock('@/composables/useLocale', () => ({
-  useLocale: () => ({ current: ref('zh-CN'), setLocale: vi.fn() }),
+  useLocale: () => ({
+    current: ref('zh-CN'),
+    setLocale: vi.fn(),
+    toggleLocale: vi.fn(() => 'en-US'),
+  }),
 }))
 vi.mock('@/stores/mobileBadges', () => ({
   useMobileBadgesStore: () => ({

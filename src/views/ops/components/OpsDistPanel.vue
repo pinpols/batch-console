@@ -333,7 +333,7 @@
   .panel-badge {
     flex-shrink: 0;
     padding: 1px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -393,7 +393,7 @@
   }
 
   /* 中屏或超矮视口：回退 6 轨（3+3+2）自然流式布局，防止圆环与条形图被压扁 */
-  @container ops-card (max-width: 1100px) {
+  @container ops-card (max-width: 1040px) {
     .ops-panel--active {
       height: auto;
       min-height: 0;

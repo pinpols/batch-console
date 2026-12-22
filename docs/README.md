@@ -42,7 +42,8 @@
 | [前端方案设计说明书 V3](https://github.com/pinpols/batch-console/blob/main/docs/archive/early-proposals/frontend-design-v3-2026-03-28.md) | 前端总体方案:业务域 / 路由 / 页面职责 / 组件分层 / 联调边界       |
 | [设计 Token 治理](./engineering/design-tokens.md)                                       | 运行时 token 权威源；根目录 `design/` 是不发布到文档站的本地只读参考 |
 | [全局数据响应式治理方案](./engineering/data-reactivity-governance.md)                   | 桌面数据治理、手机端刷新与租户切换整改、双端验收 |
-| [桌面控制台全局响应式适配治理方案](./engineering/responsive-layout-governance.md) | 全局布局、公共组件抽取、分批迁移与小屏验收（待实施） |
+| [前端公共能力抽取审查与整改方案](./engineering/frontend-reuse-governance.md) | Token、CSS、组件、组合函数及工具方法的复用边界、整改顺序与等价验收（已实施，待复验） |
+| [桌面控制台全局响应式适配治理方案](./engineering/responsive-layout-governance.md) | 全局布局、公共组件抽取、分批迁移与小屏验收（R0–R5 已落地，真实后端与剩余矩阵待验证） |
 | [控制台视觉重设计：时刻表方向](engineering/console-visual-redesign-timetable-2026-11-03.md) | 2026-11-03 选定的色板、字号、首页时刻轨道与分期范围；第一期实施中 |
 | [控制台交互约定](./engineering/ui-interaction-conventions.md)                             | 筛选提交时机、状态分段、列表操作、日历、图表空态、JSON、提示和国际化 |
 | [桌面端键盘快捷键规范](./engineering/keyboard-shortcuts.md)                               | 全局 Toggle 快捷键、列表/详情/设计器/AI 键位矩阵、输入态守卫与速查弹窗约定 |
@@ -96,6 +97,8 @@
 
 | 日期       | 报告                                                                      | 关注点                              |
 | ---------- | ------------------------------------------------------------------------- | ----------------------------------- |
+| 2026-12-21 | [桌面响应式治理落地记录](./reports/2026-12-21-desktop-responsive-implementation.md) | R0–R5 实施：Harness 不变量、壳层收紧、列宽预算、FitDashboard 公共层与验证边界 |
+| 2026-12-21 | [R5 全站入口复核矩阵](./reports/2026-12-21-desktop-responsive-acceptance-matrix.md) | 119 个入口的 Mock 巡检、R4 矩阵、真实后端与宽表例外状态 |
 | 2026-12-21 | [桌面响应式治理方案复核](./reports/2026-12-21-responsive-plan-review.md) | 方案基线、缩放可读性、红线口径、日期预设换行与验收证据缺口 |
 | 2026-12-20 | [前端隐蔽缺陷复核](./reports/2026-12-20-hidden-bug-review.md) | 租户、分页、缓存、重复提交、轮询、审批目标、权限与断网重连 |
 | 2026-12-20 | [日期时间、业务编码与字符编码复核](./reports/2026-12-20-datetime-code-review.md) | 跨时区筛选、审计导出、移动编码搜索及共享工具复用 |

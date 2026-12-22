@@ -9,6 +9,7 @@
   import { useDesignerStore } from '../../store/useDesignerStore'
   import type { DesignerNode } from '../../types'
   import { FLOW_QUICK_ACTIONS_KEY } from '../flowLayout'
+  import { usePlusAppendDrag } from './usePlusAppendDrag'
 
   const props = defineProps<NodeProps<DesignerNode>>()
 
@@ -42,17 +43,10 @@
   const isSelected = computed(() => props.selected || store.selectedIds.has(props.id))
   const isVertical = computed(() => quickActions?.getLayoutDirection() === 'TB')
 
-  let downX = 0
-  let downY = 0
-  function onPlusPointerDown(ev: PointerEvent) {
-    downX = ev.clientX
-    downY = ev.clientY
-  }
-  function onPlusClick(ev: MouseEvent) {
-    if (!store.editable) return
-    if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 5) return
-    quickActions?.openNodeAppend(props.id, ev)
-  }
+  const { onPlusPointerDown, onPlusClick } = usePlusAppendDrag({
+    editable: () => store.editable,
+    append: (ev) => quickActions?.openNodeAppend(props.id, ev),
+  })
 </script>
 
 <template>

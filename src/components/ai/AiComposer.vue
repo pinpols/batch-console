@@ -583,7 +583,7 @@
     gap: 5px;
     max-width: 100%;
     padding: 3px 6px 3px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border-light));
     background: var(--color-primary-soft);
     color: var(--color-primary-text);
@@ -777,7 +777,7 @@
   .composer__queue-badge {
     flex: none;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card));
     color: var(--color-primary-text);
     font-size: var(--font-size-xs);
@@ -802,7 +802,7 @@
     flex: none;
     max-width: 140px;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--surface-recessed);
     color: var(--color-text-secondary);
     font-size: var(--font-size-xs);
@@ -850,7 +850,7 @@
     height: 28px;
     padding: 0 11px;
     border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border-light));
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-primary-soft);
     color: var(--color-primary-text);
     font: inherit;
@@ -869,7 +869,7 @@
 
   .composer .composer__send-btn {
     --el-button-size: 28px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     padding: 0 13px !important;
     height: 28px !important;
     min-height: 28px !important;

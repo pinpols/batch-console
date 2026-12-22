@@ -249,39 +249,13 @@
 </template>
 
 <script setup lang="ts">
-  import {
-    computed,
-    onActivated,
-    onDeactivated,
-    onMounted,
-    onUnmounted,
-    ref,
-    type Component,
-  } from 'vue'
+  import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import {
-    CircleCheck,
-    Clock,
-    Cpu,
-    Database,
-    HardDrive,
-    Radio,
-    RefreshCw,
-    Server,
-    ServerOff,
-    Workflow,
-    Zap,
-  } from '@lucide/vue'
+  import { CircleCheck, Clock, RefreshCw, ServerOff } from '@lucide/vue'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
-  import {
-    getSystemStatus,
-    type SystemComponentGroup,
-    type SystemComponentHealth,
-    type SystemComponentStatus,
-  } from '@/api/system.status'
-  import { sanitizeRecoveryRedirect } from '@/router/permissionFallback'
+  import { getSystemStatus } from '@/api/system.status'
   import { useAppStore } from '@/stores/app'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
@@ -289,20 +263,43 @@
   import { fmtDatetime } from '@/utils/datetime'
   import { isConsoleServiceUnavailable } from '@/utils/serviceAvailability'
   import SystemStatusOfflinePanel from '@/views/system/components/SystemStatusOfflinePanel.vue'
+  import {
+    SYSTEM_STATUS_OFFLINE_POLL_SECONDS as OFFLINE_POLL_SECONDS,
+    resolveSystemStatusRecoveryTarget,
+    useSystemStatusOfflinePolling,
+    useSystemStatusPresentation,
+    useSystemStatusSessionRecovery,
+  } from '@/composables/useSystemStatusPage'
 
-  const OFFLINE_POLL_SECONDS = 5
-
-  const { t, te } = useI18n({ useScope: 'global' })
+  const { t } = useI18n({ useScope: 'global' })
   const route = useRoute()
   const router = useRouter()
   const app = useAppStore()
   const auth = useAuthStore()
   const tenant = useTenantStore()
+  const {
+    overallStatus,
+    components,
+    recentEvents,
+    maintenance,
+    cacheTtlSeconds,
+    passiveDegradedSet,
+    passiveDegradedNames,
+    checkedAtLabel,
+    healthyCount,
+    impactedCount,
+    maintenanceModeLabel,
+    groupedComponents,
+    componentIcon,
+    componentName,
+    componentDesc,
+    componentTone,
+    localizeEventState,
+  } = useSystemStatusPresentation()
 
   const loading = ref(false)
   const loadError = ref(false)
   const isOfflineError = ref(false)
-  let offlinePollTimer: ReturnType<typeof setInterval> | null = null
   let loadSequence = 0
   let pageActive = true
   let destroyed = false
@@ -311,42 +308,17 @@
   const hasRecoveryRedirect = computed(
     () => isOfflineLanding.value || typeof route.query.redirect === 'string',
   )
-  const recoveryTarget = computed(() => {
-    const raw = sanitizeRecoveryRedirect(route.query.redirect)
-    return raw.startsWith('/m/') ? raw : '/m/ops/summary'
-  })
+  const recoveryTarget = computed(() =>
+    resolveSystemStatusRecoveryTarget(route.query.redirect, true),
+  )
   const isConsoleOffline = computed(
     () =>
       isOfflineLanding.value ||
       app.systemStatus.syncError === 'offline' ||
       (loadError.value && isOfflineError.value),
   )
-
-  const overallStatus = computed(() => app.systemStatus.overallStatus ?? 'OPERATIONAL')
-  const components = computed(() => app.systemStatus.components)
-  const recentEvents = computed(() => app.systemStatus.recentEvents)
-  const maintenance = computed(() => app.maintenance)
-  const cacheTtlSeconds = computed(() => app.systemStatus.cacheTtlSeconds || 10)
-  const passiveDegradedSet = computed(() => new Set(app.activeDegradationSources))
-  const passiveDegradedNames = computed(() =>
-    app.activeDegradationSources.map((src) => componentName(src)),
-  )
   const isOfflineEmpty = computed(
     () => (loadError.value || isOfflineLanding.value) && !components.value.length,
-  )
-
-  const checkedAtLabel = computed(() =>
-    app.systemStatus.checkedAt ? fmtDatetime(app.systemStatus.checkedAt) : '',
-  )
-
-  const healthyCount = computed(
-    () => components.value.filter((c) => c.status === 'OPERATIONAL').length,
-  )
-  const impactedCount = computed(
-    () =>
-      components.value.filter(
-        (c) => c.status === 'OUTAGE' || c.status === 'DEGRADED' || c.status === 'MAINTENANCE',
-      ).length,
   )
 
   const heroTone = computed<'success' | 'warning' | 'danger' | 'info'>(() => {
@@ -377,90 +349,19 @@
     return t('systemStatus.overallSub.allHealthy', { healthy: healthyCount.value, total })
   })
 
-  const maintenanceModeLabel = computed(() => {
-    if (!maintenance.value.active) return t('systemStatus.maintenanceScheduled')
-    return maintenance.value.readOnly
-      ? t('systemStatus.maintenanceReadOnly')
-      : t('systemStatus.maintenanceFullFreeze')
+  const { stopOfflinePolling, ensureOfflinePolling } = useSystemStatusOfflinePolling({
+    loading,
+    loadStatus,
+    canPoll: () =>
+      pageActive && !destroyed && (typeof document === 'undefined' || !document.hidden),
   })
-
-  const GROUP_ORDER: readonly SystemComponentGroup[] = [
-    'CONTROL_PLANE',
-    'WORKERS',
-    'INFRASTRUCTURE',
-  ]
-
-  const groupedComponents = computed(() => {
-    const byGroup = new Map<SystemComponentGroup, SystemComponentStatus[]>()
-    for (const c of components.value) {
-      const list = byGroup.get(c.group) ?? []
-      list.push(c)
-      byGroup.set(c.group, list)
-    }
-    return GROUP_ORDER.filter((g) => (byGroup.get(g)?.length ?? 0) > 0).map((g) => {
-      const items = byGroup.get(g) ?? []
-      return {
-        key: g,
-        label: t(`systemStatus.groups.${g}`),
-        items,
-        healthyCount: items.filter((item) => item.status === 'OPERATIONAL').length,
-      }
-    })
+  const { goToLogin, tryRecoverSessionAndReturn } = useSystemStatusSessionRecovery({
+    auth,
+    router,
+    hasRecoveryRedirect,
+    recoveryTarget,
+    stopOfflinePolling,
   })
-
-  const COMPONENT_ICONS: Record<string, Component> = {
-    'console-api': Server,
-    orchestrator: Workflow,
-    trigger: Clock,
-    workers: Cpu,
-    database: Database,
-    redis: Zap,
-    kafka: Radio,
-    'object-store': HardDrive,
-  }
-
-  function componentIcon(code: string): Component {
-    return COMPONENT_ICONS[code] ?? Server
-  }
-
-  function componentName(code: string): string {
-    const key = `systemStatus.components.${code}.name`
-    if (te(key)) return t(key)
-    const suffix = code
-      .split(/[-_.]/)
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-      .join('')
-    const fallbackKey = `degradation.source${suffix}`
-    return te(fallbackKey) ? t(fallbackKey) : code
-  }
-
-  function componentDesc(code: string): string {
-    const key = `systemStatus.components.${code}.desc`
-    return te(key) ? t(key) : ''
-  }
-
-  function componentTone(
-    status: SystemComponentHealth,
-  ): 'success' | 'warning' | 'danger' | 'info' | 'muted' {
-    if (status === 'OPERATIONAL') return 'success'
-    if (status === 'DEGRADED') return 'warning'
-    if (status === 'OUTAGE') return 'danger'
-    if (status === 'MAINTENANCE') return 'info'
-    return 'muted'
-  }
-
-  function localizeEventState(state: string): string {
-    if (state === 'SCHEDULED') return t('systemStatus.maintenanceScheduled')
-    const key = `systemStatus.componentState.${state}`
-    return te(key) ? t(key) : state
-  }
-
-  function stopOfflinePolling() {
-    if (offlinePollTimer) {
-      clearInterval(offlinePollTimer)
-      offlinePollTimer = null
-    }
-  }
 
   function offlinePollingNeeded() {
     return (
@@ -469,52 +370,12 @@
     )
   }
 
-  function ensureOfflinePolling() {
-    if (offlinePollTimer || destroyed || !pageActive) return
-    if (typeof document !== 'undefined' && document.hidden) return
-    offlinePollTimer = setInterval(() => {
-      if (destroyed || !pageActive || loading.value) return
-      if (typeof document !== 'undefined' && document.hidden) return
-      void loadStatus(false)
-    }, OFFLINE_POLL_SECONDS * 1000)
-  }
-
   function onVisibilityChange() {
     if (typeof document === 'undefined') return
     if (document.hidden) {
       stopOfflinePolling()
     } else if (offlinePollingNeeded()) {
       ensureOfflinePolling()
-    }
-  }
-
-  async function goToLogin() {
-    stopOfflinePolling()
-    await auth.logout?.().catch(() => undefined)
-    await router.replace({
-      name: 'login',
-      ...(hasRecoveryRedirect.value ? { query: { redirect: recoveryTarget.value } } : {}),
-    })
-  }
-
-  async function tryRecoverSessionAndReturn() {
-    if (!hasRecoveryRedirect.value) return
-    if (!auth.profileLoaded && typeof auth.fetchMe === 'function') {
-      try {
-        await auth.fetchMe()
-      } catch (err) {
-        const status = (err as { response?: { status?: number } } | null)?.response?.status
-        if (status === 401 && pageActive && !destroyed) {
-          await goToLogin()
-        }
-        return
-      }
-      if (!pageActive || destroyed) return
-    }
-    if (!pageActive || destroyed) return
-    if (auth.profileLoaded) {
-      stopOfflinePolling()
-      await router.replace(recoveryTarget.value)
     }
   }
 
@@ -543,7 +404,7 @@
       })
       stopOfflinePolling()
       if (!pageActive) return
-      await tryRecoverSessionAndReturn()
+      await tryRecoverSessionAndReturn(() => pageActive && isCurrent())
       if (!pageActive || !isCurrent()) return
       if (route.query.offline === '1' && route.name === 'm-system-status') {
         await router.replace({ name: 'm-system-status' })
@@ -554,7 +415,7 @@
       if (status === 401) {
         isOfflineError.value = false
         app.setSystemStatusError(null)
-        if (pageActive) await goToLogin()
+        if (pageActive) await goToLogin(() => pageActive && isCurrent())
         return
       }
       loadError.value = true
@@ -830,7 +691,7 @@
     flex: 0 0 auto;
     min-height: 30px;
     padding: 0 12px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     border: none;
     background: color-mix(
       in srgb,
@@ -915,7 +776,7 @@
 
   .m-status-group__pill {
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     font-size: 11px;
     font-weight: 600;
     background: var(--color-bg-subtle);
@@ -1010,7 +871,7 @@
 
   .m-status-row__meta-pill {
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     font-size: 10.5px;
     font-weight: 600;
     background: var(--color-bg-subtle);
@@ -1033,7 +894,7 @@
     align-items: center;
     gap: 5px;
     padding: 3px 9px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     font-size: 11.5px;
     font-weight: 600;
     flex-shrink: 0;

@@ -120,6 +120,8 @@
   }
 </script>
 
+<style scoped src="./aiPickerTrigger.css"></style>
+
 <style scoped>
   .ai-attachment {
     display: flex;
@@ -130,28 +132,13 @@
   .ai-attachment__input {
     display: none;
   }
-  .ai-attachment__trigger.is-labeled {
-    padding: 0 11px;
-    height: 28px;
-    border: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--color-text-secondary);
-    background: color-mix(in srgb, var(--surface-recessed) 66%, var(--color-bg-card));
-  }
-  .ai-attachment__trigger.is-labeled:hover {
-    color: var(--color-text-primary);
-    border-color: var(--color-border);
-    background: var(--surface-recessed);
-  }
   .ai-attachment__selected {
     display: inline-flex;
     align-items: center;
     gap: 4px;
     padding: 2px 4px 2px 8px;
     border: 1px solid var(--color-border-light);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--surface-recessed);
     font-size: var(--font-size-xs);
     min-width: 0;

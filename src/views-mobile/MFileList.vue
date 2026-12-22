@@ -245,7 +245,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, nextTick, ref, watch } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { chipToCardTone } from './mobileCardTone'
   import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
@@ -255,6 +255,7 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MPickerSheet from '@/layout-mobile/MPickerSheet.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
   import {
     resolveFileSearchParams,
     type MobileFileSearchField,
@@ -306,15 +307,10 @@
     void reset(true)
   }
 
-  async function toggleSearch() {
-    if (searchOpen.value) {
-      searchOpen.value = false
-    } else {
-      searchOpen.value = true
-      await nextTick()
-      searchBarRef.value?.focus()
-    }
-  }
+  const { toggleSearch } = useMobileSearchToggle({
+    searchOpen,
+    searchBarRef,
+  })
   useRegisterMobileTopSearch({
     active: topSearchActive,
     label: t('mobile.common.search'),
@@ -458,11 +454,7 @@
 
   function receivedAtLabel(row: unknown): string {
     const receivedAt = extraOf(row).receivedAt
-    return fmt(receivedAt)
-  }
-
-  function fmt(ts?: string | null) {
-    return fmtDatetime(ts)
+    return fmtDatetime(receivedAt)
   }
 
   function formatSize(bytes?: number | null) {

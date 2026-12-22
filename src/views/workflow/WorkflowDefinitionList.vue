@@ -47,6 +47,7 @@
 
       <div class="workspace-card__body">
         <ProTable
+          auto-fill-height
           ref="bulkTable"
           class="workflow-definition-table"
           :data="rows"
@@ -233,7 +234,7 @@
             />
             <el-table-column
               :label="t('workflowDefinitionList.colActions')"
-              width="240"
+              :width="workflowActionColumnWidth"
               fixed="right"
             >
               <template #default="{ row }">
@@ -507,6 +508,7 @@
   import { ElMessage } from 'element-plus'
   import { Pencil, Play, Plus } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
 
   const { t, te } = useI18n({ useScope: 'global' })
 
@@ -747,6 +749,30 @@
    * - "启用"/"停用" 折进 More
    * - "归档" 折进 More + danger(实际只是禁用,BE 无物理删,文案要诚实)
    */
+  const workflowActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [
+        t('workflowDefinitionList.actionDag'),
+        t('workflowDefinitionList.actionOpenInDesigner'),
+        t('workflowDefinitionList.actionJobDefinition'),
+        t('workflowDefinitionList.actionTrigger'),
+        t('workflowDesignerPolish.diffViewerTitle'),
+        t('workflowDefinitionList.actionValidate'),
+        t('workflowDefinitionList.actionDetail'),
+        t('workflowDefinitionList.actionActiveRunLimit'),
+        t('workflowDefinitionList.actionDisable'),
+        t('workflowDefinitionList.actionEnable'),
+        t('workflowDefinitionList.actionResumeSchedule'),
+        t('workflowDefinitionList.actionPauseSchedule'),
+        t('workflowDefinitionList.actionArchive'),
+      ],
+      {
+        minWidth: 240,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
+
   function rowActions(row: ConsoleWorkflowDefinitionResponse): RowAction[] {
     return [
       {

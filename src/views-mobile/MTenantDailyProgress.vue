@@ -185,7 +185,7 @@
 
   .m-daily__date-pill {
     padding: 2px 7px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: color-mix(in srgb, var(--ios-fill) 75%, transparent);
     color: var(--ios-label-secondary);
     font-size: 11px;
@@ -360,7 +360,7 @@
     flex-shrink: 0;
     min-width: 34px;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: color-mix(in srgb, var(--ios-fill) 70%, transparent);
     text-align: center;
     font-size: 11px;

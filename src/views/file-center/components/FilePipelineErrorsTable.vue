@@ -14,6 +14,7 @@
       :on-retry="onRetry"
       :has-active-filters="hasActiveFilters"
       :total="total"
+      auto-fill-height
       :page="page"
       :page-size="pageSize"
       @update:page="(v) => emit('update:page', v)"

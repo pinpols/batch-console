@@ -25,6 +25,7 @@
 
       <div class="workspace-card__body">
         <ProTable
+          auto-fill-height
           :data="pagedRows"
           :loading="tableBlocking"
           :error="loadError"
@@ -103,7 +104,11 @@
             </template>
           </el-table-column>
           <DatetimeColumn prop="createdAt" :label="t('apiKeyList.colCreatedAt')" />
-          <el-table-column :label="t('apiKeyList.colActions')" width="176" fixed="right">
+          <el-table-column
+            :label="t('apiKeyList.colActions')"
+            :width="apiKeyActionColumnWidth"
+            fixed="right"
+          >
             <template #default="{ row }">
               <RowActions :actions="apiKeyRowActions(row)" />
             </template>
@@ -246,6 +251,7 @@
   import type { FormRules } from 'element-plus'
   import { Check, Copy as DocumentCopy, Plus } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import { useAsyncAction } from '@/composables/useAsyncAction'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -483,6 +489,16 @@
     detail.value = (await getApiKey(row.id as number, tenant.tenantId)) as Record<string, unknown>
     detailVisible.value = true
   }
+
+  const apiKeyActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [t('apiKeyList.actionDetail'), t('apiKeyList.actionRevoke'), t('apiKeyList.actionRevoked')],
+      {
+        minWidth: 176,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function apiKeyRowActions(row: Record<string, unknown>): RowAction[] {
     return [

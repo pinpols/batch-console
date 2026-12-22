@@ -78,7 +78,11 @@
           <StatusTag :value="String(row.enabled)" category="yn" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('notificationCommon.colActions')" width="232" fixed="right">
+      <el-table-column
+        :label="t('notificationCommon.colActions')"
+        :width="webhookActionColumnWidth"
+        fixed="right"
+      >
         <template #default="{ row }">
           <div class="table-actions">
             <RowActions :actions="webhookRowActions(row as WebhookSubscription)" />
@@ -234,6 +238,7 @@
   import FormSection from '@/components/common/FormSection.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import EnabledStatusFilter from '@/components/table/EnabledStatusFilter.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
@@ -343,6 +348,20 @@
     webhookForm.enabled = row.enabled !== false
     webhookFormVisible.value = true
   }
+
+  const webhookActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [
+        t('notificationCommon.btnEdit'),
+        t('notificationWebhooksTab.btnDeliveryLogs'),
+        t('notificationCommon.btnDelete'),
+      ],
+      {
+        minWidth: 232,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function webhookRowActions(row: WebhookSubscription): RowAction[] {
     return [

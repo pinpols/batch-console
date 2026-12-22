@@ -111,11 +111,11 @@
                     <div class="m-run-meta__group m-run-meta__times">
                       <div class="m-run-meta__item">
                         <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-                        <span class="m-run-meta__value">{{ fmt(row.startedAt) }}</span>
+                        <span class="m-run-meta__value">{{ fmtDatetime(row.startedAt) }}</span>
                       </div>
                       <div class="m-run-meta__item">
                         <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-                        <span class="m-run-meta__value">{{ fmt(row.finishedAt) }}</span>
+                        <span class="m-run-meta__value">{{ fmtDatetime(row.finishedAt) }}</span>
                       </div>
                     </div>
                   </div>
@@ -172,11 +172,11 @@
             <div class="m-run-meta__group m-run-meta__times">
               <div class="m-run-meta__item">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-                <span class="m-run-meta__value">{{ fmt(group.row.startedAt) }}</span>
+                <span class="m-run-meta__value">{{ fmtDatetime(group.row.startedAt) }}</span>
               </div>
               <div class="m-run-meta__item">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-                <span class="m-run-meta__value">{{ fmt(group.row.finishedAt) }}</span>
+                <span class="m-run-meta__value">{{ fmtDatetime(group.row.finishedAt) }}</span>
               </div>
             </div>
           </div>
@@ -246,7 +246,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, nextTick, ref } from 'vue'
+  import { computed, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ChevronsDown, Loader2, OctagonX, Pause, Play } from '@lucide/vue'
@@ -254,6 +254,7 @@
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
   import { isTraceIdInput, parseNumericIdInput } from '@/layout-mobile/mobileSearchUtils'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
@@ -330,14 +331,7 @@
 
   const topSearchActive = computed(() => searchOpen.value || Boolean(keyword.value.trim()))
 
-  function toggleSearch() {
-    if (searchOpen.value) {
-      searchOpen.value = false
-    } else {
-      searchOpen.value = true
-      void nextTick(() => searchBarRef.value?.focus?.())
-    }
-  }
+  const { toggleSearch } = useMobileSearchToggle({ searchOpen, searchBarRef })
   useRegisterMobileTopSearch({
     active: topSearchActive,
     label: t('mobile.common.search'),
@@ -513,10 +507,6 @@
     if (status === 'PAUSED') return 'm-chip--warning'
     if (status === 'RUNNING') return 'm-chip--info'
     return ''
-  }
-
-  function fmt(v?: string) {
-    return v ? fmtDatetime(v) : '—'
   }
 
   async function runAction(

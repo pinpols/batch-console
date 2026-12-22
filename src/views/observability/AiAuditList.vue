@@ -9,6 +9,7 @@
 
     <SectionCard>
       <ProTable
+        :auto-fill-height="!embedded"
         class="audit-table-shell"
         :data="auditRows"
         :loading="auditTableBlocking"
@@ -131,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Eye } from '@lucide/vue'
   import { queryAiAuditsPage } from '@/api/observabilityQueries'
@@ -139,6 +140,7 @@
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useCursorList } from '@/composables/useCursorList'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useTenantStore } from '@/stores/tenant'
   import { formatAiUsd } from '@/utils/formatAiUsd'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { trimmedText } from '@/utils/trimmedText'
@@ -190,9 +192,18 @@
     runRefresh: runAuditRefresh,
   } = useListFilterFeedback(auditLoading)
 
+  const tenant = useTenantStore()
   const summaryRef = ref<{ reload: () => Promise<void> } | null>(null)
   const selectedAudit = ref<AiAuditLogResponse | null>(null)
   const auditDetailOpen = ref(false)
+  watch(
+    () => tenant.tenantId,
+    () => {
+      selectedAudit.value = null
+      auditDetailOpen.value = false
+    },
+    { flush: 'sync' },
+  )
   const auditTraceDraft = ref('')
   const auditOperatorDraft = ref('')
   const auditCategoryDraft = ref('')

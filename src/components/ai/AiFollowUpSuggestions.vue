@@ -239,7 +239,7 @@
     padding: 0 4px 0 10px;
     gap: 2px;
     border: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--surface-recessed) 66%, var(--color-bg-card));
     color: var(--color-text-secondary);
     font-size: 12px;
@@ -267,7 +267,7 @@
   .ai-follow-up-chip__remove:focus-visible {
     outline: 2px solid var(--button-focus-ring);
     outline-offset: 1px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
   .ai-follow-up-chip__remove {

@@ -8,7 +8,7 @@ import MExecutionLog from './MExecutionLog.vue'
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   replace: vi.fn(),
-  route: null as unknown as { query: { traceId?: string } },
+  route: null as unknown as { query: { traceId?: string | string[] } },
   tenant: null as unknown as { tenantId: string },
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.tenant }))
@@ -184,5 +184,16 @@ describe('移动执行日志 Trace 查询', () => {
     await flushPromises()
     expect(mocks.query).toHaveBeenCalledTimes(2)
     expect(mocks.query).toHaveBeenLastCalledWith('tenant-b', 1, 30, { traceId: 'trace-new' })
+  })
+
+  it('URL traceId 为数组时取首项裁剪，后续路由同步同样归一化', async () => {
+    mocks.route = reactive({ query: { traceId: [' trace-a ', 'trace-b'] } })
+    const wrapper = render()
+    await flushPromises()
+    expect(mocks.query).toHaveBeenLastCalledWith('tenant-a', 1, 30, { traceId: 'trace-a' })
+
+    mocks.route.query = { traceId: ['trace-c', 'ignored'] }
+    await flushPromises()
+    expect(mocks.query).toHaveBeenLastCalledWith('tenant-a', 1, 30, { traceId: 'trace-c' })
   })
 })

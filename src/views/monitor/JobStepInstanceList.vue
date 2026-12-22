@@ -3,6 +3,7 @@
     <section class="workspace-card">
       <div class="workspace-card__body">
         <ProTable
+          auto-fill-height
           :data="rows"
           :loading="loading"
           :total="total"

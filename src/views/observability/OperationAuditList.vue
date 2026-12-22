@@ -20,6 +20,7 @@
         :data="rows"
         :loading="tableBlocking"
         :total="total"
+        :auto-fill-height="!embedded"
         v-model:page="page"
         v-model:page-size="pageSize"
         @change="load"
@@ -93,7 +94,7 @@
                 :placeholder="t('operationAuditList.operatorPlaceholder')"
               />
             </el-form-item>
-            <el-form-item class="op-audit-compact-item" :label="t('operationAuditList.traceLabel')">
+            <el-form-item class="op-audit-trace-item" :label="t('operationAuditList.traceLabel')">
               <el-input
                 v-model="filters.traceId"
                 clearable
@@ -114,8 +115,16 @@
           </ListPageQueryBar>
         </template>
 
-        <DatetimeColumn prop="createdAt" :label="t('operationAuditList.colTime')" />
-        <el-table-column prop="action" :label="t('operationAuditList.colAction')" width="156">
+        <DatetimeColumn
+          prop="createdAt"
+          :label="t('operationAuditList.colTime')"
+          :width="COL_WIDTH.DATETIME"
+        />
+        <el-table-column
+          prop="action"
+          :label="t('operationAuditList.colAction')"
+          :width="COL_WIDTH.STATUS_LG"
+        >
           <template #default="{ row }">
             <el-tooltip
               v-if="row.action"
@@ -138,7 +147,7 @@
         <el-table-column
           prop="aggregateId"
           :label="t('operationAuditList.colAggregateId')"
-          min-width="150"
+          min-width="120"
         >
           <template #default="{ row }">
             <span class="cell-inline-pair">
@@ -159,7 +168,7 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="operatorId" :label="t('operationAuditList.colOperator')" width="164">
+        <el-table-column prop="operatorId" :label="t('operationAuditList.colOperator')" width="132">
           <template #default="{ row }">
             <span v-if="row.operatorId" class="cell-inline-pair">
               <CopyableText :text="String(row.operatorId)" :copyable="false" />
@@ -189,7 +198,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="traceId" :label="t('operationAuditList.colTrace')" width="160">
+        <el-table-column prop="traceId" :label="t('operationAuditList.colTrace')" width="132">
           <template #default="{ row }">
             <span v-if="row.traceId" class="trace-value">
               <RouterLink
@@ -203,7 +212,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column prop="params" :label="t('operationAuditList.colParams')" min-width="156">
+        <el-table-column prop="params" :label="t('operationAuditList.colParams')" min-width="120">
           <template #default="{ row }">
             <JsonPreviewPopover v-if="row.params" :data="row.params" />
             <span v-else class="muted">—</span>
@@ -212,7 +221,7 @@
         <el-table-column
           prop="errorMessage"
           :label="t('operationAuditList.colError')"
-          min-width="120"
+          min-width="100"
         >
           <template #default="{ row }">
             <span v-if="row.errorCode || row.errorMessage" class="error-cell">
@@ -250,7 +259,9 @@
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import JsonPreviewPopover from '@/components/common/JsonPreviewPopover.vue'
   import { authorityRoleLabelKeyMap, type AuthorityRole } from '@/constants/role'
+  import { COL_WIDTH } from '@/constants/tableColumns'
   import { usageMetricLabel } from './usageMetricCatalog'
+  import { readQueryText } from '@/utils/queryValue'
 
   const { t, te } = useI18n({ useScope: 'global' })
 
@@ -362,18 +373,13 @@
   ]
 
   const route = useRoute()
-  function readAuditTraceId(): string {
-    const raw = route.query.traceId
-    if (Array.isArray(raw)) return String(raw[0] ?? '').trim()
-    return typeof raw === 'string' ? raw.trim() : ''
-  }
   const filters = reactive({
     action: '',
     aggregateType: typeof route.query.aggregateType === 'string' ? route.query.aggregateType : '',
     aggregateId: typeof route.query.aggregateId === 'string' ? route.query.aggregateId : '',
     operatorId: '',
     result: '',
-    traceId: readAuditTraceId(),
+    traceId: readQueryText(route.query.traceId),
     startTime: '',
     endTime: '',
   })
@@ -433,7 +439,7 @@
 
   function syncTraceFromRoute() {
     if (route.path && route.path !== '/observability/audit') return
-    const nextTrace = readAuditTraceId()
+    const nextTrace = readQueryText(route.query.traceId)
     if (!nextTrace || nextTrace === filters.traceId) return
     filters.traceId = nextTrace
     resetPage()
@@ -507,17 +513,20 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* 6 项筛选在 1440px 笔记本屏保持单行，不把搜索/重置挤到第二行 */
+  /* 输入框保留可读占位符宽度；空间不足时由筛选栏整组换行，不再压缩到只剩几个字符。 */
   .op-audit-action-item {
-    --query-field-width: clamp(98px, 8cqi, 126px);
+    --query-field-width: clamp(220px, 17cqi, 260px);
   }
   .op-audit-compact-item {
-    --query-field-width: clamp(78px, 6.8cqi, 108px);
+    --query-field-width: clamp(124px, 9.8cqi, 148px);
+  }
+  .op-audit-trace-item {
+    --query-field-width: clamp(228px, 17cqi, 260px);
   }
   .op-audit-result-item {
-    --query-field-width: clamp(68px, 5.6cqi, 88px);
+    --query-field-width: clamp(96px, 7.6cqi, 112px);
   }
   .op-audit-time-item {
-    --query-dr-datetime-viewport-min: clamp(192px, 16.5cqi, 256px);
+    --query-dr-datetime-range-only-w: clamp(298px, 24cqi, 344px);
   }
 </style>

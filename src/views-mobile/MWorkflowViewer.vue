@@ -107,19 +107,16 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { loadMermaid } from '@/utils/mermaid'
+  import { sanitizeMermaidId } from '@/utils/mermaidId'
+  import { useEnumLabel } from '@/composables/useEnumLabel'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { workflowRunVisualCssVars } from '@/constants/workflowStatusTheme'
   import type { WorkflowDefinitionDetailResponse } from '@/types/console-api'
 
   const route = useRoute()
   const tenant = useTenantStore()
-  const { t, te } = useI18n({ useScope: 'global' })
-
-  function enumLabel(group: string, value?: string | null) {
-    if (!value) return '?'
-    const key = `enum.${group}.${value}`
-    return te(key) ? t(key) : value
-  }
+  const { t } = useI18n({ useScope: 'global' })
+  const { resolveEnumLabel: enumLabel } = useEnumLabel({ emptyText: '?' })
 
   const id = computed(() => {
     if (
@@ -192,7 +189,7 @@
   function buildNodeMap(d: WorkflowDefinitionDetailResponse | null) {
     const m = new Map<string, string>()
     for (const n of d?.nodes ?? []) {
-      if (n.nodeCode) m.set(sanitize(n.nodeCode), n.nodeCode)
+      if (n.nodeCode) m.set(sanitizeMermaidId(n.nodeCode), n.nodeCode)
     }
     nodeCodeBySanitized.value = m
   }
@@ -230,19 +227,6 @@
         openDetails()
       })
     })
-  }
-
-  function sanitize(raw: string) {
-    let out = ''
-    for (let i = 0; i < raw.length; i++) {
-      const c = raw.charCodeAt(i)
-      const alnum =
-        (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 95
-      out += alnum ? raw[i] : '_'
-    }
-    const first = out.length ? out.charCodeAt(0) : 95
-    const isLetter = (first >= 65 && first <= 90) || (first >= 97 && first <= 122)
-    return isLetter ? out : 'n' + out
   }
 
   async function renderMermaid(text: string, isCurrent: () => boolean) {

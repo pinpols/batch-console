@@ -78,7 +78,11 @@
           <StatusTag :value="String(row.enabled)" category="yn" />
         </template>
       </el-table-column>
-      <el-table-column :label="t('notificationCommon.colActions')" width="164" fixed="right">
+      <el-table-column
+        :label="t('notificationCommon.colActions')"
+        :width="ruleActionColumnWidth"
+        fixed="right"
+      >
         <template #default="{ row }">
           <div class="table-actions">
             <RowActions :actions="ruleRowActions(row)" />
@@ -193,6 +197,7 @@
   import ProTable from '@/components/table/ProTable.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import EnabledStatusFilter from '@/components/table/EnabledStatusFilter.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
@@ -310,6 +315,16 @@
     ruleFormVisible.value = true
     ruleDirty.markPristine()
   }
+
+  const ruleActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [t('notificationCommon.btnEdit'), t('notificationCommon.btnDelete')],
+      {
+        minWidth: 164,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function ruleRowActions(row: Record<string, unknown>): RowAction[] {
     return [

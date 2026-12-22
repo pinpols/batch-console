@@ -32,7 +32,11 @@ vi.mock('@/stores/app', () => ({
   useAppStore: () => ({ toggleTheme: mocks.toggleTheme, toggleSidebar: mocks.toggleSidebar }),
 }))
 vi.mock('@/composables/useLocale', () => ({
-  useLocale: () => ({ current: ref('zh-CN'), setLocale: vi.fn() }),
+  useLocale: () => ({
+    current: ref('zh-CN'),
+    setLocale: vi.fn(),
+    toggleLocale: vi.fn(() => 'en-US'),
+  }),
 }))
 vi.mock('@/stores/tabs', () => ({ useTabsStore: () => ({ recentHistory: [] }) }))
 vi.mock('@/stores/aiAssistant', () => ({ useAiAssistantStore: () => ({ available: true }) }))

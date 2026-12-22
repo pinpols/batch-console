@@ -4,6 +4,7 @@
       :data="rows"
       :loading="tableBlocking"
       :total="total"
+      auto-fill-height
       v-model:page="page"
       v-model:page-size="pageSize"
       @change="load"
@@ -92,7 +93,11 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="bizDate" :label="t('approvals.catchUpColBizDate')" width="120">
+      <el-table-column
+        prop="bizDate"
+        :label="t('approvals.catchUpColBizDate')"
+        :width="COL_WIDTH.DATE"
+      >
         <template #default="{ row }">
           <router-link
             v-if="row.bizDate && canOpenPath('/scheduler/batch-days')"
@@ -117,8 +122,17 @@
           <StatusTag :value="String(row.requestStatus ?? '')" category="triggerRequest" />
         </template>
       </el-table-column>
-      <DatetimeColumn prop="createdAt" :label="t('approvals.catchUpColCreatedAt')" width="174" />
-      <el-table-column :label="t('approvals.colActions')" width="104" fixed="right" align="center">
+      <DatetimeColumn
+        prop="createdAt"
+        :label="t('approvals.catchUpColCreatedAt')"
+        :width="COL_WIDTH.DATETIME"
+      />
+      <el-table-column
+        :label="t('approvals.colActions')"
+        :width="COL_WIDTH.ACTION_1"
+        fixed="right"
+        align="center"
+      >
         <template #default="{ row }">
           <el-button
             size="small"
@@ -183,6 +197,7 @@
 </template>
 
 <script setup lang="ts">
+  import { COL_WIDTH } from '@/constants/tableColumns'
   import { Eye } from '@lucide/vue'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'

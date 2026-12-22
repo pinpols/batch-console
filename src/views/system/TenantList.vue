@@ -178,7 +178,11 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column :label="t('tenantList.colActions')" width="248" align="right">
+            <el-table-column
+              :label="t('tenantList.colActions')"
+              :width="tenantActionColumnWidth"
+              align="right"
+            >
               <template #default="{ row }">
                 <div class="table-actions tenant-row-actions">
                   <el-tag
@@ -256,6 +260,7 @@
   import SectionCard from '@/components/common/SectionCard.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import EmptyState from '@/components/common/EmptyState.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import { showCreateSuccess } from '@/composables/useCreateSuccess'
@@ -425,6 +430,22 @@
   }
 
   // ── 行操作工厂(给 <RowActions> 用)─────────────────────────────
+  const tenantActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [
+        t('tenantList.actionSwitch'),
+        t('tenantList.actionEdit'),
+        t('tenantList.actionInitConfig'),
+        t('tenantList.actionSuspend'),
+        t('tenantList.actionResume'),
+      ],
+      {
+        minWidth: 248,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
+
   function rowActions(row: Tenant): RowAction[] {
     const isCurrent = row.tenantId === tenant.tenantId
     const isActive = row.status === 'ACTIVE'

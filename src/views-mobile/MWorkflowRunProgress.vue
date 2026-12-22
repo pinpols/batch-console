@@ -1099,7 +1099,7 @@
     gap: 2px;
     height: 24px;
     padding: 0 8px 0 9px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: color-mix(in srgb, var(--ios-blue) 10%, transparent);
     color: var(--ios-blue);
     font-size: 12px;

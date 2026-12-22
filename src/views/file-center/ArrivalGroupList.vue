@@ -40,6 +40,7 @@
     <div :class="embedded ? 'arrival-group-embedded__table' : 'workspace-card'">
       <div :class="embedded ? 'arrival-group-embedded__body' : 'workspace-card__body'">
         <ProTable
+          :auto-fill-height="!embedded"
           :data="rows"
           :loading="tableBlocking"
           :total="total"

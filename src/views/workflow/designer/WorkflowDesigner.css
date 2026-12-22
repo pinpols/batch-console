@@ -104,7 +104,7 @@
   height: 30px;
   padding: 0 10px;
   border: 1px solid var(--color-border-light);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-bg-subtle) 78%, transparent);
   color: var(--color-text-secondary);
   font-size: 12px;
@@ -135,7 +135,7 @@
 }
 .workflow-designer__toolbar-dir {
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-bg-card);
   color: var(--color-text-secondary);
   font-family: var(--font-mono);
@@ -156,14 +156,11 @@
   max-width: calc(100% - 28px);
   padding: 5px 7px 5px 14px;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-bg-card) 92%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--shadow-pop);
-}
-.workflow-designer__focus-bar .el-button + .el-button {
-  margin-left: 0;
 }
 .workflow-designer__focus-title {
   min-width: 0;
@@ -181,14 +178,14 @@
 }
 .workflow-designer__focus-save {
   height: 28px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding-inline: 12px;
   font-weight: 600;
 }
 .workflow-designer__focus-exit {
   height: 28px;
   border: 1px solid var(--color-border-light);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0 6px 0 11px;
   background: var(--surface-recessed);
   color: var(--color-text-secondary);
@@ -207,7 +204,7 @@
   padding: 0 6px;
   height: 18px;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-bg-card);
   color: var(--color-text-secondary);
   font-family: var(--font-mono);

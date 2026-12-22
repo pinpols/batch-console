@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   approve: vi.fn(),
   reject: vi.fn(),
   success: vi.fn(),
+  permission: { canAccess: true },
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.tenant }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => mocks.auth }))
@@ -20,6 +21,9 @@ vi.mock('@/composables/useWriteAvailability', () => ({
     writesFrozen: computed(() => mocks.maintenance.frozen),
     ensureWriteAvailable: () => !mocks.maintenance.frozen,
   }),
+}))
+vi.mock('@/composables/usePermission', () => ({
+  usePermission: () => ({ canAccess: () => mocks.permission.canAccess }),
 }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
   useConsoleMetaEnumsQuery: () => ({ data: { value: {} } }),
@@ -56,6 +60,7 @@ beforeEach(() => {
   mocks.approve.mockReset().mockResolvedValue(undefined)
   mocks.reject.mockReset().mockResolvedValue(undefined)
   mocks.success.mockReset()
+  mocks.permission = reactive({ canAccess: true })
 })
 function render() {
   return shallowMount(MCatchUpPanel)
@@ -133,5 +138,14 @@ describe('移动补跑审批上下文', () => {
     await flushPromises()
     expect(mocks.success).not.toHaveBeenCalled()
     expect(mocks.query).toHaveBeenCalledTimes(callsAfterSwitch)
+  })
+
+  it('身份未确认或无操作权限时不展示审批操作', async () => {
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.find('.m-card__actions').exists()).toBe(true)
+    mocks.permission.canAccess = false
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.m-card__actions').exists()).toBe(false)
   })
 })

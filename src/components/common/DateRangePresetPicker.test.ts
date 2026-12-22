@@ -43,6 +43,8 @@ describe('DateRangePresetPicker', () => {
         },
       },
     })
+    expect(wrapper.find('.dr-preset-shell').exists()).toBe(true)
+    expect(wrapper.find('.dr-preset__range').exists()).toBe(true)
     const viewport = wrapper.get('.dr-preset__viewport')
     Object.defineProperty(viewport.element, 'clientWidth', { configurable: true, value: 120 })
     Object.defineProperty(viewport.element, 'scrollWidth', { configurable: true, value: 196 })

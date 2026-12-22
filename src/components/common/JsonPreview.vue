@@ -265,7 +265,7 @@
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-control);
     overflow: hidden;
-    max-height: 480px;
+    max-height: min(480px, 55dvh);
   }
 
   .json-preview--inline {
@@ -436,18 +436,6 @@
 
   .json-preview__empty {
     color: var(--color-text-tertiary);
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
   }
 
   @media (prefers-reduced-motion: reduce) {

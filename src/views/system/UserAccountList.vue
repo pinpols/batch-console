@@ -139,7 +139,7 @@
             <DatetimeColumn prop="createdAt" :label="t('userAccountList.colCreatedAt')" />
             <el-table-column
               :label="t('userAccountList.colActions')"
-              width="218"
+              :width="accountActionColumnWidth"
               align="center"
               fixed="right"
             >
@@ -339,6 +339,7 @@
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { KeyRound, Plus, Upload } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import UserBatchProvisioningDialog from './UserBatchProvisioningDialog.vue'
   import OidcIdentityBindingsDrawer from './components/OidcIdentityBindingsDrawer.vue'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -700,6 +701,21 @@
     resetForm.newPassword = ''
     resetVisible.value = true
   }
+
+  const accountActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [
+        t('userAccountList.actionEdit'),
+        t('userAccountList.actionResetPassword'),
+        t('userAccountList.actionDisable'),
+        t('userAccountList.actionEnable'),
+      ],
+      {
+        minWidth: 218,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function accountRowActions(row: UserAccount): RowAction[] {
     return [

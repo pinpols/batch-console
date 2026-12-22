@@ -24,7 +24,13 @@ vi.mock('vue-i18n', async (original) => ({
 }))
 vi.mock('@/composables/useLocale', async () => {
   const { ref } = await import('vue')
-  return { useLocale: () => ({ current: ref('zh-CN'), setLocale: vi.fn() }) }
+  return {
+    useLocale: () => ({
+      current: ref('zh-CN'),
+      setLocale: vi.fn(),
+      toggleLocale: vi.fn(() => 'en-US'),
+    }),
+  }
 })
 beforeEach(() => {
   vi.clearAllMocks()

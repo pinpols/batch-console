@@ -55,7 +55,8 @@ enableAutoUnmount(afterEach)
 const SearchStub = defineComponent({
   props: { modelValue: { type: String, default: '' } },
   emits: ['update:modelValue', 'search'],
-  setup(props, { emit }) {
+  setup(props, { emit, expose }) {
+    expose({ focus: vi.fn() })
     return () =>
       h('input', {
         class: 'workflow-search',

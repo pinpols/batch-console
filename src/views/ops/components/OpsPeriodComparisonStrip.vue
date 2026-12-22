@@ -132,7 +132,7 @@
   }
 
   .ops-cmp-card__label {
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--color-text-secondary);
   }
@@ -142,8 +142,8 @@
     align-items: center;
     padding: 0 6px;
     height: 18px;
-    border-radius: 999px;
-    font-size: 10.5px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

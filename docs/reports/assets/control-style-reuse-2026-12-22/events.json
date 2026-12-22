@@ -1,0 +1,281 @@
+{
+  "AT01-desktop-single-search-click": {
+    "base": {
+      "requests": [
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22"
+      ],
+      "active": {
+        "tag": "BODY",
+        "cls": "",
+        "text": "批量调度平台文件与作业编排工作台控制面板审批中心报表中心自助服务作业编排作业定义"
+      }
+    },
+    "cur": {
+      "requests": [
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22"
+      ],
+      "active": {
+        "tag": "BODY",
+        "cls": "",
+        "text": "批量调度平台文件与作业编排工作台控制面板审批中心报表中心自助服务作业编排作业定义"
+      }
+    },
+    "equal": true
+  },
+  "AT01-mobile-retry-single-request": {
+    "base": {
+      "requests": [
+        "/api/console/queries/outbox-retries"
+      ],
+      "errorStillVisible": 0,
+      "cardsAfter": 1
+    },
+    "cur": {
+      "requests": [
+        "/api/console/queries/outbox-retries"
+      ],
+      "errorStillVisible": 0,
+      "cardsAfter": 1
+    },
+    "equal": true
+  },
+  "AT02-desktop-select-keyboard-and-clear": {
+    "base": {
+      "selected": "JOB_OK_B",
+      "focusAfterSelect": {
+        "tag": "INPUT",
+        "cls": "el-select__input"
+      },
+      "requestsAfterSelect": [
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22"
+      ],
+      "cleared": true,
+      "requestsAfterClear": [
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22"
+      ]
+    },
+    "cur": {
+      "selected": "JOB_OK_B",
+      "focusAfterSelect": {
+        "tag": "INPUT",
+        "cls": "el-select__input"
+      },
+      "requestsAfterSelect": [
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22"
+      ],
+      "cleared": true,
+      "requestsAfterClear": [
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&jobCode=JOB_OK_B&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=15&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=RUNNING&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=SUCCESS&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=FAILED&startDate=2026-12-16&endDate=2026-12-22",
+        "/api/console/queries/instances?tenantId=ta&pageNo=1&pageSize=1&instanceStatus=CANCELLED&startDate=2026-12-16&endDate=2026-12-22"
+      ]
+    },
+    "equal": true
+  },
+  "AT02-desktop-approval-metaselect": {
+    "base": {
+      "selected": "租户配置",
+      "focus": {
+        "tag": "INPUT",
+        "cls": "el-select__input"
+      }
+    },
+    "cur": {
+      "selected": "租户配置",
+      "focus": {
+        "tag": "INPUT",
+        "cls": "el-select__input"
+      }
+    },
+    "equal": true
+  },
+  "AT03-mobile-trace-input-enter": {
+    "base": {
+      "requests": [
+        "/api/console/queries/audits?tenantId=ta&pageNo=1&pageSize=30&traceId=trc-e2e-123"
+      ],
+      "value": "trc-e2e-123",
+      "focus": {
+        "tag": "INPUT",
+        "cls": "el-input__inner"
+      },
+      "radius": "999px"
+    },
+    "cur": {
+      "requests": [
+        "/api/console/queries/audits?tenantId=ta&pageNo=1&pageSize=30&traceId=trc-e2e-123"
+      ],
+      "value": "trc-e2e-123",
+      "focus": {
+        "tag": "INPUT",
+        "cls": "el-input__inner"
+      },
+      "radius": "999px"
+    },
+    "equal": true
+  },
+  "AT03-desktop-input-enter": {
+    "base": {
+      "requests": [
+        "/api/console/queries/approvals?tenantId=ta&pageNo=1&pageSize=15&excludeApprovalTypes=CATCH_UP&keyword=APR-2026"
+      ],
+      "value": "APR-2026",
+      "focus": {
+        "tag": "INPUT",
+        "cls": "el-input__inner"
+      }
+    },
+    "cur": {
+      "requests": [
+        "/api/console/queries/approvals?tenantId=ta&pageNo=1&pageSize=15&excludeApprovalTypes=CATCH_UP&keyword=APR-2026"
+      ],
+      "value": "APR-2026",
+      "focus": {
+        "tag": "INPUT",
+        "cls": "el-input__inner"
+      }
+    },
+    "equal": true
+  },
+  "AT04-desktop-approval-tabs-click-and-keyboard": {
+    "base": {
+      "afterClick": {
+        "url": "/approvals?tab=catch-up",
+        "activeText": "补跑审批0",
+        "pressed": "true",
+        "requests": []
+      },
+      "afterKey": {
+        "url": "/approvals?tab=general",
+        "activeText": "通用审批4",
+        "focusText": "通用审批4",
+        "requests": []
+      }
+    },
+    "cur": {
+      "afterClick": {
+        "url": "/approvals?tab=catch-up",
+        "activeText": "补跑审批0",
+        "pressed": "true",
+        "requests": []
+      },
+      "afterKey": {
+        "url": "/approvals?tab=general",
+        "activeText": "通用审批4",
+        "focusText": "通用审批4",
+        "requests": []
+      }
+    },
+    "equal": true
+  },
+  "AT04-mobile-outbox-tabs": {
+    "base": {
+      "before": {
+        "active": "失败1",
+        "cards": 1,
+        "url": "/m/outbox"
+      },
+      "after": {
+        "active": "重试耗尽",
+        "cards": 0,
+        "url": "/m/outbox"
+      }
+    },
+    "cur": {
+      "before": {
+        "active": "失败1",
+        "cards": 1,
+        "url": "/m/outbox"
+      },
+      "after": {
+        "active": "重试耗尽",
+        "cards": 0,
+        "url": "/m/outbox"
+      }
+    },
+    "equal": true
+  },
+  "AT05-mobile-teleport-picker": {
+    "base": {
+      "picker": {
+        "sheetParentIsBody": true,
+        "sheetInMobileLayout": false,
+        "optionRadius": "12px",
+        "optionVarMRadiusMd": "",
+        "triggerRadius": "999px",
+        "sheetRadius": "26px 26px 0px 0px"
+      },
+      "after": {
+        "sheetCount": 0,
+        "triggerText": "已投递",
+        "focus": {
+          "tag": "BODY",
+          "cls": ""
+        },
+        "optionText": "已投递"
+      }
+    },
+    "cur": {
+      "picker": {
+        "sheetParentIsBody": true,
+        "sheetInMobileLayout": false,
+        "optionRadius": "12px",
+        "optionVarMRadiusMd": "",
+        "triggerRadius": "999px",
+        "sheetRadius": "26px 26px 0px 0px"
+      },
+      "after": {
+        "sheetCount": 0,
+        "triggerText": "已投递",
+        "focus": {
+          "tag": "BODY",
+          "cls": ""
+        },
+        "optionText": "已投递"
+      }
+    },
+    "equal": true
+  }
+}

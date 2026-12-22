@@ -90,7 +90,7 @@
       <el-table-column
         v-if="canMutateConfig"
         :label="t('notificationCommon.colActions')"
-        width="220"
+        :width="channelActionColumnWidth"
         fixed="right"
       >
         <template #default="{ row }">
@@ -207,6 +207,7 @@
   import StatusTag from '@/components/common/StatusTag.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import { useLocalList } from '@/composables/useLocalList'
@@ -315,6 +316,20 @@
     channelFormVisible.value = true
     channelDirty.markPristine()
   }
+
+  const channelActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [
+        t('notificationCommon.btnEdit'),
+        t('notificationChannelsTab.btnTest'),
+        t('notificationCommon.btnDelete'),
+      ],
+      {
+        minWidth: 220,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function channelRowActions(row: Record<string, unknown>): RowAction[] {
     if (!canMutateConfig.value) return []

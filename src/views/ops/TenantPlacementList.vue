@@ -169,6 +169,7 @@
 
       <!-- 说明搬进标题 HelpLabel 悬浮提示,去掉常驻大说明条(密度) -->
       <ProTable
+        :auto-fill-height="!embedded"
         v-else
         :data="pagedRows"
         :loading="tableBlocking"
@@ -219,7 +220,12 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column v-if="canManage" :label="t('common.actions')" width="212" fixed="right">
+        <el-table-column
+          v-if="canManage"
+          :label="t('common.actions')"
+          :width="tenantPlacementActionColumnWidth"
+          fixed="right"
+        >
           <template #default="{ row }">
             <RowActions :actions="rowActions(row as TenantPlacementRow)" />
           </template>
@@ -288,6 +294,7 @@
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useLatestListLoad } from '@/composables/useLatestListLoad'
@@ -474,6 +481,16 @@
     }
   }
 
+  const tenantPlacementActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [t('tenantPlacementList.actionReassign'), t('tenantPlacementList.actionUnassign')],
+      {
+        minWidth: 212,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
+
   function rowActions(row: TenantPlacementRow): RowAction[] {
     return [
       {
@@ -547,7 +564,7 @@
     gap: 6px;
     padding: 4px 10px;
     border: 1px solid var(--color-border-light);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-subtle);
     color: var(--color-text-primary);
     font-size: var(--font-size-xs);

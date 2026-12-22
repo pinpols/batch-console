@@ -307,4 +307,47 @@ describe('移动系统状态初始化与请求有效性', () => {
       vi.useRealTimers()
     }
   })
+
+  it('离线恢复目标只允许移动路由，否则回到移动首页', async () => {
+    mocks.route = { query: { offline: '1', redirect: '/ops/summary' }, name: 'm-system-status' }
+    mocks.getStatus.mockRejectedValue(new Error('offline'))
+    const wrapper = mount(MSystemStatus, {
+      global: {
+        stubs: {
+          MPullRefresh: { template: '<div><slot /></div>' },
+          SystemStatusOfflinePanel: {
+            props: ['loading', 'pollSeconds', 'hasRecoveryRedirect', 'recoveryTarget'],
+            emits: ['retry'],
+            template:
+              '<div class="offline-stub" :data-target="recoveryTarget" :data-redirect="String(hasRecoveryRedirect)" @click="$emit(\'retry\')" />',
+          },
+        },
+      },
+    })
+    await flushPromises()
+    expect(wrapper.get('.offline-stub').attributes('data-target')).toBe('/m/ops/summary')
+    expect(wrapper.get('.offline-stub').attributes('data-redirect')).toBe('true')
+    wrapper.unmount()
+  })
+
+  it('移动回跳路径保留 /m/ 深链，并在恢复后清理 offline 查询参数', async () => {
+    mocks.route = { query: { offline: '1', redirect: '/m/jobs/10' }, name: 'm-system-status' }
+    mocks.getStatus.mockResolvedValue(snapshot('OPERATIONAL'))
+    mocks.auth.profileLoaded = true
+    const wrapper = mount(MSystemStatus, {
+      global: {
+        stubs: {
+          MPullRefresh: { template: '<div><slot /></div>' },
+          SystemStatusOfflinePanel: { template: '<div />' },
+        },
+      },
+    })
+    await flushPromises()
+    expect(mocks.getStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-a', silent: true }),
+    )
+    expect(mocks.replace).toHaveBeenCalledWith('/m/jobs/10')
+    expect(mocks.replace).toHaveBeenCalledWith({ name: 'm-system-status' })
+    wrapper.unmount()
+  })
 })

@@ -86,6 +86,7 @@
             }
           "
           :total="total"
+          auto-fill-height
           column-config-id="job-definitions"
           :column-defs="columnDefs"
           v-model:page="page"
@@ -176,7 +177,7 @@
             <el-table-column
               prop="jobCode"
               :label="t('jobDefinitionList.colJobCode')"
-              min-width="180"
+              min-width="160"
             >
               <template #default="{ row }">
                 <span class="long-link-cell">
@@ -194,7 +195,7 @@
               v-if="isColVisible('jobName')"
               prop="jobName"
               :label="t('jobDefinitionList.colJobName')"
-              min-width="200"
+              min-width="160"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.jobName" :text="row.jobName" />
@@ -205,7 +206,7 @@
               v-if="isColVisible('jobType')"
               prop="jobType"
               :label="t('jobDefinitionList.colJobType')"
-              width="160"
+              width="136"
             >
               <template #default="{ row }">
                 <!-- 类型是分类而非状态：统一中性色胶囊，列宽保证 BUNDLE_DISPATCH 等长编码完整显示 -->
@@ -227,7 +228,7 @@
               v-if="isColVisible('workerGroup')"
               prop="workerGroup"
               :label="t('jobDefinitionList.colWorkerGroup')"
-              width="120"
+              width="108"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.workerGroup" :text="row.workerGroup" />
@@ -238,7 +239,7 @@
               v-if="isColVisible('queueCode')"
               prop="queueCode"
               :label="t('jobDefinitionList.colQueue')"
-              min-width="150"
+              min-width="120"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.queueCode" :text="row.queueCode" />
@@ -269,7 +270,7 @@
               v-if="isColVisible('enabled')"
               prop="enabled"
               :label="t('jobDefinitionList.colEnabled')"
-              width="64"
+              :width="COL_WIDTH.SWITCH"
             >
               <template #default="{ row }">
                 <el-switch
@@ -292,7 +293,11 @@
                 <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
-            <el-table-column :label="t('jobDefinitionList.colActions')" width="224" fixed="right">
+            <el-table-column
+              :label="t('jobDefinitionList.colActions')"
+              :width="jobActionColumnWidth"
+              fixed="right"
+            >
               <template #default="{ row }">
                 <RowActions :actions="rowActions(row as ConsoleJobDefinitionResponse)" nowrap />
               </template>
@@ -546,6 +551,7 @@
 </template>
 
 <script setup lang="ts">
+  import { COL_WIDTH } from '@/constants/tableColumns'
   import { ROUTE_PATHS } from '@/constants/routes'
   import { triggerInputTemplate } from './jobTriggerInputTemplate'
   import FormSection from '@/components/common/FormSection.vue'
@@ -606,6 +612,7 @@
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidth } from '@/components/common/rowActions'
   import HelpLabel from '@/components/common/HelpLabel.vue'
   import type { ConsoleJobDefinitionResponse } from '@/types/console-api'
   import { trimmedText } from '@/utils/trimmedText'
@@ -763,6 +770,23 @@
       query: { jobCode, range: 'all' },
     })
   }
+
+  const jobActionColumnWidth = computed(() => {
+    const labels = [
+      t('jobDefinitionList.actionTrigger'),
+      t('jobDefinitionList.actionEdit'),
+      t('jobDefinitionList.actionInstances'),
+      t('jobDefinitionList.actionClone'),
+      t('jobDefinitionList.actionExportBundle'),
+      t('jobDefinitionList.actionDisable'),
+      t('jobDefinitionList.actionEnable'),
+    ]
+    const estimated = estimateRowActionsColumnWidth(
+      labels.map((label, index) => ({ key: `job-action-${index}`, label })),
+      { moreLabel: t('rowActions.more') },
+    )
+    return Math.max(224, estimated)
+  })
 
   // ── 行操作工厂(给 <RowActions> 用)─────────────────────────
   function rowActions(row: ConsoleJobDefinitionResponse): RowAction[] {

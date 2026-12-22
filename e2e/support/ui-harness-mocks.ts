@@ -6,7 +6,7 @@
  */
 import type { Page, Route } from '@playwright/test'
 import { adminMenus } from './app'
-import { installE2eLocale } from './i18n'
+import { installE2eLocale, type E2eLocale } from './i18n'
 import { FIXTURES, installMobileMocks } from './mobile-mocks'
 import { seedBrowserStorage } from './storage'
 
@@ -24,17 +24,25 @@ function buildRows<T>(count: number, factory: (index: number) => T): T[] {
   return Array.from({ length: count }, (_, idx) => factory(idx))
 }
 
+export interface UiHarnessMockOptions {
+  locale?: E2eLocale
+  density?: 'comfortable' | 'compact'
+}
+
 export async function installUiHarnessMocks(
   page: Page,
   theme: 'light' | 'dark' = 'light',
+  options: UiHarnessMockOptions = {},
 ): Promise<void> {
-  await installE2eLocale(page)
-  await seedBrowserStorage(page, {
+  await installE2eLocale(page, options.locale)
+  const storage: Parameters<typeof seedBrowserStorage>[1] = {
     session: '1',
     tenantId: TENANT_ID,
     onboardingDone: '1',
     theme,
-  })
+  }
+  if (options.density) storage.contentDensity = options.density
+  await seedBrowserStorage(page, storage)
 
   // 1. 兜底拦截：所有未命中的 Console API 返回合法空分页结构，避免页面报错或挂起
   await page.route('**/api/console/**', (route) => {
@@ -104,6 +112,78 @@ export async function installUiHarnessMocks(
     ],
   })
 
+  // 2.1 时刻轨道按请求业务日返回多泳道且互不重叠的实例，避免跨日旧夹具堆叠在同一坐标。
+  await page.route('**/api/console/queries/instances*', (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname !== '/api/console/queries/instances') {
+      return ok(route, FIXTURES.instances[0])
+    }
+    const bizDate = url.searchParams.get('bizDate') ?? ''
+    if (!bizDate) {
+      return ok(route, {
+        items: FIXTURES.instances,
+        total: FIXTURES.instances.length,
+        page: 1,
+        pageSize: 20,
+      })
+    }
+    const items = [
+      {
+        id: 1001,
+        tenantId: TENANT_ID,
+        instanceNo: 'JI-1001',
+        jobCode: 'JOB_DEMO',
+        instanceStatus: 'FAILED',
+        bizDate,
+        triggerType: 'MANUAL',
+        priority: 50,
+        workerGroup: 'default-pool',
+        startedAt: `${bizDate}T02:00:00`,
+        finishedAt: `${bizDate}T03:30:00`,
+      },
+      {
+        id: 1003,
+        tenantId: TENANT_ID,
+        instanceNo: 'JI-1003',
+        jobCode: 'JOB_OK_A',
+        instanceStatus: 'SUCCESS',
+        bizDate,
+        triggerType: 'CRON',
+        priority: 50,
+        workerGroup: 'default-pool',
+        startedAt: `${bizDate}T06:00:00`,
+        finishedAt: `${bizDate}T07:00:00`,
+      },
+      {
+        id: 1002,
+        tenantId: TENANT_ID,
+        instanceNo: 'JI-1002',
+        jobCode: 'JOB_DEMO2',
+        instanceStatus: 'RUNNING',
+        bizDate,
+        triggerType: 'CRON',
+        priority: 60,
+        workerGroup: 'settle-pool',
+        startedAt: `${bizDate}T00:00:00`,
+        finishedAt: null,
+      },
+      {
+        id: 1004,
+        tenantId: TENANT_ID,
+        instanceNo: 'JI-1004',
+        jobCode: 'JOB_OK_B',
+        instanceStatus: 'SUCCESS',
+        bizDate,
+        triggerType: 'CRON',
+        priority: 50,
+        workerGroup: 'settle-pool',
+        startedAt: `${bizDate}T08:00:00`,
+        finishedAt: `${bizDate}T09:00:00`,
+      },
+    ]
+    return ok(route, { items, total: items.length, page: 1, pageSize: 200 })
+  })
+
   // 3. 身份、租户、维护态与高计数通知徽标（刻意使用 128 触发 99+ 以校验顶栏防重叠）
   await page.route('**/api/console/auth/me', (route) =>
     ok(route, {
@@ -119,8 +199,18 @@ export async function installUiHarnessMocks(
   await page.route('**/api/console/tenants**', (route) =>
     ok(route, {
       items: [
-        { tenantId: 'ta', tenantName: '核心清算租户 A', status: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z' },
-        { tenantId: 'tb', tenantName: '对账中心租户 B', status: 'ACTIVE', createdAt: '2026-01-02T00:00:00Z' },
+        {
+          tenantId: 'ta',
+          tenantName: '核心清算租户 A',
+          status: 'ACTIVE',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+        {
+          tenantId: 'tb',
+          tenantName: '对账中心租户 B',
+          status: 'ACTIVE',
+          createdAt: '2026-01-02T00:00:00Z',
+        },
       ],
       total: 2,
       page: 1,
@@ -174,9 +264,18 @@ export async function installUiHarnessMocks(
     ok(route, {
       items: buildRows(15, (idx) => ({
         id: 20000 + idx,
-        instanceNo: `JI-20261210-${String(idx + 1).padStart(4, '0')}`,
-        jobCode: `SETTLE_BATCH_JOB_${idx + 1}`,
-        jobName: `日终批处理结算任务 ${idx + 1}`,
+        instanceNo:
+          idx === 14
+            ? 'JI-20261210-VERY-LONG-INSTANCE-NO-00000000000000000015'
+            : `JI-20261210-${String(idx + 1).padStart(4, '0')}`,
+        jobCode:
+          idx === 14
+            ? 'SETTLE_BATCH_JOB_VERY_LONG_CODE_EXTENDED_0015'
+            : `SETTLE_BATCH_JOB_${idx + 1}`,
+        jobName:
+          idx === 14
+            ? '日终批处理结算任务超长名称用于验证长文本截断与列宽预算不会挤压相邻列或操作按钮'
+            : `日终批处理结算任务 ${idx + 1}`,
         instanceStatus: idx === 0 ? 'FAILED' : idx === 1 ? 'RUNNING' : 'SUCCESS',
         bizDate: '2026-12-10',
         triggerType: idx % 2 === 0 ? 'CRON' : 'MANUAL',
@@ -307,6 +406,136 @@ export async function installUiHarnessMocks(
       dailyTrend: [],
       items: [],
       total: 0,
+    }),
+  )
+
+  // 全量 Harness 覆盖的列表/治理接口按真实响应形状返回，避免被兜底分页对象污染。
+  await page.route('**/api/console/config/releases**', (route) => ok(route, []))
+  await page.route('**/api/console/ops/triggers**', (route) => ok(route, []))
+  await page.route('**/api/console/ops/diagnosis-harness/summary**', (route) =>
+    ok(route, {
+      month: '2026-12',
+      cost: {
+        month: '2026-12',
+        requestCount: 18,
+        promptTokens: 12400,
+        completionTokens: 6800,
+        estimatedCostUsd: 0.42,
+        reservedCostUsd: 0.05,
+        monthlyBudgetUsd: 10,
+        costBasis: 'ESTIMATE',
+      },
+      feedback: {
+        totalFeedback: 4,
+        helpfulCount: 3,
+        notHelpfulCount: 1,
+        helpfulRate: 0.75,
+        modelInvokedCount: 4,
+        degradedCount: 0,
+        byScenario: [
+          {
+            scenario: 'JOB_FAILED',
+            totalFeedback: 4,
+            helpfulCount: 3,
+            notHelpfulCount: 1,
+            modelInvokedCount: 4,
+            degradedCount: 0,
+          },
+        ],
+        topReasons: [],
+      },
+      audit: {
+        totalEvents: 6,
+        approvedCount: 5,
+        rejectedCount: 1,
+        failedCount: 0,
+        byDecision: [
+          { decision: 'APPROVED', count: 5 },
+          { decision: 'REJECTED', count: 1 },
+        ],
+      },
+    }),
+  )
+
+  // R0 代表性夹具：原子节点参数/安全闸与操作审计行，覆盖 JSON 预览与标准列表列宽/分页校验。
+  await page.route('**/api/console/atomic-task-types/schema', (route) =>
+    ok(route, [
+      {
+        taskType: 'sql',
+        displayName: 'SQL 执行',
+        enabledByDefault: true,
+        parameters: [
+          { name: 'sql', type: 'string', required: true, description: '待执行 SQL 语句' },
+          { name: 'timeoutSeconds', type: 'integer', required: false, description: '执行超时秒数' },
+          { name: 'params', type: 'list', required: false, description: '绑定参数列表' },
+        ],
+        securityGates: [
+          { field: 'sql.whitelist', meaning: '仅允许白名单表与语句类型' },
+          { field: 'tenant.isolation', meaning: '按租户隔离执行上下文' },
+        ],
+      },
+      {
+        taskType: 'shell',
+        displayName: 'Shell 执行',
+        enabledByDefault: false,
+        parameters: [
+          { name: 'command', type: 'string', required: true, description: 'Shell 命令' },
+          { name: 'cwd', type: 'string', required: false, description: '工作目录' },
+        ],
+        securityGates: [{ field: 'command.whitelist', meaning: '命令白名单校验' }],
+      },
+      {
+        taskType: 'stored_proc',
+        displayName: '存储过程',
+        enabledByDefault: true,
+        parameters: [{ name: 'procedure', type: 'string', required: true, description: '过程名' }],
+        securityGates: [{ field: 'schema.allowlist', meaning: 'Schema 白名单' }],
+      },
+      {
+        taskType: 'http',
+        displayName: 'HTTP 调用',
+        enabledByDefault: true,
+        parameters: [
+          { name: 'url', type: 'string', required: true, description: '请求地址' },
+          { name: 'body', type: 'map', required: false, description: '请求体' },
+        ],
+        securityGates: [{ field: 'host.allowlist', meaning: '目标主机白名单' }],
+      },
+    ]),
+  )
+
+  await page.route('**/api/console/queries/operation-audits**', (route) =>
+    ok(route, {
+      items: buildRows(15, (idx) => ({
+        id: 70000 + idx,
+        tenantId: TENANT_ID,
+        action:
+          idx % 3 === 0
+            ? 'JOB_DEFINITION_UPDATE'
+            : idx % 3 === 1
+              ? 'APPROVAL_APPROVE'
+              : 'TENANT_CONFIG_UPDATE',
+        aggregateType: idx % 3 === 0 ? 'job_instance' : idx % 3 === 1 ? 'approval' : 'tenant',
+        aggregateId:
+          idx === 14
+            ? 'AGG-20261210-VERY-LONG-AGGREGATE-IDENTIFIER-000000000015'
+            : `AGG-20261210-${String(idx + 1).padStart(4, '0')}`,
+        operatorId:
+          idx === 14
+            ? 'ops-operator-with-very-long-account-name-000015'
+            : `ops-operator-${idx + 1}`,
+        operatorRole: 'ROLE_ADMIN',
+        result: idx % 5 === 0 ? 'FAILED' : 'SUCCESS',
+        traceId:
+          idx === 14
+            ? 'trc-audit-20261210-VERY-LONG-TRACE-IDENTIFIER-000000000015'
+            : `trc-audit-20261210-${String(idx + 1).padStart(4, '0')}`,
+        params: JSON.stringify({ source: 'ui-harness', index: idx + 1 }),
+        createdAt: '2026-12-10T03:20:00Z',
+      })),
+      total: 42,
+      pageNo: 1,
+      pageSize: 15,
     }),
   )
 

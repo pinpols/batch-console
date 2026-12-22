@@ -4,8 +4,13 @@
 
 ## 2026-12
 
+- [三个治理工作树合并前复核](2026-12-22-three-worktree-review.md) — 集成取舍、异常场景及本地验证边界。
 - [全局数据响应式治理执行记录](2026-12-22-data-reactivity-execution.md) — FE-DATA-01/02 整改、公共层抽取、D3/D4 迁移与保留原因、本地复验证据与待联验项。
 - [桌面数据响应式审查](2026-12-21-desktop-data-flow-review.md) — 全站列表请求、租户切换与分页问题清单及 D0 接入基线。
+- [桌面响应式治理落地记录](2026-12-21-desktop-responsive-implementation.md) — R0–R5 实施：Harness 不变量与夹具、日期筛选/原子预览/操作审计修复、R2 壳层收紧、RowActions/COL_WIDTH/ProTable 公共能力、FitDashboard 与浮层边界；记录验证边界。
+- [R5 全站入口复核矩阵](2026-12-21-desktop-responsive-acceptance-matrix.md) — 119 个入口逐项标注 Mock 全量巡检、R4 矩阵、真实后端与宽表例外状态。
+- [前端公共能力抽取治理实施与验证记录](2026-12-22-frontend-reuse-governance.md) — A0–A3、手机端 MA1–MA7 及 A5 基础控件与原子样式（AT01–AT06）的抽取/保留项、双端样本、截图与事件等价验证。
+- [基础控件和样式复用粒度复核](2026-12-22-control-style-reuse.md) — 六类基础控件与样式的公共定义、双端调用和局部覆盖；保留审查时点证据，已由 A5 实施与验证记录承接。
 - [桌面响应式治理方案复核](2026-12-21-responsive-plan-review.md) — 静态核对方案基线、Token 公式、公共组件与验收口径，记录 P1/P2 待修订项。
 - [前端隐蔽缺陷复核](2026-12-20-hidden-bug-review.md) — 两轮定向审查及 2026-12-21 合入后复核，含 #516–525 检查结果与隐蔽缺陷复现证据。
 - [日期时间、业务编码与字符编码复核](2026-12-20-datetime-code-review.md) — 跨时区筛选、审计导出、移动编码搜索及共享工具复用。

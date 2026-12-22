@@ -19,6 +19,7 @@
 
       <div class="workspace-card__body">
         <ProTable
+          auto-fill-height
           :data="rows"
           :loading="loading"
           :error="loadError"

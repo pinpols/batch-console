@@ -90,6 +90,7 @@
             :error="loadError"
             :on-retry="loadData"
             :total="total"
+            auto-fill-height
             column-config-id="job-instances"
             :column-defs="columnDefs"
             v-model:page="pageNo"
@@ -196,7 +197,7 @@
               <el-table-column
                 v-if="canManageSystem"
                 type="selection"
-                width="44"
+                :width="COL_WIDTH.SELECTION"
                 :selectable="isBulkSelectable"
               />
               <!-- 列序照设计 #instances:JOB CODE 首列,状态第三,TRACE 短码,操作=文字链 -->
@@ -204,7 +205,7 @@
                 v-if="isColVisible('jobCode')"
                 prop="jobCode"
                 :label="t('jobInstanceList.colJobCode')"
-                min-width="160"
+                min-width="144"
               >
                 <template #default="{ row }">
                   <CopyableText
@@ -223,9 +224,9 @@
                 v-if="isColVisible('bizDate')"
                 prop="bizDate"
                 :label="t('jobInstanceList.colBizDate')"
-                width="120"
+                :width="COL_WIDTH.DATE"
               />
-              <el-table-column :label="t('jobInstanceList.colStatus')" width="120">
+              <el-table-column :label="t('jobInstanceList.colStatus')" :width="COL_WIDTH.STATUS_LG">
                 <template #default="{ row }">
                   <StatusTag :value="row.instanceStatus" category="instance" />
                   <el-tag
@@ -243,7 +244,7 @@
                 v-if="isColVisible('triggerType')"
                 prop="triggerType"
                 :label="t('jobInstanceList.colTrigger')"
-                width="108"
+                width="100"
               >
                 <template #default="{ row }">
                   {{ resolveTriggerType(jobInstanceTriggerSource(row)) }}
@@ -253,11 +254,12 @@
                 v-if="isColVisible('startedAt')"
                 prop="startedAt"
                 :label="t('jobInstanceList.colStartedAt')"
+                :width="COL_WIDTH.DATETIME"
               />
               <el-table-column
                 v-if="isColVisible('duration')"
                 :label="t('jobInstanceList.colDuration')"
-                width="78"
+                width="72"
               >
                 <template #default="{ row }">
                   <span class="jr-mono">{{
@@ -348,7 +350,7 @@
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('jobInstanceList.colActions')" width="276" fixed="right">
+              <el-table-column :label="t('jobInstanceList.colActions')" width="252" fixed="right">
                 <template #default="{ row }">
                   <div class="table-actions">
                     <el-button
@@ -451,6 +453,7 @@
 </template>
 
 <script setup lang="ts">
+  import { COL_WIDTH } from '@/constants/tableColumns'
   import { ROUTE_PATHS } from '@/constants/routes'
   import { jobInstanceTriggerSource } from '@/utils/jobInstanceTrigger'
   import { ref, reactive, computed, onMounted, onActivated, watch } from 'vue'

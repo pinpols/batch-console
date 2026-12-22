@@ -220,7 +220,7 @@
                     </div>
                     <span class="wk-card__load">{{ row.currentLoad ?? 0 }}</span>
                   </div>
-                  <div class="wk-card__actions">
+                  <div class="wk-card__actions button-row--gap">
                     <!-- 查看类操作用链接样式靠左；改状态的操作成组靠右，危险操作放最后，换行时整组一起换 -->
                     <el-button
                       size="small"
@@ -345,6 +345,7 @@
                 :image-size="96"
               />
               <ProTable
+                auto-fill-height
                 v-else
                 :data="channelRows"
                 :loading="channelTableBlocking"

@@ -314,7 +314,7 @@
     display: inline-flex;
     align-items: center;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -475,7 +475,7 @@
     background: color-mix(in srgb, var(--color-danger) 76%, var(--color-bg-card));
   }
 
-  @container ops-card (max-width: 1080px) {
+  @container ops-card (max-width: 1040px) {
     .ops-insights {
       grid-template-columns: minmax(0, 1fr);
     }

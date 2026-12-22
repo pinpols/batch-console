@@ -749,27 +749,12 @@
   defineExpose({ open, close })
 </script>
 
+<style scoped src="./aiPickerTrigger.css"></style>
+
 <style scoped>
   .ai-object-picker__anchor {
     display: inline-flex;
     align-items: center;
-  }
-
-  .ai-object-picker__trigger.is-labeled {
-    padding: 0 11px;
-    height: 28px;
-    border: 1px solid color-mix(in srgb, var(--color-border-light) 90%, transparent);
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--color-text-secondary);
-    background: color-mix(in srgb, var(--surface-recessed) 66%, var(--color-bg-card));
-  }
-
-  .ai-object-picker__trigger.is-labeled:hover {
-    color: var(--color-text-primary);
-    border-color: var(--color-border);
-    background: var(--surface-recessed);
   }
 
   .ai-object-picker__trigger.is-active {
@@ -821,7 +806,7 @@
     display: inline-flex;
     align-items: center;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-primary-soft);
     color: var(--color-primary-text);
     font-size: 11.5px;
@@ -846,7 +831,7 @@
     height: 24px;
     min-height: 24px;
     padding: 0 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--surface-recessed) 72%, var(--color-bg-card));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-border-light) 90%, transparent) inset;
     transition:
@@ -933,7 +918,7 @@
   .ai-object-picker__tab {
     flex: none;
     padding: 2px 7px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid transparent;
     background: transparent;
     color: var(--color-text-secondary);
@@ -976,7 +961,7 @@
   .ai-object-picker__capability-badge {
     flex: none;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-weight: 600;
     font-size: 10.5px;
     white-space: nowrap;
@@ -1142,7 +1127,7 @@
     font-size: 10.5px;
     font-weight: 500;
     padding: 1px 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
   }

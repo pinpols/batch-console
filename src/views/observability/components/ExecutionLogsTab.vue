@@ -137,7 +137,7 @@
           <DatetimeColumn prop="createdAt" :label="t('observability.execColTime')" />
           <el-table-column
             :label="t('observability.execColActions')"
-            width="192"
+            :width="executionLogActionColumnWidth"
             align="center"
             fixed="right"
           >
@@ -180,11 +180,13 @@
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import { structuredSummary } from '@/utils/structuredSummary'
 
   import { useEnumLabel } from '@/composables/useEnumLabel'
   import { trimmedText } from '@/utils/trimmedText'
   import { pickString } from '@/utils/text'
+  import { readQueryText } from '@/utils/queryValue'
 
   const { t } = useI18n({ useScope: 'global' })
   const { resolveEnumLabel } = useEnumLabel()
@@ -213,7 +215,7 @@
     initialQuery: { operationType: '', result: '', traceId: '' },
   })
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingExec)
-  const initialTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
+  const initialTrace = readQueryText(route.query.traceId)
   const execDraft = reactive({ operationType: '', result: '', traceId: initialTrace })
   const execApplied = reactive({ operationType: '', result: '', traceId: initialTrace })
 
@@ -297,6 +299,16 @@
     detailVisible.value = true
   }
 
+  const executionLogActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [t('observability.execActionDetail'), t('observability.execActionTrace')],
+      {
+        minWidth: 192,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
+
   function executionLogRowActions(row: Record<string, unknown>): RowAction[] {
     return [
       {
@@ -323,16 +335,10 @@
     void router.push({ path: '/observability/trace', query: { traceId: trimmed } })
   }
 
-  function readRouteTraceId(): string {
-    const raw = route.query.traceId
-    if (Array.isArray(raw)) return String(raw[0] ?? '').trim()
-    return typeof raw === 'string' ? raw.trim() : ''
-  }
-
   function syncTraceFromRoute() {
     if (route.path && route.path !== '/observability/queries') return
     if (route.query.tab && route.query.tab !== 'executionLogs') return
-    const nextTrace = readRouteTraceId()
+    const nextTrace = readQueryText(route.query.traceId)
     if (!nextTrace || nextTrace === execApplied.traceId) return
     execDraft.traceId = nextTrace
     execApplied.traceId = nextTrace

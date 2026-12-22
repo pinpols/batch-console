@@ -1,6 +1,7 @@
-import { ref, shallowRef, type Ref } from 'vue'
+import { ref, shallowRef, watch, type Ref } from 'vue'
 import { usePagination } from '@/composables/usePagination'
 import { useLatestListLoad, type LatestListLoadConfig } from '@/composables/useLatestListLoad'
+import { useTenantStore } from '@/stores/tenant'
 
 export interface CursorLoadContext<Q extends object> {
   tenantId: string
@@ -38,8 +39,10 @@ export interface CursorListResult<T> {
  * 收到响应只更新下一页元数据，不自动翻页。
  */
 export function useCursorList<T, Q extends object>(options: UseCursorListOptions<Q>) {
-  const latest = useLatestListLoad({ tenantScoped: options.tenantScoped })
+  const tenantScoped = options.tenantScoped ?? true
+  const latest = useLatestListLoad({ tenantScoped })
   const { loading, error } = latest
+  const tenant = tenantScoped ? useTenantStore() : null
   const pager = usePagination({ mode: 'cursor', pageSize: options.initialPageSize })
   const query = shallowRef<Q>({ ...options.initialQuery }) as Ref<Q>
   const pageNo = ref(1)
@@ -81,6 +84,16 @@ export function useCursorList<T, Q extends object>(options: UseCursorListOptions
     })
   }
 
+  /** 租户切换时立即失效在途请求并清空行、游标历史与加载/错误状态 */
+  function clear(): void {
+    latest.invalidate()
+    rows.value = []
+    pager.reset()
+    pageNo.value = 1
+    clearResponse()
+    error.value = null
+  }
+
   function nextPage(): boolean {
     if (!pager.hasMore.value || pager.nextCursor.value === null) return false
     pager.nextPage()
@@ -93,6 +106,16 @@ export function useCursorList<T, Q extends object>(options: UseCursorListOptions
     pager.prevPage()
     pageNo.value = Math.max(1, pageNo.value - 1)
     return true
+  }
+
+  if (tenant) {
+    watch(
+      () => tenant.tenantId,
+      () => {
+        clear()
+      },
+      { flush: 'sync' },
+    )
   }
 
   async function load<R>(
@@ -132,6 +155,8 @@ export function useCursorList<T, Q extends object>(options: UseCursorListOptions
     patchQuery,
     applyResult,
     clearResponse,
+    clear,
+    invalidate: latest.invalidate,
     reset,
     nextPage,
     prevPage,

@@ -273,7 +273,7 @@
     display: inline-flex;
     align-items: center;
     padding: 1px 7px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 500;
   }

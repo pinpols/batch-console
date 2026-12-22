@@ -14,6 +14,16 @@ function runInScope<T>(fn: () => T): { result: T; stop: () => void } {
   return { result, stop: () => scope.stop() }
 }
 
+function deferredCursor<T>() {
+  let resolve: (value: T) => void = () => undefined
+  let reject: (reason: unknown) => void = () => undefined
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
 interface Query {
   keyword: string
 }
@@ -138,6 +148,61 @@ describe('useCursorList', () => {
     expect(list.prevPage()).toBe(true)
     expect(list.cursor.value).toBeNull()
     expect(list.hasPrev.value).toBe(false)
+    stop()
+  })
+
+  it('租户切换或清空时立即失效在途请求并清空行、游标历史与错误', async () => {
+    const tenant = useTenantStore()
+    tenant.setTenantId('tenant-a')
+    const { result: list, stop } = runInScope(() =>
+      useCursorList<{ id: string }, Query>({ initialQuery: { keyword: '' } }),
+    )
+    const onResult = (resp: CursorResponse) =>
+      list.applyResult({
+        rows: resp.items,
+        total: resp.total,
+        nextCursor: resp.nextCursor,
+        hasMore: resp.hasMore,
+      })
+    await list.load(
+      () => Promise.resolve({ items: [{ id: 'a1' }], total: 2, nextCursor: 'A2', hasMore: true }),
+      onResult,
+    )
+    expect(list.nextPage()).toBe(true)
+    const pending = deferredCursor<CursorResponse>()
+    const inFlight = list.load(
+      () =>
+        new Promise<CursorResponse>((resolve, reject) => {
+          pending.promise.then(resolve, reject)
+        }),
+      onResult,
+    )
+    expect(list.loading.value).toBe(true)
+    expect(list.rows.value).toEqual([{ id: 'a1' }])
+    expect(list.hasPrev.value).toBe(true)
+
+    tenant.setTenantId('tenant-b')
+    expect(list.rows.value).toEqual([])
+    expect(list.total.value).toBe(0)
+    expect(list.cursor.value).toBeNull()
+    expect(list.nextCursor.value).toBeNull()
+    expect(list.hasPrev.value).toBe(false)
+    expect(list.hasMore.value).toBe(false)
+    expect(list.pageNo.value).toBe(1)
+    expect(list.loading.value).toBe(false)
+    expect(list.error.value).toBeNull()
+    pending.resolve({ items: [{ id: 'a2' }], total: 2, nextCursor: 'A3', hasMore: true })
+    await expect(inFlight).resolves.toBe(false)
+    expect(list.rows.value).toEqual([])
+
+    await expect(list.load(() => Promise.reject(new Error('boom')), onResult)).rejects.toThrow(
+      'boom',
+    )
+    expect(list.error.value).toBeInstanceOf(Error)
+    tenant.setTenantId('')
+    expect(list.error.value).toBeNull()
+    expect(list.rows.value).toEqual([])
+    expect(list.pageNo.value).toBe(1)
     stop()
   })
 })

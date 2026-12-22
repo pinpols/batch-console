@@ -10,6 +10,7 @@
 
     <SectionCard>
       <ProTable
+        auto-fill-height
         :data="pagedRows"
         :loading="tableBlocking"
         :total="filteredTotal"
@@ -131,7 +132,11 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column :label="t('systemParameterList.colActions')" width="160" fixed="right">
+        <el-table-column
+          :label="t('systemParameterList.colActions')"
+          :width="parameterActionColumnWidth"
+          fixed="right"
+        >
           <template #default="{ row }">
             <RowActions :actions="parameterRowActions(row as { key: string; value: string })" />
           </template>
@@ -190,6 +195,7 @@
   import type { FormRules } from 'element-plus'
   import { Check, Pencil, Plus, X } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import FormDialog from '@/components/common/FormDialog.vue'
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import { useAsyncAction } from '@/composables/useAsyncAction'
@@ -357,6 +363,16 @@
       inlineSaving.value = false
     }
   }
+
+  const parameterActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [t('systemParameterList.actionEdit'), t('systemParameterList.actionDelete')],
+      {
+        minWidth: 160,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function parameterRowActions(row: { key: string; value: string }): RowAction[] {
     return [

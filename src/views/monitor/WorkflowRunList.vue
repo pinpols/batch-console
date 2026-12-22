@@ -8,6 +8,7 @@
           :error="loadError"
           :on-retry="load"
           :total="total"
+          auto-fill-height
           column-config-id="workflow-runs"
           :column-defs="columnDefs"
           v-model:page="page"
@@ -95,7 +96,7 @@
           </template>
 
           <template #default="{ isColVisible }">
-            <el-table-column prop="id" :label="t('monitor.runColRunId')" width="78">
+            <el-table-column prop="id" :label="t('monitor.runColRunId')" width="64">
               <template #default="{ row }">
                 <router-link class="cell-link" :to="`/monitor/workflow-runs/${row.id}`">
                   {{ row.id }}
@@ -105,7 +106,7 @@
             <el-table-column
               prop="workflowDefinitionId"
               :label="t('monitor.runColWorkflow')"
-              min-width="196"
+              min-width="172"
             >
               <template #default="{ row }">
                 <div
@@ -142,7 +143,7 @@
               v-if="isColVisible('currentNodeCode')"
               prop="currentNodeCode"
               :label="t('monitor.runColCurrentNode')"
-              min-width="140"
+              min-width="120"
             >
               <template #default="{ row }">
                 <CopyableText v-if="row.currentNodeCode" :text="String(row.currentNodeCode)" />
@@ -153,7 +154,7 @@
               v-if="isColVisible('bizDate')"
               prop="bizDate"
               :label="t('monitor.runColBizDate')"
-              width="120"
+              :width="COL_WIDTH.DATE"
               align="center"
             />
             <el-table-column
@@ -179,6 +180,7 @@
               v-if="isColVisible('startedAt')"
               prop="startedAt"
               :label="t('monitor.runColStarted')"
+              :width="COL_WIDTH.DATETIME"
             />
             <DatetimeColumn
               v-if="isColVisible('finishedAt')"
@@ -188,7 +190,7 @@
             <el-table-column
               v-if="isColVisible('duration')"
               :label="t('monitor.runColDuration')"
-              width="74"
+              width="72"
               align="right"
             >
               <template #default="{ row }">{{
@@ -214,7 +216,7 @@
             </el-table-column>
             <el-table-column
               :label="t('monitor.runColActions')"
-              width="196"
+              width="184"
               align="center"
               fixed="right"
             >
@@ -249,6 +251,7 @@
 </template>
 
 <script setup lang="ts">
+  import { COL_WIDTH } from '@/constants/tableColumns'
   import { Eye } from '@lucide/vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { ref, reactive, computed, watch, onActivated } from 'vue'

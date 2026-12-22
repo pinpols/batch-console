@@ -1,237 +1,249 @@
 <template>
   <PageContainer fit class="ops-viewport">
-    <div class="workspace-card workspace-card--flat-body ops-summary-card">
-      <div class="workspace-card__bar">
-        <div class="workspace-card__bar-left">
-          <el-tabs
-            v-if="summary"
-            :model-value="opsTab"
-            class="pill-tabs pill-tabs--nav-only ops-tabs"
-            @update:model-value="onTabSelect"
-          >
-            <el-tab-pane :label="t('opsSummary.tabDaily')" name="daily" />
-            <el-tab-pane name="attention">
-              <template #label>
-                <span class="pill-tab-label">
-                  <span>{{ t('opsSummary.tabAttention') }}</span>
-                  <span
-                    v-if="attentionBadge.count > 0 && attentionBadge.tone"
-                    class="pill-tab-dot"
-                    :class="`pill-tab-dot--${attentionBadge.tone}`"
-                    :title="attentionBadgeTitle"
-                    aria-hidden="true"
-                  />
-                  <span v-if="attentionBadgeSrText" class="sr-only">
-                    {{ attentionBadgeSrText }}
-                  </span>
-                </span>
-              </template>
-            </el-tab-pane>
-            <el-tab-pane :label="t('opsSummary.tabTrend')" name="trend" />
-            <el-tab-pane :label="t('opsSummary.tabDist')" name="dist" />
-            <el-tab-pane :label="t('opsSummary.tabExtra')" name="extra" />
-          </el-tabs>
-        </div>
-        <div class="workspace-card__bar-right">
-          <RelatedPageLinks :paths="['/reports', '/observability/usage']" />
-          <el-tooltip
-            v-if="showOnboardingTrigger"
-            :content="onboardingTooltip"
-            placement="bottom"
-            :trigger-keys="[]"
-          >
-            <button
-              type="button"
-              class="ops-onboarding-trigger"
-              :class="{
-                'is-blocked': onboarding.hasBlockedStep.value,
-                'is-active': onboardingDrawerOpen,
-              }"
-              :data-onboarding="onboardingDrawerOpen ? undefined : 'onboarding-center'"
-              :aria-label="onboardingTooltip"
-              :aria-expanded="onboardingDrawerOpen"
-              @click="openOnboardingDrawer"
+    <div ref="fitViewportRef" class="fit-dashboard-viewport">
+      <div
+        class="workspace-card workspace-card--flat-body ops-summary-card fit-dashboard"
+        :class="{ 'fit-dashboard--fallback': fitFallback }"
+        :style="fitStyle"
+      >
+        <div class="workspace-card__bar">
+          <div class="workspace-card__bar-left">
+            <el-tabs
+              v-if="summary"
+              :model-value="opsTab"
+              class="pill-tabs pill-tabs--nav-only ops-tabs"
+              @update:model-value="onTabSelect"
             >
-              <span class="ops-onboarding-trigger__dot" aria-hidden="true" />
-              <span class="ops-onboarding-trigger__label">{{ t('opsSummary.tabOnboarding') }}</span>
-              <span class="ops-onboarding-trigger__badge" aria-hidden="true">
-                {{ onboarding.remainingCount.value }}
-              </span>
-            </button>
-          </el-tooltip>
-          <el-button
-            :icon="Refresh"
-            :loading="loading || refresh.loading.value || activeTabLoading"
-            @click="refreshCurrentTab"
-          >
-            {{ t('opsSummary.btnRefresh') }}
-          </el-button>
-          <PrintButton />
+              <el-tab-pane :label="t('opsSummary.tabDaily')" name="daily" />
+              <el-tab-pane name="attention">
+                <template #label>
+                  <span class="pill-tab-label">
+                    <span>{{ t('opsSummary.tabAttention') }}</span>
+                    <span
+                      v-if="attentionBadge.count > 0 && attentionBadge.tone"
+                      class="pill-tab-dot"
+                      :class="`pill-tab-dot--${attentionBadge.tone}`"
+                      :title="attentionBadgeTitle"
+                      aria-hidden="true"
+                    />
+                    <span v-if="attentionBadgeSrText" class="sr-only">
+                      {{ attentionBadgeSrText }}
+                    </span>
+                  </span>
+                </template>
+              </el-tab-pane>
+              <el-tab-pane :label="t('opsSummary.tabTrend')" name="trend" />
+              <el-tab-pane :label="t('opsSummary.tabDist')" name="dist" />
+              <el-tab-pane :label="t('opsSummary.tabExtra')" name="extra" />
+            </el-tabs>
+          </div>
+          <div class="workspace-card__bar-right">
+            <RelatedPageLinks :paths="['/reports', '/observability/usage']" />
+            <el-tooltip
+              v-if="showOnboardingTrigger"
+              :content="onboardingTooltip"
+              placement="bottom"
+              :trigger-keys="[]"
+            >
+              <button
+                type="button"
+                class="ops-onboarding-trigger"
+                :class="{
+                  'is-blocked': onboarding.hasBlockedStep.value,
+                  'is-active': onboardingDrawerOpen,
+                }"
+                :data-onboarding="onboardingDrawerOpen ? undefined : 'onboarding-center'"
+                :aria-label="onboardingTooltip"
+                :aria-expanded="onboardingDrawerOpen"
+                @click="openOnboardingDrawer"
+              >
+                <span class="ops-onboarding-trigger__dot" aria-hidden="true" />
+                <span class="ops-onboarding-trigger__label">{{
+                  t('opsSummary.tabOnboarding')
+                }}</span>
+                <span class="ops-onboarding-trigger__badge" aria-hidden="true">
+                  {{ onboarding.remainingCount.value }}
+                </span>
+              </button>
+            </el-tooltip>
+            <el-button
+              :icon="Refresh"
+              :loading="loading || refresh.loading.value || activeTabLoading"
+              @click="refreshCurrentTab"
+            >
+              {{ t('opsSummary.btnRefresh') }}
+            </el-button>
+            <PrintButton />
+          </div>
         </div>
-      </div>
 
-      <div class="workspace-card__body ops-summary-body">
-        <div
-          v-if="summary"
-          class="ops-panels"
-          :class="{ 'ops-panels--fit-viewport': isChartFitTab }"
-        >
-          <AttentionQueue v-if="opsTab === 'attention'" :summary="summary" @open="openAttention" />
+        <div class="workspace-card__body ops-summary-body">
+          <div
+            v-if="summary"
+            class="ops-panels"
+            :class="{ 'ops-panels--fit-viewport': isChartFitTab }"
+          >
+            <AttentionQueue
+              v-if="opsTab === 'attention'"
+              :summary="summary"
+              @open="openAttention"
+            />
 
-          <div v-else-if="opsTab === 'daily'" class="ops-daily-stack">
-            <template v-if="tenant.tenantId">
-              <!-- A1 + C2 + C3: 首屏紧凑运行脉搏条（复用首页已拉取数据，零额外首屏请求） -->
-              <OpsDailyPulseBar
-                :summary="summary"
-                :job-total="dailyJobTotal"
-                :sla-on-time="slaSummary?.onTime"
-                :sla-total="slaSummary?.totalWithSla"
-                :worker-capacity-summary="workerCapacitySummary"
-                :period-comparison="dailyComparison"
-                @navigate="go"
-                @failed-jobs="goFailedJobs"
-              />
+            <div v-else-if="opsTab === 'daily'" class="ops-daily-stack">
+              <template v-if="tenant.tenantId">
+                <!-- A1 + C2 + C3: 首屏紧凑运行脉搏条（复用首页已拉取数据，零额外首屏请求） -->
+                <OpsDailyPulseBar
+                  :summary="summary"
+                  :job-total="dailyJobTotal"
+                  :sla-on-time="slaSummary?.onTime"
+                  :sla-total="slaSummary?.totalWithSla"
+                  :worker-capacity-summary="workerCapacitySummary"
+                  :period-comparison="dailyComparison"
+                  @navigate="go"
+                  @failed-jobs="goFailedJobs"
+                />
 
-              <!-- 入口受理与消化能力联动预警（仅存在积压超期风险时展示） -->
-              <IntakeDigestWarningBar
-                :input="intakeDigestInput"
-                :server-digest="summary.intakeDigest"
-              />
+                <!-- 入口受理与消化能力联动预警（仅存在积压超期风险时展示） -->
+                <IntakeDigestWarningBar
+                  :input="intakeDigestInput"
+                  :server-digest="summary.intakeDigest"
+                />
 
-              <section class="ops-daily-workspace">
-                <div class="ops-daily-subbar">
-                  <StatusSegment
-                    role-mode="tablist"
-                    class="ops-daily-subtabs"
-                    :model-value="dailySubTab"
-                    :items="dailySubTabItems"
-                    :aria-label="t('opsSummary.tabDaily')"
-                    @update:model-value="onDailySubTabSelect"
-                  />
-                  <div class="ops-daily-subbar__date">
-                    <LiveStatusBadge
-                      v-if="dailySubTab === 'progress' && dailyProgressLiveStatus"
-                      :status="dailyProgressLiveStatus"
-                      :last-refreshed-at="dailyProgressLastRefreshedAt"
-                      class="ops-daily-subbar__live"
+                <section class="ops-daily-workspace">
+                  <div class="ops-daily-subbar">
+                    <StatusSegment
+                      role-mode="tablist"
+                      class="ops-daily-subtabs"
+                      :model-value="dailySubTab"
+                      :items="dailySubTabItems"
+                      :aria-label="t('opsSummary.tabDaily')"
+                      @update:model-value="onDailySubTabSelect"
                     />
-                    <label class="sr-only" for="ops-daily-biz-date">{{
-                      t('dailyProgress.date')
-                    }}</label>
-                    <el-date-picker
-                      id="ops-daily-biz-date"
-                      v-model="dailyBizDate"
-                      type="date"
-                      size="small"
-                      value-format="YYYY-MM-DD"
-                      :clearable="false"
-                      :aria-label="t('dailyProgress.date')"
-                    />
-                    <el-button size="small" @click="dailyBizDate = todayBusinessDate()">
-                      {{ t('dailyProgress.today') }}
-                    </el-button>
+                    <div class="ops-daily-subbar__date">
+                      <LiveStatusBadge
+                        v-if="dailySubTab === 'progress' && dailyProgressLiveStatus"
+                        :status="dailyProgressLiveStatus"
+                        :last-refreshed-at="dailyProgressLastRefreshedAt"
+                        class="ops-daily-subbar__live"
+                      />
+                      <label class="sr-only" for="ops-daily-biz-date">{{
+                        t('dailyProgress.date')
+                      }}</label>
+                      <el-date-picker
+                        id="ops-daily-biz-date"
+                        v-model="dailyBizDate"
+                        type="date"
+                        size="small"
+                        value-format="YYYY-MM-DD"
+                        :clearable="false"
+                        :aria-label="t('dailyProgress.date')"
+                      />
+                      <el-button size="small" @click="dailyBizDate = todayBusinessDate()">
+                        {{ t('dailyProgress.today') }}
+                      </el-button>
+                    </div>
                   </div>
-                </div>
 
-                <div
-                  class="ops-daily-panel"
-                  :class="{ 'is-refreshing': refresh.loading.value }"
-                  :aria-busy="refresh.loading.value"
-                >
-                  <BusinessDayTimetable
-                    v-if="dailySubTab === 'timetable'"
-                    ref="timetableRef"
-                    v-model:biz-date="dailyBizDate"
-                  />
-                  <!-- FE-AI-H09: 业务日运行日报与值班交接只读诊断（独立子页签，避免挤占计划与执行首屏） -->
-                  <JobInstanceDiagnosisPanel
-                    v-else-if="dailySubTab === 'diagnosis' && dailyBizDate"
-                    flat
-                    target-type="DAILY_REPORT"
-                    :instance-id="dailyBizDate"
-                    :biz-date="dailyBizDate"
-                    :version-key="dailyDiagnosisRefreshKey"
-                  />
-                  <template v-else>
-                    <TenantDailyProgress
-                      ref="dailyProgressRef"
+                  <div
+                    class="ops-daily-panel"
+                    :class="{ 'is-refreshing': refresh.loading.value }"
+                    :aria-busy="refresh.loading.value"
+                  >
+                    <BusinessDayTimetable
+                      v-if="dailySubTab === 'timetable'"
+                      ref="timetableRef"
                       v-model:biz-date="dailyBizDate"
-                      hide-date-picker
                     />
-                    <!-- A3 + B3 + C2: 近 7 天作业量/失败率迷你趋势 & 今日文件到达概览 -->
-                    <OpsDailyInsights
-                      ref="dailyInsightsRef"
-                      :weekly-jobs-trend="weeklyJobsTrend"
-                      :weekly-comparison="dailyComparison"
+                    <!-- FE-AI-H09: 业务日运行日报与值班交接只读诊断（独立子页签，避免挤占计划与执行首屏） -->
+                    <JobInstanceDiagnosisPanel
+                      v-else-if="dailySubTab === 'diagnosis' && dailyBizDate"
+                      flat
+                      target-type="DAILY_REPORT"
+                      :instance-id="dailyBizDate"
+                      :biz-date="dailyBizDate"
+                      :version-key="dailyDiagnosisRefreshKey"
                     />
-                  </template>
-                </div>
-              </section>
-            </template>
-            <EmptyState v-else :description="t('apiError.selectTenantFirst')" />
+                    <template v-else>
+                      <TenantDailyProgress
+                        ref="dailyProgressRef"
+                        v-model:biz-date="dailyBizDate"
+                        hide-date-picker
+                      />
+                      <!-- A3 + B3 + C2: 近 7 天作业量/失败率迷你趋势 & 今日文件到达概览 -->
+                      <OpsDailyInsights
+                        ref="dailyInsightsRef"
+                        :weekly-jobs-trend="weeklyJobsTrend"
+                        :weekly-comparison="dailyComparison"
+                      />
+                    </template>
+                  </div>
+                </section>
+              </template>
+              <EmptyState v-else :description="t('apiError.selectTenantFirst')" />
+            </div>
+
+            <OpsTrendPanel
+              v-else-if="opsTab === 'trend'"
+              active
+              v-model:range-key="rangeKey"
+              :charts-loading="chartsLoading"
+              :chart-theme="chartTheme"
+              :jobs-trend-option="jobsTrendOption"
+              :alerts-trend-option="alertsTrendOption"
+              :sla-trend-option="slaTrendOption"
+              :fail-rate-trend-option="failRateTrendOption"
+              :scheduler-history-option="schedulerHistoryOption"
+              :scheduler-history-loading="schedulerHistoryLoading"
+              :trend-comparison="trendComparison"
+            />
+
+            <OpsDistPanel
+              v-else-if="opsTab === 'dist'"
+              :active="true"
+              :charts-loading="chartsLoading"
+              :chart-theme="chartTheme"
+              :trigger-type-top-n-option="triggerTypeTopNOption"
+              :worker-load-top-n-option="workerLoadTopNOption"
+              :hot-workers-option="hotWorkersOption"
+              :worker-capacity-option="workerCapacityOption"
+              :worker-capacity-summary="workerCapacitySummary"
+              :job-status-option="jobStatusOption"
+              :worker-status-option="workerStatusOption"
+              :alert-severity-option="alertSeverityOption"
+              :outbox-health-option="outboxHealthOption"
+              :scheduler-snapshot="schedulerSnapshot"
+              :scheduler-snapshot-loading="schedulerSnapshotLoading"
+              :scheduler-snapshot-failed="schedulerSnapshotFailed"
+              @retry-scheduler="loadSchedulerInsights"
+            />
+
+            <OpsExtraPanel
+              v-else-if="opsTab === 'extra'"
+              :extra-loading="extraLoading"
+              :sla-report="slaReport"
+              :tenant-usage="tenantUsage"
+              :sla-report-error="slaReportError"
+              :tenant-usage-error="tenantUsageError"
+              :sla-gauge-option="slaGaugeOption"
+              :sla-summary="slaSummary"
+              :period-comparison="dailyComparison"
+              :chart-theme="chartTheme"
+              @load-extra="loadExtraPanels"
+            />
           </div>
 
-          <OpsTrendPanel
-            v-else-if="opsTab === 'trend'"
-            active
-            v-model:range-key="rangeKey"
-            :charts-loading="chartsLoading"
-            :chart-theme="chartTheme"
-            :jobs-trend-option="jobsTrendOption"
-            :alerts-trend-option="alertsTrendOption"
-            :sla-trend-option="slaTrendOption"
-            :fail-rate-trend-option="failRateTrendOption"
-            :scheduler-history-option="schedulerHistoryOption"
-            :scheduler-history-loading="schedulerHistoryLoading"
-            :trend-comparison="trendComparison"
-          />
+          <SectionCard v-else-if="loading">
+            <el-skeleton :rows="6" animated />
+          </SectionCard>
 
-          <OpsDistPanel
-            v-else-if="opsTab === 'dist'"
-            :active="true"
-            :charts-loading="chartsLoading"
-            :chart-theme="chartTheme"
-            :trigger-type-top-n-option="triggerTypeTopNOption"
-            :worker-load-top-n-option="workerLoadTopNOption"
-            :hot-workers-option="hotWorkersOption"
-            :worker-capacity-option="workerCapacityOption"
-            :worker-capacity-summary="workerCapacitySummary"
-            :job-status-option="jobStatusOption"
-            :worker-status-option="workerStatusOption"
-            :alert-severity-option="alertSeverityOption"
-            :outbox-health-option="outboxHealthOption"
-            :scheduler-snapshot="schedulerSnapshot"
-            :scheduler-snapshot-loading="schedulerSnapshotLoading"
-            :scheduler-snapshot-failed="schedulerSnapshotFailed"
-            @retry-scheduler="loadSchedulerInsights"
-          />
+          <SectionCard v-else-if="!tenant.tenantId">
+            <EmptyState :description="t('apiError.selectTenantFirst')" />
+          </SectionCard>
 
-          <OpsExtraPanel
-            v-else-if="opsTab === 'extra'"
-            :extra-loading="extraLoading"
-            :sla-report="slaReport"
-            :tenant-usage="tenantUsage"
-            :sla-report-error="slaReportError"
-            :tenant-usage-error="tenantUsageError"
-            :sla-gauge-option="slaGaugeOption"
-            :sla-summary="slaSummary"
-            :period-comparison="dailyComparison"
-            :chart-theme="chartTheme"
-            @load-extra="loadExtraPanels"
-          />
+          <SectionCard v-else-if="loadError">
+            <EmptyState variant="error" :description="t('opsSummary.errorDesc')" />
+          </SectionCard>
         </div>
-
-        <SectionCard v-else-if="loading">
-          <el-skeleton :rows="6" animated />
-        </SectionCard>
-
-        <SectionCard v-else-if="!tenant.tenantId">
-          <EmptyState :description="t('apiError.selectTenantFirst')" />
-        </SectionCard>
-
-        <SectionCard v-else-if="loadError">
-          <EmptyState variant="error" :description="t('opsSummary.errorDesc')" />
-        </SectionCard>
       </div>
     </div>
 
@@ -297,6 +309,7 @@
   import { ListChecks, RefreshCw as Refresh } from '@lucide/vue'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import { useRefreshAction } from '@/composables/useRefreshAction'
+  import { useFitDashboardScale } from '@/composables/useFitDashboardScale'
   import { useOnboardingChecklist } from '@/composables/useOnboardingChecklist'
   import PageContainer from '@/components/common/PageContainer.vue'
   import RelatedPageLinks from '@/components/common/RelatedPageLinks.vue'
@@ -323,8 +336,18 @@
   const OpsExtraPanel = defineAsyncComponent(() => import('./components/OpsExtraPanel.vue'))
 
   const refresh = useRefreshAction()
-  const { t } = useI18n({ useScope: 'global' })
+  const { t, locale } = useI18n({ useScope: 'global' })
   const onboarding = useOnboardingChecklist()
+  const fitViewportRef = ref<HTMLElement | null>(null)
+  const { fallback: fitFallback, style: fitStyle } = useFitDashboardScale(fitViewportRef, () => ({
+    baseWidth: 1160,
+    baseHeight: locale.value === 'en-US' ? 830 : 760,
+    minScale: 0.85,
+    minReadableFontPx: 11,
+    baseMinFontPx: 12,
+    minHitPx: 24,
+    baseMinHitPx: 30,
+  }))
 
   const {
     loading,
@@ -540,29 +563,27 @@
     margin-top: 0;
   }
 
-  @media screen {
-    /* 只测量扣除侧栏、顶栏和提示条后的工作区，打印仍按内容自然排版。 */
-    .ops-viewport {
-      container-type: size;
-    }
-
-    /* 完整进度表与底部洞察区需约 1160 × 760。atan2 与 tan 将同单位长度之比转为缩放系数。
-       页签共用比例，切换时工具栏位置不变，大屏保留原有流体布局。 */
-    .ops-summary-card {
-      --ops-fit-height: 760px;
-      zoom: min(1, tan(atan2(100cqw, 1160px)), tan(atan2(100cqh, var(--ops-fit-height))));
-    }
-
-    /* 英文表头和运行状态标签换行时需要额外高度。 */
-    .ops-summary-card:lang(en) {
-      --ops-fit-height: 830px;
-    }
-  }
-
   .ops-summary-card {
-    container: ops-card / inline-size;
     flex: 1 0 auto;
     min-height: 0;
+  }
+
+  /* ≤1439px 才为看板交互控件补最小命中区，1440×900 参照基线保持不变。 */
+  @media (max-width: 1439px) {
+    .ops-summary-card :deep(.el-button.is-link) {
+      min-height: 27px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .ops-summary-card :deep(.status-segment__item) {
+      min-height: 27px;
+    }
+
+    .ops-summary-card :deep(.timetable__segment) {
+      min-width: 24px;
+      min-height: 24px;
+    }
   }
 
   .ops-summary-body {
@@ -785,7 +806,7 @@
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--color-primary) 12%, transparent);
     color: var(--color-primary-text);
     font-size: var(--font-size-xs);
@@ -839,7 +860,7 @@
     display: inline-flex;
     align-items: center;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);

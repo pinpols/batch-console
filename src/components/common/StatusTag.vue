@@ -18,7 +18,7 @@
     display: inline-flex;
     align-items: center;
     padding: 0 9px 0 7px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: var(--font-size-xs);
     font-weight: 500;
     font-variant-numeric: tabular-nums;

@@ -84,7 +84,7 @@
         >
           {{ t('common.clear') }}
         </el-button>
-        <span v-if="$slots.actions" class="json-textarea-input__actions">
+        <span v-if="$slots.actions" class="json-textarea-input__actions button-row--gap">
           <slot name="actions" />
         </span>
       </div>
@@ -461,9 +461,6 @@
     border-left: 1px solid var(--color-border-light);
   }
 
-  .json-textarea-input__actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 
   .json-textarea-input__file {
     display: inline-flex;

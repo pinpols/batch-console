@@ -142,7 +142,7 @@
                 </template>
               </dl>
             </div>
-            <div class="cr-panel__actions">
+            <div class="cr-panel__actions button-row--gap">
               <el-button
                 v-if="canManageSystem && selectedRow.configStatus === 'DRAFT'"
                 size="small"

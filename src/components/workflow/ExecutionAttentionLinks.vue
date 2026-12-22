@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="attentionItems.length"
-    class="execution-attention"
+    class="execution-attention button-row--gap"
     role="group"
     :aria-label="t('workflowProgress.attentionTitle')"
   >
@@ -46,9 +46,6 @@
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
     margin-right: var(--space-xs);
-  }
-  .execution-attention :deep(.el-button + .el-button) {
-    margin-left: 0;
   }
   .execution-attention :deep(.el-button) {
     max-width: 100%;

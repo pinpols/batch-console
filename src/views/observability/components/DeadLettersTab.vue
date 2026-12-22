@@ -159,7 +159,11 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('observability.dlqColActions')" width="232" fixed="right">
+          <el-table-column
+            :label="t('observability.dlqColActions')"
+            :width="deadLetterActionColumnWidth"
+            fixed="right"
+          >
             <template #default="{ row }">
               <div class="table-actions" @click.stop>
                 <RowActions :actions="deadLetterRowActions(row as ConsoleDeadLetterTaskResponse)" />
@@ -241,6 +245,7 @@
   import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import type { ConsoleDeadLetterTaskResponse } from '@/types/console-api'
   import { uniqueDisplayFieldValues } from '@/utils/queryFormOptions'
   import { trimmedText } from '@/utils/trimmedText'
@@ -549,6 +554,16 @@
     detailVisible.value = true
   }
 
+  const deadLetterActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [t('observability.dlqActionDetail'), t('aiPanel.askAiAction'), t('observability.dlqReplay')],
+      {
+        minWidth: 232,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
+
   function deadLetterRowActions(row: ConsoleDeadLetterTaskResponse): RowAction[] {
     return [
       {
@@ -647,7 +662,7 @@
     align-items: center;
     gap: 5px;
     padding: 1px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 11.5px;
     font-weight: 500;
     line-height: 1.5;

@@ -143,7 +143,7 @@
           </el-table-column>
           <el-table-column
             :label="t('monitor.partColActions')"
-            width="176"
+            :width="partitionActionColumnWidth"
             :fixed="isMobile ? false : 'right'"
           >
             <template #default="{ row }">
@@ -197,6 +197,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
@@ -378,6 +379,16 @@
       /* cancel */
     }
   }
+
+  const partitionActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [t('monitor.partActionRetry'), t('monitor.partActionCancel')],
+      {
+        minWidth: 176,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function partitionRowActions(row: ConsoleJobPartitionResponse): RowAction[] {
     return [

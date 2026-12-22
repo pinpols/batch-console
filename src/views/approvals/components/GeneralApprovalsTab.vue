@@ -5,6 +5,7 @@
       :data="rows"
       :loading="tableBlocking"
       :total="total"
+      auto-fill-height
       v-model:page="page"
       v-model:page-size="pageSize"
       @selection-change="onSel"
@@ -126,11 +127,11 @@
 
       <el-table-column
         type="selection"
-        width="44"
+        :width="COL_WIDTH.SELECTION"
         :selectable="isPending"
         :reserve-selection="true"
       />
-      <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" min-width="156">
+      <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" min-width="148">
         <template #default="{ row }">
           <!-- dump:审批单号 mono + accent 蓝 -->
           <CopyableText class="ap-no" :text="row.approvalNo" @click.stop />
@@ -150,7 +151,7 @@
           </span>
         </template>
       </el-table-column>
-      <el-table-column :label="t('approvals.colTarget')" min-width="160">
+      <el-table-column :label="t('approvals.colTarget')" min-width="152">
         <template #default="{ row }">
           <div class="target-cell">
             <span class="target-cell__type">{{ resolveTargetType(row.targetType) || '—' }}</span>
@@ -187,7 +188,7 @@
       </el-table-column>
       <el-table-column
         :label="t('approvals.colActions')"
-        :width="locale === 'en-US' ? 272 : 212"
+        :width="approvalActionColumnWidth"
         fixed="right"
         align="center"
       >
@@ -280,6 +281,7 @@
 </template>
 
 <script setup lang="ts">
+  import { COL_WIDTH } from '@/constants/tableColumns'
   import { computed, onActivated, ref, watch, reactive, h } from 'vue'
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -359,8 +361,10 @@
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidth } from '@/components/common/rowActions'
   import type { ConsoleApprovalCommandResponse } from '@/types/console-api'
   import { useAuthStore } from '@/stores/auth'
+  import { isSelfApprovalBlocked } from '@/utils/approvalPermission'
 
   const tenant = useTenantStore()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
@@ -533,10 +537,22 @@
   }
 
   function selfApprovalBlocked(row: ConsoleApprovalCommandResponse) {
-    const requester = row.requesterId ?? ''
-    const operator = auth.userInfo?.username ?? auth.userInfo?.userId ?? ''
-    return row.approvalType === 'SELF_SERVICE' && requester !== '' && requester === operator
+    return isSelfApprovalBlocked(row.approvalType, row.requesterId, auth.userInfo)
   }
+
+  const approvalActionColumnWidth = computed(() => {
+    const labels = [
+      t('approvals.actionDetail'),
+      t('approvals.actionApprove'),
+      t('approvals.actionReject'),
+    ]
+    const estimated = estimateRowActionsColumnWidth(
+      labels.map((label, index) => ({ key: `approval-action-${index}`, label })),
+      { moreLabel: t('rowActions.more') },
+    )
+    const currentLocale = (locale as { value?: string } | undefined)?.value ?? 'zh-CN'
+    return Math.max(currentLocale === 'en-US' ? 272 : 212, estimated)
+  })
 
   function approvalRowActions(row: ConsoleApprovalCommandResponse): RowAction[] {
     const blocked = selfApprovalBlocked(row)

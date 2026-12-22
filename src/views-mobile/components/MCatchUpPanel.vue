@@ -49,7 +49,7 @@
       <div class="m-card__meta">
         <div class="m-card__meta-wide m-card__meta-inline">
           <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
-          <span>{{ fmt(row.createdAt) }}</span>
+          <span>{{ fmtDatetime(row.createdAt) }}</span>
         </div>
         <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline">
           <span class="m-card__meta-key">{{ t('common.trace') }}</span>
@@ -98,6 +98,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
+  import { usePermission } from '@/composables/usePermission'
   import { useCopy } from '@/composables/useCopy'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
@@ -120,7 +121,8 @@
   const listScope = useTenantRequestScope()
   const actionScope = useTenantRequestScope()
   const busyKey = ref<string | null>(null)
-  const canOperate = computed(() => auth.canAccess('OPERATOR'))
+  const { canAccess } = usePermission()
+  const canOperate = computed(() => canAccess('OPERATOR'))
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
   import { useEnumLabel } from '@/composables/useEnumLabel'
@@ -198,10 +200,6 @@
     if (statusFilter.value === 'rejected') return keywordMatchedRows.value.filter(isRejectedRow)
     return keywordMatchedRows.value
   })
-
-  function fmt(ts?: string | null) {
-    return fmtDatetime(ts)
-  }
 
   function isPendingRequest(s?: string) {
     return s === 'ACCEPTED' || s === 'PENDING' || s === 'PENDING_APPROVAL'

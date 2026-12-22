@@ -2,7 +2,7 @@
   <section class="holiday-month" :aria-label="t('queueConfig.holidayMonthTitle')">
     <header class="holiday-month__header">
       <h3>{{ monthLabel }}</h3>
-      <div class="holiday-month__actions">
+      <div class="holiday-month__actions button-row--gap">
         <el-button size="small" @click="changeMonth(-1)">{{
           t('queueConfig.holidayMonthPrevious')
         }}</el-button>
@@ -120,9 +120,6 @@
   .holiday-month__actions {
     display: flex;
     gap: var(--space-xs);
-  }
-  .holiday-month__actions :deep(.el-button + .el-button) {
-    margin-left: 0;
   }
   .holiday-month p {
     color: var(--color-text-secondary);

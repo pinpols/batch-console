@@ -145,7 +145,7 @@
 
   .ai-diff__stat {
     padding: 0 5px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-family: var(--font-family-mono);
     font-variant-numeric: tabular-nums;
     font-size: var(--font-size-xs);

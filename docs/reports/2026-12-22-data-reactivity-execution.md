@@ -92,7 +92,6 @@ D2 试点：`GeneralApprovalsTab`、`CatchUpApprovalsTab` 接入 `usePagedList`�
 - 新增用例先对整改前代码复跑确认失败（20 个用例中 15 个失败，随后修复转通过）。
 - 未执行：真实设备/双租户、前后台切换、弱网、登录恢复、断网切换和真实推送联验（待联验）。
 
-
 ## 八、深度复核修正与最终验证（2026-12-22）
 
 深度复核逐文件对照方案与红线后补充修正如下：
@@ -109,3 +108,25 @@ D2 试点：`GeneralApprovalsTab`、`CatchUpApprovalsTab` 接入 `usePagedList`�
 
 - `npm run verify:local`：全部通过；`519` 个测试文件 / `2921` 个用例通过（含本轮新增 6 个永久回归用例），lint、typecheck、i18n、API drift、架构/可读性/可维护性、治理门禁、Vite 构建、bundle 预算与 npm audit 均通过。首次复核复跑曾出现 `NotificationTenantFormFocus.test.ts` 在并行负载下焦点时序失败，单独复跑 5/5 通过，整链复跑全绿。
 - 仍未执行：真实双租户联验、真实浏览器截图/请求逐项对照、移动端真机/弱网/前后台/断网切换验收（均保持待联验）。
+
+## 八、三树合并前复核待办整改
+
+依据[三树合并前复核](../reports/2026-12-22-three-worktree-review.md)与治理方案新增待办。**未修改 UI 风格和交互**；本地实现与回归如下。
+
+### 1. P1 租户数据残留与未处理拒绝（FileList / useCursorList）
+
+- `useCursorList.ts`：租户作用域列表增加同步租户监听，切换（含切到空租户）立即调用 `clear()`：通过 `useLatestListLoad.invalidate()` 失效在途请求并释放 loading，清空行、total、当前/下一页/历史游标、pageNo 与 error；同时暴露 `clear` / `invalidate`。FileList 与 AiAuditList 自动获得切换清理。
+- `FileList.vue`：新增同步租户监听，切换时同步 `filters.tenantId`，清空汇总、业务类型选项、详情/审计数据与抽屉、到达组抽屉，避免旧租户内容残留；`useTenantReload` 回调固定当前租户并提交查询快照后返回 `load()` Promise；列表加载使用 `useCursorList` 的 `rethrow:false`，失败写入 `loadError` 供表格错误态和重试，不再产生未处理拒绝。`AiAuditList` 切租户同时清空已选审计与详情抽屉。
+- 回归：`FileList.arrival.test.ts` 新增 A→空清空（含在途请求迟到不写回）、A→B 慢响应立即清空、B 失败不保留 A 行/汇总且重试恢复等 5 个用例（文件共 13 项）；`useCursorList.test.ts` 新增租户切换/空租户清空、在途请求失效与错误清理。整改前复跑前 4 个新增 FileList 用例失败并触发未处理 `B list failed` 拒绝，整改后全部通过。
+- “A 失败后旧行由 ProTable 仍展示”风险同时因切换时先清空而收敛；真实后端跨租户返回数据仍未验证。
+
+### 2. P2 旧游标与新输入混用（FileList 查询快照）
+
+- `FileList.vue` 区分输入草稿与已提交查询快照：`commitFilters()` 仅在初始化、搜索、重置、汇总卡筛选、路由 Trace 深链与租户重载时调用；翻页、刷新、写后刷新与 ProTable 分页变化沿用已提交快照，绝不再用实时 `filters` 覆盖查询条件。搜索/重置/筛选卡仍先重置游标再加载，搜索触发时机不变。
+- 回归：`FileList.arrival.test.ts` 覆盖未提交 Trace 输入不随旧游标发送（下一页保持空 traceId 与旧游标）、提交搜索后重置 `page=1`/`cursor=null` 并按新 traceId 请求、前进失败保留历史与已提交条件、重试成功后回退保持新 traceId；原 FE-DATA-02 前进/回退用例保持通过。
+
+### 3. D5 / MD4 集成复核与本地验证
+
+- MD4 `MSystemStatus` 单次初始化、空租户兜底、请求序号/失活不重跳与离线轮询暂停的本地实现和 7 项回归保留；与公共树 MA3 的展示映射/离线恢复合并冲突仍需合并阶段人工处理并复验。
+- 定向回归：`file-center`、`observability`、`useCursorList`、`useTenantReload` 共 **34 个文件 / 189 个用例通过**（含 FileList 13 项）。
+- 全量单测最终 **519 个文件 / 2927 个用例通过**；`npm run typecheck`、`npm run lint:check`、Prettier、`npm run verify:governance` 全部通过；真实双租户、弱网、前后台与浏览器截图对照仍待联验。

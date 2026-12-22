@@ -113,6 +113,7 @@
 
           <div v-show="tab === 'retry'">
             <ProTable
+              auto-fill-height
               ref="retryTableRef"
               :data="retryRows"
               :loading="tableBlocking"
@@ -205,6 +206,7 @@
           </div>
           <div v-show="tab === 'delivery'">
             <ProTable
+              auto-fill-height
               :data="deliveryRows"
               :loading="tableBlocking"
               :total="deliveryTotal"

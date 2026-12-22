@@ -21,6 +21,7 @@
           >
             <el-tab-pane :label="t('fileTemplateList.tabTemplates')" name="templates">
               <ProTable
+                auto-fill-height
                 :data="rows"
                 :loading="tableBlocking"
                 :total="total"
@@ -154,7 +155,7 @@
                 <DatetimeColumn prop="updatedAt" :label="t('fileTemplateList.colUpdatedAt')" />
                 <el-table-column
                   :label="t('fileTemplateList.colActions')"
-                  width="166"
+                  :width="templateActionColumnWidth"
                   fixed="right"
                 >
                   <template #default="{ row }">
@@ -354,7 +355,8 @@
   import { parseJsonSafe } from '@/utils/safeJson'
   import { Pencil as Edit, Plus, Eye as View } from '@lucide/vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
-  import { createFileTemplateValidation, optionalText } from './fileTemplateValidation'
+  import { createFileTemplateValidation } from './fileTemplateValidation'
+  import { optionalText } from '@/utils/text'
   import {
     createFileChannelForm,
     createFileTemplateForm,
@@ -419,6 +421,7 @@
   import FileTemplateFormDrawer from './FileTemplateFormDrawer.vue'
   import type { FileTemplateMappingDraftResponse } from '@/api/system'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import type { ConsoleFileChannelResponse, ConsoleFileTemplateResponse } from '@/types/console-api'
   import { trimmedText } from '@/utils/trimmedText'
 
@@ -741,6 +744,13 @@
     detail.value = result
     detailVisible.value = true
   }
+
+  const templateActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels([t('fileTemplateList.actionDetail'), t('common.edit')], {
+      minWidth: 166,
+      moreLabel: t('rowActions.more'),
+    }),
+  )
 
   function templateRowActions(row: ConsoleFileTemplateResponse): RowAction[] {
     const actions: RowAction[] = [

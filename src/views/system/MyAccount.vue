@@ -670,7 +670,6 @@
 
   .me-form :deep(.el-input__wrapper) {
     min-height: var(--control-height-lg);
-    border-radius: var(--radius-button);
   }
 
   .me-form :deep(.el-form-item__error) {

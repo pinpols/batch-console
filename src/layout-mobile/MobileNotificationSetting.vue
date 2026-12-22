@@ -136,7 +136,7 @@
 
   .push-row__pill {
     padding: 2px 9px;
-    border-radius: 999px;
+    border-radius: var(--m-radius-pill, 999px);
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     font-size: 12px;

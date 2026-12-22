@@ -43,6 +43,7 @@
         :error="loadError"
         :on-retry="load"
         @reset="resetFilter"
+        :auto-fill-height="!embedded"
       >
         <template #query>
           <ListPageQueryBar
@@ -133,7 +134,12 @@
         <el-table-column :label="t('common.updatedAt')" width="146">
           <template #default="{ row }">{{ fmtDatetime(row.updatedAt) }}</template>
         </el-table-column>
-        <el-table-column v-if="canManage" :label="t('common.actions')" width="132" align="center">
+        <el-table-column
+          v-if="canManage"
+          :label="t('common.actions')"
+          :width="shardActionColumnWidth"
+          align="center"
+        >
           <template #default="{ row }">
             <RowActions :actions="rowActions(row as ShardCatalogRow)" />
           </template>
@@ -237,6 +243,7 @@
   import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import { useLocalList } from '@/composables/useLocalList'
   import { fmtDatetime } from '@/utils/datetime'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import { useAuthStore } from '@/stores/auth'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import {
@@ -425,6 +432,13 @@
       // 拦截器弹错
     }
   }
+
+  const shardActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels([t('common.edit'), t('common.delete')], {
+      minWidth: 132,
+      moreLabel: t('rowActions.more'),
+    }),
+  )
 
   function rowActions(row: ShardCatalogRow): RowAction[] {
     return [

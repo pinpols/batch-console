@@ -110,7 +110,11 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('configSecretsTab.colActions')" width="244" fixed="right">
+        <el-table-column
+          :label="t('configSecretsTab.colActions')"
+          :width="secretActionColumnWidth"
+          fixed="right"
+        >
           <template #default="{ row }">
             <div class="table-actions">
               <RowActions :actions="secretRowActions(row as ConsoleSecretVersionResponse)" />
@@ -201,6 +205,7 @@
   import DataState from '@/components/common/DataState.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
+  import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import type { ConsoleSecretVersionResponse } from '@/types/console-api'
 
   const tenant = useTenantStore()
@@ -281,6 +286,20 @@
     secretDetail.value = data as ConsoleSecretVersionResponse
     secretDetailVisible.value = true
   }
+
+  const secretActionColumnWidth = computed(() =>
+    estimateRowActionsColumnWidthForLabels(
+      [
+        t('configSecretsTab.btnDetail'),
+        t('configSecretsTab.btnRotate'),
+        t('configSecretsTab.btnRevoke'),
+      ],
+      {
+        minWidth: 244,
+        moreLabel: t('rowActions.more'),
+      },
+    ),
+  )
 
   function secretRowActions(row: ConsoleSecretVersionResponse): RowAction[] {
     const actions: RowAction[] = [

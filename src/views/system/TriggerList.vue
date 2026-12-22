@@ -3,6 +3,7 @@
     <div class="workspace-card">
       <div class="workspace-card__body">
         <ProTable
+          auto-fill-height
           :data="pagedRows"
           :loading="tableBlocking"
           :error="loadError"
@@ -55,7 +56,7 @@
                   </span>
                 </el-tooltip>
               </div>
-              <div class="trigger-tenant-bar__actions">
+              <div class="trigger-tenant-bar__actions button-row--gap">
                 <el-button
                   size="small"
                   plain
@@ -487,7 +488,7 @@
     height: 24px;
     padding: 0 9px;
     border: 1px solid var(--color-border-light);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--color-bg-card);
     font-size: 12px;
     font-weight: 500;
@@ -551,7 +552,4 @@
     gap: 8px;
   }
 
-  .trigger-tenant-bar__actions :deep(.el-button + .el-button) {
-    margin-left: 0;
-  }
 </style>
