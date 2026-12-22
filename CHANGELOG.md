@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-22 ⑧⑨ 组件展示与性能可观测性工作树集成复核
+
+- **批次集成**：将 ⑧ 组件展示开发入口（`409c00ccc`、`333467855`、`6410cf15a`）与 ⑨ 任务性能采集、长稳/故障注入与发布兼容（`2cff41df0`、`36086d033`）合入 `d4fa53c74`（#536）基线，新增 [集成复核记录](reports/2026-12-22-ux-worktrees-89-integration.md)。复核加固展示页生产隔离守卫、补齐查询栏刷新加载态、清理死样式，并修复搜索失败阶段未取消导致后续刷新误归因；保持现有 UI、交互与业务语义不变，真实环境/回滚演练与 D08、EX02 仍待确认。
+
+## 2026-12-22 性能、长稳与可观测性治理
+
+- **任务性能采集**（`src/utils/taskPerformance.ts`、`vite.config.ts`）：复用 logger/telemetry 记录排障、审批、文件到达的首批数据、搜索到结果、详情可操作与断线重同步阶段耗时/失败率；固定字段含版本/提交/设备/网络，开发全量、生产 25% 抽样、会话上限 120，禁止业务内容/认证/租户标识，采集失败不影响业务。
+- **确定性可靠性回归**（`playwright.reliability.config.cjs`、`e2e/performance-*.spec.ts`、`e2e/support/resource-tracker.ts`、`e2e/support/task-performance.ts`、`scripts/report-task-performance.mjs`）：新增长稳资源释放、详情抽屉/手机前后台、SSE 单订阅重连与卸载停流、断网/抖动/503/乱序/部分失败/分块与样式失败用例，以及按版本/设备/网络汇总与基线差值报告。
+- **错误恢复与发布兼容**（`src/router/errorHandler.ts`、`public/app-bootstrap.js`、`scripts/check-release-compatibility.mjs`）：补齐旧分块被 SPA HTML 回退时的单次重载、启动期资源失败单次恢复；新增版本/HTML 入口/Service Worker 预缓存/Nginx 缓存策略/上一版回滚目标静态校验与正反例，同步发布与回滚运行手册。
+- **门禁与文档**（`AGENTS.md`、`.agents/skills/frontend-testing-ci/SKILL.md`、`.agents/skills/frontend-deploy-runtime/SKILL.md`、`scripts/local/preflight-changed.mjs`、`scripts/verify-governance.sh`、`scripts/ci.sh`、`pr-gate`/`full-ci-gate`、`docs/runbook/ci.md`）：接入定向单测、报告正反例、发布兼容校验与无后端可靠性回归；完整 CI 定时档提供加长长稳轮次与版本化证据 artifact。真实后端、真机/PWA 与隔离环境部署/回滚演练仍未执行，详见 [执行记录](reports/2026-12-22-performance-observability-execution.md)。
+
 ## 2026-12-22 交互、视觉与无障碍治理工作树集成复核
 
 - **批次集成**：将 ⑤ 交互并发保护与双端审批枚举解析（`c807fb97b`、`b727f4342`）、⑥ 固定状态视觉基线与 #531 详情返回路径样本（`ced45bc90`）、⑦ 无障碍/动效独立验证（`bd439f774`）合入 `a5344ea16`（#535）基线；新增 [集成复核记录](reports/2026-12-22-ux-worktrees-567-integration.md)。复核补齐 ⑦ 待决策断言的测试隔离声明、⑥ 返回路径用例的空存储自包含设置及 ⑤ 测试的显式 `reactive` 导入，合并同日文档索引；保持 UI、交互与动效现状不变，EX02 与 D08 仍待决策。
@@ -20,6 +31,12 @@
 - **视觉回归基线**（`e2e/visual-regression.spec.ts`、`e2e/support/visual-fixtures.ts`、`e2e/visual-regression.spec.ts-snapshots/`、`playwright.visual.config.cjs`）：固定审批操作列三态、审批查询栏选中/输入态、作业进度条 50%/67%、API Key 不可恢复吊销确认、手机审批叠卡折叠/展开及登录入口基线；通过确定性 Mock、固定语言/主题/视口和禁用截图动画保证稳定，CI 不自动更新基线，人工复核后定向刷新。
 - **详情返回路径补验**（`e2e/cross-navigation.spec.ts`、`e2e/support/return-path-fixtures.ts`）：为 Job Instance、Workflow Run、批次日窗口、Job Step 四个返回用例预置固定列表/详情样本；缺样本显式 `test.skip` 并说明原因，已有样本但入口缺失直接失败，实际点击进入详情并返回原列表。作业实例改用现行行内“详情”按钮，不再依赖默认隐藏列链接。
 - **文档与复核**：新增 [视觉回归基线与详情返回路径补验](reports/2026-12-22-visual-regression-baseline.md)，记录基线状态、登录基线刷新差异复核、验证结果与真实环境边界；同步更新测试体系说明与报告索引。
+
+## 2026-12-22 组件展示与调试开发入口（FE-UX04）
+
+- **独立开发入口**（`showcase.html`、`src/showcase/`）：新增仅在 `/showcase.html` 可访问的组件展示与调试页，不修改现有 UI、路由、导航、权限或生产请求。AT01–AT06 直接复用真实控件/样式与 Token，覆盖默认、悬停、键盘焦点、禁用、加载、空态、异常、长文案、明暗、中英文、密度与手机触控样例；提供计算样式探针和交互事件计数。
+- **业务组合与固定夹具**：审批操作列、审批查询栏、作业进度条、危险确认与手机审批叠卡使用 ⑥ 相同场景 ID 和固定 Mock 夹具（数据版本 `2026-12-22.v1`），覆盖本人申请禁用、只读、部分失败与重试；危险确认仅演示结果，不发送写请求；`showcase.html` 用空写隔离 Storage 隔离真实 `localStorage/sessionStorage`。
+- **防退化与交接**：新增 `src/showcase/showcaseBoundary.test.ts` 守护生产入口零引用与场景/盘点完整；新增 `scripts/local/showcase-verify.mjs`（Chromium 78 项断言）验证交互、键盘焦点、减少动态效果、390 视口与隔离。`check:css-tokens` / `check:ui-antipatterns` 负例实测退出码 1 并已恢复；`npm run build` 后 `dist` 无 showcase 资源。证据、截图、⑥/⑩/⑨交接与回退见 `docs/reports/2026-12-22-component-showcase.md` 与 `docs/engineering/component-showcase.md`。
 
 ## 2026-12-22 前端公共能力抽取治理
 

@@ -192,8 +192,31 @@ const testFixtureSourceChanged = hasAny(files, [
   (f) => /^src\/.+\.(vue|ts|tsx)$/.test(f),
   (f) => /^e2e\/.+\.(spec\.ts|cjs|mjs|json)$/.test(f),
   (f) => f === 'playwright.config.cjs',
+  (f) => f === 'playwright.reliability.config.cjs',
   (f) => f === 'src/constants/storageKeys.json',
   (f) => f === 'scripts/check-test-fixture-sources.mjs',
+])
+const performanceReliabilityChanged = hasAny(files, [
+  (f) => /^e2e\/performance-.+\.spec\.ts$/.test(f),
+  (f) => /^e2e\/support\/(?:task-performance|performance-evidence|resource-tracker|ui-harness-mocks|mobile-mocks)\.ts$/.test(f),
+  (f) => f === 'playwright.reliability.config.cjs',
+  (f) =>
+    /^src\/(?:utils\/taskPerformance|composables\/(?:taskPerformance\.integration|sseTaskPerformance\.integration|useListFilterFeedback|useLatestListLoad|useSseAutoReload|useProgressSnapshot|useInfiniteList))\.ts$/.test(
+      f,
+    ),
+])
+const taskPerformanceReportChanged = hasAny(files, [
+  (f) => f === 'scripts/report-task-performance.mjs',
+  (f) => f === 'scripts/tests/task-performance-report.test.mjs',
+])
+const releaseCompatChanged = hasAny(files, [
+  (f) => f === 'scripts/check-release-compatibility.mjs',
+  (f) => f === 'scripts/tests/release-compatibility.test.mjs',
+  (f) => f === 'scripts/tests/startup-asset-recovery.test.mjs',
+  (f) => f === 'public/app-bootstrap.js',
+  (f) => f === 'nginx/default.conf.template',
+  (f) => f === 'vite.config.ts',
+  (f) => f === 'index.html',
 ])
 const environmentChanged = hasAny(files, [
   (f) => /^\.env/.test(f),
@@ -220,6 +243,7 @@ const commentScopeChanged = hasAny(files, [
       'eslint.config.js',
       'playwright.config.cjs',
       'playwright.visual.config.cjs',
+      'playwright.reliability.config.cjs',
       'vite.config.ts',
     ].includes(f),
 ])
@@ -307,6 +331,28 @@ if (testFixtureSourceChanged) {
     'testing',
     '测试 fixture 事实来源',
     'check:test-fixture-sources',
+  )
+}
+
+if (performanceReliabilityChanged) {
+  runNpm('FE_PERFORMANCE_UNIT', 'testing', '任务性能与可靠性定向单测', 'test:performance:unit')
+}
+
+if (taskPerformanceReportChanged) {
+  runNpm(
+    'FE_TASK_PERFORMANCE_REPORT_TEST',
+    'testing',
+    '任务性能报告门禁正反例',
+    'test:task-performance-report',
+  )
+}
+
+if (releaseCompatChanged) {
+  runNpm(
+    'FE_RELEASE_COMPAT_TEST',
+    'testing',
+    '发布兼容与回退门禁正反例',
+    'test:release-compat',
   )
 }
 

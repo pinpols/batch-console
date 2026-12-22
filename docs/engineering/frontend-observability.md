@@ -257,3 +257,43 @@ Body: TelemetryPayload（见上方 Payload 格式）
 - 后端日志平台可按 `frontendPage`、`frontendEventType`、事件名称统计页面访问、点击和错误
 - 按 `type=error` 与 `props.status` 统计接口错误率（前提是日志管道保留对应结构化字段）
 - 租户维度使用请求上下文和日志 MDC；不要把密码、token、Secret 或完整请求体放入 `props`
+
+## 八、⑨ 性能与可靠性工作安排
+
+2026-12-22 · 建树基线 `a5344ea16`（#535），实施基线 `d4fa53c74`（#536 集成 ⑤⑥⑦）。原排期见[双仓工作树安排](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端工作树执行安排)。**不修改现有 UI 和交互**。方案不授权发布、改版或更新截图基线。
+
+第二批 FE-UX07、EX04、FE-UX05，分支 `feature/performance-observability`。接收⑤请求序列、故障夹具及 D08 业务口径，⑥固定场景、⑦生命周期与设备记录。与⑧并行，复用现有 `src/utils/webVitals.ts`、[运行观测](../runbook/observability.md)与[回滚预案](../runbook/rollback.md)。**2026-12-22 实施更新**：本工作树已完成采集、确定性回归、发布兼容脚本与本地门禁接入，详见文末「实施与本地证据」及[执行记录](../reports/2026-12-22-performance-observability-execution.md)；PR/CI 实际运行、真实后端、真机/PWA 与隔离环境部署/回滚演练尚未执行，不能标记通过。
+
+### 任务与证据
+
+| 顺序 | 方法 | 判定与交付 |
+| --- | --- | --- |
+| 1 任务性能 | 对排障、审批、文件到达记录首批有效数据、搜索到结果、详情可操作、断线至重新同步的起止点。按版本、设备、网络、样本量比较耗时分布与失败率。 | 登录页评分不能替代业务任务。复用既有采集，限制采样和字段，禁止记录原始搜索词、单据内容和认证信息。采集失败不得阻塞业务。 |
+| 2 看板口径 | 复核 D08 七日起止日、时区、分母、SLA 无样本、环比、断线快照、时间线密集重叠和下钻对象。 | 区分零值、缺失、过期与部分失败。口径未确认先记录差异，禁止擅改计算。真实同日并发与旧跨日模拟分列。 |
+| 3 长稳与泄漏 | 在同一构建固定设备和数据规模，记录预热、循环次数、时长及静置回收点。反复开关详情、切租户和路由、缓存页失活、手机前后台、图表销毁及 SSE 重连。 | 对照堆趋势、脱离文档的 DOM、定时器、监听器、观察器、订阅及请求量。区分有界缓存和持续增长。重复订阅、卸载后持续请求须失败。记录性能剖析文件及定位结果。 |
+| 4 故障注入 | 复用⑤的超时、乱序、部分失败样本，追加断网、网络抖动、重连、脚本分块及样式加载失败。 | 对照恢复时长、错误、重试次数、租户与结果归属。旧请求不覆盖，不无限重试，不重放未知结果的写操作。失败后回⑤或实际责任模块补回归。 |
+| 5 发布兼容与回滚 | 隔离环境保留旧标签页和 PWA，按旧版→新版→旧版演练冷启动、热缓存、旧分块、离线恢复和旧客户端访问新接口。 | 记录前后端版本、镜像摘要、HTML 与指纹资源缓存头、Service Worker 版本。核对登录态、路由和核心任务，白屏、刷新循环、版本错配、重复提交或无法回滚均阻断放行。 |
+
+### 门禁与移交
+
+- PR 跑确定性故障与资源释放用例，验证正常清理通过及重复订阅失败。完整 CI 复跑任务链。定时长稳保存基线、候选版本、对照和趋势，波动指标经同环境重复校准后再设置预算。未经校准禁止用单次堆大小判断泄漏。
+- 按[发布流程](../runbook/release-promotion.md)由运维在获授权的隔离环境演练，发布后只读核对实际版本与关键页面。生产不注入故障。本计划不执行部署和回滚。
+- 交⑩默认体验性能基线与可重复测试场景，交发布负责人版本、缓存和回滚证据。保留关键失败样本，异常时按既有预案停发，先停用新增采集并复核业务。
+
+### 交付与回退
+
+- 开始前记录实际基线、依赖提交、受影响文件及桌面和手机样本。共享代码由一方维护，其他树消费同一实现。
+- PR 附通过与应失败样本、实际命令、CI 结果、截图或日志、未验范围及回退方法。新增门禁同步约束、专项 Skill、预检、CI 和[运行手册](../runbook/ci.md)，验证失败确实阻断。未接入或未运行不计通过。
+- 合入后在实际合并版本复测，失败回原编号处理。FE-UX09 复用证据，涉及可见效果或交互变化须单独提交前后对照并经用户明确确认。
+
+
+### 实施与本地证据（2026-12-22）
+
+| 项目 | 交付 | 验证与边界 |
+| --- | --- | --- |
+| 任务性能 | `src/utils/taskPerformance.ts` 复用 logger/telemetry，固定 `task/phase/outcome/durationMs/appVersion/appGitSha/deviceClass/networkType/route`；桌面/手机列表首批数据、搜索、详情可操作与 SSE 断线恢复接线；阶段句柄绑定发起路径防止迟到响应串用新路由阶段；开发全量、生产 25% 抽样、会话 120 上限、遥测关闭 no-op、采集异常不阻塞业务。 | `taskPerformance.test.ts`、`taskPerformance.integration.test.ts`、`performance-tasks.spec.ts`；报告脚本 `scripts/report-task-performance.mjs` 与正反例 `scripts/tests/task-performance-report.test.mjs`。仅本地固定 Mock/开发服务样本，非生产预算。 |
+| 看板口径 | 复核 D08：后端 `trendWindow(7)` 为 7 个业务日，`rollingWindow(7)` 为 8 个业务日；前端导出请求 `days=7`，未改口径。 | 记录于[执行记录](../reports/2026-12-22-performance-observability-execution.md)与⑤交接；真实跨日第 8 日样本对账待业务/真实数据确认。 |
+| 长稳与泄漏 | `e2e/performance-lifecycle.spec.ts` + `e2e/support/resource-tracker.ts`：固定视口/夹具预热后做路由 KeepAlive、抽屉重复开关、手机前后台与 SSE 单订阅/卸载停流检查；SSE 主动切换/停用/卸载会取消待完成恢复阶段；`PERF_SOAK=1` 加长轮次并输出 `reliability-evidence/` JSON。 | 正常清理全部通过；`performance-stream-recovery.spec.ts` 验证单订阅上限、重连补拉及卸载后停流。无真实堆剖析/真机，定时长稳与趋势需 CI artifact 积累。 |
+| 故障注入 | `e2e/performance-fault-injection.spec.ts`：503/断网有界重试与恢复、瞬时抖动、乱序迟到不覆盖、部分计数失败不阻断列表、动态分块失败/HTML 回退均只重载一次、样式失败自动恢复不循环；`errorHandler.test.ts` 覆盖分块错误映射；`interceptorRetry.test.ts` 锁定非 GET/未知结果不自动重放。 | 全部确定性 Mock 通过；超时/部分失败复用⑤单测与夹具，真实弱网/生产不注入。 |
+| 发布兼容与回滚 | `scripts/check-release-compatibility.mjs` 校验 `version.json`、HTML 入口、Service Worker 预缓存/Workbox/importScripts、Nginx 缓存策略及可选上一版回滚目标；`startup-asset-recovery.test.mjs` 验证启动期资源失败单次重载、已挂载不刷新、存储异常不循环；`public/app-bootstrap.js` 增加一次性启动恢复。 | 脚本正反例与构建制品校验通过；旧版→新版→旧版冷/热缓存、旧标签页/PWA、离线恢复、旧客户端访问新接口与实际回滚仍需运维在获授权隔离环境演练，未执行。 |
+| 门禁接入 | `playwright.reliability.config.cjs`、`npm run test:e2e:reliability`、`check:release-compat`、任务性能报告进入 preflight、`verify-governance.sh`、`ci.sh`、`pr-gate`/`full-ci-gate` 与 CI 运行手册；同步 `AGENTS.md` 与测试/部署 Skill。 | 本地正反例与定向回归通过；实际 GitHub Actions 运行与失败反馈待 PR/CI 验证，新增门禁不提前标记已远程生效。 |

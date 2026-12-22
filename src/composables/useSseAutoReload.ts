@@ -13,6 +13,12 @@ import {
 } from 'vue'
 import { ElMessage } from 'element-plus'
 import { createSseStream } from '@/api/stream'
+import {
+  cancelTaskPhaseForCurrentPath,
+  currentTaskPath,
+  finishTaskPhaseForCurrentPath,
+  startTaskPhaseForCurrentPath,
+} from '@/utils/taskPerformance'
 import { i18n } from '@/locales'
 import { useAuthStore } from '@/stores/auth'
 
@@ -119,6 +125,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
   let fallbackNotified = false
   let hadDisconnect = false
   let authDegraded = false
+  let resyncTaskPath = ''
   /** KeepAlive 激活态;deactivate 时为 false,期间 maybeOpen() 会跳过。 */
   let isActive = true
 
@@ -141,6 +148,23 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
     retries = 0
     fallbackNotified = false
     authDegraded = false
+  }
+
+  function beginDisconnectMetric() {
+    if (!resyncTaskPath) resyncTaskPath = currentTaskPath()
+    startTaskPhaseForCurrentPath('disconnect-resync', resyncTaskPath)
+  }
+
+  function finishDisconnectMetric(outcome: 'success' | 'failure') {
+    if (!resyncTaskPath) return
+    finishTaskPhaseForCurrentPath('disconnect-resync', outcome, resyncTaskPath)
+    resyncTaskPath = ''
+  }
+
+  function cancelDisconnectMetric() {
+    if (!resyncTaskPath) return
+    cancelTaskPhaseForCurrentPath('disconnect-resync', resyncTaskPath)
+    resyncTaskPath = ''
   }
 
   /** scope(常为 tenantId)为空时不开流:空 tenantId 的 events 请求会被 BE 拒为 5xx/400。 */
@@ -197,6 +221,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
     }
     // 断线重连成功后补拉一次当前范围数据，避免离线期间错过的事件导致页面长期停留旧快照
     if (shouldCatchUp) {
+      finishDisconnectMetric('success')
       runReload(capturedGen)
     }
   }
@@ -242,7 +267,9 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
     if (capturedGen !== generation) return // 已被 close/切换作废
     clearStableTimer()
     hadDisconnect = true
+    beginDisconnectMetric()
     if (retries >= maxRetries) {
+      finishDisconnectMetric('failure')
       fireFallback()
       return
     }
@@ -296,6 +323,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
       // 普通列表页依然可以通过手动刷新正常使用。
       const errStatus = httpStatusOf(err)
       if (errStatus === 401 || errStatus === 403) {
+        finishDisconnectMetric('failure')
         authDegraded = true
         fireFallback()
         return
@@ -314,6 +342,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
     watch(
       scope,
       () => {
+        cancelDisconnectMetric()
         resetRetryState()
         hadDisconnect = false
         maybeOpen()
@@ -327,6 +356,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
   // 响应式权限监听：运行期撤权立刻关流并切回手动刷新，恢复权限后重开并补拉一次
   watch(canSubscribe, (allowed) => {
     if (!allowed) {
+      cancelDisconnectMetric()
       close()
       status.value = 'polling'
       return
@@ -344,6 +374,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
         resetRetryState()
         maybeOpen()
       } else {
+        cancelDisconnectMetric()
         close()
         status.value = 'polling'
       }
@@ -357,6 +388,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
     retries = Math.max(0, maxRetries - 1)
     fallbackNotified = false
     hadDisconnect = true
+    beginDisconnectMetric()
     maybeOpen()
   }
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -368,6 +400,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
   if (getCurrentInstance()) {
     onDeactivated(() => {
       isActive = false
+      cancelDisconnectMetric()
       close()
     })
     onActivated(() => {
@@ -382,6 +415,7 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
 
   // onScopeDispose 在组件内会随卸载自动触发，在独立 effectScope 中也可用于测试。
   onScopeDispose(() => {
+    cancelDisconnectMetric()
     close()
     if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
       window.removeEventListener('online', onBrowserOnline)

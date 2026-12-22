@@ -14,6 +14,7 @@ const rootSourceFiles = new Set([
   'eslint.config.js',
   'playwright.config.cjs',
   'playwright.visual.config.cjs',
+  'playwright.reliability.config.cjs',
   'vite.config.ts',
 ])
 const supportedExtensions = new Set(['.cjs', '.css', '.js', '.mjs', '.sh', '.ts', '.tsx', '.vue'])

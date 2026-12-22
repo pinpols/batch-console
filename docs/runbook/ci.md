@@ -12,7 +12,7 @@ GitHub Security 告警的分类、修复、误报处理和合并后验证遵循[
 
 | Workflow                         | 文件                                                      | 触发                                                                    | 角色                                                                                                                                                                                                                                                                                                 | 预估耗时  |
 | -------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `pr-gate`                        | `.github/workflows/pr-gate.yml`                           | PR → main / push main / 手动                                            | PR 必过门禁,fast feedback；纯文档 PR 走轻量路径（workflow 语法、密钥扫描、文档治理与编码/版本检查），其余改动保留完整门禁                                                                                                                                                             | 5-7 min（纯文档 < 2 min）   |
+| `pr-gate`                        | `.github/workflows/pr-gate.yml`                           | PR → main / push main / 手动                                            | PR 必过门禁,fast feedback；纯文档 PR 走轻量路径（workflow 语法、密钥扫描、文档治理与编码/版本检查），其余改动保留完整门禁，并在构建后执行发布兼容校验与无后端确定性性能/长稳/故障注入回归                                                                                                                                                             | 5-8 min（纯文档 < 2 min）   |
 | `frontend-ci`                    | `.github/workflows/frontend-ci.yml`                       | PR → main / push main / 手动                                            | 前端文档构建；Node 24 兼容套件仅手动执行                                                                                                                                                                                                                                                             | 8-12 min  |
 | `full-ci-gate`                   | `.github/workflows/full-ci-gate.yml`                      | PR → main / push main / 每周一 02:00 UTC（10:00 北京）/ 手动            | 全量回归；Markdown-only PR 保留 required check 但跳过构建和全量审计                                                                                                                                                                                                                                  | 15-20 min |
 | `staging-gate`                   | `.github/workflows/staging-gate.yml`                      | tag `v*` / 手动(可输入 base_url)                                        | 真实环境安全头、Playwright/axe、视觉及跨浏览器路由验收                                                                                                                                                                                                                                               | 20-35 min |
@@ -44,6 +44,8 @@ flowchart LR
 Node 内置模块，因此跳过 `npm ci` 和构建。非 PR 事件或任何未识别路径回退完整门禁。
 
 静态阶段还包括 architecture（0 反向依赖例外）、env、maintainability（非语言包 1200 行上限与 90% 预警、语言包 4800 行上限）、可读性嵌套调用（`check:readability-calls`，全仓零存量）、UI 复杂度（`check:ui-complexity`）、CSS Token（`check:css-tokens`，全仓零存量含裸 `#hex` 与焦点环）、UI 反模式（`check:ui-antipatterns`，全仓零存量含 `:trigger-keys="[]"` 与业务视图 `JSON.parse`）、workflow、shell、docs 和 SBOM 治理；对应入口为 `check:version`、`lint:check`（`--max-warnings=0`，拦截 `any`/`@ts-ignore`/生产 `!.`/非 API 裸 `axios`/未净化 DOM HTML 写入/`Authorization` 头）、`gen:api:check`、`typecheck`、`check:i18n`。本地及按需回归可运行无后端多视口 DOM 几何与 axe 巡检 `npm run check:ui-harness`（全站路由用 `npm run check:ui-harness:full`）。后续阶段使用 `test:unit -- --coverage`、`build:fast`、`size` 和 `npm audit --omit=dev --audit-level=high`。
+
+非文档 PR 在 `build:fast` 后还执行 `npm run check:release-compat`（校验 `version.json`、HTML 入口资源、Service Worker 预缓存、Nginx 缓存策略与可选上一版回滚制品），并安装 Playwright Chromium 运行 `npm run test:e2e:reliability`（确定性资源释放/泄漏、SSE 重连单订阅、断网/抖动/超时/乱序/部分失败、脚本与样式失败、任务性能采集与报告）和 `npm run report:task-performance`。这些用例使用固定 Mock 与本地 dev/preview，不依赖真实后端；它们不是 staging 真实环境验收，也不替代真机/PWA/隔离环境回滚演练。结果与任务性能事件写入 `build/ci-test-reports/` 并随 PR 测试 artifact 保存。
 
 类型检查覆盖 TS/Vue 应用源码及 Vite 配置。
 
@@ -102,7 +104,7 @@ PR 主门禁使用同一 `.node-version`，已覆盖版本检查、fixture 治�
 每周定时运行是低频 runner、依赖和门禁漂移检查，不是每日重复回归；日常代码变更由 PR 和 main push 覆盖。
 
 PR 进入 workflow 后先执行 `Full checks / change scope`（输出 `docs-only` 与 `docker-relevant`）：
-- `Gate / Full Static & Unit` 在 PR 上跳过（同项静态检查、Vitest 覆盖率、增量覆盖率、生产构建与体积预算已由 `Gate / PR Lint & Build` 执行，required check 以 skipped-success 状态满足分支保护），仅在 `main` push / 每周定时 / 手动触发时执行，且使用 `npm run build:fast` 避免重复执行 `vue-tsc` 和 `check:i18n`。
+- `Gate / Full Static & Unit` 在 PR 上跳过（同项静态检查、Vitest 覆盖率、增量覆盖率、生产构建与体积预算已由 `Gate / PR Lint & Build` 执行，required check 以 skipped-success 状态满足分支保护），仅在 `main` push / 每周定时 / 手动触发时执行，且使用 `npm run build:fast` 避免重复执行 `vue-tsc` 和 `check:i18n`。该 job 同时复跑 `check:release-compat` 与 `test:e2e:reliability`，生成任务性能报告；定时档设置 `PERF_SOAK=1` 加长资源循环与详情抽屉轮次，并额外上传 `frontend-performance-evidence-<sha>`（保留 90 天），保存候选版本、任务性能分布与长稳证据供基线对照和趋势复核。
 - `Gate / Security Audit` 在所有非纯文档 PR、main push、定时和手动触发中执行，补齐含 devDependencies 的全量 `npm audit`。
 - `Full checks / Docker build and Trivy` 在 `main` push / 定时 / 手动触发及涉及 Dockerfile、Nginx、依赖或 Vite 构建配置的 PR 中执行；普通业务 UI/TS PR 跳过以缩短等待。
 - `Full checks / Lighthouse audit` 在 `main` push / 每周定时 / 手动触发时执行（PR 上跳过非阻断性 Lighthouse，避免额外构建等待）。
@@ -138,10 +140,11 @@ E2E 使用 `test:e2e:all`（含 `@slow`），并运行 `smoke.spec.ts @cross-bro
 
 ## 关键决策(锁住,不要再翻案)
 
-1. **Playwright e2e 只在 staging-gate 跑**(against 真 staging URL),不在 pr-gate / full-ci-gate 跑
+1. **真实后端 Playwright e2e 只在 staging-gate 跑**(against 真 staging URL),不在 pr-gate / full-ci-gate 跑
    - 理由:CI 起 BE testcontainers 太脆(需 BE 仓 sibling checkout + docker-compose),业界 Vercel/Netlify 标准做法
    - e2e fail block **release image promotion**,不 block PR merge
    - 接口契约破坏由 `gen:api:check` + BE 仓 pr-gate 兜
+   - 例外：`playwright.reliability.config.cjs` 的无后端 Mock 确定性性能/长稳/故障注入回归在 pr-gate 与 full-ci-gate 执行，只用于防前端回归，不代表真实后端业务验收
 2. **Trivy 镜像扫只挡 CRITICAL**,HIGH 出 SARIF 报告但不 fail build
    - 理由:HIGH 几乎不可避免有 zero-day 噪音,挡 build 会假死
 3. **npm audit 双层**:
@@ -174,6 +177,9 @@ E2E 使用 `test:e2e:all`（含 `@slow`），并运行 `smoke.spec.ts @cross-bro
 | Vitest 全量                                                          | ✅                                      | ✅                                      | —                  | —                                                                                                                                                                                                                        |
 | Vite build                                                           | ✅ (`build:fast`)                       | ✅ (`build` 完整)                       | —                  | —                                                                                                                                                                                                                        |
 | `npm audit`                                                          | ✅ prod high+                           | ✅ 全量 critical 拒                     | —                  | —                                                                                                                                                                                                                        |
+| `playwright.reliability.config.cjs`（`test:e2e:reliability`）        | ✅ 无后端确定性性能/长稳/故障注入       | ✅ 复跑；定时 `PERF_SOAK=1`             | —                  | —                                                                                                                                                                                                                        |
+| `check:release-compat` / `test:release-compat`                       | ✅ 制品缓存/版本/预缓存正反例            | ✅ 制品校验与正反例                     | —                  | `preflight:changed`（启动引导、Nginx、Vite 配置、脚本变更后跑正反例）；`verify:local` 构建后校验完整制品                                                                                                                  |
+| `test:performance:unit` / `test:task-performance-report`             | ✅ 定向单测与报告正反例（治理门禁）      | ✅ 复跑                                 | —                  | `preflight:changed`（任务性能、采集接线或报告脚本变更）                                                                                                                                                                   |
 | Docker build                                                         | —                                       | ✅                                      | —                  | —                                                                                                                                                                                                                        |
 | Trivy 镜像扫                                                         | —                                       | ✅ CRITICAL 拒                          | —                  | —                                                                                                                                                                                                                        |
 | Lighthouse                                                           | —                                       | ✅ against preview                      | ✅ against staging | —                                                                                                                                                                                                                        |
@@ -246,6 +252,8 @@ npm run preflight:changed
 | 变更范围                                                     | 自动检查                                                                          |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | `src/**/*.{vue,ts,tsx}`                                      | `lint-staged`（`--max-warnings=0`）+ `typecheck` + `check:readability-calls` + `check:i18n`（独立跑 `preflight:changed` 或改动 `eslint.config.js`/`e2e` 时补跑全仓 `lint:check`） |
+| 任务性能采集/接线/可靠性用例或报告脚本                        | `test:performance:unit` + `test:task-performance-report` + `check:test-fixture-sources`（涉及共享夹具） |
+| 启动引导/`index.html`/`nginx`/`vite.config.ts`/发布兼容脚本   | `test:release-compat`（正反例）；完整构建后由 `verify:local`/CI 执行 `check:release-compat` |
 | `src/**/*.{vue,css}`                                         | `check:ui-complexity` + `check:css-tokens` + `check:ui-antipatterns`（改守卫脚本时补跑对应 `test:*` 自测） |
 | `src/locales/**`                                             | `check:i18n`                                                                      |
 | `src/api/**` / `src/types/api.generated.ts` / `src/types/**` | `gen:api:check`                                                                   |
@@ -311,5 +319,7 @@ precheck 读取 `STAGING_URL`、测试账号并校验 `/healthz`。tag 发布还
 - `package.json` `scripts` — npm 命令源
 - `eslint.config.js` — lint ignore 路径(变更目录结构时易漏)
 - `playwright.config.cjs` — e2e 配置
+- `playwright.reliability.config.cjs` — 无后端确定性性能/长稳/故障注入回归配置
+- `scripts/check-release-compatibility.mjs`、`scripts/report-task-performance.mjs` — 发布制品兼容与任务性能报告
 - `scripts/check-api-drift.sh` `scripts/check-i18n-messages.mjs` — 校验脚本
 - `fe-acceptance` Agent skill — 本地手跑等价验收(对应 BE be-acceptance)
