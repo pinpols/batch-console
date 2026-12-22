@@ -1,5 +1,7 @@
-import { expect, test } from './support/app'
-import { enterDemoApp, expectPageTitle, getFirstCellLinkId, isVisible } from './support/app'
+import { expect, test, type Page } from './support/app'
+import { enterDemoApp, expectPageTitle, isVisible } from './support/app'
+import { installReturnPathFixtures, RETURN_PATH_SAMPLES } from './support/return-path-fixtures'
+import { e2eText } from './support/i18n'
 
 test.describe('dashboard metric card navigation (指标卡片跳转)', () => {
   test.beforeEach(async ({ page }) => {
@@ -60,58 +62,94 @@ test.describe('dashboard metric card navigation (指标卡片跳转)', () => {
 })
 
 test.describe('back button navigation (返回按钮)', () => {
+  // 固定返回路径样本自带登录态与查询 Mock，不依赖 global-setup 生成的真实后端会话。
+  test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: 'block' })
+
   test.beforeEach(async ({ page }) => {
+    await installReturnPathFixtures(page)
     await enterDemoApp(page)
   })
 
-  async function expectGlobalBackReturnsTo(page: import('@playwright/test').Page, listPath: RegExp) {
+  async function expectReturnPath(
+    page: Page,
+    options: {
+      sampleName: string
+      listPath: string
+      listUrl: RegExp
+      detailUrl: RegExp
+      linkSelector?: string
+      rowButtonName?: string
+    },
+  ) {
+    await page.goto(options.listPath, { waitUntil: 'domcontentloaded' })
+    const row = page.locator('.el-table__row').first()
+    const empty = page.locator('.empty-state').first()
+    await expect(row.or(empty)).toBeVisible({ timeout: 15_000 })
+    if (await empty.isVisible()) {
+      test.skip(true, `${options.sampleName}: 列表缺少固定样本行，跳过返回路径断言`)
+      return
+    }
+
+    const entry = options.linkSelector
+      ? page.locator(options.linkSelector).first()
+      : row.getByRole('button', { name: options.rowButtonName, exact: true })
+    await expect(entry, `${options.sampleName}: 列表已有样本行但详情入口缺失`).toBeVisible({
+      timeout: 8_000,
+    })
+    await entry.click()
+    await expect(page).toHaveURL(options.detailUrl, { timeout: 10_000 })
+    await expect(page.locator('.page-header .title').first()).toBeVisible({ timeout: 10_000 })
+
     const backBtn = page.locator('.layout-header .nav-arrows .nav-arrow').first()
-    await expect(backBtn).toBeEnabled()
+    await expect(backBtn).toBeEnabled({ timeout: 10_000 })
     await backBtn.click()
-    await expect(page).toHaveURL(listPath)
+    await expect(page).toHaveURL(options.listUrl, { timeout: 10_000 })
   }
 
-  test('Job Instance 详情页返回按钮并可返回列表', async ({ page }) => {
-    await page.goto('/monitor/job-instances')
-    const link = page.locator('a.cell-link[href^="/monitor/job-instances/"]').first()
-    if (!(await isVisible(link, 5000))) return
-    await link.click()
-    await expect(page).toHaveURL(/\/monitor\/job-instances\/\d+/)
-    await expectGlobalBackReturnsTo(page, /\/monitor\/job-instances$/)
+  test('Job Instance 详情返回按钮并可返回列表', async ({ page }) => {
+    await expectReturnPath(page, {
+      sampleName: 'Job Instance',
+      listPath: '/monitor/job-instances',
+      listUrl: /\/monitor\/job-instances$/,
+      detailUrl: new RegExp(
+        `/monitor/job-instances/${RETURN_PATH_SAMPLES.jobInstanceId}(?:/|\\?|$)`,
+      ),
+      rowButtonName: e2eText('jobInstanceList.actionDetail'),
+    })
   })
 
-  test('Workflow Run 详情页返回按钮并可返回列表', async ({ page }) => {
-    await page.goto('/monitor/workflow-runs')
-    const link = page.locator('a.cell-link[href^="/monitor/workflow-runs/"]').first()
-    if (!(await isVisible(link, 5000))) return
-    await link.click()
-    await expect(page).toHaveURL(/\/monitor\/workflow-runs\/\d+/)
-    await expectGlobalBackReturnsTo(page, /\/monitor\/workflow-runs$/)
+  test('Workflow Run 详情返回按钮并可返回列表', async ({ page }) => {
+    await expectReturnPath(page, {
+      sampleName: 'Workflow Run',
+      listPath: '/monitor/workflow-runs',
+      listUrl: /\/monitor\/workflow-runs$/,
+      detailUrl: new RegExp(
+        `/monitor/workflow-runs/${RETURN_PATH_SAMPLES.workflowRunId}(?:/|\\?|$)`,
+      ),
+      linkSelector: `a.cell-link[href^="/monitor/workflow-runs/${RETURN_PATH_SAMPLES.workflowRunId}"]`,
+    })
   })
 
   test('批次日窗口页返回按钮并可返回列表', async ({ page }) => {
-    await page.goto('/scheduler/batch-days')
-    await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => undefined)
-    const rowLink = page.locator('a.cell-link[href^="/scheduler/batch-days/"]').first()
-    const dayButton = page.locator('.batch-calendar__day--has-data').first()
-    if (await isVisible(rowLink, 3000)) {
-      await rowLink.click()
-    } else if (await isVisible(dayButton, 3000)) {
-      await dayButton.click()
-    } else {
-      return
-    }
-    await expect(page).toHaveURL(/\/scheduler\/batch-days\/[^/]+/)
-    await expectGlobalBackReturnsTo(page, /\/scheduler\/batch-days$/)
+    await expectReturnPath(page, {
+      sampleName: '批次日窗口',
+      listPath: '/scheduler/batch-days?tab=table',
+      listUrl: /\/scheduler\/batch-days(?:\?.*)?$/,
+      detailUrl: new RegExp(`/scheduler/batch-days/${RETURN_PATH_SAMPLES.bizDate}(?:/|\\?|$)`),
+      linkSelector: `a.cell-link[href^="/scheduler/batch-days/${RETURN_PATH_SAMPLES.bizDate}"]`,
+    })
   })
 
   test('Job Step 分片列表进入详情后可返回列表', async ({ page }) => {
-    await page.goto('/monitor/job-steps')
-    const link = page.locator('a.cell-link[href^="/monitor/job-instances/"]').first()
-    if (!(await isVisible(link, 5000))) return
-    await link.click()
-    await expect(page).toHaveURL(/\/monitor\/job-instances\/\d+/)
-    await expectGlobalBackReturnsTo(page, /\/monitor\/job-steps$/)
+    await expectReturnPath(page, {
+      sampleName: 'Job Step',
+      listPath: '/monitor/job-steps',
+      listUrl: /\/monitor\/job-steps$/,
+      detailUrl: new RegExp(
+        `/monitor/job-instances/${RETURN_PATH_SAMPLES.jobInstanceId}(?:/|\\?|$)`,
+      ),
+      linkSelector: `a.cell-link[href^="/monitor/job-instances/${RETURN_PATH_SAMPLES.jobInstanceId}"]`,
+    })
   })
 })
 
@@ -169,11 +207,9 @@ test.describe('query parameter pre-fill (查询参数预填)', () => {
   test('Job Instance 列表通过 status 参数预填筛选条件', async ({ page }) => {
     await page.goto('/monitor/job-instances?status=FAILED')
     await expectPageTitle(page, '作业运行')
-    await expect(page.getByRole('tab', { name: /失败/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-      { timeout: 10_000 },
-    )
+    await expect(page.getByRole('tab', { name: /失败/ })).toHaveAttribute('aria-selected', 'true', {
+      timeout: 10_000,
+    })
   })
 
   test('Job Instance 列表通过 jobCode 参数预填筛选条件', async ({ page }) => {

@@ -1,4 +1,8 @@
 // @ts-check
+/**
+ * 业务状态视觉回归独立配置。
+ * 基线更新必须人工复核差异并记录原因后显式传 --update-snapshots；CI 只比较、不自动批准或改写基线。
+ */
 const { defineConfig, devices } = require('@playwright/test')
 const { FRONTEND_BASE_URL } = require('./e2e/config.cjs')
 

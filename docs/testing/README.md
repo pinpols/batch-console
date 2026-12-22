@@ -2,6 +2,7 @@
 
 > 本文是前端测试的**单一权威入口**:测试分层、可复用 helper、可复制的测试案例模板、运行方式、CI 门禁、常见坑。
 > 写新测试前**先读「§3 可复用 helper」+「§4 测试案例模板」**,直接套模板,别重造轮子。
+> 视觉回归基线状态与差异复核规则见 §4.9 与 [2026-12-22 记录](../reports/2026-12-22-visual-regression-baseline.md)。
 > 真实环境验收使用 `frontend-testing-ci` 与 `bash scripts/local/fe-acceptance.sh`；本文聚焦测试方法与证据边界。
 
 ---
@@ -252,6 +253,13 @@ await expect(page.locator('.error-state, .el-result')).toBeVisible() // 有错�
   await expect(deliveryTab).toHaveAttribute('aria-selected', 'true') // el-tabs 激活态
   ```
 - **可选数据与必验数据分开**：可选历史数据可说明缺失原因；业务验收应自行准备所需对象、等待行与动作就绪并断言结果，不能用 `isVisible()` 的即时空结果跳过操作。按当前页面的直显／菜单布局定位动作，避免未加载时误选另一条路径。
+
+### 4.9 视觉回归基线 (`test:e2e:visual`)
+
+- 运行 `npm run test:e2e:visual`，配置 `playwright.visual.config.cjs`，规格 `e2e/visual-regression.spec.ts`，固定截图位于 `e2e/visual-regression.spec.ts-snapshots/`。覆盖登录入口以及审批操作列、审批查询栏、作业进度条、危险确认、手机审批叠卡固定状态；夹具见 `e2e/support/visual-fixtures.ts`，逐项状态和尺寸见 [2026-12-22 视觉回归基线记录](../reports/2026-12-22-visual-regression-baseline.md)。
+- 状态使用确定性 Mock、固定语言/主题/视口并禁用截图动画；新增或修改基线必须人工复核差异并写清原因与影响状态。
+- **禁止自动批准**：CI 与日常门禁只比较截图，不传 `--update-snapshots`；确认差异来自预期改动后，才在目标环境定向更新对应截图，不能靠放宽阈值或删断言通过。基线渲染依赖字体与浏览器环境，目标 Staging 环境差异需单独记录。
+- 可选样本的详情返回路径（如 `e2e/cross-navigation.spec.ts` 的返回按钮用例）必须先检查空态：缺样本用 `test.skip(true, reason)` 明确说明；已有样本但入口选择器缺失必须断言失败，不能静默返回。
 
 ---
 
