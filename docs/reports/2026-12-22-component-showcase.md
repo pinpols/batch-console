@@ -143,6 +143,9 @@ node scripts/local/showcase-verify.mjs --output-dir=docs/reports/assets/componen
 2. `src/showcase/ShowcaseMobileWallet.vue` 的审批目标标签改用生产 `mobile.approvals.target`（`审批对象`），与 `MApprovals.vue` / ⑥ 基线一致；验证脚本补充断言。
 3. `scripts/local/showcase-verify.mjs` 将控制台、页面异常与 API 请求断言集中到所有上下文（桌面、URL 参数、390 视口、减少动态效果）结束之后，并为减少动态效果页接入诊断监听。
 4. `showcase.html` 的 `MemoryStorage` 改为空操作隔离 `IsolatedStorage`，页面内 `localStorage.length = 0` 且读取恒为空；验证脚本增加条目数与读取断言。
+5. `src/showcase/showcaseBoundary.test.ts` 的匹配范围由静态 `from` 导入扩到 `import()` 动态导入、`showcase.html` 链接与 `showcase.css`：临时在 `src/layout/LayoutSidebar.vue` 追加 `<router-link to="/showcase.html">` 与 `import('@/showcase/ShowcaseControls.vue')` 后守卫立即失败，恢复后通过。原正则只匹配 `from`，生产路由常用的 `component: () => import('@/showcase/...')` 与侧栏链接不会被拦截。已知边界：`import.meta.glob` 的文件清单会随转换缓存命中旧结果，本地全新增文件需改动测试文件或清缓存后才纳入扫描；CI 全新检出不受影响。
+6. `ShowcaseBusiness.vue` 的 `queryBusy` 切换同时驱动 `refresh-busy`，使查询栏刷新 loading 状态可复现；修正该绑定原先恒为 `false` 的空状态。
+7. 删除 `showcase.css` 中未被模板使用的 `.showcase-handoff-list` 死样式。
 
 ## 7. 回退点
 

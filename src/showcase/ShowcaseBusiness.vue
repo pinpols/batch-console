@@ -353,7 +353,9 @@
     track(`query:status:${value}`)
   }
   function toggleQueryBusy() {
+    // 一次切换同时演示筛选遮罩与刷新按钮 loading，避免 refresh-busy 绑定永远为 false。
     queryBusy.value = !queryBusy.value
+    queryRefreshBusy.value = queryBusy.value
     track(`query:busy:${queryBusy.value ? 'on' : 'off'}`)
   }
   function retryPartial(target: 'approval' | 'progress', eventName: string) {

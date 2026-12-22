@@ -334,17 +334,6 @@ html:has(.showcase-page) body {
   white-space: nowrap;
 }
 
-.showcase-handoff-list {
-  margin: 0;
-  padding-left: var(--space-lg);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-}
-
-.showcase-handoff-list li + li {
-  margin-top: var(--space-xs);
-}
-
 .showcase-scenario-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
