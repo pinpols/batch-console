@@ -1136,6 +1136,25 @@ const messages: Messages = {
     ruleNewSameAsOld: 'New password must differ from current',
     ruleConfirmRequired: 'Please re-enter new password',
     ruleConfirmMismatch: 'Passwords do not match',
+    preferences: {
+      title: 'Preferences & reset',
+      description:
+        'Preferences are stored only in this browser. Reset never deletes drafts, other tenants’ data, or your session.',
+      displayTitle: 'Display & interaction preferences',
+      displayDescription:
+        'Restore theme, accent, density, language, timezone, keyboard, sidebar, and page layout defaults without touching drafts or saved filters.',
+      resetDisplay: 'Restore defaults',
+      resetDisplayTitle: 'Restore default preferences?',
+      resetDisplayMessage:
+        'This clears theme, accent, density, language, timezone, keyboard, sidebar, and page layout preferences in this browser and reloads the page. Drafts, saved filters, other tenants’ data, and your session are unaffected.',
+      savedFiltersTitle: 'Saved filters for the current tenant',
+      savedFiltersDescription:
+        'Clear saved list filters for the current tenant and account only; other tenants and drafts are unaffected.',
+      clearSavedFilters: 'Clear saved filters',
+      clearSavedFiltersTitle: 'Clear saved filters for the current tenant?',
+      clearSavedFiltersMessage:
+        'This clears saved list filters for the current tenant and account across pages and reloads the page. Drafts, form data, and your session are not deleted.',
+    },
   },
   passwordNotice: {
     updateTitle: 'Update your password',

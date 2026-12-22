@@ -727,6 +727,7 @@
   const savedFilters = useSavedFilters({
     pageKey: 'job-instances',
     userId: () => auth.userInfo?.userId,
+    tenantId: () => tenant.tenantId,
     getCurrent: () => ({
       jobCode: query.jobCode,
       exactJobCode: query.exactJobCode,

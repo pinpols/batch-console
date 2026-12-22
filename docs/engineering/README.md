@@ -35,6 +35,7 @@
 | [字符编码治理](./encoding-governance.md) | UTF-8、外部文件与编码门禁 |
 | [页面命名与导航归属约定](./page-naming-convention.md) | 业务域、路由、页面与导航映射 |
 | [控制台交互约定](./ui-interaction-conventions.md) | 页面和交互约定 |
+| [个性化定制评审与实施](./personalization.md) | ⑩ 已实施本机偏好底座、租户隔离筛选与重置；租户策略/跨端同步待决策 |
 | [设计 Token 治理](./design-tokens.md) | 运行时设计 Token |
 | [前端公共能力抽取审查与整改方案](./frontend-reuse-governance.md) | Token、CSS、组件、组合函数及工具方法的复用边界、整改顺序与等价验收（已实施，待复验） |
 | [组件展示与调试工作安排](./component-showcase.md) | ⑧ 已落地：控件盘点、样例矩阵、业务组合、双端回归与交接（仅开发入口） |

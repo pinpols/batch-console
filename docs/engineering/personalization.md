@@ -1,0 +1,36 @@
+# ⑩ 个性化定制评审与实施
+
+2026-12-22 · 建树基线 `a5344ea16`，实施基线 `d4fa53c74`（⑤⑥⑦）→ `4d27c8d60`（#537，⑧⑨）。分支 `feature/personalization`。进度回填[双仓工作树安排](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端工作树执行安排)与[执行记录](../reports/2026-12-22-personalization.md)。
+
+**状态**：本机个性化偏好底座、租户隔离已保存筛选与账户页重置入口已实施；租户策略下发、服务端偏好契约与跨端同步未实施（待后端接口与产品逐项确认），未新增 API。保持现有默认主题、语言、密度、时区、键盘、侧栏与页面布局行为不变；仅新增账户页「偏好与重置」卡片，复用既有表面、按钮与确认交互，记录待用户验收确认。
+
+## 1. 评审结论与作用域决定
+
+| 偏好域 | 现有入口/存储 | 归属与作用域 | 默认值 | 重置与保留 | 决策 |
+| --- | --- | --- | --- | --- | --- |
+| 主题、主色、密度、语言、展示时区、键盘偏好、侧栏折叠、专注模式 | 顶栏/命令面板/账户页/展示时区菜单；`storageKeys.json` 精确键 | 浏览器展示偏好，跨账号与租户保留，退出登录不清除 | 主题跟随系统、主色 `blue`、密度 `comfortable`、语言按浏览器检测、时区按 `VITE_DISPLAY_TIMEZONE` 或浏览器时区、键盘开启、侧栏折叠 | 「恢复默认偏好」清除对应键并刷新；不删除草稿、筛选、其他租户数据或登录状态 | 采纳，保持默认体验 |
+| 表格页大小、列显隐、列宽；租户分片视图、执行日志自动轮询、实时刷新暂停、设计器折叠/小地图、JSON 模式等 | `ProTable`、各页面 `useLocalBooleanPreference`/`useLocalEnumPreference` | 浏览器页面布局偏好，按页面键共享，不含业务过滤内容 | 各页面默认值不变（如分页默认 15） | 纳入「恢复默认偏好」清除精确键与 `pro-table:pageSize:` / `protable-cols:` / `protable-col-widths:` 前缀 | 采纳，持久化键集中登记 `storageKeys.json` |
+| 列表已保存筛选 | `useSavedFilters` + `SavedFiltersMenu`；`bc:saved-filters:*` | **租户 + 用户 + 页面**隔离；含过滤条件，不得跨租户 | 无已保存筛选 | 「清除已保存筛选」只清理当前租户 + 当前账号的已保存筛选，不改其他租户、旧格式键、草稿或展示偏好 | 采纳，升级为 `bc:saved-filters:v1:*` |
+| 长表单草稿、最近访问页面、租户选择、会话标记 | `useLocalPreference` 草稿前缀、`tabsStore`、`authStore` | 用户/会话/业务上下文，不属于展示偏好 | 空 | 展示重置不触碰；登出沿用 `clearUserScopedBrowserCache()` 清理业务草稿与最近访问，保留纯展示偏好 | 保持现状 |
+| 初次引导、更新日志已读、移动端安装提示 | `onboardingDone`、`releaseNotesSeenVersion`、`mobileInstallHintDismissedAt` | 浏览器状态与内容已读标记，非外观偏好 | 未完成/未读/未关闭 | 展示重置不清除，避免误触发引导或提示 | 保持现状 |
+| 系统/租户/用户/页面四层继承 | `src/utils/personalization.ts` 纯解析器 | 租户锁定 > 页面覆盖 > 用户偏好 > 租户默认 > 系统默认；非法值忽略并逐层回退 | 系统默认 | 当前运行时只接入浏览器用户/页面值与系统默认 | 解析契约已实现；**租户策略来源与服务端同步暂缓**，待后端偏好契约与产品确认，不新增假接口 |
+
+### 隔离、迁移与重置规则
+
+- **用户/租户切换**：`useSavedFilters` 监听租户、用户与页面标识变化重新加载当前桶；`A→B→A` 不串其他租户筛选。
+- **旧格式迁移**：旧键 `bc:saved-filters:{user}:{page}` 首次读取时复制到新键 `bc:saved-filters:v1:{tenant}:{user}:{page}`，并登记一次性归属租户；旧键原值保留用于回退，不会迁入第二个租户，重复读取幂等。
+- **重置保护**：清除当前租户筛选时写入重置标记并删除当前租户 + 用户的新键；后续读取不会从旧键重新迁回。展示偏好重置只清理登记键与表格前缀，不删除草稿、租户、会话、已保存筛选与其他租户数据。
+- **存储降级**：`src/utils/safeStorage.ts` 统一安全读写；隐私模式、配额异常、损坏 JSON 或非法值时回退默认值/空集，采集与页面不崩溃。应用启动会把主题、主色、密度写入默认值，属于既有行为，重置后有效值与首次默认一致。
+- **多标签页边界**：每个标签页启动时读取持久化值；已打开的其他标签页需刷新后看到重置结果，本轮不新增全局广播，列为待决策。
+
+## 2. 实施内容
+
+- **偏好登记与解析**：`src/constants/personalization.ts` 登记展示与页面布局重置键/前缀；`src/utils/personalization.ts` 实现四层解析与 `resetDisplayPreferences()`。
+- **安全存储**：新增 `src/utils/safeStorage.ts`；`useLocalPreference.ts` 复用并保留导出；主题、密度、应用 Store 的偏好读写改用安全读写。
+- **筛选隔离迁移**：重写 `src/composables/useSavedFilters.ts`（v1 键、旧格式幂等迁移、重置标记、租户/用户监听、`parseJsonSafe`），三个列表页（`AlertList.vue`、`WorkflowRunList.vue`、`JobInstanceList.vue`）传入当前租户标识；`ProTable.vue` 改用集中登记的存储前缀。
+- **账户页入口**：`MyAccount.vue`（桌面）与 `MMyAccount.vue`（手机）新增「偏好与重置」卡片：恢复默认偏好、清除当前租户已保存筛选；操作前确认，完成后刷新页面以同步 KeepAlive 缓存与各模块内存状态。新增中英文 `myAccount.preferences.*` 词条。
+- **测试**：`src/utils/personalization.test.ts` 覆盖继承/锁定/非法值、重置保留边界与存储异常；`src/composables/useSavedFilters.test.ts` 补充租户隔离、响应式切换、旧格式迁移、重置、损坏 JSON 与存储不可用；`e2e/personalization.spec.ts` 覆盖桌面/手机重置与保留边界。
+
+## 3. 验收与未验
+
+本地证据、命令与结果见[执行记录](../reports/2026-12-22-personalization.md)。覆盖默认与重置、隔离与迁移、存储不可用、桌面与手机入口，并完成⑤–⑩联合回归。真实后端/双租户联验、真机/PWA、租户策略接口、跨端同步、多标签实时同步与隔离环境演练不在本轮通过范围；D08 业务口径与 EX02 减少动效缺陷仍待各自决策。
