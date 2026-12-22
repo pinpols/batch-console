@@ -339,6 +339,7 @@
   const savedFilters = useSavedFilters({
     pageKey: 'workflow-runs',
     userId: () => auth.userInfo?.userId,
+    tenantId: () => tenant.tenantId,
     getCurrent: () => ({ ...appliedFilters.value }),
     apply: (f) => {
       Object.assign(filterDraft, {

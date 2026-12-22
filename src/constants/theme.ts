@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from './storageKeys'
+import { readLocalStorageRaw } from '@/utils/safeStorage'
 
 export const THEME_STORAGE_KEY = STORAGE_KEYS.theme
 export const THEME_ACCENT_STORAGE_KEY = STORAGE_KEYS.themeAccent
@@ -14,7 +15,7 @@ export const THEME_ACCENTS = ['blue', 'sky', 'violet', 'terracotta'] as const
 export type ThemeAccent = (typeof THEME_ACCENTS)[number]
 
 export function readThemeAccent(): ThemeAccent {
-  const value = localStorage.getItem(THEME_ACCENT_STORAGE_KEY)
+  const value = readLocalStorageRaw(THEME_ACCENT_STORAGE_KEY)
   if (value === 'sky' || value === 'violet' || value === 'terracotta') return value
   return 'blue'
 }
@@ -41,7 +42,7 @@ export function getSystemIsDark(): boolean {
 
 /** 保留用户已保存的偏好；没有有效设置时跟随系统。 */
 export function readThemePreference(): ThemePreference {
-  const v = localStorage.getItem(THEME_STORAGE_KEY)
+  const v = readLocalStorageRaw(THEME_STORAGE_KEY)
   if (v === 'dark' || v === 'light' || v === 'system') return v
   return 'system'
 }

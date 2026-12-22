@@ -47,6 +47,13 @@ describe('STORAGE_KEYS', () => {
       workflowRunAutoRefresh: 'batch-console:workflow-run-auto-refresh',
       workflowRunDagCollapsed: 'batch-console:workflow-run-dag-collapsed',
       releaseNotesSeenVersion: 'batch-console:release-notes-seen-version',
+      proTablePageSizePrefix: 'pro-table:pageSize:',
+      proTableColumnsPrefix: 'protable-cols:',
+      proTableColumnWidthsPrefix: 'protable-col-widths:',
+      savedFiltersLegacyPrefix: 'bc:saved-filters',
+      savedFiltersScopedPrefix: 'bc:saved-filters:v1',
+      savedFiltersLegacyOwnerPrefix: 'bc:saved-filters:v1-owner',
+      savedFiltersResetPrefix: 'bc:saved-filters:v1-reset',
     })
   })
 })
