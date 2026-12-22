@@ -2,6 +2,7 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 import { registerAppRuntimeBridge } from '@/api/appRuntimeBridge'
 import { defineStore } from 'pinia'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
+import { readLocalStorageRaw, writeLocalStorageRaw } from '@/utils/safeStorage'
 import {
   applyThemeAccentToDocument,
   applyThemeToDocument,
@@ -33,12 +34,12 @@ const focusModeKey = STORAGE_KEYS.focusMode
 export type ContentDensity = ContentDensityMode
 
 export const useAppStore = defineStore('app', () => {
-  const storedSidebarCollapsed = localStorage.getItem(sidebarCollapsedKey)
+  const storedSidebarCollapsed = readLocalStorageRaw(sidebarCollapsedKey)
   const sidebarCollapsed = ref(
     storedSidebarCollapsed == null ? true : storedSidebarCollapsed === '1',
   )
   const contentDensity = ref<ContentDensity>(
-    (localStorage.getItem(CONTENT_DENSITY_STORAGE_KEY) as ContentDensity | null) ?? 'comfortable',
+    (readLocalStorageRaw(CONTENT_DENSITY_STORAGE_KEY) as ContentDensity | null) ?? 'comfortable',
   )
   const themePreference = ref<ThemePreference>(readThemePreference())
   const themeAccent = ref<ThemeAccent>(readThemeAccent())
@@ -62,7 +63,7 @@ export const useAppStore = defineStore('app', () => {
 
   onScopeDispose(() => systemMqCleanup?.())
 
-  const focusMode = ref(localStorage.getItem(focusModeKey) === '1')
+  const focusMode = ref(readLocalStorageRaw(focusModeKey) === '1')
 
   const contentPadding = computed(() => (contentDensity.value === 'compact' ? 16 : 24))
 
@@ -111,13 +112,13 @@ export const useAppStore = defineStore('app', () => {
   }
 
   watch(sidebarCollapsed, (value) => {
-    localStorage.setItem(sidebarCollapsedKey, value ? '1' : '0')
+    writeLocalStorageRaw(sidebarCollapsedKey, value ? '1' : '0')
   })
 
   watch(
     contentDensity,
     (value) => {
-      localStorage.setItem(CONTENT_DENSITY_STORAGE_KEY, value)
+      writeLocalStorageRaw(CONTENT_DENSITY_STORAGE_KEY, value)
       applyContentDensityToDocument(value)
     },
     { immediate: true },
@@ -126,7 +127,7 @@ export const useAppStore = defineStore('app', () => {
   watch(
     themePreference,
     (p) => {
-      localStorage.setItem(THEME_STORAGE_KEY, p)
+      writeLocalStorageRaw(THEME_STORAGE_KEY, p)
       if (p === 'system') {
         systemIsDark.value = getSystemIsDark()
       }
@@ -148,14 +149,14 @@ export const useAppStore = defineStore('app', () => {
   watch(
     themeAccent,
     (accent) => {
-      localStorage.setItem(THEME_ACCENT_STORAGE_KEY, accent)
+      writeLocalStorageRaw(THEME_ACCENT_STORAGE_KEY, accent)
       applyThemeAccentToDocument(accent)
     },
     { immediate: true },
   )
 
   watch(focusMode, (value) => {
-    localStorage.setItem(focusModeKey, value ? '1' : '0')
+    writeLocalStorageRaw(focusModeKey, value ? '1' : '0')
   })
 
   // 维护 / 降级模式状态 — BE GET /api/console/system/maintenance + 503 拦截共同维护

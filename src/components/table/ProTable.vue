@@ -208,6 +208,7 @@
   import type { PaginationMode } from '@/api/pagination'
   import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
   import { resolveProTableFillHeight } from './proTableLayout'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
 
   /**
    * 列设置的列描述。key 与页面里 el-table-column 的标识一一对应。
@@ -306,7 +307,7 @@
   // key:'pro-table:pageSize:' + (显式传的 persistKey ?? 当前路由 path)
   const route = useRoute()
   const storageKey = computed(
-    () => 'pro-table:pageSize:' + (props.persistKey || route.path || 'global'),
+    () => STORAGE_KEYS.proTablePageSizePrefix + (props.persistKey || route.path || 'global'),
   )
 
   onMounted(() => {
@@ -338,7 +339,7 @@
   const inlineColSettings = computed(
     () => !slots.toolbar && showColumnSettingsControl.value && Boolean(queryTailTarget.value),
   )
-  const colStorageKey = computed(() => 'protable-cols:' + (props.columnConfigId ?? ''))
+  const colStorageKey = computed(() => STORAGE_KEYS.proTableColumnsPrefix + (props.columnConfigId ?? ''))
 
   // 用"隐藏 key 集合"建模:默认值 = 声明了 defaultHidden 的列。
   const hiddenKeys = ref<Set<string>>(new Set())
@@ -442,7 +443,7 @@
 
   const colWidthStorageKey = computed(
     () =>
-      'protable-col-widths:' + (props.columnConfigId || props.persistKey || route.path || 'global'),
+      STORAGE_KEYS.proTableColumnWidthsPrefix + (props.columnConfigId || props.persistKey || route.path || 'global'),
   )
 
   function columnWidthKey(col: DraggedTableColumn): string {

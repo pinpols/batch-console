@@ -1,6 +1,20 @@
 import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
-import { parseJsonSafe } from '@/utils/safeJson'
+import {
+  readLocalStorageJson,
+  readLocalStorageRaw,
+  removeLocalStorageRaw,
+  writeLocalStorageJson,
+  writeLocalStorageRaw,
+} from '@/utils/safeStorage'
+
+export {
+  readLocalStorageJson,
+  readLocalStorageRaw,
+  removeLocalStorageRaw,
+  writeLocalStorageJson,
+  writeLocalStorageRaw,
+} from '@/utils/safeStorage'
 
 /** 本地表单/向导草稿默认有效期（7 天）。 */
 export const DEFAULT_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000
@@ -20,62 +34,6 @@ const USER_SCOPED_EXACT_KEYS: readonly string[] = [
   STORAGE_KEYS.initialSetupDraft,
   STORAGE_KEYS.commandRecentPages,
 ]
-
-/** 安全读取 localStorage 字符串，隐私模式或禁用存储时返回 null。 */
-export function readLocalStorageRaw(key: string): string | null {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-/** 安全写入 localStorage，配额超限或隐私模式时静默降级为内存态。 */
-export function writeLocalStorageRaw(key: string, value: string): boolean {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return false
-  try {
-    localStorage.setItem(key, value)
-    return true
-  } catch {
-    return false
-  }
-}
-
-/** 安全移除 localStorage 指定键。 */
-export function removeLocalStorageRaw(key: string): void {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return
-  try {
-    localStorage.removeItem(key)
-  } catch {
-    // 隐私模式或存储受限时忽略清理异常
-  }
-}
-
-/** 安全读取 JSON 持久化对象（使用 parseJsonSafe 保留大整数精度）。 */
-export function readLocalStorageJson<T>(
-  key: string,
-  guard?: (value: unknown) => value is T,
-): T | null {
-  const raw = readLocalStorageRaw(key)
-  if (!raw) return null
-  try {
-    const parsed: unknown = parseJsonSafe(raw)
-    if (guard) return guard(parsed) ? parsed : null
-    return parsed as T
-  } catch {
-    return null
-  }
-}
-
-/** 安全写入 JSON 持久化对象。 */
-export function writeLocalStorageJson(key: string, value: unknown): boolean {
-  try {
-    return writeLocalStorageRaw(key, JSON.stringify(value))
-  } catch {
-    return false
-  }
-}
 
 /**
  * 持久化布尔偏好（如自动刷新、自动轮询、面板折叠态）。

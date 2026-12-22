@@ -1122,6 +1122,23 @@ export default {
     ruleNewSameAsOld: '新密码不能与原密码相同',
     ruleConfirmRequired: '请再次输入新密码',
     ruleConfirmMismatch: '两次输入的密码不一致',
+    preferences: {
+      title: '偏好与重置',
+      description: '偏好仅保存在本机浏览器；重置不会删除草稿、其他租户数据或登录会话。',
+      displayTitle: '显示与操作偏好',
+      displayDescription:
+        '将主题、主色、密度、语言、时区、键盘、侧栏与页面布局恢复为默认设置（不影响草稿和已保存筛选）。',
+      resetDisplay: '恢复默认偏好',
+      resetDisplayTitle: '恢复默认偏好？',
+      resetDisplayMessage:
+        '将清除当前浏览器的主题、主色、密度、语言、时区、键盘、侧栏和页面布局偏好，并刷新页面。草稿、已保存筛选、其他租户数据与登录状态不受影响。',
+      savedFiltersTitle: '当前租户的已保存筛选',
+      savedFiltersDescription: '仅清除当前租户与当前账号保存的列表筛选条件，不影响其他租户或草稿。',
+      clearSavedFilters: '清除已保存筛选',
+      clearSavedFiltersTitle: '清除当前租户已保存筛选？',
+      clearSavedFiltersMessage:
+        '将清除当前租户与当前账号在各列表页保存的筛选条件并刷新页面。不会删除草稿、表单数据或登录状态。',
+    },
   },
   passwordNotice: {
     updateTitle: '请更新登录密码',
