@@ -102,11 +102,11 @@
 - `npm run typecheck`：通过。
 - `npm run lint:check`：通过（0 warning）。
 - `npm run check:comments`、`npm run check:docs`、`npm run check:test-fixture-sources`、`npm run check:workflows`：通过。
-- 定向 Vitest（10 个文件：taskPerformance、taskPerformance integration、sseTaskPerformance integration、logger、useLatestListLoad、useListFilterFeedback、useSseAutoReload、useInfiniteList、interceptorRetry、errorHandler）：92 项通过；`test:performance:unit` 5 文件 29 项通过。
+- 定向 Vitest（10 个文件：taskPerformance、taskPerformance integration、sseTaskPerformance integration、logger、useLatestListLoad、useListFilterFeedback、useSseAutoReload、useInfiniteList、interceptorRetry、errorHandler）：93 项通过；`test:performance:unit` 5 文件 29 项通过。
 - Node 门禁正反例（task-performance-report、release-compatibility、startup-asset-recovery）：10 项通过。
 - `npx playwright test --config playwright.reliability.config.cjs`（`E2E_BASE_URL=http://127.0.0.1:5200`）：14 项通过（故障 8、长稳 3、SSE 1、任务 2）。
 - `node scripts/report-task-performance.mjs --input test-results/task-performance ...`：生成 12 条阶段汇总与 Markdown 报告（本地证据，非预算）。
-- `npm run build` + `npm run check:release-compat -- --out test-results/release-compat.json`：通过。构建版本 `1.0.0`、提交 `d4fa53c743c321be33e6a172d18c7213ca4e1b23`、入口引用 39 项、预缓存 587 项；`htmlSha256=b99bddc429bb7ea47d8eb27b87e4463d87b7d1fcd2562151e69aea8510b2cc60`、`swSha256=3f443f6ad67738263cbc2ce4681264ff620aed4bd2a0e05234001e0ca17bac86`。
+- `npm run build` + `npm run check:release-compat -- --out test-results/release-compat.json`：通过。构建版本 `1.0.0`、提交 `2cff41df0815d4d1aacc87f265db7bf5f01fbf85`、入口引用 39 项、预缓存 587 项；`htmlSha256=c2e773e7bcc52380670b3cd7683a97ae6d37b7236089c59b4f6d20811bbaf8de`、`swSha256=8ade8a5ba42adf2b1404487a3a5bb08175125e6a0659bd4cf55bfcfb8989b786`。
 - 视觉回归定向复核：`playwright.visual.config.cjs --grep "审批操作列固定状态"` 通过（未更新基线）。
 - `npm run verify:governance`：通过（含新增任务性能定向单测、报告正反例、发布兼容正反例）；`BE_OPENAPI_PATH=<配对后端 console-api.openapi.yaml> npm run preflight:changed:all`：27/27 通过（默认未设置该变量时仅 `FE_API_DRIFT` 因本工作树无同级 `file-batch-system` 目录而无法定位输入）。
 - `PERF_SOAK=1` 定向运行 `performance-lifecycle.spec.ts`：3 项通过（路由 8 轮、抽屉 12 轮、手机可见性 8 轮，`test-results/soak-evidence/` 记录 `soak=true`）。
@@ -120,6 +120,7 @@
 - **SSE 主动关闭残留**：`useSseAutoReload` 在租户范围切换、撤权、停用、KeepAlive 失活与卸载时取消未完成的 `disconnect-resync` 阶段，重连鉴权拒绝按失败收口；`useProgressSnapshot` 重试达到阈值后只记录一次失败并在清理时取消待完成阶段。补充 `sseTaskPerformance.integration.test.ts` 回归。
 - **CSS 预加载失败恢复**：路由错误处理补充 `Unable to preload CSS` 单次重载识别与单测。
 - **旧版本制品回滚核对**：`check-release-compat` 对自定义 `--dist` 不再默认用当前 `package.json` 版本号误拦旧制品，仍支持显式 `--expected-version/--expected-sha` 绑定。
+- **搜索失败残留阶段**：`useListFilterFeedback.runSearch` 在搜索回调抛错时同样取消待完成的 `search-result` 阶段，避免用户随后普通刷新被误归因为本次搜索耗时；`useListFilterFeedback.test.ts` 补齐抛错、返回 `false` 与成功三条断言（新增用例在修复前失败、修复后通过），定向 10 文件 93 项回归通过。
 
 ## 八、剩余边界与交接
 
