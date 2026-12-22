@@ -19,6 +19,8 @@ export function installRouterErrorHandler(router: Router) {
       /Loading chunk \d+ failed/i.test(message) ||
       /Loading CSS chunk \d+ failed/i.test(message) ||
       /Failed to fetch dynamically imported module/i.test(message) ||
+      /Failed to load module script/i.test(message) ||
+      /Unable to preload CSS/i.test(message) ||
       /Importing a module script failed/i.test(message)
 
     if (isChunkLoadError) {

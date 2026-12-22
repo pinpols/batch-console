@@ -14,6 +14,7 @@
 | `scripts/check-test-quarantine.mjs`               | 阻止静默跳过并要求隔离声明。                       |
 | `scripts/check-flaky-results.mjs`                 | 校验 flaky 用例的责任人与到期日。                  |
 | `scripts/check-version-alignment.sh`              | 校验前后端运行时版本对齐。                         |
+| `scripts/check-release-compatibility.mjs`         | 校验构建制品、Service Worker、缓存策略与回滚目标。 |
 | `scripts/ci.sh`                                   | 本地无后端静态门禁总入口。                         |
 | `scripts/ci/check-backend-validation-coverage.sh` | 校验后端验证覆盖证据。                             |
 | `scripts/ci/nightly-sim-gate.mjs`                 | 按北京时间调度档关联 nightly 镜像与后端 sim。      |
@@ -44,6 +45,7 @@
 | `scripts/local/health-check.sh`  | 前端基建健康检查。            |
 | `scripts/test-e2e.sh`            | 运行 Playwright E2E。         |
 | `scripts/test-unit.sh`           | 运行 Vitest 单测。            |
+| `scripts/report-task-performance.mjs` | 汇总任务性能分布与基线对照。 |
 
 ## 公共库
 

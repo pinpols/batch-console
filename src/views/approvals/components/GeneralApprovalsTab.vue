@@ -357,6 +357,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import ActiveFilterBar from '@/components/common/ActiveFilterBar.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import { startTaskPhaseForCurrentPath } from '@/utils/taskPerformance'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import { estimateRowActionsColumnWidth } from '@/components/common/rowActions'
@@ -583,6 +584,7 @@
 
   function openDetail(row: ConsoleApprovalCommandResponse, column?: { type?: string }) {
     if (column?.type === 'selection') return
+    startTaskPhaseForCurrentPath('detail-actionable')
     detailRow.value = row
     detailVisible.value = true
   }

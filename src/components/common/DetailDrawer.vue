@@ -28,8 +28,9 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, watch } from 'vue'
+  import { computed, nextTick, watch } from 'vue'
   import { resolveFluidDrawerSize } from '@/utils/fluidOverlaySize'
+  import { completeTaskPhaseForCurrentPath, currentTaskPath } from '@/utils/taskPerformance'
   import { restoreActiveTableRowFocus } from '@/composables/useKeyboardShortcuts'
   import CopyableText from './CopyableText.vue'
   import JsonPreview from './JsonPreview.vue'
@@ -61,6 +62,8 @@
     visible,
     (open) => {
       if (!open) return
+      const detailPath = currentTaskPath()
+      void nextTick(() => completeTaskPhaseForCurrentPath('detail-actionable', 'success', detailPath))
       const active = typeof document !== 'undefined' ? document.activeElement : null
       previouslyFocusedEl =
         active instanceof HTMLElement &&

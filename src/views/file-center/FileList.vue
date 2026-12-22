@@ -434,6 +434,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useRoute } from 'vue-router'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { startTaskPhaseForCurrentPath } from '@/utils/taskPerformance'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useCursorList } from '@/composables/useCursorList'
   import { createFileListQuery, type FileListQuery } from './fileListQuery'
@@ -1080,6 +1081,7 @@
   }
 
   async function openDetail(row: ConsoleFileRecordResponse) {
+    startTaskPhaseForCurrentPath('detail-actionable')
     detail.value = await fileApi.detail(row.id, row.tenantId ?? tenant.tenantId)
     detailVisible.value = true
   }

@@ -120,6 +120,26 @@ jobs:
       # 生产构建（上方已执行 FE_TYPECHECK 与 FE_I18N，使用 build:fast 避免二次重复跑 vue-tsc/i18n）
       - run: bash scripts/ci/run-gate.sh FE_BUILD "Vite 生产构建" -- npm run build:fast
 
+      - name: Release compatibility artifacts
+        run: bash scripts/ci/run-gate.sh --group testing FE_RELEASE_COMPAT "发布兼容与回滚制品" -- npm run check:release-compat
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Reliability and task performance regression
+        env:
+          PERF_SOAK: ${{ github.event_name == 'schedule' && '1' || '0' }}
+          PERF_RELIABILITY_REPORT: build/ci-test-reports/reliability-results.json
+          TASK_PERFORMANCE_OUTPUT_DIR: build/ci-test-reports/task-performance
+          RELIABILITY_EVIDENCE_DIR: build/ci-test-reports/reliability-evidence
+        run: |
+          mkdir -p build/ci-test-reports/task-performance build/ci-test-reports/reliability-evidence
+          bash scripts/ci/run-gate.sh --group testing FE_RELIABILITY "性能、长稳与故障注入回归" -- npm run test:e2e:reliability
+
+      - name: Task performance baseline report
+        run: |
+          bash scripts/ci/run-gate.sh --group testing FE_TASK_PERFORMANCE "任务性能基线与报告" -- npm run report:task-performance -- --input build/ci-test-reports/task-performance --out build/ci-test-reports/task-performance-summary.json --markdown build/ci-test-reports/task-performance-summary.md
+
       # Bundle size budget(同 pr-gate)— full-ci 也复跑兜底
       - name: Bundle size budget
         run: bash scripts/ci/run-gate.sh FE_BUNDLE_SIZE "Bundle 体积预算" -- npm run size
@@ -144,6 +164,19 @@ jobs:
           name: frontend-full-test-report
           path: build/ci-test-reports/
           retention-days: 14
+
+      - name: Upload versioned performance evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: frontend-performance-evidence-${{ github.sha }}
+          path: |
+            build/ci-test-reports/task-performance/
+            build/ci-test-reports/task-performance-summary.json
+            build/ci-test-reports/task-performance-summary.md
+            build/ci-test-reports/reliability-evidence/
+            build/ci-test-reports/reliability-results.json
+          retention-days: 90
 
       - name: Report all gate failures
         if: always()

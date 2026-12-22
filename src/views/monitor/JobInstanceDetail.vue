@@ -449,6 +449,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { completeTaskPhaseForCurrentPath, currentTaskPath } from '@/utils/taskPerformance'
   import { useAuthStore } from '@/stores/auth'
   import { TERMINAL_INSTANCE_STATUSES } from './jobInstanceBulk'
   import { jobLineageEvidenceLink } from '@/utils/lineageLinks'
@@ -713,6 +714,7 @@
     const loadKey = `${tenant.tenantId}:${instanceId.value}`
     if (activeLoadKey === loadKey && activeLoadPromise) return activeLoadPromise
 
+    const taskPath = currentTaskPath()
     const sequence = ++loadSequence
     const scope = mainScope.begin()
     const revision = progressRevision
@@ -724,7 +726,7 @@
       loading.value = true
       try {
         const result = await instanceApi.detail(instanceId.value, tenant.tenantId)
-        if (current())
+        if (current()) {
           row.value =
             revision === progressRevision || !row.value
               ? result
@@ -734,8 +736,13 @@
                   startedAt: row.value.startedAt,
                   finishedAt: row.value.finishedAt,
                 }
+          completeTaskPhaseForCurrentPath('detail-actionable', 'success', taskPath)
+        }
       } catch {
-        if (current()) row.value = null
+        if (current()) {
+          completeTaskPhaseForCurrentPath('detail-actionable', 'failure', taskPath)
+          row.value = null
+        }
       } finally {
         if (current()) loading.value = false
         if (activeLoadKey === loadKey) {

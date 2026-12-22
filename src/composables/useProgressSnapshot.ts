@@ -11,6 +11,12 @@ import {
   watch,
   type MaybeRefOrGetter,
 } from 'vue'
+import {
+  cancelTaskPhaseForCurrentPath,
+  currentTaskPath,
+  finishTaskPhaseForCurrentPath,
+  startTaskPhaseForCurrentPath,
+} from '@/utils/taskPerformance'
 import type { SseConnectionStatus } from './useSseAutoReload'
 
 /** 初始/重连读取快照，在线时直接消费推送；失联期间退避重连并低频补查。 */
@@ -39,8 +45,13 @@ export function useProgressSnapshot<T extends { tenantId: string; generatedAt: s
   let failures = 0
   let pushSequence = 0
   let readSequence = 0
+  let resyncTaskPath = ''
 
   function cleanup() {
+    if (resyncTaskPath) {
+      cancelTaskPhaseForCurrentPath('disconnect-resync', resyncTaskPath)
+      resyncTaskPath = ''
+    }
     generation++
     source?.close()
     source = undefined
@@ -105,6 +116,14 @@ export function useProgressSnapshot<T extends { tenantId: string; generatedAt: s
       source?.close()
       source = undefined
       failures++
+      if (failures === 1) {
+        resyncTaskPath = currentTaskPath()
+        startTaskPhaseForCurrentPath('disconnect-resync', resyncTaskPath)
+      }
+      if (failures === 5 && resyncTaskPath) {
+        finishTaskPhaseForCurrentPath('disconnect-resync', 'failure', resyncTaskPath)
+        resyncTaskPath = ''
+      }
       status.value = failures >= 5 ? 'polling' : 'reconnecting'
       error.value = new Error('execution stream disconnected')
       fallback(g, tenant, id)
@@ -121,6 +140,10 @@ export function useProgressSnapshot<T extends { tenantId: string; generatedAt: s
       const opened = await options.subscribe(id, tenant, {
         ready: () => {
           if (!valid(g, tenant, id) || failed) return
+          if (resyncTaskPath) {
+            finishTaskPhaseForCurrentPath('disconnect-resync', 'success', resyncTaskPath)
+            resyncTaskPath = ''
+          }
           status.value = 'live'
           failures = 0
           error.value = null

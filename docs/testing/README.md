@@ -261,6 +261,12 @@ await expect(page.locator('.error-state, .el-result')).toBeVisible() // 有错�
 - **禁止自动批准**：CI 与日常门禁只比较截图，不传 `--update-snapshots`；确认差异来自预期改动后，才在目标环境定向更新对应截图，不能靠放宽阈值或删断言通过。基线渲染依赖字体与浏览器环境，目标 Staging 环境差异需单独记录。
 - 可选样本的详情返回路径（如 `e2e/cross-navigation.spec.ts` 的返回按钮用例）必须先检查空态：缺样本用 `test.skip(true, reason)` 明确说明；已有样本但入口选择器缺失必须断言失败，不能静默返回。
 
+### 4.10 性能、长稳与故障注入回归 (`test:e2e:reliability`)
+
+- `npm run test:e2e:reliability` 使用 `playwright.reliability.config.cjs` 与固定 Mock/开发服务，不连接真实后端。覆盖：任务性能（`performance-tasks.spec.ts`）、长稳资源释放（`performance-lifecycle.spec.ts`）、SSE 断线重连与卸载停流（`performance-stream-recovery.spec.ts`）、断网/抖动/503/乱序/部分失败/分块与样式失败（`performance-fault-injection.spec.ts`）。
+- 资源桩 `e2e/support/resource-tracker.ts` 统计活跃计时器、window/document 监听、Observer、EventSource、rAF 与峰值订阅；生命周期与任务性能证据通过 `e2e/support/performance-evidence.ts` / `e2e/support/task-performance.ts` 写入 `build/ci-test-reports/`（本地默认 `playwright-report/`），供 `npm run report:task-performance` 汇总和基线对照。不得以单次堆大小或单次耗时判断泄漏/性能退化。
+- 新增/修改任务性能采集、接线、报告脚本时运行 `npm run test:performance:unit`、`npm run test:task-performance-report`；修改启动引导、`index.html`、Nginx 缓存、Vite 配置或发布兼容脚本时运行 `npm run test:release-compat`，构建后运行 `npm run check:release-compat`。这些都是无后端确定性检查，不替代真实后端、真机/PWA 与隔离环境升级/回滚演练。
+
 ---
 
 ## 5. 运行方式
@@ -400,15 +406,15 @@ E2E_USAGE_DB_RECONCILIATION=1 E2E_SKIP_GLOBAL_SETUP=1 E2E_BASE_URL=http://127.0.
 
 ---
 
-## 8. CI 门禁(e2e 不在 PR gate 跑)
+## 8. CI 门禁(真实后端 e2e 不在 PR gate 跑)
 
 | Workflow           | 触发                                     | 内容                                                                                                            |
 | ------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `pr-gate.yml`      | PR / push main                           | lint / typecheck / i18n / api-drift / **unit** / build / audit                                                  |
-| `full-ci-gate.yml` | PR / push main / 每周一 02:00 UTC / 手动 | PR 运行范围适配的静态、单测与安全检查；静态检查成功后跑 Docker/Trivy + Lighthouse，纯文档 PR 跳过               |
+| `pr-gate.yml`      | PR / push main                           | lint / typecheck / i18n / api-drift / **unit** / build / release-compat / 无后端 reliability 与任务性能报告 / audit |
+| `full-ci-gate.yml` | PR / push main / 每周一 02:00 UTC / 手动 | PR 运行范围适配的静态、单测与安全检查；静态检查成功后跑 release-compat、无后端 reliability（定时加长）、任务性能报告、Docker/Trivy + Lighthouse，纯文档 PR 跳过 |
 | `staging-gate.yml` | `v*` tag / 手动                          | Playwright against explicitly configured staging frontend/API origins + required-scenario report and Lighthouse |
 
-**关键**:Playwright e2e **只在 staging-gate**跑。该 workflow 不部署到 staging；必须配置前端/API origin 与测试凭据，发布必验场景缺失或跳过会失败，可选场景跳过会进入报告。E2E 失败阻断该 staging 验收 job，不 block PR 合并。配置契约可用 `npm run test:e2e:config` 本地验证；只有目标 staging 上的实际运行才能证明真实环境验收通过。
+**关键**:真实后端 Playwright e2e **只在 staging-gate**跑。`playwright.reliability.config.cjs` 的无后端 Mock 确定性性能/长稳/故障注入回归在 PR/Full Gate 执行，仅用于防前端回归，不代表真实后端业务验收。staging workflow 不部署到 staging；必须配置前端/API origin 与测试凭据，发布必验场景缺失或跳过会失败，可选场景跳过会进入报告。E2E 失败阻断该 staging 验收 job，不 block PR 合并。配置契约可用 `npm run test:e2e:config` 本地验证；只有目标 staging 上的实际运行才能证明真实环境验收通过。
 
 ---
 

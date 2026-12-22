@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 性能、长稳与可观测性治理
+
+- **任务性能采集**（`src/utils/taskPerformance.ts`、`vite.config.ts`）：复用 logger/telemetry 记录排障、审批、文件到达的首批数据、搜索到结果、详情可操作与断线重同步阶段耗时/失败率；固定字段含版本/提交/设备/网络，开发全量、生产 25% 抽样、会话上限 120，禁止业务内容/认证/租户标识，采集失败不影响业务。
+- **确定性可靠性回归**（`playwright.reliability.config.cjs`、`e2e/performance-*.spec.ts`、`e2e/support/resource-tracker.ts`、`e2e/support/task-performance.ts`、`scripts/report-task-performance.mjs`）：新增长稳资源释放、详情抽屉/手机前后台、SSE 单订阅重连与卸载停流、断网/抖动/503/乱序/部分失败/分块与样式失败用例，以及按版本/设备/网络汇总与基线差值报告。
+- **错误恢复与发布兼容**（`src/router/errorHandler.ts`、`public/app-bootstrap.js`、`scripts/check-release-compatibility.mjs`）：补齐旧分块被 SPA HTML 回退时的单次重载、启动期资源失败单次恢复；新增版本/HTML 入口/Service Worker 预缓存/Nginx 缓存策略/上一版回滚目标静态校验与正反例，同步发布与回滚运行手册。
+- **门禁与文档**（`AGENTS.md`、`.agents/skills/frontend-testing-ci/SKILL.md`、`.agents/skills/frontend-deploy-runtime/SKILL.md`、`scripts/local/preflight-changed.mjs`、`scripts/verify-governance.sh`、`scripts/ci.sh`、`pr-gate`/`full-ci-gate`、`docs/runbook/ci.md`）：接入定向单测、报告正反例、发布兼容校验与无后端可靠性回归；完整 CI 定时档提供加长长稳轮次与版本化证据 artifact。真实后端、真机/PWA 与隔离环境部署/回滚演练仍未执行，详见 [执行记录](reports/2026-12-22-performance-observability-execution.md)。
+
 ## 2026-12-22 交互、视觉与无障碍治理工作树集成复核
 
 - **批次集成**：将 ⑤ 交互并发保护与双端审批枚举解析（`c807fb97b`、`b727f4342`）、⑥ 固定状态视觉基线与 #531 详情返回路径样本（`ced45bc90`）、⑦ 无障碍/动效独立验证（`bd439f774`）合入 `a5344ea16`（#535）基线；新增 [集成复核记录](reports/2026-12-22-ux-worktrees-567-integration.md)。复核补齐 ⑦ 待决策断言的测试隔离声明、⑥ 返回路径用例的空存储自包含设置及 ⑤ 测试的显式 `reactive` 导入，合并同日文档索引；保持 UI、交互与动效现状不变，EX02 与 D08 仍待决策。
