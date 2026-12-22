@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T13:40:07.573Z",
+  "generatedAt": "2026-12-22T13:52:46.697Z",
   "dataVersion": "2026-12-22.v1",
   "checks": [
     {
@@ -232,6 +232,11 @@
       "passed": true
     },
     {
+      "name": "手机叠卡标签复用生产文案",
+      "passed": true,
+      "detail": "审批对象"
+    },
+    {
       "name": "叠卡 Space 收起",
       "passed": true
     },
@@ -260,24 +265,19 @@
       "passed": true
     },
     {
-      "name": "展示页使用内存 Storage 隔离",
+      "name": "展示页使用空写隔离 Storage",
       "passed": true,
-      "detail": "MemoryStorage"
+      "detail": "IsolatedStorage"
     },
     {
-      "name": "无控制台 warning/error",
+      "name": "展示页 Storage 无存储条目",
       "passed": true,
-      "detail": ""
+      "detail": "{\"storageClass\":\"IsolatedStorage\",\"length\":0,\"themeValue\":null,\"persistedKeys\":[],\"origins\":0,\"cookies\":0}"
     },
     {
-      "name": "无页面异常",
+      "name": "展示页 Storage 读取恒为空",
       "passed": true,
-      "detail": ""
-    },
-    {
-      "name": "无 API 请求",
-      "passed": true,
-      "detail": ""
+      "detail": null
     },
     {
       "name": "URL 参数初始化主题/语言/密度",
@@ -311,6 +311,21 @@
     {
       "name": "运行中状态标签关闭动画",
       "passed": true
+    },
+    {
+      "name": "无控制台 warning/error",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "无页面异常",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "无 API 请求",
+      "passed": true,
+      "detail": ""
     }
   ],
   "screenshots": [
@@ -395,7 +410,9 @@
     "stageWidth": 302
   },
   "storage": {
-    "storageClass": "MemoryStorage",
+    "storageClass": "IsolatedStorage",
+    "length": 0,
+    "themeValue": null,
     "persistedKeys": [],
     "origins": 0,
     "cookies": 0
@@ -404,8 +421,8 @@
   "pageErrors": [],
   "apiRequests": [],
   "assertions": {
-    "total": 75,
-    "passed": 75,
+    "total": 78,
+    "passed": 78,
     "failed": []
   }
 }

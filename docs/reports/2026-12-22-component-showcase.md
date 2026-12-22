@@ -10,7 +10,7 @@
 | 展示页实现     | `src/showcase/`                                      | `main.ts` + 视图/样例组件 + `showcaseData.ts` + `showcase.css`；全部为开发入口专用   |
 | 固定数据与盘点 | `src/showcase/showcaseData.ts`                       | 数据版本 `2026-12-22.v1`；AT01–AT06 盘点、状态矩阵、5 个场景 ID、移交约定与探针定义  |
 | 生产隔离测试   | `src/showcase/showcaseBoundary.test.ts`              | 3 项 Vitest 断言：盘点/场景完整、生产入口零引用、`src` 其他目录零依赖 showcase       |
-| 可复现验证脚本 | `scripts/local/showcase-verify.mjs`                  | 自动启动/复用 dev server，Playwright Chromium 执行 75 项断言并输出证据/截图          |
+| 可复现验证脚本 | `scripts/local/showcase-verify.mjs`                  | 自动启动/复用 dev server，Playwright Chromium 执行 78 项断言并输出证据/截图          |
 | 证据与截图     | `docs/reports/assets/component-showcase-2026-12-22/` | `evidence.json` + 8 张对照截图                                                       |
 | 权威工作安排   | `docs/engineering/component-showcase.md`             | 原始安排、实施顺序与当前落地状态                                                     |
 
@@ -25,7 +25,7 @@ npm run dev -- --host 127.0.0.1
 node scripts/local/showcase-verify.mjs --output-dir=docs/reports/assets/component-showcase-2026-12-22
 ```
 
-展示页不依赖登录或后端。生产 `useAppStore` 在展示页初始化时会调用 `localStorage.setItem`，展示页通过 `showcase.html` 内联脚本将 `localStorage/sessionStorage` 替换为内存 `MemoryStorage`，因此不会触碰浏览器真实业务偏好或会话标记；实测验证上下文的 `storageState().origins` 与 cookies 均为 0。展示页的元数据查询由 `QueryClient` 预置，页面交互全程无 `/api/` 请求。
+展示页不依赖登录或后端。生产 `useAppStore` 在展示页初始化时会调用 `localStorage.setItem`，展示页通过 `showcase.html` 内联脚本将 `localStorage/sessionStorage` 替换为空操作隔离 `IsolatedStorage`（读取恒 `null`、写入丢弃），因此展示页内 `localStorage.length = 0`，也不会触碰浏览器真实业务偏好或会话标记；实测验证上下文的 `storageState().origins` 与 cookies 均为 0。展示页的元数据查询由 `QueryClient` 预置，页面交互全程无 `/api/` 请求。
 
 展示页壳层标题与调试说明为开发文案，不写入生产 locale；被展示控件的标题、状态、按钮与提示均走生产 `t()` 词条，语言切换即时生效（如审批页签切为 `General approvals`）。
 
@@ -82,8 +82,9 @@ node scripts/local/showcase-verify.mjs --output-dir=docs/reports/assets/componen
 
 `node scripts/local/showcase-verify.mjs --output-dir=docs/reports/assets/component-showcase-2026-12-22`：
 
-- **75 / 75 断言通过**（桌面 1280×720、URL 参数 1440×900、手机 390×844、减少动态效果 4 个上下文）。
-- 无控制台 warning/error、无页面异常、无 `/api/` 请求；`storageState().origins = 0`、cookies = 0；`localStorage.constructor.name = MemoryStorage`。
+- **78 / 78 断言通过**（桌面 1280×720、URL 参数 1440×900、手机 390×844、减少动态效果 4 个上下文）。
+- 全部上下文结束后统一断言无控制台 warning/error、无页面异常、无 `/api/` 请求；`storageState().origins = 0`、cookies = 0；`localStorage.constructor.name = IsolatedStorage`、`length = 0`、`getItem('batch-console:theme') = null`。
+- 语言切换后同时断言一级页签与手机页签文案更新；手机叠卡展开标签与生产 `mobile.approvals.target`（审批对象）一致。
 - 事件计数样例：`row-action:detail=1`、`select:change=1`、`picker:select:JOB_RERUN=1`、`tabs:primary:change=1`、`segment:APPROVED=1`、`approval:retry-partial=1`、`query:search=1`、`progress:retry=1`、`danger:open=2`、`danger:cancel=1`、`danger:confirmed=1`、`wallet:APR-WALLET-0001:toggle=2` 等（完整值见 `evidence.json`）。
 - 390×844 视口：`document.scrollWidth = 390`、无横向滚动；移动端舞台宽度 `302px`。
 - 减少动态效果：`prefers-reduced-motion` 为 true，`.live-status-badge__dot` 与运行中 `.status-tag__dot` 的 `animationName` 均为 `none`；Element Plus 的 loading spinner（`rotating`）与骨架（`el-skeleton-loading`）仍运行，登记为既有框架加载指示器边界，未改生产组件。
@@ -97,10 +98,10 @@ node scripts/local/showcase-verify.mjs --output-dir=docs/reports/assets/componen
 | `npm run check:i18n`                                                                                   | 通过（8424 keys aligned，0 缺失静态引用；新增展示页无缺失 key）        |
 | `npm run check:css-tokens`                                                                             | 通过（424 文件，618 个 CSS 变量，全仓零存量）                          |
 | `npm run check:ui-antipatterns`                                                                        | 通过（378 个 Vue 文件）                                                |
-| `npm run check:architecture`                                                                           | 通过（906 个源文件）                                                   |
+| `npm run check:architecture`                                                                           | 通过（908 个源文件）                                                   |
 | `npm run check:maintainability` / `check:readability-calls` / `check:comments` / `check:ui-complexity` | 通过                                                                   |
 | `npm run test:unit`                                                                                    | 540 文件 / 2998 用例全部通过（含新增 `showcaseBoundary.test.ts` 3 项） |
-| `npm run build`                                                                                        | 通过（最终复跑 7.35s）；产物无 showcase 资源                           |
+| `npm run build`                                                                                        | 通过；产物无 showcase 资源                                             |
 | `npm run check:test-fixture-sources`                                                                   | 通过                                                                   |
 
 ### 4.3 负例验证（确认失败确实阻断）
@@ -134,6 +135,15 @@ node scripts/local/showcase-verify.mjs --output-dir=docs/reports/assets/componen
 - **未发真实写请求/真实业务数据**：固定 ⑥ 夹具，无 API 请求；`confirmDanger` 仅演示确认；无真实提交。
 - **未验范围**：真实后端、真实权限/写入、真机触摸/软键盘、PWA 安装态、跨操作系统字体渲染，以及 ⑥/⑦/⑩ 工作树合并后的联合联验；`MPickerSheet` 关闭后的焦点落点保持现状，未修改。
 
-## 6. 回退点
+## 6. 复核整改（2026-12-22）
+
+复核发现并修复以下 4 项，随后重跑验证与构建：
+
+1. `src/showcase/ShowcaseControls.vue` 的 `mobileTabs` 改为 `computed`，运行时切换语言后 AT04 手机页签文案同步更新；验证脚本补充断言。
+2. `src/showcase/ShowcaseMobileWallet.vue` 的审批目标标签改用生产 `mobile.approvals.target`（`审批对象`），与 `MApprovals.vue` / ⑥ 基线一致；验证脚本补充断言。
+3. `scripts/local/showcase-verify.mjs` 将控制台、页面异常与 API 请求断言集中到所有上下文（桌面、URL 参数、390 视口、减少动态效果）结束之后，并为减少动态效果页接入诊断监听。
+4. `showcase.html` 的 `MemoryStorage` 改为空操作隔离 `IsolatedStorage`，页面内 `localStorage.length = 0` 且读取恒为空；验证脚本增加条目数与读取断言。
+
+## 7. 回退点
 
 删除 `showcase.html`、`src/showcase/`、`scripts/local/showcase-verify.mjs`、`src/showcase/showcaseBoundary.test.ts`、`docs/reports/2026-12-22-component-showcase.md` 与 `docs/reports/assets/component-showcase-2026-12-22/`，并移除 `docs/README.md`、`docs/engineering/README.md`、`docs/reports/README.md`、`scripts/README.md`、`CHANGELOG.md` 对应条目即可。生产运行时从未引用样例目录，删除后无需迁移或数据清理。

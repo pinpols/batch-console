@@ -243,7 +243,7 @@ export const SHOWCASE_HANDOFF_TABLE: readonly ShowcaseHandoffRow[] = [
     owner: '⑩ 个性化',
     item: '默认值',
     detail:
-      '浅色主题、中文 zh-CN、舒适密度 comfortable；展示页固定初始值，内存 Storage 隔离，不读取用户历史偏好。',
+      '浅色主题、中文 zh-CN、舒适密度 comfortable；展示页固定初始值，空写隔离 Storage，不读取用户历史偏好。',
   },
   {
     owner: '⑩ 个性化',

@@ -391,11 +391,11 @@
   const activePrimaryTab = ref('general')
   const activeSubTab = ref('daily')
   const mobileKeyword = ref('')
-  const mobileTabs = [
+  const mobileTabs = computed(() => [
     { value: 'PENDING', label: t('enum.approvalStatus.PENDING'), count: 3, tone: 'warning' },
     { value: 'APPROVED', label: t('enum.approvalStatus.APPROVED'), count: 2, tone: 'success' },
     { value: 'REJECTED', label: t('enum.approvalStatus.REJECTED'), count: 1, tone: 'danger' },
-  ]
+  ])
   const mobileTab = ref('PENDING')
   const segmentValue = ref('PENDING')
   const segmentItems = computed<StatusSegmentItem[]>(() => [

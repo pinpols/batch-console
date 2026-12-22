@@ -52,7 +52,7 @@
                 </div>
                 <div class="m-card__meta">
                   <div class="m-card__meta-wide m-card__meta-inline">
-                    <span class="m-card__meta-key">{{ t('approvals.colTarget') }}</span>
+                    <span class="m-card__meta-key">{{ t('mobile.approvals.target') }}</span>
                     <span class="m-approval-card__value">
                       {{ resolveEnumLabel('approvalTargetType', row.targetType) }}/{{
                         row.targetId

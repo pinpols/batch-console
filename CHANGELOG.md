@@ -31,8 +31,8 @@
 ## 2026-12-22 组件展示与调试开发入口（FE-UX04）
 
 - **独立开发入口**（`showcase.html`、`src/showcase/`）：新增仅在 `/showcase.html` 可访问的组件展示与调试页，不修改现有 UI、路由、导航、权限或生产请求。AT01–AT06 直接复用真实控件/样式与 Token，覆盖默认、悬停、键盘焦点、禁用、加载、空态、异常、长文案、明暗、中英文、密度与手机触控样例；提供计算样式探针和交互事件计数。
-- **业务组合与固定夹具**：审批操作列、审批查询栏、作业进度条、危险确认与手机审批叠卡使用 ⑥ 相同场景 ID 和固定 Mock 夹具（数据版本 `2026-12-22.v1`），覆盖本人申请禁用、只读、部分失败与重试；危险确认仅演示结果，不发送写请求；`showcase.html` 用内存 Storage 隔离真实 `localStorage/sessionStorage`。
-- **防退化与交接**：新增 `src/showcase/showcaseBoundary.test.ts` 守护生产入口零引用与场景/盘点完整；新增 `scripts/local/showcase-verify.mjs`（Chromium 75 项断言）验证交互、键盘焦点、减少动态效果、390 视口与隔离。`check:css-tokens` / `check:ui-antipatterns` 负例实测退出码 1 并已恢复；`npm run build` 后 `dist` 无 showcase 资源。证据、截图、⑥/⑩/⑨交接与回退见 `docs/reports/2026-12-22-component-showcase.md` 与 `docs/engineering/component-showcase.md`。
+- **业务组合与固定夹具**：审批操作列、审批查询栏、作业进度条、危险确认与手机审批叠卡使用 ⑥ 相同场景 ID 和固定 Mock 夹具（数据版本 `2026-12-22.v1`），覆盖本人申请禁用、只读、部分失败与重试；危险确认仅演示结果，不发送写请求；`showcase.html` 用空写隔离 Storage 隔离真实 `localStorage/sessionStorage`。
+- **防退化与交接**：新增 `src/showcase/showcaseBoundary.test.ts` 守护生产入口零引用与场景/盘点完整；新增 `scripts/local/showcase-verify.mjs`（Chromium 78 项断言）验证交互、键盘焦点、减少动态效果、390 视口与隔离。`check:css-tokens` / `check:ui-antipatterns` 负例实测退出码 1 并已恢复；`npm run build` 后 `dist` 无 showcase 资源。证据、截图、⑥/⑩/⑨交接与回退见 `docs/reports/2026-12-22-component-showcase.md` 与 `docs/engineering/component-showcase.md`。
 
 ## 2026-12-22 前端公共能力抽取治理
 

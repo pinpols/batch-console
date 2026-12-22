@@ -30,9 +30,9 @@
 - **开发入口**：根目录 `showcase.html` + `src/showcase/main.ts`。本地执行 `npm run dev -- --host 127.0.0.1` 后访问 `http://127.0.0.1:5173/showcase.html`（端口以实际输出为准），无需登录或后端。
 - **可复现参数**：`?theme=dark|light&locale=zh-CN|en-US&density=compact|comfortable` 固定展示初态；默认浅色、中文、舒适密度。页面顶部按钮仅切换当前展示页 DOM。
 - **生产隔离**：未修改 `index.html`、`src/main.ts`、`src/router/index.ts`、`src/App.vue` 或侧边导航；`showcase.html` 未被 Vite 生产构建入口引用。构建后实测 `dist` 不含 showcase 文件、字符串或预缓存项。
-- **运行隔离**：元数据查询由 `QueryClient.setQueryData(['console-meta', 'enums'])` 预置；`showcase.html` 以内存 `Storage` 替换 `localStorage/sessionStorage`，阻断生产 store / composable 触碰真实业务偏好与会话数据；页面不调用业务 API，不发起写请求。
+- **运行隔离**：元数据查询由 `QueryClient.setQueryData(['console-meta', 'enums'])` 预置；`showcase.html` 以空操作隔离 `Storage` 替换 `localStorage/sessionStorage`（读取恒 `null`、写入丢弃），阻断生产 store / composable 触碰真实业务偏好与会话数据；页面内 `localStorage.length = 0`，不调用业务 API，不发起写请求。
 - **不修改生产 UI**：样例直接复用 `ElButton`、`MetaSelect`、`ElInput`、`ElDatePicker`、`TraceIdInput`、`ElTabs`、`StatusSegment`、`StatusTag`、`RowActions`、`ListPageQueryBar`、`ElProgress`、`LiveStatusBadge`、`confirmDanger`、`useWalletStack`、`MPickerSheet`、`MSearchBar`、`EmptyState`、`ListEmptyState` 及现有 `.m-*` 样式。
-- **浏览器存储说明**：生产 `useAppStore` 在展示页初始化时仍会调用 `localStorage.setItem`，但只写入展示页内存替身；浏览器上下文 `storageState().origins` 为 0。
+- **浏览器存储说明**：生产 `useAppStore` 在展示页初始化时仍会调用 `localStorage.setItem`，但展示页隔离 `Storage` 丢弃写入，页面内 `localStorage.length = 0`；浏览器上下文 `storageState().origins` 与 cookies 均为 0。
 - **文案边界**：展示页壳层标题与调试说明为开发文案，不写入生产 locale；被展示控件的标题、状态、按钮与提示均走生产 `t()` 词条，语言切换即时生效。
 
 ## AT01–AT06 盘点与样例覆盖
@@ -68,7 +68,7 @@
 ## 防退化与回退
 
 - **已复用门禁**：`check:css-tokens`、`check:ui-antipatterns`、`check:architecture`、`check:maintainability`、`check:readability-calls`、`check:i18n`、`check:comments`、`check:ui-complexity`、`check:test-fixture-sources`、`lint:check`、`typecheck` 与全量 `test:unit`。
-- **专用验证**：`src/showcase/showcaseBoundary.test.ts` 守护 AT01–AT06 / 场景 ID / 生产入口不引用 / `src` 其他目录不依赖 showcase；`scripts/local/showcase-verify.mjs` 以无头 Chromium 验证展示页行为、隔离和截图，75 项断言通过。
+- **专用验证**：`src/showcase/showcaseBoundary.test.ts` 守护 AT01–AT06 / 场景 ID / 生产入口不引用 / `src` 其他目录不依赖 showcase；`scripts/local/showcase-verify.mjs` 以无头 Chromium 验证展示页行为、隔离和截图，78 项断言通过。
 - **负例阻断**：临时写入硬编码 `#ff0000` 时 `check:css-tokens` 退出码 1；临时加入原生 `<select>`、缺失 `inert/aria-hidden` 叠卡与缺失 `:trigger-keys` 的 Tooltip 按钮时 `check:ui-antipatterns` 退出码 1；临时变更已撤回，未留生产文件。
 - **未验边界**：真实后端、真实权限/写入、真机触摸/软键盘、PWA 安装态、跨平台字体渲染未验；`MPickerSheet` 关闭后焦点回到 body 为现有组件行为，未在本轮修改。
 - **回退方法**：删除 `showcase.html`、`src/showcase/`、`scripts/local/showcase-verify.mjs`、`src/showcase/showcaseBoundary.test.ts`、本记录与报告资产，并移除文档索引与 CHANGELOG 对应条目即可；生产运行时无任何代码依赖样例目录。

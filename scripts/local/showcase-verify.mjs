@@ -377,6 +377,14 @@ async function verifyDesktop(browser, url, output) {
     '展开后解除 inert 与 aria-hidden',
     expandedState.inert === false && expandedState.hidden === 'false',
   )
+  const walletTargetLabel = (
+    await firstCard.locator('.m-card__meta-key').first().textContent()
+  )?.trim()
+  check(
+    '手机叠卡标签复用生产文案',
+    walletTargetLabel === '审批对象',
+    walletTargetLabel ?? 'missing',
+  )
   await page.keyboard.press('Space')
   await page.waitForTimeout(450)
   check('叠卡 Space 收起', (await firstCard.getAttribute('aria-expanded')) === 'false')
@@ -416,6 +424,8 @@ async function verifyDesktop(browser, url, output) {
   })
   results.storage = await page.evaluate(() => ({
     storageClass: window.localStorage?.constructor?.name,
+    length: window.localStorage?.length,
+    themeValue: window.localStorage?.getItem('batch-console:theme'),
     persistedKeys: Object.keys(localStorage),
   }))
   const state = await context.storageState()
@@ -427,21 +437,22 @@ async function verifyDesktop(browser, url, output) {
   )
   check('浏览器持久化存储未写入', state.origins.length === 0 && state.cookies.length === 0)
   check(
-    '展示页使用内存 Storage 隔离',
-    results.storage.storageClass === 'MemoryStorage',
+    '展示页使用空写隔离 Storage',
+    results.storage.storageClass === 'IsolatedStorage',
     results.storage.storageClass,
+  )
+  check(
+    '展示页 Storage 无存储条目',
+    results.storage.length === 0 && results.storage.persistedKeys.length === 0,
+    JSON.stringify(results.storage),
+  )
+  check(
+    '展示页 Storage 读取恒为空',
+    results.storage.themeValue === null,
+    results.storage.themeValue,
   )
 
   await page.waitForTimeout(250)
-  results.consoleMessages = [...new Set(results.consoleMessages)]
-  check(
-    '无控制台 warning/error',
-    results.consoleMessages.length === 0,
-    results.consoleMessages.join(' | '),
-  )
-  check('无页面异常', results.pageErrors.length === 0, results.pageErrors.join(' | '))
-  check('无 API 请求', results.apiRequests.length === 0, results.apiRequests.join(' | '))
-
   await context.close()
 }
 
@@ -534,6 +545,7 @@ async function verifyReducedMotion(browser, url) {
     reducedMotion: 'reduce',
   })
   const page = await context.newPage()
+  await attachDiagnostics(page)
   await page.goto(url, { waitUntil: 'networkidle', timeout: 60_000 })
   await page.waitForSelector('[data-testid="showcase-page"]')
   await page.waitForTimeout(800)
@@ -584,6 +596,14 @@ async function main() {
     await browser.close()
     if (server) await server.close()
   }
+  results.consoleMessages = [...new Set(results.consoleMessages)]
+  check(
+    '无控制台 warning/error',
+    results.consoleMessages.length === 0,
+    results.consoleMessages.join(' | '),
+  )
+  check('无页面异常', results.pageErrors.length === 0, results.pageErrors.join(' | '))
+  check('无 API 请求', results.apiRequests.length === 0, results.apiRequests.join(' | '))
   results.assertions = {
     total: results.checks.length,
     passed: results.checks.filter((entry) => entry.passed).length,
