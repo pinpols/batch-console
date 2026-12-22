@@ -43,6 +43,7 @@
 | `scripts/gen-api-types.sh`       | 从后端 OpenAPI 生成前端类型。 |
 | `scripts/local/fe-acceptance.sh` | 前端全链路验收。              |
 | `scripts/local/health-check.sh`  | 前端基建健康检查。            |
+| `scripts/local/showcase-verify.mjs` | 组件展示页交互/样式探针/隔离/截图验证。 |
 | `scripts/test-e2e.sh`            | 运行 Playwright E2E。         |
 | `scripts/test-unit.sh`           | 运行 Vitest 单测。            |
 | `scripts/report-task-performance.mjs` | 汇总任务性能分布与基线对照。 |

@@ -28,6 +28,12 @@
 - **详情返回路径补验**（`e2e/cross-navigation.spec.ts`、`e2e/support/return-path-fixtures.ts`）：为 Job Instance、Workflow Run、批次日窗口、Job Step 四个返回用例预置固定列表/详情样本；缺样本显式 `test.skip` 并说明原因，已有样本但入口缺失直接失败，实际点击进入详情并返回原列表。作业实例改用现行行内“详情”按钮，不再依赖默认隐藏列链接。
 - **文档与复核**：新增 [视觉回归基线与详情返回路径补验](reports/2026-12-22-visual-regression-baseline.md)，记录基线状态、登录基线刷新差异复核、验证结果与真实环境边界；同步更新测试体系说明与报告索引。
 
+## 2026-12-22 组件展示与调试开发入口（FE-UX04）
+
+- **独立开发入口**（`showcase.html`、`src/showcase/`）：新增仅在 `/showcase.html` 可访问的组件展示与调试页，不修改现有 UI、路由、导航、权限或生产请求。AT01–AT06 直接复用真实控件/样式与 Token，覆盖默认、悬停、键盘焦点、禁用、加载、空态、异常、长文案、明暗、中英文、密度与手机触控样例；提供计算样式探针和交互事件计数。
+- **业务组合与固定夹具**：审批操作列、审批查询栏、作业进度条、危险确认与手机审批叠卡使用 ⑥ 相同场景 ID 和固定 Mock 夹具（数据版本 `2026-12-22.v1`），覆盖本人申请禁用、只读、部分失败与重试；危险确认仅演示结果，不发送写请求；`showcase.html` 用内存 Storage 隔离真实 `localStorage/sessionStorage`。
+- **防退化与交接**：新增 `src/showcase/showcaseBoundary.test.ts` 守护生产入口零引用与场景/盘点完整；新增 `scripts/local/showcase-verify.mjs`（Chromium 75 项断言）验证交互、键盘焦点、减少动态效果、390 视口与隔离。`check:css-tokens` / `check:ui-antipatterns` 负例实测退出码 1 并已恢复；`npm run build` 后 `dist` 无 showcase 资源。证据、截图、⑥/⑩/⑨交接与回退见 `docs/reports/2026-12-22-component-showcase.md` 与 `docs/engineering/component-showcase.md`。
+
 ## 2026-12-22 前端公共能力抽取治理
 
 - **公共能力抽取**（`src/utils/`、`src/composables/`、`src/components/`、`src/styles/`）：按前端公共能力抽取方案分批治理，统一审批自助拦截、诊断动作分派、剪贴板写入与降级、路由查询值读取、时间解析、Mermaid 节点 ID 清洗、语言切换、租户安全读取、可选文本归一化、弹窗/抽屉关闭守卫、系统状态页展示与离线恢复、移动端搜索开关、节点草稿提交与加号点击判断等重复逻辑；抽取 AI 选择器触发器与通用横幅基础样式，清理 `.sr-only` 重复声明与 `tokens.css` 中被权威 Token 覆盖的 230 条冗余声明。保持现有页面结构、样式、文案、权限、请求和交互不变；同步补齐移动端审批权限、Trace 查询值、工作流节点 ID/枚举文案、作业状态语义色、工作流运行搜索开关、移动端分享降级与浮层焦点归还等复用，并补充对应单测与实施验证记录。

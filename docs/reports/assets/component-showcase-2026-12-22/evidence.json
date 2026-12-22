@@ -1,0 +1,411 @@
+{
+  "generatedAt": "2026-12-22T13:40:07.573Z",
+  "dataVersion": "2026-12-22.v1",
+  "checks": [
+    {
+      "name": "数据版本为 2026-12-22.v1",
+      "passed": true,
+      "detail": "2026-12-22.v1"
+    },
+    {
+      "name": "业务场景 ID 与 ⑥ 对齐",
+      "passed": true
+    },
+    {
+      "name": "AT01–AT06 盘点表完整",
+      "passed": true
+    },
+    {
+      "name": "圆角探针为胶囊 999px",
+      "passed": true
+    },
+    {
+      "name": "手机按钮高度 40px",
+      "passed": true
+    },
+    {
+      "name": "LiveMonitorBar 分割线 12px",
+      "passed": true
+    },
+    {
+      "name": "ListPageQueryBar 分割线 16px",
+      "passed": true
+    },
+    {
+      "name": "基础控件探针无 missing",
+      "passed": true
+    },
+    {
+      "name": "RowActions 正常动作递增事件计数",
+      "passed": true
+    },
+    {
+      "name": "RowActions 禁用态不可点击",
+      "passed": true
+    },
+    {
+      "name": "RowActions 禁用原因可访问",
+      "passed": true
+    },
+    {
+      "name": "RowActions 禁用点击不产生事件",
+      "passed": true
+    },
+    {
+      "name": "手机按钮点击事件计数",
+      "passed": true
+    },
+    {
+      "name": "MetaSelect 键盘选择产生 change 事件",
+      "passed": true
+    },
+    {
+      "name": "MPickerSheet 打开",
+      "passed": true
+    },
+    {
+      "name": "MPickerSheet 搜索无结果空态",
+      "passed": true
+    },
+    {
+      "name": "MPickerSheet 本地过滤生效",
+      "passed": true
+    },
+    {
+      "name": "MPickerSheet 选择后关闭",
+      "passed": true
+    },
+    {
+      "name": "MPickerSheet 选择写回展示值",
+      "passed": true
+    },
+    {
+      "name": "文本输入事件计数",
+      "passed": true
+    },
+    {
+      "name": "TraceIdInput 回车不跳离展示页",
+      "passed": true
+    },
+    {
+      "name": "MSearchBar 搜索事件计数",
+      "passed": true
+    },
+    {
+      "name": "一级页签切换事件计数",
+      "passed": true
+    },
+    {
+      "name": "二级页签切换事件计数",
+      "passed": true
+    },
+    {
+      "name": "StatusSegment 方向键更新值",
+      "passed": true
+    },
+    {
+      "name": "StatusSegment 键盘焦点跟随",
+      "passed": true,
+      "detail": "已通过2"
+    },
+    {
+      "name": "焦点环可见",
+      "passed": true,
+      "detail": "2px"
+    },
+    {
+      "name": "手机页签切换事件计数",
+      "passed": true
+    },
+    {
+      "name": "通用状态样例齐全",
+      "passed": true
+    },
+    {
+      "name": "筛选无结果重置事件",
+      "passed": true
+    },
+    {
+      "name": "异常状态提供重试入口",
+      "passed": true
+    },
+    {
+      "name": "审批固定行数量为 4",
+      "passed": true
+    },
+    {
+      "name": "本人申请通过禁用",
+      "passed": true
+    },
+    {
+      "name": "本人申请禁用原因",
+      "passed": true
+    },
+    {
+      "name": "他人待审通过可用",
+      "passed": true
+    },
+    {
+      "name": "只读行禁用审批动作但可看详情",
+      "passed": true
+    },
+    {
+      "name": "只读行通过禁用",
+      "passed": true
+    },
+    {
+      "name": "只读行拒绝禁用",
+      "passed": true
+    },
+    {
+      "name": "审批部分失败重试计数",
+      "passed": true
+    },
+    {
+      "name": "查询栏搜索事件计数",
+      "passed": true
+    },
+    {
+      "name": "查询栏 loading 状态切换",
+      "passed": true
+    },
+    {
+      "name": "查询栏重置清空本地状态",
+      "passed": true,
+      "detail": "状态=ALL · 类型=— · 关键字=—"
+    },
+    {
+      "name": "查询栏刷新事件计数",
+      "passed": true
+    },
+    {
+      "name": "进度条数量为 2",
+      "passed": true
+    },
+    {
+      "name": "进度条分区 50%",
+      "passed": true
+    },
+    {
+      "name": "进度条任务 67%",
+      "passed": true
+    },
+    {
+      "name": "进度部分失败重试计数",
+      "passed": true
+    },
+    {
+      "name": "危险确认展示不可恢复后果",
+      "passed": true
+    },
+    {
+      "name": "危险确认取消计数",
+      "passed": true
+    },
+    {
+      "name": "危险确认取消后焦点归还触发行",
+      "passed": true,
+      "detail": "danger-open"
+    },
+    {
+      "name": "危险确认演示确认计数",
+      "passed": true
+    },
+    {
+      "name": "手机叠卡 3 张",
+      "passed": true
+    },
+    {
+      "name": "手机叠卡初始全部折叠",
+      "passed": true
+    },
+    {
+      "name": "折叠体 inert 与 aria-hidden 同步",
+      "passed": true
+    },
+    {
+      "name": "叠卡 Enter 展开",
+      "passed": true
+    },
+    {
+      "name": "展开后解除 inert 与 aria-hidden",
+      "passed": true
+    },
+    {
+      "name": "叠卡 Space 收起",
+      "passed": true
+    },
+    {
+      "name": "切换深色主题",
+      "passed": true
+    },
+    {
+      "name": "切换英文语言",
+      "passed": true
+    },
+    {
+      "name": "生产控件文案随语言切换",
+      "passed": true
+    },
+    {
+      "name": "切换紧凑密度",
+      "passed": true
+    },
+    {
+      "name": "危险确认后主题仍为深色",
+      "passed": true
+    },
+    {
+      "name": "浏览器持久化存储未写入",
+      "passed": true
+    },
+    {
+      "name": "展示页使用内存 Storage 隔离",
+      "passed": true,
+      "detail": "MemoryStorage"
+    },
+    {
+      "name": "无控制台 warning/error",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "无页面异常",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "无 API 请求",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "URL 参数初始化主题/语言/密度",
+      "passed": true
+    },
+    {
+      "name": "英文危险确认文案",
+      "passed": true
+    },
+    {
+      "name": "打开危险确认保持深色",
+      "passed": true
+    },
+    {
+      "name": "390 视口无横向滚动",
+      "passed": true,
+      "detail": "{\"innerWidth\":390,\"docScrollWidth\":390,\"stageWidth\":302}"
+    },
+    {
+      "name": "390 视口叠卡展开",
+      "passed": true
+    },
+    {
+      "name": "prefers-reduced-motion 生效",
+      "passed": true
+    },
+    {
+      "name": "实时状态点关闭动画",
+      "passed": true
+    },
+    {
+      "name": "运行中状态标签关闭动画",
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "showcase-controls-light-zh-1280x720.png",
+    "showcase-states-light-zh-1280x720.png",
+    "showcase-business-light-zh-1280x720.png",
+    "showcase-handoff-light-zh-1280x720.png",
+    "danger-confirm-revoke-api-key-light-zh.png",
+    "showcase-controls-dark-en-compact-1440x900.png",
+    "mobile-approvals-wallet-stack-collapsed-zh.png",
+    "mobile-approvals-wallet-stack-expanded-zh.png"
+  ],
+  "computedProbes": {
+    "button:height": "30px",
+    "button:border-radius": "8px",
+    "button:font-size": "12.5px",
+    "button:padding-inline": "9.216px",
+    "select:height": "30px",
+    "select:border-radius": "8px",
+    "select:font-size": "13px",
+    "input:height": "30px",
+    "input:border-radius": "8px",
+    "input:font-size": "12.5px",
+    "tab:height": "30px",
+    "tab:font-size": "12.5px",
+    "tab:border-radius": "8px",
+    "pill:border-radius": "999px",
+    "pill:height": "20px",
+    "dividerLive:width": "1px",
+    "dividerLive:height": "12px",
+    "dividerLive:background-color": "rgb(206, 215, 226)",
+    "dividerQuery:width": "1px",
+    "dividerQuery:height": "16px",
+    "dividerQuery:background-color": "rgb(229, 235, 241)",
+    "mobileButton:height": "40px",
+    "mobileButton:border-radius": "999px",
+    "mobileButton:font-size": "13.5px"
+  },
+  "events": {
+    "approval:retry-partial": 1,
+    "control:density:compact": 1,
+    "control:locale:en-US": 1,
+    "control:theme:dark": 1,
+    "danger:cancel": 1,
+    "danger:confirmed": 1,
+    "danger:open": 2,
+    "input:keyword": 1,
+    "input:trace": 2,
+    "mobile-button:primary": 1,
+    "mobile-search:APR-2026": 1,
+    "picker:select:JOB_RERUN": 1,
+    "progress:retry": 1,
+    "query:busy:off": 1,
+    "query:busy:on": 1,
+    "query:refresh": 1,
+    "query:reset": 1,
+    "query:search": 1,
+    "row-action:detail": 1,
+    "segment:APPROVED": 1,
+    "select:change": 1,
+    "state:reset-filter": 1,
+    "tabs:mobile:APPROVED": 1,
+    "tabs:primary:change": 1,
+    "tabs:sub:change": 1,
+    "wallet:APR-WALLET-0001:toggle": 2
+  },
+  "reducedMotion": {
+    "prefersReduced": true,
+    "liveDotAnimation": "none",
+    "statusDotAnimation": "none",
+    "frameworkAnimations": [
+      "rotating",
+      "el-skeleton-loading",
+      "el-skeleton-loading",
+      "el-skeleton-loading",
+      "el-skeleton-loading"
+    ]
+  },
+  "responsive": {
+    "innerWidth": 390,
+    "docScrollWidth": 390,
+    "stageWidth": 302
+  },
+  "storage": {
+    "storageClass": "MemoryStorage",
+    "persistedKeys": [],
+    "origins": 0,
+    "cookies": 0
+  },
+  "consoleMessages": [],
+  "pageErrors": [],
+  "apiRequests": [],
+  "assertions": {
+    "total": 75,
+    "passed": 75,
+    "failed": []
+  }
+}

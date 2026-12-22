@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
+    <title>组件展示与调试 · 仅开发环境</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      // 仅展示页使用：用内存 Storage 隔离浏览器真实 localStorage/sessionStorage，
+      // 避免生产 composable / store 在样例交互时读写真实业务偏好或会话标记。
+      ;(() => {
+        class MemoryStorage {
+          #values = new Map()
+          get length() {
+            return this.#values.size
+          }
+          clear() {
+            this.#values.clear()
+          }
+          getItem(key) {
+            const text = String(key)
+            return this.#values.has(text) ? this.#values.get(text) : null
+          }
+          key(index) {
+            return Array.from(this.#values.keys())[index] ?? null
+          }
+          removeItem(key) {
+            this.#values.delete(String(key))
+          }
+          setItem(key, value) {
+            this.#values.set(String(key), String(value))
+          }
+        }
+        Object.defineProperty(window, 'localStorage', {
+          configurable: true,
+          enumerable: true,
+          value: new MemoryStorage(),
+        })
+        Object.defineProperty(window, 'sessionStorage', {
+          configurable: true,
+          enumerable: true,
+          value: new MemoryStorage(),
+        })
+      })()
+    </script>
+    <script type="module" src="/src/showcase/main.ts"></script>
+  </body>
+</html>
