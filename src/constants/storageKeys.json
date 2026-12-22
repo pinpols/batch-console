@@ -41,5 +41,12 @@
   "fileUploadCheckpointPrefix": "batch-console:file-upload-checkpoint:",
   "releaseNotesSeenVersion": "batch-console:release-notes-seen-version",
   "keyboardSingleCharShortcuts": "batch-console:keyboard-single-char-shortcuts",
-  "keyboardHoldPeek": "batch-console:keyboard-hold-peek"
+  "keyboardHoldPeek": "batch-console:keyboard-hold-peek",
+  "proTablePageSizePrefix": "pro-table:pageSize:",
+  "proTableColumnsPrefix": "protable-cols:",
+  "proTableColumnWidthsPrefix": "protable-col-widths:",
+  "savedFiltersLegacyPrefix": "bc:saved-filters",
+  "savedFiltersScopedPrefix": "bc:saved-filters:v1",
+  "savedFiltersLegacyOwnerPrefix": "bc:saved-filters:v1-owner",
+  "savedFiltersResetPrefix": "bc:saved-filters:v1-reset"
 }

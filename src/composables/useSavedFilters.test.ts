@@ -1,16 +1,22 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
+import { nextTick, ref } from 'vue'
+import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { stubLocalStorage } from '@/test-utils/localStorage'
 
 const storage = stubLocalStorage()
 
-import { useSavedFilters } from './useSavedFilters'
+import { resetSavedFiltersForScope, useSavedFilters } from './useSavedFilters'
 
 interface DemoFilters extends Record<string, unknown> {
   status: string
   keyword: string
 }
 
-function setup(pageKey = 'demo', userId?: () => string | undefined) {
+function setup(
+  pageKey = 'demo',
+  userId?: () => string | undefined,
+  tenantId?: () => string | undefined,
+) {
   const current = { status: '', keyword: '' } as DemoFilters
   const applied: DemoFilters[] = []
   const handle = useSavedFilters<DemoFilters>({
@@ -21,6 +27,7 @@ function setup(pageKey = 'demo', userId?: () => string | undefined) {
       Object.assign(current, f)
     },
     userId,
+    tenantId,
   })
   return { handle, current, applied }
 }
@@ -122,5 +129,123 @@ describe('useSavedFilters', () => {
     a.handle.save('a-set')
     const b = setup('shared', () => 'userB')
     expect(b.handle.sets.value).toHaveLength(0)
+  })
+
+  it('isolates saved filters by tenant for the same user and page', () => {
+    const ta = setup('demo', () => 'u1', () => 'ta')
+    ta.current.status = 'A'
+    ta.handle.save('tenant-a')
+
+    const tb = setup('demo', () => 'u1', () => 'tb')
+    expect(tb.handle.sets.value).toHaveLength(0)
+    tb.current.status = 'B'
+    tb.handle.save('tenant-b')
+
+    const taAgain = setup('demo', () => 'u1', () => 'ta')
+    expect(taAgain.handle.sets.value.map((s) => s.name)).toEqual(['tenant-a'])
+    const tbAgain = setup('demo', () => 'u1', () => 'tb')
+    expect(tbAgain.handle.sets.value.map((s) => s.name)).toEqual(['tenant-b'])
+  })
+
+  it('reactively reloads saved filters when tenant changes', async () => {
+    const tenant = ref('ta')
+    const user = ref('u1')
+    const current = { status: '', keyword: '' } as DemoFilters
+    const handle = useSavedFilters<DemoFilters>({
+      pageKey: 'demo',
+      tenantId: () => tenant.value,
+      userId: () => user.value,
+      getCurrent: () => ({ ...current }),
+      apply: (filters) => Object.assign(current, filters),
+    })
+    current.status = 'A'
+    handle.save('tenant-a')
+    expect(handle.sets.value).toHaveLength(1)
+
+    tenant.value = 'tb'
+    await nextTick()
+    expect(handle.sets.value).toHaveLength(0)
+    current.status = 'B'
+    handle.save('tenant-b')
+
+    tenant.value = 'ta'
+    await nextTick()
+    expect(handle.sets.value.map((s) => s.name)).toEqual(['tenant-a'])
+  })
+
+  it('migrates legacy filters once to the claiming tenant and keeps legacy raw data', () => {
+    const legacyKey = `${STORAGE_KEYS.savedFiltersLegacyPrefix}:u1:demo`
+    const legacyRaw = JSON.stringify([
+      { id: 'legacy-1', name: '旧筛选', filters: { status: 'FAILED', keyword: 'old' }, createdAt: 1 },
+    ])
+    storage.set(legacyKey, legacyRaw)
+
+    const ta = setup('demo', () => 'u1', () => 'ta')
+    expect(ta.handle.sets.value.map((s) => s.name)).toEqual(['旧筛选'])
+    const scopedKey = `${STORAGE_KEYS.savedFiltersScopedPrefix}:ta:u1:demo`
+    expect(storage.get(scopedKey)).toContain('旧筛选')
+    expect(storage.get(legacyKey)).toBe(legacyRaw)
+
+    const repeat = setup('demo', () => 'u1', () => 'ta')
+    expect(repeat.handle.sets.value.map((s) => s.name)).toEqual(['旧筛选'])
+    const tb = setup('demo', () => 'u1', () => 'tb')
+    expect(tb.handle.sets.value).toHaveLength(0)
+  })
+
+  it('resets only the current tenant and user filters without resurrecting legacy data', () => {
+    const legacyKey = `${STORAGE_KEYS.savedFiltersLegacyPrefix}:u1:demo`
+    storage.set(
+      legacyKey,
+      JSON.stringify([
+        { id: 'legacy-1', name: '旧筛选', filters: { status: 'A', keyword: '' }, createdAt: 1 },
+      ]),
+    )
+    const ta = setup('demo', () => 'u1', () => 'ta')
+    expect(ta.handle.sets.value).toHaveLength(1)
+    const tb = setup('demo', () => 'u1', () => 'tb')
+    tb.current.status = 'B'
+    tb.handle.save('tenant-b')
+    const draftKey = `${STORAGE_KEYS.jobWizardDraftPrefix}ta:1`
+    storage.set(draftKey, 'draft-data')
+
+    expect(resetSavedFiltersForScope('ta', 'u1')).toBe(true)
+    expect(resetSavedFiltersForScope('', 'u1')).toBe(false)
+
+    const taAfter = setup('demo', () => 'u1', () => 'ta')
+    expect(taAfter.handle.sets.value).toHaveLength(0)
+    expect(storage.get(legacyKey)).toContain('旧筛选')
+    expect(
+      storage.get(`${STORAGE_KEYS.savedFiltersResetPrefix}:ta:u1`),
+    ).toBe('1')
+    expect(storage.get(draftKey)).toBe('draft-data')
+    const tbAgain = setup('demo', () => 'u1', () => 'tb')
+    expect(tbAgain.handle.sets.value.map((s) => s.name)).toEqual(['tenant-b'])
+  })
+
+  it('falls back to empty filtered sets on corrupted storage', () => {
+    const scopedKey = `${STORAGE_KEYS.savedFiltersScopedPrefix}:ta:u1:demo`
+    storage.set(scopedKey, '{broken json')
+    const handle = setup('demo', () => 'u1', () => 'ta')
+    expect(handle.handle.sets.value).toHaveLength(0)
+  })
+
+  it('keeps in-memory sets available when storage is unavailable', () => {
+    const originalGet = localStorage.getItem
+    const originalSet = localStorage.setItem
+    localStorage.getItem = () => {
+      throw new Error('storage blocked')
+    }
+    localStorage.setItem = () => {
+      throw new Error('storage blocked')
+    }
+    try {
+      const handle = setup('demo', () => 'u1', () => 'ta')
+      expect(handle.handle.sets.value).toHaveLength(0)
+      expect(handle.handle.save('内存筛选')).not.toBeNull()
+      expect(handle.handle.sets.value).toHaveLength(1)
+    } finally {
+      localStorage.getItem = originalGet
+      localStorage.setItem = originalSet
+    }
   })
 })

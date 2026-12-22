@@ -472,6 +472,7 @@
   const savedFilters = useSavedFilters({
     pageKey: 'alerts',
     userId: () => auth.userInfo?.userId,
+    tenantId: () => tenant.tenantId,
     getCurrent: () => ({
       severity: filters.severity,
       alertType: filters.alertType,

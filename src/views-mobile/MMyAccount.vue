@@ -194,6 +194,27 @@
       <p class="m-account__hint">{{ t('layoutHeader.timezoneScopeHint') }}</p>
     </section>
 
+    <section class="m-card" aria-labelledby="m-personalization-title">
+      <div class="m-account__section-head">
+        <SlidersHorizontal :size="17" aria-hidden="true" />
+        <h2 id="m-personalization-title">{{ t('myAccount.preferences.title') }}</h2>
+      </div>
+      <p class="m-account__section-desc">{{ t('myAccount.preferences.description') }}</p>
+      <div class="m-account__pref-actions">
+        <button type="button" class="m-btn" @click="confirmResetDisplayPreferences">
+          {{ t('myAccount.preferences.resetDisplay') }}
+        </button>
+        <button
+          type="button"
+          class="m-btn"
+          :disabled="!canResetSavedFilters"
+          @click="confirmClearSavedFilters"
+        >
+          {{ t('myAccount.preferences.clearSavedFilters') }}
+        </button>
+      </div>
+    </section>
+
     <section v-if="permissions.length" class="m-card">
       <div class="m-account__section-head">
         <h2>{{ t('myAccount.fieldPermissions') }}</h2>
@@ -221,7 +242,7 @@
   import { computed, reactive, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { ElMessage } from 'element-plus'
+  import { ElMessage, ElMessageBox } from 'element-plus'
   import {
     Check,
     ChevronRight,
@@ -232,6 +253,7 @@
     KeyRound,
     RotateCcw,
     ShieldCheck,
+    SlidersHorizontal,
     Sparkles,
   } from '@lucide/vue'
   import { authApi } from '@/api/auth'
@@ -251,6 +273,8 @@
     passwordStrength,
   } from '@/utils/passwordGenerator'
   import { formatUserInitials } from '@/utils/text'
+  import { resetDisplayPreferences } from '@/utils/personalization'
+  import { resetSavedFiltersForScope } from '@/composables/useSavedFilters'
   import MPickerSheet, { type MobilePickerOption } from '@/layout-mobile/MPickerSheet.vue'
 
   const { t } = useI18n({ useScope: 'global' })
@@ -340,6 +364,47 @@
       errors.confirmPassword = ''
     }
     return !errors.oldPassword && !errors.newPassword && !errors.confirmPassword
+  }
+
+  const canResetSavedFilters = computed(() =>
+    Boolean(tenant.tenantId && auth.userInfo?.userId != null && auth.userInfo.userId !== ''),
+  )
+
+  async function confirmResetDisplayPreferences() {
+    try {
+      await ElMessageBox.confirm(
+        t('myAccount.preferences.resetDisplayMessage'),
+        t('myAccount.preferences.resetDisplayTitle'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
+    } catch {
+      return
+    }
+    resetDisplayPreferences()
+    window.location.reload()
+  }
+
+  async function confirmClearSavedFilters() {
+    if (!canResetSavedFilters.value) return
+    try {
+      await ElMessageBox.confirm(
+        t('myAccount.preferences.clearSavedFiltersMessage'),
+        t('myAccount.preferences.clearSavedFiltersTitle'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
+    } catch {
+      return
+    }
+    resetSavedFiltersForScope(tenant.tenantId, String(auth.userInfo?.userId ?? ''))
+    window.location.reload()
   }
 
   function onReset() {
@@ -637,5 +702,16 @@
   .m-account__pref-chevron {
     color: var(--ios-label-tertiary);
     flex-shrink: 0;
+  }
+
+  .m-account__pref-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .m-account__pref-actions .m-btn {
+    width: 100%;
   }
 </style>
