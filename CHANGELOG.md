@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 交互可靠性并发保护与双端枚举一致
+
+- **移动告警并发保护**（`MAlerts.vue`、`useTenantRequestScope.ts`）：单笔关闭/静默/确认按租户与告警 ID 互斥，重复点击不重复提交，单笔与批量动作互斥，失败/取消释放锁；请求作用域支持按动作 key 独立追踪，避免其他告警动作互相取消成功反馈与刷新。
+- **桌面审批并发保护**（`GeneralApprovalsTab.vue`）：不同审批单的确认/取消互不作废首次成功后的提示、`changed` 与刷新；租户、操作者与目标变化仍使旧动作失效，单笔与批量提交互斥并按令牌释放锁。
+- **双端审批枚举一致**（`GeneralApprovalsTab.vue`）：桌面审批类型、动作与目标类型复用统一 `useEnumLabel` 解析顺序（i18n 词条 → 后端元数据 → 原始值），与移动端一致。
+- **验收回归**（`useTenantRequestScope.test.ts`、`ActionContextRisks.test.ts`、`MApprovals.context.test.ts`、`MiniCreateTimezone.test.ts`、`ApprovalList.counts.test.ts`、`MAlerts.context.test.ts`）：补齐 H02/H13/H08/H09/H10/H15/EX01 回归；D08 七日口径核对见 `docs/reports/2026-12-22-interaction-reliability-execution.md`。
+
 ## 2026-12-22 前端公共能力抽取治理
 
 - **公共能力抽取**（`src/utils/`、`src/composables/`、`src/components/`、`src/styles/`）：按前端公共能力抽取方案分批治理，统一审批自助拦截、诊断动作分派、剪贴板写入与降级、路由查询值读取、时间解析、Mermaid 节点 ID 清洗、语言切换、租户安全读取、可选文本归一化、弹窗/抽屉关闭守卫、系统状态页展示与离线恢复、移动端搜索开关、节点草稿提交与加号点击判断等重复逻辑；抽取 AI 选择器触发器与通用横幅基础样式，清理 `.sr-only` 重复声明与 `tokens.css` 中被权威 Token 覆盖的 230 条冗余声明。保持现有页面结构、样式、文案、权限、请求和交互不变；同步补齐移动端审批权限、Trace 查询值、工作流节点 ID/枚举文案、作业状态语义色、工作流运行搜索开关、移动端分享降级与浮层焦点归还等复用，并补充对应单测与实施验证记录。

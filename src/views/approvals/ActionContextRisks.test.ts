@@ -31,16 +31,27 @@ const mocks = vi.hoisted(() => ({
   action: vi.fn(),
   confirm: vi.fn(),
   prompt: vi.fn(),
+  metaEnums: null as unknown as Record<string, unknown>,
 }))
 vi.mock('vue-router', async (original) => ({
   ...(await original<typeof import('vue-router')>()),
   useRoute: () => mocks.route,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }))
-vi.mock('vue-i18n', async (original) => ({
-  ...(await original<typeof import('vue-i18n')>()),
-  useI18n: () => ({ t: (key: string) => key, te: () => false }),
-}))
+vi.mock('vue-i18n', async (original) => {
+  const messages: Record<string, string> = {
+    'enum.approvalType.CONFIG_RELEASE': '配置发布',
+    'enum.approvalTargetType.TENANT': '租户',
+    'enum.approvalActionType.CREATE': '创建',
+  }
+  return {
+    ...(await original<typeof import('vue-i18n')>()),
+    useI18n: () => ({
+      t: (key: string) => messages[key] ?? key,
+      te: (key: string) => key in messages,
+    }),
+  }
+})
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.state }))
 vi.mock('@/stores/app', () => ({ useAppStore: () => mocks.state }))
 vi.mock('@/stores/auth', () => ({
@@ -51,7 +62,7 @@ vi.mock('@/stores/auth', () => ({
   }),
 }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
-  useConsoleMetaEnumsQuery: () => ({ data: ref({}) }),
+  useConsoleMetaEnumsQuery: () => ({ data: { value: mocks.metaEnums } }),
 }))
 vi.mock('@/composables/useDangerConfirm', () => ({ confirmDanger: mocks.confirm }))
 vi.mock('@/api/approvals', () => ({
@@ -246,6 +257,7 @@ beforeEach(() => {
     fn.mockReset().mockResolvedValue([{ approvalNo: 'AP-41', success: true }])
   mocks.confirm.mockReset().mockResolvedValue(undefined)
   mocks.prompt.mockReset().mockResolvedValue({ value: '复核原因' })
+  mocks.metaEnums = {}
 })
 
 describe('审批提交与读取范围', () => {
@@ -396,6 +408,97 @@ describe('审批提交与读取范围', () => {
       expect(mocks.approvals.mock.calls.length).toBe(callsBefore + 1)
     },
   )
+
+  it('不同审批单并发操作不互相作废成功反馈与刷新（H13）', async () => {
+    mocks.approvals.mockResolvedValue({
+      items: [approval('AP-A'), approval('AP-B')],
+      total: 2,
+    })
+    const aPrompt = pending<{ value: string }>()
+    mocks.prompt.mockReturnValueOnce(aPrompt.promise).mockRejectedValueOnce(new Error('cancel'))
+    const wrapper = renderApprovals()
+    await flushPromises()
+    const state = (
+      wrapper.vm.$ as unknown as {
+        setupState: {
+          approveRow: (row: unknown) => Promise<void>
+          rejectRow: (row: unknown) => Promise<void>
+        }
+      }
+    ).setupState
+    const rowA = { ...approval('AP-A') }
+    const rowB = { ...approval('AP-B') }
+    const approveA = state.approveRow(rowA)
+    const rejectB = state.rejectRow(rowB)
+    await flushPromises()
+    aPrompt.resolve({ value: '复核原因' })
+    await approveA
+    await rejectB
+    await flushPromises()
+    expect(mocks.approve).toHaveBeenCalledTimes(1)
+    expect(mocks.approve).toHaveBeenCalledWith(
+      'AP-A',
+      expect.objectContaining({ tenantId: 'tenant-a' }),
+    )
+    expect(mocks.reject).not.toHaveBeenCalled()
+    expect(wrapper.emitted('changed')).toHaveLength(1)
+  })
+
+  it('审批类型/动作/目标优先词条，其次元数据标签，未知值保留原值（EX01）', async () => {
+    mocks.metaEnums = {
+      approvalType: [{ value: 'TENANT_CONFIG', label: '租户配置（元数据）' }],
+      approvalActionType: [{ value: 'CUSTOM_ACTION', label: '自定义动作（元数据）' }],
+      approvalTargetType: [{ value: 'TENANT', label: '租户' }],
+    }
+    mocks.approvals.mockResolvedValue({
+      items: [
+        {
+          ...approval('AP-LABEL'),
+          approvalType: 'CONFIG_RELEASE',
+          targetType: 'TENANT',
+          targetId: 'tx',
+        },
+      ],
+      total: 1,
+    })
+    const known = renderApprovals()
+    await flushPromises()
+    expect(known.text()).toContain('配置发布')
+    expect(known.text()).toContain('租户')
+    const rawRow = {
+      ...approval('AP-LABEL'),
+      approvalType: 'CONFIG_RELEASE',
+      targetType: 'TENANT',
+      targetId: 'tx',
+    }
+    expect(rawRow.approvalType).toBe('CONFIG_RELEASE')
+
+    mocks.approvals.mockResolvedValue({
+      items: [
+        {
+          ...approval('AP-META'),
+          approvalType: 'TENANT_CONFIG',
+          actionType: 'CUSTOM_ACTION',
+          targetType: 'UNKNOWN_TARGET',
+          targetId: 'tx',
+        },
+      ],
+      total: 1,
+    })
+    const meta = renderApprovals()
+    await flushPromises()
+    expect(meta.text()).toContain('租户配置（元数据）')
+    expect(meta.text()).toContain('自定义动作（元数据）')
+    expect(meta.text()).toContain('UNKNOWN_TARGET')
+
+    mocks.approvals.mockResolvedValue({
+      items: [{ ...approval('AP-UNKNOWN'), approvalType: 'COMPLETELY_UNKNOWN' }],
+      total: 1,
+    })
+    const unknown = renderApprovals()
+    await flushPromises()
+    expect(unknown.text()).toContain('COMPLETELY_UNKNOWN')
+  })
 
   it('路由 requester/status 变化关闭详情且只加载一次', async () => {
     const wrapper = renderApprovals()

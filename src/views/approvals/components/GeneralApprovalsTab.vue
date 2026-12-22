@@ -289,24 +289,21 @@
   import { CircleCheck, CircleX } from '@lucide/vue'
   import { safeParseJson } from '@/utils/safeJson'
 
-  const { t, te, locale } = useI18n({ useScope: 'global' })
+  const { t, locale } = useI18n({ useScope: 'global' })
+  const { data: metaEnums } = useConsoleMetaEnumsQuery()
+  const { resolveEnumLabel } = useEnumLabel({ emptyText: '', metaEnums })
 
+  // 与移动端共用解析顺序：i18n 词条 → 后端元数据标签 → 原始值，保留真实提交值不做替换
   function resolveType(value?: string | null): string {
-    if (!value) return ''
-    const key = `enum.approvalType.${value}`
-    return te(key) ? t(key) : value
+    return resolveEnumLabel('approvalType', value)
   }
 
   function resolveAction(value?: string | null): string {
-    if (!value) return ''
-    const key = `enum.approvalActionType.${value}`
-    return te(key) ? t(key) : value
+    return resolveEnumLabel('approvalActionType', value)
   }
 
   function resolveTargetType(value?: string | null): string {
-    if (!value) return ''
-    const key = `enum.approvalTargetType.${value}`
-    return te(key) ? t(key) : value
+    return resolveEnumLabel('approvalTargetType', value)
   }
 
   /**
@@ -348,6 +345,7 @@
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
+  import { useEnumLabel } from '@/composables/useEnumLabel'
   import { fmtCompact, fmtDatetime } from '@/utils/datetime'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
@@ -482,8 +480,6 @@
   const hasActiveFilters = computed(
     () => !!(filters.status || filters.type || filters.keyword || filters.requesterId),
   )
-
-  const { data: metaEnums } = useConsoleMetaEnumsQuery()
 
   const approvalStatusSelectOptions = computed(() =>
     pickMetaEnumGroup(metaEnums.value, 'approvalStatus'),
@@ -650,9 +646,9 @@
     void loadForNavigation()
   })
 
-  /** 审批目标与确认时的租户、操作者绑定，切换后必须重新确认。 */
-  function captureApprovalAction(targets: ConsoleApprovalCommandResponse[]) {
-    const scope = actionScope.begin()
+  /** 审批目标与确认时的租户、操作者绑定，切换后必须重新确认；key 按审批单隔离动作版本。 */
+  function captureApprovalAction(targets: ConsoleApprovalCommandResponse[], actionKey: string) {
+    const scope = actionScope.begin(actionKey)
     const operator = auth.userInfo?.username ?? auth.userInfo?.userId
     const isCurrentContext = () =>
       actionScope.isCurrent(scope) &&
@@ -678,26 +674,33 @@
       loading.value = false
       loadError.value = null
       batchRunning.value = false
+      batchActionToken = null
       resetPage()
     },
     { flush: 'sync' },
   )
 
   // 按租户与审批单号互斥（通过与拒绝共用锁），防止首笔未返回前再次点击产生重复提交
-  const inFlightApprovalKeys = ref(new Set<string>())
+  const inFlightApprovalTokens = new Map<string, symbol>()
+  let batchActionToken: symbol | null = null
   function approvalLockKey(tenantId: string, approvalNo: string): string {
     return `${tenantId}::${approvalNo}`
+  }
+  function hasInFlightApprovalForCurrentTenant(): boolean {
+    const prefix = `${tenant.tenantId}::`
+    return Array.from(inFlightApprovalTokens.keys()).some((key) => key.startsWith(prefix))
   }
 
   async function approveRow(row: ConsoleApprovalCommandResponse) {
     if (batchRunning.value) return
+    const lockKey = approvalLockKey(tenant.tenantId, row.approvalNo)
     // 先查锁再启动新的 action scope，避免重复点击使首次成功后的提示与刷新作用域失效
-    if (inFlightApprovalKeys.value.has(approvalLockKey(tenant.tenantId, row.approvalNo))) return
-    const context = captureApprovalAction([row])
+    if (inFlightApprovalTokens.has(lockKey)) return
+    const context = captureApprovalAction([row], lockKey)
     if (!context.isCurrent()) return
-    const lockKey = approvalLockKey(context.tenantId, row.approvalNo)
-    if (inFlightApprovalKeys.value.has(lockKey)) return
-    inFlightApprovalKeys.value.add(lockKey)
+    if (inFlightApprovalTokens.has(lockKey)) return
+    const lockToken = Symbol(lockKey)
+    inFlightApprovalTokens.set(lockKey, lockToken)
     try {
       const { value: reason } = await ElMessageBox.prompt(
         t('approvals.approveDialogPrompt'),
@@ -729,19 +732,22 @@
     } catch {
       /* cancel */
     } finally {
-      inFlightApprovalKeys.value.delete(lockKey)
+      if (inFlightApprovalTokens.get(lockKey) === lockToken) {
+        inFlightApprovalTokens.delete(lockKey)
+      }
     }
   }
 
   async function rejectRow(row: ConsoleApprovalCommandResponse) {
     if (batchRunning.value) return
+    const lockKey = approvalLockKey(tenant.tenantId, row.approvalNo)
     // 先查锁再启动新的 action scope，避免重复点击使首次成功后的提示与刷新作用域失效
-    if (inFlightApprovalKeys.value.has(approvalLockKey(tenant.tenantId, row.approvalNo))) return
-    const context = captureApprovalAction([row])
+    if (inFlightApprovalTokens.has(lockKey)) return
+    const context = captureApprovalAction([row], lockKey)
     if (!context.isCurrent()) return
-    const lockKey = approvalLockKey(context.tenantId, row.approvalNo)
-    if (inFlightApprovalKeys.value.has(lockKey)) return
-    inFlightApprovalKeys.value.add(lockKey)
+    if (inFlightApprovalTokens.has(lockKey)) return
+    const lockToken = Symbol(lockKey)
+    inFlightApprovalTokens.set(lockKey, lockToken)
     try {
       const { value: reason } = await ElMessageBox.prompt(
         t('approvals.rejectDialogPrompt'),
@@ -762,7 +768,9 @@
     } catch {
       /* cancel */
     } finally {
-      inFlightApprovalKeys.value.delete(lockKey)
+      if (inFlightApprovalTokens.get(lockKey) === lockToken) {
+        inFlightApprovalTokens.delete(lockKey)
+      }
     }
   }
 
@@ -844,82 +852,101 @@
   }
 
   async function runBatchApprove() {
-    if (!ensureWriteAvailable() || batchRunning.value) return
+    if (!ensureWriteAvailable() || batchRunning.value || hasInFlightApprovalForCurrentTenant()) {
+      return
+    }
     const targets = selection.value.filter((row) => !selfApprovalBlocked(row))
     if (targets.length === 0) {
       ElMessage.warning(t('approvals.selfApprovalForbidden'))
       return
     }
-    const context = captureApprovalAction(targets)
+    const context = captureApprovalAction(targets, 'batch-approve')
     if (!context.isCurrent()) return
     const nos = targets.map((r) => r.approvalNo)
-    try {
-      await ElMessageBox.confirm(
-        t('approvals.batchApproveConfirm', { n: nos.length }),
-        t('approvals.batchApproveTitle'),
-        {
-          type: 'warning',
-          confirmButtonText: t('approvals.actionApprove'),
-          cancelButtonText: t('common.cancel'),
-        },
-      )
-    } catch {
-      return
-    }
-    if (!context.isCurrent()) return
+    const token = Symbol('batch-approve')
+    batchActionToken = token
     batchRunning.value = true
     try {
-      const results = await batchApprove({ tenantId: context.tenantId, approvalNos: nos })
-      if (!context.isCurrentContext()) return
-      reportBatchResult(results, nos.length, 'approve')
-      clearSelection()
-      emit('changed')
-      await load()
-    } catch (err) {
-      if (context.isCurrentContext()) ElMessage.error(userErrorMessage(err))
+      try {
+        await ElMessageBox.confirm(
+          t('approvals.batchApproveConfirm', { n: nos.length }),
+          t('approvals.batchApproveTitle'),
+          {
+            type: 'warning',
+            confirmButtonText: t('approvals.actionApprove'),
+            cancelButtonText: t('common.cancel'),
+          },
+        )
+      } catch {
+        return
+      }
+      if (!context.isCurrent()) return
+      try {
+        const results = await batchApprove({ tenantId: context.tenantId, approvalNos: nos })
+        if (!context.isCurrentContext()) return
+        reportBatchResult(results, nos.length, 'approve')
+        clearSelection()
+        emit('changed')
+        await load()
+      } catch (err) {
+        if (context.isCurrentContext()) ElMessage.error(userErrorMessage(err))
+      }
     } finally {
-      if (context.isCurrentContext()) batchRunning.value = false
+      if (batchActionToken === token) {
+        batchActionToken = null
+        batchRunning.value = false
+      }
     }
   }
 
   async function runBatchReject() {
-    if (!ensureWriteAvailable() || batchRunning.value) return
-    const targets = [...selection.value]
-    const context = captureApprovalAction(targets)
-    if (!context.isCurrent()) return
-    const nos = targets.map((r) => r.approvalNo)
-    let reason: string | undefined
-    try {
-      const r = await ElMessageBox.prompt(
-        t('approvals.batchRejectPrompt'),
-        t('approvals.batchRejectTitle', { n: nos.length }),
-        {
-          confirmButtonText: t('approvals.actionReject'),
-          confirmButtonClass: 'el-button--danger',
-          cancelButtonText: t('common.cancel'),
-        },
-      )
-      reason = r.value || undefined
-    } catch {
+    if (!ensureWriteAvailable() || batchRunning.value || hasInFlightApprovalForCurrentTenant()) {
       return
     }
+    const targets = [...selection.value]
+    if (targets.length === 0) return
+    const context = captureApprovalAction(targets, 'batch-reject')
     if (!context.isCurrent()) return
+    const nos = targets.map((r) => r.approvalNo)
+    const token = Symbol('batch-reject')
+    batchActionToken = token
     batchRunning.value = true
     try {
-      const results = await batchReject({
-        tenantId: context.tenantId,
-        approvalNos: nos,
-        reason,
-      })
-      if (!context.isCurrentContext()) return
-      reportBatchResult(results, nos.length, 'reject')
-      clearSelection()
-      emit('changed')
-      await load()
-    } catch (err) {
-      if (context.isCurrentContext()) ElMessage.error(userErrorMessage(err))
+      let reason: string | undefined
+      try {
+        const r = await ElMessageBox.prompt(
+          t('approvals.batchRejectPrompt'),
+          t('approvals.batchRejectTitle', { n: nos.length }),
+          {
+            confirmButtonText: t('approvals.actionReject'),
+            confirmButtonClass: 'el-button--danger',
+            cancelButtonText: t('common.cancel'),
+          },
+        )
+        reason = r.value || undefined
+      } catch {
+        return
+      }
+      if (!context.isCurrent()) return
+      try {
+        const results = await batchReject({
+          tenantId: context.tenantId,
+          approvalNos: nos,
+          reason,
+        })
+        if (!context.isCurrentContext()) return
+        reportBatchResult(results, nos.length, 'reject')
+        clearSelection()
+        emit('changed')
+        await load()
+      } catch (err) {
+        if (context.isCurrentContext()) ElMessage.error(userErrorMessage(err))
+      }
     } finally {
-      if (context.isCurrentContext()) batchRunning.value = false
+      if (batchActionToken === token) {
+        batchActionToken = null
+        batchRunning.value = false
+      }
     }
   }
 
