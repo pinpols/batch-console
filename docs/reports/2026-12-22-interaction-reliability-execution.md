@@ -17,7 +17,7 @@
 
 ## 二、EX01 / FE-UX02 双端审批枚举一致
 
-- `GeneralApprovalsTab.vue` 的审批类型、动作类型、目标类型统一改用 `useEnumLabel({ emptyText: '', metaEnums })`，与移动端 `MApprovals.vue` 共用解析顺序：**i18n 词条 → 后端元数据标签（`useConsoleMetaEnumsQuery`）→ 原始值**，不改写真实提交值。
+- `GeneralApprovalsTab.vue` 的审批类型、动作类型、目标类型（列表与详情抽屉的动作列）统一改用 `useEnumLabel({ emptyText: '', metaEnums })`，与移动端 `MApprovals.vue` 共用解析顺序：**i18n 词条 → 后端元数据标签（`useConsoleMetaEnumsQuery`）→ 原始值**，不改写真实提交值。
 - 修复同一审批单（如 `approvalType=TENANT_CONFIG`、`actionType=CREATE`、`targetType=TENANT`）桌面显示原始/截断编码而移动端显示元数据标签的不一致；语言切换通过共享 i18n 响应式解析。
 - `ActionContextRisks.test.ts` 新增已知词条、仅元数据、完全未知三类输入对照及元数据标签回退断言。
 - 未修改界面布局、列宽、按钮文案或交互流程；枚举词条本身未新增硬编码翻译。
@@ -34,7 +34,7 @@
 
 ## 四、验证
 
-- 定向 Vitest：`useTenantRequestScope.test.ts`（7 项）、`ActionContextRisks.test.ts`（36 项）、`ApprovalList.counts.test.ts`（3 项）、`MAlerts.context.test.ts`（10 项）、`MApprovals.context.test.ts`（13 项）、`MiniCreateTimezone.test.ts`（12 项）等通过。
+- 定向 Vitest：`useTenantRequestScope.test.ts`（7 项）、`ActionContextRisks.test.ts`（36 项）、`ApprovalList.counts.test.ts`（3 项）、`MAlerts.context.test.ts`（6 项）、`MApprovals.context.test.ts`（13 项）、`MiniCreateTimezone.test.ts`（12 项），合计 77 项通过。
 - `npm run typecheck` 通过；ESLint 定向检查 `--max-warnings=0` 通过。
 - 未执行：真实浏览器、真实后端双租户审批写入与并发联验、真机/PWA/弱网、D08 真实跨日第 8 日样本对账。
 
@@ -43,3 +43,11 @@
 - FE-UX02 的告警→日志→返回上下文、切租户/部分失败/重试结果需要在真实浏览器与真实后端中继续验收；本次仅覆盖并修复并发与枚举解析问题。
 - EX01 的真实枚举元数据覆盖（后端实际枚举全集）待联验；当前 Mock/组件测试覆盖了元数据回退顺序。
 - D08 口径等待业务方决策；⑨在获得决策后复核数据可视化口径。
+
+## 2026-12-22 防退化门禁补充
+
+以下为[工作树后续交付要求](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端可靠性与防退化门禁)，不改变前述测试结论。**不修改 UI 和交互**，新增阻断项待接入验证。
+
+- 在现有 MAlerts、MApprovals、审批计数与租户请求作用域测试上，对照正常单次操作，模拟双击、超时、乱序、旧租户迟到、撤权和部分失败。断言请求次数、目标 ID、租户版本、锁归属、徽章与列表一致，异常后可继续操作。超时未知结果先核实，不自动重放成功项。
+- PR 定向回归应捕获重复写入、旧响应回写、旧请求解新锁和未处理拒绝。保留正常与故障两组样本，将请求序列交⑨用于弱网、重连及长稳复测。
+- 在 #535 合入基线上核对实际差异，补提交前与 CI 触发记录、正反例结果、失败证据和复测。未运行或跳过单列，不计为通过。

@@ -340,11 +340,15 @@ describe('审批提交与读取范围', () => {
     expect(wrapper.findComponent(table).props('data')).toEqual([approval('AP-52')])
   })
   it('审批详情仅展示实际发生的时间并保留申请摘要和原始载荷', async () => {
+    mocks.metaEnums = {
+      approvalActionType: [{ value: 'CUSTOM_ACTION', label: '自定义动作（元数据）' }],
+    }
     mocks.approvals.mockResolvedValue({
       items: [
         {
           ...approval(),
           approvalStatus: 'REJECTED',
+          actionType: 'CUSTOM_ACTION',
           targetType: 'JOB',
           targetId: '77',
           requesterId: 'alice',
@@ -365,6 +369,7 @@ describe('审批提交与读取范围', () => {
     expect(detail.text()).toContain('需要补充信息')
     expect(detail.text()).toContain('77')
     expect(detail.findAll('.timeline-item')).toHaveLength(2)
+    expect(detail.text()).toContain('自定义动作（元数据）')
     expect(detail.text()).toContain('approvals.colApprovedAt')
     expect(detail.text()).not.toContain('approvals.colExecutedAt')
     expect(detail.props('raw')).toEqual({ job: 'daily' })

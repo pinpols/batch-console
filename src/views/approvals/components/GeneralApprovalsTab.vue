@@ -226,7 +226,7 @@
               <span v-else>{{ detailRow.targetId || '—' }}</span>
             </el-descriptions-item>
             <el-descriptions-item :label="t('approvals.colAction')">{{
-              detailRow.actionType || '—'
+              resolveAction(detailRow.actionType) || '—'
             }}</el-descriptions-item>
             <el-descriptions-item :label="t('approvals.colRequester')">{{
               detailRow.requesterId || '—'
