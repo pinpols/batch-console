@@ -25,7 +25,7 @@
 - 入口失效：已有样本行但找不到详情入口时直接断言失败，不再静默 `return`。
 - 实际路径：列表等待样本行 → 点击当前页面真实入口（作业实例使用行内“详情”按钮；工作流运行、批次日窗口、步骤分片使用对应 `cell-link`）→ 断言详情 URL 与详情标题可见 → 点击全局返回箭头 → 断言回到原列表路径。
 
-固定样本覆盖 `Job Instance`、`Workflow Run`、`Batch Day Window`、`Job Step Instance` 及其详情/执行进度读取。首轮严格校验曾复现“列表有行但使用旧 `instanceNo` 链接导致入口选择器缺失”的失败，确认入口失效会失败；改用现行行内“详情”按钮后 4 项全部通过。
+固定样本覆盖 `Job Instance`、`Workflow Run`、`Batch Day Window`、`Job Step Instance` 及其详情/执行进度读取。首轮严格校验曾复现“列表有行但使用旧 `instanceNo` 链接导致入口选择器缺失”的失败，确认入口失效会失败；改用现行行内“详情”按钮后 4 项全部通过；集成复核为该 `describe` 显式设置空 `storageState` 与 `serviceWorkers: 'block'`，不再依赖默认登录存储文件。
 
 ## 3. 验证记录
 

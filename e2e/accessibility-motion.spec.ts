@@ -187,6 +187,7 @@ test.describe('EX02 · 正常动效基线保持现状', () => {
 
 test.describe('EX02 · 待用户明确确认：减少动态效果关闭状态脉冲（未实施）', () => {
   for (const item of OPERATIONAL_CASES.filter((entry) => entry.animated)) {
+    // quarantine: issue=todo-master-FE-UX03-EX02 owner=@pinpols expires=2027-01-31 待用户确认 EX02 前保留跳过
     test.fixme(`${item.name} 状态在减少动态效果下应无脉冲`, async ({ page }) => {
       await page.setViewportSize({ width: 1366, height: 768 })
       await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })

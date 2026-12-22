@@ -31,7 +31,7 @@
 
 新增 `e2e/accessibility-motion.spec.ts`（Playwright Chromium，无后端 `installUiHarnessMocks` 夹具，`storageState` 清空，`serviceWorkers: block`），共 21 项（15 通过 + 6 项待决策 `test.fixme` 跳过，不计通过）：
 
-- **EX02 正常基线（7 项通过）**：normal、scheduled、degraded、maintenance、read-only、admin-bypass、outage 在正常动效下保留原动画名/时长/无限循环；scheduled 在减少动效下无脉冲。**EX02 待决策（6 项 `test.fixme` 不执行）**：动态状态在减少动态效果下应关闭脉冲并保留静态圆环；该断言待用户明确确认后启用，当前生产代码未修改。
+- **EX02 正常基线（7 项通过）**：normal、scheduled、degraded、maintenance、read-only、admin-bypass、outage 在正常动效下保留原动画名/时长/无限循环；scheduled 在减少动效下无脉冲。**EX02 待决策（6 项 `test.fixme` 不执行）**：动态状态在减少动态效果下应关闭脉冲并保留静态圆环；该断言待用户明确确认后启用，当前生产代码未修改。待决策断言已按要求登记隔离声明（`issue=todo-master-FE-UX03-EX02 owner=@pinpols expires=2027-01-31`），到期前需由用户确认后实施或撤销。
 - **FE-UX03（3 项通过）**：`/approvals`、`/ops/summary?tab=daily`、`/monitor/job-instances` 在 `reducedMotion: reduce` 下确认媒体查询命中，断言除已登记 EX02 侧栏状态点外无运行中 CSS 动画；未将 EX02 缺陷算作通过。
 - **K02（1 项）**：`/system/parameters` 打开“新增参数”表单并填入脏值，点取消触发 `ElMessageBox`；确认框打开时连续派发两次 Ctrl/⌘+Enter 全局事件，断言底层 `PUT /api/console/system-parameters` 写入数为 0，确认框与表单仍存在；取消确认后确认框关闭且表单保留。
 - **K04（2 项）**：

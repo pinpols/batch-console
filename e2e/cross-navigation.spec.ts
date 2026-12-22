@@ -62,6 +62,9 @@ test.describe('dashboard metric card navigation (指标卡片跳转)', () => {
 })
 
 test.describe('back button navigation (返回按钮)', () => {
+  // 固定返回路径样本自带登录态与查询 Mock，不依赖 global-setup 生成的真实后端会话。
+  test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: 'block' })
+
   test.beforeEach(async ({ page }) => {
     await installReturnPathFixtures(page)
     await enterDemoApp(page)
