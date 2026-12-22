@@ -72,7 +72,7 @@
         <button
           type="button"
           class="m-btn m-btn--plain-primary m-batch-bar__btn"
-          :disabled="batchAcking || loading"
+          :disabled="batchAcking || loading || hasInFlightAlertAction"
           @click="batchAckOpen"
         >
           <CircleCheck :size="15" aria-hidden="true" />
@@ -160,7 +160,7 @@
           <div v-if="canMutateConfig && row.status === 'OPEN'" class="m-card__actions">
             <button
               class="m-btn m-btn--plain-danger"
-              :disabled="writesFrozen || loading || batchAcking"
+              :disabled="writesFrozen || loading || batchAcking || isAlertActionBusy(row)"
               data-track="alerts.close"
               @click="close(row)"
             >
@@ -169,7 +169,7 @@
             </button>
             <button
               class="m-btn m-btn--plain-warning"
-              :disabled="writesFrozen || loading || batchAcking"
+              :disabled="writesFrozen || loading || batchAcking || isAlertActionBusy(row)"
               data-track="alerts.silence"
               @click="silence(row)"
             >
@@ -178,7 +178,7 @@
             </button>
             <button
               class="m-btn m-btn--plain-primary"
-              :disabled="writesFrozen || loading || batchAcking"
+              :disabled="writesFrozen || loading || batchAcking || isAlertActionBusy(row)"
               data-track="alerts.ack"
               @click="ack(row)"
             >
@@ -236,7 +236,7 @@
 
 <script setup lang="ts">
   import { groupSimilarAlerts, type AlertGroup } from '@/utils/alertGrouping'
-  import { computed, ref, watch } from 'vue'
+  import { computed, reactive, ref, watch } from 'vue'
   import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
   import {
@@ -607,8 +607,22 @@
   const batchAcking = ref(false)
   const openVisibleAlerts = computed(() => filtered.value.filter((row) => row.status === 'OPEN'))
 
-  function captureAlertAction() {
-    const scope = actionScope.begin()
+  function alertActionLockKey(tenantId: string, alertId: number | string): string {
+    return `${tenantId}::${alertId}`
+  }
+
+  const inFlightAlertActions = reactive(new Set<string>())
+  const hasInFlightAlertAction = computed(() => {
+    const prefix = `${tenant.tenantId}::`
+    return Array.from(inFlightAlertActions).some((key) => key.startsWith(prefix))
+  })
+
+  function isAlertActionBusy(row: ConsoleAlertEventResponse): boolean {
+    return inFlightAlertActions.has(alertActionLockKey(tenant.tenantId, row.id))
+  }
+
+  function captureAlertAction(actionKey: string) {
+    const scope = actionScope.begin(actionKey)
     const tenantId = scope.tenantId
     // 写请求返回后的作用域校验：租户/权限/写冻结仍有效；后台轮询 loading 不吞掉成功反馈
     const isSettledScopeCurrent = () =>
@@ -622,34 +636,43 @@
     return { scope, tenantId, isSettledScopeCurrent, isCurrentScope, targetsStillCurrent }
   }
 
+  function canRunAlertWrite(): boolean {
+    return !loading.value && !batchAcking.value && canMutateConfig.value && ensureWriteAvailable()
+  }
+
   function canMutateAlerts(): boolean {
-    if (loading.value || batchAcking.value) return false
-    if (!canMutateConfig.value || !ensureWriteAvailable()) return false
-    return true
+    return canRunAlertWrite() && !hasInFlightAlertAction.value
   }
 
   async function batchAckOpen() {
     if (!canMutateAlerts()) return
     const targets = openVisibleAlerts.value
     if (targets.length === 0) return
-    const context = captureAlertAction()
+    const context = captureAlertAction('batch-ack')
     if (!context.isCurrentScope() || !context.targetsStillCurrent(targets)) return
-    try {
-      await confirmActionSheet(
-        t('mobile.alerts.confirmBatchAck', { n: targets.length }),
-        t('mobile.alerts.batchAck'),
-        {
-          type: 'warning',
-          confirmButtonText: t('common.confirm'),
-          cancelButtonText: t('common.cancel'),
-        },
-      )
-    } catch {
-      return
-    }
-    if (!context.isCurrentScope() || !context.targetsStillCurrent(targets)) return
+    if (!canMutateAlerts()) return
     batchAcking.value = true
     try {
+      try {
+        await confirmActionSheet(
+          t('mobile.alerts.confirmBatchAck', { n: targets.length }),
+          t('mobile.alerts.batchAck'),
+          {
+            type: 'warning',
+            confirmButtonText: t('common.confirm'),
+            cancelButtonText: t('common.cancel'),
+          },
+        )
+      } catch {
+        return
+      }
+      if (
+        !context.isSettledScopeCurrent() ||
+        loading.value ||
+        !context.targetsStillCurrent(targets)
+      ) {
+        return
+      }
       const results = await Promise.allSettled(
         targets.map((item) => acknowledgeAlert(item.id, { tenantId: context.tenantId })),
       )
@@ -669,9 +692,13 @@
   }
 
   async function ack(row: ConsoleAlertEventResponse) {
-    if (!canMutateAlerts()) return
-    const context = captureAlertAction()
+    if (!canRunAlertWrite()) return
+    const lockKey = alertActionLockKey(tenant.tenantId, row.id)
+    if (inFlightAlertActions.has(lockKey)) return
+    const context = captureAlertAction(lockKey)
     if (!context.isCurrentScope() || !context.targetsStillCurrent([row])) return
+    if (inFlightAlertActions.has(lockKey)) return
+    inFlightAlertActions.add(lockKey)
     try {
       await acknowledgeAlert(row.id, { tenantId: context.tenantId })
       if (!context.isSettledScopeCurrent()) return
@@ -679,13 +706,19 @@
       await load()
     } catch {
       /* */
+    } finally {
+      inFlightAlertActions.delete(lockKey)
     }
   }
 
   async function silence(row: ConsoleAlertEventResponse) {
-    if (!canMutateAlerts()) return
-    const context = captureAlertAction()
+    if (!canRunAlertWrite()) return
+    const lockKey = alertActionLockKey(tenant.tenantId, row.id)
+    if (inFlightAlertActions.has(lockKey)) return
+    const context = captureAlertAction(lockKey)
     if (!context.isCurrentScope() || !context.targetsStillCurrent([row])) return
+    if (inFlightAlertActions.has(lockKey)) return
+    inFlightAlertActions.add(lockKey)
     try {
       await confirmActionSheet(
         `${t('mobile.alerts.silence')} #${row.id}?`,
@@ -703,13 +736,19 @@
       await load()
     } catch {
       /* cancelled */
+    } finally {
+      inFlightAlertActions.delete(lockKey)
     }
   }
 
   async function close(row: ConsoleAlertEventResponse) {
-    if (!canMutateAlerts()) return
-    const context = captureAlertAction()
+    if (!canRunAlertWrite()) return
+    const lockKey = alertActionLockKey(tenant.tenantId, row.id)
+    if (inFlightAlertActions.has(lockKey)) return
+    const context = captureAlertAction(lockKey)
     if (!context.isCurrentScope() || !context.targetsStillCurrent([row])) return
+    if (inFlightAlertActions.has(lockKey)) return
+    inFlightAlertActions.add(lockKey)
     try {
       await confirmActionSheet(
         `${t('mobile.alerts.close')} #${row.id}?`,
@@ -727,6 +766,8 @@
       await load()
     } catch {
       /* cancelled */
+    } finally {
+      inFlightAlertActions.delete(lockKey)
     }
   }
 

@@ -47,3 +47,12 @@
 - **FE-K06**：命令面板展示并可执行主题/语言动作，语言切换持久化 `en-US`；单字符快捷键偏好切换写入 `0`；`Alt+T` 切换暗色主题类；组合/保存/速查等定向单测通过。
 - **仍待实页/输入法与读屏验收**：`FE-K02`（确认框/批量开户连续 Ctrl/⌘+Enter）、`FE-K04`（多表巡航/分页/焦点归还）、`FE-K05`（设计器 Esc 逐层退出）保留待继续验收；物理软键盘、真实输入法与读屏需真机/人工复核。
 
+
+## 2026-12-22 ⑦ 无障碍与动效工作树补充（本地 Mock/Chromium 验证）
+
+对应独立工作树 `batch-console-accessibility-motion`（分支 `fix/accessibility-motion`），详见[复核与独立验证记录](../../reports/2026-12-22-accessibility-motion.md)：
+
+- **FE-K02**：确认框打开时连续 Ctrl/⌘+Enter 不穿透底层表单，`PUT /api/console/system-parameters` 写入为 0；确认框取消后表单保持打开。真实物理键盘/批量开户仍需目标环境复核。
+- **FE-K04**：表格 ArrowDown 同步真实 DOM 焦点与唯一活动行；`]` 分页仅发当前分页条 `pageNo=2`；文件详情 Enter 打开、Esc 关闭后焦点归还链接并保留 `:focus-visible` 2px 轮廓。
+- **FE-K05**：`defaultPrevented` 事件不进入全局分派；Alt+T 长按 `repeat` 不连发；设计器 Esc 逐层退出沿用 `WorkflowDesigner.test.ts` 与 `useKeyboardShortcuts.test.ts` 单测覆盖。
+- **未验边界**：真实读屏/输入法/真机触控、真实浏览器缩放和物理键盘仍待目标环境验收。
