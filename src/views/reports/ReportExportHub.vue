@@ -24,6 +24,7 @@
               </div>
             </div>
           </div>
+          <p class="rp-trend__basis">{{ t('reportExportHub.trendWindowHint') }}</p>
 
           <div class="rp-chart">
             <div class="rp-chart__head">
@@ -622,6 +623,13 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--ops-section-gap);
     margin-bottom: var(--ops-section-gap);
+  }
+
+  .rp-trend__basis {
+    margin: 0 0 var(--ops-section-gap);
+    color: var(--color-text-tertiary);
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
   }
 
   /* 与控制面板 MetricCard 统一:左强调条 + tone 值色 */

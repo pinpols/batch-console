@@ -104,6 +104,12 @@ describe('ReportExportHub', () => {
     mocks.routerReplace.mockReset()
   })
 
+  it('趋势页明确标注 7 日趋势与 8 日滚动 SLA 口径', async () => {
+    const wrapper = mountHub({ tab: 'trend' })
+    await flushPromises()
+    expect(wrapper.find('.rp-trend__basis').text()).toBe('reportExportHub.trendWindowHint')
+  })
+
   it('管理员角色可见全部 14 项报表，普通租户用户自动隐藏受限的密钥/操作审计/配置包', () => {
     const adminWrapper = mountHub()
     expect(adminWrapper.findAll('.report-card')).toHaveLength(14)

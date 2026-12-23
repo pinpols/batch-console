@@ -576,7 +576,6 @@
   const bulkTriggerVisible = ref(false)
 
   interface WorkflowDefinitionQuery {
-    tenantId: string
     workflowCode: string
     workflowName: string
     enabled: boolean | undefined
@@ -597,7 +596,6 @@
     load: loadPaged,
   } = usePagedList<ConsoleWorkflowDefinitionResponse, WorkflowDefinitionQuery>({
     initialQuery: {
-      tenantId: tenant.tenantId,
       workflowCode: typeof route.query.workflowCode === 'string' ? route.query.workflowCode : '',
       workflowName: '',
       enabled: undefined,
@@ -973,7 +971,6 @@
 
   async function load(): Promise<boolean> {
     setQuery({
-      tenantId: filters.tenantId || tenant.tenantId,
       workflowCode: filters.workflowCode.trim(),
       workflowName: filters.workflowName.trim(),
       enabled: filters.enabled,
@@ -984,8 +981,7 @@
     return loadPaged(
       (ctx) =>
         workflowApi.listDefinitions({
-          // 保留页面既有 filters.tenantId 覆盖语义，租户切换同步问题单独登记评审
-          tenantId: ctx.query.tenantId || ctx.tenantId,
+          tenantId: ctx.tenantId,
           workflowCode: ctx.query.workflowCode || undefined,
           workflowName: ctx.query.workflowName || undefined,
           enabled: ctx.query.enabled,
@@ -1026,7 +1022,6 @@
 
   function reset() {
     return runReset(async () => {
-      filters.tenantId = tenant.tenantId
       filters.workflowCode = ''
       filters.workflowName = ''
       filters.enabled = undefined
@@ -1137,9 +1132,18 @@
     scope: () => tenant.tenantId,
   })
 
+  watch(
+    () => tenant.tenantId,
+    () => {
+      rows.value = []
+      total.value = 0
+      bulkSelection.clear()
+      resetPage()
+    },
+    { flush: 'sync' },
+  )
+
   useTenantReload(() => {
-    bulkSelection.clear()
-    resetPage()
     void load()
   })
 </script>

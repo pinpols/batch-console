@@ -617,7 +617,12 @@
       transform: none;
     }
 
-    .sidebar-status__dot::after {
+    .sidebar-status__dot.is-normal::after,
+    .sidebar-status__dot.is-read-only::after,
+    .sidebar-status__dot.is-admin-bypass::after,
+    .sidebar-status__dot.is-degraded::after,
+    .sidebar-status__dot.is-maintenance::after,
+    .sidebar-status__dot.is-outage::after {
       animation: none;
     }
   }

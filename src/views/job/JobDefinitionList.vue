@@ -628,7 +628,6 @@
   const queueOptions = ref<MetaOption[]>([])
   const scheduleTypeOptions = ref<MetaOption[]>([])
   const filters = reactive({
-    tenantId: tenant.tenantId,
     jobCode: typeof route.query.jobCode === 'string' ? route.query.jobCode : '',
     jobName: '',
     enabled: undefined as boolean | undefined,
@@ -646,7 +645,6 @@
     },
   )
 
-  const filterTenantRef = computed(() => filters.tenantId)
   // 服务端过滤参数：后端 queryJobDefinitions 仅支持 jobCode / enabled；
   // 次要过滤（jobName / workerGroup / queueCode / scheduleType）后端未暴露
   // → 放到"本页前端过滤"。要完整搜索须用 Job Code / 启用状态。
@@ -663,7 +661,6 @@
     pageSize,
     jobCode: serverJobCode,
     enabled: serverEnabled,
-    tenantIdOverride: filterTenantRef,
   })
 
   const remoteBlocking = computed(() => isPending.value || isFetching.value)
@@ -744,7 +741,6 @@
 
   function reset() {
     return runReset(() => {
-      filters.tenantId = tenant.tenantId
       filters.jobCode = ''
       filters.jobName = ''
       filters.enabled = undefined
@@ -844,7 +840,7 @@
   function definitionDetailLocation(row: ConsoleJobDefinitionResponse) {
     return {
       path: `/jobs/definitions/${row.id}`,
-      query: { tenantId: row.tenantId || filters.tenantId || tenant.tenantId },
+      query: { tenantId: row.tenantId || tenant.tenantId },
     }
   }
 
@@ -871,7 +867,7 @@
   } = useJobDefinitionBundleTransfer({
     canManageSystem,
     canWriteSystem,
-    getFilterTenantId: () => filters.tenantId,
+    getFilterTenantId: () => tenant.tenantId,
     refetch,
     t,
   })
@@ -879,7 +875,7 @@
   async function loadMeta() {
     const [enums, queues] = await Promise.all([
       getMetaEnums(),
-      getMetaQueues(filters.tenantId || tenant.tenantId),
+      getMetaQueues(tenant.tenantId),
     ])
     scheduleTypeOptions.value = enums.scheduleType ?? []
     queueOptions.value = queues
@@ -906,7 +902,7 @@
     try {
       await jobApi.toggleEnabled(
         row.jobCode,
-        row.tenantId || filters.tenantId || tenant.tenantId,
+        row.tenantId || tenant.tenantId,
         !row.enabled,
       )
       const action = row.enabled
@@ -960,7 +956,7 @@
     actingJobCode.value = row.jobCode
     try {
       const workflowDefinitionId = row.defaultWorkflowDefinitionId ?? 0
-      const requestTenantId = filters.tenantId || tenant.tenantId
+      const requestTenantId = tenant.tenantId
       const triggerPayload = parseJsonSafe(payloadText) as Record<string, unknown>
       await jobApi.trigger(workflowDefinitionId, requestTenantId, triggerPayload)
       // 替换"已触发"toast → 引导用户去监控页跟踪刚刚触发的实例
@@ -998,7 +994,7 @@
       const timestampText = timestamp.toString(36)
       const timestampSuffix = timestampText.slice(-6)
       const newJobCode = `${row.jobCode}-copy-${timestampSuffix}`
-      await jobApi.clone(row.id, row.tenantId || filters.tenantId || tenant.tenantId, newJobCode)
+      await jobApi.clone(row.id, row.tenantId || tenant.tenantId, newJobCode)
       ElMessage.success(t('jobDefinitionList.cloneSuccess', { code: row.jobCode }))
       await refetch()
     } catch {
@@ -1009,7 +1005,7 @@
   function goDefinitionRuns(row: Pick<ConsoleJobDefinitionResponse, 'id' | 'tenantId'>) {
     void router.push({
       path: `/jobs/definitions/${row.id}`,
-      query: { tenantId: row.tenantId || filters.tenantId || tenant.tenantId, tab: 'runs' },
+      query: { tenantId: row.tenantId || tenant.tenantId, tab: 'runs' },
     })
   }
 
@@ -1061,7 +1057,10 @@
     }
   }
 
-  useTenantReload(loadMeta)
+  useTenantReload(() => {
+    page.value = 1
+    void loadMeta()
+  })
 </script>
 
 <style scoped src="./JobDefinitionList.css"></style>

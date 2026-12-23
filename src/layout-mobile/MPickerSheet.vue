@@ -9,8 +9,9 @@
         :aria-label="title"
         @click="close"
         @keydown.esc="close"
+        @keydown.tab="onPickerTab"
       >
-        <div class="m-picker__sheet" tabindex="-1" @click.stop>
+        <div ref="pickerPanel" class="m-picker__sheet" tabindex="-1" @click.stop>
           <div class="m-picker__handle" aria-hidden="true" />
           <div class="m-picker__header">
             <h2 class="m-picker__title">{{ title }}</h2>
@@ -91,9 +92,11 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, nextTick, onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Check, Search, X } from '@lucide/vue'
+  import { captureActiveElement, focusIfConnected } from './mobileFocus'
+  import { useMobileDialogFocus } from './useMobileDialogFocus'
 
   export interface MobilePickerOption {
     value: string
@@ -131,14 +134,28 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const keyword = ref('')
+  const pickerPanel = ref<HTMLElement | null>(null)
+  let opener: HTMLElement | null = null
 
   // 每次重新打开清空上次搜索词，保持默认完整列表可见且不自动拉起键盘
   watch(
     () => props.open,
     (isOpen) => {
-      if (isOpen) keyword.value = ''
+      if (!isOpen) return
+      opener = captureActiveElement()
+      keyword.value = ''
     },
+    { immediate: true },
   )
+  const { onTab: onPickerTab } = useMobileDialogFocus(
+    () => props.open,
+    pickerPanel,
+    () => opener,
+  )
+  onMounted(() => {
+    if (!props.open) return
+    void nextTick(() => focusIfConnected(pickerPanel.value, { preventScroll: true }))
+  })
 
   const filteredOptions = computed(() => {
     if (props.remoteSearch) return props.options

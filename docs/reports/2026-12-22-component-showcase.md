@@ -150,3 +150,8 @@ node scripts/local/showcase-verify.mjs --output-dir=docs/reports/assets/componen
 ## 7. 回退点
 
 删除 `showcase.html`、`src/showcase/`、`scripts/local/showcase-verify.mjs`、`src/showcase/showcaseBoundary.test.ts`、`docs/reports/2026-12-22-component-showcase.md` 与 `docs/reports/assets/component-showcase-2026-12-22/`，并移除 `docs/README.md`、`docs/engineering/README.md`、`docs/reports/README.md`、`scripts/README.md`、`CHANGELOG.md` 对应条目即可。生产运行时从未引用样例目录，删除后无需迁移或数据清理。
+
+
+## 2026-12-23 决策更新：MPickerSheet 焦点管理
+
+按 2026-12-23 决策，`MPickerSheet.vue` 已接入 `useMobileDialogFocus`：打开时捕获触发控件并聚焦弹层面板（不自动聚焦搜索框），Tab 在弹层内循环，Esc/遮罩/选择关闭后归还触发控件；`src/layout-mobile/MPickerSheet.test.ts` 已补打开聚焦与关闭/选择归还回归。上文关于“关闭后焦点回到 body / 不宣称 Esc”为 2026-12-22 时点记录，现已关闭；真实设备与软键盘边界不变。

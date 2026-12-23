@@ -4,7 +4,12 @@
       <h1 class="sr-only">{{ t('mobile.outbox.title') }}</h1>
 
       <!-- 5 档重试状态横向筛选胶囊，与告警/审批/作业/Worker 保持一致 -->
-      <div class="m-tabs" role="tablist" :aria-label="t('mobile.outbox.filterLabel')">
+      <div
+        class="m-tabs"
+        role="tablist"
+        :aria-label="t('mobile.outbox.filterLabel')"
+        @focusin="revealTabOnFocus"
+      >
         <button
           v-for="option in filterOptions"
           :key="option.value"
@@ -362,6 +367,24 @@
   }
   useTenantReload(load)
   useAutoRefresh(load, REFRESH_INTERVAL_COLD_MS)
+
+  /** 键盘聚焦到横向筛选末项时预留焦点环空间，避免焦点环被 .m-tabs 裁切。 */
+  function revealTabOnFocus(event: FocusEvent) {
+    const target = event.target as HTMLElement | null
+    const wrap = target?.closest<HTMLElement>('.m-tabs')
+    if (!target || !wrap) return
+    requestAnimationFrame(() => {
+      if (!target.matches(':focus-visible')) return
+      const ringGutter = 6
+      const wrapRect = wrap.getBoundingClientRect()
+      const tabRect = target.getBoundingClientRect()
+      if (tabRect.right > wrapRect.right - ringGutter) {
+        wrap.scrollLeft += tabRect.right - (wrapRect.right - ringGutter)
+      } else if (tabRect.left < wrapRect.left + ringGutter) {
+        wrap.scrollLeft -= wrapRect.left + ringGutter - tabRect.left
+      }
+    })
+  }
 </script>
 
 <style scoped>

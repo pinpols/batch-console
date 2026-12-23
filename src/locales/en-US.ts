@@ -3724,6 +3724,8 @@ const messages: Messages = {
     kpiAvgDuration: 'Avg Duration',
     kpiSlaRate: 'SLA Compliance',
     trendTitle: 'Runs (last 7 days)',
+    trendWindowHint:
+      'Trend chart covers the last 7 business days; average duration and SLA compliance use a rolling 8-business-day window.',
     legendSuccess: 'Success',
     legendFailed: 'Failed',
     trendEmpty: 'No run data in the last 7 days',
