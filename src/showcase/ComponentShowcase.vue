@@ -78,6 +78,19 @@
             紧凑
           </button>
         </div>
+        <div class="showcase-switch-group">
+          <span>主色</span>
+          <button
+            v-for="item in accentOptions"
+            :key="item.value"
+            type="button"
+            :data-testid="`showcase-accent-${item.value}`"
+            :aria-pressed="accent === item.value"
+            @click="setAccent(item.value)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
       </div>
     </header>
 
@@ -183,7 +196,13 @@
   import { useI18n } from 'vue-i18n'
   import { setI18nLocale, type Locale } from '@/locales'
   import { useAppStore } from '@/stores/app'
-  import { applyThemeToDocument, type ThemeMode } from '@/constants/theme'
+  import {
+    applyThemeAccentToDocument,
+    applyThemeToDocument,
+    THEME_ACCENTS,
+    type ThemeAccent,
+    type ThemeMode,
+  } from '@/constants/theme'
   import {
     applyContentDensityToDocument,
     type ContentDensityMode,
@@ -203,28 +222,41 @@
     theme: ThemeMode
     locale: Locale
     density: ContentDensityMode
+    accent: ThemeAccent
   } {
     if (typeof window === 'undefined') {
-      return { theme: 'light', locale: 'zh-CN', density: 'comfortable' }
+      return { theme: 'light', locale: 'zh-CN', density: 'comfortable', accent: 'blue' }
     }
     const params = new URLSearchParams(window.location.search)
+    const rawAccent = params.get('accent')
+    const matchedAccent = THEME_ACCENTS.find((item) => item === rawAccent)
     return {
       theme: params.get('theme') === 'dark' ? 'dark' : 'light',
       locale: params.get('locale') === 'en-US' ? 'en-US' : 'zh-CN',
       density: params.get('density') === 'compact' ? 'compact' : 'comfortable',
+      accent: matchedAccent ?? 'blue',
     }
   }
+
+  const accentOptions: { value: ThemeAccent; label: string }[] = [
+    { value: 'blue', label: '星岚蓝' },
+    { value: 'teal', label: '深海青' },
+    { value: 'violet', label: '暮光紫' },
+    { value: 'berry', label: '玫瑰莓' },
+  ]
 
   const initialState = readUrlState()
   const theme = ref<ThemeMode>(initialState.theme)
   const density = ref<ContentDensityMode>(initialState.density)
+  const accent = ref<ThemeAccent>(initialState.accent)
   const { locale } = useI18n({ useScope: 'global' })
   // 同步生产 app store，避免打开危险确认等复用组件时按系统/历史偏好回写主题或密度。
   const appStore = useAppStore()
   appStore.setTheme(initialState.theme)
   appStore.setContentDensity(initialState.density)
-  appStore.setThemeAccent('blue')
+  appStore.setThemeAccent(initialState.accent)
   applyThemeToDocument(initialState.theme)
+  applyThemeAccentToDocument(initialState.accent)
   applyContentDensityToDocument(initialState.density)
   setI18nLocale(initialState.locale)
 
@@ -253,6 +285,12 @@
     appStore.setTheme(next)
     applyThemeToDocument(next)
     recordEvent(`control:theme:${next}`)
+  }
+  function setAccent(next: ThemeAccent) {
+    accent.value = next
+    appStore.setThemeAccent(next)
+    applyThemeAccentToDocument(next)
+    recordEvent(`control:accent:${next}`)
   }
   function setLocale(next: Locale) {
     setI18nLocale(next)

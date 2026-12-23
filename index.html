@@ -41,7 +41,17 @@
   <body>
     <div id="app">
       <div class="app-startup" role="progressbar" aria-busy="true" aria-label="%VITE_APP_TITLE%">
-        <span class="app-startup__mark" aria-hidden="true"></span>
+        <span class="app-startup__mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" class="app-startup__svg">
+            <g transform="skewX(-12) translate(7, 0)">
+              <rect class="app-startup__shard app-startup__shard--1" x="15" y="16" width="24" height="7.5" rx="3.75" fill="#fff" />
+              <rect class="app-startup__shard app-startup__shard--2" x="21" y="28.25" width="28" height="7.5" rx="3.75" fill="#fff" fill-opacity="0.82" />
+              <rect class="app-startup__shard app-startup__shard--3" x="15" y="40.5" width="20" height="7.5" rx="3.75" fill="#fff" fill-opacity="0.58" />
+              <circle class="app-startup__shard app-startup__shard--3" cx="43.5" cy="44.25" r="3.75" fill="#fff" />
+            </g>
+          </svg>
+        </span>
+        <span class="app-startup__track" aria-hidden="true"></span>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

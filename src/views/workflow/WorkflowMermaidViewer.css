@@ -140,47 +140,20 @@
 .workflow-mermaid-graph:active {
   cursor: grabbing;
 }
+.workflow-mermaid-graph--flow {
+  height: auto;
+  min-height: 460px;
+  cursor: default;
+  background: transparent;
+}
+.workflow-mermaid-graph--flow:active {
+  cursor: default;
+}
 .workflow-mermaid-graph :deep(svg) {
   display: block;
   width: 100%;
   height: 100%;
   max-width: none;
-}
-/* 安全净化会移除 Mermaid 内嵌样式，使用项目可信样式渲染图形。 */
-.workflow-mermaid-graph :deep(.node rect),
-.workflow-mermaid-graph :deep(.node polygon),
-.workflow-mermaid-graph :deep(.node path) {
-  fill: var(--el-fill-color-light);
-  stroke: var(--el-border-color);
-}
-.workflow-mermaid-graph :deep(.node text),
-.workflow-mermaid-graph :deep(.edgeLabel text) {
-  fill: var(--color-text-primary);
-}
-.workflow-mermaid-graph :deep(.node text) {
-  text-anchor: middle;
-}
-.workflow-mermaid-graph :deep(path.flowchart-link) {
-  fill: none;
-  stroke: var(--color-text-secondary);
-}
-.workflow-mermaid-graph :deep(path.flowchart-link.edge-pattern-dotted) {
-  stroke-dasharray: 2px;
-}
-.workflow-mermaid-graph :deep(marker path) {
-  fill: var(--color-text-secondary);
-  stroke: var(--color-text-secondary);
-}
-.workflow-mermaid-graph :deep(.edgeLabel rect) {
-  fill: var(--color-bg-card);
-}
-.workflow-mermaid-graph :deep(.node.crossDay rect) {
-  fill: var(--color-warning-light);
-  stroke: var(--color-warning);
-  stroke-dasharray: 5 5;
-}
-.workflow-mermaid-graph :deep(.node.crossDay text) {
-  fill: var(--color-warning-text);
 }
 .workflow-mermaid-source {
   margin: 0;

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   render: vi.fn(),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.tenant }))
+vi.mock('@/stores/app', () => ({ useAppStore: () => ({ theme: 'light' }) }))
 vi.mock('vue-router', () => ({ useRoute: () => mocks.route }))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),

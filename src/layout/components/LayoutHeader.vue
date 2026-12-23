@@ -129,6 +129,8 @@
           </button>
         </el-tooltip>
 
+        <FestiveBadge :festival="activeFestival" />
+
         <el-tooltip
           v-if="tenant.tenantId && (canOpenTriggers || canOpenSnapshot)"
           :content="schedulerTooltip"
@@ -453,6 +455,8 @@
   } from '@lucide/vue'
   import TenantSelect from '@/components/common/TenantSelect.vue'
   import AiAssistantLauncher from '@/components/ai/AiAssistantLauncher.vue'
+  import FestiveBadge from '@/components/common/FestiveBadge.vue'
+  import { setFestiveTintEnabled, useFestivalAtmosphere } from '@/composables/useFestivalAtmosphere'
   import DisplayTimezoneMenu from './DisplayTimezoneMenu.vue'
   import NotificationCenter from './NotificationCenter.vue'
   import { useHeaderLogic } from '@/layout/composables/useHeaderLogic'
@@ -487,9 +491,9 @@
 
   const themeAccentOptions: ReadonlyArray<{ value: ThemeAccent; labelKey: string }> = [
     { value: 'blue', labelKey: 'layoutHeader.themeAccentBlue' },
-    { value: 'sky', labelKey: 'layoutHeader.themeAccentSky' },
+    { value: 'teal', labelKey: 'layoutHeader.themeAccentTeal' },
     { value: 'violet', labelKey: 'layoutHeader.themeAccentViolet' },
-    { value: 'terracotta', labelKey: 'layoutHeader.themeAccentTerracotta' },
+    { value: 'berry', labelKey: 'layoutHeader.themeAccentBerry' },
   ]
 
   const { t } = useI18n({ useScope: 'global' })
@@ -583,7 +587,12 @@
   )
 
   function selectThemeAccent(accent: ThemeAccent) {
-    if ((app.themeAccent ?? 'blue') === accent) return
+    const wasFestiveTinted = tintEnabled.value
+    if (wasFestiveTinted) {
+      // 用户主动选择主题色系时，退出节日整站染色，避免所选色系被节日色覆盖
+      setFestiveTintEnabled(false)
+    }
+    if ((app.themeAccent ?? 'blue') === accent && !wasFestiveTinted) return
     app.setThemeAccent?.(accent)
     const option = themeAccentOptions.find((item) => item.value === accent)
     if (option) {
@@ -669,6 +678,11 @@
     commandPaletteShortcutLabel,
     handleLogout,
   } = useHeaderLogic()
+
+  const { activeFestival, tintEnabled } = useFestivalAtmosphere({
+    isAdmin: () => auth.hasPermission(AUTHORITY_ROLES.ADMIN),
+    isSuppressed: () => Boolean(app.maintenance?.active),
+  })
 
   // 通知中心:复用 mobileBadges store(getOpsSummary)的待办计数;桌面顶栏展开分类面板。
   const badges = useMobileBadgesStore()
@@ -910,16 +924,16 @@
     background: var(--accent-swatch-blue);
   }
 
-  .user-menu-popper .user-menu__accent-dot.is-sky {
-    background: var(--accent-swatch-sky);
+  .user-menu-popper .user-menu__accent-dot.is-teal {
+    background: var(--accent-swatch-teal);
   }
 
   .user-menu-popper .user-menu__accent-dot.is-violet {
     background: var(--accent-swatch-violet);
   }
 
-  .user-menu-popper .user-menu__accent-dot.is-terracotta {
-    background: var(--accent-swatch-terracotta);
+  .user-menu-popper .user-menu__accent-dot.is-berry {
+    background: var(--accent-swatch-berry);
   }
 
   .user-menu-popper .user-menu__accent-dot:hover {

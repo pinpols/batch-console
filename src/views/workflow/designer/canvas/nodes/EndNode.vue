@@ -2,7 +2,8 @@
   import { computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Handle, Position, type NodeProps } from '@vue-flow/core'
-  import { Flag, Trash2 } from '@lucide/vue'
+  import { Trash2 } from '@lucide/vue'
+  import { WORKFLOW_NODE_ICONS } from '@/constants/workflowDagVisual'
   import { useDesignerStore } from '../../store/useDesignerStore'
   import type { DesignerNode } from '../../types'
   import { FLOW_QUICK_ACTIONS_KEY } from '../flowLayout'
@@ -36,7 +37,7 @@
     <Handle id="bottom" type="target" :position="Position.Bottom" class="wf-handle" />
 
     <span class="wf-pill__icon" aria-hidden="true">
-      <Flag :size="13" />
+      <component :is="WORKFLOW_NODE_ICONS.END" :size="13" />
     </span>
     <span class="wf-pill__text" :title="displayName">
       {{ displayName }}

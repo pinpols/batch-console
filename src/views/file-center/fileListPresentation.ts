@@ -171,3 +171,33 @@ export function resolveFileListDateRangeSegment(
   if (range[0] === last30d[0] && range[1] === last30d[1]) return '30d'
   return 'custom'
 }
+
+/** 按 tenantId::fileId 对文件写操作加并发互斥锁，并在确认后复核租户与可写状态。 */
+export function createFileMutationRunner(deps: {
+  getCurrentTenantId: () => string
+  canMutate: () => boolean
+  onSuccess: (msg: string) => Promise<void>
+}) {
+  const actingKeys = new Set<string>()
+  return async (
+    row: { id: number; tenantId?: string },
+    confirm: () => Promise<unknown>,
+    mutate: (tenantId: string) => Promise<unknown>,
+    successMsg: string,
+  ) => {
+    const targetTenant = row.tenantId ?? deps.getCurrentTenantId()
+    const lockKey = `${targetTenant}::${row.id}`
+    if (actingKeys.has(lockKey)) return
+    actingKeys.add(lockKey)
+    try {
+      await confirm()
+      if (deps.getCurrentTenantId() !== targetTenant || !deps.canMutate()) return
+      await mutate(targetTenant)
+      await deps.onSuccess(successMsg)
+    } catch {
+      /* cancel */
+    } finally {
+      actingKeys.delete(lockKey)
+    }
+  }
+}

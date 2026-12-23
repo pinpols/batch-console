@@ -127,6 +127,11 @@
   import { useAiAssistantStore } from '@/stores/aiAssistant'
   import { COMMAND_SUB_ENTRIES } from '@/constants/commandSubEntries'
   import { parseCommandPaletteJump } from './commandPaletteJumps'
+  import {
+    matchEasterEggCommand,
+    triggerEasterEggCommand,
+    type EasterEggCommandKind,
+  } from '@/composables/useEasterEggs'
   import type {
     ConsoleFileRecordResponse,
     ConsoleJobInstanceResponse,
@@ -548,6 +553,26 @@
       seen.add(k)
       return true
     })
+
+    const eggKind = matchEasterEggCommand(rawTerm)
+    if (eggKind) {
+      const titleKeyByKind: Record<EasterEggCommandKind, string> = {
+        blessing: 'easterEgg.cmdTitleBlessing',
+        coffee: 'easterEgg.cmdTitleCoffee',
+        konami: 'easterEgg.cmdTitleKonami',
+      }
+      deduped.push({
+        key: `action:easter-egg:${eggKind}`,
+        title: t(titleKeyByKind[eggKind]),
+        subtitle: t('easterEgg.cmdSubtitle'),
+        meta: t('easterEgg.cmdMeta'),
+        path: `__action:easter-egg:${eggKind}`,
+        source: 'action',
+        action: () => {
+          triggerEasterEggCommand(eggKind, t)
+        },
+      })
+    }
 
     return deduped.map((it, i) => ({ ...it, globalIndex: i }) satisfies PaletteItem)
   })

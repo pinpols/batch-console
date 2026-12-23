@@ -43,7 +43,7 @@
             {{ t('mobile.workflowViewer.noData') }}
           </div>
           <!-- 移动端用 .m-graph 包裹,水平滚动,捏合缩放交给浏览器(touch-action) -->
-          <div v-else ref="graphRef" class="m-graph" />
+          <div v-else ref="graphRef" class="m-graph console-mermaid-graph" />
         </div>
 
         <!-- 节点点击 → 弹底部 sheet(移动友好,比 drawer 小一截) -->
@@ -108,6 +108,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { loadMermaid } from '@/utils/mermaid'
   import { sanitizeMermaidId } from '@/utils/mermaidId'
+  import { useAppStore } from '@/stores/app'
   import { useEnumLabel } from '@/composables/useEnumLabel'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { workflowRunVisualCssVars } from '@/constants/workflowStatusTheme'
@@ -251,8 +252,15 @@
     }
   }
 
+  const appStore = useAppStore()
   useTenantReload(load)
   watch(() => route.params.id, load)
+  watch(
+    () => [appStore.theme, appStore.themeAccent],
+    () => {
+      if (mermaidText.value) void load()
+    },
+  )
 </script>
 
 <style scoped>
@@ -271,37 +279,12 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x pan-y pinch-zoom;
-    padding: 4px 0 4px 4px;
+    padding: 12px 10px;
+    border-radius: var(--radius-control);
   }
   .m-graph :deep(svg) {
     max-width: none;
     height: auto;
-  }
-  /* SVG 净化会移除 Mermaid 内联样式，使用应用样式恢复节点和连线。 */
-  .m-graph :deep(.node rect),
-  .m-graph :deep(.node polygon),
-  .m-graph :deep(.node path) {
-    fill: var(--el-fill-color-light);
-    stroke: var(--el-border-color);
-  }
-  .m-graph :deep(.node text),
-  .m-graph :deep(.edgeLabel text) {
-    fill: var(--color-text-primary);
-    text-anchor: middle;
-  }
-  .m-graph :deep(path.flowchart-link) {
-    fill: none;
-    stroke: var(--color-text-secondary);
-  }
-  .m-graph :deep(path.flowchart-link.edge-pattern-dotted) {
-    stroke-dasharray: 2px;
-  }
-  .m-graph :deep(marker path) {
-    fill: var(--color-text-secondary);
-    stroke: var(--color-text-secondary);
-  }
-  .m-graph :deep(.edgeLabel rect) {
-    fill: var(--el-bg-color);
   }
   .m-graph :deep(g.node:focus-visible) {
     outline: 2px solid var(--color-primary);

@@ -49,6 +49,7 @@
 | [控制台视觉重设计：时刻表方向](engineering/console-visual-redesign-timetable-2026-11-03.md) | 2026-11-03 选定的色板、字号、首页时刻轨道与分期范围；第一期及后续批次已落地（见实施记录） |
 | [控制台交互约定](./engineering/ui-interaction-conventions.md)                             | 筛选提交时机、状态分段、列表操作、日历、图表空态、JSON、提示和国际化 |
 | [个性化定制评审与实施](./engineering/personalization.md) | ⑩ 已实施本机偏好底座、租户隔离筛选与重置；租户策略/跨端同步待决策 |
+| [全年 13 个节日氛围与轻特效前后端设计方案](./engineering/chinese-festival-atmosphere.md) | 全年 13 个传统/法定/国际节日自动识别、六项 UI/交互/动效打磨规格、双端零入侵挂载与前后端全站总开关（已实施） |
 | [桌面端键盘快捷键规范](./engineering/keyboard-shortcuts.md)                               | 全局 Toggle 快捷键、列表/详情/设计器/AI 键位矩阵、输入态守卫与速查弹窗约定 |
 | [移动端 UI、信息架构与交互开发范式](./engineering/mobile-ui-paradigm.md)                   | `/m/*` 4-Tab 导航、卡片排版密度、物理叠放抽文件、通知横幅与无障碍规范 |
 | [wrapper 迁移记录](engineering/fe-wrapper-migration-plan-2026-06-02.md)                         | 已完成批次、剩余边界与后续迁移规则                                  |

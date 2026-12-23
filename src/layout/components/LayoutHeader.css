@@ -907,6 +907,17 @@ html.dark .lang-toggle__seg.is-active {
   color: var(--el-text-color-regular);
 }
 
+/* 顶栏原生按钮统一按压微缩触感，与全站 .el-button 保持一致反馈 */
+.nav-arrow:not(:disabled):active,
+.icon-button:not(:disabled):active,
+.page-meta__info:active,
+.page-meta__copy-crumb:active,
+.header-search:active,
+.tenant-chip:active,
+.lang-toggle__seg:active {
+  transform: scale(0.96);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nav-arrow,
   .lang-toggle,
@@ -925,7 +936,13 @@ html.dark .lang-toggle__seg.is-active {
     transition: none;
   }
 
-  .nav-arrow:active {
+  .nav-arrow:active,
+  .icon-button:active,
+  .page-meta__info:active,
+  .page-meta__copy-crumb:active,
+  .header-search:active,
+  .tenant-chip:active,
+  .lang-toggle__seg:active {
     transform: none;
   }
 }

@@ -76,61 +76,63 @@
               {{ runStatus }}
             </el-tag>
           </div>
-          <!-- 工具栏:Airflow 风,Fit / Reset / Zoom / Fullscreen / Auto-refresh / Refresh / Download -->
+          <!-- 工具栏:Vue Flow 定义态内置缩放/适配/横竖停靠坞，顶栏保留刷新与全屏 -->
           <div class="dag-header__tools">
-            <el-tooltip
-              :content="t('workflowMermaidViewer.tipZoomIn')"
-              placement="top"
-              :trigger-keys="[]"
-            >
-              <el-button
-                :icon="ZoomIn"
-                circle
-                size="small"
-                :aria-label="t('workflowMermaidViewer.tipZoomIn')"
-                @click="zoomIn"
-              />
-            </el-tooltip>
-            <el-tooltip
-              :content="t('workflowMermaidViewer.tipZoomOut')"
-              placement="top"
-              :trigger-keys="[]"
-            >
-              <el-button
-                :icon="ZoomOut"
-                circle
-                size="small"
-                :aria-label="t('workflowMermaidViewer.tipZoomOut')"
-                @click="zoomOut"
-              />
-            </el-tooltip>
-            <el-tooltip
-              :content="t('workflowMermaidViewer.tipFit')"
-              placement="top"
-              :trigger-keys="[]"
-            >
-              <el-button
-                :icon="FullScreen"
-                circle
-                size="small"
-                :aria-label="t('workflowMermaidViewer.tipFit')"
-                @click="fitGraph"
-              />
-            </el-tooltip>
-            <el-tooltip
-              :content="t('workflowMermaidViewer.tipReset')"
-              placement="top"
-              :trigger-keys="[]"
-            >
-              <el-button
-                :icon="RefreshLeft"
-                circle
-                size="small"
-                :aria-label="t('workflowMermaidViewer.tipReset')"
-                @click="resetGraph"
-              />
-            </el-tooltip>
-            <el-divider direction="vertical" />
+            <template v-if="!useFlowDag">
+              <el-tooltip
+                :content="t('workflowMermaidViewer.tipZoomIn')"
+                placement="top"
+                :trigger-keys="[]"
+              >
+                <el-button
+                  :icon="ZoomIn"
+                  circle
+                  size="small"
+                  :aria-label="t('workflowMermaidViewer.tipZoomIn')"
+                  @click="zoomIn"
+                />
+              </el-tooltip>
+              <el-tooltip
+                :content="t('workflowMermaidViewer.tipZoomOut')"
+                placement="top"
+                :trigger-keys="[]"
+              >
+                <el-button
+                  :icon="ZoomOut"
+                  circle
+                  size="small"
+                  :aria-label="t('workflowMermaidViewer.tipZoomOut')"
+                  @click="zoomOut"
+                />
+              </el-tooltip>
+              <el-tooltip
+                :content="t('workflowMermaidViewer.tipFit')"
+                placement="top"
+                :trigger-keys="[]"
+              >
+                <el-button
+                  :icon="FullScreen"
+                  circle
+                  size="small"
+                  :aria-label="t('workflowMermaidViewer.tipFit')"
+                  @click="fitGraph"
+                />
+              </el-tooltip>
+              <el-tooltip
+                :content="t('workflowMermaidViewer.tipReset')"
+                placement="top"
+                :trigger-keys="[]"
+              >
+                <el-button
+                  :icon="RefreshLeft"
+                  circle
+                  size="small"
+                  :aria-label="t('workflowMermaidViewer.tipReset')"
+                  @click="resetGraph"
+                />
+              </el-tooltip>
+              <el-divider direction="vertical" />
+            </template>
             <el-tooltip
               v-if="runId"
               :content="
@@ -165,6 +167,7 @@
               />
             </el-tooltip>
             <el-tooltip
+              v-if="!useFlowDag"
               :content="t('workflowMermaidViewer.tipDownload')"
               placement="top"
               :trigger-keys="[]"
@@ -201,8 +204,8 @@
             </el-tooltip>
           </div>
         </div>
-        <!-- 紧凑 chip Legend:取代原独立 Legend SectionCard -->
-        <div class="dag-legend">
+        <!-- 紧凑 chip Legend:仅旧 Mermaid 模式显示，Vue Flow 定义态自带设计器同款可折叠图例 -->
+        <div v-if="!useFlowDag" class="dag-legend">
           <span class="legend-chip legend-chip--running">{{
             t('workflowProgress.states.RUNNING')
           }}</span>
@@ -247,10 +250,20 @@
           <DataState
             :loading="loading"
             :error="errorMessage"
-            :has-data="Boolean(mermaidText)"
+            :has-data="useFlowDag || Boolean(mermaidText)"
             :empty-text="t('workflowMermaidViewer.noRenderData')"
           >
-            <div ref="graphRef" class="workflow-mermaid-graph" />
+            <div v-if="useFlowDag" class="workflow-mermaid-graph workflow-mermaid-graph--flow">
+              <WorkflowExecutionFlowDag
+                mode="definition"
+                :nodes="definitionFlowGraph.nodes"
+                :edges="definitionFlowGraph.edges"
+                :selected-node="selectedNodeMeta?.nodeCode ?? null"
+                :min-height="460"
+                @select-node="onSelectDefinitionNode"
+              />
+            </div>
+            <div v-else ref="graphRef" class="workflow-mermaid-graph console-mermaid-graph" />
           </DataState>
         </div>
         <aside v-if="inspectorOpen" class="dag-split__inspector">
@@ -418,7 +431,6 @@
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import { clearTrustedSvg, setTrustedMermaidSvg } from '@/utils/trustedMermaidSvg'
   import { expandSvgViewBoxToContent } from './expandSvgViewBox'
-  import './workflowMermaidGraphStatus.css'
   import { applyMermaidEdgeTypeClasses } from '@/utils/mermaidEdgeTypeClasses'
   import { workflowApi } from '@/api/workflow'
   import { injectCrossDayEdges, describeCrossDayDeps } from '@/utils/crossDayMermaid'
@@ -426,7 +438,10 @@
   import { instanceApi } from '@/api/instance'
   import { useTenantStore } from '@/stores/tenant'
   import WorkflowSettingsMenu from '@/components/workflow/WorkflowSettingsMenu.vue'
+  import WorkflowExecutionFlowDag from '@/components/workflow/WorkflowExecutionFlowDag.vue'
+  import { workflowDefinitionToFlowGraph } from '@/components/workflow/executionFlowLayout'
   import { loadMermaid } from '@/utils/mermaid'
+  import { useAppStore } from '@/stores/app'
   import { sanitizeMermaidId } from '@/utils/mermaidId'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import {
@@ -455,6 +470,19 @@
   })
 
   const detail = ref<WorkflowDefinitionDetailResponse | null>(null)
+  const definitionFlowGraph = computed(() => workflowDefinitionToFlowGraph(detail.value))
+  const useFlowDag = computed(() => !runId.value && definitionFlowGraph.value.nodes.length > 0)
+
+  function onSelectDefinitionNode(code: string | null) {
+    if (!code) {
+      selectedNodeMeta.value = null
+      inspectorOpen.value = false
+      return
+    }
+    const meta = detail.value?.nodes?.find((n) => n.nodeCode === code) ?? null
+    selectedNodeMeta.value = meta
+    inspectorOpen.value = Boolean(meta)
+  }
   /** 后端原始 mermaid 文本(无状态) */
   const mermaidText = ref('')
   /** 含状态叠加的最终 mermaid 文本(渲染用) */
@@ -946,10 +974,18 @@
   // 路由过渡期间仍挂载,route.params.id 会先变成 runId(如 17),触发 watch 用它当 workflowDefinitionId
   // 重新 reload() → /workflow-definitions/17 + /mermaid 404「definition not found」、且叠加 run 查询
   // 报「workflow run not found」。仅当当前路由仍是本 DAG 查看页时才重载,避免误用对方的 id。
+  const appStore = useAppStore()
   watch([() => route.params.id, () => route.query.runId], () => {
     if (route.name !== 'workflow-viewer') return
     void reload()
   })
+  watch(
+    () => [appStore.theme, appStore.themeAccent],
+    () => {
+      if (route.name !== 'workflow-viewer' || runId.value || !mermaidText.value) return
+      void renderMermaid(mermaidText.value)
+    },
+  )
   onBeforeUnmount(() => {
     stopPoll()
     if (panZoomInstance) {

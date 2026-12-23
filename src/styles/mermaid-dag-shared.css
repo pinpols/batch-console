@@ -1,0 +1,204 @@
+/* 全站 Mermaid DAG 共享可信样式（单一事实源）：
+ * 覆盖桌面迷你预览、桌面查看器回退态与移动端工作流查看器；
+ * DOMPurify 移除 Mermaid 内联样式后，由此文件统一恢复设计器同款点阵画布、圆角节点卡片、语义连线与运行态叠加色。
+ */
+
+.console-mermaid-graph {
+  background-color: var(--color-bg-subtle);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-border-strong) 48%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+}
+
+.console-mermaid-graph .node rect,
+.console-mermaid-graph .node polygon,
+.console-mermaid-graph .node path {
+  fill: var(--color-bg-card);
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5px;
+  transition:
+    stroke var(--motion-duration-fast) var(--motion-ease-standard),
+    fill var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.console-mermaid-graph .node rect {
+  rx: 8px;
+  ry: 8px;
+}
+
+.console-mermaid-graph .node {
+  filter: drop-shadow(0 1px 2px rgb(15 23 42 / 7%));
+}
+
+.console-mermaid-graph .node[role='button']:hover rect,
+.console-mermaid-graph .node[role='button']:hover polygon,
+.console-mermaid-graph .node[role='button']:hover path {
+  stroke: var(--color-primary);
+}
+
+.console-mermaid-graph .node text {
+  fill: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-anchor: middle;
+}
+
+.console-mermaid-graph .edgeLabel text {
+  fill: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  text-anchor: middle;
+}
+
+.console-mermaid-graph path.flowchart-link {
+  fill: none;
+  stroke: var(--color-text-tertiary);
+  stroke-width: 1.6px;
+}
+
+.console-mermaid-graph path.flowchart-link.edge-pattern-dotted {
+  stroke-dasharray: 4 3;
+}
+
+.console-mermaid-graph marker path {
+  fill: var(--color-text-tertiary);
+  stroke: var(--color-text-tertiary);
+}
+
+.console-mermaid-graph .edgeLabel rect {
+  fill: var(--color-bg-card);
+  stroke: var(--color-border-light);
+  stroke-width: 1px;
+  rx: 6px;
+  ry: 6px;
+}
+
+/* 语义边线与标签胶囊：与 src/constants/workflowDagVisual.ts 保持一致 */
+.console-mermaid-graph path.flowchart-link.edge-type--success {
+  stroke: var(--workflow-run-success-fill);
+}
+
+.console-mermaid-graph path.flowchart-link.edge-type--failure {
+  stroke: var(--workflow-run-failed-fill);
+  stroke-dasharray: 6 4;
+}
+
+.console-mermaid-graph path.flowchart-link.edge-type--condition {
+  stroke: var(--color-warning);
+  stroke-dasharray: 3 3;
+}
+
+.console-mermaid-graph path.flowchart-link.edge-type--always {
+  stroke: var(--color-primary);
+}
+
+.console-mermaid-graph .edgeLabel.edge-label--success rect {
+  fill: color-mix(in srgb, var(--workflow-run-success-fill) 18%, var(--color-bg-card));
+  stroke: var(--workflow-run-success-fill);
+}
+
+.console-mermaid-graph .edgeLabel.edge-label--failure rect {
+  fill: color-mix(in srgb, var(--workflow-run-failed-fill) 18%, var(--color-bg-card));
+  stroke: var(--workflow-run-failed-fill);
+}
+
+.console-mermaid-graph .edgeLabel.edge-label--condition rect {
+  fill: color-mix(in srgb, var(--color-warning) 18%, var(--color-bg-card));
+  stroke: var(--color-warning);
+}
+
+.console-mermaid-graph .edgeLabel.edge-label--success text {
+  fill: var(--workflow-run-success-fill);
+}
+
+.console-mermaid-graph .edgeLabel.edge-label--failure text {
+  fill: var(--workflow-run-failed-fill);
+}
+
+.console-mermaid-graph .edgeLabel.edge-label--condition text {
+  fill: var(--color-warning);
+}
+
+/* 运行态节点叠加色与跨日节点 */
+.console-mermaid-graph .node.success rect,
+.console-mermaid-graph .node.success polygon,
+.console-mermaid-graph .node.success path {
+  fill: var(--workflow-run-success-fill);
+  stroke: var(--workflow-run-success-stroke);
+}
+
+.console-mermaid-graph .node.running rect,
+.console-mermaid-graph .node.running polygon,
+.console-mermaid-graph .node.running path {
+  fill: var(--workflow-run-running-fill);
+  stroke: var(--workflow-run-running-stroke);
+}
+
+.console-mermaid-graph .node.failed rect,
+.console-mermaid-graph .node.failed polygon,
+.console-mermaid-graph .node.failed path {
+  fill: var(--workflow-run-failed-fill);
+  stroke: var(--workflow-run-failed-stroke);
+}
+
+.console-mermaid-graph .node.waiting rect,
+.console-mermaid-graph .node.waiting polygon,
+.console-mermaid-graph .node.waiting path {
+  fill: var(--workflow-run-waiting-fill);
+  stroke: var(--workflow-run-waiting-stroke);
+}
+
+.console-mermaid-graph .node.cancelled rect,
+.console-mermaid-graph .node.cancelled polygon,
+.console-mermaid-graph .node.cancelled path {
+  fill: var(--workflow-run-cancelled-fill);
+  stroke: var(--workflow-run-cancelled-stroke);
+}
+
+.console-mermaid-graph .node.success text {
+  fill: var(--workflow-run-success-text);
+}
+
+.console-mermaid-graph .node.running text {
+  fill: var(--workflow-run-running-text);
+}
+
+.console-mermaid-graph .node.failed text {
+  fill: var(--workflow-run-failed-text);
+}
+
+.console-mermaid-graph .node.waiting text {
+  fill: var(--workflow-run-waiting-text);
+}
+
+.console-mermaid-graph .node.cancelled text {
+  fill: var(--workflow-run-cancelled-text);
+}
+
+.console-mermaid-graph
+  :is(.node.success, .node.running, .node.failed, .node.waiting, .node.cancelled)
+  .nodeLabel {
+  color: var(--color-on-status);
+}
+
+.console-mermaid-graph .node.crossDay rect {
+  fill: var(--color-warning-light);
+  stroke: var(--color-warning);
+  stroke-dasharray: 5 5;
+}
+
+.console-mermaid-graph .node.crossDay text {
+  fill: var(--color-warning-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-mermaid-graph .node rect,
+  .console-mermaid-graph .node polygon,
+  .console-mermaid-graph .node path {
+    transition: none;
+  }
+}

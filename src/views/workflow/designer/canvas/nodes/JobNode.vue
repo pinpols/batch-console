@@ -2,7 +2,8 @@
   import { computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Handle, Position, type NodeProps } from '@vue-flow/core'
-  import { Cpu, Plus, Trash2 } from '@lucide/vue'
+  import { Plus, Trash2 } from '@lucide/vue'
+  import { WORKFLOW_NODE_ICONS } from '@/constants/workflowDagVisual'
   import { useDesignerStore } from '../../store/useDesignerStore'
   import type { DesignerNode } from '../../types'
   import { linkedJobCode, nodeDisplayName } from '../../nodeDisplay'
@@ -74,7 +75,7 @@
     <Handle id="left" type="source" :position="Position.Left" class="wf-handle" />
 
     <span class="wf-card__icon" aria-hidden="true">
-      <Cpu :size="16" />
+      <component :is="WORKFLOW_NODE_ICONS.JOB" :size="16" />
     </span>
     <div class="wf-card__content">
       <div class="wf-card__top">

@@ -146,8 +146,7 @@
               min-width="120"
             >
               <template #default="{ row }">
-                <CopyableText v-if="row.currentNodeCode" :text="String(row.currentNodeCode)" />
-                <span v-else class="cell-empty">—</span>
+                <WorkflowCurrentNodeCell :code="row.currentNodeCode" />
               </template>
             </el-table-column>
             <el-table-column
@@ -283,6 +282,7 @@
   import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import WorkflowCurrentNodeCell from '@/components/workflow/WorkflowCurrentNodeCell.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { usePagedList } from '@/composables/usePagedList'
   import type { ConsoleWorkflowRunResponse } from '@/types/console-api'

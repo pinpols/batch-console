@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useQuery } from '@tanstack/vue-query'
   import { useI18n } from 'vue-i18n'
   import { queryApprovalsPage } from '@/api/approvals'
@@ -15,6 +15,12 @@
   const auth = useAuthStore()
   const page = ref(1)
   const pageSize = EMBEDDED_PAGE_SIZE
+  watch(
+    () => tenant.tenantId,
+    () => {
+      page.value = 1
+    },
+  )
   const requester = computed(() => auth.userInfo?.username || auth.userInfo?.userId)
   const requests = useQuery({
     queryKey: computed(

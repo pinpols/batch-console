@@ -1,28 +1,15 @@
 <template>
   <!-- 还原设计(login 样张):左营销面板(标语+主视觉)+ 右通高表单分屏。 -->
   <div class="login-page">
-    <aside class="login-hero">
-      <div class="login-brand">
-        <BatchMark class="login-brand__logo" :size="40" />
-        <div>
-          <div class="login-brand__name">{{ t('nav.appTitle') }}</div>
-          <div class="login-brand__desc">{{ t('login.appDesc') }}</div>
-        </div>
-      </div>
-
-      <div class="login-hero__body">
-        <h1 class="login-hero__title">{{ t('login.heroTitle') }}</h1>
-        <p class="login-hero__desc">{{ t('login.heroDesc') }}</p>
-      </div>
-
-      <div class="login-hero__visual" aria-hidden="true">
-        <img :src="heroVisualSrc" alt="" />
-      </div>
-
-      <div class="login-hero__foot">© 2026 Batch Console · v{{ appVersion }}</div>
-    </aside>
+    <LoginHeroPanel
+      :festival="activeFestival"
+      :festive-greeting="loginFestiveGreeting"
+      :hero-visual-src="heroVisualSrc"
+      :app-version="appVersion"
+    />
 
     <main class="login-card">
+      <LoginFestiveBackdrop :festival="activeFestival" placement="card" />
       <div class="login-utilities">
         <el-tooltip :content="themeToggleTooltip" placement="bottom-end" :trigger-keys="[]">
           <button
@@ -67,7 +54,9 @@
 
       <header class="login-card__header">
         <h2 class="login-card__title">{{ t('login.welcome') }}</h2>
-        <p class="login-card__subtitle">{{ t('login.subtitle') }}</p>
+        <p class="login-card__subtitle">
+          {{ loginFestiveSubtitle || t('login.subtitle') }}
+        </p>
       </header>
 
       <el-alert
@@ -175,9 +164,17 @@
           :loading="loading"
           :disabled="loading"
           class="login-submit"
+          :class="{ 'is-festive': Boolean(activeFestival) }"
           size="large"
         >
-          {{ loading ? t('login.submitting') : t('login.submit') }}
+          <span class="login-submit__inner">
+            <FestiveIcon
+              v-if="activeFestival && !loading"
+              :festival-id="activeFestival.id"
+              :size="15"
+            />
+            <span>{{ loading ? t('login.submitting') : t('login.submit') }}</span>
+          </span>
         </el-button>
       </el-form>
 
@@ -209,6 +206,11 @@
   import { ElMessage } from 'element-plus'
   import { copyText } from '@/utils/clipboard'
   import { useAuthStore } from '@/stores/auth'
+  import FestiveIcon from '@/components/common/FestiveIcon.vue'
+  import LoginFestiveBackdrop from '@/components/common/LoginFestiveBackdrop.vue'
+  import LoginHeroPanel from './LoginHeroPanel.vue'
+  import { useFestivalAtmosphere } from '@/composables/useFestivalAtmosphere'
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import { useAppStore } from '@/stores/app'
   import { useLocale } from '@/composables/useLocale'
   import { getCaptchaConfig } from '@/api/captcha'
@@ -223,6 +225,20 @@
   const router = useRouter()
   const route = useRoute()
   const auth = useAuthStore()
+  const { activeFestival } = useFestivalAtmosphere({
+    isAdmin: () => auth.hasPermission(AUTHORITY_ROLES.ADMIN),
+  })
+  const loginFestiveGreeting = computed(() => {
+    const fest = activeFestival.value
+    if (!fest) return ''
+    return fest.isDoubleHoliday
+      ? t('festival.greetings.doubleHoliday')
+      : t(`festival.greetings.${fest.id}`)
+  })
+  const loginFestiveSubtitle = computed(() => {
+    if (!loginFestiveGreeting.value) return ''
+    return `${loginFestiveGreeting.value} · ${t('festival.loginSubtitleSuffix')}`
+  })
   const app = useAppStore()
   const isDarkTheme = computed(() => app.theme === 'dark')
   const heroVisualSrc = computed(() =>
@@ -373,66 +389,6 @@
     display: flex;
     align-items: stretch;
     background: var(--login-page-bg);
-  }
-
-  .login-hero {
-    flex: 1 1 58%;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    padding: clamp(28px, 4.5dvh, 48px) clamp(36px, 4.5vw, 72px) 24px;
-    min-width: 0;
-  }
-
-  .login-hero__body {
-    max-width: 640px;
-    margin-top: auto;
-    padding-top: clamp(16px, 3dvh, 40px);
-  }
-
-  .login-hero__title {
-    margin: 0 0 14px;
-    font-size: clamp(22px, 2.2vw, 32px);
-    font-weight: 700;
-    line-height: 1.36;
-    color: var(--color-text-primary);
-    letter-spacing: 0;
-    white-space: pre-line;
-  }
-
-  .login-hero__desc {
-    margin: 0 0 clamp(20px, 3.2dvh, 32px);
-    font-size: var(--font-size-md);
-    line-height: 1.7;
-    color: var(--color-text-secondary);
-  }
-
-  .login-hero__visual {
-    width: min(100%, 760px, 72dvh);
-    aspect-ratio: 2 / 1;
-    margin-top: clamp(8px, 1.6dvh, 20px);
-    margin-bottom: auto;
-    overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--color-border));
-    border-radius: var(--radius-content);
-    background: var(--color-bg-subtle);
-    box-shadow: var(--shadow-card);
-  }
-
-  .login-hero__visual img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0.94;
-  }
-
-  .login-hero__foot {
-    margin-top: auto;
-    padding-top: 16px;
-    font-size: 12px;
-    color: var(--color-text-tertiary);
-    font-variant-numeric: tabular-nums;
   }
 
   /* 右表单区:边到边面板,非浮卡 */
@@ -735,6 +691,11 @@
 
   .login-form :deep(.el-input__prefix) {
     color: var(--color-text-tertiary);
+    transition: color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .login-form :deep(.el-input__wrapper.is-focus .el-input__prefix) {
+    color: var(--color-primary);
   }
 
   .input-clear-btn {

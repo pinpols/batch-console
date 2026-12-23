@@ -105,7 +105,9 @@
                         <span class="m-card__meta-key">{{
                           t('mobile.workflowRuns.currentNode')
                         }}</span>
-                        <span class="m-run-meta__value">{{ row.currentNodeCode || '—' }}</span>
+                        <span class="m-run-meta__value">{{
+                          formatWorkflowCurrentNodeLabel(row.currentNodeCode, t) || '—'
+                        }}</span>
                       </div>
                     </div>
                     <div class="m-run-meta__group m-run-meta__times">
@@ -166,7 +168,9 @@
               </div>
               <div class="m-run-meta__item">
                 <span class="m-card__meta-key">{{ t('mobile.workflowRuns.currentNode') }}</span>
-                <span class="m-run-meta__value">{{ group.row.currentNodeCode || '—' }}</span>
+                <span class="m-run-meta__value">{{
+                  formatWorkflowCurrentNodeLabel(group.row.currentNodeCode, t) || '—'
+                }}</span>
               </div>
             </div>
             <div class="m-run-meta__group m-run-meta__times">
@@ -249,6 +253,7 @@
   import { computed, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import { formatWorkflowCurrentNodeLabel } from '@/constants/workflowDagVisual'
   import { ChevronsDown, Loader2, OctagonX, Pause, Play } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'

@@ -55,6 +55,12 @@ describe('WorkflowMermaidViewer 节点详情', () => {
           PageHeader: true,
           SectionCard: { template: '<section><slot name="header" /><slot /></section>' },
           DataState: { template: '<div><slot /></div>' },
+          WorkflowExecutionFlowDag: {
+            props: ['nodes'],
+            emits: ['selectNode'],
+            template:
+              '<div><button v-for="n in nodes" :key="n.nodeCode" type="button" class="node" @click="$emit(\'selectNode\', n.nodeCode)">{{ n.nodeName }}</button></div>',
+          },
           ElButton: true,
           ElTooltip: { template: '<span><slot /></span>' },
           ElTag: { template: '<span><slot /></span>' },

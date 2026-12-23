@@ -448,6 +448,7 @@
     buildFileListColumnDefs,
     buildFileListDateRangeItems,
     buildFileListRowActions,
+    createFileMutationRunner,
     hasFileListFilters,
     parseFileListRouteQuery,
     resolveFileListActionColumnWidth,
@@ -1096,42 +1097,44 @@
     }
   }
 
-  async function redispatchFile(row: ConsoleFileRecordResponse) {
-    try {
-      await ElMessageBox.confirm(
-        t('fileList.redispatchConfirm', { id: row.id, name: row.fileName }),
-        t('fileList.redispatchTitle'),
-        {
-          type: 'warning',
-          confirmButtonText: t('common.confirm'),
-          cancelButtonText: t('common.cancel'),
-        },
-      )
-      await fileApi.redispatch({ tenantId: row.tenantId ?? tenant.tenantId, fileId: row.id })
-      ElMessage.success(t('fileList.redispatchSuccess'))
+  const runFileMutation = createFileMutationRunner({
+    getCurrentTenantId: () => tenant.tenantId,
+    canMutate: () => canMutateConfig.value,
+    onSuccess: async (msg) => {
+      ElMessage.success(msg)
       await load()
       void loadSummary()
-    } catch {
-      /* cancel */
-    }
-  }
-
-  async function archiveFile(row: ConsoleFileRecordResponse) {
-    try {
-      await confirmDanger({
-        verb: t('fileList.archiveVerb'),
-        target: t('fileList.archiveTarget', { name: row.fileName }),
-        consequence: t('fileList.archiveConsequence'),
-        irreversible: false,
-      })
-      await fileApi.archive({ tenantId: row.tenantId ?? tenant.tenantId, fileId: row.id })
-      ElMessage.success(t('fileList.archiveSuccess'))
-      await load()
-      void loadSummary()
-    } catch {
-      /* cancel */
-    }
-  }
+    },
+  })
+  const redispatchFile = (row: ConsoleFileRecordResponse) =>
+    runFileMutation(
+      row,
+      () =>
+        ElMessageBox.confirm(
+          t('fileList.redispatchConfirm', { id: row.id, name: row.fileName }),
+          t('fileList.redispatchTitle'),
+          {
+            type: 'warning',
+            confirmButtonText: t('common.confirm'),
+            cancelButtonText: t('common.cancel'),
+          },
+        ),
+      (tenantId) => fileApi.redispatch({ tenantId, fileId: row.id }),
+      t('fileList.redispatchSuccess'),
+    )
+  const archiveFile = (row: ConsoleFileRecordResponse) =>
+    runFileMutation(
+      row,
+      () =>
+        confirmDanger({
+          verb: t('fileList.archiveVerb'),
+          target: t('fileList.archiveTarget', { name: row.fileName }),
+          consequence: t('fileList.archiveConsequence'),
+          irreversible: false,
+        }),
+      (tenantId) => fileApi.archive({ tenantId, fileId: row.id }),
+      t('fileList.archiveSuccess'),
+    )
 
   watch(bizDateRange, (value) => {
     if (value) filters.arrivalToday = false

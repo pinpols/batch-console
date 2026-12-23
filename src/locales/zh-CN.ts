@@ -26,6 +26,7 @@ import dependencyWaits from './dependencyWaits.zh-CN.ts'
 import notificationRoutePreview from './notificationRoutePreview.zh-CN.ts'
 import fileTemplateMappingHelp from './fileTemplateMappingHelp.zh-CN.ts'
 import batchDayReplay from './batchDayReplay.zh-CN.ts'
+import festive from './festive.zh-CN.ts'
 /**
  * 简体中文文案。约定:
  * - 命名空间:`common.*` 通用、`nav.*` 导航、`enum.<group>.<code>` 枚举、
@@ -75,6 +76,10 @@ export default {
     unavailable: '进度暂不可用，保留最后快照并尝试重连；当前数据可能已过期。',
     empty: '暂无运行进度',
     loadFailed: '运行进度加载失败，请重试。',
+    criticalPathToggle: '高亮关键路径',
+    criticalPathExit: '退出关键路径视图',
+    criticalPathSummaryTimed: '关键路径 · {count} 节点 · 累计耗时 {duration}',
+    criticalPathSummaryHops: '关键路径 · 最长依赖链 {count} 节点',
     noSnapshot: '本次运行缺少冻结依赖图，无法可靠展示运行 DAG。',
     completed: '已收口 {done} / {total} 节点',
     succeeded: '成功 {count}',
@@ -691,9 +696,9 @@ export default {
     themeAccentLabel: '主题色系',
     themeAccentSelected: '主题色系：{accent}',
     themeAccentBlue: '星岚蓝',
-    themeAccentSky: '天青蓝',
+    themeAccentTeal: '深海青',
     themeAccentViolet: '暮光紫',
-    themeAccentTerracotta: '陶土橙',
+    themeAccentBerry: '玫瑰莓',
   },
   operationsToolkit: {
     title: '运维工具',
@@ -1079,6 +1084,7 @@ export default {
   myAccount: {
     tabAccount: '账户与安全',
     tabPermissions: '权限与菜单',
+    tabPreferences: '偏好与外观',
     sectionTitle: '当前账号',
     changePasswordTitle: '修改密码',
     changePasswordDescription: '修改当前账号的登录密码。',
@@ -1138,6 +1144,24 @@ export default {
       clearSavedFiltersTitle: '清除当前租户已保存筛选？',
       clearSavedFiltersMessage:
         '将清除当前租户与当前账号在各列表页保存的筛选条件并刷新页面。不会删除草稿、表单数据或登录状态。',
+    },
+    typography: {
+      title: '显示与排版',
+      description: '定制字体风格、全局字号缩放与左侧导航栏默认展开方式，仅保存在本机浏览器。',
+      fontFamilyTitle: '界面字体',
+      fontFamilyDesc: '切换系统默认无衬线、中文清晰无衬线或适合核对 ID 与日志的等宽技术体。',
+      fontSystem: '系统默认',
+      fontCjk: '中文清晰',
+      fontMono: '等宽技术',
+      fontScaleTitle: '界面字号',
+      fontScaleDesc: '按屏幕尺寸与阅读习惯微调全局字号，默认标准模式保持基准比例。',
+      scaleCompact: '紧凑',
+      scaleDefault: '标准',
+      scaleComfortable: '宽松',
+      sidebarDefaultTitle: '左侧导航栏默认状态',
+      sidebarDefaultDesc: '控制桌面端进入系统时左侧导航栏是默认横向展开，还是默认收缩为窄图标栏。',
+      sidebarExpanded: '默认展开',
+      sidebarCollapsed: '默认收缩',
     },
   },
   passwordNotice: {
@@ -1549,6 +1573,7 @@ export default {
     requireCalendar: '请选择或填写日历编码',
   },
   batchDayReplay,
+  festival: festive,
   capacityProfile: {
     refresh: '刷新',
     groupByLabel: '聚合维度',
@@ -1811,7 +1836,10 @@ export default {
     colStatus: '状态',
     colBizDate: '业务日',
     colStarted: '开始',
+    colTimeRange: '起止时间',
     colCurrentNode: '当前节点',
+    nodeStarted: '开始',
+    nodeEnded: '已结束',
   },
   monitor,
   fileTemplateList,
@@ -4087,6 +4115,31 @@ export default {
       improvement: '优化',
       fix: '修复',
     },
+  },
+  easterEgg: {
+    modalTitle: 'Batch Console · 幕后彩蛋',
+    modalSubtitle: '恭喜发现隐藏入口 · 愿每次批处理都稳如泰山',
+    fortuneLabel: '今日跑批签语',
+    fortuneAllGreen: '批处理之神保佑：今日跑批全绿、零告警、SLA 100%。',
+    fortuneOnTimeFiles: '所有文件准点到达，今晚安心睡觉不用守夜。',
+    fortuneCleanDag: 'DAG 无环、锁无冲突、日终结算一气呵成。',
+    fortuneZeroAlert: '全链路零积压、零死信、零手工干预，系统稳健运行中。',
+    fortuneSmoothEod: '业务日切顺滑如丝，所有依赖准时就绪。',
+    fortuneFastRecovery: '故障自动退避、重试一次即过，运维从此高枕无忧。',
+    ambientLateNight: '夜深了，批处理交给系统替你守着，注意早点休息。',
+    ambient1024: '1024 程序员节快乐，愿每条任务都按时跑完、永不超时。',
+    fridayBlessing: '周五稳健如常，愿今日跑批全绿、准点下班。',
+    coffeeToast: '已为你虚拟续杯一杯黑咖啡，保持专注、跑批顺利。',
+    cmdTitleBlessing: '开启今日跑批护身符',
+    cmdTitleCoffee: '续杯一杯运维咖啡',
+    cmdTitleKonami: '打开 Batch Console 彩蛋名片',
+    cmdSubtitle: '隐藏彩蛋 · 仅在当前会话触发，不影响任何业务数据',
+    cmdMeta: '彩蛋',
+    statLanes: '泳道标志',
+    statAccents: '精选主色',
+    statSlaWish: 'SLA 祝愿',
+    btnNextFortune: '换一条签语',
+    btnBackToOps: '回到控制台',
   },
 } as const
 

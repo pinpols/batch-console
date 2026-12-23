@@ -1,7 +1,32 @@
+import { Cpu, Flag, GitFork, Play } from '@lucide/vue'
+import type { Component } from 'vue'
+
 /**
- * 工作流 DAG（设计器与运行态执行图）共享视觉常量：
- * - 连线语义色与虚实线型保持单一事实源，确保设计器与运行 DAG 视觉一致、不漂移。
+ * 工作流 DAG（设计器、定义只读画布与运行态执行图）共享视觉常量：
+ * - 节点图标与连线语义色/虚实线型保持单一事实源，确保设计器与只读/运行 DAG 视觉一致、不漂移。
  */
+export type WorkflowNodeKind = 'START' | 'END' | 'GATEWAY' | 'JOB'
+
+export const WORKFLOW_NODE_ICONS: Record<WorkflowNodeKind, Component> = {
+  START: Play,
+  END: Flag,
+  GATEWAY: GitFork,
+  JOB: Cpu,
+}
+
+/** 将工作流当前节点编码转换为用户可读标签：END/START 走自然语义文案，业务节点保持原编码。 */
+export function formatWorkflowCurrentNodeLabel(
+  code: string | null | undefined,
+  t: (key: string) => string,
+): string {
+  const raw = String(code ?? '').trim()
+  if (!raw) return ''
+  const upper = raw.toUpperCase()
+  if (upper === 'END') return t('runs.nodeEnded')
+  if (upper === 'START') return t('runs.nodeStarted')
+  return raw
+}
+
 export type WorkflowEdgeType = 'SUCCESS' | 'FAILURE' | 'CONDITION' | 'ALWAYS'
 
 const KNOWN_EDGE_TYPES = new Set<WorkflowEdgeType>(['SUCCESS', 'FAILURE', 'CONDITION', 'ALWAYS'])
