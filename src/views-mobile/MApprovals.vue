@@ -250,16 +250,24 @@
                   batchApproving ||
                   selfApprovalBlocked(group.row)
                 "
+                :title="
+                  selfApprovalBlocked(group.row)
+                    ? t('mobile.approvals.selfApprovalForbidden')
+                    : undefined
+                "
                 data-track="approvals.approve"
                 @click="decide(group.row, 'approve')"
               >
                 <CircleCheck :size="16" aria-hidden="true" />
-                {{
-                  selfApprovalBlocked(group.row)
-                    ? t('mobile.approvals.selfApprovalForbidden')
-                    : t('mobile.approvals.approve')
-                }}
+                {{ t('mobile.approvals.approve') }}
               </button>
+            </div>
+            <div
+              v-if="isPending(group.row) && selfApprovalBlocked(group.row)"
+              class="m-card__notice"
+              role="status"
+            >
+              {{ t('mobile.approvals.selfApprovalForbidden') }}
             </div>
           </div>
         </template>

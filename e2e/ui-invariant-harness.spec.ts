@@ -13,13 +13,23 @@
  * 证据边界：本套件运行于确定性 Mock Console API，不替代真实后端业务联调验收。
  */
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Page, type Route } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { COMMAND_SUB_ENTRIES } from '../src/constants/commandSubEntries'
 import { COL_WIDTH } from '../src/constants/tableColumns'
-import { smokeRoutes } from './support/app'
+import {
+  MOBILE_ROUTE_EXPECTATIONS,
+  MOBILE_STANDALONE_OFFLINE_ENTRY,
+  MOBILE_TAB_ROOT_PATHS,
+} from '../src/router/mobileRouteInventory'
+import { adminMenus, smokeRoutes } from './support/app'
 import { e2eText, E2E_DEFAULT_LOCALE, E2E_LOCALES } from './support/i18n'
+import {
+  collectMobileShellMetrics,
+  installStandaloneEmulation,
+  validateMobileShellMetrics,
+} from './support/mobile-shell-checks'
 import { installUiHarnessMocks } from './support/ui-harness-mocks'
 
 const E2E_SECONDARY_LOCALE =
@@ -51,29 +61,38 @@ const REPRESENTATIVE_DESKTOP_ROUTES = [
 
 const REPRESENTATIVE_MOBILE_ROUTES = ['/m', '/m/alerts', '/m/approvals', '/m/jobs']
 
-const FULL_MOBILE_ROUTES = [
-  '/m',
-  '/m/ops/summary',
-  '/m/approvals',
-  '/m/catchup',
-  '/m/alerts',
-  '/m/jobs',
-  '/m/jobs/1001',
-  '/m/workflow-runs',
-  '/m/workflow/run/7',
-  '/m/workflow/3',
-  '/m/files',
-  '/m/workers',
-  '/m/outbox',
-  '/m/logs',
-  '/m/account',
-  '/m/system/status',
-  '/m/desktop-only',
+const FULL_MOBILE_ROUTES = MOBILE_ROUTE_EXPECTATIONS.map((entry) => entry.visitPath)
+const MOBILE_ADMIN_TAB_HREFS = [...MOBILE_TAB_ROOT_PATHS]
+const MOBILE_RESTRICTED_TAB_HREFS = ['/m/ops/summary', '/m/alerts', '/m/jobs']
+const MOBILE_RESTRICTED_MENU_PATHS = [
+  '/ops/summary',
+  '/observability/alerts',
+  '/monitor/job-instances',
+  '/files/list',
+  '/observability/queries',
+  '/monitor/workflow-runs',
+  '/workflow/definitions',
 ]
+const IPHONE_SAFARI_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
-const MOBILE_REDIRECT_TARGETS: Record<string, { pathname: string; tab?: string }> = {
-  '/m': { pathname: '/m/ops/summary' },
-  '/m/catchup': { pathname: '/m/approvals', tab: 'catch-up' },
+function fulfillOk(route: Route, data: unknown) {
+  return route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ code: 'SUCCESS', message: 'ok', data }),
+  })
+}
+
+function restrictedAdminMenus() {
+  return adminMenus
+    .map((group) => ({
+      ...group,
+      children: group.children.filter((item) =>
+        MOBILE_RESTRICTED_MENU_PATHS.includes(item.path.split('?')[0]),
+      ),
+    }))
+    .filter((group) => group.children.length > 0)
 }
 
 const A11Y_SAMPLE_ROUTES = [
@@ -481,63 +500,116 @@ async function collectDesktopDomInvariants(
   )
 }
 
+interface MobileDomInvariantOptions {
+  expectedTabHrefs: readonly string[]
+  expectedActiveTab?: string
+  expectedPath?: string
+  expectedSearch?: string
+  contentSelector?: string
+  contentText?: string
+}
+
 async function collectMobileDomInvariants(
   page: Page,
+  options: MobileDomInvariantOptions,
 ): Promise<Array<{ invariant: string; detail: string }>> {
-  return page.evaluate(() => {
+  return page.evaluate((expected) => {
     const issues: Array<{ invariant: string; detail: string }> = []
 
     if (/组件渲染异常/.test(document.body.innerText || '')) {
       issues.push({ invariant: 'error-boundary', detail: '移动端出现组件渲染异常边界' })
     }
 
-    const outerOverflow =
-      document.documentElement.scrollWidth - document.documentElement.clientWidth
+    const outerOverflow = document.documentElement.scrollWidth - document.documentElement.clientWidth
     if (outerOverflow > 2) {
-      issues.push({
-        invariant: 'mobile-horizontal-overflow',
-        detail: `移动端横向溢出 ${outerOverflow}px`,
-      })
+      issues.push({ invariant: 'mobile-horizontal-overflow', detail: `移动端横向溢出 ${outerOverflow}px` })
     }
 
-    // 底部 Dock：非独立离线状态下必须存在且主 Tab 数严格为 4，匹配数为零不得默认通过
-    const layout = document.querySelector<HTMLElement>('.mobile-layout')
-    const standaloneStatus = Boolean(layout?.classList.contains('is-standalone-status'))
-    const tabbar = document.querySelector('.mobile-tab-bar')
-    const tabItems = document.querySelectorAll('.mobile-tab-bar .mobile-tab')
-    if (!standaloneStatus) {
-      if (!tabbar) {
+    if (expected.expectedPath || expected.expectedSearch) {
+      const actualPath = location.pathname
+      const actualSearch = location.search
+      if (
+        (expected.expectedPath && actualPath !== expected.expectedPath) ||
+        (expected.expectedSearch !== undefined && actualSearch !== expected.expectedSearch)
+      ) {
         issues.push({
-          invariant: 'mobile-tabbar-missing',
-          detail: '移动端底部主 Tab 栏缺失',
-        })
-      } else if (tabItems.length !== 4) {
-        issues.push({
-          invariant: 'mobile-tabbar-count',
-          detail: `底部主 Tab 数量为 ${tabItems.length}（规范应为 4）`,
+          invariant: 'mobile-route-url-mismatch',
+          detail: `最终落点不符 expected=${expected.expectedPath ?? actualPath}${expected.expectedSearch ?? ''} actual=${actualPath}${actualSearch}`,
         })
       }
-    } else if (tabbar) {
-      issues.push({
-        invariant: 'mobile-tabbar-standalone-visible',
-        detail: '独立离线状态不应展示底部主 Tab 栏',
-      })
     }
 
-    if ((document.body.innerText || '').trim() === '') {
-      issues.push({
-        invariant: 'mobile-empty-body',
-        detail: '页面正文为空或未渲染',
-      })
+    if (expected.contentSelector) {
+      const content = document.querySelector<HTMLElement>(expected.contentSelector)
+      const rect = content?.getBoundingClientRect()
+      if (!content || !rect || rect.width <= 0 || rect.height <= 0) {
+        issues.push({
+          invariant: 'mobile-route-content-missing',
+          detail: `页面正文锚点不可见: ${expected.contentSelector}`,
+        })
+      }
+    }
+    if (expected.contentText) {
+      const text = document.body.innerText || ''
+      if (!text.includes(expected.contentText)) {
+        issues.push({
+          invariant: 'mobile-route-content-text-missing',
+          detail: `页面正文缺少期望文案: ${expected.contentText.slice(0, 40)}`,
+        })
+      }
+    }
+
+    // 底栏按权限核对 order/href；禁止选择器失配导致匹配数为 0 也默认通过。
+    const tabbar = document.querySelector<HTMLElement>('.mobile-tab-bar')
+    const tabItems = Array.from(document.querySelectorAll<HTMLElement>('.mobile-tab-bar .mobile-tab'))
+    const expectedTabHrefs = [...expected.expectedTabHrefs]
+    if (expectedTabHrefs.length > 0) {
+      if (!tabbar) {
+        issues.push({ invariant: 'mobile-tabbar-missing', detail: '缺少 .mobile-tab-bar' })
+      }
+      if (tabItems.length === 0) {
+        issues.push({
+          invariant: 'mobile-tabbar-zero-match',
+          detail: '.mobile-tab-bar 下 .mobile-tab 匹配数为 0',
+        })
+      } else {
+        // 任务 Tab 会按徽标给 /m/jobs 追加状态查询串，入口身份只比较 pathname 与顺序。
+        const actualHrefs = tabItems.map((item) => (item.getAttribute('href') || '').split('?')[0])
+        if (
+          actualHrefs.length !== expectedTabHrefs.length ||
+          actualHrefs.some((href, index) => href !== expectedTabHrefs[index])
+        ) {
+          issues.push({
+            invariant: 'mobile-tabbar-mismatch',
+            detail: `底栏入口顺序或权限不符 expected=${expectedTabHrefs.join(',')} actual=${actualHrefs.join(',')}`,
+          })
+        }
+      }
+    } else if (tabbar || tabItems.length > 0) {
+      issues.push({ invariant: 'mobile-tabbar-unexpected', detail: '当前状态不应展示底部 Dock' })
+    }
+
+    if (expected.expectedActiveTab) {
+      const activeHrefs = tabItems
+        .filter((item) => item.classList.contains('mobile-tab--active'))
+        .map((item) => (item.getAttribute('href') || '').split('?')[0])
+      if (activeHrefs.length !== 1 || activeHrefs[0] !== expected.expectedActiveTab) {
+        issues.push({
+          invariant: 'mobile-tabbar-active-mismatch',
+          detail: `底栏选中态不符 expected=${expected.expectedActiveTab} actual=${activeHrefs.join(',') || 'none'}`,
+        })
+      }
+    }
+
+    // 普通页面必须有 .m-page 根；独立离线壳层另测。
+    if (expectedTabHrefs.length > 0 && !document.querySelector('.m-page')) {
+      issues.push({ invariant: 'mobile-page-root-missing', detail: '页面缺少 .m-page 根节点' })
     }
 
     // 禁止原生 <select>
     const nativeSelects = document.querySelectorAll('select')
     if (nativeSelects.length > 0) {
-      issues.push({
-        invariant: 'mobile-native-select',
-        detail: `发现 ${nativeSelects.length} 个原生 <select>`,
-      })
+      issues.push({ invariant: 'mobile-native-select', detail: `发现 ${nativeSelects.length} 个原生 <select>` })
     }
 
     // 折叠态 Apple Wallet 正文必须同时带 aria-hidden="true" 与 inert
@@ -554,7 +626,7 @@ async function collectMobileDomInvariants(
     }
 
     return issues
-  })
+  }, options)
 }
 
 function writeSummaryReport(routesChecked: number, violations: HarnessViolation[]) {
@@ -664,35 +736,46 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
     page.on('pageerror', (err) => pageErrors.push(`[${activeRoute}] pageerror: ${err.message}`))
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await installUiHarnessMocks(page, 'light')
+    await installUiHarnessMocks(page, 'light', { mobileFixtures: true })
 
     for (const route of routes) {
       activeRoute = route
       totalChecks += 1
+      const expectation = MOBILE_ROUTE_EXPECTATIONS.find((entry) => entry.visitPath === route)
       await page.goto(route, { waitUntil: 'domcontentloaded' })
       await waitPageSettled(page, true)
-      const issues = await collectMobileDomInvariants(page)
-      const finalUrl = new URL(page.url())
-      const redirectTarget = MOBILE_REDIRECT_TARGETS[route]
-      if (redirectTarget) {
-        if (finalUrl.pathname !== redirectTarget.pathname) {
-          issues.push({
-            invariant: 'mobile-route-redirect',
-            detail: `重定向落点为 ${finalUrl.pathname}，期望 ${redirectTarget.pathname}`,
-          })
-        }
-        if (redirectTarget.tab && finalUrl.searchParams.get('tab') !== redirectTarget.tab) {
-          issues.push({
-            invariant: 'mobile-route-redirect',
-            detail: `重定向查询参数 tab=${finalUrl.searchParams.get('tab')}，期望 ${redirectTarget.tab}`,
-          })
-        }
-      } else if (finalUrl.pathname === '/login') {
-        issues.push({
-          invariant: 'mobile-unexpected-redirect',
-          detail: '被重定向到登录页',
-        })
+      if (expectation?.expectedPath) {
+        await page
+          .waitForURL(
+            (url) =>
+              url.pathname === expectation.expectedPath &&
+              url.search === expectation.expectedSearch,
+            { timeout: 8_000 },
+          )
+          .catch(() => undefined)
       }
+      if (expectation?.contentSelector) {
+        await page
+          .locator(expectation.contentSelector)
+          .first()
+          .waitFor({ state: 'visible', timeout: 12_000 })
+          .catch(() => undefined)
+      }
+      const contentText =
+        expectation?.contentText ??
+        (expectation?.contentTextKey ? e2eText(expectation.contentTextKey) : undefined)
+      const expectedActiveTab =
+        expectation?.tabRoot && expectation.expectedPath === expectation.tabRoot
+          ? expectation.tabRoot
+          : undefined
+      const issues = await collectMobileDomInvariants(page, {
+        expectedTabHrefs: MOBILE_ADMIN_TAB_HREFS,
+        expectedActiveTab,
+        expectedPath: expectation?.expectedPath,
+        expectedSearch: expectation?.expectedSearch,
+        contentSelector: expectation?.contentSelector,
+        contentText,
+      })
       for (const issue of issues) {
         allViolations.push({
           surface: 'mobile',
@@ -718,10 +801,739 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
     const mobileViolations = allViolations.filter((v) => v.surface === 'mobile')
     expect(
       mobileViolations,
-      mobileViolations
-        .map((v) => `${v.route} [${v.viewport}] ${v.invariant}: ${v.detail}`)
-        .join('\n'),
+      mobileViolations.map((v) => `${v.route} [${v.viewport}] ${v.invariant}: ${v.detail}`).join('\n'),
     ).toHaveLength(0)
+  })
+
+  test('移动端权限落点、底栏可见性与独立离线壳层巡检（390×844）', async ({ page }) => {
+    const violations: HarnessViolation[] = []
+    const pageErrors: string[] = []
+    page.on('pageerror', (err) => pageErrors.push(err.message))
+    const recordIssues = (
+      route: string,
+      issues: Array<{ invariant: string; detail: string }>,
+    ) => {
+      for (const issue of issues) {
+        violations.push({ surface: 'mobile', route, viewport: '390x844', theme: 'light', ...issue })
+      }
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await installUiHarnessMocks(page, 'light', { mobileFixtures: true })
+    await page.route('**/api/console/auth/me', (route) =>
+      fulfillOk(route, {
+        username: 'ui-harness-viewer',
+        displayName: 'UI Harness Viewer',
+        tenantId: 'ta',
+        authorities: ['ROLE_TENANT_USER'],
+        capabilities: [],
+        menus: restrictedAdminMenus(),
+      }),
+    )
+
+    const restrictedCases: Array<{
+      visit: string
+      expectedPath: string
+      contentSelector?: string
+      contentTextKey: string
+      expectedActiveTab?: string
+    }> = [
+      {
+        visit: '/m/approvals',
+        expectedPath: '/m/ops/summary',
+        contentSelector: '.m-hero',
+        contentTextKey: 'mobile.summary.title',
+        expectedActiveTab: '/m/ops/summary',
+      },
+      {
+        visit: '/m/catchup',
+        expectedPath: '/m/ops/summary',
+        contentSelector: '.m-hero',
+        contentTextKey: 'mobile.summary.title',
+        expectedActiveTab: '/m/ops/summary',
+      },
+      {
+        visit: '/m/workers',
+        expectedPath: '/m/ops/summary',
+        contentSelector: '.m-hero',
+        contentTextKey: 'mobile.summary.title',
+        expectedActiveTab: '/m/ops/summary',
+      },
+      {
+        visit: '/m/outbox',
+        expectedPath: '/m/ops/summary',
+        contentSelector: '.m-hero',
+        contentTextKey: 'mobile.summary.title',
+        expectedActiveTab: '/m/ops/summary',
+      },
+      {
+        visit: '/m/files',
+        expectedPath: '/m/files',
+        contentSelector: '.m-arrival-strip',
+        contentTextKey: 'mobile.files.title',
+      },
+    ]
+
+    for (const item of restrictedCases) {
+      totalChecks += 1
+      await page.goto(item.visit, { waitUntil: 'domcontentloaded' })
+      await waitPageSettled(page, true)
+      await page
+        .waitForURL((url) => url.pathname === item.expectedPath && url.search === '', {
+          timeout: 8_000,
+        })
+        .catch(() => undefined)
+      if (item.contentSelector) {
+        await page
+          .locator(item.contentSelector)
+          .first()
+          .waitFor({ state: 'visible', timeout: 12_000 })
+          .catch(() => undefined)
+      }
+      const issues = await collectMobileDomInvariants(page, {
+        expectedTabHrefs: MOBILE_RESTRICTED_TAB_HREFS,
+        expectedActiveTab: item.expectedActiveTab,
+        expectedPath: item.expectedPath,
+        expectedSearch: '',
+        contentSelector: item.contentSelector,
+        contentText: e2eText(item.contentTextKey),
+      })
+      recordIssues(item.visit, issues)
+    }
+
+    // 独立离线壳层：独立于上面的权限巡检，隐藏顶栏/底栏并保留离线恢复面板。
+    totalChecks += 1
+    await page.route('**/api/console/system/status**', (route) => route.abort('failed'))
+    await page.goto(MOBILE_STANDALONE_OFFLINE_ENTRY.visitPath, { waitUntil: 'domcontentloaded' })
+    await page
+      .locator('.mobile-layout.is-standalone-status')
+      .waitFor({ state: 'visible', timeout: 15_000 })
+      .catch(() => undefined)
+    await page
+      .locator(MOBILE_STANDALONE_OFFLINE_ENTRY.contentSelector)
+      .waitFor({ state: 'visible', timeout: 15_000 })
+      .catch(() => undefined)
+    const offlineDomIssues = await collectMobileDomInvariants(page, {
+      expectedTabHrefs: [],
+      expectedPath: MOBILE_STANDALONE_OFFLINE_ENTRY.expectedPath,
+      expectedSearch: MOBILE_STANDALONE_OFFLINE_ENTRY.expectedSearch,
+      contentSelector: MOBILE_STANDALONE_OFFLINE_ENTRY.contentSelector,
+      contentText: e2eText(MOBILE_STANDALONE_OFFLINE_ENTRY.contentTextKey),
+    })
+    recordIssues(MOBILE_STANDALONE_OFFLINE_ENTRY.visitPath, offlineDomIssues)
+    const offlineChrome = await page.evaluate(() => ({
+      standalone: !!document.querySelector('.mobile-layout.is-standalone-status'),
+      appbar: !!document.querySelector('.mobile-appbar'),
+      tabbar: !!document.querySelector('.mobile-tab-bar'),
+    }))
+    if (!offlineChrome.standalone) {
+      recordIssues(MOBILE_STANDALONE_OFFLINE_ENTRY.visitPath, [
+        { invariant: 'mobile-offline-shell', detail: '离线落点缺少 is-standalone-status 壳层类' },
+      ])
+    }
+    if (offlineChrome.appbar || offlineChrome.tabbar) {
+      recordIssues(MOBILE_STANDALONE_OFFLINE_ENTRY.visitPath, [
+        {
+          invariant: 'mobile-offline-chrome',
+          detail: `离线壳层不应展示顶栏或底栏 appbar=${offlineChrome.appbar} tabbar=${offlineChrome.tabbar}`,
+        },
+      ])
+    }
+
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.waitForTimeout(300)
+    const offlineLandscape = await page.evaluate(() => ({
+      outerOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      panelVisible: !!document.querySelector('.offline-status'),
+      contentScrollable:
+        (document.querySelector<HTMLElement>('.mobile-layout__content')?.scrollHeight ?? 0) >=
+        (document.querySelector<HTMLElement>('.mobile-layout__content')?.clientHeight ?? 0),
+    }))
+    if (offlineLandscape.outerOverflow > 1) {
+      recordIssues(MOBILE_STANDALONE_OFFLINE_ENTRY.visitPath, [
+        {
+          invariant: 'mobile-offline-overflow',
+          detail: `离线壳层横屏横向溢出 ${offlineLandscape.outerOverflow}px`,
+        },
+      ])
+    }
+    if (!offlineLandscape.panelVisible || !offlineLandscape.contentScrollable) {
+      recordIssues(MOBILE_STANDALONE_OFFLINE_ENTRY.visitPath, [
+        {
+          invariant: 'mobile-offline-landscape',
+          detail: `离线壳层横屏内容不可达 panel=${offlineLandscape.panelVisible} scrollable=${offlineLandscape.contentScrollable}`,
+        },
+      ])
+    }
+
+    for (const msg of pageErrors) {
+      violations.push({
+        surface: 'mobile',
+        route: 'mobile-permissions-and-offline',
+        viewport: '390x844',
+        theme: 'light',
+        invariant: 'pageerror',
+        detail: msg,
+      })
+    }
+    allViolations.push(...violations)
+    expect(violations, violations.map((v) => `${v.route} ${v.invariant}: ${v.detail}`).join('\n')).toHaveLength(0)
+  })
+
+  test('移动端壳层几何、安全区与滚动承载复核（320/390/430/844×390 明暗）', async ({ page }) => {
+    test.setTimeout(180_000)
+    const violations: string[] = []
+    const scenarios: Array<{
+      route: string
+      width: number
+      height: number
+      theme: 'light' | 'dark'
+    }> = [
+      { route: '/m/ops/summary', width: 320, height: 568, theme: 'light' },
+      { route: '/m/jobs', width: 320, height: 568, theme: 'light' },
+      { route: '/m/outbox', width: 320, height: 568, theme: 'light' },
+      { route: '/m/files', width: 320, height: 568, theme: 'light' },
+      { route: '/m/ops/summary', width: 390, height: 844, theme: 'light' },
+      { route: '/m/account', width: 390, height: 844, theme: 'light' },
+      { route: '/m/alerts', width: 390, height: 844, theme: 'light' },
+      { route: '/m/ops/summary', width: 390, height: 844, theme: 'dark' },
+      { route: '/m/outbox', width: 390, height: 844, theme: 'dark' },
+      { route: '/m/ops/summary', width: 430, height: 932, theme: 'light' },
+      { route: '/m/ops/summary', width: 844, height: 390, theme: 'light' },
+      { route: '/m/account', width: 844, height: 390, theme: 'light' },
+      { route: '/m/outbox', width: 844, height: 390, theme: 'dark' },
+    ]
+
+    for (const scenario of scenarios) {
+      totalChecks += 1
+      await page.setViewportSize({ width: scenario.width, height: scenario.height })
+      await installUiHarnessMocks(page, scenario.theme, { mobileFixtures: true })
+      await page.goto(scenario.route, { waitUntil: 'domcontentloaded' })
+      await waitPageSettled(page, true)
+      const metrics = await collectMobileShellMetrics(page)
+      const label = `${scenario.route}@${scenario.width}x${scenario.height}/${scenario.theme}`
+      violations.push(
+        ...validateMobileShellMetrics(metrics, {
+          expectedTabHrefs: MOBILE_ADMIN_TAB_HREFS,
+          label,
+        }),
+      )
+      if (scenario.route === '/m/outbox' && scenario.width === 320) {
+        if (!metrics.localScrollers.some((item) => item.className.includes('m-tabs'))) {
+          violations.push(`${label}: Outbox 五项筛选未保留合法局部横滑容器`)
+        }
+      }
+    }
+
+    for (const detail of violations) {
+      allViolations.push({
+        surface: 'mobile',
+        route: 'mobile-shell-geometry',
+        viewport: '320/390/430/844x390',
+        theme: 'mixed',
+        invariant: 'mobile-shell-geometry',
+        detail,
+      })
+    }
+    expect(violations, violations.join('\n')).toHaveLength(0)
+  })
+
+  test('移动端局部横滑、搜索吸顶、弹层焦点与横幅复核', async ({ page, browser }) => {
+    test.setTimeout(180_000)
+    const violations: string[] = []
+
+    // 1. Outbox 320px 局部横滑：保留横滑设计，末项可滚动可达并可点击。
+    await page.setViewportSize({ width: 320, height: 568 })
+    await installUiHarnessMocks(page, 'light', { mobileFixtures: true })
+    await page.goto('/m/outbox', { waitUntil: 'domcontentloaded' })
+    await waitPageSettled(page, true)
+    const outboxScroll = await page.evaluate(async () => {
+      const wrap = document.querySelector<HTMLElement>('.m-tabs')
+      if (!wrap) return null
+      const tabs = Array.from(wrap.querySelectorAll<HTMLElement>('.m-tab'))
+      const last = tabs.at(-1)
+      if (!last) return null
+      wrap.scrollLeft = wrap.scrollWidth
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      )
+      const wr = wrap.getBoundingClientRect()
+      const lr = last.getBoundingClientRect()
+      const fullyVisible = lr.left >= wr.left - 0.5 && lr.right <= wr.right + 0.5
+      tabs[0]?.focus()
+      last.focus()
+      const focused = document.activeElement === last
+      const visibleWidth = Math.max(0, Math.min(wr.right, lr.right) - Math.max(wr.left, lr.left))
+      return {
+        overflowX: getComputedStyle(wrap).overflowX,
+        scrollable: wrap.scrollWidth > wrap.clientWidth + 1,
+        fullyVisible,
+        focused,
+        visibleWidth,
+      }
+    })
+    if (!outboxScroll) {
+      violations.push('Outbox 320px 缺少 .m-tabs 筛选容器')
+    } else {
+      if (outboxScroll.overflowX !== 'auto' && outboxScroll.overflowX !== 'scroll') {
+        violations.push(`Outbox 筛选横滑 overflow-x 非 auto/scroll: ${outboxScroll.overflowX}`)
+      }
+      if (!outboxScroll.scrollable) violations.push('Outbox 320px 预期保留局部横滑但内容未溢出')
+      if (!outboxScroll.fullyVisible) violations.push('Outbox 320px 横滑到底后末项仍未完整可见')
+      if (!outboxScroll.focused) violations.push('Outbox 320px 键盘焦点无法落到末项筛选')
+      if (outboxScroll.visibleWidth <= 0) violations.push('Outbox 320px 末项焦点完全不可见')
+    }
+    const lastOutboxTab = page.locator('.m-tabs .m-tab').last()
+    await lastOutboxTab.scrollIntoViewIfNeeded()
+    await lastOutboxTab.click()
+    await expect(lastOutboxTab).toHaveAttribute('aria-selected', 'true')
+
+    // 2. 告警搜索展开：搜索胶囊 + 快捷筛选 + 吸顶状态条不重叠，无整页溢出。
+    await page.goto('/m/alerts', { waitUntil: 'domcontentloaded' })
+    await waitPageSettled(page, true)
+    await page.locator('.mobile-appbar__search-btn').click()
+    await page.locator('.m-search-wrap input').first().waitFor({ state: 'visible' })
+    await page.waitForTimeout(300)
+    const searchLayout = await page.evaluate(() => {
+      const rect = (selector: string) => {
+        const el = document.querySelector<HTMLElement>(selector)
+        if (!el) return null
+        const r = el.getBoundingClientRect()
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width }
+      }
+      return {
+        appbar: rect('.mobile-appbar'),
+        search: rect('.m-search-wrap'),
+        input: rect('.m-search-wrap input'),
+        tabs: rect('.m-tabs'),
+        outerOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }
+    })
+    if (!searchLayout.search || !searchLayout.tabs || !searchLayout.appbar) {
+      violations.push('告警搜索展开后缺少搜索区/状态条/顶栏')
+    } else {
+      if (
+        searchLayout.tabs.top <
+        Math.max(searchLayout.search.bottom, searchLayout.appbar.bottom) - 1
+      ) {
+        violations.push(
+          `告警搜索展开后状态条与搜索/顶栏重叠 tabsTop=${searchLayout.tabs.top} searchBottom=${searchLayout.search.bottom}`,
+        )
+      }
+      if (!searchLayout.input || searchLayout.input.width <= 0) {
+        violations.push('告警搜索展开后输入框不可见')
+      }
+      if (searchLayout.outerOverflow > 1) {
+        violations.push(`告警搜索展开后整页横向溢出 ${searchLayout.outerOverflow}px`)
+      }
+    }
+
+    // 3. 横屏账号底部弹层：宽度/高度在视口内、可滚动、焦点进入并归还。
+    await page.setViewportSize({ width: 844, height: 390 })
+    await installUiHarnessMocks(page, 'light', { mobileFixtures: true })
+    await page.goto('/m/account', { waitUntil: 'domcontentloaded' })
+    await waitPageSettled(page, true)
+    const accountMenuLabel = e2eText('mobile.appBar.accountMenu')
+    const opener = page.getByRole('button', { name: accountMenuLabel })
+    await opener.focus()
+    await page.keyboard.press('Enter')
+    const accountDialog = page.getByRole('dialog', { name: accountMenuLabel })
+    await expect(accountDialog).toBeVisible()
+    await page.waitForTimeout(350)
+    const sheetMetrics = await page.evaluate(() => {
+      const sheet = document.querySelector<HTMLElement>('.mobile-appbar__sheet')
+      if (!sheet) return null
+      const r = sheet.getBoundingClientRect()
+      const cs = getComputedStyle(sheet)
+      return {
+        top: r.top,
+        bottom: r.bottom,
+        left: r.left,
+        right: r.right,
+        height: r.height,
+        maxHeight: cs.maxHeight,
+        overflowY: cs.overflowY,
+        scrollHeight: sheet.scrollHeight,
+        clientHeight: sheet.clientHeight,
+        focusInSheet: sheet.contains(document.activeElement),
+      }
+    })
+    if (!sheetMetrics) {
+      violations.push('账号弹层未渲染 .mobile-appbar__sheet')
+    } else {
+      if (sheetMetrics.top < -0.5 || sheetMetrics.bottom > 390.5) {
+        violations.push(`账号弹层纵向超出视口 top=${sheetMetrics.top} bottom=${sheetMetrics.bottom}`)
+      }
+      if (sheetMetrics.left < -0.5 || sheetMetrics.right > 844.5) {
+        violations.push(`账号弹层横向超出视口 left=${sheetMetrics.left} right=${sheetMetrics.right}`)
+      }
+      if (sheetMetrics.overflowY !== 'auto' && sheetMetrics.scrollHeight > sheetMetrics.clientHeight) {
+        violations.push('账号弹层内容超出但不可纵向滚动')
+      }
+      if (!sheetMetrics.focusInSheet) violations.push('账号弹层打开后焦点未进入弹层')
+    }
+    await page.keyboard.press('Shift+Tab')
+    await expect(
+      accountDialog.getByRole('button', { name: e2eText('mobile.appBar.logout') }),
+    ).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(accountDialog).toBeHidden()
+    await expect(opener).toBeFocused()
+
+    // 4. 顶部通知横幅：密码提示 / 降级横幅位于顶栏下方，正文不被遮挡。
+    await page.setViewportSize({ width: 390, height: 844 })
+    await installUiHarnessMocks(page, 'light', { mobileFixtures: true })
+    await page.route('**/api/console/auth/me', (route) =>
+      fulfillOk(route, {
+        username: 'ui-harness-admin',
+        displayName: 'UI Harness Admin',
+        tenantId: 'ta',
+        authorities: ['ROLE_ADMIN'],
+        capabilities: ['AI_ASSISTANT_USE'],
+        mustChangePassword: true,
+        menus: adminMenus,
+      }),
+    )
+    for (const scenario of [
+      { selector: '.password-notice', label: '密码提示横幅' },
+      { selector: '.degradation-banner', label: '降级横幅' },
+    ]) {
+      if (scenario.selector === '.degradation-banner') {
+        await page.route('**/api/console/auth/me', (route) =>
+          route.fulfill({
+            status: 200,
+            headers: { 'x-degraded-source': 'trigger' },
+            contentType: 'application/json',
+            body: JSON.stringify({
+              code: 'SUCCESS',
+              message: 'ok',
+              data: {
+                username: 'ui-harness-admin',
+                displayName: 'UI Harness Admin',
+                tenantId: 'ta',
+                authorities: ['ROLE_ADMIN'],
+                capabilities: ['AI_ASSISTANT_USE'],
+                menus: adminMenus,
+              },
+            }),
+          }),
+        )
+      }
+      await page.goto('/m/ops/summary', { waitUntil: 'domcontentloaded' })
+      await waitPageSettled(page, true)
+      await page.locator(scenario.selector).first().waitFor({ state: 'visible', timeout: 5_000 })
+      const banner = await page.evaluate((selector) => {
+        const rect = (target: string) => {
+          const el = document.querySelector<HTMLElement>(target)
+          if (!el) return null
+          const r = el.getBoundingClientRect()
+          return { top: r.top, bottom: r.bottom }
+        }
+        return {
+          appbar: rect('.mobile-appbar'),
+          notice: rect(selector),
+          stack: rect('.mobile-notification-stack'),
+          firstContent: rect('.m-page > *'),
+          outerOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }
+      }, scenario.selector)
+      if (!banner.notice || !banner.appbar || !banner.firstContent || !banner.stack) {
+        violations.push(`${scenario.label}缺少必要布局节点`)
+      } else {
+        if (banner.notice.top < banner.appbar.bottom - 1) {
+          violations.push(
+            `${scenario.label}压住顶栏 noticeTop=${banner.notice.top} appbarBottom=${banner.appbar.bottom}`,
+          )
+        }
+        if (banner.firstContent.top < banner.stack.bottom - 1) {
+          violations.push(
+            `${scenario.label}压住正文 firstTop=${banner.firstContent.top} stackBottom=${banner.stack.bottom}`,
+          )
+        }
+        if (banner.outerOverflow > 1) {
+          violations.push(`${scenario.label}导致整页横向溢出 ${banner.outerOverflow}px`)
+        }
+      }
+    }
+
+    // 5. iOS Safari 安装提示：位于底栏上方；独立模式下不出现。
+    const iosContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      userAgent: IPHONE_SAFARI_UA,
+    })
+    try {
+      const iosPage = await iosContext.newPage()
+      await installUiHarnessMocks(iosPage, 'light', { mobileFixtures: true })
+      await iosPage.goto('/m/ops/summary', { waitUntil: 'domcontentloaded' })
+      await waitPageSettled(iosPage, true)
+      await iosPage.locator('.m-install-hint').waitFor({ state: 'visible', timeout: 5_000 })
+      const hint = await iosPage.evaluate(() => {
+        const rect = (selector: string) => {
+          const el = document.querySelector<HTMLElement>(selector)
+          if (!el) return null
+          const r = el.getBoundingClientRect()
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+        }
+        return { hint: rect('.m-install-hint'), tabbar: rect('.mobile-tab-bar') }
+      })
+      if (!hint.hint || !hint.tabbar) {
+        violations.push('iOS Safari 安装提示或底栏缺失')
+      } else {
+        if (hint.hint.bottom > hint.tabbar.top - 1) {
+          violations.push(`安装提示压住底栏 hintBottom=${hint.hint.bottom} tabbarTop=${hint.tabbar.top}`)
+        }
+        if (hint.hint.left < -0.5 || hint.hint.right > 390.5) {
+          violations.push('安装提示横向超出视口')
+        }
+      }
+      const closeHint = iosPage.locator('.m-install-hint__close')
+      await closeHint.click()
+      await expect(iosPage.locator('.m-install-hint')).toBeHidden()
+    } finally {
+      await iosContext.close()
+    }
+
+    const standaloneContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      userAgent: IPHONE_SAFARI_UA,
+    })
+    try {
+      const standalonePage = await standaloneContext.newPage()
+      await installStandaloneEmulation(standalonePage)
+      await installUiHarnessMocks(standalonePage, 'light', { mobileFixtures: true })
+      await standalonePage.goto('/m/ops/summary', { waitUntil: 'domcontentloaded' })
+      await waitPageSettled(standalonePage, true)
+      await standalonePage.waitForTimeout(1_800)
+      const standaloneState = await standalonePage.evaluate(() => ({
+        matches: matchMedia('(display-mode: standalone)').matches,
+        hintCount: document.querySelectorAll('.m-install-hint').length,
+        overflow:
+          document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }))
+      if (!standaloneState.matches) violations.push('独立模式桩未生效')
+      if (standaloneState.hintCount > 0) violations.push('PWA 独立模式不应展示安装提示')
+      if (standaloneState.overflow > 1) {
+        violations.push(`PWA 独立模式整页横向溢出 ${standaloneState.overflow}px`)
+      }
+    } finally {
+      await standaloneContext.close()
+    }
+
+    for (const detail of violations) {
+      allViolations.push({
+        surface: 'mobile',
+        route: 'mobile-shell-interaction',
+        viewport: '320x568/844x390',
+        theme: 'light',
+        invariant: 'mobile-shell-interaction',
+        detail,
+      })
+    }
+    expect(violations, violations.join('\n')).toHaveLength(0)
+  })
+
+  test('移动端设备模拟、横竖屏、软键盘与减少动效联验', async ({ browser }) => {
+    test.setTimeout(180_000)
+    const violations: string[] = []
+    const pageErrors: string[] = []
+
+    // 1. Android Chrome 参数模拟（Pixel 5）与 iPhone Safari UA 视口模拟。
+    for (const profile of [
+      { name: 'Pixel 5 / Android Chrome 参数模拟', context: { ...devices['Pixel 5'] } },
+      {
+        name: 'iPhone Safari UA 视口模拟',
+        context: {
+          viewport: { width: 390, height: 844 },
+          userAgent: IPHONE_SAFARI_UA,
+          isMobile: true,
+          hasTouch: true,
+        },
+      },
+    ] as const) {
+      const context = await browser.newContext(profile.context)
+      try {
+        const profilePage = await context.newPage()
+        profilePage.on('pageerror', (err) => pageErrors.push(`${profile.name}: ${err.message}`))
+        await installUiHarnessMocks(profilePage, 'light', { mobileFixtures: true })
+        await profilePage.goto('/m/ops/summary', { waitUntil: 'domcontentloaded' })
+        await waitPageSettled(profilePage, true)
+        const metrics = await collectMobileShellMetrics(profilePage)
+        violations.push(
+          ...validateMobileShellMetrics(metrics, {
+            expectedTabHrefs: MOBILE_ADMIN_TAB_HREFS,
+            label: profile.name,
+          }),
+        )
+      } finally {
+        await context.close()
+      }
+    }
+
+    // 2. 横竖屏与软键盘升降（视口高度变化）：筛选保留且不重新取数。
+    const interactionContext = await browser.newContext({ ...devices['Pixel 5'] })
+    try {
+      const interactionPage = await interactionContext.newPage()
+      interactionPage.on('pageerror', (err) => pageErrors.push(`alerts: ${err.message}`))
+      let alertRequests = 0
+      interactionPage.on('request', (request) => {
+        if (request.url().includes('/api/console/queries/alerts')) alertRequests += 1
+      })
+      await installUiHarnessMocks(interactionPage, 'light', { mobileFixtures: true })
+      await interactionPage.goto('/m/alerts', { waitUntil: 'domcontentloaded' })
+      await waitPageSettled(interactionPage, true)
+      const statusGroup = interactionPage.getByRole('group', {
+        name: e2eText('common.status'),
+        exact: true,
+      })
+      const acked = statusGroup.getByRole('button', { name: e2eText('mobile.alerts.filterAcked') })
+      await acked.click()
+      await expect(acked).toHaveAttribute('aria-pressed', 'true')
+      await interactionPage.waitForTimeout(500)
+      const requestsBeforeResize = alertRequests
+      const viewport = interactionPage.viewportSize()!
+      const portrait = { width: viewport.width, height: viewport.height }
+
+      await interactionPage.locator('.mobile-appbar__search-btn').click()
+      const searchInput = interactionPage
+        .getByRole('searchbox', { name: e2eText('mobile.alerts.searchPlaceholder') })
+        .first()
+      await expect(searchInput).toBeVisible()
+      await searchInput.focus()
+
+      const landscape = { width: portrait.height, height: portrait.width }
+      await interactionPage.setViewportSize(landscape)
+      await interactionPage.waitForTimeout(400)
+      await expect(acked).toHaveAttribute('aria-pressed', 'true')
+      if (alertRequests !== requestsBeforeResize) {
+        violations.push(`横屏切换触发列表重新取数 ${requestsBeforeResize} -> ${alertRequests}`)
+      }
+
+      await interactionPage.setViewportSize(portrait)
+      await interactionPage.waitForTimeout(400)
+      await expect(acked).toHaveAttribute('aria-pressed', 'true')
+      if (alertRequests !== requestsBeforeResize) {
+        violations.push(`恢复竖屏触发列表重新取数 ${requestsBeforeResize} -> ${alertRequests}`)
+      }
+
+      await interactionPage.setViewportSize({ width: portrait.width, height: 420 })
+      await interactionPage.waitForTimeout(400)
+      const focusedAfterShrink = await interactionPage.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null
+        const rect = el?.getBoundingClientRect()
+        return {
+          tag: el?.tagName ?? '',
+          type: el?.getAttribute('type') ?? '',
+          top: rect?.top ?? -1,
+          bottom: rect?.bottom ?? -1,
+          visible: !!rect && rect.top >= -0.5 && rect.bottom <= window.innerHeight + 0.5,
+          outerOverflow:
+            document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }
+      })
+      if (focusedAfterShrink.type !== 'search') {
+        violations.push(`软键盘视口缩放后焦点丢失 tag=${focusedAfterShrink.tag}`)
+      }
+      if (!focusedAfterShrink.visible) {
+        violations.push(
+          `软键盘视口缩放后聚焦输入框不可见 top=${focusedAfterShrink.top} bottom=${focusedAfterShrink.bottom}`,
+        )
+      }
+      if (focusedAfterShrink.outerOverflow > 1) {
+        violations.push(`软键盘视口缩放后整页横向溢出 ${focusedAfterShrink.outerOverflow}px`)
+      }
+      await expect(acked).toHaveAttribute('aria-pressed', 'true')
+      if (alertRequests !== requestsBeforeResize) {
+        violations.push(`软键盘视口变化触发列表重新取数 ${requestsBeforeResize} -> ${alertRequests}`)
+      }
+    } finally {
+      await interactionContext.close()
+    }
+
+    // 3. 减少动态效果：全局过渡降级为近零时长，弹层仍可正常开关。
+    const reducedContext = await browser.newContext({
+      ...devices['Pixel 5'],
+      reducedMotion: 'reduce',
+    })
+    try {
+      const reducedPage = await reducedContext.newPage()
+      reducedPage.on('pageerror', (err) => pageErrors.push(`reduced-motion: ${err.message}`))
+      await installUiHarnessMocks(reducedPage, 'light', { mobileFixtures: true })
+      await reducedPage.goto('/m/account', { waitUntil: 'domcontentloaded' })
+      await waitPageSettled(reducedPage, true)
+      const reduced = await reducedPage.evaluate(() => {
+        const toMs = (value: string) =>
+          Math.max(
+            ...value.split(',').map((part) => {
+              const text = part.trim()
+              const numeric = Number.parseFloat(text)
+              if (!Number.isFinite(numeric)) return 0
+              return text.endsWith('ms') ? numeric : numeric * 1000
+            }),
+          )
+        const targets = ['.mobile-tab', '.m-tab', '.m-card', '.mobile-appbar__sheet']
+        return {
+          matches: matchMedia('(prefers-reduced-motion: reduce)').matches,
+          durations: targets.map((selector) => {
+            const el = document.querySelector<HTMLElement>(selector)
+            if (!el) return { selector, ms: 0 }
+            const cs = getComputedStyle(el)
+            return {
+              selector,
+              ms: Math.max(toMs(cs.transitionDuration), toMs(cs.animationDuration)),
+            }
+          }),
+        }
+      })
+      if (!reduced.matches) violations.push('减少动态效果媒体查询未生效')
+      for (const item of reduced.durations) {
+        if (item.ms > 0.02) {
+          violations.push(`减少动态效果下 ${item.selector} 动效时长未降级: ${item.ms}ms`)
+        }
+      }
+      const accountMenuLabel = e2eText('mobile.appBar.accountMenu')
+      await reducedPage.getByRole('button', { name: accountMenuLabel }).click()
+      const reducedDialog = reducedPage.getByRole('dialog', { name: accountMenuLabel })
+      await expect(reducedDialog).toBeVisible()
+      await reducedPage.keyboard.press('Escape')
+      await expect(reducedDialog).toBeHidden()
+    } finally {
+      await reducedContext.close()
+    }
+
+    // 4. 大字体/缩放等效视口：320×568 下内容可达、无横向溢出，保留 4 个底栏入口。
+    const zoomContext = await browser.newContext({
+      ...devices['Pixel 5'],
+      viewport: { width: 320, height: 568 },
+    })
+    try {
+      const zoomPage = await zoomContext.newPage()
+      zoomPage.on('pageerror', (err) => pageErrors.push(`large-text-320: ${err.message}`))
+      await installUiHarnessMocks(zoomPage, 'light', { mobileFixtures: true })
+      await zoomPage.goto('/m/outbox', { waitUntil: 'domcontentloaded' })
+      await waitPageSettled(zoomPage, true)
+      const metrics = await collectMobileShellMetrics(zoomPage)
+      violations.push(
+        ...validateMobileShellMetrics(metrics, {
+          expectedTabHrefs: MOBILE_ADMIN_TAB_HREFS,
+          label: '大字体等效 320×568 视口',
+        }),
+      )
+    } finally {
+      await zoomContext.close()
+    }
+
+    for (const msg of pageErrors) violations.push(`pageerror: ${msg}`)
+    for (const detail of violations) {
+      allViolations.push({
+        surface: 'mobile',
+        route: 'mobile-device-simulation',
+        viewport: 'Pixel5/390x844/320x568',
+        theme: 'light',
+        invariant: 'mobile-device-simulation',
+        detail,
+      })
+    }
+    expect(violations, violations.join('\n')).toHaveLength(0)
   })
 
   test('R4 代表性页面多视口/英文/紧凑夹具巡检', async ({ page }) => {
