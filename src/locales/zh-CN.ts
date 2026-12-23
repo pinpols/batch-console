@@ -3605,6 +3605,7 @@ export default {
     kpiAvgDuration: '平均耗时',
     kpiSlaRate: 'SLA 达标率',
     trendTitle: '近 7 日执行量',
+    trendWindowHint: '趋势图按近 7 个业务日展示；平均耗时与 SLA 达标率按近 8 个业务日滚动统计。',
     legendSuccess: '成功',
     legendFailed: '失败',
     trendEmpty: '暂无近 7 日执行数据',

@@ -121,7 +121,7 @@
 ### 4.1 统一搜索与筛选控件
 
 - **顶栏折叠搜索**：列表页搜索默认收进顶栏液态玻璃放大镜图标，经 `useRegisterMobileTopSearch` 注册并展开 `MSearchBar.vue`；支持前端防抖或确认提交（遵循 `mobileSearchUtils.ts`），输入框、清除图标、选择器触发器（`MPickerSheet.vue`）统一高度、圆角与背景层次。
-- **下拉选择器**：移动端不渲染原生丑陋 `<select>` 或桌面下拉框，统一使用底部弹出式 `MPickerSheet.vue`。
+- **下拉选择器**：移动端不渲染原生丑陋 `<select>` 或桌面下拉框，统一使用底部弹出式 `MPickerSheet.vue`；打开时聚焦弹层面板（不自动聚焦搜索框），关闭或选择后归还焦点到触发控件，Tab 在弹层内循环。
 - **分页与加载更多**：列表底部「加载更多」统一采用紧凑圆形图标按钮（`.m-load-more__icon-btn`，`ChevronsDown` / 加载中 `Loader2` 旋转，附完整 `aria-label` 与 `title`），替代占空间的宽条文本按钮。
 
 ### 4.2 顶部磨砂通知与推送设置
