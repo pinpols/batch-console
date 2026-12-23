@@ -32,6 +32,13 @@ description: 修改或审查前端架构、完整代码规约与可维护性、�
 
 不要为绕过检查添加宽泛例外。确需例外时，限定到最小文件或依赖边，并用中文说明删除条件。
 
+## 长期规范与三层对齐
+
+- 长期规范按 `docs/README.md` 路由：[响应式治理](../../../docs/engineering/responsive-layout-governance.md)、[数据响应式治理](../../../docs/engineering/data-reactivity-governance.md)、[公共能力抽取](../../../docs/engineering/frontend-reuse-governance.md)、[交互约定](../../../docs/engineering/ui-interaction-conventions.md)、[个性化定制](../../../docs/engineering/personalization.md)、[组件展示](../../../docs/engineering/component-showcase.md)、[前端可观测性](../../../docs/engineering/frontend-observability.md)。带日期报告只作验收证据；长期规则须同步到上述权威原文、`AGENTS.md` 与对应 Skill，避免只留在报告中。
+- 不借工程治理、公共抽取、响应式或性能改造修改 UI、交互、文案、权限或数据行为；`1440×900` 基准视觉与既有操作流程不变，任何可见差异/交互变化按红线单独评审并经用户明确确认。
+- 新增或收紧静态规则时保持三层防线：`AGENTS.md` 编码约束、`.agents/skills/` 检查技能、`eslint.config.js` / `scripts/verify-governance.sh` / `scripts/local/preflight-changed.mjs` / `docs/runbook/ci.md` 与 CI Workflow。先用应拦与应放行正反例验证，再宣布阻断生效；未接入或未运行的规则不计通过。
+- 公共抽取遵守复用边界：先查已有 Token/组件/工具，等价才抽，公共层不得导入页面；样式与控件变更同步 `check:css-tokens`、`check:ui-antipatterns`、`check:table-widths`、`check:ui-harness` 与样例守卫，不把批量替换或自动刷新基线当作整改。
+
 ## 三层入口
 
 1. 日常提交前运行 `npm run preflight:changed`；需要覆盖未暂存和未跟踪文件时运行 `npm run preflight:changed:all`。

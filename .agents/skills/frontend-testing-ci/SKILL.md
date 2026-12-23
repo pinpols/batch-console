@@ -15,6 +15,8 @@ description: 规划、执行或修复前端 lint、typecheck、i18n、Vitest、P
 - `npm run test:e2e` 是排除 `@slow` 的常规套件；`npm run test:e2e:all` 才是包含慢场景的发布验收全量套件；视觉基线单独运行 `npm run test:e2e:visual`；无后端桌面/移动多视口 DOM 几何、暗黑与 axe 巡检运行 `npm run check:ui-harness`（全站路由用 `npm run check:ui-harness:full`，定向路由传 `UI_HARNESS_ROUTES=/a,/b`），结果输出至 `playwright-report/ui-invariant-summary.json`（仅代表 Mock 巡检，不替代真实后端联调）。
 - `npm run test:e2e:reliability` 使用 `playwright.reliability.config.cjs` 运行无后端确定性的任务性能、长稳/资源释放、网络与资源故障注入回归；`PERF_SOAK=1` 用于定时非阻断长稳轮次。结果与证据写入 `build/ci-test-reports/`（任务性能事件/汇总、reliability JSON、生命周期证据），仅代表 Mock/开发服务证据，不替代真实后端、真机、PWA 或隔离环境回滚演练。`npm run report:task-performance -- --input <事件目录> [--baseline <基线目录>] --out <json> --markdown <md>` 只汇总固定字段，遇到额外业务字段/敏感字段直接失败。
 - `npm run build` 是类型、i18n 和 Vite 构建的组合验证，不等于真实后端联调；构建后运行 `npm run check:release-compat` 校验 `dist/version.json`、HTML 入口资源、Service Worker 预缓存、Nginx 缓存策略与可选上一版回滚目标，`npm run test:release-compat`、`npm run test:task-performance-report` 是门禁正反例。
+- **视觉基线**：`npm run test:e2e:visual`（`playwright.visual.config.cjs` / `e2e/visual-regression.spec.ts`）固定 Mock 状态覆盖审批操作列三态、审批查询栏、作业进度条、危险确认、手机叠卡折叠/展开与登录入口；固定角色、数据、视口、语言、浅色主题并禁用截图动画。**禁止自动更新基线**：CI/门禁只比较，差异须人工复核并记录原因、影响状态与回退点后才按目标环境定向 `--update-snapshots`，不得删除断言或放宽阈值；少样本/缺样本须显式 `test.skip(true, reason)` 说明，已有样本但入口选择器缺失必须断言失败。独立视觉/无障碍用例显式空 `storageState`（`cookies: [], origins: []`）与 `serviceWorkers: 'block'`，不依赖默认登录存储。
+- **测试隔离**：无条件跳过（`test.fixme` / `test.skip()`）须紧邻声明 `// quarantine: issue=... owner=@... expires=YYYY-MM-DD`，过期由 `npm run check:test:quarantine` 失败；隔离项不计为通过。`@release-required` 场景不得用可选跳过掩盖缺失，发布报告对跳过直接失败。
 
 ## 写测试
 
