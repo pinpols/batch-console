@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 UI 精修：慢网骨架贴合、顶栏面包屑可读性、触控热区与暗色适配
+
+- **每日进度慢网骨架贴合真实数据**（`TenantDailyProgress.css`）：将 `.dp-skeleton__row` 高度调整为 `clamp(34px, 4.1dvh, 37px)`，对齐真实后端 5 行明细表高度，显著降低 `1280×720` 与 `1440×900` 慢网加载回缩跳动。
+- **顶栏窄屏/英文可读性与命中区合规**（`LayoutHeader.css`、`TraceIdInput.vue`）：调整面包屑收缩优先级（上级分组优先收缩，保护末级当前页标题不被挤压）；将顶栏说明图标 `.page-meta__info`、末级标题按钮 `.page-meta__copy-crumb` 与链路粘贴按钮 `.trace-id-input__paste` 命中区统一提升至 `≥24×24px`，并补齐减少动效过渡关闭。
+- **移动端复制热区与暗色下划线对比度**（`mobile-common.css`、`CopyableText.vue`）：将移动端 `.m-copy-text` 最小点击高度由 `24px` 提升至 `32px` 并增强暗色模式虚线对比度；放大详情浮层内 `.copyable-text__copy` 复制按钮热区与文本留白。
+
 ## 2026-12-23 FE-UX09 第二阶段体验缺陷修复与实页收尾验收
 
 - **文件中心深链与详情排障入口**（`FileList.vue`、`fileListPresentation.ts`、`FileDetailDrawer.vue`、`fileList.{zh-CN,en-US}.ts`）：修复从首页运营概览文件 KPI 跳入 `/files/list?fileStatus=RECEIVED` / `?arrivalToday=1` 时未自动应用筛选的问题；在文件详情抽屉展示文件状态、业务日、链路 ID 与「查看全链路」「查看作业运行」直达入口，补单测与 Chromium 实页回归。
