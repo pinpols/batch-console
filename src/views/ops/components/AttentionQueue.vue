@@ -202,7 +202,7 @@
     flex: 0 0 auto;
     display: flex;
     flex-direction: column;
-    gap: clamp(12px, 1.6dvh, 18px);
+    gap: clamp(8px, 1.6dvh, 18px);
   }
 
   .ops-board__section {
@@ -221,7 +221,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-xs) var(--space-md);
-    padding: clamp(11px, 1.4dvh, 15px) clamp(14px, 1.4vw, 22px);
+    padding: clamp(8px, 1.4dvh, 15px) clamp(14px, 1.4vw, 22px);
     border-bottom: 1px solid var(--color-border-light);
   }
 
@@ -307,11 +307,11 @@
   .attention__list {
     display: grid;
     grid-template-columns: repeat(var(--attention-cols, 3), minmax(0, 1fr));
-    grid-auto-rows: minmax(110px, auto);
-    gap: clamp(12px, 1.25vw, 16px);
+    grid-auto-rows: minmax(clamp(76px, 12.2dvh, 110px), auto);
+    gap: clamp(10px, 1.25vw, 16px);
     align-items: stretch;
     margin: 0;
-    padding: clamp(12px, 1.5dvh, 18px) clamp(14px, 1.4vw, 22px) clamp(14px, 1.7dvh, 20px);
+    padding: clamp(8px, 1.5dvh, 18px) clamp(14px, 1.4vw, 22px) clamp(8px, 1.7dvh, 20px);
     list-style: none;
   }
 
@@ -324,10 +324,10 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 16px;
+    gap: clamp(8px, 1.3dvh, 16px);
     width: 100%;
     height: 100%;
-    padding: 16px 18px;
+    padding: clamp(10px, 1.4dvh, 16px) clamp(14px, 1.4vw, 18px);
     border: 1px solid var(--color-border-light);
     border-left: 3px solid var(--attention-tone, transparent);
     border-radius: var(--radius-content);
@@ -510,11 +510,11 @@
   .baseline__list {
     display: grid;
     grid-template-columns: repeat(var(--baseline-cols, 5), minmax(0, 1fr));
-    grid-auto-rows: minmax(88px, auto);
+    grid-auto-rows: minmax(clamp(72px, 9.8dvh, 88px), auto);
     gap: clamp(10px, 1.1vw, 14px);
     align-items: stretch;
     margin: 0;
-    padding: clamp(12px, 1.5dvh, 18px) clamp(14px, 1.4vw, 22px) clamp(14px, 1.7dvh, 20px);
+    padding: clamp(10px, 1.5dvh, 18px) clamp(14px, 1.4vw, 22px) clamp(12px, 1.7dvh, 20px);
     list-style: none;
   }
 
@@ -522,10 +522,10 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 12px;
+    gap: clamp(6px, 1.1dvh, 12px);
     width: 100%;
     height: 100%;
-    padding: 13px 15px;
+    padding: clamp(8px, 1.15dvh, 13px) 15px;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-subtle);
