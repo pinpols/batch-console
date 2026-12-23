@@ -95,7 +95,7 @@
 - **列表分页**：默认每页 15 条，选项使用 `[15, 30, 50, 100]`；确有业务差异时应有明确依据。
 - **并发写与读保护**：审批、告警、日历窗口、配置等写操作按 `tenantId::对象标识` 加锁，同一目标重复点击与单笔/批量互斥，提交前复核租户、账号、权限、写冻结与目标；锁在 `finally` 释放，超时或结果未知先核实不自动重放，读请求的“最新请求生效”不套用到写操作。细则见 [交互约定](docs/engineering/ui-interaction-conventions.md) 与 [数据响应式治理](docs/engineering/data-reactivity-governance.md)。
 - **枚举解析**：前端展示统一走 `useEnumLabel`（i18n 词条 → 后端 `metaEnums` 标签 → 原始值），桌面/移动保持同一顺序；提交、路由与接口继续使用真实枚举值。
-- **长期规范与视觉红线**：响应式、数据响应式、公共复用与个性化分别遵循 [响应式治理](docs/engineering/responsive-layout-governance.md)、[数据响应式](docs/engineering/data-reactivity-governance.md)、[公共能力抽取](docs/engineering/frontend-reuse-governance.md)、[个性化](docs/engineering/personalization.md)；`1440×900` 基准视觉不变，不得借治理修改 UI/交互。看板局部缩放（`.fit-dashboard`）系数 ≥ `0.85`、正文/控件文字 ≥ `11px`、可交互命中区 ≥ `24×24` CSS px，否则回退自然纵向滚动。`prefers-reduced-motion` 下循环动效须停止并保留静态状态（EX02 侧栏状态点为待决策例外）。
+- **长期规范与视觉红线**：响应式、数据响应式、公共复用与个性化分别遵循 [响应式治理](docs/engineering/responsive-layout-governance.md)、[数据响应式](docs/engineering/data-reactivity-governance.md)、[公共能力抽取](docs/engineering/frontend-reuse-governance.md)、[个性化](docs/engineering/personalization.md)；`1440×900` 基准视觉不变，不得借治理修改 UI/交互。看板局部缩放（`.fit-dashboard`）系数 ≥ `0.85`、正文/控件文字 ≥ `11px`、可交互命中区 ≥ `24×24` CSS px，否则回退自然纵向滚动。`prefers-reduced-motion` 下循环动效（含侧栏状态点脉冲）须停止并保留静态状态。
 - **任务性能采集**：排障、审批、文件到达的耗时/失败率统一经 `src/utils/taskPerformance.ts` 复用 logger/telemetry，仅允许固定枚举字段；禁止记录原始搜索词、单据内容、租户标识或认证信息，采集失败不得阻塞业务；开发全量、生产抽样 25%，会话上限 120 条。发布兼容检查与确定性可靠性回归见 `scripts/check-release-compatibility.mjs`、`playwright.reliability.config.cjs`。
 
 ## 测试边界
