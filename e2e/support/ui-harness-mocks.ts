@@ -863,4 +863,34 @@ export async function installUiHarnessMocks(
       route.abort('failed'),
     )
   }
+
+  // 用量与容量页直接消费数组响应；未命中会落到通用空分页对象，前端展开时报 selected is not iterable。
+  await page.route('**/api/console/queries/usage-summary**', (route) =>
+    ok(route, [
+      {
+        statDate: '2026-12-10',
+        tenantId: TENANT_ID,
+        source: 'OPERATION_AUDIT',
+        metricCode: 'approval.approve',
+        pageCode: '/approvals',
+        appVersion: '1.0.0',
+        eventCount: 12,
+        successCount: 11,
+        failureCount: 1,
+        lastSeenAt: '2026-12-10T04:00:00Z',
+      },
+      {
+        statDate: '2026-12-11',
+        tenantId: TENANT_ID,
+        source: 'BUSINESS_RESULT',
+        metricCode: 'approval.reject',
+        pageCode: '/approvals',
+        appVersion: '1.1.0',
+        eventCount: 5,
+        successCount: 4,
+        failureCount: 1,
+        lastSeenAt: '2026-12-11T04:00:00Z',
+      },
+    ]),
+  )
 }
