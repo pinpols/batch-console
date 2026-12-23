@@ -39,7 +39,8 @@ description: 整理前端 README、CLAUDE、docs 索引、Changelog、归档、�
 - 删除或移动文档时同步索引和引用，避免 README 指向不存在页面。
 - 对“已验证”“已全绿”“已上线”等结论保留证据；没有当前证据时写成历史记录或待验证。
 - 不在长期规范中固化测试数、页面数、耗时等易漂移快照；需要记录时放入带日期的验收或审计报告。
-- 修改当前文档后运行 `npm run check:docs`；治理规则变化或维护本 Skill 时运行 `npm run check:changelog`；更新上线准入文档时运行 `npm run check:go-live-readiness`。
+- 修改当前文档后运行 `npm run check:docs` 与 `npm run check:docs-freshness`（索引覆盖与状态一致性，反例自测 `npm run test:docs-freshness`）；治理规则变化或维护本 Skill 时运行 `npm run check:changelog`；更新上线准入文档时运行 `npm run check:go-live-readiness`。
+- 文档状态治理：`docs/engineering/*.md`、`docs/reports/*.md`、`docs/audits/ui-ux` 顶层文档必须登记到对应索引；索引行的“待实施/实施中/进行中”等描述不得与链接文档的完成状态矛盾。历史审计/台账保留日期与“历史/阶段记录”说明，不作为当前待办；新增或调整索引、状态时同步运行 `npm run check:docs-freshness`，修改检查脚本时同步 `npm run test:docs-freshness`。
 - 统一文档站页面、导航或发布输入变化时运行 `npm run docs:build`，并核对构建包含的文档体积预算结果；纯归档搬迁不因此运行完整站点构建。
 - 超长证据超限时只处理生成发布副本，保留权威原文、字节摘要、完整块、行范围和原章节锚点；不能安全拆开时失败，不截断证据或放宽预算。使用 `test:docs-publication` 复核完整性，再在最新预览实际点击旧锚点、末卷、前后卷与目录；构建通过不代替导航可用。Markdown HTML 保持禁用，跳转逻辑只在受信任主题读取同目录同基名的导航元数据。
 
