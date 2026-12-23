@@ -14,7 +14,7 @@
 
 | 优先级 | 待验项 | 本地命令 / 方法 | 负责维度 | 当前状态与边界 |
 | --- | --- | --- | --- | --- |
-| P1 | 全量 UI 不变量 Harness | `npm run check:ui-harness:full` | ①⑥⑦⑧⑨ | 2026-12-23 本地复跑：9/10 通过，移动端 4 项与 R4、OpsSummary、审批列、axe 通过；桌面全量在 `/observability/usage`（暗色）触发 `error-boundary: selected is not iterable`，原因为 Mock 缺少 usage 版本元数据、通用空分页对象被当数组展开（既有全量桌面 Mock 覆盖缺口），需补夹具后再跑，当前不算全量通过 |
+| P1 | 全量 UI 不变量 Harness | `npm run check:ui-harness:full` | ①⑥⑦⑧⑨ | 2026-12-23 补齐 `usage-summary` 确定性 Mock 后在最新合并版本地复跑 **10/10 通过**（桌面多视口、移动端 4 项、R4、OpsSummary 七视图、审批操作列、axe）；仍为本地 Mock/Chromium，不代表真实后端/真机验收 |
 | P1 | 业务状态视觉回归基线 | `npm run test:e2e:visual` | ⑥⑦⑩ | 2026-12-23 本地复跑 6/6 通过（审批列、查询栏、进度条、危险确认、手机叠卡、登录页），未更新截图基线 |
 | P1 | 确定性可靠性、故障注入、长稳与 SSE | `npm run test:e2e:reliability`；加长轮次用 `PERF_SOAK=1 npm run test:e2e:reliability` | ⑤⑨ | 2026-12-23 本地复跑 14/14 通过（故障注入 8、长稳 3、SSE 1、任务性能 2）；`PERF_SOAK=1` 多轮趋势仍需 CI/目标环境积累，本地数值只作样本不作预算 |
 | P1 | 无后端本地门禁与构建 | `npm run verify:local` | ①–⑩、④ | 2026-12-23 本地整链通过：静态/单测/构建（预缓存 590 项）、`check:release-compat`、bundle 预算与 npm audit 0 漏洞均通过；不代表真实后端/真机验收 |
@@ -23,9 +23,9 @@
 | P1 | 关键详情返回路径与移动回归 | `E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/cross-navigation.spec.ts --project=chromium --workers=1 --retries=0 --grep "back button navigation"`；`E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/mobile-accessibility.spec.ts e2e/mobile-smoke.spec.ts --project=chromium --workers=1 --retries=0` | ①⑤⑦⑨ | 旧分支记录 #531 返回路径 4 项、移动无障碍 15 项、移动冒烟 9 项通过；合并版未复跑。均为 Mock/Chromium 证据 |
 | P1 | 无障碍与减少动效专项 | `E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/accessibility-motion.spec.ts --project=chromium --workers=1 --retries=0` | ⑦ | 2026-12-23 决策后已补验：EX02 最小修复将 6 项 `test.fixme` 转正式断言，独立分支本地 Chromium 该规格 21/21 通过；真实设备/读屏边界仍在第三节 |
 | P2 | 桌面 R4 矩阵与多视口补测 | 扩展/分批运行 `e2e/ui-invariant-harness.spec.ts` 的 R4 路由集合（当前 7 条代表路由 × 8 组中英文/明暗/密度组合）；需要单入口时结合 `UI_HARNESS_ROUTES` / `check:ui-harness:full` | ①⑥ | [验收矩阵](2026-12-21-desktop-responsive-acceptance-matrix.md) 中 113/119 个入口 R4 列为未验证，224 处“未验证”（R4 113、真实后端 119）；1440×900 基准、1920×1080、820×900 与多视口缩放组合可在本机 Chromium 补测，真实浏览器缩放/真实设备另计 |
-| P2 | 三条核心任务的端到端 Mock 基线 | 基于 `installUiHarnessMocks`/现成 E2E helper 补三条路径：值班排障（告警→日志→返回）、审批处置（详情→确认→结果核对）、文件到达（汇总→筛选→记录→关联作业→返回） | ①–⑩、产品/测试 | 当前只有组件/局部 Mock 证据；三条任务的完整操作路径、焦点/滚动/请求计数与返回上下文尚未作为合并版基线验收 |
+| P2 | 三条核心任务的端到端 Mock 基线 | 基于 `installUiHarnessMocks`/现成 E2E helper 补三条路径：值班排障（告警→日志→返回）、审批处置（详情→确认→结果核对）、文件到达（汇总→筛选→记录→关联作业→返回） | ①–⑩、产品/测试 | 2026-12-23 已补本地 Mock/Chromium 点击链与请求/耗时/焦点记录，见[第二阶段基线第 5 节](../audits/ui-ux/ui-ux-phase2-baseline-2026-12-23.md)：值班排障（告警→实例→执行日志/链路诊断）与审批处置 Mock（详情→Esc 返回→通过确认）已有证据；文件到达发现概览 KPI 深链未应用 `fileStatus`/`arrivalToday` 筛选，且列表无直接关联作业入口（仅链路诊断）；真实后端/权限/写入、更窄视口/英文/P-02、P-06 慢网与目标环境对照仍待补 |
 | P2 | 组件展示页验证 | `node scripts/local/showcase-verify.mjs --output-dir=<临时目录>` | ⑧、③ | 旧记录 78/78 断言通过；仅开发入口，不进入生产路由/构建；公共控件或展示页改动后需复跑 |
-| P2 | 全站 UI/UX 第二阶段 14 维度评审取证 | 基于现有 Harness/E2E/Mock 截图补五入口以外的全站抽查与三条任务基线 | ①–⑩、产品/业务 | 当前仅五个入口模拟抽查；方案“待评审、未授权改版”，证据补齐前不进入可见 UI 改动 |
+| P2 | 全站 UI/UX 第二阶段 14 维度评审取证 | 基于现有 Harness/E2E/Mock 截图补五入口以外的全站抽查与三条任务基线 | ①–⑩、产品/业务 | 三条任务本地 Mock 基线已补（见[第二阶段基线](../audits/ui-ux/ui-ux-phase2-baseline-2026-12-23.md) 第 5 节）；全站其余入口与目标环境/真机尚未评审，方案仍为“只取证、未授权改版”，不进入可见 UI 改动 |
 | P2 | 展示页/组件既有例外验证 | 2026-12-23 已实施：`MPickerSheet` 打开聚焦/关闭归还与 Tab 循环；`MOutbox` 键盘聚焦自动滚动并保留焦点环空间；`showcase-verify.mjs` 可在展示页变更后复跑 | ⑦⑧、测试 | `MPickerSheet.test.ts`、移动端 Harness 横滑用例已覆盖新行为；展示页全量脚本与真机边界未在本批重跑 |
 
 ## 二、需要决策的内容
@@ -96,3 +96,8 @@
 | 6 · UI/UX 第二阶段范围 | 用户确认进入第二阶段但只授权取证、建基线与 5.3 补登记，暂不授权改版；按 5.4 顺序执行（值班排障→文件到达→审批处置） | `docs/engineering/ui-ux-governance.md` 第 5 节已记录确认与范围；`EX01/EX02` 本地已整改，P-01–P-07 保持“已实施、对照待补”；本地基线先行、真实后端/真机另列目标环境；既有本机个性和偏好重置保留，不纳入暂缓 |
 
 编号 10（目标 Staging 字体渲染与视觉基线差异）仍待目标环境复核后再决定是否定向刷新；本清单第一节未复跑项与第三节后端/真机依赖继续开放。
+
+### 2026-12-23 本地复核补充（基线维持只读证据口径）
+
+- `check:ui-harness:full` 在补齐 `e2e/support/ui-harness-mocks.ts` 的 `usage-summary` 数组响应后本地复跑 10/10 通过；`test:e2e:visual` 6/6、`test:e2e:reliability` 14/14（此前同版本已复跑）继续作为本地基线，不代表真实后端/真机。
+- 三条任务本地 Mock/Chromium 点击链与 P-01～P-07 改前/改后对照见 [UI/UX 第二阶段基线](../audits/ui-ux/ui-ux-phase2-baseline-2026-12-23.md) 第 5 节；P-02/P-06 局部证据待补，目标环境/真机/真实后端项仍未关闭。
