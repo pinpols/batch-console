@@ -42,7 +42,7 @@
 | [前端方案设计说明书 V3](https://github.com/pinpols/batch-console/blob/main/docs/archive/early-proposals/frontend-design-v3-2026-03-28.md) | 前端总体方案:业务域 / 路由 / 页面职责 / 组件分层 / 联调边界       |
 | [设计 Token 治理](./engineering/design-tokens.md)                                       | 运行时 token 权威源；根目录 `design/` 是不发布到文档站的本地只读参考 |
 | [全局数据响应式治理方案](./engineering/data-reactivity-governance.md)                   | 桌面数据治理、手机端刷新与租户切换整改、双端验收 |
-| [控制台 UI/UX 第二阶段评审与治理方案](./engineering/ui-ux-governance.md) | 14 个评审维度、三条核心任务、前后对照与用户确认边界（待评审） |
+| [控制台 UI/UX 第二阶段评审与治理方案](./engineering/ui-ux-governance.md) | 14 个评审维度、三条核心任务、前后对照与用户确认边界（2026-12-23 已确认第二阶段只取证/建基线，暂不改版） |
 | [前端公共能力抽取审查与整改方案](./engineering/frontend-reuse-governance.md) | Token、CSS、组件、组合函数及工具方法的复用边界、整改顺序与等价验收（已实施，待复验） |
 | [组件展示与调试工作安排](./engineering/component-showcase.md) | ⑧ 已落地：控件盘点、样例矩阵、业务组合、双端回归与交接（仅开发入口） |
 | [桌面控制台全局响应式适配治理方案](./engineering/responsive-layout-governance.md) | 全局布局、公共组件抽取、分批迁移与小屏验收（R0–R5 已落地，真实后端与剩余矩阵待验证） |
