@@ -211,7 +211,12 @@
       </div>
     </SectionCard>
 
-    <FileDetailDrawer v-model:visible="detailVisible" :detail="detail" :is-mobile="isMobile" />
+    <FileDetailDrawer
+      v-model:visible="detailVisible"
+      :detail="detail"
+      :record="detailRecord"
+      :is-mobile="isMobile"
+    />
     <ArrivalGroupDrawer v-model:visible="arrivalGroupsVisible" @changed="refreshListAndSummary" />
     <FileAuditDialog v-model:visible="auditVisible" :rows="auditRows" :loading="loading" />
 
@@ -439,9 +444,12 @@
   import { useCursorList } from '@/composables/useCursorList'
   import { createFileListQuery, type FileListQuery } from './fileListQuery'
   import {
+    applyFileListRouteQuery,
     buildFileListColumnDefs,
     buildFileListDateRangeItems,
+    buildFileListRowActions,
     hasFileListFilters,
+    parseFileListRouteQuery,
     resolveFileListActionColumnWidth,
     resolveFileListActiveSummaryKey,
     resolveFileListDateRangeSegment,
@@ -840,6 +848,7 @@
   const arrivalGroupsVisible = ref(false)
   const auditVisible = ref(false)
   const detail = ref<ConsoleFileRecordDetailResponse | null>(null)
+  const detailRecord = ref<ConsoleFileRecordResponse | null>(null)
   const auditRows = ref<ConsoleAuditLogResponse[]>([])
   // 列表筛选默认锚到「近 7 天 + 全部状态」:文件 bizDate 多为 T-1 及更早,默认只看
   // "今天单日"(start==end)常空屏(当天尚无文件到达时尤甚)。近 7 天更贴合运维诉求;
@@ -871,19 +880,18 @@
     }
     void onSearch()
   }
-  // 接受深链 ?fileId=xxx / ?traceId=xxx 跳入,自动套用筛选
-  const initialFileId = (route.query.fileId as string) || ''
-  const initialTraceId = (route.query.traceId as string) || ''
+  // 接受深链 ?fileId=xxx / ?traceId=xxx / ?fileStatus=xxx / ?arrivalToday=1 跳入,自动套用筛选
+  const initialRouteQuery = parseFileListRouteQuery(route.query)
   const filters = reactive({
     tenantId: tenant.tenantId,
-    fileStatus: '',
+    fileStatus: initialRouteQuery.fileStatus,
     bizType: '',
     fileName: '',
-    traceId: initialTraceId,
-    fileId: initialFileId,
-    startDate: initialBizRange[0],
-    endDate: initialBizRange[1],
-    arrivalToday: false,
+    traceId: initialRouteQuery.traceId,
+    fileId: initialRouteQuery.fileId,
+    startDate: initialRouteQuery.arrivalToday ? '' : initialBizRange[0],
+    endDate: initialRouteQuery.arrivalToday ? '' : initialBizRange[1],
+    arrivalToday: initialRouteQuery.arrivalToday,
   })
   const commitFilters = () => setQuery({ ...filters })
   commitFilters()
@@ -893,31 +901,13 @@
   )
 
   function rowActions(row: ConsoleFileRecordResponse): RowAction[] {
-    const actions: RowAction[] = [
-      {
-        key: 'detail',
-        label: t('fileList.actionDetail'),
-        primary: true,
-        onClick: () => openDetail(row),
-      },
-      { key: 'audit', label: t('fileList.actionAudit'), onClick: () => openAudit(row) },
-      { key: 'download', label: t('fileList.actionDownload'), onClick: () => downloadFile(row) },
-    ]
-    if (canMutateConfig.value) {
-      actions.push({
-        key: 'redispatch',
-        label: t('fileList.actionRedispatch'),
-        divided: true,
-        onClick: () => redispatchFile(row),
-      })
-      actions.push({
-        key: 'archive',
-        label: t('fileList.actionArchive'),
-        danger: true,
-        onClick: () => archiveFile(row),
-      })
-    }
-    return actions
+    return buildFileListRowActions(t, canMutateConfig.value, {
+      detail: () => openDetail(row),
+      audit: () => openAudit(row),
+      download: () => downloadFile(row),
+      redispatch: () => redispatchFile(row),
+      archive: () => archiveFile(row),
+    })
   }
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
@@ -1082,6 +1072,7 @@
 
   async function openDetail(row: ConsoleFileRecordResponse) {
     startTaskPhaseForCurrentPath('detail-actionable')
+    detailRecord.value = row
     detail.value = await fileApi.detail(row.id, row.tenantId ?? tenant.tenantId)
     detailVisible.value = true
   }
@@ -1150,23 +1141,25 @@
 
   function syncTraceFromRoute() {
     if (route.path && route.path !== '/files/list') return
-    const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
-    const nextFileId = typeof route.query.fileId === 'string' ? route.query.fileId.trim() : ''
-    if (!nextTrace && !nextFileId) return
-    if (nextTrace === filters.traceId && nextFileId === filters.fileId) return
-    filters.traceId = nextTrace
-    filters.fileId = nextFileId
-    filters.arrivalToday = false
-    filters.startDate = ''
-    filters.endDate = ''
-    bizDateRange.value = null
+    const result = applyFileListRouteQuery(route.query, filters)
+    if (!result.changed) return
+    if (result.clearDateRange) bizDateRange.value = null
     resetFileCursor()
     commitFilters()
     void load()
   }
 
   onActivated(syncTraceFromRoute)
-  watch(() => [route.path, route.query.traceId, route.query.fileId], syncTraceFromRoute)
+  watch(
+    () => [
+      route.path,
+      route.query.traceId,
+      route.query.fileId,
+      route.query.fileStatus,
+      route.query.arrivalToday,
+    ],
+    syncTraceFromRoute,
+  )
 
   // 切租户时同步清理旧租户残留（行/游标由 useCursorList 同步清理）
   watch(
@@ -1176,6 +1169,7 @@
       summary.value = null
       bizTypeOptions.value = []
       detail.value = null
+      detailRecord.value = null
       detailVisible.value = false
       auditRows.value = []
       auditVisible.value = false
