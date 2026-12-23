@@ -72,3 +72,11 @@
 - **负例阻断**：临时写入硬编码 `#ff0000` 时 `check:css-tokens` 退出码 1；临时加入原生 `<select>`、缺失 `inert/aria-hidden` 叠卡与缺失 `:trigger-keys` 的 Tooltip 按钮时 `check:ui-antipatterns` 退出码 1；临时变更已撤回，未留生产文件。
 - **未验边界**：真实后端、真实权限/写入、真机触摸/软键盘、PWA 安装态、跨平台字体渲染未验；`MPickerSheet` 关闭后焦点回到 body 为现有组件行为，未在本轮修改。
 - **回退方法**：删除 `showcase.html`、`src/showcase/`、`scripts/local/showcase-verify.mjs`、`src/showcase/showcaseBoundary.test.ts`、本记录与报告资产，并移除文档索引与 CHANGELOG 对应条目即可；生产运行时无任何代码依赖样例目录。
+
+## 长期隔离与维护约束（沉淀）
+
+- **仅开发入口**：`/showcase.html` + `src/showcase/` 只用于组件状态盘点、视觉/键盘/隔离验证与交接；不得出现在 `index.html`、`src/main.ts`、`src/App.vue`、路由或侧栏导航、生产动态导入和构建产物中。`src/showcase/showcaseBoundary.test.ts` 守护静态/动态导入与生产入口引用，`src` 其他目录不得依赖 showcase。
+- **复用真实控件与 Token**：样例必须直接引用生产控件（`ElButton`、`RowActions`、`MetaSelect`、`ListPageQueryBar`、`ProTable`、`FormDialog`/`FormDrawer`、`JsonPreview`、`EmptyState`、`MPickerSheet`、`useWalletStack`、`confirmDanger` 等）与现有 Token，不新建第二套组件库或平行样式；同时覆盖默认、悬停、键盘聚焦、禁用、加载、空态、异常与长文案。
+- **数据与存储隔离**：展示页不调用真实业务 API、不写真实业务偏好或会话；元数据预置在 QueryClient，`showcase.html` 以空操作隔离 `Storage`，页面内 storage 长度为 0。业务组合使用与视觉基线一致的固定场景 ID 与夹具，不携带真实租户/业务数据。
+- **变更同步**：共享控件、Token 或状态语义变化时，补充或更新 AT01–AT06 与 `approval-actions`、`approval-query-bar`、`job-progress-bars`、`danger-confirm-revoke-api-key`、`mobile-approvals-wallet-stack` 样例，并运行 `src/showcase/showcaseBoundary.test.ts` 与 `scripts/local/showcase-verify.mjs`。负例（生产导航引用、硬编码颜色、缺失 `:trigger-keys`/`inert` 等）必须能被门禁拦截；新增阻断规则同步 AGENTS、专项 Skill、预检与 CI 文档。
+- **交接与边界**：⑧ 向 ⑥ 提供可复用状态样本、向 ⑩ 提供默认值/可变项/不可覆盖边界、向 ⑨ 提供构建隔离证据；展示页验证（Mock/无后端）不替代真实后端、真机、PWA 或生产发布验收。
