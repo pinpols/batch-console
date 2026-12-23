@@ -14,6 +14,19 @@ export const WORKFLOW_NODE_ICONS: Record<WorkflowNodeKind, Component> = {
   JOB: Cpu,
 }
 
+/** 将工作流当前节点编码转换为用户可读标签：END/START 走自然语义文案，业务节点保持原编码。 */
+export function formatWorkflowCurrentNodeLabel(
+  code: string | null | undefined,
+  t: (key: string) => string,
+): string {
+  const raw = String(code ?? '').trim()
+  if (!raw) return ''
+  const upper = raw.toUpperCase()
+  if (upper === 'END') return t('runs.nodeEnded')
+  if (upper === 'START') return t('runs.nodeStarted')
+  return raw
+}
+
 export type WorkflowEdgeType = 'SUCCESS' | 'FAILURE' | 'CONDITION' | 'ALWAYS'
 
 const KNOWN_EDGE_TYPES = new Set<WorkflowEdgeType>(['SUCCESS', 'FAILURE', 'CONDITION', 'ALWAYS'])
