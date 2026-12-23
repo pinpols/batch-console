@@ -36,5 +36,6 @@ description: 修改或审查前端用户文案、国际化词条、表单提示�
 ## 验证
 
 - 文案或 key 变化运行 `npm run check:i18n`，复杂页面再跑 `npm run typecheck`。
+- 无障碍与动效专项回归按改动运行 `e2e/accessibility-motion.spec.ts`（正常/减少动效、K02/K04/K05、等效缩放视口；EX02 待决策 `test.fixme` 隔离不计通过）与 `e2e/mobile-accessibility.spec.ts`（移动焦点、叠卡与窄屏触控）。结果区分 Mock/Chromium 与真机/读屏/输入法人工复核。
 - 按钮 Tooltip `:trigger-keys="[]"`、叠卡 `:inert`/`:aria-hidden` 与移动端原生 `<select>` 由 `npm run check:ui-antipatterns` 全仓强拦截；焦点环 `outline: none` 与裸 `#hex` 由 `npm run check:css-tokens` 全仓强拦截。
 - 用户路径变化要检查空态、加载态、错误态、权限不足、移动端窄屏和长文本换行。
