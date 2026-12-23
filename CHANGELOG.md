@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 深度打磨：多标签页偏好实时同步、卡片按压触感与总览 SLA 口径对齐
+
+- **多标签页偏好实时同步（⑩）**（`src/composables/usePersonalizationSync.ts`、`src/App.vue`、`usePersonalizationSync.test.ts`）：监听浏览器 `storage` 事件，在一个标签页修改主题、主色、内容密度、侧栏折叠、语言或执行重置时，其他已打开标签页实时生效且不打断当前表单草稿；卸载自动清理监听并补 3 组单测。
+- **克制微交互与按压触感（⑦）**（`OpsDailyInsights.vue`、`AttentionQueue.vue`、`element-override.css`）：为首页文件 KPI 卡片、待办与基线卡片补充 `scale(0.985/0.988)` 按压触感，优化子页签激活条 `emphasized` 缓动曲线，并在 `prefers-reduced-motion: reduce` 下自动关闭。
+- **总览 SLA 时间窗提示对齐（⑨）**（`OpsExtraPanel.vue`）：为运营总览 SLA 仪表盘标题补充与报表中心一致的 `reportExportHub.trendWindowHint` 周期提示。
+
 ## 2026-12-23 暗色图表对比度与嵌套卡片降噪、119 入口矩阵与 18 项真实后端清账
 
 - **暗色图表可读性与嵌套卡片降噪**（`src/charts/echarts.ts`、`src/styles/app.css`）：提升深色主题 `console-dark` 坐标轴刻度（`#a7b5c7`）与虚线网格对比度；柔化 `.workspace-card .section-card` / `.section-card .section-card` 内层边框并去除重复阴影，增强页面视觉呼吸感。

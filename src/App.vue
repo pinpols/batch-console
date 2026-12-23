@@ -14,10 +14,12 @@
   import { useI18n } from 'vue-i18n'
   import { ElConfigProvider } from 'element-plus'
   import RouteProgressBar from '@/components/common/RouteProgressBar.vue'
+  import { usePersonalizationSync } from '@/composables/usePersonalizationSync'
   import { useResponsive } from '@/composables/useResponsive'
   import { resolveElementPlusLocale } from '@/locales/elementPlus'
   import type { Locale } from '@/constants/locale'
 
+  usePersonalizationSync()
   const { locale } = useI18n({ useScope: 'global' })
   const { isMobile } = useResponsive()
   const elementLocale = computed(() => resolveElementPlusLocale(locale.value as Locale))

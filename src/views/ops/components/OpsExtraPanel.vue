@@ -4,7 +4,9 @@
       <!-- A5 + C2: SLA 仪表盘 + 右侧 4 项核心伴随指标与较昨日变化（首行左半幅） -->
       <section class="extra-block extra-block--gauge extra-block--half">
         <div class="extra-block__head">
-          <h4 class="extra-title">{{ t('opsExtraPanel.slaGaugeTitle') }}</h4>
+          <h4 class="extra-title" :title="t('reportExportHub.trendWindowHint')">
+            {{ t('opsExtraPanel.slaGaugeTitle') }}
+          </h4>
           <span
             v-if="slaRateDeltaBadge"
             class="sla-delta-pill"
