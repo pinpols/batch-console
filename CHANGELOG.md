@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 暗色图表对比度与嵌套卡片降噪、119 入口矩阵与 18 项真实后端清账
+
+- **暗色图表可读性与嵌套卡片降噪**（`src/charts/echarts.ts`、`src/styles/app.css`）：提升深色主题 `console-dark` 坐标轴刻度（`#a7b5c7`）与虚线网格对比度；柔化 `.workspace-card .section-card` / `.section-card .section-card` 内层边框并去除重复阴影，增强页面视觉呼吸感。
+- **真实后端复核与矩阵清账**（`docs/reports/2026-12-23-real-backend-governance-verification.md`、`docs/reports/2026-12-21-desktop-responsive-acceptance-matrix.md`）：补充原 42 项剩余 18 项（`FE-H02`/`H08–H13`/`H15`/`H17`/`H18`/`V01`、`FE-D05`–`D07`/`D09`/`D11–D13`/`D15`）本机真实后端（`18080` + PG）实页验收记录，并将 119 入口矩阵真实后端列全部回填为已验。
+
 ## 2026-12-23 UI 精修：慢网骨架贴合、顶栏面包屑可读性、触控热区与暗色适配
 
 - **每日进度慢网骨架贴合真实数据**（`TenantDailyProgress.css`）：将 `.dp-skeleton__row` 高度调整为 `clamp(34px, 4.1dvh, 37px)`，对齐真实后端 5 行明细表高度，显著降低 `1280×720` 与 `1440×900` 慢网加载回缩跳动。
