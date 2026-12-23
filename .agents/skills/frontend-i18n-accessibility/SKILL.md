@@ -20,7 +20,7 @@ description: 修改或审查前端用户文案、国际化词条、表单提示�
 - 悬停类子菜单与预览浮层（如侧栏三级浮层、触发器下次执行预览）不得仅支持 `hover`：须支持键盘 `focus` / `ArrowRight` 展开、`blur` / `Escape` 收起，并按角色补齐 `aria-haspopup="menu"`、`aria-expanded`、`role="menu"` / `role="menuitem"` 或 `role="region"`。
 - 弹窗、抽屉、下拉、表格、分页和上传优先使用 Element Plus 组件及共享封装，保持键盘焦点和 ARIA 行为；窄屏横向滚动表容器需带 `role="region" tabindex="0"` 以支持键盘滚动。
 - 移动端 `/m/*` 遵守 [移动端开发范式](../../../docs/engineering/mobile-ui-paradigm.md)：词条维护在 `src/locales/mobile.zh-CN.ts` / `mobile.en-US.ts`，枚举经 `useEnumLabel` 展示不裸露大写英文码；抽屉/节点弹层/`MActionSheet` 统一走 `useMobileDialogFocus` 管理焦点进入、Esc 与关闭归还；`useWalletStack` 折叠正文必须绑定 `:aria-hidden` 与 `:inert` 避免隐藏按钮截获焦点；3D 翻开动效遵循 `prefers-reduced-motion` 降级。
-- **动效降级**：所有非必要动效（区域展开、抽屉/弹层过渡、路由过渡、手势/3D 叠卡、持续状态脉冲）尊重 `prefers-reduced-motion: reduce`；开启后停止循环与位移/缩放动画，保留静态形态、颜色和文案表达同一状态，业务结果不得依赖动画结束，焦点与非动画命中区不变。正常模式时长与外观不变；该降级不改变状态语义且不能仅靠颜色表达。当前侧栏状态点 EX02 为已登记待决策例外，未经用户明确确认不得修改生产样式；验收同时覆盖正常与减少动效模式，`test.fixme` 不计为通过。
+- **动效降级**：所有非必要动效（区域展开、抽屉/弹层过渡、路由过渡、手势/3D 叠卡、持续状态脉冲）尊重 `prefers-reduced-motion: reduce`；开启后停止循环与位移/缩放动画（含侧栏状态点，原 EX02 已于 `#544` 实施关闭），保留静态形态、颜色和文案表达同一状态，业务结果不得依赖动画结束，焦点与非动画命中区不变。正常模式时长与外观不变；该降级不改变状态语义且不能仅靠颜色表达；验收同时覆盖正常与减少动效模式。
 
 ## 与UI专项的衔接
 
@@ -36,6 +36,6 @@ description: 修改或审查前端用户文案、国际化词条、表单提示�
 ## 验证
 
 - 文案或 key 变化运行 `npm run check:i18n`，复杂页面再跑 `npm run typecheck`。
-- 无障碍与动效专项回归按改动运行 `e2e/accessibility-motion.spec.ts`（正常/减少动效、K02/K04/K05、等效缩放视口；EX02 待决策 `test.fixme` 隔离不计通过）与 `e2e/mobile-accessibility.spec.ts`（移动焦点、叠卡与窄屏触控）。结果区分 Mock/Chromium 与真机/读屏/输入法人工复核。
+- 无障碍与动效专项回归按改动运行 `e2e/accessibility-motion.spec.ts`（正常/减少动效含 EX02、K02/K04/K05、等效缩放视口）与 `e2e/mobile-accessibility.spec.ts`（移动焦点、叠卡与窄屏触控）。结果区分 Mock/Chromium 与真机/读屏/输入法人工复核。
 - 按钮 Tooltip `:trigger-keys="[]"`、叠卡 `:inert`/`:aria-hidden` 与移动端原生 `<select>` 由 `npm run check:ui-antipatterns` 全仓强拦截；焦点环 `outline: none` 与裸 `#hex` 由 `npm run check:css-tokens` 全仓强拦截。
 - 用户路径变化要检查空态、加载态、错误态、权限不足、移动端窄屏和长文本换行。
