@@ -18,6 +18,7 @@
 
 - 本仓“去哪找、写到哪里”先查 `docs/README.md`；系统与跨仓改动的同步范围查 [配对后端文档路由](../file-batch-system/docs/standards/document-routing-guide.md)。本仓目录继续遵循前端索引，不复制后端文件夹布局。
 - 长期 UI/架构/接口/操作说明维护原文，阶段方案在原文件更新范围和状态，执行日志追加批次，每轮审计/验收另存日期记录。系统行为或契约变化必须同步实际受影响资产，不能只追加修复报告。
+- 文档索引与状态保持新鲜：`docs/engineering/*.md`、`docs/reports/*.md`、`docs/audits/ui-ux` 顶层文档必须登记到对应索引；索引行不得写“待实施/实施中/进行中”而链接文档已记录完成；历史审计与台账须保留日期和“历史/阶段记录”说明。变更后运行 `npm run check:docs-freshness`，修改检查逻辑时运行 `npm run test:docs-freshness`。
 - 使用 `frontend-docs-release-governance` 维护前端资料；后端系统/数据库/API 资产留在后端权威位置，前端引用并同步生成类型与调用方，避免双份规范漂移。
 
 ## Skills

@@ -49,6 +49,8 @@ BATCH_GATE_GROUP=testing gate_run FE_PERFORMANCE_UNIT "任务性能与可靠性�
 BATCH_GATE_GROUP=testing gate_run FE_TASK_PERFORMANCE_REPORT_TEST "任务性能报告门禁正反例" npm run test:task-performance-report
 BATCH_GATE_GROUP=testing gate_run FE_RELEASE_COMPAT_TEST "发布兼容与回退门禁正反例" npm run test:release-compat
 gate_run FE_DOCS "文档治理" npm run check:docs
+gate_run FE_DOCS_FRESHNESS "文档索引与状态新鲜度" npm run check:docs-freshness
+BATCH_GATE_GROUP=testing gate_run FE_DOCS_FRESHNESS_TEST "文档新鲜度门禁正反例" npm run test:docs-freshness
 gate_run FE_GO_LIVE_READINESS "上线准入文档治理" npm run check:go-live-readiness
 gate_run FE_COMPLIANCE "SBOM 与许可证" npm run compliance:check
 gate_run FE_CHANGELOG "Changelog 同步" npm run check:changelog

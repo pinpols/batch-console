@@ -8,7 +8,9 @@
 
 ### 2026-12-23
 
-- **①–⑩ 长期规范与 Skill 沉淀**：把工作树治理形成的长期约束回填到权威原文、Agent Skill 与 `AGENTS.md`，不新增静态门禁：
+- **文档索引与状态新鲜度门禁（三层对齐）**：新增 `scripts/check-docs-freshness.mjs`、`scripts/lib/docs-freshness.mjs` 与正反例 `scripts/tests/docs-freshness.test.mjs`（`npm run check:docs-freshness` / `npm run test:docs-freshness`），检查 `docs/engineering/*.md`、`docs/reports/*.md`、`docs/audits/ui-ux` 顶层文档索引覆盖，以及索引行“待实施/实施中/进行中”等状态描述与链接文档完成状态的矛盾。接入 `scripts/local/preflight-changed.mjs`（文档或检查脚本变更）、`scripts/verify-governance.sh`、`.github/workflows/pr-gate.yml` 纯文档路径与 Full CI，并同步 [`docs/runbook/ci.md`](runbook/ci.md)、[`docs/testing/README.md`](testing/README.md)、[`docs/engineering/document-governance.md`](engineering/document-governance.md)、[`docs/engineering/convention-drift-review.md`](engineering/convention-drift-review.md)、[`docs/engineering/script-skill-routing.md`](engineering/script-skill-routing.md) 与 `frontend-docs-release-governance` / `frontend-engineering-governance` / `frontend-testing-ci` Skill；[`AGENTS.md`](../AGENTS.md) 增补文档新鲜度约束。
+- **过时设计/UI/交互文档清理**：修正响应式与产品 IA 整改的“待实施”、时刻表视觉重设计“第一期实施中”、键盘快捷键阶段状态、桌面 UI 抽屉复验状态与工程成熟度“当前口径”等过期描述；补齐数据响应式、键盘快捷键、视觉重设计、UI 密度方案与 3 份审计/1 份交付记录索引；为历史审计与 2026-11 验收台账补充“历史/阶段记录”说明，并同步 `docs/testing/README.md` 1–10 测试 Harness 地图。
+- **1–10 长期规范与 Skill 沉淀**：把工作树治理形成的长期约束回填到权威原文、Agent Skill 与 `AGENTS.md`：
   - [交互约定](engineering/ui-interaction-conventions.md)新增「写入并发、互斥与结果确认」「枚举、状态与文案解析」「动效与减少动态效果」：按 `tenantId::对象标识` 加锁、单笔/批量互斥、提交前复核、快照提交与 `finally` 释放、未知结果不重放；枚举解析顺序固定为 i18n → `metaEnums` → 原始值且双端一致；`prefers-reduced-motion` 停止循环/位移动效并保留静态状态（EX02 侧栏状态点保留为待决策例外，不改生产样式）。
   - [响应式治理](engineering/responsive-layout-governance.md)新增长期规范摘要（红线、公共层归属、`.fit-dashboard` `0.85`/`11px`/`24px` 下限与回退、`COL_WIDTH` + 2–3 弹性列 + 横滚容器、一屏与移动边界）；[数据响应式治理](engineering/data-reactivity-governance.md)新增长期共享入口与规则（单一加载入口、读写保护边界、游标快照、缓存/SSE、`useAutoRefresh`/KeepAlive 与移动端）。
   - [公共能力抽取](engineering/frontend-reuse-governance.md)新增长期复用边界；[组件展示](engineering/component-showcase.md)新增长期隔离与维护约束；[前端可观测性](engineering/frontend-observability.md)新增任务性能固定字段、采样/隐私/非阻塞、阶段路由绑定、报告校验与可靠性回归边界；[个性化定制](engineering/personalization.md)新增长期规则（作用域、`safeStorage`、旧键迁移、重置保留、四层继承）。
