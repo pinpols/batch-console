@@ -185,10 +185,9 @@ test.describe('EX02 · 正常动效基线保持现状', () => {
   }
 })
 
-test.describe('EX02 · 待用户明确确认：减少动态效果关闭状态脉冲（未实施）', () => {
+test.describe('EX02 · 减少动态效果关闭状态脉冲', () => {
   for (const item of OPERATIONAL_CASES.filter((entry) => entry.animated)) {
-    // quarantine: issue=todo-master-FE-UX03-EX02 owner=@pinpols expires=2027-01-31 待用户确认 EX02 前保留跳过
-    test.fixme(`${item.name} 状态在减少动态效果下应无脉冲`, async ({ page }) => {
+    test(`${item.name} 状态在减少动态效果下应无脉冲`, async ({ page }) => {
       await page.setViewportSize({ width: 1366, height: 768 })
       await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
       await installOperationalMocks(page, item)
@@ -204,9 +203,9 @@ test.describe('EX02 · 待用户明确确认：减少动态效果关闭状态脉
   }
 })
 
-test.describe('FE-UX03 · 减少动态效果下核心桌面入口除 EX02 侧栏点外无运行动画', () => {
+test.describe('FE-UX03 · 减少动态效果下核心桌面入口无运行动画', () => {
   for (const route of ['/approvals', '/ops/summary?tab=daily', '/monitor/job-instances']) {
-    test(`${route} 无其他持续循环或未结束的 CSS 动画`, async ({ page }) => {
+    test(`${route} 无持续循环或未结束的 CSS 动画`, async ({ page }) => {
       await page.setViewportSize({ width: 1366, height: 768 })
       await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
       await installUiHarnessMocks(page, 'light')
@@ -223,14 +222,12 @@ test.describe('FE-UX03 · 减少动态效果下核心桌面入口除 EX02 侧栏
           }))
         return {
           prefersReduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-          nonSidebarRunning: running.filter(
-            (entry) => !entry.target.includes('sidebar-status__dot'),
-          ),
+          running,
         }
       })
 
       expect(state.prefersReduced).toBe(true)
-      expect(state.nonSidebarRunning).toEqual([])
+      expect(state.running).toEqual([])
     })
   }
 })

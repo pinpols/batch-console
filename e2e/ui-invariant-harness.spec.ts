@@ -1047,31 +1047,58 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
     await installUiHarnessMocks(page, 'light', { mobileFixtures: true })
     await page.goto('/m/outbox', { waitUntil: 'domcontentloaded' })
     await waitPageSettled(page, true)
+    await page.evaluate(() => {
+      const wrap = document.querySelector<HTMLElement>('.m-tabs')
+      if (wrap) wrap.scrollLeft = 0
+    })
+    let reachedLastByTab = false
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      await page.keyboard.press('Tab')
+      const isLast = await page.evaluate(() => {
+        const last = document.querySelector<HTMLElement>('.m-tabs .m-tab:last-child')
+        return Boolean(last && document.activeElement === last)
+      })
+      if (isLast) {
+        reachedLastByTab = true
+        break
+      }
+    }
     const outboxScroll = await page.evaluate(async () => {
       const wrap = document.querySelector<HTMLElement>('.m-tabs')
       if (!wrap) return null
       const tabs = Array.from(wrap.querySelectorAll<HTMLElement>('.m-tab'))
       const last = tabs.at(-1)
       if (!last) return null
-      wrap.scrollLeft = wrap.scrollWidth
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       )
       const wr = wrap.getBoundingClientRect()
       const lr = last.getBoundingClientRect()
+      const style = getComputedStyle(last)
+      const outlineWidth = Number.parseFloat(style.outlineWidth) || 0
+      const outlineOffset = Number.parseFloat(style.outlineOffset) || 0
+      const ringInset = outlineWidth + outlineOffset
       const fullyVisible = lr.left >= wr.left - 0.5 && lr.right <= wr.right + 0.5
-      tabs[0]?.focus()
-      last.focus()
+      const ringFullyVisible =
+        outlineWidth > 0 &&
+        lr.left - ringInset >= wr.left - 0.5 &&
+        lr.right + ringInset <= wr.right + 0.5
       const focused = document.activeElement === last
       const visibleWidth = Math.max(0, Math.min(wr.right, lr.right) - Math.max(wr.left, lr.left))
       return {
         overflowX: getComputedStyle(wrap).overflowX,
         scrollable: wrap.scrollWidth > wrap.clientWidth + 1,
         fullyVisible,
+        ringFullyVisible,
+        outlineWidth,
+        outlineOffset,
         focused,
         visibleWidth,
       }
     })
+    if (!reachedLastByTab) {
+      violations.push('Outbox 320px 键盘 Tab 未到达末项筛选')
+    }
     if (!outboxScroll) {
       violations.push('Outbox 320px 缺少 .m-tabs 筛选容器')
     } else {
@@ -1079,9 +1106,13 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
         violations.push(`Outbox 筛选横滑 overflow-x 非 auto/scroll: ${outboxScroll.overflowX}`)
       }
       if (!outboxScroll.scrollable) violations.push('Outbox 320px 预期保留局部横滑但内容未溢出')
-      if (!outboxScroll.fullyVisible) violations.push('Outbox 320px 横滑到底后末项仍未完整可见')
+      if (!outboxScroll.fullyVisible) violations.push('Outbox 320px 键盘聚焦后末项未完整可见')
+      if (!outboxScroll.ringFullyVisible) {
+        violations.push(
+          `Outbox 320px 末项焦点环未完整可见（outline=${outboxScroll.outlineWidth}+${outboxScroll.outlineOffset}px，可见宽=${outboxScroll.visibleWidth.toFixed(2)}px）`,
+        )
+      }
       if (!outboxScroll.focused) violations.push('Outbox 320px 键盘焦点无法落到末项筛选')
-      if (outboxScroll.visibleWidth <= 0) violations.push('Outbox 320px 末项焦点完全不可见')
     }
     const lastOutboxTab = page.locator('.m-tabs .m-tab').last()
     await lastOutboxTab.scrollIntoViewIfNeeded()

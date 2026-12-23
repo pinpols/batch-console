@@ -130,3 +130,8 @@ D2 试点：`GeneralApprovalsTab`、`CatchUpApprovalsTab` 接入 `usePagedList`�
 - MD4 `MSystemStatus` 单次初始化、空租户兜底、请求序号/失活不重跳与离线轮询暂停的本地实现和 7 项回归保留；与公共树 MA3 的展示映射/离线恢复合并冲突仍需合并阶段人工处理并复验。
 - 定向回归：`file-center`、`observability`、`useCursorList`、`useTenantReload` 共 **34 个文件 / 189 个用例通过**（含 FileList 13 项）。
 - 全量单测最终 **519 个文件 / 2927 个用例通过**；`npm run typecheck`、`npm run lint:check`、Prettier、`npm run verify:governance` 全部通过；真实双租户、弱网、前后台与浏览器截图对照仍待联验。
+
+
+## 2026-12-23 filters.tenantId 遗留项收口
+
+按 2026-12-23 决策将两页既有 `filters.tenantId` 覆盖行为作为租户隔离缺陷整改：`WorkflowDefinitionList.vue` 移除 query 中 `tenantId` 与覆盖注释，请求只使用 `useLatestListLoad` 的 `ctx.tenantId`，`watch(tenant.tenantId, { flush: 'sync' })` 清空旧行、总数、选择并重置分页；`JobDefinitionList.vue` 移除 `filters.tenantId`/`tenantIdOverride`，租户统一取 `tenant.tenantId`，`useJobDefinitionsPaged` 切租户时不保留旧租户 placeholder 数据并重置页码；`useJobDefinitionEditDrawer` 提交/编辑租户改取当前租户。新增 `WorkflowDefinitionList.tenant.test.ts`、`JobDefinitionList.tenant.test.ts` 覆盖切租户清空旧行、新租户重取与旧响应迟到不写回；真实双租户环境仍待联验。

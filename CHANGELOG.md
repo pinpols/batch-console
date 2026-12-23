@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 决策收口：动效降级、焦点管理、D08 周期说明与租户列表隔离
+
+- **EX02 减少动态效果（无障碍）**：`SidebarStatusPill.vue` 在 `prefers-reduced-motion: reduce` 下按状态关闭侧栏状态脉冲并保留静态圆点/外环（正常动效不变）；`e2e/accessibility-motion.spec.ts` 6 项待决策断言转为正式回归并移除隔离声明。
+- **MPickerSheet 焦点管理**：打开时捕获触发控件并聚焦面板（不自动拉起搜索框），Tab 在弹层内循环，Esc/遮罩/选择关闭后归还触发控件；补组件回归。
+- **Outbox 320px 键盘焦点可见性**：保留横向滚动与视觉样式，键盘聚焦末项时按 `.m-tabs` 可视区滚动并预留焦点环空间；升级 Harness 为真实键盘 Tab 聚焦并断言末项及焦点环完整可见。
+- **D08 周期说明**：保留现有“近 7 个业务日趋势 + 近 8 个业务日滚动平均耗时/SLA”口径，不改后端接口参数；导出中心趋势页明确标注两处统计周期，真实第 8 日数据对账仍待目标环境。
+- **租户列表隔离收敛**：`WorkflowDefinitionList.vue`、`JobDefinitionList.vue` 移除 `filters.tenantId`/`tenantIdOverride` 覆盖，统一取当前租户快照；切租户清空旧行/分页并拒绝旧租户迟到响应，补两页租户切换回归。多标签页偏好同步按决策暂缓。
+- 关联说明更新：`docs/engineering/ui-interaction-conventions.md`、`mobile-ui-paradigm.md`、`personalization.md`、`data-reactivity-governance.md`、`responsive-layout-governance.md`、`component-showcase.md` 及对应日期报告、[待决策清单](docs/reports/2026-12-23-pending-verification-decisions-backend.md)。
+
 ## 2026-12-23 文档新鲜度门禁与过时文档清理
 
 - **文档索引与状态门禁**（`scripts/check-docs-freshness.mjs`、`scripts/lib/docs-freshness.mjs`、`scripts/tests/docs-freshness.test.mjs`、`package.json`、`scripts/local/preflight-changed.mjs`、`scripts/verify-governance.sh`、`.github/workflows/pr-gate.yml`）：新增 `check:docs-freshness` / `test:docs-freshness`，校验工程/报告/审计顶层文档索引覆盖以及索引状态与链接文档完成状态的一致性；接入提交前预检、治理总入口与 PR 纯文档路径。不改变运行时、界面或用户业务行为。
