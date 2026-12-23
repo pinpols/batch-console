@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 FE-UX09 第二阶段体验缺陷修复与实页收尾验收
+
+- **文件中心深链与详情排障入口**（`FileList.vue`、`fileListPresentation.ts`、`FileDetailDrawer.vue`、`fileList.{zh-CN,en-US}.ts`）：修复从首页运营概览文件 KPI 跳入 `/files/list?fileStatus=RECEIVED` / `?arrivalToday=1` 时未自动应用筛选的问题；在文件详情抽屉展示文件状态、业务日、链路 ID 与「查看全链路」「查看作业运行」直达入口，补单测与 Chromium 实页回归。
+- **我的待办小屏零溢出与 P-06 骨架对齐**（`AttentionQueue.vue`、`TenantDailyProgress.css`）：收敛 `AttentionQueue` 在 1280×720 视口下的行高与内边距（保留 1440×900 基准不变），消除丰富摘要数据下 `.fit-dashboard-viewport` 40px 纵向溢出；对齐 `dp-skeleton__row` 高度至 42px 以减小加载高度跳动。
+- **实页浏览器收尾回归**（`e2e/uiux-phase2-closure.spec.ts`）：新增 FE-UX09、FE-D08、FE-H16 确定性 Chromium 实页用例，并复跑 `accessibility-motion.spec.ts`（21/21）、`test:e2e:visual`（6/6）与 `test:e2e:reliability`（14/14）。
+
 ## 2026-12-23 决策收口：动效降级、焦点管理、D08 周期说明与租户列表隔离
 
 - **EX02 减少动态效果（无障碍）**：`SidebarStatusPill.vue` 在 `prefers-reduced-motion: reduce` 下按状态关闭侧栏状态脉冲并保留静态圆点/外环（正常动效不变）；`e2e/accessibility-motion.spec.ts` 6 项待决策断言转为正式回归并移除隔离声明。
