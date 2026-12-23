@@ -215,6 +215,13 @@ html.layout-shell-lock .layout-root > .layout-sidebar.el-aside {
   flex-direction: column;
 }
 
+/* 嵌套子卡片降噪：柔化内层边框并去重阴影，增强页面视觉呼吸感 */
+.workspace-card .section-card,
+.section-card .section-card {
+  border-color: var(--color-border-lighter);
+  box-shadow: none;
+}
+
 .workspace-card > .el-card__body {
   padding: 0 !important;
 }
