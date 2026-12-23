@@ -6,6 +6,14 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-23
+
+- **①–⑩ 长期规范与 Skill 沉淀**：把工作树治理形成的长期约束回填到权威原文、Agent Skill 与 `AGENTS.md`，不新增静态门禁：
+  - [交互约定](engineering/ui-interaction-conventions.md)新增「写入并发、互斥与结果确认」「枚举、状态与文案解析」「动效与减少动态效果」：按 `tenantId::对象标识` 加锁、单笔/批量互斥、提交前复核、快照提交与 `finally` 释放、未知结果不重放；枚举解析顺序固定为 i18n → `metaEnums` → 原始值且双端一致；`prefers-reduced-motion` 停止循环/位移动效并保留静态状态（EX02 侧栏状态点保留为待决策例外，不改生产样式）。
+  - [响应式治理](engineering/responsive-layout-governance.md)新增长期规范摘要（红线、公共层归属、`.fit-dashboard` `0.85`/`11px`/`24px` 下限与回退、`COL_WIDTH` + 2–3 弹性列 + 横滚容器、一屏与移动边界）；[数据响应式治理](engineering/data-reactivity-governance.md)新增长期共享入口与规则（单一加载入口、读写保护边界、游标快照、缓存/SSE、`useAutoRefresh`/KeepAlive 与移动端）。
+  - [公共能力抽取](engineering/frontend-reuse-governance.md)新增长期复用边界；[组件展示](engineering/component-showcase.md)新增长期隔离与维护约束；[前端可观测性](engineering/frontend-observability.md)新增任务性能固定字段、采样/隐私/非阻塞、阶段路由绑定、报告校验与可靠性回归边界；[个性化定制](engineering/personalization.md)新增长期规则（作用域、`safeStorage`、旧键迁移、重置保留、四层继承）。
+  - [`AGENTS.md`](../AGENTS.md) 增补并发写与读保护、枚举解析、长期规范与视觉红线，以及视觉基线禁止自动更新与 `quarantine` 隔离声明；同步更新 `frontend-state-data-flow`、`frontend-quality-review`、`frontend-ui-ia-review`、`frontend-testing-ci`、`frontend-i18n-accessibility`、`frontend-engineering-governance`、`frontend-docs-release-governance` Skill。完整记录见 [2026-12-23 规范与 Skill 沉淀记录](reports/2026-12-23-worktree-governance-norms-sedimentation.md)。
+
 ### 2026-12-22
 
 - **个性化偏好作用域与重置约定**：[交互约定](engineering/ui-interaction-conventions.md)补充浏览器展示/页面布局偏好与租户 + 用户 + 页面已保存筛选的作用域、旧格式迁移、重置与数据保留边界；[个性化定制评审与实施](engineering/personalization.md)记录四层解析、双端账户页入口与未决策项。
