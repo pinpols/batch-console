@@ -4,6 +4,7 @@
 
 ## 2026-12
 
+- [本地待验证、待决策与后端依赖清单](2026-12-23-pending-verification-decisions-backend.md) — 按“本地可验未跑 / 待决策 / 后端与目标环境依赖”盘点优先级、验证命令、负责维度与验收边界（阶段记录，不代表新增验证通过）。
 - [工作树治理规范与 Skill 沉淀记录（①–⑩）](2026-12-23-worktree-governance-norms-sedimentation.md) — 把 ①–⑩ 的长期规则回填到 `docs/engineering/` 原文、Agent Skill 与 `AGENTS.md`：并发写与枚举解析、动效降级、响应式红线、数据响应式规则、复用边界、视觉基线、展示页隔离、性能采集与个性化作用域；保留 EX02/D08 等待决策项。
 - [工作树改动主线落地复核（①–⑩）](2026-12-23-worktree-mainline-landing-review.md) — ①–⑩ 各工作树相对 `origin/main` `a89af54a3`（#538）的落地核对：十棵树内容均已按 #535–#538 合入主线、源树残留/冲突逐项判定、主线门禁结果及真实后端与待决策边界。
 - [移动端响应式布局整改与联验](2026-12-22-mobile-responsive-verification.md) — MR1 全量路由/权限/离线巡检修正、MR2 壳层多视口与横滑/弹层/横幅复核、MR3 Chromium 等效模拟联验与前后截图边界证据；真机项与 320px Outbox 焦点可见性例外单列。
