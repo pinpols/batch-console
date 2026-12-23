@@ -67,4 +67,5 @@
 
 - `docs/testing/README.md` 新增 §4.11「文档新鲜度与 1–10 测试 Harness 地图」与 `check:docs-freshness` / `test:docs-freshness` 命令入口，列明 §4.9 视觉基线、§4.10 可靠性与 `check:ui-harness`、showcase、personalization、accessibility-motion 等专职 Harness 的命令、证据与 Mock/真实环境边界。
 - `frontend-testing-ci` Skill 补文档新鲜度检查与 Harness 地图入口；`frontend-docs-release-governance` Skill 补索引状态规则与 `check:docs-freshness`；`frontend-engineering-governance` Skill 补文档新鲜度门禁；`AGENTS.md` 增补索引/状态新鲜度约束。
+- 新增总入口 Skill [frontend-governance-entry](../../.agents/skills/frontend-governance-entry/SKILL.md)：统一索引 1–10 长期规范、任务路由、测试 Harness 与门禁/验收边界，按任务分发专项 Skill；同步 `AGENTS.md`、[Agent Skill 使用指南](../engineering/agent-skills-guide.md)、[脚本与 Skill 路由](../engineering/script-skill-routing.md) 与 `cross-repo-governance-review` 前端职责入口。
 - 本轮未改动 `e2e/**` 测试实现、Harness 夹具或截图基线；1–10 已落地的 Harness 通过文档与 Skill 对齐登记，真实环境/真机边界保持不变。

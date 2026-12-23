@@ -12,12 +12,13 @@ Skill 的英文 `name` 和目录名用于 `$skill` 调用；配置了 `agents/op
 
 先判断任务层级，再选择技能：
 
-1. 明确前后端双仓的周期/全域治理、规范防退化或代码腐化盘点：使用 [`cross-repo-governance-review`](../../.agents/skills/cross-repo-governance-review/SKILL.md)；仅前端任务按下面入口选择。
-2. 前端代码Bug/普通变更或跨领域综合质量：使用 [`frontend-quality-review`](../../.agents/skills/frontend-quality-review/SKILL.md)，按Bug专项或综合审查取证。
-3. 仅UI、交互、美观与视觉一致性：使用 [`frontend-ui-ia-review`](../../.agents/skills/frontend-ui-ia-review/SKILL.md)及其[常见问题表](../../.agents/skills/frontend-ui-ia-review/references/common-ui-checks.md)。
-4. 前端架构、全量规约、可读性或门禁治理：使用 [`frontend-engineering-governance`](../../.agents/skills/frontend-engineering-governance/SKILL.md)。
-5. 明确的API、状态、i18n、测试等单点任务直接使用对应专项；共享同基线证据，不要求多个入口重复执行。
-6. 分支、提交、PR、合并或清理：额外使用 [`git-pr-workflow`](../../.agents/skills/git-pr-workflow/SKILL.md)。交付授权不会由审查或实现任务自动产生。
+1. 前端任务总入口、需要 1–10 长期规范/测试 Harness 总览或不确定选哪个专项：使用 [`frontend-governance-entry`](../../.agents/skills/frontend-governance-entry/SKILL.md)，再按其路由进入对应专项；明确单点专项任务可直接使用对应专项。
+2. 明确前后端双仓的周期/全域治理、规范防退化或代码腐化盘点：使用 [`cross-repo-governance-review`](../../.agents/skills/cross-repo-governance-review/SKILL.md)；仅前端任务按下面入口选择。
+3. 前端代码Bug/普通变更或跨领域综合质量：使用 [`frontend-quality-review`](../../.agents/skills/frontend-quality-review/SKILL.md)，按Bug专项或综合审查取证。
+4. 仅UI、交互、美观与视觉一致性：使用 [`frontend-ui-ia-review`](../../.agents/skills/frontend-ui-ia-review/SKILL.md)及其[常见问题表](../../.agents/skills/frontend-ui-ia-review/references/common-ui-checks.md)。
+5. 前端架构、全量规约、可读性或门禁治理：使用 [`frontend-engineering-governance`](../../.agents/skills/frontend-engineering-governance/SKILL.md)。
+6. 明确的API、状态、i18n、测试等单点任务直接使用对应专项；共享同基线证据，不要求多个入口重复执行。
+7. 分支、提交、PR、合并或清理：额外使用 [`git-pr-workflow`](../../.agents/skills/git-pr-workflow/SKILL.md)。交付授权不会由审查或实现任务自动产生。
 
 不要为了“更全面”在每个小改动中加载全部技能。总控 Skill 负责保证覆盖面，专项 Skill 负责具体判断和验证。
 
@@ -41,6 +42,7 @@ Skill 的英文 `name` 和目录名用于 `$skill` 调用；配置了 `agents/op
 
 | 任务 | 首选 Skill | 常见组合 |
 |---|---|---|
+| 前端任务总入口、1–10 规范/Harness 总览、不确定选哪个 Skill | `frontend-governance-entry` | 按其路由进入对应专项；双仓周期任务再走 `cross-repo-governance-review` |
 | 月度/季度前后端治理、首次全量基线 | `cross-repo-governance-review` | 按其 20 域矩阵加载前后端专项 Skill |
 | 前端代码Bug、变更或跨领域综合审查 | `frontend-quality-review` | 按实际范围复用UI/状态/API等专项；Bug、规范和视觉建议分别记录 |
 | 全站 UI、交互、美观与视觉一致性 | `frontend-ui-ia-review` | 具体检查表统一维护；文案/DOM语义按需组合i18n专项，业务Bug交质量审查 |
