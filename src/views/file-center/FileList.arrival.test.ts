@@ -6,6 +6,7 @@ import FileList from './FileList.vue'
 
 const mocks = vi.hoisted(() => ({
   tenant: { tenantId: 'tenant-a' },
+  route: { path: '/files/list', query: {} as Record<string, string> },
   list: vi.fn(),
   summary: vi.fn(),
   bizTypes: vi.fn(),
@@ -19,7 +20,7 @@ vi.mock('@/composables/queries/useConsoleMeta', () => ({
 vi.mock('@/composables/usePermission', () => ({
   usePermission: () => ({ canMutateConfig: ref(false) }),
 }))
-vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }) }))
+vi.mock('vue-router', () => ({ useRoute: () => mocks.route }))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key }),
@@ -27,6 +28,7 @@ vi.mock('vue-i18n', async (original) => ({
 enableAutoUnmount(afterEach)
 beforeEach(() => {
   mocks.tenant = reactive({ tenantId: 'tenant-a' })
+  mocks.route = reactive({ path: '/files/list', query: {} as Record<string, string> })
   mocks.list.mockReset().mockResolvedValue({ items: [], total: 0, hasMore: false })
   mocks.summary.mockReset().mockResolvedValue({})
   mocks.bizTypes.mockReset().mockResolvedValue([])
@@ -572,5 +574,18 @@ describe('文件列表租户切换清理与游标查询快照', () => {
     expect(mocks.list).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 1, cursor: null, traceId: 'draft' }),
     )
+  })
+
+  it('从首页 KPI 深链携带 ?fileStatus=RECEIVED 进入与切换时自动套用状态筛选', async () => {
+    mocks.route.query = { fileStatus: 'RECEIVED' }
+    mountFileList()
+    await flushPromises()
+    expect(mocks.list).toHaveBeenLastCalledWith(expect.objectContaining({ fileStatus: 'RECEIVED' }))
+
+    mocks.list.mockClear()
+    mocks.route.query = { fileStatus: 'FAILED' }
+    await nextTick()
+    await flushPromises()
+    expect(mocks.list).toHaveBeenLastCalledWith(expect.objectContaining({ fileStatus: 'FAILED' }))
   })
 })

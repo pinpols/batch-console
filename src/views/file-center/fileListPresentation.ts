@@ -1,4 +1,5 @@
 import { estimateRowActionsColumnWidth } from '@/components/common/rowActions'
+import type { RowAction } from '@/components/common/RowActions.vue'
 
 interface FileListColumnDef {
   key: string
@@ -15,6 +16,56 @@ interface FileListFilterState {
   arrivalToday: boolean
 }
 
+export interface FileListRouteQueryFilters {
+  fileId: string
+  traceId: string
+  fileStatus: string
+  arrivalToday: boolean
+}
+
+export function parseFileListRouteQuery(query: Record<string, unknown>): FileListRouteQueryFilters {
+  const pick = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+  const arrivalTodayRaw = pick(query.arrivalToday)
+  return {
+    fileId: pick(query.fileId),
+    traceId: pick(query.traceId),
+    fileStatus: pick(query.fileStatus),
+    arrivalToday: arrivalTodayRaw === '1' || arrivalTodayRaw === 'true',
+  }
+}
+
+export function applyFileListRouteQuery(
+  query: Record<string, unknown>,
+  filters: FileListFilterState & { startDate: string; endDate: string },
+): { changed: boolean; clearDateRange: boolean } {
+  const next = parseFileListRouteQuery(query)
+  if (!next.traceId && !next.fileId && !next.fileStatus && !next.arrivalToday) {
+    return { changed: false, clearDateRange: false }
+  }
+  const unchanged =
+    next.traceId === filters.traceId &&
+    next.fileId === filters.fileId &&
+    (!next.fileStatus || next.fileStatus === filters.fileStatus) &&
+    (!next.arrivalToday || filters.arrivalToday)
+  if (unchanged) return { changed: false, clearDateRange: false }
+  let clearDateRange = false
+  if (next.traceId || next.fileId) {
+    filters.traceId = next.traceId
+    filters.fileId = next.fileId
+    filters.arrivalToday = false
+    filters.startDate = ''
+    filters.endDate = ''
+    clearDateRange = true
+  }
+  if (next.fileStatus) filters.fileStatus = next.fileStatus
+  if (next.arrivalToday) {
+    filters.arrivalToday = true
+    filters.startDate = ''
+    filters.endDate = ''
+    clearDateRange = true
+  }
+  return { changed: true, clearDateRange }
+}
 
 export function buildFileListColumnDefs(t: (key: string) => string): FileListColumnDef[] {
   return [
@@ -50,11 +101,11 @@ export function resolveFileListActiveSummaryKey(filters: {
 export function hasFileListFilters(filters: FileListFilterState): boolean {
   return Boolean(
     filters.fileStatus ||
-      filters.bizType ||
-      filters.fileName ||
-      filters.traceId ||
-      filters.fileId ||
-      filters.arrivalToday,
+    filters.bizType ||
+    filters.fileName ||
+    filters.traceId ||
+    filters.fileId ||
+    filters.arrivalToday,
   )
 }
 
@@ -73,6 +124,39 @@ export function resolveFileListActionColumnWidth(
   }
   const estimated = estimateRowActionsColumnWidth(actions, { moreLabel: t('rowActions.more') })
   return Math.max(216, estimated)
+}
+
+export function buildFileListRowActions(
+  t: (key: string) => string,
+  canMutate: boolean,
+  handlers: {
+    detail: () => void
+    audit: () => void
+    download: () => void
+    redispatch: () => void
+    archive: () => void
+  },
+): RowAction[] {
+  const actions: RowAction[] = [
+    { key: 'detail', label: t('fileList.actionDetail'), primary: true, onClick: handlers.detail },
+    { key: 'audit', label: t('fileList.actionAudit'), onClick: handlers.audit },
+    { key: 'download', label: t('fileList.actionDownload'), onClick: handlers.download },
+  ]
+  if (canMutate) {
+    actions.push({
+      key: 'redispatch',
+      label: t('fileList.actionRedispatch'),
+      divided: true,
+      onClick: handlers.redispatch,
+    })
+    actions.push({
+      key: 'archive',
+      label: t('fileList.actionArchive'),
+      danger: true,
+      onClick: handlers.archive,
+    })
+  }
+  return actions
 }
 
 export function resolveFileListDateRangeSegment(
