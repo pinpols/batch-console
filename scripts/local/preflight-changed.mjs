@@ -149,7 +149,15 @@ const docsChanged = hasAny(files, [
   (f) => /^docs\//.test(f),
   (f) => /^tools\/docs-bridge\/frontend\//.test(f),
   (f) => /^scripts\/docs-(prepare|build|serve|lib)\./.test(f),
+  (f) => /^scripts\/check-docs(?:-freshness)?\.mjs$/.test(f),
+  (f) => /^scripts\/lib\/docs-freshness\.mjs$/.test(f),
+  (f) => /^scripts\/tests\/docs-freshness\.test\.mjs$/.test(f),
   (f) => /^scripts\/(lib\/docs-publication|tests\/docs-publication\.test)\.mjs$/.test(f),
+])
+const docsFreshnessScriptChanged = hasAny(files, [
+  (f) => /^scripts\/check-docs-freshness\.mjs$/.test(f),
+  (f) => /^scripts\/lib\/docs-freshness\.mjs$/.test(f),
+  (f) => /^scripts\/tests\/docs-freshness\.test\.mjs$/.test(f),
 ])
 const docsBuildChanged = hasAny(files, [
   (f) => /^tools\/docs-bridge\/frontend\//.test(f),
@@ -366,7 +374,12 @@ if (workflowChanged) {
 
 if (docsChanged) {
   runNpm('FE_DOCS', 'docs', '文档链接与路径', 'check:docs')
+  runNpm('FE_DOCS_FRESHNESS', 'docs', '文档索引与状态新鲜度', 'check:docs-freshness')
   runNpm('FE_GO_LIVE_READINESS', 'docs', '上线准入文档覆盖', 'check:go-live-readiness')
+}
+
+if (docsFreshnessScriptChanged) {
+  runNpm('FE_DOCS_FRESHNESS_TEST', 'testing', '文档新鲜度门禁正反例', 'test:docs-freshness')
 }
 
 if (docsBuildChanged) {

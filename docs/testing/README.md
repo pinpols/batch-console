@@ -267,6 +267,18 @@ await expect(page.locator('.error-state, .el-result')).toBeVisible() // 有错�
 - 资源桩 `e2e/support/resource-tracker.ts` 统计活跃计时器、window/document 监听、Observer、EventSource、rAF 与峰值订阅；生命周期与任务性能证据通过 `e2e/support/performance-evidence.ts` / `e2e/support/task-performance.ts` 写入 `build/ci-test-reports/`（本地默认 `playwright-report/`），供 `npm run report:task-performance` 汇总和基线对照。不得以单次堆大小或单次耗时判断泄漏/性能退化。
 - 新增/修改任务性能采集、接线、报告脚本时运行 `npm run test:performance:unit`、`npm run test:task-performance-report`；修改启动引导、`index.html`、Nginx 缓存、Vite 配置或发布兼容脚本时运行 `npm run test:release-compat`，构建后运行 `npm run check:release-compat`。这些都是无后端确定性检查，不替代真实后端、真机/PWA 与隔离环境升级/回滚演练。
 
+### 4.11 文档新鲜度与 1–10 测试 Harness 地图
+
+- **文档新鲜度门禁**：`npm run check:docs-freshness` 检查 `docs/engineering/*.md`、`docs/reports/*.md`、`docs/audits/ui-ux` 顶层文档是否被对应索引登记，且索引行状态不得与链接文档完成状态矛盾；`npm run test:docs-freshness` 覆盖应拦与应放行正反例。`preflight:changed`、`verify-governance.sh`、`pr-gate` 纯文档路径与 Full CI 均执行该门禁。
+- **UI Harness（① 响应式与通用 UI 不变量）**：`npm run check:ui-harness`（`playwright.ui-harness.config.cjs` + `e2e/ui-invariant-harness.spec.ts`，代表集 Mock 巡检）；全量路由用 `npm run check:ui-harness:full`，定向用 `UI_HARNESS_ROUTES=/a,/b`。覆盖桌面/移动代表路由的溢出、遮挡、点击命中、看板缩放/滚动、暗色泄漏与 axe 等不变量；移动端 15 页 + 2 重定向由 `src/router/mobileRouteInventory.ts` 清单驱动，`e2e/support/mobile-shell-checks.ts` 校验权限落点/底栏顺序与选中态、安全区/壳层几何/横滑与弹层焦点，`e2e/support/ui-harness-mocks.ts` 与 `mobile-mocks.ts` 提供确定性夹具。结果为 Mock/模拟视口证据，不替代真实后端或真机验收。
+- **视觉基线（⑥）**：见 §4.9。
+- **可靠性/任务性能（⑨）**：见 §4.10。
+- **无障碍与动效（⑦）**：`e2e/accessibility-motion.spec.ts` 覆盖正常/减少动态效果、异常状态脉冲（EX02 待决策 `test.fixme` 隔离、不计通过）、K02/K04/K05 与等效缩放视口；移动专项 `e2e/mobile-accessibility.spec.ts`、`e2e/mobile-smoke.spec.ts`。均为 Mock/Chromium 证据。
+- **组件展示（③⑧）**：`src/showcase/showcaseBoundary.test.ts` 守护生产隔离与样例；`scripts/local/showcase-verify.mjs` 以无头 Chromium 验证 `/showcase.html` 的状态、键盘、隔离与无业务 API 请求（仅开发入口，不进入生产导航/构建产物）。
+- **个性化（⑩）**：`e2e/personalization.spec.ts` 覆盖账户页重置、租户/用户筛选隔离、旧格式迁移与重置保留边界；共享逻辑由 `src/utils/personalization.test.ts`、`src/composables/useSavedFilters.test.ts` 单测覆盖。
+- **数据响应式与交互可靠性（②⑤）**：以 `useTenantRequestScope`、`useLatestListLoad`、`useCursorList`、`usePagination`、`useInfiniteList`、`useAutoRefresh` 等单测/组件测试为主；并发的单笔/批量互斥、确认期间撤权/写冻结、目标替换、失败恢复使用组件测试与确定性 Mock 夹具，不替代真实并发写入验收。
+- 以上 Harness 入口由 `frontend-testing-ci` Skill 按改动范围选择；新增/调整规范或命令时同步本节与 Skill，不在长期文档固化瞬时测试数量。
+
 ---
 
 ## 5. 运行方式
@@ -289,6 +301,9 @@ npm run typecheck            # vue-tsc
 npm run lint:check           # eslint(0 error)
 npm run check:i18n           # zh/en key 1:1
 npm run gen:api:check        # BE OpenAPI 漂移
+npm run check:docs           # 文档链接与个人绝对路径
+npm run check:docs-freshness # 文档索引覆盖与索引状态一致性
+npm run test:docs-freshness  # 文档新鲜度门禁正反例
 
 # 无后端本地完整门禁(治理→静态检查→覆盖率→build→size→audit)
 npm run verify:local
