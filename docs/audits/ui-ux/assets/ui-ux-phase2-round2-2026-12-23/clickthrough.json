@@ -1,0 +1,367 @@
+{
+  "generatedAt": "2026-12-23",
+  "environment": {
+    "baseUrl": "http://127.0.0.1:5291 (current worktree Vite dev server)",
+    "beforeBaseUrl": "http://127.0.0.1:5292 (c7719fb2d git archive dev server)",
+    "browser": "Playwright Chromium headless",
+    "viewport": "1280x720",
+    "theme": "light",
+    "locale": "zh-CN",
+    "dataSource": "deterministic Mock routes (installUiHarnessMocks + installApprovalVisualFixture + audit spec overrides)",
+    "currentBase": "origin/main 9f0540e45 + local usage-summary mock fixture fix (not real backend)",
+    "beforeBase": "c7719fb2d (pre-PR #533 baseline)"
+  },
+  "records": [
+    {
+      "name": "task1-step0-ops-daily",
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": 0,
+      "viewportOverflowY": 112,
+      "viewportClientHeight": 654,
+      "fitFallback": true,
+      "fitScale": "1",
+      "viewportZoom": "1",
+      "scrollContainers": [
+        {
+          "selector": ".fit-dashboard-viewport",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 766,
+          "deltaY": 112
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:19.505Z"
+    },
+    {
+      "name": "task1-step1-alerts",
+      "fromClickMs": 572,
+      "requestsDuring": 7,
+      "cardCount": 2,
+      "url": "/observability/alerts?status=OPEN",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n作业编排\n文件管理\n调度资源\n运行监控\n告警投递\n告警事件\n告警策略\n通知投递\nO",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:20.170Z"
+    },
+    {
+      "name": "task1-step2-job-detail-from-alert",
+      "fromClickMs": 510,
+      "requestsDuring": 5,
+      "url": "/monitor/job-instances/1001",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [
+        {
+          "selector": ".layout-main__body-wrap.el-scrollbar__wrap",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 1133,
+          "deltaY": 479
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n作业编排\n文件管理\n调度资源\n运行监控\n作业运行\n工作流运行\n综合查询\n链路诊断\n",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:20.760Z"
+    },
+    {
+      "name": "task1-step3-job-detail-logs-action",
+      "fromClickMs": 1069,
+      "url": "/observability/trace?traceId=0123456789abcdef0123456789abcdef",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n作业编排\n文件管理\n调度资源\n运行监控\n作业运行\n工作流运行\n综合查询\n链路诊断\n",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:21.897Z"
+    },
+    {
+      "name": "task1-step4-execution-logs",
+      "tableRows": 1,
+      "url": "/observability/queries?tab=executionLogs",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n作业编排\n文件管理\n调度资源\n运行监控\n作业运行\n工作流运行\n综合查询\n链路诊断\n",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:23.166Z"
+    },
+    {
+      "name": "task2-step1-files-after-overview-kpi",
+      "fromClickMs": 1138,
+      "requestsDuring": 7,
+      "requests": [
+        "GET /api/console/meta/enums",
+        "GET /api/console/meta/biz-types",
+        "GET /api/console/queries/files",
+        "GET /api/console/queries/files",
+        "GET /api/console/queries/files",
+        "GET /api/console/queries/files",
+        "GET /api/console/queries/files"
+      ],
+      "rows": 2,
+      "rowNames": [
+        "orders-2026-12-10.csv",
+        "pricing-2026-12-10.xlsx"
+      ],
+      "finding": "运营概览待处理 KPI 跳转进入 /files/list?fileStatus=RECEIVED 后列表未应用 fileStatus 筛选（2 行全量）",
+      "url": "/files/list?fileStatus=RECEIVED",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n作业编排\n文件管理\n文件列表\n模板与渠道\n调度资源\n运行监控\n告警投递\n平台管理\n",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:25.984Z"
+    },
+    {
+      "name": "task2-step1b-files-manual-status-filter",
+      "fromClickMs": 473,
+      "rows": 1,
+      "rowNames": [
+        "orders-2026-12-10.csv"
+      ],
+      "url": "/files/list?fileStatus=RECEIVED",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "DIV",
+        "text": "待处理\n1",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:26.529Z"
+    },
+    {
+      "name": "task2-step2-file-detail-drawer",
+      "fromClickMs": 374,
+      "url": "/files/list?fileStatus=RECEIVED",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": true,
+      "activeElement": {
+        "tag": "SPAN",
+        "text": "",
+        "inDrawer": true
+      },
+      "recordedAt": "2026-12-23T10:35:26.939Z"
+    },
+    {
+      "name": "task2-step3-drawer-closed",
+      "url": "/files/list?fileStatus=RECEIVED",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "SPAN",
+        "text": "orders-2026-12-10.csv",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:28.164Z"
+    },
+    {
+      "name": "task2-step4-trace-link",
+      "url": "/observability/trace?traceId=trc-file-0001",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n作业编排\n文件管理\n调度资源\n运行监控\n作业运行\n工作流运行\n综合查询\n链路诊断\n",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:29.184Z"
+    },
+    {
+      "name": "task2-step5-back-to-files",
+      "rows": 1,
+      "url": "/files/list?fileStatus=RECEIVED",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n作业编排\n文件管理\n文件列表\n模板与渠道\n调度资源\n运行监控\n告警投递\n平台管理\n",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:29.546Z"
+    },
+    {
+      "name": "task3-step1-approvals-list",
+      "rows": 3,
+      "url": "/approvals?tab=general",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:31.083Z"
+    },
+    {
+      "name": "task3-step2-approval-detail",
+      "fromClickMs": 422,
+      "url": "/approvals?tab=general",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": true,
+      "activeElement": {
+        "tag": "SPAN",
+        "text": "",
+        "inDrawer": true
+      },
+      "recordedAt": "2026-12-23T10:35:31.563Z"
+    },
+    {
+      "name": "task3-step3-detail-closed",
+      "url": "/approvals?tab=general",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BUTTON",
+        "text": "详情",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:32.789Z"
+    },
+    {
+      "name": "task3-step4-mock-approve",
+      "fromClickMs": 784,
+      "approveRequests": 1,
+      "url": "/approvals?tab=general",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BUTTON",
+        "text": "通过",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:33.576Z"
+    }
+  ]
+}
