@@ -21,7 +21,7 @@ description: 审查或优化控制台UI、交互、美观与视觉一致性、�
 - **桌面端页面**：先按 `page-naming-convention.md` 选一级域、路由与 `commandSubEntries.ts` 三级直达 → 选标准承载壳（`.workspace-card` 三段式、`FormDrawer`、`FormDialog`、`WorkspaceDialog`、`DetailDrawer`、`SplitDetailInspector`）→ 复用共享控件与范式（`PageHeader`、`ListPageQueryBar`、`ProTable`、`TablePagerBar`、`RowActions`、`FormSection`、`DatetimeColumn`、`COL_WIDTH`、`JsonPreview`、`useChartTheme`）→ 按 `design-tokens.md` 核对双轴流体令牌、四层语义排版（L1–L4）、固定列 `width` / 主体列 `min-width` 规则、明暗对比度、键盘焦点环及笔记本/大屏/窄屏滚动边界。
 - **移动端 `/m/*` 页面**：遵循 `mobile-ui-paradigm.md` 4-Tab 底部 Dock（不增第 5 主 Tab）→ 复用沉浸式顶栏、`useRegisterMobileTopSearch`、`MPickerSheet`、4 层卡片与右对齐紧凑胶囊 → 含安静态健康记录的列表接入 `useWalletStack` 3D 物理叠放与 `inert`/`aria-hidden` → 接入 `MPullRefresh`、`useMobileDialogFocus`、`useTenantReload` 与 `mobile.zh-CN/en-US.ts`。
 - **视觉与响应式红线**：桌面以 `1440×900` 为视觉基线；固定语义列走 `COL_WIDTH` 固定 `width`，每张表保留 2–3 个 `min-width` 弹性主体列，操作列/列宽预算与 `RowActions` 分组同源计算；看板局部缩放（`.fit-dashboard`）仅限固定看板，系数 ≥ `0.85`、正文/控件文字 ≥ `11px`、可交互命中区 ≥ `24×24` CSS px，不满足或浏览器放大后失效时回退自然纵向滚动；标准列表在 `1280×720` 起优先只滚表体、避免页面与内部双重纵滚，`auto-fill-height` 仅显式开启的独立列表使用。任何修复不得借机改颜色、圆角、字号档位、文案、菜单顺序、按钮语义或信息结构。
-- **状态与动效覆盖**：按任务逐项核对首次加载、后台刷新、空、无匹配、无权限、部分失败、超时/结果未知、断线与恢复；同时验证正常与 `prefers-reduced-motion: reduce`（循环/位移动效停止并保留静态状态，业务结果不依赖动画结束；EX02 侧栏状态点为已登记待决策例外，未经用户明确确认不改生产样式）。
+- **状态与动效覆盖**：按任务逐项核对首次加载、后台刷新、空、无匹配、无权限、部分失败、超时/结果未知、断线与恢复；同时验证正常与 `prefers-reduced-motion: reduce`（循环/位移动效含侧栏状态点脉冲须停止并保留静态状态，业务结果不依赖动画结束）。
 
 ## 审查步骤
 
