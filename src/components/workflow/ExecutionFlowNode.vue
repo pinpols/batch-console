@@ -11,6 +11,10 @@
     statusLabel: string
     showStatus?: boolean
     selected: boolean
+    /** 关键路径透视态：critical 高亮、dimmed 降暗、normal 默认 */
+    criticalState?: 'critical' | 'dimmed' | 'normal'
+    /** 关键路径模式下展示的单节点耗时标签 */
+    criticalDurationLabel?: string
     onSelect: (code: string) => void
   }
 
@@ -22,6 +26,8 @@
   const showStatus = computed(() => props.data.showStatus !== false)
   const statusClass = computed(() => (showStatus.value ? model.value.statusClass : null))
   const isSelected = computed(() => Boolean(props.data.selected || props.selected))
+  const criticalState = computed(() => props.data.criticalState ?? 'normal')
+  const criticalDurationLabel = computed(() => props.data.criticalDurationLabel ?? '')
 
   const displayName = computed(() => {
     const n = rawNode.value
@@ -69,7 +75,11 @@
     :class="[
       `exec-node--${model.normalizedType.toLowerCase()}`,
       statusClass ? [statusClass, `is-${statusClass}`] : 'is-neutral',
-      { 'is-selected': isSelected },
+      {
+        'is-selected': isSelected,
+        'is-critical': criticalState === 'critical',
+        'is-dimmed': criticalState === 'dimmed',
+      },
     ]"
     :data-node-code="model.code"
     role="button"
@@ -84,6 +94,10 @@
     <Handle id="right" type="source" :position="Position.Right" class="exec-handle" />
     <Handle id="bottom" type="source" :position="Position.Bottom" class="exec-handle" />
     <Handle id="left" type="source" :position="Position.Left" class="exec-handle" />
+
+    <span v-if="criticalState === 'critical' && criticalDurationLabel" class="exec-node__crit-tag">
+      {{ criticalDurationLabel }}
+    </span>
 
     <!-- START / END：设计器胶囊形态 -->
     <template v-if="model.normalizedType === 'START' || model.normalizedType === 'END'">
@@ -296,6 +310,47 @@
     box-shadow:
       0 0 0 3px var(--color-primary-light-8),
       var(--shadow-card) !important;
+  }
+
+  /* 关键路径透视：瓶颈链暖色光环高亮，其余节点柔和降暗 */
+  .exec-node.is-critical {
+    border-color: var(--color-warning);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--color-warning) 22%, transparent),
+      var(--shadow-card);
+  }
+
+  .exec-node.is-dimmed {
+    opacity: 0.34;
+    filter: saturate(0.45);
+    transition:
+      opacity 0.2s ease,
+      filter 0.2s ease,
+      border-color 0.16s ease,
+      box-shadow 0.18s ease;
+  }
+
+  .exec-node.is-dimmed:hover {
+    opacity: 0.72;
+  }
+
+  .exec-node__crit-tag {
+    position: absolute;
+    top: -10px;
+    right: 10px;
+    z-index: 2;
+    padding: 1px 6px;
+    border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-card);
+    color: var(--color-warning-text);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    box-shadow: var(--shadow-sm);
+    pointer-events: none;
   }
 
   /* 隐藏 Vue Flow 连接桩（只读运行图不需要拖拽连接） */

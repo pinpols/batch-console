@@ -4,6 +4,8 @@ import { readThemeAccent, readThemePreference } from '@/constants/theme'
 import { readLocalePreference } from '@/constants/locale'
 import { syncDisplayTimezoneFromStorage } from '@/constants/timezone'
 import { syncKeyboardPreferencesFromStorage } from '@/composables/keyboardPreferences'
+import { syncFestivePreferenceFromStorage } from '@/composables/useFestivalAtmosphere'
+import { syncTypographyFromStorage } from '@/composables/useTypographyPreference'
 import { setI18nLocale } from '@/locales'
 import { useAppStore, type ContentDensity } from '@/stores/app'
 
@@ -47,6 +49,21 @@ export function usePersonalizationSync() {
       key === STORAGE_KEYS.keyboardHoldPeek
     ) {
       syncKeyboardPreferencesFromStorage(key)
+    }
+    if (
+      key === null ||
+      key === STORAGE_KEYS.festiveAtmosphere ||
+      key === STORAGE_KEYS.festiveTint
+    ) {
+      syncFestivePreferenceFromStorage()
+    }
+    if (
+      key === null ||
+      key === STORAGE_KEYS.fontFamily ||
+      key === STORAGE_KEYS.fontScale ||
+      key === STORAGE_KEYS.sidebarDefault
+    ) {
+      syncTypographyFromStorage()
     }
   }
 

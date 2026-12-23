@@ -23,7 +23,8 @@ describe('主色预设与 favicon', () => {
   it('按主色生成品牌标志 SVG 数据地址', () => {
     const violet = decodeURIComponent(buildBrandMarkFavicon('violet'))
     expect(violet).toContain('fill="#7c3aed"')
-    expect(violet).toContain('stroke="#fff"')
+    expect(violet).toContain('fill="#fff"')
+    expect(violet).toContain('skewX(-12)')
     expect(buildBrandMarkFavicon('violet')).toMatch(/^data:image\/svg\+xml,/)
     expect(decodeURIComponent(buildBrandMarkFavicon('teal'))).toContain('fill="#0e7490"')
     expect(decodeURIComponent(buildBrandMarkFavicon('berry'))).toContain('fill="#be185d"')

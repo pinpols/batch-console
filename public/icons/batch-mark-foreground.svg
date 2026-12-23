@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <!-- 前景层：叠在品牌底色变量上使用，明暗主题由底色切换 -->
-  <g stroke="#fff" stroke-width="6" stroke-linecap="round">
-    <path d="M16 22h20"/>
-    <path d="M24 32h24"/>
-    <path d="M16 42h10M34 42h10"/>
+  <!-- 前景层：叠在品牌底色渐变变量上使用，三层斜切分片胶囊 + 尾部状态点 -->
+  <g transform="skewX(-12) translate(7, 0)">
+    <rect x="15" y="16" width="24" height="7.5" rx="3.75" fill="#fff"/>
+    <rect x="21" y="28.25" width="28" height="7.5" rx="3.75" fill="#fff" fill-opacity="0.82"/>
+    <rect x="15" y="40.5" width="20" height="7.5" rx="3.75" fill="#fff" fill-opacity="0.58"/>
+    <circle cx="43.5" cy="44.25" r="3.75" fill="#fff"/>
   </g>
 </svg>

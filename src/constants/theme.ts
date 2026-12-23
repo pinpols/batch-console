@@ -31,14 +31,17 @@ export const THEME_ACCENT_BRAND_COLORS: Record<ThemeAccent, string> = {
   berry: '#be185d',
 }
 
-/** 生成与 public/icons/batch-mark.svg 同造型的 SVG 数据地址，供浏览器标签图标随主色切换 */
+/** 生成与 public/icons/batch-mark.svg 同造型的 SVG 数据地址（分片脉冲波），供浏览器标签图标随主色切换 */
 export function buildBrandMarkFavicon(accent: ThemeAccent): string {
   const color = THEME_ACCENT_BRAND_COLORS[accent] ?? THEME_ACCENT_BRAND_COLORS.blue
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">' +
     `<rect width="64" height="64" rx="16" fill="${color}"/>` +
-    '<g stroke="#fff" stroke-width="6" stroke-linecap="round">' +
-    '<path d="M16 22h20"/><path d="M24 32h24"/><path d="M16 42h10M34 42h10"/>' +
+    '<g transform="skewX(-12) translate(7, 0)">' +
+    '<rect x="15" y="15" width="25" height="9" rx="4.5" fill="#fff"/>' +
+    '<rect x="21" y="27.5" width="28" height="9" rx="4.5" fill="#fff" fill-opacity="0.84"/>' +
+    '<rect x="15" y="40" width="20" height="9" rx="4.5" fill="#fff" fill-opacity="0.62"/>' +
+    '<circle cx="43.5" cy="44.5" r="4.5" fill="#fff"/>' +
     '</g></svg>'
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }

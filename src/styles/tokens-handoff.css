@@ -49,7 +49,12 @@
   --color-info: var(--color-primary);
   --color-brand-mark-bg: var(--button-primary-bg);
   /* 品牌标志底色：纯色，不用渐变与高光，与扁平的界面一致 */
-  --brand-mark-fill: linear-gradient(var(--color-brand-mark-bg), var(--color-brand-mark-bg));
+  --brand-mark-fill: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-brand-mark-bg) 80%, var(--color-bg-card)),
+    var(--color-brand-mark-bg) 56%,
+    color-mix(in srgb, var(--color-brand-mark-bg) 82%, var(--color-text-primary))
+  );
   --color-on-warning: #ffffff;
   /* 状态色（成功/失败/运行中等）实底上的文字 */
   --color-on-status: #ffffff;
@@ -438,7 +443,12 @@ html.dark {
   --color-danger-text: #ff867e;
   --color-primary: #7ba3e8;
   --color-brand-mark-bg: var(--button-primary-bg);
-  --brand-mark-fill: linear-gradient(var(--color-brand-mark-bg), var(--color-brand-mark-bg));
+  --brand-mark-fill: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-brand-mark-bg) 80%, var(--color-bg-card)),
+    var(--color-brand-mark-bg) 56%,
+    color-mix(in srgb, var(--color-brand-mark-bg) 82%, var(--color-text-primary))
+  );
 
   --color-success: #4cc38a;
   --color-warning: #f2b246;

@@ -86,3 +86,34 @@ html[data-density='compact'] {
   --layout-sidebar-inline: 10px;
   --layout-sidebar-brand-pad-block: 8px;
 }
+
+/** 用户字体偏好（默认 system 不设置属性，零改动 1440×900 基准） */
+html[data-font-family='cjk'] {
+  --font-sans:
+    'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+html[data-font-family='mono'] {
+  --font-sans:
+    'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, 'PingFang SC',
+    'Microsoft YaHei', monospace;
+}
+
+/** 用户字号缩放偏好（最小正文/控件字号保持 ≥ 11px） */
+html[data-font-scale='compact'] {
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-base: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 18px;
+}
+
+html[data-font-scale='comfortable'] {
+  --font-size-xs: 13px;
+  --font-size-sm: 14px;
+  --font-size-base: 15px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 21px;
+}

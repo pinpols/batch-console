@@ -2241,7 +2241,7 @@ html.dark .dr-preset .el-radio-button.is-active .el-radio-button__inner {
   }
 
   ::view-transition-new(root) {
-    animation: vt-theme-root-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: vt-theme-root-in 0.52s cubic-bezier(0.32, 0, 0.2, 1) both;
     mix-blend-mode: normal;
     z-index: 2;
   }

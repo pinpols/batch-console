@@ -88,6 +88,11 @@
         isStale: false,
       }
       app.setMaintenance(maintenanceUpdate)
+      // 若进入本页时 active 原本就是 false（例如误入或恢复前已重置），watch 不会触发，需主动回跳
+      if (!s.active) {
+        const back = (route.query.redirect as string) || '/'
+        void router.replace(back)
+      }
     } finally {
       checking.value = false
     }

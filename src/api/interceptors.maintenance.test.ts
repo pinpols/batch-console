@@ -126,4 +126,60 @@ describe('maintenance write guard', () => {
     expect(isMaintenanceWriteAllowed('/api/console/admin/system/maintenance')).toBe(true)
     expect(isMaintenanceWriteAllowed('/api/console/approvals/A-1/approve')).toBe(false)
   })
+
+  it('does not treat passive database degradation 503 as planned maintenance', async () => {
+    adapter.mockRejectedValueOnce({
+      isAxiosError: true,
+      config: { method: 'post', url: '/api/console/jobs', headers: {} },
+      response: {
+        status: 503,
+        headers: { 'x-degraded-source': 'database' },
+        data: {
+          code: 'SERVICE_UNAVAILABLE',
+          maintenance: false,
+          degraded: true,
+          degradedReason: 'maintenance_state_unavailable',
+          message: 'maintenance state unavailable; writes blocked',
+        },
+      },
+    })
+    const client = createClient()
+
+    await expect(client.post('/api/console/jobs', {})).rejects.toMatchObject({
+      response: { status: 503 },
+    })
+
+    const app = useAppStore()
+    expect(app.maintenance.enabled).toBe(false)
+    expect(app.maintenance.active).toBe(false)
+    expect(app.activeDegradationSources).toContain('database')
+  })
+
+  it('activates planned maintenance when 503 explicitly declares maintenance=true', async () => {
+    adapter.mockRejectedValueOnce({
+      isAxiosError: true,
+      config: { method: 'post', url: '/api/console/jobs', headers: {} },
+      response: {
+        status: 503,
+        headers: { 'x-maintenance': 'read-only' },
+        data: {
+          maintenance: true,
+          readOnly: true,
+          message: '升级维护中',
+          version: 3,
+        },
+      },
+    })
+    const client = createClient()
+
+    await expect(client.post('/api/console/jobs', {})).rejects.toMatchObject({
+      maintenance: true,
+      silenced: true,
+    })
+
+    const app = useAppStore()
+    expect(app.maintenance.enabled).toBe(true)
+    expect(app.maintenance.active).toBe(true)
+    expect(app.maintenance.readOnly).toBe(true)
+  })
 })

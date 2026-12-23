@@ -2,6 +2,7 @@
 
 ## 2026-12-23 深度打磨：多标签页偏好实时同步、卡片按压触感与总览 SLA 口径对齐
 
+- **全套克制彩蛋体验**（`useEasterEggs.ts`、`EasterEggModal.vue`、`LayoutSidebar.vue`、`CommandPalette.vue`、`DefaultLayout.vue`、`src/locales/{zh-CN,en-US}.ts`）：新增品牌标志 7 连击极光祈福、`⌘K` 命令面板隐藏暗号（`goodluck`/`跑批顺利`/`1024`/`coffee`/`konami`）、全局 Konami 秘籍彩蛋名片浮层与深夜/1024 温和关怀提示；仅内存态不落盘、常态零露面且完整支持 `prefers-reduced-motion: reduce`。
 - **抽屉/弹层内嵌表格视觉优化与当前节点文案统一**（`src/styles/app.css`、`workflowDagVisual.ts`、`WorkflowCurrentNodeCell.vue`、`WorkflowDefinitionList.vue`、`WorkflowRunList.vue`、`MWorkflowRuns.vue`、`traceDomainColumns.ts`、`AiObjectReferencePicker.vue`、`src/locales/{zh-CN,en-US}.ts`）：统一优化全站抽屉/弹层内裸 `<el-table>` 的表头层次、单元格左右留白对齐、等宽数字（`tabular-nums`）与柔和悬停反馈；工作流详情抽屉「最近运行」补充展示起止时间（`startedAt` / `finishedAt`），全站 5 处 `currentNodeCode` 展示统一将 `END`/`START` 渲染为自然语义文案「已结束」/「开始」。
 - **工作流 DAG 渲染统一与公共样式抽取**（`WorkflowExecutionFlowDag.vue`、`ExecutionFlowNode.vue`、`executionFlowLayout.ts`、`WorkflowMermaidViewer.vue`、`WorkflowDefinitionList.vue`、`workflowDagVisual.ts`、`mermaid-dag-shared.css`、`mermaid.ts`、`WorkflowMiniDag.vue`、`MWorkflowViewer.vue`、`AiMermaidBlock.vue`）：桌面端工作流定义查看器与定义详情抽屉「DAG 预览」统一升级为与设计器同款的只读 Vue Flow 画布（支持 `mode="definition"` 中性节点边框、与设计器共享 `WORKFLOW_NODE_ICONS` 节点图标事实源）；全站 Mermaid 样式收口至单一公共样式表 `mermaid-dag-shared.css`（点阵画布、圆角节点卡片、平滑曲线与语义虚实连线），并补齐桌面/移动/AI 全部 Mermaid 组件的深浅主题与主色实时重绘。
 - **多标签页偏好实时同步（⑩）**（`src/composables/usePersonalizationSync.ts`、`src/App.vue`、`usePersonalizationSync.test.ts`）：监听浏览器 `storage` 事件，在一个标签页修改主题、主色、内容密度、侧栏折叠、专注模式、语言、展示时区、键盘偏好或执行重置时，其他已打开标签页实时生效且不打断当前表单草稿；卸载自动清理监听并补 3 组单测。

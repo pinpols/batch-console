@@ -367,7 +367,11 @@ export function applyApiInterceptors(client: AxiosInstance): void {
             }
           | undefined
         const xMaint = error.response?.headers?.['x-maintenance']
-        if (maint?.maintenance === true || xMaint) {
+        // 仅后端明确声明主动维护（maintenance=true，或携带 X-Maintenance 且未声明 maintenance=false）才进入维护态；
+        // 被动基础设施降级（如共享状态查库失败返回 degraded=true / maintenance=false）走普通 503 与降级横幅，不得误跳「系统维护中」页。
+        const isPlannedMaintenance =
+          maint?.maintenance === true || (Boolean(xMaint) && maint?.maintenance !== false)
+        if (isPlannedMaintenance) {
           const readOnly = !!maint?.readOnly || xMaint === 'read-only'
           notifyAppMaintenance({
             enabled: true,
@@ -375,9 +379,7 @@ export function applyApiInterceptors(client: AxiosInstance): void {
             readOnly,
             message: maint?.message ?? null,
             etaAt: maint?.etaAt ?? null,
-            affectedServices: Array.isArray(maint?.affectedServices)
-              ? maint.affectedServices
-              : [],
+            affectedServices: Array.isArray(maint?.affectedServices) ? maint.affectedServices : [],
             version: maint?.version ?? null,
             updatedAt: maint?.updatedAt ?? null,
             adminBypass: false,

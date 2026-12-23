@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:b1ff74ac-3d6d-e808-bf12-94dc44238f99",
+  "serialNumber": "urn:uuid:39280bf0-714f-74f9-0046-eac7fe9ef790",
   "version": 1,
   "metadata": {
     "component": {
@@ -6162,6 +6162,27 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:npm/@types/canvas-confetti@1.9.0",
+      "name": "@types/canvas-confetti",
+      "version": "1.9.0",
+      "purl": "pkg:npm/@types/canvas-confetti@1.9.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "scope": "optional",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@types/canvas-confetti/-/canvas-confetti-1.9.0.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:npm/@types/chai@5.2.3",
       "name": "@types/chai",
       "version": "5.2.3",
@@ -9055,6 +9076,27 @@
         {
           "type": "distribution",
           "url": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001812.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/canvas-confetti@1.9.4",
+      "name": "canvas-confetti",
+      "version": "1.9.4",
+      "purl": "pkg:npm/canvas-confetti@1.9.4",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "scope": "required",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/canvas-confetti/-/canvas-confetti-1.9.4.tgz"
         }
       ]
     },
@@ -19960,6 +20002,7 @@
         "pkg:npm/@tanstack/query-core@5.104.2",
         "pkg:npm/@tanstack/vue-query@5.104.2",
         "pkg:npm/@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1",
+        "pkg:npm/@types/canvas-confetti@1.9.0",
         "pkg:npm/@types/chai@5.2.3",
         "pkg:npm/@types/d3@7.4.3",
         "pkg:npm/@types/d3-array@3.2.2",
@@ -20098,6 +20141,7 @@
         "pkg:npm/call-bind-apply-helpers@1.0.2",
         "pkg:npm/call-bound@1.0.4",
         "pkg:npm/caniuse-lite@1.0.30001812",
+        "pkg:npm/canvas-confetti@1.9.4",
         "pkg:npm/ccount@2.0.1",
         "pkg:npm/chai@6.3.0",
         "pkg:npm/chalk@5.6.2",

@@ -155,6 +155,8 @@
         </section>
       </el-form>
     </SectionCard>
+
+    <FestiveAdminCard />
   </PageContainer>
 </template>
 
@@ -167,6 +169,7 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
+  import FestiveAdminCard from '@/components/common/FestiveAdminCard.vue'
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import { getAdminMaintenanceState, updateMaintenance } from '@/api/system.maintenance'
   import type { MaintenanceStatus } from '@/api/system.maintenance'
@@ -481,7 +484,6 @@
     flex-wrap: wrap;
     gap: 8px;
   }
-
 
   .mt-window {
     grid-column: 2 / -1;

@@ -12,8 +12,18 @@
     :width="app.sidebarCollapsed ? 'var(--ui-sidebar-collapsed-w)' : 'var(--ui-sidebar-w)'"
   >
     <div class="brand">
-      <router-link to="/" class="brand__home" :aria-label="t('nav.appTitle')">
-        <BatchMark class="brand__logo" :size="38" />
+      <router-link
+        to="/"
+        class="brand__home"
+        :aria-label="t('nav.appTitle')"
+        :title="ambientCareHint || undefined"
+        @click="onBrandClick"
+      >
+        <BatchMark
+          class="brand__logo"
+          :class="{ 'brand__logo--aurora': brandAuroraActive }"
+          :size="38"
+        />
         <div v-if="!app.sidebarCollapsed" class="brand__text">
           <div class="brand__title">{{ t('nav.appTitle') }}</div>
           <div class="brand__subtitle">{{ t('login.appDesc') }}</div>
@@ -48,27 +58,34 @@
         class="nav__group"
         :class="{ 'is-open': isOpen(group.key) }"
       >
+        <CollapsedGroupFlyout
+          v-if="app.sidebarCollapsed"
+          :group="group"
+          :group-title="resolveGroupTitle(group)"
+          :sections="groupSections(group)"
+          :active-menu="activeMenu"
+          :is-active-group="activeGroupKey === group.key"
+          :visible="openFlyoutPath === groupFlyoutKey(group.key)"
+          :resolve-item-title="resolveItemTitle"
+          @toggle="toggleCollapsedGroupFlyout(group.key)"
+          @enter="openFlyout(groupFlyoutKey(group.key), 100)"
+          @leave="scheduleCloseFlyout(groupFlyoutKey(group.key))"
+          @focus="onCollapsedGroupFocus(group.key)"
+          @open-now="openFlyout(groupFlyoutKey(group.key), 0)"
+          @close="closeFlyout()"
+          @prefetch="prefetchRouteComponent"
+        />
         <button
+          v-else
           type="button"
           class="nav__group-hd"
-          :class="{
-            'is-collapsed': app.sidebarCollapsed,
-            'is-active-group': !isOpen(group.key) && activeGroupKey === group.key,
-          }"
+          :class="{ 'is-active-group': !isOpen(group.key) && activeGroupKey === group.key }"
           :aria-label="resolveGroupTitle(group)"
           :aria-expanded="isOpen(group.key)"
-          :title="app.sidebarCollapsed ? resolveGroupTitle(group) : undefined"
           @click="toggleGroup(group.key)"
         >
-          <el-icon v-if="app.sidebarCollapsed" class="nav__icon nav__group-icon">
-            <component :is="group.icon" />
-          </el-icon>
-          <span v-else class="nav__group-title">{{ resolveGroupTitle(group) }}</span>
-          <el-icon
-            v-if="!app.sidebarCollapsed"
-            class="nav__chevron"
-            :class="{ 'is-open': isOpen(group.key) }"
-          >
+          <span class="nav__group-title">{{ resolveGroupTitle(group) }}</span>
+          <el-icon class="nav__chevron" :class="{ 'is-open': isOpen(group.key) }">
             <ChevronRight />
           </el-icon>
         </button>
@@ -213,7 +230,13 @@
     PanelLeftOpen,
   } from '@lucide/vue'
   import BatchMark from '@/components/common/BatchMark.vue'
+  import CollapsedGroupFlyout from './components/CollapsedGroupFlyout.vue'
   import SidebarStatusPill from './components/SidebarStatusPill.vue'
+  import {
+    brandAuroraActive,
+    registerBrandTap,
+    resolveAmbientCareHint,
+  } from '@/composables/useEasterEggs'
   import { useAppStore } from '@/stores/app'
   import { usePermissionStore } from '@/stores/permission'
   import {
@@ -227,22 +250,26 @@
   import { resolveSidebarOperationalStatus } from './sidebarOperationalStatus'
   import { resolveSidebarActiveMenu } from './sidebarActiveMenu'
   import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { readSidebarDefault } from '@/composables/useTypographyPreference'
 
   const app = useAppStore()
+  const ambientCareHint = computed(() => resolveAmbientCareHint(t))
+  function onBrandClick() {
+    registerBrandTap(t)
+  }
   const sidebarShortcutLabel = formatShortcutLabel('mod+b')
 
-  // ≤1024 (isCompact) 才自动 collapse 侧栏(真·平板/窄屏),桌面/笔电一律展开还原设计。
-  // 首帧以视口为准,覆盖历史 localStorage 残留;之后仅跨阈值切换,session 内手动切换保留。
+  // ≤1024 (isCompact) 强制收缩侧栏；桌面端首帧尊重用户「左侧导航栏默认状态」偏好。
   const { isCompact } = useResponsive()
   const isNarrow = computed(() => isCompact.value)
   watch(
     isNarrow,
     (narrow, prev) => {
       if (prev === undefined) {
-        app.setSidebarCollapsed(narrow)
+        app.setSidebarCollapsed(narrow || readSidebarDefault() === 'collapsed')
         return
       }
-      if (narrow !== prev) app.setSidebarCollapsed(narrow)
+      if (narrow !== prev) app.setSidebarCollapsed(narrow || readSidebarDefault() === 'collapsed')
     },
     { immediate: true },
   )
@@ -339,9 +366,25 @@
     openFlyout(path, 0)
   }
 
+  function groupFlyoutKey(key: string): string {
+    return `group:${key}`
+  }
+
+  function toggleCollapsedGroupFlyout(key: string) {
+    const flyoutKey = groupFlyoutKey(key)
+    if (openFlyoutPath.value === flyoutKey) closeFlyout()
+    else openFlyout(flyoutKey, 0)
+  }
+
+  function onCollapsedGroupFocus(key: string) {
+    if (lastInputModality !== 'pointer') openFlyout(groupFlyoutKey(key), 0)
+  }
+
   function isInsideFlyoutArea(target: EventTarget | null): boolean {
     if (!(target instanceof Element)) return false
-    return Boolean(target.closest('.nav__item--hub, .nav-subflyout-popper'))
+    return Boolean(
+      target.closest('.nav__item--hub, .nav__group-hd.is-collapsed, .nav-subflyout-popper'),
+    )
   }
 
   function onGlobalPointerDown(event: PointerEvent) {
@@ -568,14 +611,6 @@
   )
   const hasOpenGroups = computed(() => openGroupCount.value > 0)
   function toggleGroup(key: string) {
-    if (app.sidebarCollapsed) {
-      app.setSidebarCollapsed(false)
-      for (const group of visibleGroups.value) {
-        manualOpen.value[group.key] = group.key === key
-      }
-      persistOpenGroups(manualOpen.value)
-      return
-    }
     manualOpen.value[key] = !isOpen(key)
     persistOpenGroups(manualOpen.value)
   }
@@ -673,6 +708,28 @@
     flex-shrink: 0;
     width: var(--ui-sidebar-logo-size) !important;
     height: var(--ui-sidebar-logo-size) !important;
+  }
+
+  .brand__logo--aurora {
+    border-radius: var(--radius-control);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 42%, transparent);
+    animation: brand-aurora-pulse 0.8s var(--motion-ease-emphasized) 3;
+  }
+
+  @keyframes brand-aurora-pulse {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.08);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .brand__logo--aurora {
+      animation: none;
+    }
   }
 
   .layout-sidebar.is-collapsed .brand,
@@ -1045,110 +1102,6 @@
     .sidebar-foot,
     .nav__hub-caret {
       transition: none;
-    }
-  }
-</style>
-
-<style>
-  /* 侧栏多子页 Hub 悬浮快捷子入口浮层（teleport 至 body，需非 scoped 样式） */
-  .el-popover.nav-subflyout-popper {
-    min-width: 164px !important;
-    max-width: 248px;
-    padding: 6px !important;
-    border-radius: var(--radius-content);
-    border: 1px solid var(--color-border);
-    background: var(--color-bg-elevated);
-    box-shadow: var(--shadow-pop);
-  }
-
-  .el-popover.nav-subflyout-popper.el-fade-in-linear-leave-active {
-    pointer-events: none;
-    transition-duration: 0.08s !important;
-  }
-
-  .nav-subflyout__head {
-    padding: 5px 10px 7px;
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    color: var(--color-text-tertiary);
-    letter-spacing: 0.03em;
-    border-bottom: 1px solid var(--color-border-light);
-    margin-bottom: 4px;
-  }
-
-  .nav-subflyout__list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .nav-subflyout__item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 10px;
-    border-radius: var(--radius-control);
-    font-size: 13px;
-    line-height: 1.35;
-    color: var(--color-text-secondary);
-    text-decoration: none;
-    transition:
-      background-color 0.14s ease,
-      color 0.14s ease;
-  }
-
-  .nav-subflyout__item:hover {
-    background: var(--color-bg-subtle);
-    color: var(--color-text-primary);
-  }
-
-  .nav-subflyout__item.is-active {
-    background: var(--color-primary-soft);
-    color: var(--color-primary-text);
-    font-weight: 600;
-  }
-
-  .nav-subflyout__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--color-border);
-    flex-shrink: 0;
-    transition:
-      background-color 0.14s ease,
-      transform 0.14s ease;
-  }
-
-  .nav-subflyout__item:hover .nav-subflyout__dot {
-    background: var(--color-text-tertiary);
-  }
-
-  .nav-subflyout__item.is-active .nav-subflyout__dot {
-    background: var(--color-primary);
-    transform: scale(1.15);
-  }
-
-  .nav-subflyout__label {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .nav-subflyout__check {
-    flex-shrink: 0;
-    color: var(--color-primary-text);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .nav-subflyout__item,
-    .nav-subflyout__dot {
-      transition: none;
-    }
-
-    .nav-subflyout__item.is-active .nav-subflyout__dot {
-      transform: none;
     }
   }
 </style>

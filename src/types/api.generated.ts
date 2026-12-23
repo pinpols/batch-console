@@ -250,6 +250,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/system/festive-config': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Platform-wide festive atmosphere switch (always 200, no auth) */
+    get: operations['getFestiveConfig']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/admin/system/festive-config': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Update platform-wide festive atmosphere switch (ROLE_ADMIN only) */
+    put: operations['updateFestiveConfig']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/system/status': {
     parameters: {
       query?: never
@@ -8217,6 +8251,20 @@ export interface components {
       /** @description 公告标记及固定应用编码的维护通知范围；空列表仅缺省到 Console，未知标记不抑制通知。 */
       affectedServices?: string[]
     }
+    FestiveConfigResponse: {
+      enabled: boolean
+      updatedBy?: string | null
+      /** Format: date-time */
+      updatedAt?: string | null
+    }
+    UpdateFestiveConfigRequest: {
+      enabled: boolean
+    }
+    CommonResponseFestiveConfig: {
+      code?: string
+      message?: string
+      data?: components['schemas']['FestiveConfigResponse']
+    }
     CommonResponseMaintenanceStatus: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['MaintenanceStatus']
     }
@@ -15504,6 +15552,50 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CommonResponseMaintenanceStatus']
+        }
+      }
+    }
+  }
+  getFestiveConfig: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Festive config payload */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseFestiveConfig']
+        }
+      }
+    }
+  }
+  updateFestiveConfig: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateFestiveConfigRequest']
+      }
+    }
+    responses: {
+      /** @description Updated festive config payload */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseFestiveConfig']
         }
       }
     }

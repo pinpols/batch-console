@@ -63,6 +63,7 @@
       :groups="visibleGroups"
       :recent-tabs="tabsStore.recentHistory"
     />
+    <EasterEggModal v-if="!isStandaloneOfflineStatus" />
     <KeyboardShortcutsModal v-if="!isStandaloneOfflineStatus" v-model="shortcutModalOpen" />
     <ShortcutPeekOverlay v-if="!isStandaloneOfflineStatus" />
     <ReleaseNotesDrawer v-if="!isStandaloneOfflineStatus" />
@@ -76,7 +77,10 @@
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   const { t } = useI18n({ useScope: 'global' })
+  useKonamiEasterEgg()
   import CommandPalette from '@/components/common/CommandPalette.vue'
+  import EasterEggModal from '@/components/common/EasterEggModal.vue'
+  import { useKonamiEasterEgg } from '@/composables/useEasterEggs'
   import KeyboardShortcutsModal from '@/components/common/KeyboardShortcutsModal.vue'
   import ShortcutPeekOverlay from '@/components/common/ShortcutPeekOverlay.vue'
   import ReleaseNotesDrawer from '@/components/common/ReleaseNotesDrawer.vue'

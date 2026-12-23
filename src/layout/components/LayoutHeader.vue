@@ -129,6 +129,8 @@
           </button>
         </el-tooltip>
 
+        <FestiveBadge :festival="activeFestival" />
+
         <el-tooltip
           v-if="tenant.tenantId && (canOpenTriggers || canOpenSnapshot)"
           :content="schedulerTooltip"
@@ -453,6 +455,8 @@
   } from '@lucide/vue'
   import TenantSelect from '@/components/common/TenantSelect.vue'
   import AiAssistantLauncher from '@/components/ai/AiAssistantLauncher.vue'
+  import FestiveBadge from '@/components/common/FestiveBadge.vue'
+  import { setFestiveTintEnabled, useFestivalAtmosphere } from '@/composables/useFestivalAtmosphere'
   import DisplayTimezoneMenu from './DisplayTimezoneMenu.vue'
   import NotificationCenter from './NotificationCenter.vue'
   import { useHeaderLogic } from '@/layout/composables/useHeaderLogic'
@@ -583,7 +587,12 @@
   )
 
   function selectThemeAccent(accent: ThemeAccent) {
-    if ((app.themeAccent ?? 'blue') === accent) return
+    const wasFestiveTinted = tintEnabled.value
+    if (wasFestiveTinted) {
+      // 用户主动选择主题色系时，退出节日整站染色，避免所选色系被节日色覆盖
+      setFestiveTintEnabled(false)
+    }
+    if ((app.themeAccent ?? 'blue') === accent && !wasFestiveTinted) return
     app.setThemeAccent?.(accent)
     const option = themeAccentOptions.find((item) => item.value === accent)
     if (option) {
@@ -669,6 +678,11 @@
     commandPaletteShortcutLabel,
     handleLogout,
   } = useHeaderLogic()
+
+  const { activeFestival, tintEnabled } = useFestivalAtmosphere({
+    isAdmin: () => auth.hasPermission(AUTHORITY_ROLES.ADMIN),
+    isSuppressed: () => Boolean(app.maintenance?.active),
+  })
 
   // 通知中心:复用 mobileBadges store(getOpsSummary)的待办计数;桌面顶栏展开分类面板。
   const badges = useMobileBadgesStore()

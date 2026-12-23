@@ -25,6 +25,7 @@ import notificationRoutePreview from './notificationRoutePreview.en-US.ts'
 import fileTemplateMappingHelp from './fileTemplateMappingHelp.en-US.ts'
 import workflowDesignerMvp from './workflowDesignerMvp.en-US.ts'
 import batchDayReplay from './batchDayReplay.en-US.ts'
+import festive from './festive.en-US.ts'
 import type { Messages } from './zh-CN'
 import workflowDefinitionList from './workflowDefinitionList.en-US.ts'
 import userBatch from './userBatch.en-US.ts'
@@ -75,6 +76,10 @@ const messages: Messages = {
       'Progress is unavailable. Showing the last snapshot while reconnecting; data may be stale.',
     empty: 'No execution progress',
     loadFailed: 'Could not load execution progress. Try again.',
+    criticalPathToggle: 'Highlight critical path',
+    criticalPathExit: 'Exit critical path view',
+    criticalPathSummaryTimed: 'Critical path · {count} nodes · {duration} total',
+    criticalPathSummaryHops: 'Critical path · longest chain {count} nodes',
     noSnapshot:
       'This run has no frozen dependency graph, so its execution DAG cannot be displayed.',
     completed: 'Closed {done} / {total} nodes',
@@ -1091,6 +1096,7 @@ const messages: Messages = {
   myAccount: {
     tabAccount: 'Account & security',
     tabPermissions: 'Permissions & menus',
+    tabPreferences: 'Preferences & appearance',
     sectionTitle: 'Current account',
     changePasswordTitle: 'Change password',
     changePasswordDescription: 'Update the password for your account.',
@@ -1154,6 +1160,27 @@ const messages: Messages = {
       clearSavedFiltersTitle: 'Clear saved filters for the current tenant?',
       clearSavedFiltersMessage:
         'This clears saved list filters for the current tenant and account across pages and reloads the page. Drafts, form data, and your session are not deleted.',
+    },
+    typography: {
+      title: 'Display & typography',
+      description:
+        'Customize font family, global font scale, and default desktop sidebar state in this browser.',
+      fontFamilyTitle: 'Font family',
+      fontFamilyDesc:
+        'Choose between system UI sans, CJK-prioritized sans, or monospace for log and ID scanning.',
+      fontSystem: 'System',
+      fontCjk: 'CJK Sans',
+      fontMono: 'Monospace',
+      fontScaleTitle: 'Font size',
+      fontScaleDesc: 'Scale UI text across tables and forms while preserving minimum legibility.',
+      scaleCompact: 'Compact',
+      scaleDefault: 'Default',
+      scaleComfortable: 'Comfortable',
+      sidebarDefaultTitle: 'Default sidebar state',
+      sidebarDefaultDesc:
+        'Choose whether the desktop sidebar starts expanded or collapsed to the icon rail.',
+      sidebarExpanded: 'Expanded',
+      sidebarCollapsed: 'Collapsed',
     },
   },
   passwordNotice: {
@@ -1580,6 +1607,7 @@ const messages: Messages = {
     requireCalendar: 'Please select or enter a calendar code',
   },
   batchDayReplay,
+  festival: festive,
   capacityProfile: {
     refresh: 'Refresh',
     groupByLabel: 'Group by',
@@ -4215,6 +4243,31 @@ const messages: Messages = {
       improvement: 'Improved',
       fix: 'Fixed',
     },
+  },
+  easterEgg: {
+    modalTitle: 'Batch Console · Backstage Pass',
+    modalSubtitle: 'You found the hidden shortcut · May every batch run stay rock-solid',
+    fortuneLabel: 'Batch Ops Fortune',
+    fortuneAllGreen: 'May every batch run today turn green with zero alerts and 100% SLA.',
+    fortuneOnTimeFiles: 'Every upstream file arrives on time—no midnight firefighting tonight.',
+    fortuneCleanDag: 'Acyclic DAGs, zero lock contention, and a smooth end-of-day settle.',
+    fortuneZeroAlert: 'Zero backlog, zero dead letters, zero manual retries—steady as she goes.',
+    fortuneSmoothEod: 'Business day rollover glides smoothly with all dependencies ready on cue.',
+    fortuneFastRecovery: 'Clean retries, instant recovery, and peaceful on-call shifts ahead.',
+    ambientLateNight: 'Late-night shift? The scheduler has your back—take care and get some rest.',
+    ambient1024: 'Happy 1024 Programmers Day—may every job finish on time and never time out.',
+    fridayBlessing: 'Steady Friday vibes: all runs green and an on-time wrap-up.',
+    coffeeToast: 'Fresh virtual black coffee poured—stay sharp and may your pipelines flow.',
+    cmdTitleBlessing: 'Draw a Batch Ops Fortune',
+    cmdTitleCoffee: 'Pour a Virtual Ops Coffee',
+    cmdTitleKonami: 'Open Batch Console Backstage Pass',
+    cmdSubtitle: 'Hidden easter egg · session-only, never touches data or settings',
+    cmdMeta: 'Secret',
+    statLanes: 'Brand Lanes',
+    statAccents: 'Curated Accents',
+    statSlaWish: 'SLA Wish',
+    btnNextFortune: 'Another fortune',
+    btnBackToOps: 'Back to console',
   },
 }
 
