@@ -13,7 +13,7 @@
 |---|---:|
 | Runtime direct dependencies | 36 |
 | Development direct dependencies | 37 |
-| Resolved lockfile components | 936 |
+| Resolved lockfile components | 935 |
 
 ## 许可证分布
 
@@ -30,7 +30,7 @@
 | CC0-1.0 | 2 |
 | FSL-1.1-MIT | 9 |
 | ISC | 57 |
-| MIT | 785 |
+| MIT | 784 |
 | MIT-0 | 2 |
 | MPL-2.0 | 14 |
 | OFL-1.1 | 2 |
