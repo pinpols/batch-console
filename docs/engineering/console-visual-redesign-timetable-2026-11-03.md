@@ -255,7 +255,9 @@
   2. 新增基于 Vue Flow + dagre 的运行态画布 [WorkflowExecutionFlowDag.vue](../../src/components/workflow/WorkflowExecutionFlowDag.vue)（搭配 `ExecutionFlowNode.vue`、`ExecutionFlowEdge.vue`、`executionFlowLayout.ts`），复用设计器的 `START/END` 胶囊、`JOB` 圆角卡、`GATEWAY` 琥珀分叉卡、点阵背景、平滑折线与多线分槽、左下角可折叠图例（连线类型 + 节点状态）及右下角悬浮缩放/适配/LR↔TB 方向停靠条，且不在连线上堆叠文字框；保留 `.mini-dag__graph .node` 及状态类与键盘交互以兼容既有实测 E2E 选择器。
   3. 仅在拓扑或方向变化时执行自动 `fitView`，SSE 实时状态更新不打断平移缩放；并在 `WorkflowExecutionPanel` 顶栏新增“收起画布 / 展开画布”开关。
 
-### 需要用户确认的决定
+### 当时需要用户确认的决定（历史）
+
+> 以下为 2026-11-04 当时待确认项；PR #361 已于 2026-11-04 合入，后续批次与 2026-12-10 首页/运行 DAG 调整均见上文实施记录。本段仅保留作历史决策追溯，不代表当前待办。
 
 1. PR #361 是否先合并作为基线，后续批次再从 `main` 开新分支。
 2. 表单是否统一上置标签（建议是）。

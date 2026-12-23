@@ -11,11 +11,13 @@
 | 维度 | 当前口径 | 目标口径 |
 |---|---|---|
 | API 契约 | 后端 OpenAPI + 前端生成类型 + `gen:api:check` | 后端字段、权限、错误码、前端映射和测试 fixture 同步变更 |
-| UI 体系 | 已有设计 token、通用表格和部分统一空态 | 列表页、筛选栏、空态、危险操作、详情抽屉和 TraceId 展示全部组件化 |
+| UI 体系 | 设计 Token、共享控件（AT01–AT06）、`ProTable`/`RowActions`、`FormDrawer`/`FormDialog`、统一空态与移动端范式已落地；组件展示与视觉/无障碍基线已建立 | 列表页、筛选栏、空态、危险操作、详情抽屉和 TraceId 展示全部组件化 |
 | 权限体验 | 四角色菜单 / 路由 / 按钮持续收敛 | 菜单、按钮、空态、降级页、接口错误提示全部由同一权限模型驱动 |
-| 真实验收 | staging-gate 承担 Playwright 真环境验收 | 角色 x 核心流程 x 租户切换 x 降级场景形成固定矩阵 |
+| 真实验收 | staging-gate 承担 Playwright 真环境验收；本地确定性/Jitter/长稳/回滚演练边界分明 | 角色 x 核心流程 x 租户切换 x 降级场景形成固定矩阵 |
 | 运行时一致性 | Node 24、Docker、Nginx、版本接口已治理 | 本地、CI、容器、staging 对 Node/npm/浏览器/环境变量无隐式差异 |
-| 文档与证据 | README、runbook、user-guide 分层 | 每个上线阻断项都有文档入口、命令入口和当前证据边界 |
+| 文档与证据 | README、runbook、user-guide 分层；`check:docs-freshness` 守护索引与状态一致性 | 每个上线阻断项都有文档入口、命令入口和当前证据边界 |
+
+> 2026-12-23 复核更新：UI 体系与文档口径已按1–10治理结果同步；真实后端、真机/PWA、目标 Staging 与隔离环境回滚仍以各专项方案/报告边界为准，不代表已验收。
 
 ## 工程化借鉴清单
 
@@ -29,7 +31,7 @@
 | 门禁分层 | PR 快门禁、变更/低频 Full Gate、真实验收三层分工 | `verify:local` 不替代真实后端验收;staging-gate 承担真实浏览器链路 |
 | 工具链锁定 | Node、npm、Playwright 浏览器、OpenAPI 生成器和 Docker 入口锁定 | 换机器可复现优先于“本机能跑”;版本入口见 [`runtime-versions.md`](./runtime-versions.md) |
 | 小 PR 与影响清单 | 功能、治理、文档、依赖、CI 尽量拆开;每次明确影响面 | PR 需要说明 API、权限、路由/菜单、脚本、文档和用户可见变化 |
-| 文档和代码绑定 | 文档不是说明书,而是和 CI、脚本、角色矩阵、故障排查绑定 | 文档变更必须通过 `check:docs`,上线准入文档由 `check:go-live-readiness` 守护 |
+| 文档和代码绑定 | 文档不是说明书,而是和 CI、脚本、角色矩阵、故障排查绑定 | 文档变更必须通过 `check:docs`,索引/状态由 `check:docs-freshness` 守护,上线准入文档由 `check:go-live-readiness` 守护 |
 
 ## P0: 上线准入必须稳定
 
