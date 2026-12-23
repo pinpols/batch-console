@@ -1,0 +1,624 @@
+{
+  "generatedAt": "2026-12-22",
+  "baseline": "main@8a1d12f48 + 工作区原有未提交修改；本轮 MR1-MR3 仅改测试、Mock 与文档，未改 /m/* 应用 UI",
+  "role": "ui-harness-admin（ROLE_ADMIN，租户 ta）；受限权限夹具为 ROLE_TENANT_USER",
+  "locale": "zh-CN",
+  "theme": "light（明暗与多视口另见 ui-invariant-harness 实测）",
+  "browser": "Chromium 1.64.1（Playwright headless，390x844）",
+  "dataSource": "installUiHarnessMocks 确定性 Mock Console API；动态 ID 使用 FIXED 夹具 1001/7/3",
+  "note": "前后截图在同一角色、数据、语言与视口下截取。3 张截图差异仅位于状态脉冲/重连指示等动态指示器区域（pixelChangedCount 见下），其余 14 张字节一致；所有页面结构、控件边界与溢出指标前后一致。",
+  "entries": [
+    {
+      "visit": "/m",
+      "finalPath": "/m/ops/summary",
+      "okFinalPath": true,
+      "operationPath": "默认跳转 /m/ops/summary，底栏概览项高亮；返回 /m 再次落到概览",
+      "screenshotBefore": "before/m-light.png",
+      "screenshotAfter": "after/m-light.png",
+      "sha256Before": "437a34b4f27e95b5d9bf9afb68dc2d26ead12714d1489be7b55edb9f81c88474",
+      "sha256After": "e42c69e78a103a51ddf426a1d981dd2e3592dfaf475248730c6f03b955c9fcad",
+      "byteIdentical": false,
+      "pixelChangedCount": 43,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/ops/summary",
+      "finalPath": "/m/ops/summary",
+      "okFinalPath": true,
+      "operationPath": "顶部租户/待处理概览、每日进度卡与快捷入口纵向浏览；下拉刷新与轮换视口保留筛选/数据",
+      "screenshotBefore": "before/m_ops_summary-light.png",
+      "screenshotAfter": "after/m_ops_summary-light.png",
+      "sha256Before": "e42c69e78a103a51ddf426a1d981dd2e3592dfaf475248730c6f03b955c9fcad",
+      "sha256After": "8f2f9323adcdeb7f0634957ba024aab377145fdb421e53ac6b9062cff53a67a4",
+      "byteIdentical": false,
+      "pixelChangedCount": 45,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/approvals",
+      "finalPath": "/m/approvals",
+      "okFinalPath": true,
+      "operationPath": "切换普通审批/补跑审批分段；待审批卡片批量通过、单卡展开/复制/拒绝原因",
+      "screenshotBefore": "before/m_approvals-light.png",
+      "screenshotAfter": "after/m_approvals-light.png",
+      "sha256Before": "17328036a99ca0b473e697dbedbedd5681b95e4a2d8830f8581733be7eeafa98",
+      "sha256After": "17328036a99ca0b473e697dbedbedd5681b95e4a2d8830f8581733be7eeafa98",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/catchup",
+      "finalPath": "/m/approvals?tab=catch-up",
+      "okFinalPath": true,
+      "operationPath": "重定向到 /m/approvals?tab=catch-up，补跑审批分段与筛选胶囊保持选中",
+      "screenshotBefore": "before/m_catchup-light.png",
+      "screenshotAfter": "after/m_catchup-light.png",
+      "sha256Before": "bd63e6adacb3e1f09acfcde3c0089eeafce26dbf64a269c83be1d8af5d044508",
+      "sha256After": "bd63e6adacb3e1f09acfcde3c0089eeafce26dbf64a269c83be1d8af5d044508",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/alerts",
+      "finalPath": "/m/alerts",
+      "okFinalPath": true,
+      "operationPath": "顶栏搜索展开快捷筛选，状态胶囊切换、99+ 徽标与卡片日志回跳",
+      "screenshotBefore": "before/m_alerts-light.png",
+      "screenshotAfter": "after/m_alerts-light.png",
+      "sha256Before": "c40fabe7f7c83b7c3a2b66cde081a796226a25dd658e81e783873e6e7f14871a",
+      "sha256After": "c40fabe7f7c83b7c3a2b66cde081a796226a25dd658e81e783873e6e7f14871a",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/jobs",
+      "finalPath": "/m/jobs",
+      "okFinalPath": true,
+      "operationPath": "时间预设与状态胶囊切换、长实例号、复制与进入详情互不触发",
+      "screenshotBefore": "before/m_jobs-light.png",
+      "screenshotAfter": "after/m_jobs-light.png",
+      "sha256Before": "a3dd7bd3c656d04ac7bad08e91f358d900f5b02e6dc7fea8bb2c8b0c471ff796",
+      "sha256After": "a3dd7bd3c656d04ac7bad08e91f358d900f5b02e6dc7fea8bb2c8b0c471ff796",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/jobs/1001",
+      "finalPath": "/m/jobs/1001",
+      "okFinalPath": true,
+      "operationPath": "使用 1001 固定实例夹具加载详情、步骤与返回；运行中/缺失实例由页面自身状态处理",
+      "screenshotBefore": "before/m_jobs_1001-light.png",
+      "screenshotAfter": "after/m_jobs_1001-light.png",
+      "sha256Before": "d66a7a11147ca57279b4eaf18d734936cf69f5549b1c0e960eee595432614693",
+      "sha256After": "d66a7a11147ca57279b4eaf18d734936cf69f5549b1c0e960eee595432614693",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/workflow-runs",
+      "finalPath": "/m/workflow-runs",
+      "okFinalPath": true,
+      "operationPath": "状态计数与搜索、卡片追加、叠卡展开和操作按钮",
+      "screenshotBefore": "before/m_workflow_runs-light.png",
+      "screenshotAfter": "after/m_workflow_runs-light.png",
+      "sha256Before": "4f498588598a8c265cba02cefa4d19a2c172aa10846bacf4fc708e2f9f4294c0",
+      "sha256After": "4f498588598a8c265cba02cefa4d19a2c172aa10846bacf4fc708e2f9f4294c0",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/workflow/run/7",
+      "finalPath": "/m/workflow/run/7",
+      "okFinalPath": true,
+      "operationPath": "使用 7 号运行夹具加载进度快照；事件流断开保留快照并可手动刷新",
+      "screenshotBefore": "before/m_workflow_run_7-light.png",
+      "screenshotAfter": "after/m_workflow_run_7-light.png",
+      "sha256Before": "cb3fd3728b401a6c208edbd09740e0f96f4ed19f28ab58018c46bef7fa033359",
+      "sha256After": "f418ffaa71ef5c21cde560ec2f2e0c8ac93b53202e2fa583b5004b3cc1740f59",
+      "byteIdentical": false,
+      "pixelChangedCount": 171,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/workflow/3",
+      "finalPath": "/m/workflow/3",
+      "okFinalPath": true,
+      "operationPath": "使用 3 号定义夹具渲染 DAG；局部横滑/缩放、节点命中、全屏详情与焦点归还",
+      "screenshotBefore": "before/m_workflow_3-light.png",
+      "screenshotAfter": "after/m_workflow_3-light.png",
+      "sha256Before": "b1e1c99315f4efa317cadd1744a68584ff4e15e7728e6bfecaf30d03643e0bc3",
+      "sha256After": "b1e1c99315f4efa317cadd1744a68584ff4e15e7728e6bfecaf30d03643e0bc3",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/files",
+      "finalPath": "/m/files",
+      "okFinalPath": true,
+      "operationPath": "四项汇总、搜索展开、状态选择器与 Trace 复制追加",
+      "screenshotBefore": "before/m_files-light.png",
+      "screenshotAfter": "after/m_files-light.png",
+      "sha256Before": "d99e6015ff18fa01272304b168b22f02440d389176e65659e089ea1aad12d800",
+      "sha256After": "d99e6015ff18fa01272304b168b22f02440d389176e65659e089ea1aad12d800",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/workers",
+      "finalPath": "/m/workers",
+      "okFinalPath": true,
+      "operationPath": "长节点标识、租户范围、叠卡展开与操作按钮",
+      "screenshotBefore": "before/m_workers-light.png",
+      "screenshotAfter": "after/m_workers-light.png",
+      "sha256Before": "721a573d63635d5b3511ceb6536bad7d8f8934d9d0e573b098eb29925d280802",
+      "sha256After": "721a573d63635d5b3511ceb6536bad7d8f8934d9d0e573b098eb29925d280802",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/outbox",
+      "finalPath": "/m/outbox",
+      "okFinalPath": true,
+      "operationPath": "五项筛选局部横滑（320px 下 356/298），失败详情展开与重试操作",
+      "screenshotBefore": "before/m_outbox-light.png",
+      "screenshotAfter": "after/m_outbox-light.png",
+      "sha256Before": "0c499e170b131644fd11f3e5c805e71c50abc974d77ac5d2181464db9d02e0b5",
+      "sha256After": "0c499e170b131644fd11f3e5c805e71c50abc974d77ac5d2181464db9d02e0b5",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/logs",
+      "finalPath": "/m/logs",
+      "okFinalPath": true,
+      "operationPath": "长日志和 Trace 输入、深链 traceId、追加与 JSON 摘要展开",
+      "screenshotBefore": "before/m_logs-light.png",
+      "screenshotAfter": "after/m_logs-light.png",
+      "sha256Before": "b98e9a9412eba37e29fa434ea5af02143cad4d1bb24f311849dd8e1f4dd3fe36",
+      "sha256After": "b98e9a9412eba37e29fa434ea5af02143cad4d1bb24f311849dd8e1f4dd3fe36",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/account",
+      "finalPath": "/m/account",
+      "okFinalPath": true,
+      "operationPath": "身份信息、改密表单、通知设置与横屏账号底部弹层",
+      "screenshotBefore": "before/m_account-light.png",
+      "screenshotAfter": "after/m_account-light.png",
+      "sha256Before": "fdf2dadbd7e091bcc3155142b36bcee0c5d8411e643a15500027666d1044b2da",
+      "sha256After": "fdf2dadbd7e091bcc3155142b36bcee0c5d8411e643a15500027666d1044b2da",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/system/status",
+      "finalPath": "/m/system/status",
+      "okFinalPath": true,
+      "operationPath": "在线状态壳层与独立离线壳层（?offline=1 且状态接口失败）",
+      "screenshotBefore": "before/m_system_status-light.png",
+      "screenshotAfter": "after/m_system_status-light.png",
+      "sha256Before": "6d5b12876dfc51c063cdbc9b61ca198c6cbe5a6f4351f5c471db216316f81057",
+      "sha256After": "6d5b12876dfc51c063cdbc9b61ca198c6cbe5a6f4351f5c471db216316f81057",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    },
+    {
+      "visit": "/m/desktop-only",
+      "finalPath": "/m/desktop-only",
+      "okFinalPath": true,
+      "operationPath": "桌面专属提示、切换桌面版与返回移动首页",
+      "screenshotBefore": "before/m_desktop_only-light.png",
+      "screenshotAfter": "after/m_desktop_only-light.png",
+      "sha256Before": "2dcd8120ac68bbe9508eb26ff177a23698e9358b934c792c4520ae01e434d445",
+      "sha256After": "2dcd8120ac68bbe9508eb26ff177a23698e9358b934c792c4520ae01e434d445",
+      "byteIdentical": true,
+      "pixelChangedCount": 0,
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "outerOverflow": 0,
+      "layoutOverflowX": 0,
+      "contentOverflowX": 0,
+      "appbar": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 42
+      },
+      "tabbar": {
+        "x": 11,
+        "y": 783,
+        "width": 368,
+        "height": 55
+      },
+      "tabCount": 4,
+      "errorBoundary": false,
+      "nativeSelects": 0,
+      "htmlClass": "",
+      "metricsStableBeforeAfter": true
+    }
+  ]
+}

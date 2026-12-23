@@ -184,6 +184,25 @@ describe('移动审批列表上下文', () => {
     expect(wrapper.get('[data-track="approvals.approve"]').attributes('disabled')).toBeDefined()
   })
 
+  it('不能批准自己的申请时保留“通过”文案并给出禁用说明', async () => {
+    mocks.query.mockImplementation((_tenant, _page, size) =>
+      Promise.resolve({
+        items:
+          size === 1
+            ? []
+            : [{ ...approval, approvalType: 'SELF_SERVICE', requesterId: 'operator-a' }],
+        total: 1,
+      }),
+    )
+    const wrapper = render()
+    await flushPromises()
+    const approve = wrapper.get('[data-track="approvals.approve"]')
+    expect(approve.attributes('disabled')).toBeDefined()
+    expect(approve.text()).toBe('mobile.approvals.approve')
+    expect(approve.attributes('title')).toBe('mobile.approvals.selfApprovalForbidden')
+    expect(wrapper.get('.m-card__notice').text()).toBe('mobile.approvals.selfApprovalForbidden')
+  })
+
   it('批量确认在途时单笔拒绝被互斥锁拦截，完成后恢复（H08）', async () => {
     const approvalB = { approvalNo: 'approval-b', approvalStatus: 'PENDING', approvalType: 'TEST' }
     mocks.query.mockImplementation((_tenant, _page, size) => {
