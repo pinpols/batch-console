@@ -26,7 +26,7 @@ describe('主色预设与 favicon', () => {
     expect(violet).toContain('stroke="#fff"')
     expect(buildBrandMarkFavicon('violet')).toMatch(/^data:image\/svg\+xml,/)
     expect(decodeURIComponent(buildBrandMarkFavicon('teal'))).toContain('fill="#0e7490"')
-    expect(decodeURIComponent(buildBrandMarkFavicon('graphite'))).toContain('fill="#334155"')
+    expect(decodeURIComponent(buildBrandMarkFavicon('berry'))).toContain('fill="#be185d"')
   })
 
   it('切换主色时同步更新全部标签图标', () => {
@@ -53,11 +53,13 @@ describe('主色预设与 favicon', () => {
     })
   })
 
-  it('兼容旧版 sky / terracotta 持久化值并平滑迁移到 teal / graphite', () => {
+  it('兼容旧版 sky / terracotta / graphite 持久化值并平滑迁移到 teal / berry', () => {
     localStorage.setItem(THEME_ACCENT_STORAGE_KEY, 'sky')
     expect(readThemeAccent()).toBe('teal')
     localStorage.setItem(THEME_ACCENT_STORAGE_KEY, 'terracotta')
-    expect(readThemeAccent()).toBe('graphite')
+    expect(readThemeAccent()).toBe('berry')
+    localStorage.setItem(THEME_ACCENT_STORAGE_KEY, 'graphite')
+    expect(readThemeAccent()).toBe('berry')
     localStorage.removeItem(THEME_ACCENT_STORAGE_KEY)
   })
 })

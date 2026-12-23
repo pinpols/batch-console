@@ -624,14 +624,14 @@ html[data-density='compact'] {
   --accent-swatch-blue: #4a73b8;
   --accent-swatch-teal: #0e7490;
   --accent-swatch-violet: #7c3aed;
-  --accent-swatch-graphite: #334155;
+  --accent-swatch-berry: #be185d;
 }
 
 html.dark {
   --accent-swatch-blue: #7ba3e8;
   --accent-swatch-teal: #22d3ee;
   --accent-swatch-violet: #a78bfa;
-  --accent-swatch-graphite: #94a3b8;
+  --accent-swatch-berry: #f472b6;
 }
 
 html[data-accent='teal'] {
@@ -666,20 +666,20 @@ html.dark[data-accent='violet'] {
   --button-primary-bg-active: #6d28d9;
 }
 
-html[data-accent='graphite'] {
-  --color-primary: #334155;
-  --color-primary-text: #1e293b;
-  --button-primary-bg: #334155;
-  --button-primary-bg-hover: #475569;
-  --button-primary-bg-active: #1e293b;
+html[data-accent='berry'] {
+  --color-primary: #be185d;
+  --color-primary-text: #9d174d;
+  --button-primary-bg: #be185d;
+  --button-primary-bg-hover: #9d174d;
+  --button-primary-bg-active: #831843;
 }
 
-html.dark[data-accent='graphite'] {
-  --color-primary: #94a3b8;
-  --color-primary-text: #cbd5e1;
-  --button-primary-bg: #475569;
-  --button-primary-bg-hover: #64748b;
-  --button-primary-bg-active: #334155;
+html.dark[data-accent='berry'] {
+  --color-primary: #f472b6;
+  --color-primary-text: #f9a8d4;
+  --button-primary-bg: #be185d;
+  --button-primary-bg-hover: #db2777;
+  --button-primary-bg-active: #9d174d;
 }
 
 /* 矮屏笔记本（≤820px 视口高度）收敛大标题尺寸，避免挤压正文 */

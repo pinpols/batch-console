@@ -12,8 +12,8 @@
     if (dark) document.documentElement.classList.add('dark')
     var accent = localStorage.getItem('batch-console:theme-accent')
     if (accent === 'sky') accent = 'teal'
-    if (accent === 'terracotta') accent = 'graphite'
-    if (accent === 'teal' || accent === 'violet' || accent === 'graphite') {
+    if (accent === 'terracotta' || accent === 'graphite') accent = 'berry'
+    if (accent === 'teal' || accent === 'violet' || accent === 'berry') {
       document.documentElement.setAttribute('data-accent', accent)
     }
   } catch (_) {

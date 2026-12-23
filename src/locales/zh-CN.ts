@@ -693,7 +693,7 @@ export default {
     themeAccentBlue: '星岚蓝',
     themeAccentTeal: '深海青',
     themeAccentViolet: '暮光紫',
-    themeAccentGraphite: '石墨灰',
+    themeAccentBerry: '玫瑰莓',
   },
   operationsToolkit: {
     title: '运维工具',

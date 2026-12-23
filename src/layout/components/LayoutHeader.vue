@@ -489,7 +489,7 @@
     { value: 'blue', labelKey: 'layoutHeader.themeAccentBlue' },
     { value: 'teal', labelKey: 'layoutHeader.themeAccentTeal' },
     { value: 'violet', labelKey: 'layoutHeader.themeAccentViolet' },
-    { value: 'graphite', labelKey: 'layoutHeader.themeAccentGraphite' },
+    { value: 'berry', labelKey: 'layoutHeader.themeAccentBerry' },
   ]
 
   const { t } = useI18n({ useScope: 'global' })
@@ -918,8 +918,8 @@
     background: var(--accent-swatch-violet);
   }
 
-  .user-menu-popper .user-menu__accent-dot.is-graphite {
-    background: var(--accent-swatch-graphite);
+  .user-menu-popper .user-menu__accent-dot.is-berry {
+    background: var(--accent-swatch-berry);
   }
 
   .user-menu-popper .user-menu__accent-dot:hover {

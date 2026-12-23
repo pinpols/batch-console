@@ -11,15 +11,15 @@ export type ThemeMode = 'light' | 'dark'
 export type ThemePreference = ThemeMode | 'system'
 
 /** 精选企业主色预设（避开成功绿/告警黄/错误红等语义状态色，深浅模式均保持清晰对比度） */
-export const THEME_ACCENTS = ['blue', 'teal', 'violet', 'graphite'] as const
+export const THEME_ACCENTS = ['blue', 'teal', 'violet', 'berry'] as const
 export type ThemeAccent = (typeof THEME_ACCENTS)[number]
 
 export function readThemeAccent(): ThemeAccent {
   const value = readLocalStorageRaw(THEME_ACCENT_STORAGE_KEY)
-  if (value === 'teal' || value === 'violet' || value === 'graphite') return value
-  // 兼容旧版 sky / terracotta 持久化值，平滑迁移至新四色预设
+  if (value === 'teal' || value === 'violet' || value === 'berry') return value
+  // 兼容旧版 sky / terracotta / graphite 持久化值，平滑迁移至新四色预设
   if (value === 'sky') return 'teal'
-  if (value === 'terracotta') return 'graphite'
+  if (value === 'terracotta' || value === 'graphite') return 'berry'
   return 'blue'
 }
 
@@ -28,7 +28,7 @@ export const THEME_ACCENT_BRAND_COLORS: Record<ThemeAccent, string> = {
   blue: '#4a73b8',
   teal: '#0e7490',
   violet: '#7c3aed',
-  graphite: '#334155',
+  berry: '#be185d',
 }
 
 /** 生成与 public/icons/batch-mark.svg 同造型的 SVG 数据地址，供浏览器标签图标随主色切换 */

@@ -4,7 +4,7 @@
 
 - **多标签页偏好实时同步（⑩）**（`src/composables/usePersonalizationSync.ts`、`src/App.vue`、`usePersonalizationSync.test.ts`）：监听浏览器 `storage` 事件，在一个标签页修改主题、主色、内容密度、侧栏折叠、语言或执行重置时，其他已打开标签页实时生效且不打断当前表单草稿；卸载自动清理监听并补 3 组单测。
 - **克制微交互与按压触感（⑦）**（`OpsDailyInsights.vue`、`AttentionQueue.vue`、`element-override.css`）：为首页文件 KPI 卡片、待办与基线卡片补充 `scale(0.985/0.988)` 按压触感，优化子页签激活条 `emphasized` 缓动曲线，并在 `prefers-reduced-motion: reduce` 下自动关闭。
-- **四色企业主色预设升级**（`src/constants/theme.ts`、`src/styles/tokens-handoff.css`、`public/app-bootstrap.js`、`LayoutHeader.vue`、`src/locales/{zh-CN,en-US}.ts`）：将原第 2 色 `sky` 与第 4 色 `terracotta` 调整为「深海青 `teal`（`#0e7490`/`#22d3ee`）」与「石墨灰 `graphite`（`#334155`/`#94a3b8`）」，形成蓝→青→紫→灰零状态色冲突的四色阶，并兼容旧 `sky`/`terracotta` 本地存储平滑迁移。
+- **四色企业主色预设升级**（`src/constants/theme.ts`、`src/styles/tokens-handoff.css`、`public/app-bootstrap.js`、`LayoutHeader.vue`、`src/locales/{zh-CN,en-US}.ts`）：将原第 2 色 `sky` 与第 4 色 `terracotta` 调整为「深海青 `teal`（`#0e7490`/`#22d3ee`）」与「玫瑰莓 `berry`（`#be185d`/`#f472b6`）」，形成蓝→青→紫→莓果玫零状态色冲突的四色阶，并兼容旧 `sky`/`terracotta`/`graphite` 本地存储平滑迁移。
 - **总览 SLA 时间窗提示对齐（⑨）**（`OpsExtraPanel.vue`）：为运营总览 SLA 仪表盘标题补充与报表中心一致的 `reportExportHub.trendWindowHint` 周期提示。
 
 ## 2026-12-23 暗色图表对比度与嵌套卡片降噪、119 入口矩阵与 18 项真实后端清账
