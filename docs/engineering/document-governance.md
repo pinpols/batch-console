@@ -24,7 +24,7 @@
 | 工作 | Skill | 权威检查入口 |
 |---|---|---|
 | 文档分类、内容更新、日期命名、索引和归档 | `frontend-docs-release-governance` | `npm run check:docs`、`npm run check:changelog` |
-| 守卫范围、package script、文档站体积和治理基线 | `frontend-engineering-governance` | `scripts/check-docs.mjs`、`scripts/check-changelog-sync.mjs`、`scripts/check-go-live-readiness-doc.mjs`、`scripts/check-docs-bundle-size.mjs` |
+| 守卫范围、package script、文档站体积和治理基线 | `frontend-engineering-governance` | `scripts/check-docs.mjs`、`scripts/check-docs-freshness.mjs`、`scripts/lib/docs-freshness.mjs`、`scripts/check-changelog-sync.mjs`、`scripts/check-go-live-readiness-doc.mjs`、`scripts/check-docs-bundle-size.mjs` |
 | 文档门禁的 Workflow/CI 触发或执行分层 | `frontend-testing-ci` | `docs/runbook/ci.md` 与 `.github/workflows/` |
 | OpenAPI、生成类型或前后端接口说明 | `frontend-api-contract` | 后端 OpenAPI、Controller 与 `npm run gen:api:check` |
 
@@ -34,6 +34,6 @@
 
 ## 验证
 
-- 当前文档或索引变化运行 `npm run check:docs`；治理规则与 `docs/changelog.md` 变化运行 `npm run check:changelog`。
+- 当前文档或索引变化运行 `npm run check:docs`；索引/状态变化或新增文档时运行 `npm run check:docs-freshness`（修改检查脚本时运行 `npm run test:docs-freshness`）；治理规则与 `docs/changelog.md` 变化运行 `npm run check:changelog`。
 - 更新上线准入或成熟度入口时运行 `npm run check:go-live-readiness`。
 - 只有统一文档站页面、导航或发布输入变化时运行 `npm run docs:build`；该构建包含独立的 `DOCS_BUNDLE_SIZE` 预算门禁。

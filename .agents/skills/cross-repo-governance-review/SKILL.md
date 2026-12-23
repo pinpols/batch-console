@@ -9,6 +9,7 @@ description: 前端侧的双仓周期治理入口；用户要求前后端全域�
 
 前端职责按现有入口承接：
 
+- `frontend-governance-entry`：前端任务总入口、1–10 长期规范/测试 Harness/门禁总览与专项路由。
 - `frontend-quality-review`：代码Bug/变更及综合质量结论。
 - `frontend-engineering-governance`：前端架构、规约、门禁和供应链。
 - `frontend-ui-ia-review`：UI、交互、美观与视觉一致性的具体检查。

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 文档新鲜度门禁与过时文档清理
+
+- **文档索引与状态门禁**（`scripts/check-docs-freshness.mjs`、`scripts/lib/docs-freshness.mjs`、`scripts/tests/docs-freshness.test.mjs`、`package.json`、`scripts/local/preflight-changed.mjs`、`scripts/verify-governance.sh`、`.github/workflows/pr-gate.yml`）：新增 `check:docs-freshness` / `test:docs-freshness`，校验工程/报告/审计顶层文档索引覆盖以及索引状态与链接文档完成状态的一致性；接入提交前预检、治理总入口与 PR 纯文档路径。不改变运行时、界面或用户业务行为。
+- **过时文档与测试 Harness 说明**（`docs/README.md`、`docs/engineering/README.md`、`docs/engineering/keyboard-shortcuts.md`、`docs/engineering/engineering-maturity-roadmap.md`、`docs/testing/README.md` 等）：修正过期的计划/阶段状态与索引，补齐孤立文档与历史审计标注，并新增 1–10 测试 Harness 地图与相关 Skill 约定；详见 [`docs/reports/2026-12-23-worktree-governance-norms-sedimentation.md`](docs/reports/2026-12-23-worktree-governance-norms-sedimentation.md) 与 [`docs/changelog.md`](docs/changelog.md)。
+
 ## 2026-12-23 移动端响应式巡检、主色图标与审批提示收口
 
 - **移动端响应式巡检与联验**（`e2e/ui-invariant-harness.spec.ts`、`e2e/support/mobile-shell-checks.ts`、`e2e/support/ui-harness-mocks.ts`、`e2e/support/mobile-mocks.ts`、`src/router/mobileRouteInventory.ts`）：以路由清单校验覆盖 15 个页面与 2 个重定向，移动端 Harness 补齐权限落点、底栏顺序/选中态与独立离线壳层、壳层几何/安全区/滚动承载、局部横滑/搜索吸顶/弹层焦点/横幅、设备模拟/横竖屏/软键盘/减少动效用例，并补齐确定性 Mock 夹具。未修改 `/m/*` 应用 UI、布局或交互；真实 WebKit/iOS Safari、Android 真机、软键盘、系统字体放大与 PWA 独立壳层仍待目标设备验收。

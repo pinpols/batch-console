@@ -40,10 +40,9 @@ flowchart LR
 纯文档判定由 `scripts/ci/classify-pr-scope.sh` 完成，与 `full-ci-gate` 共用同一脚本；
 只有全部改动都命中 `*.md`、`docs/**`、`.agents/**`、`LICENSE` 或 `NOTICE` 时才走轻量路径。
 轻量路径仍然保留 workflow 语法校验、gitleaks 密钥扫描、编码与版本对齐，以及
-`check:docs`、`check:go-live-readiness`、`check:changelog` 三项文档治理，这些脚本只依赖
-Node 内置模块，因此跳过 `npm ci` 和构建。非 PR 事件或任何未识别路径回退完整门禁。
+`check:docs`、`check:docs-freshness`、`check:go-live-readiness`、`check:changelog` 四项文档治理，这些检查脚本只依赖 Node 内置能力与已检出的 Git 工作树，因此跳过 `npm ci` 和构建。非 PR 事件或任何未识别路径回退完整门禁。
 
-静态阶段还包括 architecture（0 反向依赖例外）、env、maintainability（非语言包 1200 行上限与 90% 预警、语言包 4800 行上限）、可读性嵌套调用（`check:readability-calls`，全仓零存量）、UI 复杂度（`check:ui-complexity`）、CSS Token（`check:css-tokens`，全仓零存量含裸 `#hex` 与焦点环）、UI 反模式（`check:ui-antipatterns`，全仓零存量含 `:trigger-keys="[]"` 与业务视图 `JSON.parse`）、workflow、shell、docs 和 SBOM 治理；对应入口为 `check:version`、`lint:check`（`--max-warnings=0`，拦截 `any`/`@ts-ignore`/生产 `!.`/非 API 裸 `axios`/未净化 DOM HTML 写入/`Authorization` 头）、`gen:api:check`、`typecheck`、`check:i18n`。本地及按需回归可运行无后端多视口 DOM 几何与 axe 巡检 `npm run check:ui-harness`（全站路由用 `npm run check:ui-harness:full`）。后续阶段使用 `test:unit -- --coverage`、`build:fast`、`size` 和 `npm audit --omit=dev --audit-level=high`。
+静态阶段还包括 architecture（0 反向依赖例外）、env、maintainability（非语言包 1200 行上限与 90% 预警、语言包 4800 行上限）、可读性嵌套调用（`check:readability-calls`，全仓零存量）、UI 复杂度（`check:ui-complexity`）、CSS Token（`check:css-tokens`，全仓零存量含裸 `#hex` 与焦点环）、UI 反模式（`check:ui-antipatterns`，全仓零存量含 `:trigger-keys="[]"` 与业务视图 `JSON.parse`）、workflow、shell、docs 新鲜度与 SBOM 治理；对应入口为 `check:version`、`lint:check`（`--max-warnings=0`，拦截 `any`/`@ts-ignore`/生产 `!.`/非 API 裸 `axios`/未净化 DOM HTML 写入/`Authorization` 头）、`gen:api:check`、`typecheck`、`check:i18n`。本地及按需回归可运行无后端多视口 DOM 几何与 axe 巡检 `npm run check:ui-harness`（全站路由用 `npm run check:ui-harness:full`）。后续阶段使用 `test:unit -- --coverage`、`build:fast`、`size` 和 `npm audit --omit=dev --audit-level=high`。
 
 非文档 PR 在 `build:fast` 后还执行 `npm run check:release-compat`（校验 `version.json`、HTML 入口资源、Service Worker 预缓存、Nginx 缓存策略与可选上一版回滚制品），并安装 Playwright Chromium 运行 `npm run test:e2e:reliability`（确定性资源释放/泄漏、SSE 重连单订阅、断网/抖动/超时/乱序/部分失败、脚本与样式失败、任务性能采集与报告）和 `npm run report:task-performance`。这些用例使用固定 Mock 与本地 dev/preview，不依赖真实后端；它们不是 staging 真实环境验收，也不替代真机/PWA/隔离环境回滚演练。结果与任务性能事件写入 `build/ci-test-reports/` 并随 PR 测试 artifact 保存。
 
@@ -198,6 +197,7 @@ E2E 使用 `test:e2e:all`（含 `@slow`），并运行 `smoke.spec.ts @cross-bro
 | Dockerfile lint (hadolint)                                           | —                                       | ✅                                      | —                  | `hadolint-action` v3.5.0                                                                                                                                                                                                 |
 | flaky 结果治理 (`check:flaky-results`)                               | —                                       | —                                       | ✅ staging         | 读取全量 Playwright 报告与 `scripts/flaky-quarantine.json`                                                                                                                                                               |
 | 文档 chunk / 搜索索引预算                                            | 统一文档 job                            | Docker 文档构建                         | —                  | `docs:build` 内置                                                                                                                                                                                                        |
+| 文档索引与状态新鲜度 (`check:docs-freshness` / `test:docs-freshness`) | ✅                                      | ✅                                      | —                  | `preflight:changed`(文档或检查脚本变更)；要求工程/报告/审计顶层文档被索引登记，且索引状态描述不得与链接文档的完成状态矛盾 |
 | 上线准入文档覆盖                                                     | ✅                                      | ✅                                      | —                  | `preflight:changed`(文档变更)                                                                                                                                                                                            |
 | `check-version-alignment.sh`                                         | ✅                                      | ✅                                      | —                  | `preflight:changed`(package 变更)                                                                                                                                                                                        |
 | `docs:build`                                                         | 统一文档 job                            | Docker 文档构建                         | —                  | `preflight:changed`(文档桥接、站点配置或构建脚本变更)                                                                                                                                                                    |
@@ -264,10 +264,10 @@ npm run preflight:changed
 | `.env*` / Docker / Compose / workflow                        | 环境变量治理                                                                      |
 | `.github/workflows/**`                                       | workflow 安全检查                                                                 |
 | `package.json` / `package-lock.json`                         | 版本对齐 + SBOM / 许可证漂移                                                      |
-| `docs/**` / `tools/docs-bridge/**` / `scripts/docs-*`        | 文档链接检查 + 统一文档构建                                                       |
+| `docs/**` / `tools/docs-bridge/**` / `scripts/docs-*` / `scripts/check-docs*` | 文档链接 + 索引与状态新鲜度检查 + 统一文档构建                                     |
 | 用户或部署影响文件                                           | Changelog 覆盖检查                                                                |
 
-`preflight:changed` 只读取 staged 文件；`preflight:changed:all` 合并 working tree 与未跟踪文件，不再扫描全部 tracked 文件。UTF-8 与说明性注释检查只接收本次变更路径，不再扫描全仓。普通 `docs/**` 变更只执行链接、路径和上线准入检查；文档桥接、站点配置、构建脚本、`lib/docs-publication.mjs` 或其回归测试变化才在本地执行完整 `docs:build`，统一文档 CI 继续对所有文档交付做构建兜底。单测覆盖率、bundle size、audit 可通过 `npm run verify:local` 一次执行；Docker/Trivy、Lighthouse、staging e2e 仍由 CI 分层承担。
+`preflight:changed` 只读取 staged 文件；`preflight:changed:all` 合并 working tree 与未跟踪文件，不再扫描全部 tracked 文件。UTF-8 与说明性注释检查只接收本次变更路径，不再扫描全仓。普通 `docs/**` 变更只执行链接、路径、索引与状态新鲜度和上线准入检查；文档桥接、站点配置、构建脚本、`lib/docs-publication.mjs` 或其回归测试变化才在本地执行完整 `docs:build`，统一文档 CI 继续对所有文档交付做构建兜底。单测覆盖率、bundle size、audit 可通过 `npm run verify:local` 一次执行；Docker/Trivy、Lighthouse、staging e2e 仍由 CI 分层承担。
 
 ## 常见故障 / 排查
 

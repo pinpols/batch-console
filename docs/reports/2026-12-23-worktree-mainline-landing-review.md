@@ -1,4 +1,4 @@
-# 工作树改动主线落地复核（①–⑩）
+# 工作树改动主线落地复核（1–10）
 
 2026-12-23 · 只读复核，不修改业务代码、不合并。比较基线 `origin/main` `a89af54a3`（#538），其前序集成为 `4d27c8d60`（#537）、`d4fa53c74`（#536）、`a5344ea16`（#535）。以下路径均相对于本仓与对应工作树。
 
@@ -6,10 +6,10 @@
 
 ## 结论
 
-- **①–⑩ 的内容均已在主线**：①–④ 经 #535 合入；⑤⑥⑦ 经 #536 合入；⑧⑨ 经 #537 合入；⑩ 经 #538 合入。
+- **1–10 的内容均已在主线**：①–④ 经 #535 合入；⑤⑥⑦ 经 #536 合入；⑧⑨ 经 #537 合入；⑩ 经 #538 合入。
 - **⑩ 的 30 个改动文件与 `feature/personalization` 工作树逐文件一致**（30 个全部命中主线内容，0 残留、0 冲突、0 仅工作树文件）；主线已包含 `personalization.ts`、`safeStorage.ts`、`useSavedFilters` 租户隔离、`ProTable` 存储命名空间、双端账户页重置入口、`e2e/personalization.spec.ts` 及对应方案/报告/词条。
 - **未发现主线有需要回退的改动，也未发现源工作树仍有未落地代码**。各源工作树残留的少量差异，经逐文件比对均为重复兜底规则、已被主线更新版本取代，或文档索引/变更记录并集冲突。
-- **不要再次合并 ①–⑩ 的原工作树分支**：#535–#538 为 squash 集成，源树提交哈希不是主线的祖先；直接从源树分支再合并会重复应用并产生冲突，后续改动应从最新 `main` 新建短期分支。
+- **不要再次合并 1–10 的原工作树分支**：#535–#538 为 squash 集成，源树提交哈希不是主线的祖先；直接从源树分支再合并会重复应用并产生冲突，后续改动应从最新 `main` 新建短期分支。
 
 ## 1. 工作树与主线状态
 
@@ -65,7 +65,7 @@
 
 ## 4. 风险与待办
 
-1. **源树分支不可再次合并**：①–⑩ 均已由 #535–#538 squash 合入；各源工作树分支仍保留历史提交，直接合并会重复提交并与主线 `ProTable.vue`、`FileList.vue`、`theme.ts` 等产生冲突。后续需求从最新 `main` 建短期分支。
+1. **源树分支不可再次合并**：1–10 均已由 #535–#538 squash 合入；各源工作树分支仍保留历史提交，直接合并会重复提交并与主线 `ProTable.vue`、`FileList.vue`、`theme.ts` 等产生冲突。后续需求从最新 `main` 建短期分支。
 2. **主工作区存在未提交另线改动**：`Downloads/batch-console` 工作区仍在 `4d27c8d60`，有 `src/constants/theme.ts`（favicon 主色）、`src/views-mobile/MApprovals.vue`、`public/app-bootstrap.js`、`docs/engineering/design-tokens.md`、`e2e/support/mobile-mocks.ts` 的未提交修改，以及 `ui-ux-governance.md`、`frontend-experience-benchmark.md`、`mobile-responsive-verification.md`、`src/router/mobileRouteInventory.ts`、`e2e/support/mobile-shell-checks.ts` 等未跟踪文件与截图资产。这些不在 `origin/main` 且落后主线 1 个提交（#538 已修改 `theme.ts`、`ProTable.vue` 等），后续需先同步 `main` 再并集处理，不能当作已合入主线。
 3. **真实后端与剩余矩阵未验收**：`docs/engineering/responsive-layout-governance.md` 已记 R0–R5 本地落地，但 `docs/reports/2026-12-21-desktop-responsive-acceptance-matrix.md` 仍有 120 处“未验证/待验证”标记；真实后端联调、119 入口全量矩阵、真机/PWA、Staging 与回滚演练待后续执行。
 4. **待决策项未关闭**：EX02（减少动态效果关闭侧栏状态脉冲）6 项断言仍为 `test.fixme` 隔离，不计通过；D08（FE-UX05 七日/八日口径）仍待业务确认，本轮未改接口参数或页面口径；个性化方案的租户策略下发、用户偏好服务端同步、多标签页实时同步尚未实施。
