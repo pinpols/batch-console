@@ -200,6 +200,7 @@
         <h2 id="m-personalization-title">{{ t('myAccount.preferences.title') }}</h2>
       </div>
       <p class="m-account__section-desc">{{ t('myAccount.preferences.description') }}</p>
+      <FestivePreferenceRow mobile />
       <div class="m-account__pref-actions">
         <button type="button" class="m-btn" @click="confirmResetDisplayPreferences">
           {{ t('myAccount.preferences.resetDisplay') }}
@@ -243,6 +244,7 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import FestivePreferenceRow from '@/components/common/FestivePreferenceRow.vue'
   import {
     Check,
     ChevronRight,

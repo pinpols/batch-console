@@ -159,7 +159,7 @@ describe('LayoutSidebar 调度资源分组小标题', () => {
     }
   })
 
-  it('侧栏左右收缩时自动收起全部分组并隐藏组箭头，点击分组图标自动展开侧栏与该组', async () => {
+  it('侧栏左右收缩时自动收起全部分组并隐藏组箭头，点击分组图标保持收缩并在右侧弹出子菜单浮层', async () => {
     const wrapper = mountSidebar()
     await wrapper.get('.sidebar-foot__toggle').trigger('click')
 
@@ -173,7 +173,10 @@ describe('LayoutSidebar 调度资源分组小标题', () => {
     }
 
     await groupButtons[0].trigger('click')
-    expect(collapsedRef.value).toBe(false)
+    expect(collapsedRef.value).toBe(true)
     expect(wrapper.findAll('.nav__group-hd')[0].attributes('aria-expanded')).toBe('true')
+    // 再次点击同组图标收起浮层
+    await wrapper.findAll('.nav__group-hd')[0].trigger('click')
+    expect(wrapper.findAll('.nav__group-hd')[0].attributes('aria-expanded')).toBe('false')
   })
 })

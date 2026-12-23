@@ -57,6 +57,11 @@ export function readDisplayTimezone(): string {
   return displayTimezone.value
 }
 
+/** 供跨标签页同步调用：从 localStorage 重新解析展示时区而不触发额外写回。 */
+export function syncDisplayTimezoneFromStorage(): void {
+  displayTimezone.value = resolveInitialTimezone()
+}
+
 /**
  * 保留一组常用时区，同时把当前自动检测/已保存的合法时区放进列表，避免当前值无法再次选择。
  */

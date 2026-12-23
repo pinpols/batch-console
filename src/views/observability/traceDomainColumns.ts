@@ -1,6 +1,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { ConsoleTraceSnapshotResponse } from '@/types/console-api'
 import { jobLineageEvidenceLink } from '@/utils/lineageLinks'
+import { formatWorkflowCurrentNodeLabel } from '@/constants/workflowDagVisual'
 import type { TraceDomainKey } from './traceNavigation'
 
 export interface DomainColumn {
@@ -60,7 +61,13 @@ export function buildTraceDomainResults(
   const audits = (snapshot.auditLogs ?? []) as Record<string, unknown>[]
   const operationAudits = (snapshot.operationAudits ?? []) as Record<string, unknown>[]
   const executionLogs = (snapshot.executionLogs ?? []) as Record<string, unknown>[]
-  const workflowRuns = (snapshot.workflowRuns ?? []) as Record<string, unknown>[]
+  const workflowRuns = ((snapshot.workflowRuns ?? []) as Record<string, unknown>[]).map((row) => ({
+    ...row,
+    currentNodeCode: formatWorkflowCurrentNodeLabel(
+      row.currentNodeCode == null ? null : String(row.currentNodeCode),
+      t,
+    ),
+  }))
   const workflowNodeRuns = (snapshot.workflowNodeRuns ?? []) as Record<string, unknown>[]
   const outboxes = (snapshot.outboxDeliveries ?? []) as Record<string, unknown>[]
   const alerts = (snapshot.alerts ?? []) as Record<string, unknown>[]

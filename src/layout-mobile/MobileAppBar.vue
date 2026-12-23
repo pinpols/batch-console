@@ -62,6 +62,7 @@
         >
           <el-icon><Search /></el-icon>
         </button>
+        <FestiveBadge :festival="activeFestival" compact />
         <AiAssistantLauncher mobile />
         <button
           ref="accountTrigger"
@@ -279,7 +280,9 @@
   import { useMobileDialogFocus } from './useMobileDialogFocus'
   import BatchMark from '@/components/common/BatchMark.vue'
   import AiAssistantLauncher from '@/components/ai/AiAssistantLauncher.vue'
-  import { authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
+  import FestiveBadge from '@/components/common/FestiveBadge.vue'
+  import { useFestivalAtmosphere } from '@/composables/useFestivalAtmosphere'
+  import { AUTHORITY_ROLES, authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
   import { formatUserInitials, truncateDisplayText } from '@/utils/text'
   import { currentAuthSession } from '@/api/authSession'
 
@@ -296,6 +299,10 @@
     () => accountTrigger.value,
   )
   const topSearch = useMobileTopSearchState()
+  const { activeFestival } = useFestivalAtmosphere({
+    isAdmin: () => auth.hasPermission(AUTHORITY_ROLES.ADMIN),
+    isSuppressed: () => app.maintenance.active,
+  })
   const tenantPickerOpen = ref(false)
   const tenantLoading = ref(false)
   const tenantList = ref<Tenant[]>([])

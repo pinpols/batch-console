@@ -250,47 +250,62 @@
                     </div>
                   </aside>
                 </div>
-
-                <section class="me-card me-card--preferences" aria-labelledby="me-prefs-title">
-                  <header class="me-card__header">
-                    <span class="me-card__badge me-card__badge--neutral" aria-hidden="true">
-                      <SlidersHorizontal :size="16" />
-                    </span>
-                    <div class="me-card__heading">
-                      <h2 id="me-prefs-title">{{ t('myAccount.preferences.title') }}</h2>
-                      <p>{{ t('myAccount.preferences.description') }}</p>
-                    </div>
-                  </header>
-                  <div class="me-prefs">
-                    <div class="me-prefs__row">
-                      <div class="me-prefs__copy">
-                        <strong>{{ t('myAccount.preferences.displayTitle') }}</strong>
-                        <p>{{ t('myAccount.preferences.displayDescription') }}</p>
-                      </div>
-                      <el-button :icon="RotateCcw" @click="confirmResetDisplayPreferences">
-                        {{ t('myAccount.preferences.resetDisplay') }}
-                      </el-button>
-                    </div>
-                    <div class="me-prefs__row">
-                      <div class="me-prefs__copy">
-                        <strong>{{ t('myAccount.preferences.savedFiltersTitle') }}</strong>
-                        <p>{{ t('myAccount.preferences.savedFiltersDescription') }}</p>
-                      </div>
-                      <el-button
-                        :icon="Trash2"
-                        :disabled="!canResetSavedFilters"
-                        @click="confirmClearSavedFilters"
-                      >
-                        {{ t('myAccount.preferences.clearSavedFilters') }}
-                      </el-button>
-                    </div>
-                  </div>
-                </section>
               </div>
             </el-tab-pane>
 
             <el-tab-pane :label="t('myAccount.tabPermissions')" name="permissions" lazy>
               <UserRole embedded />
+            </el-tab-pane>
+
+            <el-tab-pane :label="t('myAccount.tabPreferences')" name="preferences">
+              <div class="me-content">
+                <div class="me-grid">
+                  <DisplayTypographyCard />
+
+                  <section class="me-card me-card--preferences" aria-labelledby="me-prefs-title">
+                    <header class="me-card__header">
+                      <span class="me-card__badge me-card__badge--neutral" aria-hidden="true">
+                        <SlidersHorizontal :size="16" />
+                      </span>
+                      <div class="me-card__heading">
+                        <h2 id="me-prefs-title">{{ t('myAccount.preferences.title') }}</h2>
+                        <p>{{ t('myAccount.preferences.description') }}</p>
+                      </div>
+                    </header>
+                    <div class="me-prefs">
+                      <div class="me-pref-tile">
+                        <div class="me-prefs__copy">
+                          <strong>{{ t('myAccount.preferences.displayTitle') }}</strong>
+                          <p>{{ t('myAccount.preferences.displayDescription') }}</p>
+                        </div>
+                        <el-button
+                          size="small"
+                          :icon="RotateCcw"
+                          @click="confirmResetDisplayPreferences"
+                        >
+                          {{ t('myAccount.preferences.resetDisplay') }}
+                        </el-button>
+                      </div>
+                      <div class="me-pref-tile">
+                        <div class="me-prefs__copy">
+                          <strong>{{ t('myAccount.preferences.savedFiltersTitle') }}</strong>
+                          <p>{{ t('myAccount.preferences.savedFiltersDescription') }}</p>
+                        </div>
+                        <el-button
+                          size="small"
+                          :icon="Trash2"
+                          :disabled="!canResetSavedFilters"
+                          @click="confirmClearSavedFilters"
+                        >
+                          {{ t('myAccount.preferences.clearSavedFilters') }}
+                        </el-button>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+
+                <FestivePreferenceRow />
+              </div>
             </el-tab-pane>
           </el-tabs>
         </div>
@@ -304,6 +319,8 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import DisplayTypographyCard from '@/components/common/DisplayTypographyCard.vue'
+  import FestivePreferenceRow from '@/components/common/FestivePreferenceRow.vue'
   import type { FormInstance, FormRules } from 'element-plus'
   import {
     KeyRound,
@@ -328,8 +345,8 @@
   import UserRole from './UserRole.vue'
   import { AUTHORITY_ROLES, authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
 
-  type AccountTab = 'account' | 'permissions'
-  const TABS: readonly AccountTab[] = ['account', 'permissions']
+  type AccountTab = 'account' | 'permissions' | 'preferences'
+  const TABS: readonly AccountTab[] = ['account', 'permissions', 'preferences']
 
   const { t } = useI18n({ useScope: 'global' })
   const route = useRoute()
@@ -976,22 +993,33 @@
     }
   }
 
-  .me-card--preferences .me-card__header {
-    margin-bottom: 0;
-  }
-
   .me-prefs {
     display: flex;
     flex-direction: column;
-    gap: var(--space-md);
+    gap: 12px;
   }
 
-  .me-prefs__row {
+  .me-pref-tile {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-md);
-    flex-wrap: wrap;
+    gap: 16px;
+    padding: 14px 16px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--color-bg-subtle) 52%, var(--color-bg-card));
+  }
+
+  .me-pref-tile :deep(.el-button) {
+    flex-shrink: 0;
+    min-width: 118px;
+  }
+
+  @media (max-width: 640px) {
+    .me-pref-tile {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }
 
   .me-prefs__copy {
@@ -999,7 +1027,6 @@
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    max-width: 720px;
   }
 
   .me-prefs__copy strong {

@@ -121,7 +121,7 @@ async function confirmDialog(page: Page): Promise<void> {
 test('恢复默认偏好清除展示与布局设置但保留草稿和租户筛选', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
   await installPersonalizationMocks(page)
-  await page.goto('/system/me', { waitUntil: 'domcontentloaded' })
+  await page.goto('/system/me?tab=preferences', { waitUntil: 'domcontentloaded' })
   await expect(
     page.getByRole('heading', { name: e2eText('myAccount.preferences.title') }),
   ).toBeVisible({ timeout: 15_000 })
@@ -184,7 +184,7 @@ test('恢复默认偏好清除展示与布局设置但保留草稿和租户筛�
 test('清除已保存筛选只影响当前租户并保留其他租户、旧格式与草稿', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
   await installPersonalizationMocks(page)
-  await page.goto('/system/me', { waitUntil: 'domcontentloaded' })
+  await page.goto('/system/me?tab=preferences', { waitUntil: 'domcontentloaded' })
   await seedCustomizedPreferences(page)
   await page.reload({ waitUntil: 'domcontentloaded' })
 
@@ -233,7 +233,7 @@ test('移动端账户页提供同样的偏好重置入口', async ({ page }) => 
   ).toBeVisible({ timeout: 15_000 })
   expect(await readStorage(page, STORAGE_KEYS.theme)).toBe('system')
   expect(await readStorage(page, STORAGE_KEYS.themeAccent)).toBe('blue')
-  expect(await readStorage(page, STORAGE_KEYS.savedFiltersScopedPrefix + `:ta:${CURRENT_USER}:alerts`)).toBe(
-    'current-tenant',
-  )
+  expect(
+    await readStorage(page, STORAGE_KEYS.savedFiltersScopedPrefix + `:ta:${CURRENT_USER}:alerts`),
+  ).toBe('current-tenant')
 })

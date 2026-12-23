@@ -400,12 +400,27 @@
     cursor: pointer;
     transition:
       border-color var(--motion-duration-fast) var(--motion-ease-standard),
-      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      transform var(--motion-duration-fast) var(--motion-ease-emphasized);
   }
 
   .ops-file-kpi:hover {
     border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
     background: color-mix(in srgb, var(--color-primary) 5%, var(--surface-recessed));
+  }
+
+  .ops-file-kpi:active {
+    transform: scale(0.985);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ops-file-kpi {
+      transition: none;
+    }
+
+    .ops-file-kpi:active {
+      transform: none;
+    }
   }
 
   .ops-file-kpi:focus-visible {

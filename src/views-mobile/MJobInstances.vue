@@ -645,42 +645,51 @@
     toggle: toggleSearch,
   })
 
-  async function retry(row: ConsoleJobInstanceResponse) {
+  const actingInstanceKeys = new Set<string>()
+
+  async function runInstanceAction(
+    row: ConsoleJobInstanceResponse,
+    actionTitle: string,
+    mutate: (tenantId: string) => Promise<unknown>,
+    successToast: string,
+  ) {
+    const targetTenant = row.tenantId ?? tenant.tenantId
+    const lockKey = `${targetTenant}::${row.id}`
+    if (actingInstanceKeys.has(lockKey)) return
+    actingInstanceKeys.add(lockKey)
     try {
-      await confirmActionSheet(
-        `${t('mobile.jobs.retry')} ${row.instanceNo}?`,
-        t('mobile.jobs.retry'),
-        {
-          type: 'warning',
-          confirmButtonText: t('common.confirm'),
-          cancelButtonText: t('common.cancel'),
-        },
-      )
-      await instanceApi.retry(row.instanceNo, tenant.tenantId, row.jobCode, row.bizDate)
-      ElMessage.success(t('mobile.jobs.retryToast'))
+      await confirmActionSheet(`${actionTitle} ${row.instanceNo}?`, actionTitle, {
+        type: 'warning',
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel'),
+      })
+      if (tenant.tenantId !== targetTenant) return
+      await mutate(targetTenant)
+      ElMessage.success(successToast)
       await load()
     } catch {
       /* 取消或接口失败已由拦截器处理 */
+    } finally {
+      actingInstanceKeys.delete(lockKey)
     }
   }
 
-  async function terminate(row: ConsoleJobInstanceResponse) {
-    try {
-      await confirmActionSheet(
-        `${t('mobile.jobs.terminate')} ${row.instanceNo}?`,
-        t('mobile.jobs.terminate'),
-        {
-          type: 'warning',
-          confirmButtonText: t('common.confirm'),
-          cancelButtonText: t('common.cancel'),
-        },
-      )
-      await instanceApi.terminate(row.id, tenant.tenantId)
-      ElMessage.success(t('mobile.jobs.terminateToast'))
-      await load()
-    } catch {
-      /* cancelled */
-    }
+  function retry(row: ConsoleJobInstanceResponse) {
+    return runInstanceAction(
+      row,
+      t('mobile.jobs.retry'),
+      (tenantId) => instanceApi.retry(row.instanceNo, tenantId, row.jobCode, row.bizDate),
+      t('mobile.jobs.retryToast'),
+    )
+  }
+
+  function terminate(row: ConsoleJobInstanceResponse) {
+    return runInstanceAction(
+      row,
+      t('mobile.jobs.terminate'),
+      (tenantId) => instanceApi.terminate(row.id, tenantId),
+      t('mobile.jobs.terminateToast'),
+    )
   }
 
   watch(

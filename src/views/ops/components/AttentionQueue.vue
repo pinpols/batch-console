@@ -343,7 +343,12 @@
     transition:
       border-color var(--motion-duration-sm) var(--motion-ease-standard),
       background-color var(--motion-duration-sm) var(--motion-ease-standard),
-      box-shadow var(--motion-duration-sm) var(--motion-ease-standard);
+      box-shadow var(--motion-duration-sm) var(--motion-ease-standard),
+      transform var(--motion-duration-fast) var(--motion-ease-emphasized);
+  }
+
+  .attention__item:active {
+    transform: scale(0.988);
   }
 
   .attention__list.is-single .attention__item {
@@ -535,7 +540,24 @@
     cursor: pointer;
     transition:
       border-color var(--motion-duration-sm) var(--motion-ease-standard),
-      background-color var(--motion-duration-sm) var(--motion-ease-standard);
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      transform var(--motion-duration-fast) var(--motion-ease-emphasized);
+  }
+
+  .baseline__item:active {
+    transform: scale(0.988);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .attention__item,
+    .baseline__item {
+      transition: none;
+    }
+
+    .attention__item:active,
+    .baseline__item:active {
+      transform: none;
+    }
   }
 
   .baseline__item.is-active {

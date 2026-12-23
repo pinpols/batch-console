@@ -107,6 +107,7 @@
     GitBranch,
   } from '@lucide/vue'
   import { loadMermaid } from '@/utils/mermaid'
+  import { useAppStore } from '@/stores/app'
   import { normalizeMermaidSource, quoteMermaidNodeLabels } from '@/utils/aiMarkdown'
   import {
     detectMermaidDirection,
@@ -130,6 +131,10 @@
   )
 
   const { t } = useI18n({ useScope: 'global' })
+  const app = useAppStore()
+  const mermaidTheme = computed<'neutral' | 'dark'>(() =>
+    app.theme === 'dark' ? 'dark' : 'neutral',
+  )
   const directionOverride = ref<MermaidDirection | null>(null)
   const baseNormalizedCode = computed(() => normalizeMermaidSource(props.code))
   const detectedDirection = computed<MermaidDirection | null>(() =>
@@ -173,7 +178,7 @@
     rendering.value = true
     renderFailed.value = false
     try {
-      const mermaid = await loadMermaid()
+      const mermaid = await loadMermaid(mermaidTheme.value)
       let svg: string
       try {
         svg = await tryRenderMermaid(mermaid, trimmed)
@@ -236,7 +241,14 @@
   )
 
   watch(
-    () => [normalizedCode.value, expanded.value, showSource.value] as const,
+    () =>
+      [
+        normalizedCode.value,
+        expanded.value,
+        showSource.value,
+        mermaidTheme.value,
+        app.themeAccent,
+      ] as const,
     ([, isExpanded, isSource]) => {
       if (isExpanded && !isSource) {
         void nextTick(() => renderDiagram())
@@ -458,8 +470,8 @@
     fill: var(--color-bg-card);
     stroke: var(--color-border-light);
     stroke-width: 1px;
-    rx: 4px;
-    ry: 4px;
+    rx: 6px;
+    ry: 6px;
   }
 
   .ai-mermaid__canvas :deep(.edgeLabel text) {

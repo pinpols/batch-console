@@ -2,13 +2,19 @@
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Handle, Position, type NodeProps } from '@vue-flow/core'
-  import { Check, Clock, Cpu, GitFork, Loader2, MinusCircle, Play, Square, X } from '@lucide/vue'
+  import { Check, Clock, Loader2, MinusCircle, X } from '@lucide/vue'
+  import { WORKFLOW_NODE_ICONS } from '@/constants/workflowDagVisual'
   import type { ExecutionFlowNodeModel } from './executionFlowLayout'
 
   export interface ExecutionFlowNodeData {
     model: ExecutionFlowNodeModel
     statusLabel: string
+    showStatus?: boolean
     selected: boolean
+    /** 关键路径透视态：critical 高亮、dimmed 降暗、normal 默认 */
+    criticalState?: 'critical' | 'dimmed' | 'normal'
+    /** 关键路径模式下展示的单节点耗时标签 */
+    criticalDurationLabel?: string
     onSelect: (code: string) => void
   }
 
@@ -17,8 +23,11 @@
 
   const model = computed(() => props.data.model)
   const rawNode = computed(() => model.value.node)
-  const statusClass = computed(() => model.value.statusClass)
+  const showStatus = computed(() => props.data.showStatus !== false)
+  const statusClass = computed(() => (showStatus.value ? model.value.statusClass : null))
   const isSelected = computed(() => Boolean(props.data.selected || props.selected))
+  const criticalState = computed(() => props.data.criticalState ?? 'normal')
+  const criticalDurationLabel = computed(() => props.data.criticalDurationLabel ?? '')
 
   const displayName = computed(() => {
     const n = rawNode.value
@@ -50,6 +59,7 @@
 
   const ariaLabel = computed(() => {
     const base = t('workflowProgress.selectNode', { node: displayName.value })
+    if (!showStatus.value || !props.data.statusLabel) return base
     return `${base}（${props.data.statusLabel}）`
   })
 
@@ -65,7 +75,11 @@
     :class="[
       `exec-node--${model.normalizedType.toLowerCase()}`,
       statusClass ? [statusClass, `is-${statusClass}`] : 'is-neutral',
-      { 'is-selected': isSelected },
+      {
+        'is-selected': isSelected,
+        'is-critical': criticalState === 'critical',
+        'is-dimmed': criticalState === 'dimmed',
+      },
     ]"
     :data-node-code="model.code"
     role="button"
@@ -81,6 +95,10 @@
     <Handle id="bottom" type="source" :position="Position.Bottom" class="exec-handle" />
     <Handle id="left" type="source" :position="Position.Left" class="exec-handle" />
 
+    <span v-if="criticalState === 'critical' && criticalDurationLabel" class="exec-node__crit-tag">
+      {{ criticalDurationLabel }}
+    </span>
+
     <!-- START / END：设计器胶囊形态 -->
     <template v-if="model.normalizedType === 'START' || model.normalizedType === 'END'">
       <span
@@ -88,12 +106,19 @@
         :class="model.normalizedType === 'START' ? 'is-start' : 'is-end'"
         aria-hidden="true"
       >
-        <Play v-if="model.normalizedType === 'START'" :size="12" fill="currentColor" />
-        <Square v-else :size="11" fill="currentColor" />
+        <component
+          :is="WORKFLOW_NODE_ICONS[model.normalizedType]"
+          :size="model.normalizedType === 'START' ? 12 : 13"
+          :fill="model.normalizedType === 'START' ? 'currentColor' : 'none'"
+        />
       </span>
       <span class="exec-pill__body">
         <span class="exec-pill__title" :title="displayName">{{ displayName }}</span>
-        <span class="exec-status-badge" :class="statusClass ? `is-${statusClass}` : 'is-neutral'">
+        <span
+          v-if="showStatus"
+          class="exec-status-badge"
+          :class="statusClass ? `is-${statusClass}` : 'is-neutral'"
+        >
           <Check v-if="statusClass === 'success'" :size="10" aria-hidden="true" />
           <Loader2
             v-else-if="statusClass === 'running'"
@@ -112,12 +137,16 @@
     <!-- GATEWAY：设计器琥珀分叉卡片 -->
     <template v-else-if="model.normalizedType === 'GATEWAY'">
       <span class="exec-gateway__icon" aria-hidden="true">
-        <GitFork :size="15" />
+        <component :is="WORKFLOW_NODE_ICONS.GATEWAY" :size="15" />
       </span>
       <div class="exec-card__content">
         <div class="exec-card__top">
           <span class="exec-gateway__strategy">{{ model.gatewayLabel }}</span>
-          <span class="exec-status-badge" :class="statusClass ? `is-${statusClass}` : 'is-neutral'">
+          <span
+            v-if="showStatus"
+            class="exec-status-badge"
+            :class="statusClass ? `is-${statusClass}` : 'is-neutral'"
+          >
             <Check v-if="statusClass === 'success'" :size="10" aria-hidden="true" />
             <Loader2
               v-else-if="statusClass === 'running'"
@@ -138,12 +167,16 @@
     <!-- JOB：设计器圆角任务卡片 + 运行状态徽章与分区/步骤副行 -->
     <template v-else>
       <span class="exec-card__icon" aria-hidden="true">
-        <Cpu :size="16" />
+        <component :is="WORKFLOW_NODE_ICONS.JOB" :size="16" />
       </span>
       <div class="exec-card__content">
         <div class="exec-card__top">
           <span class="exec-card__title" :title="displayName">{{ displayName }}</span>
-          <span class="exec-status-badge" :class="statusClass ? `is-${statusClass}` : 'is-neutral'">
+          <span
+            v-if="showStatus"
+            class="exec-status-badge"
+            :class="statusClass ? `is-${statusClass}` : 'is-neutral'"
+          >
             <Check v-if="statusClass === 'success'" :size="10" aria-hidden="true" />
             <Loader2
               v-else-if="statusClass === 'running'"
@@ -277,6 +310,47 @@
     box-shadow:
       0 0 0 3px var(--color-primary-light-8),
       var(--shadow-card) !important;
+  }
+
+  /* 关键路径透视：瓶颈链暖色光环高亮，其余节点柔和降暗 */
+  .exec-node.is-critical {
+    border-color: var(--color-warning);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--color-warning) 22%, transparent),
+      var(--shadow-card);
+  }
+
+  .exec-node.is-dimmed {
+    opacity: 0.34;
+    filter: saturate(0.45);
+    transition:
+      opacity 0.2s ease,
+      filter 0.2s ease,
+      border-color 0.16s ease,
+      box-shadow 0.18s ease;
+  }
+
+  .exec-node.is-dimmed:hover {
+    opacity: 0.72;
+  }
+
+  .exec-node__crit-tag {
+    position: absolute;
+    top: -10px;
+    right: 10px;
+    z-index: 2;
+    padding: 1px 6px;
+    border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-card);
+    color: var(--color-warning-text);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    box-shadow: var(--shadow-sm);
+    pointer-events: none;
   }
 
   /* 隐藏 Vue Flow 连接桩（只读运行图不需要拖拽连接） */

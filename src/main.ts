@@ -14,6 +14,7 @@ import '@fontsource/jetbrains-mono/700.css'
 import { i18n } from '@/locales'
 import { resolveElementPlusLocale } from '@/locales/elementPlus'
 import 'element-plus/theme-chalk/dark/css-vars.css'
+import '@/styles/festive.css'
 
 import {
   applyThemeToDocument,

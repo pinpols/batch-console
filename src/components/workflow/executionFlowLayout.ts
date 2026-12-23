@@ -14,6 +14,38 @@ import { executionNodeDisplayStatus } from '@/utils/workflowExecutionGraph'
 
 export type ExecutionProgressNode = components['schemas']['WorkflowExecutionNodeProgress']
 export type ExecutionProgressEdge = components['schemas']['WorkflowExecutionEdge']
+export type WorkflowDefinitionGraphInput = Pick<
+  components['schemas']['WorkflowDefinitionDetailResponse'],
+  'nodes' | 'edges'
+>
+
+/** 将静态工作流定义转换为只读 Vue Flow 所需的节点/边模型（与设计器共用布局与渲染）。 */
+export function workflowDefinitionToFlowGraph(
+  detail: WorkflowDefinitionGraphInput | null | undefined,
+): { nodes: ExecutionProgressNode[]; edges: ExecutionProgressEdge[] } {
+  if (!detail?.nodes?.length) return { nodes: [], edges: [] }
+  const nodes: ExecutionProgressNode[] = detail.nodes
+    .filter((n): n is typeof n & { nodeCode: string } => Boolean(n.nodeCode))
+    .map((n) => ({
+      nodeCode: n.nodeCode,
+      nodeName: n.nodeName ?? n.nodeCode,
+      nodeType: n.nodeType ?? 'JOB',
+      relatedJobCode: n.relatedJobCode,
+      nodeStatus: '',
+      jobInstanceStatus: null,
+      activeSteps: [],
+    }))
+  const edges: ExecutionProgressEdge[] = (detail.edges ?? [])
+    .filter((e): e is typeof e & { fromNodeCode: string; toNodeCode: string } =>
+      Boolean(e.fromNodeCode && e.toNodeCode),
+    )
+    .map((e) => ({
+      fromNodeCode: e.fromNodeCode,
+      toNodeCode: e.toNodeCode,
+      edgeType: e.edgeType ?? 'SUCCESS',
+    }))
+  return { nodes, edges }
+}
 export type ExecutionFlowDirection = 'LR' | 'TB'
 export type ExecutionHandleSide = 'top' | 'right' | 'bottom' | 'left'
 export type ExecutionNormalizedNodeType = 'START' | 'END' | 'GATEWAY' | 'JOB'
