@@ -27,7 +27,7 @@ description: 修改或审查前端架构、完整代码规约与可维护性、�
 | `.env*`、Docker、Compose、workflow | `check:env` |
 | `.github/workflows/**` | `check:workflows`，可用时再跑 `actionlint` |
 | `package.json`、`package-lock.json` | `check:version`、`compliance:check` |
-| 当前文档或索引 | `check:docs`；上线准入/成熟度入口变更跑 `check:go-live-readiness`；文档站入口变化再跑 `docs:build` |
+| 当前文档或索引 | `check:docs`、`check:docs-freshness`（修改检查脚本时加 `test:docs-freshness`）；上线准入/成熟度入口变更跑 `check:go-live-readiness`；文档站入口变化再跑 `docs:build` |
 | 用户、契约或部署影响变更 | `check:changelog` |
 
 不要为绕过检查添加宽泛例外。确需例外时，限定到最小文件或依赖边，并用中文说明删除条件。

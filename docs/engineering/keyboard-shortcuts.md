@@ -64,6 +64,17 @@
 | `G → A` | 告警中心 | `/observability/alerts` |
 | `G → S` | 调度快照 | `/scheduler/snapshot` |
 
+### 2.2.2 作业实例详情页（运行排障）
+
+`src/views/monitor/JobInstanceDetail.vue` 的页面级快捷键，在输入框、文本域或 `contenteditable` 内不触发，带修饰键（⌘/Ctrl/Alt）不触发；当前为页面内本地监听，未纳入全局 `keyboardActions` 声明：
+
+| 操作 | 快捷键 | 说明 |
+| :--- | :--- | :--- |
+| 重跑失败实例 | `R` | 仅当前实例为 `FAILED` 时有效，触发原有重跑确认 |
+| 打开执行日志 | `L` | 跳转当前实例执行日志 |
+| 查看步骤/分区 | `S` | 跳转步骤/分区视图 |
+| 返回上一页 | `Esc` | 调用 `router.back()` |
+
 ### 2.3 编排设计器（`/workflow/designer`）
 
 | 操作 | macOS | Windows / Linux | 说明 |
@@ -132,5 +143,5 @@
 | 第一阶段 | 修复三项 P1 误触/穿透/IME 风险（Enter 禁盲点普通按钮、`ElMessageBox` 阻断表单提交穿透、CommandPalette IME 保护、屏蔽长按重复提交、弹窗/抽屉焦点归还） | **已落地** |
 | 第二阶段 | 表格 `Home / End` 首尾行、`Space` 勾选当前行、`Y` 复制当前行 ID、`Shift+Y` 复制视图链接 | **已落地** |
 | 第三阶段 | `G → H/J/R/W/A/S` GitHub 风格连续导航（含 1.5s 提示条与权限校验） | **已落地** |
-| 第四阶段 | 运行排障快捷跳转（`L` 日志 / `T` Trace / `D` DAG / `Shift+E` 异常定位）、长表单错误自动展开聚焦、JSON/日志查看器专用键位 | **规划待实施** |
+| 第四阶段 | 运行排障快捷跳转：`JobInstanceDetail` 页面级 `R` 重跑（仅 FAILED）/`L` 日志/`S` 步骤分区/`Esc` 返回已落地（见 2.2.2）；`T` Trace / `D` DAG / `Shift+E` 异常定位、长表单错误自动展开聚焦、JSON/日志查看器专用键位待实施 | **部分落地（页面级 R/L/S/Esc）；其余规划待实施** |
 | 第五阶段 | 键盘偏好设置（支持关闭单字符快捷键/长按 Alt 透视）、统一动作注册表收敛、设计器统一分派与 AI 进阶键位 | **已落地（偏好、动作声明与设计器统一分派）** |

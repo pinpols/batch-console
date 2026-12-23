@@ -1,0 +1,4 @@
+interface:
+  display_name: "前端任务总入口"
+  short_description: "汇总1–10长期规范、任务路由、测试Harness与门禁验收边界并分发专项Skill"
+  default_prompt: "使用 $frontend-governance-entry 根据当前任务选择专项 Skill，并核对 1–10 长期规范、Harness 与验收边界。"
