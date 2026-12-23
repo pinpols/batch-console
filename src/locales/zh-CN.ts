@@ -1813,6 +1813,8 @@ export default {
     colStarted: '开始',
     colTimeRange: '起止时间',
     colCurrentNode: '当前节点',
+    nodeStarted: '开始',
+    nodeEnded: '已结束',
   },
   monitor,
   fileTemplateList,

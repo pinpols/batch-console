@@ -332,12 +332,7 @@
               min-width="128"
             >
               <template #default="{ row }">
-                <CopyableText
-                  v-if="row.currentNodeCode"
-                  :text="String(row.currentNodeCode)"
-                  @click.stop
-                />
-                <span v-else class="cell-empty">—</span>
+                <WorkflowCurrentNodeCell :code="row.currentNodeCode" />
               </template>
             </el-table-column>
             <el-table-column :label="t('runs.colTimeRange')" width="184" align="right">
@@ -581,6 +576,7 @@
   import WorkflowMiniDag from '@/components/workflow/WorkflowMiniDag.vue'
   import WorkflowExecutionFlowDag from '@/components/workflow/WorkflowExecutionFlowDag.vue'
   import WorkflowNodeMetaCard from '@/components/workflow/WorkflowNodeMetaCard.vue'
+  import WorkflowCurrentNodeCell from '@/components/workflow/WorkflowCurrentNodeCell.vue'
   import { workflowDefinitionToFlowGraph } from '@/components/workflow/executionFlowLayout'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'

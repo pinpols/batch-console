@@ -1850,6 +1850,8 @@ const messages: Messages = {
     colStarted: 'Started',
     colTimeRange: 'Started / Finished',
     colCurrentNode: 'Current node',
+    nodeStarted: 'Start',
+    nodeEnded: 'Ended',
   },
   monitor,
   fileTemplateList,
