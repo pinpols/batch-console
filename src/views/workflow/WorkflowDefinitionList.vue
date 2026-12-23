@@ -356,7 +356,14 @@
               mode="definition"
               :nodes="detailFlowGraph.nodes"
               :edges="detailFlowGraph.edges"
+              :selected-node="selectedDagNodeCode"
               :min-height="360"
+              @select-node="selectedDagNodeCode = $event"
+            />
+            <WorkflowNodeMetaCard
+              :node="selectedDagNode"
+              @close="selectedDagNodeCode = null"
+              @open-job="goToJobDefinitionByCode"
             />
             <div class="detail-flow-dag__footer">
               <el-button text type="primary" @click="openFullDag">
@@ -566,6 +573,7 @@
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import WorkflowMiniDag from '@/components/workflow/WorkflowMiniDag.vue'
   import WorkflowExecutionFlowDag from '@/components/workflow/WorkflowExecutionFlowDag.vue'
+  import WorkflowNodeMetaCard from '@/components/workflow/WorkflowNodeMetaCard.vue'
   import { workflowDefinitionToFlowGraph } from '@/components/workflow/executionFlowLayout'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
@@ -642,6 +650,18 @@
   const detailVisible = ref(false)
   const detailRow = ref<WorkflowDefinitionDetailResponse | null>(null)
   const detailFlowGraph = computed(() => workflowDefinitionToFlowGraph(detailRow.value))
+  const selectedDagNodeCode = ref<string | null>(null)
+  const selectedDagNode = computed(
+    () => detailRow.value?.nodes?.find((n) => n.nodeCode === selectedDagNodeCode.value) ?? null,
+  )
+  watch(
+    () => detailRow.value?.id,
+    () => {
+      selectedDagNodeCode.value = null
+    },
+  )
+  const goToJobDefinitionByCode = (jobCode: string) =>
+    void router.push({ path: '/jobs/definitions', query: { jobCode } })
   const activeDetailTab = ref<'overview' | 'runs' | 'dag' | 'dsl'>('overview')
   const detailMermaidText = ref('')
   const detailMermaidLoading = ref(false)
