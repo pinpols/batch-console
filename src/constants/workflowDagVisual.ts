@@ -1,7 +1,19 @@
+import { Cpu, Flag, GitFork, Play } from '@lucide/vue'
+import type { Component } from 'vue'
+
 /**
- * 工作流 DAG（设计器与运行态执行图）共享视觉常量：
- * - 连线语义色与虚实线型保持单一事实源，确保设计器与运行 DAG 视觉一致、不漂移。
+ * 工作流 DAG（设计器、定义只读画布与运行态执行图）共享视觉常量：
+ * - 节点图标与连线语义色/虚实线型保持单一事实源，确保设计器与只读/运行 DAG 视觉一致、不漂移。
  */
+export type WorkflowNodeKind = 'START' | 'END' | 'GATEWAY' | 'JOB'
+
+export const WORKFLOW_NODE_ICONS: Record<WorkflowNodeKind, Component> = {
+  START: Play,
+  END: Flag,
+  GATEWAY: GitFork,
+  JOB: Cpu,
+}
+
 export type WorkflowEdgeType = 'SUCCESS' | 'FAILURE' | 'CONDITION' | 'ALWAYS'
 
 const KNOWN_EDGE_TYPES = new Set<WorkflowEdgeType>(['SUCCESS', 'FAILURE', 'CONDITION', 'ALWAYS'])

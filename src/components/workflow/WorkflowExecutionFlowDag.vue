@@ -40,13 +40,22 @@
 
   let flowInstanceSeq = 0
 
-  const props = defineProps<{
-    nodes: readonly DeepReadonly<ExecutionProgressNode>[]
-    edges: readonly Readonly<ExecutionProgressEdge>[]
-    selectedNode?: string | null
-    statusText: (status: string) => string
-    emptyText?: string
-  }>()
+  const props = withDefaults(
+    defineProps<{
+      nodes: readonly DeepReadonly<ExecutionProgressNode>[]
+      edges: readonly Readonly<ExecutionProgressEdge>[]
+      selectedNode?: string | null
+      statusText?: (status: string) => string
+      emptyText?: string
+      /** execution：运行态叠加状态徽章；definition：静态定义只读视图（与设计器一致，不显示运行态徽章） */
+      mode?: 'execution' | 'definition'
+      minHeight?: number
+    }>(),
+    {
+      statusText: () => '',
+      mode: 'execution',
+    },
+  )
 
   const emit = defineEmits<{
     selectNode: [code: string | null]
@@ -86,7 +95,9 @@
     buildExecutionFlowGraph(props.nodes, props.edges, layoutDirection.value),
   )
 
-  const canvasHeight = computed(() => executionCanvasHeight(flowGraph.value.nodes))
+  const canvasHeight = computed(() =>
+    Math.max(props.minHeight ?? 0, executionCanvasHeight(flowGraph.value.nodes)),
+  )
 
   const topologyKey = computed(() => {
     const nodeKey = props.nodes.map((n) => `${n.nodeCode}:${n.nodeType}`).join(',')
@@ -110,7 +121,8 @@
       selected: props.selectedNode === model.code,
       data: {
         model,
-        statusLabel: props.statusText(model.displayStatus),
+        statusLabel: props.mode === 'definition' ? '' : props.statusText(model.displayStatus),
+        showStatus: props.mode !== 'definition',
         selected: props.selectedNode === model.code,
         onSelect: handleSelectNode,
       },
@@ -245,7 +257,11 @@
         :aria-label="t('workflowDesignerMvp.edgeLegendAria')"
       >
         <div class="exec-dag__legend-trigger">
-          <el-tooltip :content="t('workflowDesignerMvp.edgeLegendAria')" placement="top" :trigger-keys="[]">
+          <el-tooltip
+            :content="t('workflowDesignerMvp.edgeLegendAria')"
+            placement="top"
+            :trigger-keys="[]"
+          >
             <el-button
               text
               circle
@@ -275,27 +291,29 @@
             <i class="exec-dag__legend-line exec-dag__legend-line--always" />
             {{ t('enum.edgeType.ALWAYS') }}
           </span>
-          <span class="exec-dag__legend-sep" aria-hidden="true" />
-          <span class="exec-dag__legend-item">
-            <i class="exec-dag__legend-dot is-success" />
-            {{ t('workflowMermaidViewer.statusSuccess') }}
-          </span>
-          <span class="exec-dag__legend-item">
-            <i class="exec-dag__legend-dot is-running" />
-            {{ t('workflowMermaidViewer.statusRunning') }}
-          </span>
-          <span class="exec-dag__legend-item">
-            <i class="exec-dag__legend-dot is-failed" />
-            {{ t('workflowMermaidViewer.statusFailed') }}
-          </span>
-          <span class="exec-dag__legend-item">
-            <i class="exec-dag__legend-dot is-waiting" />
-            {{ t('workflowMermaidViewer.statusWaiting') }}
-          </span>
-          <span class="exec-dag__legend-item">
-            <i class="exec-dag__legend-dot is-cancelled" />
-            {{ t('workflowMermaidViewer.statusCancelled') }}
-          </span>
+          <template v-if="props.mode !== 'definition'">
+            <span class="exec-dag__legend-sep" aria-hidden="true" />
+            <span class="exec-dag__legend-item">
+              <i class="exec-dag__legend-dot is-success" />
+              {{ t('workflowMermaidViewer.statusSuccess') }}
+            </span>
+            <span class="exec-dag__legend-item">
+              <i class="exec-dag__legend-dot is-running" />
+              {{ t('workflowMermaidViewer.statusRunning') }}
+            </span>
+            <span class="exec-dag__legend-item">
+              <i class="exec-dag__legend-dot is-failed" />
+              {{ t('workflowMermaidViewer.statusFailed') }}
+            </span>
+            <span class="exec-dag__legend-item">
+              <i class="exec-dag__legend-dot is-waiting" />
+              {{ t('workflowMermaidViewer.statusWaiting') }}
+            </span>
+            <span class="exec-dag__legend-item">
+              <i class="exec-dag__legend-dot is-cancelled" />
+              {{ t('workflowMermaidViewer.statusCancelled') }}
+            </span>
+          </template>
         </div>
       </div>
 
@@ -323,7 +341,11 @@
             />
           </el-tooltip>
           <span class="exec-dag__zoom-sep" aria-hidden="true" />
-          <el-tooltip :content="t('workflowDesignerMvp.layout.zoomOut')" placement="top" :trigger-keys="[]">
+          <el-tooltip
+            :content="t('workflowDesignerMvp.layout.zoomOut')"
+            placement="top"
+            :trigger-keys="[]"
+          >
             <el-button
               text
               circle
@@ -342,7 +364,11 @@
           >
             {{ zoomPercent }}%
           </button>
-          <el-tooltip :content="t('workflowDesignerMvp.layout.zoomIn')" placement="top" :trigger-keys="[]">
+          <el-tooltip
+            :content="t('workflowDesignerMvp.layout.zoomIn')"
+            placement="top"
+            :trigger-keys="[]"
+          >
             <el-button
               text
               circle
@@ -353,7 +379,11 @@
             />
           </el-tooltip>
           <span class="exec-dag__zoom-sep" aria-hidden="true" />
-          <el-tooltip :content="t('workflowDesignerMvp.layout.fitCanvas')" placement="top" :trigger-keys="[]">
+          <el-tooltip
+            :content="t('workflowDesignerMvp.layout.fitCanvas')"
+            placement="top"
+            :trigger-keys="[]"
+          >
             <el-button
               text
               circle

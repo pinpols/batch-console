@@ -4,6 +4,7 @@
 @import './reset.css';
 @import './element-override.css';
 @import './fit-dashboard.css';
+@import './mermaid-dag-shared.css';
 
 #app {
   /* 100vh 在 iOS Safari 含工具条会算成超出视口,改 dvh 自动减去动态 UI;

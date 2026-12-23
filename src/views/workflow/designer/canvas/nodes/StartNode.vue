@@ -2,7 +2,8 @@
   import { computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Handle, Position, type NodeProps } from '@vue-flow/core'
-  import { Play, Plus, Trash2 } from '@lucide/vue'
+  import { Plus, Trash2 } from '@lucide/vue'
+  import { WORKFLOW_NODE_ICONS } from '@/constants/workflowDagVisual'
   import { useDesignerStore } from '../../store/useDesignerStore'
   import type { DesignerNode } from '../../types'
   import { FLOW_QUICK_ACTIONS_KEY } from '../flowLayout'
@@ -75,7 +76,7 @@
     </Handle>
 
     <span class="wf-pill__icon" aria-hidden="true">
-      <Play :size="12" fill="currentColor" />
+      <component :is="WORKFLOW_NODE_ICONS.START" :size="12" fill="currentColor" />
     </span>
     <span class="wf-pill__text" :title="displayName">
       {{ displayName }}

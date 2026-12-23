@@ -346,17 +346,33 @@
           </el-table>
         </el-tab-pane>
 
-        <!-- Tab: DAG 预览(只读迷你图,要交互去 /workflow/viewer/{id})-->
+        <!-- Tab: DAG 预览（与设计器同款只读 Vue Flow，内置缩放/适配/横竖切换）-->
         <el-tab-pane name="dag" :lazy="true">
           <template #label>
             <span>{{ t('workflowDefinitionList.detailTabDag') }}</span>
           </template>
+          <div v-if="detailFlowGraph.nodes.length > 0" class="detail-flow-dag">
+            <WorkflowExecutionFlowDag
+              mode="definition"
+              :nodes="detailFlowGraph.nodes"
+              :edges="detailFlowGraph.edges"
+              :min-height="360"
+            />
+            <div class="detail-flow-dag__footer">
+              <el-button text type="primary" @click="openFullDag">
+                {{ t('workflowDefinitionList.dagPreviewOpen') }}
+              </el-button>
+            </div>
+          </div>
           <WorkflowMiniDag
+            v-else
             :mermaid-text="detailMermaidText"
+            :edge-types="(detailRow?.edges ?? []).map((e) => e.edgeType ?? 'SUCCESS')"
             :loading="detailMermaidLoading"
             :error-message="detailMermaidError"
             :empty-text="t('workflowDefinitionList.dagPreviewEmpty')"
-            :max-height="360"
+            interactive
+            :max-height="420"
           >
             <template #footer>
               <el-button text type="primary" @click="openFullDag">
@@ -549,6 +565,8 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import WorkflowMiniDag from '@/components/workflow/WorkflowMiniDag.vue'
+  import WorkflowExecutionFlowDag from '@/components/workflow/WorkflowExecutionFlowDag.vue'
+  import { workflowDefinitionToFlowGraph } from '@/components/workflow/executionFlowLayout'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { usePagedList } from '@/composables/usePagedList'
@@ -623,6 +641,7 @@
 
   const detailVisible = ref(false)
   const detailRow = ref<WorkflowDefinitionDetailResponse | null>(null)
+  const detailFlowGraph = computed(() => workflowDefinitionToFlowGraph(detailRow.value))
   const activeDetailTab = ref<'overview' | 'runs' | 'dag' | 'dsl'>('overview')
   const detailMermaidText = ref('')
   const detailMermaidLoading = ref(false)

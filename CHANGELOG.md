@@ -2,7 +2,8 @@
 
 ## 2026-12-23 深度打磨：多标签页偏好实时同步、卡片按压触感与总览 SLA 口径对齐
 
-- **多标签页偏好实时同步（⑩）**（`src/composables/usePersonalizationSync.ts`、`src/App.vue`、`usePersonalizationSync.test.ts`）：监听浏览器 `storage` 事件，在一个标签页修改主题、主色、内容密度、侧栏折叠、语言或执行重置时，其他已打开标签页实时生效且不打断当前表单草稿；卸载自动清理监听并补 3 组单测。
+- **工作流 DAG 渲染统一与公共样式抽取**（`WorkflowExecutionFlowDag.vue`、`ExecutionFlowNode.vue`、`executionFlowLayout.ts`、`WorkflowMermaidViewer.vue`、`WorkflowDefinitionList.vue`、`workflowDagVisual.ts`、`mermaid-dag-shared.css`、`mermaid.ts`、`WorkflowMiniDag.vue`、`MWorkflowViewer.vue`、`AiMermaidBlock.vue`）：桌面端工作流定义查看器与定义详情抽屉「DAG 预览」统一升级为与设计器同款的只读 Vue Flow 画布（支持 `mode="definition"` 中性节点边框、与设计器共享 `WORKFLOW_NODE_ICONS` 节点图标事实源）；全站 Mermaid 样式收口至单一公共样式表 `mermaid-dag-shared.css`（点阵画布、圆角节点卡片、平滑曲线与语义虚实连线），并补齐桌面/移动/AI 全部 Mermaid 组件的深浅主题与主色实时重绘。
+- **多标签页偏好实时同步（⑩）**（`src/composables/usePersonalizationSync.ts`、`src/App.vue`、`usePersonalizationSync.test.ts`）：监听浏览器 `storage` 事件，在一个标签页修改主题、主色、内容密度、侧栏折叠、专注模式、语言、展示时区、键盘偏好或执行重置时，其他已打开标签页实时生效且不打断当前表单草稿；卸载自动清理监听并补 3 组单测。
 - **克制微交互与按压触感（⑦）**（`OpsDailyInsights.vue`、`AttentionQueue.vue`、`element-override.css`、`LayoutHeader.css`、`JumpLinkChip.vue`）：补齐朴素按钮 `.is-plain`、链接/文字按钮 `.is-link`/`.is-text`、顶栏原生按钮与胶囊链接 `.jump-chip` 的 `:active` 按压微缩触感，为首页文件 KPI/待办卡片补充按压反馈并优化子页签激活条 `emphasized` 缓动曲线，全部在 `prefers-reduced-motion: reduce` 下自动关闭。
 - **四色企业主色预设升级**（`src/constants/theme.ts`、`src/styles/tokens-handoff.css`、`public/app-bootstrap.js`、`LayoutHeader.vue`、`src/locales/{zh-CN,en-US}.ts`）：将原第 2 色 `sky` 与第 4 色 `terracotta` 调整为「深海青 `teal`（`#0e7490`/`#22d3ee`）」与「玫瑰莓 `berry`（`#be185d`/`#f472b6`）」，形成蓝→青→紫→莓果玫零状态色冲突的四色阶，并兼容旧 `sky`/`terracotta`/`graphite` 本地存储平滑迁移。
 - **总览 SLA 时间窗提示对齐（⑨）**（`OpsExtraPanel.vue`）：为运营总览 SLA 仪表盘标题补充与报表中心一致的 `reportExportHub.trendWindowHint` 周期提示。

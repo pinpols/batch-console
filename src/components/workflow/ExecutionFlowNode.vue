@@ -2,12 +2,14 @@
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Handle, Position, type NodeProps } from '@vue-flow/core'
-  import { Check, Clock, Cpu, GitFork, Loader2, MinusCircle, Play, Square, X } from '@lucide/vue'
+  import { Check, Clock, Loader2, MinusCircle, X } from '@lucide/vue'
+  import { WORKFLOW_NODE_ICONS } from '@/constants/workflowDagVisual'
   import type { ExecutionFlowNodeModel } from './executionFlowLayout'
 
   export interface ExecutionFlowNodeData {
     model: ExecutionFlowNodeModel
     statusLabel: string
+    showStatus?: boolean
     selected: boolean
     onSelect: (code: string) => void
   }
@@ -17,7 +19,8 @@
 
   const model = computed(() => props.data.model)
   const rawNode = computed(() => model.value.node)
-  const statusClass = computed(() => model.value.statusClass)
+  const showStatus = computed(() => props.data.showStatus !== false)
+  const statusClass = computed(() => (showStatus.value ? model.value.statusClass : null))
   const isSelected = computed(() => Boolean(props.data.selected || props.selected))
 
   const displayName = computed(() => {
@@ -50,6 +53,7 @@
 
   const ariaLabel = computed(() => {
     const base = t('workflowProgress.selectNode', { node: displayName.value })
+    if (!showStatus.value || !props.data.statusLabel) return base
     return `${base}（${props.data.statusLabel}）`
   })
 
@@ -88,12 +92,19 @@
         :class="model.normalizedType === 'START' ? 'is-start' : 'is-end'"
         aria-hidden="true"
       >
-        <Play v-if="model.normalizedType === 'START'" :size="12" fill="currentColor" />
-        <Square v-else :size="11" fill="currentColor" />
+        <component
+          :is="WORKFLOW_NODE_ICONS[model.normalizedType]"
+          :size="model.normalizedType === 'START' ? 12 : 13"
+          :fill="model.normalizedType === 'START' ? 'currentColor' : 'none'"
+        />
       </span>
       <span class="exec-pill__body">
         <span class="exec-pill__title" :title="displayName">{{ displayName }}</span>
-        <span class="exec-status-badge" :class="statusClass ? `is-${statusClass}` : 'is-neutral'">
+        <span
+          v-if="showStatus"
+          class="exec-status-badge"
+          :class="statusClass ? `is-${statusClass}` : 'is-neutral'"
+        >
           <Check v-if="statusClass === 'success'" :size="10" aria-hidden="true" />
           <Loader2
             v-else-if="statusClass === 'running'"
@@ -112,12 +123,16 @@
     <!-- GATEWAY：设计器琥珀分叉卡片 -->
     <template v-else-if="model.normalizedType === 'GATEWAY'">
       <span class="exec-gateway__icon" aria-hidden="true">
-        <GitFork :size="15" />
+        <component :is="WORKFLOW_NODE_ICONS.GATEWAY" :size="15" />
       </span>
       <div class="exec-card__content">
         <div class="exec-card__top">
           <span class="exec-gateway__strategy">{{ model.gatewayLabel }}</span>
-          <span class="exec-status-badge" :class="statusClass ? `is-${statusClass}` : 'is-neutral'">
+          <span
+            v-if="showStatus"
+            class="exec-status-badge"
+            :class="statusClass ? `is-${statusClass}` : 'is-neutral'"
+          >
             <Check v-if="statusClass === 'success'" :size="10" aria-hidden="true" />
             <Loader2
               v-else-if="statusClass === 'running'"
@@ -138,12 +153,16 @@
     <!-- JOB：设计器圆角任务卡片 + 运行状态徽章与分区/步骤副行 -->
     <template v-else>
       <span class="exec-card__icon" aria-hidden="true">
-        <Cpu :size="16" />
+        <component :is="WORKFLOW_NODE_ICONS.JOB" :size="16" />
       </span>
       <div class="exec-card__content">
         <div class="exec-card__top">
           <span class="exec-card__title" :title="displayName">{{ displayName }}</span>
-          <span class="exec-status-badge" :class="statusClass ? `is-${statusClass}` : 'is-neutral'">
+          <span
+            v-if="showStatus"
+            class="exec-status-badge"
+            :class="statusClass ? `is-${statusClass}` : 'is-neutral'"
+          >
             <Check v-if="statusClass === 'success'" :size="10" aria-hidden="true" />
             <Loader2
               v-else-if="statusClass === 'running'"
