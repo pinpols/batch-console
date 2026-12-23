@@ -1,0 +1,538 @@
+{
+  "generatedAt": "2026-12-23",
+  "environment": {
+    "baseUrl": "http://127.0.0.1:5291 (current worktree Vite dev server)",
+    "beforeBaseUrl": "http://127.0.0.1:5292 (c7719fb2d git archive dev server)",
+    "browser": "Playwright Chromium headless",
+    "viewport": "1280x720",
+    "theme": "light",
+    "locale": "zh-CN",
+    "dataSource": "deterministic Mock routes (installUiHarnessMocks + installApprovalVisualFixture + audit spec overrides)",
+    "currentBase": "origin/main 9f0540e45 + local usage-summary mock fixture fix (not real backend)",
+    "beforeBase": "c7719fb2d (pre-PR #533 baseline)"
+  },
+  "before": [
+    {
+      "name": "p01-p04-p07-daily",
+      "warningVisible": true,
+      "warningText": "消化临近截止 当前积压 12 项 · 预计消化耗时 25 分钟 · 距业务日截止剩余 120 分钟 2m/job (default) · slots=2 · cutoff=23:00 default AI 解读",
+      "basisVisibleText": "2m/job (default) · slots=2 · cutoff=23:00 default",
+      "basisAriaLabel": "",
+      "coverageBarVisible": true,
+      "coveragePillVisible": false,
+      "coverageText": "已启用日程的计划投影已覆盖当前业务日批次截止时间。 覆盖完整 9/9",
+      "header": [
+        {
+          "tag": "A",
+          "text": "报表中心",
+          "className": "related-pages__chip",
+          "borderRadius": "999px"
+        },
+        {
+          "tag": "A",
+          "text": "用量与容量",
+          "className": "related-pages__chip",
+          "borderRadius": "999px"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "接入清单\n2",
+          "className": "ops-onboarding-trigger el-tooltip__trigger el-tooltip__trigger",
+          "borderRadius": "8px"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "刷新",
+          "className": "el-button",
+          "borderRadius": "8px"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "打印 / PDF",
+          "className": "el-button el-button--default no-print",
+          "borderRadius": "8px"
+        }
+      ],
+      "fileTools": [
+        {
+          "tag": "BUTTON",
+          "text": "刷新",
+          "className": "el-button el-button--small is-text",
+          "borderRadius": "8px"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "前往文件中心",
+          "className": "el-button el-button--primary el-button--small is-link",
+          "borderRadius": "8px"
+        }
+      ],
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [
+        {
+          "selector": ".layout-main__body-wrap.el-scrollbar__wrap",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 800,
+          "deltaY": 146
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:47.524Z"
+    },
+    {
+      "name": "p01-no-slots-variant",
+      "warningText": "消化超期风险 当前积压 24 项 · 预计消化耗时 180 分钟 · 距业务日截止剩余 90 分钟 2m/job · slots=0 预计超过截止时间，建议立即错峰/扩容并评估开启入口准入反压 AI 解读",
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [
+        {
+          "selector": ".layout-main__body-wrap.el-scrollbar__wrap",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 800,
+          "deltaY": 146
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:49.319Z"
+    },
+    {
+      "name": "p06-skeleton-state",
+      "cardHeight": 400,
+      "hasStructuredSkeleton": false,
+      "hasGenericSkeleton": true,
+      "skeletonHeight": 244,
+      "loadingMaskVisible": false,
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [
+        {
+          "selector": ".layout-main__body-wrap.el-scrollbar__wrap",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 787,
+          "deltaY": 133
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:50.945Z"
+    },
+    {
+      "name": "p06-loaded-state",
+      "cardHeight": 413,
+      "shiftFromSkeleton": 13,
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [
+        {
+          "selector": ".layout-main__body-wrap.el-scrollbar__wrap",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 800,
+          "deltaY": 146
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:52.778Z"
+    },
+    {
+      "name": "p02-detail-table",
+      "tableWidth": 992,
+      "scrollWidth": 992,
+      "scrollClientWidth": 992,
+      "headerCount": 10,
+      "headerOverflow": 0,
+      "headerHeights": [
+        18,
+        18,
+        18,
+        18,
+        18,
+        18,
+        18,
+        18,
+        18,
+        18
+      ],
+      "hoverRowClassCount": 0,
+      "highlightedRowCount": 1,
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [
+        {
+          "selector": ".layout-main__body-wrap.el-scrollbar__wrap",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 800,
+          "deltaY": 146
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:53.314Z"
+    },
+    {
+      "name": "p03-p05-refresh",
+      "fileCardToolButtons": 2,
+      "fileCardToolLinks": 0,
+      "fileCardToolText": "刷新 前往文件中心",
+      "topBarRefreshButtons": 1,
+      "primedTrendTab": true,
+      "chartBefore": {
+        "hasCanvas": true,
+        "text": ""
+      },
+      "chartAfter": {
+        "hasCanvas": false,
+        "text": "暂无数据"
+      },
+      "chartRetained": false,
+      "toastText": "",
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": null,
+      "viewportOverflowY": null,
+      "viewportClientHeight": null,
+      "fitFallback": false,
+      "fitScale": null,
+      "viewportZoom": null,
+      "scrollContainers": [
+        {
+          "selector": ".layout-main__body-wrap.el-scrollbar__wrap",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 800,
+          "deltaY": 146
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:58.731Z"
+    }
+  ],
+  "after": [
+    {
+      "name": "p01-p04-p07-daily",
+      "warningVisible": true,
+      "warningText": "消化临近截止 当前积压 12 项 · 预计消化耗时 25 分钟 · 距业务日截止剩余 120 分钟 AI 解读",
+      "basisVisibleText": "",
+      "basisAriaLabel": "估算依据：单作业均耗时 2 分钟（默认值） · 在线并发槽位 2 · 截止时间 23:00（默认值）",
+      "coverageBarVisible": false,
+      "coveragePillVisible": true,
+      "coverageText": "覆盖完整 9/9",
+      "header": [
+        {
+          "tag": "A",
+          "text": "报表中心",
+          "className": "jump-chip",
+          "borderRadius": "999px"
+        },
+        {
+          "tag": "A",
+          "text": "用量与容量",
+          "className": "jump-chip",
+          "borderRadius": "999px"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "接入清单\n2",
+          "className": "ops-onboarding-trigger el-tooltip__trigger el-tooltip__trigger",
+          "borderRadius": "8px"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "刷新",
+          "className": "el-button",
+          "borderRadius": "8px"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "打印 / PDF",
+          "className": "el-button el-button--default no-print",
+          "borderRadius": "8px"
+        }
+      ],
+      "fileTools": [
+        {
+          "tag": "A",
+          "text": "前往文件中心",
+          "className": "jump-chip",
+          "borderRadius": "999px"
+        }
+      ],
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": 0,
+      "viewportOverflowY": 112,
+      "viewportClientHeight": 654,
+      "fitFallback": true,
+      "fitScale": "1",
+      "viewportZoom": "1",
+      "scrollContainers": [
+        {
+          "selector": ".fit-dashboard-viewport",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 766,
+          "deltaY": 112
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:35.334Z"
+    },
+    {
+      "name": "p01-no-slots-variant",
+      "warningText": "消化超期风险 当前积压 24 项 · 预计消化耗时 180 分钟 · 距业务日截止剩余 90 分钟 无在线 Worker 槽位，积压无法消化，请先恢复 Worker 节点 AI 解读",
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": 0,
+      "viewportOverflowY": 112,
+      "viewportClientHeight": 654,
+      "fitFallback": true,
+      "fitScale": "1",
+      "viewportZoom": "1",
+      "scrollContainers": [
+        {
+          "selector": ".fit-dashboard-viewport",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 766,
+          "deltaY": 112
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:37.125Z"
+    },
+    {
+      "name": "p06-skeleton-state",
+      "cardHeight": 348,
+      "hasStructuredSkeleton": true,
+      "hasGenericSkeleton": true,
+      "skeletonHeight": 348,
+      "loadingMaskVisible": false,
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": 0,
+      "viewportOverflowY": 84,
+      "viewportClientHeight": 654,
+      "fitFallback": true,
+      "fitScale": "1",
+      "viewportZoom": "1",
+      "scrollContainers": [
+        {
+          "selector": ".fit-dashboard-viewport",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 738,
+          "deltaY": 84
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:38.769Z"
+    },
+    {
+      "name": "p06-loaded-state",
+      "cardHeight": 376,
+      "shiftFromSkeleton": 28,
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": 0,
+      "viewportOverflowY": 112,
+      "viewportClientHeight": 654,
+      "fitFallback": true,
+      "fitScale": "1",
+      "viewportZoom": "1",
+      "scrollContainers": [
+        {
+          "selector": ".fit-dashboard-viewport",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 766,
+          "deltaY": 112
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:40.609Z"
+    },
+    {
+      "name": "p02-detail-table",
+      "tableWidth": 992,
+      "scrollWidth": 992,
+      "scrollClientWidth": 992,
+      "headerCount": 10,
+      "headerOverflow": 0,
+      "headerHeights": [
+        18,
+        18,
+        18,
+        18,
+        18,
+        18,
+        18,
+        18,
+        18,
+        18
+      ],
+      "hoverRowClassCount": 0,
+      "highlightedRowCount": 1,
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": 0,
+      "viewportOverflowY": 112,
+      "viewportClientHeight": 654,
+      "fitFallback": true,
+      "fitScale": "1",
+      "viewportZoom": "1",
+      "scrollContainers": [
+        {
+          "selector": ".fit-dashboard-viewport",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 766,
+          "deltaY": 112
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:41.142Z"
+    },
+    {
+      "name": "p03-p05-refresh",
+      "fileCardToolButtons": 0,
+      "fileCardToolLinks": 1,
+      "fileCardToolText": "前往文件中心",
+      "topBarRefreshButtons": 1,
+      "primedTrendTab": false,
+      "chartBefore": {
+        "hasCanvas": true,
+        "text": ""
+      },
+      "chartAfter": {
+        "hasCanvas": true,
+        "text": ""
+      },
+      "chartRetained": true,
+      "toastText": "已刷新",
+      "url": "/ops/summary?tab=daily",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "viewportOverflowX": 0,
+      "viewportOverflowY": 112,
+      "viewportClientHeight": 654,
+      "fitFallback": true,
+      "fitScale": "1",
+      "viewportZoom": "1",
+      "scrollContainers": [
+        {
+          "selector": ".fit-dashboard-viewport",
+          "overflowY": "auto",
+          "clientHeight": 654,
+          "scrollHeight": 766,
+          "deltaY": 112
+        }
+      ],
+      "drawerVisible": false,
+      "activeElement": {
+        "tag": "BODY",
+        "text": "批量调度平台\n文件与作业编排\n工作台\n控制面板\n审批中心\n报表中心\n自助服务\n作业编排\n文件管理\n调度资源\n运行监控\n告",
+        "inDrawer": false
+      },
+      "recordedAt": "2026-12-23T10:35:44.303Z"
+    }
+  ]
+}
