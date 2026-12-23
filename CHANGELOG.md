@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 移动端响应式巡检、主色图标与审批提示收口
+
+- **移动端响应式巡检与联验**（`e2e/ui-invariant-harness.spec.ts`、`e2e/support/mobile-shell-checks.ts`、`e2e/support/ui-harness-mocks.ts`、`e2e/support/mobile-mocks.ts`、`src/router/mobileRouteInventory.ts`）：以路由清单校验覆盖 15 个页面与 2 个重定向，移动端 Harness 补齐权限落点、底栏顺序/选中态与独立离线壳层、壳层几何/安全区/滚动承载、局部横滑/搜索吸顶/弹层焦点/横幅、设备模拟/横竖屏/软键盘/减少动效用例，并补齐确定性 Mock 夹具。未修改 `/m/*` 应用 UI、布局或交互；真实 WebKit/iOS Safari、Android 真机、软键盘、系统字体放大与 PWA 独立壳层仍待目标设备验收。
+- **主色预设同步标签页图标**（`src/constants/theme.ts`、`public/app-bootstrap.js`、`docs/engineering/design-tokens.md`）：`applyThemeAccentToDocument` 按主色生成品牌标志 SVG favicon 并同步全部 `rel~="icon"`；首屏 bootstrap 的主色白名单校准为 `sky/violet/terracotta`，与运行时主题及存储隔离兼容。
+- **移动审批自审批禁用提示**（`src/views-mobile/MApprovals.vue`）：本人申请不能批准时按钮保留「通过」文案，补充禁用说明 `title` 与卡片状态提示，消除禁用原因被按钮文案替换的问题。
+- **评审记录**：新增 [企业运维控制台前端体验对标与差距复核](docs/reports/2026-12-22-frontend-experience-benchmark.md)、[移动端响应式布局整改与联验](docs/reports/2026-12-22-mobile-responsive-verification.md) 与 [控制台 UI/UX 第二阶段评审与治理方案](docs/engineering/ui-ux-governance.md)，并同步文档与报告索引。以上评审未授权 UI 改版；EX02、D08 与真实环境/真机验证边界见报告。
+
 ## 2026-12-22 个性化定制与本机偏好重置
 
 - **偏好作用域与重置**（`src/constants/personalization.ts`、`src/utils/personalization.ts`、`src/utils/safeStorage.ts`、`MyAccount.vue`、`MMyAccount.vue`）：账户页新增「偏好与重置」卡片，可恢复默认展示与页面布局偏好，或只清除当前租户与当前账号的已保存筛选；不删除草稿、其他租户数据或登录状态，存储不可用/损坏时安全回退。补四层偏好解析契约与统一安全存储。

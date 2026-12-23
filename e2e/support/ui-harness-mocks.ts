@@ -27,6 +27,8 @@ function buildRows<T>(count: number, factory: (index: number) => T): T[] {
 export interface UiHarnessMockOptions {
   locale?: E2eLocale
   density?: 'comfortable' | 'compact'
+  /** 仅移动端巡检启用全入口列表/详情 Mock，避免改变桌面代表页既有夹具数据 */
+  mobileFixtures?: boolean
 }
 
 export async function installUiHarnessMocks(
@@ -561,4 +563,304 @@ export async function installUiHarnessMocks(
       sla: [],
     })
   })
+  if (options.mobileFixtures) {
+    // 2.1 移动端全入口数据：概览、每日进度、告警、工作流运行/进度/图、日志、Worker、详情与状态页
+    await page.route('**/api/console/ops/summary**', (route) =>
+      ok(route, {
+        tenantId: TENANT_ID,
+        pendingApprovals: 3,
+        openAlerts: 120,
+        criticalAlerts: 2,
+        runningJobs: 4,
+        failedJobs: 1,
+        slaBreaches: 1,
+        onlineWorkers: 2,
+        drainingWorkers: 1,
+        offlineWorkers: 0,
+        outboxRetryBacklog: 2,
+        outboxDeliveryFailures: 1,
+        activeBizDate: '2026-12-10',
+        bizDateTotalJobs: 18,
+        openBatchDayCount: 1,
+      }),
+    )
+
+    await page.route('**/api/console/dashboard/daily-progress**', (route) =>
+      ok(route, {
+        tenantId: TENANT_ID,
+        bizDate: '2026-12-10',
+        generatedAt: '2026-12-10T04:00:00Z',
+        counts: [
+          { scope: 'SCHEDULED_OCCURRENCE', status: 'SUCCESS', count: 8 },
+          { scope: 'SCHEDULED_OCCURRENCE', status: 'FAILED', count: 1 },
+          { scope: 'TRIGGER_REQUEST', status: 'SUCCESS', count: 9 },
+          { scope: 'WORKFLOW_RUN', status: 'SUCCESS', count: 4 },
+          { scope: 'WORKFLOW_RUN', status: 'RUNNING', count: 1 },
+          { scope: 'JOB_INSTANCE', status: 'SUCCESS', count: 12 },
+          { scope: 'JOB_INSTANCE', status: 'FAILED', count: 1 },
+          { scope: 'JOB_INSTANCE', status: 'RUNNING', count: 2 },
+          { scope: 'JOB_TASK', status: 'SUCCESS', count: 30 },
+          { scope: 'JOB_TASK', status: 'RUNNING', count: 4 },
+        ],
+        coverage: { scheduledDefinitions: 9, uncoveredDefinitions: 0 },
+      }),
+    )
+
+    await page.route('**/api/console/queries/alerts*', (route) => {
+      const url = new URL(route.request().url())
+      const pageSize = Number(url.searchParams.get('pageSize') || 20)
+      const status = url.searchParams.get('status')
+      const items = [
+        {
+          id: 501,
+          tenantId: TENANT_ID,
+          serviceName: 'batch-orchestrator',
+          alertType: 'JOB_FAILED',
+          severity: 'CRITICAL',
+          title: '日终结算作业失败',
+          detailJson: '{}',
+          dedupFingerprint: 'fp-job-failed',
+          occurrenceCount: 3,
+          firstSeenAt: '2026-12-10T03:00:00Z',
+          lastSeenAt: '2026-12-10T03:30:00Z',
+          traceId: '0123456789abcdef0123456789abcdef',
+          status: 'OPEN',
+          createdAt: '2026-12-10T03:00:00Z',
+          updatedAt: '2026-12-10T03:30:00Z',
+        },
+      ].filter((item) => !status || item.status === status)
+      return ok(route, {
+        items: pageSize === 1 ? items.slice(0, 1) : items,
+        total: 120,
+        page: 1,
+        pageSize,
+      })
+    })
+
+    await page.route('**/api/console/queries/workflow-definitions*', (route) =>
+      ok(route, {
+        items: [
+          {
+            id: 3,
+            tenantId: TENANT_ID,
+            workflowCode: 'WF_DAILY_SETTLE',
+            workflowName: '日终清结算主流程',
+            version: 2,
+            workflowType: 'STANDARD',
+            enabled: true,
+            nodes: [{ nodeCode: 'reviewJob', nodeName: '复核作业', nodeType: 'JOB' }],
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 200,
+      }),
+    )
+
+    await page.route('**/api/console/queries/workflow-runs*', (route) => {
+      const url = new URL(route.request().url())
+      const runStatus = url.searchParams.get('runStatus')
+      const rows = [
+        {
+          id: 30001,
+          tenantId: TENANT_ID,
+          workflowDefinitionId: 3,
+          relatedJobInstanceId: 1001,
+          bizDate: '2026-12-10',
+          runStatus: 'FAILED',
+          currentNodeCode: 'reviewJob',
+          traceId: '0123456789abcdef0123456789abcdef',
+          startedAt: '2026-12-10T02:00:00Z',
+          finishedAt: '2026-12-10T02:05:10Z',
+        },
+        {
+          id: 30002,
+          tenantId: TENANT_ID,
+          workflowDefinitionId: 3,
+          relatedJobInstanceId: 1002,
+          bizDate: '2026-12-10',
+          runStatus: 'RUNNING',
+          currentNodeCode: 'settleJob',
+          traceId: 'trc-wf-running',
+          startedAt: '2026-12-10T02:10:00Z',
+          finishedAt: null,
+        },
+        {
+          id: 30003,
+          tenantId: TENANT_ID,
+          workflowDefinitionId: 3,
+          relatedJobInstanceId: 1003,
+          bizDate: '2026-12-09',
+          runStatus: 'SUCCESS',
+          currentNodeCode: 'done',
+          traceId: 'trc-wf-success-1',
+          startedAt: '2026-12-09T02:00:00Z',
+          finishedAt: '2026-12-09T02:03:00Z',
+        },
+        {
+          id: 30004,
+          tenantId: TENANT_ID,
+          workflowDefinitionId: 3,
+          relatedJobInstanceId: 1004,
+          bizDate: '2026-12-09',
+          runStatus: 'SUCCESS',
+          currentNodeCode: 'done',
+          traceId: 'trc-wf-success-2',
+          startedAt: '2026-12-09T01:00:00Z',
+          finishedAt: '2026-12-09T01:02:00Z',
+        },
+      ]
+      const items = rows.filter((row) => !runStatus || row.runStatus === runStatus)
+      return ok(route, { items, total: items.length, page: 1, pageSize: 200 })
+    })
+
+    await page.route('**/api/console/queries/instances/1001*', (route) =>
+      ok(route, {
+        ...FIXTURES.instances[0],
+        tenantId: TENANT_ID,
+        traceId: '0123456789abcdef0123456789abcdef',
+        jobName: '日终结算作业',
+      }),
+    )
+    await page.route('**/api/console/tasks/*/heartbeat-details*', (route) => ok(route, null))
+
+    await page.route('**/api/console/auth/stream/ticket', (route) =>
+      ok(route, { ticket: 'ui-harness-ticket' }),
+    )
+    await page.route('**/api/console/workflow-definitions/3?*', (route) =>
+      ok(route, {
+        id: 3,
+        tenantId: TENANT_ID,
+        workflowCode: 'WF_DAILY_SETTLE',
+        workflowName: '日终清结算主流程',
+        version: 2,
+        workflowType: 'STANDARD',
+        nodes: [{ nodeCode: 'reviewJob', nodeName: '复核作业', nodeType: 'JOB' }],
+      }),
+    )
+    await page.route('**/api/console/workflow-definitions/3/mermaid?*', (route) =>
+      ok(route, { mermaid: 'flowchart TD\n  reviewJob[reviewJob]' }),
+    )
+
+    await page.route('**/api/console/queries/workers*', (route) =>
+      ok(route, {
+        items: [
+          {
+            id: 1,
+            tenantId: TENANT_ID,
+            workerCode: 'worker-node-001-with-long-identifier',
+            workerGroup: 'default-pool',
+            capabilityTags: 'sql,file',
+            status: 'ONLINE',
+            heartbeatAt: '2026-12-10T04:00:00Z',
+            currentLoad: 2,
+          },
+          {
+            id: 2,
+            tenantId: TENANT_ID,
+            workerCode: 'worker-node-002',
+            workerGroup: 'default-pool',
+            capabilityTags: 'sql',
+            status: 'OFFLINE',
+            heartbeatAt: '2026-12-10T03:40:00Z',
+            currentLoad: 0,
+          },
+        ],
+        total: 2,
+        page: 1,
+        pageSize: 200,
+      }),
+    )
+
+    await page.route('**/api/console/queries/audits*', (route) =>
+      ok(route, {
+        items: [
+          {
+            id: 801,
+            tenantId: TENANT_ID,
+            fileId: 7001,
+            operationType: 'JOB_EXECUTE',
+            operationResult: 'SUCCESS',
+            operatorType: 'USER',
+            operatorId: 'ui-harness-admin',
+            traceId: '0123456789abcdef0123456789abcdef',
+            evidenceRef: 'evidence-801',
+            detailSummary: '{"jobCode":"JOB_DEMO","bizDate":"2026-12-10"}',
+            createdAt: '2026-12-10T03:00:00Z',
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 200,
+      }),
+    )
+
+    await page.route('**/api/console/system/status**', (route) =>
+      ok(route, {
+        overallStatus: 'OPERATIONAL',
+        checkedAt: '2026-12-10T04:00:00Z',
+        cacheTtlSeconds: 10,
+        maintenance: {
+          enabled: false,
+          active: false,
+          readOnly: false,
+          message: null,
+          etaAt: null,
+          startsAt: null,
+          affectedServices: [],
+          version: null,
+          updatedAt: null,
+        },
+        components: [
+          {
+            code: 'console-api',
+            group: 'CONTROL_PLANE',
+            status: 'OPERATIONAL',
+            latencyMs: 12,
+            detail: 'ok',
+          },
+          {
+            code: 'workers',
+            group: 'WORKERS',
+            status: 'OPERATIONAL',
+            totalCount: 2,
+            activeCount: 2,
+          },
+        ],
+        recentEvents: [],
+      }),
+    )
+
+    // 移动端工作流运行进度快照必须晚于通用 /workflow-runs 列表路由注册，避免被列表响应覆盖。
+    await page.route('**/api/console/workflow-runs/7/execution-progress?*', (route) =>
+      ok(route, {
+        tenantId: TENANT_ID,
+        workflowRunId: 7,
+        workflowVersion: 2,
+        runStatus: 'RUNNING',
+        snapshotAvailable: true,
+        generatedAt: '2026-12-10T04:00:00Z',
+        nodes: [
+          {
+            nodeCode: 'reviewJob',
+            nodeName: '复核作业',
+            nodeType: 'JOB',
+            nodeStatus: 'SUCCESS',
+            relatedJobCode: 'JOB_REVIEW',
+          },
+          {
+            nodeCode: 'settleJob',
+            nodeName: '清算作业',
+            nodeType: 'JOB',
+            nodeStatus: 'RUNNING',
+            relatedJobCode: 'JOB_SETTLE',
+          },
+        ],
+        edges: [{ sourceNodeCode: 'reviewJob', targetNodeCode: 'settleJob' }],
+      }),
+    )
+    await page.route('**/api/console/workflow-runs/7/execution-progress/events*', (route) =>
+      route.abort('failed'),
+    )
+  }
 }
