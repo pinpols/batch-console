@@ -101,3 +101,8 @@ Mock 补充了详情、工作流进度快照、工作流定义图、概览汇总
 - 移动端全入口 Mock 通过 `UiHarnessMockOptions.mobileFixtures` 仅在移动端用例启用，避免新增的 `ops/summary` 等响应改变桌面代表页既有夹具；移动端与桌面用例在同一次 Harness 运行中分别通过。
 - 上文“主仓 MApprovals 目前有独立的提示位置变更”现与本批一并合入（按钮保留「通过」文案并补充禁用说明与状态提示），见 `CHANGELOG.md` 2026-12-23 条目。
 - 证据边界不变：以上为确定性 Mock / Chromium 结果，真实 WebKit/iOS Safari、Android 真机、真实软键盘、系统字体放大、PWA 独立壳层与真实后端仍待目标环境验收。
+
+
+## 2026-12-23 Outbox 焦点环收口
+
+按 2026-12-23 决策保留横向滚动与视觉样式，仅修复键盘反馈：`MOutbox.vue` 在 `.m-tabs` 的 `focusin` 中仅对 `:focus-visible` 目标按容器可视区滚动并预留 6px 焦点环空间；`e2e/ui-invariant-harness.spec.ts` 将旧断言改为真实键盘 Tab 逐项聚焦、等待两帧后测量末项与 `outline width + offset`，修复原断言在 `focus()` 前取矩形的漏洞。独立分支本地 Chromium 复跑 320px 移动端横滑用例通过，旧观察项（约 12px 可见）关闭；真机与系统键盘边界不变。
