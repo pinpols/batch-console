@@ -44,3 +44,13 @@ export function toggleHoldPeekEnabled(): boolean {
   setHoldPeekEnabled(!holdPeekEnabled.value)
   return holdPeekEnabled.value
 }
+
+/** 供跨标签页同步调用：从 localStorage 重新读取键盘偏好而不触发额外写回。 */
+export function syncKeyboardPreferencesFromStorage(key: string | null = null): void {
+  if (key === null || key === STORAGE_KEYS.keyboardSingleCharShortcuts) {
+    singleCharShortcutsEnabled.value = readEnabled(STORAGE_KEYS.keyboardSingleCharShortcuts)
+  }
+  if (key === null || key === STORAGE_KEYS.keyboardHoldPeek) {
+    holdPeekEnabled.value = readEnabled(STORAGE_KEYS.keyboardHoldPeek)
+  }
+}

@@ -49,7 +49,12 @@
   --color-info: var(--color-primary);
   --color-brand-mark-bg: var(--button-primary-bg);
   /* 品牌标志底色：纯色，不用渐变与高光，与扁平的界面一致 */
-  --brand-mark-fill: linear-gradient(var(--color-brand-mark-bg), var(--color-brand-mark-bg));
+  --brand-mark-fill: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-brand-mark-bg) 80%, var(--color-bg-card)),
+    var(--color-brand-mark-bg) 56%,
+    color-mix(in srgb, var(--color-brand-mark-bg) 82%, var(--color-text-primary))
+  );
   --color-on-warning: #ffffff;
   /* 状态色（成功/失败/运行中等）实底上的文字 */
   --color-on-status: #ffffff;
@@ -438,7 +443,12 @@ html.dark {
   --color-danger-text: #ff867e;
   --color-primary: #7ba3e8;
   --color-brand-mark-bg: var(--button-primary-bg);
-  --brand-mark-fill: linear-gradient(var(--color-brand-mark-bg), var(--color-brand-mark-bg));
+  --brand-mark-fill: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-brand-mark-bg) 80%, var(--color-bg-card)),
+    var(--color-brand-mark-bg) 56%,
+    color-mix(in srgb, var(--color-brand-mark-bg) 82%, var(--color-text-primary))
+  );
 
   --color-success: #4cc38a;
   --color-warning: #f2b246;
@@ -622,32 +632,32 @@ html[data-density='compact'] {
 /* 精选企业主色预设（状态语义色保持不动，仅替换主色及其派生色阶） */
 :root {
   --accent-swatch-blue: #4a73b8;
-  --accent-swatch-sky: #0284c7;
+  --accent-swatch-teal: #0e7490;
   --accent-swatch-violet: #7c3aed;
-  --accent-swatch-terracotta: #c45d3c;
+  --accent-swatch-berry: #be185d;
 }
 
 html.dark {
   --accent-swatch-blue: #7ba3e8;
-  --accent-swatch-sky: #38bdf8;
+  --accent-swatch-teal: #22d3ee;
   --accent-swatch-violet: #a78bfa;
-  --accent-swatch-terracotta: #e08666;
+  --accent-swatch-berry: #f472b6;
 }
 
-html[data-accent='sky'] {
-  --color-primary: #0284c7;
-  --color-primary-text: #0369a1;
-  --button-primary-bg: #0284c7;
-  --button-primary-bg-hover: #0369a1;
-  --button-primary-bg-active: #075985;
+html[data-accent='teal'] {
+  --color-primary: #0e7490;
+  --color-primary-text: #155e75;
+  --button-primary-bg: #0e7490;
+  --button-primary-bg-hover: #0891b2;
+  --button-primary-bg-active: #155e75;
 }
 
-html.dark[data-accent='sky'] {
-  --color-primary: #38bdf8;
-  --color-primary-text: #7dd3fc;
-  --button-primary-bg: #0284c7;
-  --button-primary-bg-hover: #0ea5e9;
-  --button-primary-bg-active: #0369a1;
+html.dark[data-accent='teal'] {
+  --color-primary: #22d3ee;
+  --color-primary-text: #67e8f9;
+  --button-primary-bg: #0e7490;
+  --button-primary-bg-hover: #0891b2;
+  --button-primary-bg-active: #155e75;
 }
 
 html[data-accent='violet'] {
@@ -666,20 +676,20 @@ html.dark[data-accent='violet'] {
   --button-primary-bg-active: #6d28d9;
 }
 
-html[data-accent='terracotta'] {
-  --color-primary: #c45d3c;
-  --color-primary-text: #a84a2d;
-  --button-primary-bg: #c45d3c;
-  --button-primary-bg-hover: #ae4f31;
-  --button-primary-bg-active: #964228;
+html[data-accent='berry'] {
+  --color-primary: #be185d;
+  --color-primary-text: #9d174d;
+  --button-primary-bg: #be185d;
+  --button-primary-bg-hover: #9d174d;
+  --button-primary-bg-active: #831843;
 }
 
-html.dark[data-accent='terracotta'] {
-  --color-primary: #e08666;
-  --color-primary-text: #f0a78d;
-  --button-primary-bg: #c45d3c;
-  --button-primary-bg-hover: #d46f4e;
-  --button-primary-bg-active: #ae4f31;
+html.dark[data-accent='berry'] {
+  --color-primary: #f472b6;
+  --color-primary-text: #f9a8d4;
+  --button-primary-bg: #be185d;
+  --button-primary-bg-hover: #db2777;
+  --button-primary-bg-active: #9d174d;
 }
 
 /* 矮屏笔记本（≤820px 视口高度）收敛大标题尺寸，避免挤压正文 */

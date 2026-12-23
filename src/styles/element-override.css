@@ -901,7 +901,7 @@ html.dark {
 .el-button:not(.is-link):not(.is-text):not(.is-plain):not(.is-disabled):active {
   background-color: var(--button-bg-active);
   border-color: var(--button-bg-active);
-  transform: scale(0.985);
+  transform: scale(0.975);
   box-shadow: none;
 }
 
@@ -936,7 +936,7 @@ html.dark .el-button--default:not(.is-link):not(.is-text):not(.is-plain):not(.is
 }
 
 .el-button.is-plain:not(.is-disabled):active {
-  transform: translateY(0);
+  transform: scale(0.975);
   box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
 }
 
@@ -949,6 +949,11 @@ html.dark .el-button--default:not(.is-link):not(.is-text):not(.is-plain):not(.is
 .el-button.is-text:not(.is-disabled):hover {
   background-color: var(--button-soft-bg-hover, var(--button-primary-soft-bg-hover));
   color: var(--button-bg-hover, var(--button-primary-bg-hover));
+}
+
+.el-button.is-link:not(.is-disabled):active,
+.el-button.is-text:not(.is-disabled):active {
+  transform: scale(0.97);
 }
 
 .el-button.is-disabled,
@@ -2930,6 +2935,7 @@ html.dark {
   height: 2px;
   border-radius: 999px;
   background-color: var(--color-primary);
+  transition: transform var(--motion-duration-sm) var(--motion-ease-emphasized);
 }
 
 .el-tabs.sub-tabs-underline > .el-tabs__header .el-tabs__item {

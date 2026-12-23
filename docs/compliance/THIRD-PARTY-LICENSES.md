@@ -11,9 +11,9 @@
 
 | Item | Count |
 |---|---:|
-| Runtime direct dependencies | 36 |
-| Development direct dependencies | 37 |
-| Resolved lockfile components | 935 |
+| Runtime direct dependencies | 37 |
+| Development direct dependencies | 38 |
+| Resolved lockfile components | 937 |
 
 ## 许可证分布
 
@@ -29,8 +29,8 @@
 | CC-BY-4.0 | 1 |
 | CC0-1.0 | 2 |
 | FSL-1.1-MIT | 9 |
-| ISC | 57 |
-| MIT | 784 |
+| ISC | 58 |
+| MIT | 785 |
 | MIT-0 | 2 |
 | MPL-2.0 | 14 |
 | OFL-1.1 | 2 |
@@ -59,6 +59,7 @@
 | `@vue-flow/core` | `^1.48.2` |
 | `@vue-flow/minimap` | `^1.5.4` |
 | `axios` | `^1.20.0` |
+| `canvas-confetti` | `^1.9.4` |
 | `codemirror` | `6.0.2` |
 | `cronstrue` | `^3.32.0` |
 | `dayjs` | `1.11.23` |
@@ -86,6 +87,7 @@
 | `@element-plus/icons-vue` | `^2.3.2` |
 | `@playwright/test` | `^1.64.1` |
 | `@sentry/cli` | `^3.8.0` |
+| `@types/canvas-confetti` | `^1.9.0` |
 | `@types/dagre` | `^0.7.54` |
 | `@types/json-bigint` | `^1.0.4` |
 | `@types/markdown-it` | `^14.2.0` |

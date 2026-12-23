@@ -5,7 +5,8 @@
   import { computed, inject } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Handle, Position, type NodeProps } from '@vue-flow/core'
-  import { GitFork, Plus, Trash2 } from '@lucide/vue'
+  import { Plus, Trash2 } from '@lucide/vue'
+  import { WORKFLOW_NODE_ICONS } from '@/constants/workflowDagVisual'
   import { useDesignerStore } from '../../store/useDesignerStore'
   import type { DesignerNode } from '../../types'
   import { FLOW_QUICK_ACTIONS_KEY } from '../flowLayout'
@@ -95,7 +96,7 @@
     <Handle id="left" type="source" :position="Position.Left" class="wf-handle" />
 
     <span class="wf-gateway__badge" aria-hidden="true">
-      <GitFork :size="15" />
+      <component :is="WORKFLOW_NODE_ICONS.GATEWAY" :size="15" />
     </span>
     <div class="wf-gateway__body">
       <span class="designer-gateway__strategy wf-gateway__strategy">{{ semanticLabel }}</span>

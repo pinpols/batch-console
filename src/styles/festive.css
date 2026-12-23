@@ -1,0 +1,449 @@
+/* 全年 13 个节日视觉层（零硬编码 #hex，全量适配明暗双主题）：
+   - 默认仅提供节日装饰色（--festive-accent / 光晕 / 徽标 / 粒子），完全保留用户所选的主题色系（星岚蓝等）。
+   - 开启「界面跟随节日染色」（data-festive-tint="1"）后，才同步将全站主色、按钮与侧栏/顶栏/画布染为对应节日主题色。 */
+
+/* 1. 各节日专属装饰色板与氛围微光（始终生效） */
+html[data-festive='newYear'] {
+  --festive-primary: rgb(37 99 235);
+  --festive-primary-text: rgb(29 78 216);
+  --festive-accent: rgb(217 158 38);
+  --festive-accent-soft: rgb(217 158 38 / 16%);
+  --festive-glow: rgb(217 158 38 / 14%);
+  --festive-ambient-top: rgb(217 158 38 / 10%);
+  --festive-ambient-secondary: rgb(37 99 235 / 8%);
+}
+
+html.dark[data-festive='newYear'] {
+  --festive-primary: rgb(96 165 250);
+  --festive-primary-text: rgb(147 197 253);
+}
+
+html[data-festive='spring'] {
+  --festive-primary: rgb(197 48 48);
+  --festive-primary-text: rgb(155 28 28);
+  --festive-accent: rgb(197 48 48);
+  --festive-accent-soft: rgb(197 48 48 / 15%);
+  --festive-glow: rgb(234 179 8 / 16%);
+  --festive-ambient-top: rgb(197 48 48 / 10%);
+  --festive-ambient-secondary: rgb(234 179 8 / 10%);
+}
+
+html.dark[data-festive='spring'] {
+  --festive-primary: rgb(248 113 113);
+  --festive-primary-text: rgb(252 165 165);
+}
+
+html[data-festive='lantern'] {
+  --festive-primary: rgb(217 119 6);
+  --festive-primary-text: rgb(180 83 9);
+  --festive-accent: rgb(217 119 6);
+  --festive-accent-soft: rgb(245 158 11 / 16%);
+  --festive-glow: rgb(245 158 11 / 16%);
+  --festive-ambient-top: rgb(245 158 11 / 11%);
+  --festive-ambient-secondary: rgb(234 88 12 / 9%);
+}
+
+html.dark[data-festive='lantern'] {
+  --festive-primary: rgb(251 191 36);
+  --festive-primary-text: rgb(253 224 71);
+}
+
+html[data-festive='qingming'] {
+  --festive-primary: rgb(71 108 128);
+  --festive-primary-text: rgb(52 84 102);
+  --festive-accent: rgb(71 108 128);
+  --festive-accent-soft: rgb(71 108 128 / 15%);
+  --festive-glow: rgb(100 116 139 / 12%);
+  --festive-ambient-top: rgb(71 108 128 / 9%);
+  --festive-ambient-secondary: rgb(100 116 139 / 7%);
+}
+
+html.dark[data-festive='qingming'] {
+  --festive-primary: rgb(125 180 206);
+  --festive-primary-text: rgb(186 220 236);
+}
+
+html[data-festive='laborDay'] {
+  --festive-primary: rgb(202 122 10);
+  --festive-primary-text: rgb(161 92 7);
+  --festive-accent: rgb(217 119 6);
+  --festive-accent-soft: rgb(245 158 11 / 16%);
+  --festive-glow: rgb(250 204 21 / 14%);
+  --festive-ambient-top: rgb(245 158 11 / 10%);
+  --festive-ambient-secondary: rgb(217 119 6 / 8%);
+}
+
+html.dark[data-festive='laborDay'] {
+  --festive-primary: rgb(250 204 21);
+  --festive-primary-text: rgb(254 240 138);
+}
+
+html[data-festive='dragonBoat'] {
+  --festive-primary: rgb(15 118 110);
+  --festive-primary-text: rgb(17 94 89);
+  --festive-accent: rgb(15 118 110);
+  --festive-accent-soft: rgb(15 118 110 / 16%);
+  --festive-glow: rgb(20 184 166 / 14%);
+  --festive-ambient-top: rgb(15 118 110 / 10%);
+  --festive-ambient-secondary: rgb(16 185 129 / 8%);
+}
+
+html.dark[data-festive='dragonBoat'] {
+  --festive-primary: rgb(45 212 191);
+  --festive-primary-text: rgb(94 234 212);
+}
+
+html[data-festive='qixi'] {
+  --festive-primary: rgb(192 38 211);
+  --festive-primary-text: rgb(162 28 175);
+  --festive-accent: rgb(192 38 211);
+  --festive-accent-soft: rgb(192 38 211 / 16%);
+  --festive-glow: rgb(232 121 249 / 14%);
+  --festive-ambient-top: rgb(192 38 211 / 10%);
+  --festive-ambient-secondary: rgb(168 85 247 / 9%);
+}
+
+html.dark[data-festive='qixi'] {
+  --festive-primary: rgb(232 121 249);
+  --festive-primary-text: rgb(245 208 254);
+}
+
+html[data-festive='midAutumn'] {
+  --festive-primary: rgb(180 116 14);
+  --festive-primary-text: rgb(146 92 10);
+  --festive-accent: rgb(202 138 4);
+  --festive-accent-soft: rgb(234 179 8 / 16%);
+  --festive-glow: rgb(250 204 21 / 15%);
+  --festive-ambient-top: rgb(234 179 8 / 10%);
+  --festive-ambient-secondary: rgb(217 119 6 / 8%);
+}
+
+html.dark[data-festive='midAutumn'] {
+  --festive-primary: rgb(251 191 36);
+  --festive-primary-text: rgb(253 224 71);
+}
+
+html[data-festive='nationalDay'] {
+  --festive-primary: rgb(190 18 60);
+  --festive-primary-text: rgb(159 18 57);
+  --festive-accent: rgb(190 18 60);
+  --festive-accent-soft: rgb(190 18 60 / 15%);
+  --festive-glow: rgb(234 179 8 / 14%);
+  --festive-ambient-top: rgb(190 18 60 / 10%);
+  --festive-ambient-secondary: rgb(234 179 8 / 10%);
+}
+
+html.dark[data-festive='nationalDay'] {
+  --festive-primary: rgb(251 113 133);
+  --festive-primary-text: rgb(253 164 175);
+}
+
+html[data-festive='doubleNinth'] {
+  --festive-primary: rgb(154 52 18);
+  --festive-primary-text: rgb(124 45 18);
+  --festive-accent: rgb(194 65 12);
+  --festive-accent-soft: rgb(194 65 12 / 16%);
+  --festive-glow: rgb(234 88 12 / 14%);
+  --festive-ambient-top: rgb(194 65 12 / 10%);
+  --festive-ambient-secondary: rgb(217 119 6 / 8%);
+}
+
+html.dark[data-festive='doubleNinth'] {
+  --festive-primary: rgb(249 115 22);
+  --festive-primary-text: rgb(253 186 116);
+}
+
+html[data-festive='halloween'] {
+  --festive-primary: rgb(109 40 217);
+  --festive-primary-text: rgb(91 33 182);
+  --festive-accent: rgb(124 58 237);
+  --festive-accent-soft: rgb(124 58 237 / 16%);
+  --festive-glow: rgb(234 88 12 / 13%);
+  --festive-ambient-top: rgb(109 40 217 / 11%);
+  --festive-ambient-secondary: rgb(234 88 12 / 9%);
+}
+
+html.dark[data-festive='halloween'] {
+  --festive-primary: rgb(167 139 250);
+  --festive-primary-text: rgb(221 214 254);
+}
+
+html[data-festive='thanksgiving'] {
+  --festive-primary: rgb(133 77 14);
+  --festive-primary-text: rgb(113 63 18);
+  --festive-accent: rgb(161 98 7);
+  --festive-accent-soft: rgb(161 98 7 / 15%);
+  --festive-glow: rgb(217 158 38 / 14%);
+  --festive-ambient-top: rgb(161 98 7 / 10%);
+  --festive-ambient-secondary: rgb(180 83 9 / 8%);
+}
+
+html.dark[data-festive='thanksgiving'] {
+  --festive-primary: rgb(217 166 72);
+  --festive-primary-text: rgb(253 230 138);
+}
+
+html[data-festive='christmas'] {
+  --festive-primary: rgb(22 101 52);
+  --festive-primary-text: rgb(20 83 45);
+  --festive-accent: rgb(22 101 52);
+  --festive-accent-soft: rgb(22 101 52 / 15%);
+  --festive-glow: rgb(185 28 28 / 12%);
+  --festive-ambient-top: rgb(22 101 52 / 9%);
+  --festive-ambient-secondary: rgb(185 28 28 / 7%);
+}
+
+html.dark[data-festive='christmas'] {
+  --festive-primary: rgb(52 211 153);
+  --festive-primary-text: rgb(110 231 183);
+}
+
+/* 登录页提交按钮节日渐变：基于当前主题色与节日装饰色柔和融合 */
+html[data-festive] {
+  --festive-btn-gradient: linear-gradient(
+    135deg,
+    var(--color-primary) 0%,
+    color-mix(in srgb, var(--color-primary) 78%, var(--festive-accent)) 60%,
+    color-mix(in srgb, var(--color-primary) 82%, rgb(0 0 0)) 100%
+  );
+}
+
+/* 2. 可选：界面跟随节日染色（由个人偏好 data-festive-tint="1" 显式开启）
+   覆盖全站主色、按钮、Logo 及侧栏/顶栏/画布淡色；关闭后立即完整回归用户所选主题色系（星岚蓝等）。 */
+html[data-festive][data-festive-tint='1'] {
+  --color-primary: var(--festive-primary);
+  --color-primary-text: var(--festive-primary-text);
+  --color-brand-mark-bg: var(--color-primary);
+  --brand-mark-fill: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-primary) 86%, rgb(255 255 255)) 0%,
+    var(--color-primary) 55%,
+    color-mix(in srgb, var(--festive-accent) 72%, rgb(15 23 42)) 100%
+  );
+  --button-primary-bg: var(--color-primary);
+  --button-primary-bg-hover: color-mix(in srgb, var(--color-primary) 88%, rgb(255 255 255));
+  --button-primary-bg-active: color-mix(in srgb, var(--color-primary) 86%, rgb(0 0 0));
+  --el-color-primary: var(--color-primary);
+  --el-color-primary-light-3: color-mix(in srgb, var(--color-primary) 70%, var(--color-bg-card));
+  --el-color-primary-light-5: color-mix(in srgb, var(--color-primary) 50%, var(--color-bg-card));
+  --el-color-primary-light-7: color-mix(in srgb, var(--color-primary) 30%, var(--color-bg-card));
+  --el-color-primary-light-8: color-mix(in srgb, var(--color-primary) 20%, var(--color-bg-card));
+  --el-color-primary-light-9: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
+  --el-color-primary-dark-2: color-mix(in srgb, var(--color-primary) 82%, rgb(0 0 0));
+
+  --color-bg-page: color-mix(in srgb, var(--color-primary) 7%, rgb(233 237 241));
+  --layout-sidebar-bg: color-mix(in srgb, var(--color-primary) 5%, rgb(255 255 255));
+  --layout-header-bg: color-mix(in srgb, var(--color-primary) 4.5%, rgb(255 255 255));
+  --color-bg-subtle: color-mix(in srgb, var(--color-primary) 4.5%, rgb(245 247 250));
+  --surface-recessed: color-mix(in srgb, var(--color-primary) 6%, rgb(241 244 248));
+  --color-bg-card: color-mix(in srgb, var(--color-primary) 1.4%, rgb(255 255 255));
+  --color-border-light: color-mix(in srgb, var(--color-primary) 12%, rgb(226 232 240));
+}
+
+html.dark[data-festive][data-festive-tint='1'] {
+  --button-primary-bg: color-mix(in srgb, var(--color-primary) 72%, rgb(15 23 42));
+  --button-primary-bg-hover: color-mix(in srgb, var(--color-primary) 84%, rgb(15 23 42));
+  --button-primary-bg-active: color-mix(in srgb, var(--color-primary) 62%, rgb(15 23 42));
+
+  --color-bg-page: color-mix(in srgb, var(--color-primary) 9%, rgb(22 28 38));
+  --layout-sidebar-bg: color-mix(in srgb, var(--color-primary) 7%, rgb(17 22 30));
+  --layout-header-bg: color-mix(in srgb, var(--color-primary) 7%, rgb(25 32 44));
+  --color-bg-subtle: color-mix(in srgb, var(--color-primary) 8%, rgb(35 44 58));
+  --surface-recessed: color-mix(in srgb, var(--color-primary) 9%, rgb(24 32 44));
+  --color-bg-card: color-mix(in srgb, var(--color-primary) 3.5%, rgb(29 37 49));
+  --color-border-light: color-mix(in srgb, var(--color-primary) 16%, rgb(51 65 85));
+}
+
+/* 切换节日或开关染色时壳层底色平滑过渡 */
+html[data-festive] .layout-sidebar,
+html[data-festive] .layout-header,
+html[data-festive] .layout-root,
+html[data-festive] .workspace-card {
+  transition:
+    background-color 0.28s ease,
+    border-color 0.28s ease;
+}
+
+/* 3. 顶栏通透节日氛围背景光晕 + 2px 渐隐光带 */
+html[data-festive] .layout-header,
+html[data-festive] .mobile-appbar {
+  position: relative;
+  background-image:
+    radial-gradient(ellipse 36% 140% at 18% 0%, var(--festive-ambient-top), transparent 72%),
+    radial-gradient(ellipse 32% 140% at 82% 0%, var(--festive-ambient-secondary), transparent 72%);
+}
+
+html[data-festive] .layout-header::after,
+html[data-festive] .mobile-appbar::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--festive-accent-soft) 15%,
+    var(--festive-accent) 50%,
+    var(--festive-accent-soft) 85%,
+    transparent 100%
+  );
+  opacity: 0.56;
+}
+
+html.dark[data-festive] .layout-header::after,
+html.dark[data-festive] .mobile-appbar::after {
+  opacity: 0.72;
+}
+
+/* 4. 主画布与运营总览首卡顶部柔和氛围光边 */
+html[data-festive] .layout-root {
+  background-image:
+    radial-gradient(ellipse 48% 24% at 16% 0%, var(--festive-ambient-top), transparent 70%),
+    radial-gradient(ellipse 42% 22% at 84% 0%, var(--festive-ambient-secondary), transparent 70%);
+}
+
+html[data-festive] .ops-summary-card {
+  box-shadow: inset 0 2px 0 0 var(--festive-accent-soft);
+}
+
+html.dark[data-festive] .ops-summary-card {
+  box-shadow:
+    inset 0 2px 0 0 var(--festive-accent-soft),
+    0 0 24px -12px var(--festive-glow);
+}
+
+/* 5. 侧边栏品牌区柔和节日微光 */
+html[data-festive] .layout-sidebar__brand {
+  background-image: radial-gradient(
+    ellipse 90% 100% at 20% 0%,
+    var(--festive-ambient-top),
+    transparent 78%
+  );
+}
+
+/* 6. 登录页节日定制元素（Logo 角标、节日胶囊、主图光晕画框、提交按钮渐变） */
+.login-brand__mark-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.login-brand__festive-pin {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--color-primary-text);
+  background: var(--color-bg-card);
+  border: 1.5px solid color-mix(in srgb, var(--color-primary) 42%, var(--color-bg-card));
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary) 26%, transparent);
+}
+
+.login-hero__festive-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border-light));
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
+  color: var(--color-primary-text);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  backdrop-filter: blur(8px);
+}
+
+.login-hero__festive-name {
+  font-weight: 600;
+}
+
+.login-hero__festive-sep {
+  opacity: 0.45;
+}
+
+.login-hero__festive-greeting {
+  color: var(--color-text-secondary);
+}
+
+.login-hero__visual.is-festive {
+  border-color: color-mix(in srgb, var(--color-primary) 34%, var(--color-border-light));
+  box-shadow:
+    var(--shadow-card),
+    0 14px 36px -18px color-mix(in srgb, var(--color-primary) 34%, transparent);
+}
+
+.login-hero__visual-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 64% 48% at 100% 0%, var(--festive-ambient-top), transparent 72%),
+    radial-gradient(ellipse 56% 42% at 0% 100%, var(--festive-ambient-secondary), transparent 72%);
+}
+
+.login-hero__visual-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-primary-text);
+  background: color-mix(in srgb, var(--color-bg-card) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border-light));
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.login-submit__inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.login-submit.is-festive {
+  border: none;
+  background: var(--festive-btn-gradient, var(--button-primary-bg));
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--color-primary) 58%, transparent);
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
+    filter var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.login-submit.is-festive:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -8px color-mix(in srgb, var(--color-primary) 68%, transparent);
+}
+
+@media print {
+  .festive-overlay,
+  .festive-badge,
+  .login-festive-backdrop,
+  html[data-festive] .layout-header::after,
+  html[data-festive] .mobile-appbar::after {
+    display: none !important;
+  }
+
+  html[data-festive] .layout-header,
+  html[data-festive] .mobile-appbar,
+  html[data-festive] .layout-root,
+  html[data-festive] .layout-sidebar__brand {
+    background-image: none !important;
+  }
+}

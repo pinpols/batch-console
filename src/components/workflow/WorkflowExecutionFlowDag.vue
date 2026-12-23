@@ -15,7 +15,16 @@
     type DeepReadonly,
   } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { ArrowLeftRight, ArrowUpDown, Info, Maximize2, ZoomIn, ZoomOut } from '@lucide/vue'
+  import {
+    ArrowLeftRight,
+    ArrowUpDown,
+    Info,
+    Maximize2,
+    Route,
+    X,
+    ZoomIn,
+    ZoomOut,
+  } from '@lucide/vue'
   import {
     ConnectionMode,
     MarkerType,
@@ -37,16 +46,30 @@
   } from './executionFlowLayout'
   import ExecutionFlowNode, { type ExecutionFlowNodeData } from './ExecutionFlowNode.vue'
   import ExecutionFlowEdge, { type ExecutionFlowEdgeData } from './ExecutionFlowEdge.vue'
+  import {
+    computeWorkflowCriticalPath,
+    criticalEdgeKey,
+    formatCriticalDuration,
+  } from './criticalPath'
 
   let flowInstanceSeq = 0
 
-  const props = defineProps<{
-    nodes: readonly DeepReadonly<ExecutionProgressNode>[]
-    edges: readonly Readonly<ExecutionProgressEdge>[]
-    selectedNode?: string | null
-    statusText: (status: string) => string
-    emptyText?: string
-  }>()
+  const props = withDefaults(
+    defineProps<{
+      nodes: readonly DeepReadonly<ExecutionProgressNode>[]
+      edges: readonly Readonly<ExecutionProgressEdge>[]
+      selectedNode?: string | null
+      statusText?: (status: string) => string
+      emptyText?: string
+      /** execution：运行态叠加状态徽章；definition：静态定义只读视图（与设计器一致，不显示运行态徽章） */
+      mode?: 'execution' | 'definition'
+      minHeight?: number
+    }>(),
+    {
+      statusText: () => '',
+      mode: 'execution',
+    },
+  )
 
   const emit = defineEmits<{
     selectNode: [code: string | null]
@@ -57,6 +80,7 @@
   const canvasRef = ref<HTMLDivElement | null>(null)
   const layoutDirection = ref<ExecutionFlowDirection>('LR')
   const legendOpen = ref(true)
+  const criticalPathEnabled = ref(false)
   let manualViewport = false
   let pendingFit = false
   let resizeObserver: ResizeObserver | null = null
@@ -86,7 +110,27 @@
     buildExecutionFlowGraph(props.nodes, props.edges, layoutDirection.value),
   )
 
-  const canvasHeight = computed(() => executionCanvasHeight(flowGraph.value.nodes))
+  const criticalPath = computed(() =>
+    criticalPathEnabled.value ? computeWorkflowCriticalPath(props.nodes, props.edges) : null,
+  )
+
+  const criticalSummaryText = computed(() => {
+    const cp = criticalPath.value
+    if (!cp) return ''
+    if (cp.hasTimingData) {
+      return t('workflowProgress.criticalPathSummaryTimed', {
+        count: cp.orderedNodes.length,
+        duration: formatCriticalDuration(cp.totalDurationMs),
+      })
+    }
+    return t('workflowProgress.criticalPathSummaryHops', {
+      count: cp.orderedNodes.length,
+    })
+  })
+
+  const canvasHeight = computed(() =>
+    Math.max(props.minHeight ?? 0, executionCanvasHeight(flowGraph.value.nodes)),
+  )
 
   const topologyKey = computed(() => {
     const nodeKey = props.nodes.map((n) => `${n.nodeCode}:${n.nodeType}`).join(',')
@@ -101,40 +145,55 @@
   }
 
   function buildFlowNodes(): Node<ExecutionFlowNodeData>[] {
-    return flowGraph.value.nodes.map((model) => ({
-      id: model.code,
-      type: 'exec-node',
-      position: { x: model.x, y: model.y },
-      draggable: false,
-      selectable: true,
-      selected: props.selectedNode === model.code,
-      data: {
-        model,
-        statusLabel: props.statusText(model.displayStatus),
+    const cp = criticalPath.value
+    return flowGraph.value.nodes.map((model) => {
+      const isCrit = cp ? cp.nodeCodes.has(model.code) : false
+      const criticalState = !cp ? 'normal' : isCrit ? 'critical' : 'dimmed'
+      const nodeDuration = cp?.hasTimingData ? cp.nodeDurationsMs.get(model.code) : undefined
+      return {
+        id: model.code,
+        type: 'exec-node',
+        position: { x: model.x, y: model.y },
+        draggable: false,
+        selectable: true,
         selected: props.selectedNode === model.code,
-        onSelect: handleSelectNode,
-      },
-    }))
+        data: {
+          model,
+          statusLabel: props.mode === 'definition' ? '' : props.statusText(model.displayStatus),
+          showStatus: props.mode !== 'definition',
+          selected: props.selectedNode === model.code,
+          criticalState,
+          criticalDurationLabel:
+            isCrit && nodeDuration !== undefined ? formatCriticalDuration(nodeDuration) : '',
+          onSelect: handleSelectNode,
+        },
+      }
+    })
   }
 
   function buildFlowEdges(): Edge<ExecutionFlowEdgeData>[] {
-    return flowGraph.value.edges.map((model) => ({
-      id: model.id,
-      type: 'exec-edge',
-      source: model.source,
-      target: model.target,
-      sourceHandle: model.sourceHandle,
-      targetHandle: model.targetHandle,
-      animated: model.animated,
-      selectable: false,
-      data: { model },
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        width: 15,
-        height: 15,
-        color: model.stroke,
-      },
-    }))
+    const cp = criticalPath.value
+    return flowGraph.value.edges.map((model) => {
+      const isCrit = cp ? cp.edgeKeys.has(criticalEdgeKey(model.source, model.target)) : false
+      const criticalState = !cp ? 'normal' : isCrit ? 'critical' : 'dimmed'
+      return {
+        id: model.id,
+        type: 'exec-edge',
+        source: model.source,
+        target: model.target,
+        sourceHandle: model.sourceHandle,
+        targetHandle: model.targetHandle,
+        animated: model.animated,
+        selectable: false,
+        data: { model, criticalState },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          width: 15,
+          height: 15,
+          color: isCrit ? 'var(--color-warning)' : model.stroke,
+        },
+      }
+    })
   }
 
   function syncFlow() {
@@ -183,8 +242,12 @@
     layoutDirection.value = layoutDirection.value === 'LR' ? 'TB' : 'LR'
   }
 
+  function toggleCriticalPath() {
+    criticalPathEnabled.value = !criticalPathEnabled.value
+  }
+
   watch(
-    () => [flowGraph.value, props.selectedNode, props.statusText],
+    () => [flowGraph.value, props.selectedNode, props.statusText, criticalPath.value],
     () => {
       syncFlow()
     },
@@ -238,6 +301,24 @@
         <Background pattern-color="var(--color-border-strong)" :gap="20" :size="1.2" />
       </VueFlow>
 
+      <!-- 右上角：关键路径透视摘要胶囊 -->
+      <div
+        v-if="criticalPathEnabled && criticalSummaryText"
+        class="exec-dag__crit-pill"
+        role="status"
+      >
+        <Route :size="14" class="exec-dag__crit-icon" aria-hidden="true" />
+        <span>{{ criticalSummaryText }}</span>
+        <button
+          type="button"
+          class="exec-dag__crit-close"
+          :aria-label="t('workflowProgress.criticalPathExit')"
+          @click="criticalPathEnabled = false"
+        >
+          <X :size="12" aria-hidden="true" />
+        </button>
+      </div>
+
       <!-- 左下角：与设计器一致的可折叠连线 + 节点状态图例 -->
       <div
         class="exec-dag__legend-dock"
@@ -245,7 +326,11 @@
         :aria-label="t('workflowDesignerMvp.edgeLegendAria')"
       >
         <div class="exec-dag__legend-trigger">
-          <el-tooltip :content="t('workflowDesignerMvp.edgeLegendAria')" placement="top" :trigger-keys="[]">
+          <el-tooltip
+            :content="t('workflowDesignerMvp.edgeLegendAria')"
+            placement="top"
+            :trigger-keys="[]"
+          >
             <el-button
               text
               circle
@@ -275,27 +360,29 @@
             <i class="exec-dag__legend-line exec-dag__legend-line--always" />
             {{ t('enum.edgeType.ALWAYS') }}
           </span>
-          <span class="exec-dag__legend-sep" aria-hidden="true" />
-          <span class="exec-dag__legend-item">
-            <i class="exec-dag__legend-dot is-success" />
-            {{ t('workflowMermaidViewer.statusSuccess') }}
-          </span>
-          <span class="exec-dag__legend-item">
-            <i class="exec-dag__legend-dot is-running" />
-            {{ t('workflowMermaidViewer.statusRunning') }}
-          </span>
-          <span class="exec-dag__legend-item">
-            <i class="exec-dag__legend-dot is-failed" />
-            {{ t('workflowMermaidViewer.statusFailed') }}
-          </span>
-          <span class="exec-dag__legend-item">
-            <i class="exec-dag__legend-dot is-waiting" />
-            {{ t('workflowMermaidViewer.statusWaiting') }}
-          </span>
-          <span class="exec-dag__legend-item">
-            <i class="exec-dag__legend-dot is-cancelled" />
-            {{ t('workflowMermaidViewer.statusCancelled') }}
-          </span>
+          <template v-if="props.mode !== 'definition'">
+            <span class="exec-dag__legend-sep" aria-hidden="true" />
+            <span class="exec-dag__legend-item">
+              <i class="exec-dag__legend-dot is-success" />
+              {{ t('workflowMermaidViewer.statusSuccess') }}
+            </span>
+            <span class="exec-dag__legend-item">
+              <i class="exec-dag__legend-dot is-running" />
+              {{ t('workflowMermaidViewer.statusRunning') }}
+            </span>
+            <span class="exec-dag__legend-item">
+              <i class="exec-dag__legend-dot is-failed" />
+              {{ t('workflowMermaidViewer.statusFailed') }}
+            </span>
+            <span class="exec-dag__legend-item">
+              <i class="exec-dag__legend-dot is-waiting" />
+              {{ t('workflowMermaidViewer.statusWaiting') }}
+            </span>
+            <span class="exec-dag__legend-item">
+              <i class="exec-dag__legend-dot is-cancelled" />
+              {{ t('workflowMermaidViewer.statusCancelled') }}
+            </span>
+          </template>
         </div>
       </div>
 
@@ -306,6 +393,23 @@
         :aria-label="t('workflowDesignerSpike.canvasAriaLabel')"
       >
         <div class="exec-dag__zoom">
+          <el-tooltip
+            :content="t('workflowProgress.criticalPathToggle')"
+            placement="top"
+            :trigger-keys="[]"
+          >
+            <el-button
+              text
+              circle
+              size="small"
+              :icon="Route"
+              :type="criticalPathEnabled ? 'warning' : undefined"
+              :aria-pressed="criticalPathEnabled"
+              :aria-label="t('workflowProgress.criticalPathToggle')"
+              @click="toggleCriticalPath"
+            />
+          </el-tooltip>
+          <span class="exec-dag__zoom-sep" aria-hidden="true" />
           <el-tooltip
             :content="t('workflowDesignerPolish.actionLayoutDirection', { dir: layoutDirection })"
             placement="top"
@@ -323,7 +427,11 @@
             />
           </el-tooltip>
           <span class="exec-dag__zoom-sep" aria-hidden="true" />
-          <el-tooltip :content="t('workflowDesignerMvp.layout.zoomOut')" placement="top" :trigger-keys="[]">
+          <el-tooltip
+            :content="t('workflowDesignerMvp.layout.zoomOut')"
+            placement="top"
+            :trigger-keys="[]"
+          >
             <el-button
               text
               circle
@@ -342,7 +450,11 @@
           >
             {{ zoomPercent }}%
           </button>
-          <el-tooltip :content="t('workflowDesignerMvp.layout.zoomIn')" placement="top" :trigger-keys="[]">
+          <el-tooltip
+            :content="t('workflowDesignerMvp.layout.zoomIn')"
+            placement="top"
+            :trigger-keys="[]"
+          >
             <el-button
               text
               circle
@@ -353,7 +465,11 @@
             />
           </el-tooltip>
           <span class="exec-dag__zoom-sep" aria-hidden="true" />
-          <el-tooltip :content="t('workflowDesignerMvp.layout.fitCanvas')" placement="top" :trigger-keys="[]">
+          <el-tooltip
+            :content="t('workflowDesignerMvp.layout.fitCanvas')"
+            placement="top"
+            :trigger-keys="[]"
+          >
             <el-button
               text
               circle
@@ -406,6 +522,57 @@
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
+  }
+
+  /* 右上角关键路径透视摘要胶囊 */
+  .exec-dag__crit-pill {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px 5px 10px;
+    border: 1px solid color-mix(in srgb, var(--color-warning) 36%, var(--color-border-light));
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-bg-card) 94%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-sm);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .exec-dag__crit-icon {
+    color: var(--color-warning-text);
+    flex-shrink: 0;
+  }
+
+  .exec-dag__crit-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+  }
+
+  .exec-dag__crit-close:hover {
+    background: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
+
+  .exec-dag__crit-close:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
   }
 
   /* 左下角图例停靠坞（复用设计器 DagCanvas.css 视觉规范） */

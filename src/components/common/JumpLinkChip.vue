@@ -56,6 +56,10 @@
     outline-offset: 2px;
   }
 
+  .jump-chip:active {
+    transform: scale(0.97);
+  }
+
   .jump-chip:hover .jump-chip__arrow,
   .jump-chip:focus-visible .jump-chip__arrow {
     color: var(--color-primary-text);

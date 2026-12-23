@@ -11,31 +11,37 @@ export type ThemeMode = 'light' | 'dark'
 export type ThemePreference = ThemeMode | 'system'
 
 /** 精选企业主色预设（避开成功绿/告警黄/错误红等语义状态色，深浅模式均保持清晰对比度） */
-export const THEME_ACCENTS = ['blue', 'sky', 'violet', 'terracotta'] as const
+export const THEME_ACCENTS = ['blue', 'teal', 'violet', 'berry'] as const
 export type ThemeAccent = (typeof THEME_ACCENTS)[number]
 
 export function readThemeAccent(): ThemeAccent {
   const value = readLocalStorageRaw(THEME_ACCENT_STORAGE_KEY)
-  if (value === 'sky' || value === 'violet' || value === 'terracotta') return value
+  if (value === 'teal' || value === 'violet' || value === 'berry') return value
+  // 兼容旧版 sky / terracotta / graphite 持久化值，平滑迁移至新四色预设
+  if (value === 'sky') return 'teal'
+  if (value === 'terracotta' || value === 'graphite') return 'berry'
   return 'blue'
 }
 
 /** 品牌标志底色：与 tokens-handoff.css 中各主色预设的 --button-primary-bg 保持一致 */
 export const THEME_ACCENT_BRAND_COLORS: Record<ThemeAccent, string> = {
   blue: '#4a73b8',
-  sky: '#0284c7',
+  teal: '#0e7490',
   violet: '#7c3aed',
-  terracotta: '#c45d3c',
+  berry: '#be185d',
 }
 
-/** 生成与 public/icons/batch-mark.svg 同造型的 SVG 数据地址，供浏览器标签图标随主色切换 */
+/** 生成与 public/icons/batch-mark.svg 同造型的 SVG 数据地址（分片脉冲波），供浏览器标签图标随主色切换 */
 export function buildBrandMarkFavicon(accent: ThemeAccent): string {
   const color = THEME_ACCENT_BRAND_COLORS[accent] ?? THEME_ACCENT_BRAND_COLORS.blue
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">' +
     `<rect width="64" height="64" rx="16" fill="${color}"/>` +
-    '<g stroke="#fff" stroke-width="6" stroke-linecap="round">' +
-    '<path d="M16 22h20"/><path d="M24 32h24"/><path d="M16 42h10M34 42h10"/>' +
+    '<g transform="skewX(-12) translate(7, 0)">' +
+    '<rect x="15" y="15" width="25" height="9" rx="4.5" fill="#fff"/>' +
+    '<rect x="21" y="27.5" width="28" height="9" rx="4.5" fill="#fff" fill-opacity="0.84"/>' +
+    '<rect x="15" y="40" width="20" height="9" rx="4.5" fill="#fff" fill-opacity="0.62"/>' +
+    '<circle cx="43.5" cy="44.5" r="4.5" fill="#fff"/>' +
     '</g></svg>'
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }

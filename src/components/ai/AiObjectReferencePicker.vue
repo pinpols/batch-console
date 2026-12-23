@@ -161,6 +161,7 @@
   import { ROUTE_PATHS } from '@/constants/routes'
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { formatWorkflowCurrentNodeLabel } from '@/constants/workflowDagVisual'
   import { AtSign, RefreshCw, Search, X } from '@lucide/vue'
   import { queryAlertsPage } from '@/api/alertsQuery'
   import { queryApprovalsPage } from '@/api/approvals'
@@ -375,7 +376,9 @@
       objectId: String(run.id),
       pageType: 'workflow-run',
       label: t('aiDiag.evWorkflowRun', { id: run.id }),
-      meta: [run.currentNodeCode, run.bizDate].filter(Boolean).join(' · '),
+      meta: [formatWorkflowCurrentNodeLabel(run.currentNodeCode, t), run.bizDate]
+        .filter(Boolean)
+        .join(' · '),
       status: run.runStatus ?? '',
       tone: statusTone(run.runStatus),
       prompt: t('aiPanel.promptWorkflowRun', {

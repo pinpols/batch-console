@@ -925,11 +925,13 @@
     min-width: 0;
   }
 
+  /* 与 DateRangePresetPicker 容器查询阈值（310px）及 --query-dr-preset-w 对齐，避免桌面端预设下拉与日期框折成两行 */
   .export-hub__date {
-    width: 300px;
+    width: var(--query-dr-preset-w, 336px);
+    min-width: 316px;
     max-width: 100%;
-    flex: 0 1 300px;
-    --query-dr-select-w: 78px;
+    flex: 0 0 auto;
+    --query-dr-select-w: 84px;
   }
 
   .search {
@@ -1115,6 +1117,11 @@
   }
 
   @media (max-width: 720px) {
+    .export-hub__date {
+      width: 100%;
+      min-width: 0;
+    }
+
     .grid {
       grid-template-columns: 1fr;
     }

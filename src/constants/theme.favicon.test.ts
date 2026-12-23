@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { applyThemeAccentToDocument, buildBrandMarkFavicon } from './theme'
+import {
+  applyThemeAccentToDocument,
+  buildBrandMarkFavicon,
+  readThemeAccent,
+  THEME_ACCENT_STORAGE_KEY,
+} from './theme'
 
 afterEach(() => {
   document.head.innerHTML = ''
@@ -18,9 +23,11 @@ describe('主色预设与 favicon', () => {
   it('按主色生成品牌标志 SVG 数据地址', () => {
     const violet = decodeURIComponent(buildBrandMarkFavicon('violet'))
     expect(violet).toContain('fill="#7c3aed"')
-    expect(violet).toContain('stroke="#fff"')
+    expect(violet).toContain('fill="#fff"')
+    expect(violet).toContain('skewX(-12)')
     expect(buildBrandMarkFavicon('violet')).toMatch(/^data:image\/svg\+xml,/)
-    expect(decodeURIComponent(buildBrandMarkFavicon('terracotta'))).toContain('fill="#c45d3c"')
+    expect(decodeURIComponent(buildBrandMarkFavicon('teal'))).toContain('fill="#0e7490"')
+    expect(decodeURIComponent(buildBrandMarkFavicon('berry'))).toContain('fill="#be185d"')
   })
 
   it('切换主色时同步更新全部标签图标', () => {
@@ -38,12 +45,22 @@ describe('主色预设与 favicon', () => {
 
   it('切回默认主色时移除 data-accent 并恢复默认品牌色', () => {
     addIconLinks()
-    applyThemeAccentToDocument('sky')
+    applyThemeAccentToDocument('teal')
     applyThemeAccentToDocument('blue')
     expect(document.documentElement.hasAttribute('data-accent')).toBe(false)
     const icons = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')
     icons.forEach((icon) => {
       expect(decodeURIComponent(icon.href)).toContain('fill="#4a73b8"')
     })
+  })
+
+  it('兼容旧版 sky / terracotta / graphite 持久化值并平滑迁移到 teal / berry', () => {
+    localStorage.setItem(THEME_ACCENT_STORAGE_KEY, 'sky')
+    expect(readThemeAccent()).toBe('teal')
+    localStorage.setItem(THEME_ACCENT_STORAGE_KEY, 'terracotta')
+    expect(readThemeAccent()).toBe('berry')
+    localStorage.setItem(THEME_ACCENT_STORAGE_KEY, 'graphite')
+    expect(readThemeAccent()).toBe('berry')
+    localStorage.removeItem(THEME_ACCENT_STORAGE_KEY)
   })
 })

@@ -54,7 +54,7 @@
     >
       <div
         ref="graphRef"
-        class="mini-dag__graph"
+        class="mini-dag__graph console-mermaid-graph"
         :style="graphStyle"
         @click="selectGraphNode"
         @keydown="onGraphKeydown"
@@ -68,8 +68,10 @@
 
 <script setup lang="ts">
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+  import { getActivePinia } from 'pinia'
   import { useI18n } from 'vue-i18n'
   import { Maximize, RotateCcw, ZoomIn, ZoomOut } from '@lucide/vue'
+  import { useAppStore } from '@/stores/app'
   import DataState from '@/components/common/DataState.vue'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { loadMermaid } from '@/utils/mermaid'
@@ -109,6 +111,7 @@
   const emit = defineEmits<{ selectNode: [code: string] }>()
 
   const { t } = useI18n()
+  const appStore = getActivePinia() ? useAppStore() : null
   const zoom = ref(1)
   let manualZoom = false
   let intrinsicWidth = 0
@@ -272,7 +275,14 @@
     }
   })
   watch(
-    () => [props.mermaidText, props.nodeRuns, props.nodeOptions, props.edgeTypes],
+    () => [
+      props.mermaidText,
+      props.nodeRuns,
+      props.nodeOptions,
+      props.edgeTypes,
+      appStore?.theme,
+      appStore?.themeAccent,
+    ],
     () => void render(),
     { deep: true },
   )
@@ -296,12 +306,11 @@
     justify-content: center;
     align-items: center;
     width: 100%;
-    min-height: 120px;
+    min-height: 156px;
     overflow: auto;
-    background: var(--el-fill-color-blank);
-    border: 1px dashed var(--el-border-color-lighter);
-    border-radius: 4px;
-    padding: 8px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-control);
+    padding: 16px 14px;
   }
   .mini-dag__graph :deep(svg) {
     max-width: 100%;
@@ -319,9 +328,6 @@
     max-width: none;
     flex-shrink: 0;
   }
-  .mini-dag__graph :deep(.node text) {
-    text-anchor: middle;
-  }
   .mini-dag__graph :deep(.node[role='button']) {
     cursor: pointer;
   }
@@ -329,104 +335,6 @@
   .mini-dag__graph :deep(.node[role='button']:focus-visible rect) {
     stroke: var(--color-primary);
     stroke-width: 3px;
-  }
-  /* 净化器有意移除内联样式，运行图使用组件自身的可信样式恢复状态和连线。 */
-  .mini-dag__graph :deep(.node rect),
-  .mini-dag__graph :deep(.node polygon),
-  .mini-dag__graph :deep(.node path) {
-    fill: var(--el-fill-color-light);
-    stroke: var(--el-border-color);
-  }
-  .mini-dag__graph :deep(.node text),
-  .mini-dag__graph :deep(.edgeLabel text) {
-    fill: var(--color-text-primary);
-  }
-  .mini-dag__graph :deep(.node.success rect) {
-    fill: var(--workflow-run-success-fill);
-    stroke: var(--workflow-run-success-stroke);
-  }
-  .mini-dag__graph :deep(.node.running rect) {
-    fill: var(--workflow-run-running-fill);
-    stroke: var(--workflow-run-running-stroke);
-  }
-  .mini-dag__graph :deep(.node.failed rect) {
-    fill: var(--workflow-run-failed-fill);
-    stroke: var(--workflow-run-failed-stroke);
-  }
-  .mini-dag__graph :deep(.node.waiting rect) {
-    fill: var(--workflow-run-waiting-fill);
-    stroke: var(--workflow-run-waiting-stroke);
-  }
-  .mini-dag__graph :deep(.node.cancelled rect) {
-    fill: var(--workflow-run-cancelled-fill);
-    stroke: var(--workflow-run-cancelled-stroke);
-  }
-  .mini-dag__graph :deep(.node.success text) {
-    fill: var(--workflow-run-success-text);
-  }
-  .mini-dag__graph :deep(.node.running text) {
-    fill: var(--workflow-run-running-text);
-  }
-  .mini-dag__graph :deep(.node.failed text) {
-    fill: var(--workflow-run-failed-text);
-  }
-  .mini-dag__graph :deep(.node.waiting text) {
-    fill: var(--workflow-run-waiting-text);
-  }
-  .mini-dag__graph :deep(.node.cancelled text) {
-    fill: var(--workflow-run-cancelled-text);
-  }
-  /* Mermaid 用 HTML 标签（foreignObject）渲染节点文字时，上面的 SVG text 规则不生效，需单独着色 */
-  .mini-dag__graph
-    :deep(
-      :is(.node.success, .node.running, .node.failed, .node.waiting, .node.cancelled) .nodeLabel
-    ) {
-    color: var(--color-on-status);
-  }
-  .mini-dag__graph :deep(path.flowchart-link) {
-    fill: none;
-    stroke: var(--color-text-secondary);
-  }
-  .mini-dag__graph :deep(path.flowchart-link.edge-pattern-dotted) {
-    stroke-dasharray: 2px;
-  }
-  .mini-dag__graph :deep(marker path) {
-    fill: var(--color-text-secondary);
-    stroke: var(--color-text-secondary);
-  }
-  .mini-dag__graph :deep(.edgeLabel rect) {
-    fill: var(--el-bg-color);
-  }
-  .mini-dag__graph :deep(path.flowchart-link.edge-type--success) {
-    stroke: var(--workflow-run-success-fill);
-  }
-  .mini-dag__graph :deep(path.flowchart-link.edge-type--failure) {
-    stroke: var(--workflow-run-failed-fill);
-    stroke-dasharray: 4px;
-  }
-  .mini-dag__graph :deep(path.flowchart-link.edge-type--condition) {
-    stroke: var(--color-warning);
-  }
-  .mini-dag__graph :deep(.edgeLabel.edge-label--success rect) {
-    fill: color-mix(in srgb, var(--workflow-run-success-fill) 18%, var(--el-bg-color));
-    stroke: var(--workflow-run-success-fill);
-  }
-  .mini-dag__graph :deep(.edgeLabel.edge-label--failure rect) {
-    fill: color-mix(in srgb, var(--workflow-run-failed-fill) 18%, var(--el-bg-color));
-    stroke: var(--workflow-run-failed-fill);
-  }
-  .mini-dag__graph :deep(.edgeLabel.edge-label--condition rect) {
-    fill: color-mix(in srgb, var(--color-warning) 18%, var(--el-bg-color));
-    stroke: var(--color-warning);
-  }
-  .mini-dag__graph :deep(.edgeLabel.edge-label--success text) {
-    fill: var(--workflow-run-success-fill);
-  }
-  .mini-dag__graph :deep(.edgeLabel.edge-label--failure text) {
-    fill: var(--workflow-run-failed-fill);
-  }
-  .mini-dag__graph :deep(.edgeLabel.edge-label--condition text) {
-    fill: var(--color-warning);
   }
   .mini-dag__footer {
     display: flex;
