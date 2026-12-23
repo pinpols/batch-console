@@ -98,9 +98,10 @@
   .trace-id-input__paste {
     cursor: pointer;
     color: var(--color-text-tertiary);
-    padding: 0 2px;
-    min-height: 20px;
-    height: 20px;
+    padding: 0 4px;
+    min-width: 24px;
+    min-height: 24px;
+    height: 24px;
     transition: color 0.15s ease;
   }
   .trace-id-input__paste:hover {
