@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2026-12-23T04:53:51.758Z",
+  "baseUrl": "http://127.0.0.1:5291 (local Vite dev server)",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "theme": "light",
+  "locale": "zh-CN",
+  "dataSource": "installUiHarnessMocks + installApprovalVisualFixture (deterministic Mock)",
+  "codeBase": "docs/phase2-and-personalization-decisions @ 43f1ba2e8 (origin/main 557a94c93)",
+  "attentionView": {
+    "url": "/ops/summary?tab=attention",
+    "title": "批量调度平台（开发）",
+    "htmlOverflowX": 0,
+    "htmlOverflowY": 0,
+    "tableRows": 0,
+    "bodyTextHead": "批量调度平台 文件与作业编排 工作台 控制面板 审批中心 报表中心 自助服务 作业编排 文件管理 调度资源 运行监控 告警投递 平台管理 服务正常 v1.0.0 工作台 › 控制面板 2026-12-23 租户调度 无定时 ta 搜索 99+ 中 EN UH ui-harness-admin 今日运行 我的待办 含严重",
+    "viewportOverflowY": 40,
+    "viewportOverflowX": 0
+  },
+  "records": [
+    {
+      "name": "task1-1-ops-summary-daily",
+      "description": "值班排障 1/5：运营概览「今日运行」页签（1280×720，Mock，浅色中文）",
+      "url": "/ops/summary?tab=daily",
+      "title": "批量调度平台（开发）",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "tableRows": 0,
+      "bodyTextHead": "批量调度平台 文件与作业编排 工作台 控制面板 审批中心 报表中心 自助服务 作业编排 文件管理 调度资源 运行监控 告警投递 平台管理 服务正常 v1.0.0 工作台 › 控制面板 2026-12-23 租户调度 无定时 ta 搜索 99+ 中 EN UH ui-harness-admin 今日运行 我的待办 含严重",
+      "viewportOverflowY": 0,
+      "viewportOverflowX": 0
+    },
+    {
+      "name": "task1-2-alerts",
+      "description": "值班排障 2/5：告警列表（1280×720，Mock）",
+      "url": "/observability/alerts",
+      "title": "批量调度平台（开发）",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "tableRows": 0,
+      "bodyTextHead": "批量调度平台 文件与作业编排 工作台 作业编排 文件管理 调度资源 运行监控 告警投递 告警事件 告警策略 通知投递 Outbox 平台管理 服务正常 v1.0.0 告警投递 › 告警事件 2026-12-23 租户调度 无定时 ta 搜索 99+ 中 EN UH ui-harness-admin 重连中 · 刚刚更新",
+      "viewportOverflowY": null,
+      "viewportOverflowX": null
+    },
+    {
+      "name": "task1-3-job-instances",
+      "description": "值班排障 3/5：作业实例列表（1280×720，Mock）",
+      "url": "/monitor/job-instances",
+      "title": "批量调度平台（开发）",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "tableRows": 2,
+      "bodyTextHead": "批量调度平台 文件与作业编排 工作台 作业编排 文件管理 调度资源 运行监控 作业运行 工作流运行 综合查询 链路诊断 用量与容量 运维诊断 告警投递 平台管理 服务正常 v1.0.0 运行监控 › 作业运行 2026-12-23 租户调度 无定时 ta 搜索 99+ 中 EN UH ui-harness-admin ",
+      "viewportOverflowY": null,
+      "viewportOverflowX": null
+    },
+    {
+      "name": "task1-4-job-instance-detail",
+      "description": "值班排障 4/5：作业实例详情（1280×720，Mock fixture 1001）",
+      "url": "/monitor/job-instances/1001",
+      "title": "批量调度平台（开发）",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "tableRows": 0,
+      "bodyTextHead": "批量调度平台 文件与作业编排 工作台 作业编排 文件管理 调度资源 运行监控 作业运行 工作流运行 综合查询 链路诊断 用量与容量 运维诊断 告警投递 平台管理 服务正常 v1.0.0 运行监控 › 作业运行 2026-12-23 租户调度 无定时 ta 搜索 99+ 中 EN UH ui-harness-admin ",
+      "viewportOverflowY": null,
+      "viewportOverflowX": null
+    },
+    {
+      "name": "task1-5-execution-logs",
+      "description": "值班排障 5/5：执行日志（1280×720，Mock 单条日志）",
+      "url": "/observability/queries?tab=executionLogs",
+      "title": "批量调度平台（开发）",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "tableRows": 1,
+      "bodyTextHead": "批量调度平台 文件与作业编排 工作台 作业编排 文件管理 调度资源 运行监控 作业运行 工作流运行 综合查询 链路诊断 用量与容量 运维诊断 告警投递 平台管理 服务正常 v1.0.0 运行监控 › 综合查询 2026-12-23 租户调度 无定时 ta 搜索 99+ 中 EN UH ui-harness-admin ",
+      "viewportOverflowY": null,
+      "viewportOverflowX": null
+    },
+    {
+      "name": "finding-ops-attention-rich",
+      "description": "补充观察：运营概览「我的待办」页签在完整 Mock 数据下的视口几何",
+      "url": "/ops/summary?tab=attention",
+      "title": "批量调度平台（开发）",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "tableRows": 0,
+      "bodyTextHead": "批量调度平台 文件与作业编排 工作台 控制面板 审批中心 报表中心 自助服务 作业编排 文件管理 调度资源 运行监控 告警投递 平台管理 服务正常 v1.0.0 工作台 › 控制面板 2026-12-23 租户调度 无定时 ta 搜索 99+ 中 EN UH ui-harness-admin 今日运行 我的待办 含严重",
+      "viewportOverflowY": 40,
+      "viewportOverflowX": 0
+    },
+    {
+      "name": "task2-1-files-list",
+      "description": "文件到达 1/2：文件列表与四项汇总（1280×720，Mock）",
+      "url": "/files/list",
+      "title": "批量调度平台（开发）",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "tableRows": 2,
+      "bodyTextHead": "批量调度平台 文件与作业编排 工作台 作业编排 文件管理 文件列表 模板与渠道 调度资源 运行监控 告警投递 平台管理 服务正常 v1.0.0 文件管理 › 文件列表 2026-12-23 租户调度 无定时 ta 搜索 99+ 中 EN UH ui-harness-admin 今日到达 2 › 待处理 2 › 已处理 ",
+      "viewportOverflowY": null,
+      "viewportOverflowX": null
+    },
+    {
+      "name": "task3-1-approvals-list",
+      "description": "审批处置 1/2：通用审批列表（1280×720，Mock 固定夹具）",
+      "url": "/approvals?tab=general",
+      "title": "批量调度平台（开发）",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "tableRows": 3,
+      "bodyTextHead": "批量调度平台 文件与作业编排 工作台 控制面板 审批中心 报表中心 自助服务 作业编排 文件管理 调度资源 运行监控 告警投递 平台管理 服务正常 v1.0.0 工作台 › 审批中心 2026-12-23 租户调度 无定时 ta 搜索 99+ 中 EN UH ui-harness-admin 通用审批 3 补跑审批 0",
+      "viewportOverflowY": null,
+      "viewportOverflowX": null
+    },
+    {
+      "name": "task3-2-approval-detail",
+      "description": "审批处置 2/2：审批详情抽屉（1280×720，Mock）",
+      "url": "/approvals?tab=general",
+      "title": "批量调度平台（开发）",
+      "htmlOverflowX": 0,
+      "htmlOverflowY": 0,
+      "tableRows": 3,
+      "bodyTextHead": "批量调度平台 文件与作业编排 工作台 控制面板 审批中心 报表中心 自助服务 作业编排 文件管理 调度资源 运行监控 告警投递 平台管理 服务正常 v1.0.0 工作台 › 审批中心 2026-12-23 租户调度 无定时 ta 搜索 99+ 中 EN UH ui-harness-admin 通用审批 3 补跑审批 0",
+      "viewportOverflowY": null,
+      "viewportOverflowX": null
+    },
+    {
+      "name": "task3-return-check",
+      "drawerVisibleAfterEscape": false
+    }
+  ]
+}
