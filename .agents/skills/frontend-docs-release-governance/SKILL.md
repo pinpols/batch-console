@@ -16,6 +16,7 @@ description: 整理前端 README、CLAUDE、docs 索引、Changelog、归档、�
 - 改造方案、架构/系统评估、代码或项目治理审查、整改计划和验收结论必须主动写入对应权威文档，不等用户逐次提醒；先查找并更新已有主记录。
 - 前端长期架构/工程方案放 `docs/engineering/` 或 `docs/architecture/`，并登记 `docs/engineering/README.md` 与必要的 `docs/README.md`；UI/UX 审计证据放 `docs/audits/`，综合评估或一次性实施/验收报告放 `docs/reports/`，当前问题和阶段计划更新到对应现有方案/Backlog 主记录，操作规程放 `docs/runbook/`。当前开放事项统一登记到配对后端的待办索引，前端原文维护实施和验收证据。
 - 记录日期、代码基线、范围、证据、决定、风险、优先级、未验证项和下一步；区分方案目标与已交付实现。跨轮次主计划更新进度和验收；简单日常任务不新建文档。
+- **治理成果沉淀**：一次性方案、评审或整改完成后，把仍适用的长期约束回填到对应 `docs/engineering/*.md` 原文与关联 `.agents/skills/*/SKILL.md`，高频红线同步 `AGENTS.md`，并更新索引与 `docs/changelog.md`；不以多份日期报告替代长期规范，也不在多个入口复制同一规则。沉淀后运行 `check:docs`，涉及规范或门禁口径时同步 `check:changelog` 与三层防线（编码约束、Skill、门禁/CI）。
 - 评估和审查只记录发现与建议，不自动扩大为实施授权。规范或文档体系变化同步 `docs/changelog.md`；用户可见功能与产品变化按根 `CHANGELOG.md` 规则记录。Changelog 不替代方案或评审正文。
 
 ## 文档分层
