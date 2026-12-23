@@ -1848,6 +1848,7 @@ const messages: Messages = {
     colStatus: 'Status',
     colBizDate: 'Biz date',
     colStarted: 'Started',
+    colTimeRange: 'Started / Finished',
     colCurrentNode: 'Current node',
   },
   monitor,

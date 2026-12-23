@@ -310,14 +310,14 @@
           <el-table
             v-loading="detailRunsLoading"
             :data="detailRunsRows"
+            class="detail-runs-table"
             size="small"
             empty-text="—"
-            stripe
             @row-click="goWorkflowRun"
           >
-            <el-table-column :label="t('runs.colRun')" min-width="90">
+            <el-table-column :label="t('runs.colRun')" width="96">
               <template #default="{ row }">
-                <span class="cell-link">#{{ row.id }}</span>
+                <span class="cell-link detail-runs-table__id">#{{ row.id }}</span>
               </template>
             </el-table-column>
             <el-table-column :label="t('runs.colStatus')" width="120">
@@ -325,11 +325,11 @@
                 <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
               </template>
             </el-table-column>
-            <el-table-column prop="bizDate" :label="t('runs.colBizDate')" width="120" />
+            <el-table-column prop="bizDate" :label="t('runs.colBizDate')" width="122" />
             <el-table-column
               prop="currentNodeCode"
               :label="t('runs.colCurrentNode')"
-              min-width="140"
+              min-width="128"
             >
               <template #default="{ row }">
                 <CopyableText
@@ -340,8 +340,15 @@
                 <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
-            <el-table-column :label="t('runs.colStarted')" width="160">
-              <template #default="{ row }">{{ fmtDatetime(row.startedAt) }}</template>
+            <el-table-column :label="t('runs.colTimeRange')" width="184" align="right">
+              <template #default="{ row }">
+                <div class="cell-range">
+                  <span>{{ fmtDatetime(row.startedAt) }}</span>
+                  <span class="cell-range__sub">{{
+                    row.finishedAt ? fmtDatetime(row.finishedAt) : '—'
+                  }}</span>
+                </div>
+              </template>
             </el-table-column>
           </el-table>
         </el-tab-pane>

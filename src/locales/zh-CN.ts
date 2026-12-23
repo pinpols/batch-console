@@ -1811,6 +1811,7 @@ export default {
     colStatus: '状态',
     colBizDate: '业务日',
     colStarted: '开始',
+    colTimeRange: '起止时间',
     colCurrentNode: '当前节点',
   },
   monitor,

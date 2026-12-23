@@ -2640,22 +2640,62 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   border: 1px solid var(--color-border-light);
   overflow: hidden;
   font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  background-color: var(--color-bg-card);
+  --el-table-border-color: var(--color-border-light);
+  --el-table-row-hover-bg-color: color-mix(
+    in srgb,
+    var(--color-primary) 4.5%,
+    var(--color-bg-card)
+  );
+}
+
+.section-card .el-table:not(.console-table)::before,
+.el-drawer__body .el-table:not(.console-table)::before,
+.el-dialog__body .el-table:not(.console-table)::before {
+  display: none;
 }
 
 .section-card .el-table:not(.console-table) th.el-table__cell,
 .el-drawer__body .el-table:not(.console-table) th.el-table__cell,
 .el-dialog__body .el-table:not(.console-table) th.el-table__cell {
-  background-color: var(--color-bg-subtle);
-  color: var(--color-text-secondary);
-  font-size: var(--table-header-font-size);
+  background-color: var(--surface-recessed);
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-xs);
   font-weight: 600;
-  padding: var(--table-header-py) 0;
+  letter-spacing: 0.01em;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 .section-card .el-table:not(.console-table) td.el-table__cell,
 .el-drawer__body .el-table:not(.console-table) td.el-table__cell,
 .el-dialog__body .el-table:not(.console-table) td.el-table__cell {
-  padding: var(--table-cell-py) 0;
+  padding: 10px 0;
+  color: var(--color-text-primary);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.section-card .el-table:not(.console-table) th.el-table__cell .cell,
+.section-card .el-table:not(.console-table) td.el-table__cell .cell,
+.el-drawer__body .el-table:not(.console-table) th.el-table__cell .cell,
+.el-drawer__body .el-table:not(.console-table) td.el-table__cell .cell,
+.el-dialog__body .el-table:not(.console-table) th.el-table__cell .cell,
+.el-dialog__body .el-table:not(.console-table) td.el-table__cell .cell {
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+.section-card .el-table:not(.console-table) .el-table__row--striped td.el-table__cell,
+.el-drawer__body .el-table:not(.console-table) .el-table__row--striped td.el-table__cell,
+.el-dialog__body .el-table:not(.console-table) .el-table__row--striped td.el-table__cell {
+  background-color: color-mix(in srgb, var(--color-bg-subtle) 55%, var(--color-bg-card));
+}
+
+.section-card .el-table:not(.console-table) .el-table__body tr:last-child td.el-table__cell,
+.el-drawer__body .el-table:not(.console-table) .el-table__body tr:last-child td.el-table__cell,
+.el-dialog__body .el-table:not(.console-table) .el-table__body tr:last-child td.el-table__cell {
+  border-bottom: none;
 }
 
 /* 桌面端页签统一精致化：去粗底线、清晰激活态 */

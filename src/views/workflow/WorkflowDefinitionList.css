@@ -16,3 +16,18 @@
   display: flex;
   justify-content: flex-end;
 }
+
+.detail-runs-table :deep(.el-table__body tr) {
+  cursor: pointer;
+}
+
+.detail-runs-table__id {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.detail-runs-table__time {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
