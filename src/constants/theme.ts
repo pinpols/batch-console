@@ -20,12 +20,45 @@ export function readThemeAccent(): ThemeAccent {
   return 'blue'
 }
 
+/** 品牌标志底色：与 tokens-handoff.css 中各主色预设的 --button-primary-bg 保持一致 */
+export const THEME_ACCENT_BRAND_COLORS: Record<ThemeAccent, string> = {
+  blue: '#4a73b8',
+  sky: '#0284c7',
+  violet: '#7c3aed',
+  terracotta: '#c45d3c',
+}
+
+/** 生成与 public/icons/batch-mark.svg 同造型的 SVG 数据地址，供浏览器标签图标随主色切换 */
+export function buildBrandMarkFavicon(accent: ThemeAccent): string {
+  const color = THEME_ACCENT_BRAND_COLORS[accent] ?? THEME_ACCENT_BRAND_COLORS.blue
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">' +
+    `<rect width="64" height="64" rx="16" fill="${color}"/>` +
+    '<g stroke="#fff" stroke-width="6" stroke-linecap="round">' +
+    '<path d="M16 22h20"/><path d="M24 32h24"/><path d="M16 42h10M34 42h10"/>' +
+    '</g></svg>'
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+/** 同步标签页 favicon，使浏览器图标与侧栏品牌标志一起跟随主色预设 */
+export function applyThemeAccentFavicon(accent: ThemeAccent): void {
+  const icons = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')
+  if (icons.length === 0) return
+  const href = buildBrandMarkFavicon(accent)
+  icons.forEach((icon) => {
+    icon.type = 'image/svg+xml'
+    icon.setAttribute('sizes', 'any')
+    icon.href = href
+  })
+}
+
 export function applyThemeAccentToDocument(accent: ThemeAccent): void {
   if (accent === 'blue') {
     document.documentElement.removeAttribute('data-accent')
-    return
+  } else {
+    document.documentElement.setAttribute('data-accent', accent)
   }
-  document.documentElement.setAttribute('data-accent', accent)
+  applyThemeAccentFavicon(accent)
 }
 
 export type ApplyThemeOptions = {
