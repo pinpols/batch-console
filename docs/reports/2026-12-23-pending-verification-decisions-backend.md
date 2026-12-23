@@ -4,6 +4,8 @@
 
 来源：[桌面响应式验收矩阵](2026-12-21-desktop-responsive-acceptance-matrix.md)、[数据响应式执行记录](2026-12-22-data-reactivity-execution.md)、[公共能力复用记录](2026-12-22-frontend-reuse-governance.md)、[交互可靠性执行记录](2026-12-22-interaction-reliability-execution.md)、[视觉回归基线](2026-12-22-visual-regression-baseline.md)、[无障碍与动效记录](2026-12-22-accessibility-motion.md)、[组件展示记录](2026-12-22-component-showcase.md)、[性能可观测性执行记录](2026-12-22-performance-observability-execution.md)、[移动端联验记录](2026-12-22-mobile-responsive-verification.md)、[个性化执行记录](2026-12-22-personalization.md)、[UI/UX 第二阶段方案](../engineering/ui-ux-governance.md)与[体验对标报告](2026-12-22-frontend-experience-benchmark.md)。
 
+> **2026-12-23 决策更新**：编号 1、2、4、5、7、8、9 已按建议决策并实施，结果见文末「2026-12-23 决策落盘与实施」；编号 3、6、10 仍待决策。下文章节保留决策前盘点，已关闭项以文末结果为准。
+
 优先级：**P0** 阻断验收或需先决策；**P1** 合入后应尽快本地复跑或进入真实环境联验；**P2** 后续批次、边缘入口或有明确例外的留项。负责维度使用工作树编号：①响应式布局、②数据响应式、③公共抽取与复用、④多树集成交付、⑤交互可靠性、⑥视觉回归、⑦无障碍/键盘/动效、⑧组件展示、⑨性能可观测性与发布兼容、⑩个性化偏好；另标业务/产品、后端、运维/目标环境、真机测试。
 
 ## 一、本地可以验证但尚未验证
@@ -17,14 +19,14 @@
 | P1 | 确定性可靠性、故障注入、长稳与 SSE | `npm run test:e2e:reliability`；加长轮次用 `PERF_SOAK=1 npm run test:e2e:reliability` | ⑤⑨ | 旧分支记录 14 项通过（故障注入 8、长稳 3、SSE 1、任务性能 2），最新 main 未复跑；`PERF_SOAK=1` 多轮趋势需 CI/目标环境积累，本地数值只作样本不作预算 |
 | P1 | 无后端本地门禁与构建 | `npm run verify:local` | ①–⑩、④ | 最新合并版尚未本地整链复跑；CI 已过单测/构建，不等同于 `verify:local` 全部内容（含静态治理、bundle 等）在本机复验 |
 | P1 | 发布兼容静态校验与恢复正反例 | `npm run build && npm run check:release-compat`；`npm run test:release-compat` | ⑨、运维 | 脚本校验版本、HTML 入口、Service Worker 预缓存/回滚目标与启动期资源恢复正反例；合入后的构建制品未复跑本地校验，真实升级/回滚演练另列第三节 |
-| P1 | 个性化、主题与 #540 受影响入口回归 | `E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/personalization.spec.ts e2e/theme-control.spec.ts --project=chromium --workers=1 --retries=0`；`UI_HARNESS_ROUTES=/system/me,/m/account npm run check:ui-harness` | ⑥⑩ | 旧记录有偏好重置/隔离与主题 5 项通过；#540 改了 `theme.ts` 与 `MApprovals.vue`，合并版未复跑这些专项 |
+| P1 | 个性化、主题与 #540 受影响入口回归 | `E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/personalization.spec.ts e2e/theme-control.spec.ts --project=chromium --workers=1 --retries=0`；`UI_HARNESS_ROUTES=/system/me,/m/account npm run check:ui-harness` | ⑥⑩ | 旧记录有偏好重置/隔离与主题 5 项通过；2026-12-23 独立分支复跑 `e2e/personalization.spec.ts` 3/3 通过；`theme-control.spec.ts` 与 #540 其他受影响入口仍建议合并后复跑 |
 | P1 | 关键详情返回路径与移动回归 | `E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/cross-navigation.spec.ts --project=chromium --workers=1 --retries=0 --grep "back button navigation"`；`E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/mobile-accessibility.spec.ts e2e/mobile-smoke.spec.ts --project=chromium --workers=1 --retries=0` | ①⑤⑦⑨ | 旧分支记录 #531 返回路径 4 项、移动无障碍 15 项、移动冒烟 9 项通过；合并版未复跑。均为 Mock/Chromium 证据 |
-| P1 | 无障碍与减少动效专项 | `E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/accessibility-motion.spec.ts --project=chromium --workers=1 --retries=0` | ⑦ | 旧记录 21 项中 15 项通过、6 项 EX02 待决策 `test.fixme` 跳过；跳过项不计通过，EX02 决策见第二节 |
+| P1 | 无障碍与减少动效专项 | `E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/accessibility-motion.spec.ts --project=chromium --workers=1 --retries=0` | ⑦ | 2026-12-23 决策后已补验：EX02 最小修复将 6 项 `test.fixme` 转正式断言，独立分支本地 Chromium 该规格 21/21 通过；真实设备/读屏边界仍在第三节 |
 | P2 | 桌面 R4 矩阵与多视口补测 | 扩展/分批运行 `e2e/ui-invariant-harness.spec.ts` 的 R4 路由集合（当前 7 条代表路由 × 8 组中英文/明暗/密度组合）；需要单入口时结合 `UI_HARNESS_ROUTES` / `check:ui-harness:full` | ①⑥ | [验收矩阵](2026-12-21-desktop-responsive-acceptance-matrix.md) 中 113/119 个入口 R4 列为未验证，224 处“未验证”（R4 113、真实后端 119）；1440×900 基准、1920×1080、820×900 与多视口缩放组合可在本机 Chromium 补测，真实浏览器缩放/真实设备另计 |
 | P2 | 三条核心任务的端到端 Mock 基线 | 基于 `installUiHarnessMocks`/现成 E2E helper 补三条路径：值班排障（告警→日志→返回）、审批处置（详情→确认→结果核对）、文件到达（汇总→筛选→记录→关联作业→返回） | ①–⑩、产品/测试 | 当前只有组件/局部 Mock 证据；三条任务的完整操作路径、焦点/滚动/请求计数与返回上下文尚未作为合并版基线验收 |
 | P2 | 组件展示页验证 | `node scripts/local/showcase-verify.mjs --output-dir=<临时目录>` | ⑧、③ | 旧记录 78/78 断言通过；仅开发入口，不进入生产路由/构建；公共控件或展示页改动后需复跑 |
 | P2 | 全站 UI/UX 第二阶段 14 维度评审取证 | 基于现有 Harness/E2E/Mock 截图补五入口以外的全站抽查与三条任务基线 | ①–⑩、产品/业务 | 当前仅五个入口模拟抽查；方案“待评审、未授权改版”，证据补齐前不进入可见 UI 改动 |
-| P2 | 展示页/组件既有例外验证 | 单独记录现状：`MPickerSheet` 关闭后焦点落 `body`；320px Outbox 末项焦点环约 12px 可见；`MPickerSheet` 不宣称 Esc 关闭 | ⑦⑧、测试 | 按红线保留现状，是否修改属于决策项，不计为已完成能力 |
+| P2 | 展示页/组件既有例外验证 | 2026-12-23 已实施：`MPickerSheet` 打开聚焦/关闭归还与 Tab 循环；`MOutbox` 键盘聚焦自动滚动并保留焦点环空间；`showcase-verify.mjs` 可在展示页变更后复跑 | ⑦⑧、测试 | `MPickerSheet.test.ts`、移动端 Harness 横滑用例已覆盖新行为；展示页全量脚本与真机边界未在本批重跑 |
 
 ## 二、需要决策的内容
 
@@ -66,3 +68,21 @@
 2. 在最新 `main` 上按 P1 依次本地复跑：`verify:local` → `test:e2e:visual` → `test:e2e:reliability` → `check:ui-harness:full` → 个性化/无障碍/移动/返回路径专项 → `check:release-compat`；结果按本报告状态回填到对应方案/执行记录，不以新报告代替原文更新。
 3. 真实后端/目标环境项在获得测试租户与隔离环境授权后，按“只读真实数据 → 测试租户写入 → 预发布升级/回滚 → 真机/PWA”顺序补齐；Mock 证据与真实环境证据分开记录。
 4. 本清单中“本地未复跑”项在获得执行后，应同步更新所在原报告/方案状态与本清单对应行；任何新发现缺陷回到对应编号与工作树处理，不借本清单扩大改版范围。
+
+## 2026-12-23 决策落盘与实施
+
+本清单 1、2、4、5、7、8、9 的决议与实施结果（随实现分支同步，证据边界不变）：
+
+| 编号 | 决策 | 实施与验证 |
+| --- | --- | --- |
+| 1 · EX02 | 批准采用最小修复 | `SidebarStatusPill.vue` 在 `prefers-reduced-motion: reduce` 下按状态选择器关闭脉冲，保留静态圆点/外环，正常模式不变；`e2e/accessibility-motion.spec.ts` 6 项 `test.fixme` 改为正式断言并移除隔离声明，FE-UX03 入口断言改为无任何运行动画。本地 Chromium 21/21 通过 |
+| 2 · D08 | 保留现有 7 日趋势 + 8 日滚动 SLA 口径，不改后端接口与请求参数；导出中心补充周期说明 | `ReportExportHub.vue` 趋势页新增 `reportExportHub.trendWindowHint` 中英文说明，`ReportExportHub.test.ts` 补断言通过；真实第 8 日样本对账仍归第三节后端依赖。若业务后续要求统一严格 7 日，另开后端兼容变更，不在前端擅改 |
+| 4 · 多标签页同步 | 本期暂缓，不新增跨标签广播或自动刷新，保留刷新后读取重置结果 | 更新 `docs/engineering/personalization.md`；无生产代码变更。后续有明确需求再单独设计 `storage`/广播同步并补防循环回归 |
+| 5 · 偏好重置入口 | 保留当前实现，不新增改版 | 现有桌面/手机入口、确认框与重置保留边界继续由 `e2e/personalization.spec.ts` 覆盖；真实账号下的视觉/操作体验由用户验收确认 |
+| 7 · Outbox 焦点环 | 保留横滑与视觉样式，批准最小键盘焦点可见性修复 | `e2e/ui-invariant-harness.spec.ts` 改为真实键盘 Tab 聚焦末项并等待帧后测量元素与 `outline offset`，修复旧断言提前取矩形的缺陷；`MOutbox.vue` 在 `.m-tabs` `focusin` 时仅对 `:focus-visible` 目标按容器可视区滚动并预留 6px 焦点环空间。320px 移动端横滑用例通过 |
+| 8 · MPickerSheet 焦点 | 排入本批无障碍小修，补齐打开与关闭归还 | `MPickerSheet.vue` 接入 `useMobileDialogFocus`：打开捕获触发控件并聚焦面板（不自动聚焦搜索框），Tab 在弹层内循环，Esc/遮罩/选择关闭后归还触发控件；`MPickerSheet.test.ts` 新增打开、关闭与选择归还回归通过 |
+| 9 · `filters.tenantId` | 按数据隔离缺陷整改 | `WorkflowDefinitionList.vue` 移除 query `tenantId` 覆盖，请求使用 `ctx.tenantId`，切租户同步清空旧行、总数与分页并在途旧响应不写回；`JobDefinitionList.vue` 移除 `filters.tenantId`/`tenantIdOverride`，统一取 `tenant.tenantId`，`useJobDefinitionsPaged` 切租户不保留旧租户 placeholder 数据并重置页码；新增 `WorkflowDefinitionList.tenant.test.ts`、`JobDefinitionList.tenant.test.ts` 回归 |
+
+仍待决策：编号 3（⑩服务端契约）、6（UI/UX 第二阶段范围）、10（Staging 字体基线差异）。本清单第一节未本地复跑项与第三节真实后端/目标环境/真机依赖未因本批决策自动关闭。
+
+本批本地验证（独立分支、自有 Vite dev server，确定性 Mock/Chromium）：`npm run test:unit` 550 文件 / 3070 项通过；`npm run preflight:changed` 17 项通过；`npm run check:ui-harness` 10 项通过；`npm run test:e2e:visual` 6 项通过；`e2e/accessibility-motion.spec.ts` 21/21 通过；`e2e/personalization.spec.ts` 3/3 通过；受影响定向 Vitest 6 文件 / 89 项通过。以上不代表真实后端、真机或目标环境验收。

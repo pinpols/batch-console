@@ -40,7 +40,7 @@
 完整盘点表在展示页 `[data-testid="showcase-inventory"]` 与 `src/showcase/showcaseData.ts`，包含实现路径、关键 Token、代表调用方、桌面/手机差异与保留项。本轮只展示不改造，保留项如下：
 
 - **AT01 按钮**：保留 `RowActions` 分组与禁用原因、图标/链接/危险按钮，以及手机 `.m-btn` 触控高度、圆角和按压反馈；不合并两类端侧按钮尺寸。
-- **AT02 下拉框**：保留 `MetaSelect` 枚举解析、`TenantSelect` 远端搜索语义、`el-dropdown` 菜单与手机 `MPickerSheet` 底部选择器；`MPickerSheet` 的 Esc 焦点行为不在本轮改动。
+- **AT02 下拉框**：保留 `MetaSelect` 枚举解析、`TenantSelect` 远端搜索语义、`el-dropdown` 菜单与手机 `MPickerSheet` 底部选择器；`MPickerSheet` 已接入焦点进入/关闭归还（2026-12-23 决策），展示页复用同一组件，焦点行为以组件回归与最新展示页验证为准。
 - **AT03 输入框**：保留 `TraceIdInput` 粘贴/回车直达（展示页传 `go-to=false` 防离页）、`JsonTextareaInput` 校验与 `MSearchBar` 输入处理。
 - **AT04 Tab**：保留一级 `pill-tabs`、二级 `sub-tabs-underline`、`StatusSegment` 方向键导航与手机 `.m-tabs` 横滑/徽标语义。
 - **AT05 圆角**：保留 `--radius-*` 与 `--m-radius-*` 双端 Token、Teleport 回退及圆点/头像/进度条等非胶囊场景。
@@ -70,7 +70,7 @@
 - **已复用门禁**：`check:css-tokens`、`check:ui-antipatterns`、`check:architecture`、`check:maintainability`、`check:readability-calls`、`check:i18n`、`check:comments`、`check:ui-complexity`、`check:test-fixture-sources`、`lint:check`、`typecheck` 与全量 `test:unit`。
 - **专用验证**：`src/showcase/showcaseBoundary.test.ts` 守护 AT01–AT06 / 场景 ID / 生产入口不引用 / `src` 其他目录不依赖 showcase；`scripts/local/showcase-verify.mjs` 以无头 Chromium 验证展示页行为、隔离和截图，78 项断言通过。
 - **负例阻断**：临时写入硬编码 `#ff0000` 时 `check:css-tokens` 退出码 1；临时加入原生 `<select>`、缺失 `inert/aria-hidden` 叠卡与缺失 `:trigger-keys` 的 Tooltip 按钮时 `check:ui-antipatterns` 退出码 1；临时变更已撤回，未留生产文件。
-- **未验边界**：真实后端、真实权限/写入、真机触摸/软键盘、PWA 安装态、跨平台字体渲染未验；`MPickerSheet` 关闭后焦点回到 body 为现有组件行为，未在本轮修改。
+- **未验边界**：真实后端、真实权限/写入、真机触摸/软键盘、PWA 安装态、跨平台字体渲染未验；`MPickerSheet` 于 2026-12-23 决策后接入打开聚焦与关闭归还（见[交互约定](./ui-interaction-conventions.md)），展示页旧快照不再代表该焦点行为；真实设备边界仍按原记录保留。
 - **回退方法**：删除 `showcase.html`、`src/showcase/`、`scripts/local/showcase-verify.mjs`、`src/showcase/showcaseBoundary.test.ts`、本记录与报告资产，并移除文档索引与 CHANGELOG 对应条目即可；生产运行时无任何代码依赖样例目录。
 
 ## 长期隔离与维护约束（沉淀）
