@@ -15,6 +15,7 @@
   - [响应式治理](engineering/responsive-layout-governance.md)新增长期规范摘要（红线、公共层归属、`.fit-dashboard` `0.85`/`11px`/`24px` 下限与回退、`COL_WIDTH` + 2–3 弹性列 + 横滚容器、一屏与移动边界）；[数据响应式治理](engineering/data-reactivity-governance.md)新增长期共享入口与规则（单一加载入口、读写保护边界、游标快照、缓存/SSE、`useAutoRefresh`/KeepAlive 与移动端）。
   - [公共能力抽取](engineering/frontend-reuse-governance.md)新增长期复用边界；[组件展示](engineering/component-showcase.md)新增长期隔离与维护约束；[前端可观测性](engineering/frontend-observability.md)新增任务性能固定字段、采样/隐私/非阻塞、阶段路由绑定、报告校验与可靠性回归边界；[个性化定制](engineering/personalization.md)新增长期规则（作用域、`safeStorage`、旧键迁移、重置保留、四层继承）。
   - [`AGENTS.md`](../AGENTS.md) 增补并发写与读保护、枚举解析、长期规范与视觉红线，以及视觉基线禁止自动更新与 `quarantine` 隔离声明；同步更新 `frontend-state-data-flow`、`frontend-quality-review`、`frontend-ui-ia-review`、`frontend-testing-ci`、`frontend-i18n-accessibility`、`frontend-engineering-governance`、`frontend-docs-release-governance` Skill。完整记录见 [2026-12-23 规范与 Skill 沉淀记录](reports/2026-12-23-worktree-governance-norms-sedimentation.md)。
+- **前端任务总入口 Skill**：新增 `frontend-governance-entry`（`SKILL.md` 与 `agents/openai.yaml`），统一收口 1–10 长期规范索引、任务路由、测试 Harness 与门禁/验收边界，按任务分发专项 Skill；明确双仓周期/全域仍走 `cross-repo-governance-review`，单点专项可直接使用对应专项。同步登记 [`AGENTS.md`](../AGENTS.md)、[Agent Skill 使用指南](engineering/agent-skills-guide.md)、[脚本与 Skill 路由](engineering/script-skill-routing.md) 与 `cross-repo-governance-review` 前端职责入口。
 
 ### 2026-12-22
 
