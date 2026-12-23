@@ -30,7 +30,6 @@ export interface UseJobDefinitionEditDrawerOptions {
   router: Router
   getTenantId: () => string
   filters: {
-    tenantId: string
     jobCode: string
   }
   page: Ref<number>
@@ -199,7 +198,7 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
     createSaving.value = true
     try {
       await jobApi.createDefinition({
-        tenantId: filters.tenantId || getTenantId(),
+        tenantId: getTenantId(),
         jobCode: createForm.jobCode.trim(),
         jobName: createForm.jobName.trim() || undefined,
         jobType: trimmedText(createForm.jobType),
@@ -231,7 +230,7 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
 
   function openEdit(row: ConsoleJobDefinitionResponse) {
     editingId.value = row.id
-    editingTenantId.value = row.tenantId || filters.tenantId || getTenantId()
+    editingTenantId.value = row.tenantId || getTenantId()
     editingJobCode.value = row.jobCode
     Object.assign(editForm, jobResponseToEditForm(row))
     jdMode.value = 'edit'

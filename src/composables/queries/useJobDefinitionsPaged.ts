@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue'
-import { useQuery, keepPreviousData } from '@tanstack/vue-query'
+import { useQuery } from '@tanstack/vue-query'
 import { jobApi, type JobDefinitionListParams } from '@/api/job'
 import { useTenantStore } from '@/stores/tenant'
 
@@ -24,10 +24,9 @@ export function useJobDefinitionsPaged(args: {
   scheduleType?: Ref<JobDefinitionListParams['scheduleType'] | undefined>
   triggerMode?: Ref<JobDefinitionListParams['triggerMode'] | undefined>
   hasUpstreamDependency?: Ref<boolean | undefined>
-  tenantIdOverride?: Ref<string>
 }) {
   const tenant = useTenantStore()
-  const effectiveTenantId = computed(() => args.tenantIdOverride?.value || tenant.tenantId)
+  const effectiveTenantId = computed(() => tenant.tenantId)
 
   return useQuery({
     queryKey: computed(() => [
@@ -57,6 +56,8 @@ export function useJobDefinitionsPaged(args: {
       }
       return jobApi.listDefinitionsPaged(params)
     },
-    placeholderData: keepPreviousData,
+    // 翻页/改筛选允许保留上一页减少闪烁；切租户时立即丢弃旧租户行。
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === effectiveTenantId.value ? previousData : undefined,
   })
 }

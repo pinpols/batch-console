@@ -58,6 +58,8 @@
 - 每批按公共层、试点、领域拆分可独立回退的变更。出现非预期差异先撤回受影响页面接入，复验其他消费者。D1 独立保留，禁止为回退抽取恢复已确认的错误。
 - 执行时在本表更新进度，按日期在 reports 记录版本、入口、测试结果、前后对照、例外和下一步。以业务行为及重复逻辑消除为验收依据，不以组合函数调用数量作为完成标准。
 
+2026-12-23 收敛：`WorkflowDefinitionList.vue` 与 `JobDefinitionList.vue` 移除 `filters.tenantId` 覆盖语义，租户统一取当前 `tenant.tenantId` 或 `useLatestListLoad` 请求作用域快照；切租户同步清空旧租户行、分页与选择并按新租户重取，旧租户迟到响应不写回。回归见 `WorkflowDefinitionList.tenant.test.ts`、`JobDefinitionList.tenant.test.ts` 与 `useJobDefinitionsPaged` 行为。
+
 ## 手机端整改｜数据响应式与刷新
 
 2026-12-22 · 移动数据专项已本地整改与复验，真实环境待联验。**红线：不修改 UI 和交互。** 保持现有触发时机、筛选、选中、下拉刷新、追加、翻页条数、滚动锚点、加载反馈、失败重试与前台刷新频率。仅处理已确认的过期结果、重复读和非活动页面的无效工作，不改写请求、权限和接口。遵循[移动端刷新策略](./mobile-refresh-strategy.md)。
