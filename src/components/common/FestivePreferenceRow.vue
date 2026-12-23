@@ -16,7 +16,7 @@
         :model-value="isSwitchOn"
         :disabled="!serverConfig.enabled"
         :aria-label="t('festival.preferenceTitle')"
-        @change="(val) => setLocalFestiveEnabled(Boolean(val))"
+        @change="onToggleLocal"
       />
     </div>
 
@@ -29,7 +29,7 @@
         :model-value="isSwitchOn && tintEnabled"
         :disabled="!isSwitchOn"
         :aria-label="t('festival.tintLabel')"
-        @change="(val) => setFestiveTintEnabled(Boolean(val))"
+        @change="onToggleTint"
       />
     </div>
 
@@ -85,7 +85,7 @@
           :model-value="isSwitchOn"
           :disabled="!serverConfig.enabled"
           :aria-label="t('festival.preferenceTitle')"
-          @change="(val) => setLocalFestiveEnabled(Boolean(val))"
+          @change="onToggleLocal"
         />
       </div>
     </header>
@@ -105,7 +105,7 @@
           :model-value="isSwitchOn && tintEnabled"
           :disabled="!isSwitchOn"
           :aria-label="t('festival.tintLabel')"
-          @change="(val) => setFestiveTintEnabled(Boolean(val))"
+          @change="onToggleTint"
         />
       </div>
     </div>
@@ -219,6 +219,14 @@
       ? t('festival.greetings.doubleHoliday')
       : t(`festival.greetings.${fest.id}`)
   })
+
+  function onToggleLocal(val: string | number | boolean) {
+    setLocalFestiveEnabled(Boolean(val))
+  }
+
+  function onToggleTint(val: string | number | boolean) {
+    setFestiveTintEnabled(Boolean(val))
+  }
 
   function onPreviewChange(val: string) {
     setFestivePreview(isFestivalId(val) ? val : null)

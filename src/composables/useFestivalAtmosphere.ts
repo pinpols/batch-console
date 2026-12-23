@@ -29,7 +29,6 @@ function readLocalTintEnabled(): boolean {
 }
 
 function isAutomatedBrowser(): boolean {
-  if (import.meta.env.VITE_DISABLE_FESTIVE === '1') return true
   return typeof navigator !== 'undefined' && navigator.webdriver === true
 }
 
