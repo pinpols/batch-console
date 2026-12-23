@@ -696,9 +696,9 @@ const messages: Messages = {
     themeAccentLabel: 'Accent color',
     themeAccentSelected: 'Accent color: {accent}',
     themeAccentBlue: 'Slate Blue',
-    themeAccentSky: 'Sky Blue',
+    themeAccentTeal: 'Deep Teal',
     themeAccentViolet: 'Violet',
-    themeAccentTerracotta: 'Terracotta',
+    themeAccentGraphite: 'Graphite',
   },
   operationsToolkit: {
     title: 'Operations tools',

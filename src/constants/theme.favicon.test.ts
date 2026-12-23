@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { applyThemeAccentToDocument, buildBrandMarkFavicon } from './theme'
+import {
+  applyThemeAccentToDocument,
+  buildBrandMarkFavicon,
+  readThemeAccent,
+  THEME_ACCENT_STORAGE_KEY,
+} from './theme'
 
 afterEach(() => {
   document.head.innerHTML = ''
@@ -20,7 +25,8 @@ describe('主色预设与 favicon', () => {
     expect(violet).toContain('fill="#7c3aed"')
     expect(violet).toContain('stroke="#fff"')
     expect(buildBrandMarkFavicon('violet')).toMatch(/^data:image\/svg\+xml,/)
-    expect(decodeURIComponent(buildBrandMarkFavicon('terracotta'))).toContain('fill="#c45d3c"')
+    expect(decodeURIComponent(buildBrandMarkFavicon('teal'))).toContain('fill="#0e7490"')
+    expect(decodeURIComponent(buildBrandMarkFavicon('graphite'))).toContain('fill="#334155"')
   })
 
   it('切换主色时同步更新全部标签图标', () => {
@@ -38,12 +44,20 @@ describe('主色预设与 favicon', () => {
 
   it('切回默认主色时移除 data-accent 并恢复默认品牌色', () => {
     addIconLinks()
-    applyThemeAccentToDocument('sky')
+    applyThemeAccentToDocument('teal')
     applyThemeAccentToDocument('blue')
     expect(document.documentElement.hasAttribute('data-accent')).toBe(false)
     const icons = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')
     icons.forEach((icon) => {
       expect(decodeURIComponent(icon.href)).toContain('fill="#4a73b8"')
     })
+  })
+
+  it('兼容旧版 sky / terracotta 持久化值并平滑迁移到 teal / graphite', () => {
+    localStorage.setItem(THEME_ACCENT_STORAGE_KEY, 'sky')
+    expect(readThemeAccent()).toBe('teal')
+    localStorage.setItem(THEME_ACCENT_STORAGE_KEY, 'terracotta')
+    expect(readThemeAccent()).toBe('graphite')
+    localStorage.removeItem(THEME_ACCENT_STORAGE_KEY)
   })
 })

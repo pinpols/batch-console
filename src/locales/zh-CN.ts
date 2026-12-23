@@ -691,9 +691,9 @@ export default {
     themeAccentLabel: '主题色系',
     themeAccentSelected: '主题色系：{accent}',
     themeAccentBlue: '星岚蓝',
-    themeAccentSky: '天青蓝',
+    themeAccentTeal: '深海青',
     themeAccentViolet: '暮光紫',
-    themeAccentTerracotta: '陶土橙',
+    themeAccentGraphite: '石墨灰',
   },
   operationsToolkit: {
     title: '运维工具',

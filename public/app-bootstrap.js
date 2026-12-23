@@ -11,7 +11,9 @@
     else dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
     if (dark) document.documentElement.classList.add('dark')
     var accent = localStorage.getItem('batch-console:theme-accent')
-    if (accent === 'sky' || accent === 'violet' || accent === 'terracotta') {
+    if (accent === 'sky') accent = 'teal'
+    if (accent === 'terracotta') accent = 'graphite'
+    if (accent === 'teal' || accent === 'violet' || accent === 'graphite') {
       document.documentElement.setAttribute('data-accent', accent)
     }
   } catch (_) {

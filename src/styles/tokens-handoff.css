@@ -622,32 +622,32 @@ html[data-density='compact'] {
 /* 精选企业主色预设（状态语义色保持不动，仅替换主色及其派生色阶） */
 :root {
   --accent-swatch-blue: #4a73b8;
-  --accent-swatch-sky: #0284c7;
+  --accent-swatch-teal: #0e7490;
   --accent-swatch-violet: #7c3aed;
-  --accent-swatch-terracotta: #c45d3c;
+  --accent-swatch-graphite: #334155;
 }
 
 html.dark {
   --accent-swatch-blue: #7ba3e8;
-  --accent-swatch-sky: #38bdf8;
+  --accent-swatch-teal: #22d3ee;
   --accent-swatch-violet: #a78bfa;
-  --accent-swatch-terracotta: #e08666;
+  --accent-swatch-graphite: #94a3b8;
 }
 
-html[data-accent='sky'] {
-  --color-primary: #0284c7;
-  --color-primary-text: #0369a1;
-  --button-primary-bg: #0284c7;
-  --button-primary-bg-hover: #0369a1;
-  --button-primary-bg-active: #075985;
+html[data-accent='teal'] {
+  --color-primary: #0e7490;
+  --color-primary-text: #155e75;
+  --button-primary-bg: #0e7490;
+  --button-primary-bg-hover: #0891b2;
+  --button-primary-bg-active: #155e75;
 }
 
-html.dark[data-accent='sky'] {
-  --color-primary: #38bdf8;
-  --color-primary-text: #7dd3fc;
-  --button-primary-bg: #0284c7;
-  --button-primary-bg-hover: #0ea5e9;
-  --button-primary-bg-active: #0369a1;
+html.dark[data-accent='teal'] {
+  --color-primary: #22d3ee;
+  --color-primary-text: #67e8f9;
+  --button-primary-bg: #0e7490;
+  --button-primary-bg-hover: #0891b2;
+  --button-primary-bg-active: #155e75;
 }
 
 html[data-accent='violet'] {
@@ -666,20 +666,20 @@ html.dark[data-accent='violet'] {
   --button-primary-bg-active: #6d28d9;
 }
 
-html[data-accent='terracotta'] {
-  --color-primary: #c45d3c;
-  --color-primary-text: #a84a2d;
-  --button-primary-bg: #c45d3c;
-  --button-primary-bg-hover: #ae4f31;
-  --button-primary-bg-active: #964228;
+html[data-accent='graphite'] {
+  --color-primary: #334155;
+  --color-primary-text: #1e293b;
+  --button-primary-bg: #334155;
+  --button-primary-bg-hover: #475569;
+  --button-primary-bg-active: #1e293b;
 }
 
-html.dark[data-accent='terracotta'] {
-  --color-primary: #e08666;
-  --color-primary-text: #f0a78d;
-  --button-primary-bg: #c45d3c;
-  --button-primary-bg-hover: #d46f4e;
-  --button-primary-bg-active: #ae4f31;
+html.dark[data-accent='graphite'] {
+  --color-primary: #94a3b8;
+  --color-primary-text: #cbd5e1;
+  --button-primary-bg: #475569;
+  --button-primary-bg-hover: #64748b;
+  --button-primary-bg-active: #334155;
 }
 
 /* 矮屏笔记本（≤820px 视口高度）收敛大标题尺寸，避免挤压正文 */

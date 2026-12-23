@@ -487,9 +487,9 @@
 
   const themeAccentOptions: ReadonlyArray<{ value: ThemeAccent; labelKey: string }> = [
     { value: 'blue', labelKey: 'layoutHeader.themeAccentBlue' },
-    { value: 'sky', labelKey: 'layoutHeader.themeAccentSky' },
+    { value: 'teal', labelKey: 'layoutHeader.themeAccentTeal' },
     { value: 'violet', labelKey: 'layoutHeader.themeAccentViolet' },
-    { value: 'terracotta', labelKey: 'layoutHeader.themeAccentTerracotta' },
+    { value: 'graphite', labelKey: 'layoutHeader.themeAccentGraphite' },
   ]
 
   const { t } = useI18n({ useScope: 'global' })
@@ -910,16 +910,16 @@
     background: var(--accent-swatch-blue);
   }
 
-  .user-menu-popper .user-menu__accent-dot.is-sky {
-    background: var(--accent-swatch-sky);
+  .user-menu-popper .user-menu__accent-dot.is-teal {
+    background: var(--accent-swatch-teal);
   }
 
   .user-menu-popper .user-menu__accent-dot.is-violet {
     background: var(--accent-swatch-violet);
   }
 
-  .user-menu-popper .user-menu__accent-dot.is-terracotta {
-    background: var(--accent-swatch-terracotta);
+  .user-menu-popper .user-menu__accent-dot.is-graphite {
+    background: var(--accent-swatch-graphite);
   }
 
   .user-menu-popper .user-menu__accent-dot:hover {
