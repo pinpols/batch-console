@@ -11,7 +11,7 @@
 - [前端隐蔽缺陷待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端隐蔽缺陷复核) · [两轮复现与验收依据](reports/2026-12-20-hidden-bug-review.md)
 - [日期与编码待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端日期与编码复核) · [复核依据与验收范围](reports/2026-12-20-datetime-code-review.md)
 - [键盘交互待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端键盘交互复核) · [复核依据与验收范围](https://github.com/pinpols/batch-console/blob/main/docs/audits/ui-ux/keyboard-review-2026-12-20.md)
-- [界面与菜单调整台账](backlog/frontend-ui-acceptance-2026-11-02.md) · [AI、使用率与服务降级验收](backlog/ai-and-usage-statistics-todo-2026-09-29.md) · [批量开户环境验收](backlog/bulk-user-provisioning.md)
+- [界面与菜单调整台账](backlog/frontend-ui-acceptance-2026-11-02.md)（历史验收记录） · [AI、使用率与服务降级验收](backlog/ai-and-usage-statistics-todo-2026-09-29.md) · [批量开户环境验收](backlog/bulk-user-provisioning.md)
 - [产品信息架构整改](engineering/product-ia-remediation-plan-2026-11-06.md) · [Workflow 实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md) · [能力承接矩阵](engineering/backend-capability-alignment-plan-2026-10-25.md#关闭矩阵)
 - [Compose CD 目标环境验收](runbook/compose-cd-roadmap.md#目标环境待验收) · [上线准入清单](runbook/go-live-readiness-checklist.md)
 
@@ -46,7 +46,7 @@
 | [前端公共能力抽取审查与整改方案](./engineering/frontend-reuse-governance.md) | Token、CSS、组件、组合函数及工具方法的复用边界、整改顺序与等价验收（已实施，待复验） |
 | [组件展示与调试工作安排](./engineering/component-showcase.md) | ⑧ 已落地：控件盘点、样例矩阵、业务组合、双端回归与交接（仅开发入口） |
 | [桌面控制台全局响应式适配治理方案](./engineering/responsive-layout-governance.md) | 全局布局、公共组件抽取、分批迁移与小屏验收（R0–R5 已落地，真实后端与剩余矩阵待验证） |
-| [控制台视觉重设计：时刻表方向](engineering/console-visual-redesign-timetable-2026-11-03.md) | 2026-11-03 选定的色板、字号、首页时刻轨道与分期范围；第一期实施中 |
+| [控制台视觉重设计：时刻表方向](engineering/console-visual-redesign-timetable-2026-11-03.md) | 2026-11-03 选定的色板、字号、首页时刻轨道与分期范围；第一期及后续批次已落地（见实施记录） |
 | [控制台交互约定](./engineering/ui-interaction-conventions.md)                             | 筛选提交时机、状态分段、列表操作、日历、图表空态、JSON、提示和国际化 |
 | [个性化定制评审与实施](./engineering/personalization.md) | ⑩ 已实施本机偏好底座、租户隔离筛选与重置；租户策略/跨端同步待决策 |
 | [桌面端键盘快捷键规范](./engineering/keyboard-shortcuts.md)                               | 全局 Toggle 快捷键、列表/详情/设计器/AI 键位矩阵、输入态守卫与速查弹窗约定 |
@@ -100,8 +100,8 @@
 
 | 日期       | 报告                                                                      | 关注点                              |
 | ---------- | ------------------------------------------------------------------------- | ----------------------------------- |
-| 2026-12-23 | [工作树治理规范与 Skill 沉淀记录（①–⑩）](./reports/2026-12-23-worktree-governance-norms-sedimentation.md) | ①–⑩ 长期规则回填规范文档、Agent Skill 与 AGENTS；保留 EX02/D08 等待决策项 |
-| 2026-12-23 | [工作树改动主线落地复核（①–⑩）](./reports/2026-12-23-worktree-mainline-landing-review.md) | ①–⑩ 合入 #535–#538 的逐树核对、残留/冲突判定与未验边界 |
+| 2026-12-23 | [工作树治理规范与 Skill 沉淀记录（1–10）](./reports/2026-12-23-worktree-governance-norms-sedimentation.md) | 1–10 长期规则回填规范文档、Agent Skill 与 AGENTS；保留 EX02/D08 等待决策项 |
+| 2026-12-23 | [工作树改动主线落地复核（1–10）](./reports/2026-12-23-worktree-mainline-landing-review.md) | 1–10 合入 #535–#538 的逐树核对、残留/冲突判定与未验边界 |
 | 2026-12-22 | [移动端响应式布局整改与联验](./reports/2026-12-22-mobile-responsive-verification.md) | 全量移动入口/权限/离线巡检、壳层多视口与横滑/弹层/横幅复核、前后截图与真机例外 |
 | 2026-12-22 | [企业运维控制台前端体验对标与差距复核](./reports/2026-12-22-frontend-experience-benchmark.md) | 双端 UI、动效、交互、任务链路、组件与质量验证的缺口及取证边界 |
 | 2026-12-22 | [个性化定制与前端全局联合验收执行记录](./reports/2026-12-22-personalization.md) | ⑩ 偏好作用域、租户筛选迁移与重置、账户页入口及⑤–⑩本地联合验收结果 |

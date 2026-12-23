@@ -89,12 +89,13 @@ jobs:
       - name: Test gate failure aggregation
         run: bash scripts/ci/run-gate.sh FE_GATE_COLLECTION_TEST "门禁失败汇总自测" -- bash scripts/ci/test-gate-result-collection.sh
 
-      # 纯文档 PR 只执行文档治理三项；这些脚本仅使用 Node 内置模块，不需要安装依赖。
+      # 纯文档 PR 只执行文档治理四项；这些检查脚本只依赖 Node 内置能力与已检出工作树，不需要安装依赖。
       - name: Documentation governance (docs-only)
         if: needs.changes.outputs.docs-only == 'true'
         shell: bash
         run: |
           bash scripts/ci/run-gate.sh --group governance FE_DOCS "文档治理" -- npm run check:docs
+          bash scripts/ci/run-gate.sh --group governance FE_DOCS_FRESHNESS "文档索引与状态新鲜度" -- npm run check:docs-freshness
           bash scripts/ci/run-gate.sh --group governance FE_GO_LIVE_READINESS "上线准入文档治理" -- npm run check:go-live-readiness
           bash scripts/ci/run-gate.sh FE_CHANGELOG "Changelog 同步" -- npm run check:changelog
 

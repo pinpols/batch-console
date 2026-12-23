@@ -18,6 +18,8 @@
     "check:architecture": "node scripts/check-architecture.mjs",
     "check:env": "node scripts/check-env-governance.mjs",
     "check:docs": "node scripts/check-docs.mjs",
+    "check:docs-freshness": "node scripts/check-docs-freshness.mjs",
+    "test:docs-freshness": "node --test scripts/tests/docs-freshness.test.mjs",
     "check:go-live-readiness": "node scripts/check-go-live-readiness-doc.mjs",
     "check:maintainability": "node scripts/check-maintainability.mjs",
     "check:readability-calls": "node scripts/check-readability-calls.mjs",
