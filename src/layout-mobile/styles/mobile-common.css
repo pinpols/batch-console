@@ -748,11 +748,12 @@ html.dark .m-card__meta > .m-card__meta-wide {
 
 /* iOS 长 ID 字段:tap 复制。下划虚线提示「可点」,active 时 opacity 50% */
 .m-copy-text {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   min-width: 44px;
-  min-height: 24px;
+  min-height: 32px;
   max-width: 100%;
-  padding: 2px 0;
+  padding: 4px 2px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -763,7 +764,7 @@ html.dark .m-card__meta > .m-card__meta-wide {
   white-space: nowrap;
   vertical-align: middle;
   cursor: pointer;
-  text-decoration: underline dotted rgb(60 60 67 / 30%);
+  text-decoration: underline dotted rgb(60 60 67 / 34%);
   text-underline-offset: 3px;
   transition: opacity 0.1s ease;
   -webkit-user-select: text;
@@ -780,7 +781,7 @@ html.dark .m-card__meta > .m-card__meta-wide {
 }
 
 html.dark .m-copy-text {
-  text-decoration-color: rgb(235 235 245 / 30%);
+  text-decoration-color: rgb(235 235 245 / 42%);
 }
 
 /* ── 卡片底部操作区：右对齐紧凑胶囊，统一单/多按钮尺寸与克制层级 ── */

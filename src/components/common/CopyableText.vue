@@ -386,7 +386,7 @@
     word-break: break-word;
     white-space: pre-wrap;
     max-height: 40dvh;
-    padding-right: 1.75rem;
+    padding-right: 2.25rem;
     overflow-y: auto;
     user-select: text;
   }
@@ -398,8 +398,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.75rem;
+    height: 1.75rem;
     padding: 0;
     border: 0;
     border-radius: var(--el-border-radius-base);
