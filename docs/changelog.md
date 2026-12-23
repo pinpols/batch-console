@@ -8,6 +8,7 @@
 
 ### 2026-12-23
 
+- **EX02 规范残留口径清理与真实后端复核沉淀**：同步移除 [`AGENTS.md`](../AGENTS.md) 及 `frontend-governance-entry`、`frontend-i18n-accessibility`、`frontend-ui-ia-review` Skill 中“EX02 为待决策例外 / `test.fixme` 隔离”的旧备注（已于 `#544` 正式实施关闭）；新增 [2026-12-23 真实后端完整复核记录](reports/2026-12-23-real-backend-governance-verification.md) 并登记至文档索引。
 - 2026-12-23：`fix/uiux-phase2-baseline-gaps` 补齐 `usage-summary` 确定性 Mock 使全量 UI Harness 本地 10/10 通过；新增第二阶段基线第 5 节与 `assets/ui-ux-phase2-round2-2026-12-23/`，记录三任务 Mock 点击链、P-01～P-07 改前/改后对照、文件 KPI 深链未筛选等发现；P-02/P-06 局部待补，未改 UI/交互。
 - **第二阶段 UI/UX 决策与个性化服务端范围**：[UI/UX 第二阶段方案](engineering/ui-ux-governance.md)第 5 节记录用户确认“只取证、建基线、暂不改版”，补登记已合入的运营总览 P-01～P-07（已实施、对照待补），并修正 EX01/EX02 本地已整改状态与本地/真实环境基线分层；[个性化定制](engineering/personalization.md)记录 ⑩ 服务端契约/租户策略/跨端同步暂缓、不新增后端 API；同步待决策清单与文档索引。[决策清单](reports/2026-12-23-pending-verification-decisions-backend.md#2026-12-23-第二批决策36)
 - **EX02 动效降级、MPickerSheet 焦点与租户列表规范更新**：[交互约定](engineering/ui-interaction-conventions.md)关闭 EX02 待决策例外并记录移动底部选择器焦点进入/归还；[移动端范式](engineering/mobile-ui-paradigm.md)补充 `MPickerSheet` 焦点约定；[个性化](engineering/personalization.md)记录多标签页同步暂缓决策；[数据响应式治理](engineering/data-reactivity-governance.md)记录 `WorkflowDefinitionList`/`JobDefinitionList` 移除 `filters.tenantId` 覆盖并取当前租户快照；[响应式治理](engineering/responsive-layout-governance.md)记录 Outbox 320px 焦点环修复与 Harness 回归；[组件展示](engineering/component-showcase.md)同步 `MPickerSheet` 焦点行为。详见[待决策清单实施记录](reports/2026-12-23-pending-verification-decisions-backend.md#2026-12-23-决策落盘与实施)。
