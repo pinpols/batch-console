@@ -14,10 +14,10 @@
 
 | 优先级 | 待验项 | 本地命令 / 方法 | 负责维度 | 当前状态与边界 |
 | --- | --- | --- | --- | --- |
-| P1 | 全量 UI 不变量 Harness | `npm run check:ui-harness:full` | ①⑥⑦⑧⑨ | #540 后仅复跑代表性 `check:ui-harness`（10 项、114 条路由、0 违规）；全量未在最新 main 复跑。旧记录注明全量桌面模式仍有既有 Mock 覆盖缺口，需补夹具后跑全量，不能把代表性通过当全量通过 |
-| P1 | 业务状态视觉回归基线 | `npm run test:e2e:visual` | ⑥⑦⑩ | #540 改了主色 favicon 与手机审批禁用提示；旧记录有 6 项基线（审批列、查询栏、进度条、危险确认、手机叠卡、登录页），合入后需复跑并人工核对差异，禁止自动更新基线 |
-| P1 | 确定性可靠性、故障注入、长稳与 SSE | `npm run test:e2e:reliability`；加长轮次用 `PERF_SOAK=1 npm run test:e2e:reliability` | ⑤⑨ | 旧分支记录 14 项通过（故障注入 8、长稳 3、SSE 1、任务性能 2），最新 main 未复跑；`PERF_SOAK=1` 多轮趋势需 CI/目标环境积累，本地数值只作样本不作预算 |
-| P1 | 无后端本地门禁与构建 | `npm run verify:local` | ①–⑩、④ | 最新合并版尚未本地整链复跑；CI 已过单测/构建，不等同于 `verify:local` 全部内容（含静态治理、bundle 等）在本机复验 |
+| P1 | 全量 UI 不变量 Harness | `npm run check:ui-harness:full` | ①⑥⑦⑧⑨ | 2026-12-23 本地复跑：9/10 通过，移动端 4 项与 R4、OpsSummary、审批列、axe 通过；桌面全量在 `/observability/usage`（暗色）触发 `error-boundary: selected is not iterable`，原因为 Mock 缺少 usage 版本元数据、通用空分页对象被当数组展开（既有全量桌面 Mock 覆盖缺口），需补夹具后再跑，当前不算全量通过 |
+| P1 | 业务状态视觉回归基线 | `npm run test:e2e:visual` | ⑥⑦⑩ | 2026-12-23 本地复跑 6/6 通过（审批列、查询栏、进度条、危险确认、手机叠卡、登录页），未更新截图基线 |
+| P1 | 确定性可靠性、故障注入、长稳与 SSE | `npm run test:e2e:reliability`；加长轮次用 `PERF_SOAK=1 npm run test:e2e:reliability` | ⑤⑨ | 2026-12-23 本地复跑 14/14 通过（故障注入 8、长稳 3、SSE 1、任务性能 2）；`PERF_SOAK=1` 多轮趋势仍需 CI/目标环境积累，本地数值只作样本不作预算 |
+| P1 | 无后端本地门禁与构建 | `npm run verify:local` | ①–⑩、④ | 2026-12-23 本地整链通过：静态/单测/构建（预缓存 590 项）、`check:release-compat`、bundle 预算与 npm audit 0 漏洞均通过；不代表真实后端/真机验收 |
 | P1 | 发布兼容静态校验与恢复正反例 | `npm run build && npm run check:release-compat`；`npm run test:release-compat` | ⑨、运维 | 脚本校验版本、HTML 入口、Service Worker 预缓存/回滚目标与启动期资源恢复正反例；合入后的构建制品未复跑本地校验，真实升级/回滚演练另列第三节 |
 | P1 | 个性化、主题与 #540 受影响入口回归 | `E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/personalization.spec.ts e2e/theme-control.spec.ts --project=chromium --workers=1 --retries=0`；`UI_HARNESS_ROUTES=/system/me,/m/account npm run check:ui-harness` | ⑥⑩ | 旧记录有偏好重置/隔离与主题 5 项通过；2026-12-23 独立分支复跑 `e2e/personalization.spec.ts` 3/3 通过；`theme-control.spec.ts` 与 #540 其他受影响入口仍建议合并后复跑 |
 | P1 | 关键详情返回路径与移动回归 | `E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/cross-navigation.spec.ts --project=chromium --workers=1 --retries=0 --grep "back button navigation"`；`E2E_SKIP_GLOBAL_SETUP=1 node scripts/run-playwright.mjs test e2e/mobile-accessibility.spec.ts e2e/mobile-smoke.spec.ts --project=chromium --workers=1 --retries=0` | ①⑤⑦⑨ | 旧分支记录 #531 返回路径 4 项、移动无障碍 15 项、移动冒烟 9 项通过；合并版未复跑。均为 Mock/Chromium 证据 |
