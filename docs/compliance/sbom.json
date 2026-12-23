@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:3990daa4-ce71-a566-4d14-d2cbbdbfe7ff",
+  "serialNumber": "urn:uuid:b1ff74ac-3d6d-e808-bf12-94dc44238f99",
   "version": 1,
   "metadata": {
     "component": {
@@ -8682,10 +8682,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/axios@1.20.0",
+      "bom-ref": "pkg:npm/axios@1.23.0",
       "name": "axios",
-      "version": "1.20.0",
-      "purl": "pkg:npm/axios@1.20.0",
+      "version": "1.23.0",
+      "purl": "pkg:npm/axios@1.23.0",
       "licenses": [
         {
           "license": {
@@ -8697,7 +8697,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/axios/-/axios-1.20.0.tgz"
+          "url": "https://registry.npmjs.org/axios/-/axios-1.23.0.tgz"
         }
       ]
     },
@@ -15906,27 +15906,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/proxy-from-env@2.1.0",
-      "name": "proxy-from-env",
-      "version": "2.1.0",
-      "purl": "pkg:npm/proxy-from-env@2.1.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "scope": "optional",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/proxy-from-env/-/proxy-from-env-2.1.0.tgz"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/punycode@2.3.1",
       "name": "punycode",
       "version": "2.3.1",
@@ -20101,7 +20080,7 @@
         "pkg:npm/at-least-node@1.0.0",
         "pkg:npm/available-typed-arrays@1.0.7",
         "pkg:npm/axe-core@4.13.0",
-        "pkg:npm/axios@1.20.0",
+        "pkg:npm/axios@1.23.0",
         "pkg:npm/babel-plugin-polyfill-corejs2@0.4.17",
         "pkg:npm/babel-plugin-polyfill-corejs3@0.14.2",
         "pkg:npm/babel-plugin-polyfill-regenerator@0.6.8",
@@ -20445,7 +20424,6 @@
         "pkg:npm/progress@2.0.3",
         "pkg:npm/property-information@7.2.0",
         "pkg:npm/proto-list@1.2.4",
-        "pkg:npm/proxy-from-env@2.1.0",
         "pkg:npm/punycode@2.3.1",
         "pkg:npm/punycode.js@2.3.1",
         "pkg:npm/qified@0.10.1",
