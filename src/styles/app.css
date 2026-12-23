@@ -2604,6 +2604,33 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   transform: scale(0.94);
 }
 
+/* 全局原生按钮轻巧按压反馈（覆盖页面与组件内非 Element Plus 按钮，低权重不覆盖组件专属样式） */
+:where(button:not(.el-button):not([data-no-press])) {
+  transition: transform var(--motion-duration-fast) var(--motion-ease-emphasized);
+}
+
+:where(button:not(.el-button):not([data-no-press])):not(:disabled):not(
+    [aria-disabled='true']
+  ):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-menu-item,
+  .el-sub-menu__title,
+  .el-menu-item:active,
+  .el-sub-menu__title:active,
+  .el-pagination .el-pager li,
+  .el-pagination button,
+  .el-pagination .el-pager li:active,
+  .el-pagination button:active,
+  :where(button:not(.el-button):not([data-no-press])),
+  :where(button:not(.el-button):not([data-no-press])):active {
+    transition: none;
+    transform: none;
+  }
+}
+
 /* 桌面端裸 el-table（SectionCard / 抽屉 / 弹层内未包 ProTable 的表格）统一现代圆角与清晰层次 */
 .section-card .el-table:not(.console-table),
 .el-drawer__body .el-table:not(.console-table),

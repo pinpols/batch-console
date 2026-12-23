@@ -4,6 +4,8 @@ import { defineComponent } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
+import { displayTimezone } from '@/constants/timezone'
+import { holdPeekEnabled, singleCharShortcutsEnabled } from '@/composables/keyboardPreferences'
 import { useAppStore } from '@/stores/app'
 import { i18n } from '@/locales'
 import { usePersonalizationSync } from './usePersonalizationSync'
@@ -54,6 +56,32 @@ describe('usePersonalizationSync 多标签页偏好实时同步', () => {
       new StorageEvent('storage', { key: STORAGE_KEYS.locale, newValue: 'en-US' }),
     )
     expect(i18n.global.locale.value).toBe('en-US')
+
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: STORAGE_KEYS.focusMode, newValue: '1' }),
+    )
+    expect(appStore.focusMode).toBe(true)
+
+    localStorage.setItem(STORAGE_KEYS.displayTimezone, 'UTC')
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: STORAGE_KEYS.displayTimezone, newValue: 'UTC' }),
+    )
+    expect(displayTimezone.value).toBe('UTC')
+
+    localStorage.setItem(STORAGE_KEYS.keyboardSingleCharShortcuts, '0')
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: STORAGE_KEYS.keyboardSingleCharShortcuts,
+        newValue: '0',
+      }),
+    )
+    expect(singleCharShortcutsEnabled.value).toBe(false)
+
+    localStorage.setItem(STORAGE_KEYS.keyboardHoldPeek, '0')
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: STORAGE_KEYS.keyboardHoldPeek, newValue: '0' }),
+    )
+    expect(holdPeekEnabled.value).toBe(false)
 
     wrapper.unmount()
   })
