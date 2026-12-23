@@ -134,6 +134,27 @@ export const FIXTURES = {
       { value: 'FAILED', label: '失败' },
     ],
     triggerType: [{ value: 'MANUAL', label: '手动' }],
+    workflowRunStatus: [
+      { value: 'RUNNING', label: '运行中' },
+      { value: 'FAILED', label: '失败' },
+      { value: 'SUCCESS', label: '成功' },
+    ],
+    workerStatus: [
+      { value: 'ONLINE', label: '在线' },
+      { value: 'DRAINING', label: '排空中' },
+      { value: 'OFFLINE', label: '离线' },
+    ],
+    operationType: [{ value: 'JOB_EXECUTE', label: '执行作业' }],
+    operationResult: [
+      { value: 'SUCCESS', label: '成功' },
+      { value: 'FAILED', label: '失败' },
+    ],
+    retryScheduleStatus: [
+      { value: 'FAILED', label: '失败' },
+      { value: 'GIVE_UP', label: '放弃' },
+      { value: 'SUCCESS', label: '成功' },
+    ],
+    retryPolicy: [{ value: 'EXPONENTIAL', label: '指数退避' }],
   },
 }
 

@@ -42,6 +42,7 @@
 | [前端方案设计说明书 V3](https://github.com/pinpols/batch-console/blob/main/docs/archive/early-proposals/frontend-design-v3-2026-03-28.md) | 前端总体方案:业务域 / 路由 / 页面职责 / 组件分层 / 联调边界       |
 | [设计 Token 治理](./engineering/design-tokens.md)                                       | 运行时 token 权威源；根目录 `design/` 是不发布到文档站的本地只读参考 |
 | [全局数据响应式治理方案](./engineering/data-reactivity-governance.md)                   | 桌面数据治理、手机端刷新与租户切换整改、双端验收 |
+| [控制台 UI/UX 第二阶段评审与治理方案](./engineering/ui-ux-governance.md) | 14 个评审维度、三条核心任务、前后对照与用户确认边界（待评审） |
 | [前端公共能力抽取审查与整改方案](./engineering/frontend-reuse-governance.md) | Token、CSS、组件、组合函数及工具方法的复用边界、整改顺序与等价验收（已实施，待复验） |
 | [组件展示与调试工作安排](./engineering/component-showcase.md) | ⑧ 已落地：控件盘点、样例矩阵、业务组合、双端回归与交接（仅开发入口） |
 | [桌面控制台全局响应式适配治理方案](./engineering/responsive-layout-governance.md) | 全局布局、公共组件抽取、分批迁移与小屏验收（R0–R5 已落地，真实后端与剩余矩阵待验证） |
@@ -99,6 +100,8 @@
 
 | 日期       | 报告                                                                      | 关注点                              |
 | ---------- | ------------------------------------------------------------------------- | ----------------------------------- |
+| 2026-12-22 | [移动端响应式布局整改与联验](./reports/2026-12-22-mobile-responsive-verification.md) | 全量移动入口/权限/离线巡检、壳层多视口与横滑/弹层/横幅复核、前后截图与真机例外 |
+| 2026-12-22 | [企业运维控制台前端体验对标与差距复核](./reports/2026-12-22-frontend-experience-benchmark.md) | 双端 UI、动效、交互、任务链路、组件与质量验证的缺口及取证边界 |
 | 2026-12-22 | [个性化定制与前端全局联合验收执行记录](./reports/2026-12-22-personalization.md) | ⑩ 偏好作用域、租户筛选迁移与重置、账户页入口及⑤–⑩本地联合验收结果 |
 | 2026-12-22 | [⑧⑨ 组件展示与性能可观测性工作树集成复核](./reports/2026-12-22-ux-worktrees-89-integration.md) | ⑧⑨ 合入 #536 基线、复核修复、展示页隔离与可靠性验证及待联验项 |
 | 2026-12-22 | [性能、长稳与可观测性执行记录](./reports/2026-12-22-performance-observability-execution.md) | 任务性能采集/报告、长稳资源释放、故障注入、发布兼容脚本与门禁接入；待真实环境验收 |
