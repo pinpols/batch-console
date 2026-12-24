@@ -1,0 +1,124 @@
+#!/usr/bin/env node
+// 用途：计算前端 PR Gate 各分片（unit / build / reliability）的完整输入闭包 SHA-256 指纹，
+//      支持同 PR 跨 commit 安全复用已通过分片（fail-closed，仅限 pull_request 事件）。
+// 用法：node scripts/ci/compute-pr-shard-hash.mjs --shard <unit-s1..4|build|reliability-s1..2> --event-name <事件> --pr-number <PR号> --base-sha <基线SHA> [--github-output <路径>]
+
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { appendFileSync, existsSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const CACHE_SCHEMA_VERSION = 'v1'
+
+const SHARED_CONFIG_PATHS = [
+  'package.json',
+  'package-lock.json',
+  '.node-version',
+  'tsconfig.json',
+  'tsconfig.app.json',
+  'tsconfig.node.json',
+  'tsconfig.vitest.json',
+  'vite.config.ts',
+  'vitest.config.ts',
+  'index.html',
+  'public',
+  '.github/workflows/pr-gate.yml',
+  'scripts/ci/compute-pr-shard-hash.mjs',
+  'scripts/ci/run-gate.sh',
+]
+
+export const SHARD_DEFINITIONS = {
+  'unit-s1': { paths: [...SHARED_CONFIG_PATHS, 'src'], excludeRegex: null },
+  'unit-s2': { paths: [...SHARED_CONFIG_PATHS, 'src'], excludeRegex: null },
+  'unit-s3': { paths: [...SHARED_CONFIG_PATHS, 'src'], excludeRegex: null },
+  'unit-s4': { paths: [...SHARED_CONFIG_PATHS, 'src'], excludeRegex: null },
+  build: {
+    paths: [...SHARED_CONFIG_PATHS, 'src', 'scripts/check-release-compat.mjs'],
+    excludeRegex: null,
+  },
+  'reliability-s1': {
+    paths: [...SHARED_CONFIG_PATHS, 'src', 'e2e', 'playwright.config.ts', 'playwright.reliability.config.ts'],
+    // 单测文件不参与 Playwright 可靠性回归，修改 *.test.ts 不必重跑 Chromium 性能/故障分片。
+    excludeRegex: /^src\/.*\.(test|spec)\.(ts|tsx|js|jsx|mjs)$/,
+  },
+  'reliability-s2': {
+    paths: [...SHARED_CONFIG_PATHS, 'src', 'e2e', 'playwright.config.ts', 'playwright.reliability.config.ts'],
+    excludeRegex: /^src\/.*\.(test|spec)\.(ts|tsx|js|jsx|mjs)$/,
+  },
+}
+
+export function listTreeEntries(repoRoot, paths, excludeRegex = null) {
+  const existing = paths.filter((p) => existsSync(path.join(repoRoot, p)))
+  if (existing.length === 0) return []
+  const output = execFileSync('git', ['ls-tree', '-r', '--full-tree', 'HEAD', '--', ...existing], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  })
+  return output
+    .split('\n')
+    .filter((line) => line.trim().length > 0)
+    .filter((line) => {
+      if (!excludeRegex) return true
+      const tabIdx = line.indexOf('\t')
+      const filePath = tabIdx >= 0 ? line.slice(tabIdx + 1) : line
+      return !excludeRegex.test(filePath)
+    })
+    .sort()
+}
+
+export function computeShardFingerprint({ repoRoot, shard, eventName, prNumber, baseSha }) {
+  const def = SHARD_DEFINITIONS[shard]
+  if (!def) {
+    throw new Error(`未知分片名：${shard}`)
+  }
+  const cleanPr = String(prNumber ?? '').trim()
+  const cleanBase = String(baseSha ?? '').trim()
+  if (eventName !== 'pull_request' || !cleanPr || !cleanBase) {
+    return { eligible: false, key: '', hash: '' }
+  }
+
+  const entries = listTreeEntries(repoRoot, def.paths, def.excludeRegex)
+  const digest = createHash('sha256')
+  digest.update(`schema=${CACHE_SCHEMA_VERSION}\n`)
+  digest.update(`shard=${shard}\n`)
+  digest.update(`base_sha=${cleanBase}\n`)
+  for (const entry of entries) {
+    digest.update(entry)
+    digest.update('\n')
+  }
+  const hash = digest.digest('hex').slice(0, 20)
+  const key = `fe-pr-shard-reuse-${CACHE_SCHEMA_VERSION}-${shard}-pr${cleanPr}-${cleanBase.slice(0, 8)}-${hash}`
+  return { eligible: true, key, hash }
+}
+
+function parseArgs(argv) {
+  const result = { shard: '', eventName: '', prNumber: '', baseSha: '', githubOutput: '' }
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]
+    if (arg === '--shard') result.shard = argv[++i] ?? ''
+    else if (arg === '--event-name') result.eventName = argv[++i] ?? ''
+    else if (arg === '--pr-number') result.prNumber = argv[++i] ?? ''
+    else if (arg === '--base-sha') result.baseSha = argv[++i] ?? ''
+    else if (arg === '--github-output') result.githubOutput = argv[++i] ?? ''
+  }
+  return result
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (isMain) {
+  const args = parseArgs(process.argv.slice(2))
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+  const { eligible, key, hash } = computeShardFingerprint({
+    repoRoot,
+    shard: args.shard,
+    eventName: args.eventName,
+    prNumber: args.prNumber,
+    baseSha: args.baseSha,
+  })
+  const lines = [`eligible=${eligible ? 'true' : 'false'}`, `key=${key}`, `hash=${hash}`]
+  if (args.githubOutput) {
+    appendFileSync(args.githubOutput, `${lines.join('\n')}\n`, 'utf8')
+  }
+  console.log(lines.join('\n'))
+}

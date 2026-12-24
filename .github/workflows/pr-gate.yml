@@ -179,19 +179,49 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Compute Vitest shard input hash
+        id: shard-hash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci/compute-pr-shard-hash.mjs --shard "unit-s${{ matrix.shard }}" --event-name "$EVENT_NAME" --pr-number "$PR_NUMBER" --base-sha "$BASE_SHA" --github-output "$GITHUB_OUTPUT"
+
+      - name: Restore verified Vitest shard cache (same PR & exact input hash)
+        id: shard-reuse
+        if: steps.shard-hash.outputs.eligible == 'true'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: build/ci-test-reports/shards/shard-${{ matrix.shard }}
+          key: ${{ steps.shard-hash.outputs.key }}
+
       - name: Setup Node
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version-file: '.node-version'
           cache: npm
 
       - name: Install deps
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         run: npm ci --no-audit --no-fund
 
       - name: Unit tests (Vitest shard ${{ matrix.shard }}/4)
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         run: |
           mkdir -p build/ci-test-reports/shards/shard-${{ matrix.shard }}
           bash scripts/ci/run-gate.sh FE_UNIT "Vitest 单测分片 ${{ matrix.shard }}/4" -- npm run test:unit -- --shard=${{ matrix.shard }}/4 --coverage --coverage.reporter=json --coverage.reportsDirectory=build/ci-test-reports/shards/shard-${{ matrix.shard }}/coverage --coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 --coverage.thresholds.lines=0 --reporter=default --reporter=json --outputFile.json=build/ci-test-reports/shards/shard-${{ matrix.shard }}/vitest.json
+
+      - name: Save verified Vitest shard cache
+        if: steps.shard-hash.outputs.eligible == 'true' && steps.shard-reuse.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: build/ci-test-reports/shards/shard-${{ matrix.shard }}
+          key: ${{ steps.shard-hash.outputs.key }}
+
+      - name: Report reused Vitest shard
+        if: steps.shard-reuse.outputs.cache-hit == 'true'
+        run: echo "✅ 命中同 PR 精确输入指纹（${{ steps.shard-hash.outputs.hash }}），直接复用已通过的 Vitest 分片 ${{ matrix.shard }}/4 覆盖率与测试报告。"
 
       - name: Upload Vitest shard report
         if: always()
@@ -214,36 +244,75 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Compute build input hash
+        id: shard-hash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci/compute-pr-shard-hash.mjs --shard build --event-name "$EVENT_NAME" --pr-number "$PR_NUMBER" --base-sha "$BASE_SHA" --github-output "$GITHUB_OUTPUT"
+
+      - name: Restore verified build stamp (same PR & exact input hash)
+        id: shard-reuse
+        if: steps.shard-hash.outputs.eligible == 'true'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: .ci-reuse-stamps/pr-build.ok
+          key: ${{ steps.shard-hash.outputs.key }}
+
       - name: Setup Node
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version-file: '.node-version'
           cache: npm
 
       - name: Install deps
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         run: npm ci --no-audit --no-fund
 
       - name: TypeCheck
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         run: bash scripts/ci/run-gate.sh FE_TYPECHECK "TypeScript 类型检查" -- npm run typecheck
 
       - name: Build (Vite 生产产物,跳重复 typecheck/i18n)
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         run: bash scripts/ci/run-gate.sh FE_BUILD "Vite 生产构建" -- npm run build:fast
 
       - name: Release compatibility artifacts
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         run: bash scripts/ci/run-gate.sh --group testing FE_RELEASE_COMPAT "发布兼容与回滚制品" -- npm run check:release-compat
 
       # Bundle size budget — vendor-element-plus 340KB / vendor-vue 60KB / index 200KB
       # (brotli;实测 247/40/139KB,约 30% headroom)。超阈值 PR 直接 fail,
       # 防 vendor 渐进膨胀。配置在 package.json#size-limit。
       - name: Bundle size budget
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         run: bash scripts/ci/run-gate.sh FE_BUNDLE_SIZE "Bundle 体积预算" -- npm run size
 
       - name: Report all build failures
-        if: always()
+        if: always() && steps.shard-reuse.outputs.cache-hit != 'true'
         shell: bash
         run: |
           source scripts/lib/gate-result.sh
           gate_assert_collected
+
+      - name: Write verified build stamp
+        if: steps.shard-hash.outputs.eligible == 'true' && steps.shard-reuse.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .ci-reuse-stamps
+          printf '%s\n' "${{ steps.shard-hash.outputs.hash }}" > .ci-reuse-stamps/pr-build.ok
+
+      - name: Save verified build stamp
+        if: steps.shard-hash.outputs.eligible == 'true' && steps.shard-reuse.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: .ci-reuse-stamps/pr-build.ok
+          key: ${{ steps.shard-hash.outputs.key }}
+
+      - name: Report reused build result
+        if: steps.shard-reuse.outputs.cache-hit == 'true'
+        run: echo "✅ 命中同 PR 精确输入指纹（${{ steps.shard-hash.outputs.hash }}），跳过重复 Typecheck / Build / Size Limit。"
 
   pr-reliability:
     name: Reliability / 01 Perf & Fault (${{ matrix.shard }}/2)
@@ -262,23 +331,43 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Compute reliability shard input hash
+        id: shard-hash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci/compute-pr-shard-hash.mjs --shard "reliability-s${{ matrix.shard }}" --event-name "$EVENT_NAME" --pr-number "$PR_NUMBER" --base-sha "$BASE_SHA" --github-output "$GITHUB_OUTPUT"
+
+      - name: Restore verified reliability shard cache (same PR & exact input hash)
+        id: shard-reuse
+        if: steps.shard-hash.outputs.eligible == 'true'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: build/ci-test-reports
+          key: ${{ steps.shard-hash.outputs.key }}
+
       - name: Setup Node
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version-file: '.node-version'
           cache: npm
 
       - name: Install deps
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         run: npm ci --no-audit --no-fund
 
       - name: Cache Playwright Chromium
         id: pw-cache
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install Playwright Chromium
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         run: |
           if [[ "${{ steps.pw-cache.outputs.cache-hit }}" == "true" ]]; then
             npx playwright install-deps chromium
@@ -287,6 +376,7 @@ jobs:
           fi
 
       - name: Reliability and task performance regression (shard ${{ matrix.shard }}/2)
+        if: steps.shard-reuse.outputs.cache-hit != 'true'
         env:
           PERF_RELIABILITY_REPORT: build/ci-test-reports/reliability-results-shard-${{ matrix.shard }}.json
           TASK_PERFORMANCE_OUTPUT_DIR: build/ci-test-reports/task-performance
@@ -295,6 +385,24 @@ jobs:
           mkdir -p build/ci-test-reports/task-performance build/ci-test-reports/reliability-evidence
           bash scripts/ci/run-gate.sh --group testing FE_RELIABILITY "性能、长稳与故障注入回归 ${{ matrix.shard }}/2" -- npm run test:e2e:reliability -- --shard=${{ matrix.shard }}/2
 
+      - name: Report all reliability failures
+        if: always() && steps.shard-reuse.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          source scripts/lib/gate-result.sh
+          gate_assert_collected
+
+      - name: Save verified reliability shard cache
+        if: steps.shard-hash.outputs.eligible == 'true' && steps.shard-reuse.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: build/ci-test-reports
+          key: ${{ steps.shard-hash.outputs.key }}
+
+      - name: Report reused reliability shard
+        if: steps.shard-reuse.outputs.cache-hit == 'true'
+        run: echo "✅ 命中同 PR 精确输入指纹（${{ steps.shard-hash.outputs.hash }}），直接复用已通过的 Playwright 可靠性分片 ${{ matrix.shard }}/2 报告。"
+
       - name: Upload reliability shard report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -302,13 +410,6 @@ jobs:
           name: pr-reliability-shard-${{ matrix.shard }}
           path: build/ci-test-reports/
           retention-days: 1
-
-      - name: Report all reliability failures
-        if: always()
-        shell: bash
-        run: |
-          source scripts/lib/gate-result.sh
-          gate_assert_collected
 
   pr-gate:
     name: Gate / PR Lint & Build
