@@ -561,6 +561,13 @@
   margin-top: 0;
 }
 
+.ai-otto-avatar {
+  width: 84%;
+  height: 84%;
+  display: block;
+  object-fit: contain;
+}
+
 .ai-panel--mobile .ai-panel__copy-btn {
   min-height: 32px;
   padding: 4px 10px;

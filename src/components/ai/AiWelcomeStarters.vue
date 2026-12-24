@@ -11,9 +11,11 @@
   >
     <div v-if="!pageOnly" class="ai-welcome__hero">
       <div class="ai-welcome__heading-group">
-        <div class="ai-welcome__emblem" aria-hidden="true">
-          <Sparkles :size="mobile ? 16 : compact ? 15 : 17" />
-        </div>
+        <BatchMark
+          class="ai-welcome__emblem"
+          :size="mobile ? 28 : compact ? 28 : 34"
+          :show-festive-pin="false"
+        />
         <h2 class="ai-welcome__title">
           {{ compact ? t('aiChat.welcomeDrawerTitle') : t('aiChat.welcomeTitle') }}
         </h2>
@@ -160,9 +162,9 @@
     Inbox,
     ShieldAlert,
     ShieldCheck,
-    Sparkles,
     Stamp,
   } from '@lucide/vue'
+  import BatchMark from '@/components/common/BatchMark.vue'
   import type { AiGuideScene } from '@/utils/aiPageContext'
   import {
     buildLiveStarterStrategy,
@@ -229,7 +231,9 @@
       const raw = globalThis.sessionStorage?.getItem(CLICKED_STORAGE_KEY)
       if (!raw) return []
       const parsed = JSON.parse(raw)
-      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+      return Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === 'string')
+        : []
     } catch {
       return []
     }
@@ -244,8 +248,7 @@
         ? {
             ...props.liveSignals,
             scene: props.liveSignals.scene ?? props.scene,
-            recentlyClickedKeys:
-              props.liveSignals.recentlyClickedKeys ?? recentlyClickedKeys.value,
+            recentlyClickedKeys: props.liveSignals.recentlyClickedKeys ?? recentlyClickedKeys.value,
           }
         : null,
     ),
@@ -633,20 +636,7 @@
   }
 
   .ai-welcome__emblem {
-    display: inline-grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    border: 1px solid color-mix(in srgb, var(--color-primary) 26%, var(--color-border-light));
-    background: var(--color-primary-soft);
-    color: var(--color-primary-text);
-  }
-
-  .ai-welcome--compact .ai-welcome__emblem {
-    width: 28px;
-    height: 28px;
-    border-radius: 9px;
+    flex: 0 0 auto;
   }
 
   .ai-welcome__title {

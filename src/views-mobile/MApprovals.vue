@@ -230,6 +230,14 @@
               </div>
             </div>
             <div v-if="isPending(group.row)" class="m-card__actions">
+              <div
+                v-if="selfApprovalBlocked(group.row)"
+                class="m-card__notice m-card__notice--inline"
+                role="status"
+              >
+                <Info :size="13" aria-hidden="true" />
+                <span>{{ t('mobile.approvals.selfApprovalForbidden') }}</span>
+              </div>
               <button
                 class="m-btn m-btn--plain-danger"
                 :disabled="
@@ -261,13 +269,6 @@
                 <CircleCheck :size="16" aria-hidden="true" />
                 {{ t('mobile.approvals.approve') }}
               </button>
-            </div>
-            <div
-              v-if="isPending(group.row) && selfApprovalBlocked(group.row)"
-              class="m-card__notice"
-              role="status"
-            >
-              {{ t('mobile.approvals.selfApprovalForbidden') }}
             </div>
           </div>
         </template>
@@ -319,7 +320,7 @@
   import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
-  import { ChevronsDown, CircleCheck, CircleX, Loader2, RotateCcw } from '@lucide/vue'
+  import { ChevronsDown, CircleCheck, CircleX, Info, Loader2, RotateCcw } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { useTenantStore } from '@/stores/tenant'

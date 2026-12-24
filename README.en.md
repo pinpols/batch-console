@@ -1,21 +1,21 @@
-# batch-console
+# <img src="public/icons/brand-otter.png" alt="OtterFlow Console" width="32" height="32" align="absmiddle" /> OtterFlow Console (`batch-console`)
 
 **English** | [中文](README.md)
 
-Self-hosted operations console for [File Batch System](https://github.com/pinpols/file-batch-system). It unifies configuration, orchestration, operational handling, real-time observability, and fault diagnosis across desktop and mobile interfaces for a multi-tenant batch platform.
+**OtterFlow Console** (repository `batch-console`) is a self-hosted web operations console for batch job scheduling and file orchestration. As the control-plane frontend for **OtterFlow Platform** ([`batch-platform`](https://github.com/pinpols/batch-platform)), it unifies batch configuration, DAG orchestration, run operations, real-time observability, and fault diagnosis across desktop and mobile interfaces, represented by our otter mascot **Otto**.
 
 [![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
 [![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
 
-[Quick start](#quick-start) · [Capabilities](#capabilities) · [User guide](docs/user-guide/README.md) · [Documentation](docs/README.md) · [Backend](https://github.com/pinpols/file-batch-system)
+[Quick start](#quick-start) · [Capabilities](#capabilities) · [User guide](docs/user-guide/README.md) · [Documentation](docs/README.md) · [Paired backend](https://github.com/pinpols/file-batch-system)
 
 ---
 
 ## Overview
 
-Batch Console is the control-plane frontend of File Batch System, built with Vue 3, TypeScript, Element Plus, Pinia, and TanStack Query.
+Built with Vue 3, TypeScript, Element Plus, Pinia, and TanStack Query, `batch-console` serves as the interactive control plane for multi-tenant batch operations—covering job and workflow authoring, batch-day and run controls, alert and trace troubleshooting, and tenant governance.
 
-It focuses strictly on configuration, run operations, and troubleshooting without owning scheduling or execution. API contracts are generated directly from the paired backend OpenAPI specification to keep multi-tenant boundaries and client types in sync.
+Scheduling and execution remain in the paired [file-batch-system](https://github.com/pinpols/file-batch-system) backend (`batch-console-api`). API types are generated directly from the backend OpenAPI specification to keep multi-tenant boundaries and client contracts in sync, with static containerized delivery (Nginx + PWA).
 
 ## Capabilities
 
@@ -64,13 +64,13 @@ src/
 
 ## Documentation
 
-| Document | Description |
-| --- | --- |
-| [Role-based user guide](docs/user-guide/README.md) | Product manual tailored to platform roles |
-| [Engineering docs](docs/README.md) | Architecture, design tokens, testing, deployment, and runbooks |
-| [Testing guide](docs/testing/README.md) | Unit, mocked E2E, and real-backend acceptance strategy |
-| [CI & release runbook](docs/runbook/ci.md) | Pipeline gates and release process |
-| [AGENTS.md](AGENTS.md) | Coding conventions, architectural boundaries, and automated gates |
+| Document                                           | Description                                                       |
+| -------------------------------------------------- | ----------------------------------------------------------------- |
+| [Role-based user guide](docs/user-guide/README.md) | Product manual tailored to platform roles                         |
+| [Engineering docs](docs/README.md)                 | Architecture, design tokens, testing, deployment, and runbooks    |
+| [Testing guide](docs/testing/README.md)            | Unit, mocked E2E, and real-backend acceptance strategy            |
+| [CI & release runbook](docs/runbook/ci.md)         | Pipeline gates and release process                                |
+| [AGENTS.md](AGENTS.md)                             | Coding conventions, architectural boundaries, and automated gates |
 
 ## Contributing & license
 

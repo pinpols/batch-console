@@ -1,21 +1,21 @@
-# batch-console
+# <img src="public/icons/brand-otter.png" alt="OtterFlow Console" width="32" height="32" align="absmiddle" /> OtterFlow Console (`batch-console`)
 
 [English](README.en.md) | **中文**
 
-[File Batch System](https://github.com/pinpols/file-batch-system) 的自托管运维控制台。面向多租户批处理平台，提供从配置编排、运行处置到实时观测与故障诊断的统一桌面端与移动端体验。
+**OtterFlow Console**（仓库 `batch-console`）是面向批量作业调度与文件编排场景的自托管 Web 控制台，作为 **OtterFlow Platform**（[`batch-platform`](https://github.com/pinpols/batch-platform)）的控制面前端，为多租户批处理平台提供桌面端与移动端一体化的配置编排、运行处置、实时观测与故障诊断体验。吉祥物为手持控制台平板的水獭 **Otto**。
 
 [![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
 [![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
 
-[快速开始](#快速开始) · [产品能力](#产品能力) · [用户指南](docs/user-guide/README.md) · [文档索引](docs/README.md) · [后端仓库](https://github.com/pinpols/file-batch-system)
+[快速开始](#快速开始) · [产品能力](#产品能力) · [用户指南](docs/user-guide/README.md) · [文档索引](docs/README.md) · [配对后端](https://github.com/pinpols/file-batch-system)
 
 ---
 
 ## 概览
 
-Batch Console 是 File Batch System 的控制面前端，基于 Vue 3、TypeScript、Element Plus、Pinia 与 TanStack Query 构建。
+`batch-console` 基于 Vue 3、TypeScript、Element Plus、Pinia 与 TanStack Query 构建，聚焦批处理平台的**控制台交互层**——涵盖作业与工作流编排、批次日与运行态操作、告警与链路排障，以及多租户权限治理。
 
-它专注于配置管理、运行操作与问题定位，不承担调度或执行职责；所有接口契约由配对后端的 OpenAPI 统一定义与同步，确保多租户权限边界与前后端行为一致。
+调度计算与任务执行由配对后端 [file-batch-system](https://github.com/pinpols/file-batch-system)（`batch-console-api`）承担；本仓通过后端 OpenAPI 规范自动生成强类型客户端契约，保持多租户隔离边界与前后端行为严格一致，并支持静态容器化部署（Nginx + PWA）。
 
 ## 产品能力
 
@@ -64,13 +64,13 @@ src/
 
 ## 文档
 
-| 文档 | 说明 |
-| --- | --- |
-| [角色化使用指南](docs/user-guide/README.md) | 面向不同角色的产品操作手册 |
-| [工程文档索引](docs/README.md) | 架构、设计规范、测试、部署与运维总入口 |
-| [测试指南](docs/testing/README.md) | 单元测试、模拟 E2E 与真实后端验收说明 |
-| [CI 与发布手册](docs/runbook/ci.md) | 流水线门禁与发布流程 |
-| [AGENTS.md](AGENTS.md) | 编码约定、架构边界与自动化门禁说明 |
+| 文档                                        | 说明                                   |
+| ------------------------------------------- | -------------------------------------- |
+| [角色化使用指南](docs/user-guide/README.md) | 面向不同角色的产品操作手册             |
+| [工程文档索引](docs/README.md)              | 架构、设计规范、测试、部署与运维总入口 |
+| [测试指南](docs/testing/README.md)          | 单元测试、模拟 E2E 与真实后端验收说明  |
+| [CI 与发布手册](docs/runbook/ci.md)         | 流水线门禁与发布流程                   |
+| [AGENTS.md](AGENTS.md)                      | 编码约定、架构边界与自动化门禁说明     |
 
 ## 参与贡献与许可
 

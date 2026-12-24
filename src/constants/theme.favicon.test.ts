@@ -22,12 +22,11 @@ function addIconLinks() {
 describe('主色预设与 favicon', () => {
   it('按主色生成品牌标志 SVG 数据地址', () => {
     const violet = decodeURIComponent(buildBrandMarkFavicon('violet'))
-    expect(violet).toContain('fill="#7c3aed"')
-    expect(violet).toContain('fill="#fff"')
-    expect(violet).toContain('skewX(-12)')
+    expect(violet).toContain('stroke="#7c3aed"')
+    expect(violet).toContain('data:image/png;base64,')
     expect(buildBrandMarkFavicon('violet')).toMatch(/^data:image\/svg\+xml,/)
-    expect(decodeURIComponent(buildBrandMarkFavicon('teal'))).toContain('fill="#0e7490"')
-    expect(decodeURIComponent(buildBrandMarkFavicon('berry'))).toContain('fill="#be185d"')
+    expect(decodeURIComponent(buildBrandMarkFavicon('teal'))).toContain('stroke="#0e7490"')
+    expect(decodeURIComponent(buildBrandMarkFavicon('berry'))).toContain('stroke="#be185d"')
   })
 
   it('切换主色时同步更新全部标签图标', () => {
@@ -39,7 +38,7 @@ describe('主色预设与 favicon', () => {
     icons.forEach((icon) => {
       expect(icon.type).toBe('image/svg+xml')
       expect(icon.getAttribute('sizes')).toBe('any')
-      expect(decodeURIComponent(icon.href)).toContain('fill="#7c3aed"')
+      expect(decodeURIComponent(icon.href)).toContain('stroke="#7c3aed"')
     })
   })
 
@@ -50,7 +49,7 @@ describe('主色预设与 favicon', () => {
     expect(document.documentElement.hasAttribute('data-accent')).toBe(false)
     const icons = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')
     icons.forEach((icon) => {
-      expect(decodeURIComponent(icon.href)).toContain('fill="#4a73b8"')
+      expect(decodeURIComponent(icon.href)).toContain('stroke="#4a73b8"')
     })
   })
 

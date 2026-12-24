@@ -1,6 +1,7 @@
 <template>
   <div class="not-found">
     <div class="not-found__content">
+      <OtterMascot mood="empty" :size="96" motion="enter" class="not-found__mascot" />
       <h1 class="not-found__code">404</h1>
       <p class="not-found__message">{{ t('notFound.title') }}</p>
       <p class="not-found__hint">{{ t('notFound.hint') }}</p>
@@ -12,6 +13,7 @@
 <script setup lang="ts">
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import OtterMascot from '@/components/common/OtterMascot.vue'
 
   const { t } = useI18n({ useScope: 'global' })
   const router = useRouter()
@@ -39,6 +41,10 @@
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
     box-shadow: var(--shadow-card);
+  }
+
+  .not-found__mascot {
+    margin-bottom: 10px;
   }
 
   .not-found__code {
