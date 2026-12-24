@@ -60,11 +60,14 @@ async function openWaitPanel(page: Page, fixture: SchedulerWaitFixture, canRead:
     onboardingDone: '1',
   })
   await page.goto('/scheduler/snapshot')
-  const panel = page.locator('[data-testid="dependency-waits-panel"]')
+  const waitsTab = page.getByRole('tab', { name: e2eText('dependencyWaits.title') })
   if (!canRead) {
-    await expect(panel).toHaveCount(0)
-    return panel
+    await expect(waitsTab).toHaveCount(0)
+    await expect(page.locator('[data-testid="dependency-waits-panel"]')).toHaveCount(0)
+    return page.locator('[data-testid="dependency-waits-panel"]')
   }
+  await waitsTab.click()
+  const panel = page.locator('[data-testid="dependency-waits-panel"]')
   await expect(panel).toBeVisible()
   await panel.getByRole('tab', { name: e2eText('dependencyWaits.calendarTab') }).click()
   await expect(panel.getByRole('cell', { name: fixture.calendarCode, exact: true })).toBeVisible()

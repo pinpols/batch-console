@@ -3770,6 +3770,8 @@ const messages: Messages = {
     hintText:
       'List exports return up to 500 rows per download; date range applies to job instances, alerts and audit reports.',
     downloadStartedToast: 'Download started',
+    downloadStartedCappedToast:
+      'Download started (capped at 500 rows per export; narrow the date range for full data)',
     downloadFailedToast: 'Download failed. Try again or contact an administrator.',
     tenantCopiedToast: 'Tenant ID copied',
     copyFailedToast: 'Copy failed',

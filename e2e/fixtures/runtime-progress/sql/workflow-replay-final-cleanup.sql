@@ -14,6 +14,7 @@ DELETE FROM batch.dead_letter_task WHERE tenant_id = :'tenant_id';
 DELETE FROM batch.job_execution_log WHERE tenant_id = :'tenant_id';
 DELETE FROM batch.job_instance_dedup_key WHERE tenant_id = :'tenant_id';
 DELETE FROM batch.alert_event WHERE tenant_id = :'tenant_id';
+DELETE FROM batch.config_cache_invalidation_outbox WHERE tenant_id = :'tenant_id';
 COMMIT;
 SELECT json_build_object(
   'idempotencyRows', (SELECT count(*) FROM batch.idempotency_record WHERE tenant_id = :'tenant_id'),

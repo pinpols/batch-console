@@ -244,6 +244,7 @@
   import { useI18n } from 'vue-i18n'
   import { Clock3, Pencil as Edit, Plus } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
+  import { logError } from '@/utils/logger'
   import type { FormInstance, FormRules } from 'element-plus'
 
   const { t } = useI18n({ useScope: 'global' })
@@ -362,7 +363,11 @@
   }
 
   function onQuotaRefresh() {
-    return runRefresh(load).catch(() => {})
+    return runRefresh(load).catch((error) => {
+      logError('quotaPanel.refresh_failed', {
+        reason: error instanceof Error ? error.message : String(error),
+      })
+    })
   }
 
   const filtered = computed(() => {
@@ -395,7 +400,11 @@
   }
 
   function reload() {
-    return load().catch(() => {})
+    return load().catch((error) => {
+      logError('quotaPanel.load_failed', {
+        reason: error instanceof Error ? error.message : String(error),
+      })
+    })
   }
 
   function resetForm(row?: GovernanceQuotaPolicyRow) {

@@ -40,6 +40,8 @@ export default {
   runDetailStarted: 'Started',
   runDetailFinished: 'Finished',
   runDetailRefresh: 'Refresh',
+  copyTroubleshootSummary: 'Copy summary',
+  troubleshootSummaryCopied: 'Troubleshoot summary copied to clipboard',
   runDetailCancel: 'Cancel',
   runDetailTerminate: 'Terminate',
   nodeRunsHeader: 'Node run records',

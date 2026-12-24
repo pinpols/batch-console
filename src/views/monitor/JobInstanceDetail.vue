@@ -10,6 +10,9 @@
         >
           {{ t('monitor.detailRefresh') }}
         </el-button>
+        <el-button v-if="row" :icon="Copy" @click="copyInstanceSummary">
+          {{ t('monitor.copyTroubleshootSummary') }}
+        </el-button>
         <el-button v-if="lifecycleAction" :loading="lifecycleLoading" @click="changeLifecycle">
           {{ t(`runControl.${lifecycleAction}`) }}
         </el-button>
@@ -425,7 +428,9 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { ElMessage } from 'element-plus'
-  import { ChevronDown, RefreshCw as Refresh } from '@lucide/vue'
+  import { ChevronDown, Copy, RefreshCw as Refresh } from '@lucide/vue'
+  import { copyText } from '@/utils/clipboard'
+  import { formatJobInstanceTroubleshootSummary } from '@/utils/troubleshootSummary'
   import { useRefreshAction } from '@/composables/useRefreshAction'
   import { useResponsive } from '@/composables/useResponsive'
 
@@ -500,6 +505,25 @@
   const diagnosisDrawerOpen = ref(false)
   const diagnosisResult = ref<Record<string, unknown> | null>(null)
   const row = ref<ConsoleJobInstanceResponse | null>(null)
+
+  async function copyInstanceSummary() {
+    if (!row.value) return
+    const text = formatJobInstanceTroubleshootSummary({
+      tenantId: tenant.tenantId,
+      instanceId: row.value.id,
+      instanceNo: row.value.instanceNo,
+      jobCode: row.value.jobCode,
+      status: row.value.instanceStatus,
+      bizDate: row.value.bizDate,
+      traceId: row.value.traceId,
+      errorCode: (row.value as { errorCode?: string | null }).errorCode ?? null,
+      errorMessage: (row.value as { errorMessage?: string | null }).errorMessage ?? null,
+      url: typeof window !== 'undefined' ? window.location.href : undefined,
+    })
+    if (await copyText(text)) {
+      ElMessage.success(t('monitor.troubleshootSummaryCopied'))
+    }
+  }
 
   // 终态实例不能取消/终止(BE 会 409 STATE_CONFLICT「cannot transition from FAILED/SUCCESS...」)——
   // 按钮禁用,避免用户点了"没反应"(重跑不受此限,失败实例可重跑)。
