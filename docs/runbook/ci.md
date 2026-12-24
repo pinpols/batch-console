@@ -12,9 +12,9 @@ GitHub Security 告警的分类、修复、误报处理和合并后验证遵循[
 
 | Workflow                         | 文件                                                      | 触发                                                                    | 角色                                                                                                                                                                                                                                                                                                 | 预估耗时  |
 | -------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `pr-gate`                        | `.github/workflows/pr-gate.yml`                           | PR → main / push main / 手动                                            | PR 必过门禁,fast feedback；纯文档 PR 走轻量路径（workflow 语法、密钥扫描、文档治理与编码/版本检查），其余改动保留完整门禁，并在构建后执行发布兼容校验与无后端确定性性能/长稳/故障注入回归                                                                                                                                                             | 5-8 min（纯文档 < 2 min）   |
+| `pr-gate`                        | `.github/workflows/pr-gate.yml`                           | PR → main / push main / 手动                                            | PR 必过门禁,fast feedback；纯文档 PR 走轻量路径（workflow 语法、密钥扫描、文档治理与编码/版本检查），其余改动在范围探测后 4 路并行执行静态/类型检查、Vitest 3 分片单测、Vite 构建与发布兼容校验、无后端确定性性能/长稳/故障注入回归，最后在 `Gate / PR Lint & Build` 合并分片覆盖率并校验全局/增量阈值 | 2-3 min（纯文档 < 2 min）   |
 | `frontend-ci`                    | `.github/workflows/frontend-ci.yml`                       | PR → main / push main / 手动                                            | 前端文档构建；Node 24 兼容套件仅手动执行                                                                                                                                                                                                                                                             | 8-12 min  |
-| `full-ci-gate`                   | `.github/workflows/full-ci-gate.yml`                      | PR → main / push main / 每周一 02:00 UTC（10:00 北京）/ 手动            | 全量回归；Markdown-only PR 保留 required check 但跳过构建和全量审计                                                                                                                                                                                                                                  | 15-20 min |
+| `full-ci-gate`                   | `.github/workflows/full-ci-gate.yml`                      | PR → main / push main / 每周一 02:00 UTC（10:00 北京）/ 手动            | 全量回归；main push / 定时 / 手动采用 4 路并行（静态治理 / Vitest 3 分片 / Vite 构建 / 可靠性回归）并在 `Gate / Full Static & Unit` 汇总，构建产物产出后即并行启动 Lighthouse；Markdown-only PR 保留 required check 但跳过构建和全量审计 | 4-6 min（PR ~1 min） |
 | `staging-gate`                   | `.github/workflows/staging-gate.yml`                      | tag `v*` / 手动(可输入 base_url)                                        | 真实环境安全头、Playwright/axe、视觉及跨浏览器路由验收                                                                                                                                                                                                                                               | 20-35 min |
 | `prepare-platform-release`       | 配对后端 `.github/workflows/prepare-platform-release.yml` | 后端仓库手动选择 bump 类型                                              | 校验版本并创建双仓 Release PR；不合并/发布，需 GitHub App                                                                                                                                                                                                                                            | ≤15 min   |
 | `codeql`                         | `.github/workflows/codeql.yml`                            | PR / main / 每周 / 手动                                                 | JavaScript/TypeScript 静态安全分析                                                                                                                                                                                                                                                                   | 5-10 min  |
@@ -30,11 +30,15 @@ Actions 页面使用 `Frontend / ...` 展示工作流用途；本手册中的 `p
 flowchart LR
   CLASSIFY["检出 / 分类改动范围"] --> DOCS{"纯文档 PR?"}
   DOCS -- 是 --> LIGHT["workflow 语法 / 密钥扫描 /<br/>编码与版本 / 文档治理"]
-  DOCS -- 否 --> SETUP["Node / npm ci"]
-  SETUP --> STATIC["静态与治理检查<br/>版本 / lint / API / 类型 / i18n"]
-  STATIC --> UNIT["单测与覆盖率"]
-  UNIT --> BUILD["生产构建与体积预算"]
-  BUILD --> AUDIT["生产依赖安全审计"]
+  DOCS -- 否 --> STATIC["Checks / 01<br/>静态 / lint / API / 类型 / i18n / 审计"]
+  DOCS -- 否 --> UNIT["Unit / 01<br/>Vitest 3 分片并行 + 覆盖率"]
+  DOCS -- 否 --> BUILD["Build / 01<br/>Vite 构建 / 发布兼容 / 体积预算"]
+  DOCS -- 否 --> REL["Reliability / 01<br/>无后端性能、长稳与故障注入回归"]
+  LIGHT --> GATE["Gate / PR Lint & Build<br/>分片覆盖率合并 / 增量覆盖率 / 门禁汇总"]
+  STATIC --> GATE
+  UNIT --> GATE
+  BUILD --> GATE
+  REL --> GATE
 ```
 
 纯文档判定由 `scripts/ci/classify-pr-scope.sh` 完成，与 `full-ci-gate` 共用同一脚本；
@@ -98,25 +102,32 @@ artifact 上传下载升级后，必须手动运行一次 `full-ci-gate`，确�
 
 PR 主门禁使用同一 `.node-version`，已覆盖版本检查、fixture 治理、类型检查、国际化、单测和生产构建；手动兼容套件用于独立复验，避免 PR 和 main push 重复执行相同套件。
 
-## full-ci-gate 详情（范围探测 + 按依赖执行的 4 个 job）
+## full-ci-gate 详情（范围探测 + 并行分片门禁）
 
 每周定时运行是低频 runner、依赖和门禁漂移检查，不是每日重复回归；日常代码变更由 PR 和 main push 覆盖。
 
 PR 进入 workflow 后先执行 `Full checks / change scope`（输出 `docs-only` 与 `docker-relevant`）：
-- `Gate / Full Static & Unit` 在 PR 上跳过（同项静态检查、Vitest 覆盖率、增量覆盖率、生产构建与体积预算已由 `Gate / PR Lint & Build` 执行，required check 以 skipped-success 状态满足分支保护），仅在 `main` push / 每周定时 / 手动触发时执行，且使用 `npm run build:fast` 避免重复执行 `vue-tsc` 和 `check:i18n`。该 job 同时复跑 `check:release-compat` 与 `test:e2e:reliability`，生成任务性能报告；定时档设置 `PERF_SOAK=1` 加长资源循环与详情抽屉轮次，并额外上传 `frontend-performance-evidence-<sha>`（保留 90 天），保存候选版本、任务性能分布与长稳证据供基线对照和趋势复核。
+- `Full / 01 Static & Governance`、`Full / 02 Vitest (1/3..3/3)`、`Full / 03 Vite Build & Compat`、`Full / 04 Reliability & Perf Regression` 与汇总门禁 `Gate / Full Static & Unit` 在 PR 上跳过（同项静态检查、Vitest 覆盖率、增量覆盖率、生产构建与体积预算已由 `Gate / PR Lint & Build` 执行，required check 以 skipped-success 状态满足分支保护），仅在 `main` push / 每周定时 / 手动触发时 4 路并行执行；定时档在 `Full / 04 Reliability & Perf Regression` 设置 `PERF_SOAK=1` 并上传 `frontend-performance-evidence-<sha>`（保留 90 天），`Gate / Full Static & Unit` 合并 3 片 Vitest 报告与覆盖率并校验全局/增量阈值。
 - `Gate / Security Audit` 在所有非纯文档 PR、main push、定时和手动触发中执行，补齐含 devDependencies 的全量 `npm audit`。
-- `Full checks / Docker build and Trivy` 在 `main` push / 定时 / 手动触发及涉及 Dockerfile、Nginx、依赖或 Vite 构建配置的 PR 中执行；普通业务 UI/TS PR 跳过以缩短等待。
-- `Full checks / Lighthouse audit` 在 `main` push / 每周定时 / 手动触发时执行（PR 上跳过非阻断性 Lighthouse，避免额外构建等待）。
+- `Full checks / Docker build and Trivy` 在 `main` push / 定时 / 手动触发（`Gate / Full Static & Unit` 通过后）及涉及 Dockerfile、Nginx、依赖或 Vite 构建配置的 PR 中执行；普通业务 UI/TS PR 跳过以缩短等待。
+- `Full checks / Lighthouse audit` 在 `main` push / 每周定时 / 手动触发且 `Full / 03 Vite Build & Compat` 产出 `dist` 后立即并行执行（PR 上跳过非阻断性 Lighthouse，避免额外构建等待）。
 
 ```mermaid
 %%{init: {"flowchart":{"curve":"linear","nodeSpacing":32,"rankSpacing":48},"sequence":{"mirrorActors":false}}}%%
 flowchart TB
   EVENT["PR / main push / 每周 / 手动"] --> SCOPE["Full checks / change scope"]
-  SCOPE -->|"需要完整检查"| STATIC["static-and-unit<br/>静态检查 / 单测 / 完整构建"]
+  SCOPE -->|"非 PR 完整检查"| FSTATIC["Full / 01 Static & Governance"]
+  SCOPE -->|"非 PR 完整检查"| FUNIT["Full / 02 Vitest (3 分片并行)"]
+  SCOPE -->|"非 PR 完整检查"| FBUILD["Full / 03 Vite Build & Compat"]
+  SCOPE -->|"非 PR 完整检查"| FREL["Full / 04 Reliability & Perf"]
   SCOPE -->|"需要完整检查"| SECURITY["security-audit<br/>全量 npm audit / 报告"]
-  STATIC --> DIST["dist artifact"]
-  DIST --> DOCKER["docker-and-scan<br/>镜像构建 / Trivy"]
+  FBUILD --> DIST["dist artifact"]
   DIST --> LH["lighthouse<br/>下载产物 / 预览 / 性能预算"]
+  FSTATIC --> GATE["Gate / Full Static & Unit<br/>分片合并 / 覆盖率门禁"]
+  FUNIT --> GATE
+  FBUILD --> GATE
+  FREL --> GATE
+  GATE --> DOCKER["docker-and-scan<br/>镜像构建 / Trivy"]
 ```
 
 ## staging-gate 详情
