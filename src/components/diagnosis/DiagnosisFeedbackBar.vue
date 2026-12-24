@@ -362,6 +362,12 @@
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .diag-feedback__icon--spin {
+      animation: none;
+    }
+  }
+
   .diag-feedback__reasons {
     display: inline-flex;
     flex-wrap: wrap;

@@ -87,15 +87,15 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    height: 28px;
-    padding: 0 11px 0 9px;
+    gap: 6px;
+    height: var(--control-height-md);
+    padding: 0 12px 0 10px;
     border: 1px solid var(--festive-accent-soft, var(--color-border-light));
     border-radius: 999px;
     background: var(--festive-accent-soft, transparent);
     color: var(--festive-accent, var(--color-primary));
     box-shadow: 0 0 12px -2px var(--festive-glow, transparent);
-    font-size: var(--font-size-xs);
+    font-size: 12.5px;
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
@@ -108,12 +108,12 @@
   }
 
   .festive-badge--compact {
-    width: 28px;
+    width: var(--control-height-md);
     padding: 0;
   }
 
   .festive-badge__label {
-    letter-spacing: 0.01em;
+    letter-spacing: 0.02em;
   }
 
   .festive-badge:hover {
@@ -166,19 +166,21 @@
   .festive-popover {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
   }
 
   .festive-popover__title {
-    font-size: var(--font-size-sm);
-    font-weight: 600;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
     color: var(--color-text-primary);
   }
 
   .festive-popover__greeting {
     margin: 0;
-    font-size: var(--font-size-xs);
-    line-height: 1.5;
+    font-size: 13px;
+    line-height: 1.65;
+    letter-spacing: 0.01em;
     color: var(--color-text-secondary);
   }
 

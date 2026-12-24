@@ -3,7 +3,7 @@
  *
  * 规则分层（全部升级为全仓零存量强制阻断；显式传入 changedLineRanges 时可降级为增量检查）：
  * - 未定义且无回退的项目 Token、深色 .pill-tabs 非直接子级泄漏、将 --el-fill-color-light 塌陷为卡片纯白
- * - 业务样式硬编码 #hex、无替代焦点环的 outline: none/0
+ * - 业务样式硬编码 #hex、无替代焦点环的 outline: none/0、正文字号 < 11px
  */
 
 export const PROJECT_TOKEN_PREFIX =
@@ -170,6 +170,38 @@ export function inspectCssTokensInFile({
         line,
         detail: '禁止 outline: none/0 且同规则块未提供替代焦点环（box-shadow/border-color）；请保留 :focus-visible 或注明 /* focus-ring-override: 原因 */',
       })
+    }
+
+    // 6. 全量：正文与控件字号下限 11px（0px 空白折叠除外；微缩缩略图等确需例外须注明 /* font-size-micro-ok: 原因 */）
+    for (const match of stripped.matchAll(/\bfont-size\s*:\s*([0-9]+(?:\.[0-9]+)?)px\b/gi)) {
+      const px = Number.parseFloat(match[1])
+      if (!(px > 0 && px < 11)) continue
+      const line = lineNumberAt(stripped, match.index, block.startLine)
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+      if (hasExemptionComment(allLines, line - 1, 'font-size-micro-ok:')) continue
+      findings.push({
+        rule: 'font-size-below-min',
+        file,
+        line,
+        detail: `禁止字号 ${match[1]}px（低于 11px 可读下限）；请至少使用 11px 或语义字阶变量（微缩缩略图确需例外请加 /* font-size-micro-ok: 原因 */）`,
+      })
+    }
+
+    // 7. 全量：循环动效（animation: ... infinite）须在同文件声明 @media (prefers-reduced-motion: reduce) 退场
+    const hasReducedMotionGuard = /prefers-reduced-motion\s*:\s*reduce/i.test(stripped)
+    if (!hasReducedMotionGuard) {
+      for (const match of stripped.matchAll(/\banimation(?:-iteration-count)?\s*:[^;{}]*\binfinite\b/gi)) {
+        const line = lineNumberAt(stripped, match.index, block.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'reduced-motion-exempt:')) continue
+        findings.push({
+          rule: 'infinite-animation-without-reduced-motion',
+          file,
+          line,
+          detail:
+            '检测到 infinite 循环动效，但当前样式块缺少 @media (prefers-reduced-motion: reduce) 静默退场规则',
+        })
+      }
     }
   }
 

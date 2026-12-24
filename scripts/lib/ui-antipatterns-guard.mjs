@@ -10,6 +10,7 @@
  *   6. tooltip-button-missing-trigger-keys：<el-tooltip> 包裹按钮时缺少 :trigger-keys="[]"
  *   7. raw-json-parse-in-view：桌面/移动业务视图直接使用原生 JSON.parse（应优先 safeParseJson / parseJsonSafe）
  *   8. fixed-column-misuses-min-width：固定性质表格列（DatetimeColumn 或 align="right" 数值列）禁止使用 min-width 挤占主体列
+ *   9. raw-chinese-in-template：业务视图/组件模板禁止裸写中文文案（应统一走 t('namespace.key')）
  */
 
 function stripHtmlCommentsPreserveLines(html) {
@@ -198,6 +199,28 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
           line,
           detail:
             '<el-tooltip> 包裹按钮时须传 :trigger-keys="[]" 防止拦截按钮原生 Enter/Space 键盘激活',
+        })
+      }
+    }
+
+    // 9. 全量：业务页面/组件模板禁止直接裸写中文文本节点（展示样例 Showcase 与语言切换单字「中」除外）
+    if (!file.startsWith('src/showcase/') && !file.includes('ComponentShowcase')) {
+      const textOnly = tpl
+        .replace(/\{\{[\s\S]*?\}\}/g, (m) => m.replace(/[^\n]/g, ' '))
+        .replace(/<[^>]+>/g, (m) => m.replace(/[^\n]/g, ' '))
+      const tplLines = textOnly.split('\n')
+      for (let i = 0; i < tplLines.length; i++) {
+        const trimmed = tplLines[i].trim()
+        if (!trimmed || trimmed === '中') continue
+        if (!/[\u4e00-\u9fff]/.test(trimmed)) continue
+        const line = templateSection.startLine + i
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'i18n-raw-ok:')) continue
+        findings.push({
+          rule: 'raw-chinese-in-template',
+          file,
+          line,
+          detail: `模板中禁止裸写中文文本「${trimmed.slice(0, 24)}」，请统一使用 t('namespace.key')`,
         })
       }
     }

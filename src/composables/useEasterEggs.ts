@@ -2,6 +2,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
 export type EasterEggCommandKind = 'blessing' | 'coffee' | 'konami'
+export type EasterEggDiscoveryKey = 'logo' | 'konami' | 'command' | 'game'
 
 const BRAND_TAP_TARGET = 7
 const BRAND_TAP_WINDOW_MS = 3000
@@ -32,14 +33,28 @@ const FORTUNE_KEYS = [
 /** 全局彩蛋状态（仅内存态，不写本地存储、不触发网络请求）。 */
 export const brandAuroraActive = ref(false)
 export const konamiModalOpen = ref(false)
+export const discoveredEasterEggs = ref<EasterEggDiscoveryKey[]>([])
+export const easterEggFireworkNonce = ref(0)
 
 let brandTapTimestamps: number[] = []
 let auroraTimer: ReturnType<typeof setTimeout> | null = null
+
+export function markEasterEggDiscovered(key: EasterEggDiscoveryKey): void {
+  if (!discoveredEasterEggs.value.includes(key)) {
+    discoveredEasterEggs.value = [...discoveredEasterEggs.value, key]
+  }
+}
+
+export function triggerCelebrationBurst(): void {
+  easterEggFireworkNonce.value += 1
+}
 
 export function resetEasterEggStateForTests() {
   brandTapTimestamps = []
   brandAuroraActive.value = false
   konamiModalOpen.value = false
+  discoveredEasterEggs.value = []
+  easterEggFireworkNonce.value = 0
   if (auroraTimer) {
     clearTimeout(auroraTimer)
     auroraTimer = null
@@ -77,6 +92,7 @@ export function registerBrandTap(t: (key: string) => string, nowMs: number = Dat
 
   brandTapTimestamps = []
   brandAuroraActive.value = true
+  markEasterEggDiscovered('logo')
   if (auroraTimer) clearTimeout(auroraTimer)
   auroraTimer = setTimeout(() => {
     brandAuroraActive.value = false
@@ -92,7 +108,16 @@ export function registerBrandTap(t: (key: string) => string, nowMs: number = Dat
 export function matchEasterEggCommand(rawTerm: string): EasterEggCommandKind | null {
   const normalized = rawTerm.trim().toLowerCase()
   if (!normalized) return null
-  if (normalized === 'konami' || normalized === '彩蛋' || normalized === 'easter') {
+  if (
+    normalized === 'konami' ||
+    normalized === '彩蛋' ||
+    normalized === 'easter' ||
+    normalized === 'bigsurprise' ||
+    normalized === 'bigaurpise' ||
+    normalized === 'surprise' ||
+    normalized === '烟花' ||
+    normalized === '惊喜'
+  ) {
     return 'konami'
   }
   if (normalized === 'coffee' || normalized === '咖啡') {
@@ -115,8 +140,10 @@ export function triggerEasterEggCommand(
   t: (key: string) => string,
   now: Date = new Date(),
 ): void {
+  markEasterEggDiscovered('command')
   if (kind === 'konami') {
     konamiModalOpen.value = true
+    triggerCelebrationBurst()
     return
   }
   if (kind === 'coffee') {
@@ -154,7 +181,9 @@ export function useKonamiEasterEgg() {
       cursor += 1
       if (cursor === KONAMI_SEQUENCE.length) {
         cursor = 0
+        markEasterEggDiscovered('konami')
         konamiModalOpen.value = true
+        triggerCelebrationBurst()
       }
       return
     }
