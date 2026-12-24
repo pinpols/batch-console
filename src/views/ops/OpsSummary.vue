@@ -318,6 +318,7 @@
 
 <script setup lang="ts">
   import { computed, defineAsyncComponent, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
+  import { getActivePinia } from 'pinia'
   import { useI18n } from 'vue-i18n'
   import { ListChecks, RefreshCw as Refresh } from '@lucide/vue'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
@@ -443,10 +444,12 @@
     }
   })
 
-  const auth = useAuthStore()
+  const auth = getActivePinia() ? useAuthStore() : null
   const tenant = useTenantStore()
   const isPlatformScopeUser = computed(
-    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.AUDITOR),
+    () =>
+      Boolean(auth?.hasPermission(AUTHORITY_ROLES.ADMIN)) ||
+      Boolean(auth?.hasPermission(AUTHORITY_ROLES.AUDITOR)),
   )
   const platformOverviewRef = ref<{ load: () => Promise<void>; loading: boolean } | null>(null)
   watch(
