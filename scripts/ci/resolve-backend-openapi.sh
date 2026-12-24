@@ -6,7 +6,7 @@ set -euo pipefail
 
 output_file="${1:?usage: resolve-backend-openapi.sh OUTPUT_FILE GITHUB_OUTPUT}"
 github_output="${2:?usage: resolve-backend-openapi.sh OUTPUT_FILE GITHUB_OUTPUT}"
-main_url="https://raw.githubusercontent.com/pinpols/file-batch-system/main/docs/api/console-api.openapi.yaml"
+main_url="https://raw.githubusercontent.com/pinpols/batch-platform/main/docs/api/console-api.openapi.yaml"
 contract_url="${BE_OPENAPI_URL_OVERRIDE:-}"
 
 if [[ -z "$contract_url" && "${GITHUB_EVENT_NAME:-}" == "pull_request" && -n "${BACKEND_API_REF:-}" ]]; then
@@ -15,7 +15,7 @@ if [[ -z "$contract_url" && "${GITHUB_EVENT_NAME:-}" == "pull_request" && -n "${
     exit 1
   fi
 
-  paired_url="https://raw.githubusercontent.com/pinpols/file-batch-system/${BACKEND_API_REF}/docs/api/console-api.openapi.yaml"
+  paired_url="https://raw.githubusercontent.com/pinpols/batch-platform/${BACKEND_API_REF}/docs/api/console-api.openapi.yaml"
   status="$(curl -sSL -o "$output_file" -w '%{http_code}' "$paired_url")" || {
     echo "Unable to fetch paired backend contract: $paired_url" >&2
     exit 1

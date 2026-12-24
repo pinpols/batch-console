@@ -12,7 +12,7 @@
 
 ### 工作树分工与验收衔接
 
-各批排期、事项编号和进度统一见[双仓待办总表的前端工作树执行安排](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端工作树执行安排)。本方案记录双端体验证据，FE-UX09 复用各批结果，不另开重复专项。
+各批排期、事项编号和进度统一见[双仓待办总表的前端工作树执行安排](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端工作树执行安排)。本方案记录双端体验证据，FE-UX09 复用各批结果，不另开重复专项。
 
 - **集成基线**。④ 固定合入版本和夹具。总览运行时间线分别记录当前业务日常规数据、同日密集重叠数据和旧跨日模拟样本，核对按钮中心命中及详情目标。审批列同时验证禁用原因和可操作项。
 - **第一批**。⑤ 定义任务路径与预期请求，⑥ 维护共享夹具、截图和返回路径断言，⑦ 复用相同状态检查键盘、减少动态效果及真机操作。共享巡检脚本由⑥汇总，避免多树改写同一断言。
@@ -22,7 +22,7 @@
 
 ### 工作流与证据交接
 
-按[工作流与交接表](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端工作流与交接)维护分支、排期和实际状态。⑧组件展示对应 `component-showcase.md`，⑨长稳与发布对应 `frontend-observability.md` 第八节，⑩偏好评审对应 `personalization.md`。三份方案分别维护在所属工作树中。
+按[工作流与交接表](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端工作流与交接)维护分支、排期和实际状态。⑧组件展示对应 `component-showcase.md`，⑨长稳与发布对应 `frontend-observability.md` 第八节，⑩偏好评审对应 `personalization.md`。三份方案分别维护在所属工作树中。
 
 | 环节 | 交接物 | 不满足时 |
 | --- | --- | --- |

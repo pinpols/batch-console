@@ -60,7 +60,7 @@ const BASE_URL = (process.env.SMOKE_BASE_URL || 'http://localhost:18080').replac
 const TENANT = process.env.SMOKE_TENANT || 'ta'
 const OPENAPI_PATH =
   process.env.SMOKE_OPENAPI ||
-  resolve(REPO_ROOT, '../file-batch-system/docs/api/console-api.openapi.yaml')
+  resolve(REPO_ROOT, '../batch-platform/docs/api/console-api.openapi.yaml')
 const CONCURRENCY = Number(process.env.SMOKE_CONCURRENCY || 8)
 const REQ_TIMEOUT_MS = 12_000
 

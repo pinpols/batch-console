@@ -2,7 +2,7 @@
 
 > **禁止直接应用**：这是 2026-05 的历史补丁说明，后端实现、迁移和权限模型此后均可能改变。先检查配对后端当前 `main` 和对应测试；不得依据下方旧“待补”描述直接改代码。本目录仅用于追溯当时发现及修复上下文。
 
-> 这些 BE 改动我已写到 `../file-batch-system/` 但因 auto-mode 拦截无法继续:
+> 这些 BE 改动我已写到 `../batch-platform/` 但因 auto-mode 拦截无法继续:
 > 1. 修 mvn build + restart 不被允许跑
 > 2. 找 Service 透传层也被拦
 >
@@ -11,14 +11,14 @@
 ## 方案 A — 永久解锁(推荐)
 
 ```bash
-# 在当前 Agent 环境中授予 Bash/Edit/Read 权限,允许动 ../file-batch-system/
+# 在当前 Agent 环境中授予 Bash/Edit/Read 权限,允许动 ../batch-platform/
 # (具体权限配置方式以当前 Agent 工具为准)
 ```
 
 ## 方案 B — 手动应用 patch
 
 ```bash
-cd ../file-batch-system
+cd ../batch-platform
 git apply ../batch-console/docs/qa/d-tier/be-patches/01-exception-handler-multipart-+-template-ref-dto.patch
 # 编译 + 启动 console
 mvn -pl batch-console-api -am clean install -DskipTests

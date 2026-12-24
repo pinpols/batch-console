@@ -1,14 +1,14 @@
 # 前端文档索引
 
-系统与跨端改动的“查找、原文维护、阶段推进、增量记录”见 [配对后端文档路由](https://github.com/pinpols/file-batch-system/blob/main/docs/standards/document-routing-guide.md)；前端具体归属仍按下列本仓索引执行。
+系统与跨端改动的“查找、原文维护、阶段推进、增量记录”见 [配对后端文档路由](https://github.com/pinpols/batch-platform/blob/main/docs/standards/document-routing-guide.md)；前端具体归属仍按下列本仓索引执行。
 
 本文档是 `batch-console` 的文档入口。所有文档按「权威设计 / 阶段报告 / 归档材料」分层维护:长期规则只放一处,阶段性结论保留日期,过时材料归档参考。
 
 ## 当前待办统一索引
 
-> 前后端开放事项、执行顺序和验收状态统一维护在[前后端当前待办唯一总表](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#当前执行顺序)。下列专题保留复现步骤、验收条件和历史证据。
+> 前后端开放事项、执行顺序和验收状态统一维护在[前后端当前待办唯一总表](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#当前执行顺序)。下列专题保留复现步骤、验收条件和历史证据。
 
-- [前端 42 项复核本机清账归档（隐蔽缺陷 / 日期与编码 / 键盘交互）](https://github.com/pinpols/file-batch-system/blob/main/docs/archive/plans/todo-master-fe-42-closure-2026-12-23.md) · [隐蔽缺陷复核依据](reports/2026-12-20-hidden-bug-review.md) · [日期编码复核依据](reports/2026-12-20-datetime-code-review.md) · [键盘复核依据](audits/ui-ux/keyboard-review-2026-12-20.md)
+- [前端 42 项复核本机清账归档（隐蔽缺陷 / 日期与编码 / 键盘交互）](https://github.com/pinpols/batch-platform/blob/main/docs/archive/plans/todo-master-fe-42-closure-2026-12-23.md) · [隐蔽缺陷复核依据](reports/2026-12-20-hidden-bug-review.md) · [日期编码复核依据](reports/2026-12-20-datetime-code-review.md) · [键盘复核依据](audits/ui-ux/keyboard-review-2026-12-20.md)
 - [专题验收台账索引](backlog/README.md)：[界面与菜单调整台账](backlog/frontend-ui-acceptance-2026-11-02.md)（历史验收记录） · [AI、使用率与服务降级验收](backlog/ai-and-usage-statistics-todo-2026-09-29.md) · [批量开户环境验收](backlog/bulk-user-provisioning.md)
 - [产品信息架构整改](engineering/product-ia-remediation-plan-2026-11-06.md) · [Workflow 实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md) · [能力承接矩阵](engineering/backend-capability-alignment-plan-2026-10-25.md#关闭矩阵)
 - [Compose CD 目标环境验收](runbook/compose-cd-roadmap.md#目标环境待验收) · [上线准入清单](runbook/go-live-readiness-checklist.md)
@@ -152,7 +152,7 @@
 
 - **了解项目现状**:[architecture/project-structure.md](./architecture/project-structure.md) → 根 [AGENTS.md](../AGENTS.md)
 - **新增页面**:[engineering/page-naming-convention.md](./engineering/page-naming-convention.md) → `src/router/index.ts` → `src/constants/pageMeta.ts` → `src/constants/navigation.ts` → `src/locales/`
-- **联调接口**:[api/README.md](./api/README.md) → 后端 `../file-batch-system/docs/api/console-api.openapi.yaml` → `npm run gen:api`
+- **联调接口**:[api/README.md](./api/README.md) → 后端 `../batch-platform/docs/api/console-api.openapi.yaml` → `npm run gen:api`
 - **排查契约漂移**:后端 `python3 scripts/ci/check-console-openapi-paths.py` → 前端 `npm run gen:api:check`
 - **改列表页**:`src/components/table/ProTable.vue` / `ListPageQueryBar.vue`
 - **跨仓协作规则**:根 [AGENTS.md](../AGENTS.md)

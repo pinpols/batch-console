@@ -37,7 +37,7 @@ export class ControlProgressFixture extends WorkflowBulkFixture {
     const workspace = resolve(__dirname, '../../..')
     const jar = resolve(
       process.env.E2E_CONSOLE_JAR ??
-        resolve(workspace, '../file-batch-system/build/runtime-jars/console.jar'),
+        resolve(workspace, '../batch-platform/build/runtime-jars/console.jar'),
     )
     const scratch = mkdtempSync(join(tmpdir(), 'runtime-progress-password-'))
     try {
@@ -692,7 +692,7 @@ export class WorkerExecutionProgressFixture extends ControlProgressFixture {
 
   async startWorker() {
     const frontendRoot = resolve(__dirname, '../../..')
-    const backendRoot = resolve(frontendRoot, '../file-batch-system')
+    const backendRoot = resolve(frontendRoot, '../batch-platform')
     const jar = resolve(
       backendRoot,
       process.env[`E2E_${this.workerRuntimeKind.toUpperCase()}_WORKER_JAR`] ||

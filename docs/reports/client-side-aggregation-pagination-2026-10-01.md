@@ -43,12 +43,12 @@ job-definition / fileChannels / queues / governance / system 等:数据量受租
 | `/queries/alerts` | tenantId/severity/status/alertType/traceId/时间范围 | severity/alertType/traceId/status/时间范围 | ✅ 契约已对齐，前端服务端分页已完成 |
 
 > **进度(2026-06-21)**:
-> - **catch-up-approvals**:后端筛选参数补齐(file-batch-system PR #602:DTO+Query+mapper+OpenAPI+IT),服务端筛选+分页样板端点。
-> - **approvals**:后端补 `requesterId`+`keyword`(file-batch-system PR #605:DTO+Query+mapper+OpenAPI+IT;并补录该端点 OpenAPI 既有漂移)。
+> - **catch-up-approvals**:后端筛选参数补齐(batch-platform PR #602:DTO+Query+mapper+OpenAPI+IT),服务端筛选+分页样板端点。
+> - **approvals**:后端补 `requesterId`+`keyword`(batch-platform PR #605:DTO+Query+mapper+OpenAPI+IT;并补录该端点 OpenAPI 既有漂移)。
 > - **audits**:核查后确认后端 service+mapper+OpenAPI **已完整支持**前端全部筛选维度,**零后端改动**,可直接前端迁。
 > - **alerts**:历史契约错位已完成对齐，页面现使用后端状态、时间和 TraceId 筛选并执行服务端分页。
 >
-> **迁移动作**(每个 ✅ 端点)**:待对应 BE PR 合入 `../file-batch-system` main → 前端 `npm run gen:api` 刷新类型 → 对应页面(`CatchUpApprovalsTab` / `GeneralApprovalsTab` / `AuditList` / 移动端对应)去掉 `fetchAllPageItems`,把端上 `filtered` 改成把筛选项作为 query 参数传后端 + ProTable 服务端 total/page。
+> **迁移动作**(每个 ✅ 端点)**:待对应 BE PR 合入 `../batch-platform` main → 前端 `npm run gen:api` 刷新类型 → 对应页面(`CatchUpApprovalsTab` / `GeneralApprovalsTab` / `AuditList` / 移动端对应)去掉 `fetchAllPageItems`,把端上 `filtered` 改成把筛选项作为 query 参数传后端 + ProTable 服务端 total/page。
 
 **若纯前端改服务端分页而后端筛选参数不补**:keyword/status/bizDate 筛选会退化成"只在当前页生效"
 (用户筛不到下一页的匹配项)→ **比现在的 4000 截断更糟**。所以这是**前后端协同任务**,不是纯前端 fix。

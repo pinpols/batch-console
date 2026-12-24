@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 后端仓库引用统一对齐为 `batch-platform`
+
+- **跨仓路径与 CI/脚本/文档引用统一**（`.github/workflows/`、`Dockerfile`、`docker-compose.yml`、`package.json`、`scripts/`、`e2e/`、`tools/docs-bridge/`、`docs/`）：将对后端仓库的同级目录默认路径、GitHub 仓库坐标、OpenAPI 同步脚本、VitePress 文档桥接及文档引用统一由旧仓库名切换为 `batch-platform`。
+
 ## 2026-12-24 上线前前端优化治理、排障摘要、E2E 同步与全链路联测
 
 - **运维排障摘要与前端稳健性优化**（`src/utils/troubleshootSummary.ts`、`WorkflowRunDetail.vue`、`JobInstanceDetail.vue`、`ReportExportHub.vue`、`QuotaPanel.vue`、`src/locales/{zh-CN,en-US,monitor.zh-CN,monitor.en-US}.ts`）：
@@ -251,7 +255,7 @@
 
 ## 2026-12-18 同步后端 `/api/console/auth/check` 403 响应 OpenAPI 生成类型
 
-- 配合后端 `file-batch-system#1616`（`/docs/*` 两层路径鉴权），重新生成 `src/types/api.generated.ts` 补齐 `/api/console/auth/check` 的 `403` 响应契约。
+- 配合后端 `batch-platform#1616`（`/docs/*` 两层路径鉴权），重新生成 `src/types/api.generated.ts` 补齐 `/api/console/auth/check` 的 `403` 响应契约。
 
 ## 2026-12-18 优化 AI 助手交互细节、系统状态页与全局 UI 交互规范
 
@@ -865,7 +869,7 @@
 
 ## 2026-11-05 走查待决事项落地
 
-- 作业运行的“触发”列显示真实来源：手动触发显示“手动”、定时显示“定时”，不再一律显示“事件”（需后端 pinpols/file-batch-system#1322）。
+- 作业运行的“触发”列显示真实来源：手动触发显示“手动”、定时显示“定时”，不再一律显示“事件”（需后端 pinpols/batch-platform#1322）。
 - 告警卡片恢复“查看作业运行 / 查看工作流运行”跳转。
 - 工作流调度设置打开时若发现“Cron + 手动”这类不会被调度的组合，自动改为兼容值并说明。
 - 新建作业向导：先选作业类型，编码前缀自动跟随；“触发模式”移到“调度与触发”一步，原“触发”步骤改名“执行参数”；新建作业默认不启用，复核页和创建成功提示会说明不会被自动调度。
@@ -1041,7 +1045,7 @@
 ## 2026-10-27 静态制品错误状态
 
 - 缺失脚本、字体、图片、版本文件、图标和清单保留404，普通前端路径继续history回退；固定名称缓存及原文档/API状态保留。
-- 新增独立真实Nginx HTTP回归，镜像取自Dockerfile，不连接真实业务后端；首红、验证和限制见[当日记录](../file-batch-system/docs/review/frontend-backend-bug-review-2026-10-27.md#frontend-review-静态制品错误状态续审)。
+- 新增独立真实Nginx HTTP回归，镜像取自Dockerfile，不连接真实业务后端；首红、验证和限制见[当日记录](../batch-platform/docs/review/frontend-backend-bug-review-2026-10-27.md#frontend-review-静态制品错误状态续审)。
 
 ## 2026-10-27 作业包与向导异步边界
 
@@ -1710,7 +1714,7 @@
 - E2E 通过率 82.3% → ~95%（320 → ~370 过 / 67 → ~19 挂）
 - 详细过程见 [docs/reports/2026-04-19-e2e测试报告.md](docs/archive/2026-04-19-e2e测试报告.md)
 
-### 后端真 bug 修复（对应 `file-batch-system` 仓）
+### 后端真 bug 修复（对应 `batch-platform` 仓）
 
 - `DefaultConsoleTriggerProxyService` 转发 orchestrator 缺 `X-Internal-Secret` → 401
 - `ConsoleTenantConfigPackageExcelController.upload` 全局角色缺 `tenantId` 参数 → `tenant is required` 400
@@ -1752,7 +1756,7 @@
 
 - Playwright globalSetup 接通 config，每次 e2e 前刷 token + 重新 seed ta/tb/tc
 - seedTenant 上传 URL 加 `?tenantId=`；幂等键改为 tenant + 内容哈希稳定值
-- e2e seed xlsx 统一引用后端权威源 `../../file-batch-system/docs/test-data/...`，前端副本删除
+- e2e seed xlsx 统一引用后端权威源 `../../batch-platform/docs/test-data/...`，前端副本删除
 - actionTimeout 5s → 10s、navigationTimeout 10s → 15s、globalTimeout 3min → 30min、单测 timeout 15s → 25s
 - 新增 `AGENTS.md` 跨仓联调相对路径索引 + 前端通用规则（useTenantReload / DOMPurify / 移动端不写 e2e）
 

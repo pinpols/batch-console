@@ -896,8 +896,8 @@
     "e2e/fixtures/runtime-progress/fixture.ts": "42eb9bf566fbcccb15d739254352a4ef0cd20e09652d1ae93b191e359bc562f5",
     "e2e/fixtures/runtime-progress/processWorkerPipelineFixture.ts": "c16b64ad04b2dc7271135931534ae0b6fc45c6574f59dafd496dd257ca5645b1",
     "e2e/process-worker-pipeline-progress-real.spec.ts": "bbac9026cad0aaf3dfd216f282cda011abd67bb6667d679106b9abfa0f1c5eea",
-    "../file-batch-system/batch-console-api/src/main/resources/mapper/FilePipelineStepRunMapper.xml": "52062c4c890cb7138e07710a978d65ffc0879d0293674fdba97abc3df6b10711",
-    "../file-batch-system/batch-console-api/src/main/resources/mapper/JobExecutionMapper.xml": "2d1f3dba05da0ffe70e65b3957d7dcdd0d711d823f0f25d99abd5d2e9131e288",
-    "../file-batch-system/batch-console-api/src/main/resources/mapper/PipelineProgressFragments.xml": "530a286280f63dec12da657f765a3f8ac8fa90c7e6577cada92d1eaaad2998ef"
+    "../batch-platform/batch-console-api/src/main/resources/mapper/FilePipelineStepRunMapper.xml": "52062c4c890cb7138e07710a978d65ffc0879d0293674fdba97abc3df6b10711",
+    "../batch-platform/batch-console-api/src/main/resources/mapper/JobExecutionMapper.xml": "2d1f3dba05da0ffe70e65b3957d7dcdd0d711d823f0f25d99abd5d2e9131e288",
+    "../batch-platform/batch-console-api/src/main/resources/mapper/PipelineProgressFragments.xml": "530a286280f63dec12da657f765a3f8ac8fa90c7e6577cada92d1eaaad2998ef"
   }
 }

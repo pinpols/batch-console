@@ -264,7 +264,7 @@
 
 ## 附录 A:P0 页表单字段清单(从 BE DTO 抽,Day 2 参照)
 
-> 提取自 `~/Downloads/file-batch-system/.../web/request/**`,列校验项给 boundary spec 用。
+> 提取自 `~/Downloads/batch-platform/.../web/request/**`,列校验项给 boundary spec 用。
 
 ### `/governance/queues` — ResourceQueueCreateRequest
 

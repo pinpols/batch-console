@@ -28,7 +28,7 @@ Phase 4 mobile RealBE: 13/0  ta 租户                       ✅
 
 - **症状**:`POST /api/console/config/tenant-package/excel/upload` 用 `application/json` 调时返 500 `SYSTEM_ERROR`(应该 400 INVALID_ARGUMENT)
 - **根因**:`ConsoleApiExceptionHandler` 没有 `HttpMediaTypeNotSupportedException` / `MultipartException` / `MissingServletRequestPartException` 的处理器,fallthrough 到 `Exception.class` 兜底 → 500
-- **修复**:`../file-batch-system/batch-console-api/src/main/java/com/example/batch/console/support/web/ConsoleApiExceptionHandler.java` 加 multipart 三类异常的 400 handler
+- **修复**:`../batch-platform/batch-console-api/src/main/java/com/example/batch/console/support/web/ConsoleApiExceptionHandler.java` 加 multipart 三类异常的 400 handler
 - **验证**:重 build + restart 后 `curl -d '{}'` 返 `400 INVALID_ARGUMENT "Content-Type 'application/json' is not supported"`
 - **影响范围**:整个 console-api 的 multipart 端点(主要是 excel/upload 系列)
 

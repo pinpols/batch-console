@@ -47,7 +47,7 @@
 
 ## 6. 首页（`/ops/summary`）A1–A5 / B1–B3 / C1–C3 可视化全面落地
 
-按用户拍板（“A到C 全部落地”），已完成配对后端 `file-batch-system` 与前端 `batch-console` 的全链路实现与契约同步：
+按用户拍板（“A到C 全部落地”），已完成配对后端 `batch-platform` 与前端 `batch-console` 的全链路实现与契约同步：
 
 ### A 类（复用首页已拉取数据，零额外首屏请求）
 1. **A1 · 「今日运行」顶部紧凑运行脉搏条**（`OpsDailyPulseBar.vue`）：首屏展示今日作业运行环、SLA 达标环、Worker 在线/排空/离线分段条、在线槽位水位（C3）与较昨日同比徽标（C2）及可点击异常快捷胶囊。
@@ -71,7 +71,7 @@
 
 ## 7. 验证证据与边界
 
-- **后端契约与真实 PostgreSQL 集成验证**（`../file-batch-system`）：`check-console-openapi-paths.py`（445 路由一致）、`check-api-field-naming.py`（camelCase 通过）、`check-openapi-breaking.sh`（`oasdiff` 0 ERR 破坏性变更）、`spotless:apply`、5 个单测/契约测试类 33/33 通过（含 `ConsoleOpenApiFieldContractTest` 全量 DTO↔OpenAPI 校验），以及真实 PostgreSQL 17.11 Testcontainers 集成测试 `ConsoleDashboardSlaMapperIntegrationTest` 2/2 通过（覆盖 `date_bin` 亚日分桶、周期同比与 Worker 槽位容量 SQL）。
+- **后端契约与真实 PostgreSQL 集成验证**（`../batch-platform`）：`check-console-openapi-paths.py`（445 路由一致）、`check-api-field-naming.py`（camelCase 通过）、`check-openapi-breaking.sh`（`oasdiff` 0 ERR 破坏性变更）、`spotless:apply`、5 个单测/契约测试类 33/33 通过（含 `ConsoleOpenApiFieldContractTest` 全量 DTO↔OpenAPI 校验），以及真实 PostgreSQL 17.11 Testcontainers 集成测试 `ConsoleDashboardSlaMapperIntegrationTest` 2/2 通过（覆盖 `date_bin` 亚日分桶、周期同比与 Worker 槽位容量 SQL）。
 - **本地工程门禁与单测**：执行 `npm run gen:api:check`、`npm run verify:local`、`npm run check:docs`、`npm run check:changelog`（覆盖 ESLint、TypeScript 类型检查、7,312 条双语词条对齐、OpenAPI 漂移检查、UTF-8 编码、中文注释、架构边界、环境变量治理、可维护性、调用现场嵌套、UI 复杂度、全部 439 个测试文件 / 2,573+ 项 Vitest 单测、Vite 生产构建、Bundle 体积预算及生产依赖漏洞审计）。
 - **多视口浏览器与无障碍复检（隔离预览 + 模拟响应）**：基于生产构建 `vite preview` 与模拟 Console API，在 `1280×720`、`1366×768`、`1440×900`、`1920×1080`、`2560×1440` 五组桌面视口 × 明/暗双主题对 15 个核心与二级页面（含登录、首页 4 个图表页签、作业运行、批次日表格、作业向导、告警、配置同步、租户配置包、队列表单抽屉、维护设置、我的账户、工作流设计器）执行自动化检查与人工逐张视觉核图，核实路由无误跳、整页与顶栏无溢出、表格无横向滚动条、零脚本错误、theme-color 同步及 axe-core WCAG 2.0 AA `critical/serious` 违规清零。
 - **证据边界**：上述验证均为无真实后端的本地门禁与模拟响应预览，**不代表**真实后端联调验收、四角色真机回归或生产环境发布验收。

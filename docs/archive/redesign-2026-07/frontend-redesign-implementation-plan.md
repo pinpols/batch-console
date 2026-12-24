@@ -82,7 +82,7 @@
 - `src/constants/pageMeta.ts`
 - `src/router/index.ts`
 - `src/components/common/CommandPalette.vue`
-- 后端 `file-batch-system/batch-console-api/src/main/resources/menu.yml`
+- 后端 `batch-platform/batch-console-api/src/main/resources/menu.yml`
 
 实施内容:
 

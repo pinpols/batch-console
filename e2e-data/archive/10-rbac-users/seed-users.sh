@@ -14,7 +14,7 @@ cat <<'EOF'
         测试用户必须由 BE 同事用 SQL 直接插入。
 
   推荐步骤:
-    1. BE 同事用 file-batch-system 项目内 PasswordEncoder 生成 5 个 Argon2id 密码 hash:
+    1. BE 同事用 batch-platform 项目内 PasswordEncoder 生成 5 个 Argon2id 密码 hash:
          (示例 — 实际命令以 BE 工具为准)
          mvn -pl batch-console-api exec:java \
              -Dexec.mainClass=com.acme.batch.console.PasswordHasherCli \

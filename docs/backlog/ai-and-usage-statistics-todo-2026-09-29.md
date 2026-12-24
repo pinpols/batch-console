@@ -1,10 +1,10 @@
 # AI、使用率与服务降级验收台账
 
-> **全局待办唯一入口**：前后端全部未闭环事项已统一收口至配对后端 [`file-batch-system/docs/plans/todo-master.md`](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)；本页仅保留 AI、使用率与降级专题的验收细则与证据原文，不再作为独立排期表。
+> **全局待办唯一入口**：前后端全部未闭环事项已统一收口至配对后端 [`batch-platform/docs/plans/todo-master.md`](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md)；本页仅保留 AI、使用率与降级专题的验收细则与证据原文，不再作为独立排期表。
 
-> [ADR-045 实施边界](https://github.com/pinpols/file-batch-system/blob/main/docs/architecture/adr/ADR-045-console-ai-ops-assistant.md#诊断实施边界)限定新增诊断首期只做单实例失败与未推进事实卡。排序默认关闭，仅允许重排可选检查项。工作流等场景须另行决策。现有聊天保留原契约，诊断不新增工具、附件、历史或分享入口。
+> [ADR-045 实施边界](https://github.com/pinpols/batch-platform/blob/main/docs/architecture/adr/ADR-045-console-ai-ops-assistant.md#诊断实施边界)限定新增诊断首期只做单实例失败与未推进事实卡。排序默认关闭，仅允许重排可选检查项。工作流等场景须另行决策。现有聊天保留原契约，诊断不新增工具、附件、历史或分享入口。
 >
-> [前端综合设计](../engineering/ai-frontend-design-2026-12-12.md) · [设计审查](../reports/2026-12-12-ai-design-review.md) · [后端 AI 设计导航](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-integration-plan-2026-07-10.md#console-ai-设计导航) · [按需检索与 Token 预算](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)
+> [前端综合设计](../engineering/ai-frontend-design-2026-12-12.md) · [设计审查](../reports/2026-12-12-ai-design-review.md) · [后端 AI 设计导航](https://github.com/pinpols/batch-platform/blob/main/docs/plans/ai-integration-plan-2026-07-10.md#console-ai-设计导航) · [按需检索与 Token 预算](https://github.com/pinpols/batch-platform/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)
 
 > 验收证据快照：2026-10-01；2026-10-25 按 WDI 静态复核依赖与文档状态，未重跑真实环境验收。本文区分已接入的前端代码、真实本地联测和仍缺失的后端/环境证据；不以 mock 通过代替上线验收。
 
@@ -24,8 +24,8 @@
 
 - [Console AI 助手前端实施方案](../engineering/ai-assistant-frontend.md)
 - [Console 使用率统计前端方案](../engineering/console-usage-statistics.md)
-- 配对后端方案：`file-batch-system/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md`
-- 配对后端方案：`file-batch-system/docs/plans/console-usage-statistics-plan-2026-09-29.md`
+- 配对后端方案：`batch-platform/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md`
+- 配对后端方案：`batch-platform/docs/plans/console-usage-statistics-plan-2026-09-29.md`
 
 ## AI 助手
 
@@ -51,7 +51,7 @@
 
 ## 维护与服务降级
 
-权威实施方案：[Console 维护与降级前端实施方案](../engineering/maintenance-degradation.md)。配对后端清单见 `file-batch-system/docs/plans/todo-master.md` 的 G6；本节只登记前端交付物，不重新定义后端契约。
+权威实施方案：[Console 维护与降级前端实施方案](../engineering/maintenance-degradation.md)。配对后端清单见 `batch-platform/docs/plans/todo-master.md` 的 G6；本节只登记前端交付物，不重新定义后端契约。
 
 | ID | 交付物 | 状态 | 依赖 |
 |---|---|---|---|
@@ -71,7 +71,7 @@
 
 ## AI 诊断 Harness 验收矩阵
 
-2026-12-16 更新：`FE-AI-H01`–`FE-AI-H06` 已随 #477/#479/#480/#481/#484/#485 完成首期面板、OpenAPI 类型同步、CSRF POST 排序、只读路由白名单、全量 `FactAvailability` 映射、UI 信息架构打磨及本机全栈双租户/多角色真机联测（含临时开启 `ranking-enabled=true` 的真实模型排序试点验收）；`FE-AI-H07` 已随 #488 完成作业实例、工作流运行、死信任务与文件详情四入口全齐；`FE-AI-H08`–`FE-AI-H11` 已完成双仓契约（含 Flyway `V401` 强制租户 RLS 反馈表）、前端组件接入及本机真实 PostgreSQL + Console API + Chromium 全链路 E2E（`e2e/ai-live-diagnosis-h08-h11.spec.ts`）。交互与失败路径见[前端综合设计 §14.1](../engineering/ai-frontend-design-2026-12-12.md#141-诊断-harness-交互方案)。后端批次见[统一待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)。下表列前端验收责任，不重复计入原 FE-AI-REV 整改。
+2026-12-16 更新：`FE-AI-H01`–`FE-AI-H06` 已随 #477/#479/#480/#481/#484/#485 完成首期面板、OpenAPI 类型同步、CSRF POST 排序、只读路由白名单、全量 `FactAvailability` 映射、UI 信息架构打磨及本机全栈双租户/多角色真机联测（含临时开启 `ranking-enabled=true` 的真实模型排序试点验收）；`FE-AI-H07` 已随 #488 完成作业实例、工作流运行、死信任务与文件详情四入口全齐；`FE-AI-H08`–`FE-AI-H11` 已完成双仓契约（含 Flyway `V401` 强制租户 RLS 反馈表）、前端组件接入及本机真实 PostgreSQL + Console API + Chromium 全链路 E2E（`e2e/ai-live-diagnosis-h08-h11.spec.ts`）。交互与失败路径见[前端综合设计 §14.1](../engineering/ai-frontend-design-2026-12-12.md#141-诊断-harness-交互方案)。后端批次见[统一待办](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md)。下表列前端验收责任，不重复计入原 FE-AI-REV 整改。
 
 | 编号 | 优先级 / 状态 | 页面与交付内容 | 后端依赖 | 最小验收 |
 |---|---|---|---|---|
@@ -108,7 +108,7 @@
 
 ## 2026-12-17 最近 15 次 PR（#480–#495）AI 相关复核待办
 
-针对前端 `a7df04b8d^..c119e8b22`（`#480`–`#495`）合并代码的逐文件静态复核发现；配对后端 `#1589`–`#1605` 事项见 `file-batch-system/docs/plans/todo-master.md` 的「2026-12-17：最近 15 次 PR（#1589–#1605）代码复核待办」，非 AI 界面与配置包事项见[界面验收台账](./frontend-ui-acceptance-2026-11-02.md#2026-12-17-最近-15-次-pr480495界面与配置包复核待办)。
+针对前端 `a7df04b8d^..c119e8b22`（`#480`–`#495`）合并代码的逐文件静态复核发现；配对后端 `#1589`–`#1605` 事项见 `batch-platform/docs/plans/todo-master.md` 的「2026-12-17：最近 15 次 PR（#1589–#1605）代码复核待办」，非 AI 界面与配置包事项见[界面验收台账](./frontend-ui-acceptance-2026-11-02.md#2026-12-17-最近-15-次-pr480495界面与配置包复核待办)。
 
 | ID | 类别 / 优先级 | 关联 PR 与代码位置 | 问题机制与影响 | 状态 / 验收条件 |
 |---|---|---|---|---|

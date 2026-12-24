@@ -128,7 +128,7 @@ export class ExportWorkflowReplayFixture extends ManualFileUploadFixture {
       startupTimeout > 240_000
     )
       throw new Error('E2E_WORKER_STARTUP_TIMEOUT_MS must be between 60000 and 240000')
-    const backend = resolve(__dirname, '../../../../file-batch-system')
+    const backend = resolve(__dirname, '../../../../batch-platform')
     const jar = resolve(backend, 'build/runtime-jars/worker-export.jar')
     const startedAt = Date.now()
     mkdirSync(this.javaTmpDir, { recursive: true, mode: 0o700 })

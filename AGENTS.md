@@ -6,7 +6,7 @@
 >
 > 修改本文件既有规范时，同步更新 [`docs/changelog.md`](docs/changelog.md)（日期倒序）。功能、缺陷、运维变更写入对应文档，不把临时任务说明塞进本文件。
 >
-> 配对后端约定见 [`../file-batch-system/AGENTS.md`](../file-batch-system/AGENTS.md)。
+> 配对后端约定见 [`../batch-platform/AGENTS.md`](../batch-platform/AGENTS.md)。
 
 多阶段、跨仓/跨模块、跨轮次或高风险任务，按配对后端 Skill 指南维护原始目标、范围、验收、决定、进度与下一步，并在关键里程碑对照当前 diff/证据做只读纠偏；不得因上下文变长自行改目标或扩展文件/操作范围。
 
@@ -16,7 +16,7 @@
 
 ## 文档查找与更新
 
-- 本仓“去哪找、写到哪里”先查 `docs/README.md`；系统与跨仓改动的同步范围查 [配对后端文档路由](../file-batch-system/docs/standards/document-routing-guide.md)。本仓目录继续遵循前端索引，不复制后端文件夹布局。
+- 本仓“去哪找、写到哪里”先查 `docs/README.md`；系统与跨仓改动的同步范围查 [配对后端文档路由](../batch-platform/docs/standards/document-routing-guide.md)。本仓目录继续遵循前端索引，不复制后端文件夹布局。
 - 长期 UI/架构/接口/操作说明维护原文，阶段方案在原文件更新范围和状态，执行日志追加批次，每轮审计/验收另存日期记录。系统行为或契约变化必须同步实际受影响资产，不能只追加修复报告。
 - 文档索引与状态保持新鲜：`docs/engineering/*.md`、`docs/reports/*.md`、`docs/audits/ui-ux` 顶层文档必须登记到对应索引；索引行不得写“待实施/实施中/进行中”而链接文档已记录完成；历史审计与台账须保留日期和“历史/阶段记录”说明。变更后运行 `npm run check:docs-freshness`，修改检查逻辑时运行 `npm run test:docs-freshness`。
 - 使用 `frontend-docs-release-governance` 维护前端资料；后端系统/数据库/API 资产留在后端权威位置，前端引用并同步生成类型与调用方，避免双份规范漂移。
@@ -53,9 +53,9 @@
 
 ## 配对后端
 
-- 仓库：`../file-batch-system`；REST API 位于 `batch-console-api`，数据库结构和迁移位于 `db`。
+- 仓库：`../batch-platform`；REST API 位于 `batch-console-api`，数据库结构和迁移位于 `db`。
 - 验证后端行为时直接检查对应 Controller、DTO、权限配置和 OpenAPI，不根据前端猜测契约。
-- 后端指南：[`../file-batch-system/AGENTS.md`](../file-batch-system/AGENTS.md)。
+- 后端指南：[`../batch-platform/AGENTS.md`](../batch-platform/AGENTS.md)。
 
 ## 分支与交付
 
@@ -81,7 +81,7 @@
 
 ## 不可违约约束
 
-- **API 类型**：`src/types/api.generated.ts` 由 `../file-batch-system/docs/api/console-api.openapi.yaml` 生成，禁止手改。接口变更先更新后端 OpenAPI，再运行 `npm run gen:api`。
+- **API 类型**：`src/types/api.generated.ts` 由 `../batch-platform/docs/api/console-api.openapi.yaml` 生成，禁止手改。接口变更先更新后端 OpenAPI，再运行 `npm run gen:api`。
 - **API 客户端**：请求统一走 `src/api/client.ts` 导出的客户端方法；除 `src/api/**` 外禁止运行时导入 `axios`（允许 `import type`），禁止在业务层绕过拦截器（ESLint + `check:architecture` 强制拦截）。
 - **租户切换**：依赖当前租户的数据加载使用 `useTenantReload(loadFn)`；TanStack Query 将租户标识纳入 `queryKey`。
 - **认证与权限**：认证由后端 HttpOnly Cookie 契约处理；前端不读取或持久化 token、禁止自行构造或读取 `Authorization` 请求头（ESLint 强制拦截）。前端权限只控制体验，后端负责授权裁决。

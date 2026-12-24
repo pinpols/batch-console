@@ -10,7 +10,7 @@
 
 ## 来源与同步
 
-这三份文件是[后端测试包](../../../file-batch-system/test-data/tenant-config-packages/README.md)中同名文件的逐字节快照，更新后端样本时应同时复制并核对 SHA-256；它们不会自动同步。当前快照包含 10 个数据 sheet，不含已退役的租户 Pipeline sheet。[`upload-full-chain.spec.ts`](../../e2e/upload-full-chain.spec.ts)优先使用后端 ta 样本，后端仓库不可用时回退到本目录的 ta 快照。
+这三份文件是[后端测试包](../../../batch-platform/test-data/tenant-config-packages/README.md)中同名文件的逐字节快照，更新后端样本时应同时复制并核对 SHA-256；它们不会自动同步。当前快照包含 10 个数据 sheet，不含已退役的租户 Pipeline sheet。[`upload-full-chain.spec.ts`](../../e2e/upload-full-chain.spec.ts)优先使用后端 ta 样本，后端仓库不可用时回退到本目录的 ta 快照。
 
 更新后运行 `PYTHONDONTWRITEBYTECODE=1 python3 e2e-data/01-tenant-config-import/test_tenant_package_fixtures.py`：独立检查三份文件的 sheet 契约；配对后端目录存在时额外比对三份文件的 SHA-256，不存在时该比对明确跳过。后端还应运行其 `scripts/sim/fix-fixture-xlsx.py --check`。接口消费见 [`src/api/tenantPackageExcel.ts`](../../src/api/tenantPackageExcel.ts)。
 

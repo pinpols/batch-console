@@ -1,6 +1,6 @@
 # 专题验收台账索引
 
-> **全局待办唯一入口**：前后端所有未闭环事项统一维护在配对后端 [`file-batch-system/docs/plans/todo-master.md`](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)；本目录仅保留专题验收细则与历史证据原文，不再新增独立排期总表。
+> **全局待办唯一入口**：前后端所有未闭环事项统一维护在配对后端 [`batch-platform/docs/plans/todo-master.md`](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md)；本目录仅保留专题验收细则与历史证据原文，不再新增独立排期总表。
 
 | 文档 | 用途 |
 | --- | --- |
