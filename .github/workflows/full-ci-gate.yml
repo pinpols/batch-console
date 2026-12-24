@@ -361,7 +361,7 @@ jobs:
       - name: Checkout backend documentation source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: pinpols/file-batch-system
+          repository: pinpols/batch-platform
           ref: main
           path: backend-docs-source
           persist-credentials: false

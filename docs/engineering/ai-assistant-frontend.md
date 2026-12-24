@@ -1,6 +1,6 @@
 # Console AI 助手前端设计与验收边界
 
-> [流式协议](ai-chat-streaming.md) · [图片能力](ai-image-conversation.md) · [验收台账](../backlog/ai-and-usage-statistics-todo-2026-09-29.md) · [后端 AI 设计导航](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-integration-plan-2026-07-10.md#console-ai-设计导航)
+> [流式协议](ai-chat-streaming.md) · [图片能力](ai-image-conversation.md) · [验收台账](../backlog/ai-and-usage-statistics-todo-2026-09-29.md) · [后端 AI 设计导航](https://github.com/pinpols/batch-platform/blob/main/docs/plans/ai-integration-plan-2026-07-10.md#console-ai-设计导航)
 
 > 2026-12-12 综合设计基线见[Console AI 助手前端设计](ai-frontend-design-2026-12-12.md)；本文保留实现历史、阶段方案与验收证据。
 
@@ -8,7 +8,7 @@
 
 - **状态**：双端全局入口、版本化页面上下文、服务端会话 UI 和结构化来源名称展示已接入；安全模式后端配本地模型桩已通过会话创建、刷新恢复和删除的浏览器 E2E。会话列表已对接配对后端游标分页契约，并在独立后端与浏览器真实 HTTP 链路验证 20+3 条翻页、无重复及末页状态；真实过期会话的读取、续写及草稿保留已通过浏览器 E2E。历史拒答决策、发送中草稿、会话切换/删除并发也有回归（并发链路仍为路由模拟）。双端回复复用安全 Markdown 渲染、代码块复制和来源组件，关闭原始 HTML 与远程图片，并通过浏览器复制/窄屏检查。外部 DeepSeek provider 本地联测、动态授权能力和本地无响应模型桩超时恢复已通过；本地开发项已收口，真实 provider 主动超时/限流和真实软键盘归外部环境验收，外部 provider CI 明确不做（证据快照：2026-10-01）。本文当前作为实现记录和验收边界，不是未完成施工清单；本次文档复核日期为 2026-10-07，未重新宣称重跑上述真实联测。
 - **范围**：`batch-console` 桌面与移动端交互、页面上下文、会话体验和前后端契约
-- **后端总方案**：`file-batch-system` 仓库的 `docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md`
+- **后端总方案**：`batch-platform` 仓库的 `docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md`
 - **现状核对日期**：2026-10-01
 
 ## 1. 目标与边界
@@ -155,7 +155,7 @@
   - `/system/ai-chat` 左侧栏底部收敛为极简圆形额度进度环（仅展示剩余额度百分比或本月问答次数，美元费用与 Token 拆解明细归口至「AI 审计」页），历史会话按「今天 / 昨天 / 近 7 天 / 更早」分组并以骨架屏加载；桌面侧栏与移动端 Sheet 同步内置轻量历史会话切换器，桌面侧栏支持标准/宽屏双宽切换，移动端顶部把手支持下滑关闭。
   - 双端流式回复支持实时 Markdown 渲染（未闭合 `mermaid`/`diff` 围栏保持代码块直至闭合）与 `AiStreamSteps` 实时步骤耗时展示；流式生成期间支持单条「下一条待发」追问排队（失败/停止时自动退回草稿）；桌面端支持助手回复划词「引用追问」；双端文本附件支持最多 3 个 `.txt/.md/.log` 短文件与拖拽附加（单文件 ≤ 8 KiB、合计 ≤ 4000 字），`@` 异常对象选择器支持关键词过滤、键盘上下选择及按当前页面自动定位默认分类。
 
-#### 2. 配对后端契约演进方案（供 `file-batch-system` 下一阶段协同实施）
+#### 2. 配对后端契约演进方案（供 `batch-platform` 下一阶段协同实施）
 
 为让大模型侧（`/api/console/ai/chat/stream`）也能基于服务端二次授权的对象快照进行深度推理并在历史会话中持久化结构化诊断块，建议后端按以下顺序推进 OpenAPI 契约：
 
@@ -166,7 +166,7 @@
    - `timeline`（可选）：`Array<{ stage, occurredAt, tone, summary }>`
    - `evidenceLinks`（可选）：`Array<{ kind, targetId, label, collectedAt }>`（后端返回语义目标类型与 ID，由前端路由表分别映射桌面路径或 `/m/*` 移动路径，避免服务端硬编码前端 URL）
    - `suggestedActions`（可选）：`Array<{ kind: 'NAVIGATE' | 'PROMPT', targetKind?, targetId?, label, prompt?, status?: 'CONFIRMED' | 'UNVERIFIED' | 'EXCLUDED' }>`
-3. **契约同步顺序**：先在 `file-batch-system` 更新 Controller/DTO/授权测试与 `docs/api/console-api.openapi.yaml` → 在本仓执行 `npm run gen:api` → 前端 `AiMessageContent` / `AiWorkflowDiagnosisCard` 优先渲染服务端下发的结构化诊断块，保留当前 REST 快照能力作为离线/历史降级。
+3. **契约同步顺序**：先在 `batch-platform` 更新 Controller/DTO/授权测试与 `docs/api/console-api.openapi.yaml` → 在本仓执行 `npm run gen:api` → 前端 `AiMessageContent` / `AiWorkflowDiagnosisCard` 优先渲染服务端下发的结构化诊断块，保留当前 REST 快照能力作为离线/历史降级。
 
 ## 9. 验收要求
 

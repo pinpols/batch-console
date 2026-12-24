@@ -80,7 +80,7 @@ function parseArgs(argv) {
     base: 'origin/main',
     fetch: true,
     checkBackend: true,
-    backendRepo: 'pinpols/file-batch-system',
+    backendRepo: 'pinpols/batch-platform',
     strict: false,
     json: false,
   }

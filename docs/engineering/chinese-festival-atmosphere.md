@@ -131,13 +131,13 @@
 
 > **预览权限边界**：URL 预览参数 `?festival=<id>` 仅在全站总开关为 `true` 时对普通用户生效；管理员关闭全站总开关后，仅 `ROLE_ADMIN`（或本地 `DEV` 模式）允许临时预览。
 
-### 4.2 配对后端契约（`file-batch-system`）
+### 4.2 配对后端契约（`batch-platform`）
 
 - **独立全局配置（不混用租户级 `system_parameter`）**：`ConsoleSystemParameterService` 强绑定 `tenantGuard.resolveTenant(tenantId)` 属租户隔离表；全站总开关参照 `maintenance_state` 单例表模式，通过 Flyway 迁移建平台全局配置表（含 `enabled`、`updated_by`、`updated_at`、`version`），默认 `enabled = true`，并接入既有 `ConsoleQueryCacheService` Redis 缓存。
 - **API 契约**：
   - `GET /api/console/system/festive-config`（`permitAll`，只读，纳入 `ConsoleSecurityConfiguration`、`ConsoleAuthenticationFilter`、`MaintenanceModeFilter` 白名单，走 Redis 缓存，返回 `{ enabled: boolean, updatedAt?: string, updatedBy?: string }`）。
   - `PUT /api/console/admin/system/festive-config`（仅 `ROLE_ADMIN`，校验权限、写操作审计日志、更新 DB 并主动失效 Redis 缓存）。
-  - 同步更新 `../file-batch-system/docs/api/console-api.openapi.yaml`，前端执行 `npm run gen:api` 生成类型。
+  - 同步更新 `../batch-platform/docs/api/console-api.openapi.yaml`，前端执行 `npm run gen:api` 生成类型。
 
 ```mermaid
 flowchart LR
@@ -159,7 +159,7 @@ flowchart LR
 
 ### 4.3 计划新增 / 修改文件
 
-**后端（`../file-batch-system`）：**
+**后端（`../batch-platform`）：**
 
 | 路径 | 职责 | 变更性质 |
 | --- | --- | --- |
@@ -197,7 +197,7 @@ flowchart LR
 
 ## 6. 分批实施计划、验收与回退
 
-1. **F0 · 后端全站总开关与 OpenAPI 契约**：`file-batch-system` 新增全局表迁移、`GET`/`PUT` 控制器、Redis 缓存与单测 + OpenAPI 更新，前端运行 `npm run gen:api`。
+1. **F0 · 后端全站总开关与 OpenAPI 契约**：`batch-platform` 新增全局表迁移、`GET`/`PUT` 控制器、Redis 缓存与单测 + OpenAPI 更新，前端运行 `npm run gen:api`。
 2. **F1 · 13 节日判定与两级偏好底座**：`chineseFestivals.ts`（含 2026–2030 全量 13 节日/除夕/闰月/双节重叠/跨引擎农历单测）+ `storageKeys.json` / `personalization.ts` / 多标签同步 + 管理员全站开关卡片。
 3. **F2 · 全局动效与双端顶栏表现**：`FestiveOverlay.vue`、`FestiveBadge.vue`、`festive.css`（边缘轻飘 + 1.5px 光带 + 点击彩蛋），接入 `App.vue`、`DefaultLayout.vue`、`MobileAppBar.vue` 与双端账户页。
 4. **F3 · 登录页仪式感与当年首次轻问候**：`LoginFestiveBackdrop.vue`（卡片顶部季节檐角 + 柔光问候）、首次轻问候与全套双语词条。

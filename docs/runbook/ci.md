@@ -2,7 +2,7 @@
 
 CI 由 3 个核心门禁、兼容/安全检查和发布辅助 workflow 组成。前端不复制后端容量门禁，浏览器性能由 Lighthouse 与真实 staging 验收负责。
 
-前后端定时任务的变更检测原则和统一盘点见 [CI 定时治理](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/ci-schedule-governance.md)。
+前后端定时任务的变更检测原则和统一盘点见 [CI 定时治理](https://github.com/pinpols/batch-platform/blob/main/docs/runbook/ci-schedule-governance.md)。
 
 GitHub Security 告警的分类、修复、误报处理和合并后验证遵循[安全告警治理](./security-alert-governance.md)。CodeQL workflow 成功不等于开放告警已关闭。
 
@@ -30,7 +30,7 @@ Actions 页面使用 `Frontend / ...` 展示工作流用途；本手册中的 `p
 - **PR 标题规范（`FE_PR_TITLE`）**：`pr-gate` 通过 `scripts/ci/check-pr-title.mjs` 校验 PR 标题符合 Conventional Commits（`feat/fix/perf/refactor/docs/test/chore/ci/build/style/revert(...)`），确保 Squash 后的主干历史可机读。
 - **Changelog 碎片防并发冲突（`FE_CHANGELOG`）**：涉及 `src/`、构建或部署输入的 PR，推荐在 `changelog.d/<slug>.md` 新增独立碎片文件（同时兼容直接改 `CHANGELOG.md`），避免多 PR 争抢 `CHANGELOG.md` 头部；联合发版脚本 `scripts/prepare-platform-release.mjs` 与独立脚本 `scripts/changelog-assemble.mjs --apply` 均会自动汇总并清理碎片。
 - **PR 体积与影响域自动打标**：`.github/workflows/pr-labeler.yml`（`scripts/ci/classify-pr-labels.mjs`）自动为 PR 标注 `size/XS..XL`（排除锁文件与生成类型噪音）与 `area/{desktop,mobile,api,e2e,ci,docs}`，有效变更 ≥ 1000 行时在 Step Summary 提醒拆分。
-- **多 PR 与跨仓契约冲突预检**：提 PR 前运行 `npm run pr:preflight`（`scripts/local/pr-preflight-sync.mjs`），自动扫描本仓开放 PR 文件重叠（高亮 `api.generated.ts`、`src/locales/**`、`package*.json`、`src/router/**`、`CHANGELOG.md` 等热点文件）以及配对后端 `pinpols/file-batch-system` 涉及 OpenAPI/Console API 的开放 PR。
+- **多 PR 与跨仓契约冲突预检**：提 PR 前运行 `npm run pr:preflight`（`scripts/local/pr-preflight-sync.mjs`），自动扫描本仓开放 PR 文件重叠（高亮 `api.generated.ts`、`src/locales/**`、`package*.json`、`src/router/**`、`CHANGELOG.md` 等热点文件）以及配对后端 `pinpols/batch-platform` 涉及 OpenAPI/Console API 的开放 PR。
 - **本地钩子与 CI 极速静态门禁分层**：本地 `.husky/pre-commit`（`lint-staged` + `preflight:changed`）定位为开发者侧的快速反馈（Fail-Fast），**不作为不可绕过的安全边界**，仓库也不引入易在本地伪造且会打断 rebase/amend 的“本地钩子指纹”。真正的不可绕过合入闸门由服务端 **`Checks / 00b Fast Lint & Format`（极速打回未跑本地钩子的格式/ESLint/标题/编码/i18n/Changelog 问题，避免空耗 7 路重型单测与构建 Runner）+ GitHub Rulesets（`main protection` 强制 Required Checks 通过后方可 Squash 合入）**共同保障。
 - **Merge Queue 预留**：`pr-gate.yml` 与 `full-ci-gate.yml` 已接入 `merge_group` 触发器；个人账号仓库受 GitHub 限制暂不支持启用 Ruleset `merge_queue`，未来迁入 GitHub Organization 后可直接一键开启。
 - **同 PR 跨 commit 分片输入指纹复用（`scripts/ci/compute-pr-shard-hash.mjs`）**：`pr-gate.yml` 的 `Unit / 01 Vitest (1..4)`、`Build / 01 Typecheck & Vite Build` 与 `Reliability / 01 Perf & Fault (1..2)` 均基于 `git ls-tree` 计算完整输入闭包与 `PR号 + base_sha` 的精确 SHA-256 键（其中 Reliability 排除 `src/**/*.test.*` / `*.spec.*`，仅修单测不重跑 Playwright Chromium；仅修 `e2e/` 不重跑 Vitest 与 Build）。仅在 `pull_request` 事件且精确命中缓存时复用已通过的覆盖率与测试报告，`main` push / `merge_group` / rebase 新基线或依赖变更严格 fail-closed 重跑，下游 `Gate / PR Lint & Build` 照常合并完整覆盖率与阈值校验。
@@ -151,7 +151,7 @@ flowchart TB
 
 ## staging-gate 详情
 
-后端 `file-batch-system` 的 `compose-cd` workflow 复用本 workflow 所在仓库的 `build-image`
+后端 `batch-platform` 的 `compose-cd` workflow 复用本 workflow 所在仓库的 `build-image`
 workflow 输出 digest；不是通过浮动 tag 推断制品版本。主干 build-image 自身保持既有触发行为。
 
 ```mermaid

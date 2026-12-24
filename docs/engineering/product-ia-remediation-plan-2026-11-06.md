@@ -103,7 +103,7 @@
 1. **先修缺陷**：`MApprovals` 读取 `tab` query；`tab=catch-up` 时显示补跑审批。
 2. `MApprovals` 顶部增加“普通审批 / 补跑审批”分段，读写 `tab`，取值与桌面一致；补跑分段复用 `MCatchUp` 的列表与操作，抽成组件。
 3. `/m/catchup` 重定向到 `/m/approvals?tab=catch-up`，保留 PWA 推送与邮件旧链接；深链映射中 `/scheduler/catch-up-approvals` 改指向同一地址；控制面板补跑快捷入口同步。
-4. **去重**：普通审批列表（桌面与移动）应排除 `CATCH_UP` 类型，补跑审批只在补跑页签显示。后端 [PR #1330](https://github.com/pinpols/file-batch-system/pull/1330) 已合并 `excludeApprovalTypes`（逗号分隔字符串）契约。前端从后端 main 的 OpenAPI 重新生成类型，桌面普通列表、待审批页签计数及手机所有状态列表和计数传 `excludeApprovalTypes=CATCH_UP`，由服务端过滤后分页；类型筛选下拉不提供补跑。补跑专用查询和控制面板全部待审批角标口径不变。
+4. **去重**：普通审批列表（桌面与移动）应排除 `CATCH_UP` 类型，补跑审批只在补跑页签显示。后端 [PR #1330](https://github.com/pinpols/batch-platform/pull/1330) 已合并 `excludeApprovalTypes`（逗号分隔字符串）契约。前端从后端 main 的 OpenAPI 重新生成类型，桌面普通列表、待审批页签计数及手机所有状态列表和计数传 `excludeApprovalTypes=CATCH_UP`，由服务端过滤后分页；类型筛选下拉不提供补跑。补跑专用查询和控制面板全部待审批角标口径不变。
 5. 角标口径不变：汇总已包含有审批单的补跑申请；没有审批单的补跑请求不可审批，不计入角标。
 
 ### P10 概览类页面分工
@@ -178,7 +178,7 @@ P7-4 和 P9-4 的交付、验证和剩余验收见[进度](#进度)。
 
 ### 批次 4 与真实后端四角色联调验收记录（2026-11-29）
 
-- **交付状态**：批次 4（P1 下线 `/runs` 并重定向至 `/monitor/job-instances`、P7-2 自助服务按角色分化：管理员直跳 `/monitor/job-instances` 与 `/system/triggers`、租户用户保留申请抽屉）已随前端 `pinpols/batch-console#411` 合入 `main`；配对后端 `menu.yml` 旧路径清理已随 `pinpols/file-batch-system#1482` 合入 `main`；角色矩阵与命名规范文档（[角色与页面矩阵](../user-guide/role-page-matrix.md)、[页面命名与导航归属约定](page-naming-convention.md)）已同步更新。
+- **交付状态**：批次 4（P1 下线 `/runs` 并重定向至 `/monitor/job-instances`、P7-2 自助服务按角色分化：管理员直跳 `/monitor/job-instances` 与 `/system/triggers`、租户用户保留申请抽屉）已随前端 `pinpols/batch-console#411` 合入 `main`；配对后端 `menu.yml` 旧路径清理已随 `pinpols/batch-platform#1482` 合入 `main`；角色矩阵与命名规范文档（[角色与页面矩阵](../user-guide/role-page-matrix.md)、[页面命名与导航归属约定](page-naming-convention.md)）已同步更新。
 - **真实后端 E2E 回归**（本地 `http://localhost:5173` + Docker `batch-console-api` `http://localhost:18080`，`db`/`redis`/`s3` 均为 `UP`）：
   - 同步更新 4 处旧 E2E 断言（`e2e/support/app.ts`、`e2e/runs-and-palette.spec.ts`、`e2e/self-service.spec.ts`、`e2e/system-pages.spec.ts`）以对齐批次 2–4 新行为。
   - `smoke.spec.ts`（44 条主路由全覆盖含新合并宿主页）、`runs-and-palette.spec.ts`（5/5）、`self-service.spec.ts`（6/6）、`system-pages.spec.ts`（9/9）、`user-batch-provisioning.spec.ts` 全部通过。

@@ -20,7 +20,7 @@
 
 每个实体走 LIST → CREATE → READ → UPDATE → TOGGLE → DELETE 适用步骤。
 
-## BE 修复 (5 个,已 commit 到 file-batch-system)
+## BE 修复 (5 个,已 commit 到 batch-platform)
 
 1. **BE-ISSUE-2** `ConsoleApiExceptionHandler` 加 `DataIntegrityViolationException` handler
    - DB check/not-null/unique/FK 约束违反返 400 + 字段名(不再 500)
@@ -92,7 +92,7 @@
 - `src/locales/zh-CN.ts` / `en-US.ts` (上批 i18n 落地)
 - (i18n 改过的) `QueueConfig.vue` / `QuotaPanel.vue` / `AlertRoutingPanel.vue` / `FileTemplateList.vue` / `PipelineDefinitionList.vue` 等 9 个
 
-**BE 修改 (~/Downloads/file-batch-system)**:
+**BE 修改 (~/Downloads/batch-platform)**:
 - `batch-console-api/.../ConsoleApiExceptionHandler.java`
 - `batch-console-api/.../FileChannelConfigUpsertParam.java`
 - `batch-console-api/.../DefaultConsoleFileChannelApplicationService.java`

@@ -58,5 +58,5 @@
 - 同步布局树 13:38–13:39 更新的三份治理文档（`docs/engineering/responsive-layout-governance.md`、`docs/reports/2026-12-21-desktop-responsive-implementation.md`、`docs/reports/2026-12-21-desktop-responsive-acceptance-matrix.md`），记录旧跨日 Mock 下运行时间线按钮遮挡与真实密集数据待验；同时确认三棵源工作树无其他晚于 13:33 的代码改动。
 - 首次全量门禁暴露 `FileList.vue` 合并后 1216 行超出 1200 行上限（可维护性与 UI 复杂度门禁）。将动作列宽计算与筛选判定抽入 `fileListPresentation.ts` 后主文件降至 1197 行，行为由 `FileList.arrival` 13 项回归覆盖，两项门禁通过。
 - 集成工作树不在 `batch-console` 同级目录，`npm run gen:api:check` 需用 `BE_OPENAPI_PATH` 指向后端 `docs/api/console-api.openapi.yaml`；首轮因未提供契约源返回 exit 2（非漂移），提供后校验 in sync。
-- 第二次执行 `BE_OPENAPI_PATH=<file-batch-system>/docs/api/console-api.openapi.yaml npm run verify:local` 通过：43 项门禁全部通过，Vitest 539 文件 / 2995 项通过，类型检查、ESLint、i18n（8424 keys）、治理门禁、Vite 构建、Bundle 预算与生产依赖审计均通过。
+- 第二次执行 `BE_OPENAPI_PATH=<batch-platform>/docs/api/console-api.openapi.yaml npm run verify:local` 通过：43 项门禁全部通过，Vitest 539 文件 / 2995 项通过，类型检查、ESLint、i18n（8424 keys）、治理门禁、Vite 构建、Bundle 预算与生产依赖审计均通过。
 - 尚未执行：GitHub CI、真实双租户/真实密集时间线/真实审批写入/真机与弱网验收、实际分支合并。三条源分支与工作树继续保留，待统一 PR 验收后再按明确授权处理。

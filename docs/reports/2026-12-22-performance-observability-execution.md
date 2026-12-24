@@ -108,7 +108,7 @@
 - `node scripts/report-task-performance.mjs --input test-results/task-performance ...`：生成 12 条阶段汇总与 Markdown 报告（本地证据，非预算）。
 - `npm run build` + `npm run check:release-compat -- --out test-results/release-compat.json`：通过。构建版本 `1.0.0`、提交 `2cff41df0815d4d1aacc87f265db7bf5f01fbf85`、入口引用 39 项、预缓存 587 项；`htmlSha256=c2e773e7bcc52380670b3cd7683a97ae6d37b7236089c59b4f6d20811bbaf8de`、`swSha256=8ade8a5ba42adf2b1404487a3a5bb08175125e6a0659bd4cf55bfcfb8989b786`。
 - 视觉回归定向复核：`playwright.visual.config.cjs --grep "审批操作列固定状态"` 通过（未更新基线）。
-- `npm run verify:governance`：通过（含新增任务性能定向单测、报告正反例、发布兼容正反例）；`BE_OPENAPI_PATH=<配对后端 console-api.openapi.yaml> npm run preflight:changed:all`：27/27 通过（默认未设置该变量时仅 `FE_API_DRIFT` 因本工作树无同级 `file-batch-system` 目录而无法定位输入）。
+- `npm run verify:governance`：通过（含新增任务性能定向单测、报告正反例、发布兼容正反例）；`BE_OPENAPI_PATH=<配对后端 console-api.openapi.yaml> npm run preflight:changed:all`：27/27 通过（默认未设置该变量时仅 `FE_API_DRIFT` 因本工作树无同级 `batch-platform` 目录而无法定位输入）。
 - `PERF_SOAK=1` 定向运行 `performance-lifecycle.spec.ts`：3 项通过（路由 8 轮、抽屉 12 轮、手机可见性 8 轮，`test-results/soak-evidence/` 记录 `soak=true`）。
 - 未执行：`npm run verify:local` 全量（仅运行治理与定向验证）、远程 PR/Full CI、定时任务多轮趋势积累、真实后端/隔离环境/真机/PWA 验收。上述未运行项不能视为通过。
 

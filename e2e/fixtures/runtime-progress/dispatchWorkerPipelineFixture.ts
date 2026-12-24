@@ -114,7 +114,7 @@ export class DispatchWorkerPipelineFixture extends ManualFileUploadFixture {
   async startWorker() {
     if (this.worker) throw new Error('本例DISPATCH Worker尚未停止')
     if (!this.proxyEndpoint) throw new Error('真实对象限速代理尚未启动')
-    const backend = resolve(__dirname, '../../../../file-batch-system')
+    const backend = resolve(__dirname, '../../../../batch-platform')
     const jar = resolve(backend, 'build/runtime-jars/worker-dispatch.jar')
     const startedAt = Date.now()
     const log = openSync(join(this.workerLogDir, `worker-${++this.workerStarts}.log`), 'w')
@@ -246,7 +246,7 @@ export class DispatchWorkerPipelineFixture extends ManualFileUploadFixture {
 
   private verifySourceObjectRemoved() {
     if (!this.source) return
-    const backend = resolve(__dirname, '../../../../file-batch-system')
+    const backend = resolve(__dirname, '../../../../batch-platform')
     try {
       execFileSync(
         'bash',

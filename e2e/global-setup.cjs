@@ -507,7 +507,7 @@ async function exportTenantPackageFixture(authHeaders) {
  */
 const SEED_SUITE_DIR = path.resolve(
   __dirname,
-  '../../file-batch-system/test-data/tenant-config-packages',
+  '../../batch-platform/test-data/tenant-config-packages',
 )
 
 const TENANT_EXCELS = [

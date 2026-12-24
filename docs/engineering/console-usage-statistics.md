@@ -4,7 +4,7 @@
 
 状态：前端只读页面、稳定指标目录与真实本地 API/PG 只读对账已完成；当前后端日聚合只包含操作审计投影，作业/文件终态对账属于生产数据证据，不是待补的前端统计逻辑（实现证据快照：2026-10-01）。本文当前作为契约、统计口径和验收边界记录，不是未完成施工清单。
 
-后端总体方案见：`../file-batch-system/docs/plans/console-usage-statistics-plan-2026-09-29.md`。
+后端总体方案见：`../batch-platform/docs/plans/console-usage-statistics-plan-2026-09-29.md`。
 
 ## 1. 前端职责
 

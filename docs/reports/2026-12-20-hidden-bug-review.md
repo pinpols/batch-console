@@ -1,6 +1,6 @@
 # 前端隐蔽缺陷复核
 
-修复和验收进度见[前端隐蔽缺陷待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端隐蔽缺陷复核)。首轮第 1–7 项对应 FE-H01–07，第二轮对应 FE-H08–18，需补业务验证的两项对应 FE-V01、FE-V02。
+修复和验收进度见[前端隐蔽缺陷待办](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端隐蔽缺陷复核)。首轮第 1–7 项对应 FE-H01–07，第二轮对应 FE-H08–18，需补业务验证的两项对应 FE-V01、FE-V02。
 
 第二轮见[缓存、提交、轮询、审批、权限与重连](#round-two)。
 
@@ -130,7 +130,7 @@ GitHub 最近十个 PR 均为 MERGED，合并提交逐一匹配前端 main 的�
 
 ## 2026-12-21 后续合入更新
 
-前端 `#527`（`b6a886cc8`）与后端 `#1640`（`79a05670d`）合入后，上节「需要继续整改」列出的缺口已补齐实现与定向单测，保留上表作为 2026-12-21 较早基线的复核快照。当前验收状态以配对后端 [待办唯一总表](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端隐蔽缺陷复核) 为准。
+前端 `#527`（`b6a886cc8`）与后端 `#1640`（`79a05670d`）合入后，上节「需要继续整改」列出的缺口已补齐实现与定向单测，保留上表作为 2026-12-21 较早基线的复核快照。当前验收状态以配对后端 [待办唯一总表](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端隐蔽缺陷复核) 为准。
 
 | 编号 | 后续合入与当前状态 |
 | --- | --- |
@@ -150,12 +150,12 @@ GitHub 最近十个 PR 均为 MERGED，合并提交逐一匹配前端 main 的�
 
 - **测试漂移修复**（`#531`）：`console-navigation-run-filters.spec.ts` 适配隐藏子路由高亮可见父入口与布局面包屑标题；`keyboard-flow.spec.ts` 将 `新建队列` 限定到页头操作区；`cross-navigation.spec.ts` 适配「我的待办」指标卡、全局顶栏返回按钮、`el-tabs` 状态页签与筛选区 MetaSelect；`navigation.spec.ts` 适配内嵌引导抽屉。
 - **本地结果**：`npm run test:unit` 510 文件 / 2862 项通过；`typecheck`、`lint:check`、`check:i18n`、`gen:api:check`、`verify:governance`、`build`、`size` 通过；E2E smoke/cross-navigation/navigation 74/74、keyboard-flow/console-navigation 8/8 通过。文档双产物构建死链 1722→0（`#530`），本机 Nginx 四角色/未登录权限矩阵通过。
-- **遗留**：`[global-teardown] cleanup HTTP 500` 清理端点异常仍待单独排查；真机、真实外部 Provider、真实 Excel/物理输入法与目标环境验收仍按待办总表执行。完整记录见配对后端 [本地验收记录](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)。
+- **遗留**：`[global-teardown] cleanup HTTP 500` 清理端点异常仍待单独排查；真机、真实外部 Provider、真实 Excel/物理输入法与目标环境验收仍按待办总表执行。完整记录见配对后端 [本地验收记录](https://github.com/pinpols/batch-platform/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)。
 
 ## 2026-12-21 本地验收与产品修复补充
 
 - **AI 排查按钮属性告警（`#532`，`122a9ddd6`）**：`AiTroubleshootButton.vue` 条件多根模板触发 Vue `Extraneous non-props attributes` 告警，导致全页面零告警巡检验收失败 19 项；改为 `inheritAttrs: false` 并显式透传 `$attrs` 到实际按钮，定向单测 4/4，Vite 复跑 `e2e/all-pages-zero-error.spec.ts` 34/34 通过。
-- **隐蔽缺陷项本地补充验收**（真实 Chromium + 路由夹具/真实 PG，详见配对后端[本地验收记录](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)）：
+- **隐蔽缺陷项本地补充验收**（真实 Chromium + 路由夹具/真实 PG，详见配对后端[本地验收记录](https://github.com/pinpols/batch-platform/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)）：
   - `H01`：未切换下载文件名与实际租户一致；下载中 `ta→tx` 取消旧下载并提示“已取消本次下载”，未触发下载。
   - `H03`：移动分页覆盖 15/16/30/31 条、无游标页码、空态、加载更多失败重试，逐条唯一无缺重。
   - `H04`：慢失败旧请求逆序返回后保持新结果、无错误态/残留 loading/pageerror；旧请求自身仍有一次失败 toast。
@@ -204,17 +204,17 @@ GitHub 最近十个 PR 均为 MERGED，合并提交逐一匹配前端 main 的�
 | [#524](https://github.com/pinpols/batch-console/pull/524) | `5791176b8` | 139 | 10 / 4 / 0 | feat(ui,ops): 打磨页面视觉、运维诊断与告警/Worker 操作，并收口列宽门禁 |
 | [#523](https://github.com/pinpols/batch-console/pull/523) | `16d7781e9` | 76 | 10 / 4 / 0 | fix(quality,datetime): 收口 2026-12-20 日期编码与隐蔽缺陷复核整改 |
 
-**file-batch-system**
+**batch-platform**
 
 | PR | 合并提交 | 文件 | 检查 | 范围 |
 | --- | --- | ---: | ---: | --- |
-| [#1642](https://github.com/pinpols/file-batch-system/pull/1642) | `f6795bb1e` | 7 | 19 / 13 / 0 | fix(orchestrator): 清理测试数据时先移除作业依赖避免外键失败 |
-| [#1641](https://github.com/pinpols/file-batch-system/pull/1641) | `e7f896d4f` | 3 | 14 / 18 / 0 | docs(plans): 同步 2026-12-21 待办状态与已合入整改去向 |
-| [#1644](https://github.com/pinpols/file-batch-system/pull/1644) | `7e0136828` | 10 | 15 / 17 / 0 | fix(ops,observability): 修复告警回调 5xx 回环与重启形态误判 |
-| [#1643](https://github.com/pinpols/file-batch-system/pull/1643) | `4d9cc6022` | 2 | 18 / 13 / 0 | test(orchestrator): 加固重试流程集成的 claim 竞态断言 |
-| [#1640](https://github.com/pinpols/file-batch-system/pull/1640) | `79a05670d` | 29 | 24 / 8 / 0 | fix(ops,trigger,orchestrator): 收口复核遗留项并修复 misfire 空转与 DAILY 配额降级 |
-| [#1638](https://github.com/pinpols/file-batch-system/pull/1638) | `c7a58833e` | 3 | 14 / 17 / 0 | docs(plans,readme): 更新 2026-12-21 复核待办并修正 PR Gate 徽章 |
-| [#1637](https://github.com/pinpols/file-batch-system/pull/1637) | `e05373108` | 24 | 20 / 12 / 0 | feat(ai): 按知识分类校验检索与原文访问，拆分 AI 运维和架构文档 |
-| [#1636](https://github.com/pinpols/file-batch-system/pull/1636) | `cf116e7e3` | 5 | 20 / 12 / 0 | fix(ops,test,docs): 告警结束日包含全天并修正日趋势 7 天窗口，登记前端复核待办 |
-| [#1635](https://github.com/pinpols/file-batch-system/pull/1635) | `5789ff0f2` | 3 | 18 / 13 / 0 | test(ops,docs): 补充 BatchDayMapper 未实例化应办集成测试并同步 2026-12-20 本地验收台账 |
-| [#1634](https://github.com/pinpols/file-batch-system/pull/1634) | `19f2d4237` | 8 | 20 / 12 / 0 | fix(ops,test): 修复 BatchDayMapper 真实 PG SQL 缺陷并补齐 O1/O3/O4/O5 与 AI-REL-03 本地联验 |
+| [#1642](https://github.com/pinpols/batch-platform/pull/1642) | `f6795bb1e` | 7 | 19 / 13 / 0 | fix(orchestrator): 清理测试数据时先移除作业依赖避免外键失败 |
+| [#1641](https://github.com/pinpols/batch-platform/pull/1641) | `e7f896d4f` | 3 | 14 / 18 / 0 | docs(plans): 同步 2026-12-21 待办状态与已合入整改去向 |
+| [#1644](https://github.com/pinpols/batch-platform/pull/1644) | `7e0136828` | 10 | 15 / 17 / 0 | fix(ops,observability): 修复告警回调 5xx 回环与重启形态误判 |
+| [#1643](https://github.com/pinpols/batch-platform/pull/1643) | `4d9cc6022` | 2 | 18 / 13 / 0 | test(orchestrator): 加固重试流程集成的 claim 竞态断言 |
+| [#1640](https://github.com/pinpols/batch-platform/pull/1640) | `79a05670d` | 29 | 24 / 8 / 0 | fix(ops,trigger,orchestrator): 收口复核遗留项并修复 misfire 空转与 DAILY 配额降级 |
+| [#1638](https://github.com/pinpols/batch-platform/pull/1638) | `c7a58833e` | 3 | 14 / 17 / 0 | docs(plans,readme): 更新 2026-12-21 复核待办并修正 PR Gate 徽章 |
+| [#1637](https://github.com/pinpols/batch-platform/pull/1637) | `e05373108` | 24 | 20 / 12 / 0 | feat(ai): 按知识分类校验检索与原文访问，拆分 AI 运维和架构文档 |
+| [#1636](https://github.com/pinpols/batch-platform/pull/1636) | `cf116e7e3` | 5 | 20 / 12 / 0 | fix(ops,test,docs): 告警结束日包含全天并修正日趋势 7 天窗口，登记前端复核待办 |
+| [#1635](https://github.com/pinpols/batch-platform/pull/1635) | `5789ff0f2` | 3 | 18 / 13 / 0 | test(ops,docs): 补充 BatchDayMapper 未实例化应办集成测试并同步 2026-12-20 本地验收台账 |
+| [#1634](https://github.com/pinpols/batch-platform/pull/1634) | `19f2d4237` | 8 | 20 / 12 / 0 | fix(ops,test): 修复 BatchDayMapper 真实 PG SQL 缺陷并补齐 O1/O3/O4/O5 与 AI-REL-03 本地联验 |

@@ -1,6 +1,6 @@
 # 日期时间、业务编码与字符编码复核
 
-修复与验收进度见[日期与编码待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端日期与编码复核)（FE-D01–FE-D16）。以下复核结论对应检查时的工作区。
+修复与验收进度见[日期与编码待办](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端日期与编码复核)（FE-D01–FE-D16）。以下复核结论对应检查时的工作区。
 
 2026-12-20，前端 `87ae14612` 加当前工作区改动，配对后端 `5789ff0f2`。本轮只评审。依据[日期时间契约](../engineering/datetime-contract.md)、[交互约定](../engineering/ui-interaction-conventions.md)及[枚举元数据](../engineering/meta-enum-coverage.md)。
 
@@ -63,7 +63,7 @@
 
 ## 2026-12-21 本地数据与浏览器验收补充
 
-详见配对后端[本地验收记录](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)：
+详见配对后端[本地验收记录](https://github.com/pinpols/batch-platform/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)：
 
 - **FE-D01**：真实 PG 写入零点/中午/末微秒/次日零点 4 行，告警列表与 Excel 均含前 3 条、排除次日零点。
 - **FE-D02**：Chromium UTC 设备固定 `2026-12-19T16:30:00Z`，移动作业今天/昨天/近 7 天请求参数分别为 `2026-12-20`、`2026-12-19`、`2026-12-14..2026-12-20`。

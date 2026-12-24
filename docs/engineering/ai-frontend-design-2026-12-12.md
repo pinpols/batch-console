@@ -1,10 +1,10 @@
 # Console AI 助手前端设计（2026-12-12 基线）
 
-> [ADR-045 实施边界](https://github.com/pinpols/file-batch-system/blob/main/docs/architecture/adr/ADR-045-console-ai-ops-assistant.md#诊断实施边界)限定新增诊断首期只做单实例失败与未推进事实卡。排序默认关闭，仅允许重排可选检查项。工作流等场景须另行决策。现有聊天保留原契约，诊断不新增工具、附件、历史或分享入口。
+> [ADR-045 实施边界](https://github.com/pinpols/batch-platform/blob/main/docs/architecture/adr/ADR-045-console-ai-ops-assistant.md#诊断实施边界)限定新增诊断首期只做单实例失败与未推进事实卡。排序默认关闭，仅允许重排可选检查项。工作流等场景须另行决策。现有聊天保留原契约，诊断不新增工具、附件、历史或分享入口。
 >
-> 跨端设计见[后端 AI 设计导航](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-integration-plan-2026-07-10.md#console-ai-设计导航)与[按需检索与 Token 预算](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)。浏览器只提交允许的页面上下文，服务端决定检索和调用预算。拟议分场景限额不改变当前前端契约。参见[设计审查](../reports/2026-12-12-ai-design-review.md)与[验收台账](../backlog/ai-and-usage-statistics-todo-2026-09-29.md)。
+> 跨端设计见[后端 AI 设计导航](https://github.com/pinpols/batch-platform/blob/main/docs/plans/ai-integration-plan-2026-07-10.md#console-ai-设计导航)与[按需检索与 Token 预算](https://github.com/pinpols/batch-platform/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)。浏览器只提交允许的页面上下文，服务端决定检索和调用预算。拟议分场景限额不改变当前前端契约。参见[设计审查](../reports/2026-12-12-ai-design-review.md)与[验收台账](../backlog/ai-and-usage-statistics-todo-2026-09-29.md)。
 
-> 文档职责：当前 AI 助手前端综合设计与实现边界。基线 `batch-console` `9f7651236`（2026-12-12，`main`），对应后端 `file-batch-system` AI 会话、分享与技能路由契约。
+> 文档职责：当前 AI 助手前端综合设计与实现边界。基线 `batch-console` `9f7651236`（2026-12-12，`main`），对应后端 `batch-platform` AI 会话、分享与技能路由契约。
 >
 > 与既有文档的关系：本文汇总信息架构、状态、流式、上下文、分享、权限与缺口；[AI 助手实现记录与验收边界](ai-assistant-frontend.md)继续保存历史阶段与验收证据，[AI 对话流式交互](ai-chat-streaming.md)保存 SSE/附件细节，[AI 图片对话](ai-image-conversation.md)保存图片能力边界。实现变化时先更新对应专题，再同步本文基线。
 
@@ -322,7 +322,7 @@
 
 ### 14.1 诊断 Harness 交互方案
 
-2026-12-12 草案，前端参考 #471（`3bb64d67d`），后端基线 `d05abbaeb`。见[前端验收矩阵](../backlog/ai-and-usage-statistics-todo-2026-09-29.md#ai-诊断-harness-验收矩阵)与[配对后端方案](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/console-ai-diagnostic-harness-2026-12-12.md)。本节为拟议增量。§14 的历史观察按 #471 台账决策执行，沿用已完成的引用分级与页面注册表，不恢复已删除模块，不重启移动分享、历史快照持久化、配置中台或技能命中展示。
+2026-12-12 草案，前端参考 #471（`3bb64d67d`），后端基线 `d05abbaeb`。见[前端验收矩阵](../backlog/ai-and-usage-statistics-todo-2026-09-29.md#ai-诊断-harness-验收矩阵)与[配对后端方案](https://github.com/pinpols/batch-platform/blob/main/docs/plans/console-ai-diagnostic-harness-2026-12-12.md)。本节为拟议增量。§14 的历史观察按 #471 台账决策执行，沿用已完成的引用分级与页面注册表，不恢复已删除模块，不重启移动分享、历史快照持久化、配置中台或技能命中展示。
 
 **首屏先交付事实。** 从 `JobInstanceDetail.vue` 已有 `runDiagnosis` 与 `diagnoseJobInstance` 开始。原深度诊断入口受管理权限限制，现有 `JsonPreview` 逐步替换为业务字段白名单视图。基础面板独立于聊天抽屉、会话和模型开关。复用 `AiServerDiagnosisCard.vue` 的证据及导航呈现，避免把普通诊断挂到 AI 权限或聊天生命周期下。已有 `useAiLinkedDiagnosis.ts` 负责的对象关联与详情页共享授权查询结果，避免重复查询。
 

@@ -46,9 +46,9 @@ RUN npm run ${BUILD_MODE}
 # 后端文档通过 BuildKit named context 只读注入；与本仓 docs/ 构建为一个站点。
 # backend-docs 是 BuildKit named context，不是构建阶段；hadolint 无法识别。
 # hadolint ignore=DL3022
-COPY --from=backend-docs . /file-batch-system/docs
-RUN test -f /file-batch-system/docs/README.md && \
-    FRONTEND_DOCS_ROOT=/app/docs BACKEND_DOCS_ROOT=/file-batch-system/docs npm run docs:build
+COPY --from=backend-docs . /batch-platform/docs
+RUN test -f /batch-platform/docs/README.md && \
+    FRONTEND_DOCS_ROOT=/app/docs BACKEND_DOCS_ROOT=/batch-platform/docs npm run docs:build
 
 # ───── Stage 2: runtime ─────
 FROM nginx:1.30.7-alpine3.24@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3 AS runtime

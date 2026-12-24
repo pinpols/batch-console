@@ -1,6 +1,6 @@
 # 交互可靠性、视觉基线与无障碍动效工作树集成复核（2026-12-22）
 
-2026-12-22 · 集成分支 `fix/ux-governance-batch-1`，基线 `origin/main` `a5344ea16`（集成 #535）。汇总第一批 ⑤ `fix/interaction-reliability-governance`、⑥ `fix/visual-regression-governance`、⑦ `fix/accessibility-motion`，按[前端工作树执行安排](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端工作树执行安排)交付前端第一批。全程保持现有 UI、交互、布局、颜色与动效不变；仅含并发保护、枚举解析一致性、测试、夹具、截图基线与验证资料。
+2026-12-22 · 集成分支 `fix/ux-governance-batch-1`，基线 `origin/main` `a5344ea16`（集成 #535）。汇总第一批 ⑤ `fix/interaction-reliability-governance`、⑥ `fix/visual-regression-governance`、⑦ `fix/accessibility-motion`，按[前端工作树执行安排](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端工作树执行安排)交付前端第一批。全程保持现有 UI、交互、布局、颜色与动效不变；仅含并发保护、枚举解析一致性、测试、夹具、截图基线与验证资料。
 
 ## 1. 基线与提交归属
 

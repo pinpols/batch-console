@@ -96,7 +96,7 @@
     "docs:serve": "bash scripts/docs-serve.sh",
     "//docs:dev:disabled": "统一站点使用生成的跨仓文档源目录；本地请用 npm run docs:serve(build + preview)",
     "dev:all": "npm run docs:build && npm run dev",
-    "docker:build": "docker build --build-context backend-docs=../file-batch-system/docs -t batch-console:latest .",
+    "docker:build": "docker build --build-context backend-docs=../batch-platform/docs -t batch-console:latest .",
     "docker:run": "docker run --rm -p 8080:8080 -e BACKEND_UPSTREAM_HOST=host.docker.internal:18080 --add-host=host.docker.internal:host-gateway batch-console:latest",
     "docker:up": "docker compose up -d --build",
     "docker:down": "docker compose down",
