@@ -417,7 +417,7 @@
 
   .quota-ring__pct {
     position: absolute;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--color-text-primary);
     line-height: 1;

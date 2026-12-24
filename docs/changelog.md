@@ -6,6 +6,13 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-24
+
+- **前端 UI/UX/i18n 静态门禁缺口补齐（三层防线对齐）**：
+  - 在 `scripts/lib/css-tokens-guard.mjs` 新增 `font-size-below-min`（阻断 `0 < font-size < 11px`，清零全仓 31 处存量）与 `infinite-animation-without-reduced-motion`（阻断缺少 `prefers-reduced-motion: reduce` 退场的循环动效，修复 3 处存量）；
+  - 在 `scripts/lib/ui-antipatterns-guard.mjs` 新增 `raw-chinese-in-template`（阻断业务模板裸写中文漏走 `t()`）；
+  - 将现成未接入总控的 `npm run check:table-widths`（119 张表格列宽预算）接入 `scripts/verify-governance.sh` 与 `scripts/local/preflight-changed.mjs`；补齐正反例单测并同步 [`AGENTS.md`](../AGENTS.md)。
+
 ### 2026-12-23
 
 - **EX02 规范残留口径清理与真实后端复核沉淀**：同步移除 [`AGENTS.md`](../AGENTS.md) 及 `frontend-governance-entry`、`frontend-i18n-accessibility`、`frontend-ui-ia-review` Skill 中“EX02 为待决策例外 / `test.fixme` 隔离”的旧备注（已于 `#544` 正式实施关闭）；新增 [2026-12-23 真实后端完整复核记录](reports/2026-12-23-real-backend-governance-verification.md) 并登记至文档索引。

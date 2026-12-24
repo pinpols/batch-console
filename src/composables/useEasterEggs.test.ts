@@ -50,6 +50,9 @@ describe('useEasterEggs 系统彩蛋', () => {
     expect(matchEasterEggCommand('1024')).toBe('blessing')
     expect(matchEasterEggCommand('coffee')).toBe('coffee')
     expect(matchEasterEggCommand('konami')).toBe('konami')
+    expect(matchEasterEggCommand('bigsurprise')).toBe('konami')
+    expect(matchEasterEggCommand('surprise')).toBe('konami')
+    expect(matchEasterEggCommand('烟花')).toBe('konami')
   })
 
   it('深夜时段与 1024 程序员节返回温和关怀语，常规白天返回空串', () => {

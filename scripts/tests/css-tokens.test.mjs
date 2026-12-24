@@ -108,3 +108,35 @@ test('collectDeclaredCssVars 同时识别 CSS 声明与 JS setProperty', () => {
   assert.equal(vars.has('--color-primary'), true)
   assert.equal(vars.has('--layout-main-gutter'), true)
 })
+
+test('拦截低于 11px 的字号，允许 11px、0px 与带原因豁免注释', () => {
+  const blocked = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.css',
+    text: `.micro { font-size: 10.5px; }\n.tiny { font-size: 9px; }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(blocked.filter((f) => f.rule === 'font-size-below-min').length, 2)
+
+  const allowed = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.css',
+    text: `.ok { font-size: 11px; }\n.collapse { font-size: 0px; }\n/* font-size-micro-ok: 缩略图 */\n.thumb { font-size: 8.5px; }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(allowed.length, 0)
+})
+
+test('拦截缺少 prefers-reduced-motion 退场的 infinite 循环动效', () => {
+  const blocked = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.css',
+    text: `.spin { animation: spin 1s linear infinite; }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(blocked.some((f) => f.rule === 'infinite-animation-without-reduced-motion'), true)
+
+  const allowed = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.css',
+    text: `.spin { animation: spin 1s linear infinite; }\n@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(allowed.length, 0)
+})

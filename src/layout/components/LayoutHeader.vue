@@ -108,50 +108,6 @@
       </div>
 
       <div class="layout-header__right">
-        <el-tooltip
-          v-if="tenant.tenantId && headerBizDate"
-          :content="t('layoutHeader.bizDateTooltip', { timezone: headerBizTimezone })"
-          placement="bottom"
-          :trigger-keys="[]"
-        >
-          <button
-            type="button"
-            class="header-status-chip header-status-chip--biz"
-            :disabled="!canOpenBatchDays"
-            @click="goBatchDays"
-          >
-            <Calendar :size="13" aria-hidden="true" />
-            <span class="header-status-chip__label">{{ t('layoutHeader.bizDateLabel') }}</span>
-            <span class="header-status-chip__val">{{ headerBizDate }}</span>
-            <span v-if="headerBizTimezone" class="header-status-chip__tz">{{
-              headerBizTimezone
-            }}</span>
-          </button>
-        </el-tooltip>
-
-        <FestiveBadge :festival="activeFestival" />
-
-        <el-tooltip
-          v-if="tenant.tenantId && (canOpenTriggers || canOpenSnapshot)"
-          :content="schedulerTooltip"
-          placement="bottom"
-          :trigger-keys="[]"
-        >
-          <button
-            type="button"
-            class="header-status-chip header-status-chip--scheduler"
-            :class="`is-${schedulerState}`"
-            :disabled="!canOpenTriggers && !canOpenSnapshot"
-            @click="onSchedulerChipClick"
-          >
-            <span class="header-status-chip__label">{{ t('layoutHeader.schedulerLabel') }}</span>
-            <span class="header-status-chip__state">
-              <span class="header-status-chip__dot" aria-hidden="true" />
-              <span class="header-status-chip__text">{{ schedulerStateLabel }}</span>
-            </span>
-          </button>
-        </el-tooltip>
-
         <div
           v-if="canSwitchTenant"
           class="tenant-chip tenant-chip--switch"
@@ -174,14 +130,61 @@
             @update:model-value="handleTenantSwitch"
           >
             <template #prefix>
-              <span class="tenant-chip__label">{{ t('nav.tenantLabel') }}</span>
+              <Building2 :size="13" class="tenant-chip__prefix-icon" aria-hidden="true" />
             </template>
           </TenantSelect>
         </div>
         <div v-else class="tenant-chip tenant-chip--readonly" data-onboarding="tenant">
-          <span class="tenant-chip__label">{{ t('nav.tenantLabel') }}</span>
+          <Building2 :size="13" class="tenant-chip__prefix-icon" aria-hidden="true" />
           <span class="tenant-chip__value" :title="tenantIdInput">{{ tenantIdInput }}</span>
         </div>
+
+        <el-tooltip
+          v-if="tenant.tenantId && headerBizDate"
+          :content="t('layoutHeader.bizDateTooltip', { timezone: headerBizTimezone })"
+          placement="bottom"
+          :trigger-keys="[]"
+        >
+          <button
+            type="button"
+            class="header-status-chip header-status-chip--biz"
+            :disabled="!canOpenBatchDays"
+            :aria-label="`${t('layoutHeader.bizDateLabel')} ${headerBizDate}`"
+            @click="goBatchDays"
+          >
+            <CalendarCheck :size="13" class="header-status-chip__icon" aria-hidden="true" />
+            <span class="header-status-chip__val">{{ headerBizDate }}</span>
+            <span v-if="headerBizTimezone" class="header-status-chip__tz">{{
+              headerBizTimezone
+            }}</span>
+          </button>
+        </el-tooltip>
+
+        <el-tooltip
+          v-if="tenant.tenantId && (canOpenTriggers || canOpenSnapshot)"
+          :content="schedulerTooltip"
+          placement="bottom"
+          :trigger-keys="[]"
+        >
+          <button
+            type="button"
+            class="header-status-chip header-status-chip--scheduler"
+            :class="`is-${schedulerState}`"
+            :disabled="!canOpenTriggers && !canOpenSnapshot"
+            :aria-label="`${t('layoutHeader.schedulerLabel')} ${schedulerStateLabel}`"
+            @click="onSchedulerChipClick"
+          >
+            <Timer :size="13" class="header-status-chip__icon" aria-hidden="true" />
+            <span class="header-status-chip__state">
+              <span class="header-status-chip__dot" aria-hidden="true" />
+              <span class="header-status-chip__text">{{ schedulerStateLabel }}</span>
+            </span>
+          </button>
+        </el-tooltip>
+
+        <FestiveBadge :festival="activeFestival" />
+
+        <span class="layout-header__divider" aria-hidden="true" />
 
         <el-tooltip
           :content="`${t('nav.commandPalette')} (${commandPaletteShortcutLabel})`"
@@ -196,7 +199,6 @@
             @click="$emit('open-palette')"
           >
             <el-icon><Search /></el-icon>
-            <span>{{ t('nav.search') }}</span>
           </button>
         </el-tooltip>
 
@@ -239,7 +241,7 @@
         >
           <button
             type="button"
-            class="icon-button header-icon"
+            class="icon-button header-icon header-icon--theme"
             :aria-label="themeToggleLabel"
             :title="themeToggleLabel"
             @click="toggleTheme"
@@ -435,9 +437,10 @@
     ArrowRight,
     ArrowUpRight,
     BookOpen,
+    Building2,
+    CalendarCheck,
     Check,
     Megaphone,
-    Calendar,
     Info,
     Keyboard,
     KeyRound as Key,
@@ -450,6 +453,7 @@
     Search,
     Sun as Sunny,
     LogOut as SwitchButton,
+    Timer,
     UserRound,
     Wrench,
   } from '@lucide/vue'

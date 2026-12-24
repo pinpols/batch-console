@@ -966,7 +966,7 @@
     padding: 1px 6px;
     border-radius: var(--radius-pill);
     font-weight: 600;
-    font-size: 10.5px;
+    font-size: 11px;
     white-space: nowrap;
   }
 
@@ -1127,7 +1127,7 @@
 
   .ai-object-picker__badge {
     flex: none;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 500;
     padding: 1px 6px;
     border-radius: var(--radius-pill);
@@ -1143,5 +1143,12 @@
   .ai-object-picker__badge--warning {
     background: var(--color-warning-light);
     color: var(--color-warning-text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ai-object-picker__icon-btn.is-spinning svg,
+    .ai-object-picker__skeleton-line {
+      animation: none;
+    }
   }
 </style>
