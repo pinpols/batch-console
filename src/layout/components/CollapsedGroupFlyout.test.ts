@@ -28,6 +28,7 @@ const sampleGroup: NavigationGroup = {
   key: 'monitor',
   title: '运行监控',
   icon: StubIcon,
+  children: [],
 }
 
 const sampleSections: Array<{ key?: string; items: NavigationItem[] }> = [
