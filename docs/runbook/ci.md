@@ -12,7 +12,7 @@ GitHub Security 告警的分类、修复、误报处理和合并后验证遵循[
 
 | Workflow                         | 文件                                                      | 触发                                                                    | 角色                                                                                                                                                                                                                                                                                                 | 预估耗时  |
 | -------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `pr-gate`                        | `.github/workflows/pr-gate.yml`                           | PR → main / `merge_group` / push main / 手动                            | PR 必过门禁,fast feedback；纯文档 PR 走轻量路径（workflow 语法、密钥扫描、文档治理与编码/版本检查），其余改动在范围探测后 4 路并行执行静态/治理、Vitest 4 分片单测、TypeCheck+Vite 构建与发布兼容校验、无后端确定性性能/长稳/故障注入 2 分片回归（带 Playwright 缓存），最后在 `Gate / PR Lint & Build` 合并分片覆盖率与任务性能报告并校验阈值 | ~2 min（纯文档 < 2 min）   |
+| `pr-gate`                        | `.github/workflows/pr-gate.yml`                           | PR → main / `merge_group` / push main / 手动                            | PR 必过门禁,fast feedback；纯文档 PR 走轻量路径（workflow 语法、密钥扫描、文档治理与编码/版本检查），代码 PR 在范围探测后先经 `Checks / 00b Fast Lint & Format` 极速校验（零依赖元数据/编码/注释/i18n/Changelog + 变更文件 ESLint/Prettier，几十秒打回 `--no-verify` 脏提交），通过后再启动 Vitest 4 分片单测、TypeCheck+Vite 构建与发布兼容校验、无后端可靠性 2 分片回归（与全量静态治理 `Checks / 01` 并行），最后在 `Gate / PR Lint & Build` 合并覆盖率与任务性能报告并校验阈值 | ~2 min（纯文档 < 2 min）   |
 | `frontend-ci`                    | `.github/workflows/frontend-ci.yml`                       | PR/push 命中文档/桥接/依赖路径 / 手动                                   | 前端统一文档站构建（仅文档相关变更触发，避免纯业务代码 PR 空跑）；Node 24 兼容套件仅手动执行；main 分支排队折叠 | 1-2 min（非文档 PR 跳过） |
 | `full-ci-gate`                   | `.github/workflows/full-ci-gate.yml`                      | PR → main / `merge_group` / push main / 每周一 02:00 UTC（10:00 北京）/ 手动 | 全量回归；main push / 定时 / 手动采用 4 路并行（静态治理 / Vitest 4 分片 / TypeCheck+Vite 构建 / 可靠性回归 2 分片）并在 `Gate / Full Static & Unit` 汇总，构建产物产出后即并行启动 Lighthouse；main 分支采用排队折叠（不中途取消运行中任务）；Markdown-only PR 保留 required check 但跳过构建和全量审计 | 3-5 min（PR ~1 min） |
 | `staging-gate`                   | `.github/workflows/staging-gate.yml`                      | tag `v*` / 手动(可输入 base_url)                                        | 真实环境安全头、Playwright/axe、视觉及跨浏览器路由验收                                                                                                                                                                                                                                               | 20-35 min |
@@ -31,6 +31,7 @@ Actions 页面使用 `Frontend / ...` 展示工作流用途；本手册中的 `p
 - **Changelog 碎片防并发冲突（`FE_CHANGELOG`）**：涉及 `src/`、构建或部署输入的 PR，推荐在 `changelog.d/<slug>.md` 新增独立碎片文件（同时兼容直接改 `CHANGELOG.md`），避免多 PR 争抢 `CHANGELOG.md` 头部；联合发版脚本 `scripts/prepare-platform-release.mjs` 与独立脚本 `scripts/changelog-assemble.mjs --apply` 均会自动汇总并清理碎片。
 - **PR 体积与影响域自动打标**：`.github/workflows/pr-labeler.yml`（`scripts/ci/classify-pr-labels.mjs`）自动为 PR 标注 `size/XS..XL`（排除锁文件与生成类型噪音）与 `area/{desktop,mobile,api,e2e,ci,docs}`，有效变更 ≥ 1000 行时在 Step Summary 提醒拆分。
 - **多 PR 与跨仓契约冲突预检**：提 PR 前运行 `npm run pr:preflight`（`scripts/local/pr-preflight-sync.mjs`），自动扫描本仓开放 PR 文件重叠（高亮 `api.generated.ts`、`src/locales/**`、`package*.json`、`src/router/**`、`CHANGELOG.md` 等热点文件）以及配对后端 `pinpols/file-batch-system` 涉及 OpenAPI/Console API 的开放 PR。
+- **本地钩子与 CI 极速静态门禁分层**：本地 `.husky/pre-commit`（`lint-staged` + `preflight:changed`）定位为开发者侧的快速反馈（Fail-Fast），**不作为不可绕过的安全边界**，仓库也不引入易在本地伪造且会打断 rebase/amend 的“本地钩子指纹”。真正的不可绕过合入闸门由服务端 **`Checks / 00b Fast Lint & Format`（极速打回未跑本地钩子的格式/ESLint/标题/编码/i18n/Changelog 问题，避免空耗 7 路重型单测与构建 Runner）+ GitHub Rulesets（`main protection` 强制 Required Checks 通过后方可 Squash 合入）**共同保障。
 - **Merge Queue 预留**：`pr-gate.yml` 与 `full-ci-gate.yml` 已接入 `merge_group` 触发器；个人账号仓库受 GitHub 限制暂不支持启用 Ruleset `merge_queue`，未来迁入 GitHub Organization 后可直接一键开启。
 
 ## pr-gate 详情
@@ -40,11 +41,13 @@ Actions 页面使用 `Frontend / ...` 展示工作流用途；本手册中的 `p
 flowchart LR
   CLASSIFY["检出 / 分类改动范围"] --> DOCS{"纯文档 PR?"}
   DOCS -- 是 --> LIGHT["workflow 语法 / 密钥扫描 /<br/>编码与版本 / 文档治理"]
-  DOCS -- 否 --> STATIC["Checks / 01<br/>静态 / lint / API / i18n / 审计"]
-  DOCS -- 否 --> UNIT["Unit / 01<br/>Vitest 4 分片并行 + 覆盖率"]
-  DOCS -- 否 --> BUILD["Build / 01<br/>TypeCheck / Vite 构建 / 兼容 / 体积"]
-  DOCS -- 否 --> REL["Reliability / 01<br/>无后端可靠性 2 分片并行 + 缓存"]
+  DOCS -- 否 --> FAST["Checks / 00b<br/>极速元数据 / 变更文件 ESLint & Prettier"]
+  DOCS -- 否 --> STATIC["Checks / 01<br/>全量静态 / API 漂移 / 治理 / 审计"]
+  FAST --> UNIT["Unit / 01<br/>Vitest 4 分片并行 + 覆盖率"]
+  FAST --> BUILD["Build / 01<br/>TypeCheck / Vite 构建 / 兼容 / 体积"]
+  FAST --> REL["Reliability / 01<br/>无后端可靠性 2 分片并行 + 缓存"]
   LIGHT --> GATE["Gate / PR Lint & Build<br/>覆盖率合并 / 任务性能报告 / 门禁汇总"]
+  FAST --> GATE
   STATIC --> GATE
   UNIT --> GATE
   BUILD --> GATE
