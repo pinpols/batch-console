@@ -46,6 +46,13 @@ export function hasDiagnosticCardIssue(key: string, data: unknown): boolean {
   if (key === 'terminalChildren') {
     return d.healthy === false || num(d.terminalInstancesWithActiveChildren) > 0
   }
+  if (key === 'stalePipelines') {
+    return d.healthy === false || num(d.staleCount) > 0
+  }
+  if (key === 'storageRetention') {
+    const missing = Array.isArray(d.missingPolicyTables) ? d.missingPolicyTables.length : 0
+    return d.healthy === false || missing > 0
+  }
   return false
 }
 
@@ -221,11 +228,33 @@ export function createOpsDiagnosticSummaries(translate: SummaryTranslator) {
     return `${healthLabel} · ${countLabel}`
   }
 
+  function summarizeStalePipelines(data: unknown): string {
+    if (!data || typeof data !== 'object') return ''
+    const d = data as Obj
+    const count = n(d.staleCount)
+    const countDisplay = count > 0 ? bad(count) : ok(0)
+    return `${tx('sumStalePipelines', { n: '' }).trim()} ${countDisplay}`
+  }
+
+  function summarizeStorageRetention(data: unknown): string {
+    if (!data || typeof data !== 'object') return ''
+    const d = data as Obj
+    const missing = Array.isArray(d.missingPolicyTables) ? d.missingPolicyTables.length : 0
+    const partitions = Array.isArray(d.partitionedTables) ? d.partitionedTables.length : 0
+    const missingDisplay = missing > 0 ? bad(missing) : ok(0)
+    return [
+      `${tx('retentionMissingPolicies')} ${missingDisplay}`,
+      `${tx('sumPartitionedTables', { n: partitions })}`,
+    ].join(SEP)
+  }
+
   return {
     summarizeOutbox,
     summarizeCluster,
     summarizeWorker,
     summarizeOutboxHealth,
     summarizeTerminalChildrenHealth,
+    summarizeStalePipelines,
+    summarizeStorageRetention,
   }
 }

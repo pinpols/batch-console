@@ -4,7 +4,12 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getClusterDiagnostic, getWorkerConsistency } from '@/api/clusterDiagnostic'
+import {
+  getClusterDiagnostic,
+  getStalePipelinesHealth,
+  getStorageRetentionHealth,
+  getWorkerConsistency,
+} from '@/api/clusterDiagnostic'
 import { getKafkaLag, getOutboxStats, republishOutbox } from '@/api/ops'
 import { useTenantStore } from '@/stores/tenant'
 import zhCN from '@/locales/zh-CN'
@@ -47,6 +52,22 @@ vi.mock('@/api/clusterDiagnostic', () => ({
   getWorkerConsistency: vi.fn().mockResolvedValue({}),
   getOutboxHealth: vi.fn().mockResolvedValue({}),
   getTerminalChildrenHealth: vi.fn().mockResolvedValue({}),
+  getStalePipelinesHealth: vi.fn().mockResolvedValue({
+    staleCount: 0,
+    maxAgeSeconds: 86400,
+    items: [],
+    healthy: true,
+  }),
+  getStorageRetentionHealth: vi.fn().mockResolvedValue({
+    oldTerminalJobInstances: 0,
+    oldPublishedOutboxEvents: 0,
+    runtimeThresholdDays: 30,
+    outboxThresholdDays: 7,
+    missingPolicyTables: [],
+    archivePolicies: [],
+    partitionedTables: [],
+    healthy: true,
+  }),
 }))
 vi.mock('@/api/forensic', () => ({
   requestForensicExport: vi.fn(),
@@ -438,5 +459,48 @@ describe('运维诊断结果', () => {
       success.mockRestore()
       vi.mocked(republishOutbox).mockClear()
     }
+  })
+
+  it('只读渲染滞留 Pipeline 巡检与热表保留水位/分区健康两张诊断卡片', async () => {
+    vi.mocked(getStalePipelinesHealth).mockResolvedValueOnce({
+      staleCount: 1,
+      maxAgeSeconds: 86400,
+      items: [
+        {
+          id: 901,
+          jobCode: 'IMPORT_DAILY',
+          pipelineType: 'IMPORT',
+          startedAt: '2026-12-22T01:00:00Z',
+          ageSeconds: 90000,
+        },
+      ],
+      healthy: false,
+    })
+    vi.mocked(getStorageRetentionHealth).mockResolvedValueOnce({
+      oldTerminalJobInstances: 42,
+      oldPublishedOutboxEvents: 120,
+      runtimeThresholdDays: 30,
+      outboxThresholdDays: 7,
+      missingPolicyTables: ['dead_letter_task'],
+      archivePolicies: [],
+      partitionedTables: [
+        {
+          tableName: 'job_instance',
+          partitionCount: 12,
+          latestPartitionName: 'job_instance_2026_12',
+          estimatedRows: 5200,
+        },
+      ],
+      healthy: false,
+    })
+
+    const wrapper = renderPage()
+    await flushPromises()
+    const html = wrapper.text()
+    expect(html).toContain('滞留 Pipeline 只读巡检')
+    expect(html).toContain('热表保留水位与分区健康')
+    expect(html).toContain('IMPORT_DAILY')
+    expect(html).toContain('dead_letter_task')
+    expect(html).toContain('job_instance_2026_12')
   })
 })
