@@ -6,6 +6,8 @@ import { mount } from '@vue/test-utils'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { displayTimezone } from '@/constants/timezone'
 import { holdPeekEnabled, singleCharShortcutsEnabled } from '@/composables/keyboardPreferences'
+import { useFestivalAtmosphere } from '@/composables/useFestivalAtmosphere'
+import { useTypographyPreference } from '@/composables/useTypographyPreference'
 import { useAppStore } from '@/stores/app'
 import { i18n } from '@/locales'
 import { usePersonalizationSync } from './usePersonalizationSync'
@@ -109,5 +111,43 @@ describe('usePersonalizationSync 多标签页偏好实时同步', () => {
     const wrapper = mountHost()
     wrapper.unmount()
     expect(removeSpy).toHaveBeenCalledWith('storage', expect.any(Function))
+  })
+
+  it('其他标签页切换字体、字号、侧栏默认态与节日开关时实时同步当前页', () => {
+    const wrapper = mountHost()
+    const { fontFamily, fontScale, sidebarDefault } = useTypographyPreference()
+    const { localEnabled, tintEnabled } = useFestivalAtmosphere()
+
+    localStorage.setItem(STORAGE_KEYS.fontFamily, 'mono')
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: STORAGE_KEYS.fontFamily, newValue: 'mono' }),
+    )
+    expect(fontFamily.value).toBe('mono')
+
+    localStorage.setItem(STORAGE_KEYS.fontScale, 'compact')
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: STORAGE_KEYS.fontScale, newValue: 'compact' }),
+    )
+    expect(fontScale.value).toBe('compact')
+
+    localStorage.setItem(STORAGE_KEYS.sidebarDefault, 'collapsed')
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: STORAGE_KEYS.sidebarDefault, newValue: 'collapsed' }),
+    )
+    expect(sidebarDefault.value).toBe('collapsed')
+
+    localStorage.setItem(STORAGE_KEYS.festiveAtmosphere, '0')
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: STORAGE_KEYS.festiveAtmosphere, newValue: '0' }),
+    )
+    expect(localEnabled.value).toBe(false)
+
+    localStorage.setItem(STORAGE_KEYS.festiveTint, '1')
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: STORAGE_KEYS.festiveTint, newValue: '1' }),
+    )
+    expect(tintEnabled.value).toBe(true)
+
+    wrapper.unmount()
   })
 })
