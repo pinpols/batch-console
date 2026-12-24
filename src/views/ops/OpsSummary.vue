@@ -446,8 +446,7 @@
   const auth = useAuthStore()
   const tenant = useTenantStore()
   const isPlatformScopeUser = computed(
-    () =>
-      auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.AUDITOR),
+    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.AUDITOR),
   )
   const platformOverviewRef = ref<{ load: () => Promise<void>; loading: boolean } | null>(null)
   watch(

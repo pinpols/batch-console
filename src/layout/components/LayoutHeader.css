@@ -660,27 +660,27 @@ html.dark .lang-toggle__seg.is-active {
 
 @media (max-width: 1180px) {
   .header-status-chip--scheduler .layout-header__divider {
-  width: 1px;
-  height: 16px;
-  margin: 0 2px;
-  background: var(--color-border-light);
-  flex-shrink: 0;
-}
+    width: 1px;
+    height: 16px;
+    margin: 0 2px;
+    background: var(--color-border-light);
+    flex-shrink: 0;
+  }
 
-.header-status-chip__icon {
-  flex-shrink: 0;
-  color: var(--color-text-tertiary);
-  transition:
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    color var(--motion-duration-fast) var(--motion-ease-standard);
-}
+  .header-status-chip__icon {
+    flex-shrink: 0;
+    color: var(--color-text-tertiary);
+    transition:
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
 
-.header-status-chip:hover:not(:disabled) .header-status-chip__icon {
-  color: var(--color-primary-text);
-  transform: scale(1.08);
-}
+  .header-status-chip:hover:not(:disabled) .header-status-chip__icon {
+    color: var(--color-primary-text);
+    transform: scale(1.08);
+  }
 
-.header-status-chip__label {
+  .header-status-chip__label {
     display: none;
   }
 

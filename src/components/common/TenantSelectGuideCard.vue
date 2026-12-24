@@ -27,11 +27,7 @@
     </div>
 
     <div class="tenant-guide-card__actions">
-      <el-button
-        v-if="showPlatformLink"
-        plain
-        @click="emit('goPlatform')"
-      >
+      <el-button v-if="showPlatformLink" plain @click="emit('goPlatform')">
         {{ t('platformOverview.guideGoPlatform') }}
       </el-button>
       <el-button

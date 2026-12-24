@@ -33,7 +33,9 @@
                 {{ t('platformOverview.kpiWarningCount', { n: overview.warningTenants }) }}
               </span>
               ·
-              <span>{{ t('platformOverview.kpiHealthyCount', { n: overview.healthyTenants }) }}</span>
+              <span>{{
+                t('platformOverview.kpiHealthyCount', { n: overview.healthyTenants })
+              }}</span>
             </div>
           </button>
 
@@ -100,7 +102,9 @@
               <span class="po-kpi__unit">{{ t('platformOverview.kpiPendingUnit') }}</span>
             </div>
             <div class="po-kpi__sub">
-              <span>{{ t('platformOverview.kpiOnlineWorkers', { n: overview.onlineWorkers }) }}</span>
+              <span>{{
+                t('platformOverview.kpiOnlineWorkers', { n: overview.onlineWorkers })
+              }}</span>
               <template v-if="overview.offlineWorkers > 0">
                 ·
                 <span class="is-danger-text">
@@ -119,7 +123,12 @@
                 <h3 class="po-chart-card__title">{{ t('platformOverview.chartHealthTitle') }}</h3>
                 <p class="po-chart-card__hint">{{ t('platformOverview.chartHealthHint') }}</p>
               </div>
-              <el-tag v-if="healthFilter !== 'ALL'" size="small" closable @close="healthFilter = 'ALL'">
+              <el-tag
+                v-if="healthFilter !== 'ALL'"
+                size="small"
+                closable
+                @close="healthFilter = 'ALL'"
+              >
                 {{ healthLevelLabel(healthFilter) }}
               </el-tag>
             </header>
@@ -197,7 +206,12 @@
             :title="t('platformOverview.emptyTitle')"
             :description="t('platformOverview.emptyDesc')"
           >
-            <el-button v-if="canManageTenants" type="primary" :icon="Plus" @click="goTenantManagement">
+            <el-button
+              v-if="canManageTenants"
+              type="primary"
+              :icon="Plus"
+              @click="goTenantManagement"
+            >
               {{ t('platformOverview.btnCreateFirstTenant') }}
             </el-button>
           </EmptyState>
@@ -454,9 +468,7 @@
     return list.filter((item) => {
       if (healthFilter.value !== 'ALL' && item.healthLevel !== healthFilter.value) return false
       if (!q) return true
-      return (
-        item.tenantId.toLowerCase().includes(q) || item.tenantName.toLowerCase().includes(q)
-      )
+      return item.tenantId.toLowerCase().includes(q) || item.tenantName.toLowerCase().includes(q)
     })
   })
 

@@ -136,11 +136,7 @@ export function buildPlatformTenantJobsBarOption(
   })
 
   const escapeHtml = (raw: string) =>
-    raw
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
+    raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
   const option: EChartsOption = {
     tooltip: {

@@ -232,7 +232,11 @@
 
 .po-table {
   --el-table-border-color: var(--color-border-light);
-  --el-table-row-hover-bg-color: color-mix(in srgb, var(--color-primary) 4.5%, var(--color-bg-card));
+  --el-table-row-hover-bg-color: color-mix(
+    in srgb,
+    var(--color-primary) 4.5%,
+    var(--color-bg-card)
+  );
 }
 
 .po-table :deep(.el-table__inner-wrapper::before) {

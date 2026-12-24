@@ -54,8 +54,7 @@ export function useOpsSummary() {
   const auth = useAuthStore()
   const tenant = useTenantStore()
   const canViewPlatformOverview = computed(
-    () =>
-      auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.AUDITOR),
+    () => auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.AUDITOR),
   )
   const summaryScope = useTenantRequestScope()
   const chartScope = useTenantRequestScope()

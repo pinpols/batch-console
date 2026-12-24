@@ -81,11 +81,7 @@
           <PartyPopper :size="16" class="easter-egg__action-icon" aria-hidden="true" />
           <span>{{ t('easterEgg.btnFireworks') }}</span>
         </button>
-        <button
-          type="button"
-          class="easter-egg__action-card is-highlight"
-          @click="openMiniGame"
-        >
+        <button type="button" class="easter-egg__action-card is-highlight" @click="openMiniGame">
           <Zap :size="16" class="easter-egg__action-icon" aria-hidden="true" />
           <span>{{ t('easterEgg.btnPlayMiniGame') }}</span>
         </button>
@@ -107,7 +103,10 @@
         </div>
         <div class="easter-egg__hud-item">
           <span class="easter-egg__hud-label">{{ t('easterEgg.gameTimeLeft') }}</span>
-          <span class="easter-egg__hud-val" :class="{ 'is-danger': gameRunning && gameSecondsLeft <= 3 }">
+          <span
+            class="easter-egg__hud-val"
+            :class="{ 'is-danger': gameRunning && gameSecondsLeft <= 3 }"
+          >
             {{ gameSecondsLeft.toFixed(1) }}s
           </span>
         </div>
@@ -136,7 +135,9 @@
         >
           <span class="easter-egg__node-code">{{ node.code }}</span>
           <span class="easter-egg__node-state">
-            {{ node.status === 'FAILED' ? t('easterEgg.gameNodeFailed') : t('easterEgg.gameNodeOk') }}
+            {{
+              node.status === 'FAILED' ? t('easterEgg.gameNodeFailed') : t('easterEgg.gameNodeOk')
+            }}
           </span>
         </button>
       </div>
@@ -241,19 +242,25 @@
   let particles: ConfettiParticle[] = []
 
   function prefersReducedMotion(): boolean {
-    return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    return (
+      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
   }
 
   function resolveThemePalette(): string[] {
     if (typeof window === 'undefined') return []
     const styles = getComputedStyle(document.documentElement)
     const keys = ['--color-primary', '--color-success', '--color-warning', '--color-danger']
-    return keys
-      .map((k) => styles.getPropertyValue(k).trim())
-      .filter((v) => v.length > 0)
+    return keys.map((k) => styles.getPropertyValue(k).trim()).filter((v) => v.length > 0)
   }
 
-  function spawnWave(width: number, height: number, originX: number, originY: number, palette: string[]) {
+  function spawnWave(
+    width: number,
+    height: number,
+    originX: number,
+    originY: number,
+    palette: string[],
+  ) {
     for (let i = 0; i < 42; i++) {
       const angle = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.25
       const speed = 3.2 + Math.random() * 5.8

@@ -4281,7 +4281,8 @@ const messages: Messages = {
     btnPlayAgain: 'Play Again',
     btnNextFortune: 'Another fortune',
     btnBackToOps: 'Back to console',
-    gameIntro: 'Tap red failing batch nodes within 10 seconds to restore an all-green DAG. Streaks boost your score.',
+    gameIntro:
+      'Tap red failing batch nodes within 10 seconds to restore an all-green DAG. Streaks boost your score.',
     gameScore: 'Rescued',
     gameCombo: 'Combo',
     gameTimeLeft: 'Left',
@@ -4343,8 +4344,10 @@ const messages: Messages = {
     actionEnter: 'Open Workspace',
     switchedToast: 'Switched tenant to "{tenant}"',
     guideTitle: 'Select a Business Tenant',
-    guideDescHasTenants: 'This view requires a single-tenant context. Pick a tenant below to load in place:',
-    guideDescEmpty: 'No active business tenants exist yet. Create one first to inspect tenant views.',
+    guideDescHasTenants:
+      'This view requires a single-tenant context. Pick a tenant below to load in place:',
+    guideDescEmpty:
+      'No active business tenants exist yet. Create one first to inspect tenant views.',
     guideGoPlatform: 'View Platform Tenant Overview',
   },
 }
