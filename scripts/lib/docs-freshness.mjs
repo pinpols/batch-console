@@ -20,6 +20,48 @@ const INDEX_FILES = [
   'docs/audits/ui-ux/README.md',
 ]
 
+const EVERGREEN_DIR_PREFIXES = [
+  'docs/architecture/',
+  'docs/compliance/',
+  'docs/deploy/',
+  'docs/engineering/',
+  'docs/runbook/',
+  'docs/testing/',
+  'docs/user-guide/',
+]
+
+const DATE_PATTERN = /\d{4}-\d{2}-\d{2}/
+const REPORT_PREFIX_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}-.+\.md$/
+
+// 存量带日期工程方案棘轮清单：禁止继续新增；完成后迁入 docs/archive/ 并从本清单移除。
+export const LEGACY_DATED_ENGINEERING_DOCS = new Set([
+  'docs/engineering/ai-frontend-design-2026-12-12.md',
+  'docs/engineering/backend-capability-alignment-plan-2026-10-25.md',
+  'docs/engineering/console-visual-redesign-timetable-2026-11-03.md',
+  'docs/engineering/drawer-ux-and-visual-plan-2026-11-29.md',
+  'docs/engineering/fe-wrapper-migration-plan-2026-06-02.md',
+  'docs/engineering/product-ia-remediation-plan-2026-11-06.md',
+  'docs/engineering/tenant-package-excel-ux-plan-2026-11-29.md',
+  'docs/engineering/ui-density-and-consistency-plan-2026-11-29.md',
+  'docs/engineering/workflow-job-pipeline-unification-plan-2026-10-14.md',
+])
+
+// 存量后缀日期报告棘轮清单：新报告统一使用 YYYY-MM-DD-*.md 前缀命名。
+export const LEGACY_SUFFIX_REPORT_DOCS = new Set([
+  'docs/reports/client-side-aggregation-pagination-2026-10-01.md',
+  'docs/reports/code-readability-execution-log-2026-10-13-to-2026-10-24.md',
+  'docs/reports/frontend-page-polish-2026-09-27.md',
+  'docs/reports/local-delivery-tracking-2026-12-07.md',
+])
+
+// docs/backlog/ 已冻结为历史专题验收细则，不再新增独立待办；全局待办统一登记在后端 todo-master.md。
+export const FROZEN_BACKLOG_DOCS = new Set([
+  'docs/backlog/README.md',
+  'docs/backlog/ai-and-usage-statistics-todo-2026-09-29.md',
+  'docs/backlog/bulk-user-provisioning.md',
+  'docs/backlog/frontend-ui-acceptance-2026-11-02.md',
+])
+
 function normalizeDocPath(value) {
   const cleaned = value.trim().replace(/^<|>$/g, '').split('#')[0].split('?')[0]
   if (!cleaned || /^(?:https?:|mailto:|javascript:)/.test(cleaned)) return null
@@ -121,6 +163,43 @@ export function checkDocsFreshness({ trackedFiles, readFile }) {
           )
         }
       }
+    }
+  }
+
+  // 3. 活跃一级目录必须具备 README.md 索引；常青目录禁止新增带日期文档；报告统一日期前缀；backlog 禁止新增。
+  const trackedSet = new Set(tracked)
+  const activeTopDirs = new Set()
+  for (const file of tracked) {
+    const parts = file.split('/')
+    if (parts.length < 3) continue
+    const topDir = parts[1]
+    if (topDir === 'archive') continue
+    activeTopDirs.add(topDir)
+  }
+  for (const topDir of activeTopDirs) {
+    const readmePath = `docs/${topDir}/README.md`
+    if (!trackedSet.has(readmePath)) {
+      errors.push(`${readmePath}: 活跃文档目录缺少 README.md 索引`)
+    }
+  }
+
+  for (const file of tracked) {
+    if (!file.endsWith('.md') || file.startsWith('docs/archive/') || file.endsWith('/README.md')) {
+      continue
+    }
+    const name = posix.basename(file)
+    if (EVERGREEN_DIR_PREFIXES.some((prefix) => file.startsWith(prefix))) {
+      if (DATE_PATTERN.test(name) && !LEGACY_DATED_ENGINEERING_DOCS.has(file)) {
+        errors.push(`${file}: 常青目录禁止新增带日期文档，阶段报告请放入 docs/reports/ 或归档至 docs/archive/`)
+      }
+    }
+    if (/^docs\/reports\/[^/]+\.md$/.test(file)) {
+      if (!REPORT_PREFIX_DATE_PATTERN.test(name) && !LEGACY_SUFFIX_REPORT_DOCS.has(file)) {
+        errors.push(`${file}: docs/reports/ 新增报告必须使用 YYYY-MM-DD-*.md 前缀命名`)
+      }
+    }
+    if (file.startsWith('docs/backlog/') && !FROZEN_BACKLOG_DOCS.has(file)) {
+      errors.push(`${file}: docs/backlog/ 已冻结，新增待办请统一登记至配对后端 docs/plans/todo-master.md`)
     }
   }
 

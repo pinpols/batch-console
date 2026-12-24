@@ -6582,6 +6582,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/ops/cluster-diagnostic/stale-pipelines': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Read-only stale running pipeline diagnostic */
+    get: operations['stalePipelinesHealth']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/ops/cluster-diagnostic/storage-retention': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Read-only hot-table retention and partition health diagnostic */
+    get: operations['storageRetentionHealth']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/ops/cluster-diagnostic/instances/{id}': {
     parameters: {
       query?: never
@@ -14717,6 +14751,60 @@ export interface components {
     }
     CommonResponseTerminalChildrenHealth: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['TerminalChildrenHealthResponse']
+    }
+    StalePipelineItem: {
+      /** Format: int64 */
+      id: number
+      jobCode: string
+      pipelineType: string
+      /** Format: date-time */
+      startedAt: string
+      /** Format: int64 */
+      ageSeconds: number
+    }
+    StalePipelinesResponse: {
+      /** Format: int64 */
+      staleCount: number
+      /** Format: int64 */
+      maxAgeSeconds: number
+      items: components['schemas']['StalePipelineItem'][]
+      healthy: boolean
+    }
+    CommonResponseStalePipelines: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['StalePipelinesResponse']
+    }
+    ArchivePolicyItem: {
+      targetTable: string
+      /** Format: int64 */
+      policyRows: number
+      /** Format: int64 */
+      archiveEnabledRows: number
+      /** Format: int64 */
+      cleanupEnabledRows: number
+      minRetentionDays?: number | null
+    }
+    PartitionedTableItem: {
+      tableName: string
+      /** Format: int64 */
+      partitionCount: number
+      latestPartitionName?: string | null
+      /** Format: int64 */
+      estimatedRows: number
+    }
+    StorageRetentionResponse: {
+      /** Format: int64 */
+      oldTerminalJobInstances: number
+      /** Format: int64 */
+      oldPublishedOutboxEvents: number
+      runtimeThresholdDays: number
+      outboxThresholdDays: number
+      missingPolicyTables: string[]
+      archivePolicies: components['schemas']['ArchivePolicyItem'][]
+      partitionedTables: components['schemas']['PartitionedTableItem'][]
+      healthy: boolean
+    }
+    CommonResponseStorageRetention: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['StorageRetentionResponse']
     }
     ClusterDiagnosticResponse: {
       shedLock: components['schemas']['ShedLockStatusResponse']
@@ -25813,6 +25901,51 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CommonResponseTerminalChildrenHealth']
+        }
+      }
+    }
+  }
+  stalePipelinesHealth: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+        maxAgeSeconds?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Stale running pipelines diagnostic */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseStalePipelines']
+        }
+      }
+    }
+  }
+  storageRetentionHealth: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Storage retention and partition health diagnostic */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseStorageRetention']
         }
       }
     }
