@@ -21,9 +21,10 @@ permissions:
   contents: read
   security-events: write
 
+# PR 上取消过期分析；main 分支采用 1 运行 + 1 排队折叠，避免高频合入中途取消主干安全扫描
 concurrency:
   group: codeql-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   analyze:
