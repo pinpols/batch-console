@@ -76,19 +76,24 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .login-brand__logo {
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--color-brand-mark-bg) 8%, transparent);
   }
 
   .login-brand__name {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     color: var(--color-text-primary);
-    line-height: 1.25;
+    letter-spacing: -0.01em;
   }
 
   .login-brand__desc {
     font-size: 12px;
     color: var(--color-text-tertiary);
-    margin-top: 2px;
+    margin-top: 1px;
   }
 
   .login-hero__body {
