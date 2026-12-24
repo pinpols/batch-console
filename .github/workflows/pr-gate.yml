@@ -37,6 +37,13 @@ jobs:
     timeout-minutes: 5
     outputs:
       docs-only: ${{ steps.scope.outputs.docs-only }}
+      workflow-only: ${{ steps.scope.outputs.workflow-only }}
+      run-fast-lint: ${{ steps.scope.outputs.run-fast-lint }}
+      run-unit: ${{ steps.scope.outputs.run-unit }}
+      run-build: ${{ steps.scope.outputs.run-build }}
+      run-reliability: ${{ steps.scope.outputs.run-reliability }}
+      run-openapi-drift: ${{ steps.scope.outputs.run-openapi-drift }}
+      run-npm-audit: ${{ steps.scope.outputs.run-npm-audit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -53,7 +60,7 @@ jobs:
   pr-fast-lint:
     name: Checks / 00b Fast Lint & Format
     needs: changes
-    if: needs.changes.outputs.docs-only != 'true'
+    if: needs.changes.outputs.run-fast-lint == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
@@ -149,14 +156,14 @@ jobs:
         uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 
       - name: Setup Node
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.workflow-only != 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version-file: '.node-version'
           cache: npm
 
       - name: Install deps
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.workflow-only != 'true'
         run: npm ci --no-audit --no-fund
 
       - name: Secret scan
@@ -193,18 +200,26 @@ jobs:
           bash scripts/ci/run-gate.sh --group governance FE_GO_LIVE_READINESS "上线准入文档治理" -- npm run check:go-live-readiness
           bash scripts/ci/run-gate.sh FE_CHANGELOG "Changelog 同步" -- npm run check:changelog
 
+      # 纯 Workflow PR 无需安装依赖，直接执行 workflow 治理与 Changelog 同步检查（配对 actionlint）。
+      - name: Workflow governance (workflow-only)
+        if: needs.changes.outputs.workflow-only == 'true'
+        shell: bash
+        run: |
+          bash scripts/ci/run-gate.sh --group governance FE_WORKFLOWS "Workflow 治理" -- npm run check:workflows
+          bash scripts/ci/run-gate.sh FE_CHANGELOG "Changelog 同步" -- npm run check:changelog
+
       - name: Check Chinese explanatory comments
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.workflow-only != 'true'
         run: bash scripts/ci/run-gate.sh FE_COMMENTS "中文解释性注释" -- npm run check:comments
 
       - name: ESLint（check 模式，不 auto-fix）
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.workflow-only != 'true'
         run: bash scripts/ci/run-gate.sh FE_LINT "ESLint" -- npm run lint:check
 
-      # 配对 PR 优先使用同名后端分支契约；没有配对分支时检查后端 main。
+      # 配对 PR 优先使用同名后端分支契约；没有配对分支时检查后端 main（仅在涉及 API/类型/依赖/契约脚本时按需触发，main Full CI 保底）。
       - name: Resolve backend OpenAPI contract
         id: backend-openapi
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.run-openapi-drift == 'true'
         env:
           BACKEND_API_REF: ${{ github.event.pull_request.head.ref }}
           BE_OPENAPI_URL_OVERRIDE: ${{ secrets.BE_OPENAPI_URL }}
@@ -212,26 +227,25 @@ jobs:
         run: bash scripts/ci/resolve-backend-openapi.sh "$RUNNER_TEMP/console-api.openapi.yaml" "$GITHUB_OUTPUT"
 
       - name: Check OpenAPI drift
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.run-openapi-drift == 'true'
         env:
           BE_OPENAPI_PATH: ${{ steps.backend-openapi.outputs.path }}
         run: bash scripts/ci/run-gate.sh FE_API_DRIFT "OpenAPI 漂移" -- npm run gen:api:check
 
       - name: Engineering governance
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.workflow-only != 'true'
         env:
           BASELINE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
         run: bash scripts/verify-governance.sh
 
       # zh-CN ↔ en-US 1:1 对齐检查 — build 隐含会跑,这里前置以便快失败
       - name: i18n consistency
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.workflow-only != 'true'
         run: bash scripts/ci/run-gate.sh --group localization FE_I18N "国际化词条一致性" -- npm run check:i18n
 
-      # 只挡 high+critical 严重度,low/moderate 噪音忽略
-      # --omit=dev 跳 devDep(eslint/playwright/vitest 等 dev-time vuln 不影响产物)
+      # 只挡 high+critical 严重度,low/moderate 噪音忽略；仅在依赖文件或未知路径变更时按需触发（main Full CI 与定时巡检保底）。
       - name: npm audit (prod deps, high+critical only)
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.run-npm-audit == 'true'
         run: bash scripts/ci/run-gate.sh FE_NPM_AUDIT "生产依赖漏洞审计" -- npm audit --audit-level=high --omit=dev
 
       - name: Report all static check failures
@@ -250,7 +264,7 @@ jobs:
   pr-unit:
     name: Unit / 01 Vitest (${{ matrix.shard }}/4)
     needs: [changes, pr-fast-lint]
-    if: needs.changes.outputs.docs-only != 'true'
+    if: needs.changes.outputs.run-unit == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     strategy:
@@ -317,7 +331,7 @@ jobs:
   pr-build:
     name: Build / 01 Typecheck & Vite Build
     needs: [changes, pr-fast-lint]
-    if: needs.changes.outputs.docs-only != 'true'
+    if: needs.changes.outputs.run-build == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
@@ -400,7 +414,7 @@ jobs:
   pr-reliability:
     name: Reliability / 01 Perf & Fault (${{ matrix.shard }}/2)
     needs: [changes, pr-fast-lint]
-    if: needs.changes.outputs.docs-only != 'true'
+    if: needs.changes.outputs.run-reliability == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     strategy:
@@ -504,20 +518,20 @@ jobs:
       BATCH_GATE_COLLECT: '1'
     steps:
       - name: Checkout repository for diff coverage
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.run-unit == 'true' || needs.changes.outputs.run-reliability == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.run-unit == 'true' || needs.changes.outputs.run-reliability == 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version-file: '.node-version'
 
       - name: Download Vitest shard reports
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.run-unit == 'true'
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -526,7 +540,7 @@ jobs:
           merge-multiple: true
 
       - name: Download reliability shard reports
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.run-reliability == 'true'
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -535,25 +549,25 @@ jobs:
           merge-multiple: true
 
       - name: Merge Vitest shards and check global coverage thresholds
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.run-unit == 'true'
         run: bash scripts/ci/run-gate.sh --group testing FE_UNIT_MERGE "Vitest 分片汇总与覆盖率阈值" -- node scripts/ci/merge-vitest-shards.mjs --shards-dir build/ci-test-reports/shards --expected-shards 4 --out-vitest build/ci-test-reports/vitest.json --out-coverage build/ci-test-reports/coverage/coverage-final.json
 
       - name: Diff coverage (changed lines)
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.run-unit == 'true'
         run: bash scripts/ci/run-gate.sh --group testing FE_DIFF_COVERAGE "增量覆盖率" -- node scripts/check-diff-coverage.mjs --coverage build/ci-test-reports/coverage/coverage-final.json
 
       - name: Task performance baseline report
-        if: needs.changes.outputs.docs-only != 'true'
+        if: needs.changes.outputs.run-reliability == 'true'
         run: bash scripts/ci/run-gate.sh --group testing FE_TASK_PERFORMANCE "任务性能基线与报告" -- node scripts/report-task-performance.mjs --input build/ci-test-reports/task-performance --out build/ci-test-reports/task-performance-summary.json --markdown build/ci-test-reports/task-performance-summary.md
 
       - name: Report / Test Summary
-        if: always() && needs.changes.outputs.docs-only != 'true'
+        if: always() && needs.changes.outputs.run-unit == 'true'
         env:
           TEST_OUTCOME: ${{ needs.pr-unit.result }}
         run: node scripts/ci/report-test-summary.mjs vitest
 
       - name: Upload PR test report
-        if: always() && needs.changes.outputs.docs-only != 'true'
+        if: always() && (needs.changes.outputs.run-unit == 'true' || needs.changes.outputs.run-reliability == 'true')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: frontend-pr-test-report
@@ -564,7 +578,10 @@ jobs:
         if: always()
         env:
           SCOPE_RESULT: ${{ needs.changes.result }}
-          DOCS_ONLY: ${{ needs.changes.outputs.docs-only }}
+          RUN_FAST_LINT: ${{ needs.changes.outputs.run-fast-lint }}
+          RUN_UNIT: ${{ needs.changes.outputs.run-unit }}
+          RUN_BUILD: ${{ needs.changes.outputs.run-build }}
+          RUN_RELIABILITY: ${{ needs.changes.outputs.run-reliability }}
           FAST_LINT_RESULT: ${{ needs.pr-fast-lint.result }}
           CHECKS_RESULT: ${{ needs.pr-checks.result }}
           UNIT_RESULT: ${{ needs.pr-unit.result }}
@@ -574,16 +591,27 @@ jobs:
         run: |
           [[ "$SCOPE_RESULT" == "success" ]]
           [[ "$CHECKS_RESULT" == "success" ]]
-          if [[ "$DOCS_ONLY" == "true" ]]; then
-            [[ "$FAST_LINT_RESULT" == "skipped" || "$FAST_LINT_RESULT" == "success" ]]
-            [[ "$UNIT_RESULT" == "skipped" || "$UNIT_RESULT" == "success" ]]
-            [[ "$BUILD_RESULT" == "skipped" || "$BUILD_RESULT" == "success" ]]
-            [[ "$RELIABILITY_RESULT" == "skipped" || "$RELIABILITY_RESULT" == "success" ]]
-          else
+          if [[ "$RUN_FAST_LINT" == "true" ]]; then
             [[ "$FAST_LINT_RESULT" == "success" ]]
+          else
+            [[ "$FAST_LINT_RESULT" == "skipped" || "$FAST_LINT_RESULT" == "success" ]]
+          fi
+          if [[ "$RUN_UNIT" == "true" ]]; then
             [[ "$UNIT_RESULT" == "success" ]]
+          else
+            [[ "$UNIT_RESULT" == "skipped" || "$UNIT_RESULT" == "success" ]]
+          fi
+          if [[ "$RUN_BUILD" == "true" ]]; then
             [[ "$BUILD_RESULT" == "success" ]]
+          else
+            [[ "$BUILD_RESULT" == "skipped" || "$BUILD_RESULT" == "success" ]]
+          fi
+          if [[ "$RUN_RELIABILITY" == "true" ]]; then
             [[ "$RELIABILITY_RESULT" == "success" ]]
+          else
+            [[ "$RELIABILITY_RESULT" == "skipped" || "$RELIABILITY_RESULT" == "success" ]]
+          fi
+          if [[ "$RUN_UNIT" == "true" || "$RUN_RELIABILITY" == "true" ]]; then
             source scripts/lib/gate-result.sh
             gate_assert_collected
           fi
