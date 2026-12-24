@@ -1,0 +1,1 @@
+- **品牌图标与 PWA 启动页资源更新**（`public/icons/*.png`）：按 Scheme B 品牌标志重新生成全套 PNG favicon、PWA 应用图标与 iOS 启动页。
