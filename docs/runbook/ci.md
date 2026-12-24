@@ -55,10 +55,15 @@ flowchart LR
   REL --> GATE
 ```
 
-纯文档判定由 `scripts/ci/classify-pr-scope.sh` 完成，与 `full-ci-gate` 共用同一脚本；
-只有全部改动都命中 `*.md`、`docs/**`、`.agents/**`、`LICENSE` 或 `NOTICE` 时才走轻量路径。
-轻量路径仍然保留 workflow 语法校验、gitleaks 密钥扫描、编码与版本对齐，以及
-`check:docs`、`check:docs-freshness`、`check:go-live-readiness`、`check:changelog` 四项文档治理，这些检查脚本只依赖 Node 内置能力与已检出的 Git 工作树，因此跳过 `npm ci` 和构建。非 PR 事件或任何未识别路径回退完整门禁。
+变更范围判定由 `scripts/ci/classify-pr-scope.sh`（委托 `scripts/ci/classify-pr-scope.mjs`）完成，与 `full-ci-gate` 共用同一脚本，并采用 **fail-closed** 原则（非 PR 事件、空差异或任何未识别路径回退完整门禁）：
+
+- **纯文档 PR（`docs-only`）**：仅改 `*.md`、`*.mdx`、`docs/**`、`.agents/**`、`LICENSE`、`NOTICE`；跳过 `npm ci` 与所有重型分片，仅保留 workflow 语法、gitleaks 密钥扫描、编码/版本对齐与四项文档治理（`check:docs`、`check:docs-freshness`、`check:go-live-readiness`、`check:changelog`）。
+- **纯 Workflow PR（`workflow-only`）**：仅改 `.github/workflows/**`；跳过 `npm ci`、Vitest、Build、Reliability、OpenAPI 漂移与 `npm audit`，执行 `actionlint`、`check:workflows`、`check:changelog`、密钥扫描与基础卫生。
+- **纯静态资源 PR（如 `public/icons/*.png` + `changelog.d/*.md`）**：执行 `Checks / 00b`、`Checks / 01` 与 `Build / 01`（含 `check:release-compat`），跳过 Vitest 4 分片与 Reliability 2 分片（注意 `public/**/*.js` 如 `app-bootstrap.js` 仍归为应用代码走全量）。
+- **纯单测 / 纯 i18n PR**：执行 `Checks / 00b`、`Checks / 01`、`Unit / 01` 与 `Build / 01`（`tsconfig.app.json` 覆盖单测类型检查），跳过 Reliability 2 分片、OpenAPI 漂移与 `npm audit`。
+- **纯 E2E / Reliability PR**：执行 `Checks / 00b`、`Checks / 01` 与 `Reliability / 01`，跳过 Vitest 与 Build。
+- **普通应用代码 PR**：按需跳过 OpenAPI 漂移（仅 `src/api/**`、`src/types/**`、依赖或契约脚本变更触发）与 `npm audit`（仅 `package*.json`/Node 版本变更触发）；`main` 分支的 `full-ci-gate` 始终全量保底。
+- **汇总门禁强校验**：`Gate / PR Lint & Build` 按各 `run-*` 标志严格校验对应子 job 状态——应执行却被跳过时直接阻断失败。
 
 静态阶段还包括 architecture（0 反向依赖例外）、env、maintainability（非语言包 1200 行上限与 90% 预警、语言包 4800 行上限）、可读性嵌套调用（`check:readability-calls`，全仓零存量）、UI 复杂度（`check:ui-complexity`）、CSS Token（`check:css-tokens`，全仓零存量含裸 `#hex` 与焦点环）、UI 反模式（`check:ui-antipatterns`，全仓零存量含 `:trigger-keys="[]"` 与业务视图 `JSON.parse`）、workflow、shell、docs 新鲜度与 SBOM 治理；对应入口为 `check:version`、`lint:check`（`--max-warnings=0`，拦截 `any`/`@ts-ignore`/生产 `!.`/非 API 裸 `axios`/未净化 DOM HTML 写入/`Authorization` 头）、`gen:api:check`、`typecheck`、`check:i18n`。本地及按需回归可运行无后端多视口 DOM 几何与 axe 巡检 `npm run check:ui-harness`（全站路由用 `npm run check:ui-harness:full`）。后续阶段使用 `test:unit -- --coverage`、`build:fast`、`size` 和 `npm audit --omit=dev --audit-level=high`。
 

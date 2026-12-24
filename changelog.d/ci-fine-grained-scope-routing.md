@@ -1,0 +1,1 @@
+- 细化前端 PR 门禁按需路由（`scripts/ci/classify-pr-scope.mjs` + `pr-gate.yml`）：在 `docs-only` 之外新增 `workflow-only`、`run-fast-lint`、`run-unit`、`run-build`、`run-reliability`、`run-openapi-drift`、`run-npm-audit` 路由布尔输出与 12 例单元测试，纯静态资源/Workflow/单测/i18n/E2E PR 按需跳过无关重型分片（未知路径与非 PR 事件 fail-closed 全量兜底），同步更新 `docs/runbook/ci.md` 与 `scripts/README.md`。
