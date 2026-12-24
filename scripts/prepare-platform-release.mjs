@@ -1,5 +1,6 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, unlink, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { collectFragments } from './changelog-assemble.mjs'
 
 const [bumpType, requestedVersion] = process.argv.slice(2)
 const allowedBumps = new Set(['patch', 'minor', 'major'])
@@ -65,7 +66,10 @@ if (changelog.includes(`## [${requestedVersion}] -`)) {
 
 const unreleasedBodyStart = unreleasedStart + unreleasedHeader.length
 const unreleasedBody = changelog.slice(unreleasedBodyStart, followingHeading).trim()
-const releaseNotes = unreleasedBody || '- 前后端联合发布版本对齐。'
+const fragments = collectFragments(resolve(root, 'changelog.d'))
+const fragmentNotes = fragments.flatMap((fragment) => fragment.lines).join('\n')
+const combinedNotes = [unreleasedBody, fragmentNotes].filter(Boolean).join('\n')
+const releaseNotes = combinedNotes || '- 前后端联合发布版本对齐。'
 const releaseDate = process.env.RELEASE_DATE
 if (!/^\d{4}-\d{2}-\d{2}$/.test(releaseDate ?? '')) {
   fail('RELEASE_DATE must be provided in YYYY-MM-DD format')
@@ -91,4 +95,9 @@ await writeFile(packagePath, `${JSON.stringify(packageJson, null, 2)}\n`)
 await writeFile(lockPath, `${JSON.stringify(lockJson, null, 2)}\n`)
 await writeFile(manifestPath, `${JSON.stringify(manifestJson, null, 2)}\n`)
 await writeFile(changelogPath, updatedChangelog)
-console.log(`[platform-release] prepared ${sourceVersion} -> ${requestedVersion}`)
+for (const fragment of fragments) {
+  await unlink(fragment.filePath)
+}
+console.log(
+  `[platform-release] prepared ${sourceVersion} -> ${requestedVersion} (assembled ${fragments.length} changelog fragments)`,
+)

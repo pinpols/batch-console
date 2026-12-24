@@ -3,16 +3,37 @@ name: Frontend / Documentation and manual compatibility
 on:
   pull_request:
     branches: [main]
+    paths:
+      - '**.md'
+      - 'docs/**'
+      - 'tools/docs-bridge/**'
+      - 'scripts/docs-*'
+      - 'scripts/check-docs*'
+      - 'scripts/lib/docs-*'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/frontend-ci.yml'
   push:
     branches: [main]
+    paths:
+      - '**.md'
+      - 'docs/**'
+      - 'tools/docs-bridge/**'
+      - 'scripts/docs-*'
+      - 'scripts/check-docs*'
+      - 'scripts/lib/docs-*'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/frontend-ci.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# PR 上取消过期文档构建；main 分支采用 1 运行 + 1 排队折叠，不中途取消运行中任务
 concurrency:
   group: frontend-ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   changes:
