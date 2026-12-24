@@ -8,10 +8,8 @@
 
 > 前后端开放事项、执行顺序和验收状态统一维护在[前后端当前待办唯一总表](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#当前执行顺序)。下列专题保留复现步骤、验收条件和历史证据。
 
-- [前端隐蔽缺陷待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端隐蔽缺陷复核) · [两轮复现与验收依据](reports/2026-12-20-hidden-bug-review.md)
-- [日期与编码待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端日期与编码复核) · [复核依据与验收范围](reports/2026-12-20-datetime-code-review.md)
-- [键盘交互待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端键盘交互复核) · [复核依据与验收范围](https://github.com/pinpols/batch-console/blob/main/docs/audits/ui-ux/keyboard-review-2026-12-20.md)
-- [界面与菜单调整台账](backlog/frontend-ui-acceptance-2026-11-02.md)（历史验收记录） · [AI、使用率与服务降级验收](backlog/ai-and-usage-statistics-todo-2026-09-29.md) · [批量开户环境验收](backlog/bulk-user-provisioning.md)
+- [前端 42 项复核本机清账归档（隐蔽缺陷 / 日期与编码 / 键盘交互）](https://github.com/pinpols/file-batch-system/blob/main/docs/archive/plans/todo-master-fe-42-closure-2026-12-23.md) · [隐蔽缺陷复核依据](reports/2026-12-20-hidden-bug-review.md) · [日期编码复核依据](reports/2026-12-20-datetime-code-review.md) · [键盘复核依据](audits/ui-ux/keyboard-review-2026-12-20.md)
+- [专题验收台账索引](backlog/README.md)：[界面与菜单调整台账](backlog/frontend-ui-acceptance-2026-11-02.md)（历史验收记录） · [AI、使用率与服务降级验收](backlog/ai-and-usage-statistics-todo-2026-09-29.md) · [批量开户环境验收](backlog/bulk-user-provisioning.md)
 - [产品信息架构整改](engineering/product-ia-remediation-plan-2026-11-06.md) · [Workflow 实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md) · [能力承接矩阵](engineering/backend-capability-alignment-plan-2026-10-25.md#关闭矩阵)
 - [Compose CD 目标环境验收](runbook/compose-cd-roadmap.md#目标环境待验收) · [上线准入清单](runbook/go-live-readiness-checklist.md)
 
@@ -38,7 +36,7 @@
 | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | [作业与工作流联动、系统 Pipeline 前端实施方案](engineering/workflow-job-pipeline-unification-plan-2026-10-14.md) | 两个定义菜单联动、系统 Pipeline 只读展示、统一整体运行与兼容迁移；本地主体已落地，剩余目标环境验收 |
 | [产品信息架构整改方案](engineering/product-ia-remediation-plan-2026-11-06.md) | 重复入口合并、隐藏入口归位、自助服务与移动端审批整改；批次 1–4 已合入，剩余目标环境发布验收 |
-| [项目结构图](./architecture/project-structure.md)                                      | 顶层 + src 子目录 + 关键 composable + npm script |
+| [前端架构索引](./architecture/README.md) / [项目结构图](./architecture/project-structure.md) | 顶层 + src 子目录 + 关键 composable + npm script |
 | [前端方案设计说明书 V3](https://github.com/pinpols/batch-console/blob/main/docs/archive/early-proposals/frontend-design-v3-2026-03-28.md) | 前端总体方案:业务域 / 路由 / 页面职责 / 组件分层 / 联调边界       |
 | [设计 Token 治理](./engineering/design-tokens.md)                                       | 运行时 token 权威源；根目录 `design/` 是不发布到文档站的本地只读参考 |
 | [全局数据响应式治理方案](./engineering/data-reactivity-governance.md)                   | 桌面数据治理、手机端刷新与租户切换整改、双端验收 |
@@ -70,7 +68,7 @@
 | [注释语言治理](./engineering/comment-language-governance.md)                           | 中文解释性注释、技术标识豁免与本地/CI 门禁                        |
 | [浏览器支持策略](./engineering/browser-support.md)                                     | 桌面/移动支持范围与跨浏览器验收                                   |
 | [设计 Token 治理](./engineering/design-tokens.md)                                      | 运行时 token 权威源与视觉变更规则                                 |
-| [第三方软件声明](./compliance/THIRD-PARTY-LICENSES.md)                                 | 前端 npm 依赖许可证摘要;SBOM 见同目录 `sbom.json`                 |
+| [合规与依赖声明索引](./compliance/README.md) / [第三方软件声明](./compliance/THIRD-PARTY-LICENSES.md) | 前端 npm 依赖许可证摘要;SBOM 见同目录 `sbom.json` |
 | [meta-enum 覆盖清单](./engineering/meta-enum-coverage.md)                              | 后端枚举元数据 → 筛选项 / 状态标签覆盖                            |
 | [移动端刷新策略](./engineering/mobile-refresh-strategy.md)                             | `/m/*` 下拉 / 自动刷新设计                                        |
 | [统一文档站](./engineering/unified-documentation-site.md)                              | 当前 VitePress 单站构建、路径、部署与权限边界                     |
@@ -85,7 +83,7 @@
 | [运维 / QA 索引](./runbook/README.md)           | CI / dev-workflow / rollback / 联测计划与报告入口                                     |
 | [审计资料索引](./audits/README.md)              | UI / UX / 可用性审计证据与截图                                                        |
 | [QA 文档索引](./qa/README.md)                    | 当前测试指南与已关闭 campaign 的适用边界                                                |
-| [部署:Docker + Nginx](./deploy/docker-nginx.md) | 容器化部署                                                                            |
+| [部署手册索引](./deploy/README.md) / [Docker + Nginx](./deploy/docker-nginx.md) | 容器化部署与生产 Nginx 入口 |
 | [部署:裸 Linux + Nginx](./deploy/linux-nginx.md) | 原生 Nginx、静态制品、HTTPS、发布与回滚                                                |
 | [发布晋级](./runbook/release-promotion.md)      | staging 验收、不可变镜像晋级和发布阻断                                                |
 | [上线准入清单](./runbook/go-live-readiness-checklist.md) | PR 门禁、真实环境验收、UI 交互准入和发布运行时证据                         |

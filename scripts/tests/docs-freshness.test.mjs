@@ -84,3 +84,34 @@ test('未跟踪文档不进入检查分母', () => {
   })
   assert.deepEqual(result.errors, [])
 })
+
+test('活跃一级目录缺少 README.md 索引时失败', () => {
+  const files = baseFiles()
+  files['docs/deploy/docker-nginx.md'] = '# Docker 部署\n'
+  const result = checkDocsFreshness(fixture(files))
+  assert.ok(result.errors.some((error) => error.includes('docs/deploy/README.md')))
+})
+
+test('常青目录新增带日期文档时失败', () => {
+  const files = baseFiles()
+  files['docs/engineering/README.md'] += '- [新方案](new-plan-2026-12-24.md)\n'
+  files['docs/engineering/new-plan-2026-12-24.md'] = '# 新方案\n'
+  const result = checkDocsFreshness(fixture(files))
+  assert.ok(result.errors.some((error) => error.includes('常青目录禁止新增带日期文档')))
+})
+
+test('reports 目录新增非日期前缀报告时失败', () => {
+  const files = baseFiles()
+  files['docs/reports/README.md'] += '- [后缀报告](my-audit-2026-12-24.md)\n'
+  files['docs/reports/my-audit-2026-12-24.md'] = '# 报告\n'
+  const result = checkDocsFreshness(fixture(files))
+  assert.ok(result.errors.some((error) => error.includes('必须使用 YYYY-MM-DD-*.md 前缀命名')))
+})
+
+test('backlog 目录新增独立待办时失败', () => {
+  const files = baseFiles()
+  files['docs/backlog/README.md'] = '# 专题验收台账\n'
+  files['docs/backlog/new-todo.md'] = '# 新待办\n'
+  const result = checkDocsFreshness(fixture(files))
+  assert.ok(result.errors.some((error) => error.includes('docs/backlog/ 已冻结')))
+})

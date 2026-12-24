@@ -10,10 +10,14 @@ import { checkDocsFreshness } from './lib/docs-freshness.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 export function collectTrackedDocs(cwd = root) {
-  const output = execFileSync('git', ['ls-files', '--cached', '-z', '--', 'docs'], {
-    cwd,
-    encoding: 'utf8',
-  })
+  const output = execFileSync(
+    'git',
+    ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'docs'],
+    {
+      cwd,
+      encoding: 'utf8',
+    },
+  )
   return output.split('\0').filter(Boolean)
 }
 
