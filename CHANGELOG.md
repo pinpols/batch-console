@@ -1,7 +1,8 @@
 # Changelog
 
-## 2026-12-24 视觉基线收尾
+## 2026-12-24 上线前边角测试收尾与视觉基线对齐
 
+- **节日氛围、偏好同步、收缩侧栏与被动降级边角测试补齐**（`useFestivalAtmosphere.test.ts`、`FestivePreferenceRow.test.ts`、`useTypographyPreference.test.ts`、`CollapsedGroupFlyout.test.ts`、`usePersonalizationSync.test.ts`、`chineseFestivals.test.ts`、`interceptors.maintenance.test.ts`、`docs/testing/README.md`）：补齐全站开关优先、维护抑制态、管理员/租户视图隔离、字体/字号/侧栏默认态脏值回退与跨标签页同步、收缩态浮层无障碍与键盘信号、跨时区跨年与闰月边界及 GET 被动数据库降级 503 隔离等 39 项 Vitest 自动化回归，并同步测试指南文档。
 - **登录页品牌区视觉基线对齐**（`src/views/login/LoginHeroPanel.vue`）：恢复登录页左侧品牌标识区（`.login-brand`）的原始字号、行高与下边距，使 `login-dark-zh.png` 等 6 项视觉回归基线实现零像素偏差。
 
 ## 2026-12-23 深度打磨：多标签页偏好实时同步、卡片按压触感与总览 SLA 口径对齐
