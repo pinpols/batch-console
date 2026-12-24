@@ -233,31 +233,46 @@
       const colors = getFestivalConfettiColors(ev.festivalId, app.theme === 'dark')
       const fromBottom = origin.y >= 0.72
       if (fromBottom) {
-        // 入场自动礼花：从视口底部左右双侧向上呈自然抛物线喷洒，饱满大气后轻缓飘落
-        const baseBottom = {
-          particleCount: 42,
-          spread: 62,
-          startVelocity: 58,
-          gravity: 0.88,
-          decay: 0.91,
-          ticks: 220,
-          scalar: 1.22,
+        // 入场/预览自动礼花：业界 School Pride + Realistic 多层景深范式（底部双角斜抛 + 远中近三层速度/大小/微风层次）
+        const farLayer = {
+          particleCount: 28,
+          spread: 72,
+          startVelocity: 64,
+          gravity: 0.82,
+          decay: 0.92,
+          ticks: 230,
+          scalar: 0.92,
           zIndex: 3200,
           colors,
           disableForReducedMotion: true,
         }
-        void confetti({ ...baseBottom, angle: 62, origin: { x: 0.12, y: 0.98 } })
-        void confetti({ ...baseBottom, angle: 118, origin: { x: 0.88, y: 0.98 } })
+        const heroLayer = {
+          particleCount: 24,
+          spread: 52,
+          startVelocity: 50,
+          gravity: 0.92,
+          decay: 0.9,
+          ticks: 215,
+          scalar: 1.28,
+          zIndex: 3200,
+          colors,
+          disableForReducedMotion: true,
+        }
+        void confetti({ ...farLayer, angle: 60, drift: 0.3, origin: { x: 0.06, y: 0.98 } })
+        void confetti({ ...farLayer, angle: 120, drift: -0.3, origin: { x: 0.94, y: 0.98 } })
+        void confetti({ ...heroLayer, angle: 64, drift: 0.15, origin: { x: 0.1, y: 0.98 } })
+        void confetti({ ...heroLayer, angle: 116, drift: -0.15, origin: { x: 0.9, y: 0.98 } })
       } else {
         // 顶栏徽标按钮点击：保留在按钮当前位置轻快绽放
         void confetti({
-          particleCount: 48,
-          spread: 90,
+          particleCount: 44,
+          spread: 88,
           angle: 270,
           startVelocity: 34,
           gravity: 0.78,
+          decay: 0.91,
           ticks: 185,
-          scalar: 1.12,
+          scalar: 1.15,
           zIndex: 3200,
           origin,
           colors,
@@ -269,15 +284,16 @@
         confettiTimer = null
         if (reducedMotion.value || props.festivalId !== ev.festivalId) return
         if (fromBottom) {
+          // 近景慢飘层：低衰减高漂浮感，拉满全屏尾韵
           void confetti({
-            particleCount: 36,
-            spread: 86,
+            particleCount: 34,
+            spread: 96,
             angle: 90,
-            startVelocity: 52,
-            gravity: 0.84,
-            decay: 0.91,
-            ticks: 210,
-            scalar: 1.12,
+            startVelocity: 54,
+            gravity: 0.78,
+            decay: 0.89,
+            ticks: 240,
+            scalar: 1.18,
             zIndex: 3200,
             origin: { x: 0.5, y: 0.98 },
             colors,
@@ -286,19 +302,20 @@
           return
         }
         void confetti({
-          particleCount: 28,
+          particleCount: 26,
           spread: 112,
           angle: 270,
           startVelocity: 24,
-          gravity: 0.6,
-          ticks: 150,
-          scalar: 0.96,
+          gravity: 0.62,
+          decay: 0.92,
+          ticks: 155,
+          scalar: 0.88,
           zIndex: 3200,
           origin,
           colors,
           disableForReducedMotion: true,
         })
-      }, 160)
+      }, 180)
     } catch {
       // 静默忽略彩蛋异常
     }
