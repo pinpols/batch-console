@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElNotification } from 'element-plus'
 import { getOpsSummary } from '@/api/ops'
+import { AUTHORITY_ROLES } from '@/constants/role'
+import { useAuthStore } from '@/stores/auth'
 import { useTenantStore } from '@/stores/tenant'
 import { useTenantReload } from '@/composables/useTenantReload'
 import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
@@ -49,7 +51,12 @@ export function useOpsSummary() {
   const { t } = useI18n({ useScope: 'global' })
   const route = useRoute()
   const router = useRouter()
+  const auth = useAuthStore()
   const tenant = useTenantStore()
+  const canViewPlatformOverview = computed(
+    () =>
+      auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.AUDITOR),
+  )
   const summaryScope = useTenantRequestScope()
   const chartScope = useTenantRequestScope()
   const extraScope = useTenantRequestScope()
@@ -70,6 +77,8 @@ export function useOpsSummary() {
     resolveInitialOpsTab({
       routeTab: readRouteTab(),
       summary: null,
+      canViewPlatformOverview: canViewPlatformOverview.value,
+      hasTenant: Boolean(tenant.tenantId),
     }),
   )
   let autoTabResolved = hasExplicitTab

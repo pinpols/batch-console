@@ -752,7 +752,7 @@
   .guide-mini-tag {
     height: 18px;
     padding: 0 5px;
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 16px;
   }
 
@@ -760,7 +760,7 @@
     height: 18px;
     padding: 0 5px;
     font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 16px;
     background: color-mix(in srgb, var(--color-bg-subtle) 85%, transparent);
     border-color: var(--color-border-light);

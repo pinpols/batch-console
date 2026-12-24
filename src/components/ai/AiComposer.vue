@@ -962,7 +962,7 @@
     background: color-mix(in srgb, var(--surface-recessed) 75%, var(--color-bg-card));
     color: var(--color-text-tertiary);
     font-family: var(--font-family-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 1;
     opacity: 0.85;
   }
@@ -1056,7 +1056,7 @@
       background: color-mix(in srgb, var(--surface-recessed) 75%, var(--color-bg-card));
       color: var(--color-text-tertiary);
       font-family: var(--font-family-mono);
-      font-size: 10.5px;
+      font-size: 11px;
       line-height: 1;
       opacity: 0.85;
     }

@@ -309,6 +309,7 @@ if (uiGuardChanged) {
   runNpm('FE_UI_COMPLEXITY', 'quality', 'UI 复杂度预算', 'check:ui-complexity')
   runNpm('FE_CSS_TOKENS', 'quality', 'CSS 设计 Token 与深色作用域', 'check:css-tokens')
   runNpm('FE_UI_ANTIPATTERNS', 'quality', '桌面与移动 UI 交互反模式', 'check:ui-antipatterns')
+  runNpm('FE_TABLE_WIDTHS', 'quality', '表格列宽预算', 'check:table-widths')
 }
 
 if (uiGuardScriptChanged) {

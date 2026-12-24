@@ -743,6 +743,12 @@
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .is-spin {
+      animation: none;
+    }
+  }
+
   .m-status-skeleton {
     display: flex;
     flex-direction: column;
@@ -872,7 +878,7 @@
   .m-status-row__meta-pill {
     padding: 1px 6px;
     border-radius: var(--m-radius-pill, 999px);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     background: var(--color-bg-subtle);
     color: var(--color-text-secondary);

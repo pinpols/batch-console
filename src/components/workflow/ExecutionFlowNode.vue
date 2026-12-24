@@ -345,7 +345,7 @@
     background: var(--color-bg-card);
     color: var(--color-warning-text);
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1.3;
     font-variant-numeric: tabular-nums;
@@ -467,7 +467,7 @@
     max-width: 96px;
     padding: 1px 6px;
     border-radius: var(--radius-pill);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1.35;
     white-space: nowrap;

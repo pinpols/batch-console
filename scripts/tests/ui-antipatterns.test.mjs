@@ -78,7 +78,7 @@ test('全量拦截 el-tooltip 包裹按钮漏 trigger-keys（不依赖增量行�
 
   const allowed = inspectUiAntipatternsInFile({
     file: 'src/views/ops/Demo.vue',
-    text: `<template>\n  <el-tooltip content="刷新" :trigger-keys="[]">\n    <el-button>刷新</el-button>\n  </el-tooltip>\n</template>`,
+    text: `<template>\n  <el-tooltip :content="t('common.refresh')" :trigger-keys="[]">\n    <el-button>{{ t('common.refresh') }}</el-button>\n  </el-tooltip>\n</template>`,
   })
   assert.equal(allowed.length, 0)
 })
@@ -95,4 +95,18 @@ test('全量拦截业务视图使用原生 JSON.parse（不依赖增量行范围
     text: `<template><div /></template>\n<script setup lang="ts">\n/* json-parse-safe: 仅解析本地布局布尔配置，不含长整型 ID */\nconst obj = JSON.parse(raw)\n</script>`,
   })
   assert.equal(exempt.length, 0)
+})
+
+test('拦截业务模板中裸写中文文案，放行 t() 与语言切换单字中', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/ops/Demo.vue',
+    text: `<template><div>直接写死中文</div></template>`,
+  })
+  assert.equal(blocked.some((f) => f.rule === 'raw-chinese-in-template'), true)
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views/ops/Demo.vue',
+    text: `<template><div>{{ t('ops.title') }}<span>中</span></div></template>`,
+  })
+  assert.equal(allowed.length, 0)
 })

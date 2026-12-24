@@ -253,6 +253,7 @@
   .tpl-preview__badge {
     fill: var(--color-warning-text);
     font-family: var(--font-mono);
+    /* font-size-micro-ok: 模板库缩略图 SVG 微缩徽章 */
     font-size: 8.5px;
     font-weight: 700;
   }

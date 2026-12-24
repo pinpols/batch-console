@@ -29,6 +29,7 @@ BATCH_GATE_GROUP=testing gate_run FE_TEST_FIXTURE_SOURCES "测试 fixture 事实
 gate_run FE_UI_COMPLEXITY "UI 复杂度预算" npm run check:ui-complexity
 gate_run FE_CSS_TOKENS "CSS 设计 Token 与深色作用域" npm run check:css-tokens
 gate_run FE_UI_ANTIPATTERNS "桌面与移动 UI 交互反模式" npm run check:ui-antipatterns
+gate_run FE_TABLE_WIDTHS "表格列宽预算" npm run check:table-widths
 gate_run FE_WORKFLOWS "Workflow 治理" npm run check:workflows
 gate_run FE_SHELL "Shell 治理" npm run check:shell
 gate_run FE_SHELL_PORTABILITY "Shell 跨平台兼容性" npm run check:shell:portability

@@ -592,6 +592,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/ops/platform-overview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get platform-wide multi-tenant overview (ROLE_ADMIN / ROLE_AUDITOR only) */
+    get: operations['getConsolePlatformOverview']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/ops/atomic-runtime-status': {
     parameters: {
       query?: never
@@ -9425,6 +9442,9 @@ export interface components {
     CommonResponseConsoleOpsSummaryResponse: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsoleOpsSummaryResponse']
     }
+    CommonResponseConsolePlatformOverviewResponse: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsolePlatformOverviewResponse']
+    }
     CommonResponseConsoleWorkerRegistryResponse: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsoleWorkerRegistryResponse']
     }
@@ -12636,6 +12656,76 @@ export interface components {
       changeSummaryJson: string
       /** Format: date-time */
       createdAt: string
+    }
+    ConsolePlatformOverviewTenantItem: {
+      tenantId: string
+      tenantName: string
+      status: string
+      /** @enum {string} */
+      healthLevel: 'CRITICAL' | 'WARNING' | 'HEALTHY' | 'INACTIVE'
+      /** Format: date */
+      activeBizDate?: string | null
+      /** Format: int64 */
+      bizDateTotalJobs: number
+      /** Format: int64 */
+      completedJobs: number
+      /** Format: int64 */
+      runningJobs: number
+      /** Format: int64 */
+      waitingJobs: number
+      /** Format: int64 */
+      notStartedJobs: number
+      /** Format: int64 */
+      failedJobs: number
+      /** Format: int64 */
+      slaBreaches: number
+      /** Format: int32 */
+      completionRate: number
+      /** Format: int64 */
+      openAlerts: number
+      /** Format: int64 */
+      criticalAlerts: number
+      /** Format: int64 */
+      pendingApprovals: number
+      /** Format: int64 */
+      outboxDeliveryFailures: number
+    }
+    ConsolePlatformOverviewResponse: {
+      /** Format: date-time */
+      generatedAt: string
+      /** Format: int32 */
+      totalTenants: number
+      /** Format: int32 */
+      activeTenants: number
+      /** Format: int32 */
+      criticalTenants: number
+      /** Format: int32 */
+      warningTenants: number
+      /** Format: int32 */
+      healthyTenants: number
+      /** Format: int64 */
+      totalJobsToday: number
+      /** Format: int64 */
+      completedJobsToday: number
+      /** Format: int64 */
+      runningJobs: number
+      /** Format: int64 */
+      failedJobs: number
+      /** Format: int64 */
+      slaBreaches: number
+      /** Format: int64 */
+      openAlerts: number
+      /** Format: int64 */
+      criticalAlerts: number
+      /** Format: int64 */
+      pendingApprovals: number
+      /** Format: int64 */
+      onlineWorkers: number
+      /** Format: int64 */
+      drainingWorkers: number
+      /** Format: int64 */
+      offlineWorkers: number
+      tenants: components['schemas']['ConsolePlatformOverviewTenantItem'][]
     }
     ConsoleOpsSummaryResponse: {
       tenantId: string
@@ -16089,6 +16179,33 @@ export interface operations {
         content: {
           'application/json': components['schemas']['CommonResponseConsoleOpsSummaryResponse']
         }
+      }
+    }
+  }
+  getConsolePlatformOverview: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Platform multi-tenant overview payload */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsolePlatformOverviewResponse']
+        }
+      }
+      /** @description Forbidden for tenant-scoped roles */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
     }
   }

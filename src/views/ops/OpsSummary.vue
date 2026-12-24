@@ -9,11 +9,16 @@
         <div class="workspace-card__bar">
           <div class="workspace-card__bar-left">
             <el-tabs
-              v-if="summary"
+              v-if="summary || isPlatformScopeUser"
               :model-value="opsTab"
               class="pill-tabs pill-tabs--nav-only ops-tabs"
               @update:model-value="onTabSelect"
             >
+              <el-tab-pane
+                v-if="isPlatformScopeUser"
+                :label="t('opsSummary.tabPlatform')"
+                name="platform"
+              />
               <el-tab-pane :label="t('opsSummary.tabDaily')" name="daily" />
               <el-tab-pane name="attention">
                 <template #label>
@@ -78,8 +83,14 @@
         </div>
 
         <div class="workspace-card__body ops-summary-body">
+          <PlatformTenantOverview
+            v-if="opsTab === 'platform' && isPlatformScopeUser"
+            ref="platformOverviewRef"
+            @enter-tenant-daily="selectTab('daily')"
+          />
+
           <div
-            v-if="summary"
+            v-else-if="summary"
             class="ops-panels"
             :class="{ 'ops-panels--fit-viewport': isChartFitTab }"
           >
@@ -236,9 +247,11 @@
             <el-skeleton :rows="6" animated />
           </SectionCard>
 
-          <SectionCard v-else-if="!tenant.tenantId">
-            <EmptyState :description="t('apiError.selectTenantFirst')" />
-          </SectionCard>
+          <TenantSelectGuideCard
+            v-else-if="!tenant.tenantId"
+            :show-platform-link="isPlatformScopeUser"
+            @go-platform="selectTab('platform')"
+          />
 
           <SectionCard v-else-if="loadError">
             <EmptyState variant="error" :description="t('opsSummary.errorDesc')" />
@@ -326,10 +339,16 @@
   import BusinessDayTimetable from './components/BusinessDayTimetable.vue'
   import AttentionQueue from './components/AttentionQueue.vue'
   import { useOpsSummary } from './composables/useOpsSummary'
+  import { AUTHORITY_ROLES } from '@/constants/role'
+  import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
+  import TenantSelectGuideCard from '@/components/common/TenantSelectGuideCard.vue'
   import { todayBusinessDate } from '@/utils/datetime'
   import { isOpsTab, type AttentionAction } from './attention'
 
+  const PlatformTenantOverview = defineAsyncComponent(
+    () => import('./components/PlatformTenantOverview.vue'),
+  )
   const OpsDailyInsights = defineAsyncComponent(() => import('./components/OpsDailyInsights.vue'))
   const OpsTrendPanel = defineAsyncComponent(() => import('./components/OpsTrendPanel.vue'))
   const OpsDistPanel = defineAsyncComponent(() => import('./components/OpsDistPanel.vue'))
@@ -424,7 +443,20 @@
     }
   })
 
+  const auth = useAuthStore()
   const tenant = useTenantStore()
+  const isPlatformScopeUser = computed(
+    () =>
+      auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.AUDITOR),
+  )
+  const platformOverviewRef = ref<{ load: () => Promise<void>; loading: boolean } | null>(null)
+  watch(
+    () => [opsTab.value, isPlatformScopeUser.value] as const,
+    ([tab, allowed]) => {
+      if (tab === 'platform' && !allowed) selectTab('daily')
+    },
+    { immediate: true },
+  )
   const dailySubTab = ref<'timetable' | 'progress' | 'diagnosis'>('progress')
   const dailySubTabItems = computed<StatusSegmentItem[]>(() => [
     { value: 'progress', label: t('opsToday.tabProgress') },
@@ -543,6 +575,10 @@
         tasks.push(dailyInsightsRef.value?.refresh?.())
       }
       await Promise.all(tasks)
+      return
+    }
+    if (opsTab.value === 'platform') {
+      await platformOverviewRef.value?.load()
       return
     }
     if (opsTab.value === 'extra') {

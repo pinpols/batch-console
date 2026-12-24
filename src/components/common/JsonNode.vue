@@ -302,7 +302,7 @@
     border-radius: 4px;
     background: color-mix(in srgb, var(--color-border-light) 65%, transparent);
     color: var(--color-text-tertiary);
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 1.5;
     flex-shrink: 0;
   }

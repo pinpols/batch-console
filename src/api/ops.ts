@@ -22,12 +22,25 @@ export type TenantConfigDiffPreviewResponse =
   components['schemas']['TenantConfigDiffPreviewResponse']
 export type TenantConfigMatrixResponse = components['schemas']['TenantConfigMatrixResponse']
 export type TenantConfigCopyResponse = components['schemas']['TenantConfigBatchInitResponse']
+export type ConsolePlatformOverviewResponse =
+  components['schemas']['ConsolePlatformOverviewResponse']
+export type ConsolePlatformOverviewTenantItem =
+  components['schemas']['ConsolePlatformOverviewTenantItem']
 
 /** 运营概览 — GET /api/console/ops/summary?tenantId= */
 export function getOpsSummary(tenantId: string, silent = false) {
   return get<ConsoleOpsSummaryResponse>(
     '/api/console/ops/summary',
     { tenantId },
+    silent ? ({ _silent: true } as AxiosRequestConfig) : undefined,
+  )
+}
+
+/** 平台级多租户运营总览 — GET /api/console/ops/platform-overview（仅 ROLE_ADMIN / ROLE_AUDITOR） */
+export function getPlatformOverview(silent = false) {
+  return get<ConsolePlatformOverviewResponse>(
+    '/api/console/ops/platform-overview',
+    undefined,
     silent ? ({ _silent: true } as AxiosRequestConfig) : undefined,
   )
 }

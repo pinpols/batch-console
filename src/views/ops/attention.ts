@@ -142,9 +142,16 @@ export function buildBaselineMetrics(summary: AttentionBoardSummary): BaselineMe
   return [...live, ...clearAnomalies]
 }
 
-export type OpsTab = 'attention' | 'daily' | 'trend' | 'dist' | 'extra'
+export type OpsTab = 'platform' | 'attention' | 'daily' | 'trend' | 'dist' | 'extra'
 
-export const OPS_TABS: readonly OpsTab[] = ['daily', 'attention', 'trend', 'dist', 'extra'] as const
+export const OPS_TABS: readonly OpsTab[] = [
+  'platform',
+  'daily',
+  'attention',
+  'trend',
+  'dist',
+  'extra',
+] as const
 
 export function isOpsTab(value: unknown): value is OpsTab {
   return typeof value === 'string' && (OPS_TABS as readonly string[]).includes(value)
@@ -189,10 +196,17 @@ export function summarizeAttention(summary: AttentionSummary | null | undefined)
 export function resolveInitialOpsTab(params: {
   routeTab?: unknown
   summary: AttentionSummary | null | undefined
+  canViewPlatformOverview?: boolean
+  hasTenant?: boolean
 }): OpsTab {
-  // P0：显式深链或刷新保留的 URL ?tab= 绝对优先（含旧 kpis 兼容）
+  // P0：显式深链或刷新保留的 URL ?tab= 绝对优先（含旧 kpis 兼容）；非平台角色访问 platform 回退 daily
   const routeTab = normalizeOpsTab(params.routeTab)
-  if (routeTab) return routeTab
+  if (routeTab) {
+    if (routeTab === 'platform' && params.canViewPlatformOverview === false) return 'daily'
+    return routeTab
+  }
+  // 平台管理员/审计员未选定单租户时，默认直接进入全平台租户总览，避免白屏
+  if (params.canViewPlatformOverview && params.hasTenant === false) return 'platform'
   // 默认首页固定落在今日运行（?tab=daily）；我的待办通过页签圆点角标提示异常
   return 'daily'
 }

@@ -478,7 +478,7 @@
     background: color-mix(in srgb, var(--color-bg-subtle) 85%, transparent);
     color: var(--color-text-secondary);
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1.35;
     font-variant-numeric: tabular-nums;

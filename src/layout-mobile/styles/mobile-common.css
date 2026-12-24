@@ -1731,7 +1731,7 @@ html.dark .m-tab--active {
   border-radius: var(--m-radius-pill, 999px);
   background: var(--ios-fill-tertiary);
   color: var(--ios-label-secondary);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 17px;
   font-variant-numeric: tabular-nums;
