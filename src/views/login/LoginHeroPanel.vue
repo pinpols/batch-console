@@ -34,7 +34,7 @@
       </div>
     </div>
 
-    <div class="login-hero__foot">© 2026 OtterFlow Console · v{{ appVersion }}</div>
+    <div class="login-hero__foot">© 2026 OtterFlow · v{{ appVersion }}</div>
   </aside>
 </template>
 

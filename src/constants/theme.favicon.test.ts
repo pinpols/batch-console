@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   applyThemeAccentToDocument,
+  applyThemeToDocument,
   buildBrandMarkFavicon,
   readThemeAccent,
   THEME_ACCENT_STORAGE_KEY,
@@ -10,6 +11,7 @@ import {
 afterEach(() => {
   document.head.innerHTML = ''
   document.documentElement.removeAttribute('data-accent')
+  document.documentElement.classList.remove('dark')
 })
 
 function addIconLinks() {
@@ -50,6 +52,20 @@ describe('主色预设与 favicon', () => {
     const icons = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')
     icons.forEach((icon) => {
       expect(decodeURIComponent(icon.href)).toContain('stroke="#4a73b8"')
+    })
+  })
+
+  it('切换明暗主题时同步更新标签页 favicon 底色', () => {
+    addIconLinks()
+    applyThemeAccentToDocument('blue')
+    applyThemeToDocument('dark')
+    const icons = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')
+    icons.forEach((icon) => {
+      expect(decodeURIComponent(icon.href)).toContain('stop-color="#243348"')
+    })
+    applyThemeToDocument('light')
+    icons.forEach((icon) => {
+      expect(decodeURIComponent(icon.href)).toContain('fill="#f7f9fc"')
     })
   })
 

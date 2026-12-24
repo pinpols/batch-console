@@ -1,7 +1,7 @@
 {
-  "name": "OtterFlow Console",
+  "name": "OtterFlow",
   "short_name": "OtterFlow",
-  "description": "OtterFlow Console —— 移动端批量调度运维与审批",
+  "description": "OtterFlow —— 批量调度运维与审批",
   "start_url": "/m/ops/summary",
   "scope": "/",
   "display": "standalone",

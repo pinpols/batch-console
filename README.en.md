@@ -76,4 +76,4 @@ src/
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) before opening a pull request. Report security issues privately via [SECURITY.md](SECURITY.md).
 
-Licensed under [Apache-2.0](LICENSE).
+Licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) for third-party attributions.

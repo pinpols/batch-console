@@ -76,4 +76,4 @@ src/
 
 提交变更前请参阅 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [AGENTS.md](AGENTS.md)。安全漏洞请通过 [SECURITY.md](SECURITY.md) 私下报告。
 
-本项目基于 [Apache-2.0](LICENSE) 协议开源。
+本项目基于 [Apache-2.0](LICENSE) 协议开源，第三方声明见 [NOTICE](NOTICE)。
