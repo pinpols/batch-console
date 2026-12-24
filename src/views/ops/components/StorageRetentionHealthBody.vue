@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
-import type { StorageRetentionResponse } from '@/api/clusterDiagnostic'
+  import { computed } from 'vue'
+  import { useI18n } from 'vue-i18n'
+  import type { StorageRetentionResponse } from '@/api/clusterDiagnostic'
 
-const props = defineProps<{ data: StorageRetentionResponse }>()
-const { t } = useI18n()
+  const props = defineProps<{ data: StorageRetentionResponse }>()
+  const { t } = useI18n()
 
-const missingTables = computed(() =>
-  Array.isArray(props.data.missingPolicyTables) ? props.data.missingPolicyTables : [],
-)
-const partitionedTables = computed(() =>
-  Array.isArray(props.data.partitionedTables) ? props.data.partitionedTables : [],
-)
+  const missingTables = computed(() =>
+    Array.isArray(props.data.missingPolicyTables) ? props.data.missingPolicyTables : [],
+  )
+  const partitionedTables = computed(() =>
+    Array.isArray(props.data.partitionedTables) ? props.data.partitionedTables : [],
+  )
 </script>
 
 <template>
@@ -69,67 +69,67 @@ const partitionedTables = computed(() =>
 </template>
 
 <style scoped>
-.diag-readonly-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+  .diag-readonly-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
 
-.diag-kpi-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 8px;
-}
+  .diag-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px;
+  }
 
-.diag-kpi-box {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: var(--color-surface-subtle, rgba(127, 127, 127, 0.08));
-}
+  .diag-kpi-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--color-surface-subtle, rgba(127, 127, 127, 0.08));
+  }
 
-.diag-kpi-box.is-warn {
-  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
-}
+  .diag-kpi-box.is-warn {
+    background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  }
 
-.diag-kpi-label {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
+  .diag-kpi-label {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
 
-.diag-kpi-value {
-  font-size: 16px;
-  color: var(--color-text-primary);
-  font-variant-numeric: tabular-nums;
-}
+  .diag-kpi-value {
+    font-size: 16px;
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
 
-.diag-table-scroll {
-  width: 100%;
-  overflow-x: auto;
-}
+  .diag-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+  }
 
-.diag-table-scroll :deep(th) {
-  white-space: nowrap;
-}
+  .diag-table-scroll :deep(th) {
+    white-space: nowrap;
+  }
 
-.diag-kpi-box.is-warn .diag-kpi-value {
-  color: var(--color-danger);
-}
+  .diag-kpi-box.is-warn .diag-kpi-value {
+    color: var(--color-danger);
+  }
 
-.diag-missing-banner {
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  color: var(--color-danger);
-  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
-  word-break: break-word;
-}
+  .diag-missing-banner {
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--color-danger);
+    background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+    word-break: break-word;
+  }
 
-.diag-readonly-hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--color-text-tertiary);
-}
+  .diag-readonly-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+  }
 </style>
