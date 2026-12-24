@@ -85,6 +85,12 @@ jobs:
           sudo mv /tmp/gitleaks /usr/local/bin/gitleaks
           bash scripts/ci/run-gate.sh --group security FE_SECRET_SCAN "密钥泄漏扫描" -- bash scripts/ci/gitleaks-scan.sh
 
+      - name: Validate PR title (Conventional Commits)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: bash scripts/ci/run-gate.sh --group hygiene FE_PR_TITLE "PR 标题规范" -- node scripts/ci/check-pr-title.mjs
+
       - name: Check package version alignment
         run: bash scripts/ci/run-gate.sh FE_VERSION "版本对齐" -- npm run check:version
 
