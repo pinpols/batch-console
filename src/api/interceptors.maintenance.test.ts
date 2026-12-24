@@ -182,4 +182,33 @@ describe('maintenance write guard', () => {
     expect(app.maintenance.active).toBe(true)
     expect(app.maintenance.readOnly).toBe(true)
   })
+
+  it('keeps GET passive database degradation 503 distinct from planned maintenance', async () => {
+    const degraded503 = {
+      isAxiosError: true,
+      config: { method: 'get', url: '/api/console/jobs', headers: {}, _retryCount: 2 },
+      response: {
+        status: 503,
+        headers: { 'x-degraded-source': 'database' },
+        data: {
+          code: 'SERVICE_UNAVAILABLE',
+          maintenance: false,
+          degraded: true,
+          degradedReason: 'database_unreachable',
+          message: 'database temporarily unavailable',
+        },
+      },
+    }
+    adapter.mockRejectedValueOnce(degraded503)
+    const client = createClient()
+
+    await expect(client.get('/api/console/jobs')).rejects.toMatchObject({
+      response: { status: 503 },
+    })
+
+    const app = useAppStore()
+    expect(app.maintenance.enabled).toBe(false)
+    expect(app.writesFrozen).toBe(false)
+    expect(app.activeDegradationSources).toContain('database')
+  })
 })
