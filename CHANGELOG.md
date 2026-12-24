@@ -2,6 +2,13 @@
 
 ## 2026-12-24 上线前边角测试收尾与视觉基线对齐
 
+- **前端对抗式审查 6 项问题修复**（`FestiveAdminCard.vue`、`FestiveAdminCard.test.ts`、`src/stores/app.ts`、`usePersonalizationSync.ts`、`FestiveOverlay.vue`、`public/app-bootstrap.js`、`festive.css`、`src/api/stream.ts`）：
+  - `FestiveAdminCard` 补齐维护写冻结禁用、重入守卫与失败回源核实，消除冻结期双重提示；
+  - 统一 `useAppStore`、`usePersonalizationSync` 与 `useTypographyPreference` 的侧栏默认展开口径，修复首帧闪动与跨标签页重置收起冲突；
+  - `FestiveOverlay` 二次礼花 `setTimeout` 纳入清理与节日/减少动效二次校验，避免切换清明/维护页后误喷；并将入场/预览自动礼花改为底部左右双侧向上自然抛物线喷洒（顶栏徽标点击保留在按钮原位置散开）；
+  - `public/app-bootstrap.js` 首帧同步恢复 `data-font-family`/`data-font-scale` 消除刷新 FOUC；
+  - `festive.css` 补齐 `prefers-reduced-motion: reduce` 禁用登录按钮悬停位移动效；
+  - `src/api/stream.ts` SSE 载荷解析统一改用 `parseJsonSafe` 防 `>2^53` 雪花 ID 静默丢精度。
 - **节日氛围、偏好同步、收缩侧栏与被动降级边角测试补齐**（`useFestivalAtmosphere.test.ts`、`FestivePreferenceRow.test.ts`、`useTypographyPreference.test.ts`、`CollapsedGroupFlyout.test.ts`、`usePersonalizationSync.test.ts`、`chineseFestivals.test.ts`、`interceptors.maintenance.test.ts`、`docs/testing/README.md`）：补齐全站开关优先、维护抑制态、管理员/租户视图隔离、字体/字号/侧栏默认态脏值回退与跨标签页同步、收缩态浮层无障碍与键盘信号、跨时区跨年与闰月边界及 GET 被动数据库降级 503 隔离等 39 项 Vitest 自动化回归，并同步测试指南文档。
 - **登录页品牌区视觉基线对齐**（`src/views/login/LoginHeroPanel.vue`）：恢复登录页左侧品牌标识区（`.login-brand`）的原始字号、行高与下边距，使 `login-dark-zh.png` 等 6 项视觉回归基线实现零像素偏差。
 

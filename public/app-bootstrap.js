@@ -16,6 +16,14 @@
     if (accent === 'teal' || accent === 'violet' || accent === 'berry') {
       document.documentElement.setAttribute('data-accent', accent)
     }
+    var fontFamily = localStorage.getItem('batch-console:font-family')
+    if (fontFamily === 'cjk' || fontFamily === 'mono') {
+      document.documentElement.setAttribute('data-font-family', fontFamily)
+    }
+    var fontScale = localStorage.getItem('batch-console:font-scale')
+    if (fontScale === 'compact' || fontScale === 'comfortable') {
+      document.documentElement.setAttribute('data-font-scale', fontScale)
+    }
   } catch (_) {
     // localStorage 不可用时由下面的存储兜底接管。
   }

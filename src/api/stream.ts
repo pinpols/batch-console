@@ -1,6 +1,7 @@
 import { post } from '@/api/client'
 import { readActiveTenantId, readTenantContext } from '@/utils/tenantContext'
 import { createIdempotencyKey } from '@/utils/idempotency'
+import { parseJsonSafe } from '@/utils/safeJson'
 import type { WorkflowExecutionProgress } from '@/api/workflowRuns'
 import type { AxiosRequestConfig } from 'axios'
 import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
@@ -151,7 +152,7 @@ export async function createLogStream(
   const forward = (e: MessageEvent) => {
     const raw = typeof e.data === 'string' ? e.data : String(e.data ?? '')
     try {
-      const parsed = JSON.parse(raw) as { data?: unknown }
+      const parsed = parseJsonSafe(raw) as { data?: unknown }
       const pid = jobInstancePayloadId(parsed?.data)
       if (pid != null && pid !== instanceId) return
     } catch {
@@ -199,7 +200,8 @@ export async function createWorkflowExecutionStream(
   es.addEventListener('workflow-execution-error', fail)
   es.addEventListener('workflow-execution-progress', (event: MessageEvent) => {
     try {
-      const data = (JSON.parse(event.data) as { data?: WorkflowExecutionProgress }).data
+      const data = (parseJsonSafe(String(event.data ?? '')) as { data?: WorkflowExecutionProgress })
+        .data
       if (
         !data ||
         data.workflowRunId !== runId ||
@@ -243,7 +245,9 @@ export async function createDailyProgressStream(
   source.addEventListener('daily-progress', (event: MessageEvent) => {
     try {
       const data = (
-        JSON.parse(event.data) as { data?: import('@/api/dailyProgress').DailyProgress }
+        parseJsonSafe(String(event.data ?? '')) as {
+          data?: import('@/api/dailyProgress').DailyProgress
+        }
       ).data
       if (
         !data ||
