@@ -13,6 +13,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  merge_group: {}
   schedule:
     # 周一 UTC 02:00 = Asia/Shanghai 10:00,每周一次出周报告。
     # 工作日 push main 已自动跑全量,daily nightly 是冗余;
@@ -23,9 +24,10 @@ on:
 permissions:
   contents: read
 
+# PR 上取消过期任务；main 分支设为 false（1 运行 + 1 排队折叠），避免高频合入时快跑完的 Full CI 被中途杀掉
 concurrency:
   group: full-ci-gate-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # 保留分支规则依赖的 workflow/check 名称；纯文档 PR 不重复执行完整前端构建。
@@ -55,7 +57,7 @@ jobs:
   full-static:
     name: Full / 01 Static & Governance
     needs: changes
-    if: github.event_name != 'pull_request' && needs.changes.outputs.docs-only != 'true'
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     env:
@@ -117,7 +119,7 @@ jobs:
   full-unit:
     name: Full / 02 Vitest (${{ matrix.shard }}/4)
     needs: changes
-    if: github.event_name != 'pull_request' && needs.changes.outputs.docs-only != 'true'
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     strategy:
@@ -151,7 +153,7 @@ jobs:
   full-build:
     name: Full / 03 Typecheck & Vite Build
     needs: changes
-    if: github.event_name != 'pull_request' && needs.changes.outputs.docs-only != 'true'
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
@@ -197,7 +199,7 @@ jobs:
   full-reliability:
     name: Full / 04 Reliability & Perf (${{ matrix.shard }}/2)
     needs: changes
-    if: github.event_name != 'pull_request' && needs.changes.outputs.docs-only != 'true'
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
@@ -263,7 +265,7 @@ jobs:
   static-and-unit:
     name: Gate / Full Static & Unit
     needs: [changes, full-static, full-unit, full-build, full-reliability]
-    if: ${{ always() && !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.docs-only != 'true' }}
+    if: ${{ always() && !cancelled() && github.event_name != 'pull_request' && github.event_name != 'merge_group' && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
@@ -407,7 +409,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     needs: full-build
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
