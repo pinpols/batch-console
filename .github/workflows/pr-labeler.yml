@@ -1,0 +1,84 @@
+name: Frontend / PR size & area labeler
+
+# 自动为 PR 打上 size/XS..XL 与 area/* 标签（排除 package-lock.json 与 api.generated.ts 噪音），
+# 超大 PR（size/XL >= 1000 行）在 Step Summary 中给出拆分建议，不刷评论区噪音。
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-labeler-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: PR / Size & Area Labels
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Classify PR size and area labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" > /tmp/pr-files.json
+          result=$(node scripts/ci/classify-pr-labels.mjs --files-json /tmp/pr-files.json)
+          size_label=$(echo "$result" | jq -r '.sizeLabel')
+          effective_lines=$(echo "$result" | jq -r '.effectiveLines')
+          oversized=$(echo "$result" | jq -r '.oversized')
+          mapfile -t area_labels < <(echo "$result" | jq -r '.areaLabels[]')
+
+          ensure_label() {
+            local name="$1"
+            local color="$2"
+            gh label create "$name" --repo "$REPO" --color "$color" --force >/dev/null 2>&1 || true
+          }
+
+          case "$size_label" in
+            size/XS) ensure_label "size/XS" "0e8a16" ;;
+            size/S)  ensure_label "size/S"  "5319e7" ;;
+            size/M)  ensure_label "size/M"  "fbca04" ;;
+            size/L)  ensure_label "size/L"  "d93f0b" ;;
+            size/XL) ensure_label "size/XL" "b60205" ;;
+          esac
+
+          for label in "${area_labels[@]}"; do
+            [[ -z "$label" ]] && continue
+            ensure_label "$label" "1d76db"
+          done
+
+          # 移除旧的 size/* 标签，避免同一 PR 残留多个体积标签
+          existing_sizes=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json labels --jq '[.labels[].name | select(startswith("size/"))] | .[]')
+          for old_size in $existing_sizes; do
+            if [[ "$old_size" != "$size_label" ]]; then
+              gh pr edit "$PR_NUMBER" --repo "$REPO" --remove-label "$old_size" >/dev/null 2>&1 || true
+            fi
+          done
+
+          add_args=(--add-label "$size_label")
+          for label in "${area_labels[@]}"; do
+            [[ -z "$label" ]] && continue
+            add_args+=(--add-label "$label")
+          done
+          gh pr edit "$PR_NUMBER" --repo "$REPO" "${add_args[@]}"
+
+          {
+            echo "### PR Size & Area"
+            echo "- 有效变更行数（不含锁文件与生成类型）：**${effective_lines}** → \`${size_label}\`"
+            echo "- 影响域标签：${area_labels[*]:-none}"
+            if [[ "$oversized" == "true" ]]; then
+              echo "- ⚠️ 本 PR 有效变更 ≥ 1000 行，建议拆分为更小 PR 以降低评审与回滚风险。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -13,7 +13,7 @@ GitHub Security 告警的分类、修复、误报处理和合并后验证遵循[
 | Workflow                         | 文件                                                      | 触发                                                                    | 角色                                                                                                                                                                                                                                                                                                 | 预估耗时  |
 | -------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | `pr-gate`                        | `.github/workflows/pr-gate.yml`                           | PR → main / `merge_group` / push main / 手动                            | PR 必过门禁,fast feedback；纯文档 PR 走轻量路径（workflow 语法、密钥扫描、文档治理与编码/版本检查），其余改动在范围探测后 4 路并行执行静态/治理、Vitest 4 分片单测、TypeCheck+Vite 构建与发布兼容校验、无后端确定性性能/长稳/故障注入 2 分片回归（带 Playwright 缓存），最后在 `Gate / PR Lint & Build` 合并分片覆盖率与任务性能报告并校验阈值 | ~2 min（纯文档 < 2 min）   |
-| `frontend-ci`                    | `.github/workflows/frontend-ci.yml`                       | PR → main / push main / 手动                                            | 前端文档构建；Node 24 兼容套件仅手动执行                                                                                                                                                                                                                                                             | 8-12 min  |
+| `frontend-ci`                    | `.github/workflows/frontend-ci.yml`                       | PR/push 命中文档/桥接/依赖路径 / 手动                                   | 前端统一文档站构建（仅文档相关变更触发，避免纯业务代码 PR 空跑）；Node 24 兼容套件仅手动执行；main 分支排队折叠 | 1-2 min（非文档 PR 跳过） |
 | `full-ci-gate`                   | `.github/workflows/full-ci-gate.yml`                      | PR → main / `merge_group` / push main / 每周一 02:00 UTC（10:00 北京）/ 手动 | 全量回归；main push / 定时 / 手动采用 4 路并行（静态治理 / Vitest 4 分片 / TypeCheck+Vite 构建 / 可靠性回归 2 分片）并在 `Gate / Full Static & Unit` 汇总，构建产物产出后即并行启动 Lighthouse；main 分支采用排队折叠（不中途取消运行中任务）；Markdown-only PR 保留 required check 但跳过构建和全量审计 | 3-5 min（PR ~1 min） |
 | `staging-gate`                   | `.github/workflows/staging-gate.yml`                      | tag `v*` / 手动(可输入 base_url)                                        | 真实环境安全头、Playwright/axe、视觉及跨浏览器路由验收                                                                                                                                                                                                                                               | 20-35 min |
 | `prepare-platform-release`       | 配对后端 `.github/workflows/prepare-platform-release.yml` | 后端仓库手动选择 bump 类型                                              | 校验版本并创建双仓 Release PR；不合并/发布，需 GitHub App                                                                                                                                                                                                                                            | ≤15 min   |
@@ -22,6 +22,15 @@ GitHub Security 告警的分类、修复、误报处理和合并后验证遵循[
 | `Quarterly dependency inventory` | `.github/workflows/quarterly-dependency-review.yml` | 每季度 / 手动 | 只生成 Renovate dry-run 盘点和一张 Issue，不创建 PR | 5-15 min |
 
 Actions 页面使用 `Frontend / ...` 展示工作流用途；本手册中的 `pr-gate` 等名称指工作流文件标识。`label-automerge.yml` 在贴上 `automerge` 标签后直接登记 GitHub 原生 auto-merge，由 Ruleset 托管必需检查并自动 squash merge。Ruleset 必需检查名保持不变。
+
+### 仓库与 PR 治理基线
+
+- **单一 Squash 合入**：仓库与 `main protection` Ruleset 仅允许 `squash` 合并（关闭 `merge` / `rebase`），开启 `delete_branch_on_merge`、`allow_auto_merge` 与 `allow_update_branch`。
+- **Review 线程收口**：`main protection` 开启 `required_review_thread_resolution: true`，未解决的 Review 评论阻断合入；`required_approving_review_count` 保持 `0` 避免阻塞日常单人/AI 交付。
+- **PR 标题规范（`FE_PR_TITLE`）**：`pr-gate` 通过 `scripts/ci/check-pr-title.mjs` 校验 PR 标题符合 Conventional Commits（`feat/fix/perf/refactor/docs/test/chore/ci/build/style/revert(...)`），确保 Squash 后的主干历史可机读。
+- **Changelog 碎片防并发冲突（`FE_CHANGELOG`）**：涉及 `src/`、构建或部署输入的 PR，推荐在 `changelog.d/<slug>.md` 新增独立碎片文件（同时兼容直接改 `CHANGELOG.md`），避免多 PR 争抢 `CHANGELOG.md` 头部；联合发版脚本 `scripts/prepare-platform-release.mjs` 与独立脚本 `scripts/changelog-assemble.mjs --apply` 均会自动汇总并清理碎片。
+- **PR 体积与影响域自动打标**：`.github/workflows/pr-labeler.yml`（`scripts/ci/classify-pr-labels.mjs`）自动为 PR 标注 `size/XS..XL`（排除锁文件与生成类型噪音）与 `area/{desktop,mobile,api,e2e,ci,docs}`，有效变更 ≥ 1000 行时在 Step Summary 提醒拆分。
+- **Merge Queue 预留**：`pr-gate.yml` 与 `full-ci-gate.yml` 已接入 `merge_group` 触发器；个人账号仓库受 GitHub 限制暂不支持启用 Ruleset `merge_queue`，未来迁入 GitHub Organization 后可直接一键开启。
 
 ## pr-gate 详情
 
@@ -73,7 +82,7 @@ job 末尾一次性列出全部失败并返回非零。checkout、Node 安装、
 
 - `package.json` / `package-lock.json` 已暂存且没有同文件未暂存改动时，pre-commit 会自动重建并暂存前端 SBOM 与第三方许可证清单；CI 只读比对，不在机器人账号下回写 PR。
 - `src/types/api.generated.ts` 可确定性生成，但权威输入位于配对后端仓库。接口契约变更仍由开发者确认后执行 `npm run gen:api`，避免本地后端分支或远端下载源被静默带入提交。
-- Changelog、环境变量 owner/phase、可维护性基线、bundle/Lighthouse 预算、视觉快照和许可证证据覆盖需要语义或风险判断，门禁只负责提示漂移，不自动放宽或改写。
+- Changelog、环境变量 owner/phase、可维护性基线、bundle/Lighthouse 预算、视觉快照和许可证证据覆盖需要语义或风险判断，门禁只负责提示漂移，不自动放宽或改写。日常业务 PR 推荐在 `changelog.d/<slug>.md` 新增独立碎片文件以满足 `FE_CHANGELOG`，避免并行 PR 在 `CHANGELOG.md` 头部冲突；发版前用 `node scripts/changelog-assemble.mjs --apply` 统一汇总。
 
 ### Action 版本基线
 
