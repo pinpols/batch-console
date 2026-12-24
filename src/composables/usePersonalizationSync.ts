@@ -5,7 +5,10 @@ import { readLocalePreference } from '@/constants/locale'
 import { syncDisplayTimezoneFromStorage } from '@/constants/timezone'
 import { syncKeyboardPreferencesFromStorage } from '@/composables/keyboardPreferences'
 import { syncFestivePreferenceFromStorage } from '@/composables/useFestivalAtmosphere'
-import { syncTypographyFromStorage } from '@/composables/useTypographyPreference'
+import {
+  readSidebarDefault,
+  syncTypographyFromStorage,
+} from '@/composables/useTypographyPreference'
 import { setI18nLocale } from '@/locales'
 import { useAppStore, type ContentDensity } from '@/stores/app'
 
@@ -32,7 +35,9 @@ export function usePersonalizationSync() {
       appStore.setContentDensity(parseContentDensity(newValue))
     }
     if (key === null || key === STORAGE_KEYS.sidebarCollapsed) {
-      appStore.setSidebarCollapsed(newValue == null ? true : newValue === '1')
+      appStore.setSidebarCollapsed(
+        newValue == null ? readSidebarDefault() === 'collapsed' : newValue === '1',
+      )
     }
     if (key === null || key === STORAGE_KEYS.focusMode) {
       appStore.setFocusMode(newValue === '1')

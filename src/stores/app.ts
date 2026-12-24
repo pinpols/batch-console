@@ -2,6 +2,7 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 import { registerAppRuntimeBridge } from '@/api/appRuntimeBridge'
 import { defineStore } from 'pinia'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
+import { readSidebarDefault } from '@/composables/useTypographyPreference'
 import { readLocalStorageRaw, writeLocalStorageRaw } from '@/utils/safeStorage'
 import {
   applyThemeAccentToDocument,
@@ -36,7 +37,9 @@ export type ContentDensity = ContentDensityMode
 export const useAppStore = defineStore('app', () => {
   const storedSidebarCollapsed = readLocalStorageRaw(sidebarCollapsedKey)
   const sidebarCollapsed = ref(
-    storedSidebarCollapsed == null ? true : storedSidebarCollapsed === '1',
+    storedSidebarCollapsed == null
+      ? readSidebarDefault() === 'collapsed'
+      : storedSidebarCollapsed === '1',
   )
   const contentDensity = ref<ContentDensity>(
     (readLocalStorageRaw(CONTENT_DENSITY_STORAGE_KEY) as ContentDensity | null) ?? 'comfortable',

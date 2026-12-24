@@ -55,6 +55,7 @@
   const shouldRender = computed(() => Boolean(props.festivalId) && !reducedMotion.value)
 
   let rafId = 0
+  let confettiTimer: ReturnType<typeof setTimeout> | null = null
   let renderSeq = 0
   let width = 0
   let height = 0
@@ -114,6 +115,13 @@
         preset.mode === 'rain' || preset.mode === 'rise' ? rand(-0.12, 0.12) : rand(0, Math.PI * 2),
       spin: rand(-preset.rotateSpeed, preset.rotateSpeed),
       spriteIdx: Math.floor(Math.random() * Math.max(1, spriteCount)),
+    }
+  }
+
+  function clearConfettiTimer() {
+    if (confettiTimer !== null) {
+      clearTimeout(confettiTimer)
+      confettiTimer = null
     }
   }
 
@@ -220,37 +228,77 @@
       const { default: confetti } = await import('canvas-confetti')
       const origin = {
         x: Math.max(0.05, Math.min(0.95, ev.x / window.innerWidth)),
-        y: Math.max(0.02, Math.min(0.9, ev.y / window.innerHeight)),
+        y: Math.max(0.02, Math.min(0.98, ev.y / window.innerHeight)),
       }
       const colors = getFestivalConfettiColors(ev.festivalId, app.theme === 'dark')
-      void confetti({
-        particleCount: 40,
-        spread: 82,
-        angle: 270,
-        startVelocity: 28,
-        gravity: 0.72,
-        ticks: 150,
-        scalar: 0.9,
-        zIndex: 3200,
-        origin,
-        colors,
-        disableForReducedMotion: true,
-      })
-      setTimeout(() => {
+      const fromBottom = origin.y >= 0.72
+      if (fromBottom) {
+        // 入场自动礼花：从视口底部左右双侧向上呈自然抛物线喷洒，饱满大气后轻缓飘落
+        const baseBottom = {
+          particleCount: 42,
+          spread: 62,
+          startVelocity: 58,
+          gravity: 0.88,
+          decay: 0.91,
+          ticks: 220,
+          scalar: 1.22,
+          zIndex: 3200,
+          colors,
+          disableForReducedMotion: true,
+        }
+        void confetti({ ...baseBottom, angle: 62, origin: { x: 0.12, y: 0.98 } })
+        void confetti({ ...baseBottom, angle: 118, origin: { x: 0.88, y: 0.98 } })
+      } else {
+        // 顶栏徽标按钮点击：保留在按钮当前位置轻快绽放
         void confetti({
-          particleCount: 20,
-          spread: 108,
+          particleCount: 48,
+          spread: 90,
           angle: 270,
-          startVelocity: 20,
-          gravity: 0.55,
-          ticks: 120,
-          scalar: 0.72,
+          startVelocity: 34,
+          gravity: 0.78,
+          ticks: 185,
+          scalar: 1.12,
           zIndex: 3200,
           origin,
           colors,
           disableForReducedMotion: true,
         })
-      }, 130)
+      }
+      clearConfettiTimer()
+      confettiTimer = setTimeout(() => {
+        confettiTimer = null
+        if (reducedMotion.value || props.festivalId !== ev.festivalId) return
+        if (fromBottom) {
+          void confetti({
+            particleCount: 36,
+            spread: 86,
+            angle: 90,
+            startVelocity: 52,
+            gravity: 0.84,
+            decay: 0.91,
+            ticks: 210,
+            scalar: 1.12,
+            zIndex: 3200,
+            origin: { x: 0.5, y: 0.98 },
+            colors,
+            disableForReducedMotion: true,
+          })
+          return
+        }
+        void confetti({
+          particleCount: 28,
+          spread: 112,
+          angle: 270,
+          startVelocity: 24,
+          gravity: 0.6,
+          ticks: 150,
+          scalar: 0.96,
+          zIndex: 3200,
+          origin,
+          colors,
+          disableForReducedMotion: true,
+        })
+      }, 160)
     } catch {
       // 静默忽略彩蛋异常
     }
@@ -258,6 +306,7 @@
 
   function onReducedMotionChange(event: MediaQueryListEvent) {
     reducedMotion.value = event.matches
+    if (event.matches) clearConfettiTimer()
   }
 
   function onPointerMove(event: PointerEvent) {
@@ -306,6 +355,7 @@
 
   onBeforeUnmount(() => {
     ++renderSeq
+    clearConfettiTimer()
     stopLoop()
     motionMedia?.removeEventListener('change', onReducedMotionChange)
     if (typeof window !== 'undefined') {
