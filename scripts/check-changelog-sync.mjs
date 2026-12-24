@@ -42,6 +42,7 @@ export function main() {
     for (const args of [
       ['diff', '--name-only'],
       ['diff', '--cached', '--name-only'],
+      ['ls-files', '--others', '--exclude-standard'],
     ]) {
       for (const file of git(args).split('\n').filter(Boolean)) changed.add(file)
     }
