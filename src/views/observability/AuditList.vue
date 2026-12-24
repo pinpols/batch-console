@@ -13,7 +13,7 @@
 
     <SectionCard>
       <ProTable
-        :auto-fill-height="!embedded"
+        auto-fill-height
         :data="display"
         :loading="tableBlocking"
         :total="total"

@@ -20,7 +20,7 @@
         :data="rows"
         :loading="tableBlocking"
         :total="total"
-        :auto-fill-height="!embedded"
+        auto-fill-height
         v-model:page="page"
         v-model:page-size="pageSize"
         @change="load"

@@ -94,7 +94,7 @@
 
       <SectionCard>
         <ProTable
-          :auto-fill-height="!embedded"
+          auto-fill-height
           :data="pagedRows"
           :loading="loading"
           :total="filteredTotal"
