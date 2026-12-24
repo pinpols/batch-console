@@ -1,0 +1,1 @@
+- 新增前端多 PR 与跨仓契约冲突预检脚本 `npm run pr:preflight`（`scripts/local/pr-preflight-sync.mjs`），提 PR 前自动比对本仓开放 PR 重叠文件与配对后端 OpenAPI/Console API 开放 PR。
