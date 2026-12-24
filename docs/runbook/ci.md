@@ -31,6 +31,7 @@ Actions 页面使用 `Frontend / ...` 展示工作流用途；本手册中的 `p
 - **Changelog 碎片防并发冲突（`FE_CHANGELOG`）**：涉及 `src/`、构建或部署输入的 PR，推荐在 `changelog.d/<slug>.md` 新增独立碎片文件（同时兼容直接改 `CHANGELOG.md`），避免多 PR 争抢 `CHANGELOG.md` 头部；联合发版脚本 `scripts/prepare-platform-release.mjs` 与独立脚本 `scripts/changelog-assemble.mjs --apply` 均会自动汇总并清理碎片。
 - **PR 体积与影响域自动打标**：`.github/workflows/pr-labeler.yml`（`scripts/ci/classify-pr-labels.mjs`）自动为 PR 标注 `size/XS..XL`（排除锁文件与生成类型噪音）与 `area/{desktop,mobile,api,e2e,ci,docs}`，有效变更 ≥ 1000 行时在 Step Summary 提醒拆分。
 - **Merge Queue 预留**：`pr-gate.yml` 与 `full-ci-gate.yml` 已接入 `merge_group` 触发器；个人账号仓库受 GitHub 限制暂不支持启用 Ruleset `merge_queue`，未来迁入 GitHub Organization 后可直接一键开启。
+- **同 PR 跨 commit 分片输入指纹复用（`scripts/ci/compute-pr-shard-hash.mjs`）**：`pr-gate.yml` 的 `Unit / 01 Vitest (1..4)`、`Build / 01 Typecheck & Vite Build` 与 `Reliability / 01 Perf & Fault (1..2)` 均基于 `git ls-tree` 计算完整输入闭包与 `PR号 + base_sha` 的精确 SHA-256 键（其中 Reliability 排除 `src/**/*.test.*` / `*.spec.*`，仅修单测不重跑 Playwright Chromium；仅修 `e2e/` 不重跑 Vitest 与 Build）。仅在 `pull_request` 事件且精确命中缓存时复用已通过的覆盖率与测试报告，`main` push / `merge_group` / rebase 新基线或依赖变更严格 fail-closed 重跑，下游 `Gate / PR Lint & Build` 照常合并完整覆盖率与阈值校验。
 
 ## pr-gate 详情
 
