@@ -28,7 +28,8 @@ Actions 页面使用 `Frontend / ...` 展示工作流用途；本手册中的 `p
 - **单一 Squash 合入**：仓库与 `main protection` Ruleset 仅允许 `squash` 合并（关闭 `merge` / `rebase`），开启 `delete_branch_on_merge`、`allow_auto_merge` 与 `allow_update_branch`。
 - **Review 线程收口**：`main protection` 开启 `required_review_thread_resolution: true`，未解决的 Review 评论阻断合入；`required_approving_review_count` 保持 `0` 避免阻塞日常单人/AI 交付。
 - **PR 标题规范（`FE_PR_TITLE`）**：`pr-gate` 通过 `scripts/ci/check-pr-title.mjs` 校验 PR 标题符合 Conventional Commits（`feat/fix/perf/refactor/docs/test/chore/ci/build/style/revert(...)`），确保 Squash 后的主干历史可机读。
-- **Changelog 碎片防并发冲突（`FE_CHANGELOG`）**：涉及 `src/`、构建或部署输入的 PR，推荐在 `changelog.d/<slug>.md` 新增独立碎片文件（同时兼容直接改 `CHANGELOG.md`），避免多 PR 争抢 `CHANGELOG.md` 头部；发版前运行 `node scripts/changelog-assemble.mjs --apply` 统一汇总。
+- **Changelog 碎片防并发冲突（`FE_CHANGELOG`）**：涉及 `src/`、构建或部署输入的 PR，推荐在 `changelog.d/<slug>.md` 新增独立碎片文件（同时兼容直接改 `CHANGELOG.md`），避免多 PR 争抢 `CHANGELOG.md` 头部；联合发版脚本 `scripts/prepare-platform-release.mjs` 与独立脚本 `scripts/changelog-assemble.mjs --apply` 均会自动汇总并清理碎片。
+- **PR 体积与影响域自动打标**：`.github/workflows/pr-labeler.yml`（`scripts/ci/classify-pr-labels.mjs`）自动为 PR 标注 `size/XS..XL`（排除锁文件与生成类型噪音）与 `area/{desktop,mobile,api,e2e,ci,docs}`，有效变更 ≥ 1000 行时在 Step Summary 提醒拆分。
 - **Merge Queue 预留**：`pr-gate.yml` 与 `full-ci-gate.yml` 已接入 `merge_group` 触发器；个人账号仓库受 GitHub 限制暂不支持启用 Ruleset `merge_queue`，未来迁入 GitHub Organization 后可直接一键开启。
 
 ## pr-gate 详情

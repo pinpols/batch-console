@@ -23,6 +23,7 @@
 | `scripts/ci/run-gate.sh`                          | 按分组与模式执行门禁并传播结果。                   |
 | `scripts/ci/gitleaks-scan.sh`                     | 在可解析的提交范围内运行 gitleaks。                |
 | `scripts/ci/classify-pr-scope.sh`                 | 判定 PR 是否纯文档改动，供 PR 与 Full CI 共用。    |
+| `scripts/ci/classify-pr-labels.mjs`               | 计算 PR 体积（`size/*`）与影响域（`area/*`）标签。 |
 | `scripts/ci/check-pr-title.mjs`                   | 校验 PR 标题符合 Conventional Commits 规范。       |
 | `scripts/ci/merge-vitest-shards.mjs`              | 合并多片 Vitest 报告与覆盖率并校验全局覆盖率阈值。 |
 | `scripts/changelog-assemble.mjs`                  | 将 `changelog.d/*.md` 碎片汇总写入 `CHANGELOG.md`。 |
