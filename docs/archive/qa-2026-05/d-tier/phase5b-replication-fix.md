@@ -27,7 +27,7 @@
 
 ### 1. Dev 环境止血(已生效)
 
-`../file-batch-system/.env.local`:
+`../batch-platform/.env.local`:
 ```bash
 BATCH_CONSOLE_READ_REPLICA_ENABLED=false   # 让 BE 只读主库,seed 数据立刻可见
 ```
@@ -42,7 +42,7 @@ queries/outbox-retries:    3 ✅
 
 ### 2. Prod Prometheus 告警(4 条新规则)
 
-`../file-batch-system/docker/observability/prometheus-batch-rules.yml` 末尾追加:
+`../batch-platform/docker/observability/prometheus-batch-rules.yml` 末尾追加:
 
 | Alert | 触发条件 | severity | 处置 |
 |---|---|---|---|

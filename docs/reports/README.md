@@ -33,7 +33,7 @@
 - [日期时间、业务编码与字符编码复核](2026-12-20-datetime-code-review.md) — 跨时区筛选、审计导出、移动编码搜索及共享工具复用。
 - [前端表单 UI 审查与 P1/P2 治理记录](2026-12-18-frontend-form-ui-audit.md) — 全仓 74 个非行内桌面表单与移动端原生表单审查与 P1/P2 修复：修复 `FormSection` 末尾开关误占整行与折叠头横向溢出、升级 3 处 `md + 3列` 抽屉至 `lg`、`BatchDayReplay` 区间提交表单迁入 `FormDrawer` 并拉满日期范围选择器、补齐整页顶置表单静态报错防遮挡与 `FormDialog`/`FormSection` 统一外壳。
 - [前端字体版权与合规审查报告](2026-12-18-frontend-font-compliance-audit.md) — 基于 `batch-console@92f3e8891` 的只读审查：核实打包产物仅含 `Barlow` 与 `IBM Plex Mono`（均为 SIL OFL-1.1）、零外部 CDN 与零含字图标；标出 `Microsoft YaHei` 等显式系统字体名合规敏感点与手写 `font-family` 收口建议。
-- [AI 助手前后端设计与实现审查](2026-12-12-ai-design-review.md) — 基于 `batch-console@9f7651236` 与 `file-batch-system@80d2a92d6` 的只读审查：推荐卡/技能/拦截词配置分散、并行实现死代码、附件误杀、对象引用契约分层与分享审计缺口；给出配置分层和整改优先级。
+- [AI 助手前后端设计与实现审查](2026-12-12-ai-design-review.md) — 基于 `batch-console@9f7651236` 与 `batch-platform@80d2a92d6` 的只读审查：推荐卡/技能/拦截词配置分散、并行实现死代码、附件误杀、对象引用契约分层与分享审计缺口；给出配置分层和整改优先级。
 - [前端代码规约全量审查](2026-12-11-frontend-convention-audit.md) — 基于 origin/main 8ff9e85fc 的只读审查：数据结构与类型事实、状态规则重复、路由/权限/路径常量、大文件与类型逃逸；门禁全绿，建议分批整改。
 - [开发环境：本地业务场景与测试用户浏览器记录](2026-12-06-local-business-role-acceptance.md) — 本机联调，不是生产上线验收。租户用户、租户管理员和审计员的登录、菜单、作业与文件列表；接口矩阵在配对后端同日验证记录。
 
@@ -43,7 +43,7 @@
 
 ## 2026-10
 
-配置复制、作业包及向导的校验、权限、选项、提交和旧响应处置见[前后端Bug审查与验证汇总](https://github.com/pinpols/file-batch-system/blob/main/docs/review/frontend-backend-bug-review-2026-10-27.md#frontend-review-record)，保留首红、维护只读反例、配对后端数据完整性与剩余边界；同日续记静态制品错误状态及真实Nginx HTTP回归。
+配置复制、作业包及向导的校验、权限、选项、提交和旧响应处置见[前后端Bug审查与验证汇总](https://github.com/pinpols/batch-platform/blob/main/docs/review/frontend-backend-bug-review-2026-10-27.md#frontend-review-record)，保留首红、维护只读反例、配对后端数据完整性与剩余边界；同日续记静态制品错误状态及真实Nginx HTTP回归。
 
 前后端Skill界面元数据及按需参考整理见[2026-10-26复核记录](2026-10-26-skill-metadata-and-references.md)，覆盖现行入口、原方法保留与调用策略边界。
 

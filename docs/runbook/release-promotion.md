@@ -2,9 +2,9 @@
 
 ## 联合版本约定
 
-前端与配对后端 `file-batch-system` 作为同一平台发布，正式版本和 RC 使用相同的
+前端与配对后端 `batch-platform` 作为同一平台发布，正式版本和 RC 使用相同的
 `MAJOR.MINOR.PATCH[-PRERELEASE]`。完整规则以后端
-[版本发布流程](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/releasing.md)为权威。
+[版本发布流程](https://github.com/pinpols/batch-platform/blob/main/docs/runbook/releasing.md)为权威。
 
 - 普通功能、修复、测试、文档和 CI PR 不修改版本号；有发布影响的变更累计到 `[Unreleased]`。
 - 只有准备联合发布时才选择 patch/minor/major。两仓始终使用相同目标版本。

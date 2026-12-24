@@ -7,7 +7,7 @@ description: 修改或审查前端 API 调用、OpenAPI 生成类型、后端 Co
 
 ## 权威来源
 
-- 配对后端仓库是 `../file-batch-system`；Console API 权威来自后端 Controller、DTO、权限配置和 `docs/api/console-api.openapi.yaml`。
+- 配对后端仓库是 `../batch-platform`；Console API 权威来自后端 Controller、DTO、权限配置和 `docs/api/console-api.openapi.yaml`。
 - `src/types/api.generated.ts` 只能由 `npm run gen:api` 生成，禁止手改。
 - 前端请求统一走 `src/api/client.ts` 和 `src/api/*.ts` 封装，组件内不要直接创建 axios 实例或拼接裸请求。
 

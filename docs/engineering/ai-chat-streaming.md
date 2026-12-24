@@ -1,6 +1,6 @@
 # AI 对话流式交互
 
-> [前端综合设计](ai-frontend-design-2026-12-12.md) · [图片附件](ai-image-conversation.md) · [会话与验收](ai-assistant-frontend.md) · [按需检索与 Token 预算](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)
+> [前端综合设计](ai-frontend-design-2026-12-12.md) · [图片附件](ai-image-conversation.md) · [会话与验收](ai-assistant-frontend.md) · [按需检索与 Token 预算](https://github.com/pinpols/batch-platform/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)
 
 桌面 AI 页面与全局抽屉共用 `useAiChatSession`。发送采用 `POST /api/console/ai/chat/stream` 的 SSE：`started` 携带 requestId，`delta` 是增量纯文本，`completed` 携带权威的 `AiChatResponse`。只有收到 `completed` 才算本轮成功；断流、协议错误和 `failed` 事件均保留原问题供重试。流式输出期间采用**动态步长平滑吐字**（`computeSmoothStep`，短缓冲按 2–3 字平滑释放，长积压按比例提速追赶）与**块级增量安全 Markdown 渲染**（`splitMarkdownBlocks` + `blockHtmlCache` + Vue `v-memo` 冻结已闭合块 DOM，末尾流式残段经 `healStreamingMarkdown` 自动补齐未闭合围栏与行内语法，再统一经 `v-safe-html` 净化），消除整段重绘闪烁；滚动跟随由 `useAiAutoScroll` 托管，监听 `wheel` / `touchstart` / `touchmove` 及 `scrollTop` 上移，用户主动回看历史时 0ms 解除贴底锁定，滑回底部 `48px` 内或点击回底后恢复跟随。停止按钮调用同一操作者限定的取消端点并关闭连接；服务端仍需结算和审计。
 

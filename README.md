@@ -7,7 +7,7 @@
 [![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
 [![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
 
-[快速开始](#快速开始) · [产品能力](#产品能力) · [用户指南](docs/user-guide/README.md) · [文档索引](docs/README.md) · [配对后端](https://github.com/pinpols/file-batch-system)
+[快速开始](#快速开始) · [产品能力](#产品能力) · [用户指南](docs/user-guide/README.md) · [文档索引](docs/README.md) · [配对后端](https://github.com/pinpols/batch-platform)
 
 ---
 
@@ -15,7 +15,7 @@
 
 `batch-console` 基于 Vue 3、TypeScript、Element Plus、Pinia 与 TanStack Query 构建，聚焦批处理平台的**控制台交互层**——涵盖作业与工作流编排、批次日与运行态操作、告警与链路排障，以及多租户权限治理。
 
-调度计算与任务执行由配对后端 [file-batch-system](https://github.com/pinpols/file-batch-system)（`batch-console-api`）承担；本仓通过后端 OpenAPI 规范自动生成强类型客户端契约，保持多租户隔离边界与前后端行为严格一致，并支持静态容器化部署（Nginx + PWA）。
+调度计算与任务执行由配对后端 [batch-platform](https://github.com/pinpols/batch-platform)（`batch-console-api`）承担；本仓通过后端 OpenAPI 规范自动生成强类型客户端契约，保持多租户隔离边界与前后端行为严格一致，并支持静态容器化部署（Nginx + PWA）。
 
 ## 产品能力
 

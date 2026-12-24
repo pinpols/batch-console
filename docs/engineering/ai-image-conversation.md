@@ -1,6 +1,6 @@
 # AI 图片对话与回答复制
 
-> [前端综合设计](ai-frontend-design-2026-12-12.md) · [流式交互与取消](ai-chat-streaming.md) · [按需检索与 Token 预算](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)
+> [前端综合设计](ai-frontend-design-2026-12-12.md) · [流式交互与取消](ai-chat-streaming.md) · [按需检索与 Token 预算](https://github.com/pinpols/batch-platform/blob/main/docs/plans/ai-assistant-contextual-experience-and-cost-governance-2026-09-29.md#按需检索与-token-预算)
 
 > 文档职责：持续维护的当前设计、契约与验收边界；原始形成基线为 2026-10-01，原批次验证仍按正文日期解释。当前实现修改时维护本文件，新的联测结果另存日期记录。
 

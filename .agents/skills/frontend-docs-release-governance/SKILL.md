@@ -7,7 +7,7 @@ description: 整理前端 README、CLAUDE、docs 索引、Changelog、归档、�
 
 ## 文档路由与更新方式
 
-- 前端归属按本仓 `docs/README.md`；系统变更的跨端同步范围读取配对后端 `../file-batch-system/docs/standards/document-routing-guide.md`，日期和归档只引用其文档治理规范，不在多个入口复制规则。
+- 前端归属按本仓 `docs/README.md`；系统变更的跨端同步范围读取配对后端 `../batch-platform/docs/standards/document-routing-guide.md`，日期和归档只引用其文档治理规范，不在多个入口复制规则。
 - 分别判断长期/阶段性与原文维护/增量记录：长期 UI、架构、接口和操作资产维护原文；阶段方案/矩阵更新状态；执行日志追加批次；每轮审查和验收另存日期记录。
 - 从实际变更追踪工程、交互/使用说明、API 调用、配置/部署、测试方法和后端契约的受影响资产；只更新实际影响，不用新报告代替原资产更新。
 

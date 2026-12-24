@@ -66,21 +66,21 @@ export default withMermaid({
     //      所以 README 路径不存在,要去掉
     //   2. ./xxx.md / ./xxx.md#anchor → ./xxx / ./xxx#anchor
     //      cleanUrls=true 模式下后缀 .md 会 404,要剥掉
-    //   3. <absolute-path>/file-batch-system/xxx.java(本机绝对路径)
-    //      → https://github.com/pinpols/file-batch-system/blob/main/xxx.java
+    //   3. <absolute-path>/batch-platform/xxx.java(本机绝对路径)
+    //      → https://github.com/pinpols/batch-platform/blob/main/xxx.java
     //      浏览器没法读本机路径,转 GitHub 源码链接
     config(md) {
       const REPO_PREFIX = fileURLToPath(
-        new URL('../../../../../file-batch-system/', import.meta.url),
+        new URL('../../../../../batch-platform/', import.meta.url),
       )
-      const GITHUB_BASE = 'https://github.com/pinpols/file-batch-system/blob/main/'
+      const GITHUB_BASE = 'https://github.com/pinpols/batch-platform/blob/main/'
       // batch-common / batch-console-api / batch-orchestrator / batch-worker-* / ...
       // 这些是 BE 项目模块,markdown 里裸写 batch-xxx/src/.../*.java 是想引源码,
       // 但浏览器解析为 docs URL 必 404,统一转 GitHub blob
       const MODULE_RE = /^(batch-[\w-]+)\/(src|pom\.xml)/
 
       const FRONTEND_REPO_URL = 'https://github.com/pinpols/batch-console'
-      const BACKEND_REPO_URL = 'https://github.com/pinpols/file-batch-system'
+      const BACKEND_REPO_URL = 'https://github.com/pinpols/batch-platform'
       const contentRoot = fileURLToPath(
         new URL(isPublicScope ? '../content-public' : '../content', import.meta.url),
       )
@@ -336,7 +336,7 @@ export default withMermaid({
     }
   },
 
-  // srcDir 在 batch-console 仓外(file-batch-system/docs/),Rollup 从那里 resolve
+  // srcDir 在 batch-console 仓外(batch-platform/docs/),Rollup 从那里 resolve
   // 不到本仓 node_modules 的 vue。显式 alias 避免 SSR build 时 vue/server-renderer
   // 解析失败。
   vite: {
@@ -354,7 +354,7 @@ export default withMermaid({
     },
     // 显式 root 锚定到统一文档桥目录，确保依赖解析稳定。
     root: fileURLToPath(new URL('..', import.meta.url)),
-    // 跨仓 srcDir(file-batch-system/docs)编出的 .md 模块 import 'vue',Rollup 从 srcDir
+    // 跨仓 srcDir(batch-platform/docs)编出的 .md 模块 import 'vue',Rollup 从 srcDir
     // 旁的 node_modules 找不到 → ENOENT build 失败。显式 alias 到本仓 node_modules,
     // dedupe 防 SSR build 出现两份 vue 运行时。
     resolve: {
@@ -479,7 +479,7 @@ export default withMermaid({
 
     // GitHub 图标隐藏 — 内部文档站,无需对外引流
     // socialLinks: [
-    //   { icon: 'github', link: 'https://github.com/pinpols/file-batch-system' },
+    //   { icon: 'github', link: 'https://github.com/pinpols/batch-platform' },
     // ],
 
     search: {

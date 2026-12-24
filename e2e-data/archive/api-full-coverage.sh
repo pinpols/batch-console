@@ -67,7 +67,7 @@ COVERED_CRUD = {
 def sub(p):
     return re.sub(r'\{([^}]+)\}', lambda m: SAMPLES.get(m.group(1),'1'), p)
 
-with open('../file-batch-system/docs/api/console-api.openapi.yaml') as f:
+with open('../batch-platform/docs/api/console-api.openapi.yaml') as f:
     spec = yaml.safe_load(f)
 
 for path, ops in spec.get('paths', {}).items():

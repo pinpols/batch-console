@@ -74,7 +74,7 @@ export class ManualFileUploadFixture extends ControlProgressFixture {
 
   removeUploadedObject(bucket: string | null, path: string | null) {
     if (!bucket || !path) return
-    const backendRoot = resolve(__dirname, '../../../../file-batch-system')
+    const backendRoot = resolve(__dirname, '../../../../batch-platform')
     const minioClient = resolve(backendRoot, 'scripts/lib/minio-mc.sh')
     try {
       execFileSync(
@@ -96,7 +96,7 @@ export class ManualFileUploadFixture extends ControlProgressFixture {
   }
 
   readUploadedObject(bucket: string, path: string) {
-    const backendRoot = resolve(__dirname, '../../../../file-batch-system')
+    const backendRoot = resolve(__dirname, '../../../../batch-platform')
     const minioClient = resolve(backendRoot, 'scripts/lib/minio-mc.sh')
     return execFileSync(
       'bash',

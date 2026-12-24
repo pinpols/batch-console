@@ -65,7 +65,7 @@
 
 | BE 表/接口 | 真实来源 |
 |---|---|
-| `batch.job_instance` | `file-batch-system/db/migration/V5__create_runtime_tables.sql` |
+| `batch.job_instance` | `batch-platform/db/migration/V5__create_runtime_tables.sql` |
 | `batch.job_partition` | 同上 |
 | `batch.approval_command` | `V27__approval_command.sql` |
 | `batch.config_approval` | `V49__create_notification_approval_config_sync.sql` |

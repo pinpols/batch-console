@@ -62,7 +62,7 @@
 
 ## 2026-12-22 防退化门禁补充
 
-以下为[工作树后续交付要求](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端可靠性与防退化门禁)，不改变前述测试结论。**不修改 UI 和交互**，新增阻断项待接入验证。
+以下为[工作树后续交付要求](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端可靠性与防退化门禁)，不改变前述测试结论。**不修改 UI 和交互**，新增阻断项待接入验证。
 
 - 复用 `e2e/accessibility-motion.spec.ts` 和⑥的页面状态，比较正常与减少动态效果。覆盖侧栏、图表、浮层和手机手势，验证快速中断、隐藏、失活、恢复及卸载。键盘操作不重复提交，焦点应归还，隐藏层不可操作。
 - PR 验证正常焦点顺序与故意破坏焦点、降级后仍循环等反例。保留动画名、运行状态、焦点路径与失败记录。将计时器、监听和观察器清理场景交⑨复测。真实读屏、缩放、软键盘与设备切后台另列联验。

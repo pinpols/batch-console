@@ -35,7 +35,7 @@ export function parseArgs(argv) {
     apply: false,
     includeLogs: false,
     includeBackend: false,
-    backendRoot: resolve(root, '../file-batch-system'),
+    backendRoot: resolve(root, '../batch-platform'),
   }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]

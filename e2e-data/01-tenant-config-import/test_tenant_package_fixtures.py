@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 FIXTURE_DIR = Path(__file__).resolve().parent
-BACKEND_DIR = FIXTURE_DIR.parents[2] / 'file-batch-system' / 'test-data' / 'tenant-config-packages'
+BACKEND_DIR = FIXTURE_DIR.parents[2] / 'batch-platform' / 'test-data' / 'tenant-config-packages'
 FIXTURE_NAMES = tuple(f'{tenant}-tenant-config-package-test.xlsx' for tenant in ('ta', 'tb', 'tc'))
 EXPECTED_SHEETS = (
     'resource_queue', 'business_calendar', 'batch_window', 'job_definition',

@@ -14,7 +14,7 @@
 本文只管理前端仓库的 CI 基础设施，不越过以下职责边界：
 
 - npm 业务依赖、Vue 生态和测试框架主版本按独立 PR 升级，不与 Action 升级混合。
-- 后端 Java、数据库、Worker 和 Console API 的 CI 由 `file-batch-system` 仓库治理。
+- 后端 Java、数据库、Worker 和 Console API 的 CI 由 `batch-platform` 仓库治理。
 - staging 真实业务验收仍由 `staging-gate` 负责，静态检查和本地 mock 不能替代真实环境。
 - CI 通过不等于生产发布完成；镜像晋级与回滚遵循[发布晋级](../runbook/release-promotion.md)和[回滚手册](../runbook/rollback.md)。
 

@@ -79,5 +79,5 @@
 
 ## 4. 未核查与边界说明
 
-- 本次仅核查前端仓库 `batch-console`；配对后端 `file-batch-system` 若存在服务端 PDF/Excel/图片渲染（如 Apache POI / Jasper / 报表导出）所使用的系统或内嵌字体，需在后端仓库单独核查。
+- 本次仅核查前端仓库 `batch-console`；配对后端 `batch-platform` 若存在服务端 PDF/Excel/图片渲染（如 Apache POI / Jasper / 报表导出）所使用的系统或内嵌字体，需在后端仓库单独核查。
 - `docs/archive/` 与 `design/` 为历史归档及静态只读设计稿，不参与生产构建，未纳入本报告整改范围。

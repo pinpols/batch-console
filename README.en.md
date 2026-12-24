@@ -7,7 +7,7 @@
 [![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
 [![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
 
-[Quick start](#quick-start) · [Capabilities](#capabilities) · [User guide](docs/user-guide/README.md) · [Documentation](docs/README.md) · [Paired backend](https://github.com/pinpols/file-batch-system)
+[Quick start](#quick-start) · [Capabilities](#capabilities) · [User guide](docs/user-guide/README.md) · [Documentation](docs/README.md) · [Paired backend](https://github.com/pinpols/batch-platform)
 
 ---
 
@@ -15,7 +15,7 @@
 
 Built with Vue 3, TypeScript, Element Plus, Pinia, and TanStack Query, `batch-console` serves as the interactive control plane for multi-tenant batch operations—covering job and workflow authoring, batch-day and run controls, alert and trace troubleshooting, and tenant governance.
 
-Scheduling and execution remain in the paired [file-batch-system](https://github.com/pinpols/file-batch-system) backend (`batch-console-api`). API types are generated directly from the backend OpenAPI specification to keep multi-tenant boundaries and client contracts in sync, with static containerized delivery (Nginx + PWA).
+Scheduling and execution remain in the paired [batch-platform](https://github.com/pinpols/batch-platform) backend (`batch-console-api`). API types are generated directly from the backend OpenAPI specification to keep multi-tenant boundaries and client contracts in sync, with static containerized delivery (Nginx + PWA).
 
 ## Capabilities
 

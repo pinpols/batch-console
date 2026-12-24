@@ -4,7 +4,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const backendRoot = resolve(root, '../file-batch-system')
+const backendRoot = resolve(root, '../batch-platform')
 const roots = [
   join(root, 'README.md'),
   join(root, 'AGENTS.md'),

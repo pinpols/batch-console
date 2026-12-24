@@ -5,7 +5,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUTPUT_FILE="${ROOT_DIR}/src/types/api.generated.ts"
-DEFAULT_OPENAPI_PATH="${ROOT_DIR}/../file-batch-system/docs/api/console-api.openapi.yaml"
+DEFAULT_OPENAPI_PATH="${ROOT_DIR}/../batch-platform/docs/api/console-api.openapi.yaml"
 OPENAPI_PATH="${BE_OPENAPI_PATH:-${DEFAULT_OPENAPI_PATH}}"
 OPENAPI_URL="${BE_OPENAPI_URL:-}"
 TMP_DIR=""

@@ -71,7 +71,7 @@ export class ImportWorkerPipelineFixture extends ManualFileUploadFixture {
 
   async startWorker() {
     if (this.worker) throw new Error('本例 IMPORT Worker 尚未停止')
-    const backend = resolve(__dirname, '../../../../file-batch-system')
+    const backend = resolve(__dirname, '../../../../batch-platform')
     const jar = resolve(backend, 'build/runtime-jars/worker-import.jar')
     const startedAt = Date.now()
     const log = openSync(join(this.workerLogDir, `worker-${++this.workerStarts}.log`), 'w')

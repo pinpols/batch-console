@@ -1,6 +1,6 @@
 # 交互可靠性与体验一致性整改记录（2026-12-22）
 
-2026-12-22 · 分支 `fix/interaction-reliability-governance`，基线 `origin/main` `a5344ea16`（集成 #535）。按[前端工作树执行安排](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端工作树执行安排)第⑤批执行 FE-UX02 / EX01，先补 H02、H13 并发保护，再验收 H08–H10、H15，并核对 D08 七日口径。红线为**不修改 UI 与交互**，所有改动仅涉及并发保护、枚举文案解析顺序、测试与验证资料。真实浏览器、真实后端与真机联验未执行，标注为**待联验**。
+2026-12-22 · 分支 `fix/interaction-reliability-governance`，基线 `origin/main` `a5344ea16`（集成 #535）。按[前端工作树执行安排](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端工作树执行安排)第⑤批执行 FE-UX02 / EX01，先补 H02、H13 并发保护，再验收 H08–H10、H15，并核对 D08 七日口径。红线为**不修改 UI 与交互**，所有改动仅涉及并发保护、枚举文案解析顺序、测试与验证资料。真实浏览器、真实后端与真机联验未执行，标注为**待联验**。
 
 ## 一、并发保护与验收
 
@@ -24,7 +24,7 @@
 
 ## 三、D08 七日口径核对（待业务方确认 / 交⑨复核）
 
-核对基线包括后端 `file-batch-system` `ConsoleDashboardQueryService.java`（`rollingWindow` / `trendWindow`）与前端 `ReportExportHub.vue`：
+核对基线包括后端 `batch-platform` `ConsoleDashboardQueryService.java`（`rollingWindow` / `trendWindow`）与前端 `ReportExportHub.vue`：
 
 - 两处前端请求均传 `days = 7`。
 - 后端 `trendWindow(7)` 为 `[today - 6, today + 1)`，即**今天及前 6 日，共 7 个业务日**；`jobStats.dailyTrend`、`slaCompliance.dailyTrend` 使用该窗口。
@@ -46,7 +46,7 @@
 
 ## 2026-12-22 防退化门禁补充
 
-以下为[工作树后续交付要求](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端可靠性与防退化门禁)，不改变前述测试结论。**不修改 UI 和交互**，新增阻断项待接入验证。
+以下为[工作树后续交付要求](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端可靠性与防退化门禁)，不改变前述测试结论。**不修改 UI 和交互**，新增阻断项待接入验证。
 
 - 在现有 MAlerts、MApprovals、审批计数与租户请求作用域测试上，对照正常单次操作，模拟双击、超时、乱序、旧租户迟到、撤权和部分失败。断言请求次数、目标 ID、租户版本、锁归属、徽章与列表一致，异常后可继续操作。超时未知结果先核实，不自动重放成功项。
 - PR 定向回归应捕获重复写入、旧响应回写、旧请求解新锁和未处理拒绝。保留正常与故障两组样本，将请求序列交⑨用于弱网、重连及长稳复测。
