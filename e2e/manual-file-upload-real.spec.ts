@@ -216,7 +216,7 @@ test('人工文件上传写入真实对象、确认到达并留下可读审计',
     const confirmed = await confirmArrivalResponse
     expect(confirmed.status()).toBe(200)
 
-    await expect(uploadDialog.locator('.file-upload-stage')).toContainText(
+    await expect(uploadDialog.locator('.file-upload-alert').last()).toContainText(
       e2eText('fileList.uploadStageGroupComplete'),
     )
     await expect(uploadDialog.locator('.file-upload-alert').last()).toContainText(fixture.fileName)

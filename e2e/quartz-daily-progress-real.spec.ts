@@ -152,12 +152,16 @@ test('真实 Quartz 计划、定时Workflow与租户当日进度经全快照推�
     await page.goto('/ops/summary')
     const tourClose = page.locator('.driver-popover-close-btn')
     if (await tourClose.isVisible().catch(() => false)) await tourClose.click()
-    const panel = page.locator('.section-card').filter({ hasText: e2eText('dailyProgress.title') })
-    const date = panel.locator('#daily-progress-date')
+    const date = page.locator('#ops-daily-biz-date')
     await expect(date).toBeVisible()
     await date.fill(bizDate!)
     await date.press('Enter')
     await date.blur()
+    const panel = page.locator('.ops-daily-stack')
+    const chartTab = panel.getByRole('tab', { name: e2eText('dailyProgress.viewChart') })
+    if (await chartTab.isVisible().catch(() => false)) {
+      await chartTab.click()
+    }
     await expect(panel.locator('.daily-progress__chart')).toBeVisible()
     await expect(panel.locator('.live-status-badge--live')).toBeVisible()
     await expect.poll(() => pushed.some((snapshot) => snapshot.data.bizDate === bizDate)).toBe(true)

@@ -10,8 +10,7 @@ import { test, expect } from './support/app'
 test.describe('@batch-day-replay 批次日重放', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/ops/batch-day-replay')
-    // 页面有多处「批次日重放」(header / tab / h1),先到任一可见即可
-    await expect(page.getByRole('heading', { name: '批次日重放' }).first()).toBeVisible()
+    await expect(page.getByRole('tab', { name: /重放会话/ }).first()).toBeVisible()
   })
 
   test('ALL scope:打开表单显示默认值', async ({ page }) => {

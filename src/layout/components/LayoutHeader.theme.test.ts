@@ -66,6 +66,8 @@ vi.mock('@/stores/mobileBadges', () => ({
   }),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => ({ tenantId: '' }) }))
+vi.mock('@/stores/app', () => ({ useAppStore: () => ({ maintenance: { active: false } }) }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ hasPermission: () => false }) }))
 vi.mock('@/composables/useAutoRefresh', () => ({ useAutoRefresh: vi.fn() }))
 
 describe('LayoutHeader theme control', () => {

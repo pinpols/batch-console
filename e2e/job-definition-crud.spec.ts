@@ -21,6 +21,12 @@ test.describe('Job Definition CRUD', () => {
       .click()
     await expect(page).toHaveURL(/\/jobs\/definitions\/new$/)
     await expect(page.locator('.wizard-head__title')).toHaveText('基本信息')
+    await page
+      .locator('.el-form-item')
+      .filter({ hasText: '作业类型' })
+      .locator('.el-select')
+      .click()
+    await page.locator('.el-select-dropdown__item:visible').first().click()
     await page.locator('.code-name-builder .cnb-biz input').fill(`E2E_JOB_${codeSuffix}`)
     await page.locator('input[maxlength="256"]').first().fill(jobName)
 
@@ -37,7 +43,9 @@ test.describe('Job Definition CRUD', () => {
     const response = await createResponse
     expect(response.ok(), await response.text()).toBe(true)
     await expect(page).toHaveURL(/\/jobs\/definitions\?jobCode=/, { timeout: 10000 })
-    await expect(page.getByRole('cell', { name: jobCode })).toBeVisible({ timeout: 10000 })
+    const createdJobCode = new URL(page.url()).searchParams.get('jobCode') ?? ''
+    expect(createdJobCode).toContain(`E2E_JOB_${codeSuffix}`)
+    await expect(page.getByText(createdJobCode).first()).toBeVisible({ timeout: 10000 })
     network.assertClean('job-definition-create-wizard')
   })
 
