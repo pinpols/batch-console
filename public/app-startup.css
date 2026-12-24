@@ -2,28 +2,27 @@
 html {
   color-scheme: light;
   --startup-accent: #4a73b8;
-  --brand-mark-fill: linear-gradient(145deg, #628cd4, #4a73b8 56%, #345694);
-  --startup-glow: rgba(74, 115, 184, 0.3);
+  --startup-glow: rgba(74, 115, 184, 0.28);
+  --startup-surface: #ffffff;
+  --startup-surface-deep: #edf2f9;
 }
 html.dark {
   color-scheme: dark;
   --startup-accent: #5b86cf;
-  --brand-mark-fill: linear-gradient(145deg, #6a94dc, #4a73b8 56%, #2f4e87);
-  --startup-glow: rgba(74, 115, 184, 0.38);
+  --startup-glow: rgba(91, 134, 207, 0.42);
+  --startup-surface: #1e2838;
+  --startup-surface-deep: #131924;
 }
 html[data-accent='teal'] {
   --startup-accent: #0e7490;
-  --brand-mark-fill: linear-gradient(145deg, #1696b8, #0e7490 56%, #0a556a);
   --startup-glow: rgba(14, 116, 144, 0.3);
 }
 html[data-accent='violet'] {
   --startup-accent: #7c3aed;
-  --brand-mark-fill: linear-gradient(145deg, #9960f6, #7c3aed 56%, #5b21b6);
   --startup-glow: rgba(124, 58, 237, 0.3);
 }
 html[data-accent='berry'] {
   --startup-accent: #be185d;
-  --brand-mark-fill: linear-gradient(145deg, #df317a, #be185d 56%, #8e1044);
   --startup-glow: rgba(190, 24, 93, 0.3);
 }
 
@@ -33,48 +32,74 @@ html[data-accent='berry'] {
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 18px;
+  gap: 20px;
   background: var(--color-bg-page, Canvas);
 }
 
-/* 启动页：方案 B 分片脉冲波 — 斜向渐变 Squircle 底座 + 三层错峰推进分片胶囊 */
+/* 启动页舞台：水獭圆角卡轻盈浮跃 + 同步地面投影 + 主色呼吸光环 */
+.app-startup__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 92px;
+}
+
+.app-startup__halo {
+  position: absolute;
+  top: 4px;
+  width: 72px;
+  height: 72px;
+  border-radius: 25%;
+  border: 2px solid var(--startup-accent);
+  opacity: 0;
+  animation: app-startup-halo 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 .app-startup__mark {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 60px;
-  height: 60px;
+  width: 72px;
+  height: 72px;
   border-radius: 25%;
   overflow: hidden;
-  background-image: var(--brand-mark-fill);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--startup-accent) 18%, var(--startup-surface)) 0%,
+    color-mix(in srgb, var(--startup-accent) 32%, var(--startup-surface-deep)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--startup-accent) 44%, rgba(148, 163, 184, 0.25));
   box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.32),
-    0 8px 22px -6px var(--startup-glow);
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.25),
+    0 10px 24px -8px var(--startup-glow);
+  animation: app-startup-otter-bob 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
-.app-startup__svg {
+.app-startup__img {
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: contain;
 }
 
-.app-startup__shard--1 {
-  animation: app-startup-shard 1.85s cubic-bezier(0.4, 0, 0.2, 1) 0s infinite;
-}
-
-.app-startup__shard--2 {
-  animation: app-startup-shard 1.85s cubic-bezier(0.4, 0, 0.2, 1) 0.16s infinite;
-}
-
-.app-startup__shard--3 {
-  animation: app-startup-shard 1.85s cubic-bezier(0.4, 0, 0.2, 1) 0.32s infinite;
+.app-startup__shadow {
+  position: absolute;
+  bottom: 2px;
+  width: 44px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--startup-glow);
+  filter: blur(3px);
+  animation: app-startup-shadow 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
 .app-startup__track {
   position: relative;
   display: block;
-  width: 72px;
+  width: 84px;
   height: 3px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--startup-accent) 18%, transparent);
@@ -88,25 +113,46 @@ html[data-accent='berry'] {
   width: 42%;
   border-radius: 999px;
   background: var(--startup-accent);
-  animation: app-startup-track 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: app-startup-track 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-@keyframes app-startup-shard {
+@keyframes app-startup-otter-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  45% {
+    transform: translateY(-6px) rotate(-2.2deg);
+  }
+  72% {
+    transform: translateY(-2px) rotate(1.4deg);
+  }
+}
+
+@keyframes app-startup-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.45;
+  }
+  45% {
+    transform: scaleX(0.76);
+    opacity: 0.22;
+  }
+}
+
+@keyframes app-startup-halo {
   0% {
-    transform: translateX(-5px);
-    opacity: 0.38;
+    transform: scale(0.96);
+    opacity: 0.42;
   }
-  40% {
-    transform: translateX(2px);
-    opacity: 1;
-  }
-  76% {
-    transform: translateX(2px);
-    opacity: 0.92;
+  70% {
+    transform: scale(1.24);
+    opacity: 0;
   }
   100% {
-    transform: translateX(-5px);
-    opacity: 0.38;
+    transform: scale(1.24);
+    opacity: 0;
   }
 }
 
@@ -120,10 +166,14 @@ html[data-accent='berry'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-startup__shard--1,
-  .app-startup__shard--2,
-  .app-startup__shard--3 {
+  .app-startup__mark,
+  .app-startup__shadow,
+  .app-startup__halo {
     animation: none;
+  }
+
+  .app-startup__halo {
+    opacity: 0;
   }
 
   .app-startup__track::after {

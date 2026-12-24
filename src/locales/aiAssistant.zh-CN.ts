@@ -1,14 +1,14 @@
 export default {
   aiPanel: {
-    open: '打开 AI 助手',
-    title: 'AI 助手',
+    open: '打开 Otto · AI 助手',
+    title: 'Otto · AI 助手',
     systemMode: '系统问题',
     pageMode: '当前页面',
     pageContext: '页面上下文：{page}',
     pageContextStale: '页面已切换，当前仍绑定「{page}」',
     noPageContext: '不可用',
     updateContext: '更新页面',
-    empty: '开始新的对话',
+    empty: '和 Otto 开始新对话',
     systemEmptyHint: '可咨询系统功能如何使用，或直接排查当前运行与链路问题。',
     askCurrentPageAction: '了解「{page}」的功能与使用方式',
     askCurrentPagePrompt:
@@ -151,13 +151,13 @@ export default {
     turnPending: '回答仍在生成中。',
     turnFailed: '本次回答失败，请重新提问。',
     turnRejected: '本次请求未获批准。',
-    thinking: '正在思考…',
+    thinking: 'Otto 正在思考…',
     scrollToBottom: '回到底部',
     scrollToTop: '回到顶部',
-    welcomeTitle: 'AI 助手',
-    welcomeSubtitle: '解答平台使用与配置，结合实时数据排查异常。',
-    welcomeDrawerTitle: 'AI 助手',
-    welcomeDrawerSubtitle: '随时解答当前页面功能与配置方式，或结合实时快照排查卡点与异常。',
+    welcomeTitle: '你好，我是 Otto',
+    welcomeSubtitle: 'OtterFlow 智能运维助手，解答平台使用与配置，结合实时数据排查异常。',
+    welcomeDrawerTitle: 'Otto · AI 助手',
+    welcomeDrawerSubtitle: '随时问 Otto 当前页面功能与配置方式，或结合实时快照排查卡点与异常。',
     welcomeWorkflowRunSubtitle:
       '已关联工作流运行 #{id} 实态快照，先看阻塞节点与证据，再按需追问 AI。',
     starterWfWhyTitle: '这次为什么没跑完？',
@@ -299,7 +299,8 @@ export default {
     charCounter: '{current} / {max}',
     disclaimer: 'AI 回答仅供参考，关键操作请在对应页面核实。',
     rejection: {
-      scope: '此问题不属于批量平台的支持范围。',
+      scope:
+        '这个问题超出 Otto 的职责范围啦，我主要帮你处理 OtterFlow 作业调度、工作流 DAG、文件治理与告警排障相关的问题。',
       auth: '当前账号无权提出此问题。',
       disabled: 'AI 助手当前未启用。',
       safety: '此问题触发安全规则，无法回答。',

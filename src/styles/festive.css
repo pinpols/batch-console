@@ -264,10 +264,15 @@ html[data-festive] .workspace-card {
     border-color 0.28s ease;
 }
 
-/* 3. 顶栏通透节日氛围背景光晕 + 2px 渐隐光带 */
+/* 3. 顶栏通透节日氛围背景光晕 + 2px 渐隐光带
+   注意：.mobile-appbar 本身为 position: fixed 悬浮顶栏（已可作为 ::after 定位参考），
+   绝不可用 position: relative 覆盖，否则会退回文档流并与 .m-page 的 padding-top 叠加出 44px 空洞。 */
+html[data-festive] .layout-header {
+  position: relative;
+}
+
 html[data-festive] .layout-header,
 html[data-festive] .mobile-appbar {
-  position: relative;
   background-image:
     radial-gradient(ellipse 36% 140% at 18% 0%, var(--festive-ambient-top), transparent 72%),
     radial-gradient(ellipse 32% 140% at 82% 0%, var(--festive-ambient-secondary), transparent 72%);
