@@ -80,12 +80,7 @@
   const HIDDEN_TENANTS = new Set(['default', 'default-tenant', 'system'])
 
   const isPlatformOverviewRoute = computed(
-    () =>
-      route.path === '/ops/summary' &&
-      (route.query.tab === 'platform' ||
-        (!route.query.tab &&
-          (auth.hasPermission(AUTHORITY_ROLES.ADMIN) ||
-            auth.hasPermission(AUTHORITY_ROLES.AUDITOR)))),
+    () => route.path === '/ops/summary' && route.query?.tab === 'platform',
   )
 
   const visible = computed(() => {
