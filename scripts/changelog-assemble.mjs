@@ -45,6 +45,13 @@ export function collectFragments(fragmentsDir) {
 export function insertIntoChangelog(currentContent, date, bulletLines) {
   const sectionHeader = `## ${date}`
   const block = `${sectionHeader}\n\n${bulletLines.join('\n')}\n`
+  const unreleasedMatch = /\n## \[Unreleased\]\n/.exec(currentContent)
+  if (unreleasedMatch) {
+    const insertPos = unreleasedMatch.index + unreleasedMatch[0].length
+    const before = currentContent.slice(0, insertPos).trimEnd()
+    const after = currentContent.slice(insertPos).trimStart()
+    return `${before}\n\n${block}${after ? `\n${after}` : ''}`
+  }
   const firstHeadingIdx = currentContent.indexOf('\n## ')
   if (firstHeadingIdx === -1) {
     return `${currentContent.trimEnd()}\n\n${block}`

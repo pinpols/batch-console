@@ -18,6 +18,8 @@ concurrency:
 jobs:
   label:
     name: PR / Size & Area Labels
+    # Fork PR 的 GITHUB_TOKEN 为只读，跳过写标签避免误报 403
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -59,11 +61,25 @@ jobs:
             ensure_label "$label" "1d76db"
           done
 
-          # 移除旧的 size/* 标签，避免同一 PR 残留多个体积标签
+          # 移除旧的 size/* 与不再命中的 area/* 标签，避免 PR 缩减改动后残留过期标签
           existing_sizes=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json labels --jq '[.labels[].name | select(startswith("size/"))] | .[]')
           for old_size in $existing_sizes; do
             if [[ "$old_size" != "$size_label" ]]; then
               gh pr edit "$PR_NUMBER" --repo "$REPO" --remove-label "$old_size" >/dev/null 2>&1 || true
+            fi
+          done
+
+          existing_areas=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json labels --jq '[.labels[].name | select(startswith("area/"))] | .[]')
+          for old_area in $existing_areas; do
+            keep=0
+            for label in "${area_labels[@]}"; do
+              if [[ "$old_area" == "$label" ]]; then
+                keep=1
+                break
+              fi
+            done
+            if [[ "$keep" == "0" ]]; then
+              gh pr edit "$PR_NUMBER" --repo "$REPO" --remove-label "$old_area" >/dev/null 2>&1 || true
             fi
           done
 

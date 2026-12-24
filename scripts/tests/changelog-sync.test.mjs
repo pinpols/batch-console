@@ -41,6 +41,19 @@ describe('changelog fragment governance', () => {
       ])
       assert.ok(preview.indexOf('## 2026-12-24') < preview.indexOf('## 2026-12-20'))
 
+      const unreleasedPreview = insertIntoChangelog(
+        '# Changelog\n\n## [Unreleased]\n\n## [1.0.0] - 2026-12-01\n\n- 初始版本\n',
+        '2026-12-24',
+        ['- 优化报表导出上限提示'],
+      )
+      assert.ok(
+        unreleasedPreview.indexOf('## [Unreleased]') < unreleasedPreview.indexOf('## 2026-12-24'),
+      )
+      assert.ok(
+        unreleasedPreview.indexOf('## 2026-12-24') <
+          unreleasedPreview.indexOf('## [1.0.0] - 2026-12-01'),
+      )
+
       assert.equal(
         assembleMain([
           '--date',

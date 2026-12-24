@@ -29,6 +29,7 @@ gate_run FE_BASELINE_EXPANSION "治理基线扩张审批与反例" bash -c 'npm 
 BATCH_GATE_GROUP=testing gate_run FE_TEST_FIXTURE_SOURCES "测试 fixture 事实来源" npm run check:test-fixture-sources
 BATCH_GATE_GROUP=testing gate_run FE_TYPECHECK_SCOPE_TEST "类型检查源码范围正反例" npm run test:typecheck
 BATCH_GATE_GROUP=testing gate_run FE_TEST_REPORT_SUMMARY_TEST "测试报告汇总正反例" node --test scripts/tests/test-report-summary.test.mjs
+BATCH_GATE_GROUP=testing gate_run FE_CI_SCRIPTS_TEST "CI 分片、PR 标题、标签与 Changelog 碎片自测" node --test scripts/tests/merge-vitest-shards.test.mjs scripts/tests/changelog-sync.test.mjs scripts/tests/check-pr-title.test.mjs scripts/tests/classify-pr-labels.test.mjs
 gate_run FE_UI_COMPLEXITY "UI 复杂度预算" npm run check:ui-complexity
 gate_run FE_CSS_TOKENS "CSS 设计 Token 与深色作用域" npm run check:css-tokens
 BATCH_GATE_GROUP=testing gate_run FE_CSS_TOKENS_TEST "CSS Token 门禁正反例" npm run test:css-tokens
