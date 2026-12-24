@@ -408,6 +408,10 @@
     getWorkerConsistency,
     getOutboxHealth,
     getTerminalChildrenHealth,
+    getStalePipelinesHealth,
+    getStorageRetentionHealth,
+    type StalePipelinesResponse,
+    type StorageRetentionResponse,
   } from '@/api/clusterDiagnostic'
   import { downloadBlob } from '@/utils/download'
   import { useTenantStore } from '@/stores/tenant'
@@ -423,6 +427,8 @@
   } from '@/api/forensic'
   import PageContainer from '@/components/common/PageContainer.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
+  import StalePipelineDiagnosticBody from './components/StalePipelineDiagnosticBody.vue'
+  import StorageRetentionHealthBody from './components/StorageRetentionHealthBody.vue'
   import { fmtClockTime } from '@/utils/datetime'
   import { createOpsDiagnosticSummaries, hasDiagnosticCardIssue } from './opsDiagnosticPresentation'
   import { positiveLongId } from '@/utils/positiveLongId'
@@ -831,10 +837,26 @@
     fetch: getTerminalChildrenHealth,
     render: renderJsonWithSummary(summarizeTerminalChildrenHealth),
   })
+  const cardStalePipelines = createCard({
+    key: 'stalePipelines',
+    icon: Warning,
+    title: t('opsDiagnostic.sectionStalePipelines'),
+    desc: t('opsDiagnostic.descStalePipelines'),
+    fetch: (tenantId) => getStalePipelinesHealth(tenantId),
+    render: (data) => h(StalePipelineDiagnosticBody, { data: data as StalePipelinesResponse }),
+  })
+  const cardStorageRetention = createCard({
+    key: 'storageRetention',
+    icon: DataAnalysis,
+    title: t('opsDiagnostic.sectionStorageRetention'),
+    desc: t('opsDiagnostic.descStorageRetention'),
+    fetch: getStorageRetentionHealth,
+    render: (data) => h(StorageRetentionHealthBody, { data: data as StorageRetentionResponse }),
+  })
 
   // 卡片顺序按 oncall 排障扫读心智:
   // 集群概览(top-down)→ Worker 一致性 → Kafka Lag(消息层)→ Outbox 统计 → Outbox 健康
-  // → ShedLock(底层锁,低频)。Outbox 补救卡片(高危)在模板最后单独渲染。
+  // → 终态子节点 → 滞留 Pipeline → 热表保留与分区健康 → ShedLock(底层锁,低频)。
   const diagCards = computed<DiagCard[]>(() => [
     cardCluster,
     cardWorker,
@@ -842,6 +864,8 @@
     cardOutboxStats,
     cardOutboxHealth,
     cardTerminalChildren,
+    cardStalePipelines,
+    cardStorageRetention,
     cardShedLock,
   ])
 
