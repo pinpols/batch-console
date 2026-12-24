@@ -5,12 +5,12 @@
     <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <link rel="icon" type="image/svg+xml" href="/icons/batch-mark.svg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180-compact.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#e9edf1" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#161c26" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="BC" />
+    <meta name="apple-mobile-web-app-title" content="OtterFlow" />
     <!-- black-translucent: 状态栏透明,内容延伸到顶部,沉浸式(类 X / 推特);
          配合 viewport-fit=cover + safe-area-inset 让 MobileAppBar 自己 padding-top -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -41,16 +41,13 @@
   <body>
     <div id="app">
       <div class="app-startup" role="progressbar" aria-busy="true" aria-label="%VITE_APP_TITLE%">
-        <span class="app-startup__mark" aria-hidden="true">
-          <svg viewBox="0 0 64 64" fill="none" class="app-startup__svg">
-            <g transform="skewX(-12) translate(7, 0)">
-              <rect class="app-startup__shard app-startup__shard--1" x="15" y="16" width="24" height="7.5" rx="3.75" fill="#fff" />
-              <rect class="app-startup__shard app-startup__shard--2" x="21" y="28.25" width="28" height="7.5" rx="3.75" fill="#fff" fill-opacity="0.82" />
-              <rect class="app-startup__shard app-startup__shard--3" x="15" y="40.5" width="20" height="7.5" rx="3.75" fill="#fff" fill-opacity="0.58" />
-              <circle class="app-startup__shard app-startup__shard--3" cx="43.5" cy="44.25" r="3.75" fill="#fff" />
-            </g>
-          </svg>
-        </span>
+        <div class="app-startup__stage" aria-hidden="true">
+          <span class="app-startup__halo"></span>
+          <span class="app-startup__mark">
+            <img class="app-startup__img" src="/icons/brand-otter-cutout.png" alt="" width="72" height="72" />
+          </span>
+          <span class="app-startup__shadow"></span>
+        </div>
         <span class="app-startup__track" aria-hidden="true"></span>
       </div>
     </div>

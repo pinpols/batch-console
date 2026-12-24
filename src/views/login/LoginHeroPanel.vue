@@ -3,7 +3,7 @@
     <LoginFestiveBackdrop :festival="festival" placement="hero" />
     <div class="login-brand">
       <div class="login-brand__mark-wrap">
-        <BatchMark class="login-brand__logo" :size="40" />
+        <BatchMark class="login-brand__logo" :size="40" :show-festive-pin="false" />
         <span v-if="festival" class="login-brand__festive-pin" aria-hidden="true">
           <FestiveIcon :festival-id="festival.id" :size="10" />
         </span>
@@ -34,7 +34,7 @@
       </div>
     </div>
 
-    <div class="login-hero__foot">© 2026 Batch Console · v{{ appVersion }}</div>
+    <div class="login-hero__foot">© 2026 OtterFlow · v{{ appVersion }}</div>
   </aside>
 </template>
 

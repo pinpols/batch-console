@@ -1,0 +1,1 @@
+- feat(brand): 落地 OtterFlow 水獭品牌图标体系（亮/暗主题与 PWA/Splash 全套图标）、三态透明抠图表情插画（`OtterMascot`）与克制微动效，并同步 `README` 与 `NOTICE`。

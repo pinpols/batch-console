@@ -1,0 +1,9 @@
+OtterFlow Console (batch-console)
+Copyright 2026 pinpols
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes software developed by third parties, including
+Vue 3, Element Plus, Pinia, Vue Router, vue-i18n, TanStack Query,
+ECharts, Vue Flow, Lucide, DOMPurify, and other open-source packages
+declared in package.json and package-lock.json.

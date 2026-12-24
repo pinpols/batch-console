@@ -678,10 +678,10 @@
   .brand {
     display: flex;
     align-items: center;
-    gap: var(--ui-sidebar-brand-gap);
+    gap: 4px;
     flex-shrink: 0;
     min-height: var(--ui-sidebar-brand-h);
-    padding: var(--ui-sidebar-brand-py) var(--ui-sidebar-brand-px);
+    padding: var(--ui-sidebar-brand-py) 8px var(--ui-sidebar-brand-py) var(--ui-sidebar-brand-px);
   }
 
   .brand__home {
@@ -754,6 +754,7 @@
   .brand__subtitle {
     color: var(--layout-sidebar-text-muted);
     font-size: var(--ui-sidebar-brand-sub-size);
+    letter-spacing: -0.02em;
     line-height: 1.25;
     white-space: nowrap;
     overflow: hidden;
@@ -812,8 +813,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     flex-shrink: 0;
     padding: 0;
     border: 1px solid transparent;

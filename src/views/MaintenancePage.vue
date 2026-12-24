@@ -1,7 +1,7 @@
 <template>
   <div class="maintenance-page">
     <div class="maintenance-page__inner">
-      <el-icon class="maintenance-page__icon"><Tools /></el-icon>
+      <OtterMascot mood="maintenance" :size="96" motion="enter" class="maintenance-page__mascot" />
       <h1 class="maintenance-page__title">{{ t('maintenance.pageTitle') }}</h1>
       <p class="maintenance-page__msg">
         {{ app.maintenance.message || t('maintenance.pageMessageFallback') }}
@@ -47,7 +47,8 @@
   import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { Wrench as Tools, RefreshCw as Refresh } from '@lucide/vue'
+  import { RefreshCw as Refresh } from '@lucide/vue'
+  import OtterMascot from '@/components/common/OtterMascot.vue'
   import { useAppStore } from '@/stores/app'
   import { getMaintenanceStatus } from '@/api/system.maintenance'
   import { useMaintenancePolling } from '@/composables/useMaintenancePolling'
@@ -138,9 +139,8 @@
     border-radius: var(--radius-content);
     box-shadow: var(--shadow-card);
   }
-  .maintenance-page__icon {
-    font-size: 48px;
-    color: var(--color-warning);
+  .maintenance-page__mascot {
+    margin-bottom: 4px;
   }
   .maintenance-page__title {
     margin: 16px 0 8px;

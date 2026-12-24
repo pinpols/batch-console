@@ -3,7 +3,8 @@
     <el-empty :image-size="48">
       <template #image>
         <slot name="image">
-          <div class="empty-state__image" :class="`empty-state__image--${variant}`">
+          <OtterMascot v-if="mascotMood" :mood="mascotMood" :size="68" motion="enter" />
+          <div v-else class="empty-state__image" :class="`empty-state__image--${variant}`">
             <component :is="computedIcon" :size="22" :stroke-width="2" aria-hidden="true" />
           </div>
         </slot>
@@ -35,6 +36,7 @@
   } from '@lucide/vue'
   import { computed, useSlots } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import OtterMascot, { type OtterMood } from './OtterMascot.vue'
 
   type EmptyStateVariant =
     | 'empty'
@@ -106,6 +108,25 @@
     const normalizedDescription = props.description?.trim()
     if (normalizedDescription) return normalizedDescription
     return presets.value[props.variant].description
+  })
+
+  const mascotMood = computed<OtterMood | null>(() => {
+    if (
+      props.variant === 'empty' ||
+      props.variant === 'filter-empty' ||
+      props.variant === 'tenant-empty'
+    ) {
+      return 'empty'
+    }
+    if (
+      props.variant === 'error' ||
+      props.variant === 'service-down' ||
+      props.variant === 'offline' ||
+      props.variant === 'network'
+    ) {
+      return 'maintenance'
+    }
+    return null
   })
 
   const computedIcon = computed(() => {
