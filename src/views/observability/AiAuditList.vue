@@ -9,7 +9,7 @@
 
     <SectionCard>
       <ProTable
-        :auto-fill-height="!embedded"
+        auto-fill-height
         class="audit-table-shell"
         :data="auditRows"
         :loading="auditTableBlocking"
