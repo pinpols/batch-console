@@ -72,7 +72,7 @@ PROCESS阶段与恢复入口为`E2E_SKIP_GLOBAL_SETUP=1 npm run test:e2e:process
 
 ## 2. 目录与配置
 
-CI 定时任务仅保留有独立漂移/安全价值的低频检查；代码和测试回归由 PR、main 变更触发，避免无代码变更时重复构建。完整策略见后端统一的 [CI 定时治理文档](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/ci-schedule-governance.md)。
+CI 定时任务仅保留有独立漂移/安全价值的低频检查；代码和测试回归由 PR、main 变更触发，避免无代码变更时重复构建。完整策略见后端统一的 [CI 定时治理文档](https://github.com/pinpols/batch-platform/blob/main/docs/runbook/ci-schedule-governance.md)。
 
 前端治理基线（`config/maintainability-baseline.json`、`config/ui-complexity-baseline.json`）在 PR 和 Full Gate 中与目标分支比较；新增或调高预算必须在 `config/baseline-expansion-approvals.json` 记录 owner、原因、复审日期和移除条件，并由 CODEOWNERS 审核。定向验证：`npm run check:baseline-expansion`、`npm run test:baseline-expansion`。
 
@@ -330,7 +330,7 @@ BC_API_BASE=http://127.0.0.1:18089 E2E_BASE_URL=http://127.0.0.1:5175 \
 npm run test:e2e:monitoring:real
 ```
 
-平台级 Prometheus 规则由 Docker/Helm 配置管理，不提供租户级前台编辑；事件目录是只读契约目录。通知渠道和订阅规则在“通知与投递”维护。告警列表验证读取 `alert_event`，不能据此宣称 Prometheus firing 已投递到真实外部收件端；真实收件端送达仍需按后端 [`observability-stack.md`](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/observability-stack.md) 演练。
+平台级 Prometheus 规则由 Docker/Helm 配置管理，不提供租户级前台编辑；事件目录是只读契约目录。通知渠道和订阅规则在“通知与投递”维护。告警列表验证读取 `alert_event`，不能据此宣称 Prometheus firing 已投递到真实外部收件端；真实收件端送达仍需按后端 [`observability-stack.md`](https://github.com/pinpols/batch-platform/blob/main/docs/runbook/observability-stack.md) 演练。
 
 当前本地 `ta/tb/tc` 的作业配置不等于 `batch.tenant` 中存在对应租户实例。使用率切租户迟到响应用例仅模拟租户候选和汇总行，验证前端不会回填旧租户数据；真实页头切换验收需要后端租户列表确实返回至少两个业务租户。不要把此用例当成真实租户目录联测。
 
@@ -369,7 +369,7 @@ E2E_DEGRADATION_RECOVERY=1 E2E_SKIP_GLOBAL_SETUP=1 E2E_BASE_URL=http://127.0.0.1
 
 ```bash
 E2E_REAL_TRIGGER_RECOVERY=1 E2E_SKIP_GLOBAL_SETUP=1 E2E_BASE_URL=http://127.0.0.1:5175 \
-  E2E_REAL_TRIGGER_JAR='../file-batch-system/batch-trigger/target/batch-trigger-1.0.0-exec.jar' \
+  E2E_REAL_TRIGGER_JAR='../batch-platform/batch-trigger/target/batch-trigger-1.0.0-exec.jar' \
   E2E_DEGRADATION_USERNAME=admin E2E_DEGRADATION_PASSWORD='<password>' \
   E2E_TRIGGER_DB_ADMIN_USERNAME='<db-admin>' E2E_TRIGGER_DB_ADMIN_PASSWORD='<db-admin-password>' \
   BATCH_PLATFORM_DB_USERNAME='<db-app>' BATCH_PLATFORM_DB_PASSWORD='<db-app-password>' \
@@ -416,7 +416,7 @@ E2E_USAGE_DB_RECONCILIATION=1 E2E_SKIP_GLOBAL_SETUP=1 E2E_BASE_URL=http://127.0.
 | 设计器拖节点崩 `clientToLocalPoint is not a function`                  | X6 v3 公开 API 是 `graph.clientToLocal(x,y)`(`clientToLocalPoint` 仅在 `graph.coord`)     | 已修;新代码用 `clientToLocal`                                                                                                                                                                                          |
 | 暗色下白卡                                                             | 组件用了 `var(--color-xxx, #浅色)` 但该 token **未在 `html.dark` 定义**                   | 在 `tokens.css` 的 `:root` + `html.dark` **成对**定义;审计:见本仓 token 缺口扫法                                                                                                                                       |
 | 单测报 `Unknown file extension ".css"`                                 | element-plus SFC auto-import 副作用拉 css                                                 | 优先把逻辑抽到 `src/utils/*.ts` 测;非测不可时 vite.config `test.css:false` + `server.deps.inline:[/element-plus/]`(已配)                                                                                               |
-| `npm run test:e2e` 全 fail                                             | BE 没起                                                                                   | `cd ../file-batch-system && bash scripts/local/restart.sh console`                                                                                                                                                     |
+| `npm run test:e2e` 全 fail                                             | BE 没起                                                                                   | `cd ../batch-platform && bash scripts/local/restart.sh console`                                                                                                                                                     |
 | 表格行 `.click()` 不触发                                               | 见根 AGENTS.md/记忆:个别场景须原生 `el.click()`                                           | 用 `clickTableAction` helper                                                                                                                                                                                           |
 
 ---

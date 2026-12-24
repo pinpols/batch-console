@@ -6,7 +6,7 @@
 > 目标读者：前端开发、后端开发、架构师、产品经理、测试工程师\
 > 推荐技术栈：Vue 3 + TypeScript + Vite + Pinia + Vue Router + Element Plus + Axios + SSE\
 > 文档定位：**开发可以直接按本文档开始编码**\
-> **后端接口契约（权威）**：后端仓库 `file-batch-system/docs/api/` 下的 `console-api-protocol.md`（人读协议）与 `console-api.openapi.yaml`（OpenAPI）。**Excel 导入/导出样例与 Workbook 约定**见同仓库 **`file-batch-system/docs/excel-templates/`**（`README.md`、`excel-template-gallery.md` 及各 `.xlsx`）。**控制台 HTTP 前缀统一为 `/api/console/`**；本文档 **第 10 章**（接入规范）与 **第 28 章附录**（路径速查）已与该契约对齐，接口变更须协议、OpenAPI、前端三处同步。
+> **后端接口契约（权威）**：后端仓库 `batch-platform/docs/api/` 下的 `console-api-protocol.md`（人读协议）与 `console-api.openapi.yaml`（OpenAPI）。**Excel 导入/导出样例与 Workbook 约定**见同仓库 **`batch-platform/docs/excel-templates/`**（`README.md`、`excel-template-gallery.md` 及各 `.xlsx`）。**控制台 HTTP 前缀统一为 `/api/console/`**；本文档 **第 10 章**（接入规范）与 **第 28 章附录**（路径速查）已与该契约对齐，接口变更须协议、OpenAPI、前端三处同步。
 
 ---
 
@@ -547,7 +547,7 @@ meta: {
 
 # 10. API 接入规范（对齐 `console-api-protocol.md` / OpenAPI）
 
-本章为 **实现约束**：与 `file-batch-system/docs/api` 冲突时以该处为准。
+本章为 **实现约束**：与 `batch-platform/docs/api` 冲突时以该处为准。
 
 ## 10.1 基路径与读写分离
 
@@ -665,7 +665,7 @@ interface PageResponse<T> {
 
 ### 10.8.1 官方模板样例（与运行时导出结构一致）
 
-后端在 **`file-batch-system/docs/excel-templates/`** 维护**给人看的样例工作簿**，与「运行时 `GET .../excel/export` 生成的结构」一致：**数据页必须在第一个 sheet**，用户可导出后按样例修改再上传。详见该目录下 **`README.md`** 与 **`excel-template-gallery.md`**（列名、只读字段、多 sheet 分工以样例与解析器为准）。
+后端在 **`batch-platform/docs/excel-templates/`** 维护**给人看的样例工作簿**，与「运行时 `GET .../excel/export` 生成的结构」一致：**数据页必须在第一个 sheet**，用户可导出后按样例修改再上传。详见该目录下 **`README.md`** 与 **`excel-template-gallery.md`**（列名、只读字段、多 sheet 分工以样例与解析器为准）。
 
 | 样例文件（仓库内） | 配置域 | 对应 Console API（Excel 四步） | 说明 |
 |--------------------|--------|--------------------------------|------|
@@ -1766,7 +1766,7 @@ export interface JobInstanceView {
 | 审批 | `/api/console/query/approvals` | `/api/console/approvals/{approvalNo}/approve` / `reject`，批量 `.../batch/...` |
 | 配置发布 | `/api/console/config/releases`（列表 GET） | `POST .../releases`、`.../publish|gray|rollback` |
 | 密钥 / 变更 | `/api/console/config/secrets`、`.../change-logs` | `POST .../secrets/rotate` |
-| Excel 维护 | `GET .../excel/export`、`GET .../preview/{token}` | `POST .../excel/upload`、`POST .../excel/apply/{token}`；**样例工作簿**见 `file-batch-system/docs/excel-templates/*.xlsx` |
+| Excel 维护 | `GET .../excel/export`、`GET .../preview/{token}` | `POST .../excel/upload`、`POST .../excel/apply/{token}`；**样例工作簿**见 `batch-platform/docs/excel-templates/*.xlsx` |
 | 报表 | `GET /api/console/reports/excel/*` | —（仅导出） |
 | 文件 | `/api/console/query/files` 等 | `/api/console/files/archive`、`delete`、`redispatch`、`presign-download`、`arrival-groups/action` |
 | 文件下载 | — | `GET /api/console/files/{fileId}/download`（**blob**，非 JSON 信封） |
@@ -1810,4 +1810,4 @@ export interface JobInstanceView {
 建议配套再输出一份内容作为下一步：
 - 由 OpenAPI 生成的 **TS 类型** 与 API 客户端
 - ProTable 组件接口设计稿
-- Workflow Designer 与 **配置发布 / Excel** 字段协议稿（与 **`file-batch-system/docs/excel-templates`** 逐列对齐）
+- Workflow Designer 与 **配置发布 / Excel** 字段协议稿（与 **`batch-platform/docs/excel-templates`** 逐列对齐）

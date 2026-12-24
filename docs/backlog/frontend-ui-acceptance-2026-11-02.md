@@ -1,6 +1,6 @@
 # 前端界面与菜单调整验收台账（2026-11-02）
 
-> **全局待办唯一入口**：前后端全部未闭环事项已统一收口至配对后端 [`file-batch-system/docs/plans/todo-master.md`](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)；本页仅保留界面与菜单专题的验收细则与历史证据原文，不再作为独立排期表。
+> **全局待办唯一入口**：前后端全部未闭环事项已统一收口至配对后端 [`batch-platform/docs/plans/todo-master.md`](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md)；本页仅保留界面与菜单专题的验收细则与历史证据原文，不再作为独立排期表。
 >
 > **历史说明**：本页出现的“待用户验收 / 已修复待验收 / 进行中”均为 2026-11 至 2026-12 对应日期的阶段状态，不代表当前待办；后续合入与复验以各条目日期更新及配对后端 todo-master 为准。
 
@@ -24,7 +24,7 @@
 
 ## 界面验收条件与记录
 
-当前事项与下一步见配对后端的[统一待办索引](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端-todo)。本节保留界面验收条件和已取得的证据。
+当前事项与下一步见配对后端的[统一待办索引](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端-todo)。本节保留界面验收条件和已取得的证据。
 
 ### 手机端 UI 验收条件
 
@@ -148,7 +148,7 @@
 | 作业运行 `/monitor/job-instances`                                          | 筛选区布局失衡：状态分段占左侧，日期、作业编码、Trace ID、SLA 开关被挤成中间一窄列逐行堆叠，左侧大片空白。关闭 EP 按需样式前后一致，为既有问题 | 已修复待验收：`OpsFilterToolbar` 的换行规则从视口宽度改为按工具栏自身宽度（容器查询），带侧栏时状态与按钮一行、筛选项整行；日期筛选加宽以免预设折行。告警列表同样受益                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 工作流定义 `/workflow/definitions`                                         | 操作列放不下“DAG / 打开作业定义 / 更多”三个按钮而折成两行，每行变高；“说明”列被压到只剩几个字母                                                | 已修复待验收：`RowActions` 去掉 EP 相邻按钮的 12px 额外外边距（全站操作列同步收紧），按钮文案缩为“设计器 / 作业定义”，说明列最小宽度 320→200。表格总列宽仍超过可视区，需横向滚动                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | 运维诊断 `/ops/diagnostic`                                                 | 卡片直接展示原始 JSON（集群概览、Worker 一致性），不像运维视图；“Outbox 统计”加载失败并弹出“无法连接控制台服务”                                | 已修复待验收：结果改为摘要 + 字段/值列表，原始 JSON 收进“原始数据”折叠。加载失败为后端 bug，见下行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Outbox `/observability/outbox`、操作审计 `/observability/operation-audits` | 页面显示加载失败或弹出请求失败提示，属于接口问题而非排版                                                                                       | 已定位：`GET /api/console/ops/outbox/stats` 恒 500，Mapper 构造参数 `javaType="long"`（即 Long）与 record 原始类型不匹配；后端 pinpols/file-batch-system#1312 修复，合入并重启 console-api 后生效。操作审计复查时未再复现。2026-11-13 复核：后端 main `43906be2c` 已含 #1312，其余 `javaType="long"` 构造参数（分区积压、launch 连续性、pipeline 进度）对应 record 均为 `Long`，无同类问题；`ConsoleOutboxEventReadMapperXmlTest` 1/1、`OperationAuditQueryServiceTenantGuardTest` 12/12、`OperationAuditCursorHttpIntegrationTest` 9/9 通过；本地以 `43906be2c` 重启 orchestrator/console 后，因本地库无可用测试账号，页面实测未完成 |
+| Outbox `/observability/outbox`、操作审计 `/observability/operation-audits` | 页面显示加载失败或弹出请求失败提示，属于接口问题而非排版                                                                                       | 已定位：`GET /api/console/ops/outbox/stats` 恒 500，Mapper 构造参数 `javaType="long"`（即 Long）与 record 原始类型不匹配；后端 pinpols/batch-platform#1312 修复，合入并重启 console-api 后生效。操作审计复查时未再复现。2026-11-13 复核：后端 main `43906be2c` 已含 #1312，其余 `javaType="long"` 构造参数（分区积压、launch 连续性、pipeline 进度）对应 record 均为 `Long`，无同类问题；`ConsoleOutboxEventReadMapperXmlTest` 1/1、`OperationAuditQueryServiceTenantGuardTest` 12/12、`OperationAuditCursorHttpIntegrationTest` 9/9 通过；本地以 `43906be2c` 重启 orchestrator/console 后，因本地库无可用测试账号，页面实测未完成 |
 
 2026-11-04 补充：工作流定义改为支持“列设置”，类型与更新时间默认隐藏，列宽收紧后 1440 宽不再横向滚动。窄屏复查（1280×800、768×1024 各 56 页）：均无页面级横向溢出；768 下侧栏收为图标、宽表格在卡片内滚动、表单逐行堆叠，未见需要修复的错位。
 

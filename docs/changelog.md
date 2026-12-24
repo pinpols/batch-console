@@ -196,7 +196,7 @@
 
 ### 2026-06-23
 
-- **AGENTS.md §分支用途 改写**——前端常驻分支从「`main` + `dev` 两条常驻」收敛为 **唯一常驻 `main`**,与配对后端 `file-batch-system` 单 main 模型对齐。`dev` 已并入 main 并删除(本地+远程);此后所有改动从 `main` 开 `feature/`·`fix/` → PR → `main`,合后即删(`deleteBranchOnMerge` 已开)。背景:`dev → main` 发布 PR 合并会被 auto-delete 误删常驻 dev,单 main 模型免此坑。
+- **AGENTS.md §分支用途 改写**——前端常驻分支从「`main` + `dev` 两条常驻」收敛为 **唯一常驻 `main`**,与配对后端 `batch-platform` 单 main 模型对齐。`dev` 已并入 main 并删除(本地+远程);此后所有改动从 `main` 开 `feature/`·`fix/` → PR → `main`,合后即删(`deleteBranchOnMerge` 已开)。背景:`dev → main` 发布 PR 合并会被 auto-delete 误删常驻 dev,单 main 模型免此坑。
 
 ### 2026-06-16
 
@@ -231,4 +231,4 @@
   - §后端 OpenAPI 同步(gen:api → check:i18n → gen:api:check 三步)
   - §桌面 vs 移动(路由 / 共享 / 设备分流 / iOS HIG)
 - **AGENTS.md 收敛为权威入口**:统一承载通用 Agent 入口和项目规范。
-- **docs/changelog.md 新建本文件**:对齐 BE 仓库 `file-batch-system/docs/changelog.md` 模式,后续 AGENTS.md 条款变化在此追加。
+- **docs/changelog.md 新建本文件**:对齐 BE 仓库 `batch-platform/docs/changelog.md` 模式,后续 AGENTS.md 条款变化在此追加。

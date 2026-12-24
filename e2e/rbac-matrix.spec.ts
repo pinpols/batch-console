@@ -107,7 +107,7 @@ const ts = () => Date.now().toString(36)
 const rand = () => crypto.randomUUID().replace(/-/g, '').slice(0, 8)
 const e2ePrefix = () => `e2e-rbac-${ts()}-${rand()}`
 
-// 期望矩阵基于 BE 实际 @PreAuthorize 配置(2026-05-18 核对 file-batch-system controllers)。
+// 期望矩阵基于 BE 实际 @PreAuthorize 配置(2026-05-18 核对 batch-platform controllers)。
 // 与原 plan 文档描述的"应当如何"可能有差异:差异会反映在测试结果里,作为 BE 设计审查输入。
 const ENDPOINTS: Endpoint[] = [
   {

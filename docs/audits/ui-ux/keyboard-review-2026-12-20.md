@@ -1,6 +1,6 @@
 # 桌面键盘交互设计复核（2026-12-20）
 
-修复与验收进度见[键盘交互待办](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端键盘交互复核)（FE-K01–FE-K06）。以下复核结论对应检查时的工作区。
+修复与验收进度见[键盘交互待办](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端键盘交互复核)（FE-K01–FE-K06）。以下复核结论对应检查时的工作区。
 
 基线为 `87ae14612` 加当前工作区改动（含未跟踪的 ShortcutPeekOverlay）。对照[快捷键规范](../../engineering/keyboard-shortcuts.md)复核桌面列表、弹层、命令面板和设计器。仅记录建议，未改实现。
 
@@ -40,7 +40,7 @@
 
 ## 2026-12-21 本地浏览器验收补充（FE-K01/K03/K06 已验）
 
-详见配对后端[本地验收记录](https://github.com/pinpols/file-batch-system/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)：
+详见配对后端[本地验收记录](https://github.com/pinpols/batch-platform/blob/main/docs/verifications/local-frontend-docs-and-e2e-acceptance-2026-12-21.md)：
 
 - **FE-K01**：真实浏览器租户列表搜索框 Esc→↓→Enter 后租户保持 `system`，无租户写请求、无弹窗/抽屉。
 - **FE-K03**：真实 Chromium 通过 CDP `Input.imeSetComposition` 模拟中文组合输入，按 ↓/Enter 时命令面板保持打开且 URL 不变；取消组合后独立 Enter 正常跳转 `/ops/summary` 一次。

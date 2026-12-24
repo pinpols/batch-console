@@ -37,7 +37,7 @@ BE_ORCH_URL="${BE_ORCH_URL:-http://localhost:18082}"
 FE_PREVIEW_PORT="${FE_PREVIEW_PORT:-5173}"
 
 # OpenAPI 漂移检查:BE 的 openapi.yaml 路径(default 本地 sibling 仓)
-BE_OPENAPI_PATH="${BE_OPENAPI_PATH:-../file-batch-system/docs/api/console-api.openapi.yaml}"
+BE_OPENAPI_PATH="${BE_OPENAPI_PATH:-../batch-platform/docs/api/console-api.openapi.yaml}"
 FE_API_GEN_PATH="${FE_API_GEN_PATH:-src/types/api.generated.ts}"
 
 # Tunnel(可选)

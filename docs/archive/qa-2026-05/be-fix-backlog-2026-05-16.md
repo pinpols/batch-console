@@ -5,7 +5,7 @@
 > **PASS 42 / FAIL 0 / SKIP 0**；正文中的“必须修”“唯一 FAIL”“待 owner 决定”等均是当时状态，
 > 不得据此判断当前后端仍有缺陷。
 >
-> 当前契约以后端 OpenAPI、Controller 和 `file-batch-system/docs/plans/todo-master.md` 为准；
+> 当前契约以后端 OpenAPI、Controller 和 `batch-platform/docs/plans/todo-master.md` 为准；
 > 发现可复现的新问题时重新登记，不在本文续写待办。
 
 ## BE-ISSUE-2: DataIntegrityViolationException 误报 500

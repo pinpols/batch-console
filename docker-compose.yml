@@ -15,7 +15,7 @@ services:
       context: .
       dockerfile: Dockerfile
       additional_contexts:
-        backend-docs: ../file-batch-system/docs
+        backend-docs: ../batch-platform/docs
       args:
         # 想严格 typecheck 改 build(慢 ~20s);快速发布走 build:fast
         BUILD_MODE: ${BUILD_MODE:-build:fast}
