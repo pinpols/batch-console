@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 视觉基线收尾
+
+- **登录页品牌区视觉基线对齐**（`src/views/login/LoginHeroPanel.vue`）：恢复登录页左侧品牌标识区（`.login-brand`）的原始字号、行高与下边距，使 `login-dark-zh.png` 等 6 项视觉回归基线实现零像素偏差。
+
 ## 2026-12-23 深度打磨：多标签页偏好实时同步、卡片按压触感与总览 SLA 口径对齐
 
 - **全年 13 节日氛围系统、偏好与外观独立 Tab 与侧栏收缩态浮层**（`FestiveOverlay.vue`、`FestiveBadge.vue`、`FestiveIcon.vue`、`FestivePreferenceRow.vue`、`FestiveAdminCard.vue`、`LoginFestiveBackdrop.vue`、`LoginHeroPanel.vue`、`DisplayTypographyCard.vue`、`CollapsedGroupFlyout.vue`、`useFestivalAtmosphere.ts`、`useTypographyPreference.ts`、`festive.css`、`MyAccount.vue`、`LayoutSidebar.vue`）：新增全年 13 个传统/法定/国际节日轻氛围（原生 2D Canvas 矢量粒子 + 顶栏徽标 + 登录页定制氛围 + 管理员全站开关 + 可选界面染色开关，13 节日预览仅管理员可见）；个人中心拆分「偏好与外观」独立 Tab 并新增字体、字号与左侧导航栏默认状态配置；侧栏收缩态点击或悬停大菜单图标改为右侧浮层子菜单，不再强制横向展开；区分后端被动数据库降级与计划维护提示。
