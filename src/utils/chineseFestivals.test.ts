@@ -73,4 +73,24 @@ describe('chineseFestivals', () => {
     const preview = resolveActiveFestival(shanghaiNoon('2026-07-15'), { overrideId: 'halloween' })
     expect(preview?.id).toBe('halloween')
   })
+
+  it('跨时区与跨年边界按指定时区判定（UTC 16:30 在上海已进入次日）', () => {
+    // 2026-02-15T16:30:00Z 在 Asia/Shanghai 为 2026-02-16 00:30（除夕），在 UTC 仍为 2 月 15 日
+    const eveUtcInstant = new Date('2026-02-15T16:30:00Z')
+    expect(resolveActiveFestival(eveUtcInstant, { timeZone: 'Asia/Shanghai' })?.id).toBe('spring')
+    expect(resolveActiveFestival(eveUtcInstant, { timeZone: 'UTC' })).toBeNull()
+
+    // 2026-12-31T16:05:00Z 在 Asia/Shanghai 为 2027-01-01 00:05（元旦），在 UTC 仍为 2026-12-31
+    const newYearUtcInstant = new Date('2026-12-31T16:05:00Z')
+    expect(resolveActiveFestival(newYearUtcInstant, { timeZone: 'Asia/Shanghai' })?.id).toBe(
+      'newYear',
+    )
+    expect(resolveActiveFestival(newYearUtcInstant, { timeZone: 'UTC' })).toBeNull()
+  })
+
+  it('闰月年份不误判正统农历节日（2028 年闰五月十五不是端午）', () => {
+    // 2028 年端午为 5 月 28 日（五月初五），闰五月初五为 6 月 27 日
+    expect(resolveActiveFestival(shanghaiNoon('2028-05-28'))?.id).toBe('dragonBoat')
+    expect(resolveActiveFestival(shanghaiNoon('2028-06-27'))).toBeNull()
+  })
 })

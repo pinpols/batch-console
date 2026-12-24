@@ -460,6 +460,8 @@ E2E_USAGE_DB_RECONCILIATION=1 E2E_SKIP_GLOBAL_SETUP=1 E2E_BASE_URL=http://127.0.
 
 已有套件覆盖CRUD、列表、表单校验、RBAC、错误态、网络错误巡检、i18n和主要业务流；实际通过范围以当前目标环境的结果为准，套件存在不代表全站当前已验收。
 
+- **节日氛围、排版偏好、收缩侧栏与被动降级边角单测**：`src/utils/chineseFestivals.test.ts`（13 节日公历/农历/双节重叠/跨时区跨年/闰月防误判）、`src/composables/useFestivalAtmosphere.test.ts`（全站总开关优先、抑制态优先、自动化浏览器隔离、并发复用与故障静默降级、彩蛋节流与按年问候去重）、`src/components/common/FestivePreferenceRow.test.ts`（管理员 14 项预览与普通租户状态卡权限隔离、联动禁用）、`src/composables/useTypographyPreference.test.ts` & `src/composables/usePersonalizationSync.test.ts`（字体/字号/侧栏默认态与节日开关跨标签页同步及脏值回退）、`src/layout/components/CollapsedGroupFlyout.test.ts`（收缩态浮层无障碍属性、键盘与预取/关闭信号）、`src/api/interceptors.maintenance.test.ts`（POST/GET 被动数据库降级 503 与计划维护严格隔离）。
+
 **缺口 / flaky(留 follow-up)**:
 
 - **设计器(X6)**：普通浏览器回归优先使用独立合法图、模板和显式编辑验证保存往返，原生 DnD 仍需专项验证；`workflow-designer-save-flow.spec.ts` 创建自身 e2e Job/Workflow，设计锁或登录基础条件失败必须暴露，不能跳过后宣称保存链路通过。
