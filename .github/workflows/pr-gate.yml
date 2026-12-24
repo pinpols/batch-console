@@ -1,12 +1,12 @@
 name: Frontend / Pull request gate
 
-# PR 必过门禁 — fast feedback(代码 PR 目标 ~2-3 min,纯文档 PR 目标 < 2 min)
+# PR 必过门禁 — fast feedback(代码 PR 目标 ~2 min,纯文档 PR 目标 < 2 min)
 # 结构：changes 范围探测 → 4 路并行：
-#   1) Checks / 01 Lint & Typecheck
-#   2) Unit / 01 Vitest (3 分片矩阵并行)
-#   3) Build / 01 Vite Build & Compat
-#   4) Reliability / 01 Perf & Fault Regression
-# → 轻量汇总门禁「Gate / PR Lint & Build」（Ruleset 必需检查，合并分片覆盖率/报告并校验阈值与增量覆盖率）。
+#   1) Checks / 01 Lint & Governance
+#   2) Unit / 01 Vitest (4 分片矩阵并行)
+#   3) Build / 01 Typecheck & Vite Build
+#   4) Reliability / 01 Perf & Fault (2 分片矩阵并行 + Playwright 缓存)
+# → 轻量汇总门禁「Gate / PR Lint & Build」（Ruleset 必需检查，合并分片覆盖率/性能报告并校验阈值与增量覆盖率）。
 # 纯文档 PR 复用与 Full CI 相同的范围判定，只保留 workflow 语法、密钥扫描和文档治理；
 # 与应用、构建输入或契约相关的改动仍走完整门禁。分类逻辑见 scripts/ci/classify-pr-scope.sh。
 # **不跑**:真实后端 Playwright e2e(慢 + 需 BE),交 staging-gate 真环境跑
@@ -47,7 +47,7 @@ jobs:
         run: bash scripts/ci/classify-pr-scope.sh
 
   pr-checks:
-    name: Checks / 01 Lint & Typecheck
+    name: Checks / 01 Lint & Governance
     needs: changes
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -133,10 +133,6 @@ jobs:
           BASELINE_BASE_REF: ${{ github.event.pull_request.base.sha || 'origin/main' }}
         run: bash scripts/verify-governance.sh
 
-      - name: TypeCheck
-        if: needs.changes.outputs.docs-only != 'true'
-        run: bash scripts/ci/run-gate.sh FE_TYPECHECK "TypeScript 类型检查" -- npm run typecheck
-
       # zh-CN ↔ en-US 1:1 对齐检查 — build 隐含会跑,这里前置以便快失败
       - name: i18n consistency
         if: needs.changes.outputs.docs-only != 'true'
@@ -162,7 +158,7 @@ jobs:
           gate_assert_collected
 
   pr-unit:
-    name: Unit / 01 Vitest (${{ matrix.shard }}/3)
+    name: Unit / 01 Vitest (${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
@@ -170,7 +166,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -185,10 +181,10 @@ jobs:
       - name: Install deps
         run: npm ci --no-audit --no-fund
 
-      - name: Unit tests (Vitest shard ${{ matrix.shard }}/3)
+      - name: Unit tests (Vitest shard ${{ matrix.shard }}/4)
         run: |
           mkdir -p build/ci-test-reports/shards/shard-${{ matrix.shard }}
-          bash scripts/ci/run-gate.sh FE_UNIT "Vitest 单测分片 ${{ matrix.shard }}/3" -- npm run test:unit -- --shard=${{ matrix.shard }}/3 --coverage --coverage.reporter=json --coverage.reportsDirectory=build/ci-test-reports/shards/shard-${{ matrix.shard }}/coverage --coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 --coverage.thresholds.lines=0 --reporter=default --reporter=json --outputFile.json=build/ci-test-reports/shards/shard-${{ matrix.shard }}/vitest.json
+          bash scripts/ci/run-gate.sh FE_UNIT "Vitest 单测分片 ${{ matrix.shard }}/4" -- npm run test:unit -- --shard=${{ matrix.shard }}/4 --coverage --coverage.reporter=json --coverage.reportsDirectory=build/ci-test-reports/shards/shard-${{ matrix.shard }}/coverage --coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 --coverage.thresholds.lines=0 --reporter=default --reporter=json --outputFile.json=build/ci-test-reports/shards/shard-${{ matrix.shard }}/vitest.json
 
       - name: Upload Vitest shard report
         if: always()
@@ -199,7 +195,7 @@ jobs:
           retention-days: 1
 
   pr-build:
-    name: Build / 01 Vite Build & Compat
+    name: Build / 01 Typecheck & Vite Build
     needs: changes
     if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
@@ -219,6 +215,9 @@ jobs:
 
       - name: Install deps
         run: npm ci --no-audit --no-fund
+
+      - name: TypeCheck
+        run: bash scripts/ci/run-gate.sh FE_TYPECHECK "TypeScript 类型检查" -- npm run typecheck
 
       - name: Build (Vite 生产产物,跳重复 typecheck/i18n)
         run: bash scripts/ci/run-gate.sh FE_BUILD "Vite 生产构建" -- npm run build:fast
@@ -240,11 +239,15 @@ jobs:
           gate_assert_collected
 
   pr-reliability:
-    name: Reliability / 01 Perf & Fault Regression
+    name: Reliability / 01 Perf & Fault (${{ matrix.shard }}/2)
     needs: changes
     if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     env:
       BATCH_GATE_COLLECT: '1'
     steps:
@@ -261,27 +264,35 @@ jobs:
       - name: Install deps
         run: npm ci --no-audit --no-fund
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
-      - name: Reliability and task performance regression
+      - name: Install Playwright Chromium
+        run: |
+          if [[ "${{ steps.pw-cache.outputs.cache-hit }}" == "true" ]]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Reliability and task performance regression (shard ${{ matrix.shard }}/2)
         env:
-          PERF_RELIABILITY_REPORT: build/ci-test-reports/reliability-results.json
+          PERF_RELIABILITY_REPORT: build/ci-test-reports/reliability-results-shard-${{ matrix.shard }}.json
           TASK_PERFORMANCE_OUTPUT_DIR: build/ci-test-reports/task-performance
           RELIABILITY_EVIDENCE_DIR: build/ci-test-reports/reliability-evidence
         run: |
           mkdir -p build/ci-test-reports/task-performance build/ci-test-reports/reliability-evidence
-          bash scripts/ci/run-gate.sh --group testing FE_RELIABILITY "性能、长稳与故障注入回归" -- npm run test:e2e:reliability
+          bash scripts/ci/run-gate.sh --group testing FE_RELIABILITY "性能、长稳与故障注入回归 ${{ matrix.shard }}/2" -- npm run test:e2e:reliability -- --shard=${{ matrix.shard }}/2
 
-      - name: Task performance baseline report
-        run: |
-          bash scripts/ci/run-gate.sh --group testing FE_TASK_PERFORMANCE "任务性能基线与报告" -- npm run report:task-performance -- --input build/ci-test-reports/task-performance --out build/ci-test-reports/task-performance-summary.json --markdown build/ci-test-reports/task-performance-summary.md
-
-      - name: Upload reliability report
+      - name: Upload reliability shard report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: pr-reliability-report
+          name: pr-reliability-shard-${{ matrix.shard }}
           path: build/ci-test-reports/
           retention-days: 1
 
@@ -323,21 +334,26 @@ jobs:
           path: build/ci-test-reports/shards
           merge-multiple: true
 
-      - name: Download reliability report
+      - name: Download reliability shard reports
         if: needs.changes.outputs.docs-only != 'true'
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: pr-reliability-report
+          pattern: pr-reliability-shard-*
           path: build/ci-test-reports
+          merge-multiple: true
 
       - name: Merge Vitest shards and check global coverage thresholds
         if: needs.changes.outputs.docs-only != 'true'
-        run: bash scripts/ci/run-gate.sh --group testing FE_UNIT_MERGE "Vitest 分片汇总与覆盖率阈值" -- node scripts/ci/merge-vitest-shards.mjs --shards-dir build/ci-test-reports/shards --expected-shards 3 --out-vitest build/ci-test-reports/vitest.json --out-coverage build/ci-test-reports/coverage/coverage-final.json
+        run: bash scripts/ci/run-gate.sh --group testing FE_UNIT_MERGE "Vitest 分片汇总与覆盖率阈值" -- node scripts/ci/merge-vitest-shards.mjs --shards-dir build/ci-test-reports/shards --expected-shards 4 --out-vitest build/ci-test-reports/vitest.json --out-coverage build/ci-test-reports/coverage/coverage-final.json
 
       - name: Diff coverage (changed lines)
         if: needs.changes.outputs.docs-only != 'true'
         run: bash scripts/ci/run-gate.sh --group testing FE_DIFF_COVERAGE "增量覆盖率" -- node scripts/check-diff-coverage.mjs --coverage build/ci-test-reports/coverage/coverage-final.json
+
+      - name: Task performance baseline report
+        if: needs.changes.outputs.docs-only != 'true'
+        run: bash scripts/ci/run-gate.sh --group testing FE_TASK_PERFORMANCE "任务性能基线与报告" -- node scripts/report-task-performance.mjs --input build/ci-test-reports/task-performance --out build/ci-test-reports/task-performance-summary.json --markdown build/ci-test-reports/task-performance-summary.md
 
       - name: Report / Test Summary
         if: always() && needs.changes.outputs.docs-only != 'true'

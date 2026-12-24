@@ -1,7 +1,7 @@
 name: Frontend / Full CI gate
 
-# PR / main push / nightly 全量门禁(并行拆分后 main push 目标 ~4-5 min)
-# 内容:静态与治理 / Vitest 3 分片 / Vite 构建 / 可靠性回归 4 路并行
+# PR / main push / nightly 全量门禁(并行拆分后 main push 目标 ~3-4 min)
+# 内容:静态与治理 / Vitest 4 分片 / Typecheck + Vite 构建 / 可靠性回归 2 分片 4 路并行
 #      → 汇总门禁「Gate / Full Static & Unit」；完整 npm audit 并行执行；
 #      Vite 构建产出 dist 后立即并行跑 Lighthouse，静态与单测门禁通过后跑 Docker build/Trivy。
 # 纯文档 PR 跳过静态检查，因此不重复构建镜像。
@@ -86,7 +86,6 @@ jobs:
         run: bash scripts/ci/run-gate.sh FE_COMMENTS "中文解释性注释" -- npm run check:comments
 
       - run: bash scripts/ci/run-gate.sh FE_LINT "ESLint" -- npm run lint:check
-      - run: bash scripts/ci/run-gate.sh FE_TYPECHECK "TypeScript 类型检查" -- npm run typecheck
       - run: bash scripts/ci/run-gate.sh --group localization FE_I18N "国际化词条一致性" -- npm run check:i18n
 
       - name: Resolve backend OpenAPI contract
@@ -114,9 +113,9 @@ jobs:
           source scripts/lib/gate-result.sh
           gate_assert_collected
 
-  # ── Lane 2: Vitest 3 分片并行 ───────────────────────────────────────
+  # ── Lane 2: Vitest 4 分片并行 ───────────────────────────────────────
   full-unit:
-    name: Full / 02 Vitest (${{ matrix.shard }}/3)
+    name: Full / 02 Vitest (${{ matrix.shard }}/4)
     needs: changes
     if: github.event_name != 'pull_request' && needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
@@ -124,7 +123,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -135,10 +134,10 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
 
-      - name: Unit tests (Vitest shard ${{ matrix.shard }}/3)
+      - name: Unit tests (Vitest shard ${{ matrix.shard }}/4)
         run: |
           mkdir -p build/ci-test-reports/shards/shard-${{ matrix.shard }}
-          bash scripts/ci/run-gate.sh FE_UNIT "Vitest 单测分片 ${{ matrix.shard }}/3" -- npm run test:unit -- --shard=${{ matrix.shard }}/3 --coverage --coverage.reporter=json --coverage.reportsDirectory=build/ci-test-reports/shards/shard-${{ matrix.shard }}/coverage --coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 --coverage.thresholds.lines=0 --reporter=default --reporter=json --outputFile.json=build/ci-test-reports/shards/shard-${{ matrix.shard }}/vitest.json
+          bash scripts/ci/run-gate.sh FE_UNIT "Vitest 单测分片 ${{ matrix.shard }}/4" -- npm run test:unit -- --shard=${{ matrix.shard }}/4 --coverage --coverage.reporter=json --coverage.reportsDirectory=build/ci-test-reports/shards/shard-${{ matrix.shard }}/coverage --coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 --coverage.thresholds.lines=0 --reporter=default --reporter=json --outputFile.json=build/ci-test-reports/shards/shard-${{ matrix.shard }}/vitest.json
 
       - name: Upload Vitest shard report
         if: always()
@@ -148,9 +147,9 @@ jobs:
           path: build/ci-test-reports/shards/
           retention-days: 1
 
-  # ── Lane 3: Vite 生产构建 + 发布兼容 + Bundle 体积预算 ──────────────
+  # ── Lane 3: TypeCheck + Vite 生产构建 + 发布兼容 + Bundle 体积预算 ──
   full-build:
-    name: Full / 03 Vite Build & Compat
+    name: Full / 03 Typecheck & Vite Build
     needs: changes
     if: github.event_name != 'pull_request' && needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
@@ -167,7 +166,9 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
 
-      # 生产构建（Lane 1 已执行 FE_TYPECHECK 与 FE_I18N，使用 build:fast 避免二次重复跑 vue-tsc/i18n）
+      - run: bash scripts/ci/run-gate.sh FE_TYPECHECK "TypeScript 类型检查" -- npm run typecheck
+
+      # 生产构建（上方已执行 FE_TYPECHECK、Lane 1 已执行 FE_I18N，使用 build:fast 避免二次重复跑 vue-tsc/i18n）
       - run: bash scripts/ci/run-gate.sh FE_BUILD "Vite 生产构建" -- npm run build:fast
 
       - name: Release compatibility artifacts
@@ -192,13 +193,17 @@ jobs:
           source scripts/lib/gate-result.sh
           gate_assert_collected
 
-  # ── Lane 4: 无后端确定性性能、长稳与故障注入回归 ────────────────────
+  # ── Lane 4: 无后端确定性性能、长稳与故障注入回归（2 分片并行） ───────
   full-reliability:
-    name: Full / 04 Reliability & Perf Regression
+    name: Full / 04 Reliability & Perf (${{ matrix.shard }}/2)
     needs: changes
     if: github.event_name != 'pull_request' && needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     env:
       BATCH_GATE_COLLECT: '1'
     steps:
@@ -211,43 +216,38 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
-      - name: Reliability and task performance regression
+      - name: Install Playwright Chromium
+        run: |
+          if [[ "${{ steps.pw-cache.outputs.cache-hit }}" == "true" ]]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Reliability and task performance regression (shard ${{ matrix.shard }}/2)
         env:
           PERF_SOAK: ${{ github.event_name == 'schedule' && '1' || '0' }}
-          PERF_RELIABILITY_REPORT: build/ci-test-reports/reliability-results.json
+          PERF_RELIABILITY_REPORT: build/ci-test-reports/reliability-results-shard-${{ matrix.shard }}.json
           TASK_PERFORMANCE_OUTPUT_DIR: build/ci-test-reports/task-performance
           RELIABILITY_EVIDENCE_DIR: build/ci-test-reports/reliability-evidence
         run: |
           mkdir -p build/ci-test-reports/task-performance build/ci-test-reports/reliability-evidence
-          bash scripts/ci/run-gate.sh --group testing FE_RELIABILITY "性能、长稳与故障注入回归" -- npm run test:e2e:reliability
+          bash scripts/ci/run-gate.sh --group testing FE_RELIABILITY "性能、长稳与故障注入回归 ${{ matrix.shard }}/2" -- npm run test:e2e:reliability -- --shard=${{ matrix.shard }}/2
 
-      - name: Task performance baseline report
-        run: |
-          bash scripts/ci/run-gate.sh --group testing FE_TASK_PERFORMANCE "任务性能基线与报告" -- npm run report:task-performance -- --input build/ci-test-reports/task-performance --out build/ci-test-reports/task-performance-summary.json --markdown build/ci-test-reports/task-performance-summary.md
-
-      - name: Upload reliability report for gate summary
+      - name: Upload reliability shard report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: full-reliability-report
+          name: full-reliability-shard-${{ matrix.shard }}
           path: build/ci-test-reports/
           retention-days: 1
-
-      - name: Upload versioned performance evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: frontend-performance-evidence-${{ github.sha }}
-          path: |
-            build/ci-test-reports/task-performance/
-            build/ci-test-reports/task-performance-summary.json
-            build/ci-test-reports/task-performance-summary.md
-            build/ci-test-reports/reliability-evidence/
-            build/ci-test-reports/reliability-results.json
-          retention-days: 90
 
       - name: Report all reliability failures
         if: always()
@@ -285,18 +285,22 @@ jobs:
           path: build/ci-test-reports/shards
           merge-multiple: true
 
-      - name: Download reliability report
+      - name: Download reliability shard reports
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: full-reliability-report
+          pattern: full-reliability-shard-*
           path: build/ci-test-reports
+          merge-multiple: true
 
       - name: Merge Vitest shards and check global coverage thresholds
-        run: bash scripts/ci/run-gate.sh --group testing FE_UNIT_MERGE "Vitest 分片汇总与覆盖率阈值" -- node scripts/ci/merge-vitest-shards.mjs --shards-dir build/ci-test-reports/shards --expected-shards 3 --out-vitest build/ci-test-reports/vitest.json --out-coverage build/ci-test-reports/coverage/coverage-final.json
+        run: bash scripts/ci/run-gate.sh --group testing FE_UNIT_MERGE "Vitest 分片汇总与覆盖率阈值" -- node scripts/ci/merge-vitest-shards.mjs --shards-dir build/ci-test-reports/shards --expected-shards 4 --out-vitest build/ci-test-reports/vitest.json --out-coverage build/ci-test-reports/coverage/coverage-final.json
 
       - name: Diff coverage (changed lines)
         run: bash scripts/ci/run-gate.sh --group testing FE_DIFF_COVERAGE "增量覆盖率" -- node scripts/check-diff-coverage.mjs --coverage build/ci-test-reports/coverage/coverage-final.json
+
+      - name: Task performance baseline report
+        run: bash scripts/ci/run-gate.sh --group testing FE_TASK_PERFORMANCE "任务性能基线与报告" -- node scripts/report-task-performance.mjs --input build/ci-test-reports/task-performance --out build/ci-test-reports/task-performance-summary.json --markdown build/ci-test-reports/task-performance-summary.md
 
       - name: 'Full tests / consolidated report'
         if: always()
@@ -311,6 +315,19 @@ jobs:
           name: frontend-full-test-report
           path: build/ci-test-reports/
           retention-days: 14
+
+      - name: Upload versioned performance evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: frontend-performance-evidence-${{ github.sha }}
+          path: |
+            build/ci-test-reports/task-performance/
+            build/ci-test-reports/task-performance-summary.json
+            build/ci-test-reports/task-performance-summary.md
+            build/ci-test-reports/reliability-evidence/
+            build/ci-test-reports/reliability-results-shard-*.json
+          retention-days: 90
 
       - name: Verify split full gate results
         if: always()
