@@ -1,0 +1,3 @@
+- 新增本机未跟踪残留安全清理脚本 `npm run clean:local`（`scripts/local/clean-local-artifacts.mjs`），默认预览、`--apply` 删除且内置 Git 跟踪保护；
+- 在 `check:script:metadata` 增加前端脚本语言白名单（仅允许 `.mjs`/`.sh`/`.d.mts`/数据后缀及存量例外），并将 `verify-governance.sh` 与 `preflight-changed.mjs` 升级为自动发现运行全部 `scripts/tests/*.test.mjs`；
+- 补齐 `.gitignore` 的 `.gemini/` 与 `.codex/` 防御性忽略。

@@ -49,6 +49,7 @@
 | `scripts/local/fe-acceptance.sh` | 前端全链路验收。              |
 | `scripts/local/health-check.sh`  | 前端基建健康检查。            |
 | `scripts/local/pr-preflight-sync.mjs` | 提 PR 前扫描本仓开放 PR 文件重叠与配对后端契约 PR 冲突预警。 |
+| `scripts/local/clean-local-artifacts.mjs` | 安全预览与清理前端（及可选配对后端）未跟踪的测试/缓存/日志残留目录。 |
 | `scripts/local/showcase-verify.mjs` | 组件展示页交互/样式探针/隔离/截图验证。 |
 | `scripts/test-e2e.sh`            | 运行 Playwright E2E。         |
 | `scripts/test-unit.sh`           | 运行 Vitest 单测。            |
