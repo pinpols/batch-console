@@ -91,9 +91,9 @@
     const festivalTitle = t(`festival.names.${fest.id}`)
     const closeActionLabel = t('festival.firstGreetingAction')
     greetingTimer = setTimeout(() => {
-      // 当年首次进入节日工作台时，由系统自动在顶部轻柔飘洒一次欢迎彩屑（清明等庄重节日内部自动静默）
+      // 当年首次进入节日工作台时，由系统自动从底部轻柔喷洒一次欢迎彩屑（清明等庄重节日内部自动静默）
       if (typeof window !== 'undefined') {
-        triggerFestiveBurst(window.innerWidth * 0.5, 48, fest.id)
+        triggerFestiveBurst(window.innerWidth * 0.5, window.innerHeight * 0.96, fest.id)
       }
       const textNode = h('span', `${festivalTitle} · ${text}`)
       const closeBtn = h(
@@ -127,9 +127,9 @@
       syncFestiveAttribute(id, tint)
       if (id && id !== prevId) {
         maybeShowFirstGreeting()
-        // 切换预览不同节日时自动轻洒一次入场氛围，无需用户手动点按钮
+        // 切换预览不同节日时自动从底部轻喷一次入场氛围，无需用户手动点按钮
         if (previewFestivalId.value && typeof window !== 'undefined') {
-          triggerFestiveBurst(window.innerWidth * 0.5, 48, id)
+          triggerFestiveBurst(window.innerWidth * 0.5, window.innerHeight * 0.96, id)
         }
       }
     },

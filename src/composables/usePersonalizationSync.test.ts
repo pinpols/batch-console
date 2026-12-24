@@ -101,7 +101,8 @@ describe('usePersonalizationSync 多标签页偏好实时同步', () => {
     localStorage.clear()
     window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null }))
     expect(appStore.contentDensity).toBe('comfortable')
-    expect(appStore.sidebarCollapsed).toBe(true)
+    // 清空偏好后按系统默认 sidebarDefault='expanded' 展开侧栏
+    expect(appStore.sidebarCollapsed).toBe(false)
 
     wrapper.unmount()
   })
