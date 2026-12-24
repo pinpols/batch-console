@@ -60,6 +60,7 @@
     "preflight:changed": "node scripts/local/preflight-changed.mjs --staged",
     "preflight:changed:all": "node scripts/local/preflight-changed.mjs --all",
     "pr:preflight": "node scripts/local/pr-preflight-sync.mjs",
+    "clean:local": "node scripts/local/clean-local-artifacts.mjs",
     "release:note": "node scripts/local/gen-release-note.mjs",
     "check:health": "bash scripts/local/health-check.sh",
     "smoke:endpoints": "node scripts/local/fe-endpoint-smoke.mjs",

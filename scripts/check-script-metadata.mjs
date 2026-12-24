@@ -13,6 +13,39 @@ const EXEMPT_PREFIXES = ['scripts/archive/', 'e2e-data/archive/', 'e2e/archive/'
 const HEADER_LINES = 8
 const USAGE_PATTERN = /^#\s*用途：/m
 const INVOCATION_PATTERN = /^#\s*用法：/m
+const ALLOWED_SCRIPT_EXTENSIONS = new Set(['.mjs', '.sh', '.md', '.json', '.sql'])
+const ALLOWED_SCRIPT_SUFFIXES = ['.d.mts']
+const LEGACY_SCRIPT_LANGUAGE_EXCEPTIONS = new Set(['scripts/local/fe-real-usage-audit.cjs'])
+
+export function allScriptDirFiles() {
+  const output = execFileSync(
+    'git',
+    ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'scripts'],
+    { cwd: root, encoding: 'utf8' },
+  )
+  return output
+    .split('\0')
+    .filter(Boolean)
+    .filter((file) => !EXEMPT_PREFIXES.some((prefix) => file.startsWith(prefix)))
+}
+
+export function checkScriptLanguages(files) {
+  const errors = []
+  for (const file of files) {
+    if (!file.startsWith('scripts/')) continue
+    if (EXEMPT_PREFIXES.some((prefix) => file.startsWith(prefix))) continue
+    if (LEGACY_SCRIPT_LANGUAGE_EXCEPTIONS.has(file)) continue
+    if (ALLOWED_SCRIPT_SUFFIXES.some((suffix) => file.endsWith(suffix))) continue
+    const dot = file.lastIndexOf('.')
+    const ext = dot === -1 ? '' : file.slice(dot)
+    if (!ALLOWED_SCRIPT_EXTENSIONS.has(ext)) {
+      errors.push(
+        `${file}: 前端脚本禁止使用 "${ext || '(无后缀)'}"，请统一使用 Node (.mjs) 或 Bash (.sh)`,
+      )
+    }
+  }
+  return errors
+}
 
 export function shellFiles() {
   const output = execFileSync(
@@ -43,12 +76,16 @@ export function checkMetadata(files, readme, read) {
 
 export function main() {
   const files = shellFiles()
+  const scriptFiles = allScriptDirFiles()
   const readmePath = join(root, 'scripts/README.md')
   const readme = existsSync(readmePath) ? readFileSync(readmePath, 'utf8') : ''
-  const errors = checkMetadata(files, readme, (file) => {
-    const absolute = join(root, file)
-    return existsSync(absolute) ? readFileSync(absolute, 'utf8') : null
-  })
+  const errors = [
+    ...checkMetadata(files, readme, (file) => {
+      const absolute = join(root, file)
+      return existsSync(absolute) ? readFileSync(absolute, 'utf8') : null
+    }),
+    ...checkScriptLanguages(scriptFiles),
+  ]
   if (!readme) errors.push('缺少 scripts/README.md 脚本索引')
   if (errors.length > 0) {
     console.error(`❌ 不通过 | code=${GATE_CODE} | gate=${GATE_NAME} | exit_code=1`)
