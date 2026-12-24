@@ -1,14 +1,14 @@
 export default {
   aiPanel: {
-    open: 'Open AI assistant',
-    title: 'AI assistant',
+    open: 'Open Otto · AI Assistant',
+    title: 'Otto · AI Assistant',
     systemMode: 'System',
     pageMode: 'Current page',
     pageContext: 'Page context: {page}',
     pageContextStale: 'Page changed — still bound to “{page}”',
     noPageContext: 'Unavailable',
     updateContext: 'Update page',
-    empty: 'Start a new conversation',
+    empty: 'Start a conversation with Otto',
     systemEmptyHint:
       'Ask how to use or configure the platform, or troubleshoot active runs and traces.',
     askCurrentPageAction: 'Learn how “{page}” works',
@@ -164,14 +164,15 @@ export default {
     turnPending: 'The answer is still being generated.',
     turnFailed: 'This answer failed. Please ask again.',
     turnRejected: 'This request was not approved.',
-    thinking: 'Thinking…',
+    thinking: 'Otto is thinking…',
     scrollToBottom: 'Scroll to bottom',
     scrollToTop: 'Scroll to top',
-    welcomeTitle: 'AI Assistant',
-    welcomeSubtitle: 'Platform guidance and live troubleshooting from runtime evidence.',
-    welcomeDrawerTitle: 'AI Assistant',
+    welcomeTitle: 'Hi, I’m Otto',
+    welcomeSubtitle:
+      'Your OtterFlow ops assistant for platform guidance and live troubleshooting from runtime evidence.',
+    welcomeDrawerTitle: 'Otto · AI Assistant',
     welcomeDrawerSubtitle:
-      'Learn how this page works or troubleshoot live blockers and jump straight to the next check.',
+      'Ask Otto how this page works or troubleshoot live blockers from runtime snapshots.',
     welcomeWorkflowRunSubtitle:
       'Connected to live snapshot of Workflow Run #{id}. Review blocked nodes and evidence first, then follow up with AI.',
     starterWfWhyTitle: "Why didn't this run finish?",
@@ -325,7 +326,8 @@ export default {
     charCounter: '{current} / {max}',
     disclaimer: 'AI answers are for reference only. Verify critical actions in the console.',
     rejection: {
-      scope: 'This question is outside the batch platform scope.',
+      scope:
+        'That’s outside Otto’s scope—I focus on OtterFlow scheduling, workflow DAGs, file governance, and ops troubleshooting.',
       auth: 'You are not authorized to ask this question.',
       disabled: 'The AI assistant is disabled.',
       safety: 'This question was blocked by the safety policy.',

@@ -1,5 +1,6 @@
 import { STORAGE_KEYS } from './storageKeys'
 import { readLocalStorageRaw } from '@/utils/safeStorage'
+import { BRAND_OTTER_FAVICON_PNG_BASE64 } from './brandFaviconData'
 
 export const THEME_STORAGE_KEY = STORAGE_KEYS.theme
 export const THEME_ACCENT_STORAGE_KEY = STORAGE_KEYS.themeAccent
@@ -31,26 +32,47 @@ export const THEME_ACCENT_BRAND_COLORS: Record<ThemeAccent, string> = {
   berry: '#be185d',
 }
 
-/** 生成与 public/icons/batch-mark.svg 同造型的 SVG 数据地址（分片脉冲波），供浏览器标签图标随主色切换 */
-export function buildBrandMarkFavicon(accent: ThemeAccent): string {
+/** 生成与水獭品牌图标一致的动态主色 + 明暗双模 SVG 数据地址，供浏览器标签图标随主色与暗黑模式同步切换 */
+export function buildBrandMarkFavicon(accent: ThemeAccent, isDark = false): string {
   const color = THEME_ACCENT_BRAND_COLORS[accent] ?? THEME_ACCENT_BRAND_COLORS.blue
+  const baseFill = isDark
+    ? '<linearGradient id="base" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">' +
+      '<stop offset="0" stop-color="#243348"/>' +
+      '<stop offset="1" stop-color="#131b29"/>' +
+      '</linearGradient>'
+    : ''
+  const bgOpacityStart = isDark ? '0.26' : '0.18'
+  const bgOpacityEnd = isDark ? '0.12' : '0.36'
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">' +
-    `<rect width="64" height="64" rx="16" fill="${color}"/>` +
-    '<g transform="skewX(-12) translate(7, 0)">' +
-    '<rect x="15" y="15" width="25" height="9" rx="4.5" fill="#fff"/>' +
-    '<rect x="21" y="27.5" width="28" height="9" rx="4.5" fill="#fff" fill-opacity="0.84"/>' +
-    '<rect x="15" y="40" width="20" height="9" rx="4.5" fill="#fff" fill-opacity="0.62"/>' +
-    '<circle cx="43.5" cy="44.5" r="4.5" fill="#fff"/>' +
-    '</g></svg>'
+    '<defs>' +
+    '<clipPath id="o"><rect width="64" height="64" rx="16"/></clipPath>' +
+    baseFill +
+    '<linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">' +
+    `<stop offset="0" stop-color="${color}" stop-opacity="${bgOpacityStart}"/>` +
+    `<stop offset="1" stop-color="${color}" stop-opacity="${bgOpacityEnd}"/>` +
+    '</linearGradient>' +
+    '</defs>' +
+    `<rect width="64" height="64" rx="16" fill="${isDark ? 'url(#base)' : '#f7f9fc'}"/>` +
+    '<rect width="64" height="64" rx="16" fill="url(#bg)"/>' +
+    `<image href="data:image/png;base64,${BRAND_OTTER_FAVICON_PNG_BASE64}" width="64" height="64" clip-path="url(#o)"/>` +
+    `<rect x="2" y="2" width="60" height="60" rx="14" stroke="${color}" stroke-width="3.5"/>` +
+    '</svg>'
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
-/** 同步标签页 favicon，使浏览器图标与侧栏品牌标志一起跟随主色预设 */
-export function applyThemeAccentFavicon(accent: ThemeAccent): void {
+function readCurrentDocumentAccent(): ThemeAccent {
+  const attr = document.documentElement.getAttribute('data-accent')
+  if (attr === 'teal' || attr === 'violet' || attr === 'berry') return attr
+  return 'blue'
+}
+
+/** 同步标签页 favicon，使浏览器图标与侧栏品牌标志一起跟随主色预设及明暗主题 */
+export function applyThemeAccentFavicon(accent: ThemeAccent, isDark?: boolean): void {
   const icons = document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')
   if (icons.length === 0) return
-  const href = buildBrandMarkFavicon(accent)
+  const dark = isDark ?? document.documentElement.classList.contains('dark')
+  const href = buildBrandMarkFavicon(accent, dark)
   icons.forEach((icon) => {
     icon.type = 'image/svg+xml'
     icon.setAttribute('sizes', 'any')
@@ -104,13 +126,15 @@ function prefersReducedMotion(): boolean {
 
 export function applyThemeToDocument(mode: ThemeMode, options?: ApplyThemeOptions): void {
   const apply = () => {
-    document.documentElement.classList.toggle('dark', mode === 'dark')
-    // 手动切换明暗主题时同步浏览器状态栏 theme-color，避免 PWA/移动端状态栏滞留系统色
-    const color = mode === 'dark' ? '#161c26' : '#e9edf1'
+    const isDark = mode === 'dark'
+    document.documentElement.classList.toggle('dark', isDark)
+    // 手动切换明暗主题时同步浏览器状态栏 theme-color 与标签页 favicon
+    const color = isDark ? '#161c26' : '#e9edf1'
     const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
     metas.forEach((meta) => {
       meta.content = color
     })
+    applyThemeAccentFavicon(readCurrentDocumentAccent(), isDark)
   }
 
   const useVt = options?.viewTransition === true && !prefersReducedMotion()

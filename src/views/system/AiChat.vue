@@ -643,7 +643,12 @@
                             :class="{ 'is-streaming': item.status === 'IN_PROGRESS' }"
                             aria-hidden="true"
                           >
-                            <Sparkles :size="14" />
+                            <img
+                              class="bubble__otto-img"
+                              src="/icons/brand-otter-cutout.png"
+                              alt=""
+                              aria-hidden="true"
+                            />
                           </div>
                           <div class="bubble__content-col">
                             <span class="bubble__meta-sr">{{ t('aiChat.bubbleAi') }}</span>
@@ -876,7 +881,6 @@
     Search,
     Share2,
     ShieldCheck,
-    Sparkles,
     Square,
     Trash2,
   } from '@lucide/vue'

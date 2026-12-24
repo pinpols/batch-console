@@ -115,7 +115,7 @@
               >
                 <div class="ai-panel__mobile-oncall-head">
                   <span class="ai-panel__mobile-oncall-icon" aria-hidden="true">
-                    <Sparkles :size="18" />
+                    <OtterMascot class="ai-otto-avatar" :size="null" motion="none" />
                   </span>
                   <p class="ai-panel__mobile-oncall-title">{{ t('aiPanel.title') }}</p>
                 </div>
@@ -422,7 +422,7 @@
           <div class="ai-drawer-head">
             <div class="ai-drawer-head__brand">
               <span class="ai-drawer-head__icon" aria-hidden="true">
-                <Sparkles :size="15" />
+                <OtterMascot class="ai-otto-avatar" :size="null" motion="none" />
               </span>
               <span class="ai-drawer-head__title">{{ t('aiPanel.title') }}</span>
               <el-tooltip
@@ -746,12 +746,12 @@
                   :class="{ 'is-streaming': message.status === 'IN_PROGRESS' }"
                   aria-hidden="true"
                 >
-                  <Sparkles :size="13" />
+                  <OtterMascot class="ai-otto-avatar" :size="null" motion="none" />
                 </div>
                 <div class="ai-panel__content-col">
                   <div v-if="mobile" class="ai-panel__mobile-ai-eyebrow">
                     <span class="ai-panel__avatar ai-panel__avatar--sm" aria-hidden="true">
-                      <Sparkles :size="11" />
+                      <OtterMascot class="ai-otto-avatar" :size="null" motion="none" />
                     </span>
                     <span>{{ t('aiChat.bubbleAi') }}</span>
                   </div>
@@ -950,6 +950,7 @@
   } from '@lucide/vue'
   import { listAiTurns } from '@/api/ai'
   import { getOpsSummary } from '@/api/ops'
+  import OtterMascot from '@/components/common/OtterMascot.vue'
   import { buildLiveStarterStrategy, type StarterIconKind } from '@/utils/aiStarterStrategy'
   import { useAppStore } from '@/stores/app'
   import type { ConsoleOpsSummaryResponse } from '@/types/console-api'

@@ -7,7 +7,8 @@ export default {
   turnFailed: 'This answer failed. Please ask again.',
   turnRejected: 'This request was not approved.',
   rejection: {
-    scope: 'This question is outside the batch platform scope.',
+    scope:
+      'That’s outside Otto’s scope—I focus on OtterFlow scheduling, workflow DAGs, file governance, and ops troubleshooting.',
     auth: 'You are not authorized to ask this question.',
     disabled: 'The AI assistant is disabled.',
     safety: 'This question was blocked by the safety policy.',
@@ -47,7 +48,7 @@ export default {
     empty: 'The file is empty.',
   },
   bubbleMe: 'Me',
-  bubbleAi: 'AI',
+  bubbleAi: 'Otto',
   copyCode: 'Copy code',
   copyAnswer: 'Copy answer',
   answerCopied: 'Answer copied',
@@ -72,11 +73,11 @@ export default {
   imageStatus: { uploading: 'Uploading', ready: 'Ready', failed: 'Upload failed' },
   codeCopied: 'Code copied',
   codeCopyFailed: 'Could not copy code',
-  inputPlaceholder: 'Message Batch Platform AI Assistant…',
+  inputPlaceholder: 'Message Otto…',
   composerHint: 'Enter to send · Shift+Enter for newline',
-  emptyTitle: 'How can I help you today?',
+  emptyTitle: 'Hi, I’m Otto — how can I help?',
   emptySubtitle:
-    'Read-only guidance and diagnostics for batch architecture, job failures, workflow DAGs, file governance, and service health.',
+    'Read-only guidance and diagnostics for OtterFlow architecture, job failures, workflow DAGs, file governance, and service health.',
   starterTitle: 'Get started',
   starter1Title: 'Batch platform overview',
   starter1Prompt:
@@ -93,7 +94,7 @@ export default {
   historyToggle: 'Conversations',
   collapseHistory: 'Collapse history',
   expandHistory: 'Expand history',
-  thinking: 'Thinking…',
+  thinking: 'Otto is thinking…',
   historyLocalHint: 'In-memory session only; server persistence is disabled',
   btnSend: 'Send',
   btnStop: 'Stop generating',

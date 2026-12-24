@@ -1115,6 +1115,13 @@
   box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
+.bubble__otto-img {
+  width: 84%;
+  height: 84%;
+  display: block;
+  object-fit: contain;
+}
+
 .bubble__avatar--user {
   grid-column: 3;
   border-radius: 50%;
