@@ -10,6 +10,7 @@
       <el-switch
         :model-value="serverConfig.enabled"
         :loading="saving"
+        :disabled="saving || app.writesFrozen"
         :aria-label="t('festival.adminSwitchLabel')"
         @change="onToggle"
       />
@@ -29,10 +30,12 @@
   import { computed, onMounted, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
+  import { useAppStore } from '@/stores/app'
   import { useFestivalAtmosphere } from '@/composables/useFestivalAtmosphere'
   import { fmtDatetime } from '@/utils/datetime'
 
   const { t } = useI18n({ useScope: 'global' })
+  const app = useAppStore()
   const { serverConfig, loadPlatformFestiveConfig, savePlatformFestiveConfig } =
     useFestivalAtmosphere()
   const saving = ref(false)
@@ -45,14 +48,28 @@
     })
   })
 
+  function isWriteFrozenError(err: unknown): boolean {
+    return (
+      typeof err === 'object' &&
+      err !== null &&
+      'code' in err &&
+      (err as { code?: unknown }).code === 'ERR_MAINTENANCE_WRITE_FROZEN'
+    )
+  }
+
   async function onToggle(val: string | number | boolean) {
+    if (saving.value || app.writesFrozen) return
     const next = Boolean(val)
     saving.value = true
     try {
       await savePlatformFestiveConfig(next)
       ElMessage.success(next ? t('festival.adminSavedEnabled') : t('festival.adminSavedDisabled'))
-    } catch {
-      ElMessage.error(t('festival.adminSaveFailed'))
+    } catch (err) {
+      if (!isWriteFrozenError(err)) {
+        ElMessage.error(t('festival.adminSaveFailed'))
+        // 超时或结果未知时主动回源核实服务端真实状态，避免本地显示与后端漂移
+        void loadPlatformFestiveConfig(true)
+      }
     } finally {
       saving.value = false
     }

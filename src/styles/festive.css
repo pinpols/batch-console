@@ -431,6 +431,16 @@ html[data-festive] .layout-sidebar__brand {
   box-shadow: 0 12px 24px -8px color-mix(in srgb, var(--color-primary) 68%, transparent);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .login-submit.is-festive {
+    transition: none;
+  }
+
+  .login-submit.is-festive:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
 @media print {
   .festive-overlay,
   .festive-badge,

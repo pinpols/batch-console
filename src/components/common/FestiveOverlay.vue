@@ -55,6 +55,7 @@
   const shouldRender = computed(() => Boolean(props.festivalId) && !reducedMotion.value)
 
   let rafId = 0
+  let confettiTimer: ReturnType<typeof setTimeout> | null = null
   let renderSeq = 0
   let width = 0
   let height = 0
@@ -114,6 +115,13 @@
         preset.mode === 'rain' || preset.mode === 'rise' ? rand(-0.12, 0.12) : rand(0, Math.PI * 2),
       spin: rand(-preset.rotateSpeed, preset.rotateSpeed),
       spriteIdx: Math.floor(Math.random() * Math.max(1, spriteCount)),
+    }
+  }
+
+  function clearConfettiTimer() {
+    if (confettiTimer !== null) {
+      clearTimeout(confettiTimer)
+      confettiTimer = null
     }
   }
 
@@ -220,37 +228,94 @@
       const { default: confetti } = await import('canvas-confetti')
       const origin = {
         x: Math.max(0.05, Math.min(0.95, ev.x / window.innerWidth)),
-        y: Math.max(0.02, Math.min(0.9, ev.y / window.innerHeight)),
+        y: Math.max(0.02, Math.min(0.98, ev.y / window.innerHeight)),
       }
       const colors = getFestivalConfettiColors(ev.festivalId, app.theme === 'dark')
-      void confetti({
-        particleCount: 40,
-        spread: 82,
-        angle: 270,
-        startVelocity: 28,
-        gravity: 0.72,
-        ticks: 150,
-        scalar: 0.9,
-        zIndex: 3200,
-        origin,
-        colors,
-        disableForReducedMotion: true,
-      })
-      setTimeout(() => {
+      const fromBottom = origin.y >= 0.72
+      if (fromBottom) {
+        // 入场/预览自动礼花：业界 School Pride + Realistic 多层景深范式（底部双角斜抛 + 远中近三层速度/大小/微风层次）
+        const farLayer = {
+          particleCount: 28,
+          spread: 72,
+          startVelocity: 64,
+          gravity: 0.82,
+          decay: 0.92,
+          ticks: 230,
+          scalar: 0.92,
+          zIndex: 3200,
+          colors,
+          disableForReducedMotion: true,
+        }
+        const heroLayer = {
+          particleCount: 24,
+          spread: 52,
+          startVelocity: 50,
+          gravity: 0.92,
+          decay: 0.9,
+          ticks: 215,
+          scalar: 1.28,
+          zIndex: 3200,
+          colors,
+          disableForReducedMotion: true,
+        }
+        void confetti({ ...farLayer, angle: 60, drift: 0.3, origin: { x: 0.06, y: 0.98 } })
+        void confetti({ ...farLayer, angle: 120, drift: -0.3, origin: { x: 0.94, y: 0.98 } })
+        void confetti({ ...heroLayer, angle: 64, drift: 0.15, origin: { x: 0.1, y: 0.98 } })
+        void confetti({ ...heroLayer, angle: 116, drift: -0.15, origin: { x: 0.9, y: 0.98 } })
+      } else {
+        // 顶栏徽标按钮点击：保留在按钮当前位置轻快绽放
         void confetti({
-          particleCount: 20,
-          spread: 108,
+          particleCount: 44,
+          spread: 88,
           angle: 270,
-          startVelocity: 20,
-          gravity: 0.55,
-          ticks: 120,
-          scalar: 0.72,
+          startVelocity: 34,
+          gravity: 0.78,
+          decay: 0.91,
+          ticks: 185,
+          scalar: 1.15,
           zIndex: 3200,
           origin,
           colors,
           disableForReducedMotion: true,
         })
-      }, 130)
+      }
+      clearConfettiTimer()
+      confettiTimer = setTimeout(() => {
+        confettiTimer = null
+        if (reducedMotion.value || props.festivalId !== ev.festivalId) return
+        if (fromBottom) {
+          // 近景慢飘层：低衰减高漂浮感，拉满全屏尾韵
+          void confetti({
+            particleCount: 34,
+            spread: 96,
+            angle: 90,
+            startVelocity: 54,
+            gravity: 0.78,
+            decay: 0.89,
+            ticks: 240,
+            scalar: 1.18,
+            zIndex: 3200,
+            origin: { x: 0.5, y: 0.98 },
+            colors,
+            disableForReducedMotion: true,
+          })
+          return
+        }
+        void confetti({
+          particleCount: 26,
+          spread: 112,
+          angle: 270,
+          startVelocity: 24,
+          gravity: 0.62,
+          decay: 0.92,
+          ticks: 155,
+          scalar: 0.88,
+          zIndex: 3200,
+          origin,
+          colors,
+          disableForReducedMotion: true,
+        })
+      }, 180)
     } catch {
       // 静默忽略彩蛋异常
     }
@@ -258,6 +323,7 @@
 
   function onReducedMotionChange(event: MediaQueryListEvent) {
     reducedMotion.value = event.matches
+    if (event.matches) clearConfettiTimer()
   }
 
   function onPointerMove(event: PointerEvent) {
@@ -306,6 +372,7 @@
 
   onBeforeUnmount(() => {
     ++renderSeq
+    clearConfettiTimer()
     stopLoop()
     motionMedia?.removeEventListener('change', onReducedMotionChange)
     if (typeof window !== 'undefined') {
