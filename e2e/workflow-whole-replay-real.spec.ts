@@ -275,7 +275,9 @@ test('整轮Workflow审批重放固定原图，EXPORT产物独立且GENERATE中�
     )
     await replayButton.click()
     expect((await blockedPreview).status()).toBe(200)
-    await expect(page.locator('.el-message-box')).toContainText('NO_ONLINE_WORKERS')
+    await expect(page.locator('.el-message-box')).toContainText(
+      e2eText('monitor.replayBlocker.NO_ONLINE_WORKERS'),
+    )
     await page
       .locator('.el-message-box')
       .getByRole('button', { name: e2eText('common.close'), exact: true })
@@ -392,7 +394,7 @@ test('整轮Workflow审批重放固定原图，EXPORT产物独立且GENERATE中�
       .fill('Approve exact frozen EXPORT Workflow replay')
     await approvalPage
       .locator('.el-message-box')
-      .getByRole('button', { name: e2eText('common.confirm'), exact: true })
+      .getByRole('button', { name: e2eText('approvals.actionApprove'), exact: true })
       .click()
     await expect
       .poll(() => fixture.exportState().operations[0]?.targetRunId, { timeout: 60_000 })

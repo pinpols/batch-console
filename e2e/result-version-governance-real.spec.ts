@@ -98,13 +98,15 @@ test('结果版本治理真实浏览器：安全投影、提升/归档、角色�
     })
     await page.setViewportSize({ width: 1440, height: 1050 })
     await page.goto(pageUrl)
+    await page.getByRole('tab', { name: e2eText('batchDayReplay.tabVersions') }).click()
     const panel = page.locator('.result-version-governance')
     await expect(panel).toBeVisible()
     const keyInput = panel.locator('.result-version-governance__business-key').getByRole('textbox')
     await keyInput.fill(fixture.effectiveBusinessKey)
+    await keyInput.press('Enter')
     await panel
       .getByRole('button', {
-        name: e2eText('batchDayReplay.resultGovernanceSearch'),
+        name: e2eText('common.search'),
         exact: true,
       })
       .click()

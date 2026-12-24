@@ -39,21 +39,33 @@ test.describe('用户账户 — 筛选查询', () => {
   })
 
   test('关键字筛选 → 查询', async ({ page }) => {
-    const input = page.locator('.account-keyword input')
+    const input = page
+      .locator('.el-form-item')
+      .filter({ hasText: /关键字|关键词/ })
+      .locator('input')
+      .first()
     await input.fill('admin')
     await page.getByRole('button', { name: '搜索' }).click()
     await expect(page.locator('.el-table, .empty-state, .table-skeleton').first()).toBeAttached({ timeout: 10_000 })
   })
 
   test('回车触发查询', async ({ page }) => {
-    const input = page.locator('.account-keyword input')
+    const input = page
+      .locator('.el-form-item')
+      .filter({ hasText: /关键字|关键词/ })
+      .locator('input')
+      .first()
     await input.fill('test')
     await input.press('Enter')
     await expect(page.locator('.el-table, .empty-state, .table-skeleton').first()).toBeAttached({ timeout: 10_000 })
   })
 
   test('重置清空关键字', async ({ page }) => {
-    const input = page.locator('.account-keyword input')
+    const input = page
+      .locator('.el-form-item')
+      .filter({ hasText: /关键字|关键词/ })
+      .locator('input')
+      .first()
     await input.fill('admin')
     await page.getByRole('button', { name: '搜索' }).click()
     await page.getByRole('button', { name: '重置' }).first().click()
