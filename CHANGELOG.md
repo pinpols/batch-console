@@ -10,6 +10,7 @@
 
 ## 2026-12-24 上线前边角测试收尾与视觉基线对齐
 
+- **审计与用量中心 1280×720 极端字号首屏分页对齐**（`OperationAuditList.vue`、`AuditList.vue`、`AiAuditList.vue`、`UsageSummary.vue`）：将内嵌 Hub 页签的 `ProTable` 统一启用 `auto-fill-height`（弹层内由 `ProTable` 自身自动豁免），修复英文 + 宽松字号在 `1280×720` 下 `/observability/audit` 与 `/observability/usage` 分页条掉出首屏的问题，全站 119 入口一屏达标。
 - **前端对抗式审查 6 项问题修复**（`FestiveAdminCard.vue`、`FestiveAdminCard.test.ts`、`src/stores/app.ts`、`usePersonalizationSync.ts`、`FestiveOverlay.vue`、`public/app-bootstrap.js`、`festive.css`、`src/api/stream.ts`）：
   - `FestiveAdminCard` 补齐维护写冻结禁用、重入守卫与失败回源核实，消除冻结期双重提示；
   - 统一 `useAppStore`、`usePersonalizationSync` 与 `useTypographyPreference` 的侧栏默认展开口径，修复首帧闪动与跨标签页重置收起冲突；
