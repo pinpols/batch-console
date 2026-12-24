@@ -1,11 +1,14 @@
 name: Frontend / Pull request gate
 
 # PR 必过门禁 — fast feedback(代码 PR 目标 ~2 min,纯文档 PR 目标 < 2 min)
-# 结构：changes 范围探测 → 4 路并行：
-#   1) Checks / 01 Lint & Governance
-#   2) Unit / 01 Vitest (4 分片矩阵并行)
-#   3) Build / 01 Typecheck & Vite Build
-#   4) Reliability / 01 Perf & Fault (2 分片矩阵并行 + Playwright 缓存)
+# 结构：changes 范围探测 →
+#   - 代码 PR 先走极速静态门禁 `Checks / 00b Fast Lint & Format`（秒级无依赖检查 + 变更文件 ESLint/Prettier），
+#     未跑本地钩子（--no-verify）推上来的格式/lint/标题/Changelog 问题几十秒内直接打回，不浪费重型单测与构建算力；
+#   - 通过后 4 路并行：
+#     1) Checks / 01 Lint & Governance（与极速门禁并行，兜底全仓 lint / API 漂移 / 治理 / 审计）
+#     2) Unit / 01 Vitest (4 分片矩阵并行)
+#     3) Build / 01 Typecheck & Vite Build
+#     4) Reliability / 01 Perf & Fault (2 分片矩阵并行 + Playwright 缓存)
 # → 轻量汇总门禁「Gate / PR Lint & Build」（Ruleset 必需检查，合并分片覆盖率/性能报告并校验阈值与增量覆盖率）。
 # 纯文档 PR 复用与 Full CI 相同的范围判定，只保留 workflow 语法、密钥扫描和文档治理；
 # 与应用、构建输入或契约相关的改动仍走完整门禁。分类逻辑见 scripts/ci/classify-pr-scope.sh。
@@ -46,6 +49,86 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.sha }}
         run: bash scripts/ci/classify-pr-scope.sh
+
+  pr-fast-lint:
+    name: Checks / 00b Fast Lint & Format
+    needs: changes
+    if: needs.changes.outputs.docs-only != 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    env:
+      BATCH_GATE_COLLECT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Instant hygiene & metadata checks (zero-dep)
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            bash scripts/ci/run-gate.sh --group hygiene FE_PR_TITLE "PR 标题规范" -- node scripts/ci/check-pr-title.mjs
+          fi
+          bash scripts/ci/run-gate.sh FE_VERSION "版本对齐" -- npm run check:version
+          bash scripts/ci/run-gate.sh FE_ENCODING "UTF-8 编码" -- npm run check:encoding
+          bash scripts/ci/run-gate.sh FE_CHANGELOG "Changelog 同步" -- npm run check:changelog
+          source scripts/lib/gate-result.sh
+          gate_assert_collected
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: '.node-version'
+          cache: npm
+
+      - name: Install deps
+        run: npm ci --no-audit --no-fund
+
+      - name: Changed-files ESLint, Prettier, Comments & i18n (local hook parity)
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
+        run: |
+          bash scripts/ci/run-gate.sh FE_COMMENTS "中文解释性注释" -- npm run check:comments
+          bash scripts/ci/run-gate.sh --group localization FE_I18N "国际化词条一致性" -- npm run check:i18n
+          if [[ -n "$BASE_SHA" ]] && git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            DIFF_RANGE="${BASE_SHA}...HEAD"
+          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            DIFF_RANGE="HEAD~1...HEAD"
+          else
+            DIFF_RANGE=""
+          fi
+
+          LINT_FILES=()
+          FMT_FILES=()
+          if [[ -n "$DIFF_RANGE" ]]; then
+            while IFS= read -r file; do
+              [[ -f "$file" ]] || continue
+              case "$file" in
+                src/*.vue|src/*.ts|src/*.tsx)
+                  LINT_FILES+=("$file")
+                  FMT_FILES+=("$file")
+                  ;;
+                src/*.css)
+                  FMT_FILES+=("$file")
+                  ;;
+              esac
+            done < <(git diff --name-only --diff-filter=ACMR "$DIFF_RANGE")
+          fi
+
+          if (( ${#LINT_FILES[@]} > 0 )); then
+            bash scripts/ci/run-gate.sh --group quality FE_FAST_LINT "变更文件 ESLint（极速门禁）" -- npx eslint --max-warnings=0 "${LINT_FILES[@]}"
+          fi
+          if (( ${#FMT_FILES[@]} > 0 )); then
+            bash scripts/ci/run-gate.sh --group quality FE_FAST_FORMAT "变更文件 Prettier 格式（极速门禁）" -- npx prettier --check "${FMT_FILES[@]}"
+          fi
+
+          source scripts/lib/gate-result.sh
+          gate_assert_collected
 
   pr-checks:
     name: Checks / 01 Lint & Governance
@@ -166,7 +249,7 @@ jobs:
 
   pr-unit:
     name: Unit / 01 Vitest (${{ matrix.shard }}/4)
-    needs: changes
+    needs: [changes, pr-fast-lint]
     if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -233,7 +316,7 @@ jobs:
 
   pr-build:
     name: Build / 01 Typecheck & Vite Build
-    needs: changes
+    needs: [changes, pr-fast-lint]
     if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -316,7 +399,7 @@ jobs:
 
   pr-reliability:
     name: Reliability / 01 Perf & Fault (${{ matrix.shard }}/2)
-    needs: changes
+    needs: [changes, pr-fast-lint]
     if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -413,7 +496,7 @@ jobs:
 
   pr-gate:
     name: Gate / PR Lint & Build
-    needs: [changes, pr-checks, pr-unit, pr-build, pr-reliability]
+    needs: [changes, pr-fast-lint, pr-checks, pr-unit, pr-build, pr-reliability]
     if: always()
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -482,6 +565,7 @@ jobs:
         env:
           SCOPE_RESULT: ${{ needs.changes.result }}
           DOCS_ONLY: ${{ needs.changes.outputs.docs-only }}
+          FAST_LINT_RESULT: ${{ needs.pr-fast-lint.result }}
           CHECKS_RESULT: ${{ needs.pr-checks.result }}
           UNIT_RESULT: ${{ needs.pr-unit.result }}
           BUILD_RESULT: ${{ needs.pr-build.result }}
@@ -491,10 +575,12 @@ jobs:
           [[ "$SCOPE_RESULT" == "success" ]]
           [[ "$CHECKS_RESULT" == "success" ]]
           if [[ "$DOCS_ONLY" == "true" ]]; then
+            [[ "$FAST_LINT_RESULT" == "skipped" || "$FAST_LINT_RESULT" == "success" ]]
             [[ "$UNIT_RESULT" == "skipped" || "$UNIT_RESULT" == "success" ]]
             [[ "$BUILD_RESULT" == "skipped" || "$BUILD_RESULT" == "success" ]]
             [[ "$RELIABILITY_RESULT" == "skipped" || "$RELIABILITY_RESULT" == "success" ]]
           else
+            [[ "$FAST_LINT_RESULT" == "success" ]]
             [[ "$UNIT_RESULT" == "success" ]]
             [[ "$BUILD_RESULT" == "success" ]]
             [[ "$RELIABILITY_RESULT" == "success" ]]

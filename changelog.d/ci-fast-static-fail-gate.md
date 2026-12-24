@@ -1,0 +1,1 @@
+- **PR 极速静态门禁前置（`Checks / 00b Fast Lint & Format`）**（`.github/workflows/pr-gate.yml`、`docs/runbook/ci.md`）：在 `pr-gate` 中新增独立极速门禁，先于 `Unit` / `Build` / `Reliability` 执行零依赖元数据检查（PR 标题、版本、UTF-8、中文注释、i18n、Changelog）及变更文件 ESLint/Prettier 检查，几十秒内打回未跑本地钩子（`--no-verify`）的脏提交并避免空耗重型 Runner；同步在 `docs/runbook/ci.md` 固化「本地钩子 Fail-Fast + CI 极速门禁 + GitHub Rulesets 不可绕过合入底线」分层原则。
