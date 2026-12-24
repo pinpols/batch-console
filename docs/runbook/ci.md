@@ -30,6 +30,7 @@ Actions 页面使用 `Frontend / ...` 展示工作流用途；本手册中的 `p
 - **PR 标题规范（`FE_PR_TITLE`）**：`pr-gate` 通过 `scripts/ci/check-pr-title.mjs` 校验 PR 标题符合 Conventional Commits（`feat/fix/perf/refactor/docs/test/chore/ci/build/style/revert(...)`），确保 Squash 后的主干历史可机读。
 - **Changelog 碎片防并发冲突（`FE_CHANGELOG`）**：涉及 `src/`、构建或部署输入的 PR，推荐在 `changelog.d/<slug>.md` 新增独立碎片文件（同时兼容直接改 `CHANGELOG.md`），避免多 PR 争抢 `CHANGELOG.md` 头部；联合发版脚本 `scripts/prepare-platform-release.mjs` 与独立脚本 `scripts/changelog-assemble.mjs --apply` 均会自动汇总并清理碎片。
 - **PR 体积与影响域自动打标**：`.github/workflows/pr-labeler.yml`（`scripts/ci/classify-pr-labels.mjs`）自动为 PR 标注 `size/XS..XL`（排除锁文件与生成类型噪音）与 `area/{desktop,mobile,api,e2e,ci,docs}`，有效变更 ≥ 1000 行时在 Step Summary 提醒拆分。
+- **多 PR 与跨仓契约冲突预检**：提 PR 前运行 `npm run pr:preflight`（`scripts/local/pr-preflight-sync.mjs`），自动扫描本仓开放 PR 文件重叠（高亮 `api.generated.ts`、`src/locales/**`、`package*.json`、`src/router/**`、`CHANGELOG.md` 等热点文件）以及配对后端 `pinpols/file-batch-system` 涉及 OpenAPI/Console API 的开放 PR。
 - **Merge Queue 预留**：`pr-gate.yml` 与 `full-ci-gate.yml` 已接入 `merge_group` 触发器；个人账号仓库受 GitHub 限制暂不支持启用 Ruleset `merge_queue`，未来迁入 GitHub Organization 后可直接一键开启。
 
 ## pr-gate 详情
