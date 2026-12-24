@@ -75,8 +75,6 @@ jobs:
           fi
           bash scripts/ci/run-gate.sh FE_VERSION "版本对齐" -- npm run check:version
           bash scripts/ci/run-gate.sh FE_ENCODING "UTF-8 编码" -- npm run check:encoding
-          bash scripts/ci/run-gate.sh FE_COMMENTS "中文解释性注释" -- npm run check:comments
-          bash scripts/ci/run-gate.sh --group localization FE_I18N "国际化词条一致性" -- npm run check:i18n
           bash scripts/ci/run-gate.sh FE_CHANGELOG "Changelog 同步" -- npm run check:changelog
           source scripts/lib/gate-result.sh
           gate_assert_collected
@@ -90,11 +88,13 @@ jobs:
       - name: Install deps
         run: npm ci --no-audit --no-fund
 
-      - name: Changed-files ESLint & Prettier (local hook parity)
+      - name: Changed-files ESLint, Prettier, Comments & i18n (local hook parity)
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
         run: |
+          bash scripts/ci/run-gate.sh FE_COMMENTS "中文解释性注释" -- npm run check:comments
+          bash scripts/ci/run-gate.sh --group localization FE_I18N "国际化词条一致性" -- npm run check:i18n
           if [[ -n "$BASE_SHA" ]] && git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
             DIFF_RANGE="${BASE_SHA}...HEAD"
           elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
