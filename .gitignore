@@ -81,6 +81,8 @@ pnpm-debug.log*
 .factorypath
 .settings/
 .claude/
+.gemini/
+.codex/
 .serena/
 .playwright-cli/
 nbproject/private/

@@ -330,7 +330,17 @@ if (shellChanged) {
 }
 
 if (scriptMetaChanged) {
-  runNpm('FE_SCRIPT_METADATA', 'governance', '脚本头与索引', 'check:script:metadata')
+  runNpm('FE_SCRIPT_METADATA', 'governance', '脚本头、索引与语言白名单', 'check:script:metadata')
+}
+
+const changedScriptTests = files.filter(
+  (f) => /^scripts\/tests\/.+\.test\.mjs$/.test(f) && f !== 'scripts/tests/nginx-routing.test.mjs',
+)
+if (changedScriptTests.length > 0) {
+  run('FE_CHANGED_SCRIPT_TESTS', 'testing', '变更脚本单测（自动发现）', process.execPath, [
+    '--test',
+    ...changedScriptTests,
+  ])
 }
 
 if (testFixtureSourceChanged) {
