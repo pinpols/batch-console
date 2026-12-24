@@ -416,7 +416,7 @@
   }
 
   .ai-ops-trend__label {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--color-text-tertiary);
     font-variant-numeric: tabular-nums;
   }

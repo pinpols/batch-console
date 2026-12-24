@@ -432,14 +432,15 @@ html.dark .lang-toggle__seg.is-active {
 .header-search {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  width: auto;
+  justify-content: center;
+  width: var(--control-height-md);
+  min-width: var(--control-height-md);
   height: var(--control-height-md);
-  padding: 0 10px;
+  padding: 0;
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-button);
   background: var(--surface-recessed);
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   font-size: var(--ui-font-base);
   cursor: pointer;
   flex-shrink: 0;
@@ -459,11 +460,6 @@ html.dark .lang-toggle__seg.is-active {
 .header-search:focus-visible {
   outline: 2px solid var(--button-focus-ring);
   outline-offset: 2px;
-}
-
-.header-search span {
-  flex: 0 0 auto;
-  white-space: nowrap;
 }
 
 .username {
@@ -531,6 +527,27 @@ html.dark .lang-toggle__seg.is-active {
 
 .header-status-chip:disabled {
   cursor: default;
+}
+
+.layout-header__divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--color-border-light);
+  flex-shrink: 0;
+}
+
+.header-status-chip__icon {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.header-status-chip:hover:not(:disabled) .header-status-chip__icon {
+  color: var(--color-primary-text);
+  transform: scale(1.08);
 }
 
 .header-status-chip__label {
@@ -642,7 +659,28 @@ html.dark .lang-toggle__seg.is-active {
 }
 
 @media (max-width: 1180px) {
-  .header-status-chip--scheduler .header-status-chip__label {
+  .header-status-chip--scheduler .layout-header__divider {
+    width: 1px;
+    height: 16px;
+    margin: 0 2px;
+    background: var(--color-border-light);
+    flex-shrink: 0;
+  }
+
+  .header-status-chip__icon {
+    flex-shrink: 0;
+    color: var(--color-text-tertiary);
+    transition:
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .header-status-chip:hover:not(:disabled) .header-status-chip__icon {
+    color: var(--color-primary-text);
+    transform: scale(1.08);
+  }
+
+  .header-status-chip__label {
     display: none;
   }
 
@@ -676,7 +714,7 @@ html.dark .lang-toggle__seg.is-active {
 }
 
 .tenant-chip--switch {
-  padding: 0 2px 0 4px;
+  padding: 0 4px 0 8px;
 }
 
 .tenant-chip--switch:hover {
@@ -692,10 +730,12 @@ html.dark .lang-toggle__seg.is-active {
 
 .tenant-chip--readonly {
   max-width: min(320px, 40vw);
+  gap: 8px;
+  padding: 0 10px;
 }
 
 .tenant-chip--switch :deep(.tenant-chip__select) {
-  width: calc(var(--ui-header-tenant-w) + 36px);
+  width: var(--ui-header-tenant-w);
 }
 
 /* 去除内嵌下拉框二次底色与二次边框，统一由外层 .tenant-chip 承担单层边与聚焦光晕 */
@@ -704,28 +744,54 @@ html.dark .lang-toggle__seg.is-active {
 .tenant-chip--switch :deep(.el-select__wrapper.is-focused),
 .tenant-chip--switch :deep(.el-select__wrapper:focus-within) {
   min-height: var(--ui-header-seg-h);
-  padding-inline: 4px;
+  gap: 8px;
+  padding-inline: 2px 4px;
   border-radius: calc(var(--radius-button) - 2px);
   background: transparent !important;
   box-shadow: none !important;
 }
 
+.tenant-chip--switch :deep(.el-select__prefix) {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 1px;
+}
+
 .tenant-chip--switch :deep(.el-select__selected-item),
 .tenant-chip--switch :deep(.el-select__input) {
-  font-size: 13px;
-  font-weight: 650;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);
 }
 
 /* 聚焦展开时保留 Element Plus 原生占位态变淡提示，明确告知可直接输入搜索 */
 .tenant-chip--switch :deep(.el-select__placeholder.is-transparent) {
   color: var(--color-text-tertiary);
+  font-family: var(--font-sans);
   font-weight: 500;
+  letter-spacing: 0;
 }
 
 :global(.tenant-select-popper.tenant-select-popper--header) {
   min-width: 0;
   max-width: none;
+}
+
+.tenant-chip__prefix-icon {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.tenant-chip--switch:hover .tenant-chip__prefix-icon,
+.tenant-chip--switch:focus-within .tenant-chip__prefix-icon {
+  color: var(--color-primary-text);
+  transform: scale(1.08);
 }
 
 .tenant-chip__icon {
@@ -745,8 +811,11 @@ html.dark .lang-toggle__seg.is-active {
 .tenant-chip__value {
   min-width: 0;
   flex: 1;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
   font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -794,19 +863,6 @@ html.dark .lang-toggle__seg.is-active {
   }
 
   .tenant-chip__label {
-    display: none;
-  }
-
-  /* 窄屏保留命令面板入口，收敛为紧凑搜索图标按钮而非整块消失 */
-  .header-search {
-    width: var(--control-height-md);
-    min-width: var(--control-height-md);
-    padding: 0;
-    gap: 0;
-    justify-content: center;
-  }
-
-  .header-search span {
     display: none;
   }
 }
@@ -894,8 +950,20 @@ html.dark .lang-toggle__seg.is-active {
 }
 
 .header-icon :deep(.el-icon),
-.header-icon .el-icon {
+.header-icon .el-icon,
+.header-search :deep(.el-icon),
+.header-search .el-icon {
   font-size: 15px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.header-search:hover .el-icon,
+.header-icon:hover .el-icon {
+  transform: scale(1.1);
+}
+
+.header-icon--theme:hover .el-icon {
+  transform: scale(1.1) rotate(12deg);
 }
 
 .locale-chip {
@@ -929,13 +997,23 @@ html.dark .lang-toggle__seg.is-active {
   .header-search,
   .username--clickable,
   .header-status-chip,
+  .header-status-chip__icon,
   .header-status-chip__action,
   .tenant-chip,
+  .tenant-chip__prefix-icon,
   .tenant-chip__copy,
+  .header-icon .el-icon,
+  .header-search .el-icon,
   .icon-button {
     transition: none;
   }
 
+  .header-search:hover .el-icon,
+  .header-icon:hover .el-icon,
+  .header-icon--theme:hover .el-icon,
+  .header-status-chip:hover:not(:disabled) .header-status-chip__icon,
+  .tenant-chip--switch:hover .tenant-chip__prefix-icon,
+  .tenant-chip--switch:focus-within .tenant-chip__prefix-icon,
   .nav-arrow:active,
   .icon-button:active,
   .page-meta__info:active,

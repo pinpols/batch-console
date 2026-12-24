@@ -873,7 +873,7 @@
     background: var(--color-bg-card);
     color: var(--color-text-tertiary);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1;
     flex-shrink: 0;

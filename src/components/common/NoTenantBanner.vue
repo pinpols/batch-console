@@ -65,15 +65,28 @@
   const { switchTenant } = useTenantSwitch()
   const { tenantId } = storeToRefs(tenant)
 
-  // 排除三种本不依赖 tenantId 的页:维护页 / 自助账户 / 系统级管理页
-  const TENANT_AGNOSTIC_PREFIXES = ['/system/me', '/maintenance', '/setup/']
+  // 排除本不依赖单租户上下文的页面：维护页 / 自助账户 / 初始化引导 / 平台级基础设施与租户台账页
+  const TENANT_AGNOSTIC_PREFIXES = [
+    '/system/me',
+    '/maintenance',
+    '/setup/',
+    '/system/tenants',
+    '/system/platform-settings',
+    '/ops/shards',
+    '/workers',
+  ]
 
   // 与 TenantSelect 一致的隐藏租户(演示/系统孤儿),自动选时要排除
   const HIDDEN_TENANTS = new Set(['default', 'default-tenant', 'system'])
 
+  const isPlatformOverviewRoute = computed(
+    () => route.path === '/ops/summary' && route.query?.tab === 'platform',
+  )
+
   const visible = computed(() => {
     if (!auth.isLoggedIn) return false
     if (tenantId.value) return false
+    if (isPlatformOverviewRoute.value) return false
     return !TENANT_AGNOSTIC_PREFIXES.some((p) => route.path.startsWith(p))
   })
 

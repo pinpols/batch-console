@@ -568,7 +568,7 @@
   .ai-message-content__markdown :deep(.ai-markdown__code-lang) {
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--color-text-tertiary);
   }

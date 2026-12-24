@@ -263,7 +263,7 @@
     border-radius: var(--m-radius-pill, 999px);
     background: var(--ios-red);
     color: var(--ios-on-danger);
-    font-size: 9.5px;
+    font-size: 11px;
     font-weight: 700;
     line-height: 15px;
     font-variant-numeric: tabular-nums;

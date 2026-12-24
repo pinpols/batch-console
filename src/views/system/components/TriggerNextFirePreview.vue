@@ -343,7 +343,7 @@
     background: var(--color-bg-subtle);
     color: var(--color-text-tertiary);
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 1.4;
     flex-shrink: 0;
   }
@@ -451,8 +451,8 @@
     background: var(--color-bg-card);
     color: var(--color-text-tertiary);
     font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 650;
+    font-size: 11px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 
@@ -501,7 +501,7 @@
     border-radius: 5px;
     background: var(--color-bg-subtle);
     color: var(--color-text-tertiary);
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 1.5;
   }
 

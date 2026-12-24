@@ -929,7 +929,7 @@
   }
 
   .nav__group-hd.is-collapsed .nav__chevron {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .nav__group-hd.is-collapsed .nav__chevron.is-open {

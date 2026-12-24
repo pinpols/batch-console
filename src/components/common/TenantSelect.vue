@@ -336,18 +336,24 @@
   }
 
   :global(.tenant-select-popper .el-select-dropdown__list) {
-    padding: 4px;
+    padding: 5px;
   }
 
   :global(.tenant-select-popper .el-select-dropdown__item) {
     display: flex;
     align-items: center;
-    height: 28px;
-    min-height: 28px;
+    height: 32px;
+    min-height: 32px;
     line-height: 1.25;
-    padding: 0 10px;
+    padding: 0 12px;
     margin: 1px 0;
     border-radius: var(--radius-sm);
+  }
+
+  :global(.tenant-select-popper .el-select-dropdown__item .tenant-option__id) {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.015em;
   }
 
   :global(.tenant-select-popper .el-select-dropdown__item.is-selected) {
