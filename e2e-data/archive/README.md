@@ -15,4 +15,4 @@
 
 - [前端测试指南](../../docs/testing/README.md)、[CI 与真实环境边界](../../docs/runbook/ci.md)。
 - `scripts/local/fe-acceptance.sh` 与 `e2e/global-setup.cjs` / `e2e/global-teardown.cjs` 负责当前验收和隔离测试数据准备/回收；这些流程也有真实写入，应先确认测试环境与租户。
-- 模板、schema 和测试包以[配对后端测试资料](../../../file-batch-system/test-data/tenant-config-packages/README.md)及后端 `ConfigPackageExcelSchema` 为准。
+- 模板、schema 和测试包以[配对后端测试资料](../../../batch-platform/test-data/tenant-config-packages/README.md)及后端 `ConfigPackageExcelSchema` 为准。

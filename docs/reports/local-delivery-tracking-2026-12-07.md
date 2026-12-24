@@ -8,7 +8,7 @@
 | 仓库 | 起点 | 结果 |
 | --- | --- | --- |
 | `batch-console` | `bfaaf911f`，109 项未提交（101 改 + 8 新增） | 两个 PR 已合入，`main` 现在是 `bdb6e5141` |
-| `file-batch-system` | `07e55cdf2` | 工作区干净，无未提交、无 stash，本批次无后端交付 |
+| `batch-platform` | `07e55cdf2` | 工作区干净，无未提交、无 stash，本批次无后端交付 |
 
 ## 二、交付项
 

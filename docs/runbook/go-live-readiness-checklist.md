@@ -1,6 +1,6 @@
 # 前端上线准入清单
 
-本表用于 `batch-console` 发布前逐项验收。按[前后端联合上线验收清单](https://github.com/pinpols/file-batch-system/blob/main/docs/runbook/go-live-readiness.md)记录同一 releaseId 的签收。候选和部署操作见[发布晋级](./release-promotion.md)，自动门禁见 [CI](./ci.md)。
+本表用于 `batch-console` 发布前逐项验收。按[前后端联合上线验收清单](https://github.com/pinpols/batch-platform/blob/main/docs/runbook/go-live-readiness.md)记录同一 releaseId 的签收。候选和部署操作见[发布晋级](./release-promotion.md)，自动门禁见 [CI](./ci.md)。
 
 ## 准入结论口径
 

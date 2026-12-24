@@ -74,7 +74,7 @@ jobs:
       - name: Checkout backend history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: pinpols/file-batch-system
+          repository: pinpols/batch-platform
           ref: main
           path: backend-sim-source
           fetch-depth: 0
@@ -89,7 +89,7 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
-          BACKEND_REPOSITORY: pinpols/file-batch-system
+          BACKEND_REPOSITORY: pinpols/batch-platform
           BACKEND_WORKFLOW: daily-sim-strict-validation.yml
         shell: bash
         run: |
@@ -244,7 +244,7 @@ jobs:
       - name: Checkout backend documentation source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: pinpols/file-batch-system
+          repository: pinpols/batch-platform
           ref: ${{ inputs.backend_ref || needs.nightly-sim-gate.outputs.backend_sha || 'main' }}
           path: backend-docs-source
           persist-credentials: false

@@ -47,7 +47,7 @@
 
 ## 2026-12-22 防退化门禁补充
 
-以下为[工作树后续交付要求](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端可靠性与防退化门禁)，不改变前述测试结论。**不修改 UI 和交互**，新增阻断项待接入验证。
+以下为[工作树后续交付要求](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端可靠性与防退化门禁)，不改变前述测试结论。**不修改 UI 和交互**，新增阻断项待接入验证。
 
 - 公共 CSS、Token、组件及布局变动须追踪受影响入口。复用 `test:e2e:visual`、`check:ui-harness`、`check:ui-harness:full` 及 #531 返回路径测试，按变更范围运行桌面和手机对照。审批操作列、查询栏、进度、危险确认、叠卡与总览七视图核对激活状态、祖先滚动、遮挡、命中和返回目标。
 - 用正常与故意遮挡、入口缺失的隔离样本验证门禁。固定环境与夹具，保留前后截图、差异图和断言执行数。必测场景跳过不得签收，禁止自动接受差异。与⑦共享样本，向⑧⑩提供可复用状态。

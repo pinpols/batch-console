@@ -8,7 +8,7 @@ import { INTERNAL_NAV_GROUPS } from './lib/docs-nav.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const frontendDocs = resolve(root, process.env.FRONTEND_DOCS_ROOT || 'docs')
-const backendDocs = resolve(root, process.env.BACKEND_DOCS_ROOT || '../file-batch-system/docs')
+const backendDocs = resolve(root, process.env.BACKEND_DOCS_ROOT || '../batch-platform/docs')
 const generated = join(root, 'tools', 'docs-bridge', 'frontend', 'content')
 const generatedPublic = join(root, 'tools', 'docs-bridge', 'frontend', 'content-public')
 const marker = join(generated, '.docs-generated')

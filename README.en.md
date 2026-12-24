@@ -2,18 +2,18 @@
 
 **English** | [中文](README.md)
 
-Self-hosted operations console for [File Batch System](https://github.com/pinpols/file-batch-system). It unifies configuration, orchestration, operational handling, real-time observability, and fault diagnosis across desktop and mobile interfaces for a multi-tenant batch platform.
+Self-hosted operations console for [Batch Platform](https://github.com/pinpols/batch-platform). It unifies configuration, orchestration, operational handling, real-time observability, and fault diagnosis across desktop and mobile interfaces for a multi-tenant batch platform.
 
 [![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
 [![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
 
-[Quick start](#quick-start) · [Capabilities](#capabilities) · [User guide](docs/user-guide/README.md) · [Documentation](docs/README.md) · [Backend](https://github.com/pinpols/file-batch-system)
+[Quick start](#quick-start) · [Capabilities](#capabilities) · [User guide](docs/user-guide/README.md) · [Documentation](docs/README.md) · [Backend](https://github.com/pinpols/batch-platform)
 
 ---
 
 ## Overview
 
-Batch Console is the control-plane frontend of File Batch System, built with Vue 3, TypeScript, Element Plus, Pinia, and TanStack Query.
+Batch Console is the control-plane frontend of Batch Platform, built with Vue 3, TypeScript, Element Plus, Pinia, and TanStack Query.
 
 It focuses strictly on configuration, run operations, and troubleshooting without owning scheduling or execution. API contracts are generated directly from the paired backend OpenAPI specification to keep multi-tenant boundaries and client types in sync.
 

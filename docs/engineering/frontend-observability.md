@@ -260,7 +260,7 @@ Body: TelemetryPayload（见上方 Payload 格式）
 
 ## 八、⑨ 性能与可靠性工作安排
 
-2026-12-22 · 建树基线 `a5344ea16`（#535），实施基线 `d4fa53c74`（#536 集成 ⑤⑥⑦）。原排期见[双仓工作树安排](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端工作树执行安排)。**不修改现有 UI 和交互**。方案不授权发布、改版或更新截图基线。
+2026-12-22 · 建树基线 `a5344ea16`（#535），实施基线 `d4fa53c74`（#536 集成 ⑤⑥⑦）。原排期见[双仓工作树安排](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端工作树执行安排)。**不修改现有 UI 和交互**。方案不授权发布、改版或更新截图基线。
 
 第二批 FE-UX07、EX04、FE-UX05，分支 `feature/performance-observability`。接收⑤请求序列、故障夹具及 D08 业务口径，⑥固定场景、⑦生命周期与设备记录。与⑧并行，复用现有 `src/utils/webVitals.ts`、[运行观测](../runbook/observability.md)与[回滚预案](../runbook/rollback.md)。**2026-12-22 实施更新**：本工作树已完成采集、确定性回归、发布兼容脚本与本地门禁接入，详见文末「实施与本地证据」及[执行记录](../reports/2026-12-22-performance-observability-execution.md)；PR/CI 实际运行、真实后端、真机/PWA 与隔离环境部署/回滚演练尚未执行，不能标记通过。
 

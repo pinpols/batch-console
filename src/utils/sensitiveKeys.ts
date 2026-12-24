@@ -2,7 +2,7 @@
  * 凭据敏感字段检测 — 单一权威源(Lane G FE 警示)。
  *
  * 与 BE `SensitiveDataValidator` 关键字一一对应:
- *   ../file-batch-system/batch-common/src/main/java/com/example/batch/common/security/SensitiveDataValidator.java
+ *   ../batch-platform/batch-common/src/main/java/com/example/batch/common/security/SensitiveDataValidator.java
  *
  * **修改红线**:任何一侧改 keyword 列表 / 归一化策略,必须同步另一侧;
  * 否则 FE 警示提示"安全"而 BE 拒入,或反之 — 用户体验严重不一致。

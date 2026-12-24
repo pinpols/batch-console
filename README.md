@@ -2,18 +2,18 @@
 
 [English](README.en.md) | **中文**
 
-[File Batch System](https://github.com/pinpols/file-batch-system) 的自托管运维控制台。面向多租户批处理平台，提供从配置编排、运行处置到实时观测与故障诊断的统一桌面端与移动端体验。
+[Batch Platform](https://github.com/pinpols/batch-platform) 的自托管运维控制台。面向多租户批处理平台，提供从配置编排、运行处置到实时观测与故障诊断的统一桌面端与移动端体验。
 
 [![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
 [![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
 
-[快速开始](#快速开始) · [产品能力](#产品能力) · [用户指南](docs/user-guide/README.md) · [文档索引](docs/README.md) · [后端仓库](https://github.com/pinpols/file-batch-system)
+[快速开始](#快速开始) · [产品能力](#产品能力) · [用户指南](docs/user-guide/README.md) · [文档索引](docs/README.md) · [后端仓库](https://github.com/pinpols/batch-platform)
 
 ---
 
 ## 概览
 
-Batch Console 是 File Batch System 的控制面前端，基于 Vue 3、TypeScript、Element Plus、Pinia 与 TanStack Query 构建。
+Batch Console 是 Batch Platform 的控制面前端，基于 Vue 3、TypeScript、Element Plus、Pinia 与 TanStack Query 构建。
 
 它专注于配置管理、运行操作与问题定位，不承担调度或执行职责；所有接口契约由配对后端的 OpenAPI 统一定义与同步，确保多租户权限边界与前后端行为一致。
 

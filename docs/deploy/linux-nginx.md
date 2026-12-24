@@ -17,10 +17,10 @@
 
 ```bash
 SHA=$(git rev-parse HEAD)
-BACKEND_SHA=$(git -C ../file-batch-system rev-parse HEAD)
+BACKEND_SHA=$(git -C ../batch-platform rev-parse HEAD)
 npm ci --no-audit --no-fund
 VITE_GIT_SHA="$SHA" npm run build
-FRONTEND_DOCS_ROOT=docs BACKEND_DOCS_ROOT=../file-batch-system/docs npm run docs:build
+FRONTEND_DOCS_ROOT=docs BACKEND_DOCS_ROOT=../batch-platform/docs npm run docs:build
 
 tar --no-xattrs -C dist -czf "batch-console-spa-$SHA.tar.gz" .
 tar --no-xattrs -C tools/docs-bridge/frontend/.vitepress/dist -czf "batch-console-docs-$SHA.tar.gz" .

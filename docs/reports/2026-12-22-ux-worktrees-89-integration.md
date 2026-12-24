@@ -1,6 +1,6 @@
 # 组件展示与性能可观测性工作树集成复核（2026-12-22）
 
-2026-12-22 · 集成分支 `fix/ux-governance-batch-2`，基线 `origin/main` `d4fa53c74`（#536，已含⑤⑥⑦集成）。汇总第二批 ⑧ `fix/component-showcase`（分支 `feature/component-showcase`）与 ⑨ `feature/performance-observability`，按[前端工作树执行安排](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md#前端工作树执行安排)交付并完成复核修复。**保持现有 UI、交互、布局、颜色、动效与业务语义不变**；新增采集只在遥测开启时运行，展示页仅作为独立开发入口，不进入生产路由、导航与构建产物。
+2026-12-22 · 集成分支 `fix/ux-governance-batch-2`，基线 `origin/main` `d4fa53c74`（#536，已含⑤⑥⑦集成）。汇总第二批 ⑧ `fix/component-showcase`（分支 `feature/component-showcase`）与 ⑨ `feature/performance-observability`，按[前端工作树执行安排](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md#前端工作树执行安排)交付并完成复核修复。**保持现有 UI、交互、布局、颜色、动效与业务语义不变**；新增采集只在遥测开启时运行，展示页仅作为独立开发入口，不进入生产路由、导航与构建产物。
 
 ## 1. 基线与提交归属
 

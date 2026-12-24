@@ -310,7 +310,7 @@ export default {
   },
   // Workflow DAG 设计器文案。
   workflowDesignerMvp,
-  // Workflow DAG 设计器 — Polish 阶段(file-batch-system/docs/design/workflow-dag-designer.md §Polish FE)。
+  // Workflow DAG 设计器 — Polish 阶段(batch-platform/docs/design/workflow-dag-designer.md §Polish FE)。
   workflowDesignerPolish: {
     actionQuickPalette: '快速节点',
     actionTemplates: '模板',

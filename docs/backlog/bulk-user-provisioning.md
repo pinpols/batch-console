@@ -1,8 +1,8 @@
 # 批量账号开户环境验收
 
-> **全局待办唯一入口**：前后端全部未闭环事项已统一收口至配对后端 [`file-batch-system/docs/plans/todo-master.md`](https://github.com/pinpols/file-batch-system/blob/main/docs/plans/todo-master.md)；本页仅保留批量开户专题的验收细则与证据原文，不再作为独立排期表。
+> **全局待办唯一入口**：前后端全部未闭环事项已统一收口至配对后端 [`batch-platform/docs/plans/todo-master.md`](https://github.com/pinpols/batch-platform/blob/main/docs/plans/todo-master.md)；本页仅保留批量开户专题的验收细则与证据原文，不再作为独立排期表。
 > 状态：功能实现、前端自动化及 **2026-12-20 本机真实 PG+Redis 并发（1×200+1×409）、过期预览（404）、一次性初始密码（`argon2id`）与审计检索验收均已通过**（`ConsoleUserBatchProvisioningIntegrationTest` 3/3 + `e2e/user-batch-provisioning.spec.ts`）；仅剩余目标环境（Staging）复核。
-> 后端契约：配对仓库 `file-batch-system/docs/api/console-api.openapi.yaml` 的 `/api/console/users/batch/**`。
+> 后端契约：配对仓库 `batch-platform/docs/api/console-api.openapi.yaml` 的 `/api/console/users/batch/**`。
 
 当前账号管理同时支持单账号维护与批量开户。批量流程使用预览、行修正和原子应用，详情见下方交付记录；本文件继续跟踪真实后端、并发和审计环境验收。
 
