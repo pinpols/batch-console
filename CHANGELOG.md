@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 上线前前端优化治理、排障摘要、E2E 同步与全链路联测
+
+- **运维排障摘要与前端稳健性优化**（`src/utils/troubleshootSummary.ts`、`WorkflowRunDetail.vue`、`JobInstanceDetail.vue`、`ReportExportHub.vue`、`QuotaPanel.vue`、`src/locales/{zh-CN,en-US,monitor.zh-CN,monitor.en-US}.ts`）：
+  - 工作流运行详情与作业实例详情顶栏新增「复制排障摘要」（仅含非敏感定位字段，不含业务载荷/凭据），并补齐纯函数单元测试；
+  - 报表中心修复桌面端日期范围选择器 9px 容器查询断点折行问题，并在分页明细类导出时展示明确的 500 条截断提醒；
+  - `QuotaPanel.vue` 消除 2 处静默 `.catch(() => {})` 并接入 `logError`。
+- **上线前全链路真实联测、E2E 同步与四视角评审归档**（`e2e/`、`LayoutHeader.theme.test.ts`、`docs/reports/2026-12-24-pre-launch-real-e2e-verification.md`、`docs/reports/2026-12-24-four-persona-pre-launch-review.md`）：补清 `workflow-replay-final-cleanup.sql` 新增缓存失效表、`form-helpers.ts` 兼容脏表单取消确认、同步 12 套 E2E 选择器与断言，并归档全链路实测与四视角深度审查报告。
+
 ## 2026-12-24 上线前边角测试收尾与视觉基线对齐
 
 - **前端对抗式审查 6 项问题修复**（`FestiveAdminCard.vue`、`FestiveAdminCard.test.ts`、`src/stores/app.ts`、`usePersonalizationSync.ts`、`FestiveOverlay.vue`、`public/app-bootstrap.js`、`festive.css`、`src/api/stream.ts`）：

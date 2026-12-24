@@ -41,6 +41,8 @@ export default {
   runDetailStarted: '开始',
   runDetailFinished: '结束',
   runDetailRefresh: '刷新',
+  copyTroubleshootSummary: '复制排障摘要',
+  troubleshootSummaryCopied: '已复制排障摘要，可直接粘贴到协同群或工单',
   runDetailCancel: '取消',
   runDetailTerminate: '终止',
   nodeRunsHeader: '节点运行记录',

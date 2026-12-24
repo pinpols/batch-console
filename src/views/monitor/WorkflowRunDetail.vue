@@ -9,6 +9,9 @@
         >
           {{ t('monitor.runDetailRefresh') }}
         </el-button>
+        <el-button v-if="run" :icon="Copy" @click="copyRunSummary">
+          {{ t('monitor.copyTroubleshootSummary') }}
+        </el-button>
         <el-button
           v-if="lifecycleAction"
           :disabled="writesFrozen"
@@ -325,7 +328,17 @@
   import type { WorkflowExecutionProgress } from '@/api/workflowRuns'
   import { computed, h, ref, shallowRef, watch, reactive } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-  import { Ban, List, SkipForward, Eye as View, RefreshCw as Refresh, RotateCcw } from '@lucide/vue'
+  import {
+    Ban,
+    Copy,
+    List,
+    SkipForward,
+    Eye as View,
+    RefreshCw as Refresh,
+    RotateCcw,
+  } from '@lucide/vue'
+  import { copyText } from '@/utils/clipboard'
+  import { formatWorkflowRunTroubleshootSummary } from '@/utils/troubleshootSummary'
   import { useRefreshAction } from '@/composables/useRefreshAction'
 
   const refresh = useRefreshAction()
@@ -420,6 +433,32 @@
     () => actionLoading.value || wholeReplayLoading.value || replayNodeLoadingId.value !== null,
   )
   const run = ref<ConsoleWorkflowRunResponse | null>(null)
+
+  async function copyRunSummary() {
+    if (!run.value) return
+    const failedNodes = nodeRuns.value
+      .filter((n) => n.nodeStatus === 'FAILED' || n.nodeStatus === 'PARTIAL_FAILED')
+      .map((n) => ({
+        nodeCode: n.nodeCode ?? '',
+        status: n.nodeStatus,
+        errorCode: (n as { errorCode?: string | null }).errorCode ?? null,
+      }))
+    const text = formatWorkflowRunTroubleshootSummary({
+      tenantId: tenant.tenantId,
+      runId: run.value.id,
+      workflowCode: run.value.workflowDefinitionId
+        ? `def#${run.value.workflowDefinitionId}`
+        : undefined,
+      status: run.value.runStatus,
+      bizDate: run.value.bizDate,
+      traceId: run.value.traceId,
+      failedNodes,
+      url: typeof window !== 'undefined' ? window.location.href : undefined,
+    })
+    if (await copyText(text)) {
+      ElMessage.success(t('monitor.troubleshootSummaryCopied'))
+    }
+  }
   let progressRevision = 0
   let loadSequence = 0
   const latestProgress = shallowRef<DeepReadonly<WorkflowExecutionProgress> | null>(null)

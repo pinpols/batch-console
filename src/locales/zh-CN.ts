@@ -3646,6 +3646,7 @@ export default {
     emptyDesc: '没有匹配的报表',
     hintText: '列表明细类导出默认单次最多 500 条；日期范围适用于作业运行、告警事件与审计类报表。',
     downloadStartedToast: '已开始下载',
+    downloadStartedCappedToast: '已开始下载（单次最多导出 500 条；如需更多请缩小日期范围分批导出）',
     downloadFailedToast: '下载失败，请稍后重试或联系管理员',
     tenantCopiedToast: '已复制租户 ID',
     copyFailedToast: '复制失败',

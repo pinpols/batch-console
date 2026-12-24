@@ -41,6 +41,15 @@ export async function cancelDialog(dialog: Locator): Promise<void> {
   } else {
     await dialog.page().keyboard.press('Escape')
   }
+  // 表单已输入内容时会弹出 useDirtyForm「放弃修改？」确认框，自动确认放弃后再断言关闭
+  const dirtyConfirm = dialog
+    .page()
+    .locator('.el-message-box:visible')
+    .getByRole('button', { name: /放弃修改|放弃|确定/ })
+    .first()
+  if (await dirtyConfirm.isVisible({ timeout: 600 }).catch(() => false)) {
+    await dirtyConfirm.click()
+  }
   await expect(dialog).toBeHidden()
 }
 

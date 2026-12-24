@@ -226,7 +226,14 @@ test('真实对象文件导入阶段推送、网关DAG及Worker中断后续跑�
       .toBe(true)
     const runningLoadRow = jobPanel.locator('.el-table__row').filter({ hasText: 'LOAD' })
     await expect
-      .poll(async () => Number((await runningLoadRow.locator('td').nth(3).innerText()).trim()))
+      .poll(async () => {
+        const texts = await runningLoadRow.locator('td').allInnerTexts()
+        const counts = texts
+          .map((value) => value.trim())
+          .filter((value) => /^\d+$/.test(value))
+          .map(Number)
+        return counts.length > 0 ? Math.max(...counts) : 0
+      })
       .toBeGreaterThanOrEqual(25)
     await testInfo.attach('import-job-running.png', {
       body: await page.screenshot({ fullPage: true }),

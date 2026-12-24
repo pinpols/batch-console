@@ -587,7 +587,11 @@
         }
         await downloadReportExcel(r.key as ReportExcelKey, params, r.file)
       }
-      ElMessage.success(t('reportExportHub.downloadStartedToast'))
+      ElMessage.success(
+        r.paginated
+          ? t('reportExportHub.downloadStartedCappedToast')
+          : t('reportExportHub.downloadStartedToast'),
+      )
     } catch {
       ElMessage.error(t('reportExportHub.downloadFailedToast'))
     } finally {

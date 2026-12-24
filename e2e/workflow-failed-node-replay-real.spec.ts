@@ -324,7 +324,7 @@ for (const mode of ['sql-unknown', 'http-get'] as const) {
         .getByRole('textbox')
         .fill('Business input repaired; replay exact failed node')
       await approvalDialog
-        .getByRole('button', { name: e2eText('common.confirm'), exact: true })
+        .getByRole('button', { name: e2eText('approvals.actionApprove'), exact: true })
         .click()
       await expect
         .poll(() => fixture.replayState().approvals[0]?.status, { timeout: 45_000 })
