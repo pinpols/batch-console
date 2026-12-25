@@ -2327,9 +2327,12 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__nav-wrap {
   line-height: var(--control-height-md);
   font-size: var(--ui-font-base);
   border-radius: calc(var(--radius-button) - 2px);
+  /* 提升未选中页签在浅灰凹槽（--surface-recessed）上的文字清晰度，避免发灰发虚 */
+  color: color-mix(in srgb, var(--color-text-primary) 78%, var(--color-text-secondary));
   font-weight: 600;
   letter-spacing: 0;
   border: 1px solid transparent;
+  -webkit-font-smoothing: antialiased;
   transition:
     color var(--motion-duration-sm) var(--motion-ease-standard),
     background-color var(--motion-duration-sm) var(--motion-ease-standard),

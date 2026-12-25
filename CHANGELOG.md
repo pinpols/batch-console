@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25 全站图表零值展示规范化与看板页签清晰度优化
+
+- **图表无数据时保持零值图表与坐标框架**（`OpsExtraPanel.vue`、`opsSummaryCharts.ts`、`useChartOptions.ts`、`OpsDailyInsights.vue`、`UsageSummary.vue`、`docs/engineering/ui-interaction-conventions.md`）：
+  - 控制面板「SLA 与用量」无数据时不再隐藏图表或堆叠大块空态插画：SLA 达标率始终展示 `0%`（`0 / 0`）仪表盘与 4 项 `0` 值伴随指标，租户用量始终展示 4 项 `0` 值资产卡与 2 根 `0` 值柱图，最近作业运行展示 4 项固定状态 `0` 值柱图，SLA 报告与最慢作业保留坐标轴框架；
+  - 控制面板「状态分布」4 张固定维度图（作业状态、Worker 状态、告警级别、发件箱健康）在全 0 时直接渲染 `0` 值柱图或中心 `0` 灰环；
+  - 「今日运行洞察」近 7 天迷你趋势与「用量与容量」顶部趋势图在无数据时保持图表区域与 `0` 基线坐标系，不再整块隐藏。
+- **顶层胶囊页签未选中文字清晰度提升**（`src/styles/app.css`）：提升 `.pill-tabs > .el-tabs__header .el-tabs__item` 在浅灰凹槽（`--surface-recessed`）上的文字对比度与抗锯齿表现，改善未选中页签发灰发虚的问题。
+
 ## 2026-12-25 桌面控件色彩降噪、表格行操作克制层次与静态门禁
 
 - **全局桌面控件磨砂浅底降噪**（`src/styles/app.css`、`NotificationCenter.vue`、`TenantPackageImportWizard.css`、`AlertList.css`）：

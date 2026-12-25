@@ -391,9 +391,16 @@ export function buildPieOption(params: {
 }) {
   const isDonut = Boolean(params.innerRadius)
   const total = params.items.reduce((sum, item) => sum + item.value, 0)
+  const isZeroRing = isDonut && total === 0
   return {
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'item', confine: true, formatter: '{b}: <b>{c}</b> ({d}%)' },
+    tooltip: {
+      trigger: 'item',
+      confine: true,
+      formatter: isZeroRing
+        ? () => `${params.centerLabel || '0'}: <b>0</b>`
+        : '{b}: <b>{c}</b> ({d}%)',
+    },
     legend: {
       bottom: 2,
       type: 'scroll',
@@ -403,7 +410,7 @@ export function buildPieOption(params: {
       itemGap: 12,
       textStyle: { fontSize: 11.5 },
     },
-    ...(isDonut && total > 0
+    ...(isDonut
       ? {
           title: {
             text: total.toLocaleString(),
@@ -421,20 +428,28 @@ export function buildPieOption(params: {
         type: 'pie',
         radius: isDonut ? ['56%', '78%'] : '66%',
         center: ['50%', '45%'],
-        padAngle: isDonut ? 3 : 1,
+        padAngle: isZeroRing ? 0 : isDonut ? 3 : 1,
         avoidLabelOverlap: true,
-        itemStyle: { borderRadius: isDonut ? 6 : 4 },
+        itemStyle: { borderRadius: isZeroRing ? 0 : isDonut ? 6 : 4 },
         label: { show: false },
         emphasis: {
-          scale: true,
+          scale: !isZeroRing,
           scaleSize: 4,
           label: { show: !isDonut, fontSize: 12, fontWeight: 600 },
         },
-        data: params.items.map((it) => ({
-          name: it.name,
-          value: it.value,
-          itemStyle: it.color ? { color: it.color } : undefined,
-        })),
+        data: isZeroRing
+          ? [
+              {
+                name: params.centerLabel || '0',
+                value: 1,
+                itemStyle: { color: 'rgba(136, 150, 168, 0.22)' },
+              },
+            ]
+          : params.items.map((it) => ({
+              name: it.name,
+              value: it.value,
+              itemStyle: it.color ? { color: it.color } : undefined,
+            })),
       },
     ],
   }
