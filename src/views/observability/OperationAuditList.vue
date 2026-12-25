@@ -115,11 +115,7 @@
           </ListPageQueryBar>
         </template>
 
-        <DatetimeColumn
-          prop="createdAt"
-          :label="t('operationAuditList.colTime')"
-          :width="COL_WIDTH.DATETIME"
-        />
+        <DatetimeColumn prop="createdAt" :label="t('operationAuditList.colTime')" :width="172" />
         <el-table-column
           prop="action"
           :label="t('operationAuditList.colAction')"
@@ -198,7 +194,12 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="traceId" :label="t('operationAuditList.colTrace')" width="132">
+        <el-table-column
+          v-if="!isCompact"
+          prop="traceId"
+          :label="t('operationAuditList.colTrace')"
+          width="132"
+        >
           <template #default="{ row }">
             <span v-if="row.traceId" class="trace-value">
               <RouterLink
@@ -245,6 +246,7 @@
   import { RouterLink, useRoute } from 'vue-router'
   import { ChartNoAxesCombined, FileClock } from '@lucide/vue'
   import { useTenantStore } from '@/stores/tenant'
+  import { useResponsive } from '@/composables/useResponsive'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { usePagedList } from '@/composables/usePagedList'
@@ -313,6 +315,7 @@
   }
 
   const tenant = useTenantStore()
+  const { isCompact } = useResponsive()
   interface OperationAuditQuery {
     action: string
     aggregateType: string
@@ -513,20 +516,20 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* 输入框保留可读占位符宽度；空间不足时由筛选栏整组换行，不再压缩到只剩几个字符。 */
+  /* 紧凑流体宽度：1920 宽屏 6 个筛选条件与按钮单行对齐，窄屏自动优雅换行 */
   .op-audit-action-item {
-    --query-field-width: clamp(220px, 17cqi, 260px);
+    --query-field-width: clamp(140px, 10.5cqi, 176px);
   }
   .op-audit-compact-item {
-    --query-field-width: clamp(124px, 9.8cqi, 148px);
+    --query-field-width: clamp(108px, 8cqi, 128px);
   }
   .op-audit-trace-item {
-    --query-field-width: clamp(228px, 17cqi, 260px);
+    --query-field-width: clamp(148px, 11cqi, 184px);
   }
   .op-audit-result-item {
-    --query-field-width: clamp(96px, 7.6cqi, 112px);
+    --query-field-width: clamp(88px, 6.5cqi, 104px);
   }
   .op-audit-time-item {
-    --query-dr-datetime-range-only-w: clamp(298px, 24cqi, 344px);
+    --query-dr-datetime-range-only-w: clamp(248px, 18cqi, 286px);
   }
 </style>

@@ -63,4 +63,40 @@ describe('EmptyState', () => {
 
     expect(wrapper.find('.empty-state__action').exists()).toBe(false)
   })
+
+  it('仅传自定义 description 时不重复注入预设标题，未传 description 时保留预设标题与说明', () => {
+    const customError = mount(EmptyState, {
+      props: { variant: 'error', description: '实际运行配置读取失败，请重试。' },
+      global: {
+        plugins: [i18n],
+        stubs: {
+          ElEmpty: {
+            props: ['imageSize'],
+            template:
+              '<div class="stub-empty"><slot name="image"/><slot name="description"/><slot/></div>',
+          },
+        },
+      },
+    })
+    expect(customError.find('.empty-state__title').exists()).toBe(false)
+    expect(customError.find('.empty-state__description').text()).toBe(
+      '实际运行配置读取失败，请重试。',
+    )
+
+    const presetError = mount(EmptyState, {
+      props: { variant: 'error' },
+      global: {
+        plugins: [i18n],
+        stubs: {
+          ElEmpty: {
+            props: ['imageSize'],
+            template:
+              '<div class="stub-empty"><slot name="image"/><slot name="description"/><slot/></div>',
+          },
+        },
+      },
+    })
+    expect(presetError.find('.empty-state__title').text()).toBe('加载失败')
+    expect(presetError.find('.empty-state__description').text()).toBe('请重试')
+  })
 })

@@ -1,8 +1,4 @@
 /* P2 单模式路由(/files/templates 或 /files/channels):隐藏 tab 头由全局 .pill-tabs.single-mode 维护 */
-.query {
-  margin-bottom: var(--page-block-gap);
-}
-
 .query__search {
   width: min(360px, 100%);
 }

@@ -348,7 +348,6 @@
     max-height: 68dvh;
     overflow-y: auto;
     padding: 4px 8px 10px 4px;
-    scrollbar-width: thin;
   }
 
   .ai-source-dialog__body :deep(.ai-message-content),

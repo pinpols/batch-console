@@ -21,6 +21,7 @@
                   :label="t('lineageEvidence.businessKeyLabel')"
                 >
                   <el-input
+                    ref="businessKeyInputRef"
                     v-model="businessKey"
                     class="query-w-320"
                     clearable
@@ -28,7 +29,12 @@
                   />
                 </el-form-item>
                 <el-form-item v-else :label="t('lineageEvidence.resultVersionIdLabel')">
-                  <el-input-number v-model="resultVersionId" :min="1" controls-position="right" />
+                  <el-input-number
+                    ref="resultVersionInputRef"
+                    v-model="resultVersionId"
+                    :min="1"
+                    controls-position="right"
+                  />
                 </el-form-item>
               </ListPageQueryBar>
 
@@ -40,7 +46,13 @@
                   variant="empty"
                   :description="t('lineageEvidence.emptyHint')"
                   :image-size="76"
-                />
+                >
+                  <template #action>
+                    <el-button type="primary" :icon="Search" @click="focusEvidenceInput">
+                      {{ t('common.search') }}
+                    </el-button>
+                  </template>
+                </EmptyState>
               </div>
 
               <div v-if="evidence" class="evidence-grid">
@@ -264,6 +276,7 @@
               >
                 <el-form-item :label="t('lineageEvidence.jobCodeLabel')">
                   <el-input
+                    ref="readinessJobCodeInputRef"
                     v-model="readinessQuery.jobCode"
                     class="query-w-260"
                     clearable
@@ -288,7 +301,13 @@
                   variant="empty"
                   :description="t('lineageEvidence.readinessEmptyHint')"
                   :image-size="76"
-                />
+                >
+                  <template #action>
+                    <el-button type="primary" :icon="Search" @click="focusReadinessInput">
+                      {{ t('common.search') }}
+                    </el-button>
+                  </template>
+                </EmptyState>
               </div>
 
               <section v-if="readiness" class="lineage-section">
@@ -342,6 +361,7 @@
 
 <script setup lang="ts">
   import { computed, defineComponent, h, onMounted, reactive, ref, watch, type PropType } from 'vue'
+  import { Search } from '@lucide/vue'
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElTable, ElTableColumn } from 'element-plus'
@@ -402,6 +422,33 @@
     defaultTab: 'evidence',
   })
   const relatedTab = ref<'pipelines' | 'files' | 'dispatches'>('pipelines')
+  const businessKeyInputRef = ref<{ focus?: () => void } | null>(null)
+  const resultVersionInputRef = ref<{ focus?: () => void } | null>(null)
+  const readinessJobCodeInputRef = ref<{ focus?: () => void } | null>(null)
+
+  function focusEvidenceInput() {
+    if (evidenceMode.value === 'businessKey') {
+      if (businessKey.value.trim()) {
+        void loadEvidence()
+      } else {
+        businessKeyInputRef.value?.focus?.()
+      }
+      return
+    }
+    if (resultVersionId.value != null) {
+      void loadEvidence()
+    } else {
+      resultVersionInputRef.value?.focus?.()
+    }
+  }
+
+  function focusReadinessInput() {
+    if (readinessQuery.jobCode.trim()) {
+      void loadReadiness()
+    } else {
+      readinessJobCodeInputRef.value?.focus?.()
+    }
+  }
   const evidenceMode = ref<'businessKey' | 'resultVersion'>('businessKey')
   const businessKey = ref('')
   const resultVersionId = ref<number | undefined>(undefined)
@@ -732,9 +779,14 @@
   }
 
   .lineage-placeholder--empty {
-    display: grid;
-    place-items: center;
-    min-height: 220px;
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+    margin-top: 0;
+    border: none;
+    background: transparent;
   }
 
   @media (max-width: 1080px) {

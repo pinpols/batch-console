@@ -275,14 +275,25 @@
     color: var(--color-text-tertiary);
   }
 
+  .next-fire-trigger.is-empty .next-fire-trigger__icon {
+    opacity: 0.4;
+  }
+
+  .next-fire-trigger.is-empty .next-fire-trigger__text {
+    border-bottom-color: transparent;
+  }
+
   .next-fire-trigger__icon {
     flex-shrink: 0;
     color: var(--color-text-tertiary);
-    transition: color 0.16s ease;
+    transition:
+      color 0.16s ease,
+      opacity 0.16s ease;
   }
 
   .next-fire-trigger:hover .next-fire-trigger__icon,
   .next-fire-trigger:focus-visible .next-fire-trigger__icon {
+    opacity: 1;
     color: var(--color-primary);
   }
 

@@ -82,6 +82,7 @@
   import { JSON_PREVIEW_EXPAND_KEY } from './jsonPreviewContext'
 
   const LONG_STRING_THRESHOLD = 240
+  const AUTO_EXPAND_DEPTH1_MAX_ITEMS = 10
 
   const props = withDefaults(
     defineProps<{
@@ -92,13 +93,26 @@
       isLast?: boolean
       initiallyOpen?: boolean
     }>(),
-    { isLast: true },
+    { isLast: true, initiallyOpen: undefined },
   )
 
   const { t } = useI18n({ useScope: 'global' })
   const expandCommand = inject(JSON_PREVIEW_EXPAND_KEY, null)
-  // 默认仅展开第一层（根节点 depth === 0），更深层节点折叠以保持首屏清爽
-  const defaultOpen = props.initiallyOpen ?? false
+
+  function shouldAutoOpenByDefault(): boolean {
+    if (props.initiallyOpen !== undefined) return props.initiallyOpen
+    if (props.depth !== 1) return false
+    const v = props.value
+    if (Array.isArray(v)) return v.length > 0 && v.length <= AUTO_EXPAND_DEPTH1_MAX_ITEMS
+    if (v !== null && typeof v === 'object') {
+      const size = Object.keys(v as Record<string, unknown>).length
+      return size > 0 && size <= AUTO_EXPAND_DEPTH1_MAX_ITEMS
+    }
+    return false
+  }
+
+  // 默认展开根节点（depth === 0）以及条目数 <= 10 的第 2 层子容器（depth === 1），更深层或超大列表保持折叠
+  const defaultOpen = shouldAutoOpenByDefault()
   // 若父级已下发“全部展开/收起”指令，新挂载的深层子节点直接继承该指令；收起时保留第一层展开
   const open = ref(
     expandCommand && expandCommand.value.version > 0

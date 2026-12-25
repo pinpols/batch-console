@@ -5,14 +5,11 @@
 .governance-load-error {
   margin-bottom: var(--space-md);
 }
-.governance-tabs :deep(.el-tabs__content) {
-  padding-top: 10px;
-  overflow: visible;
-}
-
-/* P2 单模式路由(/governance/queues|windows|calendars):隐藏 tab 头由全局 .pill-tabs.single-mode 维护 */
-.governance-tabs.single-mode :deep(.el-tabs__content) {
-  padding-top: 0;
+.governance-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
 }
 .holiday-batch-hint {
   margin-top: var(--space-xs);

@@ -10,22 +10,15 @@
               size="default"
               :plain="false"
             />
-            <el-button
+            <JumpLinkChip
               v-if="canOpenPath('/observability/queries')"
-              :icon="ScrollText"
-              @click="
-                router.push({ path: '/observability/queries', query: { tab: 'executionLogs' } })
-              "
+              :to="{ path: '/observability/queries', query: { tab: 'executionLogs' } }"
             >
               {{ t('page.logs.title') }}
-            </el-button>
-            <el-button
-              v-if="canOpenPath('/observability/usage')"
-              :icon="ChartNoAxesCombined"
-              @click="router.push('/observability/usage')"
-            >
+            </JumpLinkChip>
+            <JumpLinkChip v-if="canOpenPath('/observability/usage')" to="/observability/usage">
               {{ t('page.observabilityUsage.title') }}
-            </el-button>
+            </JumpLinkChip>
           </div>
           <el-tabs v-model="activeTab" class="pill-tabs">
             <el-tab-pane :label="t('page.observabilityOperationAudits.title')" name="operation">
@@ -45,11 +38,10 @@
 </template>
 
 <script setup lang="ts">
-  import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { ChartNoAxesCombined, ScrollText } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
+  import JumpLinkChip from '@/components/common/JumpLinkChip.vue'
   import OperationAuditList from './OperationAuditList.vue'
   import AuditList from './AuditList.vue'
   import AiAuditList from './AiAuditList.vue'
@@ -60,7 +52,6 @@
   const TABS: readonly AuditTab[] = ['operation', 'file', 'ai']
 
   const { t } = useI18n({ useScope: 'global' })
-  const router = useRouter()
   const { canOpenPath } = useRouteAccess()
   const activeTab = useRouteTab<AuditTab>({ tabs: TABS })
 </script>

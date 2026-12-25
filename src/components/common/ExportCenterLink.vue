@@ -2,7 +2,7 @@
   <el-tooltip
     v-if="visible"
     :content="t('reportExportHub.exportCenterTooltip')"
-    placement="bottom-end"
+    placement="top-end"
     :show-after="150"
     :trigger-keys="[]"
   >

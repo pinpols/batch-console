@@ -991,7 +991,6 @@
     height: 236px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
 
   .ai-object-picker__skeleton {

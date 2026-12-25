@@ -100,6 +100,8 @@
   const computedTitle = computed(() => {
     const normalizedTitle = props.title?.trim()
     if (normalizedTitle) return normalizedTitle
+    // 调用方已提供具体自定义说明且未显式传 title 时，单行直出避免再叠一行重复的预设标题（如「加载失败」）
+    if (props.description?.trim()) return undefined
     const p = presets.value[props.variant]
     return p.title || undefined
   })

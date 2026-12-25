@@ -189,15 +189,9 @@
                 :prefix-icon="Search"
                 :placeholder="t('platformOverview.searchPlaceholder')"
               />
-              <button
-                v-if="canManageTenants"
-                type="button"
-                class="po-manage-link"
-                @click="goTenantManagement"
-              >
-                <span>{{ t('platformOverview.btnManageTenants') }}</span>
-                <ArrowUpRight :size="13" aria-hidden="true" />
-              </button>
+              <JumpLinkChip v-if="canManageTenants" to="/system/tenants">
+                {{ t('platformOverview.btnManageTenants') }}
+              </JumpLinkChip>
             </div>
           </div>
 
@@ -251,7 +245,11 @@
               </template>
             </el-table-column>
 
-            <el-table-column :label="t('platformOverview.colBizDate')" width="120">
+            <el-table-column
+              v-if="!isCompact"
+              :label="t('platformOverview.colBizDate')"
+              width="120"
+            >
               <template #default="{ row }">
                 <span v-if="!row.__placeholder" class="po-mono po-muted">
                   {{ row.activeBizDate || '—' }}
@@ -277,6 +275,20 @@
                       {{ row.completedJobs }}/{{ row.bizDateTotalJobs }}
                     </span>
                   </div>
+                  <span
+                    v-else-if="
+                      row.status === 'ACTIVE' &&
+                      (row.failedJobs > 0 || row.runningJobs > 0 || row.completedJobs > 0)
+                    "
+                    class="po-mono po-muted"
+                  >
+                    {{
+                      t('platformOverview.adhocSummary', {
+                        running: row.runningJobs ?? 0,
+                        failed: row.failedJobs ?? 0,
+                      })
+                    }}
+                  </span>
                   <span v-else-if="row.status === 'ACTIVE'" class="cell-empty">
                     {{ t('platformOverview.noJobsToday') }}
                   </span>
@@ -360,11 +372,12 @@
               </template>
             </el-table-column>
           </el-table>
-          <div v-if="filteredTenants.length > pageSize" class="po-table-pager">
+          <div v-if="overview.tenants.length > 0" class="po-table-pager">
             <TablePagerBar
               v-model:page="pageNo"
-              :page-size="pageSize"
+              v-model:page-size="pageSize"
               :total="filteredTenants.length"
+              @update:page-size="pageNo = 1"
             />
           </div>
         </section>
@@ -380,16 +393,7 @@
   import { useRouter } from 'vue-router'
   import { ElMessage } from 'element-plus'
   import VChart from 'vue-echarts'
-  import {
-    Activity,
-    ArrowUpRight,
-    BellRing,
-    Building2,
-    ChevronRight,
-    Plus,
-    Search,
-    Server,
-  } from '@lucide/vue'
+  import { Activity, BellRing, Building2, ChevronRight, Plus, Search, Server } from '@lucide/vue'
   import {
     getPlatformOverview,
     type ConsolePlatformOverviewResponse,
@@ -397,9 +401,11 @@
   } from '@/api/ops'
   import DataState from '@/components/common/DataState.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
+  import JumpLinkChip from '@/components/common/JumpLinkChip.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { useChartTheme } from '@/composables/useChartTheme'
+  import { useResponsive } from '@/composables/useResponsive'
   import { useTenantSwitch } from '@/composables/useTenantSwitch'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
@@ -425,6 +431,7 @@
   const tenant = useTenantStore()
   const { switchTenant } = useTenantSwitch()
   const { chartTheme, chartPalette, isDark } = useChartTheme()
+  const { isCompact } = useResponsive()
 
   const loading = ref(false)
   const errorMessage = ref('')
@@ -432,7 +439,7 @@
   const healthFilter = ref<HealthFilter>('ALL')
   const keyword = ref('')
   const pageNo = ref(1)
-  const pageSize = 10
+  const pageSize = ref(15)
   const switchingTenantId = ref<string | null>(null)
 
   const canManageTenants = computed(() => auth.hasPermission(AUTHORITY_ROLES.ADMIN))
@@ -477,14 +484,8 @@
   })
 
   const pagedTableRows = computed<PlatformTableRow[]>(() => {
-    const start = (pageNo.value - 1) * pageSize
-    const slice = filteredTenants.value.slice(start, start + pageSize)
-    if (slice.length === 0) return []
-    const rows: PlatformTableRow[] = [...slice]
-    for (let i = slice.length; i < pageSize; i++) {
-      rows.push({ tenantId: `__placeholder_${i}`, __placeholder: true })
-    }
-    return rows
+    const start = (pageNo.value - 1) * pageSize.value
+    return filteredTenants.value.slice(start, start + pageSize.value)
   })
 
   function healthLevelLabel(level: string): string {

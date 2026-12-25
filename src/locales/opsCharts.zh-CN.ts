@@ -36,7 +36,7 @@ export default {
     filePending: '待处理',
     fileProcessed: '已处理',
     fileFailed: '处理失败',
-    fileOpenCenter: '前往文件中心',
+    fileOpenCenter: '文件中心',
     fileLoadFailed: '文件到达概览暂不可用',
   },
   opsTimetableExtra: {

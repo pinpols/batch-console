@@ -5,6 +5,7 @@
 @import './element-override.css';
 @import './fit-dashboard.css';
 @import './mermaid-dag-shared.css';
+@import './split-pane.css';
 
 #app {
   /* 100vh 在 iOS Safari 含工具条会算成超出视口,改 dvh 自动减去动态 UI;
@@ -209,6 +210,13 @@ html.layout-shell-lock .layout-root > .layout-sidebar.el-aside {
   flex-direction: column;
 }
 
+/* PageContainer 自身已由 gap: var(--page-section-gap) 统一管控顶层块间距，
+   直接子块（KPI 卡片条、告警横幅、workspace-card 等）统一清零上下外边距防止双倍叠加 */
+.page-container > :not(.el-dialog):not(.el-drawer):not(.el-overlay) {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
 .workspace-card > .el-card__body,
 .page-container > .el-card.section-card:has(.pro-table) > .el-card__body {
   flex: 1 0 auto;
@@ -336,6 +344,30 @@ html.dark .workspace-card__bar {
   flex: 0 0 auto;
 }
 
+/* 全站独立空态全局收敛：工作区/页签内的独立 EmptyState 自动吃满剩余高度并垂直水平居中，
+   消除“顶部一小条灰框 + 底下 70% 大白板”的割裂感（表格内 #empty 由 el-table__empty-block 居中；确需紧凑内嵌时加 .empty-state--compact 例外） */
+.workspace-card__body > .empty-state:not(.empty-state--compact),
+.workspace-card__panel > .empty-state:not(.empty-state--compact),
+.workspace-card .el-tab-pane > .empty-state:not(.empty-state--compact),
+.workspace-card .embedded-tab-pane > .empty-state:not(.empty-state--compact),
+.workspace-card
+  .el-tab-pane
+  > :is(div, section)
+  > .empty-state:not(.empty-state--compact):only-child,
+.workspace-card
+  .embedded-tab-pane
+  > :is(div, section)
+  > .empty-state:not(.empty-state--compact):only-child,
+.workspace-card
+  :is(div, section):not(.el-table__empty-block)
+  > .empty-state:not(.empty-state--compact):has(+ .table-pager-bar, + .pro-pagination) {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+}
+
 /* 有第 1 段顶栏时，第 2 段（筛选栏）+ 第 3 段（表格本体）统一放入柔和圆角内框（兼容 div 与 SectionCard） */
 .workspace-card:not(.workspace-card--flat-body) > .workspace-card__bar + .workspace-card__body,
 .workspace-card:not(.workspace-card--flat-body)
@@ -375,7 +407,7 @@ html.dark .workspace-card__bar {
   min-width: 0;
   max-width: 100%;
   overflow: visible;
-  padding: 8px 10px 10px;
+  padding: var(--workspace-body-py, 6px) clamp(8px, 0.8vw, 10px) clamp(6px, 0.8dvh, 10px);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
   background: var(--color-bg-card);
@@ -403,7 +435,14 @@ html.dark .workspace-card__bar {
 .workspace-card
   .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right)
   > .el-tabs__content
-  > .el-tab-pane:has(.pro-table, .el-table, .table-pager-bar, .wk-grid, .catalog-surface),
+  > .el-tab-pane:has(
+    .pro-table,
+    .el-table,
+    .table-pager-bar,
+    .wk-grid,
+    .catalog-surface,
+    .empty-state
+  ),
 .workspace-card
   .el-tabs.pill-tabs
   > .el-tabs__content
@@ -413,7 +452,8 @@ html.dark .workspace-card__bar {
     .el-table,
     .table-pager-bar,
     .wk-grid,
-    .catalog-surface
+    .catalog-surface,
+    .empty-state
   ),
 .workspace-card
   .el-tabs.sub-tabs-underline:not(.sub-tabs-underline--nav-only):not(.atc__tabs):not(
@@ -445,7 +485,7 @@ html.dark .workspace-card__bar {
 .workspace-card .settings-hub-pane > :is(div, section):has(.pro-table, .el-table),
 .workspace-card .settings-hub-pane .tag-pane,
 .workspace-card .settings-hub-pane .tag-pane > div,
-.workspace-card .settings-hub-pane .tag-pane > div > div,
+.workspace-card .settings-hub-pane .tag-pane .tm-main > div,
 .workspace-card .settings-hub-pane > .page-container:has(.pro-table, .el-table),
 .workspace-card .settings-hub-pane > .page-container > .el-card.section-card:has(.pro-table),
 .workspace-card
@@ -453,7 +493,7 @@ html.dark .workspace-card__bar {
   > .page-container
   > .el-card.section-card:has(.pro-table)
   > .el-card__body,
-.workspace-card .embedded-tab-pane:has(.pro-table, .el-table, .catalog-surface),
+.workspace-card .embedded-tab-pane:has(.pro-table, .el-table, .catalog-surface, .empty-state),
 .workspace-card .embedded-tab-pane > .catalog-surface,
 .workspace-card .embedded-tab-pane > .el-card.section-card:has(.pro-table),
 .workspace-card .embedded-tab-pane > .el-card.section-card:has(.pro-table) > .el-card__body,
@@ -585,7 +625,8 @@ html.dark .workspace-card__bar {
 }
 
 .cell-inline-pair__sub {
-  flex: 0 3 auto;
+  flex: 0 0 auto;
+  max-width: 160px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -694,23 +735,46 @@ html.dark .workspace-card__bar {
 }
 
 /* 全站表格与分页条一体化外框：
- * 当表格紧邻可见分页条时，收平表格底左右圆角，分页条以 -1px 接缝承接左右/底边框与底圆角，
- * 既消除内嵌圆角悬空与双线割裂，又在长表吸底滚动时保留清晰的 1px 顶部分隔线。 */
+ * 当表格紧邻可见分页条时（含 ProTable、VirtualProTable、直出 el-table 及单层包裹 el-table），
+ * 收平表格底左右圆角，分页条以 -1px 接缝承接左右/底边框与底圆角，彻底消除断缝、圆角悬空与双层套框；
+ * 非表格布局（如发布管理时间线 + 右侧详情分栏、卡片流、SplitDetailInspector）不命中这些选择器，自动保持纯顶线底栏。 */
 .pro-table:has(> .pro-table__pager:not([style*='display: none'])) .pro-table__body > .el-table,
+.virtual-pro-table:has(> .virtual-pro-table__pager:not([style*='display: none']))
+  .virtual-pro-table__table,
 .el-table:has(
   + .table-pager-bar:not([style*='display: none']),
   + .pro-pagination:not([style*='display: none'])
-) {
+),
+:is(div, section):has(> .el-table):has(
+    + .table-pager-bar:not([style*='display: none']),
+    + .pro-pagination:not([style*='display: none'])
+  )
+  > .el-table {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
 
+.workspace-card .pro-table > .table-pager-bar.pro-table__pager,
+.workspace-card .pro-table > .pro-pagination.pro-table__pager,
+.section-card .pro-table > .table-pager-bar.pro-table__pager,
+.section-card .pro-table > .pro-pagination.pro-table__pager,
 .pro-table > .table-pager-bar.pro-table__pager,
 .pro-table > .pro-pagination.pro-table__pager,
+.virtual-pro-table > .table-pager-bar.virtual-pro-table__pager,
+.workspace-card .el-table + .table-pager-bar,
+.workspace-card .el-table + .pro-pagination,
+.section-card .el-table + .table-pager-bar,
+.section-card .el-table + .pro-pagination,
 .el-table.console-table + .table-pager-bar,
 .el-table.console-table + .pro-pagination,
 .el-table + .table-pager-bar,
-.el-table + .pro-pagination {
+.el-table + .pro-pagination,
+.workspace-card :is(div, section):has(> .el-table) + .table-pager-bar,
+.workspace-card :is(div, section):has(> .el-table) + .pro-pagination,
+.section-card :is(div, section):has(> .el-table) + .table-pager-bar,
+.section-card :is(div, section):has(> .el-table) + .pro-pagination,
+:is(div, section):has(> .el-table) + .table-pager-bar,
+:is(div, section):has(> .el-table) + .pro-pagination {
   box-sizing: border-box;
   margin-top: -1px;
   padding: var(--space-sm, 8px) var(--space-md, 12px);
@@ -815,7 +879,8 @@ html.dark .workspace-card__bar {
 }
 
 /* 嵌入 Tab 内的查询条去掉额外底部外边距，避免与容器 gap / 表格上边距叠加出大段空白 */
-.embedded-tab-pane > .query-form {
+.embedded-tab-pane > .query-form,
+.embedded-tab-pane > .query-form.el-form--inline {
   margin-bottom: 0;
 }
 
@@ -825,9 +890,9 @@ html.dark .workspace-card__bar {
   margin-left: 0;
 }
 
-/* 胶囊卡片式 Tabs（悬浮/选中浮起） */
+/* 胶囊卡片式 Tabs（悬浮/选中浮起）：与 .workspace-card__bar 底部间距统一走同一 Token */
 .pill-tabs .el-tabs__header {
-  margin: 0 0 6px;
+  margin: 0 0 var(--workspace-bar-my-bottom, 5px);
 }
 
 /* 单模式路由（如文件模板、治理队列）隐藏 Tab 头，直接展示当前视图内容 */
@@ -974,10 +1039,16 @@ html.dark .hub-tabs-shell:has(> .pill-tabs--nav-only) {
   overflow: hidden;
 }
 
-/** tab 内 query-form 下方保持间距 */
-.pill-tabs .query-form + .console-table,
+/** tab 内仅工具条下方补间距；.query-form 自身已带 var(--page-block-gap) 不再叠加 margin-top */
 .pill-tabs .section-toolbar + .console-table {
   margin-top: var(--page-block-gap);
+}
+
+/** 全局防双倍间距叠加：ListPageQueryBar(.query-form) 下方紧邻块不再叠加 margin-top */
+.workspace-card
+  .query-form
+  + :is(.console-table, .data-state, .mt, .batch-calendar, .profile-grid, .trigger-tenant-bar) {
+  margin-top: 0;
 }
 
 .pill-tabs > .el-tabs__header .el-tabs__nav-wrap::after {
@@ -2327,9 +2398,12 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__nav-wrap {
   line-height: var(--control-height-md);
   font-size: var(--ui-font-base);
   border-radius: calc(var(--radius-button) - 2px);
+  /* 提升未选中页签在浅灰凹槽（--surface-recessed）上的文字清晰度，避免发灰发虚 */
+  color: color-mix(in srgb, var(--color-text-primary) 78%, var(--color-text-secondary));
   font-weight: 600;
   letter-spacing: 0;
   border: 1px solid transparent;
+  -webkit-font-smoothing: antialiased;
   transition:
     color var(--motion-duration-sm) var(--motion-ease-standard),
     background-color var(--motion-duration-sm) var(--motion-ease-standard),
@@ -2913,65 +2987,112 @@ html.dark .el-radio-button__original-radio:checked + .el-radio-button__inner {
 }
 
 /* ═══════════════ 全局滚动条 + 文本选中(细节质感) ═══════════════ */
-/* 全局智能滚动条体系：
- * 1) 原生滚动容器：默认静默隐藏轨道与滑块，仅在悬停/聚焦/拖动时显现细胶囊滑块；
- * 2) .app-overlay-scrollbar（配合 <el-scrollbar>）：0px 布局占位的悬浮滚动条，不挤压右侧对齐与卡片圆角。 */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
+/* 全局精致悬浮胶囊滚动条（上下 + 左右统一）：
+ * 1) 关键兼容：Chromium 121+ 一旦声明标准 scrollbar-width/scrollbar-color 会直接禁用 ::-webkit-scrollbar，
+ *    因此标准属性严格隔离在 @supports not selector(::-webkit-scrollbar)（仅 Firefox 生效）；
+ * 2) Blink/WebKit 下采用 8px 易拖热区 + 2px 透明内边距 = 视觉 4px 轻盈胶囊，悬停滑块轻展至 5px，拖动染柔和主色；
+ * 3) Element Plus <el-scrollbar> 与原生滚动条保持 1:1 视觉同源，明暗双主题自动适配。 */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  *:hover,
+  *:focus-within {
+    scrollbar-color: color-mix(in srgb, var(--color-text-tertiary) 32%, transparent) transparent;
+  }
 }
-*:hover,
-*:focus-within {
-  scrollbar-color: color-mix(in srgb, var(--color-text-tertiary) 42%, transparent) transparent;
-}
+
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
+  margin: 4px;
 }
+
 ::-webkit-scrollbar-thumb {
-  background: transparent;
+  background-color: transparent;
   border-radius: 999px;
-  border: 1.5px solid transparent;
+  border: 2px solid transparent;
   background-clip: padding-box;
-  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  min-height: 28px;
+  min-width: 28px;
 }
+
 *:hover::-webkit-scrollbar-thumb,
 *:focus-within::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-text-tertiary) 36%, transparent);
+  background-color: color-mix(in srgb, var(--color-text-tertiary) 26%, transparent);
   background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover,
+
+html.dark *:hover::-webkit-scrollbar-thumb,
+html.dark *:focus-within::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--color-text-tertiary) 34%, transparent);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: 1.5px;
+  background-color: color-mix(in srgb, var(--color-text-secondary) 44%, transparent);
+  background-clip: padding-box;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  border-width: 1.5px;
+  background-color: color-mix(in srgb, var(--color-text-secondary) 52%, transparent);
+  background-clip: padding-box;
+}
+
 ::-webkit-scrollbar-thumb:active {
-  background: color-mix(in srgb, var(--color-primary) 54%, transparent);
+  border-width: 1.5px;
+  background-color: color-mix(in srgb, var(--color-primary) 58%, transparent);
   background-clip: padding-box;
 }
+
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-/* 全局 Element Plus 悬浮滚动条统一视觉（适用于主内容区、表格、抽屉、面板等所有 <el-scrollbar>） */
+/* 全局 Element Plus 悬浮滚动条（主内容区、表格横向/纵向、抽屉、面板等所有 <el-scrollbar>） */
 .el-scrollbar__bar.is-vertical {
-  width: 6px;
+  width: 5px;
   right: 3px;
+  top: 4px;
+  bottom: 4px;
 }
+
 .el-scrollbar__bar.is-horizontal {
-  height: 6px;
+  height: 5px;
   bottom: 3px;
+  left: 4px;
+  right: 4px;
 }
+
 .el-scrollbar__thumb {
-  background: color-mix(in srgb, var(--color-text-tertiary) 42%, transparent);
+  background-color: color-mix(in srgb, var(--color-text-tertiary) 28%, transparent);
   border-radius: 999px;
-  opacity: 0.72;
+  opacity: 0.85;
   transition:
     background-color var(--motion-duration-fast) var(--motion-ease-standard),
     opacity var(--motion-duration-fast) var(--motion-ease-standard);
 }
+
+html.dark .el-scrollbar__thumb {
+  background-color: color-mix(in srgb, var(--color-text-tertiary) 36%, transparent);
+}
+
 .el-scrollbar__thumb:hover {
-  background: color-mix(in srgb, var(--color-primary) 56%, transparent);
-  opacity: 0.96;
+  background-color: color-mix(in srgb, var(--color-text-secondary) 48%, transparent);
+  opacity: 1;
+}
+
+.el-scrollbar__thumb:active {
+  background-color: color-mix(in srgb, var(--color-primary) 58%, transparent);
+  opacity: 1;
 }
 
 /* 可复用的 0px 占位悬浮滚动容器类：圆角与边缘留白内收，避免贴顶/贴底裁切圆角 */
@@ -2992,11 +3113,11 @@ html.dark .el-radio-button__original-radio:checked + .el-radio-button__inner {
   background: color-mix(in srgb, var(--color-primary) 26%, transparent);
 }
 
-/* 合并页签内嵌子页的容器与操作栏 */
+/* 合并页签内嵌子页的容器与操作栏：与主面板统一使用 --page-block-gap */
 .embedded-tab-pane {
   display: flex;
   flex-direction: column;
-  gap: var(--page-section-gap, 16px);
+  gap: var(--page-block-gap);
   min-width: 0;
 }
 

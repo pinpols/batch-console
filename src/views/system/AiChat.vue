@@ -43,7 +43,7 @@
                         popper-style="pointer-events: none"
                         :show-after="220"
                         :hide-after="0"
-                        placement="bottom"
+                        placement="top"
                       >
                         <button
                           type="button"
@@ -70,7 +70,7 @@
                         popper-style="pointer-events: none"
                         :show-after="220"
                         :hide-after="0"
-                        placement="bottom"
+                        placement="top"
                       >
                         <button
                           type="button"
@@ -98,7 +98,7 @@
                         popper-style="pointer-events: none"
                         :show-after="220"
                         :hide-after="0"
-                        placement="bottom"
+                        placement="top"
                       >
                         <button
                           type="button"
@@ -348,16 +348,18 @@
                   <button
                     v-if="!sidebarOpen"
                     type="button"
-                    class="chat-card__history-trigger"
+                    class="chat-card__history-btn"
                     :title="
                       conversations.length
                         ? `${t('aiChat.historyTitle')} (${conversations.length})`
                         : t('aiChat.historyTitle')
                     "
                     :aria-label="t('aiChat.toggleSidebar')"
+                    aria-expanded="false"
                     @click="sidebarOpen = true"
                   >
-                    <History :size="16" aria-hidden="true" />
+                    <History :size="14" aria-hidden="true" />
+                    <span>{{ t('aiChat.historyTitle') }}</span>
                     <span
                       v-if="inProgressSessions.length"
                       class="chat-card__sidebar-dot"
@@ -423,7 +425,7 @@
                       :trigger-keys="[]"
                       :enterable="false"
                       popper-style="pointer-events: none"
-                      placement="bottom"
+                      placement="top"
                     >
                       <button
                         type="button"

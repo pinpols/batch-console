@@ -216,17 +216,17 @@
   .sidebar-status__trigger {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     flex: 1 1 auto;
     min-width: 0;
     height: 30px;
-    padding: 0 6px;
+    padding: 0 4px;
     border: 1px solid transparent;
     border-radius: 7px;
     background: transparent;
     color: var(--layout-sidebar-text);
     font: inherit;
-    font-size: 12px;
+    font-size: 11.5px;
     text-align: left;
     cursor: pointer;
     transition:
@@ -366,6 +366,7 @@
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 500;
+    letter-spacing: -0.03em;
     line-height: 1.3;
     font-variant-numeric: tabular-nums;
   }

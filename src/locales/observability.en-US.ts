@@ -14,6 +14,7 @@ export default {
   eventCatalogTabEventTypes: 'Event types',
   eventCatalogTabTopics: 'Kafka topics',
   eventCatalogKeywordLabel: 'Keyword',
+  eventCatalogSearchPlaceholder: 'Search event type, Topic or description',
   eventCatalogEventTypesPlaceholder: 'Search event type',
   eventCatalogTopicsPlaceholder: 'Search Topic',
   eventCatalogColEventType: 'Event type',

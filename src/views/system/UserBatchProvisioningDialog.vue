@@ -54,7 +54,7 @@
           <template #default="{ row }">
             <div class="batch-password">
               <code>{{ row.initialPassword }}</code>
-              <el-tooltip :content="t('userBatch.copy')" :trigger-keys="[]">
+              <el-tooltip :content="t('userBatch.copy')" placement="top" :trigger-keys="[]">
                 <el-button
                   link
                   :icon="Copy"
@@ -76,7 +76,7 @@
           <span class="batch-mobile-secondary">{{ credential.tenantId }}</span>
           <div class="batch-password">
             <code>{{ credential.initialPassword }}</code>
-            <el-tooltip :content="t('userBatch.copy')" :trigger-keys="[]">
+            <el-tooltip :content="t('userBatch.copy')" placement="top" :trigger-keys="[]">
               <el-button
                 link
                 :icon="Copy"

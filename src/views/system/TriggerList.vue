@@ -108,7 +108,7 @@
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
-          <el-table-column prop="triggerStatus" :label="t('triggerList.colStatus')" width="120">
+          <el-table-column prop="triggerStatus" :label="t('triggerList.colStatus')" width="132">
             <template #default="{ row }">
               <StatusTag
                 v-if="row.triggerStatus || row.status"
@@ -118,7 +118,7 @@
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('triggerList.colCron')" min-width="210">
+          <el-table-column :label="t('triggerList.colCron')" min-width="176">
             <template #default="{ row }">
               <div class="cell-inline-pair">
                 <CopyableText
@@ -135,7 +135,7 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="nextFireTime" :label="t('triggerList.colNextFire')" width="176">
+          <el-table-column prop="nextFireTime" :label="t('triggerList.colNextFire')" width="156">
             <template #default="{ row }">
               <TriggerNextFirePreview
                 :next-fire-time="row.nextFireTime"
@@ -147,7 +147,7 @@
           </el-table-column>
           <el-table-column
             :label="t('triggerList.colActions')"
-            width="292"
+            width="268"
             :fixed="isMobile ? false : 'right'"
           >
             <template #default="{ row }">
@@ -551,5 +551,4 @@
     align-items: center;
     gap: 8px;
   }
-
 </style>

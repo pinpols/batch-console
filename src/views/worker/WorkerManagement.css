@@ -18,44 +18,7 @@
   color: var(--color-text-tertiary);
 }
 
-/* 与 FileSummaryCards.vue 一致的 MetricCard 摘要卡片网格 */
-.wk-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-md);
-  width: 100%;
-  min-width: 0;
-  margin-bottom: var(--space-sm);
-}
-
-.wk-stat-cell {
-  position: relative;
-  min-width: 0;
-}
-
-.wk-stat__arrow {
-  position: absolute;
-  top: 16px;
-  right: 18px;
-  font-size: var(--font-size-xs);
-  line-height: 1;
-  color: var(--color-text-tertiary);
-  pointer-events: none;
-  transition:
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.18s ease;
-}
-
-.wk-stat-cell:hover .wk-stat__arrow {
-  transform: translateX(3px);
-  color: var(--color-primary);
-}
-
-@media (max-width: 768px) {
-  .wk-stats {
-    grid-template-columns: 1fr;
-  }
-}
+/* 顶层 KPI 卡片条由公共 SummaryKpiStrip.vue 统一维护 */
 
 .wk-notices {
   display: flex;
@@ -246,12 +209,7 @@
   max-width: 100%;
 }
 
-
 @media (max-width: 900px) {
-  .wk-stats {
-    grid-template-columns: 1fr;
-  }
-
   .wk-card__actions,
   .wk-card__ops {
     flex-wrap: wrap;
@@ -267,9 +225,4 @@
 
 .wk-card__icon-btn :deep(> span) {
   margin-left: 0 !important;
-}
-
-.wk-hub-link__arrow {
-  margin-left: 3px;
-  opacity: 0.7;
 }

@@ -148,10 +148,10 @@
   background: color-mix(in srgb, var(--color-info) 86%, transparent);
 }
 
-/* ── 双栏内容区：左右等高拉齐，消除右下方大块空白 ── */
+/* ── 双栏内容区：左右等高拉齐，消除右下方大块空白，小屏侧栏平滑收缩 ── */
 .status-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
   gap: var(--space-md);
   align-items: stretch;
 }
@@ -623,8 +623,6 @@
   min-height: 0;
   overflow-y: auto;
   padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--color-text-tertiary) 32%, transparent) transparent;
 }
 
 .status-events__title-row {

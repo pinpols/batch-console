@@ -56,7 +56,7 @@
             </span>
             <el-tooltip
               :content="t('usageSummary.disclaimer')"
-              placement="bottom-start"
+              placement="top-start"
               :show-after="150"
               :trigger-keys="[]"
             >
@@ -70,7 +70,7 @@
             </el-tooltip>
           </div>
 
-          <div v-if="rows.length && trend.length" class="usage-legend" aria-hidden="true">
+          <div class="usage-legend" aria-hidden="true">
             <span class="usage-legend__item">
               <span class="usage-legend__swatch usage-legend__swatch--success" />
               {{ t('usageSummary.success') }}
@@ -82,7 +82,7 @@
           </div>
         </div>
 
-        <div v-if="rows.length && trend.length" class="usage-chart__stage">
+        <div class="usage-chart__stage">
           <VChart
             class="usage-chart__canvas"
             :option="chartOption"
@@ -321,19 +321,29 @@
   const trend = computed(() => usageDailyTrend(filteredRows.value))
   const chartOption = computed(() => {
     const palette = chartPalette.value
+    const hasPoints = trend.value.length > 0
+    const fallbackDates =
+      !hasPoints && dateRange.value
+        ? dateRange.value[0] === dateRange.value[1]
+          ? [dateRange.value[0]]
+          : [dateRange.value[0], dateRange.value[1]]
+        : []
+    const xDates = hasPoints ? trend.value.map((item) => item.date) : fallbackDates
+    const successData = hasPoints ? trend.value.map((item) => item.success) : xDates.map(() => 0)
+    const failureData = hasPoints ? trend.value.map((item) => item.failure) : xDates.map(() => 0)
     const base = buildLineOption({
-      x: trend.value.map((item) => item.date),
+      x: xDates,
       minInterval: 1,
       series: [
         {
           name: t('usageSummary.success'),
-          data: trend.value.map((item) => item.success),
+          data: successData,
           color: palette.success,
           area: true,
         },
         {
           name: t('usageSummary.failure'),
-          data: trend.value.map((item) => item.failure),
+          data: failureData,
           color: palette.danger,
         },
       ],

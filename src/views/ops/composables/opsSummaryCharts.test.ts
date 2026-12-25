@@ -168,4 +168,47 @@ describe('opsSummaryCharts (A4/B2/C1/C3)', () => {
     expect(opt.series[1].data).toEqual([10, 10])
     expect(opt.series[2].data).toEqual([12, 18])
   })
+
+  it('renders 0-value charts instead of empty placeholders for fixed-dimension panels when counts are zero', () => {
+    const dist = buildDistributionAndGaugeOptions({
+      bundle: {
+        jobs: { labels: [], series: { running: [], failed: [] } },
+        alerts: { labels: [], series: { open: [], acked: [], closed: [] } },
+        sla: { labels: [], series: { onTime: [], violation: [] }, totalWithSla: 0 },
+        triggerTypes: { items: [] },
+        workerLoads: { items: [] },
+      },
+      summary: null,
+      dark: false,
+      t,
+    })
+
+    const slaGauge = dist.slaGaugeOption as {
+      series: Array<{ type: string; data: Array<{ value: number; name: string }> }>
+    }
+    expect(slaGauge.series[0].type).toBe('gauge')
+    expect(slaGauge.series[0].data[0]).toEqual({ value: 0, name: '0 / 0' })
+
+    const jobStatus = dist.jobStatusOption as { series: Array<{ data: number[] }> }
+    expect(jobStatus.series).toHaveLength(3)
+    expect(jobStatus.series.every((s) => s.data[0] === 0)).toBe(true)
+
+    const workerStatus = dist.workerStatusOption as {
+      series: Array<{ data: Array<{ value: number }> }>
+    }
+    expect(workerStatus.series[0].data.map((d) => d.value)).toEqual([0, 0, 0])
+
+    const alertSeverity = dist.alertSeverityOption as {
+      series: Array<{ data: Array<{ value: number }> }>
+    }
+    expect(alertSeverity.series[0].data.map((d) => d.value)).toEqual([0, 0])
+
+    const outboxHealth = dist.outboxHealthOption as {
+      title: { text: string; subtext: string }
+      series: Array<{ type: string }>
+    }
+    expect(outboxHealth.series[0].type).toBe('pie')
+    expect(outboxHealth.title.text).toBe('0')
+    expect(outboxHealth.title.subtext).toBe('opsSummary.outboxHealthy')
+  })
 })

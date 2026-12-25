@@ -319,7 +319,9 @@
               :description="alertEmptyDescription"
             >
               <template v-if="hasAlertFilters" #action>
-                <el-button plain @click="reset">{{ t('common.reset') }}</el-button>
+                <el-button plain :icon="RotateCcw" @click="reset">{{
+                  t('common.reset')
+                }}</el-button>
               </template>
             </EmptyState>
           </div>
@@ -383,7 +385,7 @@
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
-  import { BellOff, ChevronDown, CircleCheck, CircleX } from '@lucide/vue'
+  import { BellOff, ChevronDown, CircleCheck, CircleX, RotateCcw } from '@lucide/vue'
   import { fmtTodayOrDatetime } from '@/utils/datetime'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
@@ -505,17 +507,18 @@
     return Array.from(uniqueAlertTypes)
   })
 
-  const hasAlertFilters = computed(
-    () =>
-      !!(
-        trimmedText(filters.severity) ||
-        trimmedText(filters.alertType) ||
-        trimmedText(filters.status) ||
-        filters.traceId.trim() ||
-        filters.startTime ||
-        filters.endTime
-      ),
-  )
+  const hasAlertFilters = computed(() => {
+    const hasExplicitFilter = Boolean(
+      trimmedText(filters.severity) ||
+      trimmedText(filters.alertType) ||
+      filters.traceId.trim() ||
+      filters.startTime ||
+      filters.endTime,
+    )
+    if (hasExplicitFilter) return true
+    // 默认停在「未处理」分组时，若全部分组本身也为 0 条，属于租户暂无告警而非「筛选无结果」
+    return Boolean(trimmedText(filters.status)) && (groupCounts[''] ?? 0) > 0
+  })
 
   const alertFilteredEmptyText = computed(() =>
     filters.traceId.trim() ? t('alertList.emptyTrace') : t('alertList.emptyFiltered'),

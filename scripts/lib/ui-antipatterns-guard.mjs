@@ -11,6 +11,9 @@
  *   7. raw-json-parse-in-view：桌面/移动业务视图直接使用原生 JSON.parse（应优先 safeParseJson / parseJsonSafe）
  *   8. fixed-column-misuses-min-width：固定性质表格列（DatetimeColumn 或 align="right" 数值列）禁止使用 min-width 挤占主体列
  *   9. raw-chinese-in-template：业务视图/组件模板禁止裸写中文文案（应统一走 t('namespace.key')）
+ *  10. form-control-fixed-width-in-vertical-form：非行内表单控件禁止使用固定宽度类（query-w-120..360）或内联固定 width
+ *  11. input-number-missing-controls-right：桌面端 <el-input-number> 必须声明 controls-position="right" 保持左对齐统一
+ *  12. descriptions-label-width-override：<el-descriptions> 禁止私自覆写 label-width（统一走全局 120px + table-layout: fixed）
  */
 
 function stripHtmlCommentsPreserveLines(html) {
@@ -33,9 +36,9 @@ function hasExemptionComment(lines, lineIndex, tag) {
 }
 
 function extractTagBlock(source, tagName) {
-  const openPattern = new RegExp(`<${tagName}\\b([^>]*)>`, 'g')
+  const openPattern = new RegExp(`<${tagName}(?=[\\s/>])([^>]*)>`, 'g')
   const closeToken = `</${tagName}>`
-  const openToken = `<${tagName}`
+  const nextOpenRe = new RegExp(`<${tagName}(?=[\\s/>])`, 'g')
   const results = []
 
   for (const match of source.matchAll(openPattern)) {
@@ -48,7 +51,9 @@ function extractTagBlock(source, tagName) {
     let depth = 1
     let cursor = openEnd
     while (depth > 0 && cursor < source.length) {
-      const nextOpen = source.indexOf(openToken, cursor)
+      nextOpenRe.lastIndex = cursor
+      const nextOpenMatch = nextOpenRe.exec(source)
+      const nextOpen = nextOpenMatch ? nextOpenMatch.index : -1
       const nextClose = source.indexOf(closeToken, cursor)
       if (nextClose === -1) break
       if (nextOpen !== -1 && nextOpen < nextClose) {
@@ -224,6 +229,69 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
         })
       }
     }
+
+    // 10. 全量：非行内 <el-form> 内表单控件禁止使用固定像素宽度类（query-w-120..360）或内联固定 width（避免与同列控件不齐）
+    if (!isMobileView) {
+      for (const formBlock of extractTagBlock(tpl, 'el-form')) {
+        const isInlineForm =
+          /(?:^|\s)inline(?:\s|$|=true|="true")/.test(formBlock.attrs) ||
+          /\bquery-form\b/.test(formBlock.attrs)
+        if (isInlineForm) continue
+        const ctrlRe =
+          /<(?:el-input|el-select|MetaSelect|el-date-picker|InstantPicker|DateRangePicker|el-time-picker|el-time-select|el-input-number|el-cascader|el-autocomplete|el-tree-select)\b([^>]*?)\/?>/g
+        for (const match of formBlock.body.matchAll(ctrlRe)) {
+          const attrs = match[1] ?? ''
+          const fixedQw = attrs.match(/\bquery-w-\d+\b/)
+          const fixedInlineW = attrs.match(/style="[^"]*\bwidth\s*:\s*(?!100%)(?!auto)[^";]+/i)
+          if (!fixedQw && !fixedInlineW) continue
+          const line = lineNumberAt(
+            tpl,
+            formBlock.bodyStartIndex + match.index,
+            templateSection.startLine,
+          )
+          if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+          if (hasExemptionComment(allLines, line - 1, 'form-width-ok:')) continue
+          findings.push({
+            rule: 'form-control-fixed-width-in-vertical-form',
+            file,
+            line,
+            detail: `非行内表单控件禁止写死固定宽度（${fixedQw?.[0] ?? fixedInlineW?.[0]}），请保持 100% 列宽对齐（确需例外请加 <!-- form-width-ok: 原因 -->）`,
+          })
+        }
+      }
+
+      // 11. 全量：桌面端 <el-input-number> 统一声明 controls-position="right"，保持数值左对齐与右侧步进器一致
+      for (const match of tpl.matchAll(/<el-input-number\b([^>]*?)\/?>/g)) {
+        const attrs = match[1] ?? ''
+        if (/\bcontrols-position="right"/.test(attrs)) continue
+        const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'input-number-controls-ok:')) continue
+        findings.push({
+          rule: 'input-number-missing-controls-right',
+          file,
+          line,
+          detail:
+            '<el-input-number> 必须声明 controls-position="right"，以保证数值左对齐并与全站表单输入控件风格一致',
+        })
+      }
+
+      // 12. 全量：<el-descriptions> 禁止私自覆写 label-width（统一由全局 120px + table-layout: fixed 对齐）
+      for (const match of tpl.matchAll(/<el-descriptions(?=\s|>)([^>]*)>/g)) {
+        const attrs = match[1] ?? ''
+        if (!/(?<![-\w]):?label-width=/.test(attrs)) continue
+        const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'descriptions-width-ok:')) continue
+        findings.push({
+          rule: 'descriptions-label-width-override',
+          file,
+          line,
+          detail:
+            '<el-descriptions> 禁止私自覆写 label-width，请复用全局统一样式确保全站详情展示列对齐（确需例外请加 <!-- descriptions-width-ok: 原因 -->）',
+        })
+      }
+    }
   }
 
   // 6. 全量：移动端禁止直接嵌入桌面重型 DAG 画布
@@ -250,6 +318,23 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
         line,
         detail:
           '业务视图禁止使用原生 JSON.parse（可能静默截断 >2^53 雪花 ID）；请改用 safeParseJson / parseJsonSafe（确认无大整数请加 /* json-parse-safe: 原因 */）',
+      })
+    }
+  }
+
+  // 8. 全量：桌面业务视图禁止私自给 .el-tabs__header 加 border-bottom（避免 Tab 栏下方出现多余横线与空白带）
+  if (isDesktopView) {
+    const tabHeaderBorderRe = /:deep\([^)]*\.el-tabs__header[^)]*\)\s*\{[^}]*border-bottom\s*:/gs
+    for (const match of text.matchAll(tabHeaderBorderRe)) {
+      const line = lineNumberAt(text, match.index, 1)
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+      if (hasExemptionComment(allLines, line - 1, 'tab-header-border-ok:')) continue
+      findings.push({
+        rule: 'custom-tab-header-border',
+        file,
+        line,
+        detail:
+          '禁止在业务视图私自给 .el-tabs__header 添加 border-bottom，顶栏与内框样式由 src/styles/app.css 全局 Token 统一管控（确需例外请加 /* tab-header-border-ok: 原因 */）',
       })
     }
   }

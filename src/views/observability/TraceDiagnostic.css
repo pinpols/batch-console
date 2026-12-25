@@ -36,7 +36,6 @@
   margin-left: auto;
 }
 
-
 /* 未查询前：统一聚焦式工作台容器，避免上下割裂 */
 .trace-landing {
   flex: 1 1 auto;
@@ -356,7 +355,7 @@
 .trace-result-grid {
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: minmax(300px, 37%) minmax(0, 1fr);
+  grid-template-columns: clamp(236px, 32%, 360px) minmax(0, 1fr);
   align-items: stretch;
   gap: 12px;
   min-width: 0;
@@ -383,7 +382,7 @@
   box-sizing: border-box;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1120px) {
   .trace-result-grid {
     grid-template-columns: minmax(0, 1fr);
     height: auto;

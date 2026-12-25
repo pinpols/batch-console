@@ -1,35 +1,25 @@
 <template>
   <PageContainer v-if="canReadWorkers">
-    <!-- 与文件列表一致的 MetricCard 状态摘要卡：点击联动状态筛选并切回 Workers tab -->
-    <div v-if="hasWorkerStats" class="wk-stats">
-      <div v-for="s in statCards" :key="s.status" class="wk-stat-cell">
-        <MetricCard
-          :label="s.label"
-          :value="s.value"
-          :tone="s.tone"
-          clickable
-          :active="workerFilters.status === s.status"
-          @click="toggleStatusFilter(s.status)"
-        />
-        <span class="wk-stat__arrow" aria-hidden="true">›</span>
-      </div>
-    </div>
+    <!-- 复用公共 SummaryKpiStrip，与文件列表等顶层 KPI 卡片条保持完全一致 -->
+    <SummaryKpiStrip
+      v-if="hasWorkerStats"
+      class="wk-stats"
+      :items="workerKpiItems"
+      @select="onSelectWorkerKpi"
+    />
 
     <!-- 统一单白卡：Tabs 与子页主操作同行右对齐，下方无缝衔接筛选与列表 -->
     <div class="workspace-card">
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
           <div ref="hubActionsTarget" class="hub-tabs-shell__actions worker-hub-actions">
-            <el-button
+            <JumpLinkChip
               v-for="link in relatedLinks"
               :key="link.path"
-              size="small"
-              plain
-              @click="router.push({ path: link.path, query: link.query })"
+              :to="{ path: link.path, query: link.query }"
             >
-              <span>{{ t(link.labelKey) }}</span>
-              <ArrowUpRight class="wk-hub-link__arrow" :size="12" aria-hidden="true" />
-            </el-button>
+              {{ t(link.labelKey) }}
+            </JumpLinkChip>
             <ExportCenterLink v-if="activeTab === 'workers'" report="workers" />
           </div>
           <el-tabs v-model="activeTab" class="pill-tabs">
@@ -466,8 +456,8 @@
 
 <script setup lang="ts">
   import WorkerDetailDrawers from './components/WorkerDetailDrawers.vue'
-  import MetricCard, { type MetricTone } from '@/components/common/MetricCard.vue'
-  import { ArrowRightLeft, ArrowUpRight, CirclePause, Eye, Flame, Power } from '@lucide/vue'
+  import SummaryKpiStrip, { type SummaryKpiItem } from '@/components/common/SummaryKpiStrip.vue'
+  import { ArrowRightLeft, CirclePause, Eye, Flame, Power } from '@lucide/vue'
   import { computed, provide, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
@@ -513,6 +503,7 @@
   import { useAuthStore } from '@/stores/auth'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
+  import JumpLinkChip from '@/components/common/JumpLinkChip.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
@@ -728,26 +719,31 @@
     activeTab.value = 'workers'
   }
 
-  const statCards = computed<
-    Array<{ status: string; label: string; value: number; tone: MetricTone }>
-  >(() => [
+  function onSelectWorkerKpi(status: string) {
+    toggleStatusFilter(status)
+  }
+
+  const workerKpiItems = computed<SummaryKpiItem[]>(() => [
     {
-      status: 'ONLINE',
+      key: 'ONLINE',
       label: t('workerManagement.statOnline'),
       value: workerStats.value.online,
       tone: 'success',
+      active: workerFilters.status === 'ONLINE',
     },
     {
-      status: 'DRAINING',
+      key: 'DRAINING',
       label: t('enum.workerStatus.DRAINING'),
       value: workerStats.value.draining,
       tone: 'warning',
+      active: workerFilters.status === 'DRAINING',
     },
     {
-      status: 'OFFLINE',
+      key: 'OFFLINE',
       label: t('workerManagement.statOffline'),
       value: workerStats.value.offline,
       tone: 'danger',
+      active: workerFilters.status === 'OFFLINE',
     },
   ])
 

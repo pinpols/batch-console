@@ -22,7 +22,11 @@
   >
     <template v-if="slots.action || actionText" #action>
       <slot name="action">
-        <el-button type="primary" :icon="actionIcon" @click="actionTo && router.push(actionTo)">
+        <el-button
+          type="primary"
+          :icon="actionIcon || (actionTo ? ArrowUpRight : undefined)"
+          @click="actionTo && router.push(actionTo)"
+        >
           {{ actionText }}
         </el-button>
       </slot>
@@ -34,7 +38,7 @@
   import { useSlots, type Component } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { RotateCcw } from '@lucide/vue'
+  import { ArrowUpRight, RotateCcw } from '@lucide/vue'
   import EmptyState from '@/components/common/EmptyState.vue'
 
   /**

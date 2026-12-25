@@ -67,6 +67,12 @@
     <KeyboardShortcutsModal v-if="!isStandaloneOfflineStatus" v-model="shortcutModalOpen" />
     <ShortcutPeekOverlay v-if="!isStandaloneOfflineStatus" />
     <ReleaseNotesDrawer v-if="!isStandaloneOfflineStatus" />
+    <GlobalContextMenu
+      v-if="!isStandaloneOfflineStatus"
+      :command-palette-shortcut="commandPaletteShortcutLabel"
+      @open-palette="paletteOpen = true"
+    />
+    <SelectionAskPopover v-if="!isStandaloneOfflineStatus" />
     <SwUpdatePrompt />
   </el-container>
 </template>
@@ -79,6 +85,8 @@
   const { t } = useI18n({ useScope: 'global' })
   useKonamiEasterEgg()
   import CommandPalette from '@/components/common/CommandPalette.vue'
+  import GlobalContextMenu from '@/components/common/GlobalContextMenu.vue'
+  import SelectionAskPopover from '@/components/common/SelectionAskPopover.vue'
   import EasterEggModal from '@/components/common/EasterEggModal.vue'
   import { useKonamiEasterEgg } from '@/composables/useEasterEggs'
   import KeyboardShortcutsModal from '@/components/common/KeyboardShortcutsModal.vue'
@@ -146,7 +154,8 @@
 
   const route = useRoute()
   const mainBodyRef = ref<MainBodyScrollbarRef | null>(null)
-  const { app, tabsStore, paletteOpen, visibleGroups } = useHeaderLogic()
+  const { app, tabsStore, paletteOpen, visibleGroups, commandPaletteShortcutLabel } =
+    useHeaderLogic()
   /** console-api 离线进入服务状态页时隐藏侧栏与顶栏，展示完整独立状态页。 */
   const isStandaloneOfflineStatus = computed(
     () =>

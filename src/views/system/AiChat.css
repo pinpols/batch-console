@@ -52,16 +52,17 @@
   min-width: 0;
   overflow: hidden;
   box-sizing: border-box;
+  transition: gap var(--motion-collapse-duration) var(--motion-collapse-ease);
 }
 
 .chat-layout.is-sidebar-open {
   gap: 10px;
 }
 
-/* ── 左侧展开式历史侧栏（展开时自然挤压右侧主体宽度） ── */
+/* ── 左侧展开式历史侧栏（按视口宽度平滑缩放，避免窄屏占宽过重） ── */
 .conversation-list {
-  flex: 0 0 268px;
-  width: 268px;
+  flex: 0 0 clamp(200px, 17vw, 256px);
+  width: clamp(200px, 17vw, 256px);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -213,8 +214,6 @@
   min-height: 0;
   overflow-y: auto;
   padding-right: 2px;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
 }
 
 .conversation-list__scroll:hover {
@@ -625,10 +624,13 @@
 .ai-sidebar-slide-enter-active,
 .ai-sidebar-slide-leave-active {
   transition:
-    flex-basis 0.18s cubic-bezier(0.2, 0, 0, 1),
-    width 0.18s cubic-bezier(0.2, 0, 0, 1),
-    opacity 0.16s ease,
-    padding 0.18s cubic-bezier(0.2, 0, 0, 1);
+    flex-basis var(--motion-collapse-duration) var(--motion-collapse-ease),
+    width var(--motion-collapse-duration) var(--motion-collapse-ease),
+    padding-left var(--motion-collapse-duration) var(--motion-collapse-ease),
+    padding-right var(--motion-collapse-duration) var(--motion-collapse-ease),
+    border-color var(--motion-collapse-duration) var(--motion-collapse-ease),
+    transform var(--motion-collapse-duration) var(--motion-collapse-ease),
+    opacity var(--motion-duration-sm) var(--motion-collapse-ease);
 }
 
 .ai-sidebar-slide-enter-from,
@@ -639,6 +641,7 @@
   padding-left: 0;
   padding-right: 0;
   border-color: transparent;
+  transform: translateX(-10px);
 }
 
 @keyframes ai-sidebar-shimmer {
@@ -651,6 +654,14 @@
 }
 
 @media (max-width: 1360px) {
+  .chat-panel {
+    --chat-gutter: 14px;
+  }
+
+  .chat-list {
+    padding: 12px 14px 14px;
+  }
+
   .chat-layout.is-sidebar-open .chat-card__head-btn:not(.chat-card__head-btn--primary) {
     padding: 0 7px;
   }
@@ -661,6 +672,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chat-layout,
   .ai-sidebar-slide-enter-active,
   .ai-sidebar-slide-leave-active,
   .conversation-list__skeleton-row {
@@ -997,8 +1009,6 @@
   overflow-y: auto;
   isolation: isolate;
   padding: 20px var(--chat-gutter) 24px;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
 }
 
 .chat-list:hover {

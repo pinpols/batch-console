@@ -54,8 +54,8 @@ describe('PlatformSettingsHub 页内 Tab 权限与路由同步', () => {
     state.allowedPaths = new Set()
   })
 
-  it('平台管理员可见合并后的 3 个一级页签，并兼容 ?tab=tags 旧深链直达基础配置分栏', () => {
-    state.query = { tab: 'tags' }
+  it('平台管理员可见平铺后的 5 个横向一级页签，并兼容 ?tab=general&section=tags 旧深链直达', () => {
+    state.query = { tab: 'general', section: 'tags' }
     state.allowedPaths = new Set([
       '/system/parameters',
       '/system/tags',
@@ -65,21 +65,30 @@ describe('PlatformSettingsHub 页内 Tab 权限与路由同步', () => {
     ])
     const wrapper = mountHub()
     const panes = wrapper.findAll('.tab-pane')
-    expect(panes).toHaveLength(3)
+    expect(panes).toHaveLength(5)
     expect(panes.map((node) => node.attributes('data-name'))).toEqual([
-      'general',
+      'parameters',
+      'tags',
+      'shards',
       'atomic-task-types',
       'maintenance',
     ])
-    expect(wrapper.find('.tabs').attributes('data-active')).toBe('general')
+    expect(wrapper.find('.tabs').attributes('data-active')).toBe('tags')
   })
 
-  it('租户管理员仅可见基础配置（含标签管理）与原子节点配置两个页签', () => {
+  it('旧分片页签深链 ?tab=shard-placements 平滑映射到合并后的 shards 页签', () => {
+    state.query = { tab: 'shard-placements' }
+    state.allowedPaths = new Set(['/system/parameters', '/ops/shard-catalog'])
+    const wrapper = mountHub()
+    expect(wrapper.find('.tabs').attributes('data-active')).toBe('shards')
+  })
+
+  it('租户管理员仅可见标签管理与原子节点配置两个页签', () => {
     state.allowedPaths = new Set(['/system/tags', '/system/atomic-task-types'])
     const wrapper = mountHub()
     const titles = wrapper.findAll('.tab-pane').map((node) => node.text())
-    expect(titles).toEqual(['platformSettingsHub.tabGeneral', 'page.systemAtomicTaskTypes.title'])
-    expect(wrapper.find('.tabs').attributes('data-active')).toBe('general')
+    expect(titles).toEqual(['page.systemTags.title', 'page.systemAtomicTaskTypes.title'])
+    expect(wrapper.find('.tabs').attributes('data-active')).toBe('tags')
   })
 
   it('审计员与租户用户无权项时展示空态', () => {

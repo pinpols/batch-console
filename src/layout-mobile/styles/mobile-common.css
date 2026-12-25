@@ -952,24 +952,21 @@ html.dark .m-btn {
 }
 
 .m-btn--primary {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, white 14%, var(--ios-blue)) 0%,
-    var(--ios-blue) 100%
-  );
-  color: var(--ios-on-accent);
-  /* iOS 26 实色主按钮：顶部高光棱线 + 柔和主题色投影 */
+  background: color-mix(in srgb, var(--ios-blue) 14%, var(--ios-bg-elevated));
+  color: var(--color-primary-text);
+  font-weight: 600;
+  /* 与桌面端主操作统一采用磨砂浅底降噪，柔和且保持主次层次 */
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 38%),
-    inset 0 -1px 2px rgb(0 0 0 / 12%),
-    0 3px 10px color-mix(in srgb, var(--ios-blue) 26%, transparent);
+    inset 0 1px 0 rgb(255 255 255 / 55%),
+    inset 0 0 0 1px color-mix(in srgb, var(--ios-blue) 28%, transparent);
 }
 
 html.dark .m-btn--primary {
-  color: var(--ios-on-accent);
+  background: color-mix(in srgb, var(--ios-blue) 18%, var(--ios-bg-elevated));
+  color: var(--color-primary-text);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 26%),
-    0 4px 12px color-mix(in srgb, var(--ios-blue) 32%, transparent);
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    inset 0 0 0 1px color-mix(in srgb, var(--ios-blue) 34%, transparent);
 }
 
 html.dark .m-btn--danger {
@@ -1067,18 +1064,18 @@ html.dark .m-card__actions .m-btn {
   opacity: 0.88;
 }
 
-/* 卡片内主操作：去掉高饱和渐变与厚重阴影，保留清晰但不刺眼的纯色胶囊 */
+/* 卡片内主操作：与桌面端一致采用主题色磨砂浅底 + 细腻描边，柔和克制 */
 .m-card__actions .m-btn--primary {
-  background: var(--ios-blue);
-  color: var(--ios-on-accent);
+  background: color-mix(in srgb, var(--ios-blue) 14%, var(--ios-bg-elevated));
+  color: var(--color-primary-text);
   font-weight: 600;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--ios-blue) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ios-blue) 28%, transparent);
 }
 
 html.dark .m-card__actions .m-btn--primary {
-  background: var(--ios-blue);
-  color: var(--ios-on-accent);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 28%);
+  background: color-mix(in srgb, var(--ios-blue) 18%, var(--ios-bg-elevated));
+  color: var(--color-primary-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ios-blue) 34%, transparent);
 }
 
 .m-card__actions .m-btn--danger {

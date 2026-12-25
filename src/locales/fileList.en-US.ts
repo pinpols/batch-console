@@ -66,7 +66,7 @@ export default {
   emptyTitle: 'No files for this tenant yet',
   emptyDescription:
     'Files arrive via template-defined channels. Configure a template first; matching files will appear here.',
-  emptyGoTemplates: 'Open templates',
+  emptyGoTemplates: 'File templates',
   quick: 'Quick',
   quickAll: 'All',
   quickProcessing: 'Processing',

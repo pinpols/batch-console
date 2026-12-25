@@ -15,6 +15,8 @@ export default {
   keywordPlaceholder: '搜索用户名或显示名',
   colId: 'ID',
   colTenantId: '租户 ID',
+  currentTenantTag: '当前',
+  currentUserTag: '当前登录',
   colUsername: '用户名',
   colDisplayName: '显示名',
   colRoles: '角色',

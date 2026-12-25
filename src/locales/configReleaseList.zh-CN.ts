@@ -10,7 +10,7 @@ export default {
   panelInfoTitle: '发布信息',
   versionStackCount: '共 {n} 版',
   versionStackCollapse: '收起历史',
-  actionGoApprovals: '前往审批',
+  actionGoApprovals: '审批中心',
   actionGoAudit: '操作审计',
   headerCreate: '新增发布',
   keyLabel: '配置键',

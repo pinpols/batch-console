@@ -25,7 +25,7 @@ export default {
   filterAll: 'All',
   clickBarHint: 'Select any bar to inspect instance',
   duration: 'Duration {duration}',
-  openInstances: 'View all job runs',
+  openInstances: 'Job runs',
   attentionTitle: 'Pending tasks',
   attentionHint: 'Sorted by severity. Select a card to open where it is handled',
   attentionCount: '{count} items',
