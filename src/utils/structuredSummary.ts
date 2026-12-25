@@ -14,12 +14,21 @@ const PRIORITY_KEYS = [
   'reason',
 ] as const
 
+const HTML_ENTITY_MAP: Record<string, string> = {
+  '&quot;': '"',
+  '&#34;': '"',
+  '&#39;': "'",
+  '&apos;': "'",
+  '&lt;': '<',
+  '&gt;': '>',
+  '&amp;': '&',
+}
+
 export function decodeHtmlEntities(value: string): string {
-  const decodedQuotes = value.replace(/&quot;|&#34;/g, '"')
-  const decodedApostrophes = decodedQuotes.replace(/&#39;|&apos;/g, "'")
-  const decodedLessThan = decodedApostrophes.replace(/&lt;/g, '<')
-  const decodedGreaterThan = decodedLessThan.replace(/&gt;/g, '>')
-  return decodedGreaterThan.replace(/&amp;/g, '&')
+  return value.replace(
+    /&(quot|#34|#39|apos|lt|gt|amp);/g,
+    (entity) => HTML_ENTITY_MAP[entity] ?? entity,
+  )
 }
 
 function concise(value: unknown, maxLength: number): string {

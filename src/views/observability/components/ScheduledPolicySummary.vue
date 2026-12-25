@@ -64,8 +64,9 @@
   const severityType = computed(() => {
     switch (props.job.completionDeadlineSeverity) {
       case 'CRITICAL':
-        return 'danger'
       case 'ERROR':
+        return 'danger'
+      case 'WARN':
         return 'warning'
       default:
         return 'info'
@@ -75,10 +76,10 @@
 
 <style scoped>
   .scheduled-policy {
-    display: inline-flex;
-    flex-wrap: nowrap;
+    display: inline-grid;
+    grid-template-columns: 184px minmax(0, auto);
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
     font-size: 12px;
     white-space: nowrap;
@@ -88,7 +89,7 @@
     display: inline-flex;
     flex-wrap: nowrap;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     white-space: nowrap;
   }
 
@@ -115,12 +116,14 @@
     flex-wrap: nowrap;
     align-items: center;
     gap: 5px;
+    color: var(--color-text-primary);
+    font-weight: 500;
     white-space: nowrap;
   }
 
   .scheduled-policy__disabled,
   .scheduled-policy__manual {
-    color: var(--el-text-color-secondary);
+    color: var(--color-text-tertiary);
     white-space: nowrap;
   }
 </style>

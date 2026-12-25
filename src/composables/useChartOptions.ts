@@ -391,9 +391,16 @@ export function buildPieOption(params: {
 }) {
   const isDonut = Boolean(params.innerRadius)
   const total = params.items.reduce((sum, item) => sum + item.value, 0)
+  const isZeroRing = isDonut && total === 0
   return {
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'item', confine: true, formatter: '{b}: <b>{c}</b> ({d}%)' },
+    tooltip: {
+      trigger: 'item',
+      confine: true,
+      formatter: isZeroRing
+        ? () => `${params.centerLabel || '0'}: <b>0</b>`
+        : '{b}: <b>{c}</b> ({d}%)',
+    },
     legend: {
       bottom: 2,
       type: 'scroll',
@@ -403,7 +410,7 @@ export function buildPieOption(params: {
       itemGap: 12,
       textStyle: { fontSize: 11.5 },
     },
-    ...(isDonut && total > 0
+    ...(isDonut
       ? {
           title: {
             text: total.toLocaleString(),
@@ -421,20 +428,28 @@ export function buildPieOption(params: {
         type: 'pie',
         radius: isDonut ? ['56%', '78%'] : '66%',
         center: ['50%', '45%'],
-        padAngle: isDonut ? 3 : 1,
+        padAngle: isZeroRing ? 0 : isDonut ? 3 : 1,
         avoidLabelOverlap: true,
-        itemStyle: { borderRadius: isDonut ? 6 : 4 },
+        itemStyle: { borderRadius: isZeroRing ? 0 : isDonut ? 6 : 4 },
         label: { show: false },
         emphasis: {
-          scale: true,
+          scale: !isZeroRing,
           scaleSize: 4,
           label: { show: !isDonut, fontSize: 12, fontWeight: 600 },
         },
-        data: params.items.map((it) => ({
-          name: it.name,
-          value: it.value,
-          itemStyle: it.color ? { color: it.color } : undefined,
-        })),
+        data: isZeroRing
+          ? [
+              {
+                name: params.centerLabel || '0',
+                value: 1,
+                itemStyle: { color: 'rgba(136, 150, 168, 0.22)' },
+              },
+            ]
+          : params.items.map((it) => ({
+              name: it.name,
+              value: it.value,
+              itemStyle: it.color ? { color: it.color } : undefined,
+            })),
       },
     ],
   }
@@ -454,16 +469,16 @@ export function buildGaugeOption(params: {
     series: [
       {
         type: 'gauge',
-        radius: '88%',
-        center: ['50%', '58%'],
+        radius: '92%',
+        center: ['50%', '62%'],
         startAngle: 200,
         endAngle: -20,
         min: 0,
         max: params.max ?? 100,
-        progress: { show: true, width: 14, roundCap: true, itemStyle: { color } },
+        progress: { show: true, width: 10, roundCap: true, itemStyle: { color } },
         axisLine: {
           roundCap: true,
-          lineStyle: { width: 14, color: [[1, 'rgba(136, 150, 168, 0.18)']] },
+          lineStyle: { width: 10, color: [[1, 'rgba(136, 150, 168, 0.18)']] },
         },
         axisTick: { show: false },
         splitLine: { show: false },
@@ -473,17 +488,17 @@ export function buildGaugeOption(params: {
         anchor: { show: false },
         title: {
           show: Boolean(params.subtitle),
-          offsetCenter: [0, '32%'],
-          fontSize: 11.5,
+          offsetCenter: [0, '36%'],
+          fontSize: 11,
           color: '#8494aa',
         },
         detail: {
           valueAnimation: true,
           formatter: `{value}${params.unit ?? ''}`,
-          fontSize: 26,
+          fontSize: 20,
           fontWeight: 700,
           color,
-          offsetCenter: [0, '4%'],
+          offsetCenter: [0, '0%'],
         },
         data: [{ value: Math.round(v * 10) / 10, name: params.subtitle ?? '' }],
       },

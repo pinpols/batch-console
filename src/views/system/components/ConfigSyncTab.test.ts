@@ -206,14 +206,19 @@ describe('配置同步确认与输入快照一致', () => {
       await click(wrapper, 'configSyncTab.btnImport')
       if (field === 'payload') await wrapper.get('textarea').setValue('{"key":"new"}')
       else if (field === 'source') {
-        const prodPill = wrapper.findAll('.sync__env-pill').find((el) => el.text() === 'prod')
+        const prodPill = wrapper
+          .findAll('.sync__env-pill:not(.sync__env-pill--target)')
+          .find((el) => el.text() === 'prod')
         await prodPill!.trigger('click')
         await flushPromises()
+      } else if (field === 'target') {
+        const targetProdPill = wrapper
+          .findAll('.sync__env-pill--target')
+          .find((el) => el.text() === 'prod')
+        await targetProdPill!.trigger('click')
+        await flushPromises()
       } else {
-        const index = field === 'target' ? 0 : 1
-        wrapper
-          .findAllComponents({ name: 'ElSelect' })
-          [index]!.vm.$emit('update:modelValue', field === 'tenants' ? ['tenant-b'] : 'prod')
+        wrapper.findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', ['tenant-b'])
         await flushPromises()
       }
       confirmation.resolve()

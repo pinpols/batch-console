@@ -62,7 +62,7 @@
           <el-tooltip
             v-if="result && hasMetadata"
             :content="metaTooltipText"
-            placement="bottom-end"
+            placement="top-end"
             :show-after="150"
             :trigger-keys="[]"
           >

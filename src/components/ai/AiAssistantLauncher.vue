@@ -429,6 +429,7 @@
                 v-if="showQuotaWarnRing"
                 :content="t('aiPanel.quotaWarnTooltip', { percent: aiAssistantStore.quotaPercent })"
                 v-bind="NO_HOVER_TOOLTIP"
+                placement="bottom-start"
                 :trigger-keys="[]"
                 :disabled="Boolean(mobile)"
               >
@@ -488,6 +489,7 @@
                 v-if="!mobile"
                 :content="t('aiPanel.fullPage')"
                 v-bind="NO_HOVER_TOOLTIP"
+                placement="bottom-end"
                 :trigger-keys="[]"
               >
                 <el-button
@@ -992,6 +994,7 @@
   } from '@/composables/useKeyboardShortcuts'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
+  import { consumeReferenceQuote } from '@/composables/useSmartContextMenu'
   import {
     isServerObjectContextType,
     resolveAiReferenceRoute,
@@ -1551,20 +1554,15 @@
   })
 
   function resolveActiveObjectContext(): { objectType: string; objectId: string } | undefined {
-    const explicitRef = referencedObject.value
-    if (
-      explicitRef?.objectType &&
-      explicitRef.objectId &&
-      isServerObjectContextType(explicitRef.objectType)
-    ) {
-      return { objectType: explicitRef.objectType, objectId: explicitRef.objectId }
+    const refObj = referencedObject.value
+    if (refObj?.objectType && refObj.objectId && isServerObjectContextType(refObj.objectType)) {
+      return { objectType: refObj.objectType, objectId: refObj.objectId }
     }
-    if (mode.value === 'page' && effectiveRunId.value) {
+    if (mode.value !== 'page') return undefined
+    if (effectiveRunId.value)
       return { objectType: 'WORKFLOW_RUN', objectId: String(effectiveRunId.value) }
-    }
-    if (mode.value === 'page' && effectiveJobId.value) {
+    if (effectiveJobId.value)
       return { objectType: 'JOB_INSTANCE', objectId: String(effectiveJobId.value) }
-    }
     return undefined
   }
 
@@ -1582,6 +1580,9 @@
 
   async function send() {
     if (writesFrozen.value || !aiAssistantStore.available) return
+    consumeReferenceQuote(chat.prompt, aiAssistantStore, (p) =>
+      t('contextMenu.askOttoWithSnippet', p),
+    )
     previousMobileSession.value = null
     followMessages(true)
     const ok = await chat.send(
@@ -1590,9 +1591,7 @@
       t('aiChat.stopped'),
       resolveActiveObjectContext(),
     )
-    if (ok) {
-      await drainQueuedPrompt()
-    }
+    if (ok) await drainQueuedPrompt()
   }
 
   onBeforeUnmount(() => cleanupMobileSheetHistory())

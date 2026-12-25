@@ -171,7 +171,11 @@
   // 父组件(TagManagement)的「新增」按钮按此 gating。此前父组件靠 ref 读本组件 expose 的
   // computed(resourceTabRef.value?.canCreate?.value),跨组件 computed 依赖追踪偶发不触发 → 表单填好
   // 按钮却不解锁(e2e 实测 ~1/3 偶发)。改为显式 emit,父组件用普通 ref 接,reactivity 可靠。
-  const emit = defineEmits<{ canCreateChange: [boolean] }>()
+  const emit = defineEmits<{
+    canCreateChange: [boolean]
+    changed: []
+    countChange: [number]
+  }>()
   watch(canCreate, (v) => emit('canCreateChange', v), { immediate: true })
   const editValueByKey = reactive<Record<string, string>>({})
   const savingKey = ref('')
@@ -188,9 +192,11 @@
   watch(
     () => tagRows.value.length,
     (len) => {
+      emit('countChange', len)
       const maxPage = Math.max(1, Math.ceil(len / tagPageSize.value))
       if (tagPage.value > maxPage) goToPage(maxPage)
     },
+    { immediate: true },
   )
   const loadedIdentity = ref<TagResourceIdentity | null>(null)
   let loadGeneration = 0
@@ -292,6 +298,7 @@
       })
       ElMessage.success(t('tagResourceTab.savedToast'))
       await loadTags()
+      emit('changed')
       return true
     } catch {
       ElMessage.error(t('tagResourceTab.saveFailed'))
@@ -367,6 +374,7 @@
       )
       ElMessage.success(t('tagResourceTab.deletedToast'))
       await loadTags()
+      emit('changed')
     } catch {
       /* cancel */
     } finally {
@@ -380,7 +388,14 @@
     loadedIdentity.value = null
   })
 
-  defineExpose({ openNewDialog, canCreate })
+  function selectResource(resourceType: string, resourceCode: string) {
+    queryForm.resourceType = resourceType
+    queryForm.resourceCode = resourceCode
+    goToPage(1)
+    void loadTags()
+  }
+
+  defineExpose({ openNewDialog, canCreate, selectResource })
 </script>
 
 <style scoped>

@@ -7,7 +7,7 @@
           <div class="hub-tabs-shell__actions">
             <el-tooltip
               :content="t('observability.traceQuickHint')"
-              placement="bottom"
+              placement="top"
               :trigger-keys="[]"
             >
               <div class="obs-trace-quick">
@@ -55,11 +55,6 @@
   .obs-trace-quick__input {
     width: clamp(168px, 20vw, 276px);
     max-width: 100%;
-  }
-  .obs-query-tabs :deep(.el-tabs__header) {
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--color-border-light);
-    margin-bottom: 12px;
   }
   @media (max-width: 900px) {
     .obs-trace-quick {

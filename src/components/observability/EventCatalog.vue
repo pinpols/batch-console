@@ -4,193 +4,234 @@
 
     <ListPageQueryBar
       class="catalog-query-bar"
-      :filter-busy="activeFilterBusy"
-      :refresh-busy="activeLoading"
-      @search="runActiveSearch"
-      @reset="runActiveReset"
-      @refresh="refreshActive"
+      :filter-busy="filterBusy"
+      :refresh-busy="anyLoading"
+      @search="runCatalogSearch"
+      @reset="runCatalogReset"
+      @refresh="refreshAll"
     >
-      <template #leading>
-        <div class="subview-leading">
-          <StatusSegment
-            role-mode="tablist"
-            :model-value="activeTab"
-            :items="catalogTabItems"
-            :aria-label="t('notificationManagement.tabEventCatalog')"
-            @update:model-value="onCatalogTabSelect"
-          />
-          <span class="subview-leading__sep" aria-hidden="true" />
-        </div>
-      </template>
       <el-form-item :label="t('notificationCommon.keywordLabel')">
         <el-input
-          v-model="activeKeyword"
-          class="query-w-240"
+          v-model="keyword"
+          class="query-w-280"
           clearable
-          :placeholder="activePlaceholder"
-          @clear="runActiveReset"
+          :placeholder="t('observability.eventCatalogSearchPlaceholder')"
+          @clear="runCatalogReset"
         />
       </el-form-item>
-      <template #prepend>
-        <el-tooltip
-          v-if="activeTab === 'eventTypes'"
-          :content="t('notificationCommon.slaAlertHint')"
-          placement="bottom-end"
-          :show-after="120"
-          :trigger-keys="[]"
-        >
-          <button
-            type="button"
-            class="catalog-scope-info"
-            :aria-label="t('notificationCommon.slaAlertHint')"
-          >
-            <Info :size="14" aria-hidden="true" />
-          </button>
-        </el-tooltip>
-      </template>
     </ListPageQueryBar>
 
-    <section class="catalog-surface" :aria-label="activeTabLabel">
-      <div v-if="activeLoading && activeRows.length === 0" class="catalog-skeleton">
-        <el-skeleton :rows="5" animated />
-      </div>
-
-      <EmptyState
-        v-else-if="!activeLoading && activeError"
-        variant="error"
-        class="catalog-empty"
-        :image-size="64"
-      >
-        <template #action>
-          <el-button type="primary" size="small" @click="refreshActive">
-            {{ t('common.retry') }}
-          </el-button>
-        </template>
-      </EmptyState>
-
-      <EmptyState
-        v-else-if="!activeLoading && activeRows.length === 0"
-        class="catalog-empty"
-        :title="t('observability.eventCatalogEmptyTitle')"
-        :description="t('observability.eventCatalogEmptyDescription')"
-        :image-size="64"
-      >
-        <template v-if="activeKeyword" #action>
-          <el-button size="small" @click="runActiveReset">{{ t('common.reset') }}</el-button>
-        </template>
-      </EmptyState>
-
-      <div v-else class="catalog-table-wrap">
-        <table v-if="activeTab === 'eventTypes'" class="catalog-table">
-          <thead>
-            <tr>
-              <th class="catalog-table__col-code">
-                {{ t('observability.eventCatalogColEventType') }}
-              </th>
-              <th v-if="hasAnyEventCategory" class="catalog-table__col-cat">
-                {{ t('observability.eventCatalogColCategory') }}
-              </th>
-              <th class="catalog-table__col-desc">
-                {{ t('observability.eventCatalogColDescription') }}
-              </th>
-              <th v-if="hasAnyEventSchema" class="catalog-table__col-action">
-                {{ t('observability.eventCatalogColActions') }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in filteredEventTypes" :key="row.eventType" class="catalog-table__row">
-              <td class="catalog-table__col-code">
-                <div class="catalog-code-cell">
-                  <span
-                    class="catalog-domain-dot"
-                    :class="`is-${eventDomainTone(row.eventType)}`"
-                    aria-hidden="true"
-                  />
-                  <CopyableText :text="row.eventType" class="catalog-code-text" />
-                </div>
-              </td>
-              <td v-if="hasAnyEventCategory" class="catalog-table__col-cat">
-                <el-tag
-                  v-if="hasMeaningfulText(row.category)"
-                  size="small"
-                  effect="plain"
-                  type="primary"
-                >
-                  {{ row.category }}
-                </el-tag>
-                <span v-else class="catalog-muted">—</span>
-              </td>
-              <td class="catalog-table__col-desc">
-                <span class="catalog-desc-text">
-                  {{ row.description || t('observability.eventCatalogDescriptionMissing') }}
-                </span>
-              </td>
-              <td v-if="hasAnyEventSchema" class="catalog-table__col-action">
-                <el-button
-                  v-if="hasCatalogSchema(row.schema)"
-                  size="small"
-                  link
-                  type="primary"
-                  :icon="Eye"
-                  @click="openDetail('eventType', row as Record<string, unknown>)"
-                >
-                  {{ t('observability.eventCatalogActionDetail') }}
-                </el-button>
-                <span v-else class="catalog-muted">—</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        <table v-else class="catalog-table">
-          <thead>
-            <tr>
-              <th class="catalog-table__col-topic">
-                {{ t('observability.eventCatalogColTopic') }}
-              </th>
-              <th class="catalog-table__col-desc">
-                {{ t('observability.eventCatalogColDescription') }}
-              </th>
-              <th v-if="hasAnyTopicTopology" class="catalog-table__col-num">
-                {{ t('observability.eventCatalogColPartitions') }}
-              </th>
-              <th v-if="hasAnyTopicTopology" class="catalog-table__col-num">
-                {{ t('observability.eventCatalogColReplicas') }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="row in filteredTopics"
-              :key="row.topic || row.name"
-              class="catalog-table__row"
+    <div class="split-pane-container">
+      <div class="split-pane-grid">
+        <SplitPaneCard
+          class="catalog-surface"
+          :title="t('observability.eventCatalogTabEventTypes')"
+          :count="filteredEventTypes.length"
+          :highlighted="highlightedSection === 'eventTypes'"
+          data-catalog-section="eventTypes"
+        >
+          <template #title-extra>
+            <el-tooltip
+              :content="t('notificationCommon.slaAlertHint')"
+              placement="top"
+              :show-after="120"
+              :trigger-keys="[]"
             >
-              <td class="catalog-table__col-topic">
-                <div class="catalog-code-cell">
-                  <span class="catalog-domain-dot is-topic" aria-hidden="true" />
-                  <CopyableText
-                    :text="String(row.topic || row.name || '')"
-                    class="catalog-code-text"
-                  />
-                </div>
-              </td>
-              <td class="catalog-table__col-desc">
-                <span class="catalog-desc-text">
-                  {{ row.description || t('observability.eventCatalogDescriptionMissing') }}
-                </span>
-              </td>
-              <td v-if="hasAnyTopicTopology" class="catalog-table__col-num">
-                {{ row.partitions || '—' }}
-              </td>
-              <td v-if="hasAnyTopicTopology" class="catalog-table__col-num">
-                {{ row.replicationFactor || '—' }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              <button
+                type="button"
+                class="split-pane-card__icon-btn"
+                :aria-label="t('notificationCommon.slaAlertHint')"
+              >
+                <Info :size="14" aria-hidden="true" />
+              </button>
+            </el-tooltip>
+          </template>
+
+          <div v-if="loadingTypes && filteredEventTypes.length === 0" class="catalog-skeleton">
+            <el-skeleton :rows="4" animated />
+          </div>
+
+          <EmptyState
+            v-else-if="!loadingTypes && loadTypesError"
+            variant="error"
+            class="catalog-empty"
+            :image-size="64"
+          >
+            <template #action>
+              <el-button type="primary" size="small" :icon="RefreshCw" @click="retryEventTypes">
+                {{ t('common.retry') }}
+              </el-button>
+            </template>
+          </EmptyState>
+
+          <EmptyState
+            v-else-if="!loadingTypes && filteredEventTypes.length === 0"
+            class="catalog-empty"
+            :title="t('observability.eventCatalogEmptyTitle')"
+            :description="t('observability.eventCatalogEmptyDescription')"
+            :image-size="64"
+          >
+            <template v-if="keyword.trim()" #action>
+              <el-button size="small" @click="runCatalogReset">{{ t('common.reset') }}</el-button>
+            </template>
+          </EmptyState>
+
+          <div v-else class="catalog-table-wrap">
+            <table class="catalog-table">
+              <thead>
+                <tr>
+                  <th class="catalog-table__col-code">
+                    {{ t('observability.eventCatalogColEventType') }}
+                  </th>
+                  <th v-if="hasAnyEventCategory" class="catalog-table__col-cat">
+                    {{ t('observability.eventCatalogColCategory') }}
+                  </th>
+                  <th class="catalog-table__col-desc">
+                    {{ t('observability.eventCatalogColDescription') }}
+                  </th>
+                  <th v-if="hasAnyEventSchema" class="catalog-table__col-action">
+                    {{ t('observability.eventCatalogColActions') }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="row in filteredEventTypes"
+                  :key="row.eventType"
+                  class="catalog-table__row"
+                >
+                  <td class="catalog-table__col-code">
+                    <div class="catalog-code-cell">
+                      <span
+                        class="catalog-domain-dot"
+                        :class="`is-${eventDomainTone(row.eventType)}`"
+                        aria-hidden="true"
+                      />
+                      <CopyableText :text="row.eventType" class="catalog-code-text" />
+                    </div>
+                  </td>
+                  <td v-if="hasAnyEventCategory" class="catalog-table__col-cat">
+                    <el-tag
+                      v-if="hasMeaningfulText(row.category)"
+                      size="small"
+                      effect="plain"
+                      type="primary"
+                    >
+                      {{ row.category }}
+                    </el-tag>
+                    <span v-else class="catalog-muted">—</span>
+                  </td>
+                  <td class="catalog-table__col-desc">
+                    <span class="catalog-desc-text">
+                      {{ row.description || t('observability.eventCatalogDescriptionMissing') }}
+                    </span>
+                  </td>
+                  <td v-if="hasAnyEventSchema" class="catalog-table__col-action">
+                    <el-button
+                      v-if="hasCatalogSchema(row.schema)"
+                      size="small"
+                      link
+                      type="primary"
+                      :icon="Eye"
+                      @click="openDetail('eventType', row as Record<string, unknown>)"
+                    >
+                      {{ t('observability.eventCatalogActionDetail') }}
+                    </el-button>
+                    <span v-else class="catalog-muted">—</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </SplitPaneCard>
+
+        <SplitPaneCard
+          class="catalog-surface"
+          :title="t('observability.eventCatalogTabTopics')"
+          :count="filteredTopics.length"
+          :highlighted="highlightedSection === 'topics'"
+          data-catalog-section="topics"
+        >
+          <div v-if="loadingTopics && filteredTopics.length === 0" class="catalog-skeleton">
+            <el-skeleton :rows="5" animated />
+          </div>
+
+          <EmptyState
+            v-else-if="!loadingTopics && loadTopicsError"
+            variant="error"
+            class="catalog-empty"
+            :image-size="64"
+          >
+            <template #action>
+              <el-button type="primary" size="small" :icon="RefreshCw" @click="retryTopics">
+                {{ t('common.retry') }}
+              </el-button>
+            </template>
+          </EmptyState>
+
+          <EmptyState
+            v-else-if="!loadingTopics && filteredTopics.length === 0"
+            class="catalog-empty"
+            :title="t('observability.eventCatalogEmptyTitle')"
+            :description="t('observability.eventCatalogEmptyDescription')"
+            :image-size="64"
+          >
+            <template v-if="keyword.trim()" #action>
+              <el-button size="small" @click="runCatalogReset">{{ t('common.reset') }}</el-button>
+            </template>
+          </EmptyState>
+
+          <div v-else class="catalog-table-wrap">
+            <table class="catalog-table">
+              <thead>
+                <tr>
+                  <th class="catalog-table__col-topic">
+                    {{ t('observability.eventCatalogColTopic') }}
+                  </th>
+                  <th class="catalog-table__col-desc">
+                    {{ t('observability.eventCatalogColDescription') }}
+                  </th>
+                  <th v-if="hasAnyTopicTopology" class="catalog-table__col-num">
+                    {{ t('observability.eventCatalogColPartitions') }}
+                  </th>
+                  <th v-if="hasAnyTopicTopology" class="catalog-table__col-num">
+                    {{ t('observability.eventCatalogColReplicas') }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="row in filteredTopics"
+                  :key="row.topic || row.name"
+                  class="catalog-table__row"
+                >
+                  <td class="catalog-table__col-topic">
+                    <div class="catalog-code-cell">
+                      <span class="catalog-domain-dot is-topic" aria-hidden="true" />
+                      <CopyableText
+                        :text="String(row.topic || row.name || '')"
+                        class="catalog-code-text"
+                      />
+                    </div>
+                  </td>
+                  <td class="catalog-table__col-desc">
+                    <span class="catalog-desc-text">
+                      {{ row.description || t('observability.eventCatalogDescriptionMissing') }}
+                    </span>
+                  </td>
+                  <td v-if="hasAnyTopicTopology" class="catalog-table__col-num">
+                    {{ row.partitions || '—' }}
+                  </td>
+                  <td v-if="hasAnyTopicTopology" class="catalog-table__col-num">
+                    {{ row.replicationFactor || '—' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </SplitPaneCard>
       </div>
-    </section>
+    </div>
 
     <DetailDrawer
       v-model:visible="detailVisible"
@@ -203,9 +244,9 @@
 
 <script setup lang="ts">
   defineProps<{ embedded?: boolean }>()
-  import { Eye, Info } from '@lucide/vue'
-  import { computed, inject, ref, watch } from 'vue'
-  import { routeLocationKey, routerKey } from 'vue-router'
+  import { Eye, Info, RefreshCw } from '@lucide/vue'
+  import { computed, inject, ref } from 'vue'
+  import { routeLocationKey } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
     listEventTypes,
@@ -218,65 +259,41 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
+  import SplitPaneCard from '@/components/common/SplitPaneCard.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
-  import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useListLoadState } from '@/composables/useListLoadState'
   import { filterCatalogRows, hasCatalogSchema } from './eventCatalogPresentation'
 
-  type CatalogRow = EventCatalogTypeRow | EventCatalogTopicRow
-
   const { t } = useI18n({ useScope: 'global' })
   const injectedRoute = inject(routeLocationKey, null)
-  const injectedRouter = inject(routerKey, null)
-  function resolveCatalogTab(raw: unknown): 'eventTypes' | 'topics' {
-    return raw === 'topics' ? 'topics' : 'eventTypes'
-  }
-  const activeTab = ref<'eventTypes' | 'topics'>(resolveCatalogTab(injectedRoute?.query.catalogTab))
-  if (injectedRoute) {
-    watch(
-      () => injectedRoute.query.catalogTab,
-      (raw) => {
-        const next = resolveCatalogTab(raw)
-        if (next !== activeTab.value) activeTab.value = next
-      },
-    )
-    watch(activeTab, (tab) => {
-      if (injectedRouter && injectedRoute.query.catalogTab !== tab) {
-        void injectedRouter.replace({
-          query: { ...injectedRoute.query, catalogTab: tab },
-        })
-      }
-    })
-  }
+
+  // 兼容命令面板直达 ?catalogTab=eventTypes|topics，合并视图下仅高亮对应区块
+  const highlightedSection = computed<'eventTypes' | 'topics' | null>(() => {
+    const raw = injectedRoute?.query.catalogTab
+    if (raw === 'eventTypes' || raw === 'topics') return raw
+    return null
+  })
 
   const { loading: loadingTypes, error: loadTypesError, run: runLoadTypes } = useListLoadState()
   const { loading: loadingTopics, error: loadTopicsError, run: runLoadTopics } = useListLoadState()
-  const {
-    filterBusy: typesFilterBusy,
-    runSearch: runTypesSearch,
-    runReset: runTypesReset,
-    runRefresh: runTypesRefresh,
-  } = useListFilterFeedback(loadingTypes)
-  const {
-    filterBusy: topicsFilterBusy,
-    runSearch: runTopicsSearch,
-    runReset: runTopicsReset,
-    runRefresh: runTopicsRefresh,
-  } = useListFilterFeedback(loadingTopics)
+  const anyLoading = computed(() => loadingTypes.value || loadingTopics.value)
 
-  const eventTypeKeyword = ref('')
-  const topicKeyword = ref('')
+  const {
+    filterBusy,
+    runSearch: runCombinedSearch,
+    runReset: runCombinedReset,
+    runRefresh: runCombinedRefresh,
+  } = useListFilterFeedback(anyLoading)
+  const { runRefresh: runTypesRefresh } = useListFilterFeedback(loadingTypes)
+  const { runRefresh: runTopicsRefresh } = useListFilterFeedback(loadingTopics)
+
+  const keyword = ref('')
   const eventTypes = ref<EventCatalogTypeRow[]>([])
   const topics = ref<EventCatalogTopicRow[]>([])
 
-  const filteredEventTypes = computed(() =>
-    filterCatalogRows(eventTypes.value, eventTypeKeyword.value),
-  )
-  const filteredTopics = computed(() => filterCatalogRows(topics.value, topicKeyword.value))
-  const activeRows = computed<CatalogRow[]>(() =>
-    activeTab.value === 'eventTypes' ? filteredEventTypes.value : filteredTopics.value,
-  )
+  const filteredEventTypes = computed(() => filterCatalogRows(eventTypes.value, keyword.value))
+  const filteredTopics = computed(() => filterCatalogRows(topics.value, keyword.value))
 
   function hasMeaningfulText(val?: string | null): boolean {
     const text = String(val ?? '').trim()
@@ -303,67 +320,55 @@
     return 'default'
   }
 
-  const activeTabLabel = computed(() =>
-    activeTab.value === 'eventTypes'
-      ? t('observability.eventCatalogTabEventTypes')
-      : t('observability.eventCatalogTabTopics'),
-  )
-  const catalogTabItems = computed<StatusSegmentItem[]>(() => [
-    {
-      value: 'eventTypes',
-      label: t('observability.eventCatalogTabEventTypes'),
-      count: filteredEventTypes.value.length,
-    },
-    {
-      value: 'topics',
-      label: t('observability.eventCatalogTabTopics'),
-      count: filteredTopics.value.length,
-    },
-  ])
-  function onCatalogTabSelect(next: string) {
-    activeTab.value = resolveCatalogTab(next)
-  }
-  const activePlaceholder = computed(() =>
-    activeTab.value === 'eventTypes'
-      ? t('observability.eventCatalogEventTypesPlaceholder')
-      : t('observability.eventCatalogTopicsPlaceholder'),
-  )
-  const activeLoading = computed(() =>
-    activeTab.value === 'eventTypes' ? loadingTypes.value : loadingTopics.value,
-  )
-  const activeFilterBusy = computed(() =>
-    activeTab.value === 'eventTypes' ? typesFilterBusy.value : topicsFilterBusy.value,
-  )
-  const activeError = computed(() =>
-    activeTab.value === 'eventTypes' ? loadTypesError.value : loadTopicsError.value,
-  )
-  const activeKeyword = computed({
-    get: () => (activeTab.value === 'eventTypes' ? eventTypeKeyword.value : topicKeyword.value),
-    set: (value: string) => {
-      if (activeTab.value === 'eventTypes') eventTypeKeyword.value = value
-      else topicKeyword.value = value
-    },
-  })
-
-  function runActiveSearch() {
-    const run = activeTab.value === 'eventTypes' ? runTypesSearch : runTopicsSearch
-    return run(() => {})
+  function runCatalogSearch() {
+    return runCombinedSearch(() => {})
   }
 
-  function runActiveReset() {
-    const run = activeTab.value === 'eventTypes' ? runTypesReset : runTopicsReset
-    return run(() => {
-      activeKeyword.value = ''
+  function runCatalogReset() {
+    return runCombinedReset(() => {
+      keyword.value = ''
     })
   }
 
-  function refreshActive() {
-    const refresh =
-      activeTab.value === 'eventTypes'
-        ? runTypesRefresh(loadEventTypes)
-        : runTopicsRefresh(loadTopics)
-    return refresh.catch(() => {
-      /* 失败状态由对应列表展示。 */
+  async function loadEventTypes() {
+    await runLoadTypes(async () => {
+      eventTypes.value = await listEventTypes()
+    }).catch((error) => {
+      eventTypes.value = []
+      throw error
+    })
+  }
+
+  async function loadTopics() {
+    await runLoadTopics(async () => {
+      topics.value = await listKafkaTopics()
+    }).catch((error) => {
+      topics.value = []
+      throw error
+    })
+  }
+
+  function retryEventTypes() {
+    return runTypesRefresh(loadEventTypes).catch(() => {
+      /* 失败状态由对应区块展示。 */
+    })
+  }
+
+  function retryTopics() {
+    return runTopicsRefresh(loadTopics).catch(() => {
+      /* 失败状态由对应区块展示。 */
+    })
+  }
+
+  function refreshAll() {
+    return runCombinedRefresh(async () => {
+      const results = await Promise.allSettled([loadEventTypes(), loadTopics()])
+      const rejected = results.find(
+        (item): item is PromiseRejectedResult => item.status === 'rejected',
+      )
+      if (rejected) throw rejected.reason
+    }).catch(() => {
+      /* 失败状态由各区块独立展示。 */
     })
   }
 
@@ -398,25 +403,7 @@
     detailVisible.value = true
   }
 
-  async function loadEventTypes() {
-    await runLoadTypes(async () => {
-      eventTypes.value = await listEventTypes()
-    }).catch((error) => {
-      eventTypes.value = []
-      throw error
-    })
-  }
-
-  async function loadTopics() {
-    await runLoadTopics(async () => {
-      topics.value = await listKafkaTopics()
-    }).catch((error) => {
-      topics.value = []
-      throw error
-    })
-  }
-
-  // setup 期同步发起首屏加载，确保首帧 activeLoading 即为 true，不先闪「暂无数据」空态
+  // setup 期同步发起首屏加载，确保首帧 loading 即为 true，不先闪「暂无数据」空态
   void loadEventTypes().catch(() => {})
   void loadTopics().catch(() => {})
 </script>
@@ -426,48 +413,20 @@
     margin-bottom: 0 !important;
   }
 
-  .catalog-scope-info {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: none;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--color-text-tertiary);
-    cursor: pointer;
-    transition:
-      color 0.15s ease,
-      background-color 0.15s ease;
-  }
-
-  .catalog-scope-info:hover,
-  .catalog-scope-info:focus-visible {
-    color: var(--color-primary);
-    background: var(--color-primary-soft);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 35%, transparent);
-    outline: none;
-  }
-
-  .catalog-surface {
-    margin-top: var(--page-block-gap, 6px);
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
-    background: var(--color-bg-card);
-    overflow: hidden;
-  }
-
   .catalog-skeleton {
     padding: 16px;
   }
 
   .catalog-empty {
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     padding: 28px 16px;
   }
 
   .catalog-table-wrap {
+    flex: 1 1 auto;
     width: 100%;
     overflow-x: auto;
   }
@@ -484,7 +443,7 @@
   }
 
   .catalog-table th {
-    padding: 9px 14px;
+    padding: 8px 14px;
     text-align: left;
     font-size: 12px;
     font-weight: 600;
@@ -502,24 +461,26 @@
   }
 
   .catalog-table td {
-    padding: 10px 14px;
+    padding: 9px 14px;
     vertical-align: middle;
   }
 
   .catalog-table__col-code {
-    width: 260px;
+    width: 44%;
+    min-width: 180px;
   }
 
   .catalog-table__col-topic {
-    width: 320px;
+    width: 52%;
+    min-width: 210px;
   }
 
   .catalog-table__col-cat {
-    width: 140px;
+    width: 120px;
   }
 
   .catalog-table__col-num {
-    width: 100px;
+    width: 88px;
     text-align: right;
     font-variant-numeric: tabular-nums;
     color: var(--color-text-secondary);
@@ -530,7 +491,7 @@
   }
 
   .catalog-table__col-action {
-    width: 96px;
+    width: 84px;
     text-align: center;
   }
 
@@ -590,6 +551,7 @@
     .catalog-table__col-code,
     .catalog-table__col-topic {
       width: auto;
+      min-width: 0;
     }
   }
 </style>

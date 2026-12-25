@@ -67,6 +67,19 @@ function assertFixedEventShape(events: unknown[]): Array<{ name: string; props: 
   return normalized
 }
 
+async function fillQueryInput(page: Page, placeholder: string, value: string): Promise<void> {
+  const inlineInput = page.locator('.query-form:visible').getByPlaceholder(placeholder).first()
+  if (await inlineInput.isVisible()) {
+    await inlineInput.fill(value)
+    return
+  }
+  const moreTrigger = page.locator('.query-form:visible .query-more-trigger').first()
+  await moreTrigger.click()
+  const popoverInput = page.getByPlaceholder(placeholder).first()
+  await expect(popoverInput).toBeVisible({ timeout: 5_000 })
+  await popoverInput.fill(value)
+}
+
 test.describe('task performance · 三条核心任务基线', () => {
   test('桌面端记录排障、审批、文件到达首批数据/搜索/详情阶段且不采集业务内容', async ({
     page,
@@ -82,10 +95,7 @@ test.describe('task performance · 三条核心任务基线', () => {
     await expect(approvalRow).toBeVisible({ timeout: 15_000 })
     await waitForTaskEvent(page, 'task-perf:approval:first-data')
 
-    const approvalForm = page.locator('.query-form:visible')
-    await approvalForm
-      .getByPlaceholder(e2eText('approvals.keywordPlaceholder'))
-      .fill(APPROVAL_SECRET)
+    await fillQueryInput(page, e2eText('approvals.keywordPlaceholder'), APPROVAL_SECRET)
     await triggerVisibleSearch(page, '/api/console/queries/approvals')
     await waitForTaskEvent(page, 'task-perf:approval:search-result')
 
@@ -102,8 +112,7 @@ test.describe('task performance · 三条核心任务基线', () => {
     await expect(fileLink).toBeVisible({ timeout: 15_000 })
     await waitForTaskEvent(page, 'task-perf:file-arrival:first-data')
 
-    const fileForm = page.locator('.query-form:visible')
-    await fileForm.getByPlaceholder(e2eText('fileList.fileNamePlaceholder')).fill(FILE_SECRET)
+    await fillQueryInput(page, e2eText('fileList.fileNamePlaceholder'), FILE_SECRET)
     await triggerVisibleSearch(page, '/api/console/queries/files')
     await waitForTaskEvent(page, 'task-perf:file-arrival:search-result')
 
@@ -120,10 +129,7 @@ test.describe('task performance · 三条核心任务基线', () => {
     await expect(instanceRow).toBeVisible({ timeout: 15_000 })
     await waitForTaskEvent(page, 'task-perf:troubleshoot:first-data')
 
-    const instanceForm = page.locator('.query-form:visible')
-    await instanceForm
-      .getByPlaceholder(e2eText('jobInstanceList.traceIdPlaceholder'))
-      .fill(TRACE_SECRET)
+    await fillQueryInput(page, e2eText('jobInstanceList.traceIdPlaceholder'), TRACE_SECRET)
     await triggerVisibleSearch(page, '/api/console/queries/instances')
     await waitForTaskEvent(page, 'task-perf:troubleshoot:search-result')
 

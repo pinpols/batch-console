@@ -27,7 +27,7 @@
           <span>{{ t('userRole.sectionLoginStatus') }}</span>
         </template>
 
-        <el-descriptions :column="isMobile ? 1 : 2" :label-width="104" border class="profile-panel">
+        <el-descriptions :column="isMobile ? 1 : 2" border size="small" class="profile-panel">
           <el-descriptions-item :label="t('userRole.fieldUsername')">
             {{ currentUser?.username || '—' }}
           </el-descriptions-item>

@@ -38,6 +38,18 @@ vi.mock('@/composables/useRouteAccess', () => ({
     canOpenPath: (path: string) => state.allowedPaths.has(path),
   }),
 }))
+vi.mock('@/composables/useWriteAvailability', async () => {
+  const { ref } = await import('vue')
+  return {
+    useWriteAvailability: () => ({ writesFrozen: ref(false), ensureWriteAvailable: () => true }),
+  }
+})
+vi.mock('@/api/opsManagement', () => ({
+  listShardCatalog: vi.fn().mockResolvedValue([]),
+  upsertShardCatalog: vi.fn(),
+  deleteShardCatalog: vi.fn(),
+  PLACEMENT_KEY_PATTERN: /^[a-z0-9-]{1,64}$/,
+}))
 
 const slot = { template: '<div><slot name="actions" /><slot /></div>' }
 const tabPane = {
@@ -49,6 +61,10 @@ const commonStubs = {
   PageContainer: slot,
   PageHeader: slot,
   RelatedPageLinks: true,
+  RouterLink: {
+    props: ['to'],
+    template: '<a class="router-link-stub" :data-to="JSON.stringify(to)"><slot /></a>',
+  },
   ElButton: {
     emits: ['click'],
     template: '<button @click="$emit(\'click\')"><slot /></button>',
@@ -89,9 +105,10 @@ describe('IA 批次 2 合并页签中心与四角色可见性', () => {
       'ai',
     ])
 
-    const logsBtn = wrapper.findAll('button').find((b) => b.text() === 'page.logs.title')!
-    await logsBtn.trigger('click')
-    expect(state.push).toHaveBeenCalledWith({
+    const logsLink = wrapper
+      .findAll('a.router-link-stub')
+      .find((a) => a.text() === 'page.logs.title')!
+    expect(JSON.parse(logsLink.attributes('data-to')!)).toEqual({
       path: '/observability/queries',
       query: { tab: 'executionLogs' },
     })
@@ -142,14 +159,23 @@ describe('IA 批次 2 合并页签中心与四角色可见性', () => {
     expect(tenantUserWrapper.get('.tabs').attributes('data-active')).toBe('capacity')
   })
 
-  it('分片管理中心合并分片目录与租户分片并支持 ?tab=placements', async () => {
+  it('分片管理中心同屏合并展示分片目录侧栏与租户分片主表', async () => {
     state.query = { tab: 'placements' }
-    const wrapper = mount(ShardManagementCenter, { global: { stubs: commonStubs } })
+    const wrapper = mount(ShardManagementCenter, {
+      global: {
+        stubs: {
+          ...commonStubs,
+          FormDrawer: true,
+          FormSection: true,
+          ElTooltip: { template: '<span><slot /></span>' },
+          ElTag: { template: '<span><slot /></span>' },
+          ElButton: { template: '<button type="button"><slot /></button>' },
+          ElSkeleton: true,
+        },
+      },
+    })
     await flushPromises()
-    expect(wrapper.findAll('.tab-pane').map((el) => el.attributes('data-tab'))).toEqual([
-      'catalog',
-      'placements',
-    ])
-    expect(wrapper.get('.tabs').attributes('data-active')).toBe('placements')
+    expect(wrapper.find('[data-shard-pane="catalog"]').exists()).toBe(true)
+    expect(wrapper.find('[data-shard-pane="placements"] .tenant-placements').exists()).toBe(true)
   })
 })

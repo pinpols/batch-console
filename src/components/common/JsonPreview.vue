@@ -14,7 +14,7 @@
         <span v-if="byteSizeLabel" class="json-preview__size">{{ byteSizeLabel }}</span>
       </div>
       <div class="json-preview__actions">
-        <div v-if="isStructured" class="json-preview__mode" role="group">
+        <div v-if="isStructured && !treeOnly" class="json-preview__mode" role="group">
           <button
             type="button"
             class="json-preview__mode-btn"
@@ -91,8 +91,16 @@
       copyable?: boolean
       inline?: boolean
       initiallyOpen?: boolean
+      defaultExpandAll?: boolean
+      treeOnly?: boolean
     }>(),
-    { copyable: true, inline: false, initiallyOpen: true },
+    {
+      copyable: true,
+      inline: false,
+      initiallyOpen: true,
+      defaultExpandAll: false,
+      treeOnly: false,
+    },
   )
 
   const { t } = useI18n({ useScope: 'global' })
@@ -100,14 +108,23 @@
   import { STORAGE_KEYS } from '@/constants/storageKeys'
   import { useLocalEnumPreference } from '@/composables/useLocalPreference'
 
-  const viewMode = useLocalEnumPreference<'tree' | 'raw'>(
+  const storedViewMode = useLocalEnumPreference<'tree' | 'raw'>(
     STORAGE_KEYS.jsonPreviewViewMode,
     ['tree', 'raw'],
     'tree',
   )
+  const viewMode = computed<'tree' | 'raw'>({
+    get: () => (props.treeOnly ? 'tree' : storedViewMode.value),
+    set: (val) => {
+      if (!props.treeOnly) storedViewMode.value = val
+    },
+  })
   const dataVersion = ref(0)
-  const allExpanded = ref(false)
-  const expandCommand = ref<JsonExpandCommand>({ version: 0, expanded: props.initiallyOpen })
+  const allExpanded = ref(props.defaultExpandAll)
+  const expandCommand = ref<JsonExpandCommand>({
+    version: props.defaultExpandAll ? 1 : 0,
+    expanded: props.defaultExpandAll || props.initiallyOpen,
+  })
   let copyTimer: ReturnType<typeof setTimeout> | undefined
   provide(JSON_PREVIEW_EXPAND_KEY, expandCommand)
 
@@ -120,11 +137,13 @@
       .replace(/&amp;/g, '&')
   }
 
-  /** 判断是否仅含单层标量字段，以此准确同步初始“全部展开 / 全部收起”按钮态。 */
+  /** 判断当前树是否在默认展开策略（根节点 + ≤10 项的第 2 层子容器）下已完全展开，以此同步按钮态。 */
   function isShallowTree(val: unknown, depth = 0): boolean {
     if (val === null || typeof val !== 'object') return true
-    if (depth >= 1) return false
     const children = Array.isArray(val) ? val : Object.values(val as Record<string, unknown>)
+    if (children.length === 0) return true
+    if (depth >= 2) return false
+    if (depth === 1 && children.length > 10) return false
     return children.every((child) => isShallowTree(child, depth + 1))
   }
 

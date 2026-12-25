@@ -16,13 +16,11 @@
       </div>
       <div class="ops-insight-card__stage">
         <VChart
-          v-if="hasWeeklyTrend"
           class="ops-insight-card__chart"
           :option="weeklyTrendOption"
           :theme="chartTheme"
           autoresize
         />
-        <div v-else class="ops-insight-card__empty">{{ t('common.noData') }}</div>
       </div>
     </div>
 
@@ -115,6 +113,7 @@
   import VChart from 'vue-echarts'
   import { fileApi } from '@/api/file'
   import type { ConsolePeriodComparisonResponse, DashboardLineMetric } from '@/api/dashboard'
+  import { emptyOption } from '@/composables/useChartOptions'
   import { useChartTheme } from '@/composables/useChartTheme'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
@@ -139,8 +138,6 @@
   const fileLoading = ref(false)
   const fileError = ref(false)
 
-  const hasWeeklyTrend = computed(() => (props.weeklyJobsTrend?.labels.length ?? 0) > 0)
-
   const weeklyDeltaBadge = computed(() => {
     const metric = props.weeklyComparison?.jobTotal
     if (!metric || metric.deltaPercent == null) return null
@@ -156,7 +153,7 @@
 
   const weeklyTrendOption = computed(() => {
     const trend = props.weeklyJobsTrend
-    if (!trend || !trend.labels.length) return {}
+    if (!trend || !trend.labels.length) return emptyOption(t('common.noData'))
     const palette = chartPalette.value
     const activeData = trend.series.running ?? []
     const failedData = trend.series.failed ?? []

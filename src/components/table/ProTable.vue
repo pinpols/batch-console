@@ -123,7 +123,12 @@
       </template>
     </EmptyState>
     <template v-else>
-      <div class="pro-table__body" :class="{ 'is-refreshing': loading }" :aria-busy="loading">
+      <div
+        class="pro-table__body"
+        :class="{ 'is-refreshing': loading }"
+        :style="autoFillHeight && fillMaxHeight ? { maxHeight: `${fillMaxHeight}px` } : undefined"
+        :aria-busy="loading"
+      >
         <div v-if="loading" class="pro-table__progress" aria-hidden="true" />
         <el-table
           ref="tableRef"
@@ -208,18 +213,21 @@
   import type { PaginationMode } from '@/api/pagination'
   import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
   import { resolveProTableFillHeight } from './proTableLayout'
+  import { useResponsive } from '@/composables/useResponsive'
   import { STORAGE_KEYS } from '@/constants/storageKeys'
 
   /**
    * 列设置的列描述。key 与页面里 el-table-column 的标识一一对应。
    * - hideable:false → 必选列(状态/操作等),checkbox 灰显不可取消
    * - defaultHidden:true → 默认隐藏的工程字段(instanceNo/queue/trace 等)
+   * - hideBelow:'compact'|'tablet' → 窄屏（≤1024px / ≤1280px）自动收起次要列，用户手动调整后优先尊重用户选择
    */
   interface ProTableColumnDef {
     key: string
     label: string
     hideable?: boolean
     defaultHidden?: boolean
+    hideBelow?: 'compact' | 'tablet'
   }
 
   const { t, locale } = useI18n({ useScope: 'global' })
@@ -339,7 +347,9 @@
   const inlineColSettings = computed(
     () => !slots.toolbar && showColumnSettingsControl.value && Boolean(queryTailTarget.value),
   )
-  const colStorageKey = computed(() => STORAGE_KEYS.proTableColumnsPrefix + (props.columnConfigId ?? ''))
+  const colStorageKey = computed(
+    () => STORAGE_KEYS.proTableColumnsPrefix + (props.columnConfigId ?? ''),
+  )
 
   // 用"隐藏 key 集合"建模:默认值 = 声明了 defaultHidden 的列。
   const hiddenKeys = ref<Set<string>>(new Set())
@@ -352,6 +362,7 @@
 
   function loadHiddenFromStorage() {
     if (!hasColumnSettings.value) return
+    hasUserColumnOverride.value = false
     let next = defaultHiddenSet()
     try {
       const raw = localStorage.getItem(colStorageKey.value)
@@ -368,6 +379,7 @@
           const required = new Set(requiredColumnKeys)
           const validSavedKeys = saved.filter((key) => known.has(key) && !required.has(key))
           next = new Set(validSavedKeys)
+          hasUserColumnOverride.value = true
         }
       }
     } catch {
@@ -385,10 +397,29 @@
     }
   }
 
+  const { isCompact, isDesktop } = useResponsive()
+  const hasUserColumnOverride = ref(false)
+  const columnDefMap = computed(() => {
+    const map = new Map<string, ProTableColumnDef>()
+    for (const def of props.columnDefs ?? []) {
+      map.set(def.key, def)
+    }
+    return map
+  })
+
+  function isAutoHiddenByViewport(key: string): boolean {
+    if (hasUserColumnOverride.value) return false
+    const rule = columnDefMap.value.get(key)?.hideBelow
+    if (rule === 'compact') return isCompact.value
+    if (rule === 'tablet') return !isDesktop.value
+    return false
+  }
+
   function isColVisible(key: string): boolean {
     // 没启用列设置时一律可见,保证不接入的页面零影响
     if (!hasColumnSettings.value) return true
-    return !hiddenKeys.value.has(key)
+    if (hiddenKeys.value.has(key)) return false
+    return !isAutoHiddenByViewport(key)
   }
 
   const visibleKeys = computed(() =>
@@ -399,6 +430,12 @@
     const def = (props.columnDefs ?? []).find((d) => d.key === key)
     if (def?.hideable === false) return // 必选列不可隐藏
     const next = new Set(hiddenKeys.value)
+    if (!hasUserColumnOverride.value) {
+      for (const item of props.columnDefs ?? []) {
+        if (isAutoHiddenByViewport(item.key)) next.add(item.key)
+      }
+      hasUserColumnOverride.value = true
+    }
     if (visible) next.delete(key)
     else next.add(key)
     hiddenKeys.value = next
@@ -406,11 +443,13 @@
   }
 
   function selectAllColumns() {
+    hasUserColumnOverride.value = true
     hiddenKeys.value = new Set()
     persistHidden()
   }
 
   function invertColumns() {
+    hasUserColumnOverride.value = true
     const next = new Set<string>()
     for (const def of props.columnDefs ?? []) {
       // 必选列保持可见;其余取反
@@ -422,6 +461,7 @@
   }
 
   function resetColumns() {
+    hasUserColumnOverride.value = false
     hiddenKeys.value = defaultHiddenSet()
     persistHidden()
     clearPersistedColumnWidths()
@@ -443,7 +483,8 @@
 
   const colWidthStorageKey = computed(
     () =>
-      STORAGE_KEYS.proTableColumnWidthsPrefix + (props.columnConfigId || props.persistKey || route.path || 'global'),
+      STORAGE_KEYS.proTableColumnWidthsPrefix +
+      (props.columnConfigId || props.persistKey || route.path || 'global'),
   )
 
   function columnWidthKey(col: DraggedTableColumn): string {
@@ -739,12 +780,12 @@
   }
 
   .pro-table__toolbar:has(> *) {
-    margin-bottom: 10px;
+    margin-bottom: var(--page-block-gap);
   }
 
   .pro-table__toolbar--col-only:has(> *) {
     margin-top: -4px;
-    margin-bottom: 6px;
+    margin-bottom: var(--page-block-gap);
   }
 
   .pro-table__toolbar--col-only :deep(.el-button--small) {

@@ -59,7 +59,7 @@ export default {
   summaryFailed: '失败',
   emptyTitle: '当前租户暂无文件记录',
   emptyDescription: '请先在「文件模板」配置接入渠道。',
-  emptyGoTemplates: '前往文件模板',
+  emptyGoTemplates: '文件模板',
   quick: '快捷',
   quickAll: '全部',
   quickProcessing: '处理中',

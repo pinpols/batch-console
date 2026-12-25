@@ -57,10 +57,11 @@
           <el-table
             v-loading="loading"
             :data="visibleItems"
+            :row-class-name="accountRowClassName"
             stripe
             border
             size="small"
-            class="console-table"
+            class="console-table user-account-table"
           >
             <template #empty>
               <ListEmptyState
@@ -71,16 +72,30 @@
                 @reset="resetAccountFilters"
               />
             </template>
-            <el-table-column prop="tenantId" :label="t('userAccountList.colTenantId')" width="112">
+            <el-table-column prop="tenantId" :label="t('userAccountList.colTenantId')" width="156">
               <template #default="{ row }">
-                <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" />
+                <div
+                  v-if="row.tenantId"
+                  class="cell-inline-pair tenant-cell"
+                  :class="{ 'is-current': isCurrentTenant(row as UserAccount) }"
+                >
+                  <CopyableText :text="String(row.tenantId)" />
+                  <el-tag
+                    v-if="isCurrentTenant(row as UserAccount)"
+                    type="primary"
+                    size="small"
+                    effect="plain"
+                  >
+                    {{ t('userAccountList.currentTenantTag') }}
+                  </el-tag>
+                </div>
                 <span v-else class="cell-empty">—</span>
               </template>
             </el-table-column>
             <el-table-column
               prop="username"
               :label="t('userAccountList.colUsername')"
-              min-width="160"
+              min-width="180"
             >
               <template #default="{ row }">
                 <div class="cell-inline-pair">
@@ -100,10 +115,18 @@
                     :title="String(row.username)"
                     >· {{ row.username }}</span
                   >
+                  <el-tag
+                    v-if="isCurrentUser(row as UserAccount)"
+                    type="primary"
+                    size="small"
+                    effect="plain"
+                  >
+                    {{ t('userAccountList.currentUserTag') }}
+                  </el-tag>
                 </div>
               </template>
             </el-table-column>
-            <el-table-column :label="t('userAccountList.colRoles')" min-width="216">
+            <el-table-column :label="t('userAccountList.colRoles')" min-width="168">
               <template #default="{ row }">
                 <div class="role-tags">
                   <el-tag
@@ -378,6 +401,21 @@
 
   const tenant = useTenantStore()
   const auth = useAuthStore()
+
+  function isCurrentTenant(row: UserAccount): boolean {
+    return Boolean(tenant.tenantId && row.tenantId === tenant.tenantId)
+  }
+
+  function isCurrentUser(row: UserAccount): boolean {
+    const loginName = auth.userInfo?.username
+    return Boolean(loginName && row.username === loginName)
+  }
+
+  function accountRowClassName({ row }: { row: UserAccount }): string {
+    if (isCurrentTenant(row)) return 'is-current-tenant-row'
+    if (isCurrentUser(row)) return 'is-current-user-row'
+    return ''
+  }
 
   /** 当前操作者是否平台 ADMIN(能授任意角色 + 任意租户);TENANT_ADMIN 只能管自己租户。 */
   const isPlatformAdmin = computed(() => auth.hasPermission(AUTHORITY_ROLES.ADMIN))
@@ -819,6 +857,28 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+  }
+
+  .tenant-cell.is-current :deep(.copyable-text__value) {
+    color: var(--color-primary-text);
+    font-weight: 600;
+  }
+
+  /* 当前选中租户与当前登录账户行着色，便于跨租户列表中一眼定位 */
+  .user-account-table :deep(tr.is-current-tenant-row > td.el-table__cell) {
+    background: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-card)) !important;
+  }
+
+  .user-account-table :deep(tr.is-current-tenant-row > td.el-table__cell:first-child) {
+    box-shadow: inset 3px 0 0 var(--color-primary);
+  }
+
+  .user-account-table :deep(tr.is-current-user-row > td.el-table__cell) {
+    background: color-mix(in srgb, var(--color-primary) 5%, var(--color-bg-card)) !important;
+  }
+
+  .user-account-table :deep(tr.is-current-user-row > td.el-table__cell:first-child) {
+    box-shadow: inset 3px 0 0 var(--color-primary);
   }
 
   @media (max-width: 720px) {

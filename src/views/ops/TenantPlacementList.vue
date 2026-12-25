@@ -16,7 +16,7 @@
         </el-button>
       </template>
     </PageHeader>
-    <Teleport v-if="embedded && hubActionsTarget" :to="hubActionsTarget">
+    <Teleport v-if="embedded && !mergedPane && hubActionsTarget" :to="hubActionsTarget">
       <el-button
         v-if="canManage"
         type="primary"
@@ -29,8 +29,8 @@
     </Teleport>
 
     <component
-      :is="embedded && hubActionsTarget ? 'div' : SectionCard"
-      :class="{ 'tpl-embedded-shell': embedded && hubActionsTarget }"
+      :is="embedded && (hubActionsTarget || mergedPane) ? 'div' : SectionCard"
+      :class="{ 'tpl-embedded-shell': embedded && (hubActionsTarget || mergedPane) }"
     >
       <ListPageQueryBar
         class="tpl-query-bar"
@@ -40,7 +40,19 @@
         @reset="resetFilter"
         @refresh="() => runRefresh(load)"
       >
-        <template #leading>
+        <template v-if="mergedPane && selectedShardKey" #leading>
+          <el-tag
+            size="small"
+            type="primary"
+            effect="plain"
+            closable
+            class="tpl__active-shard-tag"
+            @close="emit('clear-shard-filter')"
+          >
+            {{ t('shardManagementCenter.selectedShardFilter', { key: selectedShardKey }) }}
+          </el-tag>
+        </template>
+        <template v-else-if="!mergedPane" #leading>
           <div class="subview-leading">
             <StatusSegment
               role-mode="tablist"
@@ -55,7 +67,7 @@
         <el-form-item :label="t('systemParameterList.keywordLabel')">
           <el-input
             v-model="kwDraft"
-            class="query-w-240"
+            class="query-w-220"
             clearable
             :placeholder="t('tenantPlacementList.keywordPlaceholder')"
             @clear="resetFilter"
@@ -64,7 +76,7 @@
         <template #prepend>
           <el-tooltip
             :content="t('tenantPlacementList.introBody')"
-            placement="bottom-end"
+            placement="top-end"
             :show-after="120"
             :trigger-keys="[]"
           >
@@ -77,20 +89,23 @@
             </button>
           </el-tooltip>
           <el-button
-            v-if="embedded && !hubActionsTarget && canManage"
+            v-if="((embedded && !hubActionsTarget) || mergedPane) && canManage"
             size="small"
             type="primary"
             :icon="Plus"
             :disabled="writesFrozen"
             @click="openCreate"
           >
-            {{ t('common.create') }}
+            {{ mergedPane ? t('tenantPlacementList.btnCreate') : t('common.create') }}
           </el-button>
         </template>
       </ListPageQueryBar>
 
       <!-- 分片分布快览条：点击分片可快速筛选表格，再次点击清除 -->
-      <div v-if="shardGroups.length > 0 && viewMode === 'table'" class="tpl__shard-strip">
+      <div
+        v-if="!mergedPane && shardGroups.length > 0 && effectiveViewMode === 'table'"
+        class="tpl__shard-strip"
+      >
         <button
           type="button"
           class="tpl__shard-pill"
@@ -114,7 +129,7 @@
       </div>
 
       <!-- 泳道卡片视图：按分片分组呈现归属租户与热点分布 -->
-      <div v-if="viewMode === 'swimlane'" class="tpl__swimlanes" v-loading="loading">
+      <div v-if="effectiveViewMode === 'swimlane'" class="tpl__swimlanes" v-loading="loading">
         <EmptyState
           v-if="!loading && shardGroups.length === 0"
           :description="t('tenantPlacementList.swimlaneEmpty')"
@@ -183,7 +198,7 @@
       >
         <template #empty>
           <EmptyState :description="t('tenantPlacementList.empty')" :image-size="80">
-            <template v-if="canManage" #action>
+            <template v-if="canManage && !mergedPane" #action>
               <el-button type="primary" :icon="Plus" :disabled="writesFrozen" @click="openCreate">
                 {{ t('tenantPlacementList.btnCreate') }}
               </el-button>
@@ -194,26 +209,26 @@
         <el-table-column
           prop="tenantId"
           :label="t('tenantPlacementList.colTenant')"
-          min-width="180"
+          min-width="140"
         >
           <template #default="{ row }">
             <CopyableText v-if="row.tenantId" :text="String(row.tenantId)" />
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('tenantPlacementList.colPlacement')" min-width="160">
+        <el-table-column :label="t('tenantPlacementList.colPlacement')" min-width="128">
           <template #default="{ row }">
             <CopyableText v-if="row.placementKey" :text="row.placementKey" />
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.updatedAt')" width="156">
+        <el-table-column :label="t('common.updatedAt')" width="152">
           <template #default="{ row }">{{ fmtDatetime(row.updatedAt) }}</template>
         </el-table-column>
         <el-table-column
           prop="updatedBy"
           :label="t('tenantPlacementList.colUpdatedBy')"
-          width="116"
+          width="104"
         >
           <template #default="{ row }">
             <CopyableText v-if="row.updatedBy" :text="String(row.updatedBy)" />
@@ -278,10 +293,19 @@
 
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
-  defineProps<{ embedded?: boolean }>()
+  const props = defineProps<{
+    embedded?: boolean
+    mergedPane?: boolean
+    selectedShardKey?: string
+  }>()
+  const emit = defineEmits<{
+    (e: 'clear-shard-filter'): void
+    (e: 'count-change', count: number): void
+    (e: 'shard-counts-change', counts: Record<string, number>, total: number): void
+  }>()
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
-  import { ref, reactive, computed, inject } from 'vue'
+  import { ref, reactive, computed, inject, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh, Plus, Info } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
@@ -337,7 +361,13 @@
     ['table', 'swimlane'],
     'table',
   )
+  const effectiveViewMode = computed<'table' | 'swimlane'>(() =>
+    props.mergedPane ? 'table' : viewMode.value,
+  )
   const selectedShard = ref('')
+  const activeShardFilter = computed(() =>
+    props.mergedPane ? (props.selectedShardKey ?? '') : selectedShard.value,
+  )
   const kwDraft = ref('')
   const keyword = ref('')
   const placementKeyOptions = ref<string[]>([])
@@ -368,13 +398,14 @@
       kwDraft.value = ''
       keyword.value = ''
       selectedShard.value = ''
+      if (props.mergedPane && props.selectedShardKey) emit('clear-shard-filter')
       resetPage()
     })
   }
   const shardGroups = computed(() => groupPlacementsByShard(rows.value))
   const filteredRows = computed(() =>
     rows.value.filter((row) => {
-      if (selectedShard.value && row.placementKey !== selectedShard.value) return false
+      if (activeShardFilter.value && row.placementKey !== activeShardFilter.value) return false
       if (!keyword.value) return true
       const hay =
         `${row.tenantId ?? ''} ${row.placementKey ?? ''} ${row.updatedBy ?? ''}`.toLowerCase()
@@ -382,6 +413,28 @@
     }),
   )
   const { page, pageSize, rows: pagedRows, resetPage } = useLocalList(filteredRows)
+
+  watch(
+    () => props.selectedShardKey,
+    () => resetPage(),
+  )
+  watch(
+    () => rows.value,
+    (list) => {
+      const counts: Record<string, number> = {}
+      for (const item of list) {
+        const key = String(item.placementKey ?? '')
+        if (key) counts[key] = (counts[key] ?? 0) + 1
+      }
+      emit('shard-counts-change', counts, list.length)
+    },
+    { immediate: true },
+  )
+  watch(
+    () => filteredRows.value.length,
+    (len) => emit('count-change', len),
+    { immediate: true },
+  )
 
   function selectShard(key: string) {
     selectedShard.value = selectedShard.value === key ? '' : key
@@ -427,7 +480,7 @@
     if (!ensureWriteAvailable()) return
     editing.value = false
     form.tenantId = ''
-    form.placementKey = ''
+    form.placementKey = props.mergedPane && props.selectedShardKey ? props.selectedShardKey : ''
     void loadPlacementOptions()
     dialogVisible.value = true
   }
@@ -510,6 +563,8 @@
     ]
   }
 
+  defineExpose({ openCreate, load, loadPlacementOptions })
+
   load()
 </script>
 
@@ -524,6 +579,10 @@
 
   .tpl-query-bar {
     margin-bottom: var(--page-block-gap, 6px) !important;
+  }
+
+  .tpl__active-shard-tag {
+    margin-right: 4px;
   }
 
   .tpl__info-btn {

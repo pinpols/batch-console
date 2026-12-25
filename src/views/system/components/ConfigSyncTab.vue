@@ -1,15 +1,40 @@
 <template>
   <div class="sync">
-    <!-- 顶部流向概览条 + 4 步极简连接线进度条 -->
+    <!-- 顶栏：模式切换（在线同步 / JSON 包导入）+ 流向概览 + 精简步骤 + 导出备份 -->
     <section class="sync__hero">
       <div class="sync__hero-left">
+        <div class="sync__mode-tabs" role="tablist" :aria-label="t('configSyncTab.sourceTitle')">
+          <button
+            type="button"
+            role="tab"
+            class="sync__mode-btn"
+            :class="{ 'is-active': syncMode === 'direct' }"
+            :aria-selected="syncMode === 'direct'"
+            @click="syncMode = 'direct'"
+          >
+            <ArrowLeftRight :size="13" aria-hidden="true" />
+            <span>{{ t('configSyncTab.modeDirect') }}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="sync__mode-btn"
+            :class="{ 'is-active': syncMode === 'json' }"
+            :aria-selected="syncMode === 'json'"
+            @click="syncMode = 'json'"
+          >
+            <FileJson :size="13" aria-hidden="true" />
+            <span>{{ t('configSyncTab.modeJson') }}</span>
+          </button>
+        </div>
+
         <div class="sync__route-pill">
           <span class="sync__route-node sync__route-node--source">
             <strong>{{ tenant.tenantId || '—' }}</strong>
             <span class="sync__route-env">{{ sourceEnv || 'default' }}</span>
           </span>
           <span class="sync__route-arrow-wrap" aria-hidden="true">
-            <ArrowRight :size="14" />
+            <ArrowRight :size="13" />
           </span>
           <span class="sync__route-node sync__route-node--target">
             <strong>{{ targetTenantsSubtitle }}</strong>
@@ -18,20 +43,26 @@
           <HelpLabel :tip="t('configSyncTab.hint')" />
         </div>
       </div>
-      <div class="sync__stepper" role="list">
-        <span
-          v-for="step in workflowSteps"
-          :key="step.key"
-          role="listitem"
-          class="sync__step-item"
-          :class="{ 'is-done': step.done, 'is-active': step.active }"
-        >
-          <span class="sync__step-dot">
-            <Check v-if="step.done" :size="12" aria-hidden="true" />
-            <template v-else>{{ step.num }}</template>
+
+      <div class="sync__hero-right">
+        <el-button v-if="exportResult" size="small" plain @click="copyToTarget">
+          {{ t('configSyncTab.btnCopyToTarget') }}
+        </el-button>
+        <div class="sync__stepper" role="list">
+          <span
+            v-for="step in workflowSteps"
+            :key="step.key"
+            role="listitem"
+            class="sync__step-item"
+            :class="{ 'is-done': step.done, 'is-active': step.active }"
+          >
+            <span class="sync__step-dot">
+              <Check v-if="step.done" :size="11" aria-hidden="true" />
+              <template v-else>{{ step.num }}</template>
+            </span>
+            <span>{{ step.label }}</span>
           </span>
-          <span>{{ step.label }}</span>
-        </span>
+        </div>
       </div>
     </section>
 
@@ -66,41 +97,87 @@
       </el-button>
     </div>
 
-    <!-- 等高左右双栏工作台 -->
+    <!-- 左配置面板（单向 源→目标）+ 右差异预检画布（吃满剩余高度，零底部大白板） -->
     <div class="sync__workbench">
-      <!-- 01 源配置导出 -->
-      <section class="sync__pane sync__pane--source" :aria-label="t('configSyncTab.sourceTitle')">
-        <header class="sync__head">
-          <div class="sync__head-left">
-            <span class="sync__step sync__step--source">01</span>
-            <div class="sync__head-text">
-              <span class="sync__title">{{ t('configSyncTab.sourceTitle') }}</span>
-              <span class="sync__subtitle">{{ tenant.tenantId || '—' }}</span>
-            </div>
-          </div>
-          <el-tag v-if="exportResult" size="small" type="success" effect="plain">
-            {{ t('configSyncTab.toastExportDone') }}
-          </el-tag>
-        </header>
-
+      <section class="sync__pane sync__pane--config" :aria-label="t('configSyncTab.sourceTitle')">
         <div class="sync__body">
           <el-form label-position="top" size="default" @submit.prevent>
-            <el-form-item :label="t('configSyncTab.sourceEnvLabel')">
-              <div class="sync__env-pills">
-                <button
-                  v-for="env in ENV_PRESETS"
-                  :key="env"
-                  type="button"
-                  class="sync__env-pill"
-                  :class="{ 'is-active': sourceEnv === env }"
-                  @click="sourceEnv = env"
-                >
-                  {{ env }}
-                </button>
+            <!-- 来源区块 -->
+            <div class="sync__endpoint-card">
+              <div class="sync__endpoint-head">
+                <span class="sync__endpoint-title">{{ t('configSyncTab.sourceTitle') }}</span>
+                <span class="sync__endpoint-tenant">{{ tenant.tenantId || '—' }}</span>
               </div>
-            </el-form-item>
+              <el-form-item :label="t('configSyncTab.sourceEnvLabel')" class="sync__compact-item">
+                <div class="sync__env-pills">
+                  <button
+                    v-for="env in ENV_PRESETS"
+                    :key="env"
+                    type="button"
+                    class="sync__env-pill"
+                    :class="{ 'is-active': sourceEnv === env }"
+                    @click="sourceEnv = env"
+                  >
+                    {{ env }}
+                  </button>
+                </div>
+              </el-form-item>
+            </div>
 
-            <div class="sync__section">
+            <!-- 流向分隔符 -->
+            <div class="sync__flow-divider" aria-hidden="true">
+              <span class="sync__flow-badge">
+                <ArrowDown :size="12" />
+                <span>{{ t('configSyncTab.syncToDivider') }}</span>
+              </span>
+            </div>
+
+            <!-- 目标区块 -->
+            <div class="sync__endpoint-card">
+              <div class="sync__endpoint-head">
+                <span class="sync__endpoint-title">{{ t('configSyncTab.targetTitle') }}</span>
+                <span class="sync__endpoint-tenant">{{ targetTenantsSubtitle }}</span>
+              </div>
+              <el-form-item :label="t('configSyncTab.targetEnvLabel')" class="sync__compact-item">
+                <div class="sync__env-pills">
+                  <button
+                    v-for="env in ENV_PRESETS"
+                    :key="env"
+                    type="button"
+                    class="sync__env-pill sync__env-pill--target"
+                    :class="{ 'is-active': targetEnv === env }"
+                    @click="targetEnv = env"
+                  >
+                    {{ env }}
+                  </button>
+                </div>
+              </el-form-item>
+              <el-form-item
+                :label="t('configSyncTab.targetTenantsLabel')"
+                class="sync__compact-item"
+              >
+                <el-select
+                  v-model="targetTenantIds"
+                  multiple
+                  filterable
+                  collapse-tags
+                  collapse-tags-tooltip
+                  class="query-w-full"
+                  :loading="tenantsLoading"
+                  :placeholder="t('configSyncTab.targetTenantsPlaceholder')"
+                >
+                  <el-option
+                    v-for="ten in tenantOptions"
+                    :key="ten.tenantId"
+                    :label="`${ten.tenantId} — ${ten.tenantName}`"
+                    :value="ten.tenantId"
+                  />
+                </el-select>
+              </el-form-item>
+            </div>
+
+            <!-- 在线同步模式：紧凑胶囊多选同步范围 -->
+            <div v-show="syncMode === 'direct'" class="sync__section">
               <div class="sync__section-head">
                 <span class="sync__section-title">{{ t('configSyncTab.typesTitle') }}</span>
                 <div class="sync__section-ops">
@@ -129,92 +206,9 @@
                 </div>
               </el-checkbox-group>
             </div>
-          </el-form>
-        </div>
 
-        <footer class="sync__foot sync__foot--source">
-          <el-button
-            type="primary"
-            class="sync__foot-primary"
-            :loading="exporting || previewing"
-            :disabled="writesFrozen"
-            :icon="ArrowRight"
-            @click="loadSourceAndPreview"
-          >
-            {{ t('configSyncTab.btnLoadToTarget') }}
-          </el-button>
-          <div class="sync__foot-secondary button-row--gap">
-            <el-button
-              plain
-              size="small"
-              :loading="exporting"
-              :disabled="writesFrozen"
-              :icon="Download"
-              v-track-click="t('configSyncTab.trackExport')"
-              @click="doExport"
-            >
-              {{ t('configSyncTab.btnExport') }}
-            </el-button>
-            <el-button v-if="exportResult" size="small" :icon="Right" plain @click="copyToTarget">
-              {{ t('configSyncTab.btnCopyToTarget') }}
-            </el-button>
-          </div>
-        </footer>
-      </section>
-
-      <!-- 02 目标应用与预检 -->
-      <section class="sync__pane sync__pane--target" :aria-label="t('configSyncTab.targetTitle')">
-        <header class="sync__head">
-          <div class="sync__head-left">
-            <span class="sync__step sync__step--target">02</span>
-            <div class="sync__head-text">
-              <span class="sync__title">{{ t('configSyncTab.targetTitle') }}</span>
-              <span class="sync__subtitle">{{ targetTenantsSubtitle }}</span>
-            </div>
-          </div>
-          <el-tag v-if="previewResult" size="small" type="warning" effect="plain">
-            {{ t('configSyncTab.resultPreview') }}
-          </el-tag>
-        </header>
-
-        <div class="sync__body">
-          <el-form label-position="top" size="default" @submit.prevent>
-            <div class="sync__target-grid">
-              <el-form-item :label="t('configSyncTab.targetEnvLabel')">
-                <el-select
-                  v-model="targetEnv"
-                  filterable
-                  allow-create
-                  default-first-option
-                  class="query-w-full"
-                  :placeholder="t('configSyncTab.targetEnvPlaceholder')"
-                >
-                  <el-option v-for="e in ENV_PRESETS" :key="e" :label="e" :value="e" />
-                </el-select>
-              </el-form-item>
-              <el-form-item :label="t('configSyncTab.targetTenantsLabel')">
-                <el-select
-                  v-model="targetTenantIds"
-                  multiple
-                  filterable
-                  collapse-tags
-                  collapse-tags-tooltip
-                  class="query-w-full"
-                  :loading="tenantsLoading"
-                  :placeholder="t('configSyncTab.targetTenantsPlaceholder')"
-                >
-                  <el-option
-                    v-for="ten in tenantOptions"
-                    :key="ten.tenantId"
-                    :label="`${ten.tenantId} — ${ten.tenantName}`"
-                    :value="ten.tenantId"
-                  />
-                </el-select>
-              </el-form-item>
-            </div>
-
-            <!-- 一体化代码载荷壳（拖拽与校验统一由 JsonTextareaInput 处理，避免双重读取） -->
-            <div class="sync__code-shell">
+            <!-- JSON 包导入模式：仅切换至 JSON 导入时展示，平时隐藏以保持清爽（v-show 保留 DOM 状态） -->
+            <div v-show="syncMode === 'json'" class="sync__code-shell">
               <div class="sync__code-bar">
                 <span class="sync__code-title">
                   <FileJson :size="14" class="sync__code-icon" aria-hidden="true" />
@@ -227,25 +221,10 @@
                   {{ t('configSyncTab.btnApplied') }}
                 </el-tag>
               </div>
-
-              <div v-if="payloadBundleStats.length > 0" class="sync__bundle-summary">
-                <span>{{ t('configSyncTab.bundleSummaryLabel') }}</span>
-                <el-tag
-                  v-for="stat in payloadBundleStats"
-                  :key="stat.key"
-                  size="small"
-                  type="info"
-                  effect="plain"
-                >
-                  {{ bundleStatLabel(stat.key) }} ·
-                  {{ t('configSyncTab.bundleSummaryItems', { n: stat.count }) }}
-                </el-tag>
-              </div>
-
               <div class="sync__code-body">
                 <JsonTextareaInput
                   v-model="importPayload"
-                  :rows="6"
+                  :rows="7"
                   :initialize-default="false"
                   expect="object"
                   :placeholder="t('configSyncTab.payloadPlaceholder')"
@@ -255,7 +234,148 @@
           </el-form>
         </div>
 
-        <footer class="sync__foot sync__foot--target button-row--gap">
+        <footer class="sync__foot sync__foot--config">
+          <el-button
+            plain
+            size="small"
+            :loading="exporting"
+            :disabled="writesFrozen"
+            :icon="Download"
+            v-track-click="t('configSyncTab.trackExport')"
+            @click="doExport"
+          >
+            {{ t('configSyncTab.btnExport') }}
+          </el-button>
+          <el-button
+            v-if="syncMode === 'direct'"
+            type="primary"
+            :loading="exporting || previewing"
+            :disabled="writesFrozen"
+            :icon="ArrowRight"
+            @click="loadSourceAndPreview"
+          >
+            {{ t('configSyncTab.btnLoadToTarget') }}
+          </el-button>
+        </footer>
+      </section>
+
+      <!-- 右侧：全高差异预检 & 变更清单工作区 -->
+      <section class="sync__pane sync__pane--canvas" :aria-label="t('configSyncTab.canvasTitle')">
+        <header class="sync__head">
+          <div class="sync__head-left">
+            <span class="sync__title">{{ t('configSyncTab.canvasTitle') }}</span>
+            <el-tag
+              size="small"
+              :type="alreadyApplied ? 'success' : previewResult ? 'warning' : 'info'"
+              effect="plain"
+            >
+              {{
+                alreadyApplied
+                  ? t('configSyncTab.btnApplied')
+                  : previewResult
+                    ? t('configSyncTab.resultPreview')
+                    : displayResult
+                      ? t('configSyncTab.resultExport')
+                      : t('configSyncTab.canvasStatusIdle')
+              }}
+            </el-tag>
+          </div>
+          <span class="sync__dryrun-note">
+            <ShieldCheck :size="13" aria-hidden="true" />
+            <span>{{ t('configSyncTab.canvasDryRunBadge') }}</span>
+          </span>
+        </header>
+
+        <div class="sync__canvas-body">
+          <!-- 结构化预检摘要（有预检结果时直接以 KPI + 9 类配置明细展示，告别冷冰冰的折叠 JSON） -->
+          <div v-if="previewOverview" class="sync__preview-overview">
+            <div class="sync__kpi-strip">
+              <div class="sync__kpi-card">
+                <span class="sync__kpi-label">{{ t('configSyncTab.kpiTargetTenants') }}</span>
+                <strong class="sync__kpi-value">{{ previewOverview.totalTenants }}</strong>
+              </div>
+              <div class="sync__kpi-card">
+                <span class="sync__kpi-label">{{ t('configSyncTab.kpiPassedFailed') }}</span>
+                <strong class="sync__kpi-value">
+                  <span class="is-success">{{ previewOverview.succeededTenants }}</span>
+                  <span class="sync__kpi-sep">/</span>
+                  <span :class="{ 'is-danger': previewOverview.failedTenants > 0 }">{{
+                    previewOverview.failedTenants
+                  }}</span>
+                </strong>
+              </div>
+              <div class="sync__kpi-card">
+                <span class="sync__kpi-label">{{ t('configSyncTab.kpiTotalItems') }}</span>
+                <strong class="sync__kpi-value">{{ previewOverview.totalItems }}</strong>
+              </div>
+              <div v-if="previewOverview.syncLogId != null" class="sync__kpi-card">
+                <span class="sync__kpi-label">{{ t('configSyncTab.kpiSyncLogId') }}</span>
+                <strong class="sync__kpi-value mono">#{{ previewOverview.syncLogId }}</strong>
+              </div>
+            </div>
+
+            <div v-if="previewOverview.typeEntries.length > 0" class="sync__type-grid">
+              <div
+                v-for="entry in previewOverview.typeEntries"
+                :key="entry.key"
+                class="sync__type-stat"
+                :class="{ 'is-nonzero': entry.count > 0 }"
+              >
+                <span class="sync__type-stat-name">{{ bundleStatLabel(entry.key) }}</span>
+                <strong class="sync__type-stat-count">{{ entry.count }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- 有配置包摘要（无结构化预检时展示紧凑资源统计条） -->
+          <div v-else-if="payloadBundleStats.length > 0" class="sync__bundle-summary">
+            <span>{{ t('configSyncTab.bundleSummaryLabel') }}</span>
+            <el-tag
+              v-for="stat in payloadBundleStats"
+              :key="stat.key"
+              size="small"
+              type="info"
+              effect="plain"
+            >
+              {{ bundleStatLabel(stat.key) }} ·
+              {{ t('configSyncTab.bundleSummaryItems', { n: stat.count }) }}
+            </el-tag>
+          </div>
+
+          <!-- 有预检/导出结果：只展示树形并默认全展开，页内单层滚动 -->
+          <div v-if="displayResult" class="sync__result-body">
+            <div class="sync__raw-label">{{ t('configSyncTab.rawDetailTitle') }}</div>
+            <JsonPreview :data="displayResult" default-expand-all tree-only />
+          </div>
+
+          <!-- 未预检前：结构化同步摘要与空态引导（铺满右侧画布，消灭底部大白板） -->
+          <div v-else class="sync__canvas-empty">
+            <div class="sync__summary-tiles">
+              <div class="sync__summary-tile">
+                <span class="sync__summary-tile-label">{{ t('configSyncTab.sourceTitle') }}</span>
+                <strong class="sync__summary-tile-val">
+                  {{ tenant.tenantId || '—' }} · {{ sourceEnv || 'default' }}
+                </strong>
+              </div>
+              <div class="sync__summary-tile">
+                <span class="sync__summary-tile-label">{{ t('configSyncTab.targetTitle') }}</span>
+                <strong class="sync__summary-tile-val">
+                  {{ targetTenantsSubtitle }} · {{ targetEnv || 'default' }}
+                </strong>
+              </div>
+              <div class="sync__summary-tile">
+                <span class="sync__summary-tile-label">{{ t('configSyncTab.typesTitle') }}</span>
+                <strong class="sync__summary-tile-val">{{ scopeSummaryLabel }}</strong>
+              </div>
+            </div>
+            <div class="sync__canvas-cta">
+              <h4 class="sync__canvas-cta-title">{{ t('configSyncTab.canvasReadyTitle') }}</h4>
+              <p class="sync__canvas-cta-desc">{{ t('configSyncTab.canvasReadyDesc') }}</p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="sync__foot sync__foot--canvas button-row--gap">
           <el-button
             :loading="previewing"
             :disabled="writesFrozen || !importPayload.trim()"
@@ -286,23 +406,6 @@
         </footer>
       </section>
     </div>
-
-    <!-- 结果区（导出 / 差异预检共享） -->
-    <section
-      v-if="displayResult"
-      class="sync__result"
-      :class="{ 'sync__result--preview': !!previewResult }"
-    >
-      <header class="sync__result-head">
-        <span class="sync__result-title">{{ displayResultTitle }}</span>
-        <el-tag size="small" :type="previewResult ? 'warning' : 'info'" effect="plain">
-          {{ previewResult ? t('configSyncTab.resultPreview') : t('configSyncTab.resultExport') }}
-        </el-tag>
-      </header>
-      <div class="sync__result-body">
-        <JsonPreview :data="displayResult" />
-      </div>
-    </section>
   </div>
 </template>
 
@@ -312,11 +415,13 @@
   import { ElMessage } from 'element-plus'
   import { parseJsonSafe } from '@/utils/safeJson'
   import {
+    ArrowDown,
+    ArrowLeftRight,
     ArrowRight,
     Check,
     Download,
     FileJson,
-    ChevronRight as Right,
+    ShieldCheck,
     Eye as View,
     Upload,
   } from '@lucide/vue'
@@ -365,6 +470,7 @@
     businessCalendars: 'configSyncTab.typeBusinessCalendar',
     quotaPolicies: 'configSyncTab.typeQuotaPolicy',
     alertRouting: 'configSyncTab.typeAlertRouting',
+    alertRoutings: 'configSyncTab.typeAlertRouting',
   }
 
   function bundleStatLabel(key: string): string {
@@ -396,9 +502,15 @@
   const { writesFrozen } = useWriteAvailability()
 
   // BE NotBlank,默认 'default' 兼容单环境场景
+  const syncMode = ref<'direct' | 'json'>('direct')
   const sourceEnv = ref('default')
   const targetEnv = ref('default')
   const targetTenantIds = ref<string[]>([])
+  const scopeSummaryLabel = computed(() =>
+    selectedExportTypes.value.length > 0
+      ? t('configSyncTab.canvasScopeSelected', { n: selectedExportTypes.value.length })
+      : t('configSyncTab.canvasScopeAll', { n: exportTypeOptions.value.length }),
+  )
 
   // 目标租户候选(排掉系统/内置租户和当前源租户)
   const tenantsLoading = ref(false)
@@ -432,34 +544,51 @@
 
   const payloadBundleStats = computed(() => summarizeConfigBundle(importPayload.value))
   const workflowSteps = computed(() => {
-    const hasExport = Boolean(exportResult.value)
     const hasPayload = Boolean(importPayload.value.trim())
     const hasPreview = Boolean(previewResult.value)
+    if (syncMode.value === 'json') {
+      return [
+        {
+          key: 'load',
+          num: '01',
+          label: t('configSyncTab.stepLoad'),
+          done: hasPayload,
+          active: !hasPayload,
+        },
+        {
+          key: 'preview',
+          num: '02',
+          label: t('configSyncTab.stepPreview'),
+          done: hasPreview || alreadyApplied.value,
+          active: hasPayload && !hasPreview && !alreadyApplied.value,
+        },
+        {
+          key: 'apply',
+          num: '03',
+          label: t('configSyncTab.stepApply'),
+          done: alreadyApplied.value,
+          active: hasPreview && !alreadyApplied.value,
+        },
+      ]
+    }
     return [
       {
-        key: 'export',
+        key: 'configure',
         num: '01',
-        label: t('configSyncTab.stepExport'),
-        done: hasExport,
-        active: !hasExport && !hasPayload,
-      },
-      {
-        key: 'load',
-        num: '02',
-        label: t('configSyncTab.stepLoad'),
-        done: hasPayload,
-        active: hasExport && !hasPayload,
+        label: t('configSyncTab.stepConfigure'),
+        done: hasPreview || alreadyApplied.value,
+        active: !hasPreview && !alreadyApplied.value,
       },
       {
         key: 'preview',
-        num: '03',
+        num: '02',
         label: t('configSyncTab.stepPreview'),
         done: hasPreview || alreadyApplied.value,
-        active: hasPayload && !hasPreview && !alreadyApplied.value,
+        active: false,
       },
       {
         key: 'apply',
-        num: '04',
+        num: '03',
         label: t('configSyncTab.stepApply'),
         done: alreadyApplied.value,
         active: hasPreview && !alreadyApplied.value,
@@ -528,9 +657,61 @@
 
   // 差异预览结果优先于导出结果(用户最近的动作)
   const displayResult = computed(() => previewResult.value ?? exportResult.value?.bundle ?? null)
-  const displayResultTitle = computed(() =>
-    previewResult.value ? t('configSyncTab.resultPreview') : t('configSyncTab.resultExport'),
-  )
+
+  interface PreviewOverview {
+    syncLogId: string | number | null
+    totalTenants: number
+    succeededTenants: number
+    failedTenants: number
+    totalItems: number
+    typeEntries: Array<{ key: string; count: number }>
+  }
+
+  const previewOverview = computed<PreviewOverview | null>(() => {
+    const raw = previewResult.value
+    if (!raw || typeof raw !== 'object') return null
+    const obj = raw as Record<string, unknown>
+    const summaryObj =
+      obj.summary && typeof obj.summary === 'object'
+        ? (obj.summary as Record<string, unknown>)
+        : null
+    const resultObj =
+      obj.result && typeof obj.result === 'object' ? (obj.result as Record<string, unknown>) : null
+    if (!summaryObj && !resultObj) return null
+
+    const typeEntries = summaryObj
+      ? Object.entries(summaryObj)
+          .filter(([, v]) => typeof v === 'number')
+          .map(([key, v]) => ({ key, count: Number(v) }))
+      : []
+    const totalItems = typeEntries.reduce((sum, item) => sum + item.count, 0)
+    const totalTenants =
+      typeof resultObj?.totalTenants === 'number'
+        ? resultObj.totalTenants
+        : resolvedTargetTenants().length
+    const succeededTenants =
+      typeof resultObj?.successTenants === 'number'
+        ? resultObj.successTenants
+        : typeof resultObj?.succeededTenants === 'number'
+          ? resultObj.succeededTenants
+          : totalTenants
+    const failedTenants =
+      typeof resultObj?.failureTenants === 'number'
+        ? resultObj.failureTenants
+        : typeof resultObj?.failedTenants === 'number'
+          ? resultObj.failedTenants
+          : 0
+    const syncLogId =
+      typeof obj.syncLogId === 'number' || typeof obj.syncLogId === 'string' ? obj.syncLogId : null
+    return {
+      syncLogId,
+      totalTenants,
+      succeededTenants,
+      failedTenants,
+      totalItems,
+      typeEntries,
+    }
+  })
 
   // 目标侧 header 副标题:显示当前目标租户列表的摘要
   const targetTenantsSubtitle = computed(() => {

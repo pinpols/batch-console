@@ -120,9 +120,9 @@ export default {
   offlineGuideCheckDesc:
     '请确认 console-api 进程、反向代理或本机网络连通性，恢复后本页将自动跳转。',
   openExternalMonitoring: '打开外部监控（Grafana）',
-  openWorkerManagement: '前往 Worker 管理',
+  openWorkerManagement: 'Worker 管理',
   openMyWorkers: '查看我的 Worker',
-  openTriggers: '前往触发器管理',
+  openTriggers: '触发器管理',
   retryNow: '立即重试',
-  backToLogin: '前往登录页',
+  backToLogin: '登录页',
 }

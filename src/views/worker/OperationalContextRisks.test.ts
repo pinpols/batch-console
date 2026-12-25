@@ -135,6 +135,7 @@ const stubs = {
   PageContainer: pass,
   PageHeader: pass,
   SectionCard: pass,
+  SummaryKpiStrip: false,
   ListPageQueryBar: pass,
   ElTabs: { name: 'ElTabs', props: ['modelValue'], template: '<div><slot /></div>' },
   ElTabPane: { name: 'ElTabPane', ...pass },

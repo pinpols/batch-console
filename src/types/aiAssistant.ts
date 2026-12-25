@@ -25,6 +25,8 @@ export interface AiObjectReference {
   objectType?: AiReferenceObjectType
   objectId?: string
   label: string
+  /** 来自划词或右键区域的引用文本，展示在输入框上方引用胶囊中，不直接污染编辑区 */
+  quote?: string
   prompt?: string
   targetRoute?: string
   sourcePath?: string

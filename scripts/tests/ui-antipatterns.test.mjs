@@ -110,3 +110,53 @@ test('拦截业务模板中裸写中文文案，放行 t() 与语言切换单字
   })
   assert.equal(allowed.length, 0)
 })
+
+test('拦截非行内表单固定宽度、el-input-number 漏 controls-position="right" 与 el-descriptions 私自覆写 label-width', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/system/Demo.vue',
+    text: `<template>
+      <el-form label-position="top">
+        <el-form-item :label="t('a')">
+          <el-date-picker v-model="d" class="query-w-220" />
+        </el-form-item>
+        <el-form-item :label="t('b')">
+          <el-input-number v-model="n" :min="0" />
+        </el-form-item>
+      </el-form>
+      <el-descriptions :column="2" :label-width="104" border />
+    </template>`,
+  })
+  assert.equal(
+    blocked.some((f) => f.rule === 'form-control-fixed-width-in-vertical-form'),
+    true,
+  )
+  assert.equal(
+    blocked.some((f) => f.rule === 'input-number-missing-controls-right'),
+    true,
+  )
+  assert.equal(
+    blocked.some((f) => f.rule === 'descriptions-label-width-override'),
+    true,
+  )
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views/system/Demo.vue',
+    text: `<template>
+      <el-form inline class="query-form">
+        <el-form-item :label="t('a')">
+          <el-date-picker v-model="d" class="query-w-220" />
+        </el-form-item>
+      </el-form>
+      <el-form label-position="top">
+        <el-form-item :label="t('b')">
+          <el-date-picker v-model="d" class="query-w-full" />
+        </el-form-item>
+        <el-form-item :label="t('c')">
+          <el-input-number v-model="n" :min="0" controls-position="right" />
+        </el-form-item>
+      </el-form>
+      <el-descriptions :column="2" border size="small" />
+    </template>`,
+  })
+  assert.equal(allowed.length, 0)
+})

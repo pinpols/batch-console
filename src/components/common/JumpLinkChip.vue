@@ -17,9 +17,9 @@
   .jump-chip {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
-    height: 26px;
-    padding: 0 9px 0 10px;
+    gap: 4px;
+    height: var(--control-height-sm, 28px);
+    padding: 0 10px 0 11px;
     border-radius: var(--radius-pill);
     border: 1px solid var(--color-border-light);
     background: color-mix(in srgb, var(--color-bg-card) 84%, var(--color-bg-canvas) 16%);

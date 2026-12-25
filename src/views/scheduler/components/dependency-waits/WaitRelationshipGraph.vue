@@ -411,7 +411,11 @@
   .wait-graph {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--page-block-gap);
+  }
+
+  .wait-graph :deep(.query-form) {
+    margin-bottom: 0;
   }
 
   .wait-graph__toolbar {

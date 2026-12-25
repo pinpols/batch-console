@@ -85,6 +85,7 @@ function renderPage(locale: 'zh-CN' | 'en-US' = 'zh-CN') {
       stubs: {
         PageContainer: slotStub,
         PageHeader: slotStub,
+        ElDialog: slotStub,
         ElCollapseTransition: slotStub,
         ElButton: {
           props: ['disabled'],
@@ -149,13 +150,10 @@ describe('运维诊断结果', () => {
     const card = wrapper
       .findAll('.diag-card')
       .find((item) => item.text().includes('数据库调度锁状态'))!
-    // 健康卡片默认收起，点击展开后展示明细表格
-    await card
-      .findAll('button')
-      .find((button) => button.text().includes('展开结果'))!
-      .trigger('click')
-    expect(card.find('table').exists()).toBe(true)
-    expect(card.findAll('tbody tr').map((row) => row.text())).toEqual([
+    await card.trigger('click')
+    const detail = wrapper.get('.diag-detail')
+    expect(detail.find('table').exists()).toBe(true)
+    expect(detail.findAll('tbody tr').map((row) => row.text())).toEqual([
       'active-lock2030-01-01T00:00:00Zworker-1',
       'expired-lock2020-01-01T00:00:00Zworker-2',
     ])
@@ -174,11 +172,13 @@ describe('运维诊断结果', () => {
     const clusterCard = wrapper
       .findAll('.diag-card')
       .find((item) => item.text().includes('集群概览'))!
-    expect(workerCard.text()).toContain('非法 tag 3')
-    expect(workerCard.text()).not.toContain('一致性 ✓')
-    expect(clusterCard.text()).toContain('异常 3')
-    expect(workerCard.text()).not.toContain('opsDiagnostic.')
-    expect(clusterCard.text()).not.toContain('opsDiagnostic.')
+    await workerCard.trigger('click')
+    expect(wrapper.get('.diag-detail').text()).toContain('非法 tag 3')
+    expect(wrapper.get('.diag-detail').text()).not.toContain('一致性 ✓')
+    expect(wrapper.get('.diag-detail').text()).not.toContain('opsDiagnostic.')
+    await clusterCard.trigger('click')
+    expect(wrapper.get('.diag-detail').text()).toContain('异常 3')
+    expect(wrapper.get('.diag-detail').text()).not.toContain('opsDiagnostic.')
   })
 
   it('没有非法标签和其他异常时保持一致性提示', async () => {
@@ -192,12 +192,9 @@ describe('运维诊断结果', () => {
     const workerCard = wrapper
       .findAll('.diag-card')
       .find((item) => item.text().includes('Worker 一致性'))!
-    await workerCard
-      .findAll('button')
-      .find((button) => button.text().includes('展开结果'))!
-      .trigger('click')
-    expect(workerCard.text()).toContain('一致性 ✓')
-    expect(workerCard.text()).not.toContain('非法 tag')
+    await workerCard.trigger('click')
+    expect(wrapper.get('.diag-detail').text()).toContain('一致性 ✓')
+    expect(wrapper.get('.diag-detail').text()).not.toContain('非法 tag')
   })
 
   it('运行实例存在但没有在线 Worker 时显示异常', async () => {
@@ -212,9 +209,11 @@ describe('运维诊断结果', () => {
     const clusterCard = wrapper
       .findAll('.diag-card')
       .find((item) => item.text().includes('集群概览'))!
-    expect(workerCard.text()).toContain('无在线 Worker，仍有运行实例')
-    expect(workerCard.text()).not.toContain('一致性 ✓')
-    expect(clusterCard.text()).toContain('无在线 Worker，仍有运行实例')
+    await workerCard.trigger('click')
+    expect(wrapper.get('.diag-detail').text()).toContain('无在线 Worker，仍有运行实例')
+    expect(wrapper.get('.diag-detail').text()).not.toContain('一致性 ✓')
+    await clusterCard.trigger('click')
+    expect(wrapper.get('.diag-detail').text()).toContain('无在线 Worker，仍有运行实例')
   })
 
   it('没有在线 Worker 且没有运行实例时不显示缺员异常', async () => {
@@ -228,12 +227,9 @@ describe('运维诊断结果', () => {
     const workerCard = wrapper
       .findAll('.diag-card')
       .find((item) => item.text().includes('Worker 一致性'))!
-    await workerCard
-      .findAll('button')
-      .find((button) => button.text().includes('展开结果'))!
-      .trigger('click')
-    expect(workerCard.text()).toContain('一致性 ✓')
-    expect(workerCard.text()).not.toContain('无在线 Worker，仍有运行实例')
+    await workerCard.trigger('click')
+    expect(wrapper.get('.diag-detail').text()).toContain('一致性 ✓')
+    expect(wrapper.get('.diag-detail').text()).not.toContain('无在线 Worker，仍有运行实例')
   })
 
   it('按实际发布状态统计待发、失败和放弃的事件', async () => {
@@ -249,10 +245,10 @@ describe('运维诊断结果', () => {
     })
     const wrapper = renderPage()
     await flushPromises()
-    const card = wrapper.findAll('.diag-card').find((item) => item.text().includes('Outbox 统计'))!
-    expect(card.text()).toContain('共 13 条')
-    expect(card.text()).toContain('待发/发送中 3')
-    expect(card.text()).toContain('失败/放弃 5')
+    const detail = wrapper.get('.diag-detail')
+    expect(detail.text()).toContain('共 13 条')
+    expect(detail.text()).toContain('待发/发送中 3')
+    expect(detail.text()).toContain('失败/放弃 5')
   })
 
   it('已发布事件不计入待发或失败', async () => {
@@ -262,34 +258,23 @@ describe('运维诊断结果', () => {
     const wrapper = renderPage()
     await flushPromises()
     const card = wrapper.findAll('.diag-card').find((item) => item.text().includes('Outbox 统计'))!
-    await card
-      .findAll('button')
-      .find((button) => button.text().includes('展开结果'))!
-      .trigger('click')
-    expect(card.text()).toContain('共 5 条')
-    expect(card.text()).toContain('待发/发送中 0')
-    expect(card.text()).toContain('失败/放弃 0')
+    await card.trigger('click')
+    const detail = wrapper.get('.diag-detail')
+    expect(detail.text()).toContain('共 5 条')
+    expect(detail.text()).toContain('待发/发送中 0')
+    expect(detail.text()).toContain('失败/放弃 0')
   })
 
-  it('默认仅异常卡片展开，顶栏支持全部展开与全部收起', async () => {
+  it('左清单右详情联动：默认选中首项，点击左侧项切换右侧宽敞详情', async () => {
     const wrapper = renderPage()
     await flushPromises()
 
-    // 所有卡健康时默认全部收起，顶栏按钮为「全部展开」
-    const toggleAll = () =>
-      wrapper
-        .findAll('.workspace-card__bar-right button')
-        .find((button) => /全部展开|全部收起/.test(button.text()))!
-    expect(toggleAll().text()).toContain('全部展开')
-    expect(wrapper.findAll('.diag-card__result')).toHaveLength(0)
-
-    await toggleAll().trigger('click')
-    expect(toggleAll().text()).toContain('全部收起')
-    expect(wrapper.findAll('.diag-card__result').length).toBeGreaterThan(0)
-
-    await toggleAll().trigger('click')
-    expect(toggleAll().text()).toContain('全部展开')
-    expect(wrapper.findAll('.diag-card__result')).toHaveLength(0)
+    expect(wrapper.find('.diag-detail').exists()).toBe(true)
+    const lockItem = wrapper
+      .findAll('.diag-list__item')
+      .find((item) => item.text().includes('数据库调度锁状态'))!
+    await lockItem.trigger('click')
+    expect(wrapper.get('.diag-detail').text()).toContain('数据库调度锁状态')
   })
 
   it('Kafka 查询失败或结果缺失时不显示零积压', async () => {
@@ -300,8 +285,7 @@ describe('运维诊断结果', () => {
     ])
     const wrapper = renderPage()
     await flushPromises()
-    const card = wrapper.findAll('.diag-card').find((item) => item.text().includes('Kafka Lag'))!
-    const rows = card.findAll('tbody tr')
+    const rows = wrapper.get('.diag-detail').findAll('tbody tr')
     expect(rows).toHaveLength(3)
     expect(rows[0].text()).toContain('ok-group02')
     expect(rows[1].text()).toContain('access denied')
@@ -496,11 +480,14 @@ describe('运维诊断结果', () => {
 
     const wrapper = renderPage()
     await flushPromises()
-    const html = wrapper.text()
-    expect(html).toContain('滞留 Pipeline 只读巡检')
-    expect(html).toContain('热表保留水位与分区健康')
-    expect(html).toContain('IMPORT_DAILY')
-    expect(html).toContain('dead_letter_task')
-    expect(html).toContain('job_instance_2026_12')
+    expect(wrapper.text()).toContain('滞留 Pipeline 只读巡检')
+    expect(wrapper.text()).toContain('热表保留水位与分区健康')
+    expect(wrapper.get('.diag-detail').text()).toContain('IMPORT_DAILY')
+    const retentionItem = wrapper
+      .findAll('.diag-list__item')
+      .find((item) => item.text().includes('热表保留水位与分区健康'))!
+    await retentionItem.trigger('click')
+    expect(wrapper.get('.diag-detail').text()).toContain('dead_letter_task')
+    expect(wrapper.get('.diag-detail').text()).toContain('job_instance_2026_12')
   })
 })

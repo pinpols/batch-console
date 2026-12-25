@@ -140,7 +140,12 @@ html.dark {
 }
 
 .el-descriptions__body .el-descriptions__table {
+  width: 100%;
   border-radius: inherit;
+}
+
+.el-descriptions.is-bordered .el-descriptions__table {
+  table-layout: fixed;
 }
 
 /* 还原设计(01-drawer 样张):键值格子 = label 小灰字 + 值,细分隔线,无重表格边框。
@@ -365,6 +370,13 @@ html.dark {
    确保所有一级页面 15 条一页视觉高度与行距完全一致、免滚动直出 */
 .el-table.console-table {
   font-size: var(--font-size-sm);
+}
+
+/* 笔电与窄屏（≤1280px）统一收紧表格单元格水平留白，降低整站宽表横向滚动条出现概率 */
+@media (max-width: 1280px) {
+  .el-table.console-table .el-table__cell .cell {
+    padding-inline: 8px;
+  }
 }
 
 /* 固定列在横向滚动时保持不透明底色，防止下层文字透出重叠 */
@@ -1437,14 +1449,11 @@ html.dark .el-drawer__footer {
   margin-bottom: var(--overlay-label-gap);
 }
 
-/* 单值日期/时间选择器最大宽度对齐 322px 日历面板（窄屏仍按 100% 自适应），
-   避免在宽表单/弹窗里被拉成 500px+ 导致输入框与日历弹窗宽度悬殊；范围选择器不限制。 */
-.el-date-editor.el-date-editor--date,
-.el-date-editor.el-date-editor--datetime,
-.el-date-editor.el-date-editor--week,
-.el-date-editor.el-date-editor--month,
-.el-date-editor.el-date-editor--year {
-  max-width: 322px;
+/* 单值/范围日期时间选择器在表单列内与其他输入控件（el-input / el-select）保持同宽对齐，
+   仅通过 max-width: 100% 防止窄屏溢出；范围双月历弹层限制最大宽度并允许横向微调。 */
+.el-date-editor {
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 /* 日期范围双月历弹层：窄屏/分屏下限制最大宽度并允许横向微调，避免裁切溢出视口 */
@@ -1459,15 +1468,26 @@ html.dark .el-drawer__footer {
 }
 
 .el-dialog__body .el-form:not(.el-form--inline) .el-select,
+.el-dialog__body .el-form:not(.el-form--inline) .el-date-editor,
 .el-dialog__body .el-form:not(.el-form--inline) .el-date-editor.el-input,
 .el-dialog__body .el-form:not(.el-form--inline) .el-date-editor.el-input__wrapper,
 .el-drawer__body .el-form:not(.el-form--inline) .el-select,
+.el-drawer__body .el-form:not(.el-form--inline) .el-date-editor,
 .el-drawer__body .el-form:not(.el-form--inline) .el-date-editor.el-input,
-.el-drawer__body .el-form:not(.el-form--inline) .el-date-editor.el-input__wrapper {
+.el-drawer__body .el-form:not(.el-form--inline) .el-date-editor.el-input__wrapper,
+.el-form--label-top:not(.el-form--inline) .el-form-item__content > .el-select,
+.el-form--label-top:not(.el-form--inline) .el-form-item__content > .el-date-editor,
+.el-form--label-top:not(.el-form--inline) .el-form-item__content > .el-date-editor.el-input,
+.el-form--label-top:not(.el-form--inline)
+  .el-form-item__content
+  > .el-date-editor.el-input__wrapper {
+  --el-date-editor-width: 100%;
   width: 100%;
+  max-width: 100%;
 }
 
 .el-textarea__inner {
+  padding-inline: var(--input-px);
   border-radius: var(--radius-input);
   box-shadow: 0 0 0 1px var(--color-border) inset;
   background-color: var(--input-bg, var(--color-bg-card));
@@ -1817,9 +1837,12 @@ html.dark .el-drawer {
   box-shadow: var(--shadow-pop);
 }
 .el-popper.is-dark {
+  max-width: min(460px, calc(100vw - 32px));
   padding: 6px 10px;
   font-size: 12.5px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .el-popper.is-dark .el-popper__arrow::before,
 .el-popper.is-light .el-popper__arrow::before {
@@ -1830,12 +1853,12 @@ html.dark .el-popper.is-dark,
 html.dark .el-popper.is-light {
   color: var(--color-text-primary);
   background: var(--color-bg-elevated);
-  border-color: var(--color-border);
+  border-color: var(--color-border-strong);
 }
 html.dark .el-popper.is-dark .el-popper__arrow::before,
 html.dark .el-popper.is-light .el-popper__arrow::before {
   background: var(--color-bg-elevated);
-  border-color: var(--color-border);
+  border-color: var(--color-border-strong);
 }
 
 /* 顶栏页面说明与全站 HelpLabel 气泡：限定最大宽度与自动折行，不跨栏溢出 */
@@ -2060,7 +2083,7 @@ a:focus-visible,
 [role='button']:focus-visible,
 [tabindex]:focus-visible:not(.el-select__wrapper):not(.el-input__wrapper):not(.el-input__inner):not(
     .el-textarea__inner
-  ) {
+  ):not(.el-range-input) {
   outline: 2px solid var(--button-focus-ring);
   outline-offset: 2px;
   border-radius: var(--radius-input, 8px);
@@ -2070,6 +2093,8 @@ a:focus-visible,
    focus 视觉由父 wrapper 那一圈柔和外环承担,避免内里再多一道线。 */
 .el-input__inner:focus,
 .el-input__inner:focus-visible,
+.el-range-input:focus,
+.el-range-input:focus-visible,
 .el-textarea__inner:focus,
 .el-textarea__inner:focus-visible,
 .el-select__input:focus,
@@ -2991,13 +3016,29 @@ html.dark {
 
 .el-dialog__body .el-form:not(.el-form--inline) .el-form-item__content > .el-input-number,
 .el-drawer__body .el-form:not(.el-form--inline) .el-form-item__content > .el-input-number,
+.el-form--label-top:not(.el-form--inline) .el-form-item__content > .el-input-number,
 .el-dialog__body .el-form:not(.el-form--inline) .el-form-item__content > .el-cascader,
-.el-drawer__body .el-form:not(.el-form--inline) .el-form-item__content > .el-cascader {
+.el-drawer__body .el-form:not(.el-form--inline) .el-form-item__content > .el-cascader,
+.el-form--label-top:not(.el-form--inline) .el-form-item__content > .el-cascader,
+.el-dialog__body .el-form:not(.el-form--inline) .el-form-item__content > .el-autocomplete,
+.el-drawer__body .el-form:not(.el-form--inline) .el-form-item__content > .el-autocomplete,
+.el-form--label-top:not(.el-form--inline) .el-form-item__content > .el-autocomplete,
+.el-dialog__body .el-form:not(.el-form--inline) .el-form-item__content > .el-tree-select,
+.el-drawer__body .el-form:not(.el-form--inline) .el-form-item__content > .el-tree-select,
+.el-form--label-top:not(.el-form--inline) .el-form-item__content > .el-tree-select {
   width: 100%;
 }
 
 .el-input-number .el-input__inner {
   font-variant-numeric: tabular-nums;
+}
+
+.el-input-number.is-controls-right .el-input__wrapper {
+  padding-left: var(--input-px);
+}
+
+.el-input-number.is-controls-right .el-input__inner {
+  text-align: left;
 }
 
 .el-input-number .el-input-number__decrease,

@@ -129,7 +129,7 @@ describe('调度快照队列表', () => {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
       const desktop = makeTable()
       await nextTick()
-      expect(findColumn(desktop, 'schedulerSnapshot.colQueue').props('minWidth')).toBe(210)
+      expect(findColumn(desktop, 'schedulerSnapshot.colQueue').props('minWidth')).toBe(176)
       expect(findColumn(desktop, 'schedulerSnapshot.colActions').props('fixed')).toBe('right')
       desktop.unmount()
     } finally {

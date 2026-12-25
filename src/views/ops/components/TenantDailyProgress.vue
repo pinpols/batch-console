@@ -175,7 +175,7 @@
               <el-tooltip
                 v-if="coverageTone === 'success'"
                 :content="coverageMessage"
-                placement="bottom-start"
+                placement="top-start"
                 :show-after="150"
                 :trigger-keys="[]"
               >
@@ -191,7 +191,7 @@
               </el-tooltip>
               <el-tooltip
                 :content="t('dailyProgress.scopeHint')"
-                placement="bottom-start"
+                placement="top-start"
                 :show-after="150"
                 :trigger-keys="[]"
               >
@@ -280,7 +280,7 @@
               <template #empty>
                 <EmptyState :description="t('common.noData')" :image-size="64" />
               </template>
-              <el-table-column :label="t('dailyProgress.scope')" min-width="140">
+              <el-table-column :label="t('dailyProgress.scope')" min-width="120">
                 <template #default="{ row, $index }">
                   <div class="dp-scope-cell">
                     <span class="dp-scope-cell__idx">{{
@@ -293,7 +293,7 @@
               <el-table-column
                 prop="total"
                 :label="t('dailyProgress.denominator')"
-                width="100"
+                width="92"
                 align="center"
               >
                 <template #default="{ row }">
@@ -303,9 +303,10 @@
                 </template>
               </el-table-column>
               <el-table-column
+                v-if="!isCompact"
                 prop="ended"
                 :label="t('dailyProgress.ended')"
-                width="84"
+                width="68"
                 align="center"
               >
                 <template #default="{ row }">
@@ -335,7 +336,7 @@
                   >
                 </template>
               </el-table-column>
-              <el-table-column :label="t('dailyProgress.percentage')" width="136" align="right">
+              <el-table-column :label="t('dailyProgress.percentage')" width="116" align="right">
                 <template #default="{ row }">
                   <div v-if="row.percentage != null" class="dp-pct-cell">
                     <span class="dp-pct-cell__track" aria-hidden="true">
@@ -378,6 +379,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useChartTheme } from '@/composables/useChartTheme'
   import { useDailyProgress } from '@/composables/useDailyProgress'
+  import { useResponsive } from '@/composables/useResponsive'
   import { todayBusinessDate } from '@/utils/datetime'
   import {
     dailyProgressRows,
@@ -409,8 +411,17 @@
     skipped: 120,
     other: 100,
   }
+  const { isDesktop, isCompact } = useResponsive()
+  const BUCKET_COLUMN_WIDTHS_COMPACT: Record<DailyProgressBucket, number> = {
+    succeeded: 72,
+    failed: 72,
+    active: 80,
+    pending: 112,
+    skipped: 100,
+    other: 84,
+  }
   function bucketColumnWidth(bucket: DailyProgressBucket) {
-    return BUCKET_COLUMN_WIDTHS[bucket]
+    return isDesktop.value ? BUCKET_COLUMN_WIDTHS[bucket] : BUCKET_COLUMN_WIDTHS_COMPACT[bucket]
   }
   function scopeLabel(scope: unknown) {
     return typeof scope === 'string' ? t(`dailyProgress.${scope}`) : t('dailyProgress.unknown')

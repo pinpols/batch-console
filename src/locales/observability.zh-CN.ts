@@ -16,6 +16,7 @@ export default {
   eventCatalogTabEventTypes: '事件类型',
   eventCatalogTabTopics: 'Kafka 主题',
   eventCatalogKeywordLabel: '关键字',
+  eventCatalogSearchPlaceholder: '搜索事件类型、Topic 或描述',
   eventCatalogEventTypesPlaceholder: '搜索事件类型',
   eventCatalogTopicsPlaceholder: '搜索 Topic',
   eventCatalogColEventType: '事件类型',
