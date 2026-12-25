@@ -2,7 +2,7 @@
 
 [English](README.en.md) | **中文**
 
-**OtterFlow Console**（仓库 `batch-console`）是面向批量作业调度与文件编排场景的自托管 Web 控制台，作为 **OtterFlow Platform**（[`batch-platform`](https://github.com/pinpols/batch-platform)）的控制面前端，为多租户批处理平台提供桌面端与移动端一体化的配置编排、运行处置、实时观测与故障诊断体验。吉祥物为手持控制台平板的水獭 **Otto**。
+**OtterFlow Console**（仓库 `batch-console`）是面向批量作业调度与文件编排场景的自托管 Web 控制台，作为 **OtterFlow Platform**（[`batch-platform`](https://github.com/pinpols/batch-platform)）的控制面前端，为多租户批处理平台提供桌面端与移动端一体化的配置编排、运行处置、实时观测与故障诊断体验。
 
 [![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
 [![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
