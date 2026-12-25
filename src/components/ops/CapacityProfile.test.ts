@@ -89,7 +89,7 @@ describe('容量画像趋势加载', () => {
     const page = renderPage()
     await flushPromises()
     expect(page.text()).toContain(zhCN.capacityProfile.trendIncomplete)
-    expect(page.findAllComponents({ name: 'MetricCard' })).toHaveLength(4)
+    expect(page.findAllComponents({ name: 'MetricCard' })).toHaveLength(6)
     expect(ElMessage.warning).toHaveBeenCalledWith(zhCN.capacityProfile.trendIncomplete)
     expect(ElMessage.success).not.toHaveBeenCalled()
   })

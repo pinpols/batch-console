@@ -16,8 +16,9 @@
 - **运维诊断双形态工作台与只读巡检卡片打磨**（`OpsDiagnostic.vue`、`OpsDiagnostic.css`、`StalePipelineDiagnosticBody.vue`、`opsDiagnostic.{zh-CN,en-US}.ts`）：
   - 将低频高危操作（Outbox 补救、取证包导出）收敛至顶栏居中弹窗，移除详情头重复单卡刷新按钮；支持「分栏视图」与「3×3 卡片视图（点击放大详情弹窗）」自由切换；
   - 顶部状态分段切换改为**同页高亮/降噪**（始终保留全部 9 项，匹配项按语义色高亮、非匹配项柔化退后），9 项诊断图标全量去重，并将「滞留 Pipeline 只读巡检」统一为双列 KPI 指标卡 + 居中健康状态卡片。
-- **登录账户当前租户与当前登录账户主色高亮**（`UserAccountList.vue`、`userAccountList.{zh-CN,en-US}.ts`）：
-  - 在跨租户账户列表中为当前选中租户与当前登录账户行添加系统主色柔和底纹、左侧 `3px` 指示条及 `当前` / `当前登录` 标签，便于快速定位。
+- **登录账户当前租户与当前登录账户主色高亮、移动端主按钮柔和降噪**（`UserAccountList.vue`、`userAccountList.{zh-CN,en-US}.ts`、`src/layout-mobile/styles/mobile-common.css`）：
+  - 在跨租户账户列表中为当前选中租户与当前登录账户行添加系统主色柔和底纹、左侧 `3px` 指示条及 `当前` / `当前登录` 标签，便于快速定位；
+  - 移动端 `.m-btn--primary` 与卡片主按钮同步收敛为与桌面一致的主题色 `color-mix` 磨砂浅底（浅色 14% / 暗色 18%），保持双端柔和一致。
 
 ## 2026-12-25 全站图表零值展示规范化与看板页签清晰度优化
 

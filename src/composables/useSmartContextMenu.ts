@@ -68,12 +68,20 @@ function readEditableSelection(el: HTMLInputElement | HTMLTextAreaElement): stri
   return ''
 }
 
+const SAFE_LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:'])
+
 function resolveAnchorHref(target: Element): string {
   const anchor = target.closest('a[href]')
   if (!(anchor instanceof HTMLAnchorElement)) return ''
   const raw = anchor.getAttribute('href')?.trim() ?? ''
-  if (!raw || raw.startsWith('#') || raw.toLowerCase().startsWith('javascript:')) return ''
-  return anchor.href || raw
+  if (!raw || raw.startsWith('#')) return ''
+  try {
+    const parsed = new URL(raw, window.location.href)
+    if (!SAFE_LINK_PROTOCOLS.has(parsed.protocol)) return ''
+    return parsed.href
+  } catch {
+    return ''
+  }
 }
 
 function resolveTableCellText(target: Element): string {

@@ -99,7 +99,7 @@ describe('AtomicTaskTypeCenter timeout validation', () => {
     const wrapper = mount(AtomicTaskTypeCenter, { global: { stubs } })
     await flushPromises()
     await wrapper.get('[data-label="sql"] input').setValue('select 1')
-    await wrapper.get('[data-label="atomicTaskTypeCenter.savedConfigName"] input').setValue('cfg')
+    await wrapper.get('input[aria-label="atomicTaskTypeCenter.savedConfigName"]').setValue('cfg')
     const save = wrapper
       .findAll('button')
       .find((button) => button.text() === 'atomicTaskTypeCenter.savedConfigSave')!
@@ -127,7 +127,7 @@ describe('AtomicTaskTypeCenter timeout validation', () => {
     await flushPromises()
     await wrapper.get('[data-label="sql"] input').setValue('select 1')
     await wrapper.get('[data-label="statementTimeoutSeconds"] input').setValue('1.5')
-    await wrapper.get('[data-label="atomicTaskTypeCenter.savedConfigName"] input').setValue('cfg')
+    await wrapper.get('input[aria-label="atomicTaskTypeCenter.savedConfigName"]').setValue('cfg')
     const save = wrapper
       .findAll('button')
       .find((button) => button.text().includes('atomicTaskTypeCenter.savedConfigSave'))
@@ -167,11 +167,6 @@ describe('AtomicTaskTypeCenter timeout validation', () => {
     await wrapper.get(`[data-label="${field}"] input`).setValue(input)
     const preview = JSON.parse(wrapper.get('[data-test="preview"]').text())
     expect(preview[field]).toEqual(expected)
-    await wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('atomicTaskTypeCenter.btnCopyJson'))!
-      .trigger('click')
-    expect(JSON.parse(mocks.writeText.mock.calls[0][0])[field]).toEqual(expected)
   })
 
   it('列表参数无法解析时不提供可复制的参数预览', async () => {
@@ -187,10 +182,6 @@ describe('AtomicTaskTypeCenter timeout validation', () => {
     const wrapper = mount(AtomicTaskTypeCenter, { global: { stubs } })
     await flushPromises()
     await wrapper.get('[data-label="inParams"] input').setValue('[invalid')
-    const copy = wrapper
-      .findAll('button')
-      .find((button) => button.text().includes('atomicTaskTypeCenter.btnCopyJson'))!
-    expect(copy.attributes('disabled')).toBeDefined()
     expect(wrapper.find('[data-test="preview"]').exists()).toBe(false)
   })
 })

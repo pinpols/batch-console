@@ -139,7 +139,10 @@
             prop="deadLetterReason"
             :label="t('observability.dlqColReason')"
             min-width="176"
-            :formatter="(_row, _col, value) => decodeHtmlEntities(String(value ?? '')) || '—'"
+            :formatter="
+              (_row: unknown, _col: unknown, value: unknown) =>
+                decodeHtmlEntities(String(value ?? '')) || '—'
+            "
             show-overflow-tooltip
           />
           <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" />
