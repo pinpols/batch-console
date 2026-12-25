@@ -1,46 +1,48 @@
 <template>
-  <component :is="embedded ? 'div' : PageContainer" :class="{ 'embedded-tab-pane': embedded }">
+  <component
+    :is="embedded ? 'div' : PageContainer"
+    class="capacity-profile"
+    :class="{ 'embedded-tab-pane': embedded, 'capacity-profile--embedded': embedded }"
+  >
     <PageHeader v-if="!embedded" />
     <RelatedPageLinks v-if="!embedded" :paths="['/reports', '/observability/usage']" />
 
-    <!-- 还原设计:查询区直铺底色,无卡片壳 -->
-    <div>
-      <ListPageQueryBar
-        :filter-busy="loading"
-        :refresh-busy="loading"
-        :disabled="loading"
-        @search="load"
-        @reset="resetFilters"
-        @refresh="load"
-      >
-        <el-form-item :label="t('capacityProfile.groupByLabel')">
-          <el-segmented v-model="query.groupBy" :options="groupByOptions" @change="load" />
-        </el-form-item>
-        <el-form-item :label="t('capacityProfile.limitLabel')">
-          <el-input-number
-            v-model="query.limit"
-            class="query-w-120"
-            :min="1"
-            :max="200"
-            controls-position="right"
-          />
-        </el-form-item>
-        <el-form-item class="query-size-range" :label="t('capacityProfile.windowLabel')">
-          <InstantRangePicker
-            v-model="range"
-            unlink-panels
-            :start-placeholder="t('capacityProfile.fromPlaceholder')"
-            :end-placeholder="t('capacityProfile.toPlaceholder')"
-          />
-        </el-form-item>
-      </ListPageQueryBar>
-    </div>
+    <!-- 查询栏直接参与主面板统一步进间距，避免外包多余 div 阻断全局防叠加规则 -->
+    <ListPageQueryBar
+      :filter-busy="loading"
+      :refresh-busy="loading"
+      :disabled="loading"
+      @search="load"
+      @reset="resetFilters"
+      @refresh="load"
+    >
+      <el-form-item :label="t('capacityProfile.groupByLabel')">
+        <el-segmented v-model="query.groupBy" :options="groupByOptions" @change="load" />
+      </el-form-item>
+      <el-form-item :label="t('capacityProfile.limitLabel')">
+        <el-input-number
+          v-model="query.limit"
+          class="query-w-120"
+          :min="1"
+          :max="200"
+          controls-position="right"
+        />
+      </el-form-item>
+      <el-form-item class="query-size-range" :label="t('capacityProfile.windowLabel')">
+        <InstantRangePicker
+          v-model="range"
+          unlink-panels
+          :start-placeholder="t('capacityProfile.fromPlaceholder')"
+          :end-placeholder="t('capacityProfile.toPlaceholder')"
+        />
+      </el-form-item>
+    </ListPageQueryBar>
 
-    <SectionCard v-if="!report && loading" class="mt">
+    <SectionCard v-if="!report && loading">
       <el-skeleton :rows="6" animated />
     </SectionCard>
 
-    <SectionCard v-else-if="!report && !loading" class="mt">
+    <SectionCard v-else-if="!report && !loading">
       <EmptyState
         :variant="loadError ? 'error' : 'empty'"
         :description="loadError || t('capacityProfile.emptyHint')"
@@ -53,7 +55,94 @@
       </EmptyState>
     </SectionCard>
 
-    <div v-if="report" class="profile-grid">
+    <!-- 结果区顶栏：与上方查询栏解耦，左置展示形态切换（图表 / 明细 / 覆盖度），右置口径与快照时间 -->
+    <div v-if="report" class="capacity-result-bar">
+      <div class="capacity-mode-tabs" role="tablist" :aria-label="t('capacityProfile.resultTitle')">
+        <button
+          type="button"
+          role="tab"
+          class="capacity-mode-tab"
+          :class="{ 'is-active': activeDetailTab === null }"
+          :aria-selected="activeDetailTab === null"
+          @click="activeDetailTab = null"
+        >
+          <BarChart3 :size="14" aria-hidden="true" />
+          <span>{{ t('capacityProfile.viewCharts') }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="capacity-mode-tab"
+          :class="{ 'is-active': activeDetailTab === 'rows' }"
+          :aria-selected="activeDetailTab === 'rows'"
+          @click="activeDetailTab = 'rows'"
+        >
+          <Table2 :size="14" aria-hidden="true" />
+          <span>{{ t('capacityProfile.viewDetails') }}</span>
+        </button>
+        <button
+          v-if="report?.coverage"
+          type="button"
+          role="tab"
+          class="capacity-mode-tab"
+          :class="{ 'is-active': activeDetailTab === 'coverage' }"
+          :aria-selected="activeDetailTab === 'coverage'"
+          @click="activeDetailTab = 'coverage'"
+        >
+          <ShieldCheck :size="14" aria-hidden="true" />
+          <span>{{ t('capacityProfile.coverageTitle') }}</span>
+        </button>
+      </div>
+
+      <div v-if="isDetailExpanded" class="profile-compact-bar__stats">
+        <span class="profile-compact-bar__item">
+          <span class="profile-compact-bar__label">{{ t('capacityProfile.metricInstances') }}</span>
+          <strong class="profile-compact-bar__val">{{
+            formatNumber(report.totals?.instanceCount)
+          }}</strong>
+        </span>
+        <span class="profile-compact-bar__sep" aria-hidden="true" />
+        <span class="profile-compact-bar__item">
+          <span class="profile-compact-bar__label">{{ t('capacityProfile.metricTasks') }}</span>
+          <strong class="profile-compact-bar__val">{{
+            formatNumber(report.totals?.taskCount)
+          }}</strong>
+        </span>
+        <span class="profile-compact-bar__sep" aria-hidden="true" />
+        <span class="profile-compact-bar__item">
+          <span class="profile-compact-bar__label">{{
+            t('capacityProfile.metricSuccessRate')
+          }}</span>
+          <strong class="profile-compact-bar__val">{{ successRateLabel }}</strong>
+        </span>
+        <span class="profile-compact-bar__sep" aria-hidden="true" />
+        <span class="profile-compact-bar__item">
+          <span class="profile-compact-bar__label">{{ t('capacityProfile.metricDuration') }}</span>
+          <strong class="profile-compact-bar__val">{{
+            formatDuration(report.totals?.totalDurationMs)
+          }}</strong>
+        </span>
+        <span class="profile-compact-bar__sep" aria-hidden="true" />
+        <span class="profile-compact-bar__item">
+          <span class="profile-compact-bar__label">{{ t('capacityProfile.metricBytes') }}</span>
+          <strong class="profile-compact-bar__val">{{
+            formatBytes(report.totals?.totalFileBytes)
+          }}</strong>
+        </span>
+      </div>
+
+      <div class="profile-header__meta">
+        <el-tag size="small" effect="plain">{{ report.groupBy || query.groupBy }}</el-tag>
+        <el-tag v-if="report.scope" size="small" effect="plain" type="info">
+          {{ report.scope }}
+        </el-tag>
+        <el-tag v-if="report.generatedAt" size="small" effect="plain" type="info">
+          <DatetimeText :value="report.generatedAt" />
+        </el-tag>
+      </div>
+    </div>
+
+    <div v-if="report && !isDetailExpanded" class="profile-grid">
       <MetricCard
         :label="t('capacityProfile.metricInstances')"
         :value="formatNumber(report.totals?.instanceCount)"
@@ -65,9 +154,24 @@
         :description="t('capacityProfile.metricTasksDesc')"
       />
       <MetricCard
+        :label="t('capacityProfile.metricSuccessRate')"
+        :value="successRateLabel"
+        :description="
+          t('capacityProfile.metricSuccessRateDesc', {
+            ok: formatNumber(report.totals?.successCount),
+            fail: formatNumber(report.totals?.failureCount),
+          })
+        "
+      />
+      <MetricCard
         :label="t('capacityProfile.metricDuration')"
         :value="formatDuration(report.totals?.totalDurationMs)"
         :description="t('capacityProfile.metricDurationDesc')"
+      />
+      <MetricCard
+        :label="t('capacityProfile.metricRecords')"
+        :value="formatNumber(report.totals?.processedRecords)"
+        :description="t('capacityProfile.metricRecordsDesc')"
       />
       <MetricCard
         :label="t('capacityProfile.metricBytes')"
@@ -76,169 +180,155 @@
       />
     </div>
 
-    <div v-if="report" class="capacity-charts">
-      <SectionCard class="capacity-charts__trend">
-        <template #header>{{ t('capacityProfile.trendTitle') }}</template>
-        <el-alert
-          v-if="trendIncomplete"
-          :title="t('capacityProfile.trendIncomplete')"
-          type="warning"
-          :closable="false"
-          show-icon
-        />
-        <div class="capacity-chart-stage">
-          <VChart
-            class="capacity-chart"
-            :option="trendOption"
-            :theme="chartTheme"
-            autoresize
-            :loading="loading"
-            :loading-options="chartLoadingOptions"
+    <div v-if="report && !isDetailExpanded" class="capacity-charts">
+      <section class="capacity-card capacity-charts__trend">
+        <header class="capacity-card__head">{{ t('capacityProfile.trendTitle') }}</header>
+        <div class="capacity-card__body">
+          <el-alert
+            v-if="trendIncomplete"
+            :title="t('capacityProfile.trendIncomplete')"
+            type="warning"
+            :closable="false"
+            show-icon
           />
+          <div class="capacity-chart-stage">
+            <VChart
+              class="capacity-chart"
+              :option="trendOption"
+              :theme="chartTheme"
+              autoresize
+              :loading="loading"
+              :loading-options="chartLoadingOptions"
+            />
+          </div>
         </div>
-      </SectionCard>
-      <SectionCard>
-        <template #header>{{ t('capacityProfile.rankingTitle') }}</template>
-        <div class="capacity-chart-stage">
-          <VChart
-            class="capacity-chart"
-            :option="rankingOption"
-            :theme="chartTheme"
-            autoresize
-            :loading="loading"
-            :loading-options="chartLoadingOptions"
-          />
+      </section>
+      <section class="capacity-card">
+        <header class="capacity-card__head">{{ t('capacityProfile.rankingTitle') }}</header>
+        <div class="capacity-card__body">
+          <div class="capacity-chart-stage">
+            <VChart
+              class="capacity-chart"
+              :option="rankingOption"
+              :theme="chartTheme"
+              autoresize
+              :loading="loading"
+              :loading-options="chartLoadingOptions"
+            />
+          </div>
         </div>
-      </SectionCard>
-      <SectionCard>
-        <template #header>{{ t('capacityProfile.p95Title') }}</template>
-        <div class="capacity-chart-stage">
-          <VChart
-            class="capacity-chart"
-            :option="latencyOption"
-            :theme="chartTheme"
-            autoresize
-            :loading="loading"
-            :loading-options="chartLoadingOptions"
-          />
+      </section>
+      <section class="capacity-card">
+        <header class="capacity-card__head">{{ t('capacityProfile.p95Title') }}</header>
+        <div class="capacity-card__body">
+          <div class="capacity-chart-stage">
+            <VChart
+              class="capacity-chart"
+              :option="latencyOption"
+              :theme="chartTheme"
+              autoresize
+              :loading="loading"
+              :loading-options="chartLoadingOptions"
+            />
+          </div>
         </div>
-      </SectionCard>
+      </section>
     </div>
 
-    <SectionCard v-if="report" class="mt capacity-detail">
-      <template #header>
-        <div class="profile-header">
-          <div>
-            <div>{{ t('capacityProfile.resultTitle') }}</div>
-            <div class="profile-header__hint">{{ t('capacityProfile.resultHint') }}</div>
-          </div>
-          <div class="profile-header__meta">
-            <el-tag size="small" effect="plain">{{ report.groupBy || query.groupBy }}</el-tag>
-            <el-tag v-if="report.scope" size="small" effect="plain" type="info">
-              {{ report.scope }}
-            </el-tag>
-            <el-tag v-if="report.generatedAt" size="small" effect="plain" type="info">
-              <DatetimeText :value="report.generatedAt" />
-            </el-tag>
-          </div>
-        </div>
-      </template>
-
-      <el-collapse v-model="detailSections">
-        <el-collapse-item name="rows" :title="t('capacityProfile.detailToggle')">
-          <el-table
-            v-loading="loading"
-            :data="pagedReportRows"
-            stripe
-            border
-            size="small"
-            class="console-table"
-          >
-            <template #empty>
-              <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
-            </template>
-            <el-table-column :label="dimensionLabel" min-width="170">
-              <template #default="{ row }">
-                <span class="cell-inline-pair">
-                  <CopyableText :text="dimensionValue(row as CapacityProfileRow)" />
-                  <span
-                    v-if="
-                      secondaryDimensionValue(row as CapacityProfileRow) &&
-                      secondaryDimensionValue(row as CapacityProfileRow) !== '—'
-                    "
-                    class="cell-inline-pair__sub"
-                    >· {{ secondaryDimensionValue(row as CapacityProfileRow) }}</span
-                  >
-                </span>
-              </template>
-            </el-table-column>
-            <el-table-column
-              prop="instanceCount"
-              :label="t('capacityProfile.colInstances')"
-              width="68"
-              align="right"
-            />
-            <el-table-column
-              prop="taskCount"
-              :label="t('capacityProfile.colTasks')"
-              width="68"
-              align="right"
-            />
-            <el-table-column
-              prop="successCount"
-              :label="t('capacityProfile.colSuccess')"
-              width="68"
-              align="right"
-            />
-            <el-table-column
-              prop="failureCount"
-              :label="t('capacityProfile.colFailure')"
-              width="68"
-              align="right"
-            />
-            <el-table-column :label="t('capacityProfile.colAvg')" width="82" align="right">
-              <template #default="{ row }">{{ formatDuration(row.avgDurationMs) }}</template>
-            </el-table-column>
-            <el-table-column :label="t('capacityProfile.colP95')" width="82" align="right">
-              <template #default="{ row }">{{ formatDuration(row.p95DurationMs) }}</template>
-            </el-table-column>
-            <el-table-column :label="t('capacityProfile.colBytes')" width="88" align="right">
-              <template #default="{ row }">{{ formatBytes(row.totalFileBytes) }}</template>
-            </el-table-column>
-            <el-table-column
-              prop="processedRecords"
-              :label="t('capacityProfile.colRecords')"
-              width="88"
-              align="right"
-            />
-            <el-table-column
-              prop="recordsPerSecond"
-              :label="t('capacityProfile.colRecordsRate')"
-              width="88"
-              align="right"
-            />
-            <el-table-column
-              prop="mbPerSecond"
-              :label="t('capacityProfile.colMbRate')"
-              width="82"
-              align="right"
-            />
-          </el-table>
-          <TablePagerBar
-            v-model:page="detailPage"
-            v-model:page-size="detailPageSize"
-            :total="report.rows?.length ?? 0"
-          />
-        </el-collapse-item>
-        <el-collapse-item
-          v-if="report?.coverage"
-          name="coverage"
-          :title="t('capacityProfile.coverageTitle')"
+    <section v-if="report && isDetailExpanded" class="capacity-card capacity-detail">
+      <div v-if="activeDetailTab === 'rows'" class="capacity-card__body capacity-detail__body">
+        <el-table
+          v-loading="loading"
+          :data="pagedReportRows"
+          stripe
+          border
+          size="small"
+          class="console-table"
         >
-          <JsonPreview :data="report.coverage" />
-        </el-collapse-item>
-      </el-collapse>
-    </SectionCard>
+          <template #empty>
+            <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
+          </template>
+          <el-table-column :label="dimensionLabel" min-width="170">
+            <template #default="{ row }">
+              <span class="cell-inline-pair">
+                <CopyableText :text="dimensionValue(row as CapacityProfileRow)" />
+                <span
+                  v-if="
+                    secondaryDimensionValue(row as CapacityProfileRow) &&
+                    secondaryDimensionValue(row as CapacityProfileRow) !== '—'
+                  "
+                  class="cell-inline-pair__sub"
+                  >· {{ secondaryDimensionValue(row as CapacityProfileRow) }}</span
+                >
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column
+            prop="instanceCount"
+            :label="t('capacityProfile.colInstances')"
+            width="68"
+            align="right"
+          />
+          <el-table-column
+            prop="taskCount"
+            :label="t('capacityProfile.colTasks')"
+            width="68"
+            align="right"
+          />
+          <el-table-column
+            prop="successCount"
+            :label="t('capacityProfile.colSuccess')"
+            width="68"
+            align="right"
+          />
+          <el-table-column
+            prop="failureCount"
+            :label="t('capacityProfile.colFailure')"
+            width="68"
+            align="right"
+          />
+          <el-table-column :label="t('capacityProfile.colAvg')" width="82" align="right">
+            <template #default="{ row }">{{ formatDuration(row.avgDurationMs) }}</template>
+          </el-table-column>
+          <el-table-column :label="t('capacityProfile.colP95')" width="82" align="right">
+            <template #default="{ row }">{{ formatDuration(row.p95DurationMs) }}</template>
+          </el-table-column>
+          <el-table-column :label="t('capacityProfile.colBytes')" width="88" align="right">
+            <template #default="{ row }">{{ formatBytes(row.totalFileBytes) }}</template>
+          </el-table-column>
+          <el-table-column
+            prop="processedRecords"
+            :label="t('capacityProfile.colRecords')"
+            width="88"
+            align="right"
+          />
+          <el-table-column
+            prop="recordsPerSecond"
+            :label="t('capacityProfile.colRecordsRate')"
+            width="88"
+            align="right"
+          />
+          <el-table-column
+            prop="mbPerSecond"
+            :label="t('capacityProfile.colMbRate')"
+            width="82"
+            align="right"
+          />
+        </el-table>
+        <TablePagerBar
+          v-model:page="detailPage"
+          v-model:page-size="detailPageSize"
+          :total="report.rows?.length ?? 0"
+        />
+      </div>
+
+      <div
+        v-else-if="activeDetailTab === 'coverage' && report?.coverage"
+        class="capacity-card__body capacity-detail__body"
+      >
+        <JsonPreview :data="report.coverage" default-expand-all tree-only />
+      </div>
+    </section>
   </component>
 </template>
 
@@ -248,7 +338,7 @@
   import { computed, reactive, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { RefreshCw as Refresh } from '@lucide/vue'
+  import { BarChart3, RefreshCw as Refresh, ShieldCheck, Table2 } from '@lucide/vue'
   import VChart from 'vue-echarts'
   import {
     getCapacityProfile,
@@ -298,7 +388,15 @@
   const trendBuckets = ref<CapacityBucket[]>([])
   const trendReports = ref<Array<CapacityProfileReport | null>>([])
   const trendIncomplete = computed(() => trendReports.value.some((item) => item === null))
-  const detailSections = ref<string[]>([])
+  const activeDetailTab = ref<'rows' | 'coverage' | null>(null)
+  const successRateLabel = computed(() => {
+    const ok = Number(report.value?.totals?.successCount ?? 0)
+    const fail = Number(report.value?.totals?.failureCount ?? 0)
+    const total = ok + fail
+    if (total <= 0) return '—'
+    return `${((ok / total) * 100).toFixed(1)}%`
+  })
+  const isDetailExpanded = computed(() => activeDetailTab.value !== null)
   const detailPage = ref(1)
   const detailPageSize = ref(15)
   const pagedReportRows = computed(
@@ -513,25 +611,210 @@
 </script>
 
 <style scoped>
-  .profile-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(8px, 1vw, 12px);
-    margin-top: clamp(8px, 1.1dvh, 12px);
+  .capacity-profile--embedded {
+    height: max(520px, calc(100dvh - 160px));
+    min-height: 0;
+    overflow: hidden;
   }
 
-  /* 桌面宽屏三图同排对照，避免两层大图表把明细表推至两屏外 */
+  .capacity-result-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+    flex-wrap: wrap;
+  }
+
+  .capacity-mode-tabs {
+    display: inline-flex;
+    align-items: stretch;
+    gap: 4px;
+    align-self: stretch;
+  }
+
+  .capacity-mode-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .capacity-mode-tab::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: transparent;
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .capacity-mode-tab:hover {
+    color: var(--color-text-primary);
+  }
+
+  .capacity-mode-tab.is-active {
+    color: var(--color-primary-text);
+    font-weight: 600;
+  }
+
+  .capacity-mode-tab.is-active::after {
+    background: var(--color-primary);
+  }
+
+  .capacity-mode-tab:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: -2px;
+    border-radius: var(--radius-sm);
+  }
+
+  .profile-compact-bar__stats {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: var(--font-size-xs);
+  }
+
+  .profile-compact-bar__item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .profile-compact-bar__label {
+    color: var(--color-text-tertiary);
+  }
+
+  .profile-compact-bar__val {
+    font-weight: 600;
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .profile-compact-bar__sep {
+    width: 1px;
+    height: 12px;
+    background: var(--color-border);
+  }
+
+  .profile-grid {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(8px, 0.9vw, 10px);
+    margin-top: 0;
+  }
+
+  @media (max-width: 1120px) {
+    .profile-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .profile-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .profile-grid :deep(.metric-card) {
+    padding: 7px 12px;
+  }
+
+  .profile-grid :deep(.metric-card__value) {
+    margin: 2px 0;
+    font-size: var(--font-size-lg);
+  }
+
+  /* 桌面宽屏三图同排对照，未展开明细时自动吃满视口剩余高度（消除底部留白） */
   .capacity-charts {
+    flex: 1 1 0;
+    min-height: 200px;
     display: grid;
     grid-template-columns: 1.3fr 1fr 1fr;
     gap: clamp(8px, 1vw, 12px);
-    margin-top: clamp(8px, 1.1dvh, 12px);
+    margin-top: 0;
+  }
+
+  .capacity-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+    overflow: hidden;
+  }
+
+  .capacity-detail {
+    flex: 1 1 0;
+    min-height: 220px;
+  }
+
+  .capacity-card__head {
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--color-border-light);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .capacity-card__body {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px 10px;
+  }
+
+  .capacity-detail__body {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 8px 12px 10px;
+  }
+
+  .capacity-detail__body > .console-table {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .capacity-detail__body > .console-table :deep(.el-table__inner-wrapper) {
+    flex: 1 1 auto;
+  }
+
+  .capacity-detail__body > :deep(.table-pager-bar) {
+    flex: 0 0 auto;
   }
 
   .capacity-chart-stage {
     position: relative;
+    flex: 1 1 0;
     width: 100%;
-    height: clamp(180px, 25dvh, 272px);
+    min-height: 140px;
     overflow: hidden;
   }
 
@@ -575,7 +858,7 @@
   }
 
   .mt {
-    margin-top: clamp(8px, 1.1dvh, 12px);
+    margin-top: var(--page-block-gap);
   }
 
   @media (max-width: 1360px) {
@@ -589,6 +872,19 @@
   }
 
   @media (max-width: 1080px) {
+    .capacity-profile--embedded {
+      height: auto;
+      overflow: visible;
+    }
+
+    .capacity-detail {
+      flex: 0 0 auto;
+    }
+
+    .capacity-detail__body {
+      overflow-y: visible;
+    }
+
     .profile-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

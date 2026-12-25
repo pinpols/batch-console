@@ -17,7 +17,7 @@
       </template>
     </PageHeader>
 
-    <Teleport v-if="embedded && hubActionsTarget" :to="hubActionsTarget">
+    <Teleport v-if="embedded && !mergedPane && hubActionsTarget" :to="hubActionsTarget">
       <el-button
         v-if="canManage"
         type="primary"
@@ -30,8 +30,8 @@
     </Teleport>
 
     <component
-      :is="embedded && hubActionsTarget ? 'div' : SectionCard"
-      :class="{ 'scl-embedded-shell': embedded && hubActionsTarget }"
+      :is="embedded && (hubActionsTarget || mergedPane) ? 'div' : SectionCard"
+      :class="{ 'scl-embedded-shell': embedded && (hubActionsTarget || mergedPane) }"
     >
       <ProTable
         :data="pagedRows"
@@ -44,6 +44,8 @@
         :on-retry="load"
         @reset="resetFilter"
         :auto-fill-height="!embedded"
+        :row-class-name="mergedPane ? shardRowClassName : undefined"
+        @row-click="onShardRowClick"
       >
         <template #query>
           <ListPageQueryBar
@@ -62,10 +64,10 @@
                 @clear="resetFilter"
               />
             </el-form-item>
-            <template #prepend>
+            <template v-if="!mergedPane" #prepend>
               <el-tooltip
                 :content="t('shardCatalogList.introBody')"
-                placement="bottom-end"
+                placement="top-end"
                 :show-after="120"
                 :trigger-keys="[]"
               >
@@ -175,7 +177,11 @@
             :error="validationErrors.host"
             required
           >
-            <el-input v-model="form.host" maxlength="255" />
+            <el-input
+              v-model="form.host"
+              maxlength="255"
+              :placeholder="t('shardCatalogList.hostPlaceholder')"
+            />
           </el-form-item>
           <el-form-item :label="t('shardCatalogList.fieldPort')" required>
             <el-input-number v-model="form.port" :min="1" :max="65535" controls-position="right" />
@@ -185,7 +191,11 @@
             :error="validationErrors.dbName"
             required
           >
-            <el-input v-model="form.dbName" maxlength="64" />
+            <el-input
+              v-model="form.dbName"
+              maxlength="64"
+              :placeholder="t('shardCatalogList.dbNamePlaceholder')"
+            />
           </el-form-item>
           <el-form-item :label="t('shardCatalogList.colSecretRef')">
             <el-input
@@ -200,6 +210,7 @@
               :min="1"
               :max="1000"
               controls-position="right"
+              :placeholder="t('shardCatalogList.poolPlaceholder')"
             />
           </el-form-item>
           <el-form-item :label="t('shardCatalogList.colEnabled')">
@@ -212,6 +223,7 @@
               :rows="3"
               maxlength="512"
               show-word-limit
+              :placeholder="t('shardCatalogList.descriptionPlaceholder')"
             />
           </el-form-item>
         </FormSection>
@@ -222,11 +234,20 @@
 
 <script setup lang="ts">
   import { AUTHORITY_ROLES } from '@/constants/role'
-  defineProps<{ embedded?: boolean }>()
+  const props = defineProps<{
+    embedded?: boolean
+    mergedPane?: boolean
+    selectedPlacementKey?: string
+  }>()
+  const emit = defineEmits<{
+    (e: 'select-shard', placementKey: string): void
+    (e: 'changed'): void
+    (e: 'count-change', count: number): void
+  }>()
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import FormSection from '@/components/common/FormSection.vue'
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
-  import { ref, reactive, computed, inject } from 'vue'
+  import { ref, reactive, computed, inject, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh, Plus, Info } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
@@ -406,6 +427,7 @@
       ElMessage.success(t('shardCatalogList.saveSuccess'))
       dialogVisible.value = false
       await load()
+      emit('changed')
     } catch {
       // 错误 toast 由拦截器统一弹,这里不重复
     } finally {
@@ -428,6 +450,7 @@
       await deleteShardCatalog(row.placementKey)
       ElMessage.success(t('shardCatalogList.deleteSuccess'))
       await load()
+      emit('changed')
     } catch {
       // 拦截器弹错
     }
@@ -447,6 +470,26 @@
     ]
   }
 
+  function shardRowClassName({ row }: { row: ShardCatalogRow }) {
+    if (!props.mergedPane) return ''
+    return row.placementKey && row.placementKey === props.selectedPlacementKey
+      ? 'scl-row-clickable scl-row-selected'
+      : 'scl-row-clickable'
+  }
+
+  function onShardRowClick(row: ShardCatalogRow) {
+    if (!props.mergedPane || !row.placementKey) return
+    emit('select-shard', row.placementKey)
+  }
+
+  watch(
+    () => rows.value.length,
+    (len) => emit('count-change', len),
+    { immediate: true },
+  )
+
+  defineExpose({ openCreate, load })
+
   load()
 </script>
 
@@ -457,6 +500,14 @@
     flex: 1 0 auto;
     min-width: 0;
     max-width: 100%;
+  }
+
+  .scl-embedded-shell :deep(.scl-row-clickable) {
+    cursor: pointer;
+  }
+
+  .scl-embedded-shell :deep(.scl-row-selected > td.el-table__cell) {
+    background-color: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card)) !important;
   }
 
   .shard-form :deep(.el-input-number) {

@@ -113,21 +113,22 @@
 
 <style scoped>
   .split-inspector {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .split-inspector--open {
-    grid-template-columns: minmax(0, 1.35fr) minmax(clamp(320px, 28vw, 440px), 0.9fr);
+    container-type: inline-size;
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-lg, 16px);
+    min-width: 0;
+    min-height: 0;
   }
 
   .split-inspector__main {
+    flex: 1 1 0%;
     min-width: 0;
   }
 
   .split-inspector__panel {
+    width: clamp(280px, 28cqi, 420px);
+    flex-shrink: 0;
     align-self: start;
     position: sticky;
     top: var(--space-sm);
@@ -146,14 +147,15 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: var(--overlay-head-py) var(--overlay-pad-x);
-    background: var(--color-bg-subtle);
+    min-height: 46px;
+    padding: 8px 12px;
+    background: color-mix(in srgb, var(--color-bg-subtle) 50%, var(--color-bg-card));
     border-bottom: 1px solid var(--color-border-light);
   }
 
   .split-inspector__title {
     margin: 0;
-    font-size: var(--font-size-md);
+    font-size: 13px;
     font-weight: 600;
     color: var(--color-text-primary);
   }

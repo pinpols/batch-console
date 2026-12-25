@@ -120,7 +120,9 @@
           :image-size="64"
         >
           <template #action>
-            <el-button type="primary" plain @click="load">{{ t('common.refresh') }}</el-button>
+            <el-button type="primary" plain :icon="RefreshCw" @click="load">{{
+              t('common.refresh')
+            }}</el-button>
           </template>
         </ListEmptyState>
       </template>
@@ -131,13 +133,13 @@
         :selectable="isPending"
         :reserve-selection="true"
       />
-      <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" min-width="148">
+      <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" min-width="124">
         <template #default="{ row }">
           <!-- dump:审批单号 mono + accent 蓝 -->
           <CopyableText class="ap-no" :text="row.approvalNo" @click.stop />
         </template>
       </el-table-column>
-      <el-table-column prop="approvalType" :label="t('approvals.colType')" width="124">
+      <el-table-column prop="approvalType" :label="t('approvals.colType')" width="104">
         <template #default="{ row }">
           <span class="cell-inline-pair">
             <span class="cell-inline-pair__main">{{ resolveType(row.approvalType) }}</span>
@@ -151,7 +153,7 @@
           </span>
         </template>
       </el-table-column>
-      <el-table-column :label="t('approvals.colTarget')" min-width="152">
+      <el-table-column :label="t('approvals.colTarget')" min-width="128">
         <template #default="{ row }">
           <div class="target-cell">
             <span class="target-cell__type">{{ resolveTargetType(row.targetType) || '—' }}</span>
@@ -167,21 +169,21 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="requesterId" :label="t('approvals.colRequester')" width="108">
+      <el-table-column prop="requesterId" :label="t('approvals.colRequester')" width="86">
         <template #default="{ row }">
           <CopyableText v-if="row.requesterId" :text="String(row.requesterId)" @click.stop />
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
       <!-- dump 列序:目标/申请人之后是「申请时间」,相对格式(今天 13:52 / 昨天 18:03) -->
-      <el-table-column prop="createdAt" :label="requestedAtLabel" width="106">
+      <el-table-column prop="createdAt" :label="requestedAtLabel" width="98">
         <template #default="{ row }">
           <span class="ap-mono ap-time" :title="String(row.createdAt ?? '')">
             {{ relativeDayTime(row.createdAt) }}
           </span>
         </template>
       </el-table-column>
-      <el-table-column prop="approvalStatus" :label="t('approvals.colStatus')" width="120">
+      <el-table-column prop="approvalStatus" :label="t('approvals.colStatus')" width="116">
         <template #default="{ row }">
           <StatusTag :value="String(row.approvalStatus ?? '')" category="approval" />
         </template>
@@ -286,7 +288,7 @@
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
-  import { CircleCheck, CircleX } from '@lucide/vue'
+  import { CircleCheck, CircleX, RefreshCw } from '@lucide/vue'
   import { safeParseJson } from '@/utils/safeJson'
 
   const { t, locale } = useI18n({ useScope: 'global' })

@@ -131,7 +131,7 @@
 
   .jdd-fade-enter-active,
   .jdd-fade-leave-active {
-    transition: opacity 0.2s ease;
+    transition: opacity var(--motion-collapse-duration) var(--motion-collapse-ease);
   }
 
   .jdd-fade-enter-from,
@@ -187,7 +187,7 @@
 
   .jdd-slide-enter-active,
   .jdd-slide-leave-active {
-    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform var(--motion-collapse-duration) var(--motion-collapse-ease);
   }
 
   .jdd-slide-enter-from,
@@ -302,7 +302,6 @@
     background: var(--color-bg-subtle);
     border-top: 1px solid var(--color-border-light);
   }
-
 
   .jdd__foot--edit {
     justify-content: flex-end;

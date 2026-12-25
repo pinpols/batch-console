@@ -53,7 +53,9 @@
           :image-size="64"
         >
           <template #action>
-            <el-button type="primary" plain @click="load">{{ t('common.refresh') }}</el-button>
+            <el-button type="primary" plain :icon="RefreshCw" @click="load">{{
+              t('common.refresh')
+            }}</el-button>
           </template>
         </ListEmptyState>
       </template>
@@ -198,7 +200,7 @@
 
 <script setup lang="ts">
   import { COL_WIDTH } from '@/constants/tableColumns'
-  import { Eye } from '@lucide/vue'
+  import { Eye, RefreshCw } from '@lucide/vue'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
 

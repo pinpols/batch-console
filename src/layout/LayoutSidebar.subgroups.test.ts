@@ -107,7 +107,7 @@ describe('LayoutSidebar 调度资源分组小标题', () => {
     expect(hrefs).toContain('/scheduler/snapshot?tab=queues')
     expect(hrefs).toContain('/scheduler/snapshot?tab=waits')
     expect(hrefs).toContain('/system/notifications?tab=webhooks')
-    expect(hrefs).toContain('/system/settings?tab=general&section=tags')
+    expect(hrefs).toContain('/system/settings?tab=tags')
     expect(hrefs).toContain('/governance/queues')
     expect(hrefs).toContain('/governance/windows')
     expect(hrefs).toContain('/governance/calendars')

@@ -36,7 +36,7 @@ export default {
     filePending: 'Pending',
     fileProcessed: 'Processed',
     fileFailed: 'Failed',
-    fileOpenCenter: 'Open File Center',
+    fileOpenCenter: 'File Center',
     fileLoadFailed: 'File arrival summary unavailable',
   },
   opsTimetableExtra: {

@@ -15,7 +15,7 @@
             <span class="ai-gov-kpi__label">{{ t('aiDiag.governance.metricEstimatedCost') }}</span>
             <el-tooltip
               :content="t('aiDiag.governance.costDisclaimer')"
-              placement="bottom-start"
+              placement="top-start"
               :show-after="150"
               :trigger-keys="[]"
             >
@@ -77,7 +77,7 @@
           <el-tooltip
             v-if="summary.feedback.byScenario.length"
             :content="scenarioTooltipText"
-            placement="bottom-end"
+            placement="top-end"
             :show-after="150"
             :trigger-keys="[]"
           >

@@ -37,7 +37,7 @@
           v-if="targetRoute"
           :content="t('aiPanel.openTargetObject')"
           :trigger-keys="[]"
-          placement="bottom"
+          placement="top"
         >
           <button
             type="button"
@@ -48,7 +48,7 @@
             <ArrowUpRight :size="14" aria-hidden="true" />
           </button>
         </el-tooltip>
-        <el-tooltip :content="t('common.close')" :trigger-keys="[]" placement="bottom">
+        <el-tooltip :content="t('common.close')" :trigger-keys="[]" placement="top">
           <button
             type="button"
             class="ai-chat-context__icon-btn"

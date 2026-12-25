@@ -1,16 +1,40 @@
 <template>
   <el-form
+    ref="formRef"
     inline
     class="query-form"
-    :class="[`query-form--cols-${cols}`, { 'query-form--label-left': labelLeft }]"
+    :class="[
+      `query-form--cols-${cols}`,
+      { 'query-form--label-left': labelLeft, 'query-form--single-row': overflowCount > 0 },
+    ]"
     v-bind="attrs"
-    @submit.prevent="emit('search')"
+    @submit.prevent="onFormSubmit"
   >
     <slot name="leading" />
     <slot />
-    <el-form-item v-if="showTrailing" class="query-actions button-row--gap">
+    <el-form-item
+      v-if="showTrailing || overflowCount > 0"
+      ref="actionsRef"
+      class="query-actions button-row--gap"
+    >
       <!-- prepend(已保存筛选等辅助控件)与操作按钮同行,不再占字段格(label 上置布局下孤格突兀) -->
       <slot name="prepend" />
+      <el-button
+        v-if="overflowCount > 0"
+        ref="moreTriggerRef"
+        native-type="button"
+        class="query-more-trigger"
+        :class="{ 'is-active': moreOpen || overflowActiveCount > 0 }"
+        :aria-expanded="moreOpen"
+        aria-haspopup="dialog"
+        @click="toggleMorePopover"
+      >
+        <SlidersHorizontal :size="13" aria-hidden="true" />
+        <span>{{ t('common.moreFilters') }}</span>
+        <span class="query-more-trigger__badge" :class="{ 'is-filled': overflowActiveCount > 0 }">
+          {{ overflowActiveCount > 0 ? overflowActiveCount : `+${overflowCount}` }}
+        </span>
+      </el-button>
       <el-button
         v-if="showSearch"
         type="primary"
@@ -25,7 +49,7 @@
         v-if="showReset"
         native-type="button"
         :disabled="disabled || filterBusy"
-        @click="emit('reset')"
+        @click="onResetClick"
       >
         {{ t('common.reset') }}
       </el-button>
@@ -50,14 +74,78 @@
       <!-- ProTable 无独立 toolbar 时，把“列设置”图标按钮内联挂载于此，不另起一行 -->
       <span ref="tailRef" class="query-actions__tail" />
     </el-form-item>
+
+    <!-- 方案 A：窄屏溢出筛选项统一收进悬浮 Popover，主行永远保持单行不折行 -->
+    <Teleport to="body">
+      <div
+        v-show="moreOpen && overflowCount > 0"
+        ref="popoverRef"
+        class="query-more-popover"
+        role="dialog"
+        :aria-label="t('common.moreFiltersTitle')"
+        :style="popoverStyle"
+      >
+        <div class="query-more-popover__head">
+          <span class="query-more-popover__title">{{ t('common.moreFiltersTitle') }}</span>
+          <button
+            type="button"
+            class="query-more-popover__close"
+            :aria-label="t('common.close')"
+            @click="closeMorePopover(true)"
+          >
+            <X :size="14" aria-hidden="true" />
+          </button>
+        </div>
+        <div
+          ref="overflowHostRef"
+          class="query-more-popover__body"
+          @input="refreshActiveCount"
+          @change="refreshActiveCount"
+          @click="scheduleRefreshActiveCount"
+        />
+        <div v-if="overflowCount > 0 && showQueryActions" class="query-more-popover__foot">
+          <el-button
+            v-if="showReset"
+            size="small"
+            native-type="button"
+            :disabled="disabled || filterBusy"
+            @click="onResetClick"
+          >
+            {{ t('common.reset') }}
+          </el-button>
+          <el-button
+            v-if="showSearch"
+            size="small"
+            type="primary"
+            native-type="button"
+            :icon="Search"
+            :loading="filterBusy"
+            :disabled="disabled"
+            @click="onPopoverSearch"
+          >
+            {{ t('common.search') }}
+          </el-button>
+        </div>
+      </div>
+    </Teleport>
   </el-form>
 </template>
 
 <script setup lang="ts">
-  import { computed, inject, onBeforeUnmount, onMounted, ref, useAttrs, useSlots } from 'vue'
+  import {
+    computed,
+    inject,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useAttrs,
+    useSlots,
+  } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { RefreshCw as Refresh, Search } from '@lucide/vue'
+  import { RefreshCw as Refresh, Search, SlidersHorizontal, X } from '@lucide/vue'
   import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
+  import { computeQueryBarKeepCount, countActiveOverflowFilters } from './queryBarOverflow'
   const { t } = useI18n({ useScope: 'global' })
 
   defineOptions({ inheritAttrs: false })
@@ -111,6 +199,11 @@
   )
 
   const tailRef = ref<HTMLElement | null>(null)
+  const formRef = ref<{ $el?: HTMLElement } | HTMLElement | null>(null)
+  const actionsRef = ref<{ $el?: HTMLElement } | HTMLElement | null>(null)
+  const moreTriggerRef = ref<{ $el?: HTMLElement } | HTMLElement | null>(null)
+  const popoverRef = ref<HTMLElement | null>(null)
+  const overflowHostRef = ref<HTMLElement | null>(null)
   const proTableTail = inject(PRO_TABLE_QUERY_TAIL_KEY, null)
   const showTrailing = computed(
     () =>
@@ -122,10 +215,211 @@
   )
   const showQueryActions = computed(() => props.showSearch || props.showReset)
   const showToolActions = computed(() => props.showRefresh)
+
+  const overflowCount = ref(0)
+  const overflowActiveCount = ref(0)
+  const moreOpen = ref(false)
+  const popoverPos = ref({ top: 0, left: 0 })
+  const popoverStyle = computed(() => ({
+    top: `${popoverPos.value.top}px`,
+    left: `${popoverPos.value.left}px`,
+  }))
+
+  let movedItems: HTMLElement[] = []
+  let recomputing = false
+  let rafId = 0
+  let resizeObserver: ResizeObserver | null = null
+  let mutationObserver: MutationObserver | null = null
+
+  function resolveEl(target: { $el?: HTMLElement } | HTMLElement | null): HTMLElement | null {
+    if (!target) return null
+    return target instanceof HTMLElement ? target : (target.$el ?? null)
+  }
+
+  function restoreMovedItems(formEl: HTMLElement | null) {
+    if (!formEl || !movedItems.length) {
+      movedItems = []
+      return
+    }
+    const actionsEl = resolveEl(actionsRef.value)
+    for (const item of movedItems) {
+      if (actionsEl && actionsEl.parentElement === formEl) {
+        formEl.insertBefore(item, actionsEl)
+      } else {
+        formEl.appendChild(item)
+      }
+    }
+    movedItems = []
+  }
+
+  function refreshActiveCount() {
+    overflowActiveCount.value = countActiveOverflowFilters(overflowHostRef.value)
+  }
+
+  function scheduleRefreshActiveCount() {
+    window.setTimeout(refreshActiveCount, 60)
+  }
+
+  function updatePopoverPosition() {
+    const triggerEl = resolveEl(moreTriggerRef.value)
+    if (!triggerEl) return
+    const rect = triggerEl.getBoundingClientRect()
+    const panelWidth = Math.min(360, window.innerWidth - 24)
+    const left = Math.max(
+      12,
+      Math.min(rect.right - panelWidth, window.innerWidth - panelWidth - 12),
+    )
+    const top = Math.min(rect.bottom + 6, window.innerHeight - 120)
+    popoverPos.value = { top: Math.round(top), left: Math.round(left) }
+  }
+
+  function closeMorePopover(returnFocus = false) {
+    moreOpen.value = false
+    if (returnFocus) resolveEl(moreTriggerRef.value)?.focus()
+  }
+
+  function toggleMorePopover() {
+    moreOpen.value = !moreOpen.value
+    if (moreOpen.value) {
+      void nextTick(() => {
+        updatePopoverPosition()
+        refreshActiveCount()
+      })
+    }
+  }
+
+  function onFormSubmit() {
+    if (moreOpen.value) moreOpen.value = false
+    emit('search')
+  }
+
+  function onPopoverSearch() {
+    moreOpen.value = false
+    emit('search')
+  }
+
+  function onResetClick() {
+    emit('reset')
+    scheduleRefreshActiveCount()
+  }
+
+  function recomputeOverflow() {
+    if (recomputing) return
+    const formEl = resolveEl(formRef.value)
+    const hostEl = overflowHostRef.value
+    if (!formEl || !hostEl) return
+
+    recomputing = true
+    try {
+      restoreMovedItems(formEl)
+      const formWidth = formEl.clientWidth
+      if (formWidth <= 640) {
+        overflowCount.value = 0
+        overflowActiveCount.value = 0
+        moreOpen.value = false
+        return
+      }
+
+      const style = getComputedStyle(formEl)
+      const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+      const gap = parseFloat(style.columnGap) || 8
+      const availableWidth = Math.max(0, formWidth - padX)
+
+      const actionsEl = resolveEl(actionsRef.value)
+      const triggerEl = resolveEl(moreTriggerRef.value)
+      const triggerW = triggerEl ? triggerEl.getBoundingClientRect().width + gap : 0
+      const actionsWidth = actionsEl
+        ? Math.max(0, actionsEl.getBoundingClientRect().width - triggerW)
+        : 0
+
+      const filterItems = Array.from(formEl.children).filter(
+        (child): child is HTMLElement =>
+          child instanceof HTMLElement &&
+          child.classList.contains('el-form-item') &&
+          !child.classList.contains('query-actions') &&
+          child.getBoundingClientRect().width > 0,
+      )
+
+      const itemWidths = filterItems.map((el) => Math.ceil(el.getBoundingClientRect().width))
+      const keepCount = computeQueryBarKeepCount({
+        availableWidth,
+        actionsWidth,
+        itemWidths,
+        gap,
+      })
+
+      if (keepCount >= filterItems.length) {
+        overflowCount.value = 0
+        overflowActiveCount.value = 0
+        moreOpen.value = false
+        return
+      }
+
+      const overflowItems = filterItems.slice(keepCount)
+      for (const item of overflowItems) {
+        hostEl.appendChild(item)
+      }
+      movedItems = overflowItems
+      overflowCount.value = overflowItems.length
+      refreshActiveCount()
+      if (moreOpen.value) {
+        void nextTick(updatePopoverPosition)
+      }
+    } finally {
+      recomputing = false
+    }
+  }
+
+  function scheduleRecompute() {
+    if (rafId) cancelAnimationFrame(rafId)
+    rafId = requestAnimationFrame(() => {
+      rafId = 0
+      recomputeOverflow()
+    })
+  }
+
+  function onGlobalPointerDown(event: PointerEvent) {
+    if (!moreOpen.value) return
+    const target = event.target instanceof Element ? event.target : null
+    if (!target) return
+    if (popoverRef.value?.contains(target)) return
+    if (resolveEl(moreTriggerRef.value)?.contains(target)) return
+    // Element Plus 下拉/日期弹层挂载在 body 下，操作内部选项时不关闭「更多筛选」
+    if (target.closest('.el-popper, .el-select-dropdown, .el-picker-panel')) return
+    closeMorePopover(false)
+  }
+
+  function onGlobalKeyDown(event: KeyboardEvent) {
+    if (event.key === 'Escape' && moreOpen.value) {
+      closeMorePopover(true)
+    }
+  }
+
   onMounted(() => {
     if (proTableTail) proTableTail.value = tailRef.value
+    const formEl = resolveEl(formRef.value)
+    if (formEl && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(scheduleRecompute)
+      resizeObserver.observe(formEl)
+    }
+    if (formEl && typeof MutationObserver !== 'undefined') {
+      mutationObserver = new MutationObserver(() => {
+        if (!recomputing) scheduleRecompute()
+      })
+      mutationObserver.observe(formEl, { childList: true })
+    }
+    window.addEventListener('pointerdown', onGlobalPointerDown, true)
+    window.addEventListener('keydown', onGlobalKeyDown)
+    scheduleRecompute()
   })
+
   onBeforeUnmount(() => {
+    if (rafId) cancelAnimationFrame(rafId)
+    resizeObserver?.disconnect()
+    mutationObserver?.disconnect()
+    window.removeEventListener('pointerdown', onGlobalPointerDown, true)
+    window.removeEventListener('keydown', onGlobalKeyDown)
+    restoreMovedItems(resolveEl(formRef.value))
     if (proTableTail && proTableTail.value === tailRef.value) {
       proTableTail.value = null
     }
@@ -627,7 +921,6 @@
     padding-inline: var(--query-btn-px);
   }
 
-
   .query-actions__sep {
     height: 16px;
   }
@@ -655,5 +948,138 @@
 
   .query-icon-btn .query-collapse-toggle__chev {
     margin-left: 0;
+  }
+
+  .query-more-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .query-more-trigger.is-active {
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
+    background: var(--color-primary-soft);
+    color: var(--color-primary-text);
+  }
+
+  .query-more-trigger__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-recessed);
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .query-more-trigger__badge.is-filled {
+    background: color-mix(in srgb, var(--color-primary) 16%, transparent);
+    color: var(--color-primary-text);
+  }
+</style>
+
+<style>
+  .query-more-popover {
+    position: fixed;
+    z-index: 2050;
+    width: min(360px, calc(100vw - 24px));
+    max-height: min(70dvh, 460px);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+    box-shadow: var(--shadow-lg, var(--shadow-card));
+    overflow: hidden;
+  }
+
+  .query-more-popover__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--surface-recessed) 55%, var(--color-bg-card));
+  }
+
+  .query-more-popover__title {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .query-more-popover__close {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+  }
+
+  .query-more-popover__close:hover {
+    background: var(--surface-recessed);
+    color: var(--color-text-primary);
+  }
+
+  .query-more-popover__close:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .query-more-popover__body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .query-more-popover__body .el-form-item {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0 !important;
+    width: 100%;
+  }
+
+  .query-more-popover__body .el-form-item__label {
+    justify-content: flex-start;
+    height: auto;
+    line-height: 1.35;
+    padding: 0 0 4px;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+
+  .query-more-popover__body .el-form-item__content,
+  .query-more-popover__body .el-input,
+  .query-more-popover__body .el-select,
+  .query-more-popover__body .el-date-editor {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .query-more-popover__foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--surface-recessed) 40%, var(--color-bg-card));
   }
 </style>

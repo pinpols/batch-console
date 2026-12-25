@@ -23,7 +23,11 @@
       <p class="ai-welcome__subtitle">
         {{ subtitleText }}
       </p>
-      <span v-if="useDeckLayout" class="ai-welcome__pulse" :class="`is-${strategy.statusTone}`">
+      <span
+        v-if="useDeckLayout && strategy.statusTone !== 'healthy'"
+        class="ai-welcome__pulse"
+        :class="`is-${strategy.statusTone}`"
+      >
         <span class="ai-welcome__pulse-dot" aria-hidden="true" />
         <span>{{ livePulseLabel }}</span>
       </span>
@@ -32,32 +36,32 @@
       {{ t('aiChat.drawerPageStartersLabel') }}
     </p>
 
-    <!-- 桌面完整页：优先级堆叠卡组（Card Stack）+ 底部单行快捷胶囊 -->
+    <!-- 桌面完整页：物理层叠卡组（固定 DOM 顺序 + 平滑深度过渡，丝滑切卡）+ 底部单行快捷胶囊 -->
     <template v-if="useDeckLayout">
       <div class="ai-deck">
         <div class="ai-deck__stage" :class="{ 'is-single': deckItems.length <= 1 }">
           <button
-            v-for="entry in visibleDeckEntries"
-            :key="entry.item.key"
+            v-for="(item, idx) in deckItems"
+            :key="item.key"
             type="button"
             class="ai-deck-card"
             :class="[
-              `is-depth-${entry.depth}`,
-              `is-${entry.item.severity}`,
-              { 'is-front': entry.depth === 0 },
+              deckDepthClass(idx),
+              `is-${item.severity}`,
+              { 'is-front': idx === activeDeckIndex },
             ]"
-            :tabindex="entry.depth === 0 ? 0 : -1"
-            :aria-hidden="entry.depth > 0 ? 'true' : undefined"
-            @click="onDeckCardClick(entry.index, entry.depth, entry.item.key, entry.item.prompt)"
+            :tabindex="idx === activeDeckIndex ? 0 : -1"
+            :aria-hidden="idx !== activeDeckIndex ? 'true' : undefined"
+            @click="onDeckCardClick(idx, item.key, item.prompt)"
           >
             <div class="ai-deck-card__top">
               <div class="ai-deck-card__tags">
-                <span class="ai-deck-card__severity" :class="`is-${entry.item.severity}`">
-                  <component :is="entry.item.icon" :size="13" aria-hidden="true" />
-                  <span>{{ entry.item.tag }}</span>
+                <span class="ai-deck-card__severity" :class="`is-${item.severity}`">
+                  <component :is="item.icon" :size="13" aria-hidden="true" />
+                  <span>{{ item.tag }}</span>
                 </span>
-                <span v-if="entry.item.badge" class="ai-deck-card__metric">
-                  {{ entry.item.badge }}
+                <span v-if="item.badge" class="ai-deck-card__metric">
+                  {{ item.badge }}
                 </span>
               </div>
               <span class="ai-deck-card__cta">
@@ -66,8 +70,8 @@
               </span>
             </div>
             <div class="ai-deck-card__body">
-              <strong class="ai-deck-card__title">{{ entry.item.title }}</strong>
-              <p class="ai-deck-card__desc">{{ entry.item.desc }}</p>
+              <strong class="ai-deck-card__title">{{ item.title }}</strong>
+              <p class="ai-deck-card__desc">{{ item.desc }}</p>
             </div>
           </button>
         </div>
@@ -91,7 +95,7 @@
               :class="{ 'is-active': idx === activeDeckIndex }"
               :aria-selected="idx === activeDeckIndex"
               :aria-label="item.title"
-              @click="activeDeckIndex = idx"
+              @click="selectDeck(idx)"
             />
           </div>
           <button
@@ -451,17 +455,19 @@
     },
   )
 
-  const visibleDeckEntries = computed(() => {
-    const items = deckItems.value
-    if (!items.length) return []
-    const visibleCount = Math.min(3, items.length)
-    const entries: Array<{ item: DeckCardItem; index: number; depth: number }> = []
-    for (let depth = visibleCount - 1; depth >= 0; depth -= 1) {
-      const index = (activeDeckIndex.value + depth) % items.length
-      entries.push({ item: items[index], index, depth })
-    }
-    return entries
-  })
+  function deckDepth(index: number): number {
+    const total = deckItems.value.length
+    if (total === 0) return 0
+    return (index - activeDeckIndex.value + total) % total
+  }
+
+  function deckDepthClass(index: number): string {
+    const depth = deckDepth(index)
+    if (depth === 0) return 'is-depth-0'
+    if (depth === 1) return 'is-depth-1'
+    if (depth === 2) return 'is-depth-2'
+    return 'is-depth-hidden'
+  }
 
   function stepDeck(delta: number) {
     const total = deckItems.value.length
@@ -469,8 +475,13 @@
     activeDeckIndex.value = (activeDeckIndex.value + delta + total) % total
   }
 
-  function onDeckCardClick(index: number, depth: number, key: string, prompt: string) {
-    if (depth > 0) {
+  function selectDeck(index: number) {
+    if (index === activeDeckIndex.value) return
+    activeDeckIndex.value = index
+  }
+
+  function onDeckCardClick(index: number, key: string, prompt: string) {
+    if (index !== activeDeckIndex.value) {
       activeDeckIndex.value = index
       return
     }
@@ -651,18 +662,19 @@
     font-size: var(--font-size-lg);
   }
 
+  /* 仅在存在异常/待处理项时展示克制状态胶囊，运行平稳时静默不打扰 */
   .ai-welcome__pulse {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 10px;
+    padding: 2px 10px;
     border-radius: var(--radius-pill);
     font-size: 11.5px;
-    font-weight: 550;
-    --pulse-accent: var(--color-success);
-    color: var(--pulse-accent);
-    background: color-mix(in srgb, var(--pulse-accent) 10%, var(--color-bg-card));
-    border: 1px solid color-mix(in srgb, var(--pulse-accent) 24%, var(--color-border-light));
+    font-weight: 500;
+    --pulse-accent: var(--color-warning);
+    color: var(--color-text-secondary);
+    background: color-mix(in srgb, var(--pulse-accent) 7%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--pulse-accent) 22%, var(--color-border-light));
   }
 
   .ai-welcome__pulse.is-warning {
@@ -671,6 +683,7 @@
 
   .ai-welcome__pulse.is-danger {
     --pulse-accent: var(--color-danger);
+    color: var(--color-danger-text);
   }
 
   .ai-welcome__pulse-dot {
@@ -689,7 +702,7 @@
     text-wrap: balance;
   }
 
-  /* ── 优先级物理堆叠卡组（Card Stack Deck） ── */
+  /* ── 物理层叠卡组（固定 DOM 顺序 + 丝滑深度过渡，不重排节点避免闪跳） ── */
   .ai-deck {
     display: flex;
     flex-direction: column;
@@ -701,7 +714,7 @@
     position: relative;
     display: grid;
     width: 100%;
-    padding-bottom: 22px;
+    padding-bottom: 20px;
   }
 
   .ai-deck__stage.is-single {
@@ -722,54 +735,39 @@
     text-align: left;
     cursor: pointer;
     transform-origin: center bottom;
+    will-change: transform, opacity;
     transition:
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color var(--motion-duration-fast) var(--motion-ease-standard),
-      box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
-      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms var(--motion-ease-standard),
+      box-shadow 260ms var(--motion-ease-standard),
+      background-color 220ms var(--motion-ease-standard);
+  }
+
+  .ai-deck-card > * {
+    transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .ai-deck-card.is-depth-0 {
     z-index: 3;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
     opacity: 1;
     box-shadow: var(--shadow-surface);
   }
 
   .ai-deck-card.is-depth-0.is-danger {
-    border-color: color-mix(in srgb, var(--color-danger) 30%, var(--color-border-light));
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--color-danger) 5%, var(--color-bg-card)) 0%,
-      var(--color-bg-card) 58%
-    );
+    border-color: color-mix(in srgb, var(--color-danger) 28%, var(--color-border-light));
   }
 
   .ai-deck-card.is-depth-0.is-warning {
-    border-color: color-mix(in srgb, var(--color-warning) 32%, var(--color-border-light));
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-card)) 0%,
-      var(--color-bg-card) 58%
-    );
-  }
-
-  .ai-deck-card.is-depth-0.is-healthy {
-    border-color: color-mix(in srgb, var(--color-success) 26%, var(--color-border-light));
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--color-success) 5%, var(--color-bg-card)) 0%,
-      var(--color-bg-card) 58%
-    );
+    border-color: color-mix(in srgb, var(--color-warning) 28%, var(--color-border-light));
   }
 
   .ai-deck-card.is-depth-0:hover {
-    border-color: color-mix(in srgb, var(--color-primary) 48%, var(--color-border-light));
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border-light));
     box-shadow: var(--shadow-surface-hover);
   }
 
-  /* 非前层卡片仅保留叠层轮廓，隐藏内部文本避免边缘露字 */
   .ai-deck-card:not(.is-front) > * {
     opacity: 0;
     pointer-events: none;
@@ -777,23 +775,30 @@
 
   .ai-deck-card.is-depth-1 {
     z-index: 2;
-    transform: translateY(10px) scale(0.968);
-    opacity: 0.9;
+    transform: translate3d(0, 10px, 0) scale(0.968);
+    opacity: 0.92;
     border-color: var(--color-border);
     background: color-mix(in srgb, var(--color-bg-subtle) 55%, var(--color-bg-card));
   }
 
   .ai-deck-card.is-depth-1:hover {
     opacity: 1;
-    transform: translateY(12px) scale(0.974);
+    transform: translate3d(0, 12px, 0) scale(0.974);
   }
 
   .ai-deck-card.is-depth-2 {
     z-index: 1;
-    transform: translateY(19px) scale(0.936);
+    transform: translate3d(0, 19px, 0) scale(0.936);
     opacity: 0.62;
     border-color: var(--color-border);
     background: color-mix(in srgb, var(--color-bg-subtle) 82%, var(--color-bg-card));
+  }
+
+  .ai-deck-card.is-depth-hidden {
+    z-index: 0;
+    transform: translate3d(0, 24px, 0) scale(0.9);
+    opacity: 0;
+    pointer-events: none;
   }
 
   .ai-deck-card:focus-visible {
@@ -820,26 +825,30 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 2px 9px;
+    padding: 2px 8px;
     border-radius: var(--radius-pill);
     font-size: 11.5px;
-    font-weight: 600;
-    --sev-color: var(--color-primary-text);
+    font-weight: 550;
+    --sev-color: var(--color-text-secondary);
     color: var(--sev-color);
-    background: color-mix(in srgb, var(--sev-color) 11%, var(--color-bg-card));
-    border: 1px solid color-mix(in srgb, var(--sev-color) 24%, var(--color-border-light));
+    background: var(--surface-recessed);
+    border: 1px solid var(--color-border-light);
   }
 
   .ai-deck-card__severity.is-danger {
-    --sev-color: var(--color-danger);
+    --sev-color: var(--color-danger-text);
+    background: color-mix(in srgb, var(--color-danger) 9%, var(--color-bg-card));
+    border-color: color-mix(in srgb, var(--color-danger) 24%, var(--color-border-light));
   }
 
   .ai-deck-card__severity.is-warning {
-    --sev-color: var(--color-warning);
+    --sev-color: var(--color-warning-text);
+    background: color-mix(in srgb, var(--color-warning) 9%, var(--color-bg-card));
+    border-color: color-mix(in srgb, var(--color-warning) 24%, var(--color-border-light));
   }
 
   .ai-deck-card__severity.is-healthy {
-    --sev-color: var(--color-success);
+    --sev-color: var(--color-text-secondary);
   }
 
   .ai-deck-card__metric {
@@ -1130,8 +1139,33 @@
 
   @media (prefers-reduced-motion: reduce) {
     .ai-deck-card,
+    .ai-deck-card > *,
     .ai-deck__dot {
       transition: none;
+    }
+  }
+
+  @media (max-height: 760px) {
+    .ai-welcome--deck {
+      gap: 10px;
+      padding: 4px 6px 8px;
+    }
+
+    .ai-welcome--deck .ai-welcome__hero {
+      gap: 5px;
+    }
+
+    .ai-welcome--deck .ai-deck {
+      gap: 8px;
+    }
+
+    .ai-welcome--deck .ai-deck__stage {
+      padding-bottom: 14px;
+    }
+
+    .ai-welcome--deck .ai-deck-card {
+      padding: 11px 14px;
+      gap: 6px;
     }
   }
 

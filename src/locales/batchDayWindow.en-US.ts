@@ -89,7 +89,7 @@ export default {
   selectCalendarTitle: 'Select a business calendar',
   selectCalendarDescription:
     'This deep link does not include a calendar code. Select one to load the window for this business date.',
-  goCalendars: 'Manage calendars',
+  goCalendars: 'Calendars',
   selectCalendarPlaceholder: 'Enter or select a calendar code',
   queryBizDate: 'Business date',
   queryBizDatePlaceholder: 'Select business date',

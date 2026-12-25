@@ -490,8 +490,8 @@ export default {
     imageStatus: { uploading: 'Uploading', ready: 'Ready', failed: 'Upload failed' },
     codeCopied: 'Code copied',
     codeCopyFailed: 'Could not copy code',
-    inputPlaceholder:
-      "Ask a question — e.g. explain a job failure, trace a pipeline, or summarize today's alerts…",
+    inputPlaceholder: 'Ask Otto anything, Enter to send…',
+    compactInputPlaceholder: 'Ask Otto anything…',
     attachShort: 'File',
     composerHint: 'Enter to send · Shift+Enter for new line',
     btnSend: 'Send',

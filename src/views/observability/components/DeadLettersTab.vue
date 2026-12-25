@@ -124,7 +124,7 @@
           <el-table-column
             prop="sourceType"
             :label="t('observability.dlqColSourceType')"
-            width="172"
+            width="156"
           >
             <template #default="{ row }">
               <span class="cell-inline-pair">
@@ -138,14 +138,18 @@
           <el-table-column
             prop="deadLetterReason"
             :label="t('observability.dlqColReason')"
-            min-width="200"
+            min-width="176"
+            :formatter="
+              (_row: unknown, _col: unknown, value: unknown) =>
+                decodeHtmlEntities(String(value ?? '')) || '—'
+            "
             show-overflow-tooltip
           />
           <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" />
           <el-table-column
             prop="replayStatus"
             :label="t('observability.dlqColStatus')"
-            width="132"
+            width="112"
             align="center"
           >
             <template #default="{ row }">
@@ -248,6 +252,7 @@
   import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import type { ConsoleDeadLetterTaskResponse } from '@/types/console-api'
   import { uniqueDisplayFieldValues } from '@/utils/queryFormOptions'
+  import { decodeHtmlEntities } from '@/utils/structuredSummary'
   import { trimmedText } from '@/utils/trimmedText'
   import { resolveTimelineStatusTone } from '../traceNavigation'
 

@@ -15,7 +15,7 @@
             {{ slaRateDeltaBadge.text }}
           </span>
         </div>
-        <div class="gauge-layout" :class="{ 'gauge-layout--split': hasSlaMetrics }">
+        <div class="gauge-layout gauge-layout--split">
           <div class="extra-chart-stage">
             <VChart
               class="chart chart--gauge"
@@ -24,7 +24,7 @@
               autoresize
             />
           </div>
-          <div v-if="hasSlaMetrics" class="sla-companion-metrics">
+          <div class="sla-companion-metrics">
             <div class="sla-metric-tile">
               <span class="sla-metric-tile__label">{{ t('opsExtraEnhanced.slaOnTime') }}</span>
               <strong class="sla-metric-tile__val sla-metric-tile__val--success">
@@ -62,7 +62,7 @@
         <p class="extra-subtitle">
           {{ t('opsExtraPanel.tenantUsageSummary', { days: usagePeriod }) }}
         </p>
-        <div v-if="usageValues.some((item) => item.value > 0)" class="usage-split">
+        <div v-if="!extraLoading && !props.tenantUsageError" class="usage-split">
           <div class="usage-assets">
             <div v-for="asset in usageAssetMetrics" :key="asset.name" class="usage-asset-chip">
               <span class="usage-asset-chip__label">{{ asset.name }}</span>
@@ -77,18 +77,13 @@
           <div v-if="extraLoading" class="chart-loading" role="status">
             {{ t('common.loading') }}
           </div>
-          <EmptyState
-            v-else-if="props.tenantUsageError"
-            variant="error"
-            :description="t('opsSummary.extraLoadFailedMessage')"
-          >
+          <EmptyState v-else variant="error" :description="t('opsSummary.extraLoadFailedMessage')">
             <template #action>
               <el-button type="primary" :loading="extraLoading" @click="emit('loadExtra')">
                 {{ t('common.retry') }}
               </el-button>
             </template>
           </EmptyState>
-          <EmptyState v-else :description="t('opsExtraPanel.emptyData')" />
         </div>
       </section>
 
@@ -97,14 +92,7 @@
         <h4 class="extra-title">{{ t('opsExtraPanel.slaReport') }}</h4>
         <p class="extra-subtitle">{{ t('opsExtraPanel.slaReportSummary', { days: slaPeriod }) }}</p>
         <div class="extra-chart-stage">
-          <VChart
-            v-if="attainmentRows.length"
-            class="chart"
-            :option="slaReportOption"
-            :theme="chartTheme"
-            autoresize
-          />
-          <div v-else-if="extraLoading" class="chart-loading" role="status">
+          <div v-if="extraLoading" class="chart-loading" role="status">
             {{ t('common.loading') }}
           </div>
           <EmptyState
@@ -118,7 +106,7 @@
               </el-button>
             </template>
           </EmptyState>
-          <EmptyState v-else :description="t('opsExtraPanel.emptyData')" />
+          <VChart v-else class="chart" :option="slaReportOption" :theme="chartTheme" autoresize />
         </div>
       </section>
 
@@ -145,26 +133,17 @@
           </el-select>
         </div>
         <div class="extra-chart-stage">
-          <VChart
-            v-if="recentRunRows.length && !recentRunsLoading"
-            class="chart"
-            :option="recentRunsOption"
-            :theme="chartTheme"
-            autoresize
-          />
-          <EmptyState
-            v-else-if="recentRunsFailed && !recentRunsLoading"
-            variant="error"
-            :description="recentRunsMessage"
-          >
+          <div v-if="recentRunsLoading" class="chart-loading" role="status">
+            {{ t('common.loading') }}
+          </div>
+          <EmptyState v-else-if="recentRunsFailed" variant="error" :description="recentRunsMessage">
             <template #action>
               <el-button type="primary" :loading="recentRunsLoading" @click="loadRecentInstances">
                 {{ t('common.retry') }}
               </el-button>
             </template>
           </EmptyState>
-          <EmptyState v-else-if="!recentRunsLoading" :description="recentRunsMessage" />
-          <div v-else class="chart-loading" role="status">{{ t('common.loading') }}</div>
+          <VChart v-else class="chart" :option="recentRunsOption" :theme="chartTheme" autoresize />
         </div>
         <div class="recent-run-footer">
           <el-button link type="primary" @click="goToInstances">
@@ -180,17 +159,10 @@
           {{ t('opsExtraEnhanced.slowestJobsSubtitle', { days: slaPeriod }) }}
         </p>
         <div class="extra-chart-stage">
-          <VChart
-            v-if="slowestJobRows.length"
-            class="chart"
-            :option="slowestJobsOption"
-            :theme="chartTheme"
-            autoresize
-          />
-          <div v-else-if="extraLoading" class="chart-loading" role="status">
+          <div v-if="extraLoading" class="chart-loading" role="status">
             {{ t('common.loading') }}
           </div>
-          <EmptyState v-else :description="t('opsExtraEnhanced.slowestEmpty')" />
+          <VChart v-else class="chart" :option="slowestJobsOption" :theme="chartTheme" autoresize />
         </div>
       </section>
     </div>
@@ -217,6 +189,7 @@
     buildHorizontalTopNOption,
     buildStatusBarOption,
     buildStatusColumnOption,
+    emptyOption,
   } from '@/composables/useChartOptions'
   import { slaAttainmentRows } from './slaAttainment'
   import { ElMessage } from 'element-plus'
@@ -296,10 +269,6 @@
     }
   })
 
-  const hasSlaMetrics = computed(
-    () => slaMetrics.value.totalWithSla > 0 || slaMetrics.value.avgDurationSeconds != null,
-  )
-
   const slaRateDeltaBadge = computed(() => {
     const rate = props.periodComparison?.slaAttainmentRate
     if (!rate || rate.deltaPoints == null) return null
@@ -321,6 +290,9 @@
   }
 
   const slaReportOption = computed(() => {
+    if (attainmentRows.value.length === 0) {
+      return emptyOption(t('opsExtraPanel.emptyData'))
+    }
     const palette = chartPalette.value
     const lowestAttainmentRows = [...attainmentRows.value]
       .sort((a, b) => a.value - b.value)
@@ -352,6 +324,9 @@
   )
 
   const slowestJobsOption = computed(() => {
+    if (slowestJobRows.value.length === 0) {
+      return emptyOption(t('opsExtraEnhanced.slowestEmpty'))
+    }
     const palette = chartPalette.value
     return buildGroupedBarOption({
       x: slowestJobRows.value.map((r) => r.name),
@@ -389,7 +364,6 @@
     },
     { name: t('opsExtraPanel.recentFiles'), value: Number(usageData.value.recentFiles) || 0 },
   ])
-  const usageValues = computed(() => [...usageAssetMetrics.value, ...usageActivityMetrics.value])
   const tenantUsageOption = computed(() => {
     const palette = chartPalette.value
     return buildStatusBarOption([
@@ -435,15 +409,24 @@
   const recentRunsMessage = computed(() =>
     recentRunsFailed.value ? t('opsExtraPanel.recentRunsLoadFailed') : t('opsExtraPanel.emptyData'),
   )
-  const recentRunsOption = computed(() =>
-    buildStatusColumnOption(
-      recentRunRows.value.map((row) => ({
+  const recentRunsOption = computed(() => {
+    // 无实例记录时保留 4 个常见状态维度展示 0 值柱图，避免整图变空态
+    const rows =
+      recentRunRows.value.length > 0
+        ? recentRunRows.value
+        : ['SUCCESS', 'RUNNING', 'FAILED', 'WAITING'].map((status) => ({
+            status,
+            name: t(`enum.instanceStatus.${status}`, status),
+            value: 0,
+          }))
+    return buildStatusColumnOption(
+      rows.map((row) => ({
         name: row.name,
         value: row.value,
         color: recentRunStatusColor(row.status),
       })),
-    ),
-  )
+    )
+  })
 
   async function loadRecentInstances() {
     const requestId = ++recentRunsRequestId
@@ -701,22 +684,26 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    margin-top: 8px;
-    gap: 8px;
+    margin-top: 6px;
+    gap: 6px;
+  }
+
+  .usage-split .extra-chart-stage {
+    min-height: 126px;
   }
 
   .usage-assets {
     flex: 0 0 auto;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
   }
 
   .usage-asset-chip {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 6px 10px;
+    gap: 1px;
+    padding: 4px 8px;
     border-radius: var(--radius-control);
     border: 1px solid var(--color-border-light);
     background: var(--surface-recessed);
@@ -754,7 +741,7 @@
       min-height: 0;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-rows: none;
-      grid-auto-rows: clamp(236px, 34dvh, 280px);
+      grid-auto-rows: minmax(256px, auto);
     }
 
     .extra-block--half,
@@ -766,8 +753,16 @@
       grid-column: 1 / -1;
     }
 
+    .extra-block--gauge {
+      min-height: 296px;
+    }
+
     .gauge-layout--split {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gauge-layout--split .extra-chart-stage {
+      min-height: 158px;
     }
 
     .sla-companion-metrics {

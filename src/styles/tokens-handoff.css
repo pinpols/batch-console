@@ -109,6 +109,9 @@
   --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  /* 全站侧栏与可折叠侧面板统一展开/收缩动效（主侧栏、AI 会话侧栏、设计器节点库、侧抽屉同频） */
+  --motion-collapse-duration: var(--motion-duration-md);
+  --motion-collapse-ease: var(--motion-ease-standard);
   /* JSON 语法高亮语义色（明暗双主题各自平衡对比度，避免刺眼荧光色） */
   --syntax-key: #3b61a3;
   --syntax-string: #166840;

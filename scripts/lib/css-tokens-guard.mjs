@@ -250,6 +250,36 @@ export function inspectCssTokensInFile({
         })
       }
     }
+
+    // 9. 全量：禁止全局或组件样式对表单输入控件（特别是 .el-date-editor）设置固定像素/rem max-width，
+    //    避免表单内日期/下拉/数字框与同列 el-input 右缘不齐（允许 100% / calc() / min() / none 与 query-form / popper）
+    const formCtrlSelectorRe =
+      /\.el-(?:date-editor|select|input-number|cascader|autocomplete|tree-select)\b/i
+    const formCtrlExemptSelectorRe = /\.(?:query-form|el-picker-panel|el-popper)\b/i
+    const fixedMaxWidthRe = /\bmax-width\s*:\s*([0-9]+(?:\.[0-9]+)?(?:px|rem))\b/i
+    for (const ruleMatch of stripped.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
+      const selector = ruleMatch[1]
+      const body = ruleMatch[2]
+      if (!formCtrlSelectorRe.test(selector) || formCtrlExemptSelectorRe.test(selector)) continue
+      const mwMatch = body.match(fixedMaxWidthRe)
+      if (!mwMatch) continue
+      const mwIndex = ruleMatch.index + selector.length + 1 + mwMatch.index
+      const line = lineNumberAt(stripped, mwIndex, block.startLine)
+      const selLine = lineNumberAt(stripped, ruleMatch.index, block.startLine)
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+      if (
+        hasExemptionComment(allLines, line - 1, 'form-width-ok:') ||
+        hasExemptionComment(allLines, selLine - 1, 'form-width-ok:')
+      ) {
+        continue
+      }
+      findings.push({
+        rule: 'form-control-fixed-max-width',
+        file,
+        line,
+        detail: `禁止对表单控件设置固定 max-width: ${mwMatch[1]}（会导致与同列 el-input / el-select 宽度不齐）；请保持 100% 列宽对齐（确需例外请加 /* form-width-ok: 原因 */）`,
+      })
+    }
   }
 
   return findings

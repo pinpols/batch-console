@@ -4,9 +4,9 @@
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
           <div v-if="canOpenApiKeys" class="hub-tabs-shell__actions">
-            <el-button :icon="KeyRound" @click="router.push('/system/api-keys')">
+            <JumpLinkChip to="/system/api-keys">
               {{ t('myAccount.btnManageApiKeys') }}
-            </el-button>
+            </JumpLinkChip>
           </div>
           <el-tabs v-model="activeTab" class="pill-tabs">
             <el-tab-pane :label="t('myAccount.tabAccount')" name="account">
@@ -341,6 +341,7 @@
   import { resetDisplayPreferences } from '@/utils/personalization'
   import { resetSavedFiltersForScope } from '@/composables/useSavedFilters'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import JumpLinkChip from '@/components/common/JumpLinkChip.vue'
   import StrongPasswordInput from '@/components/common/StrongPasswordInput.vue'
   import UserRole from './UserRole.vue'
   import { AUTHORITY_ROLES, authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
@@ -673,10 +674,10 @@
     color: var(--color-text-secondary);
   }
 
-  /* 主体两栏等高布局：全宽舒展，左右权重均衡 */
+  /* 主体两栏等高布局：全宽舒展，左右权重均衡，小屏侧栏可平滑收缩 */
   .me-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.95fr);
     gap: var(--space-md);
     align-items: stretch;
   }

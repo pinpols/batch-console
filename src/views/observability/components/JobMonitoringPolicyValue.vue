@@ -1,6 +1,8 @@
 <template>
   <div class="policy-value">
-    <span>{{ valueLabel }}</span>
+    <span :class="(seconds ?? 0) > 0 ? 'policy-value__active' : 'policy-value__disabled'">{{
+      valueLabel
+    }}</span>
     <el-tag v-if="(seconds ?? 0) > 0" :type="severityType" effect="plain" size="small">
       {{ severity }}
     </el-tag>
@@ -32,8 +34,9 @@
   const severityType = computed(() => {
     switch (props.severity) {
       case 'CRITICAL':
-        return 'danger'
       case 'ERROR':
+        return 'danger'
+      case 'WARN':
         return 'warning'
       default:
         return 'info'
@@ -48,5 +51,14 @@
     align-items: center;
     gap: 5px;
     white-space: nowrap;
+  }
+
+  .policy-value__active {
+    color: var(--color-text-primary);
+    font-weight: 500;
+  }
+
+  .policy-value__disabled {
+    color: var(--color-text-tertiary);
   }
 </style>

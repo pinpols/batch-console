@@ -367,57 +367,57 @@ export function buildDistributionAndGaugeOptions(params: {
     const running = Number(summary?.runningJobs ?? 0)
     const failed = Number(summary?.failedJobs ?? 0)
     const slaBreach = Number(summary?.slaBreaches ?? 0)
-    jobStatusOption =
-      running + failed + slaBreach === 0
-        ? emptyOption(t('common.noData'))
-        : buildHorizontalStackedStatusOption([
-            { name: t('opsSummary.legendRunning'), value: running, color: palette.primary },
-            { name: t('opsSummary.legendFailed'), value: failed, color: palette.danger },
-            { name: t('opsSummary.legendSlaViolation'), value: slaBreach, color: palette.orange },
-          ])
+    // 无样本时保持 0 值堆叠条与图例，不再整图隐藏
+    jobStatusOption = buildHorizontalStackedStatusOption([
+      { name: t('opsSummary.legendRunning'), value: running, color: palette.primary },
+      { name: t('opsSummary.legendFailed'), value: failed, color: palette.danger },
+      { name: t('opsSummary.legendSlaViolation'), value: slaBreach, color: palette.orange },
+    ])
   }
 
   const online = Number(summary?.onlineWorkers ?? 0)
   const draining = Number(summary?.drainingWorkers ?? 0)
   const offline = Number(summary?.offlineWorkers ?? 0)
-  const workerStatusOption =
-    online + draining + offline === 0
-      ? emptyOption(t('common.noData'))
-      : buildStatusColumnOption([
-          { name: t('opsSummary.legendOnline'), value: online, color: palette.success },
-          { name: t('opsSummary.legendDraining'), value: draining, color: palette.warning },
-          { name: t('opsSummary.legendOffline'), value: offline, color: palette.neutral },
-        ])
+  // 固定 3 种 Worker 状态维度，无数据时展示 0 值柱图
+  const workerStatusOption = buildStatusColumnOption([
+    { name: t('opsSummary.legendOnline'), value: online, color: palette.success },
+    { name: t('opsSummary.legendDraining'), value: draining, color: palette.warning },
+    { name: t('opsSummary.legendOffline'), value: offline, color: palette.neutral },
+  ])
 
   const openAlerts = Number(summary?.openAlerts ?? 0)
   const critical = Number(summary?.criticalAlerts ?? 0)
   const otherOpen = Math.max(openAlerts - critical, 0)
-  const alertSeverityOption =
-    openAlerts === 0
-      ? emptyOption(t('opsSummary.noActiveAlerts'))
-      : buildStatusBarOption([
-          { name: t('opsSummary.legendCritical'), value: critical, color: palette.danger },
-          { name: t('opsSummary.legendOtherOpen'), value: otherOpen, color: palette.warning },
-        ])
+  // 固定告警级别维度，无活跃告警时展示 0 值柱图
+  const alertSeverityOption = buildStatusBarOption([
+    { name: t('opsSummary.legendCritical'), value: critical, color: palette.danger },
+    { name: t('opsSummary.legendOtherOpen'), value: otherOpen, color: palette.warning },
+  ])
 
   const retry = Number(summary?.outboxRetryBacklog ?? 0)
   const delivFail = Number(summary?.outboxDeliveryFailures ?? 0)
-  const outboxHealthOption =
-    retry + delivFail === 0
-      ? emptyOption(t('opsSummary.outboxHealthy'), { axes: false })
-      : buildPieOption({
-          items: [
-            { name: t('opsSummary.legendRetryBacklog'), value: retry, color: palette.warning },
-            { name: t('opsSummary.legendDeliveryFail'), value: delivFail, color: palette.danger },
-          ],
-          innerRadius: '56%',
-        })
+  // 发件箱健康无积压时展示灰环与中心 0 计数
+  const outboxHealthOption = buildPieOption({
+    items: [
+      { name: t('opsSummary.legendRetryBacklog'), value: retry, color: palette.warning },
+      { name: t('opsSummary.legendDeliveryFail'), value: delivFail, color: palette.danger },
+    ],
+    innerRadius: '56%',
+    centerLabel: retry + delivFail === 0 ? t('opsSummary.outboxHealthy') : undefined,
+  })
 
   const onTimeTotal = bundle.sla.onTimeTotal ?? bundle.sla.series.onTime.reduce((a, b) => a + b, 0)
   const totalWithSla = bundle.sla.totalWithSla
   let slaGaugeOption: Record<string, unknown>
   if (totalWithSla === 0) {
-    slaGaugeOption = emptyOption(t('opsExtraPanel.noSlaSamples'), { axes: false })
+    // 无 SLA 样本时仍展示 0% 仪表盘，避免整块留白
+    slaGaugeOption = buildGaugeOption({
+      value: 0,
+      max: 100,
+      unit: '%',
+      subtitle: '0 / 0',
+      color: palette.neutral,
+    })
   } else {
     const slaPct = Math.round((onTimeTotal / totalWithSla) * 1000) / 10
     slaGaugeOption = buildGaugeOption({

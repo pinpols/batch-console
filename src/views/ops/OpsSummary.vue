@@ -47,7 +47,7 @@
             <el-tooltip
               v-if="showOnboardingTrigger"
               :content="onboardingTooltip"
-              placement="bottom"
+              placement="top"
               :trigger-keys="[]"
             >
               <button

@@ -52,6 +52,7 @@
 | `scripts/local/pr-preflight-sync.mjs` | 提 PR 前扫描本仓开放 PR 文件重叠与配对后端契约 PR 冲突预警。 |
 | `scripts/local/clean-local-artifacts.mjs` | 安全预览与清理前端（及可选配对后端）未跟踪的测试/缓存/日志残留目录。 |
 | `scripts/local/showcase-verify.mjs` | 组件展示页交互/样式探针/隔离/截图验证。 |
+| `scripts/local/seed-ui-2page-fixture.sh` | 幂等灌入或清理专用 UI 双页满载验收租户 `ui_audit_2p`。 |
 | `scripts/test-e2e.sh`            | 运行 Playwright E2E。         |
 | `scripts/test-unit.sh`           | 运行 Vitest 单测。            |
 | `scripts/report-task-performance.mjs` | 汇总任务性能分布与基线对照。 |

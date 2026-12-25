@@ -31,7 +31,6 @@
       <div v-if="reference" class="composer__ref-row">
         <span class="composer__ref-chip" :class="`is-${referenceTone}`">
           <component :is="referenceIcon" :size="12" class="composer__ref-ico" aria-hidden="true" />
-          <span class="composer__ref-at" aria-hidden="true">@</span>
           <span class="composer__ref-label">{{ reference.label }}</span>
           <button
             v-if="referenceRoute"
@@ -54,6 +53,9 @@
             <X :size="12" aria-hidden="true" />
           </button>
         </span>
+        <div v-if="reference.quote" class="composer__quote-preview" :title="reference.quote">
+          {{ reference.quote }}
+        </div>
       </div>
 
       <div v-if="!mobile && chat.queuedPrompts?.value?.length" class="composer__queue">
@@ -142,7 +144,9 @@
               ? ''
               : mobile
                 ? t('aiChat.mobileInputPlaceholderTextOnly')
-                : t('aiChat.inputPlaceholder')
+                : compact
+                  ? t('aiChat.compactInputPlaceholder')
+                  : t('aiChat.inputPlaceholder')
           "
           class="composer__editor"
           @keydown="onEditorKeydown"
@@ -393,12 +397,14 @@
     () =>
       props.disabled ||
       props.chat.sending.value ||
-      !props.chat.prompt.value.trim() ||
+      (!props.chat.prompt.value.trim() && !props.reference?.quote?.trim()) ||
       Boolean(props.chat.pendingTurnId.value),
   )
 
   const tabSuggestionText = computed(() => t('aiChat.tabPromptSuggestion'))
-  const showTabGhost = computed(() => !props.mobile && !props.disabled && !props.chat.prompt.value)
+  const showTabGhost = computed(
+    () => !props.mobile && !props.disabled && !props.chat.prompt.value && !props.reference?.quote,
+  )
   const canClearPrompt = computed(() => !props.disabled && props.chat.prompt.value.length > 0)
 
   function clearPrompt() {
@@ -572,9 +578,28 @@
 
   .composer__ref-row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 6px;
+    min-width: 0;
+  }
+
+  .composer__quote-preview {
+    width: 100%;
+    max-height: 3.5rem;
+    box-sizing: border-box;
+    padding: var(--space-xs) var(--space-sm);
+    margin-bottom: 0;
+    border-left: 2px solid var(--color-primary);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: color-mix(in srgb, var(--color-bg-subtle) 84%, var(--color-bg-card));
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    line-height: 1.45;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    word-break: break-word;
   }
 
   .composer__ref-chip {
@@ -599,12 +624,6 @@
 
   .composer__ref-ico {
     flex: none;
-  }
-
-  .composer__ref-at {
-    font-weight: 700;
-    opacity: 0.78;
-    margin-right: -3px;
   }
 
   .composer__ref-label {
@@ -640,7 +659,7 @@
     outline-offset: 1px;
   }
 
-  /* 去除嵌套内边框，避免与外层圆角胶囊形成框套框 */
+  /* 去除嵌套内边框，对标 Claude/ChatGPT 悬浮输入体验：克制 13.5px 字号 + 平滑纵滚 */
   .composer :deep(.composer__editor .el-textarea__inner) {
     padding: 2px 2px 4px;
     border: 0;
@@ -648,9 +667,22 @@
     background: transparent;
     box-shadow: none;
     resize: none;
-    font-size: var(--font-size-md);
-    line-height: 1.6;
+    font-size: 13.5px;
+    line-height: 1.5;
     color: var(--color-text-primary);
+    max-height: 180px;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .composer--compact :deep(.composer__editor .el-textarea__inner) {
+    max-height: 120px;
+  }
+
+  .composer :deep(.composer__editor .el-textarea__inner::placeholder) {
+    color: var(--color-text-tertiary);
+    font-size: 13px;
   }
 
   .composer :deep(.composer__editor .el-textarea__inner:focus) {

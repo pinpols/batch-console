@@ -107,7 +107,7 @@
           </el-table-column>
           <el-table-column
             :label="`${t('observability.retryColRetryCount')} / ${t('observability.retryColMaxRetry')}`"
-            width="116"
+            width="176"
             align="right"
           >
             <template #default="{ row }">

@@ -294,7 +294,7 @@
   const codesScope = useTenantRequestScope()
   const columnDefs = computed(() => [
     { key: 'currentNodeCode', label: t('monitor.runColCurrentNode') },
-    { key: 'bizDate', label: t('monitor.runColBizDate') },
+    { key: 'bizDate', label: t('monitor.runColBizDate'), hideBelow: 'compact' as const },
     { key: 'traceId', label: t('monitor.runColTrace'), defaultHidden: true },
     { key: 'startedAt', label: t('monitor.runColStarted') },
     { key: 'finishedAt', label: t('monitor.runColFinished'), defaultHidden: true },

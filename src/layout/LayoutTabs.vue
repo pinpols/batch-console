@@ -291,7 +291,6 @@
     gap: 4px;
     overflow-x: auto;
     padding-bottom: 4px;
-    scrollbar-width: thin;
   }
 
   .page-tab {

@@ -26,7 +26,7 @@
       <el-tooltip
         v-if="basisCaption"
         :content="basisCaption"
-        placement="bottom-start"
+        placement="top-start"
         :show-after="150"
         :trigger-keys="[]"
       >

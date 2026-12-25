@@ -20,7 +20,7 @@
     <Teleport v-else-if="hubActionsTarget" :to="hubActionsTarget">
       <el-tooltip
         :content="t('workerFingerprintBoard.fingerprintTermTip')"
-        placement="bottom"
+        placement="top"
         :trigger-keys="[]"
       >
         <button
@@ -64,6 +64,7 @@
     <SectionCard
       class="wfb-summary-card"
       :class="{
+        'wfb-summary-card--embedded': embedded,
         'wfb-summary-card--fill': !(loading || loadError || rows.length > 0 || !!activeFilter),
       }"
     >
@@ -474,6 +475,17 @@
   .wfb-info-btn:focus-visible {
     outline: 2px solid var(--button-focus-ring);
     outline-offset: 1px;
+  }
+
+  /* 嵌入 Hub 工作区白卡时去掉内层 SectionCard 多余边框与阴影，避免白卡套白卡 */
+  .wfb-summary-card--embedded {
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .wfb-summary-card--embedded :deep(.el-card__body) {
+    padding: 0;
   }
 
   .wfb-summary-card--fill {

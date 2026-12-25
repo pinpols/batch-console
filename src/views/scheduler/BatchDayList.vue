@@ -4,16 +4,9 @@
       <div class="workspace-card__body">
         <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
           <div class="hub-tabs-shell__actions batch-day-header-actions">
-            <el-button
-              v-if="canOpenPath('/governance/windows')"
-              text
-              bg
-              class="batch-day-jump-btn"
-              @click="router.push('/governance/windows')"
-            >
-              <span>{{ t('queueConfig.sectionWindows') }}</span>
-              <ArrowUpRight :size="14" class="batch-day-jump-btn__icon" aria-hidden="true" />
-            </el-button>
+            <JumpLinkChip v-if="canOpenPath('/governance/windows')" to="/governance/windows">
+              {{ t('queueConfig.sectionWindows') }}
+            </JumpLinkChip>
             <el-button
               v-if="canReadGovernance"
               :icon="SlidersHorizontal"
@@ -112,10 +105,7 @@
                 <div class="batch-calendar__month-group">
                   <h2 class="batch-calendar__month">{{ calendarMonthLabel }}</h2>
                   <div v-if="showEmptyMonthHint" class="batch-calendar__empty-hint" role="status">
-                    <el-tooltip
-                      :content="t('batchDayList.emptyMonthDescription')"
-                      placement="bottom"
-                    >
+                    <el-tooltip :content="t('batchDayList.emptyMonthDescription')" placement="top">
                       <span class="batch-calendar__empty-message" tabindex="0">
                         <el-icon aria-hidden="true"><Info /></el-icon>
                         {{ t('batchDayList.emptyMonthTitle') }}
@@ -340,16 +330,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import {
-    ArrowUpRight,
-    Check,
-    ChevronLeft,
-    ChevronRight,
-    Clock3,
-    Info,
-    SlidersHorizontal,
-    X,
-  } from '@lucide/vue'
+  import { Check, ChevronLeft, ChevronRight, Clock3, Info, SlidersHorizontal, X } from '@lucide/vue'
 
   const { t, te, locale } = useI18n({ useScope: 'global' })
   import { queryBatchDays } from '@/api/batchDays'
@@ -359,6 +340,7 @@
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useRouteTab } from '@/composables/useRouteTab'
   import PageContainer from '@/components/common/PageContainer.vue'
+  import JumpLinkChip from '@/components/common/JumpLinkChip.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
@@ -611,7 +593,7 @@
 <style scoped>
   .batch-calendar {
     --batch-calendar-day-height: clamp(3.25rem, calc((100dvh - 25.5rem) / 6), 4rem);
-    margin-top: var(--page-block-gap);
+    margin-top: 0;
     overflow: hidden;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
@@ -845,20 +827,6 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-  }
-
-  .batch-day-jump-btn {
-    color: var(--color-text-secondary);
-    font-weight: 500;
-  }
-
-  .batch-day-jump-btn:hover {
-    color: var(--color-primary);
-  }
-
-  .batch-day-jump-btn__icon {
-    margin-left: 3px;
-    opacity: 0.72;
   }
 
   .batch-day-header-divider {

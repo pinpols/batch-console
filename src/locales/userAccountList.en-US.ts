@@ -1,7 +1,8 @@
 export default {
   sectionAccount: 'Account',
   sectionAccess: 'Sign-in and access',
-  sectionAccessDesc: 'The initial password is set only here. Roles decide what the account can see and do.',
+  sectionAccessDesc:
+    'The initial password is set only here. Roles decide what the account can see and do.',
   metricTotal: 'Total accounts',
   metricEnabled: 'Enabled',
   metricDisabled: 'Disabled',
@@ -15,6 +16,8 @@ export default {
   keywordPlaceholder: 'Search username or display name',
   colId: 'ID',
   colTenantId: 'Tenant ID',
+  currentTenantTag: 'Current',
+  currentUserTag: 'You',
   colUsername: 'Username',
   colDisplayName: 'Display name',
   colRoles: 'Roles',

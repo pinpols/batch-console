@@ -46,11 +46,11 @@
         <template #empty>
           <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column prop="configType" :label="t('configChangeLogsTab.colType')" width="128" />
+        <el-table-column prop="configType" :label="t('configChangeLogsTab.colType')" width="140" />
         <el-table-column
           prop="configKey"
           :label="t('configChangeLogsTab.colConfigKey')"
-          min-width="180"
+          min-width="176"
         >
           <template #default="{ row }">
             <div class="cell-inline-pair">
@@ -65,12 +65,12 @@
         <el-table-column
           prop="changeAction"
           :label="t('configChangeLogsTab.colAction')"
-          width="136"
+          width="104"
         />
         <el-table-column
           prop="changeResult"
           :label="t('configChangeLogsTab.colResult')"
-          width="120"
+          width="116"
           align="center"
         >
           <template #default="{ row }">
@@ -78,9 +78,10 @@
           </template>
         </el-table-column>
         <el-table-column
+          v-if="!isCompact"
           prop="operatorId"
           :label="t('configChangeLogsTab.colOperator')"
-          min-width="140"
+          min-width="128"
         >
           <template #default="{ row }">
             <div class="cell-inline-pair">
@@ -97,7 +98,7 @@
           </template>
         </el-table-column>
         <DatetimeColumn prop="createdAt" :label="t('configChangeLogsTab.colTime')" />
-        <el-table-column :label="t('configChangeLogsTab.colSummary')" min-width="168">
+        <el-table-column :label="t('configChangeLogsTab.colSummary')" min-width="152">
           <template #default="{ row }">
             <JsonPreviewPopover
               v-if="row.changeSummaryJson"
@@ -137,9 +138,11 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import JsonPreviewPopover from '@/components/common/JsonPreviewPopover.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { useResponsive } from '@/composables/useResponsive'
   import { decodeHtmlEntities } from '@/utils/structuredSummary'
   import type { ConsoleConfigChangeLogResponse } from '@/types/console-api'
 
+  const { isCompact } = useResponsive()
   const tenant = useTenantStore()
   const { loading: loadingLogs, error: loadLogsError, load: loadLogsLatest } = useLatestListLoad()
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loadingLogs)
