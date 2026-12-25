@@ -2,7 +2,7 @@
 
 **English** | [中文](README.md)
 
-**OtterFlow Console** (repository `batch-console`) is a self-hosted web operations console for batch job scheduling and file orchestration. As the control-plane frontend for **OtterFlow Platform** ([`batch-platform`](https://github.com/pinpols/batch-platform)), it unifies batch configuration, DAG orchestration, run operations, real-time observability, and fault diagnosis across desktop and mobile interfaces, represented by our otter mascot **Otto**.
+**OtterFlow Console** (repository `batch-console`) is a self-hosted web operations console for batch job scheduling and file orchestration. As the control-plane frontend for **OtterFlow Platform** ([`batch-platform`](https://github.com/pinpols/batch-platform)), it unifies batch configuration, DAG orchestration, run operations, real-time observability, and fault diagnosis across desktop and mobile interfaces.
 
 [![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
 [![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
