@@ -459,6 +459,7 @@
     height: 19px;
     padding: 0 5px;
     border-radius: 5px;
+    /* solid-accent-ok: 19px 快捷键浮标徽章 */
     background: var(--color-primary);
     color: var(--button-primary-text);
     font-family: var(--font-mono);

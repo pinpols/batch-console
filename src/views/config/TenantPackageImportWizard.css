@@ -321,22 +321,24 @@
 }
 
 .upload-zone__primary-btn {
-  border: 1px solid var(--button-primary-bg);
-  color: var(--button-primary-text);
-  background: var(--button-primary-bg);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, var(--color-border-light));
+  color: var(--color-primary-text);
+  background: color-mix(in srgb, var(--color-primary) 13%, var(--color-bg-card));
   box-shadow: none;
+  font-weight: 500;
   transition:
     background 0.16s ease,
     border-color 0.16s ease;
 }
 
 .upload-zone__primary-btn:hover {
-  border-color: var(--button-primary-bg-hover);
-  background: var(--button-primary-bg-hover);
+  border-color: color-mix(in srgb, var(--color-primary) 56%, var(--color-border));
+  background: color-mix(in srgb, var(--color-primary) 21%, var(--color-bg-card));
 }
 
 .upload-zone__primary-btn:active {
-  background: var(--button-primary-bg-hover);
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 27%, var(--color-bg-card));
 }
 
 .upload-zone__primary-btn:disabled,

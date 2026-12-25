@@ -395,13 +395,16 @@
   }
 
   .notif-center__draft-btn.is-primary {
-    background: var(--color-primary);
-    color: var(--color-bg-card);
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--color-primary) 42%, var(--color-border-light));
+    color: var(--color-primary-text);
+    font-weight: 500;
   }
 
   .notif-center__draft-btn.is-primary:hover {
-    background: color-mix(in srgb, var(--color-primary) 88%, var(--color-text-primary));
-    color: var(--color-bg-card);
+    background: color-mix(in srgb, var(--color-primary) 22%, var(--color-bg-card));
+    border-color: color-mix(in srgb, var(--color-primary) 56%, var(--color-border));
+    color: var(--color-primary-text);
   }
 
   .notif-center__draft-btn:focus-visible {

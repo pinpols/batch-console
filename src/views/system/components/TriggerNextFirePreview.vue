@@ -458,6 +458,7 @@
 
   .next-fire-row.is-next .next-fire-row__step {
     border-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+    /* solid-accent-ok: 22px 下次触发序号圆点 */
     background: var(--color-primary);
     color: var(--color-on-primary);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);

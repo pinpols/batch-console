@@ -381,7 +381,6 @@
     justify-content: center;
   }
 
-
   .onboarding-center__progress {
     margin-top: clamp(8px, 1.15dvh, 14px);
   }
@@ -497,12 +496,14 @@
   .onboarding-step.is-completed .onboarding-step__marker {
     border-color: var(--color-success);
     color: var(--color-on-status);
+    /* solid-accent-ok: 圆形步骤序号徽章 */
     background: var(--color-success);
   }
 
   .onboarding-step.is-current .onboarding-step__marker {
     border-color: var(--color-primary);
     color: var(--color-on-primary);
+    /* solid-accent-ok: 圆形步骤序号徽章 */
     background: var(--color-primary);
   }
 

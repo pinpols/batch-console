@@ -332,17 +332,17 @@
 }
 
 .al-group-toggle.is-open {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card));
+  border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border-light));
+  color: var(--color-primary-text);
 }
 .al-group-toggle:hover {
   border-color: color-mix(in srgb, var(--color-primary) 48%, var(--color-border));
   background: color-mix(in srgb, var(--color-primary) 14%, transparent);
 }
 .al-group-toggle.is-open:hover {
-  background: var(--button-primary-bg-hover);
-  border-color: var(--button-primary-bg-hover);
+  background: color-mix(in srgb, var(--color-primary) 22%, var(--color-bg-card));
+  border-color: color-mix(in srgb, var(--color-primary) 56%, var(--color-border));
 }
 .al-group-toggle:active {
   transform: scale(0.95);
