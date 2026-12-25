@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25 桌面控件色彩降噪、表格行操作克制层次与静态门禁
+
+- **全局桌面控件磨砂浅底降噪**（`src/styles/app.css`、`NotificationCenter.vue`、`TenantPackageImportWizard.css`、`AlertList.css`）：
+  - 在根选择器统一将桌面端主操作、成功、警告按钮（`.el-button--primary` / `--success` / `--warning`）、分页激活页码及分段单选（`.el-radio-button.is-active`）收敛为基于当前主题色动态混算的 `color-mix` 磨砂浅底（浅色 13%–14% / 暗色 18%–20%，抽屉与弹窗底部确认按钮 17% + `font-weight: 600`），同步收口全站自定义实心主色按钮，4 套主题色与明暗模式切换平滑过渡；
+  - 表格行内操作按钮在非焦点行轻度退后（`opacity: 0.72`），悬停（含固定列 `.hover-row`）、选中、键盘导航或行内聚焦时立即恢复 `100%` 清晰度；
+  - 显式豁免图表与统计数据可视化、破坏性 `.el-button--danger` 与登录页主按钮 `.login-submit`。
+- **规范与三层防线对齐**（`docs/engineering/design-tokens.md`、`docs/engineering/ui-interaction-conventions.md`、`AGENTS.md`、`docs/changelog.md`、`.agents/skills/frontend-ui-ia-review/references/common-ui-checks.md`、`scripts/lib/css-tokens-guard.mjs`、`scripts/tests/css-tokens.test.mjs`）：沉淀「控件色彩降噪与视觉克制基线」并新增全仓零存量静态门禁 `solid-accent-button-block` 及正反例单测。
+
 ## 2026-12-24 后端仓库引用统一对齐为 `batch-platform`
 
 - **跨仓路径与 CI/脚本/文档引用统一**（`.github/workflows/`、`Dockerfile`、`docker-compose.yml`、`package.json`、`scripts/`、`e2e/`、`tools/docs-bridge/`、`docs/`）：将对后端仓库的同级目录默认路径、GitHub 仓库坐标、OpenAPI 同步脚本、VitePress 文档桥接及文档引用统一由旧仓库名切换为 `batch-platform`。

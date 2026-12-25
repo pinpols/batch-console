@@ -144,6 +144,7 @@
 
 .sync__step-item.is-active .sync__step-dot {
   border-color: var(--color-primary);
+  /* solid-accent-ok: 圆形当前步骤序号点 */
   background: var(--color-primary);
   color: var(--color-on-primary);
   box-shadow: 0 0 0 3px var(--color-primary-soft);
@@ -439,7 +440,6 @@
 .sync__foot-secondary :deep(.el-button) {
   flex: 1 1 auto;
 }
-
 
 /* ─── 右栏目标与代码载荷壳 ───────────────────────────────── */
 .sync__target-grid {

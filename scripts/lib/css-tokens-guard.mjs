@@ -3,7 +3,8 @@
  *
  * 规则分层（全部升级为全仓零存量强制阻断；显式传入 changedLineRanges 时可降级为增量检查）：
  * - 未定义且无回退的项目 Token、深色 .pill-tabs 非直接子级泄漏、将 --el-fill-color-light 塌陷为卡片纯白
- * - 业务样式硬编码 #hex、无替代焦点环的 outline: none/0、正文字号 < 11px
+ * - 业务样式硬编码 #hex、无替代焦点环的 outline: none/0、正文字号 < 11px、循环动效缺减动效退场
+ * - 桌面端业务/布局自定义实心高饱和主/绿/橙色块（要求使用 color-mix 磨砂浅底）
  */
 
 export const PROJECT_TOKEN_PREFIX =
@@ -14,6 +15,13 @@ const HEX_EXEMPT_PATH_PATTERNS = [
   /^src\/layout-mobile\/styles\/mobile-tokens\.css$/,
   /^src\/charts\//,
   /^src\/constants\/(?:theme|workflowStatusTheme)\.ts$/,
+]
+
+const SOLID_ACCENT_CHECK_PATH_PATTERN = /^src\/(?:views|components|layout)\//
+const SOLID_ACCENT_EXEMPT_PATH_PATTERNS = [
+  /^src\/views\/(?:login|auth)\//i,
+  /\/Login\.vue$/,
+  /^src\/charts\//,
 ]
 
 /**
@@ -72,6 +80,11 @@ function isHexExemptFile(file) {
   return HEX_EXEMPT_PATH_PATTERNS.some((pattern) => pattern.test(file))
 }
 
+function shouldCheckSolidAccentBlock(file) {
+  if (!SOLID_ACCENT_CHECK_PATH_PATTERN.test(file)) return false
+  return !SOLID_ACCENT_EXEMPT_PATH_PATTERNS.some((pattern) => pattern.test(file))
+}
+
 function hasExemptionComment(lines, lineIndex, tag) {
   const current = lines[lineIndex] ?? ''
   const previous = lineIndex > 0 ? (lines[lineIndex - 1] ?? '') : ''
@@ -125,7 +138,8 @@ export function inspectCssTokensInFile({
         rule: 'dark-pill-tabs-descendant',
         file,
         line: lineNumberAt(stripped, match.index, block.startLine),
-        detail: '深色 .pill-tabs 覆盖必须使用直接子级（> .el-tabs__header），禁止后代选择器污染嵌套页签',
+        detail:
+          '深色 .pill-tabs 覆盖必须使用直接子级（> .el-tabs__header），禁止后代选择器污染嵌套页签',
       })
     }
 
@@ -168,7 +182,8 @@ export function inspectCssTokensInFile({
         rule: 'outline-none-without-ring',
         file,
         line,
-        detail: '禁止 outline: none/0 且同规则块未提供替代焦点环（box-shadow/border-color）；请保留 :focus-visible 或注明 /* focus-ring-override: 原因 */',
+        detail:
+          '禁止 outline: none/0 且同规则块未提供替代焦点环（box-shadow/border-color）；请保留 :focus-visible 或注明 /* focus-ring-override: 原因 */',
       })
     }
 
@@ -190,7 +205,9 @@ export function inspectCssTokensInFile({
     // 7. 全量：循环动效（animation: ... infinite）须在同文件声明 @media (prefers-reduced-motion: reduce) 退场
     const hasReducedMotionGuard = /prefers-reduced-motion\s*:\s*reduce/i.test(stripped)
     if (!hasReducedMotionGuard) {
-      for (const match of stripped.matchAll(/\banimation(?:-iteration-count)?\s*:[^;{}]*\binfinite\b/gi)) {
+      for (const match of stripped.matchAll(
+        /\banimation(?:-iteration-count)?\s*:[^;{}]*\binfinite\b/gi,
+      )) {
         const line = lineNumberAt(stripped, match.index, block.startLine)
         if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
         if (hasExemptionComment(allLines, line - 1, 'reduced-motion-exempt:')) continue
@@ -200,6 +217,36 @@ export function inspectCssTokensInFile({
           line,
           detail:
             '检测到 infinite 循环动效，但当前样式块缺少 @media (prefers-reduced-motion: reduce) 静默退场规则',
+        })
+      }
+    }
+
+    // 8. 全量：桌面业务/组件/布局禁止自定义实心主/成功/警告色块配反白文字（要求改用 color-mix 磨砂浅底）
+    if (shouldCheckSolidAccentBlock(file)) {
+      const solidBgPattern =
+        /\bbackground(?:-color)?\s*:\s*var\(\s*(--(?:color-(?:primary|primary-hover|success|warning)|button-primary-bg))\s*\)\s*(?:!important\s*)?;/i
+      const inverseColorPattern =
+        /(?:^|[;\s])color\s*:\s*(?:white|#(?:fff|ffffff)\b|var\(\s*--(?:color-on-primary|color-on-status|color-bg-card|button-primary-text)\s*\))\s*(?:!important\s*)?;/i
+
+      for (const blockMatch of stripped.matchAll(/\{([^{}]+)\}/g)) {
+        const body = blockMatch[1]
+        const bgMatch = body.match(solidBgPattern)
+        if (!bgMatch || !inverseColorPattern.test(body)) continue
+        const bgAbsoluteIndex = blockMatch.index + 1 + bgMatch.index
+        const line = lineNumberAt(stripped, bgAbsoluteIndex, block.startLine)
+        const blockOpenLine = lineNumberAt(stripped, blockMatch.index, block.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (
+          hasExemptionComment(allLines, line - 1, 'solid-accent-ok:') ||
+          hasExemptionComment(allLines, blockOpenLine - 1, 'solid-accent-ok:')
+        ) {
+          continue
+        }
+        findings.push({
+          rule: 'solid-accent-button-block',
+          file,
+          line,
+          detail: `禁止在桌面业务/布局中手写实心色块（${bgMatch[1]} 配反白文字）；请改用 color-mix 磨砂浅底（确需例外请加 /* solid-accent-ok: 原因 */）`,
         })
       }
     }
