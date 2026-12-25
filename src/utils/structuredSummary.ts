@@ -15,11 +15,18 @@ const PRIORITY_KEYS = [
 ] as const
 
 export function decodeHtmlEntities(value: string): string {
-  const decodedQuotes = value.replace(/&quot;|&#34;/g, '"')
-  const decodedApostrophes = decodedQuotes.replace(/&#39;|&apos;/g, "'")
-  const decodedLessThan = decodedApostrophes.replace(/&lt;/g, '<')
-  const decodedGreaterThan = decodedLessThan.replace(/&gt;/g, '>')
-  return decodedGreaterThan.replace(/&amp;/g, '&')
+  let current = value
+  for (let pass = 0; pass < 2; pass += 1) {
+    const next = current
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;|&#34;/g, '"')
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+    if (next === current) break
+    current = next
+  }
+  return current
 }
 
 function concise(value: unknown, maxLength: number): string {

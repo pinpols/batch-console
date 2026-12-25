@@ -1,6 +1,6 @@
 <template>
   <PageContainer class="atc-page">
-    <AtomicRuntimePanel />
+    <AtomicRuntimePanel @refresh="load" />
 
     <section class="atc-panel" :class="{ 'atc-panel--in-hub': inHub }">
       <div class="atc-toolbar">
@@ -16,7 +16,7 @@
           <h3 v-else class="atc__card-title">{{ t('atomicTaskTypeCenter.introTitle') }}</h3>
           <el-tooltip
             :content="t('atomicTaskTypeCenter.introBody')"
-            placement="bottom-start"
+            placement="right"
             :show-after="120"
             :trigger-keys="[]"
           >
@@ -31,24 +31,23 @@
         </div>
 
         <div class="atc-toolbar__right">
-          <code v-if="currentSchema" class="atc-toolbar__code">{{ currentSchema.taskType }}</code>
-          <el-tag
+          <el-tooltip
             v-if="currentSchema && !currentSchema.enabledByDefault"
-            size="small"
-            type="warning"
-            effect="plain"
+            :content="`${t('atomicTaskTypeCenter.warnDefaultDisabledTitle', { type: currentSchema.taskType })} · ${t('atomicTaskTypeCenter.warnDefaultDisabledBody')}`"
+            placement="top-end"
+            :show-after="120"
+            :trigger-keys="[]"
           >
-            {{ t('atomicTaskTypeCenter.tagDefaultDisabled') }}
-          </el-tag>
-          <el-tooltip :content="t('common.refresh')" placement="top" :trigger-keys="[]">
-            <el-button
+            <el-tag
               size="small"
-              class="query-icon-btn"
-              :icon="Refresh"
-              :loading="loading"
-              :aria-label="t('common.refresh')"
-              @click="load"
-            />
+              type="warning"
+              effect="plain"
+              tabindex="0"
+              class="atc-toolbar__disabled-tag"
+            >
+              <TriangleAlert :size="12" aria-hidden="true" />
+              <span>{{ t('atomicTaskTypeCenter.tagDefaultDisabled') }}</span>
+            </el-tag>
           </el-tooltip>
         </div>
       </div>
@@ -75,21 +74,6 @@
       />
 
       <div v-else-if="currentSchema" :key="currentSchema.taskType" class="atc__pane">
-        <el-alert
-          v-if="!currentSchema.enabledByDefault"
-          type="warning"
-          :closable="false"
-          show-icon
-          class="atc__pane-alert"
-          :title="
-            t('atomicTaskTypeCenter.warnDefaultDisabledTitle', { type: currentSchema.taskType })
-          "
-        >
-          <template #default>
-            {{ t('atomicTaskTypeCenter.warnDefaultDisabledBody') }}
-          </template>
-        </el-alert>
-
         <div class="atc__workbench">
           <div class="atc__col">
             <div class="atc__section-head">
@@ -110,7 +94,7 @@
               <el-table-column
                 prop="name"
                 :label="t('atomicTaskTypeCenter.colParamName')"
-                width="160"
+                width="188"
               >
                 <template #default="{ row }">
                   <CopyableText v-if="row.name" :text="String(row.name)" />
@@ -169,12 +153,12 @@
               stripe
               size="small"
               :empty-text="t('atomicTaskTypeCenter.securityEmpty')"
-              class="atc__table atc__table--fill console-table detail-table"
+              class="atc__table console-table detail-table"
             >
               <el-table-column
                 prop="field"
                 :label="t('atomicTaskTypeCenter.colSecurityField')"
-                width="176"
+                width="204"
               >
                 <template #default="{ row }">
                   <code>{{ row.field }}</code>
@@ -208,15 +192,6 @@
                 </HelpLabel>
               </h4>
               <div class="atc__form-actions button-row--gap">
-                <el-button
-                  size="small"
-                  plain
-                  :icon="DocumentCopy"
-                  :disabled="preparedDraft(currentSchema).invalidFields.length > 0"
-                  @click="copyJson(currentSchema)"
-                >
-                  {{ t('atomicTaskTypeCenter.btnCopyJson') }}
-                </el-button>
                 <el-button size="small" @click="resetDraft(currentSchema.taskType)">
                   {{ t('common.reset') }}
                 </el-button>
@@ -232,12 +207,29 @@
               size="small"
               class="atc__form"
             >
-              <el-form-item v-for="p in currentSchema.parameters" :key="p.name" :label="p.name">
-                <el-switch
-                  v-if="p.type === 'boolean'"
-                  :model-value="getDraftBoolean(currentSchema.taskType, p.name)"
-                  @update:model-value="(value: unknown) => setCurrentDraftValue(p.name, value)"
-                />
+              <el-form-item
+                v-for="p in orderedDraftParameters(currentSchema)"
+                :key="p.name"
+                :label="p.name"
+                :class="{
+                  'atc__form-item--full': isFullWidthParam(currentSchema, p),
+                  'atc__form-item--switch': p.type === 'boolean',
+                }"
+              >
+                <div v-if="p.type === 'boolean'" class="atc__switch-row">
+                  <el-switch
+                    :model-value="getDraftBoolean(currentSchema.taskType, p.name)"
+                    @update:model-value="(value: unknown) => setCurrentDraftValue(p.name, value)"
+                  />
+                  <span v-if="p.description" class="atc__switch-hint">
+                    {{
+                      tOr(
+                        `atomicTaskTypeCenter.paramDesc.${currentSchema.taskType}.${p.name}`,
+                        p.description,
+                      )
+                    }}
+                  </span>
+                </div>
                 <el-input-number
                   v-else-if="p.type === 'integer' || p.type === 'number'"
                   :model-value="getDraftNumber(currentSchema.taskType, p.name)"
@@ -248,34 +240,31 @@
                 <el-input
                   v-else
                   :model-value="getDraftText(currentSchema.taskType, p.name)"
-                  :type="
-                    p.type === 'list' ||
-                    p.type === 'map' ||
-                    (currentSchema.taskType === 'sql' && p.name === 'sql') ||
-                    (currentSchema.taskType === 'http' && p.name === 'body')
-                      ? 'textarea'
-                      : 'text'
+                  :type="isTextareaParam(currentSchema.taskType, p) ? 'textarea' : 'text'"
+                  :autosize="
+                    isTextareaParam(currentSchema.taskType, p)
+                      ? {
+                          minRows: currentSchema.taskType === 'sql' && p.name === 'sql' ? 2 : 1,
+                          maxRows: 4,
+                        }
+                      : false
                   "
-                  :rows="2"
                   :placeholder="
                     p.type === 'list'
                       ? '[]'
                       : p.type === 'map'
                         ? '{}'
-                        : p.required
-                          ? t('common.required')
-                          : t('common.optional')
+                        : p.description
+                          ? tOr(
+                              `atomicTaskTypeCenter.paramDesc.${currentSchema.taskType}.${p.name}`,
+                              p.description,
+                            )
+                          : p.required
+                            ? t('common.required')
+                            : t('common.optional')
                   "
                   @update:model-value="(value: unknown) => setCurrentDraftValue(p.name, value)"
                 />
-                <div v-if="p.description" class="atc__field-hint">
-                  {{
-                    tOr(
-                      `atomicTaskTypeCenter.paramDesc.${currentSchema.taskType}.${p.name}`,
-                      p.description,
-                    )
-                  }}
-                </div>
               </el-form-item>
             </el-form>
             <el-alert
@@ -294,12 +283,11 @@
             <section v-if="canManageSavedConfigs" class="atc__saved-config">
               <div class="atc__section-head">
                 <h4 class="atc__section-title">
-                  {{ t('atomicTaskTypeCenter.sectionSavedConfigs') }}
+                  <HelpLabel :tip="t('atomicTaskTypeCenter.savedConfigHint')">
+                    {{ t('atomicTaskTypeCenter.sectionSavedConfigs') }}
+                  </HelpLabel>
                 </h4>
               </div>
-              <p class="atc__saved-config-hint">
-                {{ t('atomicTaskTypeCenter.savedConfigHint') }}
-              </p>
               <el-alert
                 v-if="!tenant.tenantId"
                 type="info"
@@ -340,6 +328,7 @@
                   <el-button
                     size="small"
                     plain
+                    class="atc__saved-config-action-btn"
                     :disabled="!selectedSavedConfigId"
                     @click="applySavedConfig(currentSchema.taskType)"
                   >
@@ -347,20 +336,19 @@
                   </el-button>
                 </div>
                 <div class="atc__saved-config-save-row">
-                  <el-form label-position="top" size="small" class="atc__saved-config-form">
-                    <el-form-item :label="t('atomicTaskTypeCenter.savedConfigName')">
-                      <el-input
-                        v-model="savedConfigName"
-                        maxlength="128"
-                        show-word-limit
-                        :placeholder="t('atomicTaskTypeCenter.savedConfigNamePlaceholder')"
-                      />
-                    </el-form-item>
-                  </el-form>
+                  <el-input
+                    v-model="savedConfigName"
+                    size="small"
+                    class="atc__saved-config-form"
+                    maxlength="128"
+                    show-word-limit
+                    :aria-label="t('atomicTaskTypeCenter.savedConfigName')"
+                    :placeholder="t('atomicTaskTypeCenter.savedConfigNamePlaceholder')"
+                  />
                   <el-button
                     size="small"
                     type="primary"
-                    class="atc__saved-config-save-btn"
+                    class="atc__saved-config-action-btn"
                     :loading="savedConfigSaving"
                     :disabled="!canSaveCurrentConfig"
                     @click="saveCurrentConfig(currentSchema.taskType)"
@@ -386,7 +374,7 @@
   import { copyText } from '@/utils/clipboard'
   import { parseJsonSafe } from '@/utils/safeJson'
   import { ElMessage } from 'element-plus'
-  import { Info, RefreshCw as Refresh, Copy as DocumentCopy } from '@lucide/vue'
+  import { Info, TriangleAlert } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
   import HelpLabel from '@/components/common/HelpLabel.vue'
@@ -417,13 +405,50 @@
   const loading = ref(false)
   const loadError = ref<unknown>(null)
   const activeType = ref<string>('')
+  // 4 个执行器分段统一中性态，避免未选中的默认禁用项被高亮成伪选中态（禁用状态由右侧标签表达）
   const taskTypeSegmentItems = computed<StatusSegmentItem[]>(() =>
     schemas.value.map((item) => ({
       value: item.taskType,
       label: tOr(`atomicTaskTypeCenter.typeLabel.${item.taskType}`, item.displayName),
-      tone: item.enabledByDefault ? 'neutral' : 'warning',
+      tone: 'neutral',
     })),
   )
+
+  function isTextareaParam(taskType: string, param: { name: string; type: string }): boolean {
+    return (
+      param.type === 'list' ||
+      param.type === 'map' ||
+      (taskType === 'sql' && param.name === 'sql') ||
+      (taskType === 'http' && param.name === 'body')
+    )
+  }
+
+  function isLargeBodyParam(taskType: string, param: { name: string; type: string }): boolean {
+    return (
+      (taskType === 'sql' && param.name === 'sql') || (taskType === 'http' && param.name === 'body')
+    )
+  }
+
+  // 表单字段按「必填大文本（sql）置顶，选填大文本（body）置底，其余短字段两两成对、奇数末项占满整行」排布
+  function orderedDraftParameters(schema: AtomicTaskTypeSchema) {
+    const largeTop = schema.parameters.filter(
+      (p) => isLargeBodyParam(schema.taskType, p) && p.required,
+    )
+    const largeBottom = schema.parameters.filter(
+      (p) => isLargeBodyParam(schema.taskType, p) && !p.required,
+    )
+    const regular = schema.parameters.filter((p) => !isLargeBodyParam(schema.taskType, p))
+    return [...largeTop, ...regular, ...largeBottom]
+  }
+
+  function isFullWidthParam(
+    schema: AtomicTaskTypeSchema,
+    param: { name: string; type: string },
+  ): boolean {
+    if (isLargeBodyParam(schema.taskType, param)) return true
+    const regular = schema.parameters.filter((p) => !isLargeBodyParam(schema.taskType, p))
+    return regular.length % 2 === 1 && regular[regular.length - 1]?.name === param.name
+  }
   function onSelectTaskType(next: string) {
     activeType.value = next
   }
@@ -536,15 +561,6 @@
 
   function preparedDraft(schema: AtomicTaskTypeSchema) {
     return prepareAtomicTaskConfig(schema, getDraft(schema.taskType))
-  }
-
-  async function copyJson(schema: AtomicTaskTypeSchema) {
-    const prepared = preparedDraft(schema)
-    if (prepared.invalidFields.length > 0) return
-    const text = JSON.stringify(prepared.parameters, null, 2)
-    const ok = await copyText(text)
-    if (ok) ElMessage.success(t('atomicTaskTypeCenter.copySuccess'))
-    else ElMessage.warning(t('atomicTaskTypeCenter.copyFailed'))
   }
 
   async function load() {
@@ -824,42 +840,23 @@
   }
 
   .atc__col :deep(.json-preview) {
-    min-height: 120px;
+    min-height: 52px;
   }
 
   .atc__col :deep(.json-preview-pre),
   .atc__col :deep(pre) {
-    max-height: 148px;
+    max-height: 128px;
     overflow-y: auto;
   }
 
-  @media (min-width: 1241px) {
-    .atc-page {
-      height: calc(100dvh - var(--ui-header-h, 48px) - 108px);
-      overflow: hidden;
-    }
-
-    .atc__col {
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      scrollbar-width: thin;
-      padding-right: 2px;
-    }
+  .atc-toolbar__disabled-tag {
+    cursor: help;
   }
 
-  .atc__table--fill {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .atc__table--fill :deep(.el-table__inner-wrapper) {
-    flex: 1 1 auto;
-  }
-
-  .atc__pane-alert {
-    font-size: 12px;
-    padding: 6px 10px;
+  .atc-toolbar__disabled-tag :deep(.el-tag__content) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
 
   .atc__section-head {
@@ -895,16 +892,34 @@
   .atc__form {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 10px;
+    gap: 4px 10px;
+    align-items: start;
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content, 8px);
-    padding: 8px 10px;
+    padding: 7px 10px;
   }
 
   .atc__form :deep(.el-form-item) {
     margin-bottom: 0;
     min-width: 0;
+  }
+
+  .atc__form-item--full {
+    grid-column: 1 / -1;
+  }
+
+  .atc__switch-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+  }
+
+  .atc__switch-hint {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    line-height: 1.4;
   }
 
   .atc__form-actions {
@@ -913,7 +928,6 @@
     gap: 6px;
     flex-shrink: 0;
   }
-
 
   .atc__saved-config {
     display: flex;
@@ -957,7 +971,8 @@
     margin-bottom: 0;
   }
 
-  .atc__saved-config-save-btn {
+  .atc__saved-config-action-btn {
+    width: 112px;
     flex-shrink: 0;
   }
 
@@ -965,8 +980,8 @@
     width: 100%;
     font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
-    margin-top: 2px;
-    line-height: 1.35;
+    margin-top: 1px;
+    line-height: 1.25;
   }
 
   .atc__num {
@@ -995,6 +1010,10 @@
     .atc__saved-config-save-row {
       flex-direction: column;
       align-items: stretch;
+    }
+
+    .atc__saved-config-action-btn {
+      width: 100%;
     }
 
     .atc__form :deep(.el-form-item),

@@ -670,8 +670,8 @@
     box-shadow: var(--shadow-surface);
     overflow: hidden;
     transition:
-      width 0.2s ease,
-      background 0.2s ease;
+      width var(--motion-collapse-duration) var(--motion-collapse-ease),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   /* ── brand(保持原版无底部分隔线设计) ── */
@@ -768,26 +768,6 @@
     padding: var(--ui-sidebar-nav-pt) var(--ui-sidebar-nav-px) var(--ui-sidebar-nav-pb);
     overflow-y: auto;
     overflow-x: hidden;
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-
-  .nav:hover {
-    scrollbar-color: color-mix(in srgb, var(--layout-sidebar-text-muted) 36%, transparent)
-      transparent;
-  }
-
-  .nav::-webkit-scrollbar {
-    width: 5px;
-  }
-
-  .nav::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: transparent;
-  }
-
-  .nav:hover::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--layout-sidebar-text-muted) 34%, transparent);
   }
 
   /* 展开全部导致超出视口高度时，用边缘轻渐变提示可纵向滚动 */

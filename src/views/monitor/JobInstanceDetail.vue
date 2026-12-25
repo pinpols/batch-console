@@ -48,7 +48,7 @@
           v-if="canWriteSystem && row && isTerminal"
           :disabled="canRetryFailedPartitions"
           :content="t('monitor.detailRetryFailedPartitionsDisabled')"
-          placement="bottom"
+          placement="top"
           :trigger-keys="[]"
         >
           <span class="action-button-wrap">

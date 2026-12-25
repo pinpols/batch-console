@@ -20,11 +20,11 @@
 }
 
 .pipeline-workspace {
+  container-type: inline-size;
   flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(20rem, 23.5rem);
+  display: flex;
   align-items: stretch;
-  gap: var(--page-block-gap);
+  gap: var(--space-lg, 16px);
   min-width: 0;
   min-height: 0;
 }
@@ -37,12 +37,15 @@
 }
 
 .pipeline-workspace__master {
+  flex: 1 1 0%;
   display: flex;
   flex-direction: column;
 }
 
-/* 详情列与左侧主列表等高对齐，内部独立卡片呈现 */
+/* 详情列与左侧主列表等高对齐，随容器宽度平滑收缩 */
 .pipeline-workspace__detail {
+  width: clamp(264px, 27cqi, 380px);
+  flex-shrink: 0;
   align-self: stretch;
   display: flex;
   flex-direction: column;
@@ -58,24 +61,28 @@
 }
 
 .pipeline-workspace__hint {
+  width: clamp(264px, 27cqi, 380px);
+  flex-shrink: 0;
   display: grid;
   min-height: 18rem;
   place-items: center;
-  border: 1px dashed var(--color-border-light);
+  border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
-  background: var(--color-bg-subtle);
+  background: var(--color-bg-card);
 }
 
 .pipeline-workspace--empty {
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1120px) {
   .pipeline-workspace {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
   }
 
-  .pipeline-workspace__detail {
+  .pipeline-workspace__detail,
+  .pipeline-workspace__hint {
+    width: 100%;
     position: static;
     max-height: none;
     overflow-y: visible;

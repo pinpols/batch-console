@@ -376,6 +376,7 @@
                         type="primary"
                         plain
                         size="small"
+                        :icon="ArrowUpRight"
                         @click="
                           router.push({
                             path: '/observability/job-monitoring-policies',
@@ -569,6 +570,7 @@
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { parseJsonSafe } from '@/utils/safeJson'
   import {
+    ArrowUpRight,
     Pencil as Edit,
     Play,
     Plus,

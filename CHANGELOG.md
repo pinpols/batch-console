@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-26 全站交互打磨：智能右键菜单、表单对齐门禁、运维诊断双形态与账户高亮
+
+- **全站统一智能右键菜单与划词问 Otto**（`useSmartContextMenu.ts`、`GlobalContextMenu.vue`、`SelectionAskPopover.vue`、`DefaultLayout.vue`、`AiComposer.vue`、`AiAssistantLauncher.vue`、`src/types/aiAssistant.ts`、`src/locales/{zh-CN,en-US}.ts`）：
+  - 全站接入上下文感知右键菜单，按触发目标自动区分可编辑输入框（剪切/复制/粘贴/全选）、选中文本（复制 + 问问 Otto）、链接、表格单元格与区域上下文，并保留 `Shift + 右键` 与 `[data-native-contextmenu]` 透传浏览器原生菜单；
+  - 新增划词「问问 Otto」轻量浮条与 AI 输入框引用预览条（`.composer__quote-preview`，支持纵向滚动查看长摘录），点击后自动带入选中文本与所属页面/区域上下文；同步修复 `.el-range-input` 双重聚焦框问题。
+- **全站表单输入与展示对齐及 4 项静态门禁**（`element-override.css`、`JobMonitoringFields.vue`、`UserRole.vue`、`css-tokens-guard.mjs`、`ui-antipatterns-guard.mjs`、`docs/engineering/ui-interaction-conventions.md`、`AGENTS.md`）：
+  - 移除单值 `.el-date-editor` `322px` 截断上限，将弹窗/抽屉控件 `width: 100%` 扩展至独立顶置表单（`.el-form--label-top:not(.el-form--inline)`），统一 `<el-input-number>` 右置步进与数值左对齐、`<el-textarea>` 左内边距对齐及 `<el-descriptions>` 全局 `120px` 标签列与 `table-layout: fixed`；新增 4 项全仓零存量静态门禁及正反例单测。
+- **全站 Tooltip 方位收敛、暗色描边增强与折叠动效统一**（`tokens-handoff.css`、`element-override.css`、`LayoutHeader.vue`、`AiChat.vue`、`LayoutSidebar.vue`、`WorkflowDesigner.css`、`NodePalette.vue`、`JobDefinitionDrawer.vue` 及 21 个业务视图）：
+  - 统一新增 `--motion-collapse-duration`（`240ms`）与 `--motion-collapse-ease`（`cubic-bezier(0.22, 1, 0.36, 1)`），收敛侧栏、AI 会话历史、节点库与抽屉折叠动画节奏，并为收起态 AI 会话历史按钮补齐文字标识；
+  - 将顶栏 `ⓘ` 页面说明 Tooltip 统一改为 `placement="right"` 避免遮挡下方页签，全站常规工具栏/表格操作收敛至 `top*`、抽屉头部保留 `bottom*`，并强化暗色模式下 `.el-popper` 边框与箭头对比度。
+- **`JsonPreview` 智能默认展开与容量画像两层重构**（`JsonNode.vue`、`JsonPreview.vue`、`CapacityProfile.vue`、`src/locales/{zh-CN,en-US}.ts`）：
+  - `JsonPreview` 自动展开根节点及子节点数 `<= 10` 的第一层容器，提升诊断与详情 JSON 首次扫读效率；
+  - 「容量画像」将视图切换（图表/明细/覆盖度）从筛选栏剥离为独立结果栏下划线页签，并将顶部指标扩充为 6 项真实后端 KPI（实例数、任务数、成功率、总耗时、处理记录、文件量）。
+- **运维诊断双形态工作台与只读巡检卡片打磨**（`OpsDiagnostic.vue`、`OpsDiagnostic.css`、`StalePipelineDiagnosticBody.vue`、`opsDiagnostic.{zh-CN,en-US}.ts`）：
+  - 将低频高危操作（Outbox 补救、取证包导出）收敛至顶栏居中弹窗，移除详情头重复单卡刷新按钮；支持「分栏视图」与「3×3 卡片视图（点击放大详情弹窗）」自由切换；
+  - 顶部状态分段切换改为**同页高亮/降噪**（始终保留全部 9 项，匹配项按语义色高亮、非匹配项柔化退后），9 项诊断图标全量去重，并将「滞留 Pipeline 只读巡检」统一为双列 KPI 指标卡 + 居中健康状态卡片。
+- **登录账户当前租户与当前登录账户主色高亮**（`UserAccountList.vue`、`userAccountList.{zh-CN,en-US}.ts`）：
+  - 在跨租户账户列表中为当前选中租户与当前登录账户行添加系统主色柔和底纹、左侧 `3px` 指示条及 `当前` / `当前登录` 标签，便于快速定位。
+
 ## 2026-12-25 全站图表零值展示规范化与看板页签清晰度优化
 
 - **图表无数据时保持零值图表与坐标框架**（`OpsExtraPanel.vue`、`opsSummaryCharts.ts`、`useChartOptions.ts`、`OpsDailyInsights.vue`、`UsageSummary.vue`、`docs/engineering/ui-interaction-conventions.md`）：
@@ -7,6 +26,7 @@
   - 控制面板「状态分布」4 张固定维度图（作业状态、Worker 状态、告警级别、发件箱健康）在全 0 时直接渲染 `0` 值柱图或中心 `0` 灰环；
   - 「今日运行洞察」近 7 天迷你趋势与「用量与容量」顶部趋势图在无数据时保持图表区域与 `0` 基线坐标系，不再整块隐藏。
 - **顶层胶囊页签未选中文字清晰度提升**（`src/styles/app.css`）：提升 `.pill-tabs > .el-tabs__header .el-tabs__item` 在浅灰凹槽（`--surface-recessed`）上的文字对比度与抗锯齿表现，改善未选中页签发灰发虚的问题。
+- **全站表格与分页条一体化外框修复**（`src/components/table/ProTable.vue`、`src/styles/app.css`）：为 `.pro-table__body` 同步绑定 `autoFillHeight` 计算的 `maxHeight`，并将圆角收平与 `-1px` 边框融合规则统一覆盖标准分页、游标分页、`VirtualProTable` 与单层包裹 `el-table`，消除表格与分页条之间的断缝、圆角悬空与双层套框；非表格分栏/卡片视图保持纯顶线底栏。
 
 ## 2026-12-25 桌面控件色彩降噪、表格行操作克制层次与静态门禁
 

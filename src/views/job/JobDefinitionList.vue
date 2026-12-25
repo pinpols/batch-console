@@ -28,7 +28,7 @@
             :content="
               canWriteSystem ? t('jobDefinitionList.headerBundleTip') : t('common.permissionDenied')
             "
-            placement="bottom"
+            placement="top"
             :trigger-keys="[]"
           >
             <span>
@@ -43,7 +43,7 @@
                 ? t('jobDefinitionList.headerQuickCreateTip')
                 : t('common.permissionDenied')
             "
-            placement="bottom"
+            placement="top"
             :trigger-keys="[]"
           >
             <span>
@@ -57,7 +57,7 @@
             :content="
               canWriteSystem ? t('jobDefinitionList.headerNewTip') : t('common.permissionDenied')
             "
-            placement="bottom"
+            placement="top"
             :trigger-keys="[]"
           >
             <span>
@@ -575,7 +575,11 @@
     { key: 'jobName', label: t('jobDefinitionList.colJobName') },
     { key: 'jobType', label: t('jobDefinitionList.colJobType') },
     { key: 'tenantId', label: t('jobDefinitionList.colTenant'), defaultHidden: true },
-    { key: 'workerGroup', label: t('jobDefinitionList.colWorkerGroup') },
+    {
+      key: 'workerGroup',
+      label: t('jobDefinitionList.colWorkerGroup'),
+      hideBelow: 'compact' as const,
+    },
     { key: 'queueCode', label: t('jobDefinitionList.colQueue') },
     { key: 'scheduleType', label: t('jobDefinitionList.colScheduleType'), defaultHidden: true },
     { key: 'executionMode', label: t('jobDefinitionList.colExecutionMode'), defaultHidden: true },
@@ -873,10 +877,7 @@
   })
 
   async function loadMeta() {
-    const [enums, queues] = await Promise.all([
-      getMetaEnums(),
-      getMetaQueues(tenant.tenantId),
-    ])
+    const [enums, queues] = await Promise.all([getMetaEnums(), getMetaQueues(tenant.tenantId)])
     scheduleTypeOptions.value = enums.scheduleType ?? []
     queueOptions.value = queues
   }
@@ -900,11 +901,7 @@
     }
     actingJobCode.value = row.jobCode
     try {
-      await jobApi.toggleEnabled(
-        row.jobCode,
-        row.tenantId || tenant.tenantId,
-        !row.enabled,
-      )
+      await jobApi.toggleEnabled(row.jobCode, row.tenantId || tenant.tenantId, !row.enabled)
       const action = row.enabled
         ? t('jobDefinitionList.actionDisable')
         : t('jobDefinitionList.actionEnable')

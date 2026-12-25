@@ -51,6 +51,7 @@
           @reset="onReset"
           column-config-id="tenants"
           :column-defs="columnDefs"
+          :row-class-name="tenantRowClassName"
           @update:page="onPage"
           @update:page-size="onPageSize"
         >
@@ -93,19 +94,30 @@
         -->
           <template #default="{ isColVisible }">
             <el-table-column type="selection" width="38" />
-            <el-table-column prop="tenantId" :label="t('common.tenantId')" min-width="190">
+            <el-table-column prop="tenantId" :label="t('common.tenantId')" min-width="210">
               <template #default="{ row }">
-                <CopyableText :text="String(row.tenantId ?? '')" :copyable="false">
-                  <button
-                    type="button"
-                    class="tl-code"
-                    :class="{ 'is-current': row.tenantId === tenant.tenantId }"
-                    :disabled="row.tenantId === tenant.tenantId"
-                    @click="switchToTenant(row as Tenant)"
+                <div class="cell-inline-pair">
+                  <CopyableText :text="String(row.tenantId ?? '')" :copyable="false">
+                    <button
+                      type="button"
+                      class="tl-code"
+                      :class="{ 'is-current': row.tenantId === tenant.tenantId }"
+                      :disabled="row.tenantId === tenant.tenantId"
+                      @click="switchToTenant(row as Tenant)"
+                    >
+                      {{ row.tenantId }}
+                    </button>
+                  </CopyableText>
+                  <el-tag
+                    v-if="row.tenantId === tenant.tenantId"
+                    type="primary"
+                    size="small"
+                    effect="plain"
+                    class="current-tag"
                   >
-                    {{ row.tenantId }}
-                  </button>
-                </CopyableText>
+                    {{ t('tenantList.currentTag') }}
+                  </el-tag>
+                </div>
               </template>
             </el-table-column>
             <el-table-column
@@ -185,16 +197,7 @@
             >
               <template #default="{ row }">
                 <div class="table-actions tenant-row-actions">
-                  <el-tag
-                    v-if="row.tenantId === tenant.tenantId"
-                    type="success"
-                    size="small"
-                    effect="plain"
-                    class="current-tag"
-                  >
-                    {{ t('tenantList.currentTag') }}
-                  </el-tag>
-                  <!-- 统一遵循 RowActions 折叠规则：当前租户 3 个操作平铺，非当前租户 4 个操作直显 2 项并折叠其余 -->
+                  <!-- 所有行统一走相同按钮槽位与「更多」折叠节奏，避免当前租户行平铺 3 个长按钮导致错位 -->
                   <RowActions :actions="rowActions(row as Tenant)" />
                 </div>
               </template>
@@ -450,16 +453,16 @@
     const isCurrent = row.tenantId === tenant.tenantId
     const isActive = row.status === 'ACTIVE'
     const acts: RowAction[] = []
-    // 主操作:设为当前 / 已是当前
-    if (!isCurrent) {
-      acts.push({
-        key: 'switch',
-        label: t('tenantList.actionSwitch'),
-        primary: true,
-        disabled: !isActive || tenant.tenantSwitchPending,
-        onClick: () => switchToTenant(row),
-      })
-    }
+    // 主操作:设为当前 / 已是当前（所有行保留同一主槽位，保持每行操作列对齐）
+    acts.push({
+      key: 'switch',
+      label: isCurrent ? t('tenantList.currentTag') : t('tenantList.actionSwitch'),
+      primary: !isCurrent,
+      disabled: isCurrent || !isActive || tenant.tenantSwitchPending,
+      onClick: () => {
+        if (!isCurrent) void switchToTenant(row)
+      },
+    })
     if (canManageTenants.value) {
       acts.push({
         key: 'edit',
@@ -561,6 +564,10 @@
     }
   }
 
+  function tenantRowClassName({ row }: { row: Record<string, unknown> }) {
+    return row.tenantId === tenant.tenantId ? 'current-row' : ''
+  }
+
   async function switchToTenant(row: Tenant) {
     if (!(await switchTenant(row.tenantId))) return
     ElMessage.success(t('tenantList.switchedToast', { id: row.tenantId }))
@@ -635,6 +642,7 @@
   .tl-code:disabled {
     cursor: default;
     text-decoration: none;
+    font-weight: 600;
   }
 
   /* proto 操作列右对齐:配置 + ⋯ 靠右 */

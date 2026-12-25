@@ -205,7 +205,7 @@
                 v-if="isColVisible('jobCode')"
                 prop="jobCode"
                 :label="t('jobInstanceList.colJobCode')"
-                min-width="144"
+                min-width="128"
               >
                 <template #default="{ row }">
                   <CopyableText
@@ -271,7 +271,7 @@
                 v-if="isColVisible('traceId')"
                 prop="traceId"
                 :label="t('jobInstanceList.colTrace')"
-                min-width="136"
+                min-width="96"
               >
                 <template #default="{ row }">
                   <CopyableText
@@ -480,7 +480,7 @@
   const columnDefs = computed(() => [
     { key: 'jobCode', label: t('jobInstanceList.colJobCode') },
     { key: 'bizDate', label: t('jobInstanceList.colBizDate') },
-    { key: 'triggerType', label: t('jobInstanceList.colTrigger') },
+    { key: 'triggerType', label: t('jobInstanceList.colTrigger'), hideBelow: 'compact' as const },
     { key: 'startedAt', label: t('jobInstanceList.colStartedAt') },
     { key: 'duration', label: t('jobInstanceList.colDuration') },
     { key: 'traceId', label: t('jobInstanceList.colTrace'), defaultHidden: true },

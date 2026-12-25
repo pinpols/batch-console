@@ -10,7 +10,7 @@ export default {
   panelInfoTitle: 'Release info',
   versionStackCount: '{n} versions',
   versionStackCollapse: 'Collapse',
-  actionGoApprovals: 'Review approval',
+  actionGoApprovals: 'Approvals',
   actionGoAudit: 'Audit log',
   headerCreate: 'New release',
   keyLabel: 'Key',

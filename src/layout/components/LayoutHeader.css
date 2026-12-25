@@ -954,7 +954,7 @@ html.dark .lang-toggle__seg.is-active {
 .header-search :deep(.el-icon),
 .header-search .el-icon {
   font-size: 15px;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--motion-collapse-duration) var(--motion-collapse-ease);
 }
 
 .header-search:hover .el-icon,

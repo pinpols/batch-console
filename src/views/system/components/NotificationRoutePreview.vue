@@ -8,6 +8,7 @@
           </HelpLabel>
         </template>
         <el-select
+          ref="eventSelectRef"
           v-model="eventType"
           filterable
           :placeholder="t('notificationRoutePreview.selectEvent')"
@@ -140,7 +141,22 @@
         variant="empty"
         :description="t('notificationRoutePreview.idle')"
         :image-size="72"
-      />
+      >
+        <template #action>
+          <el-button
+            v-if="canRunPreview"
+            type="primary"
+            :icon="Play"
+            :loading="loading"
+            @click="runPreview"
+          >
+            {{ t('notificationRoutePreview.run') }}
+          </el-button>
+          <el-button v-else type="primary" :icon="ListFilter" @click="focusEventSelect">
+            {{ t('notificationRoutePreview.selectEvent') }}
+          </el-button>
+        </template>
+      </EmptyState>
     </div>
   </div>
 </template>
@@ -150,7 +166,7 @@
   import EmptyState from '@/components/common/EmptyState.vue'
   import HelpLabel from '@/components/common/HelpLabel.vue'
   import { computed, ref, watch } from 'vue'
-  import { Play } from '@lucide/vue'
+  import { ListFilter, Play } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
   import { listEventTypes, type EventCatalogTypeRow } from '@/api/eventCatalog'
   import { previewNotificationRoute } from '@/api/notifications'
@@ -162,6 +178,7 @@
   const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
   const scope = useTenantRequestScope()
+  const eventSelectRef = ref<{ focus?: () => void } | null>(null)
   const eventType = ref('')
   const severity = ref('')
   const jobCode = ref('')
@@ -169,6 +186,17 @@
     () => eventType.value === 'JOB_SUCCESS' || eventType.value === 'JOB_FAILED',
   )
   const isAlertEvent = computed(() => eventType.value === 'ALERT_ESCALATED')
+  const canRunPreview = computed(
+    () =>
+      Boolean(tenant.tenantId) &&
+      Boolean(eventType.value) &&
+      (!isJobEvent.value || Boolean(jobCode.value.trim())) &&
+      (!isAlertEvent.value || Boolean(severity.value)),
+  )
+
+  function focusEventSelect() {
+    eventSelectRef.value?.focus?.()
+  }
   const { data: metaEnums, isError: severityOptionsError } = useConsoleMetaEnumsQuery()
   const severityOptions = computed(() => pickMetaEnumGroup(metaEnums.value, 'severity'))
   const events = ref<EventCatalogTypeRow[]>([])
@@ -242,6 +270,7 @@
 
 <style scoped>
   .route-sim {
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     gap: var(--page-block-gap, 16px);
@@ -350,13 +379,12 @@
   }
 
   .route-sim__idle {
-    display: grid;
-    place-items: center;
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     min-height: 240px;
     padding: 24px 20px;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
-    background: var(--color-bg-subtle);
   }
 
   @media (max-width: 960px) {

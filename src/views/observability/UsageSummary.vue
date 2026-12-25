@@ -56,7 +56,7 @@
             </span>
             <el-tooltip
               :content="t('usageSummary.disclaimer')"
-              placement="bottom-start"
+              placement="top-start"
               :show-after="150"
               :trigger-keys="[]"
             >

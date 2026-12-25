@@ -171,7 +171,7 @@
     overflow: visible;
   }
 
-  /* 由 OpsSummary 的一屏 flex 高度链分配高度；低于下限时由外层滚动兜底 */
+  /* 由 OpsSummary 的一屏 flex 高度链分配高度；统一外层卡片容器，与其余 Tab 切换保持视觉连续 */
   .ops-panel--active {
     position: relative;
     flex: 1 1 0%;
@@ -179,6 +179,11 @@
     flex-direction: column;
     gap: clamp(8px, 1dvh, 12px);
     min-height: 420px;
+    padding: clamp(10px, 1.2dvh, 14px) clamp(12px, 1.15vw, 16px);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+    box-sizing: border-box;
     visibility: visible;
     pointer-events: auto;
     opacity: 1;

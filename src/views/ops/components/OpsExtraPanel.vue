@@ -684,22 +684,26 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    margin-top: 8px;
-    gap: 8px;
+    margin-top: 6px;
+    gap: 6px;
+  }
+
+  .usage-split .extra-chart-stage {
+    min-height: 126px;
   }
 
   .usage-assets {
     flex: 0 0 auto;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
   }
 
   .usage-asset-chip {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 6px 10px;
+    gap: 1px;
+    padding: 4px 8px;
     border-radius: var(--radius-control);
     border: 1px solid var(--color-border-light);
     background: var(--surface-recessed);
@@ -737,7 +741,7 @@
       min-height: 0;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-rows: none;
-      grid-auto-rows: clamp(236px, 34dvh, 280px);
+      grid-auto-rows: minmax(256px, auto);
     }
 
     .extra-block--half,
@@ -749,8 +753,16 @@
       grid-column: 1 / -1;
     }
 
+    .extra-block--gauge {
+      min-height: 296px;
+    }
+
     .gauge-layout--split {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gauge-layout--split .extra-chart-stage {
+      min-height: 158px;
     }
 
     .sla-companion-metrics {

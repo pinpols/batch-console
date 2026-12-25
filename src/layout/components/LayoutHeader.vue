@@ -94,7 +94,7 @@
             v-if="currentPageDescription"
             :content="currentPageDescription"
             effect="light"
-            placement="bottom-start"
+            placement="right"
             :offset="8"
             :show-after="120"
             popper-class="page-meta-tooltip"

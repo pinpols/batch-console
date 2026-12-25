@@ -124,13 +124,9 @@
             <ExportCenterLink
               :report="activePanel === 'history' ? 'scheduler-history' : 'scheduler-snapshot'"
             />
-            <el-button
-              v-if="canOpenPath('/governance/queues')"
-              size="small"
-              @click="router.push('/governance/queues')"
-            >
+            <JumpLinkChip v-if="canOpenPath('/governance/queues')" to="/governance/queues">
               {{ t('queueConfig.sectionQueues') }}
-            </el-button>
+            </JumpLinkChip>
             <el-button
               size="small"
               type="primary"
@@ -209,6 +205,7 @@
                 </template>
               </el-table-column>
               <el-table-column
+                v-if="isDesktop"
                 prop="fairShareWeight"
                 :label="t('schedulerSnapshot.colWeight')"
                 width="72"
@@ -293,6 +290,7 @@
                 </template>
               </el-table-column>
               <el-table-column
+                v-if="isDesktop"
                 prop="groupSharedMaxRunningJobs"
                 :label="t('schedulerSnapshot.colGroupSharedMax')"
                 width="100"
@@ -630,6 +628,7 @@
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
+  import JumpLinkChip from '@/components/common/JumpLinkChip.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
@@ -651,7 +650,7 @@
   type KpiVariant = 'primary' | 'success' | 'warning' | 'info'
 
   const tenant = useTenantStore()
-  const { isMobile } = useResponsive()
+  const { isMobile, isDesktop } = useResponsive()
   const snapshotScope = useTenantRequestScope()
   const { canManageSystem, hasPermission } = usePermission()
   const { writesFrozen } = useWriteAvailability()

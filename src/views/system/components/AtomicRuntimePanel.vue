@@ -3,7 +3,8 @@
     v-if="canRead"
     class="atomic-runtime"
     :class="{
-      'atomic-runtime--compact': !loading && !loadError && Boolean(runtime && !runtime.available),
+      'atomic-runtime--compact':
+        !loading && (Boolean(loadError) || Boolean(runtime && !runtime.available)),
     }"
     data-testid="atomic-runtime-panel"
   >
@@ -25,7 +26,15 @@
           </button>
         </el-tooltip>
         <span
-          v-if="!loading && !loadError && runtime && !runtime.available"
+          v-if="!loading && loadError"
+          class="atomic-runtime__unavailable-pill atomic-runtime__unavailable-pill--error"
+          role="alert"
+        >
+          <span class="atomic-runtime__status-dot is-error" aria-hidden="true" />
+          <span>{{ t('atomicRuntime.loadError') }}</span>
+        </span>
+        <span
+          v-else-if="!loading && runtime && !runtime.available"
           class="atomic-runtime__unavailable-pill"
           role="status"
         >
@@ -52,16 +61,16 @@
             :icon="RefreshCw"
             :loading="loading"
             :aria-label="t('common.refresh')"
-            @click="load"
+            @click="onRefresh"
           />
         </el-tooltip>
       </div>
     </div>
 
     <DataState
-      v-if="loading || loadError || !runtime || runtime.available"
+      v-if="loading || (!loadError && (!runtime || runtime.available))"
       :loading="loading"
-      :error="loadError"
+      :error="null"
       :error-text="t('atomicRuntime.loadError')"
       :has-data="Boolean(runtime)"
       :on-retry="load"
@@ -189,6 +198,13 @@
       if (version === sequence) loading.value = false
     }
   }
+  const emit = defineEmits<{ refresh: [] }>()
+
+  function onRefresh() {
+    void load()
+    emit('refresh')
+  }
+
   watch(canRead, load, { immediate: true })
   onBeforeUnmount(() => {
     ++sequence
@@ -281,6 +297,16 @@
     box-shadow: 0 0 0 2px var(--button-focus-ring);
   }
 
+  .atomic-runtime__unavailable-pill--error {
+    color: var(--color-danger-text);
+    border-color: color-mix(in srgb, var(--color-danger) 28%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-danger) 7%, var(--color-bg-card));
+  }
+
+  .atomic-runtime__status-dot.is-error {
+    background: var(--color-danger);
+  }
+
   .atomic-runtime__head-right {
     display: inline-flex;
     flex-wrap: wrap;
@@ -316,8 +342,8 @@
   .atomic-runtime__tile {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 10px 12px;
+    gap: 5px;
+    padding: 7px 10px;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-md);
     background: var(--color-bg-card);
@@ -386,12 +412,12 @@
   .atomic-runtime__gates {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 12px;
-    line-height: 1.4;
+    font-size: 11.5px;
+    line-height: 1.35;
   }
 
   .atomic-runtime__gate-item {

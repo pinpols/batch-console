@@ -89,6 +89,7 @@
               </template>
             </el-table-column>
             <el-table-column
+              v-if="!isCompact"
               :label="t('jobMonitoringPolicy.scheduleType')"
               width="86"
               align="center"
@@ -144,7 +145,7 @@
             </el-table-column>
             <el-table-column
               :label="t('common.actions')"
-              width="112"
+              width="100"
               align="center"
               :fixed="isMobile ? false : 'right'"
             >
@@ -264,7 +265,7 @@
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
   const scheduleTypes = computed(() => metaEnums.value?.scheduleType ?? [])
   const tenant = useTenantStore()
-  const { isMobile } = useResponsive()
+  const { isMobile, isCompact } = useResponsive()
   const auth = useAuthStore()
   const { canMutateConfig } = usePermission()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()

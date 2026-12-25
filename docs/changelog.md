@@ -6,8 +6,21 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-26
+
+- **折叠动效 Token、Tooltip 方位矩阵、智能右键菜单与 Skill 检查表同步**：
+  - [设计 Token 治理](engineering/design-tokens.md)补充统一面板折叠动效令牌（`--motion-collapse-duration` / `--motion-collapse-ease`）与暗色 `.el-popper` 边框增强口径；
+  - [控制台交互约定](engineering/ui-interaction-conventions.md)补充「全局智能右键菜单与划词问 Otto」、`JsonPreview` 根节点与 `<= 10` 项第一层容器智能展开、同页状态高亮/双形态诊断工作台口径及共享入口登记；
+  - [UI 常见问题检查表](../.agents/skills/frontend-ui-ia-review/references/common-ui-checks.md)同步 `UI-05`（表单输入对齐、`controls-position="right"` 与 `el-descriptions` 标签列）与 `UI-06`（Tooltip 方位矩阵与暗色描边），闭合表单与提示规范三层防线。
+
 ### 2026-12-25
 
+- **全站表单输入与展示对齐规范及静态门禁（三层防线对齐）**：
+  - 移除 `src/styles/element-override.css` 中对单值 `.el-date-editor` 施加的 `max-width: 322px` 截断，并将弹窗/抽屉的表单控件 `width: 100%` 规则扩展至全部独立 `.el-form--label-top:not(.el-form--inline)` 表单（覆盖 `el-select`、`el-date-editor`、`el-input-number`、`el-cascader`、`el-autocomplete`、`el-tree-select`）；统一 `.el-input-number.is-controls-right` 与 `.el-textarea__inner` 左侧 `--input-px` 对齐及数值左对齐，并将 `.el-descriptions.is-bordered .el-descriptions__table` 全局升级为 `width: 100%; table-layout: fixed`；同步清理 `JobMonitoringFields.vue` 3 处缺 `controls-position="right"` 与 `UserRole.vue` 私自覆写 `:label-width="104"`；
+  - 在 `scripts/lib/css-tokens-guard.mjs` 新增全仓零存量规则 `form-control-fixed-max-width`，在 `scripts/lib/ui-antipatterns-guard.mjs` 新增 `form-control-fixed-width-in-vertical-form`、`input-number-missing-controls-right`、`descriptions-label-width-override` 三项全仓零存量规则并补齐正反例单测（`scripts/tests/css-tokens.test.mjs`、`scripts/tests/ui-antipatterns.test.mjs`）；同步更新 [`AGENTS.md`](../AGENTS.md) 与 [控制台交互约定](engineering/ui-interaction-conventions.md)。
+- **主面板容器间距全局 Token 收口、Tab 底线门禁与查询栏单行溢出 Popover（三层防线对齐）**：
+  - 在 `scripts/lib/ui-antipatterns-guard.mjs` 新增全仓零存量规则 `custom-tab-header-border`（阻断桌面业务视图私自给 `.el-tabs__header` 加 `border-bottom`，支持 `/* tab-header-border-ok: 原因 */` 显式豁免），并在 `scripts/local/verify-responsive-chrome.mjs` 增补 `.query-form` 间距 `5px~11px` 与 `.pill-tabs > .el-tabs__header` 零底线像素断言；
+  - 统一 `src/styles/app.css`（`.pill-tabs`、`.embedded-tab-pane`、`.query-form + *` 防双倍叠加）与 `ProTable.vue` 工具栏间距至 `--page-block-gap` / `--workspace-bar-my-bottom`，并在 `ListPageQueryBar.vue` 实现方案 A（窄屏溢出筛选项自动收进「更多筛选」Popover 保持单行）；同步更新 [`AGENTS.md`](../AGENTS.md)。
 - **桌面控件色彩降噪与表格行操作视觉克制基线（三层防线对齐）**：
   - [设计 Token 治理](engineering/design-tokens.md#控件色彩降噪与视觉克制基线) 新增「控件色彩降噪与视觉克制基线」，固化全站 `.el-button--primary`/`--success`/`--warning`、分页当前页与 `.el-radio-button.is-active` 的全局 `color-mix` 磨砂浅底规范（浅色 13%~14% / 暗色 18%~20%，浮层底部主按钮 17% + `font-weight: 600`）、表格行内操作非焦点 `opacity: 0.72` 退后与悬停/选中/聚焦亮出规则，并明确图表数据可视化、`.el-button--danger` 与 `.login-submit` 的豁免边界；
   - 在 `scripts/lib/css-tokens-guard.mjs` 新增全仓零存量规则 `solid-accent-button-block`（阻断桌面业务/组件/布局手写实心主/成功/警告色块配反白文字，支持 `/* solid-accent-ok: 原因 */` 显式豁免）并补齐正反例单测（`scripts/tests/css-tokens.test.mjs`）；

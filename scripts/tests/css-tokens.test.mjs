@@ -201,3 +201,22 @@ test('拦截桌面业务/布局自定义实心主/成功/警告色块配反白�
   })
   assert.equal(allowedExempt.length, 0)
 })
+
+test('拦截对表单控件设置固定 max-width，放行 100%、popper 与显式豁免', () => {
+  const blocked = inspectCssTokensInFile({
+    file: 'src/styles/element-override.css',
+    text: `.el-date-editor.el-date-editor--datetime { max-width: 322px; }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(
+    blocked.some((f) => f.rule === 'form-control-fixed-max-width'),
+    true,
+  )
+
+  const allowed = inspectCssTokensInFile({
+    file: 'src/styles/element-override.css',
+    text: `.el-date-editor { max-width: 100%; }\n.el-picker-panel.el-date-range-picker { max-width: calc(100vw - 16px); }\n/* form-width-ok: 特殊紧凑场景 */\n.compact .el-select { max-width: 240px; }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(allowed.length, 0)
+})

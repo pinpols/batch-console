@@ -10,11 +10,12 @@
 
 /* 双栏等高：左时间线（内部滚动 + 固定底部分页）与右详情面板等高铺满剩余视口 */
 .cr-layout {
+  container-type: inline-size;
   flex: 1 1 0%;
   min-height: 0;
   height: clamp(360px, calc(100dvh - 210px), 920px);
   display: flex;
-  gap: 20px;
+  gap: var(--space-lg, 16px);
   align-items: stretch;
 }
 
@@ -24,14 +25,17 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding-left: 6px;
+  overflow: hidden;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-content);
 }
 
 .cr-timeline__scroll {
   flex: 1 1 0%;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 4px;
+  padding: 16px;
 }
 
 .cr-item {
@@ -178,17 +182,18 @@
   background: var(--color-bg-subtle);
 }
 
-/* 底部栏与右侧详情面板操作区保持同一水平基线（总高 50px：1px 边线 + 10px 上留白 + 28px 控件 + 11px 下留白） */
+/* 底部栏与右侧详情面板操作区保持同一水平基线（总高 49px：1px 边线 + 10px 上下留白 + 28px 控件） */
 .cr-timeline .cr-pagination.table-pager-bar {
+  position: static;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  min-height: 50px;
-  padding: 10px 0 11px;
+  min-height: 49px;
+  padding: 10px 16px;
   margin-top: 0;
   border-top: 1px solid var(--color-border-light);
-  background: var(--color-bg-card);
+  background: color-mix(in srgb, var(--color-bg-subtle) 50%, var(--color-bg-card));
 }
 
 .cr-governance__class {
@@ -199,16 +204,15 @@
 
 /* 右侧详情面板：与左侧时间线+分页栏等高，正文独立滚动，通栏底栏与左侧分页严格水平对齐 */
 .cr-panel {
-  width: clamp(320px, 28vw, 400px);
+  width: clamp(264px, 27cqi, 380px);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
   background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
-  box-shadow: var(--shadow-card);
 }
 
 .cr-panel__body {
@@ -226,7 +230,6 @@
 
   .cr-timeline {
     width: 100%;
-    padding-left: 0;
   }
 
   .cr-timeline__scroll {
@@ -352,7 +355,7 @@
   min-height: 49px;
   padding: 10px 16px;
   border-top: 1px solid var(--color-border-light);
-  background: color-mix(in srgb, var(--color-bg-subtle) 45%, var(--color-bg-card));
+  background: color-mix(in srgb, var(--color-bg-subtle) 50%, var(--color-bg-card));
 }
 
 .release-json {
@@ -428,8 +431,10 @@
 }
 
 .cr-empty {
-  padding: 32px 0;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-content);
-  background: var(--color-bg-card);
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 16px;
 }

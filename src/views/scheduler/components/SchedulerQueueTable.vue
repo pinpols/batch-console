@@ -3,7 +3,7 @@
     <template #empty>
       <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
     </template>
-    <el-table-column :label="t('schedulerSnapshot.colQueue')" :min-width="isMobile ? 160 : 210">
+    <el-table-column :label="t('schedulerSnapshot.colQueue')" :min-width="isMobile ? 160 : 176">
       <template #default="{ row }">
         <div class="cell-inline-pair">
           <CopyableText :text="String(row.queueCode ?? '')" :copyable="false">
@@ -27,18 +27,19 @@
       </template>
     </el-table-column>
     <el-table-column
+      v-if="isDesktop"
       prop="fairShareWeight"
       :label="t('schedulerSnapshot.colWeight')"
-      width="60"
+      width="68"
       align="right"
     />
     <el-table-column
       prop="activeJobs"
       :label="t('schedulerSnapshot.colActiveJobs')"
-      width="64"
+      width="88"
       align="right"
     />
-    <el-table-column :label="t('schedulerSnapshot.colConcurrencyPair')" width="96" align="right">
+    <el-table-column :label="t('schedulerSnapshot.colConcurrencyPair')" width="132" align="right">
       <template #default="{ row }">
         <span class="cell-metric-pair">
           <span class="cell-metric-pair__primary">{{ row.maxRunningJobs ?? '—' }}</span>
@@ -47,7 +48,7 @@
         </span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('schedulerSnapshot.partitionCapacity')" width="96">
+    <el-table-column :label="t('schedulerSnapshot.partitionCapacity')" min-width="156">
       <template #default="{ row }">
         <template v-if="queuePartitionCapacity(row.activePartitions, row.maxRunningPartitions)">
           <span>{{ row.activePartitions }} / {{ row.maxRunningPartitions }}</span>
@@ -58,12 +59,14 @@
             :show-text="false"
           />
         </template>
-        <span v-else>{{ t('schedulerSnapshot.partitionCapacityUnknown') }}</span>
+        <span v-else class="queue-capacity-unknown">{{
+          t('schedulerSnapshot.partitionCapacityUnknown')
+        }}</span>
       </template>
     </el-table-column>
-    <el-table-column :label="t('schedulerSnapshot.colBurstSummary')" width="128" align="right">
+    <el-table-column :label="t('schedulerSnapshot.colBurstSummary')" width="172" align="right">
       <template #default="{ row }">
-        <span class="cell-inline-pair">
+        <span class="cell-inline-pair queue-burst-pair">
           <span class="queue-num-pair">{{ row.burstLimit ?? 0 }}</span>
           <span class="cell-inline-pair__sub">
             ·
@@ -78,12 +81,14 @@
       </template>
     </el-table-column>
     <el-table-column
+      v-if="isDesktop"
       prop="groupSharedMaxRunningJobs"
       :label="t('schedulerSnapshot.colGroupSharedMax')"
-      width="84"
+      width="104"
       align="right"
     />
     <DatetimeColumn
+      v-if="!isCompact"
       prop="quotaResetWindowExpiresAt"
       :label="t('schedulerSnapshot.colQuotaWindow')"
       :width="COL_WIDTH.DATETIME"
@@ -131,7 +136,7 @@
     'update:pageSize': [pageSize: number]
   }>()
   const { t } = useI18n({ useScope: 'global' })
-  const { isMobile } = useResponsive()
+  const { isMobile, isDesktop, isCompact } = useResponsive()
 </script>
 
 <style scoped>
@@ -170,6 +175,15 @@
   .queue-num-pair {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+  }
+  .queue-burst-pair {
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .queue-capacity-unknown {
+    color: var(--color-text-tertiary);
     font-size: var(--font-size-xs);
     white-space: nowrap;
   }

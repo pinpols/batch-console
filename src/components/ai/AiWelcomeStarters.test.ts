@@ -84,6 +84,31 @@ describe('AiWelcomeStarters', () => {
     await wrapper.find('.ai-deck-card.is-front').trigger('click')
     expect(wrapper.emitted('select')?.[0]).toEqual(['aiChat.liveAlertsPrompt'])
     wrapper.unmount()
+
+    // 运行平稳态静默不打扰：不展示多余的「运行平稳」状态胶囊
+    const healthyWrapper = mount(AiWelcomeStarters, {
+      props: {
+        liveSignals: {
+          tenantId: 'ta',
+          opsSummary: {
+            tenantId: 'ta',
+            pendingApprovals: 0,
+            openAlerts: 0,
+            criticalAlerts: 0,
+            runningJobs: 0,
+            failedJobs: 0,
+            slaBreaches: 0,
+            onlineWorkers: 2,
+            drainingWorkers: 0,
+            offlineWorkers: 0,
+            outboxRetryBacklog: 0,
+            outboxDeliveryFailures: 0,
+          },
+        },
+      },
+    })
+    expect(healthyWrapper.find('.ai-welcome__pulse').exists()).toBe(false)
+    healthyWrapper.unmount()
   })
 
   it('pageOnly 模式隐藏大标题区且仅展示当前页专属问题，普通紧凑模式按标题去重避免重复卡片', () => {

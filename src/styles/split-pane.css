@@ -1,0 +1,242 @@
+/* ── 全站常驻双栏 / 主从工作区共享样式原语 ────────────────────────────────────
+ * 统一规范（对齐 ProTable 与 ListPageQueryBar 视觉基线）：
+ * - 外框：1px solid var(--color-border-light) + var(--radius-content)
+ * - 间距：16px（var(--space-lg, 16px)）
+ * - 流体侧栏宽（基于 container inline-size，随视口缩放与侧栏收折平滑收缩）：
+ *   - 窄清单栏 (--sm)：clamp(220px, 22cqi, 300px)
+ *   - 详情/维护栏 (--md)：clamp(264px, 27cqi, 380px)
+ * - 统一顶栏：min-height: 46px（与 ListPageQueryBar 齐平）+ 浅灰底色 + 计数胶囊
+ * - 容器断点：<= 880px（约 1120px 视口含侧栏）自动转为上下堆叠，确保主表列宽充裕
+ */
+
+.split-pane-container {
+  container-type: inline-size;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.split-pane-layout {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-lg, 16px);
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+
+.split-pane-layout__main {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.split-pane-layout__aside {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.split-pane-layout__aside--sm {
+  width: clamp(216px, 22cqi, 320px);
+}
+
+.split-pane-layout__aside--md {
+  width: clamp(256px, 27cqi, 400px);
+}
+
+/* 对等双栏网格（如事件目录 50/50 并排） */
+.split-pane-grid {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-lg, 16px);
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 统一侧栏 / 分栏卡片壳 */
+.split-pane-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-content);
+  overflow: hidden;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.split-pane-card.is-highlighted {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border-light));
+}
+
+.split-pane-card__head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border-light);
+  background: color-mix(in srgb, var(--color-bg-subtle) 50%, var(--color-bg-card));
+}
+
+.split-pane-card__title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 24px;
+}
+
+.split-pane-card__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.split-pane-card__count {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-recessed);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.split-pane-card__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.split-pane-card__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  transition:
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.split-pane-card__icon-btn:hover,
+.split-pane-card__icon-btn:focus-visible {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 30%, transparent);
+  outline: none;
+}
+
+.split-pane-card__body {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.split-pane-card__body--padded {
+  padding: 10px 12px;
+}
+
+.split-pane-card__state {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 16px;
+  text-align: center;
+}
+
+.split-pane-card__state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: var(--color-bg-subtle);
+  color: var(--color-text-tertiary);
+}
+
+.split-pane-card__state-text {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+@container (max-width: 880px) {
+  .split-pane-layout {
+    flex-direction: column;
+  }
+
+  .split-pane-layout__aside,
+  .split-pane-layout__aside--sm,
+  .split-pane-layout__aside--md {
+    width: 100%;
+  }
+
+  .split-pane-layout__aside .split-pane-card__body {
+    max-height: 280px;
+  }
+
+  .split-pane-layout__aside .split-pane-card__state {
+    padding: 18px 16px;
+  }
+
+  .split-pane-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1120px) {
+  .split-pane-layout {
+    flex-direction: column;
+  }
+
+  .split-pane-layout__aside,
+  .split-pane-layout__aside--sm,
+  .split-pane-layout__aside--md {
+    width: 100%;
+  }
+
+  .split-pane-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

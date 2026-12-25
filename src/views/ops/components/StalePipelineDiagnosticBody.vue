@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { CircleCheck } from '@lucide/vue'
   import type { StalePipelinesResponse } from '@/api/clusterDiagnostic'
 
   const props = defineProps<{ data: StalePipelinesResponse }>()
@@ -17,86 +18,142 @@
   }
 
   const thresholdLabel = computed(() => formatDuration(props.data.maxAgeSeconds ?? 86400))
+  const staleCount = computed(() => props.data.staleCount ?? 0)
   const items = computed(() => (Array.isArray(props.data.items) ? props.data.items : []))
 </script>
 
 <template>
   <div class="diag-readonly-panel">
-    <div class="diag-readonly-meta">
-      <span class="diag-meta-pill">
-        {{ t('opsDiagnostic.staleThresholdLabel', { threshold: thresholdLabel }) }}
+    <div class="diag-kpi-row">
+      <div class="diag-kpi-box">
+        <span class="diag-kpi-label">{{ t('opsDiagnostic.staleThresholdTitle') }}</span>
+        <strong class="diag-kpi-value mono">&gt; {{ thresholdLabel }}</strong>
+      </div>
+      <div class="diag-kpi-box" :class="{ 'is-warn': staleCount > 0 }">
+        <span class="diag-kpi-label">{{ t('opsDiagnostic.staleCountTitle') }}</span>
+        <strong class="diag-kpi-value mono">{{ staleCount.toLocaleString() }}</strong>
+      </div>
+    </div>
+
+    <div v-if="items.length === 0" class="diag-empty-ok" role="status">
+      <span class="diag-empty-ok__icon" aria-hidden="true">
+        <CircleCheck :size="20" />
       </span>
-      <span class="diag-meta-pill" :class="{ 'is-danger': (data.staleCount ?? 0) > 0 }">
-        {{ t('opsDiagnostic.sumStalePipelines', { n: data.staleCount ?? 0 }) }}
-      </span>
+      <strong class="diag-empty-ok__title">{{ t('opsDiagnostic.staleEmptyOk') }}</strong>
+      <p class="diag-empty-ok__hint">{{ t('opsDiagnostic.staleReadonlyHint') }}</p>
     </div>
 
-    <div v-if="items.length === 0" class="diag-empty-ok">
-      {{ t('opsDiagnostic.staleEmptyOk') }}
-    </div>
-
-    <div v-else class="diag-table-scroll">
-      <table class="diag-mini-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>{{ t('opsDiagnostic.colJobCode') }}</th>
-            <th>{{ t('opsDiagnostic.colPipelineType') }}</th>
-            <th>{{ t('opsDiagnostic.colStartedAt') }}</th>
-            <th>{{ t('opsDiagnostic.colStaleAge') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in items" :key="item.id">
-            <td class="mono">{{ item.id }}</td>
-            <td class="mono">{{ item.jobCode }}</td>
-            <td>{{ item.pipelineType }}</td>
-            <td class="mono">{{ item.startedAt }}</td>
-            <td class="mono is-danger-text">{{ formatDuration(item.ageSeconds) }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <p class="diag-readonly-hint">{{ t('opsDiagnostic.staleReadonlyHint') }}</p>
+    <template v-else>
+      <div class="diag-table-scroll">
+        <table class="diag-mini-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>{{ t('opsDiagnostic.colJobCode') }}</th>
+              <th>{{ t('opsDiagnostic.colPipelineType') }}</th>
+              <th>{{ t('opsDiagnostic.colStartedAt') }}</th>
+              <th>{{ t('opsDiagnostic.colStaleAge') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in items" :key="item.id">
+              <td class="mono">{{ item.id }}</td>
+              <td class="mono">{{ item.jobCode }}</td>
+              <td>{{ item.pipelineType }}</td>
+              <td class="mono">{{ item.startedAt }}</td>
+              <td class="mono is-danger-text">{{ formatDuration(item.ageSeconds) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="diag-readonly-hint">{{ t('opsDiagnostic.staleReadonlyHint') }}</p>
+    </template>
   </div>
 </template>
 
 <style scoped>
   .diag-readonly-panel {
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
+    gap: 12px;
+  }
+
+  .diag-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
-  .diag-readonly-meta {
+  .diag-kpi-box {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
   }
 
-  .diag-meta-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 12px;
+  .diag-kpi-box.is-warn {
+    border-color: color-mix(in srgb, var(--color-danger) 28%, transparent);
+    background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  }
+
+  .diag-kpi-label {
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
-    background: var(--color-surface-subtle, rgba(127, 127, 127, 0.08));
   }
 
-  .diag-meta-pill.is-danger {
+  .diag-kpi-value {
+    font-size: 16px;
+    color: var(--color-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .diag-kpi-box.is-warn .diag-kpi-value {
     color: var(--color-danger);
-    background: color-mix(in srgb, var(--color-danger) 12%, transparent);
-    font-weight: 600;
   }
 
   .diag-empty-ok {
-    padding: 10px 12px;
-    border-radius: 6px;
-    font-size: 13px;
+    flex: 1 1 auto;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 28px 20px;
+    border-radius: var(--radius-control);
+    border: 1px dashed color-mix(in srgb, var(--color-success) 32%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-success) 4%, var(--color-bg-card));
+    text-align: center;
+  }
+
+  .diag-empty-ok__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin-bottom: 4px;
+    border-radius: 999px;
     color: var(--color-success);
-    background: color-mix(in srgb, var(--color-success) 10%, transparent);
+    background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  }
+
+  .diag-empty-ok__title {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .diag-empty-ok__hint {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+    line-height: 1.5;
   }
 
   .is-danger-text {
@@ -116,7 +173,7 @@
 
   .diag-readonly-hint {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
   }
 </style>

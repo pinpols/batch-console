@@ -18,8 +18,10 @@
       "tabUsage": "使用统计"
     },
     "shardManagementCenter": {
+      "tabMerged": "分片管理",
       "tabCatalog": "分片目录",
-      "tabPlacements": "租户分片"
+      "tabPlacements": "租户分片",
+      "selectedShardFilter": "已筛选分片：{key}"
     },
     "platformSettingsHub": {
       "openEntry": "进入设置",
@@ -115,8 +117,10 @@
       "tabUsage": "Usage"
     },
     "shardManagementCenter": {
+      "tabMerged": "Shards & placements",
       "tabCatalog": "Shard catalog",
-      "tabPlacements": "Tenant placements"
+      "tabPlacements": "Tenant placements",
+      "selectedShardFilter": "Shard: {key}"
     },
     "platformSettingsHub": {
       "openEntry": "Open settings",

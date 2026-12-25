@@ -6,7 +6,12 @@
       <div class="policy-rule__title">{{ t('jobMonitoringPolicy.softRuntime') }}</div>
       <div class="policy-rule__controls">
         <el-form-item :label="t('jobMonitoringPolicy.thresholdSeconds')">
-          <el-input-number v-model="softRuntimeSeconds" :min="0" :max="2147483647" />
+          <el-input-number
+            v-model="softRuntimeSeconds"
+            :min="0"
+            :max="2147483647"
+            controls-position="right"
+          />
         </el-form-item>
         <el-form-item :label="t('jobMonitoringPolicy.severity')">
           <el-select v-model="softRuntimeSeverity">
@@ -26,7 +31,12 @@
       <div class="policy-rule__title">{{ t('jobMonitoringPolicy.startGrace') }}</div>
       <div class="policy-rule__controls">
         <el-form-item :label="t('jobMonitoringPolicy.thresholdSeconds')">
-          <el-input-number v-model="startGraceSeconds" :min="0" :max="2147483647" />
+          <el-input-number
+            v-model="startGraceSeconds"
+            :min="0"
+            :max="2147483647"
+            controls-position="right"
+          />
         </el-form-item>
         <el-form-item :label="t('jobMonitoringPolicy.severity')">
           <el-select v-model="startGraceSeverity">
@@ -59,7 +69,12 @@
       <div class="policy-rule__title">{{ t('jobMonitoringPolicy.completionDeadline') }}</div>
       <div class="policy-rule__controls">
         <el-form-item :label="t('jobMonitoringPolicy.thresholdSeconds')">
-          <el-input-number v-model="dependencyCompletionWindowSeconds" :min="0" :max="2147483647" />
+          <el-input-number
+            v-model="dependencyCompletionWindowSeconds"
+            :min="0"
+            :max="2147483647"
+            controls-position="right"
+          />
         </el-form-item>
         <el-form-item :label="t('jobMonitoringPolicy.severity')">
           <el-select v-model="completionDeadlineSeverity">

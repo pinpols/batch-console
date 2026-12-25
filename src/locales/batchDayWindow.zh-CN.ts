@@ -82,7 +82,7 @@ export default {
   emptyDescription: '未指定业务日历，请从批次日列表进入。',
   selectCalendarTitle: '选择业务日历',
   selectCalendarDescription: '当前深链未指定日历编码，选择后加载该业务日的窗口状态。',
-  goCalendars: '前往日历管理',
+  goCalendars: '日历管理',
   selectCalendarPlaceholder: '输入或选择日历编码',
   queryBizDate: '业务日',
   queryBizDatePlaceholder: '选择业务日',

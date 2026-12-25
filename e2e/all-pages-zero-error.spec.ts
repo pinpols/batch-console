@@ -24,14 +24,22 @@ type PageCheck = {
 
 const PAGES: PageCheck[] = [
   // 工作台
-  { path: '/ops/summary', title: '控制面板' },
+  {
+    path: '/ops/summary',
+    title: '控制面板',
+    tabs: [/全平台租户总览/, /今日运行/, /我的待办/, /运行趋势/, /状态分布/, /SLA/],
+  },
   { path: '/ops/diagnostic', title: '运维诊断', tabs: [/SLO/, /分布/, /趋势/] },
   { path: '/approvals', title: '审批中心', tabs: [/补登/, /通用/] },
-  { path: '/reports', title: '报表中心' },
+  { path: '/reports', title: '报表中心', tabs: [/导出/, /趋势/] },
   { path: '/self-service', title: '自助服务' },
   // 配置 / 发布
   { path: '/config/releases', title: '发布管理' },
-  { path: '/config/management', title: '变更与同步' },
+  {
+    path: '/config/management',
+    title: '变更与同步',
+    tabs: [/变更日志/, /密钥管理/, /配置同步/, /同步日志/],
+  },
   { path: '/config/tenant-package', title: '配置批量导入' },
   { path: '/system/tags', title: '标签管理' },
   // 文件中心
@@ -40,34 +48,71 @@ const PAGES: PageCheck[] = [
     title: '文件列表',
     drillFirstRow: true,
   },
-  { path: '/files/templates', title: '模板与渠道' },
+  { path: '/files/templates', title: '模板与渠道', tabs: [/模板/, /渠道/] },
   { path: '/files/arrival-groups', title: '到达组治理' },
-  { path: '/files/pipeline-obs', title: '流水线观测' },
+  { path: '/files/pipeline-obs', title: '流水线观测', tabs: [/流水线/, /步骤/, /派发/, /错误/] },
   // 定义
   { path: '/jobs/definitions', title: '作业定义', drillFirstRow: true },
+  { path: '/jobs/definitions/new', title: /新建作业|作业定义/ },
   { path: '/workflow/definitions', title: '工作流定义', drillFirstRow: true },
   // 运行记录
   { path: '/runs', title: '全部运行' },
   { path: '/monitor/job-instances', title: '作业运行', drillFirstRow: true },
   { path: '/monitor/job-steps', title: '作业步骤' },
   { path: '/monitor/workflow-runs', title: '工作流运行', drillFirstRow: true },
-  // 观测
+  // 观测与运维
   { path: '/observability/alerts', title: /事件告警|告警/ },
+  {
+    path: '/observability/job-monitoring-policies',
+    title: /告警策略|监控策略/,
+    tabs: [/作业监控/, /新鲜度/],
+  },
+  {
+    path: '/observability/lineage',
+    title: /链路诊断|血缘/,
+    tabs: [/证据/, /流水线/, /文件/, /派发/, /就绪/],
+  },
+  {
+    path: '/observability/audit',
+    title: /审计/,
+    tabs: [/操作审计/, /文件审计/, /AI/],
+  },
   { path: '/observability/audits', title: '审计日志' },
+  { path: '/observability/usage', title: /用量与容量|用量/, tabs: [/用量/, /容量/] },
   { path: '/observability/outbox', title: 'Outbox' },
-  { path: '/observability/queries', title: '综合查询' },
+  {
+    path: '/observability/queries',
+    title: '综合查询',
+    tabs: [/执行日志/, /死信/, /重试/, /回执/],
+  },
   { path: '/system/event-catalog', title: '事件目录' },
   // 调度 / 治理
   { path: '/governance/quota', title: /配额策略|租户配额/ },
-  { path: '/governance/queues', title: /队列/ },
-  { path: '/workers/management', title: 'Worker 管理' },
+  { path: '/governance/queues', title: /队列/, tabs: [/队列/, /窗口/, /日历/] },
+  {
+    path: '/scheduler/snapshot',
+    title: /调度快照|调度状态/,
+    tabs: [/队列/, /租户/, /Worker/, /等待/],
+  },
+  { path: '/scheduler/batch-days', title: /批次日|业务日/ },
+  { path: '/ops/shard-catalog', title: /分片/ },
+  { path: '/ops/batch-day-replay', title: /重跑|回放/, tabs: [/会话/, /操作/, /版本/] },
+  {
+    path: '/workers/management',
+    title: 'Worker 管理',
+    tabs: [/Worker/, /渠道/, /指纹/, /自定义/],
+  },
+  { path: '/workers/my-workers', title: /我的 Worker|Worker 管理/ },
   { path: '/system/triggers', title: '触发器' },
-  // 系统
+  // 系统与个人中心
   { path: '/system/tenants', title: '租户实例' },
   { path: '/system/user-accounts', title: '登录账户' },
   { path: '/system/users', title: '权限自查' },
   { path: '/system/api-keys', title: 'API Key' },
   { path: '/system/parameters', title: '系统参数' },
+  { path: '/system/settings', title: /平台设置|系统设置/ },
+  { path: '/system/me', title: /个人中心|我的账户/, tabs: [/账户/, /权限/, /偏好/] },
+  { path: '/system/status', title: /系统状态|运行状态/ },
   { path: '/system/notifications', title: '通知投递', tabs: [/规则/, /渠道/, /Webhook/, /投递/] },
 ]
 
@@ -99,7 +144,7 @@ test.describe('@cross-browser 全页面零 4xx/5xx 巡检', () => {
       for (const tabName of target.tabs ?? []) {
         const tab = page.getByRole('tab', { name: tabName }).first()
         if (await isVisible(tab, 1500)) {
-          await tab.click({ force: true }).catch(() => {})
+          await tab.click({ force: true })
           await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
         }
       }

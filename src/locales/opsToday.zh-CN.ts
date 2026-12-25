@@ -25,7 +25,7 @@ export default {
   filterAll: '全部',
   clickBarHint: '点击时间段查看实例详情',
   duration: '耗时 {duration}',
-  openInstances: '查看全部作业运行',
+  openInstances: '作业运行',
   attentionTitle: '待办事项',
   attentionHint: '按严重程度排序，点击卡片进入处理',
   attentionCount: '{count} 项',

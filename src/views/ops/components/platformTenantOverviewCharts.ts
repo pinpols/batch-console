@@ -107,7 +107,7 @@ export function buildPlatformHealthDonutOption(
   }
 }
 
-/** 构建「Top 8 租户今日作业进度与风险对比」堆叠横条图，点击不同色段下钻到对应租户明细页。 */
+/** 构建「Top 15 租户今日作业进度与风险对比」堆叠横条图，点击不同色段下钻到对应租户明细页。 */
 export function buildPlatformTenantJobsBarOption(
   tenants: readonly ConsolePlatformOverviewTenantItem[],
   colors: PlatformChartColors,
@@ -115,7 +115,7 @@ export function buildPlatformTenantJobsBarOption(
 ): { option: EChartsOption; plottedTenants: ConsolePlatformOverviewTenantItem[] } {
   const plottedTenants = tenants
     .filter((item) => item.status === 'ACTIVE')
-    .slice(0, 8)
+    .slice(0, 15)
     .reverse()
 
   // 统计同名租户：若多个租户显示名相同，轴标签改用 tenantId 避免截断后撞名，hover tooltip 始终展示完整名称与编码
@@ -208,7 +208,7 @@ export function buildPlatformTenantJobsBarOption(
         id: 'completed',
         type: 'bar',
         stack: 'jobs',
-        barMaxWidth: 18,
+        barMaxWidth: 14,
         itemStyle: { color: colors.success, borderRadius: [3, 0, 0, 3] },
         data: plottedTenants.map((item) => item.completedJobs),
       },
@@ -217,7 +217,7 @@ export function buildPlatformTenantJobsBarOption(
         id: 'running',
         type: 'bar',
         stack: 'jobs',
-        barMaxWidth: 18,
+        barMaxWidth: 14,
         itemStyle: { color: colors.primary },
         data: plottedTenants.map((item) => item.runningJobs),
       },
@@ -226,7 +226,7 @@ export function buildPlatformTenantJobsBarOption(
         id: 'waiting',
         type: 'bar',
         stack: 'jobs',
-        barMaxWidth: 18,
+        barMaxWidth: 14,
         itemStyle: { color: colors.muted },
         data: plottedTenants.map((item) =>
           Math.max(
@@ -240,7 +240,7 @@ export function buildPlatformTenantJobsBarOption(
         id: 'failed',
         type: 'bar',
         stack: 'jobs',
-        barMaxWidth: 18,
+        barMaxWidth: 14,
         itemStyle: { color: colors.danger, borderRadius: [0, 3, 3, 0] },
         data: plottedTenants.map((item) => item.failedJobs),
       },

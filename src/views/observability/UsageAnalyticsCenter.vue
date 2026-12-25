@@ -1,6 +1,6 @@
 <template>
   <PageContainer>
-    <div class="workspace-card workspace-card--flat-tabs">
+    <div class="workspace-card">
       <div class="workspace-card__body">
         <el-tabs v-model="activeTab" class="pill-tabs">
           <el-tab-pane

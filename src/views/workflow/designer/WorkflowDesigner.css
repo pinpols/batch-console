@@ -57,7 +57,7 @@
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--shadow-pop);
-  transition: width 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width var(--motion-collapse-duration) var(--motion-collapse-ease);
 }
 .workflow-designer__canvas-shell {
   position: relative;

@@ -29,12 +29,12 @@ describe('JsonPreview', () => {
     wrapper.unmount()
   })
 
-  it('默认仅展开第一层，支持深层嵌套节点一键全部展开与收起并保留第一层可见', async () => {
+  it('默认适当展开前两层小容器，支持深层嵌套节点一键全部展开与收起并保留第一层可见', async () => {
     const deep = { l1: { l2: { l3: { leaf: 'deep-value' } } } }
     const wrapper = mountPreview(deep)
-    // 默认仅展开第一层：可见顶层键 l1，但更深层默认折叠
+    // 默认展开根节点与小规模第 2 层（l1 -> l2 可见），但更深层（l3 -> deep-value）默认折叠
     expect(wrapper.text()).toContain('"l1"')
-    expect(wrapper.text()).not.toContain('"l2"')
+    expect(wrapper.text()).toContain('"l2"')
     expect(wrapper.text()).not.toContain('deep-value')
     const toggleBtn = wrapper.findAll('.json-preview__btn')[0]
     await toggleBtn.trigger('click')

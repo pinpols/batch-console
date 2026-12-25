@@ -81,7 +81,7 @@
                     </el-form-item>
                   </ListPageQueryBar>
                 </template>
-                <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="68">
+                <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="56">
                   <template #default="{ row }">
                     <button
                       type="button"
@@ -97,7 +97,7 @@
                 <el-table-column
                   prop="jobCode"
                   :label="t('filePipelineObservability.colJob')"
-                  min-width="136"
+                  min-width="124"
                 >
                   <template #default="{ row }"
                     ><CopyableText v-if="row.jobCode" :text="row.jobCode"
@@ -106,12 +106,12 @@
                 <el-table-column
                   prop="pipelineType"
                   :label="t('filePipelineObservability.colType')"
-                  width="108"
+                  width="88"
                 />
                 <el-table-column
                   prop="runStatus"
                   :label="t('filePipelineObservability.colStatus')"
-                  width="120"
+                  width="116"
                 >
                   <template #default="{ row }">
                     <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
@@ -120,7 +120,7 @@
                 <el-table-column
                   prop="currentStage"
                   :label="t('filePipelineObservability.colCurrentStage')"
-                  width="104"
+                  width="92"
                   show-overflow-tooltip
                 >
                   <template #default="{ row }">{{ stageLabel(row.currentStage) }}</template>

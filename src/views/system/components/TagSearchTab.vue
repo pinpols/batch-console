@@ -8,6 +8,8 @@
       :total="searchTotal"
       v-model:page="searchPage"
       v-model:page-size="searchPageSize"
+      :row-class-name="mergedPane ? searchRowClassName : undefined"
+      @row-click="onSearchRowClick"
     >
       <template #query>
         <ListPageQueryBar
@@ -40,7 +42,7 @@
               :fetch-suggestions="suggestTagKeys"
               :placeholder="t('tagSearchTab.tagKeyPlaceholder')"
               :trigger-on-focus="true"
-              class="query-w-220"
+              class="query-w-180"
               clearable
             />
           </el-form-item>
@@ -49,7 +51,7 @@
               v-model="searchForm.tagValue"
               clearable
               :placeholder="t('tagSearchTab.tagValuePlaceholder')"
-              class="query-w-180"
+              class="query-w-140"
             />
           </el-form-item>
         </ListPageQueryBar>
@@ -116,6 +118,14 @@
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
 
+  const props = defineProps<{
+    mergedPane?: boolean
+    selectedResource?: { resourceType: string; resourceCode: string } | null
+  }>()
+  const emit = defineEmits<{
+    selectResource: [{ resourceType: string; resourceCode: string }]
+    countChange: [number]
+  }>()
   const { t } = useI18n({ useScope: 'global' })
   import { searchByTag, listTagKeys } from '@/api/tags'
   import { useTenantStore } from '@/stores/tenant'
@@ -176,10 +186,33 @@
   watch(
     () => filteredSearchResults.value.length,
     (len) => {
+      emit('countChange', len)
       const maxPage = Math.max(1, Math.ceil(len / searchPageSize.value))
       if (searchPage.value > maxPage) goToPage(maxPage)
     },
+    { immediate: true },
   )
+
+  function searchRowClassName({ row }: { row: Record<string, unknown> }) {
+    if (!props.mergedPane) return ''
+    const rt = String(row.resourceType ?? '')
+    const rc = String(row.resourceCode ?? '')
+    const isSelected =
+      props.selectedResource != null &&
+      props.selectedResource.resourceType === rt &&
+      props.selectedResource.resourceCode === rc
+    return isSelected
+      ? 'tag-search-row-clickable tag-search-row-selected'
+      : 'tag-search-row-clickable'
+  }
+
+  function onSearchRowClick(row: Record<string, unknown>) {
+    if (!props.mergedPane) return
+    const resourceType = String(row.resourceType ?? '').trim()
+    const resourceCode = String(row.resourceCode ?? '').trim()
+    if (!resourceType || !resourceCode) return
+    emit('selectResource', { resourceType, resourceCode })
+  }
 
   function onResetTagSearch() {
     void runTagSearchReset(() => {
@@ -266,9 +299,18 @@
     hasSearched.value = false
     void loadKeys()
   })
+
+  defineExpose({ loadKeys })
 </script>
 
 <style scoped>
+  :deep(.tag-search-row-clickable) {
+    cursor: pointer;
+  }
+
+  :deep(.tag-search-row-selected > td.el-table__cell) {
+    background-color: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card)) !important;
+  }
   .tag-search__type {
     width: clamp(134px, 11vw, 160px);
     max-width: 100%;

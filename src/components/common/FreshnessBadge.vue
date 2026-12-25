@@ -2,7 +2,7 @@
   <el-tooltip
     v-if="timestamp"
     :content="exactTimeText"
-    placement="bottom"
+    placement="top"
     :show-after="200"
     :trigger-keys="[]"
   >
