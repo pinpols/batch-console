@@ -786,6 +786,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
+    /* solid-accent-ok: 日历今日 24px 圆形高亮标 */
     background: var(--color-primary);
     color: var(--color-on-primary);
   }

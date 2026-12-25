@@ -27,7 +27,10 @@ test('拦截深色 .pill-tabs 后代选择器泄漏，放行直接子级限定',
     text: `html.dark .pill-tabs .el-tabs__nav-wrap { background: var(--color-bg-card); }`,
     globalDeclaredVars: baseGlobalVars,
   })
-  assert.equal(blocked.some((f) => f.rule === 'dark-pill-tabs-descendant'), true)
+  assert.equal(
+    blocked.some((f) => f.rule === 'dark-pill-tabs-descendant'),
+    true,
+  )
 
   const allowed = inspectCssTokensInFile({
     file: 'src/styles/app.css',
@@ -43,7 +46,10 @@ test('拦截 --el-fill-color-light 塌陷为卡片纯白，放行带层次混合
     text: `:root { --el-fill-color-light: var(--color-bg-card); }`,
     globalDeclaredVars: baseGlobalVars,
   })
-  assert.equal(blocked.some((f) => f.rule === 'fill-light-card-collapse'), true)
+  assert.equal(
+    blocked.some((f) => f.rule === 'fill-light-card-collapse'),
+    true,
+  )
 
   const allowed = inspectCssTokensInFile({
     file: 'src/styles/element-override.css',
@@ -59,7 +65,10 @@ test('全量拦截业务样式裸 #hex（不依赖增量行范围），放行 To
     text: `<template><div /></template>\n<style scoped>\n.demo { color: #1677ff; }\n</style>`,
     globalDeclaredVars: baseGlobalVars,
   })
-  assert.equal(blockedFull.some((f) => f.rule === 'raw-hex-color'), true)
+  assert.equal(
+    blockedFull.some((f) => f.rule === 'raw-hex-color'),
+    true,
+  )
 
   const skippedOutsideIncrementalRange = inspectCssTokensInFile({
     file: 'src/views/ops/Demo.vue',
@@ -90,7 +99,10 @@ test('全量拦截无替代焦点环的 outline: none（不依赖增量行范围
     text: `.btn:focus-visible {\n  outline: none;\n}`,
     globalDeclaredVars: baseGlobalVars,
   })
-  assert.equal(blocked.some((f) => f.rule === 'outline-none-without-ring'), true)
+  assert.equal(
+    blocked.some((f) => f.rule === 'outline-none-without-ring'),
+    true,
+  )
 
   const allowedWithShadow = inspectCssTokensInFile({
     file: 'src/layout/components/Demo.css',
@@ -131,7 +143,10 @@ test('拦截缺少 prefers-reduced-motion 退场的 infinite 循环动效', () =
     text: `.spin { animation: spin 1s linear infinite; }`,
     globalDeclaredVars: baseGlobalVars,
   })
-  assert.equal(blocked.some((f) => f.rule === 'infinite-animation-without-reduced-motion'), true)
+  assert.equal(
+    blocked.some((f) => f.rule === 'infinite-animation-without-reduced-motion'),
+    true,
+  )
 
   const allowed = inspectCssTokensInFile({
     file: 'src/views/ops/Demo.css',
@@ -139,4 +154,50 @@ test('拦截缺少 prefers-reduced-motion 退场的 infinite 循环动效', () =
     globalDeclaredVars: baseGlobalVars,
   })
   assert.equal(allowed.length, 0)
+})
+
+test('拦截桌面业务/布局自定义实心主/成功/警告色块配反白文字，放行 color-mix 磨砂浅底、状态圆点、登录页与显式豁免', () => {
+  const vars = new Set([
+    ...baseGlobalVars,
+    '--color-primary-text',
+    '--color-on-primary',
+    '--color-success',
+    '--color-on-status',
+    '--color-border-light',
+  ])
+
+  const blocked = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.css',
+    text: `.custom-btn { background: var(--color-primary); color: var(--color-on-primary); }\n.ok-pill { background-color: var(--color-success); color: var(--color-on-status); }`,
+    globalDeclaredVars: vars,
+  })
+  assert.equal(blocked.filter((f) => f.rule === 'solid-accent-button-block').length, 2)
+
+  const allowedFrosted = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.css',
+    text: `.custom-btn { background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card)); color: var(--color-primary-text); border-color: var(--color-border-light); }`,
+    globalDeclaredVars: vars,
+  })
+  assert.equal(allowedFrosted.length, 0)
+
+  const allowedDot = inspectCssTokensInFile({
+    file: 'src/views/ops/Demo.css',
+    text: `.status-dot { width: 6px; height: 6px; background: var(--color-primary); }`,
+    globalDeclaredVars: vars,
+  })
+  assert.equal(allowedDot.length, 0)
+
+  const allowedLogin = inspectCssTokensInFile({
+    file: 'src/views/Login.vue',
+    text: `<template><button /></template>\n<style scoped>\n.login-submit { background: var(--color-primary); color: var(--color-on-primary); }\n</style>`,
+    globalDeclaredVars: vars,
+  })
+  assert.equal(allowedLogin.length, 0)
+
+  const allowedExempt = inspectCssTokensInFile({
+    file: 'src/layout/components/Demo.css',
+    text: `/* solid-accent-ok: 品牌头像底色 */\n.avatar { background: var(--color-primary); color: var(--color-on-primary); }`,
+    globalDeclaredVars: vars,
+  })
+  assert.equal(allowedExempt.length, 0)
 })

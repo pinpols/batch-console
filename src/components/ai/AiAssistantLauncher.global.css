@@ -826,6 +826,7 @@ html.dark .ai-mobile-composer:focus-within {
   padding: 0;
   border: 0;
   border-radius: 50%;
+  /* solid-accent-ok: 移动端 30px 圆形发送图标按钮 */
   background: var(--color-primary);
   color: white;
   cursor: pointer;
