@@ -69,6 +69,7 @@
   width: 18px;
   height: 18px;
   border: 2px solid var(--color-bg-card);
+  /* solid-accent-ok: DAG 节点 18px 圆形加号连接桩 */
   background: var(--color-primary);
   color: var(--color-on-primary);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary) 35%, transparent);

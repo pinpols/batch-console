@@ -6,6 +6,13 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-25
+
+- **桌面控件色彩降噪与表格行操作视觉克制基线（三层防线对齐）**：
+  - [设计 Token 治理](engineering/design-tokens.md#控件色彩降噪与视觉克制基线) 新增「控件色彩降噪与视觉克制基线」，固化全站 `.el-button--primary`/`--success`/`--warning`、分页当前页与 `.el-radio-button.is-active` 的全局 `color-mix` 磨砂浅底规范（浅色 13%~14% / 暗色 18%~20%，浮层底部主按钮 17% + `font-weight: 600`）、表格行内操作非焦点 `opacity: 0.72` 退后与悬停/选中/聚焦亮出规则，并明确图表数据可视化、`.el-button--danger` 与 `.login-submit` 的豁免边界；
+  - 在 `scripts/lib/css-tokens-guard.mjs` 新增全仓零存量规则 `solid-accent-button-block`（阻断桌面业务/组件/布局手写实心主/成功/警告色块配反白文字，支持 `/* solid-accent-ok: 原因 */` 显式豁免）并补齐正反例单测（`scripts/tests/css-tokens.test.mjs`）；
+  - 同步更新 [控制台交互约定](engineering/ui-interaction-conventions.md)、[`AGENTS.md`](../AGENTS.md) 与 [UI 常见问题检查表](../.agents/skills/frontend-ui-ia-review/references/common-ui-checks.md)（`UI-02` / `UI-03`）。
+
 ### 2026-12-24
 
 - **前端 UI/UX/i18n 静态门禁缺口补齐（三层防线对齐）**：

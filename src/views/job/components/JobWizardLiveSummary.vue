@@ -364,6 +364,7 @@
 
   .wiz-summary__step-btn.is-current .wiz-summary__step-dot {
     border-color: var(--color-primary);
+    /* solid-accent-ok: 圆形当前步骤序号点 */
     background: var(--color-primary);
     color: var(--color-bg-card);
   }
