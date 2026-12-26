@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 桌面与移动端登录主按钮统一磨砂浅底降噪与 OttoK 工具入口修复
+
+- **登录主按钮统一降噪与全站非 footer 主/成功/警告按钮权重修复**（`src/styles/app.css`、`src/views/login/Login.vue`、`src/styles/festive.css`）：将桌面端与移动端共用的 `.login-submit` 按钮从实心深蓝切换为全站统一的 `color-mix` 磨砂浅底配方（浅色 17% / 暗色 20%，`font-weight: 600`），并升格 `app.css` 中 `.el-button.el-button--primary` / `--success` / `--warning` 选择器权重以覆盖 `element-override.css` 避免弹窗主体等非 footer 区域回退实心深色；同步更新 `AGENTS.md`、`docs/engineering/design-tokens.md`、`docs/engineering/ui-interaction-conventions.md` 与 `common-ui-checks.md`。
+- **OttoK 顶栏按钮样式、弹窗对齐与按系统直链下载修复**（`src/components/tools/OttokLauncherButton.vue`、`src/utils/ottokLink.ts`、`src/utils/ottokLink.test.ts`、`src/locales/{zh-CN,en-US}.ts`）：补齐顶栏按钮独立 scoped 样式（修复原复用父组件 scoped 类退化为浏览器原生方框的问题），使用固定左列网格对齐上下两张操作卡片按钮与右侧说明/链接，补充 `ottok://` 唤起未响应时的失焦检测与告警提示，并将下载入口升级为按操作系统与架构自动解析最新 Release 直链下载（失败自动回退 Releases 页面）。
+
 ## 2026-12-26 分片上传绑定一致性、暂停阶段收敛与 PR 门禁缓存修复
 
 - **分片上传版本化绑定快照与暂停阶段收敛**（`chunkedFileUpload.ts`、`useChunkedFileUploadState.ts`、`useManualFileUpload.ts`、`FileUploadProgressPanel.vue`、`FileList.vue`）：
