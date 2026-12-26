@@ -4389,6 +4389,26 @@ const messages: Messages = {
     shortcuts: 'Shortcuts',
     nativeHint: 'Shift + Right-click for system menu',
   },
+  ottok: {
+    launcherTooltip: 'OttoK Desktop Big-File Toolkit (Launch / Download)',
+    dialogTitle: 'OttoK · Desktop Big-File Toolkit',
+    dialogDesc:
+      'Offline-first Rust desktop & CLI workbench built for 10GB+ batch files with zero runtime dependencies. Optionally link to this console for FileTemplate sync, 4 MiB resumable uploads, and instant error-row triage.',
+    launchTitle: 'Already installed? Launch OttoK for this console',
+    launchDesc:
+      'Opens local OttoK via ottok:// protocol and pre-fills the current console URL (no credentials passed).',
+    launchBtn: 'Open OttoK Desktop',
+    launchFallbackHint: 'Download below if OttoK is not installed yet',
+    downloadTitle: 'Download OttoK Desktop & ottok CLI',
+    downloadDesc: 'Native installers for macOS (.dmg), Windows (.exe), and Linux.',
+    downloadBtn: 'Download Latest Release',
+    copyMacCmd: 'Copy macOS first-open command',
+    copied: 'Copied',
+    uploadHint:
+      'For very large files (>200MB), OttoK Desktop provides 4 MiB streaming resumable upload',
+    openInOttokUpload: 'Upload in OttoK',
+    openInOttokTemplate: 'Inspect in OttoK',
+  },
 }
 
 export default messages

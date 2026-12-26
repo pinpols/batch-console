@@ -1,0 +1,1 @@
+- **集成 OttoK 大文件桌面客户端入口与 `ottok://` 深链联动**（`LayoutHeader.vue`、`OttokLauncherButton.vue`、`FileUploadProgressPanel.vue`、`FileTemplateDetailDrawer.vue`、`ottokLink.ts`、`src/locales/{zh-CN,en-US}.ts`）：顶栏新增 OttoK 桌面客户端快捷入口弹窗（自动识别操作系统并提供 `ottok://open` 一键唤起、GitHub Releases 下载及 macOS 首次授权命令复制），并在手工上传弹窗与文件模板详情抽屉内提供 `ottok://upload` / `ottok://template` 深链联动。

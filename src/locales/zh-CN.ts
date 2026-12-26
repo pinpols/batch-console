@@ -4256,6 +4256,24 @@ export default {
     shortcuts: '快捷键',
     nativeHint: 'Shift + 右键 呼出系统菜单',
   },
+  ottok: {
+    launcherTooltip: 'OttoK 桌面大文件工具箱（打开 / 下载）',
+    dialogTitle: 'OttoK · 桌面大文件工具箱',
+    dialogDesc:
+      '专为 10GB+ 批处理大文件打造的纯离线桌面端与命令行工具（Rust 流式内核，免装任何运行环境），支持按需连接当前平台完成模板契约同步、4 MiB 断点续传直投及错误行秒级排障。',
+    launchTitle: '已安装 OttoK？直接唤起并关联当前平台',
+    launchDesc: '通过 ottok:// 协议打开本地桌面端并自动预填当前控制台地址（不包含登录凭证）。',
+    launchBtn: '打开本地 OttoK',
+    launchFallbackHint: '未弹出桌面端请先从下方下载安装',
+    downloadTitle: '下载 OttoK 安装包与 ottok CLI',
+    downloadDesc: '提供 macOS (.dmg)、Windows 简体中文安装向导 (.exe) 与 Linux 版本，开箱即用。',
+    downloadBtn: '前往下载最新版本',
+    copyMacCmd: '复制 macOS 首次打开命令',
+    copied: '已复制命令',
+    uploadHint: '超大文件（>200MB）推荐使用 OttoK 桌面端 4 MiB 流式分片直投，支持断点续传',
+    openInOttokUpload: '用 OttoK 直投',
+    openInOttokTemplate: '在 OttoK 本地预检',
+  },
 } as const
 
 /**
