@@ -17,6 +17,14 @@
   margin-top: 16px;
 }
 
+.file-upload-ottok-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .file-upload-form :deep(.el-select),
 .file-upload-form :deep(.el-date-editor) {
   width: 100%;
