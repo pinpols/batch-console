@@ -429,7 +429,7 @@
   import { computed, onActivated, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { FileText, Upload, X } from '@lucide/vue'
-  import { ElMessage } from 'element-plus'
+  import { ElMessage, ElMessageBox } from 'element-plus'
 
   const { t } = useI18n({ useScope: 'global' })
   import { confirmDanger } from '@/composables/useDangerConfirm'
