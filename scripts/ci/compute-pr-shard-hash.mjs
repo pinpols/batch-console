@@ -9,7 +9,7 @@ import { appendFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const CACHE_SCHEMA_VERSION = 'v1'
+const CACHE_SCHEMA_VERSION = 'v2'
 
 const SHARED_CONFIG_PATHS = [
   'package.json',
@@ -18,40 +18,68 @@ const SHARED_CONFIG_PATHS = [
   'tsconfig.json',
   'tsconfig.app.json',
   'tsconfig.node.json',
-  'tsconfig.vitest.json',
   'vite.config.ts',
-  'vitest.config.ts',
   'index.html',
   'public',
   '.github/workflows/pr-gate.yml',
   'scripts/ci/compute-pr-shard-hash.mjs',
   'scripts/ci/run-gate.sh',
+  'scripts/lib/gate-result.sh',
 ]
 
+const UNIT_EXTRA_PATHS = [
+  'src',
+  'e2e/fixtures/runtime-progress',
+  'scripts/ci/merge-vitest-shards.mjs',
+  'scripts/check-diff-coverage.mjs',
+  'scripts/test-unit.sh',
+]
+
+const RELIABILITY_EXTRA_PATHS = [
+  'src',
+  'e2e',
+  'playwright.config.cjs',
+  'playwright.reliability.config.cjs',
+  'scripts/run-playwright.mjs',
+  'scripts/report-task-performance.mjs',
+]
+
+// 单测文件不参与 Playwright 可靠性回归，修改 *.test.ts 不必重跑 Chromium 性能/故障分片。
+const RELIABILITY_EXCLUDE_REGEX =
+  /^(src\/.*\.(test|spec)\.(ts|tsx|js|jsx|mjs)|e2e\/fixtures\/runtime-progress\/.*\.test\.ts)$/
+
 export const SHARD_DEFINITIONS = {
-  'unit-s1': { paths: [...SHARED_CONFIG_PATHS, 'src'], excludeRegex: null },
-  'unit-s2': { paths: [...SHARED_CONFIG_PATHS, 'src'], excludeRegex: null },
-  'unit-s3': { paths: [...SHARED_CONFIG_PATHS, 'src'], excludeRegex: null },
-  'unit-s4': { paths: [...SHARED_CONFIG_PATHS, 'src'], excludeRegex: null },
+  'unit-s1': { paths: [...SHARED_CONFIG_PATHS, ...UNIT_EXTRA_PATHS], excludeRegex: null },
+  'unit-s2': { paths: [...SHARED_CONFIG_PATHS, ...UNIT_EXTRA_PATHS], excludeRegex: null },
+  'unit-s3': { paths: [...SHARED_CONFIG_PATHS, ...UNIT_EXTRA_PATHS], excludeRegex: null },
+  'unit-s4': { paths: [...SHARED_CONFIG_PATHS, ...UNIT_EXTRA_PATHS], excludeRegex: null },
   build: {
-    paths: [...SHARED_CONFIG_PATHS, 'src', 'scripts/check-release-compat.mjs'],
+    paths: [
+      ...SHARED_CONFIG_PATHS,
+      'src',
+      'scripts/check-release-compatibility.mjs',
+      'scripts/check-bundle-size.mjs',
+      'nginx/default.conf.template',
+    ],
     excludeRegex: null,
   },
   'reliability-s1': {
-    paths: [...SHARED_CONFIG_PATHS, 'src', 'e2e', 'playwright.config.ts', 'playwright.reliability.config.ts'],
-    // 单测文件不参与 Playwright 可靠性回归，修改 *.test.ts 不必重跑 Chromium 性能/故障分片。
-    excludeRegex: /^src\/.*\.(test|spec)\.(ts|tsx|js|jsx|mjs)$/,
+    paths: [...SHARED_CONFIG_PATHS, ...RELIABILITY_EXTRA_PATHS],
+    excludeRegex: RELIABILITY_EXCLUDE_REGEX,
   },
   'reliability-s2': {
-    paths: [...SHARED_CONFIG_PATHS, 'src', 'e2e', 'playwright.config.ts', 'playwright.reliability.config.ts'],
-    excludeRegex: /^src\/.*\.(test|spec)\.(ts|tsx|js|jsx|mjs)$/,
+    paths: [...SHARED_CONFIG_PATHS, ...RELIABILITY_EXTRA_PATHS],
+    excludeRegex: RELIABILITY_EXCLUDE_REGEX,
   },
 }
 
 export function listTreeEntries(repoRoot, paths, excludeRegex = null) {
-  const existing = paths.filter((p) => existsSync(path.join(repoRoot, p)))
-  if (existing.length === 0) return []
-  const output = execFileSync('git', ['ls-tree', '-r', '--full-tree', 'HEAD', '--', ...existing], {
+  const missing = paths.filter((p) => !existsSync(path.join(repoRoot, p)))
+  if (missing.length > 0) {
+    throw new Error(`PR 分片缓存输入清单存在缺失路径（fail-closed）：${missing.join(', ')}`)
+  }
+  if (paths.length === 0) return []
+  const output = execFileSync('git', ['ls-tree', '-r', '--full-tree', 'HEAD', '--', ...paths], {
     cwd: repoRoot,
     encoding: 'utf8',
   })

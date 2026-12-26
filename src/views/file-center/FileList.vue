@@ -389,6 +389,7 @@
         :checkpoint="chunkUpload.checkpoint.value"
         :progress="chunkUpload.progress.value"
         :uploading="uploading"
+        :can-pause="chunkUpload.canPause.value"
         :paused="chunkUpload.paused.value"
         :channel-code="uploadChannelCode"
         :format-bytes="formatFileSize"
@@ -429,13 +430,11 @@
   import { useI18n } from 'vue-i18n'
   import { FileText, Upload, X } from '@lucide/vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import type { UploadFile, UploadInstance, UploadRawFile, UploadUserFile } from 'element-plus'
 
   const { t } = useI18n({ useScope: 'global' })
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { fileApi } from '@/api/file'
-  import { queryFileChannels } from '@/api/fileChannelsQuery'
   import { downloadBlob } from '@/utils/download'
   import { useTenantStore } from '@/stores/tenant'
   import { useRoute } from 'vue-router'
@@ -471,352 +470,64 @@
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import FileSummaryCards from './components/FileSummaryCards.vue'
-  import { validateUploadSession } from './manualUploadSession'
-  import { useChunkedFileUploadState } from './useChunkedFileUploadState'
+  import { useManualFileUpload } from './useManualFileUpload'
   import DateRangePresetPicker from '@/components/common/DateRangePresetPicker.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { recentBusinessDateRange, todayBusinessDate } from '@/utils/datetime'
-  import { createIdempotencyKey } from '@/utils/idempotency'
   import { getMetaBizTypes } from '@/api/meta'
-  import { listFileTemplates } from '@/api/system'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import type {
     ConsoleAuditLogResponse,
     ConsoleFileRecordDetailResponse,
     ConsoleFileRecordResponse,
-    ConsoleFileChannelResponse,
-    ConsoleFileTemplateResponse,
     ConsoleFileSummaryResponse,
-    ConsoleFileUploadBindingRequest,
-    ConsoleFileUploadTargetResponse,
   } from '@/types/console-api'
 
   const tenant = useTenantStore()
   const { isMobile } = useResponsive()
   const { canMutateConfig } = usePermission()
-  const uploadDialogVisible = ref(false)
-  const uploadChannelsLoading = ref(false)
-  const uploadTargetsLoading = ref(false)
-  const uploadChannelsError = ref(false)
-  const uploadTargetsError = ref(false)
-  const uploadTenantId = ref('')
-  const uploadChannels = ref<ConsoleFileChannelResponse[]>([])
-  const uploadTargets = ref<ConsoleFileUploadTargetResponse[]>([])
-  const uploadTemplates = ref<ConsoleFileTemplateResponse[]>([])
-  const uploadChannelCode = ref('')
-  const uploadTargetKey = ref('')
-  const uploadBizDate = ref('')
-  const uploadRequiredFilesText = ref('')
-  const uploadBundleTemplateCode = ref('')
-  const uploadRef = ref<UploadInstance>()
-  const uploadFileList = ref<UploadUserFile[]>([])
-  const selectedUploadFile = ref<File | null>(null)
-  const uploading = ref(false)
-  const uploadStageKey = ref('')
-  const uploadErrorKey = ref('')
-  const uploadErrorFileId = ref<number | null>(null)
-  const uploadResult = ref<ConsoleFileRecordResponse | null>(null)
-  const chunkUpload = useChunkedFileUploadState({
-    tenantId: uploadTenantId,
-    channelCode: uploadChannelCode,
-    targetKey: uploadTargetKey,
-    bizDate: uploadBizDate,
-    file: selectedUploadFile,
+  const {
+    uploadDialogVisible,
+    uploadChannelsLoading,
+    uploadTargetsLoading,
+    uploadChannelsError,
+    uploadTargetsError,
+    uploadTenantId,
+    uploadTargets,
+    uploadChannelCode,
+    uploadTargetKey,
+    uploadBizDate,
+    uploadRequiredFilesText,
+    uploadBundleTemplateCode,
+    uploadRef,
+    uploadFileList,
+    selectedUploadFile,
+    uploading,
+    uploadStageKey,
+    uploadErrorKey,
+    uploadErrorFileId,
+    uploadResult,
+    chunkUpload,
+    enabledUploadChannels,
+    enabledUploadTemplates,
+    selectedUploadTarget,
+    canSubmitManualUpload,
+    openUploadDialog,
+    onUploadTargetChange,
+    onUploadFileChange,
+    onUploadFileExceed,
+    onUploadFileRemove,
+    submitManualUpload,
+    uploadTargetKeyFor,
+    uploadTargetLabel,
+    formatFileSize,
+  } = useManualFileUpload({
+    tenantId: computed(() => tenant.tenantId),
+    canMutateConfig,
+    t,
+    onUploaded: () => refreshListAndSummary(),
   })
-  const enabledUploadChannels = computed(() =>
-    uploadChannels.value.filter(
-      (row): row is ConsoleFileChannelResponse & { channelCode: string } =>
-        row.enabled === true && typeof row.channelCode === 'string' && row.channelCode.length > 0,
-    ),
-  )
-  const enabledUploadTemplates = computed(() =>
-    uploadTemplates.value.filter(
-      (row): row is ConsoleFileTemplateResponse & { templateCode: string } =>
-        row.enabled === true &&
-        row.templateType === 'IMPORT' &&
-        typeof row.templateCode === 'string' &&
-        row.templateCode.length > 0,
-    ),
-  )
-  const selectedUploadTarget = computed(
-    () =>
-      uploadTargets.value.find((target) => uploadTargetKeyFor(target) === uploadTargetKey.value) ??
-      null,
-  )
-  const uploadRequiredFileNames = computed(() =>
-    uploadRequiredFilesText.value
-      .split(/[\n,]/)
-      .map((name) => name.trim())
-      .filter(Boolean),
-  )
-  const canSubmitManualUpload = computed(() => {
-    // 当前文件已完成上传并验证后禁止重复提交同一份文件，避免误点反复生成重复文件记录；
-    // 同时阻止 0 字节空文件进入 presignUpload，避免产生无内容的孤儿记录。
-    const baseReady =
-      canMutateConfig.value &&
-      !uploading.value &&
-      !uploadResult.value &&
-      Boolean(uploadChannelCode.value) &&
-      Boolean(selectedUploadFile.value) &&
-      (selectedUploadFile.value?.size ?? 0) > 0 &&
-      uploadTenantId.value === tenant.tenantId
-    if (!baseReady) return false
-    if (!selectedUploadTarget.value) return true
-    return Boolean(
-      uploadBizDate.value &&
-      uploadRequiredFileNames.value.includes(selectedUploadFile.value?.name ?? '') &&
-      uploadBundleTemplateCode.value &&
-      enabledUploadTemplates.value.some(
-        (template) => template.templateCode === uploadBundleTemplateCode.value,
-      ),
-    )
-  })
-  let uploadChannelRequestSequence = 0
-
-  watch(
-    () => tenant.tenantId,
-    () => {
-      uploadChannelRequestSequence += 1
-      uploadChannels.value = []
-      uploadTargets.value = []
-      uploadTemplates.value = []
-      if (uploading.value) return
-      uploadDialogVisible.value = false
-      uploadTenantId.value = ''
-      uploadChannelCode.value = ''
-      uploadTargetKey.value = ''
-      uploadBizDate.value = ''
-      uploadRequiredFilesText.value = ''
-      uploadBundleTemplateCode.value = ''
-      selectedUploadFile.value = null
-      uploadFileList.value = []
-    },
-    { flush: 'sync' },
-  )
-
-  async function openUploadDialog() {
-    if (!canMutateConfig.value || !tenant.tenantId) return
-    uploadDialogVisible.value = true
-    uploadTenantId.value = tenant.tenantId
-    uploadChannelCode.value = ''
-    uploadTargetKey.value = ''
-    uploadBizDate.value = ''
-    uploadRequiredFilesText.value = ''
-    uploadBundleTemplateCode.value = ''
-    uploadFileList.value = []
-    selectedUploadFile.value = null
-    uploadErrorKey.value = ''
-    uploadErrorFileId.value = null
-    uploadResult.value = null
-    uploadStageKey.value = ''
-    chunkUpload.reset()
-    uploadChannelsError.value = false
-    uploadTargetsError.value = false
-    const sequence = ++uploadChannelRequestSequence
-    uploadChannelsLoading.value = true
-    uploadTargetsLoading.value = true
-    try {
-      const [channelsResult, targetsResult, templatesResult] = await Promise.allSettled([
-        queryFileChannels(uploadTenantId.value),
-        fileApi.listManualUploadTargets(uploadTenantId.value),
-        listFileTemplates(uploadTenantId.value),
-      ])
-      if (sequence !== uploadChannelRequestSequence || uploadTenantId.value !== tenant.tenantId)
-        return
-      if (channelsResult.status === 'fulfilled') uploadChannels.value = channelsResult.value ?? []
-      else uploadChannelsError.value = true
-      if (targetsResult.status === 'fulfilled') uploadTargets.value = targetsResult.value ?? []
-      else uploadTargetsError.value = true
-      if (templatesResult.status === 'fulfilled')
-        uploadTemplates.value = templatesResult.value ?? []
-      else uploadTargetsError.value = true
-    } finally {
-      if (sequence === uploadChannelRequestSequence) {
-        uploadChannelsLoading.value = false
-        uploadTargetsLoading.value = false
-      }
-    }
-  }
-
-  function uploadTargetKeyFor(target: ConsoleFileUploadTargetResponse) {
-    return `${target.calendarCode}:${target.workflowDefinitionId}:${target.fileGroupCode}`
-  }
-
-  function uploadTargetLabel(target: ConsoleFileUploadTargetResponse) {
-    return `${target.fileGroupCode} · ${target.workflowCode} · ${target.workflowName}`
-  }
-
-  function formatFileSize(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
-  }
-
-  watch(uploadChannelCode, () => {
-    uploadResult.value = null
-    uploadStageKey.value = ''
-  })
-
-  function onUploadTargetChange(targetKey: string | undefined) {
-    uploadResult.value = null
-    uploadStageKey.value = ''
-    if (!targetKey) {
-      uploadBizDate.value = ''
-      uploadRequiredFilesText.value = ''
-      uploadBundleTemplateCode.value = ''
-      return
-    }
-    uploadBizDate.value = todayBusinessDate()
-    uploadRequiredFilesText.value = selectedUploadFile.value?.name ?? ''
-    uploadBundleTemplateCode.value = ''
-  }
-
-  function onUploadFileChange(file: UploadFile, files: UploadUserFile[]) {
-    uploadFileList.value = files.slice(-1)
-    selectedUploadFile.value = file.raw ?? null
-    if (selectedUploadTarget.value && !uploadRequiredFilesText.value.trim()) {
-      uploadRequiredFilesText.value = file.name
-    }
-    uploadErrorKey.value = ''
-    uploadResult.value = null
-    uploadStageKey.value = ''
-  }
-
-  function onUploadFileExceed(files: File[]) {
-    const nextFile = files[0] as UploadRawFile | undefined
-    if (!nextFile) return
-    uploadRef.value?.clearFiles()
-    uploadRef.value?.handleStart(nextFile)
-  }
-
-  function onUploadFileRemove() {
-    uploadRef.value?.clearFiles()
-    uploadFileList.value = []
-    selectedUploadFile.value = null
-    uploadResult.value = null
-    uploadStageKey.value = ''
-  }
-
-  async function submitManualUpload(skipConfirm = false) {
-    const selectedFile = selectedUploadFile.value
-    const channelCode = uploadChannelCode.value
-    const tenantId = uploadTenantId.value
-    const target = selectedUploadTarget.value
-    if (
-      !canSubmitManualUpload.value ||
-      !selectedFile ||
-      !channelCode ||
-      tenantId !== tenant.tenantId
-    )
-      return
-    const binding: ConsoleFileUploadBindingRequest | undefined = target
-      ? {
-          calendarCode: target.calendarCode,
-          workflowDefinitionId: target.workflowDefinitionId,
-          fileGroupCode: target.fileGroupCode,
-          bizDate: uploadBizDate.value,
-          requiredFileNames: uploadRequiredFileNames.value,
-          bundleTemplateCode: uploadBundleTemplateCode.value,
-        }
-      : undefined
-    const targetKey = uploadTargetKey.value
-    const confirmed = skipConfirm
-      ? true
-      : await ElMessageBox.confirm(
-          t('fileList.uploadConfirmText', {
-            name: selectedFile.name,
-            channel: channelCode,
-            target: target
-              ? `${target.fileGroupCode} / ${uploadBizDate.value}`
-              : t('fileList.uploadTargetNone'),
-          }),
-          t('fileList.uploadConfirmTitle'),
-          {
-            type: 'warning',
-            confirmButtonText: t('common.confirm'),
-            cancelButtonText: t('common.cancel'),
-          },
-        ).then(
-          () => true,
-          () => false,
-        )
-    if (
-      !confirmed ||
-      tenantId !== tenant.tenantId ||
-      selectedUploadFile.value !== selectedFile ||
-      uploadChannelCode.value !== channelCode ||
-      uploadTargetKey.value !== targetKey
-    )
-      return
-    uploading.value = true
-    uploadErrorKey.value = ''
-    uploadErrorFileId.value = null
-    uploadResult.value = null
-    const existingCheckpoint = chunkUpload.checkpoint.value
-    const resumed = existingCheckpoint !== null && existingCheckpoint.tenantId === tenantId
-    let fileId: number | null = resumed ? existingCheckpoint.fileId : null
-    try {
-      if (fileId == null) {
-        uploadStageKey.value = 'uploadStageCreating'
-        const session = await fileApi.presignUpload(
-          tenantId,
-          channelCode,
-          selectedFile.name,
-          createIdempotencyKey(),
-          binding,
-        )
-        fileId = session.fileId
-        uploadErrorFileId.value = fileId
-        if (!validateUploadSession(session, tenantId)) throw new Error('invalid upload session')
-        if (chunkUpload.shouldUseChunkedUpload(selectedFile.size)) {
-          chunkUpload.persistCheckpoint(fileId, selectedFile, tenantId)
-        }
-      } else {
-        uploadErrorFileId.value = fileId
-      }
-
-      uploadStageKey.value = 'uploadStageTransferring'
-      await chunkUpload.transferFileContent({
-        file: selectedFile,
-        fileId,
-        tenantId,
-        resumed,
-        createIdempotencyKey,
-        onMerging: () => {
-          uploadStageKey.value = 'uploadStageMerging'
-        },
-      })
-
-      uploadStageKey.value = 'uploadStageConfirming'
-      await fileApi.confirmFileArrival(fileId, tenantId, createIdempotencyKey())
-
-      uploadStageKey.value = 'uploadStageVerifying'
-      const reread = await fileApi.list({
-        tenantId,
-        fileId: String(fileId),
-        page: 1,
-        pageSize: 15,
-      })
-      const persisted = reread.records.find((record) => record.id === fileId)
-      if (!persisted) throw new Error('uploaded file record was not visible after confirmation')
-      chunkUpload.clearCurrentCheckpoint()
-      uploadResult.value = persisted
-      uploadStageKey.value = binding ? 'uploadStageGroupComplete' : 'uploadStageComplete'
-      if (tenantId === tenant.tenantId) refreshListAndSummary()
-    } catch (error) {
-      if (chunkUpload.isPausedError(error)) {
-        uploadStageKey.value = 'uploadStagePaused'
-        return
-      }
-      uploadStageKey.value = ''
-      if (fileId == null) uploadErrorKey.value = 'uploadSessionUnknown'
-      else uploadErrorKey.value = 'uploadStepUnconfirmed'
-      uploadErrorFileId.value = fileId
-    } finally {
-      uploading.value = false
-    }
-  }
 
   // 列设置:状态/操作列始终显示;工程字段(ID/Trace)默认隐藏。
   // 到达时间(createdAt)照设计 dump 是主表列,默认显示。
