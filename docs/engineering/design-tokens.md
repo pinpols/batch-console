@@ -43,7 +43,7 @@
 
 ## 深色主题的文字对比度、表面层次与样式作用域
 
-- `--color-primary-text` / `--color-success-text` / `--color-warning-text` / `--color-danger-text`：语义浅底（激活页签、浅底标签、磨砂降噪按钮、横幅、确认提示）上的前景文字，明暗双主题均须保证 WCAG AA ≥ 4.5:1 对比度；禁止在组件或 composable 中回退硬编码 `#f56c6c`、`#909399`、`#1677ff` 等历史裸色。`--button-primary-bg` / `--button-primary-text` 保留给登录页主按钮（`.login-submit`）与深色头像等豁免实底元素。
+- `--color-primary-text` / `--color-success-text` / `--color-warning-text` / `--color-danger-text`：语义浅底（激活页签、浅底标签、磨砂降噪按钮、横幅、确认提示）上的前景文字，明暗双主题均须保证 WCAG AA ≥ 4.5:1 对比度；禁止在组件或 composable 中回退硬编码 `#f56c6c`、`#909399`、`#1677ff` 等历史裸色。`--button-primary-bg` / `--button-primary-text` 保留给节日特化渐变登录按钮与深色头像等豁免实底元素。
 - `--color-on-status`：状态色实底（成功/失败/运行中/等待/取消）上的文字。浅色为白字；深色状态色较亮，白字仅 1.9–3.2:1，改为 `#111827`。Mermaid 节点文字读取该 token 的实际值。
 - **四级文字阶梯与凹陷表面层次**：禁止将 `--el-fill-color-light` 映射为与卡片相同的纯白，避免表头、次级面板与卡片表面融成一片。查询条、选项卡槽、顶栏状态胶囊与代码预览等凹陷区域统一使用 `--surface-recessed`，代码/JSON 语法高亮使用 `--syntax-*` 令牌；`--color-text-tertiary` 与 `--color-text-placeholder`（同时供 Element Plus 未完成步骤标题 `.el-step__title.is-wait` 使用）须在白卡、凹陷底与暗卡上均达 ≥ 4.5:1。
 - **派生软色与浅底令牌**：`--color-primary-soft`、`--color-primary-light`、`--color-danger-soft`、`--color-danger-light`、`--color-warning-light`、`--color-info-light`、`--color-border-lighter` 等别名统一在 `tokens-handoff.css` 中由语义色经 `color-mix(in srgb, ...)` 推导，并在 `html.dark` 中按对比度显式校准；禁止在组件样式中引用未定义 token 或回退硬编码 `#hex`。
@@ -90,4 +90,4 @@
 - **显式豁免范围**：
   - **图表与统计数据可视化**：ECharts 柱状图/折线图/环形图、进度条、KPI 环、状态圆点等数据呈现 100% 豁免，保留原语义饱和度与辨识度。
   - **破坏性危险按钮**：`.el-button--danger` 保持清晰实心红警示，防止误操作弱化。
-  - **登录页主按钮**：`.login-submit` 作为独立登录页视觉锚点保留实心主色。
+  - **登录页主按钮（桌面与移动共用）**：`.login-submit` 同样纳入统一 `color-mix` 磨砂浅底方案（浅色 17% / 暗色 20%，`font-weight: 600`），仅在开启节日氛围渐变（`.is-festive`）时使用节日渐变底与反白字。

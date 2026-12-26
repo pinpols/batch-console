@@ -4398,10 +4398,17 @@ const messages: Messages = {
     launchDesc:
       'Opens local OttoK via ottok:// protocol and pre-fills the current console URL (no credentials passed).',
     launchBtn: 'Open OttoK Desktop',
+    launchingBtn: 'Launching OttoK…',
     launchFallbackHint: 'Download below if OttoK is not installed yet',
+    launchNotDetected:
+      'No local OttoK response detected. Please download and install the desktop app below.',
     downloadTitle: 'Download OttoK Desktop & ottok CLI',
     downloadDesc: 'Native installers for macOS (.dmg), Windows (.exe), and Linux.',
-    downloadBtn: 'Download Latest Release',
+    downloadBtn: 'Download for This OS',
+    downloadingBtn: 'Resolving Installer…',
+    downloadStarted: 'Downloading {file}',
+    downloadFallbackReleases: 'Direct installer unavailable; opened the Releases page instead',
+    viewAllReleases: 'All releases',
     copyMacCmd: 'Copy macOS first-open command',
     copied: 'Copied',
     uploadHint:

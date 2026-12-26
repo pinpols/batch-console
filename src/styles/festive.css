@@ -422,6 +422,7 @@ html[data-festive] .layout-sidebar__brand {
 
 .login-submit.is-festive {
   border: none;
+  color: var(--button-primary-text);
   background: var(--festive-btn-gradient, var(--button-primary-bg));
   box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--color-primary) 58%, transparent);
   transition:
