@@ -84,6 +84,10 @@ export const INTERNAL_NAV_GROUPS = [
     text: '安全与审计',
     items: [
       { text: '多租户与安全', link: '/backend/design/multi-tenant-and-security' },
+      {
+        text: 'Console 认证开发设计',
+        link: '/backend/plans/console-auth-development-design-2026-12-26',
+      },
       { text: '安全与运行资源审计', link: '/backend/audit/backend-security-resource-audit-2026-11-23' },
       { text: '凭据矩阵', link: '/backend/runbook/credential-matrix' },
       { text: '审计报告索引', link: '/backend/audit/' },
