@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 桌面与移动端登录主按钮统一磨砂浅底降噪
+
+- **登录主按钮统一降噪**（`src/styles/app.css`、`src/views/login/Login.vue`、`src/styles/festive.css`）：将桌面端与移动端共用的 `.login-submit` 按钮从实心深蓝切换为全站统一的 `color-mix` 磨砂浅底配方（浅色 17% / 暗色 20%，`font-weight: 600`），并同步更新 `AGENTS.md`、`docs/engineering/design-tokens.md`、`docs/engineering/ui-interaction-conventions.md` 与 `common-ui-checks.md`。
+
 ## 2026-12-26 分片上传绑定一致性、暂停阶段收敛与 PR 门禁缓存修复
 
 - **分片上传版本化绑定快照与暂停阶段收敛**（`chunkedFileUpload.ts`、`useChunkedFileUploadState.ts`、`useManualFileUpload.ts`、`FileUploadProgressPanel.vue`、`FileList.vue`）：

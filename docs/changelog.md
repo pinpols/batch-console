@@ -8,6 +8,7 @@
 
 ### 2026-12-26
 
+- **登录主按钮统一纳入磨砂浅底降噪基线**：移除 `AGENTS.md`、`docs/engineering/design-tokens.md`、`docs/engineering/ui-interaction-conventions.md` 与 `common-ui-checks.md` 对 `.login-submit` 的实心豁免，桌面与移动登录按钮统一沿用 `color-mix` 磨砂浅底（浅色 17% / 暗色 20%）。
 - **折叠动效 Token、Tooltip 方位矩阵、智能右键菜单与 Skill 检查表同步**：
   - [设计 Token 治理](engineering/design-tokens.md)补充统一面板折叠动效令牌（`--motion-collapse-duration` / `--motion-collapse-ease`）与暗色 `.el-popper` 边框增强口径；
   - [控制台交互约定](engineering/ui-interaction-conventions.md)补充「全局智能右键菜单与划词问 Otto」、`JsonPreview` 根节点与 `<= 10` 项第一层容器智能展开、同页状态高亮/双形态诊断工作台口径及共享入口登记；

@@ -741,23 +741,28 @@
     font-size: var(--font-size-md);
     font-weight: 600;
     letter-spacing: 0.01em;
-    border: none;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 48%, var(--color-border-light));
     border-radius: var(--radius-control);
-    color: var(--button-primary-text);
-    background: var(--button-primary-bg);
-    box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--color-primary) 42%, transparent);
+    color: var(--color-primary-text);
+    background-color: color-mix(in srgb, var(--color-primary) 17%, var(--color-bg-card));
+    box-shadow: 0 2px 8px -4px color-mix(in srgb, var(--color-primary) 24%, transparent);
     transition:
       background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
       box-shadow var(--motion-duration-sm) var(--motion-ease-standard),
       transform var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .login-submit:hover {
-    background: var(--button-primary-bg-hover);
-    box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--color-primary) 50%, transparent);
+    color: var(--color-primary-text);
+    background-color: color-mix(in srgb, var(--color-primary) 24%, var(--color-bg-card));
+    border-color: color-mix(in srgb, var(--color-primary) 60%, var(--color-border));
+    box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--color-primary) 30%, transparent);
   }
 
   .login-submit:active:not(.is-disabled) {
+    background-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-bg-card));
+    border-color: var(--color-primary);
     transform: translateY(0.5px);
   }
 

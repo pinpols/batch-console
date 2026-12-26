@@ -2821,49 +2821,57 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   opacity: 1;
 }
 
-/* 全站主按钮与分页当前页统一降噪：收口在根选择器，仅改一处即可覆盖所有页面、新增工具栏、查询栏、表格、抽屉与弹窗（仅登录页 .login-submit 保留实心） */
-.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):not(.login-submit) {
+/* 全站主按钮与分页当前页统一降噪：收口在根选择器，仅改一处即可覆盖所有页面、登录页、工具栏、查询栏、表格、抽屉与弹窗 */
+.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled) {
   background-color: color-mix(in srgb, var(--color-primary) 13%, var(--color-bg-card));
   border-color: color-mix(in srgb, var(--color-primary) 40%, var(--color-border-light));
   color: var(--color-primary-text);
   font-weight: 500;
 }
 
-.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):not(.login-submit):hover,
-.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):not(.login-submit):focus-visible {
+.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):hover,
+.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):focus-visible {
   background-color: color-mix(in srgb, var(--color-primary) 21%, var(--color-bg-card));
   border-color: color-mix(in srgb, var(--color-primary) 56%, var(--color-border));
   color: var(--color-primary-text);
 }
 
-.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):not(.login-submit):active {
+.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):active {
   background-color: color-mix(in srgb, var(--color-primary) 27%, var(--color-bg-card));
   border-color: var(--color-primary);
   color: var(--color-primary-text);
 }
 
-html.dark .el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):not(.login-submit) {
+html.dark .el-button--primary:not(.is-link):not(.is-text):not(.is-disabled) {
   background-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-card));
   border-color: color-mix(in srgb, var(--color-primary) 44%, var(--color-border));
 }
 
-html.dark
-  .el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):not(.login-submit):hover,
-html.dark
-  .el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):not(
-    .login-submit
-  ):focus-visible {
+html.dark .el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):hover,
+html.dark .el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):focus-visible {
   background-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-bg-card));
   border-color: color-mix(in srgb, var(--color-primary) 62%, var(--color-border));
 }
 
-/* 抽屉与弹窗底部确认主按钮略微加重字重与底色，与「取消」明确拉开主次 */
+/* 抽屉、弹窗底部确认主按钮及登录主按钮略微加重字重与底色，与次操作明确拉开主次 */
 .el-drawer__footer .el-button--primary:not(.is-link):not(.is-text):not(.is-disabled),
 .el-dialog__footer .el-button--primary:not(.is-link):not(.is-text):not(.is-disabled),
-.el-message-box__btns .el-button--primary:not(.is-link):not(.is-text):not(.is-disabled) {
+.el-message-box__btns .el-button--primary:not(.is-link):not(.is-text):not(.is-disabled),
+.login-submit.el-button--primary:not(.is-disabled) {
   background-color: color-mix(in srgb, var(--color-primary) 17%, var(--color-bg-card));
   border-color: color-mix(in srgb, var(--color-primary) 48%, var(--color-border-light));
   font-weight: 600;
+}
+
+html.dark .login-submit.el-button--primary:not(.is-disabled) {
+  background-color: color-mix(in srgb, var(--color-primary) 20%, var(--color-bg-card));
+  border-color: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+}
+
+html.dark .login-submit.el-button--primary:not(.is-disabled):hover,
+html.dark .login-submit.el-button--primary:not(.is-disabled):focus-visible {
+  background-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-bg-card));
+  border-color: color-mix(in srgb, var(--color-primary) 64%, var(--color-border));
 }
 
 /* 同步降噪全站实心成功/警告按钮（如恢复、排空、重试等），避免页面出现刺眼绿块/橙块；危险红按钮保持清晰警示 */
