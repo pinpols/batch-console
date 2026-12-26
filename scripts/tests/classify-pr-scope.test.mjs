@@ -79,6 +79,24 @@ test('e2e-only PR runs fast-lint and reliability, skipping unit and build', () =
   assert.equal(res['run-npm-audit'], false)
 })
 
+test('runtime-progress Vitest test triggers unit and build without misrouting to reliability', () => {
+  const res = classifyPaths(['e2e/fixtures/runtime-progress/throttledObjectProxy.test.ts'])
+  assert.equal(res['run-fast-lint'], true)
+  assert.equal(res['run-unit'], true)
+  assert.equal(res['run-build'], true)
+  assert.equal(res['run-reliability'], false)
+  assert.equal(res['run-openapi-drift'], false)
+  assert.equal(res['run-npm-audit'], false)
+})
+
+test('runtime-progress fixture implementation triggers both unit and reliability', () => {
+  const res = classifyPaths(['e2e/fixtures/runtime-progress/throttledObjectProxy.mjs'])
+  assert.equal(res['run-fast-lint'], true)
+  assert.equal(res['run-unit'], true)
+  assert.equal(res['run-build'], true)
+  assert.equal(res['run-reliability'], true)
+})
+
 test('regular UI component change runs unit, build, reliability but skips openapi drift and npm audit', () => {
   const res = classifyPaths(['src/views/system/MePage.vue'])
   assert.equal(res['run-fast-lint'], true)
@@ -116,6 +134,20 @@ test('editing scope classifier itself fails closed to full gates', () => {
   assert.equal(res['run-build'], true)
   assert.equal(res['run-reliability'], true)
   assert.equal(res['run-openapi-drift'], true)
+})
+
+test('editing scripts/lib/gate-result.sh triggers unit, build, and reliability (alone and combined)', () => {
+  for (const files of [
+    ['scripts/lib/gate-result.sh'],
+    ['scripts/lib/gate-result.sh', 'docs/reports/2026-12-26-code-engineering-review.md'],
+  ]) {
+    const res = classifyPaths(files)
+    assert.equal(res['docs-only'], false)
+    assert.equal(res['run-fast-lint'], true)
+    assert.equal(res['run-unit'], true)
+    assert.equal(res['run-build'], true)
+    assert.equal(res['run-reliability'], true)
+  }
 })
 
 test('unknown path or empty list fails closed to all gates', () => {
