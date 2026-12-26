@@ -36,11 +36,19 @@
         :status="paused ? 'warning' : progress.percent >= 100 ? 'success' : undefined"
         :stroke-width="8"
       />
-      <div v-if="uploading || paused" class="chunk-upload-panel__actions">
-        <el-button v-if="uploading && !paused" size="small" @click="$emit('pause')">
+      <div
+        v-if="(uploading && canPause && !paused) || (paused && !uploading && checkpoint)"
+        class="chunk-upload-panel__actions"
+      >
+        <el-button v-if="uploading && canPause && !paused" size="small" @click="$emit('pause')">
           {{ t('fileList.uploadPause') }}
         </el-button>
-        <el-button v-else-if="paused" size="small" type="primary" @click="$emit('resume')">
+        <el-button
+          v-else-if="paused && !uploading && checkpoint"
+          size="small"
+          type="primary"
+          @click="$emit('resume')"
+        >
           {{ t('fileList.uploadResume') }}
         </el-button>
       </div>
@@ -73,6 +81,7 @@
     checkpoint: UploadCheckpoint | null
     progress: ChunkUploadProgress | null
     uploading: boolean
+    canPause?: boolean
     paused: boolean
     channelCode?: string
     formatBytes: (bytes: number) => string

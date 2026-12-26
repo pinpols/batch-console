@@ -28,13 +28,16 @@ const UNIT_RUNNER_SCRIPTS = new Set([
   'scripts/ci/compute-pr-shard-hash.mjs',
   'scripts/check-diff-coverage.mjs',
   'scripts/test-unit.sh',
+  'scripts/lib/gate-result.sh',
   'scripts/ci/classify-pr-scope.sh',
   'scripts/ci/classify-pr-scope.mjs',
 ])
 
 const BUILD_RUNNER_SCRIPTS = new Set([
   'scripts/check-release-compatibility.mjs',
+  'scripts/check-bundle-size.mjs',
   'scripts/ci/compute-pr-shard-hash.mjs',
+  'scripts/lib/gate-result.sh',
   'scripts/ci/classify-pr-scope.sh',
   'scripts/ci/classify-pr-scope.mjs',
 ])
@@ -43,6 +46,7 @@ const RELIABILITY_RUNNER_SCRIPTS = new Set([
   'scripts/report-task-performance.mjs',
   'scripts/run-playwright.mjs',
   'scripts/ci/compute-pr-shard-hash.mjs',
+  'scripts/lib/gate-result.sh',
   'scripts/ci/classify-pr-scope.sh',
   'scripts/ci/classify-pr-scope.mjs',
 ])
@@ -98,8 +102,18 @@ function isDockerRelevantPath(p) {
   return false
 }
 
+function isRuntimeProgressVitestFile(p) {
+  return p.startsWith('e2e/fixtures/runtime-progress/') && p.endsWith('.test.ts')
+}
+
 function isUnitTestPath(p) {
-  if (p.startsWith('vitest.config.') || p.startsWith('src/test/')) return true
+  if (
+    p.startsWith('vitest.config.') ||
+    p.startsWith('src/test/') ||
+    p.startsWith('e2e/fixtures/runtime-progress/')
+  ) {
+    return true
+  }
   if (!p.startsWith('src/')) return false
   return (
     p.endsWith('.test.ts') ||
@@ -111,6 +125,7 @@ function isUnitTestPath(p) {
 }
 
 function isReliabilityPath(p) {
+  if (isRuntimeProgressVitestFile(p)) return false
   return (
     p.startsWith('e2e/') ||
     p.startsWith('playwright.') ||

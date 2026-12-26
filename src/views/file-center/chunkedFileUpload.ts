@@ -8,8 +8,22 @@ export const DEFAULT_CHUNK_SIZE_BYTES = 5 * 1024 * 1024
 export const CHUNK_UPLOAD_CONCURRENCY = 3
 export const CHUNK_MAX_RETRIES = 2
 export const CHECKPOINT_TTL_MS = 24 * 60 * 60 * 1000
+export const CHECKPOINT_SCHEMA_VERSION = 2
+
+export type ChunkUploadPhase =
+  'idle' | 'creating' | 'transferring' | 'merging' | 'confirming' | 'verifying' | 'paused'
+
+export interface UploadBindingSnapshot {
+  calendarCode: string
+  workflowDefinitionId: number | null
+  fileGroupCode: string
+  bizDate: string
+  requiredFileNames: string[]
+  bundleTemplateCode: string
+}
 
 export interface UploadCheckpoint {
+  schemaVersion: typeof CHECKPOINT_SCHEMA_VERSION
   fileId: number
   tenantId: string
   fileName: string
@@ -17,6 +31,7 @@ export interface UploadCheckpoint {
   lastModified: number
   chunkSize: number
   totalChunks: number
+  bindingSnapshot: UploadBindingSnapshot | null
   updatedAt: number
 }
 
@@ -42,23 +57,86 @@ export function shouldUseChunkedUpload(
   return Number.isFinite(fileSize) && fileSize >= threshold
 }
 
+export function normalizeRequiredFileNames(names?: readonly string[] | null): string[] {
+  if (!Array.isArray(names)) return []
+  const unique = new Set<string>()
+  for (const raw of names) {
+    const trimmed = String(raw ?? '').trim()
+    if (trimmed) unique.add(trimmed)
+  }
+  return Array.from(unique).sort()
+}
+
+export function createUploadBindingSnapshot(params: {
+  calendarCode?: string | null
+  workflowDefinitionId?: number | null
+  fileGroupCode?: string | null
+  bizDate?: string | null
+  requiredFileNames?: readonly string[] | null
+  bundleTemplateCode?: string | null
+}): UploadBindingSnapshot {
+  return {
+    calendarCode: (params.calendarCode ?? '').trim(),
+    workflowDefinitionId:
+      typeof params.workflowDefinitionId === 'number' &&
+      Number.isFinite(params.workflowDefinitionId)
+        ? params.workflowDefinitionId
+        : null,
+    fileGroupCode: (params.fileGroupCode ?? '').trim(),
+    bizDate: (params.bizDate ?? '').trim(),
+    requiredFileNames: normalizeRequiredFileNames(params.requiredFileNames),
+    bundleTemplateCode: (params.bundleTemplateCode ?? '').trim(),
+  }
+}
+
+export function serializeUploadBindingSnapshot(binding?: UploadBindingSnapshot | null): string {
+  if (!binding) return 'plain'
+  const normalized = createUploadBindingSnapshot(binding)
+  return JSON.stringify(normalized)
+}
+
+export function areUploadBindingSnapshotsEqual(
+  a?: UploadBindingSnapshot | null,
+  b?: UploadBindingSnapshot | null,
+): boolean {
+  return serializeUploadBindingSnapshot(a) === serializeUploadBindingSnapshot(b)
+}
+
 export function buildUploadFingerprint(params: {
   tenantId: string
   channelCode: string
   targetKey: string
   bizDate?: string
+  binding?: UploadBindingSnapshot | null
   file: Pick<File, 'name' | 'size' | 'lastModified'>
 }): string {
-  const { tenantId, channelCode, targetKey, bizDate, file } = params
+  const { tenantId, channelCode, targetKey, bizDate, binding, file } = params
   return [
+    `v${CHECKPOINT_SCHEMA_VERSION}`,
     tenantId,
     channelCode,
     targetKey || 'plain',
     bizDate || '',
+    serializeUploadBindingSnapshot(binding),
     file.name,
     String(file.size),
     String(file.lastModified),
   ].join('|')
+}
+
+function isValidBindingSnapshot(value: unknown): value is UploadBindingSnapshot | null {
+  if (value === null) return true
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const rec = value as Record<string, unknown>
+  return (
+    typeof rec.calendarCode === 'string' &&
+    (rec.workflowDefinitionId === null || typeof rec.workflowDefinitionId === 'number') &&
+    typeof rec.fileGroupCode === 'string' &&
+    typeof rec.bizDate === 'string' &&
+    Array.isArray(rec.requiredFileNames) &&
+    rec.requiredFileNames.every((item) => typeof item === 'string') &&
+    typeof rec.bundleTemplateCode === 'string'
+  )
 }
 
 function checkpointStorageKey(fingerprint: string): string {
@@ -76,14 +154,18 @@ export function readUploadCheckpoint(
     const parsed = safeParseJson(raw) as Partial<UploadCheckpoint> | null
     if (
       !parsed ||
+      parsed.schemaVersion !== CHECKPOINT_SCHEMA_VERSION ||
       typeof parsed.fileId !== 'number' ||
       !Number.isSafeInteger(parsed.fileId) ||
       parsed.fileId <= 0 ||
+      typeof parsed.tenantId !== 'string' ||
+      !parsed.tenantId ||
       typeof parsed.chunkSize !== 'number' ||
       parsed.chunkSize <= 0 ||
       typeof parsed.totalChunks !== 'number' ||
       parsed.totalChunks <= 0 ||
-      typeof parsed.updatedAt !== 'number'
+      typeof parsed.updatedAt !== 'number' ||
+      !isValidBindingSnapshot(parsed.bindingSnapshot)
     ) {
       localStorage.removeItem(checkpointStorageKey(fingerprint))
       return null

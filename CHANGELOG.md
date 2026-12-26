@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-26 分片上传绑定一致性、暂停阶段收敛与 PR 门禁缓存修复
+
+- **分片上传版本化绑定快照与暂停阶段收敛**（`chunkedFileUpload.ts`、`useChunkedFileUploadState.ts`、`useManualFileUpload.ts`、`FileUploadProgressPanel.vue`、`FileList.vue`）：
+  - 为断点检查点引入 `schemaVersion: 2` 与完整绑定快照（日历、工作流、文件组、业务日、规范化必需文件清单、模板编码），修改模板或必需文件清单后立即失效旧断点并强制重新确认创建新会话，拒绝旧版无快照断点；
+  - 引入上传阶段状态机（`creating` / `transferring` / `merging` / `confirming` / `verifying` / `paused`），仅在分片传输阶段开放暂停按钮，进入服务端合并、确认与回读阶段后立即关闭暂停并释放中止控制器；
+  - 抽离手工上传编排至 `useManualFileUpload.ts`，将 `FileList.vue` 从 `1198` 行降至约 `880` 行，并补齐绑定变更与四阶段延迟暂停行为回归单测。
+- **PR 分片缓存指纹与运行进度单测分类修复**（`scripts/ci/compute-pr-shard-hash.mjs`、`scripts/ci/classify-pr-scope.mjs`、`scripts/tests/compute-pr-shard-hash.test.mjs`、`scripts/tests/classify-pr-scope.test.mjs`）：
+  - 补齐 `build`（`scripts/check-release-compatibility.mjs`、`nginx/default.conf.template`）与 `reliability`（`playwright.config.cjs`、`playwright.reliability.config.cjs`、`scripts/run-playwright.mjs`、`scripts/report-task-performance.mjs`）真实输入路径，升级缓存 schema 至 `v2` 并改为缺失路径 fail-closed 报错；
+  - 修正 `e2e/fixtures/runtime-progress/**/*.test.ts` 的 PR 作用域分类与单测缓存覆盖，避免 Vitest 用例漏跑。
+
 ## 2026-12-26 全站交互打磨：智能右键菜单、表单对齐门禁、运维诊断双形态与账户高亮
 
 - **全站统一智能右键菜单与划词问 Otto**（`useSmartContextMenu.ts`、`GlobalContextMenu.vue`、`SelectionAskPopover.vue`、`DefaultLayout.vue`、`AiComposer.vue`、`AiAssistantLauncher.vue`、`src/types/aiAssistant.ts`、`src/locales/{zh-CN,en-US}.ts`）：
