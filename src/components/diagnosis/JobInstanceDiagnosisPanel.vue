@@ -1,7 +1,7 @@
 <template>
   <SectionCard
     class="diag-harness-panel"
-    :class="{ 'diag-harness-panel--flat': flat }"
+    :class="{ 'diag-harness-panel--flat': flat, 'diag-harness-panel--mobile': mobile }"
     role="region"
     :aria-label="t('aiDiag.harness.panelAria')"
     data-testid="job-instance-diagnosis-panel"
@@ -20,6 +20,68 @@
           <span v-if="hasDegradedState" class="diag-harness__badge diag-harness__badge--degraded">
             {{ t('aiDiag.harness.degradedBadge') }}
           </span>
+          <div v-if="mobile" class="diag-harness__mobile-head-actions">
+            <el-tooltip
+              v-if="result && hasMetadata"
+              :content="metaTooltipText"
+              placement="top-end"
+              :show-after="150"
+              :trigger-keys="[]"
+            >
+              <button
+                type="button"
+                class="diag-harness__mobile-icon-btn"
+                :aria-label="metaTooltipText"
+                :title="metaTooltipText"
+                data-testid="diag-harness-meta"
+              >
+                <Info :size="14" aria-hidden="true" />
+              </button>
+            </el-tooltip>
+            <button
+              v-if="canRequestRanking && rankingLoading"
+              type="button"
+              class="diag-harness__mobile-icon-btn"
+              :aria-label="t('aiDiag.harness.rankingCancelBtn')"
+              :title="t('aiDiag.harness.rankingCancelBtn')"
+              data-testid="diag-harness-rank-cancel-btn"
+              @click="cancelRanking"
+            >
+              <X :size="14" aria-hidden="true" />
+            </button>
+            <button
+              v-if="canRequestRanking"
+              type="button"
+              class="diag-harness__mobile-icon-btn diag-harness__mobile-icon-btn--ai"
+              :disabled="loading || rankingLoading"
+              :aria-label="t('aiDiag.harness.rankingBtn')"
+              :title="t('aiDiag.harness.rankingBtn')"
+              data-testid="diag-harness-rank-btn"
+              @click="requestAiRanking"
+            >
+              <Sparkles :size="14" aria-hidden="true" />
+            </button>
+            <button
+              v-if="!hideCollapse && result && result.available"
+              type="button"
+              class="diag-harness__mobile-icon-btn"
+              :aria-expanded="mobileBodyExpanded"
+              :aria-label="
+                mobileBodyExpanded
+                  ? t('mobile.workflowRuns.collapse')
+                  : t('mobile.workflowRuns.expand')
+              "
+              :title="
+                mobileBodyExpanded
+                  ? t('mobile.workflowRuns.collapse')
+                  : t('mobile.workflowRuns.expand')
+              "
+              @click="mobileBodyExpanded = !mobileBodyExpanded"
+            >
+              <ChevronUp v-if="mobileBodyExpanded" :size="15" aria-hidden="true" />
+              <ChevronDown v-else :size="15" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <div class="diag-harness__actions">
@@ -60,7 +122,7 @@
             </span>
           </div>
           <el-tooltip
-            v-if="result && hasMetadata"
+            v-if="!mobile && result && hasMetadata"
             :content="metaTooltipText"
             placement="top-end"
             :show-after="150"
@@ -87,7 +149,7 @@
           </el-button>
           <!-- 嵌入运营总览（flat）时由页面顶部「刷新」统一触发，避免同屏双刷新入口 -->
           <el-button
-            v-if="!flat"
+            v-if="!flat && !mobile"
             size="small"
             :icon="RefreshCw"
             :loading="loading"
@@ -98,7 +160,7 @@
             {{ t('aiDiag.harness.refreshBtn') }}
           </el-button>
           <el-button
-            v-if="canRequestRanking && rankingLoading"
+            v-if="!mobile && canRequestRanking && rankingLoading"
             size="small"
             data-testid="diag-harness-rank-cancel-btn"
             @click="cancelRanking"
@@ -106,7 +168,7 @@
             {{ t('aiDiag.harness.rankingCancelBtn') }}
           </el-button>
           <el-button
-            v-if="canRequestRanking"
+            v-if="!mobile && canRequestRanking"
             size="small"
             type="primary"
             plain
@@ -146,7 +208,11 @@
       <div class="diag-harness__notice-desc">{{ t('aiDiag.harness.unavailableHint') }}</div>
     </div>
 
-    <div v-else-if="result" class="diag-harness__body" data-testid="diag-harness-body">
+    <div
+      v-else-if="result && (!mobile || mobileBodyExpanded)"
+      class="diag-harness__body"
+      data-testid="diag-harness-body"
+    >
       <div
         v-if="showTopDegradedNotice"
         class="diag-harness__notice diag-harness__notice--warning"
@@ -156,63 +222,7 @@
         {{ topDegradedNoticeText }}
       </div>
 
-      <section class="diag-harness__section" data-testid="diag-harness-facts">
-        <div v-if="result.facts.length === 0" class="diag-harness__empty">
-          {{ t('aiDiag.harness.factsEmpty') }}
-        </div>
-        <ul v-else class="diag-harness__fact-grid">
-          <li
-            v-for="fact in result.facts"
-            :key="fact.id"
-            class="diag-harness__fact-card"
-            :class="[
-              `diag-harness__fact-card--${factTone(fact.availability)}`,
-              {
-                'diag-harness__fact-card--zero': isZeroFact(fact),
-                'diag-harness__fact-card--active': isActiveFact(fact),
-              },
-            ]"
-            :data-availability="fact.availability"
-            :title="
-              [
-                `${fact.id} · ${fact.code}`,
-                fact.source
-                  ? t('aiDiag.harness.factSource', { source: formatSource(fact.source) })
-                  : '',
-                fact.observedAt
-                  ? t('aiDiag.harness.factObservedAt', { time: formatTimestamp(fact.observedAt) })
-                  : '',
-              ]
-                .filter(Boolean)
-                .join(' | ')
-            "
-          >
-            <div class="diag-harness__fact-head">
-              <div class="diag-harness__label-stack diag-harness__label-stack--compact">
-                <span class="diag-harness__label">
-                  {{ factLabel(fact.code) || fact.code }}
-                </span>
-                <span v-if="factLabel(fact.code)" class="diag-harness__code-sub sr-only">
-                  {{ fact.id }} · {{ fact.code }}
-                </span>
-              </div>
-              <span
-                v-if="fact.availability !== 'KNOWN'"
-                class="diag-harness__pill"
-                :class="`diag-harness__pill--${factTone(fact.availability)}`"
-              >
-                {{ availabilityLabel(fact.availability) }}
-              </span>
-            </div>
-            <div
-              class="diag-harness__fact-value"
-              :class="{ 'diag-harness__fact-value--muted': fact.availability !== 'KNOWN' }"
-            >
-              {{ formatFactValue(fact) }}
-            </div>
-          </li>
-        </ul>
-      </section>
+      <DiagnosisFactsSection :facts="result.facts" :mobile="mobile" />
 
       <div class="diag-harness__primary-grid">
         <section
@@ -268,8 +278,17 @@
                   </span>
                 </div>
                 <div class="diag-harness__item-head-actions">
+                  <button
+                    v-if="mobile && resolveCheckTargetRoute(check.targetRoute)"
+                    type="button"
+                    class="diag-harness__mobile-link"
+                    :data-testid="`diag-harness-check-link-${check.id}`"
+                    @click="navigateToCheckRoute(check.targetRoute)"
+                  >
+                    {{ t('aiDiag.harness.checkOpenRoute') }}
+                  </button>
                   <el-button
-                    v-if="resolveCheckTargetRoute(check.targetRoute)"
+                    v-else-if="resolveCheckTargetRoute(check.targetRoute)"
                     size="small"
                     link
                     type="primary"
@@ -353,9 +372,13 @@
         </section>
       </div>
 
-      <RecoveryPlaybookCard :signals="recoverySignals" :server-guidance="result.recoveryGuidance" />
+      <RecoveryPlaybookCard
+        :signals="recoverySignals"
+        :server-guidance="result.recoveryGuidance"
+        :mobile="mobile"
+      />
 
-      <footer class="diag-harness__footer">
+      <footer v-if="!mobile" class="diag-harness__footer">
         <div class="diag-harness__footer-left">
           <div
             v-if="result.matchedKnowledgeRefs.length"
@@ -410,8 +433,9 @@
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
   import { Document, InfoFilled } from '@element-plus/icons-vue'
-  import { Info, RefreshCw, Sparkles } from '@lucide/vue'
+  import { ChevronDown, ChevronUp, Info, RefreshCw, Sparkles, X } from '@lucide/vue'
   import SectionCard from '@/components/common/SectionCard.vue'
+  import DiagnosisFactsSection from './DiagnosisFactsSection.vue'
   import DiagnosisFeedbackBar from './DiagnosisFeedbackBar.vue'
   import RecoveryPlaybookCard from './RecoveryPlaybookCard.vue'
   import { useTenantStore } from '@/stores/tenant'
@@ -424,7 +448,6 @@
     resolveDiagnosisFactLabel,
     resolveDiagnosisFindingLabel,
     resolveDiagnosisKnowledgeLabel,
-    resolveDiagnosisSourceLabel,
   } from '@/utils/aiDiagnosisLabels'
   import { fmtDatetime } from '@/utils/datetime'
   import {
@@ -440,7 +463,6 @@
     requestFileRecordDiagnosisRanking,
     requestJobInstanceDiagnosisRanking,
     requestWorkflowRunDiagnosisRanking,
-    type DiagnosisFactAvailability,
     type DiagnosisHarnessCheck,
     type DiagnosisHarnessFact,
     type DiagnosisHarnessResponse,
@@ -458,6 +480,10 @@
     bizDate?: string | null
     versionKey?: number | string | null
     mobile?: boolean
+    /** 移动端嵌入时默认收起诊断明细（如工作流进度页优先展示节点时间线） */
+    defaultCollapsed?: boolean
+    /** 移动端嵌入独立 Tab 时隐藏右上角冗余收起按钮 */
+    hideCollapse?: boolean
     /** 嵌入已有外层工作区卡片（如今日运行子页签）时去外框去阴影，避免卡片套卡片 */
     flat?: boolean
   }>()
@@ -946,6 +972,30 @@
     abortRankingInFlight()
   })
 
+  const MOBILE_AUTO_EXPAND_STATUSES = new Set(['FAILED', 'PARTIAL_FAILED', 'TIMED_OUT', 'PAUSED'])
+  const mobileBodyExpanded = ref(false)
+
+  watch(
+    [
+      () => props.mobile,
+      () => props.hideCollapse,
+      () => props.defaultCollapsed,
+      normalizedInstanceStatus,
+    ],
+    ([isMobile, hideCollapse, defaultCollapsed, status]) => {
+      if (!isMobile || hideCollapse) {
+        mobileBodyExpanded.value = true
+        return
+      }
+      if (defaultCollapsed) {
+        mobileBodyExpanded.value = false
+        return
+      }
+      mobileBodyExpanded.value = MOBILE_AUTO_EXPAND_STATUSES.has(status)
+    },
+    { immediate: true },
+  )
+
   const summaryStats = computed(() => {
     const facts = result.value?.available ? (result.value.facts ?? []) : []
     const confirmedFacts = facts.filter((item) => item.availability === 'KNOWN').length
@@ -1004,10 +1054,6 @@
     return resolveDiagnosisKnowledgeLabel(ref, String(locale.value))
   }
 
-  function formatSource(source: string): string {
-    return resolveDiagnosisSourceLabel(source, String(locale.value))
-  }
-
   function formatRefChip(refId: string): string {
     const fact = factById.value.get(refId)
     if (fact) {
@@ -1034,45 +1080,6 @@
       return `${refId} (${findingCode})`
     }
     return refId
-  }
-
-  function factTone(
-    availability: DiagnosisFactAvailability,
-  ): 'success' | 'muted' | 'warning' | 'danger' {
-    if (availability === 'KNOWN') return 'success'
-    if (availability === 'NOT_COLLECTED' || availability === 'UNAUTHORIZED') return 'muted'
-    if (availability === 'EXPIRED' || availability === 'STALE' || availability === 'CONFLICT') {
-      return 'danger'
-    }
-    return 'warning'
-  }
-
-  function availabilityLabel(availability: DiagnosisFactAvailability): string {
-    if (availability === 'KNOWN') return t('aiDiag.harness.availabilityKnown')
-    if (availability === 'NOT_COLLECTED') return t('aiDiag.harness.availabilityNotCollected')
-    if (availability === 'UNAUTHORIZED') return t('aiDiag.harness.availabilityUnauthorized')
-    if (availability === 'TIMED_OUT') return t('aiDiag.harness.availabilityTimedOut')
-    if (availability === 'CONFLICT') return t('aiDiag.harness.availabilityConflict')
-    if (availability === 'MISSING') return t('aiDiag.harness.availabilityMissing')
-    if (availability === 'UNKNOWN') return t('aiDiag.harness.availabilityUnknown')
-    return t('aiDiag.harness.availabilityExpired')
-  }
-
-  function factNumericValue(fact: DiagnosisHarnessFact): number | null {
-    if (fact.availability !== 'KNOWN' || fact.value === null || fact.value.trim() === '') {
-      return null
-    }
-    const value = Number(fact.value)
-    return Number.isFinite(value) ? value : null
-  }
-
-  function isZeroFact(fact: DiagnosisHarnessFact): boolean {
-    return factNumericValue(fact) === 0
-  }
-
-  function isActiveFact(fact: DiagnosisHarnessFact): boolean {
-    const value = factNumericValue(fact)
-    return value !== null && value > 0
   }
 
   function formatFactValue(fact: DiagnosisHarnessFact): string {

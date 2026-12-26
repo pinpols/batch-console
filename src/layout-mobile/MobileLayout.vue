@@ -113,6 +113,7 @@
 
   function routeDepth(path: string): number {
     if (TAB_ROOT_PATHS.has(path)) return 1
+    if (path === '/m/system/status') return 2
     if (/^\/m\/jobs\/[^/]+/.test(path)) return 4
     if (/^\/m\/workflow\/[^/]+/.test(path)) return 3
     const segments = path.split('/').filter(Boolean)
@@ -219,7 +220,7 @@
   .mobile-notification-stack :deep(.degradation-banner),
   .mobile-notification-stack :deep(.password-notice) {
     min-height: 0;
-    padding: 10px 12px;
+    padding: 7px 10px;
     border: 1px solid color-mix(in srgb, var(--color-border) 72%, transparent);
     border-radius: 14px;
     background: color-mix(
@@ -240,8 +241,17 @@
 
   .mobile-notification-stack :deep(.password-notice__copy) {
     display: grid;
-    gap: 2px;
+    gap: 1px;
     align-self: center;
+    min-width: 0;
+  }
+
+  .mobile-notification-stack :deep(.password-notice__copy span) {
+    font-size: 11.5px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .mobile-notification-stack :deep(.degradation-banner__text) {
@@ -257,7 +267,7 @@
 
   .mobile-notification-stack :deep(.auto-dismiss-actions) {
     width: auto;
-    align-self: flex-start;
+    align-self: center;
     margin-left: auto;
   }
 
@@ -266,9 +276,11 @@
   }
 
   .mobile-notification-stack :deep(.auto-dismiss-actions__close) {
-    min-width: 44px;
-    min-height: 44px;
-    margin: -10px -10px -10px 0;
+    min-width: 28px;
+    min-height: 28px;
+    width: 28px;
+    height: 28px;
+    margin: 0;
     border-radius: 50%;
     background: color-mix(in srgb, var(--color-fill-light) 78%, transparent);
   }
@@ -279,6 +291,12 @@
       max(10px, env(safe-area-inset-left, 0));
     overflow-y: auto;
     overflow-x: hidden;
+    /* 隐藏移动端滚动容器占位轨道，避免桌面 PWA / 窄窗下右侧多出 ~15px 滚动条槽导致左右边距不对称 */
+    scrollbar-width: none;
+  }
+
+  .mobile-layout__content::-webkit-scrollbar {
+    display: none;
   }
 
   /* 二级页推入/返回时旧页原地绝对定位（top: 0 与 .m-page 自身 padding-top 对齐，杜绝 44px 跳动与左右收缩） */

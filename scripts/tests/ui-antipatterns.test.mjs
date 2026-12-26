@@ -160,3 +160,76 @@ test('拦截非行内表单固定宽度、el-input-number 漏 controls-position=
   })
   assert.equal(allowed.length, 0)
 })
+
+test('阻断移动端直接导入桌面 @/views/**/*.vue 组件或嵌入桌面重型容器，支持显式豁免', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MDemo.vue',
+    text: `<template>
+      <SectionCard><el-table /><el-descriptions /></SectionCard>
+    </template>
+    <script setup lang="ts">
+      import DesktopPanel from '@/views/system/components/DesktopPanel.vue'
+    </script>`,
+  })
+  assert.equal(
+    blocked.some((f) => f.rule === 'mobile-desktop-view-vue-import'),
+    true,
+  )
+  assert.equal(
+    blocked.some((f) => f.rule === 'mobile-desktop-heavy-widget'),
+    true,
+  )
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MDemo.vue',
+    text: `<template>
+      <div class="m-card" />
+    </template>
+    <script setup lang="ts">
+      /* mobile-desktop-view-ok: 三屏响应式共用组件 */
+      import SharedOffline from '@/views/system/components/SystemStatusOfflinePanel.vue'
+    </script>`,
+  })
+  assert.equal(allowed.length, 0)
+})
+
+test('拦截移动端路由页多根节点、Teleport to body 与覆盖 .m-tabs 吸顶定位，支持合规写法与显式豁免', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MDemo.vue',
+    text: `<template>
+      <div v-if="offline">A</div>
+      <div v-else>
+        <Teleport to="body"><div>modal</div></Teleport>
+      </div>
+    </template>
+    <style scoped>
+      .m-tabs { position: static; }
+    </style>`,
+  })
+  assert.equal(
+    blocked.some((f) => f.rule === 'mobile-view-single-root'),
+    true,
+  )
+  assert.equal(
+    blocked.some((f) => f.rule === 'mobile-teleport-to-body'),
+    true,
+  )
+  assert.equal(
+    blocked.some((f) => f.rule === 'mobile-tabs-position-override'),
+    true,
+  )
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MDemo.vue',
+    text: `<template>
+      <div class="m-page">
+        <div v-if="offline">A</div>
+        <div v-else>
+          <!-- mobile-teleport-ok: 独立自包含样式弹层 -->
+          <Teleport to="body"><div>modal</div></Teleport>
+        </div>
+      </div>
+    </template>`,
+  })
+  assert.equal(allowed.length, 0)
+})

@@ -3,7 +3,46 @@ import { get, post } from '@/api/client'
 import { clearPublicKeyCache, encryptLoginBody } from '@/utils/loginCrypto'
 import { currentAuthSession, staleAuthSessionError } from './authSession'
 
-import type { MenuGroup, Role, UserInfo } from '@/types'
+import type { ConsoleAuthLevel, MenuGroup, Role, UserInfo } from '@/types'
+import type { components } from '@/types/api.generated'
+
+export type ConsoleAuthCapabilities = components['schemas']['ConsoleAuthCapabilitiesResponse']
+
+/** 统一登录状态模型：仅 AUTHENTICATED 允许建立已登录会话，其余状态必须分流至对应验证/引导流程。 */
+export type ConsoleAuthStatus =
+  | 'AUTHENTICATED'
+  | 'MFA_REQUIRED'
+  | 'MFA_ENROLLMENT_REQUIRED'
+  | 'PASSWORD_CHANGE_REQUIRED'
+  | 'STEP_UP_REQUIRED'
+
+/** 后端返回待验证状态（非 AUTHENTICATED）时抛出，阻断误建立登录态。 */
+export class ConsoleAuthChallengeError extends Error {
+  readonly authStatus: Exclude<ConsoleAuthStatus, 'AUTHENTICATED'>
+  readonly payload: ConsoleAuthTokenPayload
+
+  constructor(
+    authStatus: Exclude<ConsoleAuthStatus, 'AUTHENTICATED'>,
+    payload: ConsoleAuthTokenPayload,
+  ) {
+    super(`Authentication challenge required: ${authStatus}`)
+    this.name = 'ConsoleAuthChallengeError'
+    this.authStatus = authStatus
+    this.payload = payload
+  }
+}
+
+/** 兼容 Vite HMR 或跨分包加载场景的认证挑战错误识别，避免 instanceof 误判。 */
+export function isConsoleAuthChallengeError(error: unknown): error is ConsoleAuthChallengeError {
+  if (error instanceof ConsoleAuthChallengeError) return true
+  return (
+    Boolean(error) &&
+    typeof error === 'object' &&
+    (error as { name?: unknown }).name === 'ConsoleAuthChallengeError' &&
+    typeof (error as { authStatus?: unknown }).authStatus === 'string' &&
+    Boolean((error as { payload?: unknown }).payload)
+  )
+}
 
 export interface LoginParams {
   username: string
@@ -25,6 +64,14 @@ export interface ConsoleAuthTokenPayload {
   tenantId: string
   authorities: string[]
   mustChangePassword: boolean
+  authStatus?: ConsoleAuthStatus
+  sessionCreatedAt?: string | null
+  authenticatedAt?: string | null
+  lastStrongAuthAt?: string | null
+  authMethods?: string[] | null
+  authLevel?: ConsoleAuthLevel | null
+  challengeId?: string | null
+  trustedDeviceEligible?: boolean | null
 }
 
 export interface ConsoleAuthProfilePayload {
@@ -45,6 +92,18 @@ export interface ConsoleAuthProfilePayload {
    * 字段缺失时 FE 不显 banner。
    */
   passwordExpiringIn?: number
+  /** 平台会话创建时间（UTC）。 */
+  sessionCreatedAt?: string | null
+  /** 实际身份验证时间（UTC）；缺失时为未知。 */
+  authenticatedAt?: string | null
+  /** 最近一次强认证时间（UTC）；普通换票不更新此值。 */
+  lastStrongAuthAt?: string | null
+  /** 当前会话实际通过的认证因子标识（pwd / oidc / passkey / totp）；缺失时为未知。 */
+  authMethods?: string[] | null
+  /** 后端判定的认证强度等级。 */
+  authLevel?: ConsoleAuthLevel | null
+  /** 当前会话凭据到期时间（UTC）。 */
+  expiresAt?: string | null
 }
 
 /** POST /api/console/auth/change-password */
@@ -73,6 +132,12 @@ export function mapProfileToUserInfo(p: ConsoleAuthProfilePayload): UserInfo {
     // 字段缺失保持 undefined,由 auth store 按本次登录的会话级提示状态补齐。
     mustChangePassword: p.mustChangePassword,
     passwordExpiringIn: p.passwordExpiringIn,
+    sessionCreatedAt: p.sessionCreatedAt ?? null,
+    authenticatedAt: p.authenticatedAt ?? null,
+    lastStrongAuthAt: p.lastStrongAuthAt ?? null,
+    authMethods: p.authMethods ?? undefined,
+    authLevel: p.authLevel ?? null,
+    expiresAt: p.expiresAt ?? null,
   }
 }
 
@@ -124,19 +189,45 @@ export const authApi = {
     // BE 重启会重新生成 RSA keypair,FE sessionStorage 缓存的旧公钥导致解密失败。
     // 命中 error.auth.encryption_failed 时清缓存重取公钥再试一次,避免 5 分钟 TTL 内死循环。
     const payload = await postLoginWithEncryption(plaintext, loginSession, params.captchaToken)
+    if (payload.authStatus && payload.authStatus !== 'AUTHENTICATED') {
+      throw new ConsoleAuthChallengeError(payload.authStatus, payload)
+    }
     return {
       userInfo: mapProfileToUserInfo({
         username: payload.username,
         tenantId: payload.tenantId,
         authorities: payload.authorities,
         mustChangePassword: payload.mustChangePassword,
+        sessionCreatedAt: payload.sessionCreatedAt,
+        authenticatedAt: payload.authenticatedAt,
+        lastStrongAuthAt: payload.lastStrongAuthAt,
+        authMethods: payload.authMethods,
+        authLevel: payload.authLevel,
+        expiresAt: payload.expiresAt,
       }),
       tenantId: payload.tenantId,
     }
   },
 
-  /** GET /api/console/auth/me */
-  profile: () => get<ConsoleAuthProfilePayload>('/api/console/auth/me'),
+  /** GET /api/console/auth/capabilities — 公开查询认证因子能力开关 */
+  capabilities: async (): Promise<ConsoleAuthCapabilities> => {
+    const res = await get<ConsoleAuthCapabilities | null>('/api/console/auth/capabilities')
+    return (
+      res ?? {
+        passwordEnabled: true,
+        oidcEnabled: false,
+        passkeyEnabled: false,
+        totpEnabled: false,
+        trustedDeviceEnabled: false,
+      }
+    )
+  },
+
+  /** GET /api/console/auth/me（会话与离线状态由路由守卫/状态页统一处理，不弹全局红框报错） */
+  profile: () =>
+    get<ConsoleAuthProfilePayload>('/api/console/auth/me', undefined, {
+      _silent: true,
+    } as AxiosRequestConfig),
 
   /** GET /api/console/auth/me，并映射为页面使用的用户信息。 */
   me: async () => {

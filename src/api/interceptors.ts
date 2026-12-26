@@ -57,6 +57,47 @@ function trackDegradationHeader(value: unknown) {
   for (const source of sources) notifyAppDegradationSource(source)
 }
 
+/** 认证因子写操作（TOTP / Passkey / MFA / 改密）严禁在 401 时自动静默换票并重放，避免一次性验证码被重复提交。 */
+function isAuthFactorMutationRequest(cfg?: InternalAxiosRequestConfig): boolean {
+  if (!cfg) return false
+  const method = (cfg.method ?? 'get').toLowerCase()
+  if (method === 'get' || method === 'head' || method === 'options') return false
+  const path = (cfg.url ?? '').split('?')[0] ?? ''
+  return (
+    path.startsWith('/api/console/auth/totp/') ||
+    path.startsWith('/api/console/auth/passkeys/') ||
+    path.startsWith('/api/console/auth/mfa/') ||
+    path === '/api/console/auth/devices' ||
+    path.startsWith('/api/console/auth/devices/') ||
+    path === '/api/console/auth/change-password'
+  )
+}
+
+/**
+ * 识别敏感操作重验 / 认证强度不足响应（401 或 403）。
+ * 命中后不得静默换票或自动重放原写请求，必须交由调用方引导重新验证并复核目标与权限。
+ */
+export function isStepUpAuthError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const respData = (error as { response?: { data?: unknown } }).response?.data
+  if (!respData || typeof respData !== 'object') return false
+  const body = respData as {
+    code?: unknown
+    message?: unknown
+    data?: { authStatus?: unknown } | null
+  }
+  const code = typeof body.code === 'string' ? body.code.toUpperCase() : ''
+  const msg = typeof body.message === 'string' ? body.message : ''
+  const status = typeof body.data?.authStatus === 'string' ? body.data.authStatus : ''
+  return (
+    code === 'STEP_UP_REQUIRED' ||
+    code === 'AUTH_LEVEL_INSUFFICIENT' ||
+    status === 'STEP_UP_REQUIRED' ||
+    msg.includes('error.auth.step_up_required') ||
+    msg.includes('error.auth.strong_auth_required')
+  )
+}
+
 /**
  * 成功响应只记 envelope 的 `{ code, message }`(通常几十字节),不记 `data`。
  * 失败响应由错误拦截器记完整 body(含后端错误 message、meta.traceId 等)。
@@ -494,6 +535,22 @@ export function applyApiInterceptors(client: AxiosInstance): void {
               ? '/login'
               : `/login?redirect=${encodeURIComponent(here)}`
           window.location.href = target
+        } else if (isStepUpAuthError(error)) {
+          // 敏感操作重验 / 认证强度不足：严禁自动静默换票或自动重放原写请求，交由调用方引导重新验证并复核目标与权限。
+          const msg =
+            extractHttpErrorMessage(error) || i18n.global.t('apiError.stepUpRequiredMessage')
+          const title = i18n.global.t('apiError.stepUpRequiredTitle')
+          const traceId = extractErrorTrace(error)
+          showErrorToast({ title, message: msg, traceId })
+          return Promise.reject(Object.assign(error as object, { stepUpRequired: true }))
+        } else if (isAuthFactorMutationRequest(cfg)) {
+          // 认证因子写操作（如 TOTP 绑定确认、Passkey 注册/登录验证、MFA 验证）严禁自动换票重放
+          const msg =
+            extractHttpErrorMessage(error) || i18n.global.t('apiError.unauthorizedMessage')
+          const title = i18n.global.t('apiError.unauthorizedTitle')
+          const traceId = extractErrorTrace(error)
+          showErrorToast({ title, message: msg, traceId })
+          return Promise.reject(error)
         } else if (cfg && !cfg._refreshAttempted) {
           // 业务接口 401:先静默 refresh 一次,成功则 retry 原请求。
           // refresh 失败 ≠ session 一定过期(可能是后端 RBAC 不足、refresh 端点限流等);
@@ -537,6 +594,15 @@ export function applyApiInterceptors(client: AxiosInstance): void {
           })
         }
       } else if (status === 403) {
+        if (isStepUpAuthError(error)) {
+          // 403 携带 STEP_UP_REQUIRED / AUTH_LEVEL_INSUFFICIENT 同样属于敏感操作重验，与普通无权限区分。
+          const msg =
+            extractHttpErrorMessage(error) || i18n.global.t('apiError.stepUpRequiredMessage')
+          const title = i18n.global.t('apiError.stepUpRequiredTitle')
+          const traceId = extractErrorTrace(error)
+          showErrorToast({ title, message: msg, traceId })
+          return Promise.reject(Object.assign(error as object, { stepUpRequired: true }))
+        }
         const title = i18n.global.t('apiError.permissionDeniedTitle')
         const message = i18n.global.t('apiError.permissionDeniedMessage')
         const traceId = extractErrorTrace(error)

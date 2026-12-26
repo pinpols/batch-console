@@ -47,6 +47,7 @@
         </div>
 
         <!-- 节点点击 → 弹底部 sheet(移动友好,比 drawer 小一截) -->
+        <!-- mobile-teleport-ok: 节点详情弹层自包含 .m-sheet-mask 独立样式 -->
         <Teleport to="body">
           <div
             v-if="selectedNodeMeta"

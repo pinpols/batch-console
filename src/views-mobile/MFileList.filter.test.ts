@@ -6,11 +6,12 @@ import MFileList from './MFileList.vue'
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn().mockResolvedValue({ records: [], total: 0 }),
+  summary: vi.fn().mockResolvedValue({ arrivedToday: 3, pending: 1, processed: 2, failed: 0 }),
   copy: vi.fn(),
 }))
 let provideEnums = true
 vi.mock('@/composables/useCopy', () => ({ useCopy: () => ({ copy: mocks.copy }) }))
-vi.mock('@/api/file', () => ({ fileApi: { list: mocks.list } }))
+vi.mock('@/api/file', () => ({ fileApi: { list: mocks.list, summary: mocks.summary } }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => ({ tenantId: 'tenant-a' }) }))
 vi.mock('@/composables/useTenantReload', () => ({ useTenantReload: (load: () => void) => load() }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
@@ -115,7 +116,7 @@ describe('移动文件状态筛选', () => {
     await flushPromises()
     const filter = wrapper.get('select')
     const values = filter.findAll('option').map((item) => item.attributes('value'))
-    expect(values).toEqual(['', 'RECEIVED', 'LOADED', 'DISPATCHED', 'FAILED'])
+    expect(values).toEqual(['', 'RECEIVED', 'LOADED', 'FAILED', 'DISPATCHED'])
     await filter.setValue('LOADED')
     await flushPromises()
     expect(mocks.list).toHaveBeenLastCalledWith(
@@ -125,6 +126,66 @@ describe('移动文件状态筛选', () => {
     await flushPromises()
     expect(mocks.list).toHaveBeenLastCalledWith({ tenantId: 'tenant-a', page: 1, pageSize: 15 })
     wrapper.unmount()
+  })
+
+  it('从今日到达切回细分状态「全部」时仅触发一次不带 arrivalToday 的列表请求', async () => {
+    mocks.list.mockClear()
+    const wrapper = mount(MFileList, {
+      global: {
+        stubs: {
+          MPullRefresh: { template: '<div><slot /></div>' },
+          MSkeleton: true,
+          MPickerSheet: pickerSheet,
+        },
+      },
+    })
+    try {
+      await flushPromises()
+      mocks.list.mockClear()
+
+      // 点击快筛栏「今日到达」芯片
+      const todayCard = wrapper.findAll('.m-file-subfilters .m-quick-filter').at(0)
+      expect(todayCard).toBeDefined()
+      await todayCard!.trigger('click')
+      await flushPromises()
+      expect(mocks.list).toHaveBeenCalledTimes(1)
+      expect(mocks.list).toHaveBeenLastCalledWith({
+        tenantId: 'tenant-a',
+        page: 1,
+        pageSize: 15,
+        arrivalToday: true,
+      })
+
+      // 在细分状态里选择「全部」（值为空字符串），此时 statusFilter 原本即为空
+      mocks.list.mockClear()
+      const filter = wrapper.get('select')
+      await filter.setValue('')
+      await filter.trigger('change')
+      await flushPromises()
+      expect(mocks.list).toHaveBeenCalledTimes(1)
+      expect(mocks.list).toHaveBeenLastCalledWith({
+        tenantId: 'tenant-a',
+        page: 1,
+        pageSize: 15,
+      })
+
+      // 点击「今日到达」再点「清除筛选」，同样只触发一次不带 arrivalToday 的请求
+      mocks.list.mockClear()
+      await todayCard!.trigger('click')
+      await flushPromises()
+      expect(mocks.list).toHaveBeenCalledTimes(1)
+      mocks.list.mockClear()
+      await wrapper.get('.m-file-filter-bar__clear').trigger('click')
+      await flushPromises()
+      expect(mocks.list).toHaveBeenCalledTimes(1)
+      expect(mocks.list).toHaveBeenLastCalledWith({
+        tenantId: 'tenant-a',
+        page: 1,
+        pageSize: 15,
+      })
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('按实际文件状态呈现阶段颜色，未知状态保持中性', async () => {

@@ -71,7 +71,7 @@ function summary(arrivedToday: number): ConsoleFileSummaryResponse {
 }
 
 function arrivedValue(wrapper: ReturnType<typeof render>): string {
-  return wrapper.findAll('.m-arrival-pill__val')[0].text()
+  return wrapper.get('.m-file-subfilter__num').text()
 }
 
 describe('移动文件列表汇总请求作用域', () => {
@@ -153,7 +153,7 @@ describe('移动文件列表汇总请求作用域', () => {
     await flushPromises()
     expect(mocks.list).not.toHaveBeenCalled()
     expect(mocks.summary).not.toHaveBeenCalled()
-    expect(wrapper.findAll('.m-arrival-pill').length).toBe(0)
+    expect(wrapper.find('.m-file-subfilter__num').exists()).toBe(false)
   })
 
   it('切到空租户清空列表与汇总并丢弃旧租户迟到结果', async () => {
@@ -166,7 +166,7 @@ describe('移动文件列表汇总请求作用域', () => {
     await flushPromises()
     request.resolve(summary(11))
     await flushPromises()
-    expect(wrapper.findAll('.m-arrival-pill').length).toBe(0)
+    expect(wrapper.find('.m-file-subfilter__num').exists()).toBe(false)
     expect(mocks.list).not.toHaveBeenCalled()
   })
 
@@ -193,17 +193,13 @@ describe('移动文件筛选只发起一次列表查询', () => {
   it('从待处理切今日到达、取消、切回待处理都只请求一次列表且不重查汇总', async () => {
     const wrapper = render()
     await flushPromises()
-    const pills = wrapper.findAll('.m-arrival-pill')
-    expect(pills.map((pill) => pill.find('.m-arrival-pill__val').text())).toEqual([
-      '0',
-      '0',
-      '0',
-      '0',
-    ])
+    const todayChip = wrapper.findAll('.m-file-subfilters .m-quick-filter')[0]
+    const pendingTab = wrapper.findAll('.m-tabs .m-tab')[1]
+    expect(arrivedValue(wrapper)).toBe('0')
     expect(mocks.summary).toHaveBeenCalledTimes(1)
     mocks.list.mockClear()
 
-    await pills[1].trigger('click')
+    await pendingTab.trigger('click')
     await flushPromises()
     expect(mocks.list).toHaveBeenCalledTimes(1)
     expect(mocks.list).toHaveBeenLastCalledWith({
@@ -214,7 +210,7 @@ describe('移动文件筛选只发起一次列表查询', () => {
     })
 
     mocks.list.mockClear()
-    await pills[0].trigger('click')
+    await todayChip.trigger('click')
     await flushPromises()
     expect(mocks.list).toHaveBeenCalledTimes(1)
     expect(mocks.list).toHaveBeenLastCalledWith({
@@ -225,7 +221,7 @@ describe('移动文件筛选只发起一次列表查询', () => {
     })
 
     mocks.list.mockClear()
-    await pills[0].trigger('click')
+    await todayChip.trigger('click')
     await flushPromises()
     expect(mocks.list).toHaveBeenCalledTimes(1)
     expect(mocks.list).toHaveBeenLastCalledWith({
@@ -235,10 +231,10 @@ describe('移动文件筛选只发起一次列表查询', () => {
     })
 
     mocks.list.mockClear()
-    await pills[0].trigger('click')
+    await todayChip.trigger('click')
     await flushPromises()
     mocks.list.mockClear()
-    await pills[1].trigger('click')
+    await pendingTab.trigger('click')
     await flushPromises()
     expect(mocks.list).toHaveBeenCalledTimes(1)
     expect(mocks.list).toHaveBeenLastCalledWith({
@@ -253,7 +249,7 @@ describe('移动文件筛选只发起一次列表查询', () => {
   it('下拉刷新保留今日到达条件，只请求一次列表与一次汇总', async () => {
     const wrapper = render()
     await flushPromises()
-    await wrapper.findAll('.m-arrival-pill')[0].trigger('click')
+    await wrapper.findAll('.m-file-subfilters .m-quick-filter')[0].trigger('click')
     await flushPromises()
     mocks.list.mockClear()
     mocks.summary.mockClear()

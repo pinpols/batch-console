@@ -4,11 +4,17 @@ import axios, {
   type AxiosAdapter,
   type InternalAxiosRequestConfig,
 } from 'axios'
-import { currentAuthSession, isSharedAuthRevisionCurrent, staleAuthSessionError } from './authSession'
+import {
+  currentAuthSession,
+  isSharedAuthRevisionCurrent,
+  staleAuthSessionError,
+} from './authSession'
 import { AUTH_COOKIE_LOCK_NAME } from '@/constants/authCookieLock'
 
 const cookieWritingPaths = new Set([
   '/api/console/auth/login',
+  '/api/console/auth/mfa/verify',
+  '/api/console/auth/passkeys/login/verify',
   '/api/console/auth/logout',
   '/api/console/auth/token',
 ])
@@ -36,7 +42,10 @@ async function waitForAuthCookieLock(adapter: AxiosAdapter, config: InternalAxio
         config.signal?.removeEventListener?.('abort', abortWaiting)
         const authSession = (config as InternalAxiosRequestConfig & { _authSession?: number })
           ._authSession
-        if (!isSharedAuthRevisionCurrent() || (authSession != null && authSession !== currentAuthSession())) {
+        if (
+          !isSharedAuthRevisionCurrent() ||
+          (authSession != null && authSession !== currentAuthSession())
+        ) {
           throw staleAuthSessionError(config)
         }
         return adapter(config)

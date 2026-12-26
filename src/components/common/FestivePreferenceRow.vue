@@ -243,7 +243,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: 20px 22px;
+    padding: 14px 16px;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
@@ -253,9 +253,9 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
-    padding-bottom: 14px;
-    margin-bottom: 16px;
+    gap: 14px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
     border-bottom: 1px solid var(--color-border-light);
   }
 
@@ -319,9 +319,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding-bottom: 16px;
-    margin-bottom: 16px;
+    gap: 14px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
     border-bottom: 1px solid var(--color-border-light);
   }
 
@@ -426,7 +426,7 @@
   .festive-preview {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
   }
 
   .festive-preview__bar {

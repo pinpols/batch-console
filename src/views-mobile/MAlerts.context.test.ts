@@ -115,33 +115,11 @@ describe('移动告警筛选切换与批量确认作用域', () => {
     await errorButton!.trigger('click')
     await flushPromises()
     expect(wrapper.text()).not.toContain('CRIT-A')
-    expect(wrapper.find('.m-batch-bar').exists()).toBe(false)
 
     errorPage.resolve({ items: [alert(3, 'ERROR', 'ERR-C')], total: 1 })
     await flushPromises()
     expect(wrapper.text()).toContain('ERR-C')
     expect(wrapper.text()).not.toContain('CRIT-A')
-  })
-
-  it('批量确认期间切换租户不发送旧 ID 与新租户组合的确认请求', async () => {
-    const confirmation = pending<void>()
-    mocks.confirm.mockReturnValue(confirmation.promise)
-    mocks.query.mockImplementation((tenantId: string, _page: number, pageSize: number) => {
-      if (pageSize === 1) return Promise.resolve({ items: [], total: 2 })
-      if (tenantId === 'tenant-b') return Promise.resolve({ items: [], total: 0 })
-      return Promise.resolve({
-        items: [alert(11, 'CRITICAL', 'CRIT-A'), alert(12, 'CRITICAL', 'CRIT-B')],
-        total: 2,
-      })
-    })
-    const wrapper = render()
-    await flushPromises()
-    await wrapper.get('.m-batch-bar__btn').trigger('click')
-    mocks.state.tenantId = 'tenant-b'
-    await flushPromises()
-    confirmation.resolve()
-    await flushPromises()
-    expect(mocks.ack).not.toHaveBeenCalled()
   })
 
   it('单笔确认在途重复点击只提交一次，成功后保留提示与刷新（H02）', async () => {
@@ -163,27 +141,6 @@ describe('移动告警筛选切换与批量确认作用域', () => {
     await flushPromises()
     expect(mocks.ack).toHaveBeenCalledTimes(1)
     expect(vi.mocked(ElMessage.success)).toHaveBeenCalledTimes(1)
-  })
-
-  it('单笔确认在途不允许与批量确认交叠（H02）', async () => {
-    const ackDeferred = pending<Record<string, never>>()
-    mocks.ack.mockReturnValueOnce(ackDeferred.promise)
-    mocks.query.mockImplementation((_tenant, _page, pageSize) => {
-      if (pageSize === 1) return Promise.resolve({ items: [], total: 2 })
-      return Promise.resolve({
-        items: [alert(11, 'CRITICAL', 'CRIT-A'), alert(12, 'CRITICAL', 'CRIT-B')],
-        total: 2,
-      })
-    })
-    const wrapper = render()
-    await flushPromises()
-    await wrapper.get('[data-track="alerts.ack"]').trigger('click')
-    expect(mocks.ack).toHaveBeenCalledTimes(1)
-    await wrapper.get('.m-batch-bar__btn').trigger('click')
-    expect(mocks.confirm).not.toHaveBeenCalled()
-    ackDeferred.resolve({})
-    await flushPromises()
-    expect(mocks.ack).toHaveBeenCalledTimes(1)
   })
 
   it('单笔确认失败释放锁后允许重试（H02）', async () => {

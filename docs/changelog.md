@@ -8,6 +8,7 @@
 
 ### 2026-12-26
 
+- **移动端防桌面组件硬塞与结构性质量门禁（三层防线对齐）**：在 `scripts/lib/ui-antipatterns-guard.mjs` 新增 5 条全仓零存量移动端规则：`mobile-desktop-view-vue-import`（禁止直接导入桌面 `@/views/**/*.vue`）、`mobile-desktop-heavy-widget`（禁止嵌入 `el-table` / `SectionCard` 等桌面重型容器）、`mobile-view-single-root`（路由页顶层必须单一稳定根节点防止 `<Transition>+<KeepAlive>` 切页叠影）、`mobile-teleport-to-body`（禁止脱离 `.mobile-layout` 作用域导致移动端 Token 丢失，支持 `mobile-teleport-ok` 豁免）与 `mobile-tabs-position-override`（禁止覆盖 `.m-tabs` 吸顶悬浮），同步更新 [`AGENTS.md`](../AGENTS.md) 与单测 `scripts/tests/ui-antipatterns.test.mjs`。
 - **登录主按钮统一纳入磨砂浅底降噪基线**：移除 `AGENTS.md`、`docs/engineering/design-tokens.md`、`docs/engineering/ui-interaction-conventions.md` 与 `common-ui-checks.md` 对 `.login-submit` 的实心豁免，桌面与移动登录按钮统一沿用 `color-mix` 磨砂浅底（浅色 17% / 暗色 20%）。
 - **折叠动效 Token、Tooltip 方位矩阵、智能右键菜单与 Skill 检查表同步**：
   - [设计 Token 治理](engineering/design-tokens.md)补充统一面板折叠动效令牌（`--motion-collapse-duration` / `--motion-collapse-ease`）与暗色 `.el-popper` 边框增强口径；
