@@ -21,6 +21,7 @@
 | [角色与权限](./user-guide/roles-and-access.md)      | 全部角色、账号管理员           | 四类正式角色、前端能力档与权限排查         |
 | [角色与页面矩阵](./user-guide/role-page-matrix.md)  | 全部角色、验收人员             | 四类角色对应的页面、入口和验收方法         |
 | [快速入门](./user-guide/getting-started.md)         | 全部角色                       | 登录、租户、导航、语言、主题与密码提示     |
+| [登录与账号安全](./user-guide/login-and-account-security.md) | 全部角色、平台管理员           | 多方式登录架构、TOTP/Passkey、可信设备与 OIDC 绑定 |
 | [作业与流程](./user-guide/jobs-and-workflows.md)    | 租户管理员、平台管理员         | 作业、Workflow、Pipeline 配置与验证        |
 | [运行与审批](./user-guide/runs-and-approvals.md)    | 运维值班、管理员、审计员       | 运行查询、重试、取消、审批与批次日重放     |
 | [文件与配置导入](./user-guide/files-and-imports.md) | 租户管理员、平台管理员         | 渠道、模板、租户配置包与 JSON 同步         |
