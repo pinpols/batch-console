@@ -35,6 +35,14 @@ describe('useSmartContextMenu', () => {
     expect(shouldBypassSmartContextMenu(makeMouseEvent(input))).toBe(false)
     expect(shouldBypassSmartContextMenu(makeMouseEvent(div))).toBe(false)
 
+    const passwordInput = document.createElement('input')
+    passwordInput.type = 'password'
+    const overlayMask = document.createElement('div')
+    overlayMask.className = 'el-overlay-dialog'
+    document.body.append(passwordInput, overlayMask)
+    expect(shouldBypassSmartContextMenu(makeMouseEvent(passwordInput))).toBe(true)
+    expect(shouldBypassSmartContextMenu(makeMouseEvent(overlayMask))).toBe(true)
+
     const editResult = resolveContextMenuTarget(makeMouseEvent(input))
     expect(editResult.kind).toBe('editable')
     expect(editResult.editableEl).toBe(input)
@@ -109,5 +117,26 @@ describe('useSmartContextMenu', () => {
       'fallback',
     )
     expect(mergeQuoteIntoPrompt('你好', undefined, '用量与容量', 'fallback')).toBe('你好')
+  })
+
+  it('带 data-native-contextmenu 容器的密码框在隐藏与明文切换两种状态下均放行原生右键菜单', () => {
+    const fields = ['current-password', 'new-password', 'confirm-password']
+    for (const fieldName of fields) {
+      const container = document.createElement('div')
+      container.setAttribute('data-native-contextmenu', '')
+      const input = document.createElement('input')
+      input.name = fieldName
+      input.type = 'password'
+      container.appendChild(input)
+      document.body.appendChild(container)
+
+      expect(shouldBypassSmartContextMenu(makeMouseEvent(input)), `${fieldName} masked`).toBe(true)
+
+      // 切换显示明文后（type="text"）仍由容器标记放行原生菜单
+      input.type = 'text'
+      expect(shouldBypassSmartContextMenu(makeMouseEvent(input)), `${fieldName} revealed`).toBe(
+        true,
+      )
+    }
   })
 })

@@ -17,6 +17,7 @@ import { AUTHORITY_ROLES } from '@/constants/role'
 import { i18n } from '@/locales'
 import type { Role } from '@/types'
 import { offlineStatusRedirect, permissionFallback } from './permissionFallback'
+import { resolveAuthenticatedLoginRedirect } from './loginGuard'
 import { mobileMenuAccess } from './mobileMenuAccess'
 import { installRouterErrorHandler } from './errorHandler'
 import { beginRouteTaskPerformance } from '@/utils/taskPerformance'
@@ -956,6 +957,12 @@ router.beforeEach(async (to, from) => {
     (!auth.isLoggedIn || (auth.userInfo && !auth.hasPermission(AUTHORITY_ROLES.ADMIN)))
   if (maintenanceRedirectRequiredBeforeAuthCheck) {
     return { name: 'maintenance', query: { redirect: to.fullPath } }
+  }
+
+  if (to.name === 'login') {
+    const redirectTarget = await resolveAuthenticatedLoginRedirect(to.query, auth)
+    if (redirectTarget) return { path: redirectTarget }
+    return true
   }
 
   if (to.meta.requiresAuth === false) return true

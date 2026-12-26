@@ -14,6 +14,11 @@
  *  10. form-control-fixed-width-in-vertical-form：非行内表单控件禁止使用固定宽度类（query-w-120..360）或内联固定 width
  *  11. input-number-missing-controls-right：桌面端 <el-input-number> 必须声明 controls-position="right" 保持左对齐统一
  *  12. descriptions-label-width-override：<el-descriptions> 禁止私自覆写 label-width（统一走全局 120px + table-layout: fixed）
+ *  13. mobile-desktop-view-vue-import：移动端禁止直接导入桌面端 @/views/**\/*.vue 组件（确需跨端共用须注明 mobile-desktop-view-ok）
+ *  14. mobile-desktop-heavy-widget：移动端模板禁止嵌入桌面重型容器（el-table / el-descriptions / el-pagination / el-tabs / el-form / SectionCard / ListPageQueryBar / PageHeader / ProTable / TablePagerBar / EChart）
+ *  15. mobile-view-single-root：移动端路由页（src/views-mobile/M*.vue）模板顶层必须为单一稳定根节点（禁止顶层多节点或 v-if/v-else 切换双根节点，避免 <Transition>+<KeepAlive> 切页叠影）
+ *  16. mobile-teleport-to-body：移动端页面模板禁止直接 <Teleport to="body"> 脱离 .mobile-layout 样式作用域（确需自包含独立样式弹层须注明 mobile-teleport-ok）
+ *  17. mobile-tabs-position-override：移动端页面禁止覆盖 .m-tabs 的 position: static/relative 破坏全站液态玻璃 Tab 吸顶悬浮
  */
 
 function stripHtmlCommentsPreserveLines(html) {
@@ -78,6 +83,30 @@ function extractTagBlock(source, tagName) {
     }
   }
   return results
+}
+
+function countTopLevelElements(tpl) {
+  let depth = 0
+  let count = 0
+  let secondIndex = -1
+  const tagRe = /<\/?([A-Za-z][A-Za-z0-9-]*)(?=[\s/>])[^>]*>/g
+  for (const match of tpl.matchAll(tagRe)) {
+    const raw = match[0]
+    const isClose = raw.startsWith('</')
+    const isSelfClosing = raw.endsWith('/>') || /^<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i.test(raw)
+    if (isClose) {
+      depth = Math.max(0, depth - 1)
+      continue
+    }
+    if (depth === 0) {
+      count += 1
+      if (count === 2) secondIndex = match.index
+    }
+    if (!isSelfClosing) {
+      depth += 1
+    }
+  }
+  return { count, secondIndex }
 }
 
 function extractSfcSection(text, tag) {
@@ -302,6 +331,92 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
         file,
         line: lineNumberAt(text, match.index, 1),
         detail: '移动端 /m/* 页面禁止直接嵌入桌面重型 DAG 画布，应使用原生移动时间线与节点弹层',
+      })
+    }
+  }
+
+  // 13. 全量：移动端禁止直接导入桌面 @/views/**/*.vue 组件（避免把桌面组件硬塞进手机页）
+  if (isMobileView && scriptSection) {
+    for (const match of scriptSection.content.matchAll(/from\s+['"]@\/views\/[^'"]+\.vue['"]/g)) {
+      const line = lineNumberAt(scriptSection.content, match.index, scriptSection.startLine)
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+      if (hasExemptionComment(allLines, line - 1, 'mobile-desktop-view-ok:')) continue
+      findings.push({
+        rule: 'mobile-desktop-view-vue-import',
+        file,
+        line,
+        detail:
+          '移动端禁止直接导入桌面端 @/views/**/*.vue 组件；请使用原生移动端组件或抽离移动端适配实现（确需三屏共用请加 /* mobile-desktop-view-ok: 原因 */）',
+      })
+    }
+  }
+
+  // 14. 全量：移动端模板禁止直接嵌入桌面重型容器（表格、详情表、分页、桌面卡片、查询栏等）
+  if (isMobileView && templateSection) {
+    const tpl = stripHtmlCommentsPreserveLines(templateSection.content)
+    const heavyWidgetRe =
+      /<(el-table|el-descriptions|el-pagination|el-tabs|el-form|SectionCard|ListPageQueryBar|PageHeader|ProTable|TablePagerBar|EChart)(?=[\s/>])/g
+    for (const match of tpl.matchAll(heavyWidgetRe)) {
+      const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+      if (hasExemptionComment(allLines, line - 1, 'mobile-desktop-widget-ok:')) continue
+      findings.push({
+        rule: 'mobile-desktop-heavy-widget',
+        file,
+        line,
+        detail: `移动端模板禁止直接嵌入桌面重型组件 <${match[1]}>，请使用原生移动端布局与组件（确需例外请加 <!-- mobile-desktop-widget-ok: 原因 -->）`,
+      })
+    }
+  }
+
+  // 15. 全量：移动端路由页顶层必须单一稳定根节点（禁止多根节点或 v-if/v-else 双组件根，防止 <Transition>+<KeepAlive> 切页叠影）
+  if (/^src\/views-mobile\/M[^/]+\.vue$/.test(file) && templateSection) {
+    const tpl = stripHtmlCommentsPreserveLines(templateSection.content)
+    const { count, secondIndex } = countTopLevelElements(tpl)
+    if (count > 1) {
+      const line = lineNumberAt(tpl, secondIndex, templateSection.startLine)
+      if (!changedLineRanges || isLineInRanges(line, changedLineRanges)) {
+        findings.push({
+          rule: 'mobile-view-single-root',
+          file,
+          line,
+          detail:
+            '移动端路由页模板顶层必须保持单一稳定根节点（请用单个 <div> 包裹条件分支），避免 <Transition>+<KeepAlive> 切页出现双页叠影',
+        })
+      }
+    }
+  }
+
+  // 16. 全量：移动端页面禁止直接 <Teleport to="body"> 脱离 .mobile-layout 样式作用域
+  if (file.startsWith('src/views-mobile/') && templateSection) {
+    const tpl = stripHtmlCommentsPreserveLines(templateSection.content)
+    for (const match of tpl.matchAll(/<Teleport\b[^>]*\bto=["']body["'][^>]*>/gi)) {
+      const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+      if (hasExemptionComment(allLines, line - 1, 'mobile-teleport-ok:')) continue
+      findings.push({
+        rule: 'mobile-teleport-to-body',
+        file,
+        line,
+        detail:
+          '移动端页面禁止使用 <Teleport to="body">（会脱离 .mobile-layout 导致移动端样式与 Token 丢失）；请留在页面内用 position: fixed（确需自包含独立样式弹层请加 <!-- mobile-teleport-ok: 原因 -->）',
+      })
+    }
+  }
+
+  // 17. 全量：移动端页面禁止覆盖 .m-tabs 的吸顶悬浮定位
+  if (file.startsWith('src/views-mobile/')) {
+    const tabsOverrideRe = /\.m-tabs(?:\b|[^{]*)\{[^}]*\bposition\s*:\s*(?:static|relative)\b/gs
+    for (const match of text.matchAll(tabsOverrideRe)) {
+      const line = lineNumberAt(text, match.index, 1)
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+      if (hasExemptionComment(allLines, line - 1, 'mobile-tabs-position-ok:')) continue
+      findings.push({
+        rule: 'mobile-tabs-position-override',
+        file,
+        line,
+        detail:
+          '移动端页面禁止覆盖 .m-tabs 的 position: static/relative，全站液态玻璃 Tab 统一保持吸顶悬浮',
       })
     }
   }

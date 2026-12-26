@@ -1,251 +1,264 @@
 <template>
-  <SystemStatusOfflinePanel
-    v-if="isConsoleOffline"
-    :loading="loading"
-    :poll-seconds="OFFLINE_POLL_SECONDS"
-    :has-recovery-redirect="hasRecoveryRedirect"
-    :recovery-target="recoveryTarget"
-    @retry="loadStatus(true)"
-  />
-  <MPullRefresh v-else :on-refresh="() => loadStatus(true)">
-    <div class="m-page m-status">
-      <!-- 顶部总体状态卡：与桌面端一致的信标 + 语义标题 + 健康分布条 + 3 项指标 -->
-      <section class="m-card m-status-hero" :class="`is-${heroTone}`" aria-live="polite">
-        <div class="m-status-hero__head">
-          <span class="m-status-hero__beacon" :class="`is-${heroTone}`" aria-hidden="true">
-            <span class="m-status-hero__lamp" />
-          </span>
-          <div class="m-status-hero__copy">
-            <div class="m-status-hero__title-row">
-              <h1 class="m-status-hero__title">{{ heroTitle }}</h1>
-              <span v-if="checkedAtLabel" class="m-status-hero__time">
-                <Clock :size="11" aria-hidden="true" />
-                <span>{{ checkedAtLabel }}</span>
-              </span>
-            </div>
-            <p class="m-status-hero__desc">{{ heroSubtitle }}</p>
-          </div>
-        </div>
-
-        <!-- 分段健康条（对标桌面端 status-hero__bars） -->
-        <div
-          v-if="components.length"
-          class="m-status-hero__bars"
-          role="list"
-          :aria-label="t('systemStatus.healthBarLabel')"
-        >
-          <div
-            v-for="item in components"
-            :key="item.code"
-            role="listitem"
-            class="m-status-hero__tick"
-            :class="`is-${componentTone(item.status)}`"
-          />
-        </div>
-
-        <!-- 离线态精简说明与自动探测提示（合并在单张 Hero 卡内，不再堆叠两张重复红卡） -->
-        <div v-if="isOfflineEmpty" class="m-status-offline-box" role="status">
-          <div class="m-status-offline-box__title">
-            <ServerOff :size="15" aria-hidden="true" />
-            <span>{{ t('systemStatus.offlinePanelTitle') }}</span>
-          </div>
-          <p class="m-status-offline-box__line">{{ t('systemStatus.offlineScopeNotice') }}</p>
-          <p class="m-status-offline-box__line">{{ t('systemStatus.offlineSessionHint') }}</p>
-          <p
-            v-if="hasRecoveryRedirect && recoveryTarget !== '/m/ops/summary'"
-            class="m-status-offline-box__line"
-          >
-            {{ t('systemStatus.offlineReturnTarget', { path: recoveryTarget }) }}
-          </p>
-          <p class="m-status-offline-box__hint">
-            {{ t('systemStatus.offlineAutoRetry', { seconds: OFFLINE_POLL_SECONDS }) }}
-          </p>
-        </div>
-
-        <!-- 在线态 3 栏核心指标：正常组件 / 异常组件 / 探测缓存 -->
-        <div v-else-if="components.length" class="m-status-kpis">
-          <div class="m-status-kpi">
-            <span class="m-status-kpi__label">{{ t('systemStatus.kpiHealthy') }}</span>
-            <strong class="m-status-kpi__val is-success">
-              {{ healthyCount }}<small>/{{ components.length }}</small>
-            </strong>
-          </div>
-          <div class="m-status-kpi">
-            <span class="m-status-kpi__label">{{ t('systemStatus.kpiImpacted') }}</span>
-            <strong class="m-status-kpi__val" :class="impactedCount > 0 ? 'is-danger' : ''">
-              {{ impactedCount }}
-            </strong>
-          </div>
-          <div class="m-status-kpi">
-            <span class="m-status-kpi__label">{{ t('systemStatus.kpiCacheTtl') }}</span>
-            <strong class="m-status-kpi__val">
-              {{ t('systemStatus.kpiSeconds', { seconds: cacheTtlSeconds }) }}
-            </strong>
-          </div>
-        </div>
-
-        <div class="m-status-hero__actions">
-          <button
-            type="button"
-            class="m-status-btn is-primary"
-            :disabled="loading"
-            @click="loadStatus(true)"
-          >
-            <RefreshCw :size="14" :class="{ 'is-spin': loading }" aria-hidden="true" />
-            <span>{{
-              isOfflineEmpty ? t('systemStatus.retryNow') : t('systemStatus.refresh')
-            }}</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- 首次加载骨架 -->
-      <section v-if="loading && !components.length && !loadError" class="m-card m-status-skeleton">
-        <div class="m-status-skeleton__line" />
-        <div class="m-status-skeleton__line is-short" />
-        <div class="m-status-skeleton__line" />
-      </section>
-
-      <!-- 分组组件健康清单（在线态） -->
-      <template v-else-if="!isOfflineEmpty">
-        <section v-for="group in groupedComponents" :key="group.key" class="m-card m-status-group">
-          <header class="m-status-group__head">
-            <h2 class="m-status-group__title">{{ group.label }}</h2>
-            <span
-              class="m-status-group__pill"
-              :class="group.healthyCount === group.items.length ? 'is-success' : 'is-attention'"
-            >
-              {{ group.healthyCount }} / {{ group.items.length }}
+  <div class="m-status-shell">
+    <SystemStatusOfflinePanel
+      v-if="isConsoleOffline"
+      :loading="loading"
+      :poll-seconds="OFFLINE_POLL_SECONDS"
+      :has-recovery-redirect="hasRecoveryRedirect"
+      :recovery-target="recoveryTarget"
+      @retry="loadStatus(true)"
+    />
+    <MPullRefresh v-else :on-refresh="() => loadStatus(true)">
+      <div class="m-page m-status">
+        <!-- 顶部总体状态卡：与桌面端一致的信标 + 语义标题 + 健康分布条 + 3 项指标 -->
+        <section class="m-card m-status-hero" :class="`is-${heroTone}`" aria-live="polite">
+          <div class="m-status-hero__head">
+            <span class="m-status-hero__beacon" :class="`is-${heroTone}`" aria-hidden="true">
+              <span class="m-status-hero__lamp" />
             </span>
-          </header>
-
-          <div class="m-status-list">
-            <div v-for="item in group.items" :key="item.code" class="m-status-row">
-              <span
-                class="m-status-row__icon"
-                :class="`is-${componentTone(item.status)}`"
-                aria-hidden="true"
-              >
-                <component :is="componentIcon(item.code)" :size="15" />
-              </span>
-
-              <div class="m-status-row__main">
-                <div class="m-status-row__name-line">
-                  <span class="m-status-row__name">{{ componentName(item.code) }}</span>
-                  <span
-                    v-if="item.totalCount != null && item.activeCount != null"
-                    class="m-status-row__meta-pill"
-                  >
-                    {{
-                      t('systemStatus.workerCount', {
-                        active: item.activeCount,
-                        total: item.totalCount,
-                      })
-                    }}
-                  </span>
-                  <span
-                    v-if="item.circuitBreakerState && item.circuitBreakerState !== 'CLOSED'"
-                    class="m-status-row__meta-pill is-warning"
-                  >
-                    {{ t('systemStatus.cbBadge', { state: item.circuitBreakerState }) }}
-                  </span>
-                  <span
-                    v-if="passiveDegradedSet.has(item.code)"
-                    class="m-status-row__meta-pill is-warning"
-                  >
-                    {{ t('systemStatus.passiveDegradedBadge') }}
-                  </span>
-                </div>
-                <span v-if="componentDesc(item.code)" class="m-status-row__desc">
-                  {{ componentDesc(item.code) }}
+            <div class="m-status-hero__copy">
+              <div class="m-status-hero__title-row">
+                <h1 class="m-status-hero__title">{{ heroTitle }}</h1>
+                <span v-if="checkedAtLabel" class="m-status-hero__time">
+                  <Clock :size="11" aria-hidden="true" />
+                  <span>{{ checkedAtLabel }}</span>
                 </span>
               </div>
+              <p class="m-status-hero__desc">{{ heroSubtitle }}</p>
+            </div>
+          </div>
 
-              <span class="m-status-pill" :class="`is-${componentTone(item.status)}`">
+          <!-- 分段健康条（对标桌面端 status-hero__bars） -->
+          <div
+            v-if="components.length"
+            class="m-status-hero__bars"
+            role="list"
+            :aria-label="t('systemStatus.healthBarLabel')"
+          >
+            <div
+              v-for="item in components"
+              :key="item.code"
+              role="listitem"
+              class="m-status-hero__tick"
+              :class="`is-${componentTone(item.status)}`"
+            />
+          </div>
+
+          <!-- 离线态精简说明与自动探测提示（合并在单张 Hero 卡内，不再堆叠两张重复红卡） -->
+          <div v-if="isOfflineEmpty" class="m-status-offline-box" role="status">
+            <div class="m-status-offline-box__title">
+              <ServerOff :size="15" aria-hidden="true" />
+              <span>{{ t('systemStatus.offlinePanelTitle') }}</span>
+            </div>
+            <p class="m-status-offline-box__line">{{ t('systemStatus.offlineScopeNotice') }}</p>
+            <p class="m-status-offline-box__line">{{ t('systemStatus.offlineSessionHint') }}</p>
+            <p
+              v-if="hasRecoveryRedirect && recoveryTarget !== '/m/ops/summary'"
+              class="m-status-offline-box__line"
+            >
+              {{ t('systemStatus.offlineReturnTarget', { path: recoveryTarget }) }}
+            </p>
+            <p class="m-status-offline-box__hint">
+              {{ t('systemStatus.offlineAutoRetry', { seconds: OFFLINE_POLL_SECONDS }) }}
+            </p>
+          </div>
+
+          <!-- 在线态 3 栏核心指标：正常组件 / 异常组件 / 探测缓存 -->
+          <div v-else-if="components.length" class="m-status-kpis">
+            <div class="m-status-kpi">
+              <span class="m-status-kpi__label">{{ t('systemStatus.kpiHealthy') }}</span>
+              <strong class="m-status-kpi__val is-success">
+                {{ healthyCount }}<small>/{{ components.length }}</small>
+              </strong>
+            </div>
+            <div class="m-status-kpi">
+              <span class="m-status-kpi__label">{{ t('systemStatus.kpiImpacted') }}</span>
+              <strong class="m-status-kpi__val" :class="impactedCount > 0 ? 'is-danger' : ''">
+                {{ impactedCount }}
+              </strong>
+            </div>
+            <div class="m-status-kpi">
+              <span class="m-status-kpi__label">{{ t('systemStatus.kpiCacheTtl') }}</span>
+              <strong class="m-status-kpi__val">
+                {{ t('systemStatus.kpiSeconds', { seconds: cacheTtlSeconds }) }}
+              </strong>
+            </div>
+          </div>
+
+          <div class="m-status-hero__actions">
+            <button
+              type="button"
+              class="m-status-btn is-primary"
+              :disabled="loading"
+              @click="loadStatus(true)"
+            >
+              <RefreshCw :size="14" :class="{ 'is-spin': loading }" aria-hidden="true" />
+              <span>{{
+                isOfflineEmpty ? t('systemStatus.retryNow') : t('systemStatus.refresh')
+              }}</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 首次加载骨架 -->
+        <section
+          v-if="loading && !components.length && !loadError"
+          class="m-card m-status-skeleton"
+        >
+          <div class="m-status-skeleton__line" />
+          <div class="m-status-skeleton__line is-short" />
+          <div class="m-status-skeleton__line" />
+        </section>
+
+        <!-- 分组组件健康清单（在线态） -->
+        <template v-else-if="!isOfflineEmpty">
+          <section
+            v-for="group in groupedComponents"
+            :key="group.key"
+            class="m-card m-status-group"
+          >
+            <header class="m-status-group__head">
+              <h2 class="m-status-group__title">{{ group.label }}</h2>
+              <span
+                class="m-status-group__pill"
+                :class="group.healthyCount === group.items.length ? 'is-success' : 'is-attention'"
+              >
+                {{ group.healthyCount }} / {{ group.items.length }}
+              </span>
+            </header>
+
+            <div class="m-status-list">
+              <div v-for="item in group.items" :key="item.code" class="m-status-row">
+                <span
+                  class="m-status-row__icon"
+                  :class="`is-${componentTone(item.status)}`"
+                  aria-hidden="true"
+                >
+                  <component :is="componentIcon(item.code)" :size="15" />
+                </span>
+
+                <div class="m-status-row__main">
+                  <div class="m-status-row__name-line">
+                    <span class="m-status-row__name">{{ componentName(item.code) }}</span>
+                    <span
+                      v-if="item.totalCount != null && item.activeCount != null"
+                      class="m-status-row__meta-pill"
+                    >
+                      {{
+                        t('systemStatus.workerCount', {
+                          active: item.activeCount,
+                          total: item.totalCount,
+                        })
+                      }}
+                    </span>
+                    <span
+                      v-if="item.circuitBreakerState && item.circuitBreakerState !== 'CLOSED'"
+                      class="m-status-row__meta-pill is-warning"
+                    >
+                      {{ t('systemStatus.cbBadge', { state: item.circuitBreakerState }) }}
+                    </span>
+                    <span
+                      v-if="passiveDegradedSet.has(item.code)"
+                      class="m-status-row__meta-pill is-warning"
+                    >
+                      {{ t('systemStatus.passiveDegradedBadge') }}
+                    </span>
+                  </div>
+                  <span v-if="componentDesc(item.code)" class="m-status-row__desc">
+                    {{ componentDesc(item.code) }}
+                  </span>
+                </div>
+
+                <span class="m-status-pill" :class="`is-${componentTone(item.status)}`">
+                  <span class="m-status-pill__dot" aria-hidden="true" />
+                  <span>{{ t(`systemStatus.componentState.${item.status}`) }}</span>
+                </span>
+              </div>
+            </div>
+          </section>
+        </template>
+
+        <!-- 维护与降级状态卡（对齐桌面端右侧 guard 卡片，在线与离线态均可直观核对被动降级源） -->
+        <section class="m-card m-status-guard">
+          <header class="m-status-group__head">
+            <h2 class="m-status-group__title">{{ t('systemStatus.guardTitle') }}</h2>
+          </header>
+          <div class="m-status-guard__rows">
+            <div class="m-status-guard__row">
+              <span class="m-status-guard__label">{{
+                t('systemStatus.guardMaintenanceLabel')
+              }}</span>
+              <span
+                class="m-status-guard__val"
+                :class="maintenance.active || maintenance.enabled ? 'is-warning' : 'is-success'"
+              >
                 <span class="m-status-pill__dot" aria-hidden="true" />
-                <span>{{ t(`systemStatus.componentState.${item.status}`) }}</span>
+                <span>
+                  {{
+                    maintenance.active || maintenance.enabled
+                      ? maintenanceModeLabel
+                      : t('systemStatus.guardMaintenanceIdle')
+                  }}
+                </span>
+              </span>
+            </div>
+            <div class="m-status-guard__row">
+              <span class="m-status-guard__label">{{
+                t('systemStatus.guardDegradationLabel')
+              }}</span>
+              <span
+                class="m-status-guard__val"
+                :class="passiveDegradedNames.length ? 'is-warning' : ''"
+              >
+                {{
+                  passiveDegradedNames.length
+                    ? passiveDegradedNames.join(' · ')
+                    : t('systemStatus.guardDegradationNone')
+                }}
+              </span>
+            </div>
+            <div class="m-status-guard__row">
+              <span class="m-status-guard__label">{{ t('systemStatus.guardScopeLabel') }}</span>
+              <span class="m-status-guard__val is-mono">
+                {{ tenant.tenantId || t('systemStatus.guardScopeGlobal') }}
               </span>
             </div>
           </div>
         </section>
-      </template>
 
-      <!-- 维护与降级状态卡（对齐桌面端右侧 guard 卡片，在线与离线态均可直观核对被动降级源） -->
-      <section class="m-card m-status-guard">
-        <header class="m-status-group__head">
-          <h2 class="m-status-group__title">{{ t('systemStatus.guardTitle') }}</h2>
-        </header>
-        <div class="m-status-guard__rows">
-          <div class="m-status-guard__row">
-            <span class="m-status-guard__label">{{ t('systemStatus.guardMaintenanceLabel') }}</span>
-            <span
-              class="m-status-guard__val"
-              :class="maintenance.active || maintenance.enabled ? 'is-warning' : 'is-success'"
+        <!-- 近期状态变更 -->
+        <section class="m-card m-status-events">
+          <header class="m-status-group__head">
+            <h2 class="m-status-group__title">{{ t('systemStatus.eventsTitle') }}</h2>
+            <span class="m-status-group__pill">
+              {{ t('systemStatus.eventsCount', { n: recentEvents.length }) }}
+            </span>
+          </header>
+
+          <div v-if="recentEvents.length" class="m-status-events__list">
+            <article
+              v-for="(evt, idx) in recentEvents"
+              :key="`${evt.componentCode}-${evt.occurredAt}-${idx}`"
+              class="m-status-event"
             >
-              <span class="m-status-pill__dot" aria-hidden="true" />
-              <span>
-                {{
-                  maintenance.active || maintenance.enabled
-                    ? maintenanceModeLabel
-                    : t('systemStatus.guardMaintenanceIdle')
-                }}
-              </span>
-            </span>
+              <div class="m-status-event__top">
+                <span class="m-status-event__name">{{ componentName(evt.componentCode) }}</span>
+                <span class="m-status-event__time">{{ fmtDatetime(evt.occurredAt) }}</span>
+              </div>
+              <div class="m-status-event__transition">
+                {{ localizeEventState(evt.fromStatus) }} → {{ localizeEventState(evt.toStatus) }}
+              </div>
+              <p v-if="evt.summary" class="m-status-event__summary">{{ evt.summary }}</p>
+            </article>
           </div>
-          <div class="m-status-guard__row">
-            <span class="m-status-guard__label">{{ t('systemStatus.guardDegradationLabel') }}</span>
-            <span
-              class="m-status-guard__val"
-              :class="passiveDegradedNames.length ? 'is-warning' : ''"
-            >
-              {{
-                passiveDegradedNames.length
-                  ? passiveDegradedNames.join(' · ')
-                  : t('systemStatus.guardDegradationNone')
-              }}
-            </span>
+          <div v-else class="m-status-events__empty">
+            <CircleCheck :size="15" aria-hidden="true" />
+            <span>{{ t('systemStatus.eventsEmpty') }}</span>
           </div>
-          <div class="m-status-guard__row">
-            <span class="m-status-guard__label">{{ t('systemStatus.guardScopeLabel') }}</span>
-            <span class="m-status-guard__val is-mono">
-              {{ tenant.tenantId || t('systemStatus.guardScopeGlobal') }}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      <!-- 近期状态变更 -->
-      <section class="m-card m-status-events">
-        <header class="m-status-group__head">
-          <h2 class="m-status-group__title">{{ t('systemStatus.eventsTitle') }}</h2>
-          <span class="m-status-group__pill">
-            {{ t('systemStatus.eventsCount', { n: recentEvents.length }) }}
-          </span>
-        </header>
-
-        <div v-if="recentEvents.length" class="m-status-events__list">
-          <article
-            v-for="(evt, idx) in recentEvents"
-            :key="`${evt.componentCode}-${evt.occurredAt}-${idx}`"
-            class="m-status-event"
-          >
-            <div class="m-status-event__top">
-              <span class="m-status-event__name">{{ componentName(evt.componentCode) }}</span>
-              <span class="m-status-event__time">{{ fmtDatetime(evt.occurredAt) }}</span>
-            </div>
-            <div class="m-status-event__transition">
-              {{ localizeEventState(evt.fromStatus) }} → {{ localizeEventState(evt.toStatus) }}
-            </div>
-            <p v-if="evt.summary" class="m-status-event__summary">{{ evt.summary }}</p>
-          </article>
-        </div>
-        <div v-else class="m-status-events__empty">
-          <CircleCheck :size="15" aria-hidden="true" />
-          <span>{{ t('systemStatus.eventsEmpty') }}</span>
-        </div>
-      </section>
-    </div>
-  </MPullRefresh>
+        </section>
+      </div>
+    </MPullRefresh>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -262,6 +275,7 @@
   import { useTenantReload } from '@/composables/useTenantReload'
   import { fmtDatetime } from '@/utils/datetime'
   import { isConsoleServiceUnavailable } from '@/utils/serviceAvailability'
+  /* mobile-desktop-view-ok: 离线恢复页已独立做三屏响应式适配 */
   import SystemStatusOfflinePanel from '@/views/system/components/SystemStatusOfflinePanel.vue'
   import {
     SYSTEM_STATUS_OFFLINE_POLL_SECONDS as OFFLINE_POLL_SECONDS,

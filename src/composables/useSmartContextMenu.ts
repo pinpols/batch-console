@@ -27,12 +27,20 @@ export interface SmartContextMenuItem {
  * 判断右键事件是否应直接放行给浏览器原生菜单：
  * - Shift + 右键：显式打开浏览器原生菜单（方便 DevTools 检查与翻译）
  * - 显式声明 data-native-contextmenu 的局部控件
+ * - 密码输入框（input[type="password"]）：保留浏览器密码管理器/自动填充原生右键菜单
+ * - 模态遮罩层本身（弹窗/抽屉外的暗色背景）：不弹出父页面右键菜单
  */
 export function shouldBypassSmartContextMenu(event: MouseEvent): boolean {
   if (event.shiftKey) return true
   const target = event.target instanceof Element ? event.target : null
   if (!target) return false
   if (target.closest('[data-native-contextmenu]')) return true
+  if (target instanceof HTMLInputElement && target.type === 'password') return true
+  if (
+    target.matches('.el-overlay, .el-overlay-dialog, .el-overlay-message-box, .m-pw-sheet-backdrop')
+  ) {
+    return true
+  }
   return false
 }
 

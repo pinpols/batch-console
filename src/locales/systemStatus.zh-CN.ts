@@ -104,6 +104,7 @@ export default {
     '服务恢复后将自动校验当前会话：会话有效直接返回原页面，会话已过期时再自动跳转登录页。',
   offlineAutoRetry: '每 {seconds} 秒自动检测一次恢复状态',
   offlineAutoRetryShort: '每 {seconds} 秒自动探测',
+  offlineStillUnavailable: '控制台服务尚未恢复，将继续每 {seconds} 秒自动探测',
   offlineReturnTarget: '恢复后将返回：{path}',
   offlineReturnTargetLabel: '恢复后返回目标',
   offlineKpiUnknown: '状态未知',

@@ -143,7 +143,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: 20px 22px;
+    padding: 14px 16px;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
@@ -152,9 +152,9 @@
   .typo-card__header {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
-    padding-bottom: 14px;
-    margin-bottom: 16px;
+    gap: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
     border-bottom: 1px solid var(--color-border-light);
   }
 
@@ -192,16 +192,16 @@
   .typo-rows {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
   }
 
   .typo-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 14px;
     flex-wrap: wrap;
-    padding: 12px 14px;
+    padding: 9px 12px;
     border-radius: var(--radius-control);
     border: 1px solid var(--color-border-light);
     background: color-mix(in srgb, var(--color-bg-subtle) 52%, var(--color-bg-card));

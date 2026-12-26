@@ -1,185 +1,49 @@
 <template>
   <div class="m-page m-account">
-    <div
-      v-if="showPasswordReminder"
-      class="m-card m-card--tone-warning m-account__notice"
-      role="status"
-    >
-      <div class="m-account__notice-head">
-        <ShieldCheck :size="18" aria-hidden="true" />
-        <strong>{{ t('myAccount.mustChangeTitle') }}</strong>
-      </div>
-      <p class="m-account__notice-desc">{{ t('myAccount.mustChangeDescription') }}</p>
+    <!-- 复用全站移动端液态玻璃 .m-tabs（吸顶悬浮），单实例 v-show 切换零抖动 -->
+    <div ref="accountTablistRef" class="m-tabs" role="tablist">
+      <button
+        id="m-account-tab-factors"
+        type="button"
+        role="tab"
+        class="m-tab"
+        :class="{ 'm-tab--active': activeTab === 'factors' }"
+        :aria-selected="activeTab === 'factors'"
+        aria-controls="m-account-panel-factors"
+        :tabindex="activeTab === 'factors' ? 0 : -1"
+        @click="switchTab('factors')"
+        @keydown="onAccountTabKeydown($event, 'factors')"
+      >
+        {{ t('myAccount.mobileTabSecurity') }}
+      </button>
+      <button
+        id="m-account-tab-session"
+        type="button"
+        role="tab"
+        class="m-tab"
+        :class="{ 'm-tab--active': activeTab === 'session' }"
+        :aria-selected="activeTab === 'session'"
+        aria-controls="m-account-panel-session"
+        :tabindex="activeTab === 'session' ? 0 : -1"
+        @click="switchTab('session')"
+        @keydown="onAccountTabKeydown($event, 'session')"
+      >
+        {{ t('myAccount.mobileTabSession') }}
+      </button>
     </div>
 
-    <div
-      v-else-if="isPasswordExpiringSoon"
-      class="m-card m-card--tone-warning m-account__notice"
-      role="status"
-    >
-      <div class="m-account__notice-head">
-        <ShieldCheck :size="18" aria-hidden="true" />
-        <strong>
-          {{ t('myAccount.expiringTitle', { days: auth.userInfo?.passwordExpiringIn }) }}
-        </strong>
-      </div>
-    </div>
+    <MAccountSecurityCard
+      ref="securityCardRef"
+      :section="activeTab"
+      show-password-row
+      :password-warn="showPasswordReminder || isPasswordExpiringSoon"
+      @change-password="openPasswordSheet"
+    />
 
-    <section class="m-card m-account__identity">
-      <div class="m-account__avatar" translate="no" aria-hidden="true">{{ userInitial }}</div>
-      <div class="m-account__meta">
-        <h1 class="m-account__name">{{ auth.userInfo?.username || '—' }}</h1>
-        <div class="m-account__sub">
-          <span class="m-chip m-chip--info">{{ formalRoleLabel }}</span>
-          <span class="m-account__tenant">
-            {{ t('myAccount.fieldTenant') }} · {{ tenant.tenantId || '—' }}
-          </span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 原生移动端改密表单：全宽原生输入框 + 行内生成/复制胶囊，彻底移除桌面 el-form / StrongPasswordInput -->
-    <section class="m-card" aria-labelledby="m-change-password-title">
+    <!-- 值班查日志/告警刚需：展示时区（随安全与设备 Tab 显示，v-show 零重建） -->
+    <section v-show="activeTab === 'factors'" class="m-card" aria-labelledby="m-display-pref-title">
       <div class="m-account__section-head">
-        <KeyRound :size="17" aria-hidden="true" />
-        <h2 id="m-change-password-title">{{ t('myAccount.changePasswordTitle') }}</h2>
-      </div>
-      <p class="m-account__section-desc">{{ t('myAccount.changePasswordDescription') }}</p>
-
-      <form class="m-account__form" novalidate @submit.prevent="submit">
-        <div class="m-field">
-          <label class="m-field__label" for="m-old-password">
-            {{ t('myAccount.fieldOldPassword') }}
-          </label>
-          <div class="m-pw-box" :class="{ 'm-pw-box--error': Boolean(errors.oldPassword) }">
-            <input
-              id="m-old-password"
-              v-model="form.oldPassword"
-              :type="showOld ? 'text' : 'password'"
-              class="m-pw-box__input"
-              :placeholder="t('myAccount.placeholderOldPassword')"
-              maxlength="256"
-              autocomplete="current-password"
-              @input="errors.oldPassword = ''"
-            />
-            <button
-              type="button"
-              class="m-pw-box__eye"
-              :aria-label="showOld ? t('common.hide') : t('common.show')"
-              @click="showOld = !showOld"
-            >
-              <EyeOff v-if="showOld" :size="17" aria-hidden="true" />
-              <Eye v-else :size="17" aria-hidden="true" />
-            </button>
-          </div>
-          <p v-if="errors.oldPassword" class="m-field__error" role="alert">
-            {{ errors.oldPassword }}
-          </p>
-        </div>
-
-        <div class="m-field">
-          <div class="m-field__label-row">
-            <label class="m-field__label" for="m-new-password">
-              {{ t('myAccount.fieldNewPassword') }}
-            </label>
-            <div class="m-field__inline-actions">
-              <button type="button" class="m-inline-pill" @click="handleGenerate">
-                <Sparkles :size="12" aria-hidden="true" />
-                <span>{{ t('common.generate') }}</span>
-              </button>
-              <button
-                v-if="form.newPassword"
-                type="button"
-                class="m-inline-pill"
-                @click="handleCopyNewPassword"
-              >
-                <Copy :size="12" aria-hidden="true" />
-                <span>{{ t('common.copy') }}</span>
-              </button>
-            </div>
-          </div>
-          <div class="m-pw-box" :class="{ 'm-pw-box--error': Boolean(errors.newPassword) }">
-            <input
-              id="m-new-password"
-              v-model="form.newPassword"
-              :type="showNew ? 'text' : 'password'"
-              class="m-pw-box__input"
-              :placeholder="t('myAccount.placeholderNewPassword')"
-              maxlength="256"
-              autocomplete="new-password"
-              @input="errors.newPassword = ''"
-            />
-            <button
-              type="button"
-              class="m-pw-box__eye"
-              :aria-label="showNew ? t('common.hide') : t('common.show')"
-              @click="showNew = !showNew"
-            >
-              <EyeOff v-if="showNew" :size="17" aria-hidden="true" />
-              <Eye v-else :size="17" aria-hidden="true" />
-            </button>
-          </div>
-          <p v-if="errors.newPassword" class="m-field__error" role="alert">
-            {{ errors.newPassword }}
-          </p>
-          <div class="m-account__hint">
-            {{ t('myAccount.hintNewPassword') }}
-            <span
-              v-if="form.newPassword"
-              class="m-account__strength"
-              :class="`m-account__strength--${strength}`"
-            >
-              · {{ getPasswordStrengthLabel(strength) }}
-            </span>
-          </div>
-        </div>
-
-        <div class="m-field">
-          <label class="m-field__label" for="m-confirm-password">
-            {{ t('myAccount.fieldConfirmPassword') }}
-          </label>
-          <div class="m-pw-box" :class="{ 'm-pw-box--error': Boolean(errors.confirmPassword) }">
-            <input
-              id="m-confirm-password"
-              v-model="form.confirmPassword"
-              :type="showConfirm ? 'text' : 'password'"
-              class="m-pw-box__input"
-              :placeholder="t('myAccount.placeholderConfirmPassword')"
-              maxlength="256"
-              autocomplete="new-password"
-              @input="errors.confirmPassword = ''"
-            />
-            <button
-              type="button"
-              class="m-pw-box__eye"
-              :aria-label="showConfirm ? t('common.hide') : t('common.show')"
-              @click="showConfirm = !showConfirm"
-            >
-              <EyeOff v-if="showConfirm" :size="17" aria-hidden="true" />
-              <Eye v-else :size="17" aria-hidden="true" />
-            </button>
-          </div>
-          <p v-if="errors.confirmPassword" class="m-field__error" role="alert">
-            {{ errors.confirmPassword }}
-          </p>
-        </div>
-
-        <div class="m-card__actions">
-          <button type="button" class="m-btn" :disabled="submitting" @click="onReset">
-            <RotateCcw :size="15" aria-hidden="true" />
-            {{ t('common.reset') }}
-          </button>
-          <button type="submit" class="m-btn m-btn--primary" :disabled="submitting">
-            <Check :size="15" aria-hidden="true" />
-            {{ submitting ? t('common.loading') : t('myAccount.btnSubmit') }}
-          </button>
-        </div>
-      </form>
-    </section>
-
-    <section class="m-card" aria-labelledby="m-display-pref-title">
-      <div class="m-account__section-head">
-        <Globe2 :size="17" aria-hidden="true" />
+        <Globe2 :size="16" aria-hidden="true" />
         <h2 id="m-display-pref-title">{{ t('mobile.appBar.timezone') }}</h2>
       </div>
       <button
@@ -194,39 +58,172 @@
       <p class="m-account__hint">{{ t('layoutHeader.timezoneScopeHint') }}</p>
     </section>
 
-    <section class="m-card" aria-labelledby="m-personalization-title">
-      <div class="m-account__section-head">
-        <SlidersHorizontal :size="17" aria-hidden="true" />
-        <h2 id="m-personalization-title">{{ t('myAccount.preferences.title') }}</h2>
-      </div>
-      <p class="m-account__section-desc">{{ t('myAccount.preferences.description') }}</p>
-      <FestivePreferenceRow mobile />
-      <div class="m-account__pref-actions">
-        <button type="button" class="m-btn" @click="confirmResetDisplayPreferences">
-          {{ t('myAccount.preferences.resetDisplay') }}
-        </button>
-        <button
-          type="button"
-          class="m-btn"
-          :disabled="!canResetSavedFilters"
-          @click="confirmClearSavedFilters"
-        >
-          {{ t('myAccount.preferences.clearSavedFilters') }}
-        </button>
-      </div>
-    </section>
+    <!-- 原生底部抽屉改密：留在 .mobile-layout 内以继承全部移动端 Token 与 .m-btn/.m-inline-pill 样式 -->
+    <div
+      v-if="passwordFormOpen"
+      class="m-pw-sheet-backdrop"
+      role="presentation"
+      @click.self="closePasswordSheet"
+    >
+      <section
+        ref="passwordSheetRef"
+        class="m-pw-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="m-change-password-title"
+        tabindex="-1"
+        @keydown.tab="onPasswordSheetTab"
+        @keydown.esc.stop.prevent="closePasswordSheet"
+      >
+        <div class="m-pw-sheet__handle" aria-hidden="true" />
+        <div class="m-account__section-head m-account__section-head--between">
+          <div class="m-account__section-title">
+            <KeyRound :size="16" aria-hidden="true" />
+            <h2 id="m-change-password-title">{{ t('myAccount.changePasswordTitle') }}</h2>
+          </div>
+          <button type="button" class="m-pw-sheet__close" @click="closePasswordSheet">
+            {{ t('common.cancel') }}
+          </button>
+        </div>
+        <p class="m-account__section-desc">
+          {{
+            showPasswordReminder
+              ? t('myAccount.mustChangeDescription')
+              : t('myAccount.changePasswordDescription')
+          }}
+        </p>
 
-    <section v-if="permissions.length" class="m-card">
-      <div class="m-account__section-head">
-        <h2>{{ t('myAccount.fieldPermissions') }}</h2>
-      </div>
-      <div class="m-account__perms">
-        <span v-for="perm in visiblePermissions" :key="perm" class="m-chip">{{ perm }}</span>
-        <span v-if="hiddenPermissionCount > 0" class="m-account__more">
-          {{ t('myAccount.permissionsMore', { count: hiddenPermissionCount }) }}
-        </span>
-      </div>
-    </section>
+        <form class="m-account__form" novalidate @submit.prevent="submit">
+          <div class="m-field">
+            <label class="m-field__label" for="m-old-password">
+              {{ t('myAccount.fieldOldPassword') }}
+            </label>
+            <div class="m-pw-box" :class="{ 'm-pw-box--error': Boolean(errors.oldPassword) }">
+              <input
+                id="m-old-password"
+                v-model="form.oldPassword"
+                :type="showOld ? 'text' : 'password'"
+                class="m-pw-box__input"
+                :placeholder="t('myAccount.placeholderOldPassword')"
+                maxlength="256"
+                autocomplete="current-password"
+                @input="errors.oldPassword = ''"
+              />
+              <button
+                type="button"
+                class="m-pw-box__eye"
+                :aria-label="showOld ? t('common.hide') : t('common.show')"
+                @click="showOld = !showOld"
+              >
+                <EyeOff v-if="showOld" :size="17" aria-hidden="true" />
+                <Eye v-else :size="17" aria-hidden="true" />
+              </button>
+            </div>
+            <p v-if="errors.oldPassword" class="m-field__error" role="alert">
+              {{ errors.oldPassword }}
+            </p>
+          </div>
+
+          <div class="m-field">
+            <div class="m-field__label-row">
+              <label class="m-field__label" for="m-new-password">
+                {{ t('myAccount.fieldNewPassword') }}
+              </label>
+              <div class="m-field__inline-actions">
+                <button type="button" class="m-inline-pill" @click="handleGenerate">
+                  <Sparkles :size="12" aria-hidden="true" />
+                  <span>{{ t('common.generate') }}</span>
+                </button>
+                <button
+                  v-if="form.newPassword"
+                  type="button"
+                  class="m-inline-pill"
+                  @click="handleCopyNewPassword"
+                >
+                  <Copy :size="12" aria-hidden="true" />
+                  <span>{{ t('common.copy') }}</span>
+                </button>
+              </div>
+            </div>
+            <div class="m-pw-box" :class="{ 'm-pw-box--error': Boolean(errors.newPassword) }">
+              <input
+                id="m-new-password"
+                v-model="form.newPassword"
+                :type="showNew ? 'text' : 'password'"
+                class="m-pw-box__input"
+                :placeholder="t('myAccount.placeholderNewPassword')"
+                maxlength="256"
+                autocomplete="new-password"
+                @input="errors.newPassword = ''"
+              />
+              <button
+                type="button"
+                class="m-pw-box__eye"
+                :aria-label="showNew ? t('common.hide') : t('common.show')"
+                @click="showNew = !showNew"
+              >
+                <EyeOff v-if="showNew" :size="17" aria-hidden="true" />
+                <Eye v-else :size="17" aria-hidden="true" />
+              </button>
+            </div>
+            <p v-if="errors.newPassword" class="m-field__error" role="alert">
+              {{ errors.newPassword }}
+            </p>
+            <div class="m-account__hint">
+              {{ t('myAccount.hintNewPassword') }}
+              <span
+                v-if="form.newPassword"
+                class="m-account__strength"
+                :class="`m-account__strength--${strength}`"
+              >
+                · {{ getPasswordStrengthLabel(strength) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="m-field">
+            <label class="m-field__label" for="m-confirm-password">
+              {{ t('myAccount.fieldConfirmPassword') }}
+            </label>
+            <div class="m-pw-box" :class="{ 'm-pw-box--error': Boolean(errors.confirmPassword) }">
+              <input
+                id="m-confirm-password"
+                v-model="form.confirmPassword"
+                :type="showConfirm ? 'text' : 'password'"
+                class="m-pw-box__input"
+                :placeholder="t('myAccount.placeholderConfirmPassword')"
+                maxlength="256"
+                autocomplete="new-password"
+                @input="errors.confirmPassword = ''"
+              />
+              <button
+                type="button"
+                class="m-pw-box__eye"
+                :aria-label="showConfirm ? t('common.hide') : t('common.show')"
+                @click="showConfirm = !showConfirm"
+              >
+                <EyeOff v-if="showConfirm" :size="17" aria-hidden="true" />
+                <Eye v-else :size="17" aria-hidden="true" />
+              </button>
+            </div>
+            <p v-if="errors.confirmPassword" class="m-field__error" role="alert">
+              {{ errors.confirmPassword }}
+            </p>
+          </div>
+
+          <div class="m-pw-sheet__actions">
+            <button type="button" class="m-btn" :disabled="submitting" @click="onReset">
+              <RotateCcw :size="15" aria-hidden="true" />
+              {{ t('common.reset') }}
+            </button>
+            <button type="submit" class="m-btn m-btn--primary" :disabled="submitting">
+              <Check :size="15" aria-hidden="true" />
+              {{ submitting ? t('common.loading') : t('myAccount.btnSubmit') }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
 
     <MPickerSheet
       v-model:open="timezonePickerOpen"
@@ -240,11 +237,10 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, reactive, ref } from 'vue'
+  import { computed, onMounted, reactive, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { ElMessage, ElMessageBox } from 'element-plus'
-  import FestivePreferenceRow from '@/components/common/FestivePreferenceRow.vue'
+  import { ElMessage } from 'element-plus'
   import {
     Check,
     ChevronRight,
@@ -254,15 +250,11 @@
     Globe2,
     KeyRound,
     RotateCcw,
-    ShieldCheck,
-    SlidersHorizontal,
     Sparkles,
   } from '@lucide/vue'
   import { authApi } from '@/api/auth'
   import { useAuthStore } from '@/stores/auth'
-  import { useTenantStore } from '@/stores/tenant'
   import { useCopy } from '@/composables/useCopy'
-  import { authorityRoleLabelKeyMap, resolveAuthorityRole } from '@/constants/role'
   import {
     displayTimezone,
     getDisplayTimezoneOptions,
@@ -274,18 +266,87 @@
     getPasswordStrengthLabel,
     passwordStrength,
   } from '@/utils/passwordGenerator'
-  import { formatUserInitials } from '@/utils/text'
-  import { resetDisplayPreferences } from '@/utils/personalization'
-  import { resetSavedFiltersForScope } from '@/composables/useSavedFilters'
   import MPickerSheet, { type MobilePickerOption } from '@/layout-mobile/MPickerSheet.vue'
+  import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
+  import { useMobileDialogFocus } from '@/layout-mobile/useMobileDialogFocus'
+  import MAccountSecurityCard from './components/MAccountSecurityCard.vue'
 
   const { t } = useI18n({ useScope: 'global' })
   const route = useRoute()
   const router = useRouter()
   const auth = useAuthStore()
-  const tenant = useTenantStore()
   const { copy } = useCopy()
 
+  const ACCOUNT_TABS = ['factors', 'session'] as const
+  type AccountTab = (typeof ACCOUNT_TABS)[number]
+  const activeTab = ref<AccountTab>('factors')
+  const accountTablistRef = ref<HTMLElement | null>(null)
+  const securityCardRef = ref<{ hasUnsavedRecoveryCodes?: boolean } | null>(null)
+
+  async function onAccountTabKeydown(event: KeyboardEvent, current: AccountTab) {
+    const idx = ACCOUNT_TABS.indexOf(current)
+    let nextIdx = -1
+    if (event.key === 'ArrowRight') {
+      nextIdx = (idx + 1) % ACCOUNT_TABS.length
+    } else if (event.key === 'ArrowLeft') {
+      nextIdx = (idx - 1 + ACCOUNT_TABS.length) % ACCOUNT_TABS.length
+    } else if (event.key === 'Home') {
+      nextIdx = 0
+    } else if (event.key === 'End') {
+      nextIdx = ACCOUNT_TABS.length - 1
+    } else {
+      return
+    }
+    event.preventDefault()
+    const nextTab = ACCOUNT_TABS[nextIdx]
+    await switchTab(nextTab)
+    if (activeTab.value === nextTab) {
+      const targetBtn = accountTablistRef.value?.querySelector<HTMLButtonElement>(
+        `#m-account-tab-${nextTab}`,
+      )
+      targetBtn?.focus()
+    }
+  }
+  const passwordFormOpen = ref(route.query.mustChange === '1')
+  const passwordSheetRef = ref<HTMLElement | null>(null)
+  let passwordSheetOpener: HTMLElement | null = null
+
+  const { onTab: onPasswordSheetTab } = useMobileDialogFocus(
+    () => passwordFormOpen.value,
+    passwordSheetRef,
+    () => passwordSheetOpener,
+  )
+
+  onMounted(() => {
+    if (passwordFormOpen.value) {
+      passwordSheetRef.value?.focus({ preventScroll: true })
+    }
+  })
+
+  function openPasswordSheet() {
+    passwordSheetOpener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    passwordFormOpen.value = true
+  }
+
+  async function switchTab(next: 'factors' | 'session') {
+    if (activeTab.value === next) return
+    if (next === 'session' && securityCardRef.value?.hasUnsavedRecoveryCodes) {
+      try {
+        await confirmActionSheet(
+          t('myAccount.leaveUnsavedRecoveryMessage'),
+          t('myAccount.leaveUnsavedRecoveryTitle'),
+          {
+            type: 'warning',
+            confirmButtonText: t('myAccount.leaveUnsavedRecoveryConfirm'),
+          },
+        )
+      } catch {
+        return
+      }
+    }
+    activeTab.value = next
+  }
   const form = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
   const errors = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
   const showOld = ref(false)
@@ -316,16 +377,6 @@
   }
 
   const strength = computed(() => passwordStrength(form.newPassword))
-  const permissions = computed(() => auth.userInfo?.permissions ?? [])
-  const visiblePermissions = computed(() => permissions.value.slice(0, 8))
-  const hiddenPermissionCount = computed(() =>
-    Math.max(permissions.value.length - visiblePermissions.value.length, 0),
-  )
-  const userInitial = computed(() => formatUserInitials(auth.userInfo?.username))
-  const formalRoleLabel = computed(() => {
-    const role = resolveAuthorityRole(permissions.value)
-    return role ? t(authorityRoleLabelKeyMap[role]) : '—'
-  })
   const showPasswordReminder = computed(
     () => route.query.mustChange === '1' || auth.userInfo?.mustChangePassword === true,
   )
@@ -368,45 +419,9 @@
     return !errors.oldPassword && !errors.newPassword && !errors.confirmPassword
   }
 
-  const canResetSavedFilters = computed(() =>
-    Boolean(tenant.tenantId && auth.userInfo?.userId != null && auth.userInfo.userId !== ''),
-  )
-
-  async function confirmResetDisplayPreferences() {
-    try {
-      await ElMessageBox.confirm(
-        t('myAccount.preferences.resetDisplayMessage'),
-        t('myAccount.preferences.resetDisplayTitle'),
-        {
-          type: 'warning',
-          confirmButtonText: t('common.confirm'),
-          cancelButtonText: t('common.cancel'),
-        },
-      )
-    } catch {
-      return
-    }
-    resetDisplayPreferences()
-    window.location.reload()
-  }
-
-  async function confirmClearSavedFilters() {
-    if (!canResetSavedFilters.value) return
-    try {
-      await ElMessageBox.confirm(
-        t('myAccount.preferences.clearSavedFiltersMessage'),
-        t('myAccount.preferences.clearSavedFiltersTitle'),
-        {
-          type: 'warning',
-          confirmButtonText: t('common.confirm'),
-          cancelButtonText: t('common.cancel'),
-        },
-      )
-    } catch {
-      return
-    }
-    resetSavedFiltersForScope(tenant.tenantId, String(auth.userInfo?.userId ?? ''))
-    window.location.reload()
+  function closePasswordSheet() {
+    passwordFormOpen.value = false
+    onReset()
   }
 
   function onReset() {
@@ -433,6 +448,7 @@
       ElMessage.success(t('myAccount.changeSuccess'))
       auth.clearPasswordReminder()
       onReset()
+      passwordFormOpen.value = false
       if (wasMustChangePassword) {
         void router.replace('/m/ops/summary')
       }
@@ -443,67 +459,52 @@
 </script>
 
 <style scoped>
-  .m-account__notice-head {
+  .m-pw-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2100;
+    background: rgb(0 0 0 / 38%);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .m-pw-sheet {
+    width: 100%;
+    max-width: 520px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    padding: 8px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    border-radius: 18px 18px 0 0;
+    background: var(--ios-bg-elevated, var(--color-bg-card));
+    box-shadow: 0 -6px 24px rgb(0 0 0 / 16%);
+    box-sizing: border-box;
+  }
+
+  .m-pw-sheet__handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ios-label-tertiary) 45%, transparent);
+    margin: 0 auto 12px;
+  }
+
+  .m-pw-sheet__close {
+    border: none;
+    background: transparent;
+    padding: 4px 2px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ios-blue);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .m-pw-sheet__actions {
     display: flex;
     align-items: center;
-    gap: 8px;
-    color: var(--ios-orange);
-    font-size: 14px;
-  }
-
-  .m-account__notice-desc {
-    margin: 6px 0 0;
-    font-size: 13px;
-    color: var(--ios-label-secondary);
-    line-height: 1.5;
-  }
-
-  .m-account__identity {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .m-account__avatar {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--ios-blue), var(--m-ai-accent));
-    color: var(--ios-on-accent);
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-  }
-
-  .m-account__meta {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .m-account__name {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 700;
-    color: var(--ios-label);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .m-account__sub {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 4px;
-  }
-
-  .m-account__tenant {
-    font-size: 12px;
-    color: var(--ios-label-secondary);
+    gap: 10px;
+    padding-top: 6px;
   }
 
   .m-account__section-head {
@@ -511,6 +512,16 @@
     align-items: center;
     gap: 7px;
     color: var(--ios-label);
+  }
+
+  .m-account__section-head--between {
+    justify-content: space-between;
+  }
+
+  .m-account__section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
   }
 
   .m-account__section-head h2 {
@@ -664,19 +675,6 @@
     color: var(--ios-green);
   }
 
-  .m-account__perms {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 10px;
-  }
-
-  .m-account__more {
-    font-size: 12px;
-    color: var(--ios-label-tertiary);
-    align-self: center;
-  }
-
   .m-account__pref-row {
     width: 100%;
     margin-top: 10px;
@@ -704,16 +702,5 @@
   .m-account__pref-chevron {
     color: var(--ios-label-tertiary);
     flex-shrink: 0;
-  }
-
-  .m-account__pref-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 10px;
-  }
-
-  .m-account__pref-actions .m-btn {
-    width: 100%;
   }
 </style>

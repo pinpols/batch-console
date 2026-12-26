@@ -3,87 +3,120 @@
     <div class="m-page">
       <h1 class="sr-only">{{ t('mobile.files.title') }}</h1>
 
+      <!-- 统一三层悬浮顺序：1. 搜索框 → 2. 主状态 Tab → 3. 小状态快筛 -->
       <transition name="m-reveal">
-        <div v-if="searchOpen" class="m-file-search-panel">
-          <MSearchBar
-            ref="searchBarRef"
-            v-model="keyword"
-            :placeholder="t('mobile.files.searchPlaceholder')"
-            @search="onSearchChange"
-          />
-          <div class="m-quick-filters" role="group" :aria-label="t('mobile.common.search')">
-            <button
-              v-for="opt in searchFieldOptions"
-              :key="opt.value"
-              type="button"
-              class="m-filter-chip"
-              :class="{ 'm-filter-chip--active': searchField === opt.value }"
-              @click="selectSearchField(opt.value)"
-            >
-              {{ opt.label }}
-            </button>
-          </div>
-        </div>
+        <MSearchBar
+          v-if="searchOpen"
+          ref="searchBarRef"
+          v-model="keyword"
+          :placeholder="t('mobile.files.searchPlaceholder')"
+          @search="onSearchChange"
+        />
       </transition>
 
-      <div
-        v-if="summary"
-        class="m-arrival-strip"
-        role="region"
-        :aria-label="t('mobile.files.arrivalSummary')"
-      >
+      <!-- 统一全站移动端顶置吸顶 .m-tabs（与告警/审批/任务完全一致），消除跨页切换割裂感 -->
+      <div class="m-tabs" role="tablist" :aria-label="t('mobile.files.arrivalSummary')">
         <button
           type="button"
-          class="m-arrival-pill"
-          :class="{ 'm-arrival-pill--active': arrivalToday }"
-          @click="toggleArrivalToday"
+          role="tab"
+          :aria-selected="!statusFilter && !arrivalToday"
+          class="m-tab"
+          :class="{ 'm-tab--active': !statusFilter && !arrivalToday }"
+          @click="selectFileTab('')"
         >
-          <span class="m-arrival-pill__label">{{ t('mobile.files.arrivedToday') }}</span>
-          <span class="m-arrival-pill__val">{{ summary.arrivedToday }}</span>
+          <span class="m-tab__label">{{ t('common.all') }}</span>
         </button>
         <button
           type="button"
-          class="m-arrival-pill"
-          :class="{ 'm-arrival-pill--active': statusFilter === 'RECEIVED' && !arrivalToday }"
-          @click="applySummaryFilter('RECEIVED')"
+          role="tab"
+          :aria-selected="statusFilter === 'RECEIVED' && !arrivalToday"
+          class="m-tab"
+          :class="{ 'm-tab--active': statusFilter === 'RECEIVED' && !arrivalToday }"
+          @click="selectFileTab('RECEIVED')"
         >
-          <span class="m-arrival-pill__label">{{ t('mobile.files.pendingCount') }}</span>
-          <span class="m-arrival-pill__val">{{ summary.pending }}</span>
+          <span class="m-tab__label">{{ t('mobile.files.pendingCount') }}</span>
+          <span v-if="summary && summary.pending > 0" class="m-tab__badge">
+            {{ summary.pending > 99 ? '99+' : summary.pending }}
+          </span>
         </button>
         <button
           type="button"
-          class="m-arrival-pill"
-          :class="{ 'm-arrival-pill--active': statusFilter === 'LOADED' && !arrivalToday }"
-          @click="applySummaryFilter('LOADED')"
+          role="tab"
+          :aria-selected="statusFilter === 'LOADED' && !arrivalToday"
+          class="m-tab"
+          :class="{ 'm-tab--active': statusFilter === 'LOADED' && !arrivalToday }"
+          @click="selectFileTab('LOADED')"
         >
-          <span class="m-arrival-pill__label">{{ t('mobile.files.processedCount') }}</span>
-          <span class="m-arrival-pill__val m-arrival-pill__val--ok">{{ summary.processed }}</span>
+          <span class="m-tab__label">{{ t('mobile.files.processedCount') }}</span>
+          <span v-if="summary && summary.processed > 0" class="m-tab__badge m-tab__badge--success">
+            {{ summary.processed > 99 ? '99+' : summary.processed }}
+          </span>
         </button>
         <button
           type="button"
-          class="m-arrival-pill"
-          :class="{ 'm-arrival-pill--active': statusFilter === 'FAILED' && !arrivalToday }"
-          @click="applySummaryFilter('FAILED')"
+          role="tab"
+          :aria-selected="statusFilter === 'FAILED' && !arrivalToday"
+          class="m-tab"
+          :class="{ 'm-tab--active': statusFilter === 'FAILED' && !arrivalToday }"
+          @click="selectFileTab('FAILED')"
         >
-          <span class="m-arrival-pill__label">{{ t('mobile.files.failedCount') }}</span>
-          <span
-            class="m-arrival-pill__val"
-            :class="summary.failed > 0 ? 'm-arrival-pill__val--danger' : ''"
-          >
-            {{ summary.failed }}
+          <span class="m-tab__label">{{ t('mobile.files.failedCount') }}</span>
+          <span v-if="summary && summary.failed > 0" class="m-tab__badge m-tab__badge--danger">
+            {{ summary.failed > 99 ? '99+' : summary.failed }}
           </span>
         </button>
       </div>
 
-      <div class="m-filter-row">
+      <!-- 轻量业务快筛行：吸顶悬浮于 .m-tabs 下方，搜索展开时同步呈现检索字段胶囊 -->
+      <div
+        class="m-quick-filters m-quick-filters--sticky m-file-subfilters"
+        role="group"
+        :aria-label="t('mobile.files.statusFilter')"
+      >
+        <template v-if="searchOpen">
+          <button
+            v-for="opt in searchFieldOptions"
+            :key="opt.value"
+            type="button"
+            class="m-quick-filter"
+            :class="{ 'm-quick-filter--active': searchField === opt.value }"
+            :aria-pressed="searchField === opt.value"
+            @click="selectSearchField(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
+          <span class="m-quick-filter__sep" aria-hidden="true" />
+        </template>
         <button
           type="button"
-          class="m-picker-trigger"
+          class="m-quick-filter"
+          :class="{ 'm-quick-filter--active': arrivalToday }"
+          @click="toggleArrivalToday"
+        >
+          <span>{{ t('mobile.files.arrivedToday') }}</span>
+          <span v-if="summary" class="m-file-subfilter__num">{{ summary.arrivedToday }}</span>
+        </button>
+        <button
+          type="button"
+          class="m-quick-filter m-file-subfilter__more"
+          :class="{ 'm-quick-filter--active': Boolean(statusFilter) && !isSummaryShortcutStatus }"
           :aria-label="t('mobile.files.statusFilter')"
           @click="statusPickerOpen = true"
         >
-          <span class="m-picker-trigger__label">{{ currentStatusLabel }}</span>
-          <ChevronDown :size="16" class="m-picker-trigger__icon" aria-hidden="true" />
+          <span>{{
+            statusFilter && !isSummaryShortcutStatus
+              ? currentStatusLabel
+              : t('mobile.files.moreStatuses')
+          }}</span>
+          <ChevronDown :size="13" aria-hidden="true" />
+        </button>
+        <button
+          v-if="arrivalToday || (statusFilter && !isSummaryShortcutStatus)"
+          type="button"
+          class="m-file-filter-bar__clear"
+          @click="clearAllFilters"
+        >
+          {{ t('mobile.files.clearFilter') }}
         </button>
       </div>
 
@@ -92,7 +125,8 @@
         :title="t('mobile.files.statusFilter')"
         :model-value="statusFilter"
         :options="statusOptions"
-        @select="statusFilter = $event"
+        :searchable="statusOptions.length > 8"
+        @select="onSelectStatus"
       />
 
       <MSkeleton v-if="loading && rows.length === 0" :count="4" />
@@ -337,34 +371,53 @@
     )
   }
 
-  let suppressStatusResetFor: string | null = null
-
   function toggleArrivalToday() {
     const next = !arrivalToday.value
-    const clearsStatus = next && statusFilter.value !== ''
-    if (clearsStatus) {
-      suppressStatusResetFor = ''
-      collapseAllWallets()
-    }
     arrivalToday.value = next
     if (next) statusFilter.value = ''
-    void reset(true)
   }
 
-  function applySummaryFilter(status: string) {
+  function selectFileTab(status: string) {
     arrivalToday.value = false
-    statusFilter.value = statusFilter.value === status ? '' : status
+    statusFilter.value = status
   }
 
-  const statusOptions = computed(() => [
-    { value: '', label: t('mobile.files.statusAll') },
-    ...(
+  function onSelectStatus(status: string) {
+    arrivalToday.value = false
+    statusFilter.value = status
+  }
+
+  function clearAllFilters() {
+    arrivalToday.value = false
+    statusFilter.value = ''
+  }
+
+  // 顶部 4 格统计快筛已覆盖的 3 个状态
+  const SUMMARY_SHORTCUT_STATUSES = new Set(['RECEIVED', 'LOADED', 'FAILED'])
+  const isSummaryShortcutStatus = computed(() => SUMMARY_SHORTCUT_STATUSES.has(statusFilter.value))
+
+  // 日常高频文件状态置顶并标记「常用」，减少在一长串状态中翻找
+  const COMMON_FILE_STATUSES = ['RECEIVED', 'PROCESSING', 'LOADED', 'GENERATED', 'FAILED'] as const
+  const COMMON_STATUS_SET = new Set<string>(COMMON_FILE_STATUSES)
+
+  const statusOptions = computed(() => {
+    const rawValues =
       metaEnums.value?.fileStatus?.map((option) => option.value) ?? Object.keys(fileStatusColor)
-    ).map((value) => ({
-      value,
-      label: resolveEnumLabel('fileStatus', value),
-    })),
-  ])
+    const commonValues = COMMON_FILE_STATUSES.filter((v) => rawValues.includes(v))
+    const otherValues = rawValues.filter((v) => !COMMON_STATUS_SET.has(v))
+    return [
+      { value: '', label: t('mobile.files.statusAll') },
+      ...commonValues.map((value) => ({
+        value,
+        label: resolveEnumLabel('fileStatus', value),
+        tag: t('mobile.files.commonStatusTag'),
+      })),
+      ...otherValues.map((value) => ({
+        value,
+        label: resolveEnumLabel('fileStatus', value),
+      })),
+    ]
+  })
 
   const currentStatusLabel = computed(
     () =>
@@ -426,11 +479,7 @@
     void loadSummary()
     return reset(true)
   })
-  watch(statusFilter, (value) => {
-    if (suppressStatusResetFor !== null && suppressStatusResetFor === value) {
-      suppressStatusResetFor = null
-      return
-    }
+  watch([statusFilter, arrivalToday], () => {
     collapseAllWallets()
     void reset(true)
   })
@@ -512,60 +561,32 @@
     user-select: text;
   }
 
-  .m-arrival-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .m-arrival-pill {
-    display: flex;
-    flex-direction: column;
+  .m-file-subfilters {
     align-items: center;
-    gap: 2px;
-    padding: 7px 6px;
-    border-radius: 13px;
-    background: color-mix(in srgb, var(--ios-bg-elevated) 82%, transparent);
-    backdrop-filter: saturate(140%) blur(12px);
-    -webkit-backdrop-filter: saturate(140%) blur(12px);
-    border: 1px solid var(--m-border);
-    box-shadow: var(--m-card-shadow);
-    color: var(--ios-label);
-    cursor: pointer;
-    transition:
-      border-color 0.14s ease,
-      background 0.14s ease,
-      transform 0.1s ease;
-    -webkit-tap-highlight-color: transparent;
+    gap: 6px;
   }
 
-  .m-arrival-pill:active {
-    transform: scale(0.97);
-  }
-
-  .m-arrival-pill--active {
-    border-color: color-mix(in srgb, var(--ios-blue) 55%, transparent);
-    background: color-mix(in srgb, var(--ios-blue) 12%, var(--ios-bg-elevated));
-  }
-
-  .m-arrival-pill__label {
+  .m-file-subfilter__num {
+    margin-left: 4px;
     font-size: 11px;
-    color: var(--ios-label-secondary);
-    white-space: nowrap;
-  }
-
-  .m-arrival-pill__val {
-    font-size: 16px;
-    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    line-height: 1.2;
+    opacity: 0.78;
   }
 
-  .m-arrival-pill__val--ok {
-    color: var(--ios-green);
+  .m-file-subfilter__more {
+    gap: 3px;
   }
 
-  .m-arrival-pill__val--danger {
-    color: var(--ios-red);
+  .m-file-filter-bar__clear {
+    margin-left: auto;
+    padding: 2px 8px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ios-blue);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    flex-shrink: 0;
   }
 </style>
