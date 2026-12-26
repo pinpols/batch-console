@@ -78,7 +78,7 @@ describe('移动告警搜索', () => {
     triggerMobileTopSearch()
     await flushPromises()
     await wrapper.get('input').setValue('Target')
-    expect(wrapper.text()).toContain('mobile.alerts.searchScope')
+    expect(wrapper.get('input').attributes('placeholder')).toBe('mobile.alerts.searchPlaceholder')
     expect(wrapper.text()).not.toContain('First alert')
     expect(wrapper.find('.m-load-more button').exists()).toBe(true)
     await wrapper.get('.m-load-more button').trigger('click')

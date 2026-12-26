@@ -273,12 +273,12 @@
 <style scoped>
   .offline-status {
     width: 100%;
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: clamp(18px, 3dvh, 32px) clamp(16px, 3vw, 28px) clamp(24px, 3.5dvh, 40px);
+    max-width: 100%;
+    padding: 12px clamp(14px, 2vw, 24px) 14px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
+    box-sizing: border-box;
   }
 
   .offline-status__brandbar {
@@ -287,7 +287,7 @@
     justify-content: space-between;
     gap: var(--space-md);
     flex-wrap: wrap;
-    padding-bottom: 12px;
+    padding-bottom: 8px;
     border-bottom: 1px solid var(--color-border-light);
   }
 
@@ -358,8 +358,8 @@
   .offline-status__hero {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 16px 20px;
+    gap: 10px;
+    padding: 12px 16px;
     border-radius: var(--radius-content);
     border: 1px solid color-mix(in srgb, var(--color-danger) 26%, var(--color-border-light));
     background: linear-gradient(
@@ -475,15 +475,15 @@
 
   .offline-status__grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.95fr);
-    gap: 14px;
+    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+    gap: 12px;
     align-items: stretch;
   }
 
   .offline-status__groups {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
   }
 
   .offline-group {
@@ -498,7 +498,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 9px 14px;
+    padding: 6px 12px;
     border-bottom: 1px solid var(--color-border-light);
     background: var(--surface-recessed);
   }
@@ -537,8 +537,8 @@
   .offline-row {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 11px 14px;
+    gap: 10px;
+    padding: 7px 12px;
     border-top: 1px solid color-mix(in srgb, var(--color-border-light) 70%, transparent);
   }
 
@@ -620,7 +620,7 @@
   .offline-status__rail {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     min-height: 0;
   }
 
@@ -637,8 +637,8 @@
   .offline-kpi {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 12px 14px;
+    gap: 2px;
+    padding: 9px 12px;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-card);
@@ -650,7 +650,7 @@
   }
 
   .offline-kpi__val {
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 700;
     line-height: 1.2;
     color: var(--color-text-primary);
@@ -668,8 +668,8 @@
   .offline-card {
     display: flex;
     flex-direction: column;
-    gap: 11px;
-    padding: 15px 16px;
+    gap: 8px;
+    padding: 12px 14px;
     border-radius: var(--radius-content);
     border: 1px solid var(--color-border-light);
     background: var(--color-bg-card);
@@ -783,7 +783,7 @@
     flex-direction: column;
     justify-content: space-between;
     flex: 1 1 auto;
-    gap: 11px;
+    gap: 8px;
   }
 
   .offline-guide-item {
@@ -829,11 +829,38 @@
   .offline-guide-item__copy p {
     margin: 0;
     font-size: 12px;
-    line-height: 1.5;
+    line-height: 1.45;
     color: var(--color-text-tertiary);
   }
 
-  @media (max-width: 900px) {
+  /* 宽屏 / 超宽屏（≥1600px）：全宽三屏自适应，基础设施四项转双列，进一步消除纵向滚动 */
+  @media (min-width: 1600px) {
+    .offline-status__grid {
+      grid-template-columns: minmax(0, 1.35fr) minmax(380px, 1fr);
+      gap: 16px;
+    }
+
+    .offline-group:last-child .offline-group__list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .offline-group:last-child .offline-row {
+      border-top: 1px solid color-mix(in srgb, var(--color-border-light) 70%, transparent);
+    }
+
+    .offline-group:last-child .offline-row:nth-child(1),
+    .offline-group:last-child .offline-row:nth-child(2) {
+      border-top: 0;
+    }
+
+    .offline-group:last-child .offline-row:nth-child(even) {
+      border-left: 1px solid color-mix(in srgb, var(--color-border-light) 70%, transparent);
+    }
+  }
+
+  /* 窄屏 / 平板（≤960px）：单列堆叠自然滚动 */
+  @media (max-width: 960px) {
     .offline-status__grid {
       grid-template-columns: minmax(0, 1fr);
     }

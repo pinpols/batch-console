@@ -60,6 +60,8 @@ export interface MenuGroup {
   children: MenuItem[]
 }
 
+export type ConsoleAuthLevel = 'STRONG' | 'STANDARD' | 'UNKNOWN'
+
 export interface UserInfo {
   userId: string
   username: string
@@ -81,6 +83,18 @@ export interface UserInfo {
    * <= 7 时 FE 以非阻断 banner 提醒修改密码。
    */
   passwordExpiringIn?: number
+  /** 平台会话创建时间（ISO-8601 UTC）。 */
+  sessionCreatedAt?: string | null
+  /** 实际身份验证时间（ISO-8601 UTC）；OIDC 未返回 auth_time 或旧令牌缺失时为空（未知）。 */
+  authenticatedAt?: string | null
+  /** 最近一次满足强认证策略（Passkey 或 MFA）的时间（ISO-8601 UTC）；普通换票不刷新此值。 */
+  lastStrongAuthAt?: string | null
+  /** 当前会话实际通过的认证因子列表（如 pwd / oidc / passkey / totp）；缺失时为 undefined（未知）。 */
+  authMethods?: string[]
+  /** 后端判定的当前会话认证强度等级。 */
+  authLevel?: ConsoleAuthLevel | null
+  /** 当前会话凭据到期时间（ISO-8601 UTC）。 */
+  expiresAt?: string | null
 }
 
 // ─── 文件中心 ─────────────────────────────────────────────────

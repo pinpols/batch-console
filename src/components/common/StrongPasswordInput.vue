@@ -3,6 +3,7 @@
     <div
       class="strong-password-input"
       :class="{ 'strong-password-input--actions-outside': actionsOutside }"
+      data-native-contextmenu
     >
       <el-input
         v-model="model"
@@ -12,22 +13,30 @@
         :maxlength="maxlength"
         @input="onChange"
       >
-        <template v-if="!actionsOutside" #append>
-          <el-tooltip :content="t('common.passwordGenerate')" :trigger-keys="[]" placement="top">
-            <el-button
-              :icon="MagicStick"
-              :aria-label="t('common.passwordGenerate')"
-              @click="onGenerate"
-            />
-          </el-tooltip>
-          <el-tooltip :content="t('common.passwordCopy')" :trigger-keys="[]" placement="top">
-            <el-button
-              :icon="DocumentCopy"
-              :disabled="!model"
-              :aria-label="t('common.passwordCopy')"
-              @click="onCopy"
-            />
-          </el-tooltip>
+        <template v-if="!actionsOutside" #suffix>
+          <span class="pwd-inline-actions">
+            <el-tooltip :content="t('common.passwordGenerate')" :trigger-keys="[]" placement="top">
+              <button
+                type="button"
+                class="pwd-inline-btn"
+                :aria-label="t('common.passwordGenerate')"
+                @click.stop="onGenerate"
+              >
+                <MagicStick :size="14" aria-hidden="true" />
+              </button>
+            </el-tooltip>
+            <el-tooltip :content="t('common.passwordCopy')" :trigger-keys="[]" placement="top">
+              <button
+                type="button"
+                class="pwd-inline-btn"
+                :disabled="!model"
+                :aria-label="t('common.passwordCopy')"
+                @click.stop="onCopy"
+              >
+                <DocumentCopy :size="14" aria-hidden="true" />
+              </button>
+            </el-tooltip>
+          </span>
         </template>
       </el-input>
       <div v-if="actionsOutside" class="pwd-actions">
@@ -158,6 +167,41 @@
   .strong-password-input {
     display: flex;
     width: 100%;
+  }
+
+  /* 输入框内嵌右侧操作图标：与相邻普通密码框保持 100% 一致的圆角、边框与聚焦阴影 */
+  .pwd-inline-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-right: 2px;
+  }
+
+  .pwd-inline-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .pwd-inline-btn:hover:not(:disabled) {
+    background: var(--color-bg-hover);
+    color: var(--color-primary-text);
+  }
+
+  .pwd-inline-btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
   }
 
   .strong-password-input--actions-outside {

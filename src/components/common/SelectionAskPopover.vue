@@ -181,7 +181,7 @@
 <style scoped>
   .selection-ask-popover {
     position: fixed;
-    z-index: var(--z-popover, 3000);
+    z-index: var(--z-context-menu, 3600);
     display: inline-flex;
     align-items: center;
     gap: 2px;

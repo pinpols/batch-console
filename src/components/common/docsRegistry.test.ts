@@ -1,5 +1,15 @@
-import { describe, it, expect } from 'vitest'
-import { DOC_REGISTRY, resolveDocUrl } from './docsRegistry'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import {
+  DOC_REGISTRY,
+  getDocsBase,
+  resolveDocsTheme,
+  resolveDocUrl,
+  serializeDocsThemeParam,
+} from './docsRegistry'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('DOC_REGISTRY', () => {
   it('每个 docKey 对应 path + title 完整,path 不带前导斜杠', () => {
@@ -47,5 +57,28 @@ describe('resolveDocUrl', () => {
   it('开发和生产环境均使用同源路径', () => {
     const url = resolveDocUrl('coding-conventions')
     expect(url).toBe('/docs/internal/backend/coding-conventions')
+  })
+
+  it('显式 dark / light 固定查询参数，auto / system 保留跟随系统模式', () => {
+    expect(getDocsBase('dark')).toBe('/docs/?theme=dark')
+    expect(getDocsBase('light')).toBe('/docs/?theme=light')
+    expect(serializeDocsThemeParam('auto')).toBe('system')
+    expect(serializeDocsThemeParam('system')).toBe('system')
+    expect(getDocsBase('auto')).toBe('/docs/?theme=system')
+    expect(getDocsBase('system')).toBe('/docs/?theme=system')
+    expect(resolveDocUrl('ai-assistant-guide', 'system')).toBe(
+      '/docs/frontend/user-guide/ai-assistant?theme=system',
+    )
+    expect(resolveDocUrl('ai-assistant-guide', 'dark')).toBe(
+      '/docs/frontend/user-guide/ai-assistant?theme=dark',
+    )
+    vi.stubGlobal('window', {
+      matchMedia: vi.fn().mockReturnValue({ matches: true }),
+    })
+    expect(resolveDocsTheme('auto')).toBe('dark')
+    vi.stubGlobal('window', {
+      matchMedia: vi.fn().mockReturnValue({ matches: false }),
+    })
+    expect(resolveDocsTheme('auto')).toBe('light')
   })
 })

@@ -13,6 +13,219 @@
   padding: 0 !important;
 }
 
+/* 移动端原生液态玻璃卡片适配：与 .m-card 视觉完全统一，单列键值不截断 */
+.diag-harness-panel--mobile {
+  border-radius: 20px !important;
+  background: color-mix(
+    in srgb,
+    var(--ios-bg-elevated, var(--color-bg-card)) 86%,
+    transparent
+  ) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--m-liquid-border, var(--color-border-light)) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    0 2px 12px rgb(15 23 42 / 4%) !important;
+}
+
+.diag-harness-panel--mobile :deep(.el-card__header) {
+  padding: 11px 13px !important;
+  border-bottom: none !important;
+}
+
+.diag-harness-panel--mobile :deep(.el-card__body) {
+  padding: 0 13px 12px !important;
+}
+
+.diag-harness-panel--mobile :deep(.el-card__body:empty) {
+  display: none;
+}
+
+.diag-harness-panel--mobile .diag-harness__header {
+  gap: 6px;
+}
+
+.diag-harness-panel--mobile .diag-harness__title-group {
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+}
+
+.diag-harness__mobile-head-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.diag-harness__mobile-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--ios-separator, var(--color-border-light));
+  background: var(--ios-fill-quaternary, var(--color-bg-subtle));
+  color: var(--ios-label-secondary, var(--color-text-secondary));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.diag-harness__mobile-icon-btn--ai {
+  border-color: color-mix(in srgb, var(--ios-blue, var(--color-primary)) 28%, transparent);
+  background: color-mix(in srgb, var(--ios-blue, var(--color-primary)) 10%, transparent);
+  color: var(--color-primary-text);
+}
+
+.diag-harness__mobile-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.diag-harness__mobile-icon-btn:active {
+  transform: scale(0.93);
+}
+
+.diag-harness__mobile-link {
+  border: 0;
+  padding: 2px 4px;
+  background: transparent;
+  color: var(--ios-blue, var(--color-primary-text));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.diag-harness-panel--mobile .diag-harness__actions {
+  width: 100%;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.diag-harness-panel--mobile .diag-harness__summary {
+  gap: 4px 10px;
+}
+
+.diag-harness-panel--mobile .diag-harness__summary-item {
+  font-size: 11.5px;
+}
+
+.diag-harness-panel--mobile .diag-harness__fact-grid--mobile {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1px;
+  border-radius: 12px;
+  border: 1px solid
+    color-mix(in srgb, var(--ios-separator, var(--color-border-light)) 70%, transparent);
+  background: color-mix(in srgb, var(--ios-separator, var(--color-border-light)) 60%, transparent);
+}
+
+.diag-harness-panel--mobile .diag-harness__fact-card {
+  border-right: none !important;
+  padding: 7px 10px;
+  gap: 6px;
+  background: color-mix(in srgb, var(--ios-bg-elevated, var(--color-bg-card)) 94%, transparent);
+}
+
+.diag-harness-panel--mobile .diag-harness__fact-card--wide {
+  grid-column: 1 / -1;
+}
+
+.diag-harness-panel--mobile .diag-harness__fact-head .diag-harness__label {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ios-label-secondary, var(--color-text-secondary));
+}
+
+.diag-harness-panel--mobile .diag-harness__fact-value {
+  font-family: var(--m-font-sans, inherit);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ios-label-primary, var(--color-text-primary));
+  text-align: end;
+  word-break: break-all;
+}
+
+.diag-harness-panel--mobile .diag-harness__fact-value--code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.diag-harness-panel--mobile .diag-harness__fact-card--zero {
+  background: color-mix(in srgb, var(--ios-bg-elevated, var(--color-bg-card)) 90%, transparent);
+}
+
+.diag-harness-panel--mobile .diag-harness__fact-card--zero .diag-harness__fact-value {
+  color: var(--ios-label-tertiary, var(--color-text-tertiary));
+  font-weight: 500;
+}
+
+.diag-harness__zero-fold {
+  margin-top: 2px;
+}
+
+.diag-harness__zero-fold-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: color-mix(
+    in srgb,
+    var(--ios-fill-quaternary, var(--color-bg-subtle)) 70%,
+    transparent
+  );
+  color: var(--ios-label-tertiary, var(--color-text-tertiary));
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.diag-harness__zero-fold-summary::-webkit-details-marker {
+  display: none;
+}
+
+.diag-harness__zero-fold[open] .diag-harness__zero-fold-summary {
+  margin-bottom: 6px;
+}
+
+.diag-harness-panel--mobile .diag-harness__primary-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px;
+}
+
+.diag-harness-panel--mobile .diag-harness__list {
+  border-radius: 12px;
+  border-color: var(--ios-separator, var(--color-border-light));
+  box-shadow: none;
+}
+
+.diag-harness-panel--mobile .diag-harness__list-item {
+  padding: 8px 10px;
+}
+
+.diag-harness__mobile-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  color: var(--color-primary-text);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 .diag-harness__header {
   display: flex;
   align-items: center;

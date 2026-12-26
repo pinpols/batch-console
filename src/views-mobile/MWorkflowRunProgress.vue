@@ -135,14 +135,6 @@
             </div>
           </section>
 
-          <JobInstanceDiagnosisPanel
-            v-if="validRunId"
-            target-type="WORKFLOW_RUN"
-            :instance-id="runId"
-            :instance-status="progress.runStatus"
-            mobile
-          />
-
           <!-- 仅节点较多（>6）或存在异常/运行中节点时才展示筛选胶囊，简单全成功流程一屏直出不堆多余条 -->
           <div
             v-if="showNodeFilter"
@@ -300,6 +292,16 @@
               </div>
             </template>
           </section>
+
+          <!-- 诊断卡下沉至步骤时间线下方并默认收起，确保手机端先看节点进度 -->
+          <JobInstanceDiagnosisPanel
+            v-if="validRunId"
+            target-type="WORKFLOW_RUN"
+            :instance-id="runId"
+            :instance-status="progress.runStatus"
+            mobile
+            default-collapsed
+          />
         </template>
       </template>
     </div>

@@ -417,6 +417,7 @@
   import { computed, onMounted, onUnmounted, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import { ElMessage } from 'element-plus'
   import { Activity, ArrowUpRight, CircleCheck, Clock, RefreshCw, Wrench } from '@lucide/vue'
   import { getSystemStatus } from '@/api/system.status'
   import { useAppStore } from '@/stores/app'
@@ -614,6 +615,11 @@
       isOfflineError.value = offline
       if (offline) {
         app.setSystemStatusError('offline')
+        if (forceRefresh) {
+          ElMessage.info(
+            t('systemStatus.offlineStillUnavailable', { seconds: OFFLINE_POLL_SECONDS }),
+          )
+        }
       }
       if (offline || hasRecoveryRedirect.value || !components.value.length) {
         ensureOfflinePolling()

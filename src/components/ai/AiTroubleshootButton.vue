@@ -3,24 +3,26 @@
     <button
       v-if="variant === 'mobile-pill'"
       type="button"
-      class="m-inline-pill ai-troubleshoot-mobile-pill"
+      class="m-inline-pill ai-troubleshoot-mobile-icon ai-troubleshoot-mobile-pill"
       :aria-label="resolvedAriaLabel"
+      :title="resolvedLabel"
       v-bind="$attrs"
       @click.stop="triggerAi"
     >
-      <Sparkles :size="12" aria-hidden="true" />
-      <span>{{ resolvedLabel }}</span>
+      <Sparkles :size="14" aria-hidden="true" />
+      <span class="sr-only">{{ resolvedLabel }}</span>
     </button>
     <button
       v-else-if="variant === 'mobile-btn'"
       type="button"
-      class="m-btn"
+      class="m-btn m-btn--plain-primary ai-troubleshoot-mobile-icon ai-troubleshoot-mobile-btn"
       :aria-label="resolvedAriaLabel"
+      :title="resolvedLabel"
       v-bind="$attrs"
       @click.stop="triggerAi"
     >
-      <Sparkles :size="15" aria-hidden="true" />
-      {{ resolvedLabel }}
+      <Sparkles :size="14" aria-hidden="true" />
+      <span class="sr-only">{{ resolvedLabel }}</span>
     </button>
     <el-tooltip
       v-else-if="variant === 'icon'"
@@ -129,8 +131,28 @@
 </script>
 
 <style scoped>
-  .ai-troubleshoot-mobile-pill {
+  .ai-troubleshoot-mobile-icon {
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 50%;
+    flex: 0 0 auto;
     color: var(--color-primary-text);
+  }
+
+  .ai-troubleshoot-mobile-pill {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+  }
+
+  .ai-troubleshoot-mobile-btn {
+    width: 30px;
+    height: 30px;
+    min-width: 30px !important;
+    min-height: 30px;
+    padding: 0 !important;
   }
 
   .ai-troubleshoot-icon-btn {

@@ -30,16 +30,18 @@
   import EmptyState from '@/components/common/EmptyState.vue'
   import { getDocsBase } from '@/components/common/docsRegistry'
   import { checkDocsAvailability } from '@/utils/serviceAvailability'
+  import { useAppStore } from '@/stores/app'
 
   const { t } = useI18n({ useScope: 'global' })
   const router = useRouter()
+  const app = useAppStore()
   const checking = ref(false)
   const isDev = import.meta.env.DEV
 
   async function retry() {
     checking.value = true
     try {
-      const docsBase = getDocsBase()
+      const docsBase = getDocsBase(app.theme)
       const docsAreAvailable = await checkDocsAvailability(docsBase)
       if (docsAreAvailable) {
         window.location.assign(docsBase)

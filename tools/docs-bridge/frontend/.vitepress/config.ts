@@ -24,7 +24,7 @@ export default withMermaid({
   lang: 'zh-CN',
   cleanUrls: true,
 
-  // 控制台通过查询参数传入当前主题；无参数时文档站跟随系统，并保留自己的切换能力。
+  // 控制台通过查询参数传入当前主题（支持 dark / light / auto / system）；无参数时同步同源控制台偏好并保留文档站自身切换能力。
   appearance: {
     storageKey: 'batch-console:docs-theme',
     initialValue: 'auto',
@@ -34,10 +34,19 @@ export default withMermaid({
       'script',
       {},
       `(() => {
-        const theme = new URLSearchParams(window.location.search).get('theme')
-        if (theme !== 'dark' && theme !== 'light') return
-        localStorage.setItem('batch-console:docs-theme', theme)
-        document.documentElement.classList.toggle('dark', theme === 'dark')
+        const prefersDark = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        const resolve = (val) => {
+          if (val === 'dark' || val === 'light') return val
+          if (val === 'auto' || val === 'system') return prefersDark() ? 'dark' : 'light'
+          return null
+        }
+        const param = new URLSearchParams(window.location.search).get('theme')
+        const fromParam = resolve(param)
+        const fromConsole = !fromParam ? resolve(localStorage.getItem('batch-console:theme')) : null
+        const resolved = fromParam || fromConsole
+        if (!resolved) return
+        localStorage.setItem('batch-console:docs-theme', resolved)
+        document.documentElement.classList.toggle('dark', resolved === 'dark')
       })()`,
     ],
   ],

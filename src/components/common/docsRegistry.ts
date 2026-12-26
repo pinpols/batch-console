@@ -53,15 +53,39 @@ export const DOC_REGISTRY: Record<string, DocRegistryEntry> = {
 }
 
 export type DocsTheme = 'light' | 'dark'
+export type DocsThemeInput = DocsTheme | 'auto' | 'system'
+export type DocsThemeParam = DocsTheme | 'system'
 
-/** 文档站在开发和生产环境都与控制台同源；主题通过查询参数同步给独立文档页面。 */
-export function getDocsBase(theme?: DocsTheme): string {
-  return theme ? `/docs/?theme=${theme}` : '/docs/'
+/** 将 light / dark / auto / system 统一解析为文档站可消费的具体明暗值。 */
+export function resolveDocsTheme(theme?: DocsThemeInput): DocsTheme | undefined {
+  if (!theme) return undefined
+  if (theme === 'dark' || theme === 'light') return theme
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  }
+  return 'light'
 }
 
-export function resolveDocUrl(docKey: string, theme?: DocsTheme): string {
+/**
+ * 序列化文档站主题查询参数：显式指定 light/dark 时固定对应明暗，
+ * 为 auto/system 时保留 system 跟随模式，确保独立文档页在系统主题变化时仍能自动切换。
+ */
+export function serializeDocsThemeParam(theme?: DocsThemeInput): DocsThemeParam | undefined {
+  if (!theme) return undefined
+  if (theme === 'dark' || theme === 'light') return theme
+  return 'system'
+}
+
+/** 文档站在开发和生产环境都与控制台同源；主题通过查询参数同步给独立文档页面。 */
+export function getDocsBase(theme?: DocsThemeInput): string {
+  const param = serializeDocsThemeParam(theme)
+  return param ? `/docs/?theme=${param}` : '/docs/'
+}
+
+export function resolveDocUrl(docKey: string, theme?: DocsThemeInput): string {
   const entry = DOC_REGISTRY[docKey]
   if (!entry) return ''
   const url = `/docs/${entry.path}`
-  return theme ? `${url}?theme=${theme}` : url
+  const param = serializeDocsThemeParam(theme)
+  return param ? `${url}?theme=${param}` : url
 }

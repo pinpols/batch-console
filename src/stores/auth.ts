@@ -1,11 +1,17 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch, onScopeDispose } from 'vue'
 import { logError } from '@/utils/logger'
-import { authApi, mapProfileToUserInfo, type ConsoleAuthProfilePayload } from '@/api/auth'
+import {
+  authApi,
+  mapProfileToUserInfo,
+  type ConsoleAuthProfilePayload,
+  type ConsoleAuthTokenPayload,
+} from '@/api/auth'
 import { useTenantStore } from '@/stores/tenant'
 import { roleOrder } from '@/constants/role'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { clearUserScopedBrowserCache } from '@/composables/useLocalPreference'
+import { resetAccountSecurityState } from '@/composables/useAccountSecurityState'
 import type { UserInfo, Role, MenuGroup } from '@/types'
 import {
   acceptSharedAuthRevision,
@@ -102,6 +108,55 @@ export const useAuthStore = defineStore('auth', () => {
     return current >= roleOrder.indexOf(minRole)
   }
 
+  function commitAuthenticatedSession(userInfo: UserInfo, tenantId?: string) {
+    invalidateProfileRequests()
+    sessionActive.value = true
+    userInfoInternal.value = userInfo
+    profileLoaded.value = false
+    localStorage.setItem(SESSION_FLAG_KEY, '1')
+    publishSharedAuthRevision()
+    writePasswordNotice(userInfo.username, userInfo.mustChangePassword)
+    const tenant = useTenantStore()
+    // 'system' 是 admin 账号宿主,不是业务工作租户;落地到 system 会让所有业务页空白。
+    // 保留 localStorage 里上次选的业务租户;首次登录 localStorage 为空时走右上角租户切换器手动选。
+    if (tenantId && tenantId !== 'system') {
+      tenant.setTenantId(tenantId)
+    }
+  }
+
+  function completeAuthPayload(
+    payload: ConsoleAuthTokenPayload,
+    expectedSession?: number,
+  ): boolean {
+    if (payload.authStatus && payload.authStatus !== 'AUTHENTICATED') {
+      return false
+    }
+    if (!isSharedAuthRevisionCurrent()) {
+      reconcileExternalSession()
+      return false
+    }
+    if (expectedSession !== undefined && expectedSession !== currentAuthSession()) {
+      return false
+    }
+    const mapped = mapProfileToUserInfo({
+      username: payload.username,
+      tenantId: payload.tenantId,
+      authorities: payload.authorities,
+      mustChangePassword: payload.mustChangePassword,
+      sessionCreatedAt: payload.sessionCreatedAt,
+      authenticatedAt: payload.authenticatedAt,
+      lastStrongAuthAt: payload.lastStrongAuthAt,
+      authMethods: payload.authMethods,
+      authLevel: payload.authLevel,
+      expiresAt: payload.expiresAt,
+    })
+    if (expectedSession === undefined) {
+      advanceAuthSession()
+    }
+    commitAuthenticatedSession(mapped, payload.tenantId)
+    return true
+  }
+
   async function login(username: string, password: string, captchaToken?: string) {
     // D7 Stage B: token 由后端写入 HttpOnly cookie，浏览器自动维护；前端只标"已登录"flag。
     // 2026-05-16 后端 ConsoleAuthController.login 已落 Set-Cookie(batch_console_token,
@@ -121,19 +176,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
     if (loginSession !== currentAuthSession()) return false
     // 登录等待期间也可能启动资料请求，成功切换身份时再次使这些请求失效。
-    invalidateProfileRequests()
-    sessionActive.value = true
-    userInfoInternal.value = result.userInfo
-    profileLoaded.value = false
-    localStorage.setItem(SESSION_FLAG_KEY, '1')
-    publishSharedAuthRevision()
-    writePasswordNotice(result.userInfo.username, result.userInfo.mustChangePassword)
-    const tenant = useTenantStore()
-    // 'system' 是 admin 账号宿主,不是业务工作租户;落地到 system 会让所有业务页空白。
-    // 保留 localStorage 里上次选的业务租户;首次登录 localStorage 为空时走右上角租户切换器手动选。
-    if (result.tenantId && result.tenantId !== 'system') {
-      tenant.setTenantId(result.tenantId)
-    }
+    commitAuthenticatedSession(result.userInfo, result.tenantId)
     return true
   }
 
@@ -159,7 +202,8 @@ export const useAuthStore = defineStore('auth', () => {
     sessionStorage.removeItem(PASSWORD_NOTICE_KEY)
     // 退出后重新登录仍应看到改密提示
     sessionStorage.removeItem(STORAGE_KEYS.passwordNoticeDismissed)
-    // 清理业务草稿与最近访问记录，防止多账号共用浏览器时串数据（保留纯展示偏好）
+    // 清理业务草稿、认证因子共享缓存与最近访问记录，防止多账号共用浏览器时串数据（保留纯展示偏好）
+    resetAccountSecurityState()
     clearUserScopedBrowserCache()
     return true
   }
@@ -272,6 +316,26 @@ export const useAuthStore = defineStore('auth', () => {
     },
   )
 
+  /**
+   * 探测服务端 HttpOnly Cookie 会话（用于企业 OIDC SSO 回调回跳后首次建立前端登录态）：
+   * - 本地无 session 标记时，`interceptors.ts` 会静默拦截 401，不会弹窗或死循环；
+   * - 若服务端返回 200 profile，则提交前端会话并标记 profileLoaded=true，让路由守卫直接进入控制台。
+   */
+  async function probeCookieSession(): Promise<boolean> {
+    if (sessionActive.value) return true
+    const probeSession = currentAuthSession()
+    try {
+      const profile = await authApi.profile()
+      if (probeSession !== currentAuthSession()) return false
+      const mapped = mapProfileToUserInfo(profile)
+      commitAuthenticatedSession(mapped, profile.tenantId)
+      profileLoaded.value = true
+      return true
+    } catch {
+      return false
+    }
+  }
+
   function clearPasswordReminder() {
     sessionStorage.removeItem(PASSWORD_NOTICE_KEY)
     if (userInfoInternal.value) {
@@ -290,8 +354,10 @@ export const useAuthStore = defineStore('auth', () => {
     hasCapability,
     canAccess,
     login,
+    completeAuthPayload,
     logout,
     fetchMe,
+    probeCookieSession,
     clearPasswordReminder,
   }
 })
