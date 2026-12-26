@@ -471,6 +471,7 @@ export default withMermaid({
           items: [
             { text: '指南首页', link: '/frontend/user-guide/' },
             { text: '快速入门', link: '/frontend/user-guide/getting-started' },
+            { text: '登录与账号安全', link: '/frontend/user-guide/login-and-account-security' },
             { text: '角色与权限', link: '/frontend/user-guide/roles-and-access' },
             { text: '角色页面矩阵', link: '/frontend/user-guide/role-page-matrix' },
             { text: '作业与工作流', link: '/frontend/user-guide/jobs-and-workflows' },
