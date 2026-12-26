@@ -105,6 +105,8 @@ export default {
     'Once the service recovers, your session will be verified automatically: valid sessions return to your page, while expired sessions redirect to sign-in.',
   offlineAutoRetry: 'Checking recovery automatically every {seconds}s',
   offlineAutoRetryShort: 'Auto-probing every {seconds}s',
+  offlineStillUnavailable:
+    'Console service is still recovering. Automatic probing continues every {seconds}s.',
   offlineReturnTarget: 'Will return to: {path}',
   offlineReturnTargetLabel: 'Recovery destination',
   offlineKpiUnknown: 'Unknown',

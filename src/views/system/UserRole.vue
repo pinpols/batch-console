@@ -1,8 +1,9 @@
 <template>
-  <component :is="embedded ? 'div' : PageContainer" :class="{ 'embedded-tab-pane': embedded }">
+  <component :is="embedded ? 'div' : PageContainer" :class="embedded ? 'role-page' : ''">
     <PageHeader v-if="!embedded">
       <template #actions>
         <el-button
+          size="small"
           :icon="Refresh"
           :loading="refreshing || refreshAction.loading.value"
           @click="refreshAction.run(refreshProfile)"
@@ -11,165 +12,219 @@
         </el-button>
       </template>
     </PageHeader>
-    <div v-else class="embedded-tab-actions">
-      <el-button
-        :icon="Refresh"
-        :loading="refreshing || refreshAction.loading.value"
-        @click="refreshAction.run(refreshProfile)"
-      >
-        {{ t('userRole.btnRefreshLogin') }}
-      </el-button>
-    </div>
 
-    <div class="access-overview">
-      <SectionCard class="access-overview__card">
-        <template #header>
-          <span>{{ t('userRole.sectionLoginStatus') }}</span>
-        </template>
-
-        <el-descriptions :column="isMobile ? 1 : 2" border size="small" class="profile-panel">
-          <el-descriptions-item :label="t('userRole.fieldUsername')">
-            {{ currentUser?.username || '—' }}
-          </el-descriptions-item>
-          <el-descriptions-item :label="t('userRole.fieldUserId')">
-            {{ currentUser?.userId || '—' }}
-          </el-descriptions-item>
-          <el-descriptions-item :label="t('userRole.fieldRole')">
-            <el-tag size="small" type="primary">{{ formalRoleLabel }}</el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item :label="t('userRole.fieldTenant')">
-            {{ tenant.tenantId }}
-          </el-descriptions-item>
-          <el-descriptions-item :label="t('userRole.fieldRoleChain')">
-            <div class="role-chain">
+    <div class="role-layout">
+      <!-- 顶部单行收口概览条：角色 + 账号租户 + 能力档分段指示 + 已授权标签 + 刷新按钮 -->
+      <section class="role-strip" aria-labelledby="role-summary-title">
+        <div class="role-strip__left">
+          <span class="role-strip__badge" aria-hidden="true">
+            <ShieldCheck :size="16" />
+          </span>
+          <div class="role-strip__identity">
+            <div class="role-strip__title-row">
+              <h2 id="role-summary-title">{{ formalRoleLabel }}</h2>
               <el-tag
+                v-for="permissionName in visiblePermissionTags"
+                :key="permissionName"
+                size="small"
+                effect="plain"
+                type="primary"
+              >
+                {{ permissionName }}
+              </el-tag>
+              <el-tag v-if="extraPermissionCount > 0" size="small" effect="plain" type="info">
+                +{{ extraPermissionCount }}
+              </el-tag>
+            </div>
+            <div class="role-strip__meta">
+              <span>{{ currentUser?.username || '—' }}</span>
+              <span class="role-strip__dot" aria-hidden="true">·</span>
+              <span>{{ t('userRole.fieldTenant') }}：{{ tenant.tenantId || '—' }}</span>
+              <span class="role-strip__dot" aria-hidden="true">·</span>
+              <span>
+                {{
+                  t('userRole.groupAccessCount', {
+                    allowed: totalAllowedCount,
+                    total: accessNodeCount,
+                  })
+                }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="role-strip__right">
+          <!-- 界面能力档分段指示器 + 悬停说明，消除占屏解释文字 -->
+          <div class="role-tier">
+            <el-tooltip :content="t('userRole.roleChainHint')" :trigger-keys="[]" placement="top">
+              <span class="role-tier__label" tabindex="0">
+                {{ t('userRole.fieldRoleChain') }}
+                <CircleHelp :size="13" aria-hidden="true" />
+              </span>
+            </el-tooltip>
+            <div class="role-tier__pills" role="list">
+              <span
                 v-for="role in roleOrder"
                 :key="role"
-                size="small"
-                :type="role === currentRole ? 'success' : 'info'"
-                effect="plain"
+                role="listitem"
+                class="role-tier__pill"
+                :class="{ 'is-active': role === currentRole }"
               >
                 {{ roleLabel(role) }}
-              </el-tag>
+              </span>
             </div>
-            <p class="profile-hint">{{ t('userRole.roleChainHint') }}</p>
-          </el-descriptions-item>
-        </el-descriptions>
-      </SectionCard>
-
-      <SectionCard class="access-overview__card">
-        <template #header>
-          <div class="permission-header">
-            <span>{{ t('userRole.sectionPermissionList') }}</span>
-            <el-tag size="small" effect="plain" type="info">{{ permissionList.length }}</el-tag>
           </div>
-        </template>
 
-        <EmptyState
-          v-if="permissionList.length === 0"
-          :description="t('userRole.emptyPermissions')"
-        />
-
-        <div v-else class="permission-list">
-          <el-tag v-for="permissionName in permissionList" :key="permissionName" effect="plain">
-            {{ permissionName }}
-          </el-tag>
+          <el-button
+            v-if="embedded"
+            size="small"
+            :icon="Refresh"
+            :loading="refreshing || refreshAction.loading.value"
+            @click="refreshAction.run(refreshProfile)"
+          >
+            {{ t('userRole.btnRefreshLogin') }}
+          </el-button>
         </div>
-      </SectionCard>
-    </div>
+      </section>
 
-    <div class="access-tree-anchor">
-      <SectionCard class="access-tree-card">
-        <template #header>
-          <div class="access-tree__header">
-            <div class="access-tree__title">
-              <span>{{ t('userRole.sectionAccessTree') }}</span>
-              <el-tag size="small" effect="plain" type="info">
-                {{ t('userRole.matrixCount', { n: accessNodeCount }) }}
-              </el-tag>
-            </div>
+      <!-- 主体：成熟控制台标准 Master-Detail 左右分栏权限矩阵，一屏满格无空白 -->
+      <section class="access-split" aria-labelledby="access-matrix-title">
+        <!-- 左侧分组导航栏 -->
+        <aside class="access-split__nav">
+          <div class="access-split__search">
             <el-input
               v-model="accessFilter"
               clearable
               size="small"
-              class="access-tree__filter"
+              :prefix-icon="Search"
               :placeholder="t('userRole.filterAccessTree')"
               :aria-label="t('userRole.filterAccessTree')"
             />
           </div>
-        </template>
 
-        <el-tree
-          ref="accessTreeRef"
-          :data="accessTree"
-          :props="accessTreeProps"
-          :filter-node-method="filterAccessTreeNode"
-          node-key="id"
-          :default-expanded-keys="deniedGroupKeys"
-          :expand-on-click-node="false"
-          class="access-tree"
-        >
-          <template #default="{ data }">
-            <div v-if="data.kind === 'group'" class="access-tree__group">
-              <span class="access-tree__group-label">{{ data.label }}</span>
-              <span class="access-tree__group-count">
-                {{
-                  t('userRole.groupAccessCount', {
-                    allowed: data.allowedCount,
-                    total: data.children.length,
-                  })
-                }}
+          <nav class="access-nav-list" :aria-label="t('userRole.sectionAccessTree')">
+            <button
+              type="button"
+              class="access-nav-item"
+              :class="{ 'is-active': selectedGroupId === ALL_GROUP_ID }"
+              @click="selectedGroupId = ALL_GROUP_ID"
+            >
+              <span class="access-nav-item__label">{{ t('common.all') }}</span>
+              <span class="access-nav-item__count">
+                {{ totalAllowedCount }}/{{ accessNodeCount }}
               </span>
-              <el-tag
-                v-if="data.allowedCount < data.children.length"
-                size="small"
-                type="danger"
-                effect="plain"
+            </button>
+
+            <button
+              v-for="group in accessGroups"
+              :key="group.id"
+              type="button"
+              class="access-nav-item"
+              :class="{ 'is-active': selectedGroupId === group.id }"
+              @click="selectedGroupId = group.id"
+            >
+              <span class="access-nav-item__label">{{ group.label }}</span>
+              <span
+                class="access-nav-item__count"
+                :class="{ 'is-warn': group.allowedCount < group.children.length }"
               >
-                {{
-                  t('userRole.groupDeniedCount', { n: data.children.length - data.allowedCount })
-                }}
+                {{ group.allowedCount }}/{{ group.children.length }}
+              </span>
+            </button>
+          </nav>
+        </aside>
+
+        <!-- 右侧明细权限表格 -->
+        <div class="access-split__detail">
+          <header class="access-detail__header">
+            <div class="access-detail__title">
+              <h2 id="access-matrix-title">{{ activeGroupTitle }}</h2>
+              <el-tag size="small" effect="plain" type="info">
+                {{ t('userRole.matrixCount', { n: displayedItems.length }) }}
               </el-tag>
             </div>
-            <div v-else class="access-tree__item">
-              <div class="access-tree__item-main">
-                <span class="access-tree__item-label">{{ data.label }}</span>
-                <code class="access-tree__path">{{ data.path }}</code>
+            <span class="access-detail__summary">
+              {{
+                t('userRole.groupAccessCount', {
+                  allowed: displayedAllowedCount,
+                  total: displayedItems.length,
+                })
+              }}
+            </span>
+          </header>
+
+          <div class="access-table-wrap">
+            <EmptyState v-if="displayedItems.length === 0" :description="t('common.noData')" />
+
+            <div v-else class="access-table" role="table">
+              <div class="access-table__row access-table__row--head" role="row">
+                <span role="columnheader">{{ t('userRole.sectionAccessTree') }}</span>
+                <span role="columnheader">{{ t('userRole.fieldRoleChain') }}</span>
+                <span class="access-table__col-end" role="columnheader">{{
+                  t('userRole.sectionLoginStatus')
+                }}</span>
               </div>
-              <div class="access-tree__item-meta">
-                <el-tag v-if="data.requiredRole" size="small" effect="plain" type="info">
-                  {{ roleLabel(data.requiredRole) }}
-                </el-tag>
-                <el-tag v-if="data.hidden" size="small" effect="plain" type="warning">
-                  {{ t('userRole.hiddenMenu') }}
-                </el-tag>
-                <span v-if="data.requiredAuthorities" class="access-tree__authorities">
-                  {{
-                    t('userRole.authorityHint', {
-                      authorities: data.requiredAuthorities.join(', '),
-                    })
-                  }}
-                </span>
-                <el-tag size="small" :type="data.allowed ? 'success' : 'danger'">
-                  {{ data.allowed ? t('userRole.accessAllowed') : t('userRole.accessDenied') }}
-                </el-tag>
+
+              <div
+                v-for="item in displayedItems"
+                :key="item.id"
+                class="access-table__row"
+                role="row"
+              >
+                <div class="access-table__main" role="cell">
+                  <span class="access-table__name">{{ item.label }}</span>
+                  <code class="access-table__path">{{ item.path }}</code>
+                  <el-tag
+                    v-if="selectedGroupId === ALL_GROUP_ID"
+                    size="small"
+                    effect="plain"
+                    type="info"
+                  >
+                    {{ item.groupLabel }}
+                  </el-tag>
+                  <el-tag v-if="item.hidden" size="small" effect="plain" type="warning">
+                    {{ t('userRole.hiddenMenu') }}
+                  </el-tag>
+                </div>
+
+                <div class="access-table__req" role="cell">
+                  <el-tag v-if="item.requiredRole" size="small" effect="plain" type="info">
+                    {{ roleLabel(item.requiredRole) }}
+                  </el-tag>
+                  <span
+                    v-if="item.requiredAuthorities"
+                    class="access-table__auth"
+                    :title="item.requiredAuthorities.join(', ')"
+                  >
+                    {{ item.requiredAuthorities.join(', ') }}
+                  </span>
+                </div>
+
+                <div class="access-table__col-end" role="cell">
+                  <span
+                    class="access-status-pill"
+                    :class="item.allowed ? 'is-allowed' : 'is-denied'"
+                  >
+                    <span class="access-status-pill__dot" aria-hidden="true" />
+                    {{ item.allowed ? t('userRole.accessAllowed') : t('userRole.accessDenied') }}
+                  </span>
+                </div>
               </div>
             </div>
-          </template>
-        </el-tree>
-      </SectionCard>
+          </div>
+        </div>
+      </section>
     </div>
   </component>
 </template>
 
 <script setup lang="ts">
   defineProps<{ embedded?: boolean }>()
-  import { computed, ref, watch } from 'vue'
+  import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { RefreshCw as Refresh } from '@lucide/vue'
+  import { CircleHelp, RefreshCw as Refresh, Search, ShieldCheck } from '@lucide/vue'
   import { useRefreshAction } from '@/composables/useRefreshAction'
-  import { useResponsive } from '@/composables/useResponsive'
   import { navigationGroups, navigationItemTitleKey } from '@/constants/navigation'
   import {
     authorityRoleLabelKeyMap,
@@ -183,16 +238,13 @@
   import type { Role } from '@/types'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
-  import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
 
-  interface AccessTreeBaseNode {
+  interface AccessItemNode {
     id: string
+    groupId: string
+    groupLabel: string
     label: string
-  }
-
-  interface AccessTreeItemNode extends AccessTreeBaseNode {
-    kind: 'item'
     path: string
     requiredRole?: Role
     requiredAuthorities?: string[]
@@ -200,32 +252,35 @@
     hidden: boolean
   }
 
-  interface AccessTreeGroupNode extends AccessTreeBaseNode {
-    kind: 'group'
-    children: AccessTreeItemNode[]
+  interface AccessGroupNode {
+    id: string
+    label: string
+    children: AccessItemNode[]
     allowedCount: number
   }
 
-  type AccessTreeNode = AccessTreeItemNode | AccessTreeGroupNode
+  const ALL_GROUP_ID = '__all__'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const refreshAction = useRefreshAction()
-  const { isMobile } = useResponsive()
 
   const auth = useAuthStore()
   const permission = usePermissionStore()
   const tenant = useTenantStore()
   const refreshing = ref(false)
   const accessFilter = ref('')
-  const accessTreeRef = ref<{ filter: (value: string) => void } | null>(null)
-  const accessTreeProps = { label: 'label', children: 'children' }
+  const selectedGroupId = ref<string>(ALL_GROUP_ID)
 
   const currentUser = computed(() => auth.userInfo)
   const currentRole = computed<Role | undefined>(() => currentUser.value?.role ?? undefined)
   const permissionList = computed(() => currentUser.value?.permissions ?? [])
+  const visiblePermissionTags = computed(() => permissionList.value.slice(0, 3))
+  const extraPermissionCount = computed(() =>
+    Math.max(permissionList.value.length - visiblePermissionTags.value.length, 0),
+  )
   const formalRoleLabel = computed(() => {
     const role = resolveAuthorityRole(permissionList.value)
-    return role ? `${t(authorityRoleLabelKeyMap[role])} (${role})` : t('userRole.roleUnset')
+    return role ? t(authorityRoleLabelKeyMap[role]) : t('userRole.roleUnset')
   })
   const visibleAccessPaths = computed(() => {
     const paths = permission.visibleGroups.flatMap((group) =>
@@ -234,17 +289,15 @@
     return new Set(paths)
   })
 
-  const accessNodeCount = computed(() =>
-    navigationGroups.reduce((total, group) => total + group.children.length, 0),
-  )
-
-  const accessTree = computed<AccessTreeNode[]>(() =>
+  const accessGroups = computed<AccessGroupNode[]>(() =>
     navigationGroups.map((group) => {
+      const groupLabel = t(`nav.group.${group.key}`)
       const children = group.children.map((item) => {
         const titleKey = navigationItemTitleKey(item)
         return {
-          kind: 'item' as const,
           id: item.path,
+          groupId: group.key,
+          groupLabel,
           label: te(titleKey) ? t(titleKey) : item.title,
           path: item.path,
           requiredRole: item.minRole ?? group.minRole,
@@ -254,37 +307,46 @@
         }
       })
       return {
-        kind: 'group' as const,
         id: group.key,
-        label: t(`nav.group.${group.key}`),
+        label: groupLabel,
         allowedCount: children.filter((child) => child.allowed).length,
         children,
       }
     }),
   )
 
-  /** 含不可访问菜单的分组默认展开，让用户直接看到是哪一项受限 */
-  const deniedGroupKeys = computed(() =>
-    accessTree.value
-      .filter((node) => node.kind === 'group' && node.allowedCount < node.children.length)
-      .map((node) => node.id),
+  const accessNodeCount = computed(() =>
+    accessGroups.value.reduce((total, group) => total + group.children.length, 0),
   )
 
-  function filterAccessTreeNode(value: string, data: unknown) {
-    if (!value) return true
-    if (typeof data !== 'object' || data === null || !('label' in data)) return false
-    const node = data as { label: unknown; kind?: unknown; path?: unknown }
-    if (typeof node.label !== 'string') return false
-    const query = value.toLocaleLowerCase()
-    if (node.label.toLocaleLowerCase().includes(query)) return true
-    return (
-      node.kind === 'item' &&
-      typeof node.path === 'string' &&
-      node.path.toLocaleLowerCase().includes(query)
-    )
-  }
+  const totalAllowedCount = computed(() =>
+    accessGroups.value.reduce((total, group) => total + group.allowedCount, 0),
+  )
 
-  watch(accessFilter, (value) => accessTreeRef.value?.filter(value))
+  const activeGroupTitle = computed(() => {
+    if (selectedGroupId.value === ALL_GROUP_ID) return t('userRole.sectionAccessTree')
+    const found = accessGroups.value.find((group) => group.id === selectedGroupId.value)
+    return found ? found.label : t('userRole.sectionAccessTree')
+  })
+
+  const displayedItems = computed<AccessItemNode[]>(() => {
+    const query = accessFilter.value.trim().toLocaleLowerCase()
+    const baseItems =
+      selectedGroupId.value === ALL_GROUP_ID
+        ? accessGroups.value.flatMap((group) => group.children)
+        : (accessGroups.value.find((group) => group.id === selectedGroupId.value)?.children ?? [])
+    if (!query) return baseItems
+    return baseItems.filter(
+      (item) =>
+        item.label.toLocaleLowerCase().includes(query) ||
+        item.path.toLocaleLowerCase().includes(query) ||
+        item.groupLabel.toLocaleLowerCase().includes(query),
+    )
+  })
+
+  const displayedAllowedCount = computed(
+    () => displayedItems.value.filter((item) => item.allowed).length,
+  )
 
   function roleLabel(role?: Role) {
     return role ? t(roleLabelKeyMap[role]) : t('userRole.roleUnset')
@@ -302,162 +364,389 @@
 </script>
 
 <style scoped>
-  .access-overview {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-md);
+  .role-page {
     min-width: 0;
   }
 
-  .access-overview__card {
+  .role-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     min-width: 0;
   }
 
-  .permission-header {
+  /* 顶部单行收口概览条 */
+  .role-strip {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-sm);
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: color-mix(in srgb, var(--color-bg-subtle) 55%, var(--color-bg-card));
   }
 
-  .profile-panel :deep(.el-descriptions__table) {
-    table-layout: fixed;
+  .role-strip__left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
   }
 
-  .profile-panel :deep(.el-descriptions__cell) {
-    overflow-wrap: anywhere;
+  .role-strip__badge {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-grid;
+    place-items: center;
+    color: var(--color-primary-text);
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--color-border-light));
   }
 
-  .profile-hint {
-    margin: 6px 0 0;
-    color: var(--color-text-tertiary);
+  .role-strip__identity {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .role-strip__title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+
+  .role-strip__title-row h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .role-strip__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
     font-size: var(--font-size-xs);
-    line-height: 1.45;
+    color: var(--color-text-secondary);
   }
 
-  .role-chain {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
+  .role-strip__dot {
+    color: var(--color-text-tertiary);
   }
 
-  .permission-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
-  }
-
-  .permission-list :deep(.el-tag) {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    white-space: normal;
-    height: auto;
-    min-height: var(--control-height-sm);
-  }
-
-  .permission-list :deep(.el-tag__content) {
-    min-width: 0;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-
-  .access-tree-anchor {
-    scroll-margin-top: 12px;
-  }
-
-  .access-tree__header {
+  .role-strip__right {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-    min-width: 0;
+    flex-wrap: wrap;
+    gap: 12px;
   }
 
-  .access-tree__title,
-  .access-tree__item-meta {
+  .role-tier {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-    min-width: 0;
+    gap: 8px;
   }
 
-  .access-tree__filter {
-    width: min(100%, 320px);
+  .role-tier__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+    cursor: help;
   }
 
-  .access-tree__group,
-  .access-tree__item,
-  .access-tree__item-main {
+  .role-tier__pills {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-subtle);
+  }
+
+  .role-tier__pill {
+    padding: 3px 9px;
+    border-radius: calc(var(--radius-control) - 2px);
+    font-size: 11.5px;
+    color: var(--color-text-tertiary);
+  }
+
+  .role-tier__pill.is-active {
+    background: var(--color-bg-card);
+    color: var(--color-success-text);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* 左右分栏 Master-Detail 权限矩阵：自然贴合视口底部，消除底部多余留白 */
+  .access-split {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    min-height: 480px;
+    height: calc(100vh - 236px);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+    overflow: hidden;
+  }
+
+  .access-split__nav {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--color-bg-subtle) 60%, var(--color-bg-card));
+    min-height: 0;
+  }
+
+  .access-split__search {
+    padding: 10px 10px 8px;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .access-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .access-nav-item {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border: none;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .access-nav-item:hover {
+    background: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
+
+  .access-nav-item.is-active {
+    background: color-mix(in srgb, var(--color-primary) 11%, var(--color-bg-card));
+    color: var(--color-primary-text);
+    font-weight: 600;
+  }
+
+  .access-nav-item__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .access-nav-item__count {
+    flex: none;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-tertiary);
+  }
+
+  .access-nav-item.is-active .access-nav-item__count {
+    color: var(--color-primary-text);
+  }
+
+  .access-nav-item__count.is-warn {
+    color: var(--color-danger-text);
+    font-weight: 600;
+  }
+
+  /* 右侧明细表 */
+  .access-split__detail {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .access-detail__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    flex-shrink: 0;
+  }
+
+  .access-detail__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .access-detail__title h2 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .access-detail__summary {
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .access-table-wrap {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .access-table {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .access-table__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.65fr) 84px;
+    gap: 12px;
+    align-items: center;
+    min-height: 38px;
+    padding: 6px 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border-light) 65%, transparent);
+  }
+
+  .access-table__row:hover:not(.access-table__row--head) {
+    background: color-mix(in srgb, var(--color-bg-subtle) 65%, transparent);
+  }
+
+  .access-table__row--head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    min-height: 34px;
+    padding: 6px 16px;
+    background: var(--color-bg-subtle);
+    border-bottom: 1px solid var(--color-border-light);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--color-text-tertiary);
+  }
+
+  .access-table__main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     min-width: 0;
   }
 
-  .access-tree__group {
-    gap: var(--space-sm);
-  }
-
-  .access-tree__group-label,
-  .access-tree__item-label {
+  .access-table__name {
+    flex: none;
+    font-size: 13px;
+    font-weight: 500;
     color: var(--color-text-primary);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
   }
 
-  .access-tree__group-count,
-  .access-tree__path,
-  .access-tree__authorities {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
+  .access-table__path {
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--color-text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .access-tree__item {
-    justify-content: space-between;
-    gap: var(--space-md);
-    width: 100%;
-    padding: var(--space-xs) 0;
+  .access-table__req {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
   }
 
-  .access-tree__item-main {
-    gap: var(--space-md);
-    flex-wrap: wrap;
+  .access-table__auth {
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--color-text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .access-tree__path {
-    overflow-wrap: anywhere;
-  }
-
-  .access-tree__item-meta {
+  .access-table__col-end {
+    display: flex;
     justify-content: flex-end;
-    flex: 0 0 auto;
   }
 
-  .access-tree :deep(.el-tree-node__content) {
-    min-height: 32px;
-    height: auto;
+  .access-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
   }
 
-  @media (max-width: 1100px) {
-    .access-overview {
+  .access-status-pill__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .access-status-pill.is-allowed {
+    color: var(--color-success-text);
+    background: color-mix(in srgb, var(--color-success) 13%, transparent);
+  }
+
+  .access-status-pill.is-denied {
+    color: var(--color-danger-text);
+    background: color-mix(in srgb, var(--color-danger) 13%, transparent);
+  }
+
+  @media (max-width: 860px) {
+    .access-split {
       grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  @media (max-width: 720px) {
-    .access-tree__header,
-    .access-tree__item {
-      align-items: flex-start;
-      flex-direction: column;
+      height: auto;
+      max-height: none;
     }
 
-    .access-tree__filter {
-      width: 100%;
+    .access-split__nav {
+      border-right: none;
+      border-bottom: 1px solid var(--color-border-light);
     }
 
-    .access-tree__item-meta {
-      justify-content: flex-start;
+    .access-nav-list {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+
+    .access-nav-item {
+      width: auto;
+    }
+
+    .access-table__row {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .access-table__req {
+      display: none;
     }
   }
 </style>

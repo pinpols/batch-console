@@ -38,8 +38,9 @@
   const route = useRoute()
   const router = useRouter()
   const { t } = useI18n({ useScope: 'global' })
+  const AUTO_DISMISS_SECONDS = 8
   const dismissed = ref(false)
-  const secondsLeft = ref(15)
+  const secondsLeft = ref(AUTO_DISMISS_SECONDS)
   let countdownTimer: ReturnType<typeof setInterval> | null = null
 
   const needsPasswordUpdate = computed(() => auth.userInfo?.mustChangePassword === true)
@@ -91,7 +92,7 @@
       if (countdownTimer) clearInterval(countdownTimer)
       countdownTimer = null
       dismissed.value = readDismissedFor(username)
-      secondsLeft.value = 15
+      secondsLeft.value = AUTO_DISMISS_SECONDS
       if (!eligible || dismissed.value) return
       countdownTimer = setInterval(() => {
         // 标签页不可见时暂停倒计时，避免用户切回窗口时错过密码过期提醒
@@ -113,6 +114,7 @@
   })
 
   function openAccount() {
+    dismiss()
     const query: Record<string, string> = {}
     if (needsPasswordUpdate.value) query.mustChange = '1'
     const targetPath = route.path.startsWith('/m/') ? '/m/account' : '/system/me'

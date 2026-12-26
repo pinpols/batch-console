@@ -3,38 +3,15 @@
     <div class="m-page">
       <h1 class="sr-only">{{ t('mobile.jobs.title') }}</h1>
 
+      <!-- 统一三层悬浮顺序：1. 搜索框 → 2. 主状态 Tab → 3. 小状态快筛 -->
       <transition name="m-reveal">
-        <div v-if="searchOpen" class="m-search-drawer">
-          <MSearchBar
-            ref="searchBarRef"
-            :model-value="searchKeyword"
-            :placeholder="t('mobile.jobs.placeholderJobCode')"
-            @update:model-value="onJobCodeInput"
-          />
-          <div class="m-quick-filters" role="group" :aria-label="t('mobile.common.search')">
-            <button
-              v-for="preset in timePresets"
-              :key="preset.value || 'all'"
-              type="button"
-              class="m-quick-filter"
-              :class="{ 'm-quick-filter--active': timePreset === preset.value }"
-              :aria-pressed="timePreset === preset.value"
-              @click="selectTimePreset(preset.value)"
-            >
-              {{ preset.label }}
-            </button>
-            <span class="m-quick-filter__sep" aria-hidden="true" />
-            <button
-              type="button"
-              class="m-quick-filter m-quick-filter--danger"
-              :class="{ 'm-quick-filter--active': query.slaBreached }"
-              :aria-pressed="query.slaBreached"
-              @click="toggleSlaQuick"
-            >
-              {{ t('mobile.jobs.slaQuickToggle') }}
-            </button>
-          </div>
-        </div>
+        <MSearchBar
+          v-if="searchOpen"
+          ref="searchBarRef"
+          :model-value="searchKeyword"
+          :placeholder="t('mobile.jobs.placeholderJobCode')"
+          @update:model-value="onJobCodeInput"
+        />
       </transition>
 
       <!-- 4 状态筛选胶囊，与告警/审批/Worker 顺序一致 -->
@@ -55,6 +32,37 @@
           </span>
         </button>
       </div>
+
+      <transition name="m-reveal">
+        <div
+          v-if="searchOpen"
+          class="m-quick-filters m-quick-filters--sticky"
+          role="group"
+          :aria-label="t('mobile.common.search')"
+        >
+          <button
+            v-for="preset in timePresets"
+            :key="preset.value || 'all'"
+            type="button"
+            class="m-quick-filter"
+            :class="{ 'm-quick-filter--active': timePreset === preset.value }"
+            :aria-pressed="timePreset === preset.value"
+            @click="selectTimePreset(preset.value)"
+          >
+            {{ preset.label }}
+          </button>
+          <span class="m-quick-filter__sep" aria-hidden="true" />
+          <button
+            type="button"
+            class="m-quick-filter m-quick-filter--danger"
+            :class="{ 'm-quick-filter--active': query.slaBreached }"
+            :aria-pressed="query.slaBreached"
+            @click="toggleSlaQuick"
+          >
+            {{ t('mobile.jobs.slaQuickToggle') }}
+          </button>
+        </div>
+      </transition>
 
       <!-- SLA 违约筛选指示条:服务端按 deadline_at<now AND active status 过滤 -->
       <div v-if="slaBreachedOnly" class="m-filter-chip">

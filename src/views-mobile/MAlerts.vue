@@ -3,45 +3,14 @@
     <div class="m-page">
       <h1 class="sr-only">{{ t('mobile.alerts.title') }}</h1>
 
+      <!-- 统一三层悬浮顺序：1. 搜索框 → 2. 主状态 Tab → 3. 小状态快筛 -->
       <transition name="m-reveal">
-        <div v-if="searchOpen" class="m-search-wrap m-search-wrap--with-filters">
-          <MSearchBar
-            ref="searchBarRef"
-            v-model="keyword"
-            :placeholder="t('mobile.alerts.searchPlaceholder')"
-          />
-          <div class="m-quick-filters" role="group" :aria-label="t('mobile.common.search')">
-            <button
-              v-for="opt in severityOptions"
-              :key="opt.value || 'all-sev'"
-              type="button"
-              class="m-quick-filter"
-              :class="{
-                'm-quick-filter--active': severityFilter === opt.value,
-                'm-quick-filter--danger': Boolean(opt.value),
-              }"
-              :aria-pressed="severityFilter === opt.value"
-              @click="selectSeverity(opt.value)"
-            >
-              {{ opt.label }}
-            </button>
-            <span class="m-quick-filter__sep" aria-hidden="true" />
-            <button
-              v-for="preset in timePresets"
-              :key="preset.value || 'all-time'"
-              type="button"
-              class="m-quick-filter"
-              :class="{ 'm-quick-filter--active': timePreset === preset.value }"
-              :aria-pressed="timePreset === preset.value"
-              @click="selectTimePreset(preset.value)"
-            >
-              {{ preset.label }}
-            </button>
-          </div>
-          <p v-if="!serverTraceId" class="m-alert-search-scope">
-            {{ t('mobile.alerts.searchScope') }}
-          </p>
-        </div>
+        <MSearchBar
+          v-if="searchOpen"
+          ref="searchBarRef"
+          v-model="keyword"
+          :placeholder="t('mobile.alerts.searchPlaceholder')"
+        />
       </transition>
 
       <!-- 共享 .m-tabs / .m-tab / .m-tab__badge — 跟 MWorkers 一套样式 -->
@@ -62,23 +31,41 @@
         </button>
       </div>
 
-      <div
-        v-if="canMutateConfig && openVisibleAlerts.length > 1 && !writesFrozen && !loading"
-        class="m-batch-bar"
-      >
-        <span class="m-batch-bar__info">
-          {{ t('mobile.alerts.batchOpenCount', { n: openVisibleAlerts.length }) }}
-        </span>
-        <button
-          type="button"
-          class="m-btn m-btn--plain-primary m-batch-bar__btn"
-          :disabled="batchAcking || loading || hasInFlightAlertAction"
-          @click="batchAckOpen"
+      <transition name="m-reveal">
+        <div
+          v-if="searchOpen"
+          class="m-quick-filters m-quick-filters--sticky"
+          role="group"
+          :aria-label="t('mobile.common.search')"
         >
-          <CircleCheck :size="15" aria-hidden="true" />
-          {{ t('mobile.alerts.batchAck') }}
-        </button>
-      </div>
+          <button
+            v-for="opt in severityOptions"
+            :key="opt.value || 'all-sev'"
+            type="button"
+            class="m-quick-filter"
+            :class="{
+              'm-quick-filter--active': severityFilter === opt.value,
+              'm-quick-filter--danger': Boolean(opt.value),
+            }"
+            :aria-pressed="severityFilter === opt.value"
+            @click="selectSeverity(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
+          <span class="m-quick-filter__sep" aria-hidden="true" />
+          <button
+            v-for="preset in timePresets"
+            :key="preset.value || 'all-time'"
+            type="button"
+            class="m-quick-filter"
+            :class="{ 'm-quick-filter--active': timePreset === preset.value }"
+            :aria-pressed="timePreset === preset.value"
+            @click="selectTimePreset(preset.value)"
+          >
+            {{ preset.label }}
+          </button>
+        </div>
+      </transition>
 
       <MSkeleton v-if="loading && filtered.length === 0" :count="3" />
       <div v-else-if="!loadError && filtered.length === 0" class="m-empty">
@@ -143,48 +130,52 @@
                 <span>{{ t('mobile.alerts.viewLogs') }}</span>
               </button>
             </div>
-            <div v-if="row.status === 'OPEN' || row.status === 'ACKED'" class="m-card__meta-wide">
-              <AiTroubleshootButton
-                variant="mobile-pill"
-                :page-type="row.traceId ? 'trace' : undefined"
-                :label="alertTitle(row)"
-                :prompt="
-                  t('aiPanel.promptAlert', { type: alertTitle(row), trace: row.traceId || '—' })
-                "
-                :target-route="
-                  row.traceId ? `/m/logs?traceId=${encodeURIComponent(row.traceId)}` : undefined
-                "
-              />
-            </div>
           </div>
-          <div v-if="canMutateConfig && row.status === 'OPEN'" class="m-card__actions">
-            <button
-              class="m-btn m-btn--plain-danger"
-              :disabled="writesFrozen || loading || batchAcking || isAlertActionBusy(row)"
-              data-track="alerts.close"
-              @click="close(row)"
-            >
-              <CircleX :size="16" aria-hidden="true" />
-              {{ t('mobile.alerts.close') }}
-            </button>
-            <button
-              class="m-btn m-btn--plain-warning"
-              :disabled="writesFrozen || loading || batchAcking || isAlertActionBusy(row)"
-              data-track="alerts.silence"
-              @click="silence(row)"
-            >
-              <BellOff :size="16" aria-hidden="true" />
-              {{ t('mobile.alerts.silence') }}
-            </button>
-            <button
-              class="m-btn m-btn--plain-primary"
-              :disabled="writesFrozen || loading || batchAcking || isAlertActionBusy(row)"
-              data-track="alerts.ack"
-              @click="ack(row)"
-            >
-              <CircleCheck :size="16" aria-hidden="true" />
-              {{ t('mobile.alerts.ack') }}
-            </button>
+          <div
+            v-if="row.status === 'OPEN' || row.status === 'ACKED'"
+            class="m-card__actions m-alert-actions"
+          >
+            <AiTroubleshootButton
+              variant="mobile-btn"
+              class="m-btn--plain-primary m-alert-actions__ai"
+              :page-type="row.traceId ? 'trace' : undefined"
+              :label="alertTitle(row)"
+              :prompt="
+                t('aiPanel.promptAlert', { type: alertTitle(row), trace: row.traceId || '—' })
+              "
+              :target-route="
+                row.traceId ? `/m/logs?traceId=${encodeURIComponent(row.traceId)}` : undefined
+              "
+            />
+            <template v-if="canMutateConfig && row.status === 'OPEN'">
+              <button
+                class="m-btn m-btn--plain-danger"
+                :disabled="writesFrozen || loading || isAlertActionBusy(row)"
+                data-track="alerts.close"
+                @click="close(row)"
+              >
+                <CircleX :size="16" aria-hidden="true" />
+                {{ t('mobile.alerts.close') }}
+              </button>
+              <button
+                class="m-btn m-btn--plain-warning"
+                :disabled="writesFrozen || loading || isAlertActionBusy(row)"
+                data-track="alerts.silence"
+                @click="silence(row)"
+              >
+                <BellOff :size="16" aria-hidden="true" />
+                {{ t('mobile.alerts.silence') }}
+              </button>
+              <button
+                class="m-btn m-btn--plain-primary"
+                :disabled="writesFrozen || loading || isAlertActionBusy(row)"
+                data-track="alerts.ack"
+                @click="ack(row)"
+              >
+                <CircleCheck :size="16" aria-hidden="true" />
+                {{ t('mobile.alerts.ack') }}
+              </button>
+            </template>
           </div>
         </div>
         <button
@@ -561,7 +552,7 @@
 
   /** 20s 定时轮询：已翻至第 2 页及以上时按当前页数逐页原地刷新，不截断 100 条也不清回首页。 */
   async function pollRefresh() {
-    if (loading.value || batchAcking.value) return
+    if (loading.value) return
     if (page.value <= 1) {
       await load(true)
       return
@@ -604,7 +595,6 @@
     await load(false)
   }
 
-  const batchAcking = ref(false)
   const openVisibleAlerts = computed(() => filtered.value.filter((row) => row.status === 'OPEN'))
 
   function alertActionLockKey(tenantId: string, alertId: number | string): string {
@@ -612,10 +602,6 @@
   }
 
   const inFlightAlertActions = reactive(new Set<string>())
-  const hasInFlightAlertAction = computed(() => {
-    const prefix = `${tenant.tenantId}::`
-    return Array.from(inFlightAlertActions).some((key) => key.startsWith(prefix))
-  })
 
   function isAlertActionBusy(row: ConsoleAlertEventResponse): boolean {
     return inFlightAlertActions.has(alertActionLockKey(tenant.tenantId, row.id))
@@ -627,7 +613,7 @@
     // 写请求返回后的作用域校验：租户/权限/写冻结仍有效；后台轮询 loading 不吞掉成功反馈
     const isSettledScopeCurrent = () =>
       actionScope.isCurrent(scope) && canMutateConfig.value && !writesFrozen.value
-    const isCurrentScope = () => isSettledScopeCurrent() && !loading.value && !batchAcking.value
+    const isCurrentScope = () => isSettledScopeCurrent() && !loading.value
     const targetsStillCurrent = (targets: ConsoleAlertEventResponse[]) =>
       targets.length > 0 &&
       targets.every((target) =>
@@ -637,58 +623,7 @@
   }
 
   function canRunAlertWrite(): boolean {
-    return !loading.value && !batchAcking.value && canMutateConfig.value && ensureWriteAvailable()
-  }
-
-  function canMutateAlerts(): boolean {
-    return canRunAlertWrite() && !hasInFlightAlertAction.value
-  }
-
-  async function batchAckOpen() {
-    if (!canMutateAlerts()) return
-    const targets = openVisibleAlerts.value
-    if (targets.length === 0) return
-    const context = captureAlertAction('batch-ack')
-    if (!context.isCurrentScope() || !context.targetsStillCurrent(targets)) return
-    if (!canMutateAlerts()) return
-    batchAcking.value = true
-    try {
-      try {
-        await confirmActionSheet(
-          t('mobile.alerts.confirmBatchAck', { n: targets.length }),
-          t('mobile.alerts.batchAck'),
-          {
-            type: 'warning',
-            confirmButtonText: t('common.confirm'),
-            cancelButtonText: t('common.cancel'),
-          },
-        )
-      } catch {
-        return
-      }
-      if (
-        !context.isSettledScopeCurrent() ||
-        loading.value ||
-        !context.targetsStillCurrent(targets)
-      ) {
-        return
-      }
-      const results = await Promise.allSettled(
-        targets.map((item) => acknowledgeAlert(item.id, { tenantId: context.tenantId })),
-      )
-      const succeeded = results.filter((r) => r.status === 'fulfilled').length
-      const failed = results.length - succeeded
-      if (actionScope.isCurrent(context.scope)) {
-        if (failed === 0) {
-          ElMessage.success(t('mobile.alerts.batchAckSuccess', { n: succeeded }))
-        } else {
-          ElMessage.warning(t('mobile.alerts.batchAckPartial', { ok: succeeded, fail: failed }))
-        }
-        await load()
-      }
-    } finally {
-      batchAcking.value = false
-    }
+    return !loading.value && canMutateConfig.value && ensureWriteAvailable()
   }
 
   async function ack(row: ConsoleAlertEventResponse) {
@@ -801,6 +736,13 @@
 </script>
 
 <style scoped>
+  .m-alert-actions {
+    align-items: center;
+  }
+
+  .m-alert-actions__ai {
+    margin-right: auto;
+  }
   .m-alert-error {
     display: flex;
     flex-direction: column;

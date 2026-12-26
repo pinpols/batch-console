@@ -2,11 +2,14 @@
   <section
     v-if="displayItems.length > 0"
     class="recovery-playbook"
+    :class="{ 'recovery-playbook--mobile': mobile }"
     :aria-label="t('recoveryPlaybook.sectionTitle')"
   >
     <div class="recovery-playbook__head">
       <h4 class="recovery-playbook__title">{{ t('recoveryPlaybook.sectionTitle') }}</h4>
-      <span class="recovery-playbook__sub">{{ t('recoveryPlaybook.sectionSub') }}</span>
+      <span v-if="!mobile" class="recovery-playbook__sub">{{
+        t('recoveryPlaybook.sectionSub')
+      }}</span>
     </div>
     <ul class="recovery-playbook__list">
       <li
@@ -18,12 +21,22 @@
         <div class="recovery-playbook__item-head">
           <strong class="recovery-playbook__item-title">{{ item.title }}</strong>
           <div class="recovery-playbook__tags">
-            <el-tag v-if="item.forbidBlindRetry" size="small" type="danger" effect="light">
-              {{ t('recoveryPlaybook.forbidBlindRetry') }}
-            </el-tag>
-            <el-tag size="small" :type="riskTagType(item.risk)" effect="plain">
-              {{ t(`recoveryPlaybook.risk.${item.risk}`) }}
-            </el-tag>
+            <template v-if="mobile">
+              <span v-if="item.forbidBlindRetry" class="m-chip m-chip--danger">
+                {{ t('recoveryPlaybook.forbidBlindRetry') }}
+              </span>
+              <span :class="['m-chip', mobileRiskChipClass(item.risk)]">
+                {{ t(`recoveryPlaybook.risk.${item.risk}`) }}
+              </span>
+            </template>
+            <template v-else>
+              <el-tag v-if="item.forbidBlindRetry" size="small" type="danger" effect="light">
+                {{ t('recoveryPlaybook.forbidBlindRetry') }}
+              </el-tag>
+              <el-tag size="small" :type="riskTagType(item.risk)" effect="plain">
+                {{ t(`recoveryPlaybook.risk.${item.risk}`) }}
+              </el-tag>
+            </template>
           </div>
         </div>
         <dl class="recovery-playbook__dl">
@@ -52,6 +65,7 @@
   const props = defineProps<{
     signals: ReadonlyArray<string | null | undefined>
     serverGuidance?: ReadonlyArray<DiagnosisRecoveryGuidanceItem>
+    mobile?: boolean
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
@@ -104,6 +118,12 @@
     if (risk === 'high') return 'danger'
     if (risk === 'medium') return 'warning'
     return 'info'
+  }
+
+  function mobileRiskChipClass(risk: RecoveryRiskLevel): string {
+    if (risk === 'high') return 'm-chip--danger'
+    if (risk === 'medium') return 'm-chip--warning'
+    return 'm-chip--info'
   }
 </script>
 
@@ -177,6 +197,34 @@
   .recovery-playbook__item-title {
     font-size: 13px;
     color: var(--color-text-primary);
+  }
+
+  .recovery-playbook--mobile {
+    margin-top: 4px;
+    padding: 10px;
+    border-radius: 14px;
+    border: none;
+    background: color-mix(
+      in srgb,
+      var(--ios-fill-quaternary, var(--color-bg-subtle)) 72%,
+      transparent
+    );
+  }
+
+  .recovery-playbook--mobile .recovery-playbook__head {
+    margin-bottom: 6px;
+  }
+
+  .recovery-playbook--mobile .recovery-playbook__item {
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--ios-separator, var(--color-border-light));
+    background: var(--ios-bg-elevated, var(--color-bg-card));
+  }
+
+  .recovery-playbook--mobile .recovery-playbook__dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
 
   .recovery-playbook__tags {

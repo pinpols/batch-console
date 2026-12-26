@@ -234,4 +234,50 @@ describe('mobile Job notification target', () => {
       expect(instanceApi[action]).not.toHaveBeenCalled()
     },
   )
+
+  it('supports arrow/Home/End keyboard navigation and aria-controls/labelledby on detail tabs', async () => {
+    vi.mocked(instanceApi.detail).mockResolvedValue(job('ta', 'FAILED'))
+    const wrapper = shallowMount(MJobInstanceDetail, {
+      attachTo: document.body,
+      global: {
+        stubs: {
+          MPullRefresh: { template: '<div><slot /></div>' },
+        },
+      },
+    })
+    try {
+      await flushPromises()
+      const overviewTab = wrapper.get('#m-job-tab-overview')
+      const diagnosisTab = wrapper.get('#m-job-tab-diagnosis')
+      const payloadTab = wrapper.get('#m-job-tab-payload')
+
+      expect(overviewTab.attributes('aria-controls')).toBe('m-job-panel-overview')
+      expect(wrapper.get('#m-job-panel-overview').attributes('aria-labelledby')).toBe(
+        'm-job-tab-overview',
+      )
+      expect(wrapper.get('#m-job-panel-diagnosis').attributes('aria-labelledby')).toBe(
+        'm-job-tab-diagnosis',
+      )
+
+      ;(overviewTab.element as HTMLButtonElement).focus()
+      await overviewTab.trigger('keydown', { key: 'ArrowRight' })
+      await flushPromises()
+      expect(diagnosisTab.attributes('aria-selected')).toBe('true')
+      expect(diagnosisTab.attributes('tabindex')).toBe('0')
+      expect(overviewTab.attributes('tabindex')).toBe('-1')
+      expect(document.activeElement).toBe(diagnosisTab.element)
+
+      await diagnosisTab.trigger('keydown', { key: 'End' })
+      await flushPromises()
+      expect(payloadTab.attributes('aria-selected')).toBe('true')
+      expect(document.activeElement).toBe(payloadTab.element)
+
+      await payloadTab.trigger('keydown', { key: 'Home' })
+      await flushPromises()
+      expect(overviewTab.attributes('aria-selected')).toBe('true')
+      expect(document.activeElement).toBe(overviewTab.element)
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })

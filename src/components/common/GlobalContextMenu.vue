@@ -447,7 +447,7 @@
 <style scoped>
   .smart-context-menu {
     position: fixed;
-    z-index: var(--z-popover, 3000);
+    z-index: var(--z-context-menu, 3600);
     min-width: 212px;
     max-width: 268px;
     padding: 5px;

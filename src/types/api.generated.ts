@@ -21,6 +21,266 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/auth/mfa/verify': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Complete MFA login step with TOTP or one-time recovery code */
+    post: operations['verifyConsoleMfaLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/devices': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List active trusted devices for current user */
+    get: operations['listConsoleTrustedDevices']
+    put?: never
+    post?: never
+    /** Revoke all trusted devices for current user */
+    delete: operations['revokeAllConsoleTrustedDevices']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/devices/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Revoke one trusted device for current user */
+    delete: operations['revokeConsoleTrustedDevice']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/totp/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Query current user TOTP enrollment status and remaining recovery codes */
+    get: operations['getConsoleTotpStatus']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/totp/setup': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Begin TOTP enrollment and return secret + otpauth URI */
+    post: operations['setupConsoleTotp']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/totp/confirm': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Verify initial TOTP code, activate TOTP, and issue one-time recovery codes */
+    post: operations['confirmConsoleTotp']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/totp/recovery-codes/regenerate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Regenerate one-time recovery codes after password re-verification */
+    post: operations['regenerateConsoleTotpRecoveryCodes']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/totp/disable': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Disable TOTP after password and current TOTP/recovery code verification */
+    post: operations['disableConsoleTotp']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/passkeys': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List WebAuthn Passkeys bound to the current account */
+    get: operations['listConsolePasskeys']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/passkeys/register/options': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Issue WebAuthn Passkey registration options */
+    post: operations['beginConsolePasskeyRegister']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/passkeys/register/verify': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Verify and store a newly registered WebAuthn Passkey */
+    post: operations['finishConsolePasskeyRegister']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/passkeys/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Remove a bound Passkey */
+    delete: operations['deleteConsolePasskey']
+    options?: never
+    head?: never
+    /** Rename a bound Passkey */
+    patch: operations['renameConsolePasskey']
+    trace?: never
+  }
+  '/api/console/auth/passkeys/login/options': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Issue WebAuthn Passkey login challenge options */
+    post: operations['beginConsolePasskeyLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/passkeys/login/verify': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Verify WebAuthn Passkey assertion and establish a STRONG session */
+    post: operations['finishConsolePasskeyLogin']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/capabilities': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Read public authentication capabilities for login and account security UI
+     * @description Returns public feature flags for supported authentication factors (password, OIDC, Passkey, TOTP, trusted device, GitHub OAuth); never returns secrets or credentials.
+     */
+    get: operations['getConsoleAuthCapabilities']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/auth/oidc/provider': {
     parameters: {
       query?: never
@@ -41,6 +301,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/auth/oidc/me': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List explicit OIDC identity bindings for the current authenticated user */
+    get: operations['listMyConsoleOidcIdentities']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/login-history': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List recent login authentication events for the current signed-in user */
+    get: operations['listConsoleLoginHistory']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/auth/oidc/identities': {
     parameters: {
       query?: never
@@ -53,6 +347,23 @@ export interface paths {
     put?: never
     /** Bind an OIDC subject to an existing local account */
     post: operations['bindConsoleOidcIdentity']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/auth/oidc/identities/batch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Batch bind OIDC subjects to existing local accounts */
+    post: operations['batchBindConsoleOidcIdentities']
     delete?: never
     options?: never
     head?: never
@@ -12145,6 +12456,43 @@ export interface components {
       authorities: string[]
       /** @description 建议更新密码提示标志;true 时 FE 显示非阻断提醒,不限制控制台访问或业务写操作。 */
       mustChangePassword: boolean
+      /**
+       * @description 认证完成状态（仅 AUTHENTICATED 表示已完成全部必需因子并建立登录态；其余状态不签发正式登录 Cookie、不推进单会话版本）。
+       * @example AUTHENTICATED
+       * @enum {string}
+       */
+      authStatus?:
+        | 'AUTHENTICATED'
+        | 'MFA_REQUIRED'
+        | 'MFA_ENROLLMENT_REQUIRED'
+        | 'PASSWORD_CHANGE_REQUIRED'
+        | 'STEP_UP_REQUIRED'
+      /**
+       * Format: date-time
+       * @description 平台会话创建时间（UTC）。
+       */
+      sessionCreatedAt?: string | null
+      /**
+       * Format: date-time
+       * @description 实际身份验证时间（UTC）；OIDC 若 IdP 未提供 auth_time 则为空，不以回调时间替代。
+       */
+      authenticatedAt?: string | null
+      /**
+       * Format: date-time
+       * @description 最近一次满足强认证策略（Passkey 或 MFA）的时间（UTC）；普通换票不刷新此时间。
+       */
+      lastStrongAuthAt?: string | null
+      /** @description 本次会话实际通过的认证因子列表（如 pwd、oidc、passkey、totp）；旧令牌缺失时为空（未知）。 */
+      authMethods?: string[] | null
+      /**
+       * @description 后端根据认证证据判定的认证强度等级。
+       * @enum {string|null}
+       */
+      authLevel?: 'STRONG' | 'STANDARD' | 'UNKNOWN' | null
+      /** @description 仅当 authStatus 为 MFA_REQUIRED 时下发的一次性挑战标识，供 /api/console/auth/mfa/verify 消费。 */
+      challengeId?: string | null
+      /** @description 仅当 authStatus 为 MFA_REQUIRED 时下发，明确标识当前账号是否允许本次 MFA 成功后签发可信设备（受总开关与角色策略约束）。 */
+      trustedDeviceEligible?: boolean | null
     }
     /** @description 一次性 SSE ticket（5min TTL），用作 EventSource 连接的 `?ticket=` 查询参数。 */
     ConsoleSseTicketResponse: {
@@ -12160,6 +12508,33 @@ export interface components {
       capabilities: string[]
       /** @description 首次登录/重置后建议更新密码提示标志；true 时 FE 显示非阻断提醒。 */
       mustChangePassword: boolean
+      /**
+       * Format: date-time
+       * @description 平台会话创建时间（UTC）。
+       */
+      sessionCreatedAt?: string | null
+      /**
+       * Format: date-time
+       * @description 实际身份验证时间（UTC）；若 IdP 未提供或旧令牌缺失则为空（未知）。
+       */
+      authenticatedAt?: string | null
+      /**
+       * Format: date-time
+       * @description 最近一次满足强认证策略的时间（UTC），用于敏感操作重验窗口判断；普通换票不更新此值。
+       */
+      lastStrongAuthAt?: string | null
+      /** @description 当前会话实际通过的认证因子标识（如 pwd、oidc、passkey、totp）；旧令牌缺失时为空（未知）。 */
+      authMethods?: string[] | null
+      /**
+       * @description 后端判定的当前会话认证强度等级。
+       * @enum {string|null}
+       */
+      authLevel?: 'STRONG' | 'STANDARD' | 'UNKNOWN' | null
+      /**
+       * Format: date-time
+       * @description 当前会话凭据到期时间（UTC）。
+       */
+      expiresAt?: string | null
     }
     /** @description 侧边栏菜单分组。 */
     ConsoleMenuGroup: {
@@ -15048,6 +15423,164 @@ export interface components {
       publicKey: string
       fingerprint: string
     }
+    ConsoleMfaVerifyRequest: {
+      challengeId: string
+      code: string
+      trustDevice?: boolean
+      deviceName?: string | null
+    }
+    ConsoleTotpStatusResponse: {
+      enabled: boolean
+      /** Format: date-time */
+      enrolledAt?: string | null
+      remainingRecoveryCodes: number
+    }
+    ConsoleTotpSetupResponse: {
+      secret: string
+      otpauthUri: string
+      issuer: string
+      accountName: string
+    }
+    ConsoleTotpConfirmRequest: {
+      code: string
+    }
+    ConsoleTotpDisableRequest: {
+      currentPassword: string
+      code: string
+    }
+    ConsoleTotpRegenerateRecoveryRequest: {
+      currentPassword: string
+    }
+    ConsoleTotpRecoveryCodesResponse: {
+      enabled: boolean
+      recoveryCodes: string[]
+    }
+    ConsoleTotpDisableResultResponse: {
+      disabled: boolean
+      sessionsRevoked: boolean
+      reauthenticationRequired: boolean
+    }
+    ConsoleTrustedDeviceSummaryResponse: {
+      /** Format: int64 */
+      id: number
+      deviceName: string
+      lastIp?: string | null
+      /** Format: date-time */
+      createdAt?: string | null
+      /** Format: date-time */
+      lastUsedAt?: string | null
+      /** Format: date-time */
+      expiresAt?: string | null
+      currentDevice: boolean
+    }
+    ConsoleTrustedDeviceListResponse: {
+      eligible: boolean
+      maxDevices: number
+      ttlDays: number
+      idleDays: number
+      items: components['schemas']['ConsoleTrustedDeviceSummaryResponse'][]
+    }
+    ConsoleTrustedDeviceRevokeResultResponse: {
+      revokedCount: number
+      currentDeviceCleared: boolean
+    }
+    ConsolePasskeySummaryResponse: {
+      /** Format: int64 */
+      id: number
+      label: string
+      transports: string[]
+      backupEligible: boolean
+      backupState: boolean
+      /** Format: date-time */
+      createdAt?: string | null
+      /** Format: date-time */
+      lastUsedAt?: string | null
+    }
+    ConsolePasskeyRegisterOptionsResponse: {
+      challengeId: string
+      challenge: string
+      rpId: string
+      rpName: string
+      userHandle: string
+      username: string
+      displayName: string
+      excludeCredentialIds: string[]
+      /** Format: int64 */
+      timeoutMs: number
+    }
+    ConsolePasskeyRegisterVerifyRequest: {
+      challengeId: string
+      credentialId: string
+      clientDataJson: string
+      authenticatorData: string
+      publicKeySpki: string
+      publicKeyAlgorithm?: number | null
+      label: string
+      transports?: string[]
+    }
+    ConsolePasskeyRenameRequest: {
+      label: string
+    }
+    ConsolePasskeyLoginOptionsRequest: {
+      username?: string | null
+    }
+    ConsolePasskeyLoginOptionsResponse: {
+      challengeId: string
+      challenge: string
+      rpId: string
+      allowCredentialIds: string[]
+      /** Format: int64 */
+      timeoutMs: number
+    }
+    ConsolePasskeyLoginVerifyRequest: {
+      challengeId: string
+      credentialId: string
+      clientDataJson: string
+      authenticatorData: string
+      signature: string
+    }
+    CommonResponseConsoleTotpStatus: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleTotpStatusResponse']
+    }
+    CommonResponseConsoleTotpSetup: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleTotpSetupResponse']
+    }
+    CommonResponseConsoleTotpRecoveryCodes: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleTotpRecoveryCodesResponse']
+    }
+    CommonResponseConsoleTotpDisableResult: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleTotpDisableResultResponse']
+    }
+    CommonResponseConsoleTrustedDeviceList: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleTrustedDeviceListResponse']
+    }
+    CommonResponseConsoleTrustedDeviceRevokeResult: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleTrustedDeviceRevokeResultResponse']
+    }
+    CommonResponseConsolePasskeyList: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsolePasskeySummaryResponse'][]
+    }
+    CommonResponseConsolePasskeySummary: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsolePasskeySummaryResponse']
+    }
+    CommonResponseConsolePasskeyRegisterOptions: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsolePasskeyRegisterOptionsResponse']
+    }
+    CommonResponseConsolePasskeyLoginOptions: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsolePasskeyLoginOptionsResponse']
+    }
+    /** @description 登录页与个人中心共用的公开认证能力开关矩阵。 */
+    ConsoleAuthCapabilitiesResponse: {
+      passwordEnabled: boolean
+      oidcEnabled: boolean
+      oidcRegistrationId?: string | null
+      passkeyEnabled: boolean
+      totpEnabled: boolean
+      trustedDeviceEnabled: boolean
+    }
+    CommonResponseConsoleAuthCapabilities: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleAuthCapabilitiesResponse']
+    }
     /** @description 登录页可见的 OIDC 开关状态；不暴露 IdP 地址或客户端凭据。 */
     ConsoleOidcProviderResponse: {
       enabled: boolean
@@ -15057,6 +15590,42 @@ export interface components {
       username: string
       /** @description IdP 提供的精确、区分大小写的 OIDC sub 值；按 OIDC Core 限制为 ASCII。 */
       subject: string
+    }
+    ConsoleLoginHistoryItemResponse: {
+      /** Format: int64 */
+      id: number
+      action: string
+      result: string
+      errorCode: string
+      /** @description 登录来源 IP（本地环回归一化展示，历史未记录行返回空串） */
+      clientIp: string
+      /** @description 登录设备与浏览器摘要（如 macOS · Chrome，历史未记录行返回空串） */
+      deviceLabel: string
+      /** Format: date-time */
+      occurredAt: string
+    }
+    CommonResponseConsoleLoginHistoryList: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleLoginHistoryItemResponse'][]
+    }
+    ConsoleOidcIdentityBatchBindRequest: {
+      items: components['schemas']['ConsoleOidcIdentityRequest'][]
+    }
+    ConsoleOidcIdentityBatchBindItemResult: {
+      username: string
+      subject: string
+      /** @enum {string} */
+      status: 'BOUND' | 'SKIPPED' | 'FAILED'
+      reason: string
+    }
+    ConsoleOidcIdentityBatchBindResultResponse: {
+      total: number
+      succeeded: number
+      skipped: number
+      failed: number
+      results: components['schemas']['ConsoleOidcIdentityBatchBindItemResult'][]
+    }
+    CommonResponseConsoleOidcIdentityBatchBindResult: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleOidcIdentityBatchBindResultResponse']
     }
     ConsoleOidcIdentityResponse: {
       /** Format: int64 */
@@ -15456,6 +16025,384 @@ export interface operations {
       }
     }
   }
+  verifyConsoleMfaLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsoleMfaVerifyRequest']
+      }
+    }
+    responses: {
+      /** @description Session established with HttpOnly cookie set */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAuthTokenResponse']
+        }
+      }
+    }
+  }
+  listConsoleTrustedDevices: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Active trusted devices and account eligibility policy */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleTrustedDeviceList']
+        }
+      }
+    }
+  }
+  revokeAllConsoleTrustedDevices: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description All trusted devices revoked */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleTrustedDeviceRevokeResult']
+        }
+      }
+    }
+  }
+  revokeConsoleTrustedDevice: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Trusted device revoked */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleTrustedDeviceRevokeResult']
+        }
+      }
+    }
+  }
+  getConsoleTotpStatus: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description TOTP status */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleTotpStatus']
+        }
+      }
+    }
+  }
+  setupConsoleTotp: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Pending TOTP secret and otpauth URI */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleTotpSetup']
+        }
+      }
+    }
+  }
+  confirmConsoleTotp: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsoleTotpConfirmRequest']
+      }
+    }
+    responses: {
+      /** @description TOTP enabled with one-time recovery codes */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleTotpRecoveryCodes']
+        }
+      }
+    }
+  }
+  regenerateConsoleTotpRecoveryCodes: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsoleTotpRegenerateRecoveryRequest']
+      }
+    }
+    responses: {
+      /** @description Newly generated recovery codes */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleTotpRecoveryCodes']
+        }
+      }
+    }
+  }
+  disableConsoleTotp: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsoleTotpDisableRequest']
+      }
+    }
+    responses: {
+      /** @description TOTP disabled with explicit session revocation result */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleTotpDisableResult']
+        }
+      }
+    }
+  }
+  listConsolePasskeys: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Passkey credential summaries */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsolePasskeyList']
+        }
+      }
+    }
+  }
+  beginConsolePasskeyRegister: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description WebAuthn creation challenge options */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsolePasskeyRegisterOptions']
+        }
+      }
+    }
+  }
+  finishConsolePasskeyRegister: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsolePasskeyRegisterVerifyRequest']
+      }
+    }
+    responses: {
+      /** @description Stored Passkey summary */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsolePasskeySummary']
+        }
+      }
+    }
+  }
+  deleteConsolePasskey: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Removed */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseBase']
+        }
+      }
+    }
+  }
+  renameConsolePasskey: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsolePasskeyRenameRequest']
+      }
+    }
+    responses: {
+      /** @description Renamed */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseBase']
+        }
+      }
+    }
+  }
+  beginConsolePasskeyLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ConsolePasskeyLoginOptionsRequest']
+      }
+    }
+    responses: {
+      /** @description WebAuthn request challenge options */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsolePasskeyLoginOptions']
+        }
+      }
+    }
+  }
+  finishConsolePasskeyLogin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsolePasskeyLoginVerifyRequest']
+      }
+    }
+    responses: {
+      /** @description Session metadata with HttpOnly cookie set */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAuthTokenResponse']
+        }
+      }
+    }
+  }
+  getConsoleAuthCapabilities: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Public authentication capabilities matrix */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleAuthCapabilities']
+        }
+      }
+    }
+  }
   getConsoleOidcProvider: {
     parameters: {
       query?: never
@@ -15472,6 +16419,46 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CommonResponseConsoleOidcProvider']
+        }
+      }
+    }
+  }
+  listMyConsoleOidcIdentities: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Current user OIDC identity bindings */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleOidcIdentityList']
+        }
+      }
+    }
+  }
+  listConsoleLoginHistory: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Recent login history (up to 10 items) */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleLoginHistoryList']
         }
       }
     }
@@ -15520,6 +16507,32 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CommonResponseConsoleOidcIdentity']
+        }
+      }
+    }
+  }
+  batchBindConsoleOidcIdentities: {
+    parameters: {
+      query: {
+        tenantId: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsoleOidcIdentityBatchBindRequest']
+      }
+    }
+    responses: {
+      /** @description Batch binding summary and per-item results */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleOidcIdentityBatchBindResult']
         }
       }
     }
