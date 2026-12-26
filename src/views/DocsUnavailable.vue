@@ -41,7 +41,7 @@
   async function retry() {
     checking.value = true
     try {
-      const docsBase = getDocsBase(app.theme)
+      const docsBase = getDocsBase(app.themePreference)
       const docsAreAvailable = await checkDocsAvailability(docsBase)
       if (docsAreAvailable) {
         window.location.assign(docsBase)

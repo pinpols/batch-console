@@ -631,7 +631,7 @@
   }>()
 
   // 文档站统一在同源 /docs/。
-  const docsUrl = computed(() => getDocsBase(app.theme))
+  const docsUrl = computed(() => getDocsBase(app.themePreference))
 
   async function openDocs() {
     // 先同步创建标签页，避免可用性探测结束后被浏览器判定为弹窗。

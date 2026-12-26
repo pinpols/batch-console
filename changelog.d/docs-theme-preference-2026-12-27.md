@@ -1,0 +1,1 @@
+- fix(docs): 修复 `LayoutHeader`、`DocsUnavailable`、`DocsDrawer` 传递 `app.themePreference` 替代已解析的 `app.theme`，确保独立文档页与内嵌抽屉在跟随系统模式下保留 `?theme=system`（P2-22 补漏）。
