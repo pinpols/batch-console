@@ -390,6 +390,7 @@
         :progress="chunkUpload.progress.value"
         :uploading="uploading"
         :paused="chunkUpload.paused.value"
+        :channel-code="uploadChannelCode"
         :format-bytes="formatFileSize"
         @pause="chunkUpload.pause()"
         @resume="submitManualUpload(true)"

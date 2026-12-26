@@ -1,5 +1,5 @@
 <template>
-  <div v-if="checkpoint || progress" class="chunk-upload-panel">
+  <div class="chunk-upload-panel">
     <el-alert
       v-if="checkpoint && !uploading && !paused"
       class="file-upload-alert"
@@ -45,11 +45,28 @@
         </el-button>
       </div>
     </div>
+
+    <el-alert class="file-upload-alert" type="info" :closable="false" show-icon>
+      <template #title>
+        <div class="chunk-upload-panel__resume">
+          <span>{{ t('ottok.uploadHint') }}</span>
+          <el-button
+            link
+            type="primary"
+            size="small"
+            @click="launchOttokDeepLink('upload', { channelCode })"
+          >
+            {{ t('ottok.openInOttokUpload') }}
+          </el-button>
+        </div>
+      </template>
+    </el-alert>
   </div>
 </template>
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
+  import { launchOttokDeepLink } from '@/utils/ottokLink'
   import type { ChunkUploadProgress, UploadCheckpoint } from './chunkedFileUpload'
 
   defineProps<{
@@ -57,6 +74,7 @@
     progress: ChunkUploadProgress | null
     uploading: boolean
     paused: boolean
+    channelCode?: string
     formatBytes: (bytes: number) => string
   }>()
 
