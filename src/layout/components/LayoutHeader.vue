@@ -204,6 +204,8 @@
 
         <AiAssistantLauncher />
 
+        <OttokLauncherButton />
+
         <NotificationCenter
           class="layout-header__bell"
           :pending-approvals="badges.pendingApprovals"
@@ -459,6 +461,7 @@
   } from '@lucide/vue'
   import TenantSelect from '@/components/common/TenantSelect.vue'
   import AiAssistantLauncher from '@/components/ai/AiAssistantLauncher.vue'
+  import OttokLauncherButton from '@/components/tools/OttokLauncherButton.vue'
   import FestiveBadge from '@/components/common/FestiveBadge.vue'
   import { setFestiveTintEnabled, useFestivalAtmosphere } from '@/composables/useFestivalAtmosphere'
   import DisplayTimezoneMenu from './DisplayTimezoneMenu.vue'

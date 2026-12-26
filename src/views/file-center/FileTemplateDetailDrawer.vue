@@ -1,5 +1,15 @@
 <template>
   <DetailDrawer v-model:visible="visible" :title="t('fileTemplateList.detailTitle')" size="800px">
+    <div v-if="detail" class="template-detail-ottok-bar">
+      <el-button
+        size="small"
+        type="primary"
+        plain
+        @click="launchOttokDeepLink('template', { templateCode: detail.templateCode })"
+      >
+        {{ t('ottok.openInOttokTemplate') }}
+      </el-button>
+    </div>
     <el-descriptions v-if="detail" :column="2" border size="small">
       <el-descriptions-item :label="t('fileTemplateList.descTemplateCode')">{{
         detail.templateCode
@@ -51,9 +61,18 @@
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import { useI18n } from 'vue-i18n'
   import JsonPreview from '@/components/common/JsonPreview.vue'
+  import { launchOttokDeepLink } from '@/utils/ottokLink'
   import type { ConsoleFileTemplateResponse } from '@/types/console-api'
 
   defineProps<{ detail: ConsoleFileTemplateResponse | null }>()
   const visible = defineModel<boolean>({ required: true })
   const { t } = useI18n({ useScope: 'global' })
 </script>
+
+<style scoped>
+  .template-detail-ottok-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+  }
+</style>
