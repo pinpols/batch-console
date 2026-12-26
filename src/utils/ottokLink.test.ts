@@ -4,6 +4,8 @@ import {
   detectClientOs,
   getOttokDownloadUrl,
   launchOttokDeepLink,
+  pickBestOttokAsset,
+  resolveOttokDownload,
 } from './ottokLink'
 
 describe('ottokLink', () => {
@@ -36,6 +38,54 @@ describe('ottokLink', () => {
     expect(detectClientOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('windows')
     expect(detectClientOs('Mozilla/5.0 (X11; Linux x86_64)')).toBe('linux')
     expect(getOttokDownloadUrl()).toContain('github.com/pinpols/batch-toolkit/releases')
+  })
+
+  it('picks the best release asset per OS and architecture', () => {
+    const assets = [
+      { name: 'OttoK_0.1.0_x64.dmg', browser_download_url: 'https://dl/OttoK_0.1.0_x64.dmg' },
+      {
+        name: 'OttoK_0.1.0_aarch64.dmg',
+        browser_download_url: 'https://dl/OttoK_0.1.0_aarch64.dmg',
+      },
+      {
+        name: 'OttoK_0.1.0_x64-setup.exe',
+        browser_download_url: 'https://dl/OttoK_0.1.0_x64-setup.exe',
+      },
+      {
+        name: 'OttoK_0.1.0_amd64.AppImage',
+        browser_download_url: 'https://dl/OttoK_0.1.0_amd64.AppImage',
+      },
+    ]
+    expect(pickBestOttokAsset(assets, 'macos', 'arm64')?.name).toBe('OttoK_0.1.0_aarch64.dmg')
+    expect(pickBestOttokAsset(assets, 'macos', 'x64')?.name).toBe('OttoK_0.1.0_x64.dmg')
+    expect(pickBestOttokAsset(assets, 'windows', 'x64')?.name).toBe('OttoK_0.1.0_x64-setup.exe')
+    expect(pickBestOttokAsset(assets, 'linux', 'x64')?.name).toBe('OttoK_0.1.0_amd64.AppImage')
+  })
+
+  it('resolves direct installer URL from latest release API and falls back cleanly on error', async () => {
+    const okFetcher = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        tag_name: 'v0.1.0',
+        assets: [
+          {
+            name: 'OttoK_0.1.0_x64.dmg',
+            browser_download_url:
+              'https://github.com/pinpols/batch-toolkit/releases/download/v0.1.0/OttoK_0.1.0_x64.dmg',
+          },
+        ],
+      }),
+    })) as unknown as typeof fetch
+
+    const direct = await resolveOttokDownload('macos', { arch: 'arm64', fetcher: okFetcher })
+    expect(direct.isDirect).toBe(true)
+    expect(direct.assetName).toBe('OttoK_0.1.0_x64.dmg')
+    expect(direct.version).toBe('v0.1.0')
+
+    const failFetcher = vi.fn(async () => ({ ok: false, status: 404 })) as unknown as typeof fetch
+    const fallback = await resolveOttokDownload('macos', { arch: 'arm64', fetcher: failFetcher })
+    expect(fallback.isDirect).toBe(false)
+    expect(fallback.url).toBe(getOttokDownloadUrl())
   })
 
   it('launches ottok:// deep link via hidden anchor click', () => {
