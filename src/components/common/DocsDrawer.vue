@@ -80,7 +80,7 @@
   }>()
 
   const docEntry = computed(() => DOC_REGISTRY[props.docKey])
-  const iframeSrc = computed(() => resolveDocUrl(props.docKey, app.theme))
+  const iframeSrc = computed(() => resolveDocUrl(props.docKey, app.themePreference))
   const resolvedTitle = computed(
     () => props.title || docEntry.value?.title || t('docsDrawer.iframeTitle'),
   )
