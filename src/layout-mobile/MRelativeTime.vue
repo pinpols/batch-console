@@ -18,6 +18,7 @@
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { fmtDatetime, fmtRelative } from '@/utils/datetime'
+  import { useMinuteClock } from './composables/useMinuteClock'
 
   const props = withDefaults(
     defineProps<{
@@ -32,11 +33,16 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const showFull = ref(false)
+  const nowTick = useMinuteClock()
 
   const hasValue = computed(
     () => props.value !== null && props.value !== undefined && props.value !== '',
   )
-  const relativeText = computed(() => (hasValue.value ? fmtRelative(props.value) : props.fallback))
+  const relativeText = computed(() => {
+    // 显式读取共享分钟时钟，停留页面或切回前台时自动刷新相对时间
+    void nowTick.value
+    return hasValue.value ? fmtRelative(props.value) : props.fallback
+  })
   const fullText = computed(() => (hasValue.value ? fmtDatetime(props.value) : props.fallback))
   const displayText = computed(() => (showFull.value ? fullText.value : relativeText.value))
 </script>
@@ -45,10 +51,11 @@
   .m-rel-time {
     display: inline-flex;
     align-items: center;
-    padding: 2px 4px;
-    margin: -2px -4px;
+    min-height: 32px;
+    padding: 4px 6px;
+    margin: -4px -6px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 8px;
     background: transparent;
     color: inherit;
     font: inherit;

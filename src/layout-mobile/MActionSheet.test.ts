@@ -101,4 +101,44 @@ describe('MActionSheet', () => {
     await expect(pending).resolves.toBe('close')
     expect(document.querySelector('.m-action-sheet')).toBeNull()
   })
+
+  it('presentActionMenu 将 Tab 与 Shift+Tab 焦点限制在弹层内，不逃逸到背景页面（M06）', async () => {
+    const bgBtn = document.createElement('button')
+    bgBtn.textContent = 'Background'
+    document.body.appendChild(bgBtn)
+    bgBtn.focus()
+
+    const pending = presentActionMenu({
+      title: '更多操作',
+      items: [
+        { id: 'silence', label: '静默' },
+        { id: 'close', label: '关闭', style: 'destructive' },
+      ],
+    })
+
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.m-action-sheet__btn'))
+    expect(document.activeElement).toBe(buttons[2])
+
+    // 在最后一个按钮按 Tab 应循环回第一个按钮
+    const forwardEvent = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })
+    window.dispatchEvent(forwardEvent)
+    expect(forwardEvent.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(buttons[0])
+
+    // 在第一个按钮按 Shift+Tab 应循环回最后一个按钮
+    const backwardEvent = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(backwardEvent)
+    expect(backwardEvent.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(buttons[2])
+
+    // Escape 关闭后归还焦点至触发按钮
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    vi.advanceTimersByTime(250)
+    await expect(pending).resolves.toBeNull()
+    expect(document.activeElement).toBe(bgBtn)
+  })
 })

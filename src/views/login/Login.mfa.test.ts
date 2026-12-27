@@ -64,7 +64,7 @@ function mountLogin() {
           props: ['modelValue'],
           emits: ['update:modelValue', 'input'],
           template:
-            '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value); $emit(\'input\', $event.target.value)" />',
+            '<span class="el-input-stub"><input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value); $emit(\'input\', $event.target.value)" /><slot name="suffix" /></span>',
         },
         'el-checkbox': {
           props: ['modelValue'],
@@ -442,6 +442,75 @@ describe('Login MFA lifecycle & recovery (F1, F2)', () => {
     expect(verifySpy).toHaveBeenCalledWith('chal-user', '123456', expect.any(Object), {
       trustDevice: true,
     })
+    wrapper.unmount()
+  })
+
+  it('MFA 粘贴剪贴板延迟返回期间切换挑战时，旧验证码不得填入或提交给新挑战（M02）', async () => {
+    const auth = useAuthStore()
+    let challengeSeq = 0
+    vi.spyOn(auth, 'login').mockImplementation(() => {
+      challengeSeq += 1
+      return Promise.reject(
+        new ConsoleAuthChallengeError('MFA_REQUIRED', {
+          tokenType: 'Bearer',
+          issuedAt: '2026-12-26T08:00:00Z',
+          expiresAt: '2026-12-26T08:05:00Z',
+          username: challengeSeq === 1 ? 'alice' : 'bob',
+          tenantId: 't1',
+          authorities: [],
+          mustChangePassword: false,
+          authStatus: 'MFA_REQUIRED',
+          challengeId: `chal-${challengeSeq}`,
+        }),
+      )
+    })
+
+    let resolveClipboard!: (text: string) => void
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        readText: vi.fn(
+          () =>
+            new Promise<string>((resolve) => {
+              resolveClipboard = resolve
+            }),
+        ),
+      },
+      configurable: true,
+    })
+
+    const verifySpy = vi.spyOn(mfaApi, 'verifyLogin').mockResolvedValue({
+      tokenType: 'Bearer',
+      issuedAt: '2026-12-26T08:00:00Z',
+      expiresAt: '2026-12-26T16:00:00Z',
+      username: 'bob',
+      tenantId: 't1',
+      authorities: ['ROLE_ADMIN'],
+      mustChangePassword: false,
+      authStatus: 'AUTHENTICATED',
+    })
+
+    const wrapper = mountLogin()
+    await flushPromises()
+    // 账号 A 进入 MFA 挑战并点击粘贴（挂起等待剪贴板）
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    const pasteBtn = wrapper.find('[data-track="login.mfaPaste"]')
+    expect(pasteBtn.exists()).toBe(true)
+    await pasteBtn.trigger('click')
+
+    // 返回密码页，切到账号 B 进入新的 MFA 挑战
+    const backBtn = wrapper.findAll('button').find((b) => b.text().includes('login.mfaBack'))
+    await backBtn!.trigger('click')
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    // 此时释放账号 A 的旧 6 位验证码，不得写入也不得触发 B 的校验请求
+    resolveClipboard('654321')
+    await flushPromises()
+    expect(verifySpy).not.toHaveBeenCalled()
+    const codeInput = wrapper.find('form input:not([type="checkbox"])')
+    expect((codeInput.element as HTMLInputElement).value).toBe('')
     wrapper.unmount()
   })
 })

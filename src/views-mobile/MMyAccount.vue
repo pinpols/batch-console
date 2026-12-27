@@ -868,30 +868,6 @@
     color: var(--ios-green);
   }
 
-  .m-account__pref-row {
-    width: 100%;
-    margin-top: 10px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--m-border);
-    background: color-mix(in srgb, var(--ios-fill) 55%, transparent);
-    color: var(--ios-label);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 14px;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .m-account__pref-val {
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .m-account__pref-chevron {
     color: var(--ios-label-tertiary);
     flex-shrink: 0;

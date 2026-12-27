@@ -215,4 +215,39 @@ describe('移动文件状态筛选', () => {
     expect(cards[3].get('.m-chip').classes()).toEqual(['m-chip'])
     wrapper.unmount()
   })
+
+  it('空状态点击清除筛选时仅发起一次列表请求，不重复查询（M04）', async () => {
+    mocks.list.mockResolvedValue({ records: [], total: 0 })
+    const wrapper = mount(MFileList, {
+      global: {
+        stubs: {
+          MPullRefresh: { template: '<div><slot /></div>' },
+          MSkeleton: true,
+          MPickerSheet: pickerSheet,
+          ElIcon: true,
+        },
+      },
+    })
+    try {
+      await flushPromises()
+      const todayBtn = wrapper
+        .findAll('.m-quick-filter')
+        .find((btn) => btn.text().includes('mobile.files.arrivedToday'))
+      expect(todayBtn).toBeDefined()
+      await todayBtn!.trigger('click')
+      await flushPromises()
+
+      mocks.list.mockClear()
+      const clearBtn = wrapper.get('.m-empty-state__btn')
+      await clearBtn.trigger('click')
+      await flushPromises()
+
+      expect(mocks.list).toHaveBeenCalledTimes(1)
+      expect(mocks.list).toHaveBeenLastCalledWith(
+        expect.not.objectContaining({ arrivalToday: true }),
+      )
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })

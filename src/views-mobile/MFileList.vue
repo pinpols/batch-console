@@ -204,14 +204,8 @@
                   <div v-if="row.bizType" class="m-card__sub">{{ row.bizType }}</div>
                   <div v-if="hasFileSummaryLine(row)" class="m-file-compact-meta">
                     <span v-if="row.bizDate">{{ row.bizDate }}</span>
-                    <span v-if="row.bizDate && hasFileSize(row)" aria-hidden="true">·</span>
-                    <span v-if="hasFileSize(row)">{{ fileSizeLabel(row) }}</span>
-                    <span
-                      v-if="(row.bizDate || hasFileSize(row)) && receivedAtValue(row)"
-                      aria-hidden="true"
-                      >·</span
-                    >
-                    <MRelativeTime v-if="receivedAtValue(row)" :value="receivedAtValue(row)" />
+                    <span v-if="row.bizDate && fileTimestamp(row)" aria-hidden="true">·</span>
+                    <MRelativeTime v-if="fileTimestamp(row)" :value="fileTimestamp(row)" />
                   </div>
                   <div v-if="row.traceId" class="m-card__meta">
                     <div class="m-card__meta-wide m-card__meta-inline m-file-trace">
@@ -246,19 +240,10 @@
             </span>
           </div>
           <div v-if="group.row.bizType" class="m-card__sub">{{ group.row.bizType }}</div>
-          <div v-if="fileFailureReason(group.row)" class="m-file-failure-reason">
-            {{ fileFailureReason(group.row) }}
-          </div>
           <div v-if="hasFileSummaryLine(group.row)" class="m-file-compact-meta">
             <span v-if="group.row.bizDate">{{ group.row.bizDate }}</span>
-            <span v-if="group.row.bizDate && hasFileSize(group.row)" aria-hidden="true">·</span>
-            <span v-if="hasFileSize(group.row)">{{ fileSizeLabel(group.row) }}</span>
-            <span
-              v-if="(group.row.bizDate || hasFileSize(group.row)) && receivedAtValue(group.row)"
-              aria-hidden="true"
-              >·</span
-            >
-            <MRelativeTime v-if="receivedAtValue(group.row)" :value="receivedAtValue(group.row)" />
+            <span v-if="group.row.bizDate && fileTimestamp(group.row)" aria-hidden="true">·</span>
+            <MRelativeTime v-if="fileTimestamp(group.row)" :value="fileTimestamp(group.row)" />
           </div>
           <div v-if="group.row.traceId" class="m-card__meta">
             <div class="m-card__meta-wide m-card__meta-inline m-file-trace">
@@ -417,11 +402,15 @@
   }
 
   function clearAllFiltersAndSearch() {
+    // 若 statusFilter 或 arrivalToday 发生变化，由 watch([statusFilter, arrivalToday]) 统一触发一次刷新，避免重复请求
+    const willTriggerWatch = arrivalToday.value || Boolean(statusFilter.value)
     keyword.value = ''
     arrivalToday.value = false
     statusFilter.value = ''
-    collapseAllWallets()
-    void reset(true)
+    if (!willTriggerWatch) {
+      collapseAllWallets()
+      void reset(true)
+    }
   }
 
   // 顶部 4 格统计快筛已覆盖的 3 个状态
@@ -521,29 +510,6 @@
     await Promise.all([loadSummary(), reset(true)])
   }
 
-  /**
-   * 后端可能返回 ConsoleFileRecordResponse 之外的字段(fileSize / receivedAt),OpenAPI
-   * schema 未声明。模板里渲染时通过这个 helper 把 row 转成允许任意字段的 view 类型,
-   * 既不破坏严格类型,又允许 UI 渐进展示。
-   */
-  function extraOf(row: unknown): {
-    fileSize?: number | null
-    receivedAt?: string | null
-    errorMessage?: string | null
-    failureReason?: string | null
-    remark?: string | null
-  } {
-    return (
-      (row as {
-        fileSize?: number | null
-        receivedAt?: string | null
-        errorMessage?: string | null
-        failureReason?: string | null
-        remark?: string | null
-      }) ?? {}
-    )
-  }
-
   /** 将长文件名拆分为可省略前缀 + 保留日期与扩展名的尾段，DOM 文本完整保留便于无障碍与测试匹配。 */
   function splitFileName(name?: string | null): { head: string; tail: string } {
     if (!name) return { head: '—', tail: '' }
@@ -557,51 +523,13 @@
     }
   }
 
-  function hasFileSize(row: unknown): boolean {
-    const fileSize = extraOf(row).fileSize
-    return fileSize !== null && fileSize !== undefined
-  }
-
-  function receivedAtValue(row: unknown): string | null {
-    return extraOf(row).receivedAt ?? null
+  /** 使用 OpenAPI 权威字段 createdAt（缺失时回退 updatedAt）展示文件到达相对时间。 */
+  function fileTimestamp(row: ConsoleFileRecordResponse): string | null {
+    return row.createdAt || row.updatedAt || null
   }
 
   function hasFileSummaryLine(row: ConsoleFileRecordResponse): boolean {
-    return Boolean(row.bizDate || hasFileSize(row) || receivedAtValue(row))
-  }
-
-  function fileFailureReason(row: ConsoleFileRecordResponse): string {
-    const status = (row.fileStatus || '').toUpperCase()
-    const isAbnormal =
-      status === 'FAILED' ||
-      status === 'MISSING' ||
-      status === 'LATE' ||
-      status === 'DELAYED' ||
-      status === 'DUPLICATE' ||
-      status === 'REJECTED'
-    if (!isAbnormal) return ''
-    const extra = extraOf(row)
-    return (extra.failureReason || extra.errorMessage || extra.remark || '').trim()
-  }
-
-  function fileSizeLabel(row: unknown): string {
-    const fileSize = extraOf(row).fileSize
-    return formatSize(fileSize)
-  }
-
-  function formatSize(bytes?: number | null) {
-    if (bytes == null) return '—'
-    if (bytes < 1024) return `${bytes} B`
-    if (bytes < 1024 * 1024) {
-      const kilobytes = bytes / 1024
-      return `${kilobytes.toFixed(1)} KB`
-    }
-    if (bytes < 1024 * 1024 * 1024) {
-      const megabytes = bytes / (1024 * 1024)
-      return `${megabytes.toFixed(1)} MB`
-    }
-    const gigabytes = bytes / (1024 * 1024 * 1024)
-    return `${gigabytes.toFixed(2)} GB`
+    return Boolean(row.bizDate || fileTimestamp(row))
   }
 
   function statusChipClass(status?: string | null): string {
@@ -642,21 +570,6 @@
   .m-file-name__tail {
     flex-shrink: 0;
     white-space: nowrap;
-  }
-
-  .m-file-failure-reason {
-    margin-top: 6px;
-    padding: 6px 10px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--ios-red) 8%, transparent);
-    border: 1px solid color-mix(in srgb, var(--ios-red) 20%, transparent);
-    color: var(--ios-red);
-    font-size: 12.5px;
-    line-height: 1.4;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   .m-file-compact-meta {

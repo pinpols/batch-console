@@ -31,6 +31,31 @@ interface ActiveSheetState {
 let activeSheet: ActiveSheetState | null = null
 let titleCounter = 0
 
+/** 将 Tab / Shift+Tab 焦点循环限制在底部弹层内的可用按钮中，避免焦点逃逸至背景页面。 */
+function trapSheetFocusTab(event: KeyboardEvent, container: HTMLElement) {
+  const focusables = Array.from(
+    container.querySelectorAll<HTMLButtonElement>('button:not([disabled])'),
+  )
+  if (focusables.length === 0) {
+    event.preventDefault()
+    return
+  }
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  const current = document.activeElement
+  if (event.shiftKey) {
+    if (current === first || !container.contains(current)) {
+      event.preventDefault()
+      last.focus()
+    }
+    return
+  }
+  if (current === last || !container.contains(current)) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
 export function presentActionSheet(opts: ActionSheetOptions): Promise<boolean> {
   // 同一时刻只允许一个 sheet；替换前清理旧遮罩、事件监听并结束上一个 Promise。
   if (activeSheet) {
@@ -134,6 +159,10 @@ export function presentActionSheet(opts: ActionSheetOptions): Promise<boolean> {
       if (event.key === 'Escape') {
         event.preventDefault()
         close(false)
+        return
+      }
+      if (event.key === 'Tab') {
+        trapSheetFocusTab(event, sheet)
       }
     }
 
@@ -275,6 +304,10 @@ export function presentActionMenu<T extends string = string>(
       if (event.key === 'Escape') {
         event.preventDefault()
         close(null)
+        return
+      }
+      if (event.key === 'Tab') {
+        trapSheetFocusTab(event, sheet)
       }
     }
 

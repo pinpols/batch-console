@@ -57,6 +57,7 @@ function render() {
     global: {
       stubs: {
         MPullRefresh: { template: '<div><slot /></div>' },
+        MSearchBar: { template: '<input />', methods: { focus() {} } },
         MEmptyState: {
           props: ['title', 'tone', 'primaryActionLabel'],
           emits: ['primary'],
@@ -247,5 +248,49 @@ describe('移动作业列表加载', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('清空筛选时同步清空 startDate/endDate，恢复展示历史记录（M01）', async () => {
+    mocks.list.mockImplementation((params: { startDate?: string; endDate?: string }) => {
+      if (params.startDate) {
+        return Promise.resolve({ records: [], total: 0, hasMore: false })
+      }
+      return Promise.resolve({
+        records: [
+          {
+            id: 99,
+            jobCode: 'HIST_JOB',
+            instanceNo: 'inst-hist-99',
+            instanceStatus: 'FAILED',
+            failureClass: 'INFRA_TIMEOUT',
+            resultSummary: 'worker timeout',
+          },
+        ],
+        total: 1,
+        hasMore: false,
+      })
+    })
+    const wrapper = render()
+    await flushPromises()
+    triggerMobileTopSearch()
+    await flushPromises()
+    const todayBtn = wrapper
+      .findAll('.m-quick-filter')
+      .find((btn) => btn.text().includes('mobile.jobs.timeToday'))
+    expect(todayBtn).toBeDefined()
+    await todayBtn!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('HIST_JOB')
+
+    // 点击空状态清除筛选后，不应携带残留 startDate/endDate，并恢复展示历史失败记录及其失败原因（M03）
+    const clearBtn = wrapper.get('[role="status"] button')
+    await clearBtn.trigger('click')
+    await flushPromises()
+
+    const lastCall = mocks.list.mock.calls.at(-1)?.[0]
+    expect(lastCall?.startDate).toBe('')
+    expect(lastCall?.endDate).toBe('')
+    expect(wrapper.text()).toContain('HIST_JOB')
+    expect(wrapper.text()).toContain('worker timeout')
   })
 })

@@ -180,4 +180,23 @@ describe('MMyAccount 移动改密抽屉焦点与安全页签切换 (P2-16, P2-17
       wrapper.unmount()
     }
   })
+
+  it('展示 iOS 设置风格账号信息、外观与时区偏好行以及底部退出按钮（P2-5/P2-6）', async () => {
+    const wrapper = mount(MMyAccount, {
+      global: {
+        stubs: {
+          MPickerSheet: true,
+        },
+      },
+    })
+    try {
+      await flushPromises()
+      expect(wrapper.text()).toContain('mobile.account.sectionInfo')
+      expect(wrapper.text()).toContain('mobile.account.sectionPreferences')
+      expect(wrapper.text()).toContain('mobile.account.appearance')
+      expect(wrapper.find('[data-track="account.logout"]').exists()).toBe(true)
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })
